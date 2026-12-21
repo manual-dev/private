@@ -1,0 +1,7 @@
+:root {
+  --button-background: green;
+}
+
+.button {
+  background: var(--button-background);
+}
