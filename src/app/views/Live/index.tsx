@@ -1,5 +1,4 @@
 import { publish, subscribe } from '#context'
-import { Form } from '#form'
 
 export const route = '/live'
 
@@ -18,9 +17,9 @@ export default () => {
         tab.
       </p>
       <p>this page rendered at {new Date().toISOString()}.</p>
-      <Form action={refresh}>
+      <form action={refresh}>
         <button>refresh all open tabs</button>
-      </Form>
+      </form>
     </>
   )
 }

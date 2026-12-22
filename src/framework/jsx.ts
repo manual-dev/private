@@ -1,7 +1,8 @@
+import { getActionUrl } from './actions.ts'
 import { getContext } from './context.ts'
 import { getViewAssets } from './view-assets.ts'
 
-import type { ViewComponent } from './types.ts'
+import type { ActionFunction, ViewComponent } from './types.ts'
 
 const html = Symbol.for('dforum.html')
 const voidElements = new Set([
@@ -85,6 +86,26 @@ export function jsx(
     return type(props)
   }
 
+  let prefix = ''
+
+  if (type === 'form' && typeof props.action === 'function') {
+    const action = props.action as ActionFunction
+    const registered = getActionUrl(action)
+
+    if (!registered) {
+      throw new TypeError(
+        `Form action "${action.name || '(anonymous)'}" must be exported from its view module.`
+      )
+    }
+
+    const context = getContext()
+    const csrfToken = (context.csrfToken ??= Bun.CSRF.generate())
+
+    props.action = registered
+    props.method ??= 'post'
+    prefix = `<input type="hidden" name="_dforum_client" value="1" disabled><input type="hidden" name="_dforum_csrf" value="${Bun.escapeHTML(csrfToken)}">`
+  }
+
   let attributes = ''
 
   for (const name in props) {
@@ -109,7 +130,7 @@ export function jsx(
   return {
     [html]: voidElements.has(type)
       ? openingTag
-      : `${openingTag}${renderChildren(props.children)}</${type}>`
+      : `${openingTag}${prefix}${renderChildren(props.children)}</${type}>`
   }
 }
 

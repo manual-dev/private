@@ -1,5 +1,4 @@
 import { db } from '#database'
-import { Form } from '#form'
 
 export const route = '/api-demo'
 
@@ -21,7 +20,7 @@ export default () => {
     <>
       <h1>try an api function</h1>
       <p>submit this form to see the api response</p>
-      <Form
+      <form
         action={echo}
         class='form'
       >
@@ -33,7 +32,7 @@ export default () => {
           />
         </label>
         <button>send</button>
-      </Form>
+      </form>
     </>
   )
 }

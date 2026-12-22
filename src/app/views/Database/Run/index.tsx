@@ -1,6 +1,5 @@
 import { publish, subscribe } from '#context'
 import { db } from '#database'
-import { Form } from '#form'
 import Button from '../Button/index.tsx'
 
 export const route = '/database/run'
@@ -44,7 +43,7 @@ export default () => {
       </p>
       <h1>bun sqlite with a form</h1>
       <p>the form inserts a row, then redirects back to this list.</p>
-      <Form action={addRow}>
+      <form action={addRow}>
         <label>
           message
           <input
@@ -53,7 +52,7 @@ export default () => {
           />
         </label>
         <button>add row</button>
-      </Form>
+      </form>
       <h2>rows</h2>
       <ol>
         {rows.map((row) => (

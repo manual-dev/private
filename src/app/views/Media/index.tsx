@@ -1,5 +1,4 @@
 import { publish, subscribe } from '#context'
-import { Form } from '#form'
 import { deleteMedia, listMedia, saveMedia } from '#media'
 
 export const route = '/media-demo'
@@ -68,7 +67,7 @@ export default () => {
         </p>
       </header>
 
-      <Form
+      <form
         action={uploadImage}
         enctype='multipart/form-data'
         class='media-upload-form'
@@ -84,7 +83,7 @@ export default () => {
           <span data-file-label>Choose images to upload</span>
         </label>
         <button type='submit'>upload image</button>
-      </Form>
+      </form>
 
       {items.length === 0 ? (
         <p class='media-empty'>
@@ -180,7 +179,7 @@ export default () => {
                     >
                       download original
                     </a>
-                    <Form action={removeImage}>
+                    <form action={removeImage}>
                       <input
                         type='hidden'
                         name='id'
@@ -192,7 +191,7 @@ export default () => {
                       >
                         delete
                       </button>
-                    </Form>
+                    </form>
                   </div>
                 </div>
               </article>

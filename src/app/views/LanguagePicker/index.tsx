@@ -1,5 +1,4 @@
 import { getContext } from '#context'
-import { Form } from '#form'
 import { isLocale, t } from '#i18n'
 import copy from './copy.ts'
 
@@ -30,7 +29,7 @@ export default ({ locale, locales }) => {
   }
 
   return (
-    <Form action={setLanguage}>
+    <form action={setLanguage}>
       <label>
         {t(copy.language)}
         <select name='locale'>
@@ -45,6 +44,6 @@ export default ({ locale, locales }) => {
         </select>
       </label>
       <button type='submit'>{t(copy.use)}</button>
-    </Form>
+    </form>
   )
 }

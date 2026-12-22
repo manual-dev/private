@@ -1,5 +1,5 @@
 import { actionHandler } from './action-handler.ts'
-import { getAction, registerAction } from './form.tsx'
+import { getAction, registerAction } from './actions.ts'
 import {
   originalMediaHandler,
   uploadHandler
