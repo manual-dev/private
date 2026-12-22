@@ -1,5 +1,9 @@
 import { rmSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
+import {
+  staticAssetBuildPlugin,
+  writeStaticAssets
+} from './assets.ts'
 import { Document, viewModules } from './view-modules.ts'
 
 const rootDir = resolve(import.meta.dir, '../..')
@@ -48,6 +52,7 @@ export async function buildBrowserAssets(): Promise<string> {
   const result = await Bun.build({
     entrypoints,
     files,
+    plugins: [staticAssetBuildPlugin],
     outdir: staticDir,
     target: 'browser',
     format: 'esm',
@@ -75,6 +80,8 @@ export async function buildBrowserAssets(): Promise<string> {
 
     targets.get(entry)?.assign(href)
   }
+
+  await writeStaticAssets(staticDir)
 
   return staticDir
 }
