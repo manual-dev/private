@@ -4,6 +4,7 @@ const morphdom: typeof morphdomModule.default.default =
   morphdomModule.default as unknown as typeof morphdomModule.default.default
 
 const serverPaths = new Set([
+  '_ws',
   'api',
   'static',
   'public',

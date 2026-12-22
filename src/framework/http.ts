@@ -1,19 +1,15 @@
-import { requests, setServer } from './context.ts'
-import { closeDatabase, openDatabase } from './database.ts'
+import { getRequestHost, requests, setServer } from './context.ts'
 import { getLanguage } from './i18n.ts'
 import { MAX_UPLOAD_BYTES, VARIANTS_DIR } from './media.ts'
-import { getRoute } from './router.ts'
+import { createRoutes } from './router.ts'
 
 import { StatusCodes } from 'http-status-codes'
 
 import type { HttpServerOptions, RequestContext } from './types.ts'
 import type { Server } from 'bun'
 
-export { closeDatabase, openDatabase }
-export { getRoute }
-export { getContext, publish, requests } from './context.ts'
-
 const cspHeader = Bun.env.CSP_HEADER_VALUE || "frame-ancestors 'self'"
+const bootId = crypto.randomUUID()
 
 function withCsp(response: Response): Response {
   if (!response.headers.has('Content-Security-Policy')) {
@@ -23,44 +19,32 @@ function withCsp(response: Response): Response {
   return response
 }
 
-export async function handleRequest(
-  request: Request
+export async function runRequest(
+  request: Request,
+  method: 'GET' | 'POST',
+  handler: () => Response | Promise<Response>,
+  params: Record<string, string | undefined> = {}
 ): Promise<Response> {
+  if (request.method !== method) {
+    return withCsp(
+      new Response('Method not allowed', {
+        status: StatusCodes.METHOD_NOT_ALLOWED,
+        headers: { Allow: method }
+      })
+    )
+  }
+
   try {
-    const url = new URL(request.url)
-
-    const route = getRoute(`${url.pathname}${url.search}`)
     const language = getLanguage(request.headers.get('cookie') ?? '')
-
-    if (!route) {
-      throw new Error(`No request handler for ${request.url}`)
-    }
-
-    if (request.method !== route.method) {
-      return withCsp(
-        new Response('Method not allowed', {
-          status: StatusCodes.METHOD_NOT_ALLOWED,
-          headers: { Allow: route.method }
-        })
-      )
-    }
-
-    const headers = new Headers({
-      'Content-Language': language.locale
-    })
     const context: RequestContext = {
       request,
+      params,
       statusCode: 0,
-      headers,
-      ...language,
-      ...route
+      headers: new Headers({ 'Content-Language': language.locale }),
+      ...language
     }
 
-    context.response = context
-
-    return withCsp(
-      await requests.run(context, () => route.handler())
-    )
+    return withCsp(await requests.run(context, handler))
   } catch (error) {
     console.error(error)
 
@@ -78,11 +62,8 @@ function upgradeLiveSocket(
 ): Response | undefined {
   const origin = request.headers.get('origin')
   const originHost = origin ? URL.parse(origin)?.host : undefined
-  const host =
-    request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
-    request.headers.get('host')
 
-  if (!originHost || originHost !== host) {
+  if (!originHost || originHost !== getRequestHost(request)) {
     return new Response('Forbidden', {
       status: StatusCodes.FORBIDDEN
     })
@@ -97,8 +78,6 @@ function upgradeLiveSocket(
   })
 }
 
-const bootId = crypto.randomUUID()
-
 export function startHttpServer({
   staticDir,
   publicDir,
@@ -112,16 +91,15 @@ export function startHttpServer({
     routes: {
       ...(staticDir ? { '/static/*': { dir: staticDir } } : {}),
       ...(publicDir ? { '/public/*': { dir: publicDir } } : {}),
-      '/media/variants/*': { dir: VARIANTS_DIR }
+      '/media/variants/*': { dir: VARIANTS_DIR },
+      '/_ws': (request, bunServer) =>
+        upgradeLiveSocket(request, bunServer),
+      ...createRoutes(runRequest)
     },
-    fetch(request, bunServer) {
-      if (
-        request.headers.get('upgrade')?.toLowerCase() === 'websocket'
-      ) {
-        return upgradeLiveSocket(request, bunServer)
-      }
-
-      return handleRequest(request)
+    fetch() {
+      return withCsp(
+        new Response('Not found', { status: StatusCodes.NOT_FOUND })
+      )
     },
     websocket: {
       maxPayloadLength: 8192,

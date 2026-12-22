@@ -3,7 +3,7 @@ import { getContext } from '#context'
 export const route = '/*'
 
 export default () => {
-  getContext().response.statusCode = 404
+  getContext().statusCode = 404
 
   return (
     <>

@@ -48,6 +48,19 @@ const voidElements = new Set([
   'wbr'
 ])
 
+function formatText(value: unknown): string {
+  if (
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'bigint' ||
+    typeof value === 'boolean'
+  ) {
+    return `${value}`
+  }
+
+  return ''
+}
+
 function renderChildren(children: unknown): string {
   if (Array.isArray(children)) {
     let output = ''
@@ -67,7 +80,7 @@ function renderChildren(children: unknown): string {
     return (children as Record<symbol, string>)[html]
   }
 
-  return Bun.escapeHTML(String(children))
+  return Bun.escapeHTML(formatText(children))
 }
 
 export interface FragmentProps {
@@ -89,12 +102,8 @@ export function jsx(
   properties: JsxProps = {},
   key?: unknown
 ): unknown {
-  const props: JsxProps = { ...properties, key }
-
-  delete props.key
-
   if (type === Fragment) {
-    return props.children
+    return properties.children
   }
 
   if (typeof type === 'function') {
@@ -108,13 +117,16 @@ export function jsx(
       getContext().scripts?.add(assets.browserScript)
     }
 
-    return type(props)
+    return type(
+      key === undefined ? properties : { ...properties, key }
+    )
   }
 
+  let props = properties
   let prefix = ''
 
-  if (type === 'form' && typeof props.action === 'function') {
-    const action = props.action as ActionFunction
+  if (type === 'form' && typeof properties.action === 'function') {
+    const action = properties.action as ActionFunction
     const registered = getActionUrl(action)
 
     if (!registered) {
@@ -126,8 +138,11 @@ export function jsx(
     const context = getContext()
     const csrfToken = (context.csrfToken ??= Bun.CSRF.generate())
 
-    props.action = registered
-    props.method ??= 'post'
+    props = {
+      ...properties,
+      action: registered,
+      method: properties.method ?? 'post'
+    }
     prefix = `<input type="hidden" name="_dforum_client" value="1" disabled><input type="hidden" name="_dforum_csrf" value="${Bun.escapeHTML(csrfToken)}">`
   }
 
@@ -147,7 +162,7 @@ export function jsx(
     attributes +=
       value === true
         ? ` ${name}`
-        : ` ${name}="${Bun.escapeHTML(String(value))}"`
+        : ` ${name}="${Bun.escapeHTML(formatText(value))}"`
   }
 
   const openingTag = `<${type}${attributes}>`

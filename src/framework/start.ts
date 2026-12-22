@@ -1,8 +1,7 @@
 import { closeDatabase, openDatabase } from './database.ts'
 import { startHttpServer } from './http.ts'
-import { ORIGINALS_DIR, VARIANTS_DIR } from './media.ts'
+import { ensureMediaDirs } from './media.ts'
 
-import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const srcDir = resolve(import.meta.dir, '..')
@@ -10,8 +9,7 @@ const staticDir = resolve(import.meta.dir, '../../dist/static')
 const publicDir = resolve(import.meta.dir, '../app/public')
 
 await openDatabase()
-mkdirSync(ORIGINALS_DIR, { recursive: true })
-mkdirSync(VARIANTS_DIR, { recursive: true })
+ensureMediaDirs()
 
 const server = startHttpServer({
   staticDir,

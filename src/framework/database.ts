@@ -1,5 +1,5 @@
 import { Database } from 'bun:sqlite'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 
 import type { OpenDatabaseOptions } from './types.ts'
@@ -15,17 +15,11 @@ export function getDb(): Database {
 }
 
 function migrationFiles(directory: string): string[] {
-  let files: string[]
-
-  try {
-    files = [...new Bun.Glob('*.sql').scanSync(directory)].sort()
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return []
-    }
-
-    throw error
+  if (!existsSync(directory)) {
+    return []
   }
+
+  const files = [...new Bun.Glob('*.sql').scanSync(directory)].sort()
 
   for (const [index, file] of files.entries()) {
     const prefix = String(index + 1).padStart(3, '0')

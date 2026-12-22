@@ -1,8 +1,7 @@
 import { refresh } from './navigation.ts'
 
-const socketUrl = new URL(location.href)
-socketUrl.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
-socketUrl.hash = ''
+const bootPrefix = '__boot:'
+const socketUrl = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/_ws`
 
 let socket: WebSocket | undefined
 let reloadTimer: ReturnType<typeof setTimeout> | undefined
@@ -25,7 +24,7 @@ function syncSubscriptions() {
 }
 
 function connect() {
-  const current = new WebSocket(socketUrl.href)
+  const current = new WebSocket(socketUrl)
   socket = current
 
   current.addEventListener('open', () => {
@@ -36,9 +35,9 @@ function connect() {
   current.addEventListener('message', (event) => {
     if (
       typeof event.data === 'string' &&
-      event.data.startsWith('__boot:')
+      event.data.startsWith(bootPrefix)
     ) {
-      const nextBootId = event.data.slice(7)
+      const nextBootId = event.data.slice(bootPrefix.length)
 
       if (serverBootId && serverBootId !== nextBootId) {
         location.reload()

@@ -1,10 +1,16 @@
 import { getDb } from '#database'
 
+import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 
 export const MEDIA_DIR = path.resolve('data/media')
 export const ORIGINALS_DIR = path.join(MEDIA_DIR, 'originals')
 export const VARIANTS_DIR = path.join(MEDIA_DIR, 'variants')
+
+export function ensureMediaDirs(): void {
+  mkdirSync(ORIGINALS_DIR, { recursive: true })
+  mkdirSync(VARIANTS_DIR, { recursive: true })
+}
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 const MAX_INPUT_PIXELS = 40_000_000

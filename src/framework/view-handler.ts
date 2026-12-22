@@ -1,19 +1,17 @@
-import './plugins/public.ts'
-
 import { getContext } from './context.ts'
 import { locales } from './i18n.ts'
 import { getViewAssets, renderToString } from './jsx.ts'
 
 import { StatusCodes } from 'http-status-codes'
 
-const { default: Document } = await import(
-  '../app/views/@Root/index.tsx'
-)
+import type { DocumentComponent, ViewComponent } from './types.ts'
 
-export function viewHandler(): Response {
+export function renderView(
+  Document: DocumentComponent,
+  View: ViewComponent
+): Response {
   const context = getContext()
   const { headers } = context
-  const View = context.View!
   const rootAssets = getViewAssets(Document)
   const viewAssets = getViewAssets(View)
 

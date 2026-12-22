@@ -14,31 +14,14 @@ export interface DocumentComponent {
   (props: DocumentProps): unknown
 }
 
-export interface RouteDefinition {
-  method: 'GET' | 'POST'
-  handler: () => Response | Promise<Response>
-  View?: ViewComponent
-  action?: ActionFunction
-}
-
-export interface CompiledRoute {
-  pattern: URLPattern
-  definition: RouteDefinition
-}
-
-export interface MatchedRoute extends RouteDefinition {
-  params: Record<string, string | undefined>
-}
-
 export interface LanguageContext {
   locale: string
   intl: IntlShape<string>
 }
 
-export interface RequestContext
-  extends MatchedRoute, LanguageContext {
+export interface RequestContext extends LanguageContext {
   request: Request
-  response?: RequestContext
+  params: Record<string, string | undefined>
   statusCode: number
   headers: Headers
   stylesheets?: Set<string>

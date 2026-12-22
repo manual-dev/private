@@ -1,21 +1,20 @@
 import './plugins/public.ts'
 
 import { actionHandler } from './action-handler.ts'
-import { getAction, registerAction } from './actions.ts'
+import { registerAction } from './actions.ts'
 import { registerViewAssets } from './jsx.ts'
 import {
   originalMediaHandler,
   uploadHandler
 } from './media-handler.ts'
-import { viewHandler } from './view-handler.ts'
+import { renderView } from './view-handler.ts'
 
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import type {
   ActionFunction,
-  CompiledRoute,
-  MatchedRoute,
+  DocumentComponent,
   ViewComponent
 } from './types.ts'
 
@@ -25,38 +24,56 @@ interface ViewModule {
   [exportName: string]: unknown
 }
 
-const trailingSlashes = /\/+$/u
+export type RunRequest = (
+  request: Request,
+  method: 'GET' | 'POST',
+  handler: () => Response | Promise<Response>,
+  params?: Record<string, string | undefined>
+) => Promise<Response>
 
-function removeTrailingSlashes(pathname: string): string {
-  return pathname.replace(trailingSlashes, '') || '/'
+async function loadModules<T>(
+  loaders: Record<string, () => Promise<T>>
+): Promise<Record<string, T>> {
+  return Object.fromEntries(
+    await Promise.all(
+      Object.entries(loaders).map(
+        async ([file, load]) => [file, await load()] as const
+      )
+    )
+  )
 }
 
-const viewLoaders = import.meta.glob<ViewModule>(
-  '../app/views/**/index.tsx'
-)
-const viewModules = Object.fromEntries(
-  await Promise.all(
-    Object.entries(viewLoaders).map(
-      async ([file, load]) => [file, await load()] as const
-    )
-  )
-)
+function resolveScope(
+  viewRoute: unknown,
+  viewDir: string
+): string {
+  if (typeof viewRoute !== 'string') {
+    return path.basename(viewDir)
+  }
 
+  if (viewRoute === '/') {
+    return 'Home'
+  }
+
+  return viewRoute.replace(trailingSlashes, '').slice(1)
+}
+
+const trailingSlashes = /\/+$/u
 const viewsDir = path.resolve(import.meta.dir, '../app/views')
-const apiLoaders = import.meta.glob<Record<string, unknown>>(
-  '../app/views/**/api.ts'
-)
-const apiModules = Object.fromEntries(
-  await Promise.all(
-    Object.entries(apiLoaders).map(
-      async ([file, load]) => [file, await load()] as const
+
+const [viewModules, apiModules] = await Promise.all([
+  loadModules(
+    import.meta.glob<ViewModule>('../app/views/**/index.tsx')
+  ),
+  loadModules(
+    import.meta.glob<Record<string, unknown>>(
+      '../app/views/**/api.ts'
     )
   )
-)
+])
 
 for (const [file, mod] of Object.entries(viewModules)) {
-  const absFile = path.resolve(import.meta.dir, file)
-  const viewDir = path.dirname(absFile)
+  const viewDir = path.dirname(path.resolve(import.meta.dir, file))
   const relDir = path
     .relative(viewsDir, viewDir)
     .replaceAll('\\', '/')
@@ -73,16 +90,10 @@ for (const [file, mod] of Object.entries(viewModules)) {
 }
 
 for (const [file, mod] of Object.entries(apiModules)) {
-  const absFile = path.resolve(import.meta.dir, file)
-  const viewDir = path.dirname(absFile)
-  const viewKey = file.replace('/api.ts', '/index.tsx')
-  const viewRoute = viewModules[viewKey]?.route
-  const scope =
-    typeof viewRoute === 'string'
-      ? viewRoute === '/'
-        ? 'Home'
-        : removeTrailingSlashes(viewRoute).slice(1)
-      : path.basename(viewDir)
+  const viewDir = path.dirname(path.resolve(import.meta.dir, file))
+  const viewRoute =
+    viewModules[file.replace('/api.ts', '/index.tsx')]?.route
+  const scope = resolveScope(viewRoute, viewDir)
 
   for (const [name, value] of Object.entries(mod)) {
     if (typeof value === 'function') {
@@ -91,63 +102,50 @@ for (const [file, mod] of Object.entries(apiModules)) {
   }
 }
 
-const viewRoutes = Object.values(viewModules)
-  .flatMap(({ route, default: View }) =>
-    route ? [{ route, View }] : []
-  )
-  .sort(
-    (left, right) =>
-      Number(left.route === '/*') - Number(right.route === '/*')
-  )
+const Document = viewModules['../app/views/@Root/index.tsx']
+  .default as unknown as DocumentComponent
 
-const routes: CompiledRoute[] = [
-  {
-    pattern: new URLPattern({ pathname: '/api', search: 'fn=:fn' }),
-    definition: { method: 'POST', handler: actionHandler }
-  },
-  {
-    pattern: new URLPattern({ pathname: '/api' }),
-    definition: { method: 'POST', handler: actionHandler }
-  },
-  {
-    pattern: new URLPattern({ pathname: '/upload' }),
-    definition: { method: 'POST', handler: uploadHandler }
-  },
-  {
-    pattern: new URLPattern({ pathname: '/media/:id/original' }),
-    definition: { method: 'GET', handler: originalMediaHandler }
-  },
-  ...viewRoutes.map(({ route, View }) => ({
-    pattern: new URLPattern({
-      pathname: removeTrailingSlashes(route)
-    }),
-    definition: { method: 'GET' as const, handler: viewHandler, View }
-  }))
-]
+function createViewRoute(
+  runRequest: RunRequest,
+  View: ViewComponent
+): (request: Request) => Promise<Response> {
+  return (request: Request) =>
+    runRequest(request, 'GET', () => renderView(Document, View))
+}
 
-export function getRoute(
-  requestUrl: string
-): MatchedRoute | undefined {
-  const url = new URL(requestUrl, 'http://localhost')
+export function createRoutes(
+  runRequest: RunRequest
+): Record<string, (request: Request) => Promise<Response>> {
+  const routes: Record<
+    string,
+    (request: Request) => Promise<Response>
+  > = {
+    '/api': (request) => runRequest(request, 'POST', actionHandler),
+    '/upload': (request) =>
+      runRequest(request, 'POST', uploadHandler),
+    '/media/:id/original': (request) =>
+      runRequest(
+        request,
+        'GET',
+        originalMediaHandler,
+        (request as Request & { params?: Record<string, string> })
+          .params
+      )
+  }
 
-  url.pathname = removeTrailingSlashes(url.pathname)
+  for (const { route, default: View } of Object.values(viewModules)) {
+    if (!route) {
+      continue
+    }
 
-  for (const { pattern, definition } of routes) {
-    const match = pattern.exec(url)
+    const handler = createViewRoute(runRequest, View)
 
-    if (match) {
-      const params = {
-        ...match.pathname.groups,
-        ...match.search.groups
-      }
+    routes[route] = handler
 
-      return {
-        ...definition,
-        ...(params.fn ? { action: getAction(params.fn) } : {}),
-        params
-      }
+    if (route !== '/' && route !== '/*' && !route.endsWith('/')) {
+      routes[`${route}/`] = handler
     }
   }
 
-  return undefined
+  return routes
 }

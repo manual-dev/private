@@ -1,20 +1,7 @@
-import { getContext } from './context.ts'
+import { getAction } from './actions.ts'
+import { getContext, getSafeRedirectLocation } from './context.ts'
 
 import { StatusCodes } from 'http-status-codes'
-
-function getSafeRedirectLocation(request: Request): string {
-  const referer = request.headers.get('referer')
-  const url = referer ? URL.parse(referer) : undefined
-  const host =
-    request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
-    request.headers.get('host')
-
-  if (!url || url.host !== host) {
-    return '/'
-  }
-
-  return `${url.pathname}${url.search}`
-}
 
 async function readForm(
   request: Request
@@ -34,7 +21,9 @@ async function readForm(
 }
 
 export async function actionHandler(): Promise<Response> {
-  const { action: apiFunction, request, headers } = getContext()
+  const { request, headers } = getContext()
+  const fn = new URL(request.url).searchParams.get('fn')
+  const apiFunction = fn ? getAction(fn) : undefined
 
   headers.set('Cache-Control', 'no-store')
 
