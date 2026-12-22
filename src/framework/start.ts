@@ -4,6 +4,7 @@ import { closeDatabase, openDatabase } from './database.ts'
 import { startHttpServer } from './http.ts'
 import { ORIGINALS_DIR, VARIANTS_DIR } from './media.ts'
 
+const srcDir = resolve(import.meta.dir, '..')
 const staticDir = resolve(import.meta.dir, '../../dist/static')
 
 await openDatabase()
@@ -15,18 +16,23 @@ const server = startHttpServer({
   host: Bun.env.HOST ?? '0.0.0.0'
 })
 
-const tests = Bun.spawn(
-  [
-    process.execPath,
-    'test',
-    'src/framework/jsx.unit.test.tsx',
-    'src/framework/server.unit.test.tsx'
-  ],
-  { stdout: 'inherit', stderr: 'inherit' }
-)
+const unitTests = [
+  ...new Bun.Glob('**/*.unit.test.{ts,tsx}').scanSync(srcDir)
+].map((file) => resolve(srcDir, file))
+
+for (const file of unitTests) {
+  await import(file, { with: { type: 'text' } })
+}
+
+const tests = unitTests.length
+  ? Bun.spawn([process.execPath, 'test', ...unitTests], {
+      stdout: 'inherit',
+      stderr: 'inherit'
+    })
+  : undefined
 
 function shutdown(): void {
-  tests.kill()
+  tests?.kill()
   void server.stop(true)
   closeDatabase()
 }
