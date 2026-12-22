@@ -10,6 +10,15 @@ const baseMessageGlob = new Bun.Glob('**/messages.json')
 const translationGlob = new Bun.Glob('**/*.json')
 const scopeSeparator = '__'
 const nonAlphanumericPattern = /[^a-zA-Z0-9]/g
+const messagesImportPattern = /^\.\.?\/(?:.*\/)?messages$/
+const defaultRootDir = path.resolve(import.meta.dir, '../../..')
+const defaultViewsDir = path.join(defaultRootDir, 'src/app/views')
+const defaultMessagesDir = path.join(
+  defaultRootDir,
+  'src/app/messages'
+)
+const defaultOutDir = path.join(defaultRootDir, 'dist/i18n')
+const defaultCompiledViewsDir = path.join(defaultOutDir, 'views')
 
 function scopeToId(scope: string): string {
   return scope.replaceAll(nonAlphanumericPattern, '_')
@@ -260,12 +269,46 @@ export async function buildMessages({
   }
 }
 
-if (import.meta.main) {
-  const rootDir = path.resolve(import.meta.dir, '../../..')
+export const i18nPlugin: Bun.BunPlugin = {
+  name: 'dforum-i18n',
+  setup(build) {
+    build.onResolve({ filter: messagesImportPattern }, (args) => {
+      if (!args.importer) {
+        return null
+      }
 
+      const importerDir = path.dirname(path.resolve(args.importer))
+      const targetViewDir = path.dirname(
+        path.resolve(importerDir, args.path)
+      )
+      const rel = path
+        .relative(defaultViewsDir, targetViewDir)
+        .replaceAll('\\', '/')
+
+      if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+        return null
+      }
+
+      const compiledPath = path.join(
+        defaultCompiledViewsDir,
+        `${rel}.js`
+      )
+
+      if (!fs.existsSync(compiledPath)) {
+        return null
+      }
+
+      return { path: compiledPath }
+    })
+  }
+}
+
+await Bun.plugin(i18nPlugin)
+
+if (import.meta.main) {
   await buildMessages({
-    viewsDir: path.join(rootDir, 'src/app/views'),
-    messagesDir: path.join(rootDir, 'src/app/messages'),
-    outDir: path.join(rootDir, 'dist/i18n')
+    viewsDir: defaultViewsDir,
+    messagesDir: defaultMessagesDir,
+    outDir: defaultOutDir
   })
 }

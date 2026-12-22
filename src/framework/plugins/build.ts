@@ -1,5 +1,4 @@
 import { buildMessages } from './i18n.ts'
-import './messages.ts'
 import { publicPlugin } from './public.ts'
 
 import { existsSync, mkdirSync } from 'node:fs'

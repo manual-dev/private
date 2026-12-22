@@ -1,5 +1,3 @@
-import './plugins/messages.ts'
-
 import { requests } from './context.ts'
 import { getLanguage, isLocale, locales } from './i18n.ts'
 import { buildMessages } from './plugins/i18n.ts'
