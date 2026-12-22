@@ -11,8 +11,8 @@
     "#media": "./src/framework/media.ts"
   },
   "scripts": {
-    "dev": "sh -c 'exec \"$HOME/.bun/bin/bun\" --watch --check src/framework/start.ts' --",
-    "start": "bun --watch --check src/framework/start.ts"
+    "dev": "sh -c '\"$HOME/.bun/bin/bun\" --no-preload src/framework/plugins/i18n.ts && exec \"$HOME/.bun/bin/bun\" --watch --check src/framework/start.ts' --",
+    "start": "bun --no-preload src/framework/plugins/i18n.ts && bun --watch --check src/framework/start.ts"
   },
   "dependencies": {
     "@inlang/paraglide-js": "^3.5.1",

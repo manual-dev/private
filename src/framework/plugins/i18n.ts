@@ -259,3 +259,13 @@ export async function buildMessages({
     }
   }
 }
+
+if (import.meta.main) {
+  const rootDir = path.resolve(import.meta.dir, '../../..')
+
+  await buildMessages({
+    viewsDir: path.join(rootDir, 'src/app/views'),
+    messagesDir: path.join(rootDir, 'src/app/messages'),
+    outDir: path.join(rootDir, 'dist/i18n')
+  })
+}
