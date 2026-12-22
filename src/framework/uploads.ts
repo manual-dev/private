@@ -11,13 +11,17 @@ export const UPLOAD_WIDTHS = [128, 256, 480, 768, 1280, 1920] as const
 
 const MAX_INPUT_PIXELS = 40_000_000
 const ALLOWED_WIDTHS = new Set<number>(UPLOAD_WIDTHS)
-const FORMAT_EXTENSIONS: Record<string, string> = {
+const IMAGE_EXTENSIONS: Record<string, string> = {
   jpeg: 'jpg',
   jpg: 'jpg',
   png: 'png',
-  webp: 'webp'
+  webp: 'webp',
+  gif: 'gif'
 }
-const KEY_PATTERN = /^[a-f0-9]{64}\.(jpg|png|webp)$/
+const KEY_PATTERN = /^[a-f0-9]{64}\.[a-z0-9]{1,10}$/
+const INLINE_KEY_PATTERN = /^[a-f0-9]{64}\.(jpg|png|webp|gif)$/
+const RESIZABLE_KEY_PATTERN = /^[a-f0-9]{64}\.(jpg|png|webp)$/
+const EXT_PATTERN = /^[a-z0-9]{1,10}$/
 const VARIANT_FILE_PATTERN = /^(\d+)\.webp$/
 
 export interface UploadedFile {
@@ -25,12 +29,19 @@ export interface UploadedFile {
   url: string
   mimeType: string
   size: number
-  width: number
-  height: number
+  width?: number
+  height?: number
 }
 
 interface RouteRequest extends Request {
   params?: Record<string, string>
+}
+
+interface ImageInfo {
+  ext: string
+  mimeType: string
+  width: number
+  height: number
 }
 
 function originalPath(key: string): string {
@@ -43,6 +54,36 @@ function variantPath(key: string, width: number): string {
 
 function sha256(data: Uint8Array): string {
   return new Bun.CryptoHasher('sha256').update(data).digest('hex')
+}
+
+function safeExtension(filename: string): string {
+  const raw = path.extname(filename).slice(1).toLowerCase()
+
+  return EXT_PATTERN.test(raw) ? raw : 'bin'
+}
+
+async function detectImage(
+  data: Uint8Array
+): Promise<ImageInfo | undefined> {
+  try {
+    const metadata = await new Bun.Image(data, {
+      maxPixels: MAX_INPUT_PIXELS
+    }).metadata()
+    const ext = IMAGE_EXTENSIONS[metadata.format]
+
+    if (!ext) {
+      return undefined
+    }
+
+    return {
+      ext,
+      mimeType: ext === 'jpg' ? 'image/jpeg' : `image/${ext}`,
+      width: metadata.width,
+      height: metadata.height
+    }
+  } catch {
+    return undefined
+  }
 }
 
 async function deleteIfExists(filePath: string): Promise<void> {
@@ -75,22 +116,8 @@ export async function upload(
   }
 
   const data = await file.bytes()
-  let metadata: { width: number; height: number; format: string }
-
-  try {
-    metadata = await new Bun.Image(data, {
-      maxPixels: MAX_INPUT_PIXELS
-    }).metadata()
-  } catch {
-    return undefined
-  }
-
-  const ext = FORMAT_EXTENSIONS[metadata.format]
-
-  if (!ext) {
-    return undefined
-  }
-
+  const image = await detectImage(data)
+  const ext = image ? image.ext : safeExtension(file.name)
   const key = `${sha256(data)}.${ext}`
   const target = originalPath(key)
 
@@ -99,13 +126,16 @@ export async function upload(
     await Bun.write(target, data)
   }
 
+  const mimeType = image
+    ? image.mimeType
+    : file.type || Bun.file(target).type || 'application/octet-stream'
+
   return {
     key,
     url: uploadUrl(key),
-    mimeType: ext === 'jpg' ? 'image/jpeg' : `image/${ext}`,
+    mimeType,
     size: data.byteLength,
-    width: metadata.width,
-    height: metadata.height
+    ...(image ? { width: image.width, height: image.height } : {})
   }
 }
 
@@ -147,13 +177,16 @@ export async function serveUpload(request: Request): Promise<Response> {
     return new Response(null, { status: StatusCodes.NOT_FOUND })
   }
 
-  const download = new URL(request.url).searchParams.has('download')
+  const forceDownload =
+    !INLINE_KEY_PATTERN.test(key) ||
+    new URL(request.url).searchParams.has('download')
 
   return new Response(file, {
     status: StatusCodes.OK,
     headers: {
       'Cache-Control': 'public, max-age=31536000, immutable',
-      ...(download
+      'X-Content-Type-Options': 'nosniff',
+      ...(forceDownload
         ? { 'Content-Disposition': `attachment; filename="${key}"` }
         : {})
     }
@@ -175,7 +208,7 @@ export async function serveUploadVariant(
   const match = VARIANT_FILE_PATTERN.exec(params?.file ?? '')
   const width = match ? Number(match[1]) : 0
 
-  if (!KEY_PATTERN.test(key) || !ALLOWED_WIDTHS.has(width)) {
+  if (!RESIZABLE_KEY_PATTERN.test(key) || !ALLOWED_WIDTHS.has(width)) {
     return new Response(null, { status: StatusCodes.NOT_FOUND })
   }
 
@@ -187,7 +220,8 @@ export async function serveUploadVariant(
       status: StatusCodes.OK,
       headers: {
         'Cache-Control': 'public, max-age=31536000, immutable',
-        'Content-Type': 'image/webp'
+        'Content-Type': 'image/webp',
+        'X-Content-Type-Options': 'nosniff'
       }
     })
   }
@@ -216,7 +250,8 @@ export async function serveUploadVariant(
     status: StatusCodes.OK,
     headers: {
       'Cache-Control': 'public, max-age=31536000, immutable',
-      'Content-Type': 'image/webp'
+      'Content-Type': 'image/webp',
+      'X-Content-Type-Options': 'nosniff'
     }
   })
 }

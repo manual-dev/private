@@ -37,8 +37,8 @@ export async function uploadImage({
         path.basename(file.name || 'upload'),
         saved.mimeType,
         saved.size,
-        saved.width,
-        saved.height
+        saved.width ?? null,
+        saved.height ?? null
       )
     })
   )

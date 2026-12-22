@@ -4,13 +4,15 @@ import { removeImage, uploadImage } from './api.ts'
 
 export const route = '/media-demo'
 
+const RESIZABLE_KEY_PATTERN = /\.(?:jpg|png|webp)$/
+
 interface MediaRow {
   id: number
   key: string
   filename: string
   size: number
-  width: number
-  height: number
+  width: number | null
+  height: number | null
 }
 
 function formatBytes(bytes: number): string {
@@ -43,9 +45,10 @@ export default () => {
         </p>
         <h1>media library demo</h1>
         <p class='media-subtitle'>
-          Upload JPEG, PNG, or WebP images (up to 10 MB). Originals are
-          deduplicated by SHA-256 and resized to cached WebP variants on
-          demand with Bun.Image.
+          Upload any file (up to 10 MB). Files are deduplicated by
+          SHA-256 and served from /uploads; JPEG, PNG, and WebP images
+          can also be resized to cached WebP variants on demand with
+          Bun.Image.
         </p>
       </header>
 
@@ -58,24 +61,29 @@ export default () => {
           <input
             type='file'
             name='file'
-            accept='image/jpeg,image/png,image/webp'
             multiple
             required
           />
-          <span data-file-label>Choose images to upload</span>
+          <span data-file-label>Choose files to upload</span>
         </label>
-        <button type='submit'>upload image</button>
+        <button type='submit'>upload file</button>
       </form>
 
       {items.length === 0 ? (
         <p class='media-empty'>
-          No media uploaded yet. Upload an image above to preview it and
-          generate cached WebP variants on demand.
+          No files uploaded yet. Upload a document or image above.
         </p>
       ) : (
         <div class='media-grid'>
           {items.map((item) => {
-            const widths = uploadWidths(item.width)
+            const isResizable =
+              item.width !== null &&
+              item.height !== null &&
+              RESIZABLE_KEY_PATTERN.test(item.key)
+            const widths =
+              isResizable && item.width !== null
+                ? uploadWidths(item.width)
+                : []
             const srcset = widths
               .map((width) => `${uploadUrl(item.key, width)} ${width}w`)
               .join(', ')
@@ -87,41 +95,49 @@ export default () => {
                 class='media-card'
                 key={item.id}
               >
-                <img
-                  class='media-preview'
-                  src={uploadUrl(item.key, largestWidth)}
-                  srcset={srcset}
-                  sizes='(max-width: 720px) 100vw, 480px'
-                  width={item.width}
-                  height={item.height}
-                  alt={item.filename}
-                  loading='lazy'
-                />
+                {isResizable &&
+                  item.width !== null &&
+                  item.height !== null && (
+                    <img
+                      class='media-preview'
+                      src={uploadUrl(item.key, largestWidth)}
+                      srcset={srcset}
+                      sizes='(max-width: 720px) 100vw, 480px'
+                      width={item.width}
+                      height={item.height}
+                      alt={item.filename}
+                      loading='lazy'
+                    />
+                  )}
 
                 <div class='media-body'>
                   <div class='media-title-row'>
                     <h2>{item.filename}</h2>
                     <span class='media-meta'>
-                      {item.width}×{item.height} ·{' '}
-                      {formatBytes(item.size)} original
+                      {item.width !== null && item.height !== null
+                        ? `${item.width}×${item.height} · `
+                        : ''}
+                      {formatBytes(item.size)}
                     </span>
                   </div>
 
-                  <p class='media-meta'>
-                    On-demand WebP sizes:{' '}
-                    {widths.map((width, index) => (
-                      <>
-                        {index > 0 ? ' · ' : ''}
-                        <a
-                          href={uploadUrl(item.key, width)}
-                          target='_blank'
-                          rel='noreferrer'
-                        >
-                          {width}w
-                        </a>
-                      </>
-                    ))}
-                  </p>
+                  {widths.length > 0 && (
+                    <p class='media-meta'>
+                      On-demand WebP sizes:{' '}
+                      {widths.map((width, index) => (
+                        <>
+                          {index > 0 ? ' · ' : ''}
+                          <a
+                            href={uploadUrl(item.key, width)}
+                            target='_blank'
+                            rel='noreferrer'
+                          >
+                            {width}w
+                          </a>
+                        </>
+                      ))}
+                    </p>
+                  )}
 
                   <div class='media-actions'>
                     <a

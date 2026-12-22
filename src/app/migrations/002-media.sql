@@ -4,7 +4,7 @@ CREATE TABLE media (
   filename TEXT NOT NULL,
   mime_type TEXT NOT NULL,
   size INTEGER NOT NULL,
-  width INTEGER NOT NULL,
-  height INTEGER NOT NULL,
+  width INTEGER,
+  height INTEGER,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) STRICT;
