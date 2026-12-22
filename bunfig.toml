@@ -11,6 +11,20 @@ port = 3000
 [test]
 preload = ["./src/framework/plugins/index.ts"]
 
+[fmt]
+singleAttributePerLine = true
+objectWrap = "preserve"
+experimentalOperatorPosition = "end"
+semi = false
+jsxSingleQuote = true
+singleQuote = true
+tabWidth = 2
+quoteProps = "consistent"
+bracketSpacing = true
+printWidth = 70
+trailingComma = "none"
+ignorePatterns = ["dist/", "data/", "node_modules/"]
+
 [lint]
 plugins = ["./oxlint.rules.ts"]
 ignorePatterns = ["dist/", "data/", "node_modules/"]
