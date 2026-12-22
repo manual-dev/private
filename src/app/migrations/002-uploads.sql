@@ -1,4 +1,4 @@
-CREATE TABLE media (
+CREATE TABLE uploads (
   id INTEGER PRIMARY KEY,
   key TEXT NOT NULL UNIQUE,
   filename TEXT NOT NULL,

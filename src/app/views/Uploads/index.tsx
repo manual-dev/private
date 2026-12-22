@@ -1,12 +1,12 @@
 import { getDb } from '#database'
 import { uploadUrl, uploadWidths } from '#uploads'
-import { removeImage, uploadImage } from './api.ts'
+import { removeUpload, uploadFile } from './api.ts'
 
-export const route = '/media-demo'
+export const route = '/uploads-demo'
 
 const RESIZABLE_KEY_PATTERN = /\.(?:jpg|png|webp)$/
 
-interface MediaRow {
+interface UploadRow {
   id: number
   key: string
   filename: string
@@ -30,21 +30,21 @@ function formatBytes(bytes: number): string {
 export default () => {
   const items = getDb()
     .query(
-      'SELECT id, key, filename, size, width, height FROM media ORDER BY id DESC'
+      'SELECT id, key, filename, size, width, height FROM uploads ORDER BY id DESC'
     )
-    .all() as MediaRow[]
+    .all() as UploadRow[]
 
   return (
     <section
-      class='media-demo'
-      data-live='media'
+      class='uploads-demo'
+      data-live='uploads'
     >
-      <header class='media-header'>
+      <header class='uploads-header'>
         <p>
           <a href='/'>← home</a>
         </p>
-        <h1>media library demo</h1>
-        <p class='media-subtitle'>
+        <h1>uploads demo</h1>
+        <p class='uploads-subtitle'>
           Upload any file (up to 10 MB). Files are deduplicated by
           SHA-256 and served from /uploads; JPEG, PNG, and WebP images
           can also be resized to cached WebP variants on demand with
@@ -53,11 +53,11 @@ export default () => {
       </header>
 
       <form
-        action={uploadImage}
+        action={uploadFile}
         enctype='multipart/form-data'
-        class='media-upload-form'
+        class='uploads-form'
       >
-        <label class='media-dropzone'>
+        <label class='uploads-dropzone'>
           <input
             type='file'
             name='file'
@@ -70,11 +70,11 @@ export default () => {
       </form>
 
       {items.length === 0 ? (
-        <p class='media-empty'>
+        <p class='uploads-empty'>
           No files uploaded yet. Upload a document or image above.
         </p>
       ) : (
-        <div class='media-grid'>
+        <div class='uploads-grid'>
           {items.map((item) => {
             const isResizable =
               item.width !== null &&
@@ -92,14 +92,14 @@ export default () => {
 
             return (
               <article
-                class='media-card'
+                class='uploads-card'
                 key={item.id}
               >
                 {isResizable &&
                   item.width !== null &&
                   item.height !== null && (
                     <img
-                      class='media-preview'
+                      class='uploads-preview'
                       src={uploadUrl(item.key, largestWidth)}
                       srcset={srcset}
                       sizes='(max-width: 720px) 100vw, 480px'
@@ -110,10 +110,10 @@ export default () => {
                     />
                   )}
 
-                <div class='media-body'>
-                  <div class='media-title-row'>
+                <div class='uploads-body'>
+                  <div class='uploads-title-row'>
                     <h2>{item.filename}</h2>
-                    <span class='media-meta'>
+                    <span class='uploads-meta'>
                       {item.width !== null && item.height !== null
                         ? `${item.width}×${item.height} · `
                         : ''}
@@ -122,7 +122,7 @@ export default () => {
                   </div>
 
                   {widths.length > 0 && (
-                    <p class='media-meta'>
+                    <p class='uploads-meta'>
                       On-demand WebP sizes:{' '}
                       {widths.map((width, index) => (
                         <>
@@ -139,14 +139,14 @@ export default () => {
                     </p>
                   )}
 
-                  <div class='media-actions'>
+                  <div class='uploads-actions'>
                     <a
                       href={`${uploadUrl(item.key)}?download=1`}
-                      class='media-link-button'
+                      class='uploads-link-button'
                     >
                       download original
                     </a>
-                    <form action={removeImage}>
+                    <form action={removeUpload}>
                       <input
                         type='hidden'
                         name='id'
@@ -154,7 +154,7 @@ export default () => {
                       />
                       <button
                         type='submit'
-                        class='media-delete-button'
+                        class='uploads-delete-button'
                       >
                         delete
                       </button>

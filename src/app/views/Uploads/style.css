@@ -1,4 +1,4 @@
-.media-demo {
+.uploads-demo {
   max-inline-size: 62rem;
   margin-inline: auto;
   padding: 1.5rem 1.25rem 3rem;
@@ -10,7 +10,7 @@
   color: #141923;
 }
 
-.media-header {
+.uploads-header {
   margin-block-end: 1.25rem;
 
   h1 {
@@ -22,11 +22,11 @@
   }
 }
 
-.media-subtitle {
+.uploads-subtitle {
   color: #5a6475;
 }
 
-.media-upload-form {
+.uploads-form {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -49,7 +49,7 @@
   }
 }
 
-.media-dropzone {
+.uploads-dropzone {
   display: flex;
   flex: 1 1 18rem;
   flex-wrap: wrap;
@@ -58,7 +58,7 @@
   font-weight: 500;
 }
 
-.media-empty {
+.uploads-empty {
   padding: 2rem 1rem;
   border: 1px dashed #cbd5e1;
   border-radius: 10px;
@@ -66,19 +66,19 @@
   text-align: center;
 }
 
-.media-grid {
+.uploads-grid {
   display: grid;
   gap: 1.25rem;
 }
 
-.media-card {
+.uploads-card {
   overflow: hidden;
   border: 1px solid #dfe4ec;
   border-radius: 10px;
   background: #fff;
 }
 
-.media-preview {
+.uploads-preview {
   display: block;
   inline-size: 100%;
   max-block-size: 24rem;
@@ -86,13 +86,13 @@
   background: #f1f5f9;
 }
 
-.media-body {
+.uploads-body {
   padding: 1rem;
   display: grid;
   gap: 0.65rem;
 }
 
-.media-title-row {
+.uploads-title-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -106,13 +106,13 @@
   }
 }
 
-.media-meta {
+.uploads-meta {
   margin: 0;
   font-size: 0.85rem;
   color: #5a6475;
 }
 
-.media-actions {
+.uploads-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -120,12 +120,12 @@
   gap: 0.5rem;
 }
 
-.media-link-button {
+.uploads-link-button {
   font-size: 0.9rem;
   color: #1d4ed8;
 }
 
-.media-delete-button {
+.uploads-delete-button {
   padding: 0.35rem 0.75rem;
   border: 1px solid #fecaca;
   border-radius: 6px;

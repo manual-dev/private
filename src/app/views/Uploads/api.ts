@@ -4,7 +4,7 @@ import { deleteUpload, upload } from '#uploads'
 
 import path from 'node:path'
 
-export async function uploadImage({
+export async function uploadFile({
   data
 }: {
   data: Record<string, FormDataEntryValue | FormDataEntryValue[]>
@@ -19,7 +19,7 @@ export async function uploadImage({
   }
 
   const insert = getDb().prepare(
-    `INSERT INTO media (key, filename, mime_type, size, width, height)
+    `INSERT INTO uploads (key, filename, mime_type, size, width, height)
      VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(key) DO NOTHING`
   )
@@ -43,10 +43,10 @@ export async function uploadImage({
     })
   )
 
-  publish('media')
+  publish('uploads')
 }
 
-export async function removeImage({
+export async function removeUpload({
   data
 }: {
   data: Record<string, FormDataEntryValue | FormDataEntryValue[]>
@@ -58,12 +58,12 @@ export async function removeImage({
   }
 
   const deleted = getDb()
-    .query('DELETE FROM media WHERE id = ? RETURNING key')
+    .query('DELETE FROM uploads WHERE id = ? RETURNING key')
     .get(id) as { key: string } | undefined
 
   if (deleted) {
     await deleteUpload(deleted.key)
   }
 
-  publish('media')
+  publish('uploads')
 }

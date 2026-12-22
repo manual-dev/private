@@ -1,5 +1,5 @@
 const input = document.querySelector<HTMLInputElement>(
-  '.media-upload-form input[type="file"]'
+  '.uploads-form input[type="file"]'
 )
 const label = document.querySelector('[data-file-label]')
 
@@ -22,5 +22,5 @@ input?.addEventListener('change', () => {
     files.reduce((sum, file) => sum + file.size, 0) / 1024
   )
 
-  label.textContent = `${files.length} images selected (${totalKb} KB)`
+  label.textContent = `${files.length} files selected (${totalKb} KB)`
 })

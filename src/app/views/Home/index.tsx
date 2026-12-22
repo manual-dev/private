@@ -20,7 +20,7 @@ export default () => {
         <a href='/assets'>{m.assets}</a>
       </p>
       <p>
-        <a href='/media-demo'>try media uploads</a>
+        <a href='/uploads-demo'>try uploads</a>
       </p>
       <p>
         <a href='/translations'>{m.translations}</a>
