@@ -1,3 +1,6 @@
+jsx = "react-jsx"
+jsxImportSource = "#jsx"
+
 [install.lockfile]
 save = false
 
