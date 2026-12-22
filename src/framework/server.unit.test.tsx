@@ -61,7 +61,10 @@ test('renders routed views with document and view assets', async () => {
   expect(response.status).toBe(200)
   expect(response.headers.get('content-security-policy')).toBeTruthy()
   expect(response.headers.get('content-language')).toBe('en')
-  const head = html.slice(html.indexOf('<head>'), html.indexOf('</head>'))
+  const head = html.slice(
+    html.indexOf('<head>'),
+    html.indexOf('</head>')
+  )
   const body = html.slice(html.indexOf('<body>'))
 
   expect(head).toContain('<meta charSet="utf-8">')
@@ -107,7 +110,7 @@ test('extracts pathname and search from referer with / fallback', () => {
   const withReferer = new Request('http://internal/', {
     headers: {
       'x-forwarded-host': 'example.com, proxy.local',
-      referer: 'https://example.com/live?tab=1'
+      'referer': 'https://example.com/live?tab=1'
     }
   })
   const withoutReferer = new Request('http://example.com/')
@@ -127,7 +130,7 @@ test('rejects cross-site and cross-origin requests at the top', async () => {
   const crossSiteFetch = await routes['/'](
     new Request('http://example.com/', {
       headers: {
-        host: 'example.com',
+        'host': 'example.com',
         'sec-fetch-site': 'cross-site',
         'sec-fetch-dest': 'empty'
       }
@@ -136,8 +139,8 @@ test('rejects cross-site and cross-origin requests at the top', async () => {
   const sameOrigin = await routes['/'](
     new Request('http://example.com/', {
       headers: {
-        host: 'example.com',
-        origin: 'http://example.com',
+        'host': 'example.com',
+        'origin': 'http://example.com',
         'sec-fetch-site': 'same-origin'
       }
     })
@@ -145,7 +148,7 @@ test('rejects cross-site and cross-origin requests at the top', async () => {
   const iframeDoc = await routes['/'](
     new Request('http://example.com/', {
       headers: {
-        host: 'example.com',
+        'host': 'example.com',
         'sec-fetch-site': 'cross-site',
         'sec-fetch-dest': 'iframe'
       }

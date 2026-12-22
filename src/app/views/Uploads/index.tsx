@@ -85,7 +85,9 @@ export default () => {
                 ? uploadWidths(item.width)
                 : []
             const srcset = widths
-              .map((width) => `${uploadUrl(item.key, width)} ${width}w`)
+              .map(
+                (width) => `${uploadUrl(item.key, width)} ${width}w`
+              )
               .join(', ')
 
             const largestWidth = widths[widths.length - 1]

@@ -1,6 +1,8 @@
 const plurals = new Intl.PluralRules('es')
 const numberFormat = new Intl.NumberFormat('es')
-const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'medium' })
+const dateFormat = new Intl.DateTimeFormat('es', {
+  dateStyle: 'medium'
+})
 
 export default {
   back: '← inicio',
@@ -18,10 +20,17 @@ export default {
   featureCurrency: 'formato de moneda',
   featureDate: 'formato de fecha',
   featureFallback: 'respaldo automático',
-  greeting: ({ name }: { name: string }) => `Bienvenido de nuevo, ${name}.`,
+  greeting: ({ name }: { name: string }) =>
+    `Bienvenido de nuevo, ${name}.`,
   replyCount: ({ count }: { count: number }) =>
-    plurals.select(count) === 'one' ? '1 respuesta' : `${count} respuestas`,
-  threadStatus: ({ status }: { status: 'open' | 'pinned' | 'locked' }) => {
+    plurals.select(count) === 'one'
+      ? '1 respuesta'
+      : `${count} respuestas`,
+  threadStatus: ({
+    status
+  }: {
+    status: 'open' | 'pinned' | 'locked'
+  }) => {
     if (status === 'pinned') {
       return 'Hilo fijado'
     }
@@ -32,12 +41,27 @@ export default {
 
     return 'Hilo abierto'
   },
-  memberActivity: ({ name, count }: { name: string; count: number }) =>
+  memberActivity: ({
+    name,
+    count
+  }: {
+    name: string
+    count: number
+  }) =>
     plurals.select(count) === 'one'
       ? `${name} publicó 1 vez`
       : `${name} publicó ${count} veces`,
   views: ({ count }: { count: number }) => numberFormat.format(count),
-  currency: ({ amount, currency }: { amount: number; currency: string }) =>
-    new Intl.NumberFormat('es', { style: 'currency', currency }).format(amount),
+  currency: ({
+    amount,
+    currency
+  }: {
+    amount: number
+    currency: string
+  }) =>
+    new Intl.NumberFormat('es', {
+      style: 'currency',
+      currency
+    }).format(amount),
   updatedAt: ({ date }: { date: Date }) => dateFormat.format(date)
 }

@@ -1,6 +1,8 @@
 const plurals = new Intl.PluralRules('en')
 const numberFormat = new Intl.NumberFormat('en')
-const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
+const dateFormat = new Intl.DateTimeFormat('en', {
+  dateStyle: 'medium'
+})
 
 export default {
   back: '← home',
@@ -21,7 +23,11 @@ export default {
   greeting: ({ name }: { name: string }) => `Welcome back, ${name}.`,
   replyCount: ({ count }: { count: number }) =>
     plurals.select(count) === 'one' ? '1 reply' : `${count} replies`,
-  threadStatus: ({ status }: { status: 'open' | 'pinned' | 'locked' }) => {
+  threadStatus: ({
+    status
+  }: {
+    status: 'open' | 'pinned' | 'locked'
+  }) => {
     if (status === 'pinned') {
       return 'Pinned thread'
     }
@@ -32,13 +38,29 @@ export default {
 
     return 'Open thread'
   },
-  memberActivity: ({ name, count }: { name: string; count: number }) =>
+  memberActivity: ({
+    name,
+    count
+  }: {
+    name: string
+    count: number
+  }) =>
     plurals.select(count) === 'one'
       ? `${name} posted 1 time`
       : `${name} posted ${count} times`,
   views: ({ count }: { count: number }) => numberFormat.format(count),
-  currency: ({ amount, currency }: { amount: number; currency: string }) =>
-    new Intl.NumberFormat('en', { style: 'currency', currency }).format(amount),
+  currency: ({
+    amount,
+    currency
+  }: {
+    amount: number
+    currency: string
+  }) =>
+    new Intl.NumberFormat('en', {
+      style: 'currency',
+      currency
+    }).format(amount),
   updatedAt: ({ date }: { date: Date }) => dateFormat.format(date),
-  englishOnly: 'Only defined in English — other locales fall back automatically.'
+  englishOnly:
+    'Only defined in English — other locales fall back automatically.'
 } as const

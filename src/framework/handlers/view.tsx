@@ -23,10 +23,16 @@ export function viewHandler(view: ViewEntry): Response {
         content='width=device-width, initial-scale=1'
       />
       {document.stylesheets.map((href) => (
-        <link rel='stylesheet' href={href} />
+        <link
+          rel='stylesheet'
+          href={href}
+        />
       ))}
       {document.scripts.map((src) => (
-        <script type='module' src={src} />
+        <script
+          type='module'
+          src={src}
+        />
       ))}
     </>
   )
@@ -39,10 +45,16 @@ export function viewHandler(view: ViewEntry): Response {
           <>
             {view.render()}
             {view.stylesheets.map((href) => (
-              <link rel='stylesheet' href={href} />
+              <link
+                rel='stylesheet'
+                href={href}
+              />
             ))}
             {view.scripts.map((src) => (
-              <script type='module' src={src} />
+              <script
+                type='module'
+                src={src}
+              />
             ))}
           </>
         )

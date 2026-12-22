@@ -42,22 +42,32 @@ function withCsp(response: Response): Response {
 }
 
 function forbidden(): Response {
-  return withCsp(new Response('Forbidden', { status: StatusCodes.FORBIDDEN }))
+  return withCsp(
+    new Response('Forbidden', { status: StatusCodes.FORBIDDEN })
+  )
 }
 
 function isAllowedRequest(request: Request): boolean {
   const site = request.headers.get('sec-fetch-site')
   const dest = request.headers.get('sec-fetch-dest')
   const allowCrossSiteFrame =
-    request.method === 'GET' && (dest === 'document' || dest === 'iframe')
+    request.method === 'GET' &&
+    (dest === 'document' || dest === 'iframe')
 
-  if (site && site !== 'same-origin' && site !== 'none' && !allowCrossSiteFrame) {
+  if (
+    site &&
+    site !== 'same-origin' &&
+    site !== 'none' &&
+    !allowCrossSiteFrame
+  ) {
     return false
   }
 
   const origin = request.headers.get('origin')
 
-  return !origin || URL.parse(origin)?.host === getRequestHost(request)
+  return (
+    !origin || URL.parse(origin)?.host === getRequestHost(request)
+  )
 }
 
 function serveDir(dir: string, prefix: string): RouteHandler {
@@ -120,7 +130,8 @@ export function createRoutes({
     let handler = handlers.get(view.render)
 
     if (!handler) {
-      handler = (request) => runRequest(request, 'GET', () => viewHandler(view))
+      handler = (request) =>
+        runRequest(request, 'GET', () => viewHandler(view))
       handlers.set(view.render, handler)
     }
 
@@ -140,7 +151,9 @@ function upgradeLiveSocket(
 
   return server.upgrade(request)
     ? undefined
-    : new Response('WebSocket upgrade failed', { status: StatusCodes.BAD_REQUEST })
+    : new Response('WebSocket upgrade failed', {
+        status: StatusCodes.BAD_REQUEST
+      })
 }
 
 function guardRoute(handler: RouteHandler): RouteHandler {
@@ -161,21 +174,29 @@ export function startHttpServer({
     ...(port !== undefined ? { port } : {}),
     maxRequestBodySize: MAX_REQUEST_BODY_SIZE,
     routes: {
-      ...(staticDir ? { '/static/*': serveDir(staticDir, '/static/') } : {}),
-      ...(publicDir ? { '/public/*': serveDir(publicDir, '/public/') } : {}),
+      ...(staticDir
+        ? { '/static/*': serveDir(staticDir, '/static/') }
+        : {}),
+      ...(publicDir
+        ? { '/public/*': serveDir(publicDir, '/public/') }
+        : {}),
       '/uploads/:key': guardRoute(serveUpload),
       '/uploads/:key/:file': guardRoute(serveUploadVariant),
       '/_ws': upgradeLiveSocket,
       ...createRoutes()
     },
     fetch() {
-      return withCsp(new Response('Not found', { status: StatusCodes.NOT_FOUND }))
+      return withCsp(
+        new Response('Not found', { status: StatusCodes.NOT_FOUND })
+      )
     },
     websocket: websocketHandler
   })
 
   setServer(server)
-  process.stdout.write(`Bun app is listening on http://${host}:${server.port}\n`)
+  process.stdout.write(
+    `Bun app is listening on http://${host}:${server.port}\n`
+  )
 
   return server
 }

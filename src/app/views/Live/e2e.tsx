@@ -7,7 +7,6 @@ import {
 
 import { expect, test } from 'bun:test'
 
-
 function getRenderTime(view: Bun.WebView): Promise<string | null> {
   return view.evaluate<string | null>(
     `[...document.querySelectorAll('p')].find(p => p.textContent?.includes('this page rendered at'))?.textContent ?? null`

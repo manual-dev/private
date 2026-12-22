@@ -33,6 +33,10 @@ if (isServerEntry) {
 
 const manifestPath = resolve(rootDir, 'dist/manifest.json')
 
-if (isServerEntry || !existsSync(staticDir) || !existsSync(manifestPath)) {
+if (
+  isServerEntry ||
+  !existsSync(staticDir) ||
+  !existsSync(manifestPath)
+) {
   await buildClientAssets(viewsDir, staticDir)
 }

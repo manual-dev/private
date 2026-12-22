@@ -60,7 +60,6 @@ test('leaves regular HTML forms untouched', () => {
 })
 
 test('enhances forms with registered action functions and reuses one CSRF token per render', () => {
-
   const context = {
     request: new Request('http://localhost/'),
     headers: new Headers(),
@@ -99,7 +98,7 @@ test('enhances forms with registered action functions and reuses one CSRF token 
 })
 
 test('throws when a form action function is not registered', () => {
-  expect(() => renderToString(<form action={unregistered} />)).toThrow(
-    'api.ts'
-  )
+  expect(() =>
+    renderToString(<form action={unregistered} />)
+  ).toThrow('api.ts')
 })

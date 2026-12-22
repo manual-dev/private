@@ -7,7 +7,6 @@ import {
 
 import { expect, test } from 'bun:test'
 
-
 test('home page loads assets and dispatches browser events', async () => {
   await using view = createView()
   let documentStatus: number | undefined

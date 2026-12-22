@@ -21,10 +21,9 @@ export function getLanguage(cookie = ''): LanguageContext {
   return { locale: isLocale(selected) ? selected : 'en' }
 }
 
-export function createMessagesProxy<T extends Record<string, unknown>>(
-  base: T,
-  translations: Record<string, Partial<T>>
-): T {
+export function createMessagesProxy<
+  T extends Record<string, unknown>
+>(base: T, translations: Record<string, Partial<T>>): T {
   return new Proxy(base, {
     get(target, prop) {
       const locale = requests.getStore()?.locale

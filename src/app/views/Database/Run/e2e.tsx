@@ -2,8 +2,8 @@ import { createView, pageUrl } from '../../../../framework/e2e.ts'
 
 import { expect, test } from 'bun:test'
 
-
-const buttonBackgroundPattern = /background:\s*var\(--button-background\)/
+const buttonBackgroundPattern =
+  /background:\s*var\(--button-background\)/
 
 test('the route stylesheet includes nested component styles', async () => {
   await using view = createView()

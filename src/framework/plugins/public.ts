@@ -10,9 +10,12 @@ export const publicPlugin: Bun.BunPlugin = {
         : { path: args.path, namespace: 'public' }
     )
 
-    build.onLoad({ filter: anyPathPattern, namespace: 'public' }, (args) => ({
-      contents: `export default ${JSON.stringify(args.path)}`,
-      loader: 'js'
-    }))
+    build.onLoad(
+      { filter: anyPathPattern, namespace: 'public' },
+      (args) => ({
+        contents: `export default ${JSON.stringify(args.path)}`,
+        loader: 'js'
+      })
+    )
   }
 }

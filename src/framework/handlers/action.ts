@@ -11,14 +11,20 @@ export async function actionHandler(): Promise<Response> {
   headers.set('Cache-Control', 'no-store')
 
   if (!action) {
-    return new Response(null, { status: StatusCodes.NOT_FOUND, headers })
+    return new Response(null, {
+      status: StatusCodes.NOT_FOUND,
+      headers
+    })
   }
 
   const form = await request.formData()
   const csrfToken = form.get('_dforum_csrf')
 
   if (typeof csrfToken !== 'string' || !Bun.CSRF.verify(csrfToken)) {
-    return new Response(null, { status: StatusCodes.FORBIDDEN, headers })
+    return new Response(null, {
+      status: StatusCodes.FORBIDDEN,
+      headers
+    })
   }
 
   const hasClientScript = form.has('_dforum_client')
@@ -41,7 +47,9 @@ export async function actionHandler(): Promise<Response> {
   }
 
   return new Response(null, {
-    status: hasClientScript ? StatusCodes.NO_CONTENT : StatusCodes.SEE_OTHER,
+    status: hasClientScript
+      ? StatusCodes.NO_CONTENT
+      : StatusCodes.SEE_OTHER,
     headers
   })
 }

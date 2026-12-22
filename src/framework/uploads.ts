@@ -157,7 +157,9 @@ export async function deleteUpload(key: string): Promise<boolean> {
   return existed
 }
 
-export async function serveUpload(request: Request): Promise<Response> {
+export async function serveUpload(
+  request: Request
+): Promise<Response> {
   if (request.method !== 'GET') {
     return new Response(null, {
       status: StatusCodes.METHOD_NOT_ALLOWED,
@@ -208,7 +210,10 @@ export async function serveUploadVariant(
   const match = VARIANT_FILE_PATTERN.exec(params?.file ?? '')
   const width = match ? Number(match[1]) : 0
 
-  if (!RESIZABLE_KEY_PATTERN.test(key) || !ALLOWED_WIDTHS.has(width)) {
+  if (
+    !RESIZABLE_KEY_PATTERN.test(key) ||
+    !ALLOWED_WIDTHS.has(width)
+  ) {
     return new Response(null, { status: StatusCodes.NOT_FOUND })
   }
 

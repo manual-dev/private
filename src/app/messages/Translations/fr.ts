@@ -1,6 +1,8 @@
 const plurals = new Intl.PluralRules('fr')
 const numberFormat = new Intl.NumberFormat('fr')
-const dateFormat = new Intl.DateTimeFormat('fr', { dateStyle: 'medium' })
+const dateFormat = new Intl.DateTimeFormat('fr', {
+  dateStyle: 'medium'
+})
 
 export default {
   back: '← accueil',
@@ -20,8 +22,14 @@ export default {
   featureFallback: 'repli automatique',
   greeting: ({ name }: { name: string }) => `Bon retour, ${name}.`,
   replyCount: ({ count }: { count: number }) =>
-    plurals.select(count) === 'one' ? `${count} réponse` : `${count} réponses`,
-  threadStatus: ({ status }: { status: 'open' | 'pinned' | 'locked' }) => {
+    plurals.select(count) === 'one'
+      ? `${count} réponse`
+      : `${count} réponses`,
+  threadStatus: ({
+    status
+  }: {
+    status: 'open' | 'pinned' | 'locked'
+  }) => {
     if (status === 'pinned') {
       return 'Sujet épinglé'
     }
@@ -32,10 +40,24 @@ export default {
 
     return 'Sujet ouvert'
   },
-  memberActivity: ({ name, count }: { name: string; count: number }) =>
-    `${name} a publié ${count} fois`,
+  memberActivity: ({
+    name,
+    count
+  }: {
+    name: string
+    count: number
+  }) => `${name} a publié ${count} fois`,
   views: ({ count }: { count: number }) => numberFormat.format(count),
-  currency: ({ amount, currency }: { amount: number; currency: string }) =>
-    new Intl.NumberFormat('fr', { style: 'currency', currency }).format(amount),
+  currency: ({
+    amount,
+    currency
+  }: {
+    amount: number
+    currency: string
+  }) =>
+    new Intl.NumberFormat('fr', {
+      style: 'currency',
+      currency
+    }).format(amount),
   updatedAt: ({ date }: { date: Date }) => dateFormat.format(date)
 }

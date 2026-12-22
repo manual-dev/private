@@ -2,11 +2,7 @@ import LanguagePicker from '../LanguagePicker/index.tsx'
 
 import favicon from '/public/favicon.svg'
 
-export default ({
-  children,
-  locale,
-  locales
-}) => {
+export default ({ children, locale, locales }) => {
   return (
     <html lang={locale}>
       <head>

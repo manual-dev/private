@@ -16,9 +16,14 @@ export interface RunMigrationsOptions {
 }
 
 const defaultDbFile = path.resolve('data/app.sqlite')
-const defaultMigrationsDir = path.resolve(import.meta.dir, '../../app/migrations')
+const defaultMigrationsDir = path.resolve(
+  import.meta.dir,
+  '../../app/migrations'
+)
 
-export async function loadMigrations(migrationsDir: string): Promise<Migration[]> {
+export async function loadMigrations(
+  migrationsDir: string
+): Promise<Migration[]> {
   const dir = path.resolve(migrationsDir)
   const files = scanFiles(dir, '*.sql')
 
@@ -26,7 +31,9 @@ export async function loadMigrations(migrationsDir: string): Promise<Migration[]
     const prefix = String(index + 1).padStart(3, '0')
 
     if (!file.startsWith(`${prefix}-`)) {
-      throw new Error(`Expected migration ${prefix}-*.sql, found ${file}.`)
+      throw new Error(
+        `Expected migration ${prefix}-*.sql, found ${file}.`
+      )
     }
   }
 
@@ -48,7 +55,9 @@ export async function runMigrations({
 
   if (watch) {
     for (const migration of migrations) {
-      await import(path.join(dir, migration.file), { with: { type: 'text' } })
+      await import(path.join(dir, migration.file), {
+        with: { type: 'text' }
+      })
     }
   }
 
@@ -84,7 +93,9 @@ export async function runMigrations({
         try {
           database.run(migration.sql)
         } catch (cause) {
-          throw new Error(`Migration ${migration.file} failed`, { cause })
+          throw new Error(`Migration ${migration.file} failed`, {
+            cause
+          })
         }
       }
 

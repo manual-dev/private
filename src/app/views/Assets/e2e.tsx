@@ -3,7 +3,6 @@ import { pageUrl } from '../../../framework/e2e.ts'
 import { expect, test } from 'bun:test'
 import { get } from 'node:http'
 
-
 function getEarlyHints(): Promise<string | string[] | undefined> {
   return new Promise((resolve, reject) => {
     let links: string | string[] | undefined

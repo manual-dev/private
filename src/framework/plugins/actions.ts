@@ -6,7 +6,10 @@ const apiFilePattern = /[\\/]api\.ts$/
 const virtualActionsPattern = /^virtual:actions$/
 const anyPathPattern = /.*/
 const trailingSlashes = /\/+$/u
-const defaultViewsDir = path.resolve(import.meta.dir, '../../app/views')
+const defaultViewsDir = path.resolve(
+  import.meta.dir,
+  '../../app/views'
+)
 const transpiler = new Bun.Transpiler({ loader: 'ts' })
 
 function scopeFor(viewDir: string, route?: string): string {
@@ -14,14 +17,21 @@ function scopeFor(viewDir: string, route?: string): string {
     return path.basename(viewDir)
   }
 
-  return route === '/' ? 'Home' : route.replace(trailingSlashes, '').slice(1)
+  return route === '/'
+    ? 'Home'
+    : route.replace(trailingSlashes, '').slice(1)
 }
 
 function actionNames(source: string): string[] {
-  return transpiler.scan(source).exports.filter((name) => name !== 'default')
+  return transpiler
+    .scan(source)
+    .exports.filter((name) => name !== 'default')
 }
 
-export function attachActionUrls(source: string, scope: string): string {
+export function attachActionUrls(
+  source: string,
+  scope: string
+): string {
   const names = actionNames(source)
 
   if (!names.length) {
@@ -36,7 +46,9 @@ export function attachActionUrls(source: string, scope: string): string {
   return `${source}\n\n${lines.join('\n')}\n`
 }
 
-export async function buildActionsModule(viewsDir = defaultViewsDir): Promise<string> {
+export async function buildActionsModule(
+  viewsDir = defaultViewsDir
+): Promise<string> {
   const root = path.resolve(viewsDir)
   const files = [...new Bun.Glob('**/api.ts').scanSync(root)].sort()
   const imports: string[] = []
@@ -63,7 +75,9 @@ export async function buildActionsModule(viewsDir = defaultViewsDir): Promise<st
       const existing = seen.get(id)
 
       if (existing) {
-        throw new Error(`Duplicate action "${id}" in ${existing} and ${file}.`)
+        throw new Error(
+          `Duplicate action "${id}" in ${existing} and ${file}.`
+        )
       }
 
       seen.set(id, file)
@@ -75,7 +89,9 @@ export async function buildActionsModule(viewsDir = defaultViewsDir): Promise<st
       return `${name} as ${alias}`
     })
 
-    imports.push(`import { ${bindings.join(', ')} } from ${JSON.stringify(file)}`)
+    imports.push(
+      `import { ${bindings.join(', ')} } from ${JSON.stringify(file)}`
+    )
   }
 
   return `${imports.join('\n')}\n\nexport default {\n${entries.join(',\n')}\n}\n`
@@ -89,27 +105,33 @@ export const actionsPlugin: Bun.BunPlugin = {
       namespace: 'virtual-actions'
     }))
 
-    build.onLoad({ filter: anyPathPattern, namespace: 'virtual-actions' }, async () => ({
-      contents: await buildActionsModule(defaultViewsDir),
-      loader: 'js'
-    }))
+    build.onLoad(
+      { filter: anyPathPattern, namespace: 'virtual-actions' },
+      async () => ({
+        contents: await buildActionsModule(defaultViewsDir),
+        loader: 'js'
+      })
+    )
 
-    build.onLoad({ filter: apiFilePattern }, async ({ path: file }) => {
-      const dir = path.dirname(file)
+    build.onLoad(
+      { filter: apiFilePattern },
+      async ({ path: file }) => {
+        const dir = path.dirname(file)
 
-      if (!relativeViewDir(defaultViewsDir, dir)) {
-        return undefined
+        if (!relativeViewDir(defaultViewsDir, dir)) {
+          return undefined
+        }
+
+        const [source, route] = await Promise.all([
+          Bun.file(file).text(),
+          readViewRoute(path.join(dir, 'index.tsx'))
+        ])
+
+        return {
+          contents: attachActionUrls(source, scopeFor(dir, route)),
+          loader: 'ts'
+        }
       }
-
-      const [source, route] = await Promise.all([
-        Bun.file(file).text(),
-        readViewRoute(path.join(dir, 'index.tsx'))
-      ])
-
-      return {
-        contents: attachActionUrls(source, scopeFor(dir, route)),
-        loader: 'ts'
-      }
-    })
+    )
   }
 }

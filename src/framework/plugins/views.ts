@@ -7,7 +7,10 @@ import type { AssetManifest } from './assets.ts'
 
 const virtualViewsPattern = /^virtual:views$/
 const anyPathPattern = /.*/
-const defaultViewsDir = path.resolve(import.meta.dir, '../../app/views')
+const defaultViewsDir = path.resolve(
+  import.meta.dir,
+  '../../app/views'
+)
 const tsxTranspiler = new Bun.Transpiler({ loader: 'tsx' })
 const tsTranspiler = new Bun.Transpiler({ loader: 'ts' })
 const localExtensions = ['', '.tsx', '.ts', '/index.tsx', '/index.ts']
@@ -32,7 +35,10 @@ async function resolveLocalImport(
   for (const ext of localExtensions) {
     const candidate = `${base}${ext}`
 
-    if (relativeViewDir(root, path.dirname(candidate)) && await Bun.file(candidate).exists()) {
+    if (
+      relativeViewDir(root, path.dirname(candidate)) &&
+      (await Bun.file(candidate).exists())
+    ) {
       return candidate
     }
   }
@@ -40,7 +46,10 @@ async function resolveLocalImport(
   return undefined
 }
 
-function resolveAssetUrl(logicalUrl: string, manifest: AssetManifest): string {
+function resolveAssetUrl(
+  logicalUrl: string,
+  manifest: AssetManifest
+): string {
   return manifest[logicalUrl] ?? logicalUrl
 }
 
@@ -78,7 +87,10 @@ async function collectViewAssets(
     ])
 
     if (hasCss) {
-      const href = resolveAssetUrl(`/static/${rel}/style.css`, manifest)
+      const href = resolveAssetUrl(
+        `/static/${rel}/style.css`,
+        manifest
+      )
 
       if (!excludeStylesheets.has(href)) {
         stylesheets.add(href)
@@ -86,10 +98,14 @@ async function collectViewAssets(
     }
 
     if (hasJs) {
-      scripts.add(resolveAssetUrl(`/static/${rel}/browser.js`, manifest))
+      scripts.add(
+        resolveAssetUrl(`/static/${rel}/browser.js`, manifest)
+      )
     }
 
-    const scanner = file.endsWith('.tsx') ? tsxTranspiler : tsTranspiler
+    const scanner = file.endsWith('.tsx')
+      ? tsxTranspiler
+      : tsTranspiler
 
     for (const entry of scanner.scanImports(source)) {
       if (entry.kind !== 'import-statement') {
@@ -113,11 +129,15 @@ export async function buildViewsModule(
 ): Promise<string> {
   const root = path.resolve(viewsDir)
   const rootFile = path.join(root, '@Root/index.tsx')
-  const rootCss = (await Bun.file(path.join(root, '@Root/style.css')).exists())
+  const rootCss = (await Bun.file(
+    path.join(root, '@Root/style.css')
+  ).exists())
     ? [resolveAssetUrl('/static/@Root/style.css', manifest)]
     : []
   const rootCssSet = new Set(rootCss)
-  const files = [...new Bun.Glob('**/index.tsx').scanSync(root)].sort()
+  const files = [
+    ...new Bun.Glob('**/index.tsx').scanSync(root)
+  ].sort()
   const imports = [`import Document from ${JSON.stringify(rootFile)}`]
   const entries: string[] = []
   const seen = new Map<string, string>()
@@ -132,7 +152,12 @@ export async function buildViewsModule(
     }
 
     const alias = `V${count++}`
-    const assets = await collectViewAssets(file, root, manifest, rootCssSet)
+    const assets = await collectViewAssets(
+      file,
+      root,
+      manifest,
+      rootCssSet
+    )
     const entryLiteral = `{ render: ${alias}, stylesheets: ${JSON.stringify(assets.stylesheets)}, scripts: ${JSON.stringify(assets.scripts)} }`
 
     imports.push(`import ${alias} from ${JSON.stringify(file)}`)
@@ -141,7 +166,9 @@ export async function buildViewsModule(
       const existing = seen.get(key)
 
       if (existing) {
-        throw new Error(`Duplicate route "${key}" in ${existing} and ${file}.`)
+        throw new Error(
+          `Duplicate route "${key}" in ${existing} and ${file}.`
+        )
       }
 
       seen.set(key, file)
@@ -149,7 +176,9 @@ export async function buildViewsModule(
     }
   }
 
-  const clientScripts = [resolveAssetUrl('/static/client.js', manifest)]
+  const clientScripts = [
+    resolveAssetUrl('/static/client.js', manifest)
+  ]
   const documentLiteral = `{ render: Document, stylesheets: ${JSON.stringify(rootCss)}, scripts: ${JSON.stringify(clientScripts)} }`
 
   return `${imports.join('\n')}\n\nexport const document = ${documentLiteral}\nexport const views = {\n${entries.join(',\n')}\n}\n`
@@ -163,9 +192,15 @@ export const viewsPlugin: Bun.BunPlugin = {
       namespace: 'virtual-views'
     }))
 
-    build.onLoad({ filter: anyPathPattern, namespace: 'virtual-views' }, async () => ({
-      contents: await buildViewsModule(defaultViewsDir, await readAssetManifest()),
-      loader: 'js'
-    }))
+    build.onLoad(
+      { filter: anyPathPattern, namespace: 'virtual-views' },
+      async () => ({
+        contents: await buildViewsModule(
+          defaultViewsDir,
+          await readAssetManifest()
+        ),
+        loader: 'js'
+      })
+    )
   }
 }

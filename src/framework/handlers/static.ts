@@ -16,11 +16,15 @@ export async function staticHandler(
 
     target = path.resolve(root, rel)
   } catch {
-    return new Response('Bad request', { status: StatusCodes.BAD_REQUEST })
+    return new Response('Bad request', {
+      status: StatusCodes.BAD_REQUEST
+    })
   }
 
   if (!target.startsWith(`${root}${path.sep}`)) {
-    return new Response('Not found', { status: StatusCodes.NOT_FOUND })
+    return new Response('Not found', {
+      status: StatusCodes.NOT_FOUND
+    })
   }
 
   const file = Bun.file(target)

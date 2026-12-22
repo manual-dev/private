@@ -29,7 +29,9 @@ function toLogicalUrl(entryPoint: string, viewsDir: string): string {
 
 function toStaticUrl(outputPath: string): string {
   const normalized = outputPath.replaceAll('\\', '/')
-  const rel = normalized.startsWith('./') ? normalized.slice(2) : normalized
+  const rel = normalized.startsWith('./')
+    ? normalized.slice(2)
+    : normalized
 
   return `/static/${rel}`
 }
@@ -45,7 +47,8 @@ function collectManifest(
       continue
     }
 
-    manifest[toLogicalUrl(meta.entryPoint, viewsDir)] = toStaticUrl(outputPath)
+    manifest[toLogicalUrl(meta.entryPoint, viewsDir)] =
+      toStaticUrl(outputPath)
   }
 
   return manifest
@@ -68,7 +71,9 @@ export async function buildClientAssets(
   rmSync(staticDir, { recursive: true, force: true })
   mkdirSync(staticDir, { recursive: true })
 
-  const viewEntries = [...new Bun.Glob('**/{browser.ts,style.css}').scanSync(viewsDir)]
+  const viewEntries = [
+    ...new Bun.Glob('**/{browser.ts,style.css}').scanSync(viewsDir)
+  ]
     .sort()
     .map((file) => resolve(viewsDir, file))
 
@@ -97,23 +102,35 @@ export async function buildClientAssets(
       sourcemap: 'external',
       publicPath: '/static/',
       external: ['/public/*'],
-      naming: { entry: '[dir]/[name]-[hash].[ext]', chunk: 'chunks/[hash].[ext]' },
+      naming: {
+        entry: '[dir]/[name]-[hash].[ext]',
+        chunk: 'chunks/[hash].[ext]'
+      },
       metafile: true
     })
   ])
 
   for (const result of [clientResult, viewsResult]) {
     if (!result.success) {
-      throw new AggregateError(result.logs, 'Browser asset build failed')
+      throw new AggregateError(
+        result.logs,
+        'Browser asset build failed'
+      )
     }
   }
 
   const manifest: AssetManifest = {
-    ...collectManifest(clientResult.metafile?.outputs ?? {}, viewsDir),
+    ...collectManifest(
+      clientResult.metafile?.outputs ?? {},
+      viewsDir
+    ),
     ...collectManifest(viewsResult.metafile?.outputs ?? {}, viewsDir)
   }
 
-  await Bun.write(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
+  await Bun.write(
+    manifestPath,
+    `${JSON.stringify(manifest, null, 2)}\n`
+  )
 
   const inputs = new Set([
     ...Object.keys(clientResult.metafile?.inputs ?? {}),
@@ -123,7 +140,10 @@ export async function buildClientAssets(
   for (const input of inputs) {
     const file = resolve(input)
 
-    if (!file.includes('/node_modules/') && watchFilePattern.test(file)) {
+    if (
+      !file.includes('/node_modules/') &&
+      watchFilePattern.test(file)
+    ) {
       await import(file, { with: { type: 'text' } })
     }
   }

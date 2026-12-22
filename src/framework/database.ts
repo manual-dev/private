@@ -12,7 +12,9 @@ export function getDb(): Database {
   return db
 }
 
-export function openDatabase(file = path.resolve('data/app.sqlite')): Database {
+export function openDatabase(
+  file = path.resolve('data/app.sqlite')
+): Database {
   if (file !== ':memory:') {
     mkdirSync(path.dirname(file), { recursive: true })
   }

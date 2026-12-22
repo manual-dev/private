@@ -1,9 +1,17 @@
 import { requests } from './context.ts'
 import { createMessagesProxy, getLanguage, isLocale } from './i18n.ts'
-import { buildMessagesProxyModule, collectLocales } from './plugins/i18n.ts'
+import {
+  buildMessagesProxyModule,
+  collectLocales
+} from './plugins/i18n.ts'
 
 import { expect, test } from 'bun:test'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -62,9 +70,17 @@ test('discovers locales and builds Proxy wrapper modules for translated views', 
 
   try {
     mkdirSync(path.join(messagesDir, 'Alpha'), { recursive: true })
-    mkdirSync(path.join(messagesDir, 'Forum/Thread'), { recursive: true })
-    writeFileSync(path.join(messagesDir, 'Alpha', 'es.ts'), "export default { title: 'Hola' }\n")
-    writeFileSync(path.join(messagesDir, 'Forum/Thread', 'fr.ts'), "export default { title: 'Bonjour' }\n")
+    mkdirSync(path.join(messagesDir, 'Forum/Thread'), {
+      recursive: true
+    })
+    writeFileSync(
+      path.join(messagesDir, 'Alpha', 'es.ts'),
+      "export default { title: 'Hola' }\n"
+    )
+    writeFileSync(
+      path.join(messagesDir, 'Forum/Thread', 'fr.ts'),
+      "export default { title: 'Bonjour' }\n"
+    )
 
     expect(collectLocales(messagesDir)).toEqual(['en', 'es', 'fr'])
 
@@ -75,9 +91,13 @@ test('discovers locales and builds Proxy wrapper modules for translated views', 
       runtimePath: '/framework/i18n.ts'
     })
 
-    expect(code).toContain('import base from "/views/Forum/Thread/messages.ts?raw"')
+    expect(code).toContain(
+      'import base from "/views/Forum/Thread/messages.ts?raw"'
+    )
     expect(code).toContain('"fr": L0')
-    expect(code).toContain('export default createMessagesProxy(base, {')
+    expect(code).toContain(
+      'export default createMessagesProxy(base, {'
+    )
 
     expect(
       buildMessagesProxyModule({

@@ -112,7 +112,9 @@ export function jsx(
   }
 
   if (typeof type === 'function') {
-    return type(key === undefined ? properties : { ...properties, key })
+    return type(
+      key === undefined ? properties : { ...properties, key }
+    )
   }
 
   let props = properties

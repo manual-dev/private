@@ -1,8 +1,12 @@
 import path from 'node:path'
 
-export const routePattern = /^export\s+const\s+route\s*=\s*(['"`])([^'"`]+)\1/m
+export const routePattern =
+  /^export\s+const\s+route\s*=\s*(['"`])([^'"`]+)\1/m
 
-export function relativeViewDir(root: string, dir: string): string | undefined {
+export function relativeViewDir(
+  root: string,
+  dir: string
+): string | undefined {
   const rel = path.relative(root, dir).replaceAll('\\', '/')
 
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
@@ -12,10 +16,14 @@ export function relativeViewDir(root: string, dir: string): string | undefined {
   return rel
 }
 
-export async function readViewRoute(file: string): Promise<string | undefined> {
+export async function readViewRoute(
+  file: string
+): Promise<string | undefined> {
   const source = Bun.file(file)
 
-  return (await source.exists()) ? routePattern.exec(await source.text())?.[2] : undefined
+  return (await source.exists())
+    ? routePattern.exec(await source.text())?.[2]
+    : undefined
 }
 
 export function scanFiles(dir: string, pattern: string): string[] {
