@@ -15,16 +15,14 @@ const messagesDir = resolve(rootDir, 'src/app/messages')
 const staticDir = resolve(rootDir, 'dist/static')
 const i18nDir = resolve(rootDir, 'dist/i18n')
 
-export function createFrameworkPlugins(): Bun.BunPlugin[] {
-  return [
-    publicPlugin,
-    i18nPlugin,
-    viewAssetsPlugin,
-    actionsPlugin,
-    routesPlugin,
-    migrationsPlugin
-  ]
-}
+export const frameworkPlugins: Bun.BunPlugin[] = [
+  publicPlugin,
+  i18nPlugin,
+  viewAssetsPlugin,
+  actionsPlugin,
+  routesPlugin,
+  migrationsPlugin
+]
 
 const isServerEntry = Bun.main
   .replaceAll('\\', '/')
@@ -34,7 +32,7 @@ if (isServerEntry || !existsSync(i18nDir)) {
   await buildMessages({ viewsDir, messagesDir, outDir: i18nDir })
 }
 
-for (const plugin of createFrameworkPlugins()) {
+for (const plugin of frameworkPlugins) {
   await Bun.plugin(plugin)
 }
 

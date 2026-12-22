@@ -1,3 +1,5 @@
+import { relativeViewDir, scanFiles } from './shared.ts'
+
 import { compileCatalog } from '@inlang/paraglide-js'
 import messageFormat from '@inlang/plugin-message-format'
 import path from 'node:path'
@@ -14,6 +16,8 @@ const defaultRootDir = path.resolve(import.meta.dir, '../../..')
 const defaultViewsDir = path.join(defaultRootDir, 'src/app/views')
 const defaultMessagesDir = path.join(defaultRootDir, 'src/app/messages')
 const defaultOutDir = path.join(defaultRootDir, 'dist/i18n')
+const runtimePath = path.join(defaultOutDir, 'runtime.js')
+const messagesPath = path.join(defaultOutDir, 'messages.js')
 
 function scopePrefix(scope: string): string {
   return `${scope.replaceAll(nonAlphanumericPattern, '_')}${scopeSeparator}`
@@ -39,6 +43,20 @@ function namespaceEntries(
   return namespaced
 }
 
+function formatScopeBindings(scope: string, keys: Iterable<string>): {
+  prefix: string
+  sorted: string[]
+  aliases: string
+} {
+  const prefix = scopePrefix(scope)
+  const sorted = [...keys].sort()
+  const aliases = sorted
+    .map((key) => `${JSON.stringify(`${prefix}${key}`)} as ${key}`)
+    .join(', ')
+
+  return { prefix, sorted, aliases }
+}
+
 function toPosixImport(fromFile: string, toFile: string): string {
   const relative = path.posix.relative(path.posix.dirname(fromFile), toFile)
 
@@ -48,16 +66,12 @@ function toPosixImport(fromFile: string, toFile: string): string {
 export function renderViewModule(
   scope: string,
   keys: Iterable<string>,
-  messagesPath: string
+  targetPath: string
 ): string {
-  const prefix = scopePrefix(scope)
-  const sorted = [...keys].sort()
-  const aliases = sorted
-    .map((key) => `${JSON.stringify(`${prefix}${key}`)} as ${key}`)
-    .join(', ')
+  const { sorted, aliases } = formatScopeBindings(scope, keys)
   const exports = sorted.join(', ')
 
-  return `import { ${aliases} } from ${JSON.stringify(messagesPath)}
+  return `import { ${aliases} } from ${JSON.stringify(targetPath)}
 export { ${exports} }
 export default { ${exports} }
 `
@@ -66,19 +80,15 @@ export default { ${exports} }
 function renderViewDeclaration(
   scope: string,
   keys: Iterable<string>,
-  messagesPath: string
+  targetPath: string
 ): string {
-  const prefix = scopePrefix(scope)
-  const sorted = [...keys].sort()
-  const reexports = sorted
-    .map((key) => `${JSON.stringify(`${prefix}${key}`)} as ${key}`)
-    .join(', ')
+  const { prefix, sorted, aliases } = formatScopeBindings(scope, keys)
   const props = sorted
     .map((key) => `  ${key}: typeof all[${JSON.stringify(`${prefix}${key}`)}]`)
     .join('\n')
 
-  return `import type * as all from '${messagesPath}'
-export { ${reexports} } from '${messagesPath}'
+  return `import type * as all from '${targetPath}'
+export { ${aliases} } from '${targetPath}'
 declare const messages: {
 ${props}
 }
@@ -149,23 +159,11 @@ async function scanCatalog(
   localeFor: (file: string) => string
 ): Promise<CatalogBatch> {
   const encoder = new TextEncoder()
-  let matches: string[]
-
-  try {
-    matches = [...new Bun.Glob(pattern).scanSync(directory)].sort()
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return { files: [], watched: [], locales: [] }
-    }
-
-    throw error
-  }
-
   const files: CatalogFile[] = []
   const watched: string[] = []
   const locales: string[] = []
 
-  for (const relativeFile of matches) {
+  for (const relativeFile of scanFiles(directory, pattern)) {
     const fullPath = path.resolve(directory, relativeFile)
     const scope = path.posix.dirname(relativeFile.replaceAll('\\', '/'))
     const locale = localeFor(relativeFile)
@@ -248,61 +246,41 @@ export async function buildMessages({
   )
 }
 
-export interface I18nPluginOptions {
-  viewsDir?: string
-  outDir?: string
-}
+export const i18nPlugin: Bun.BunPlugin = {
+  name: 'i18n',
+  setup(build) {
+    build.onResolve({ filter: virtualI18nPattern }, () => ({
+      path: runtimePath
+    }))
 
-export function createI18nPlugin({
-  viewsDir = defaultViewsDir,
-  outDir = defaultOutDir
-}: I18nPluginOptions = {}): Bun.BunPlugin {
-  const resolvedViewsDir = path.resolve(viewsDir)
-  const resolvedOutDir = path.resolve(outDir)
-  const runtimePath = path.join(resolvedOutDir, 'runtime.js')
-  const messagesPath = path.join(resolvedOutDir, 'messages.js')
+    build.onResolve({ filter: messagesImportPattern }, (args) => {
+      if (!args.importer) {
+        return null
+      }
 
-  return {
-    name: 'i18n',
-    setup(build) {
-      build.onResolve({ filter: virtualI18nPattern }, () => ({
-        path: runtimePath
-      }))
-
-      build.onResolve({ filter: messagesImportPattern }, (args) => {
-        if (!args.importer) {
-          return null
-        }
-
-        const importerDir = path.dirname(path.resolve(args.importer))
-        const targetDir = path.dirname(path.resolve(importerDir, args.path))
-        const rel = path.relative(resolvedViewsDir, targetDir).replaceAll('\\', '/')
-
-        if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
-          return null
-        }
-
-        return { path: rel, namespace: 'view-messages' }
-      })
-
-      build.onLoad(
-        { filter: anyPathPattern, namespace: 'view-messages' },
-        async ({ path: scope }) => {
-          const raw = (await Bun.file(
-            path.join(resolvedViewsDir, scope, 'messages.json')
-          ).json()) as Record<string, unknown>
-
-          return {
-            contents: renderViewModule(scope, Object.keys(raw), messagesPath),
-            loader: 'js'
-          }
-        }
+      const targetDir = path.dirname(
+        path.resolve(path.dirname(path.resolve(args.importer)), args.path)
       )
-    }
+      const rel = relativeViewDir(defaultViewsDir, targetDir)
+
+      return rel ? { path: rel, namespace: 'view-messages' } : null
+    })
+
+    build.onLoad(
+      { filter: anyPathPattern, namespace: 'view-messages' },
+      async ({ path: scope }) => {
+        const raw = (await Bun.file(
+          path.join(defaultViewsDir, scope, 'messages.json')
+        ).json()) as Record<string, unknown>
+
+        return {
+          contents: renderViewModule(scope, Object.keys(raw), messagesPath),
+          loader: 'js'
+        }
+      }
+    )
   }
 }
-
-export const i18nPlugin = createI18nPlugin()
 
 if (import.meta.main) {
   await buildMessages({

@@ -1,8 +1,9 @@
+import { readViewRoute } from './shared.ts'
+
 import path from 'node:path'
 
 const virtualRoutesPattern = /^virtual:routes$/
 const anyPathPattern = /.*/
-const routePattern = /^export\s+const\s+route\s*=\s*(['"`])([^'"`]+)\1/m
 const defaultViewsDir = path.resolve(import.meta.dir, '../../app/views')
 
 function routeKeys(route: string): string[] {
@@ -21,7 +22,7 @@ export async function buildRoutesModule(viewsDir = defaultViewsDir): Promise<str
 
   for (const rel of files) {
     const file = path.join(root, rel)
-    const route = routePattern.exec(await Bun.file(file).text())?.[2]
+    const route = await readViewRoute(file)
 
     if (!route) {
       continue
@@ -46,23 +47,17 @@ export async function buildRoutesModule(viewsDir = defaultViewsDir): Promise<str
   return `${imports.join('\n')}\n\nexport { Document }\nexport const routes = {\n${entries.join(',\n')}\n}\n`
 }
 
-export function createRoutesPlugin(viewsDir = defaultViewsDir): Bun.BunPlugin {
-  const root = path.resolve(viewsDir)
+export const routesPlugin: Bun.BunPlugin = {
+  name: 'routes',
+  setup(build) {
+    build.onResolve({ filter: virtualRoutesPattern }, () => ({
+      path: 'virtual:routes',
+      namespace: 'virtual-routes'
+    }))
 
-  return {
-    name: 'routes',
-    setup(build) {
-      build.onResolve({ filter: virtualRoutesPattern }, () => ({
-        path: 'virtual:routes',
-        namespace: 'virtual-routes'
-      }))
-
-      build.onLoad({ filter: anyPathPattern, namespace: 'virtual-routes' }, async () => ({
-        contents: await buildRoutesModule(root),
-        loader: 'js'
-      }))
-    }
+    build.onLoad({ filter: anyPathPattern, namespace: 'virtual-routes' }, async () => ({
+      contents: await buildRoutesModule(defaultViewsDir),
+      loader: 'js'
+    }))
   }
 }
-
-export const routesPlugin = createRoutesPlugin()

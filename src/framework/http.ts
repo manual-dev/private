@@ -2,7 +2,7 @@ import { getRequestHost, requests, setServer } from './context.ts'
 import { actionHandler } from './handlers/action.ts'
 import { originalMediaHandler, uploadHandler } from './handlers/media.ts'
 import { staticHandler } from './handlers/static.ts'
-import { createViewHandler } from './handlers/view.ts'
+import { viewHandler } from './handlers/view.ts'
 import { websocketHandler } from './handlers/websocket.ts'
 import { getLanguage } from './i18n.ts'
 import { MAX_UPLOAD_BYTES, VARIANTS_DIR } from './media.ts'
@@ -117,7 +117,6 @@ export function createRoutes({
   Document = defaultDocument,
   routes: views = defaultRoutes
 }: CreateRoutesOptions = {}): RouteTable {
-  const render = createViewHandler(Document)
   const handlers = new Map<ViewComponent, RouteHandler>()
   const table: RouteTable = {
     '/api': (request) => runRequest(request, 'POST', actionHandler),
@@ -135,7 +134,7 @@ export function createRoutes({
     let handler = handlers.get(View)
 
     if (!handler) {
-      handler = (request) => runRequest(request, 'GET', () => render(View))
+      handler = (request) => runRequest(request, 'GET', () => viewHandler(Document, View))
       handlers.set(View, handler)
     }
 

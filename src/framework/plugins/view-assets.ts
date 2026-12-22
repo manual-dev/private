@@ -1,3 +1,5 @@
+import { relativeViewDir } from './shared.ts'
+
 import path from 'node:path'
 
 import type { ViewAssets } from '../jsx.ts'
@@ -34,43 +36,33 @@ export function attachViewAssets(
   return `${source.replace(defaultExportPattern, 'const __view = ')}\n__view.__assets = ${literal}\nexport default __view\n`
 }
 
-export function createViewAssetsPlugin(
-  viewsDir = defaultViewsDir
-): Bun.BunPlugin {
-  const root = path.resolve(viewsDir)
+export const viewAssetsPlugin: Bun.BunPlugin = {
+  name: 'view-assets',
+  setup(build) {
+    build.onLoad({ filter: viewIndexPattern }, async ({ path: file }) => {
+      const dir = path.dirname(file)
+      const rel = relativeViewDir(defaultViewsDir, dir)
 
-  return {
-    name: 'view-assets',
-    setup(build) {
-      build.onLoad({ filter: viewIndexPattern }, async ({ path: file }) => {
-        const dir = path.dirname(file)
-        const rel = path.relative(root, dir).replaceAll('\\', '/')
+      if (!rel) {
+        return undefined
+      }
 
-        if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
-          return undefined
-        }
+      const [css, js] = await Promise.all([
+        Bun.file(path.join(dir, 'style.css')).exists(),
+        Bun.file(path.join(dir, 'browser.ts')).exists()
+      ])
 
-        const [css, js] = await Promise.all([
-          Bun.file(path.join(dir, 'style.css')).exists(),
-          Bun.file(path.join(dir, 'browser.ts')).exists()
-        ])
+      if (!css && !js) {
+        return undefined
+      }
 
-        if (!css && !js) {
-          return undefined
-        }
-
-        const assets = {
+      return {
+        contents: attachViewAssets(await Bun.file(file).text(), {
           ...(css ? { stylesheet: `/static/${rel}/style.css` } : {}),
           ...(js ? { browserScript: `/static/${rel}/browser.js` } : {})
-        }
-
-        return {
-          contents: attachViewAssets(await Bun.file(file).text(), assets),
-          loader: 'tsx'
-        }
-      })
-    }
+        }),
+        loader: 'tsx'
+      }
+    })
   }
 }
-
-export const viewAssetsPlugin = createViewAssetsPlugin()

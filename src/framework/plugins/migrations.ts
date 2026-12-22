@@ -1,3 +1,5 @@
+import { scanFiles } from './shared.ts'
+
 import path from 'node:path'
 
 import type { Migration } from '../database.ts'
@@ -8,17 +10,7 @@ const defaultMigrationsDir = path.resolve(import.meta.dir, '../../app/migrations
 
 export async function loadMigrations(migrationsDir: string): Promise<Migration[]> {
   const dir = path.resolve(migrationsDir)
-  let files: string[]
-
-  try {
-    files = [...new Bun.Glob('*.sql').scanSync(dir)].sort()
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return []
-    }
-
-    throw error
-  }
+  const files = scanFiles(dir, '*.sql')
 
   for (const [index, file] of files.entries()) {
     const prefix = String(index + 1).padStart(3, '0')
@@ -36,36 +28,25 @@ export async function loadMigrations(migrationsDir: string): Promise<Migration[]
   )
 }
 
-export function createMigrationsPlugin(
-  migrationsDir = defaultMigrationsDir,
-  watch = false
-): Bun.BunPlugin {
-  const dir = path.resolve(migrationsDir)
+export const migrationsPlugin: Bun.BunPlugin = {
+  name: 'migrations',
+  setup(build) {
+    build.onResolve({ filter: virtualMigrationsPattern }, () => ({
+      path: 'virtual:migrations',
+      namespace: 'virtual-migrations'
+    }))
 
-  return {
-    name: 'migrations',
-    setup(build) {
-      build.onResolve({ filter: virtualMigrationsPattern }, () => ({
-        path: 'virtual:migrations',
-        namespace: 'virtual-migrations'
-      }))
+    build.onLoad({ filter: anyPathPattern, namespace: 'virtual-migrations' }, async () => {
+      const migrations = await loadMigrations(defaultMigrationsDir)
 
-      build.onLoad({ filter: anyPathPattern, namespace: 'virtual-migrations' }, async () => {
-        const migrations = await loadMigrations(dir)
+      for (const { file } of migrations) {
+        await import(path.join(defaultMigrationsDir, file), { with: { type: 'text' } })
+      }
 
-        if (watch) {
-          for (const { file } of migrations) {
-            await import(path.join(dir, file), { with: { type: 'text' } })
-          }
-        }
-
-        return {
-          contents: `export default ${JSON.stringify(migrations)}`,
-          loader: 'js'
-        }
-      })
-    }
+      return {
+        contents: `export default ${JSON.stringify(migrations)}`,
+        loader: 'js'
+      }
+    })
   }
 }
-
-export const migrationsPlugin = createMigrationsPlugin(defaultMigrationsDir, true)
