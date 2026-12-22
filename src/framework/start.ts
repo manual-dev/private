@@ -1,15 +1,10 @@
 import { mkdirSync } from 'node:fs'
-import { buildBrowserAssets } from './build.ts'
+import { resolve } from 'node:path'
+import { closeDatabase, openDatabase } from './database.ts'
+import { startHttpServer } from './http.ts'
+import { ORIGINALS_DIR, VARIANTS_DIR } from './media.ts'
 
-const { staticDir, watchFiles } = await buildBrowserAssets()
-
-for (const file of watchFiles) {
-  await import(file, { with: { type: 'text' } })
-}
-
-const { closeDatabase, openDatabase } = await import('./database.ts')
-const { startHttpServer } = await import('./http.ts')
-const { ORIGINALS_DIR, VARIANTS_DIR } = await import('./media.ts')
+const staticDir = resolve(import.meta.dir, '../../dist/static')
 
 await openDatabase()
 mkdirSync(ORIGINALS_DIR, { recursive: true })
@@ -20,7 +15,18 @@ const server = startHttpServer({
   host: Bun.env.HOST ?? '0.0.0.0'
 })
 
+const tests = Bun.spawn(
+  [
+    process.execPath,
+    'test',
+    'src/framework/jsx.unit.test.tsx',
+    'src/framework/server.unit.test.tsx'
+  ],
+  { stdout: 'inherit', stderr: 'inherit' }
+)
+
 function shutdown(): void {
+  tests.kill()
   void server.stop(true)
   closeDatabase()
 }

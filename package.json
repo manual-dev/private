@@ -13,11 +13,10 @@
     "#media": "./src/framework/media.ts"
   },
   "scripts": {
-    "build": "bun src/framework/build.ts",
-    "dev": "sh -c 'exec \"$HOME/.bun/bin/bun\" --watch src/framework/start.ts' --",
-    "start": "bun --watch src/framework/start.ts",
+    "dev": "sh -c 'exec \"$HOME/.bun/bin/bun\" --watch --check src/framework/start.ts' --",
+    "start": "bun --watch --check src/framework/start.ts",
     "test": "bun test src/framework/jsx.unit.test.tsx src/framework/server.unit.test.tsx",
-    "typecheck": "bun check --jsx react-jsx --jsxImportSource \"#jsx\"",
+    "typecheck": "bun check",
     "lint": "bun lint && stylelint \"src/**/*.css\"",
     "test:e2e": "bun test ./src/app/views/@Root/e2e.tsx ./src/app/views/Assets/e2e.tsx ./src/app/views/Database/Run/e2e.tsx ./src/app/views/Home/e2e.tsx ./src/app/views/Live/e2e.tsx ./src/app/views/NotFound/e2e.tsx",
     "format": "bun lint --fix && stylelint \"src/**/*.css\" --fix && bun fmt && bun lint --fix"

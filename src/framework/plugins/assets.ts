@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 
-import type { BuildManifest } from './view-assets.ts'
+import type { BuildManifest } from '../view-assets.ts'
 
-const rootDir = resolve(import.meta.dir, '../..')
+const rootDir = resolve(import.meta.dir, '../../..')
 const manifestPath = resolve(rootDir, 'dist/manifest.json')
 const assetPattern =
   /\.(?:svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|eot)$/i
@@ -31,7 +31,7 @@ Bun.plugin({
 
       if (!href) {
         throw new Error(
-          `Asset "${key}" is missing from dist/manifest.json. Run "bun run build".`
+          `Asset "${key}" is missing from dist/manifest.json.`
         )
       }
 

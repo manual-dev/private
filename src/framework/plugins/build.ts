@@ -1,14 +1,15 @@
-import { mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, extname, relative, resolve } from 'node:path'
 
-import type { BuildManifest } from './view-assets.ts'
+import type { BuildManifest } from '../view-assets.ts'
 
-const rootDir = resolve(import.meta.dir, '../..')
+const frameworkDir = resolve(import.meta.dir, '..')
+const rootDir = resolve(frameworkDir, '../..')
 const srcDir = resolve(rootDir, 'src')
 const viewsDir = resolve(srcDir, 'app/views')
 const staticDir = resolve(rootDir, 'dist/static')
 const manifestPath = resolve(rootDir, 'dist/manifest.json')
-const clientEntry = resolve(import.meta.dir, 'client/index.ts')
+const clientEntry = resolve(frameworkDir, 'client/index.ts')
 
 const assetPattern =
   /\.(?:svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|eot)$/i
@@ -17,13 +18,7 @@ const assetGlob = new Bun.Glob(
 )
 const viewGlob = new Bun.Glob('**/index.tsx')
 
-export interface BuildResult {
-  staticDir: string
-  manifestPath: string
-  watchFiles: string[]
-}
-
-export async function buildBrowserAssets(): Promise<BuildResult> {
+async function buildBrowserAssets(): Promise<void> {
   mkdirSync(staticDir, { recursive: true })
 
   const manifest: BuildManifest = { views: {}, assets: {} }
@@ -161,18 +156,23 @@ export async function buildBrowserAssets(): Promise<BuildResult> {
     Bun.write(manifestPath, JSON.stringify(manifest, null, 2))
   ])
 
-  const watchFiles = Object.keys(result.metafile?.inputs ?? {})
-    .map((input) => resolve(input))
-    .filter(
-      (file) =>
-        !(file in files) &&
-        !file.includes('/node_modules/') &&
-        /\.(?:css|ts|tsx|js|jsx|mjs)$/.test(file)
-    )
+  for (const input of Object.keys(result.metafile?.inputs ?? {})) {
+    const file = resolve(input)
 
-  return { staticDir, manifestPath, watchFiles }
+    if (
+      file in files ||
+      file.includes('/node_modules/') ||
+      !/\.(?:css|ts|tsx|js|jsx|mjs)$/.test(file)
+    ) {
+      continue
+    }
+
+    await import(file, { with: { type: 'text' } })
+  }
 }
 
-if (import.meta.main) {
+const isServerEntry = Bun.main.replaceAll('\\', '/').endsWith('/start.ts')
+
+if (isServerEntry || !existsSync(manifestPath)) {
   await buildBrowserAssets()
 }
