@@ -4,14 +4,14 @@ const socketUrl = new URL(location.href)
 socketUrl.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
 socketUrl.hash = ''
 
-const socket = new WebSocket(socketUrl.href)
-const localHosts = new Set(['localhost', '127.0.0.1', '[::1]'])
-const isLocal = localHosts.has(location.hostname)
-
-let reloadTimer
+let socket: WebSocket | undefined
+let reloadTimer: ReturnType<typeof setTimeout> | undefined
+let reconnectTimer: ReturnType<typeof setTimeout> | undefined
+let reconnectDelay = 100
+let serverBootId: string | undefined
 
 function syncSubscriptions() {
-  if (socket.readyState !== WebSocket.OPEN) {
+  if (socket?.readyState !== WebSocket.OPEN) {
     return
   }
 
@@ -19,31 +19,59 @@ function syncSubscriptions() {
     .split(' ')
     .filter(Boolean)
 
-  if (isLocal) {
-    topics.push('__dev')
-  }
-
   socket.send(topics.join(' '))
 }
 
-socket.addEventListener('open', syncSubscriptions)
-socket.addEventListener('message', (event) => {
-  clearTimeout(reloadTimer)
+function connect() {
+  const current = new WebSocket(socketUrl.href)
+  socket = current
 
-  const jitter = Math.random() * 150
+  current.addEventListener('open', () => {
+    reconnectDelay = 100
+    syncSubscriptions()
+  })
 
-  if (event.data === '__dev') {
-    location.reload()
+  current.addEventListener('message', (event) => {
+    if (
+      typeof event.data === 'string' &&
+      event.data.startsWith('__boot:')
+    ) {
+      const nextBootId = event.data.slice(7)
 
-    return
-  }
+      if (serverBootId && serverBootId !== nextBootId) {
+        location.reload()
 
-  reloadTimer = setTimeout(() => {
-    Promise.resolve(refresh()).catch(() => {})
-  }, jitter)
-})
+        return
+      }
+
+      serverBootId = nextBootId
+
+      return
+    }
+
+    if (event.data === '__dev') {
+      location.reload()
+
+      return
+    }
+
+    clearTimeout(reloadTimer)
+
+    reloadTimer = setTimeout(() => {
+      Promise.resolve(refresh()).catch(() => {})
+    }, Math.random() * 150)
+  })
+
+  current.addEventListener('close', () => {
+    clearTimeout(reconnectTimer)
+    reconnectTimer = setTimeout(connect, reconnectDelay)
+    reconnectDelay = Math.min(reconnectDelay * 2, 1000)
+  })
+}
 
 window.navigation?.addEventListener(
   'navigatesuccess',
   syncSubscriptions
 )
+
+connect()
