@@ -1,6 +1,5 @@
 import { closeDatabase, openDatabase } from './database.ts'
 import { startHttpServer } from './http.ts'
-import { MAX_REQUEST_BODY_SIZE, mediaRoutes } from '../app/media.ts'
 
 import { resolve } from 'node:path'
 
@@ -13,8 +12,6 @@ openDatabase()
 const server = startHttpServer({
   staticDir,
   publicDir,
-  routes: mediaRoutes,
-  maxRequestBodySize: MAX_REQUEST_BODY_SIZE,
   host: Bun.env.HOST ?? '0.0.0.0'
 })
 

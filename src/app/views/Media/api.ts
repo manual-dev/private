@@ -1,5 +1,8 @@
 import { publish } from '#context'
-import { deleteMedia, saveMedia } from '../../media.ts'
+import { getDb } from '#database'
+import { deleteUpload, upload } from '#uploads'
+
+import path from 'node:path'
 
 export async function uploadImage({
   data
@@ -15,7 +18,31 @@ export async function uploadImage({
     return
   }
 
-  await Promise.all(files.map((file) => saveMedia(file)))
+  const insert = getDb().prepare(
+    `INSERT INTO media (key, filename, mime_type, size, width, height)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(key) DO NOTHING`
+  )
+
+  await Promise.all(
+    files.map(async (file) => {
+      const saved = await upload(file)
+
+      if (!saved) {
+        return
+      }
+
+      insert.run(
+        saved.key,
+        path.basename(file.name || 'upload'),
+        saved.mimeType,
+        saved.size,
+        saved.width,
+        saved.height
+      )
+    })
+  )
+
   publish('media')
 }
 
@@ -30,6 +57,13 @@ export async function removeImage({
     return
   }
 
-  await deleteMedia(id)
+  const deleted = getDb()
+    .query('DELETE FROM media WHERE id = ? RETURNING key')
+    .get(id) as { key: string } | undefined
+
+  if (deleted) {
+    await deleteUpload(deleted.key)
+  }
+
   publish('media')
 }

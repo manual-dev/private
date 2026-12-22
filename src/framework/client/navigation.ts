@@ -7,7 +7,7 @@ const serverPaths = new Set([
   'api',
   'static',
   'public',
-  'media'
+  'uploads'
 ])
 const clientScriptField = '_dforum_client'
 

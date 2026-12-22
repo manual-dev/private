@@ -1,7 +1,17 @@
+import { getDb } from '#database'
+import { uploadUrl, uploadWidths } from '#uploads'
 import { removeImage, uploadImage } from './api.ts'
-import { listMedia, variantUrl } from '../../media.ts'
 
 export const route = '/media-demo'
+
+interface MediaRow {
+  id: number
+  key: string
+  filename: string
+  size: number
+  width: number
+  height: number
+}
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) {
@@ -16,7 +26,11 @@ function formatBytes(bytes: number): string {
 }
 
 export default () => {
-  const items = listMedia()
+  const items = getDb()
+    .query(
+      'SELECT id, key, filename, size, width, height FROM media ORDER BY id DESC'
+    )
+    .all() as MediaRow[]
 
   return (
     <section
@@ -61,11 +75,12 @@ export default () => {
       ) : (
         <div class='media-grid'>
           {items.map((item) => {
-            const srcset = item.widths
-              .map((width) => `${variantUrl(item.key, width)} ${width}w`)
+            const widths = uploadWidths(item.width)
+            const srcset = widths
+              .map((width) => `${uploadUrl(item.key, width)} ${width}w`)
               .join(', ')
 
-            const largestWidth = item.widths[item.widths.length - 1]
+            const largestWidth = widths[widths.length - 1]
 
             return (
               <article
@@ -74,7 +89,7 @@ export default () => {
               >
                 <img
                   class='media-preview'
-                  src={variantUrl(item.key, largestWidth)}
+                  src={uploadUrl(item.key, largestWidth)}
                   srcset={srcset}
                   sizes='(max-width: 720px) 100vw, 480px'
                   width={item.width}
@@ -94,11 +109,11 @@ export default () => {
 
                   <p class='media-meta'>
                     On-demand WebP sizes:{' '}
-                    {item.widths.map((width, index) => (
+                    {widths.map((width, index) => (
                       <>
                         {index > 0 ? ' · ' : ''}
                         <a
-                          href={variantUrl(item.key, width)}
+                          href={uploadUrl(item.key, width)}
                           target='_blank'
                           rel='noreferrer'
                         >
@@ -110,7 +125,7 @@ export default () => {
 
                   <div class='media-actions'>
                     <a
-                      href={item.originalUrl}
+                      href={`${uploadUrl(item.key)}?download=1`}
                       class='media-link-button'
                     >
                       download original

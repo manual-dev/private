@@ -4,6 +4,11 @@ import { staticHandler } from './handlers/static.ts'
 import { viewHandler } from './handlers/view.tsx'
 import { websocketHandler } from './handlers/websocket.ts'
 import { getLanguage } from './i18n.ts'
+import {
+  MAX_REQUEST_BODY_SIZE,
+  serveUpload,
+  serveUploadVariant
+} from './uploads.ts'
 
 import { StatusCodes } from 'http-status-codes'
 import { views as defaultViews } from 'virtual:views'
@@ -15,8 +20,6 @@ import type { Server } from 'bun'
 export interface HttpServerOptions {
   staticDir?: string
   publicDir?: string
-  routes?: RouteTable
-  maxRequestBodySize?: number
   port?: number
   host?: string
 }
@@ -25,8 +28,8 @@ export interface CreateRoutesOptions {
   views?: Record<string, ViewEntry>
 }
 
-export type RouteHandler = (request: Request) => Promise<Response>
-export type RouteTable = Record<string, RouteHandler>
+type RouteHandler = (request: Request) => Promise<Response>
+type RouteTable = Record<string, RouteHandler>
 
 const cspHeader = Bun.env.CSP_HEADER_VALUE || "frame-ancestors 'self'"
 
@@ -140,32 +143,29 @@ function upgradeLiveSocket(
     : new Response('WebSocket upgrade failed', { status: StatusCodes.BAD_REQUEST })
 }
 
+function guardRoute(handler: RouteHandler): RouteHandler {
+  return async (request: Request) =>
+    isAllowedRequest(request)
+      ? withCsp(await handler(request))
+      : forbidden()
+}
+
 export function startHttpServer({
   staticDir,
   publicDir,
-  routes,
-  maxRequestBodySize,
   port,
   host = '127.0.0.1'
 }: HttpServerOptions = {}): Server<undefined> {
-  const extraRoutes: RouteTable = {}
-
-  for (const [pattern, handler] of Object.entries(routes ?? {})) {
-    extraRoutes[pattern] = async (request) =>
-      isAllowedRequest(request)
-        ? withCsp(await handler(request))
-        : forbidden()
-  }
-
   const server = Bun.serve<undefined>({
     hostname: host,
     ...(port !== undefined ? { port } : {}),
-    ...(maxRequestBodySize !== undefined ? { maxRequestBodySize } : {}),
+    maxRequestBodySize: MAX_REQUEST_BODY_SIZE,
     routes: {
       ...(staticDir ? { '/static/*': serveDir(staticDir, '/static/') } : {}),
       ...(publicDir ? { '/public/*': serveDir(publicDir, '/public/') } : {}),
+      '/uploads/:key': guardRoute(serveUpload),
+      '/uploads/:key/:file': guardRoute(serveUploadVariant),
       '/_ws': upgradeLiveSocket,
-      ...extraRoutes,
       ...createRoutes()
     },
     fetch() {
