@@ -1,5 +1,5 @@
 import { getLanguage, isLocale } from './i18n.ts'
-import { buildMessages } from './plugins/i18n.ts'
+import { buildMessages, renderViewModule } from './plugins/i18n.ts'
 
 import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -40,17 +40,20 @@ test('scopes duplicate unprefixed keys per view and falls back to English', asyn
 
     await buildMessages({ viewsDir, messagesDir, outDir })
 
-    const [alpha, beta] = (await Promise.all([
-      import(pathToFileURL(path.join(outDir, 'views/Alpha.js')).href),
-      import(pathToFileURL(path.join(outDir, 'views/Beta.js')).href)
-    ])) as [
-      { title: (inputs?: Record<string, never>, opts?: { locale?: string }) => string },
-      { title: (inputs?: Record<string, never>, opts?: { locale?: string }) => string }
-    ]
+    const compiled = (await import(
+      pathToFileURL(path.join(outDir, 'messages.js')).href
+    )) as Record<
+      string,
+      (inputs?: Record<string, never>, opts?: { locale?: string }) => string
+    >
 
-    expect(alpha.title({}, { locale: 'en' })).toBe('alpha en')
-    expect(alpha.title({}, { locale: 'es' })).toBe('alpha es')
-    expect(beta.title({}, { locale: 'es' })).toBe('beta en')
+    expect(compiled.Alpha__title({}, { locale: 'en' })).toBe('alpha en')
+    expect(compiled.Alpha__title({}, { locale: 'es' })).toBe('alpha es')
+    expect(compiled.Beta__title({}, { locale: 'es' })).toBe('beta en')
+
+    expect(
+      renderViewModule('Alpha', ['title'], './messages.js')
+    ).toContain('"Alpha__title" as title')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -72,10 +75,7 @@ test('compiles unprefixed plural messages for nested views across any language',
       JSON.stringify({
         replyCount: [
           {
-            declarations: [
-              'input count',
-              'local cat = count: plural'
-            ],
+            declarations: ['input count', 'local cat = count: plural'],
             selectors: ['cat'],
             match: {
               'cat=one': '1 reply',
@@ -90,10 +90,7 @@ test('compiles unprefixed plural messages for nested views across any language',
       JSON.stringify({
         replyCount: [
           {
-            declarations: [
-              'input count',
-              'local cat = count: plural'
-            ],
+            declarations: ['input count', 'local cat = count: plural'],
             selectors: ['cat'],
             match: {
               'cat=one': '1 respuesta',
@@ -108,10 +105,7 @@ test('compiles unprefixed plural messages for nested views across any language',
       JSON.stringify({
         replyCount: [
           {
-            declarations: [
-              'input count',
-              'local cat = count: plural'
-            ],
+            declarations: ['input count', 'local cat = count: plural'],
             selectors: ['cat'],
             match: {
               'cat=one': '{count} réponse',
@@ -125,31 +119,31 @@ test('compiles unprefixed plural messages for nested views across any language',
     await buildMessages({ viewsDir, messagesDir, outDir })
 
     const compiled = (await import(
-      pathToFileURL(path.join(outDir, 'views/Forum/Thread.js')).href
+      pathToFileURL(path.join(outDir, 'messages.js')).href
     )) as {
-      replyCount: (
+      Forum_Thread__replyCount: (
         inputs: { count: number },
         options?: { locale?: string }
       ) => string
     }
 
     expect(
-      compiled.replyCount({ count: 1 }, { locale: 'en' })
+      compiled.Forum_Thread__replyCount({ count: 1 }, { locale: 'en' })
     ).toBe('1 reply')
     expect(
-      compiled.replyCount({ count: 5 }, { locale: 'en' })
+      compiled.Forum_Thread__replyCount({ count: 5 }, { locale: 'en' })
     ).toBe('5 replies')
     expect(
-      compiled.replyCount({ count: 1 }, { locale: 'es' })
+      compiled.Forum_Thread__replyCount({ count: 1 }, { locale: 'es' })
     ).toBe('1 respuesta')
     expect(
-      compiled.replyCount({ count: 5 }, { locale: 'es' })
+      compiled.Forum_Thread__replyCount({ count: 5 }, { locale: 'es' })
     ).toBe('5 respuestas')
     expect(
-      compiled.replyCount({ count: 0 }, { locale: 'fr' })
+      compiled.Forum_Thread__replyCount({ count: 0 }, { locale: 'fr' })
     ).toBe('0 réponse')
     expect(
-      compiled.replyCount({ count: 5 }, { locale: 'fr' })
+      compiled.Forum_Thread__replyCount({ count: 5 }, { locale: 'fr' })
     ).toBe('5 réponses')
   } finally {
     rmSync(root, { recursive: true, force: true })

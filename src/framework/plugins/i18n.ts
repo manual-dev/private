@@ -1,6 +1,5 @@
 import { compileCatalog } from '@inlang/paraglide-js'
 import messageFormat from '@inlang/plugin-message-format'
-import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import type { BundleNested, ProjectSettings } from '@inlang/sdk'
@@ -10,16 +9,14 @@ const scopeSeparator = '__'
 const nonAlphanumericPattern = /[^a-zA-Z0-9]/g
 const messagesImportPattern = /^\.\.?\/(?:.*\/)?messages$/
 const virtualI18nPattern = /^virtual:i18n$/
+const anyPathPattern = /.*/
 const defaultRootDir = path.resolve(import.meta.dir, '../../..')
 const defaultViewsDir = path.join(defaultRootDir, 'src/app/views')
-const defaultMessagesDir = path.join(
-  defaultRootDir,
-  'src/app/messages'
-)
+const defaultMessagesDir = path.join(defaultRootDir, 'src/app/messages')
 const defaultOutDir = path.join(defaultRootDir, 'dist/i18n')
 
-function scopeToId(scope: string): string {
-  return scope.replaceAll(nonAlphanumericPattern, '_')
+function scopePrefix(scope: string): string {
+  return `${scope.replaceAll(nonAlphanumericPattern, '_')}${scopeSeparator}`
 }
 
 function namespaceEntries(
@@ -27,144 +24,151 @@ function namespaceEntries(
   scope: string,
   keysByScope: Map<string, Set<string>>
 ): Record<string, unknown> {
-  const scopePrefix = scopeToId(scope)
+  const prefix = scopePrefix(scope)
   const keys = keysByScope.get(scope) ?? new Set<string>()
-  const namespaced: Record<string, unknown> = {}
+  const namespaced = Object.fromEntries(
+    Object.entries(raw).map(([key, value]) => {
+      keys.add(key)
 
-  for (const [key, value] of Object.entries(raw)) {
-    keys.add(key)
-    namespaced[`${scopePrefix}${scopeSeparator}${key}`] = value
-  }
+      return [`${prefix}${key}`, value]
+    })
+  )
 
   keysByScope.set(scope, keys)
 
   return namespaced
 }
 
-function toPosixSpecifier(fromFile: string, toFile: string): string {
-  const relative = path.posix.relative(
-    path.posix.dirname(fromFile),
-    toFile
-  )
+function toPosixImport(fromFile: string, toFile: string): string {
+  const relative = path.posix.relative(path.posix.dirname(fromFile), toFile)
 
   return relative.startsWith('.') ? relative : `./${relative}`
 }
 
-function buildViewBarrels(
-  keysByScope: Map<string, Set<string>>
-): Record<string, string> {
-  const barrels: Record<string, string> = {}
+export function renderViewModule(
+  scope: string,
+  keys: Iterable<string>,
+  messagesPath: string
+): string {
+  const prefix = scopePrefix(scope)
+  const sorted = [...keys].sort()
+  const aliases = sorted
+    .map((key) => `${JSON.stringify(`${prefix}${key}`)} as ${key}`)
+    .join(', ')
+  const exports = sorted.join(', ')
 
-  for (const [scope, keys] of keysByScope) {
-    const scopePrefix = scopeToId(scope)
-    const sortedKeys = [...keys].sort()
-    const modulePath = `views/${scope}.js`
-    const typePath = `types/src/app/views/${scope}/messages.d.ts`
-
-    const jsSpecifier = toPosixSpecifier(modulePath, 'messages.js')
-    const jsImports = sortedKeys
-      .map(
-        (key) =>
-          `  ${JSON.stringify(`${scopePrefix}${scopeSeparator}${key}`)} as ${key}`
-      )
-      .join(',\n')
-    const jsObjectEntries = sortedKeys
-      .map((key) => `  ${key}`)
-      .join(',\n')
-
-    barrels[modulePath] = [
-      'import {',
-      jsImports,
-      `} from '${jsSpecifier}'`,
-      '',
-      'export {',
-      jsObjectEntries,
-      '}',
-      '',
-      'export default {',
-      jsObjectEntries,
-      '}',
-      ''
-    ].join('\n')
-
-    const dtsSpecifier = toPosixSpecifier(typePath, 'messages.js')
-    const dtsExports = sortedKeys
-      .map(
-        (key) =>
-          `  ${JSON.stringify(`${scopePrefix}${scopeSeparator}${key}`)} as ${key}`
-      )
-      .join(',\n')
-    const dtsProps = sortedKeys
-      .map(
-        (key) =>
-          `  ${key}: typeof __messages[${JSON.stringify(`${scopePrefix}${scopeSeparator}${key}`)}]`
-      )
-      .join(';\n')
-
-    barrels[typePath] = [
-      `import type * as __messages from '${dtsSpecifier}'`,
-      '',
-      'export {',
-      dtsExports,
-      `} from '${dtsSpecifier}'`,
-      '',
-      'declare const messages: {',
-      dtsProps,
-      '}',
-      '',
-      'export default messages',
-      ''
-    ].join('\n')
-  }
-
-  return barrels
+  return `import { ${aliases} } from ${JSON.stringify(messagesPath)}
+export { ${exports} }
+export default { ${exports} }
+`
 }
 
-function assembleBundles(
+function renderViewDeclaration(
+  scope: string,
+  keys: Iterable<string>,
+  messagesPath: string
+): string {
+  const prefix = scopePrefix(scope)
+  const sorted = [...keys].sort()
+  const reexports = sorted
+    .map((key) => `${JSON.stringify(`${prefix}${key}`)} as ${key}`)
+    .join(', ')
+  const props = sorted
+    .map((key) => `  ${key}: typeof all[${JSON.stringify(`${prefix}${key}`)}]`)
+    .join('\n')
+
+  return `import type * as all from '${messagesPath}'
+export { ${reexports} } from '${messagesPath}'
+declare const messages: {
+${props}
+}
+export default messages
+`
+}
+
+function nestBundles(
   imported: Awaited<ReturnType<typeof messageFormat.importFiles>>
 ): BundleNested[] {
-  const variantsByMessage = new Map<
-    string,
-    BundleNested['messages'][number]['variants']
-  >()
+  const variantsByMessage = Map.groupBy(
+    imported.variants.map((variant, index) => {
+      const messageId = `${variant.messageBundleId}\0${variant.messageLocale}`
 
-  for (const [index, variant] of imported.variants.entries()) {
-    const key = `${variant.messageBundleId}\0${variant.messageLocale}`
-    const list = variantsByMessage.get(key) ?? []
+      return {
+        id: variant.id ?? `${messageId}\0${index}`,
+        message_id: messageId,
+        matches: variant.matches ?? [],
+        pattern: variant.pattern
+      }
+    }),
+    (variant) => variant.message_id
+  )
 
-    list.push({
-      id: variant.id ?? `${key}\0${index}`,
-      message_id: key,
-      matches: variant.matches ?? [],
-      pattern: variant.pattern
-    })
-    variantsByMessage.set(key, list)
-  }
+  const messagesByBundle = Map.groupBy(
+    imported.messages.map((message, index) => {
+      const key = `${message.bundleId}\0${message.locale}`
 
-  const messagesByBundle = new Map<
-    string,
-    BundleNested['messages']
-  >()
-
-  for (const [index, message] of imported.messages.entries()) {
-    const key = `${message.bundleId}\0${message.locale}`
-    const list = messagesByBundle.get(message.bundleId) ?? []
-
-    list.push({
-      id: message.id ?? `${key}\0${index}`,
-      bundle_id: message.bundleId,
-      locale: message.locale,
-      selectors: message.selectors ?? [],
-      variants: variantsByMessage.get(key) ?? []
-    })
-    messagesByBundle.set(message.bundleId, list)
-  }
+      return {
+        id: message.id ?? `${key}\0${index}`,
+        bundle_id: message.bundleId,
+        locale: message.locale,
+        selectors: message.selectors ?? [],
+        variants: variantsByMessage.get(key) ?? []
+      }
+    }),
+    (message) => message.bundle_id
+  )
 
   return imported.bundles.map((bundle) => ({
     id: bundle.id,
     declarations: bundle.declarations ?? [],
     messages: messagesByBundle.get(bundle.id) ?? []
   }))
+}
+
+async function scanCatalog(
+  directory: string,
+  pattern: string,
+  keysByScope: Map<string, Set<string>>,
+  localeFor: (file: string) => string
+): Promise<{
+  files: { locale: string; content: Uint8Array }[]
+  watched: string[]
+  locales: string[]
+}> {
+  const encoder = new TextEncoder()
+  let matches: string[]
+
+  try {
+    matches = [...new Bun.Glob(pattern).scanSync(directory)].sort()
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return { files: [], watched: [], locales: [] }
+    }
+
+    throw error
+  }
+
+  const files: { locale: string; content: Uint8Array }[] = []
+  const watched: string[] = []
+  const locales: string[] = []
+
+  for (const relativeFile of matches) {
+    const fullPath = path.resolve(directory, relativeFile)
+    const scope = path.posix.dirname(relativeFile.replaceAll('\\', '/'))
+    const locale = localeFor(relativeFile)
+    const raw = (await Bun.file(fullPath).json()) as Record<string, unknown>
+
+    locales.push(locale)
+    watched.push(fullPath)
+    files.push({
+      locale,
+      content: encoder.encode(
+        JSON.stringify(namespaceEntries(raw, scope, keysByScope))
+      )
+    })
+  }
+
+  return { files, watched, locales }
 }
 
 export async function buildMessages({
@@ -176,65 +180,30 @@ export async function buildMessages({
   messagesDir: string
   outDir: string
 }): Promise<void> {
-  const locales = new Set<string>([baseLocale])
   const keysByScope = new Map<string, Set<string>>()
-  const files: { locale: string; content: Uint8Array }[] = []
-  const watchedFiles: string[] = []
-  const encoder = new TextEncoder()
+  const [base, translations] = await Promise.all([
+    scanCatalog(viewsDir, '**/messages.json', keysByScope, () => baseLocale),
+    scanCatalog(messagesDir, '**/*.json', keysByScope, (file) =>
+      new Intl.Locale(path.basename(file, '.json')).toString()
+    )
+  ])
 
-  for (const relativeFile of [...new Bun.Glob('**/messages.json').scanSync(viewsDir)].sort()) {
-    const fullPath = path.resolve(viewsDir, relativeFile)
-    const scope = path.posix.dirname(relativeFile.replaceAll('\\', '/'))
-    const raw = (await Bun.file(fullPath).json()) as Record<string, unknown>
-
-    files.push({
-      locale: baseLocale,
-      content: encoder.encode(
-        JSON.stringify(namespaceEntries(raw, scope, keysByScope))
-      )
-    })
-    watchedFiles.push(fullPath)
-  }
-
-  if (existsSync(messagesDir)) {
-    for (const relativeFile of [...new Bun.Glob('**/*.json').scanSync(messagesDir)].sort()) {
-      const fullPath = path.resolve(messagesDir, relativeFile)
-      const scope = path.posix.dirname(relativeFile.replaceAll('\\', '/'))
-      const locale = new Intl.Locale(
-        path.basename(relativeFile, '.json')
-      ).toString()
-      const raw = (await Bun.file(fullPath).json()) as Record<string, unknown>
-
-      locales.add(locale)
-      files.push({
-        locale,
-        content: encoder.encode(
-          JSON.stringify(namespaceEntries(raw, scope, keysByScope))
-        )
-      })
-      watchedFiles.push(fullPath)
-    }
-  }
-
-  for (const file of watchedFiles) {
+  for (const file of [...base.watched, ...translations.watched]) {
     await import(file, { with: { type: 'text' } })
   }
 
   const settings: ProjectSettings = {
     baseLocale,
-    locales: [...locales],
+    locales: [...new Set([baseLocale, ...translations.locales])],
     modules: []
   }
 
   const imported = await messageFormat.importFiles({
-    files,
+    files: [...base.files, ...translations.files],
     settings
   })
   const compiled = await compileCatalog({
-    catalog: {
-      settings,
-      bundles: assembleBundles(imported)
-    },
+    catalog: { settings, bundles: nestBundles(imported) },
     compilerOptions: {
       outputStructure: 'locale-modules',
       emitTsDeclarations: true,
@@ -247,21 +216,24 @@ export async function buildMessages({
     }
   })
 
-  const output = {
-    ...compiled,
-    ...buildViewBarrels(keysByScope)
-  }
+  const declarations = Object.fromEntries(
+    [...keysByScope].map(([scope, keys]) => {
+      const typePath = `types/src/app/views/${scope}/messages.d.ts`
+
+      return [
+        typePath,
+        renderViewDeclaration(scope, keys, toPosixImport(typePath, 'messages.js'))
+      ]
+    })
+  )
 
   await Promise.all(
-    Object.entries(output).map(async ([relativePath, content]) => {
-      const targetPath = path.join(outDir, relativePath)
-      const targetFile = Bun.file(targetPath)
-      const existing = (await targetFile.exists())
-        ? await targetFile.text()
-        : undefined
+    Object.entries({ ...compiled, ...declarations }).map(async ([rel, content]) => {
+      const target = path.join(outDir, rel)
+      const file = Bun.file(target)
 
-      if (existing !== content) {
-        await Bun.write(targetPath, content)
+      if (!(await file.exists()) || (await file.text()) !== content) {
+        await Bun.write(target, content)
       }
     })
   )
@@ -278,8 +250,8 @@ export function createI18nPlugin({
 }: I18nPluginOptions = {}): Bun.BunPlugin {
   const resolvedViewsDir = path.resolve(viewsDir)
   const resolvedOutDir = path.resolve(outDir)
-  const resolvedCompiledViewsDir = path.join(resolvedOutDir, 'views')
   const runtimePath = path.join(resolvedOutDir, 'runtime.js')
+  const messagesPath = path.join(resolvedOutDir, 'messages.js')
 
   return {
     name: 'i18n',
@@ -294,28 +266,29 @@ export function createI18nPlugin({
         }
 
         const importerDir = path.dirname(path.resolve(args.importer))
-        const targetViewDir = path.dirname(
-          path.resolve(importerDir, args.path)
-        )
-        const rel = path
-          .relative(resolvedViewsDir, targetViewDir)
-          .replaceAll('\\', '/')
+        const targetDir = path.dirname(path.resolve(importerDir, args.path))
+        const rel = path.relative(resolvedViewsDir, targetDir).replaceAll('\\', '/')
 
         if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
           return null
         }
 
-        const compiledPath = path.join(
-          resolvedCompiledViewsDir,
-          `${rel}.js`
-        )
-
-        if (!existsSync(compiledPath)) {
-          return null
-        }
-
-        return { path: compiledPath }
+        return { path: rel, namespace: 'view-messages' }
       })
+
+      build.onLoad(
+        { filter: anyPathPattern, namespace: 'view-messages' },
+        async ({ path: scope }) => {
+          const raw = (await Bun.file(
+            path.join(resolvedViewsDir, scope, 'messages.json')
+          ).json()) as Record<string, unknown>
+
+          return {
+            contents: renderViewModule(scope, Object.keys(raw), messagesPath),
+            loader: 'js'
+          }
+        }
+      )
     }
   }
 }
