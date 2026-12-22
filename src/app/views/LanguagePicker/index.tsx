@@ -1,5 +1,5 @@
 import { setLanguage } from './api.ts'
-import m from './messages'
+import m from './messages.ts'
 
 export default ({ locale, locales }) => {
   if (locales.length < 2) {
@@ -9,7 +9,7 @@ export default ({ locale, locales }) => {
   return (
     <form action={setLanguage}>
       <label>
-        {m.language()}
+        {m.language}
         <select name='locale'>
           {locales.map((option) => (
             <option
@@ -21,7 +21,7 @@ export default ({ locale, locales }) => {
           ))}
         </select>
       </label>
-      <button type='submit'>{m.use()}</button>
+      <button type='submit'>{m.use}</button>
     </form>
   )
 }

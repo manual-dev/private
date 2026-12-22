@@ -1,11 +1,24 @@
-import { getLanguage, isLocale } from './i18n.ts'
-import { buildMessages, renderViewModule } from './plugins/i18n.ts'
+import { requests } from './context.ts'
+import { createMessagesProxy, getLanguage, isLocale } from './i18n.ts'
+import { buildMessagesProxyModule, collectLocales } from './plugins/i18n.ts'
 
 import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
+
+function withLocale<T>(locale: string, fn: () => T): T {
+  return requests.run(
+    {
+      request: new Request('http://localhost/'),
+      params: {},
+      statusCode: 0,
+      headers: new Headers(),
+      locale
+    },
+    fn
+  )
+}
 
 test('falls back to English for missing or invalid locale cookies', () => {
   expect(getLanguage('').locale).toBe('en')
@@ -14,137 +27,65 @@ test('falls back to English for missing or invalid locale cookies', () => {
   expect(isLocale('zz')).toBe(false)
 })
 
-test('scopes duplicate unprefixed keys per view and falls back to English', async () => {
-  const root = mkdtempSync(path.join(tmpdir(), 'i18n-scope-test-'))
-  const viewsDir = path.join(root, 'views')
-  const messagesDir = path.join(root, 'messages')
-  const outDir = path.join(root, 'out')
+test('proxies view messages to active locale with English fallback', () => {
+  const messages = createMessagesProxy(
+    {
+      title: 'Hello',
+      onlyEn: 'English only',
+      greet: ({ name }: { name: string }) => `Hi, ${name}`
+    },
+    {
+      es: {
+        title: 'Hola',
+        greet: ({ name }: { name: string }) => `Hola, ${name}`
+      }
+    }
+  )
 
-  try {
-    mkdirSync(path.join(viewsDir, 'Alpha'), { recursive: true })
-    mkdirSync(path.join(viewsDir, 'Beta'), { recursive: true })
-    mkdirSync(path.join(messagesDir, 'Alpha'), { recursive: true })
+  expect(messages.title).toBe('Hello')
+  expect(messages.greet({ name: 'Ada' })).toBe('Hi, Ada')
 
-    writeFileSync(
-      path.join(viewsDir, 'Alpha', 'messages.json'),
-      JSON.stringify({ title: 'alpha en' })
-    )
-    writeFileSync(
-      path.join(viewsDir, 'Beta', 'messages.json'),
-      JSON.stringify({ title: 'beta en' })
-    )
-    writeFileSync(
-      path.join(messagesDir, 'Alpha', 'es.json'),
-      JSON.stringify({ title: 'alpha es' })
-    )
+  withLocale('es', () => {
+    expect(messages.title).toBe('Hola')
+    expect(messages.onlyEn).toBe('English only')
+    expect(messages.greet({ name: 'Ada' })).toBe('Hola, Ada')
+  })
 
-    await buildMessages({ viewsDir, messagesDir, outDir })
-
-    const compiled = (await import(
-      pathToFileURL(path.join(outDir, 'messages.js')).href
-    )) as Record<
-      string,
-      (inputs?: Record<string, never>, opts?: { locale?: string }) => string
-    >
-
-    expect(compiled.Alpha__title({}, { locale: 'en' })).toBe('alpha en')
-    expect(compiled.Alpha__title({}, { locale: 'es' })).toBe('alpha es')
-    expect(compiled.Beta__title({}, { locale: 'es' })).toBe('beta en')
-
-    expect(
-      renderViewModule('Alpha', ['title'], './messages.js')
-    ).toContain('"Alpha__title" as title')
-  } finally {
-    rmSync(root, { recursive: true, force: true })
-  }
+  withLocale('fr', () => {
+    expect(messages.title).toBe('Hello')
+  })
 })
 
-test('compiles unprefixed plural messages for nested views across any language', async () => {
-  const root = mkdtempSync(path.join(tmpdir(), 'i18n-plural-test-'))
-  const viewsDir = path.join(root, 'views')
+test('discovers locales and builds Proxy wrapper modules for translated views', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'i18n-test-'))
   const messagesDir = path.join(root, 'messages')
-  const outDir = path.join(root, 'out')
-  const threadViewDir = path.join(viewsDir, 'Forum', 'Thread')
-  const threadMessagesDir = path.join(messagesDir, 'Forum', 'Thread')
 
   try {
-    mkdirSync(threadViewDir, { recursive: true })
-    mkdirSync(threadMessagesDir, { recursive: true })
-    writeFileSync(
-      path.join(threadViewDir, 'messages.json'),
-      JSON.stringify({
-        replyCount: [
-          {
-            declarations: ['input count', 'local cat = count: plural'],
-            selectors: ['cat'],
-            match: {
-              'cat=one': '1 reply',
-              'cat=*': '{count} replies'
-            }
-          }
-        ]
-      })
-    )
-    writeFileSync(
-      path.join(threadMessagesDir, 'es.json'),
-      JSON.stringify({
-        replyCount: [
-          {
-            declarations: ['input count', 'local cat = count: plural'],
-            selectors: ['cat'],
-            match: {
-              'cat=one': '1 respuesta',
-              'cat=*': '{count} respuestas'
-            }
-          }
-        ]
-      })
-    )
-    writeFileSync(
-      path.join(threadMessagesDir, 'fr.json'),
-      JSON.stringify({
-        replyCount: [
-          {
-            declarations: ['input count', 'local cat = count: plural'],
-            selectors: ['cat'],
-            match: {
-              'cat=one': '{count} réponse',
-              'cat=*': '{count} réponses'
-            }
-          }
-        ]
-      })
-    )
+    mkdirSync(path.join(messagesDir, 'Alpha'), { recursive: true })
+    mkdirSync(path.join(messagesDir, 'Forum/Thread'), { recursive: true })
+    writeFileSync(path.join(messagesDir, 'Alpha', 'es.ts'), "export default { title: 'Hola' }\n")
+    writeFileSync(path.join(messagesDir, 'Forum/Thread', 'fr.ts'), "export default { title: 'Bonjour' }\n")
 
-    await buildMessages({ viewsDir, messagesDir, outDir })
+    expect(collectLocales(messagesDir)).toEqual(['en', 'es', 'fr'])
 
-    const compiled = (await import(
-      pathToFileURL(path.join(outDir, 'messages.js')).href
-    )) as {
-      Forum_Thread__replyCount: (
-        inputs: { count: number },
-        options?: { locale?: string }
-      ) => string
-    }
+    const code = buildMessagesProxyModule({
+      scope: 'Forum/Thread',
+      messagesFile: '/views/Forum/Thread/messages.ts',
+      messagesDir,
+      runtimePath: '/framework/i18n.ts'
+    })
+
+    expect(code).toContain('import base from "/views/Forum/Thread/messages.ts?raw"')
+    expect(code).toContain('"fr": L0')
+    expect(code).toContain('export default createMessagesProxy(base, {')
 
     expect(
-      compiled.Forum_Thread__replyCount({ count: 1 }, { locale: 'en' })
-    ).toBe('1 reply')
-    expect(
-      compiled.Forum_Thread__replyCount({ count: 5 }, { locale: 'en' })
-    ).toBe('5 replies')
-    expect(
-      compiled.Forum_Thread__replyCount({ count: 1 }, { locale: 'es' })
-    ).toBe('1 respuesta')
-    expect(
-      compiled.Forum_Thread__replyCount({ count: 5 }, { locale: 'es' })
-    ).toBe('5 respuestas')
-    expect(
-      compiled.Forum_Thread__replyCount({ count: 0 }, { locale: 'fr' })
-    ).toBe('0 réponse')
-    expect(
-      compiled.Forum_Thread__replyCount({ count: 5 }, { locale: 'fr' })
-    ).toBe('5 réponses')
+      buildMessagesProxyModule({
+        scope: 'Untranslated',
+        messagesFile: '/views/Untranslated/messages.ts',
+        messagesDir
+      })
+    ).toBeUndefined()
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

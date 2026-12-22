@@ -1,6 +1,6 @@
 import { actionsPlugin } from './actions.ts'
 import { buildClientAssets } from './assets.ts'
-import { buildMessages, i18nPlugin } from './i18n.ts'
+import { i18nPlugin } from './i18n.ts'
 import { runMigrations } from './migrations.ts'
 import { publicPlugin } from './public.ts'
 import { viewsPlugin } from './views.ts'
@@ -10,9 +10,7 @@ import { resolve } from 'node:path'
 
 const rootDir = resolve(import.meta.dir, '../../..')
 const viewsDir = resolve(rootDir, 'src/app/views')
-const messagesDir = resolve(rootDir, 'src/app/messages')
 const staticDir = resolve(rootDir, 'dist/static')
-const i18nDir = resolve(rootDir, 'dist/i18n')
 
 export const frameworkPlugins: Bun.BunPlugin[] = [
   publicPlugin,
@@ -24,10 +22,6 @@ export const frameworkPlugins: Bun.BunPlugin[] = [
 const isServerEntry = Bun.main
   .replaceAll('\\', '/')
   .endsWith('/start.ts')
-
-if (isServerEntry || !existsSync(i18nDir)) {
-  await buildMessages({ viewsDir, messagesDir, outDir: i18nDir })
-}
 
 for (const plugin of frameworkPlugins) {
   await Bun.plugin(plugin)

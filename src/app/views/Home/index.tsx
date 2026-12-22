@@ -1,32 +1,32 @@
-import m from './messages'
+import m from './messages.ts'
 
 export const route = '/'
 
 export default () => {
   return (
     <>
-      <h1 class='title'>{m.title()}</h1>
-      <p>{m.description()}</p>
+      <h1 class='title'>{m.title}</h1>
+      <p>{m.description}</p>
       <p>
-        <a href='/api-demo'>{m.api()}</a>
+        <a href='/api-demo'>{m.api}</a>
       </p>
       <p>
-        <a href='/live'>{m.live()}</a>
+        <a href='/live'>{m.live}</a>
       </p>
       <p>
-        <a href='/database'>{m.database()}</a>
+        <a href='/database'>{m.database}</a>
       </p>
       <p>
-        <a href='/assets'>{m.assets()}</a>
+        <a href='/assets'>{m.assets}</a>
       </p>
       <p>
         <a href='/media-demo'>try media uploads</a>
       </p>
       <p>
-        <a href='/translations'>{m.translations()}</a>
+        <a href='/translations'>{m.translations}</a>
       </p>
-      <button id='party'>{m.party()}</button>
-      {m.markdown()}
+      <button id='party'>{m.party}</button>
+      {m.markdown}
       <textarea id='text' />
       <div id='preview' />
     </>

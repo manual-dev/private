@@ -62,10 +62,7 @@ declare module 'virtual:actions' {
 }
 
 declare module 'virtual:i18n' {
-  export type Locale = string
   export const locales: readonly string[]
-  export function isLocale(locale: unknown): locale is Locale
-  export function overwriteGetLocale(fn: () => Locale): void
 }
 
 interface FormData {

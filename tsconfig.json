@@ -8,13 +8,11 @@
     "strict": false,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
-    "types": ["bun"],
-    "rootDirs": [".", "./dist/i18n/types"]
+    "types": ["bun"]
   },
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
-    "src/**/*.d.ts",
-    "dist/i18n/types/**/*.d.ts"
+    "src/**/*.d.ts"
   ]
 }
