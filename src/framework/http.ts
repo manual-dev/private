@@ -86,12 +86,12 @@ function upgradeLiveSocket(
 
 export function startHttpServer({
   staticDir,
-  port = 3030,
+  port,
   host = '127.0.0.1'
 }: HttpServerOptions = {}): Server<WebSocketData> {
   const server = Bun.serve<WebSocketData>({
     hostname: host,
-    port,
+    ...(port !== undefined ? { port } : {}),
     maxRequestBodySize: MAX_UPLOAD_BYTES * 10 + 65_536,
     routes: {
       ...(staticDir ? { '/static/*': { dir: staticDir } } : {}),

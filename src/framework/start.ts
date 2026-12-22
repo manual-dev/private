@@ -12,7 +12,6 @@ mkdirSync(VARIANTS_DIR, { recursive: true })
 
 const server = startHttpServer({
   staticDir,
-  port: Number(Bun.env.PORT ?? 3000),
   host: Bun.env.HOST ?? '0.0.0.0'
 })
 

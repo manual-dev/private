@@ -1,0 +1,5 @@
+[install.lockfile]
+save = false
+
+[serve]
+port = 3000
