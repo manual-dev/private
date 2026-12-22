@@ -1,5 +1,10 @@
 import { getContext } from './context.ts'
-import { getMedia, ORIGINALS_DIR, saveMedia } from './media.ts'
+import {
+  getMedia,
+  ORIGINALS_DIR,
+  saveMedia,
+  type MediaRecord
+} from './media.ts'
 
 import { StatusCodes } from 'http-status-codes'
 import path from 'node:path'
@@ -14,10 +19,12 @@ export async function uploadHandler(): Promise<Response> {
     })
   }
 
-  const rawContentType = request.headers.get('content-type')
-  const essence = rawContentType?.split(';')[0]?.trim().toLowerCase()
-
-  if (!rawContentType || essence !== 'multipart/form-data') {
+  if (
+    !request.headers
+      .get('content-type')
+      ?.toLowerCase()
+      .startsWith('multipart/form-data')
+  ) {
     return new Response('Expected multipart/form-data.', {
       status: StatusCodes.UNSUPPORTED_MEDIA_TYPE,
       headers: { 'Cache-Control': 'no-store' }
@@ -38,8 +45,7 @@ export async function uploadHandler(): Promise<Response> {
   const files = form
     .getAll('file')
     .filter(
-      (entry): entry is File =>
-        entry instanceof File && entry.size > 0
+      (entry): entry is File => entry instanceof File && entry.size > 0
     )
 
   if (!files.length) {
@@ -49,19 +55,19 @@ export async function uploadHandler(): Promise<Response> {
     })
   }
 
-  const results = await Promise.all(
-    files.map(async (file) => ({
-      filename: file.name,
-      record: await saveMedia({ file })
-    }))
-  )
+  const items: MediaRecord[] = []
+  const rejected: string[] = []
 
-  const items = results.flatMap((result) =>
-    result.record ? [result.record] : []
-  )
+  await Promise.all(
+    files.map(async (file) => {
+      const record = await saveMedia({ file })
 
-  const rejected = results.flatMap((result) =>
-    result.record ? [] : [result.filename]
+      if (record) {
+        items.push(record)
+      } else {
+        rejected.push(file.name)
+      }
+    })
   )
 
   if (!items.length) {
