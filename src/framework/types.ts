@@ -54,9 +54,7 @@ export interface ActionContext {
   data: Record<string, FormDataEntryValue | FormDataEntryValue[]>
 }
 
-export type ActionFunction = (
-  context: ActionContext
-) => unknown | Promise<unknown>
+export type ActionFunction = (context: ActionContext) => unknown
 
 export interface HttpServerOptions {
   staticDir?: string

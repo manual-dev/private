@@ -13,38 +13,59 @@ const clientEntry = resolve(frameworkDir, 'client/index.ts')
 
 const assetPattern =
   /\.(?:svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|eot)$/i
+const externalUrlPattern = /^(?:https?:|data:|\/)/
+const leadingDotSlash = /^\.\//
+const watchFilePattern = /\.(?:css|ts|tsx|js|jsx|mjs)$/
 const assetGlob = new Bun.Glob(
   '**/*.{svg,png,jpg,jpeg,webp,avif,gif,ico,woff,woff2,ttf,otf,eot}'
 )
 const viewGlob = new Bun.Glob('**/index.tsx')
 
+export interface BuildResult {
+  staticDir: string
+  manifestPath: string
+  watchFiles: string[]
+}
+
+function writeAsset(
+  filePath: string,
+  cache: Map<string, string>
+): { key: string; href: string; write?: Promise<number> } {
+  const key = relative(rootDir, filePath).replaceAll('\\', '/')
+  const existing = cache.get(key)
+
+  if (existing) {
+    return { key, href: existing }
+  }
+
+  const bytes = readFileSync(filePath)
+  const hash = Bun.hash(bytes).toString(36)
+  const filename = `${hash}${extname(filePath).toLowerCase()}`
+  const href = `/static/${filename}`
+
+  return {
+    key,
+    href,
+    write: Bun.write(resolve(staticDir, filename), bytes)
+  }
+}
+
 async function buildBrowserAssets(): Promise<void> {
   mkdirSync(staticDir, { recursive: true })
 
   const manifest: BuildManifest = { views: {}, assets: {} }
+  const cache = new Map<string, string>()
   const writes: Promise<number>[] = []
 
-  const emitAsset = (filePath: string): string => {
-    const key = relative(rootDir, filePath).replaceAll('\\', '/')
-    const existing = manifest.assets[key]
-
-    if (existing) {
-      return existing
-    }
-
-    const bytes = readFileSync(filePath)
-    const hash = Bun.hash(bytes).toString(36)
-    const filename = `${hash}${extname(filePath).toLowerCase()}`
-    const href = `/static/${filename}`
-
-    manifest.assets[key] = href
-    writes.push(Bun.write(resolve(staticDir, filename), bytes))
-
-    return href
-  }
-
   for (const rel of assetGlob.scanSync(viewsDir)) {
-    emitAsset(resolve(viewsDir, rel))
+    const emitted = writeAsset(resolve(viewsDir, rel), cache)
+
+    cache.set(emitted.key, emitted.href)
+    manifest.assets[emitted.key] = emitted.href
+
+    if (emitted.write) {
+      writes.push(emitted.write)
+    }
   }
 
   const entrypoints = [clientEntry]
@@ -88,20 +109,39 @@ async function buildBrowserAssets(): Promise<void> {
       build.onResolve({ filter: assetPattern }, (args) => {
         if (
           args.kind !== 'url-token' ||
-          /^(?:https?:|data:|\/)/.test(args.path)
+          externalUrlPattern.test(args.path)
         ) {
           return null
         }
 
         const filePath = resolve(dirname(args.importer), args.path)
+        const emitted = writeAsset(filePath, cache)
 
-        return { path: emitAsset(filePath), external: true }
+        cache.set(emitted.key, emitted.href)
+        manifest.assets[emitted.key] = emitted.href
+
+        if (emitted.write) {
+          writes.push(emitted.write)
+        }
+
+        return { path: emitted.href, external: true }
       })
 
-      build.onLoad({ filter: assetPattern }, (args) => ({
-        contents: `export default ${JSON.stringify(emitAsset(args.path))}`,
-        loader: 'js'
-      }))
+      build.onLoad({ filter: assetPattern }, (args) => {
+        const emitted = writeAsset(args.path, cache)
+
+        cache.set(emitted.key, emitted.href)
+        manifest.assets[emitted.key] = emitted.href
+
+        if (emitted.write) {
+          writes.push(emitted.write)
+        }
+
+        return {
+          contents: `export default ${JSON.stringify(emitted.href)}`,
+          loader: 'js'
+        }
+      })
     }
   }
 
@@ -136,7 +176,7 @@ async function buildBrowserAssets(): Promise<void> {
     }
 
     const entry = resolve(meta.entryPoint)
-    const href = `/static/${outFile.replace(/^\.\//, '')}`
+    const href = `/static/${outFile.replace(leadingDotSlash, '')}`
 
     if (entry === clientEntry) {
       manifest.clientScript = href
@@ -162,7 +202,7 @@ async function buildBrowserAssets(): Promise<void> {
     if (
       file in files ||
       file.includes('/node_modules/') ||
-      !/\.(?:css|ts|tsx|js|jsx|mjs)$/.test(file)
+      !watchFilePattern.test(file)
     ) {
       continue
     }

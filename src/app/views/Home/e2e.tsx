@@ -1,11 +1,12 @@
-import { expect, test } from 'bun:test'
-
 import {
   createView,
   onCdp,
   pageUrl,
   waitFor
 } from '../../../framework/e2e.ts'
+
+import { expect, test } from 'bun:test'
+
 
 test('home page loads assets and dispatches browser events', async () => {
   await using view = createView()

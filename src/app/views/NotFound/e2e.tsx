@@ -1,6 +1,7 @@
+import { createView, onCdp, pageUrl } from '../../../framework/e2e.ts'
+
 import { expect, test } from 'bun:test'
 
-import { createView, onCdp, pageUrl } from '../../../framework/e2e.ts'
 
 test('unknown routes render the not found page', async () => {
   await using view = createView()

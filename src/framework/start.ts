@@ -1,8 +1,9 @@
-import { mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { closeDatabase, openDatabase } from './database.ts'
 import { startHttpServer } from './http.ts'
 import { ORIGINALS_DIR, VARIANTS_DIR } from './media.ts'
+
+import { mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 const srcDir = resolve(import.meta.dir, '..')
 const staticDir = resolve(import.meta.dir, '../../dist/static')

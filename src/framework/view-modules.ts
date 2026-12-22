@@ -1,8 +1,9 @@
-import { resolve } from 'node:path'
 import {
   registerViewAssets,
   setClientScript
 } from './view-assets.ts'
+
+import { resolve } from 'node:path'
 
 import type { DocumentComponent, ViewComponent } from './types.ts'
 import type { BuildManifest } from './view-assets.ts'

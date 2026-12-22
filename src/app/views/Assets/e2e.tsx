@@ -1,7 +1,8 @@
+import { pageUrl } from '../../../framework/e2e.ts'
+
 import { expect, test } from 'bun:test'
 import { get } from 'node:http'
 
-import { pageUrl } from '../../../framework/e2e.ts'
 
 function getEarlyHints(): Promise<string | string[] | undefined> {
   return new Promise((resolve, reject) => {

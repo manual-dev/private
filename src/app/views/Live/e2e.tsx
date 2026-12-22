@@ -1,11 +1,18 @@
-import { expect, test } from 'bun:test'
-
 import {
   createView,
   onCdp,
   pageUrl,
   waitFor
 } from '../../../framework/e2e.ts'
+
+import { expect, test } from 'bun:test'
+
+
+function getRenderTime(view: Bun.WebView): Promise<string | null> {
+  return view.evaluate<string | null>(
+    `[...document.querySelectorAll('p')].find(p => p.textContent?.includes('this page rendered at'))?.textContent ?? null`
+  )
+}
 
 test('live action morphs publisher and subscribers', async () => {
   await using publisher = createView()
@@ -31,11 +38,6 @@ test('live action morphs publisher and subscribers', async () => {
 
   await publisher.navigate(pageUrl('/live'))
   await subscriber.navigate(pageUrl('/live'))
-
-  const getRenderTime = (view: Bun.WebView) =>
-    view.evaluate<string | null>(
-      `[...document.querySelectorAll('p')].find(p => p.textContent?.includes('this page rendered at'))?.textContent ?? null`
-    )
 
   const previousPublisherTime = await getRenderTime(publisher)
   const previousSubscriberTime = await getRenderTime(subscriber)

@@ -10,3 +10,52 @@ save = false
 
 [serve]
 port = 3000
+
+[lint]
+plugins = ["./configs/oxlint.rules.ts"]
+ignorePatterns = ["dist/", "data/", "node_modules/"]
+
+[lint.categories]
+correctness = "error"
+
+[lint.rules]
+"@typescript-eslint/no-useless-default-assignment" = "off"
+"jsx_a11y/anchor-ambiguous-text" = "error"
+"prefer-const" = "error"
+"no-param-reassign" = ["error", { props = true }]
+"no-return-assign" = ["error", "always"]
+"array-callback-return" = "error"
+"no-unexpected-multiline" = "error"
+"no-promise-executor-return" = "error"
+"no-fallthrough" = "error"
+"curly" = "error"
+"max-params" = ["error", 4]
+"prefer-template" = "error"
+"no-useless-concat" = "error"
+"unicorn/prefer-string-starts-ends-with" = "error"
+"unicorn/prefer-string-replace-all" = "error"
+"typescript/consistent-type-imports" = "error"
+"import/consistent-type-specifier-style" = ["error", "prefer-top-level"]
+"import/newline-after-import" = "error"
+"import/order" = [
+  "error",
+  {
+    groups = [["internal", "sibling", "parent", "index"], ["builtin", "external"], "type"],
+    pathGroups = [{ pattern = "#*", group = "internal" }],
+    pathGroupsExcludedImportTypes = ["type"],
+    newlines-between = "always",
+    alphabetize = { order = "asc", caseInsensitive = true }
+  }
+]
+"project/comment-reason" = "error"
+"project/inline-interpolation" = "error"
+"project/no-local-helpers" = "error"
+"project/static-regexp" = "error"
+
+[[lint.overrides]]
+files = ["src/**/*.test.ts", "src/**/*.test.tsx", "src/framework/mount/*.ts"]
+rules = { "no-empty-pattern" = ["error", { allowObjectPatternsAsParameters = true }] }
+
+[[lint.overrides]]
+files = ["src/app/**/server.ts", "src/framework/auth/session.ts"]
+rules = { "no-unused-expressions" = ["error", { allowTaggedTemplates = true }] }

@@ -1,6 +1,7 @@
+import { createView, pageUrl } from '../../../framework/e2e.ts'
+
 import { expect, test } from 'bun:test'
 
-import { createView, pageUrl } from '../../../framework/e2e.ts'
 
 test('document loads the app-wide stylesheet', async () => {
   await using view = createView()

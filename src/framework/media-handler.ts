@@ -2,12 +2,15 @@ import { getContext } from './context.ts'
 import {
   getMedia,
   ORIGINALS_DIR,
-  saveMedia,
-  type MediaRecord
+  saveMedia
+  
 } from './media.ts'
+
 
 import { StatusCodes } from 'http-status-codes'
 import path from 'node:path'
+
+import type {MediaRecord} from './media.ts';
 
 export async function uploadHandler(): Promise<Response> {
   const { request } = getContext()

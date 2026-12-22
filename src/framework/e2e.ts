@@ -11,9 +11,11 @@ const CHROME_CANDIDATES = [
   '/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell'
 ]
 
+const trailingSlash = /\/$/
+
 export const baseUrl = (
   Bun.env.E2E_BASE_URL ?? DEFAULT_BASE_URL
-).replace(/\/$/, '')
+).replace(trailingSlash, '')
 
 export function pageUrl(path: string): string {
   return new URL(path, `${baseUrl}/`).href
