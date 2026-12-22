@@ -1,6 +1,34 @@
 import { getContext } from './context.ts'
 
-import type { ActionFunction, ViewComponent } from './types.ts'
+export interface ViewAssets {
+  stylesheet?: string
+  browserScript?: string
+}
+
+export interface ViewComponent<P = Record<string, unknown>> {
+  (props?: P): unknown
+  __assets?: ViewAssets
+}
+
+export interface DocumentProps {
+  children: unknown
+  locale: string
+  locales: string[]
+}
+
+export interface DocumentComponent {
+  (props: DocumentProps): unknown
+  __assets?: ViewAssets
+}
+
+export interface ActionContext {
+  data: Record<string, FormDataEntryValue | FormDataEntryValue[]>
+}
+
+export interface ActionFunction {
+  (context: ActionContext): unknown
+  __actionUrl?: string
+}
 
 const html = Symbol.for('dforum.html')
 const voidElements = new Set([

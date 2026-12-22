@@ -7,7 +7,7 @@ import { createRoutes } from './http.ts'
 
 import { expect, test } from 'bun:test'
 
-import type { DocumentComponent, ViewComponent } from './types.ts'
+import type { DocumentComponent, ViewComponent } from './jsx.ts'
 
 const TestDocument: DocumentComponent = ({ children, locale }) => (
   <html lang={locale}>
@@ -100,6 +100,47 @@ test('validates same-origin redirect targets using forwarded host', () => {
   expect(getRequestHost(sameOrigin)).toBe('example.com')
   expect(getSafeRedirectLocation(sameOrigin)).toBe('/live?tab=1')
   expect(getSafeRedirectLocation(crossOrigin)).toBe('/')
+})
+
+test('rejects cross-site and cross-origin requests at the top', async () => {
+  const crossOriginPost = await routes['/api'](
+    new Request('http://example.com/api', {
+      method: 'POST',
+      headers: { host: 'example.com', origin: 'https://evil.example' }
+    })
+  )
+  const crossSiteFetch = await routes['/'](
+    new Request('http://example.com/', {
+      headers: {
+        host: 'example.com',
+        'sec-fetch-site': 'cross-site',
+        'sec-fetch-dest': 'empty'
+      }
+    })
+  )
+  const sameOrigin = await routes['/'](
+    new Request('http://example.com/', {
+      headers: {
+        host: 'example.com',
+        origin: 'http://example.com',
+        'sec-fetch-site': 'same-origin'
+      }
+    })
+  )
+  const iframeDoc = await routes['/'](
+    new Request('http://example.com/', {
+      headers: {
+        host: 'example.com',
+        'sec-fetch-site': 'cross-site',
+        'sec-fetch-dest': 'iframe'
+      }
+    })
+  )
+
+  expect(crossOriginPost.status).toBe(403)
+  expect(crossSiteFetch.status).toBe(403)
+  expect(sameOrigin.status).toBe(200)
+  expect(iframeDoc.status).toBe(200)
 })
 
 test('imports any /public/ path as its URL string', async () => {

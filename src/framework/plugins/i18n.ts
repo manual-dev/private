@@ -125,16 +125,29 @@ function nestBundles(
   }))
 }
 
+interface CatalogFile {
+  locale: string
+  content: Uint8Array
+}
+
+interface CatalogBatch {
+  files: CatalogFile[]
+  watched: string[]
+  locales: string[]
+}
+
+export interface BuildMessagesOptions {
+  viewsDir: string
+  messagesDir: string
+  outDir: string
+}
+
 async function scanCatalog(
   directory: string,
   pattern: string,
   keysByScope: Map<string, Set<string>>,
   localeFor: (file: string) => string
-): Promise<{
-  files: { locale: string; content: Uint8Array }[]
-  watched: string[]
-  locales: string[]
-}> {
+): Promise<CatalogBatch> {
   const encoder = new TextEncoder()
   let matches: string[]
 
@@ -148,7 +161,7 @@ async function scanCatalog(
     throw error
   }
 
-  const files: { locale: string; content: Uint8Array }[] = []
+  const files: CatalogFile[] = []
   const watched: string[] = []
   const locales: string[] = []
 
@@ -175,11 +188,7 @@ export async function buildMessages({
   viewsDir,
   messagesDir,
   outDir
-}: {
-  viewsDir: string
-  messagesDir: string
-  outDir: string
-}): Promise<void> {
+}: BuildMessagesOptions): Promise<void> {
   const keysByScope = new Map<string, Set<string>>()
   const [base, translations] = await Promise.all([
     scanCatalog(viewsDir, '**/messages.json', keysByScope, () => baseLocale),

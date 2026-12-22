@@ -6,8 +6,11 @@ import {
   overwriteGetLocale
 } from 'virtual:i18n'
 
-import type { LanguageContext } from './types.ts'
 import type { Locale } from 'virtual:i18n'
+
+export interface LanguageContext {
+  locale: string
+}
 
 overwriteGetLocale(() => getContext().locale as Locale)
 

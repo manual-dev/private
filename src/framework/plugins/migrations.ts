@@ -1,6 +1,6 @@
 import path from 'node:path'
 
-import type { Migration } from '../types.ts'
+import type { Migration } from '../database.ts'
 
 const virtualMigrationsPattern = /^virtual:migrations$/
 const anyPathPattern = /.*/

@@ -9,10 +9,7 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "types": ["bun"],
-    "rootDirs": [".", "./dist/i18n/types"],
-    "paths": {
-      "/public/*": ["./src/framework/public.d.ts"]
-    }
+    "rootDirs": [".", "./dist/i18n/types"]
   },
   "include": [
     "src/**/*.ts",

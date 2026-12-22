@@ -1,5 +1,7 @@
 import path from 'node:path'
 
+import type { ViewAssets } from '../jsx.ts'
+
 const viewIndexPattern = /[\\/]index\.tsx$/
 const namedDefaultPattern =
   /^export\s+default\s+(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/m
@@ -8,7 +10,7 @@ const defaultViewsDir = path.resolve(import.meta.dir, '../../app/views')
 
 export function attachViewAssets(
   source: string,
-  assets: { stylesheet?: string; browserScript?: string }
+  assets: ViewAssets
 ): string {
   if (!assets.stylesheet && !assets.browserScript) {
     return source

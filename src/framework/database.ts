@@ -3,7 +3,15 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import defaultMigrations from 'virtual:migrations'
 
-import type { Migration, OpenDatabaseOptions } from './types.ts'
+export interface Migration {
+  file: string
+  sql: string
+}
+
+export interface OpenDatabaseOptions {
+  file?: string
+  migrations?: readonly Migration[]
+}
 
 export let db: Database | undefined
 

@@ -3,7 +3,8 @@ import { renderToString } from './jsx.ts'
 
 import { expect, test } from 'bun:test'
 
-import type { ActionFunction, RequestContext } from './types.ts'
+import type { RequestContext } from './context.ts'
+import type { ActionFunction } from './jsx.ts'
 
 const csrfInputPattern = /name="_dforum_csrf" value="([^"]+)"/gu
 

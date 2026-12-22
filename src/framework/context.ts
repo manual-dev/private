@@ -1,7 +1,17 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 
-import type { RequestContext } from './types.ts'
 import type { Server } from 'bun'
+
+export interface RequestContext {
+  request: Request
+  params: Record<string, string | undefined>
+  statusCode: number
+  headers: Headers
+  locale: string
+  stylesheets?: Set<string>
+  scripts?: Set<string>
+  csrfToken?: string
+}
 
 export const requests = new AsyncLocalStorage<RequestContext>()
 
