@@ -1,82 +1,71 @@
 import { Document, viewModules } from './view-modules.ts'
 
-import path from 'node:path'
+async function bundle(
+  url: URL,
+  routes: Record<string, Response>
+): Promise<string | undefined> {
+  const entry = Bun.fileURLToPath(url)
 
-const frameworkDirectory = import.meta.dir
-const rootDirectory = path.resolve(frameworkDirectory, '../..')
-const defaultStaticDir = path.join(
-  rootDirectory,
-  'node_modules/.cache/dforum/static'
-)
-
-export async function buildBrowserAssets(
-  staticDir = defaultStaticDir
-): Promise<string> {
-  const clientEntry = path.join(frameworkDirectory, 'client/index.ts')
-  const entryToView = new Map<string, (typeof viewModules)[string]['default']>()
-  const entrypoints = [clientEntry]
-
-  await Promise.all(
-    Object.entries(viewModules).map(async ([file, module]) => {
-      const viewDir = path.dirname(
-        path.resolve(frameworkDirectory, file)
-      )
-
-      for (const candidate of ['browser.ts', 'style.css']) {
-        const entry = path.join(viewDir, candidate)
-
-        if (await Bun.file(entry).exists()) {
-          entrypoints.push(entry)
-          entryToView.set(entry, module.default)
-        }
-      }
-    })
-  )
+  if (!(await Bun.file(entry).exists())) {
+    return
+  }
 
   const result = await Bun.build({
-    entrypoints,
+    entrypoints: [entry],
     target: 'browser',
-    format: 'esm',
     minify: true,
     sourcemap: 'external',
-    splitting: false,
     publicPath: '/static',
-    naming: { entry: '[hash].[ext]', asset: '[hash].[ext]' },
-    outdir: staticDir,
-    metafile: true
+    naming: '[hash].[ext]'
   })
 
   if (!result.success) {
-    throw new AggregateError(result.logs, 'Browser asset build failed')
+    throw new AggregateError(result.logs, `Failed to build ${entry}`)
   }
 
-  for (const [outFile, meta] of Object.entries(
-    result.metafile?.outputs ?? {}
-  )) {
-    if (!meta.entryPoint) {
-      continue
-    }
+  let primaryHref: string | undefined
 
-    const entry = path.resolve(rootDirectory, meta.entryPoint)
-    const href = `/static/${path.basename(outFile)}`
+  for (const out of result.outputs) {
+    const href = `/static/${out.path.replace(/^\.\//, '')}`
 
-    if (entry === clientEntry) {
-      Document.frameworkScript = href
-      continue
-    }
+    routes[href] = new Response(out, {
+      headers: {
+        'Content-Type': out.type,
+        ...(out.hash && out.hash !== '00000000'
+          ? { ETag: `"${out.hash}"` }
+          : {})
+      }
+    })
 
-    const view = entryToView.get(entry)
-
-    if (!view) {
-      continue
-    }
-
-    if (outFile.endsWith('.js')) {
-      view.browserScript = href
-    } else if (outFile.endsWith('.css')) {
-      view.stylesheet = href
+    if (out.kind === 'entry-point' || out.path.endsWith('.css')) {
+      primaryHref ??= href
     }
   }
 
-  return staticDir
+  return primaryHref
+}
+
+export async function buildBrowserAssets(): Promise<
+  Record<string, Response>
+> {
+  const routes: Record<string, Response> = {}
+
+  Document.frameworkScript = await bundle(
+    new URL('./client/index.ts', import.meta.url),
+    routes
+  )
+
+  await Promise.all(
+    Object.entries(viewModules).map(async ([file, mod]) => {
+      const dir = new URL('./', new URL(file, import.meta.url))
+
+      ;[mod.default.browserScript, mod.default.stylesheet] =
+        await Promise.all([
+          bundle(new URL('browser.ts', dir), routes),
+          bundle(new URL('style.css', dir), routes)
+        ])
+    })
+  )
+
+  return routes
 }

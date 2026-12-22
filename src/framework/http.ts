@@ -75,7 +75,7 @@ function upgradeLiveSocket(
 }
 
 export function startHttpServer({
-  staticDir,
+  staticRoutes,
   port,
   host = '127.0.0.1'
 }: HttpServerOptions = {}): Server<undefined> {
@@ -84,7 +84,7 @@ export function startHttpServer({
     ...(port !== undefined ? { port } : {}),
     maxRequestBodySize: MAX_UPLOAD_BYTES * 10 + 65_536,
     routes: {
-      ...(staticDir ? { '/static/*': { dir: staticDir } } : {}),
+      ...staticRoutes,
       '/media/variants/*': { dir: VARIANTS_DIR }
     },
     fetch(request, bunServer) {

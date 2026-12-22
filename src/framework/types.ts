@@ -66,7 +66,7 @@ export type ActionFunction = (
 ) => unknown | Promise<unknown>
 
 export interface HttpServerOptions {
-  staticDir?: string
+  staticRoutes?: Record<string, Response>
   port?: number
   host?: string
 }

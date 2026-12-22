@@ -4,14 +4,14 @@ import { closeDatabase, openDatabase } from './database.ts'
 import { startHttpServer } from './http.ts'
 import { ORIGINALS_DIR, VARIANTS_DIR } from './media.ts'
 
-const staticDir = await buildBrowserAssets()
+const staticRoutes = await buildBrowserAssets()
 
 await openDatabase()
 mkdirSync(ORIGINALS_DIR, { recursive: true })
 mkdirSync(VARIANTS_DIR, { recursive: true })
 
 const server = startHttpServer({
-  staticDir,
+  staticRoutes,
   host: Bun.env.HOST ?? '0.0.0.0'
 })
 
