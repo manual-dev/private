@@ -8,8 +8,6 @@ export interface DocumentProps {
   children: unknown
   locale: string
   locales: string[]
-  stylesheets: readonly string[]
-  scripts: readonly string[]
 }
 
 export interface DocumentComponent {

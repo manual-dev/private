@@ -9,16 +9,10 @@ import { expect, mock, test } from 'bun:test'
 import type { DocumentEntry, ViewEntry } from './jsx.ts'
 
 const testDocument: DocumentEntry = {
-  render: ({ children, locale, stylesheets, scripts }) => (
+  render: ({ children, locale }) => (
     <html lang={locale}>
       <head>
         <title>test</title>
-        {stylesheets.map((href) => (
-          <link rel='stylesheet' href={href} />
-        ))}
-        {scripts.map((src) => (
-          <script type='module' src={src} />
-        ))}
       </head>
       <body>
         <main id='main'>{children}</main>
@@ -67,8 +61,17 @@ test('renders routed views with document and view assets', async () => {
   expect(response.status).toBe(200)
   expect(response.headers.get('content-security-policy')).toBeTruthy()
   expect(response.headers.get('content-language')).toBe('en')
-  expect(html).toContain('href="/static/@Root/style.css"')
-  expect(html).toContain('src="/static/client.js"')
+  const head = html.slice(html.indexOf('<head>'), html.indexOf('</head>'))
+  const body = html.slice(html.indexOf('<body>'))
+
+  expect(head).toContain('<meta charSet="utf-8">')
+  expect(head).toContain(
+    '<meta name="viewport" content="width=device-width, initial-scale=1">'
+  )
+  expect(head).toContain('href="/static/@Root/style.css"')
+  expect(head).toContain('src="/static/client.js"')
+  expect(body).not.toContain('href="/static/@Root/style.css"')
+  expect(body).not.toContain('src="/static/client.js"')
   expect(html).toContain('href="/static/Home/style.css"')
   expect(html).toContain('src="/static/Home/browser.js"')
   expect(html).toContain('<h1>welcome</h1>')
