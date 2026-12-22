@@ -1,5 +1,4 @@
 import type { IntlShape } from '@formatjs/intl'
-import type { ServerWebSocket } from 'bun'
 
 export interface ViewMetadata {
   stylesheet?: string
@@ -58,12 +57,6 @@ export interface RequestContext
   browserScripts?: Set<string>
   pageStylesheets?: Set<string>
 }
-
-export interface WebSocketData {
-  topics: Set<string>
-}
-
-export type LiveSocket = ServerWebSocket<WebSocketData>
 
 export interface ActionContext {
   data: Record<string, FormDataEntryValue | FormDataEntryValue[]>

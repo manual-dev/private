@@ -1,5 +1,4 @@
-import { publish } from '#live'
-import { subscribe } from '#live'
+import { publish, subscribe } from '#context'
 
 export const route = '/live'
 

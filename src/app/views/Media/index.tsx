@@ -1,4 +1,4 @@
-import { publish, subscribe } from '#live'
+import { publish, subscribe } from '#context'
 import { deleteMedia, listMedia, saveMedia } from '#media'
 
 export const route = '/media-demo'

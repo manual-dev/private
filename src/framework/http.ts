@@ -1,26 +1,17 @@
-import { requests } from './context.ts'
+import { requests, setServer } from './context.ts'
 import { closeDatabase, openDatabase } from './database.ts'
 import { getLanguage } from './i18n.ts'
-import {
-  publish,
-  setLiveServer,
-  syncLiveSubscriptions
-} from './live.ts'
 import { MAX_UPLOAD_BYTES, VARIANTS_DIR } from './media.ts'
 import { getRoute } from './router.ts'
 
 import { StatusCodes } from 'http-status-codes'
 
-import type {
-  HttpServerOptions,
-  RequestContext,
-  WebSocketData
-} from './types.ts'
+import type { HttpServerOptions, RequestContext } from './types.ts'
 import type { Server } from 'bun'
 
-export { closeDatabase, openDatabase, publish }
+export { closeDatabase, openDatabase }
 export { getRoute }
-export { getContext, requests } from './context.ts'
+export { getContext, publish, requests, subscribe } from './context.ts'
 
 export async function handleRequest(
   request: Request
@@ -60,7 +51,7 @@ export async function handleRequest(
 
 function upgradeLiveSocket(
   request: Request,
-  server: Server<WebSocketData>
+  server: Server<undefined>
 ): Response | undefined {
   const origin = request.headers.get('origin')
   const originHost = origin ? URL.parse(origin)?.host : undefined
@@ -74,7 +65,7 @@ function upgradeLiveSocket(
     })
   }
 
-  if (server.upgrade(request, { data: { topics: new Set() } })) {
+  if (server.upgrade(request)) {
     return
   }
 
@@ -87,8 +78,8 @@ export function startHttpServer({
   staticDir,
   port,
   host = '127.0.0.1'
-}: HttpServerOptions = {}): Server<WebSocketData> {
-  const server = Bun.serve<WebSocketData>({
+}: HttpServerOptions = {}): Server<undefined> {
+  const server = Bun.serve<undefined>({
     hostname: host,
     ...(port !== undefined ? { port } : {}),
     maxRequestBodySize: MAX_UPLOAD_BYTES * 10 + 65_536,
@@ -114,12 +105,24 @@ export function startHttpServer({
           return
         }
 
-        syncLiveSubscriptions(webSocket, data)
+        const next = new Set(data.split(' ').filter(Boolean))
+
+        for (const topic of webSocket.subscriptions) {
+          if (!next.has(topic)) {
+            webSocket.unsubscribe(topic)
+          }
+        }
+
+        for (const topic of next) {
+          if (!webSocket.isSubscribed(topic)) {
+            webSocket.subscribe(topic)
+          }
+        }
       }
     }
   })
 
-  setLiveServer(server)
+  setServer(server)
 
   process.stdout.write(
     `Bun app is listening on http://${host}:${server.port}\n`
