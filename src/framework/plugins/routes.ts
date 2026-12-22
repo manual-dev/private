@@ -16,6 +16,14 @@ export interface DiscoveredRoutes {
   viewRoutes: { route: string; file: string }[]
 }
 
+function expandRouteKeys(route: string): string[] {
+  if (route !== '/' && route !== '/*' && !route.endsWith('/')) {
+    return [route, `${route}/`]
+  }
+
+  return [route]
+}
+
 export async function discoverRoutes(
   viewsDir: string
 ): Promise<DiscoveredRoutes> {
@@ -23,6 +31,7 @@ export async function discoverRoutes(
   const indexFiles = scanFiles(resolvedViewsDir, '**/index.tsx')
   const rootFile = path.join(resolvedViewsDir, '@Root/index.tsx')
   const viewRoutes: { route: string; file: string }[] = []
+  const seen = new Map<string, string>()
 
   const entries = await Promise.all(
     indexFiles.map(async (relativeFile) => {
@@ -34,9 +43,23 @@ export async function discoverRoutes(
   )
 
   for (const entry of entries) {
-    if (entry) {
-      viewRoutes.push(entry)
+    if (!entry) {
+      continue
     }
+
+    for (const key of expandRouteKeys(entry.route)) {
+      const existing = seen.get(key)
+
+      if (existing) {
+        throw new Error(
+          `Duplicate route "${key}" exported by ${existing} and ${entry.file}.`
+        )
+      }
+
+      seen.set(key, entry.file)
+    }
+
+    viewRoutes.push(entry)
   }
 
   return { rootFile, viewRoutes }
@@ -52,18 +75,20 @@ export function generateRoutesModule(
         `import View${index} from ${JSON.stringify(file)}`
     )
   ]
-  const routeEntries = discovered.viewRoutes.map(
+  const routeEntries = discovered.viewRoutes.flatMap(
     ({ route }, index) =>
-      `  { route: ${JSON.stringify(route)}, View: View${index} }`
+      expandRouteKeys(route).map(
+        (key) => `  ${JSON.stringify(key)}: View${index}`
+      )
   )
 
   return [
     ...imports,
     '',
     'export { Document }',
-    'export const viewRoutes = [',
+    'export const routes = {',
     routeEntries.join(',\n'),
-    ']',
+    '}',
     ''
   ].join('\n')
 }

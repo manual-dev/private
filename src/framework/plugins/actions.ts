@@ -89,15 +89,25 @@ export function generateActionsModule(
 ): string {
   const imports: string[] = []
   const entries: string[] = []
+  const seen = new Map<string, string>()
   let index = 0
 
   for (const { file, scope, exports } of discovered) {
     const bindings = exports.map((name) => {
+      const id = `${scope}/${name}`
+      const existing = seen.get(id)
+
+      if (existing) {
+        throw new Error(
+          `Duplicate action "${id}" exported by ${existing} and ${file}.`
+        )
+      }
+
+      seen.set(id, file)
+
       const alias = `a${index++}`
 
-      entries.push(
-        `  ${JSON.stringify(`${scope}/${name}`)}: ${alias}`
-      )
+      entries.push(`  ${JSON.stringify(id)}: ${alias}`)
 
       return `${name} as ${alias}`
     })

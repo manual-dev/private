@@ -182,8 +182,35 @@ test('discovers routes only (no api.ts side effects) and generates static import
     const generated = generateRoutesModule(discovered)
 
     expect(generated).toContain('export { Document }')
-    expect(generated).toContain('{ route: "/", View: View0 }')
+    expect(generated).toContain('"/": View0')
     expect(generated).not.toContain('api.ts')
+
+    const expanded = generateRoutesModule({
+      rootFile: discovered.rootFile,
+      viewRoutes: [
+        { route: '/items', file: path.join(viewsDir, 'Home', 'index.tsx') }
+      ]
+    })
+
+    expect(expanded).toContain('"/items": View0')
+    expect(expanded).toContain('"/items/": View0')
+
+    mkdirSync(path.join(viewsDir, 'Duplicate'), { recursive: true })
+    writeFileSync(
+      path.join(viewsDir, 'Duplicate', 'index.tsx'),
+      "export const route = '/'\nexport default () => null\n"
+    )
+
+    await expect(discoverRoutes(viewsDir)).rejects.toThrow(
+      'Duplicate route "/"'
+    )
+
+    expect(() =>
+      generateActionsModule([
+        { file: 'a/api.ts', scope: 'live', exports: ['refresh'] },
+        { file: 'b/api.ts', scope: 'live', exports: ['refresh'] }
+      ])
+    ).toThrow('Duplicate action "live/refresh"')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

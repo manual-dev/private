@@ -1,13 +1,8 @@
 declare module 'virtual:routes' {
   import type { DocumentComponent, ViewComponent } from './types.ts'
 
-  export interface DiscoveredViewRoute {
-    route: string
-    View: ViewComponent
-  }
-
   export const Document: DocumentComponent
-  export const viewRoutes: DiscoveredViewRoute[]
+  export const routes: Record<string, ViewComponent>
 }
 
 declare module 'virtual:actions' {

@@ -36,11 +36,12 @@ const NotFoundView: ViewComponent = () => {
 
 const routes = createRoutes(runRequest, {
   Document: TestDocument,
-  viewRoutes: [
-    { route: '/', View: HomeView },
-    { route: '/items', View: HomeView },
-    { route: '/*', View: NotFoundView }
-  ]
+  routes: {
+    '/': HomeView,
+    '/items': HomeView,
+    '/items/': HomeView,
+    '/*': NotFoundView
+  }
 })
 
 test('renders routed views with document and view assets', async () => {

@@ -3,11 +3,11 @@ import {
   originalMediaHandler,
   uploadHandler
 } from './media-handler.ts'
-import { renderView } from './view-handler.ts'
+import { createViewRenderer } from './view-handler.ts'
 
 import {
   Document as defaultDocument,
-  viewRoutes as defaultViewRoutes
+  routes as defaultRoutes
 } from 'virtual:routes'
 
 import type { DocumentComponent, ViewComponent } from './types.ts'
@@ -21,26 +21,22 @@ export type RunRequest = (
 
 export interface RouteManifest {
   Document: DocumentComponent
-  viewRoutes: { route: string; View: ViewComponent }[]
-}
-
-function createViewRoute(
-  runRequest: RunRequest,
-  Document: DocumentComponent,
-  View: ViewComponent
-): (request: Request) => Promise<Response> {
-  return (request: Request) =>
-    runRequest(request, 'GET', () => renderView(Document, View))
+  routes: Record<string, ViewComponent>
 }
 
 export function createRoutes(
   runRequest: RunRequest,
   {
     Document = defaultDocument,
-    viewRoutes = defaultViewRoutes
+    routes: views = defaultRoutes
   }: Partial<RouteManifest> = {}
 ): Record<string, (request: Request) => Promise<Response>> {
-  const routes: Record<
+  const render = createViewRenderer(Document)
+  const handlers = new Map<
+    ViewComponent,
+    (request: Request) => Promise<Response>
+  >()
+  const table: Record<
     string,
     (request: Request) => Promise<Response>
   > = {
@@ -57,15 +53,17 @@ export function createRoutes(
       )
   }
 
-  for (const { route, View } of viewRoutes) {
-    const handler = createViewRoute(runRequest, Document, View)
+  for (const [route, View] of Object.entries(views)) {
+    let handler = handlers.get(View)
 
-    routes[route] = handler
-
-    if (route !== '/' && route !== '/*' && !route.endsWith('/')) {
-      routes[`${route}/`] = handler
+    if (!handler) {
+      handler = (request: Request) =>
+        runRequest(request, 'GET', () => render(View))
+      handlers.set(View, handler)
     }
+
+    table[route] = handler
   }
 
-  return routes
+  return table
 }
