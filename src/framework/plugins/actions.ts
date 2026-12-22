@@ -1,136 +1,89 @@
-import { extractRoute, resolveActionScope } from './view-scope.ts'
-import { scanFiles } from './watch.ts'
-
 import path from 'node:path'
 
 const apiFilePattern = /[\\/]api\.ts$/
 const virtualActionsPattern = /^virtual:actions$/
 const anyPathPattern = /.*/
+const routePattern = /^export\s+const\s+route\s*=\s*(['"`])([^'"`]+)\1/m
+const trailingSlashes = /\/+$/u
 const defaultViewsDir = path.resolve(import.meta.dir, '../../app/views')
-const tsTranspiler = new Bun.Transpiler({ loader: 'ts' })
+const transpiler = new Bun.Transpiler({ loader: 'ts' })
 
-export interface ActionsPluginOptions {
-  viewsDir?: string
-}
-
-export interface DiscoveredActionFile {
-  file: string
-  scope: string
-  exports: string[]
-}
-
-export function scanActionExports(source: string): string[] {
-  return tsTranspiler
-    .scan(source)
-    .exports.filter((name) => name !== 'default')
-}
-
-export async function readSiblingRoute(
-  viewDir: string
-): Promise<string | undefined> {
-  const indexFile = Bun.file(path.join(viewDir, 'index.tsx'))
-
-  if (!(await indexFile.exists())) {
-    return undefined
+function scopeFor(viewDir: string, route?: string): string {
+  if (!route) {
+    return path.basename(viewDir)
   }
 
-  return extractRoute(await indexFile.text())
+  return route === '/' ? 'Home' : route.replace(trailingSlashes, '').slice(1)
 }
 
-export function attachActionUrls(
-  source: string,
-  scope: string
-): string {
-  const actionNames = scanActionExports(source)
+async function siblingRoute(viewDir: string): Promise<string | undefined> {
+  const index = Bun.file(path.join(viewDir, 'index.tsx'))
 
-  if (!actionNames.length) {
+  return (await index.exists()) ? routePattern.exec(await index.text())?.[2] : undefined
+}
+
+export function attachActionUrls(source: string, scope: string): string {
+  const names = transpiler.scan(source).exports.filter((n) => n !== 'default')
+
+  if (!names.length) {
     return source
   }
 
-  return [
-    source,
-    '',
-    ...actionNames.map(
-      (name) =>
-        `if (typeof ${name} === 'function') { ${name}.__actionUrl = ${JSON.stringify(`/api?fn=${scope}/${name}`)} }`
-    ),
-    ''
-  ].join('\n')
-}
-
-export async function discoverActions(
-  viewsDir: string
-): Promise<DiscoveredActionFile[]> {
-  const resolvedViewsDir = path.resolve(viewsDir)
-  const files = scanFiles(resolvedViewsDir, '**/api.ts')
-
-  const discovered = await Promise.all(
-    files.map(async (relativeFile) => {
-      const file = path.join(resolvedViewsDir, relativeFile)
-      const viewDir = path.dirname(file)
-      const [source, route] = await Promise.all([
-        Bun.file(file).text(),
-        readSiblingRoute(viewDir)
-      ])
-
-      return {
-        file,
-        scope: resolveActionScope(path.basename(viewDir), route),
-        exports: scanActionExports(source)
-      }
-    })
+  const lines = names.map(
+    (name) =>
+      `if (typeof ${name} === 'function') { ${name}.__actionUrl = ${JSON.stringify(`/api?fn=${scope}/${name}`)} }`
   )
 
-  return discovered.filter((entry) => entry.exports.length > 0)
+  return `${source}\n\n${lines.join('\n')}\n`
 }
 
-export function generateActionsModule(
-  discovered: DiscoveredActionFile[]
-): string {
+export async function buildActionsModule(viewsDir = defaultViewsDir): Promise<string> {
+  const root = path.resolve(viewsDir)
+  const files = [...new Bun.Glob('**/api.ts').scanSync(root)].sort()
   const imports: string[] = []
   const entries: string[] = []
   const seen = new Map<string, string>()
-  let index = 0
+  let count = 0
 
-  for (const { file, scope, exports } of discovered) {
-    const bindings = exports.map((name) => {
+  for (const rel of files) {
+    const file = path.join(root, rel)
+    const dir = path.dirname(file)
+    const [source, route] = await Promise.all([
+      Bun.file(file).text(),
+      siblingRoute(dir)
+    ])
+    const names = transpiler.scan(source).exports.filter((n) => n !== 'default')
+
+    if (!names.length) {
+      continue
+    }
+
+    const scope = scopeFor(dir, route)
+    const bindings = names.map((name) => {
       const id = `${scope}/${name}`
       const existing = seen.get(id)
 
       if (existing) {
-        throw new Error(
-          `Duplicate action "${id}" exported by ${existing} and ${file}.`
-        )
+        throw new Error(`Duplicate action "${id}" in ${existing} and ${file}.`)
       }
 
       seen.set(id, file)
 
-      const alias = `a${index++}`
+      const alias = `a${count++}`
 
       entries.push(`  ${JSON.stringify(id)}: ${alias}`)
 
       return `${name} as ${alias}`
     })
 
-    imports.push(
-      `import { ${bindings.join(', ')} } from ${JSON.stringify(file)}`
-    )
+    imports.push(`import { ${bindings.join(', ')} } from ${JSON.stringify(file)}`)
   }
 
-  return [
-    ...imports,
-    '',
-    'export default {',
-    entries.join(',\n'),
-    '}',
-    ''
-  ].join('\n')
+  return `${imports.join('\n')}\n\nexport default {\n${entries.join(',\n')}\n}\n`
 }
 
-export function createActionsPlugin({
-  viewsDir = defaultViewsDir
-}: ActionsPluginOptions = {}): Bun.BunPlugin {
-  const resolvedViewsDir = path.resolve(viewsDir)
+export function createActionsPlugin(viewsDir = defaultViewsDir): Bun.BunPlugin {
+  const root = path.resolve(viewsDir)
 
   return {
     name: 'actions',
@@ -140,36 +93,26 @@ export function createActionsPlugin({
         namespace: 'virtual-actions'
       }))
 
-      build.onLoad(
-        { filter: anyPathPattern, namespace: 'virtual-actions' },
-        async () => {
-          const discovered = await discoverActions(resolvedViewsDir)
+      build.onLoad({ filter: anyPathPattern, namespace: 'virtual-actions' }, async () => ({
+        contents: await buildActionsModule(root),
+        loader: 'js'
+      }))
 
-          return {
-            contents: generateActionsModule(discovered),
-            loader: 'js'
-          }
-        }
-      )
-
-      build.onLoad({ filter: apiFilePattern }, async (args) => {
-        const viewDir = path.dirname(args.path)
-        const rel = path
-          .relative(resolvedViewsDir, viewDir)
-          .replaceAll('\\', '/')
+      build.onLoad({ filter: apiFilePattern }, async ({ path: file }) => {
+        const dir = path.dirname(file)
+        const rel = path.relative(root, dir).replaceAll('\\', '/')
 
         if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
           return undefined
         }
 
         const [source, route] = await Promise.all([
-          Bun.file(args.path).text(),
-          readSiblingRoute(viewDir)
+          Bun.file(file).text(),
+          siblingRoute(dir)
         ])
-        const scope = resolveActionScope(path.basename(viewDir), route)
 
         return {
-          contents: attachActionUrls(source, scope),
+          contents: attachActionUrls(source, scopeFor(dir, route)),
           loader: 'ts'
         }
       })

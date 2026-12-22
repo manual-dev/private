@@ -1,5 +1,4 @@
 import { publicPlugin } from './public.ts'
-import { scanFiles, trackWatchFiles } from './watch.ts'
 
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -11,27 +10,19 @@ const defaultStaticDir = resolve(rootDir, 'dist/static')
 const defaultClientEntry = resolve(frameworkDir, 'client/client.ts')
 const watchFilePattern = /\.(?:css|ts|tsx|js|jsx|mjs)$/
 
-export interface BuildClientAssetsOptions {
-  viewsDir?: string
-  staticDir?: string
-  clientEntry?: string
-}
-
-export async function buildClientAssets({
+export async function buildClientAssets(
   viewsDir = defaultViewsDir,
-  staticDir = defaultStaticDir,
-  clientEntry = defaultClientEntry
-}: BuildClientAssetsOptions = {}): Promise<void> {
+  staticDir = defaultStaticDir
+): Promise<void> {
   mkdirSync(staticDir, { recursive: true })
 
-  const viewEntries = scanFiles(
-    viewsDir,
-    '**/{browser.ts,style.css}'
-  ).map((file) => resolve(viewsDir, file))
+  const viewEntries = [...new Bun.Glob('**/{browser.ts,style.css}').scanSync(viewsDir)]
+    .sort()
+    .map((file) => resolve(viewsDir, file))
 
   const [clientResult, viewsResult] = await Promise.all([
     Bun.build({
-      entrypoints: [clientEntry],
+      entrypoints: [defaultClientEntry],
       plugins: [publicPlugin],
       outdir: staticDir,
       target: 'browser',
@@ -54,20 +45,14 @@ export async function buildClientAssets({
       sourcemap: 'external',
       publicPath: '/static/',
       external: ['/public/*'],
-      naming: {
-        entry: '[dir]/[name].[ext]',
-        chunk: 'chunks/[hash].[ext]'
-      },
+      naming: { entry: '[dir]/[name].[ext]', chunk: 'chunks/[hash].[ext]' },
       metafile: true
     })
   ])
 
   for (const result of [clientResult, viewsResult]) {
     if (!result.success) {
-      throw new AggregateError(
-        result.logs,
-        'Browser asset build failed'
-      )
+      throw new AggregateError(result.logs, 'Browser asset build failed')
     }
   }
 
@@ -75,20 +60,12 @@ export async function buildClientAssets({
     ...Object.keys(clientResult.metafile?.inputs ?? {}),
     ...Object.keys(viewsResult.metafile?.inputs ?? {})
   ])
-  const watchedFiles: string[] = []
 
   for (const input of inputs) {
     const file = resolve(input)
 
-    if (
-      file.includes('/node_modules/') ||
-      !watchFilePattern.test(file)
-    ) {
-      continue
+    if (!file.includes('/node_modules/') && watchFilePattern.test(file)) {
+      await import(file, { with: { type: 'text' } })
     }
-
-    watchedFiles.push(file)
   }
-
-  await trackWatchFiles(watchedFiles)
 }

@@ -1,101 +1,54 @@
-import { extractRoute } from './view-scope.ts'
-import { scanFiles } from './watch.ts'
-
 import path from 'node:path'
 
 const virtualRoutesPattern = /^virtual:routes$/
 const anyPathPattern = /.*/
+const routePattern = /^export\s+const\s+route\s*=\s*(['"`])([^'"`]+)\1/m
 const defaultViewsDir = path.resolve(import.meta.dir, '../../app/views')
 
-export interface RoutesPluginOptions {
-  viewsDir?: string
+function routeKeys(route: string): string[] {
+  return route !== '/' && route !== '/*' && !route.endsWith('/')
+    ? [route, `${route}/`]
+    : [route]
 }
 
-export interface DiscoveredRoutes {
-  rootFile: string
-  viewRoutes: { route: string; file: string }[]
-}
-
-function expandRouteKeys(route: string): string[] {
-  if (route !== '/' && route !== '/*' && !route.endsWith('/')) {
-    return [route, `${route}/`]
-  }
-
-  return [route]
-}
-
-export async function discoverRoutes(
-  viewsDir: string
-): Promise<DiscoveredRoutes> {
-  const resolvedViewsDir = path.resolve(viewsDir)
-  const indexFiles = scanFiles(resolvedViewsDir, '**/index.tsx')
-  const rootFile = path.join(resolvedViewsDir, '@Root/index.tsx')
-  const viewRoutes: { route: string; file: string }[] = []
+export async function buildRoutesModule(viewsDir = defaultViewsDir): Promise<string> {
+  const root = path.resolve(viewsDir)
+  const files = [...new Bun.Glob('**/index.tsx').scanSync(root)].sort()
+  const imports = [`import Document from ${JSON.stringify(path.join(root, '@Root/index.tsx'))}`]
+  const entries: string[] = []
   const seen = new Map<string, string>()
+  let count = 0
 
-  const entries = await Promise.all(
-    indexFiles.map(async (relativeFile) => {
-      const file = path.join(resolvedViewsDir, relativeFile)
-      const route = extractRoute(await Bun.file(file).text())
+  for (const rel of files) {
+    const file = path.join(root, rel)
+    const route = routePattern.exec(await Bun.file(file).text())?.[2]
 
-      return route ? { route, file } : undefined
-    })
-  )
-
-  for (const entry of entries) {
-    if (!entry) {
+    if (!route) {
       continue
     }
 
-    for (const key of expandRouteKeys(entry.route)) {
+    const alias = `V${count++}`
+
+    imports.push(`import ${alias} from ${JSON.stringify(file)}`)
+
+    for (const key of routeKeys(route)) {
       const existing = seen.get(key)
 
       if (existing) {
-        throw new Error(
-          `Duplicate route "${key}" exported by ${existing} and ${entry.file}.`
-        )
+        throw new Error(`Duplicate route "${key}" in ${existing} and ${file}.`)
       }
 
-      seen.set(key, entry.file)
+      seen.set(key, file)
+      entries.push(`  ${JSON.stringify(key)}: ${alias}`)
     }
-
-    viewRoutes.push(entry)
   }
 
-  return { rootFile, viewRoutes }
+  return `${imports.join('\n')}\n\nexport { Document }\nexport const routes = {\n${entries.join(',\n')}\n}\n`
 }
 
-export function generateRoutesModule(
-  discovered: DiscoveredRoutes
-): string {
-  const imports = [
-    `import Document from ${JSON.stringify(discovered.rootFile)}`,
-    ...discovered.viewRoutes.map(
-      ({ file }, index) =>
-        `import View${index} from ${JSON.stringify(file)}`
-    )
-  ]
-  const routeEntries = discovered.viewRoutes.flatMap(
-    ({ route }, index) =>
-      expandRouteKeys(route).map(
-        (key) => `  ${JSON.stringify(key)}: View${index}`
-      )
-  )
+export function createRoutesPlugin(viewsDir = defaultViewsDir): Bun.BunPlugin {
+  const root = path.resolve(viewsDir)
 
-  return [
-    ...imports,
-    '',
-    'export { Document }',
-    'export const routes = {',
-    routeEntries.join(',\n'),
-    '}',
-    ''
-  ].join('\n')
-}
-
-export function createRoutesPlugin({
-  viewsDir = defaultViewsDir
-}: RoutesPluginOptions = {}): Bun.BunPlugin {
   return {
     name: 'routes',
     setup(build) {
@@ -104,17 +57,10 @@ export function createRoutesPlugin({
         namespace: 'virtual-routes'
       }))
 
-      build.onLoad(
-        { filter: anyPathPattern, namespace: 'virtual-routes' },
-        async () => {
-          const discovered = await discoverRoutes(viewsDir)
-
-          return {
-            contents: generateRoutesModule(discovered),
-            loader: 'js'
-          }
-        }
-      )
+      build.onLoad({ filter: anyPathPattern, namespace: 'virtual-routes' }, async () => ({
+        contents: await buildRoutesModule(root),
+        loader: 'js'
+      }))
     }
   }
 }

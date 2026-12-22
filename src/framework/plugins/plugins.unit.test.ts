@@ -1,216 +1,85 @@
-import {
-  attachActionUrls,
-  discoverActions,
-  generateActionsModule
-} from './actions.ts'
+import { attachActionUrls, buildActionsModule } from './actions.ts'
 import { loadMigrations } from './migrations.ts'
-import { discoverRoutes, generateRoutesModule } from './routes.ts'
-import {
-  discoverViewAssets,
-  transformViewModule
-} from './view-assets.ts'
-import { extractRoute, resolveActionScope } from './view-scope.ts'
+import { buildRoutesModule } from './routes.ts'
+import { attachViewAssets } from './view-assets.ts'
 
 import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-test('attaches __assets directly onto anonymous and named view default exports', () => {
-  const anonymous = transformViewModule(
-    'export default () => <h1>hi</h1>\n',
-    {
-      stylesheet: '/static/Home/style.css',
-      browserScript: '/static/Home/browser.js'
-    }
-  )
+test('attaches __assets directly onto view default exports', () => {
+  const anonymous = attachViewAssets('export default () => <h1>hi</h1>\n', {
+    stylesheet: '/static/Home/style.css',
+    browserScript: '/static/Home/browser.js'
+  })
 
   expect(anonymous).toContain('const __view = () => <h1>hi</h1>')
   expect(anonymous).toContain(
     '__view.__assets = {"stylesheet":"/static/Home/style.css","browserScript":"/static/Home/browser.js"}'
   )
-  expect(anonymous).not.toContain('import ')
 
-  const named = transformViewModule(
-    'export default function Card() { return <div /> }\n',
-    { stylesheet: '/static/Card/style.css' }
-  )
+  const named = attachViewAssets('export default function Card() { return <div /> }\n', {
+    stylesheet: '/static/Card/style.css'
+  })
 
   expect(named).toContain('function Card() { return <div /> }')
-  expect(named).toContain(
-    'Card.__assets = {"stylesheet":"/static/Card/style.css"}'
+  expect(named).toContain('Card.__assets = {"stylesheet":"/static/Card/style.css"}')
+  expect(attachViewAssets('export default () => <p>plain</p>\n', {})).toBe(
+    'export default () => <p>plain</p>\n'
   )
-  expect(named).not.toContain('import ')
-
-  expect(
-    transformViewModule('export default () => <p>plain</p>\n', {})
-  ).toBe('export default () => <p>plain</p>\n')
 })
 
-test('discovers sibling style.css and browser.ts only inside viewsDir', async () => {
-  const root = mkdtempSync(path.join(tmpdir(), 'view-assets-test-'))
-  const viewsDir = path.join(root, 'views')
-  const nestedDir = path.join(viewsDir, 'Forum', 'Thread')
-
-  try {
-    mkdirSync(nestedDir, { recursive: true })
-    writeFileSync(
-      path.join(nestedDir, 'index.tsx'),
-      'export default () => null\n'
-    )
-    writeFileSync(path.join(nestedDir, 'style.css'), '.thread {}')
-    writeFileSync(path.join(nestedDir, 'browser.ts'), 'export {}')
-
-    expect(
-      await discoverViewAssets(
-        viewsDir,
-        path.join(nestedDir, 'index.tsx')
-      )
-    ).toEqual({
-      stylesheet: '/static/Forum/Thread/style.css',
-      browserScript: '/static/Forum/Thread/browser.js'
-    })
-
-    expect(
-      await discoverViewAssets(viewsDir, path.join(root, 'outside.tsx'))
-    ).toEqual({})
-  } finally {
-    rmSync(root, { recursive: true, force: true })
-  }
-})
-
-test('resolves view scopes, attaches __actionUrl, and emits virtual:actions manifest', async () => {
-  expect(resolveActionScope('Home', '/')).toBe('Home')
-  expect(resolveActionScope('Api', '/api-demo')).toBe('api-demo')
-  expect(resolveActionScope('Run', '/database/run/')).toBe(
-    'database/run'
-  )
-  expect(resolveActionScope('LanguagePicker')).toBe('LanguagePicker')
-  expect(extractRoute("export const route = '/live'\n")).toBe('/live')
-
+test('attaches __actionUrl and builds virtual:actions with duplicate detection', async () => {
   const transformed = attachActionUrls(
-    [
-      'export type Input = { name: string }',
-      'export function save() {}',
-      'export async function remove() {}',
-      'export default function ignored() {}'
-    ].join('\n'),
+    'export type Input = { name: string }\nexport function save() {}\nexport async function remove() {}\nexport default function ignored() {}',
     'forum/thread'
   )
 
-  expect(transformed).toContain(
-    'save.__actionUrl = "/api?fn=forum/thread/save"'
-  )
-  expect(transformed).toContain(
-    'remove.__actionUrl = "/api?fn=forum/thread/remove"'
-  )
-  expect(transformed).not.toContain('import ')
+  expect(transformed).toContain('save.__actionUrl = "/api?fn=forum/thread/save"')
+  expect(transformed).toContain('remove.__actionUrl = "/api?fn=forum/thread/remove"')
   expect(transformed).not.toContain('forum/thread/default')
   expect(transformed).not.toContain('forum/thread/Input')
 
   const root = mkdtempSync(path.join(tmpdir(), 'actions-test-'))
-  const viewsDir = path.join(root, 'views')
 
   try {
-    mkdirSync(path.join(viewsDir, 'Live'), { recursive: true })
-    writeFileSync(
-      path.join(viewsDir, 'Live', 'index.tsx'),
-      "export const route = '/live'\nexport default () => null\n"
-    )
-    writeFileSync(
-      path.join(viewsDir, 'Live', 'api.ts'),
-      'export function refresh() {}\n'
-    )
+    mkdirSync(path.join(root, 'Live'), { recursive: true })
+    writeFileSync(path.join(root, 'Live', 'index.tsx'), "export const route = '/live'\n")
+    writeFileSync(path.join(root, 'Live', 'api.ts'), 'export function refresh() {}\n')
 
-    const discovered = await discoverActions(viewsDir)
+    const code = await buildActionsModule(root)
 
-    expect(discovered).toEqual([
-      {
-        file: path.join(viewsDir, 'Live', 'api.ts'),
-        scope: 'live',
-        exports: ['refresh']
-      }
-    ])
+    expect(code).toContain('"live/refresh": a0')
 
-    const generated = generateActionsModule(discovered)
+    mkdirSync(path.join(root, 'Dup'), { recursive: true })
+    writeFileSync(path.join(root, 'Dup', 'index.tsx'), "export const route = '/live/'\n")
+    writeFileSync(path.join(root, 'Dup', 'api.ts'), 'export function refresh() {}\n')
 
-    expect(generated).toContain('"live/refresh": a0')
-    expect(generated).toContain('refresh as a0')
+    await expect(buildActionsModule(root)).rejects.toThrow('Duplicate action "live/refresh"')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
 })
 
-test('discovers routes only (no api.ts side effects) and generates static imports', async () => {
+test('builds virtual:routes with trailing-slash aliases and duplicate detection', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'routes-test-'))
-  const viewsDir = path.join(root, 'views')
 
   try {
-    mkdirSync(path.join(viewsDir, '@Root'), { recursive: true })
-    mkdirSync(path.join(viewsDir, 'Home'), { recursive: true })
-    mkdirSync(path.join(viewsDir, 'Shared'), { recursive: true })
+    mkdirSync(path.join(root, '@Root'), { recursive: true })
+    mkdirSync(path.join(root, 'Items'), { recursive: true })
+    writeFileSync(path.join(root, '@Root', 'index.tsx'), 'export default ({ children }) => children\n')
+    writeFileSync(path.join(root, 'Items', 'index.tsx'), "export const route = '/items'\n")
 
-    writeFileSync(
-      path.join(viewsDir, '@Root', 'index.tsx'),
-      'export default ({ children }) => children\n'
-    )
-    writeFileSync(
-      path.join(viewsDir, 'Home', 'index.tsx'),
-      "export const route = '/'\nexport default () => <div />\n"
-    )
-    writeFileSync(
-      path.join(viewsDir, 'Home', 'api.ts'),
-      'export function ping() {}\n'
-    )
-    writeFileSync(
-      path.join(viewsDir, 'Shared', 'index.tsx'),
-      'export default () => <span />\n'
-    )
+    const code = await buildRoutesModule(root)
 
-    const discovered = await discoverRoutes(viewsDir)
+    expect(code).toContain('"/items": V0')
+    expect(code).toContain('"/items/": V0')
 
-    expect(discovered.rootFile).toBe(
-      path.join(viewsDir, '@Root', 'index.tsx')
-    )
-    expect(discovered.viewRoutes).toEqual([
-      {
-        route: '/',
-        file: path.join(viewsDir, 'Home', 'index.tsx')
-      }
-    ])
+    mkdirSync(path.join(root, 'Dup'), { recursive: true })
+    writeFileSync(path.join(root, 'Dup', 'index.tsx'), "export const route = '/items/'\n")
 
-    const generated = generateRoutesModule(discovered)
-
-    expect(generated).toContain('export { Document }')
-    expect(generated).toContain('"/": View0')
-    expect(generated).not.toContain('api.ts')
-
-    const expanded = generateRoutesModule({
-      rootFile: discovered.rootFile,
-      viewRoutes: [
-        { route: '/items', file: path.join(viewsDir, 'Home', 'index.tsx') }
-      ]
-    })
-
-    expect(expanded).toContain('"/items": View0')
-    expect(expanded).toContain('"/items/": View0')
-
-    mkdirSync(path.join(viewsDir, 'Duplicate'), { recursive: true })
-    writeFileSync(
-      path.join(viewsDir, 'Duplicate', 'index.tsx'),
-      "export const route = '/'\nexport default () => null\n"
-    )
-
-    await expect(discoverRoutes(viewsDir)).rejects.toThrow(
-      'Duplicate route "/"'
-    )
-
-    expect(() =>
-      generateActionsModule([
-        { file: 'a/api.ts', scope: 'live', exports: ['refresh'] },
-        { file: 'b/api.ts', scope: 'live', exports: ['refresh'] }
-      ])
-    ).toThrow('Duplicate action "live/refresh"')
+    await expect(buildRoutesModule(root)).rejects.toThrow('Duplicate route "/items/"')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

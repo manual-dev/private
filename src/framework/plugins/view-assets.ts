@@ -1,109 +1,69 @@
 import path from 'node:path'
 
 const viewIndexPattern = /[\\/]index\.tsx$/
-const exportDefaultFunctionPattern =
+const namedDefaultPattern =
   /^export\s+default\s+(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/m
-const exportDefaultPattern = /^export\s+default\s+/m
+const defaultExportPattern = /^export\s+default\s+/m
 const defaultViewsDir = path.resolve(import.meta.dir, '../../app/views')
 
-export interface ViewAssetsPluginOptions {
-  viewsDir?: string
-}
-
-export interface DiscoveredViewAssets {
-  stylesheet?: string
-  browserScript?: string
-}
-
-export function transformViewModule(
+export function attachViewAssets(
   source: string,
-  assets: DiscoveredViewAssets
+  assets: { stylesheet?: string; browserScript?: string }
 ): string {
   if (!assets.stylesheet && !assets.browserScript) {
     return source
   }
 
-  const assetLiteral = JSON.stringify(assets)
-  const namedMatch = exportDefaultFunctionPattern.exec(source)
+  const literal = JSON.stringify(assets)
+  const named = namedDefaultPattern.exec(source)
 
-  if (namedMatch) {
-    const viewName = namedMatch[1]
-    const updated = source.replace(
-      exportDefaultFunctionPattern,
-      (full) => full.replace(exportDefaultPattern, '')
+  if (named) {
+    const updated = source.replace(namedDefaultPattern, (m) =>
+      m.replace(defaultExportPattern, '')
     )
 
-    return [
-      updated,
-      `${viewName}.__assets = ${assetLiteral}`,
-      `export default ${viewName}`,
-      ''
-    ].join('\n')
+    return `${updated}\n${named[1]}.__assets = ${literal}\nexport default ${named[1]}\n`
   }
 
-  if (!exportDefaultPattern.test(source)) {
+  if (!defaultExportPattern.test(source)) {
     return source
   }
 
-  const updated = source.replace(
-    exportDefaultPattern,
-    'const __view = '
-  )
-
-  return [
-    updated,
-    `__view.__assets = ${assetLiteral}`,
-    'export default __view',
-    ''
-  ].join('\n')
+  return `${source.replace(defaultExportPattern, 'const __view = ')}\n__view.__assets = ${literal}\nexport default __view\n`
 }
 
-export async function discoverViewAssets(
-  viewsDir: string,
-  viewFile: string
-): Promise<DiscoveredViewAssets> {
-  const viewDir = path.dirname(viewFile)
-  const relDir = path.relative(viewsDir, viewDir).replaceAll('\\', '/')
-
-  if (!relDir || relDir.startsWith('..') || path.isAbsolute(relDir)) {
-    return {}
-  }
-
-  const [hasStyle, hasBrowser] = await Promise.all([
-    Bun.file(path.join(viewDir, 'style.css')).exists(),
-    Bun.file(path.join(viewDir, 'browser.ts')).exists()
-  ])
-
-  return {
-    ...(hasStyle ? { stylesheet: `/static/${relDir}/style.css` } : {}),
-    ...(hasBrowser
-      ? { browserScript: `/static/${relDir}/browser.js` }
-      : {})
-  }
-}
-
-export function createViewAssetsPlugin({
+export function createViewAssetsPlugin(
   viewsDir = defaultViewsDir
-}: ViewAssetsPluginOptions = {}): Bun.BunPlugin {
-  const resolvedViewsDir = path.resolve(viewsDir)
+): Bun.BunPlugin {
+  const root = path.resolve(viewsDir)
 
   return {
     name: 'view-assets',
     setup(build) {
-      build.onLoad({ filter: viewIndexPattern }, async (args) => {
-        const assets = await discoverViewAssets(
-          resolvedViewsDir,
-          args.path
-        )
+      build.onLoad({ filter: viewIndexPattern }, async ({ path: file }) => {
+        const dir = path.dirname(file)
+        const rel = path.relative(root, dir).replaceAll('\\', '/')
 
-        if (!assets.stylesheet && !assets.browserScript) {
+        if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
           return undefined
         }
 
-        const source = await Bun.file(args.path).text()
+        const [css, js] = await Promise.all([
+          Bun.file(path.join(dir, 'style.css')).exists(),
+          Bun.file(path.join(dir, 'browser.ts')).exists()
+        ])
+
+        if (!css && !js) {
+          return undefined
+        }
+
+        const assets = {
+          ...(css ? { stylesheet: `/static/${rel}/style.css` } : {}),
+          ...(js ? { browserScript: `/static/${rel}/browser.js` } : {})
+        }
 
         return {
-          contents: transformViewModule(source, assets),
+          contents: attachViewAssets(await Bun.file(file).text(), assets),
           loader: 'tsx'
         }
       })

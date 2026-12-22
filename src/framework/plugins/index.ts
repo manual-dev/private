@@ -39,5 +39,5 @@ for (const plugin of createFrameworkPlugins()) {
 }
 
 if (isServerEntry || !existsSync(staticDir)) {
-  await buildClientAssets({ viewsDir, staticDir })
+  await buildClientAssets(viewsDir, staticDir)
 }

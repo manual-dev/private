@@ -1,30 +1,17 @@
-import { scanFiles, trackWatchFiles } from './watch.ts'
-
 import path from 'node:path'
 
 import type { Migration } from '../types.ts'
 
 const virtualMigrationsPattern = /^virtual:migrations$/
 const anyPathPattern = /.*/
-const defaultMigrationsDir = path.resolve(
-  import.meta.dir,
-  '../../app/migrations'
-)
+const defaultMigrationsDir = path.resolve(import.meta.dir, '../../app/migrations')
 
-export interface MigrationsPluginOptions {
-  migrationsDir?: string
-  trackWatch?: boolean
-}
-
-export async function loadMigrations(
-  migrationsDir: string
-): Promise<Migration[]> {
-  const resolvedDir = path.resolve(migrationsDir)
-
+export async function loadMigrations(migrationsDir: string): Promise<Migration[]> {
+  const dir = path.resolve(migrationsDir)
   let files: string[]
 
   try {
-    files = scanFiles(resolvedDir, '*.sql')
+    files = [...new Bun.Glob('*.sql').scanSync(dir)].sort()
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
       return []
@@ -37,24 +24,24 @@ export async function loadMigrations(
     const prefix = String(index + 1).padStart(3, '0')
 
     if (!file.startsWith(`${prefix}-`)) {
-      throw new Error(
-        `Expected migration ${prefix}-*.sql, found ${file}.`
-      )
+      throw new Error(`Expected migration ${prefix}-*.sql, found ${file}.`)
     }
   }
 
   return Promise.all(
     files.map(async (file) => ({
       file,
-      sql: await Bun.file(path.join(resolvedDir, file)).text()
+      sql: await Bun.file(path.join(dir, file)).text()
     }))
   )
 }
 
-export function createMigrationsPlugin({
+export function createMigrationsPlugin(
   migrationsDir = defaultMigrationsDir,
-  trackWatch = false
-}: MigrationsPluginOptions = {}): Bun.BunPlugin {
+  watch = false
+): Bun.BunPlugin {
+  const dir = path.resolve(migrationsDir)
+
   return {
     name: 'migrations',
     setup(build) {
@@ -63,29 +50,22 @@ export function createMigrationsPlugin({
         namespace: 'virtual-migrations'
       }))
 
-      build.onLoad(
-        { filter: anyPathPattern, namespace: 'virtual-migrations' },
-        async () => {
-          const migrations = await loadMigrations(migrationsDir)
+      build.onLoad({ filter: anyPathPattern, namespace: 'virtual-migrations' }, async () => {
+        const migrations = await loadMigrations(dir)
 
-          if (trackWatch && migrations.length) {
-            await trackWatchFiles(
-              migrations.map(({ file }) =>
-                path.join(path.resolve(migrationsDir), file)
-              )
-            )
-          }
-
-          return {
-            contents: `export default ${JSON.stringify(migrations)}`,
-            loader: 'js'
+        if (watch) {
+          for (const { file } of migrations) {
+            await import(path.join(dir, file), { with: { type: 'text' } })
           }
         }
-      )
+
+        return {
+          contents: `export default ${JSON.stringify(migrations)}`,
+          loader: 'js'
+        }
+      })
     }
   }
 }
 
-export const migrationsPlugin = createMigrationsPlugin({
-  trackWatch: true
-})
+export const migrationsPlugin = createMigrationsPlugin(defaultMigrationsDir, true)

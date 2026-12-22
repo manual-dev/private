@@ -1,5 +1,3 @@
-import { scanFiles, trackWatchFiles } from './watch.ts'
-
 import { compileCatalog } from '@inlang/paraglide-js'
 import messageFormat from '@inlang/plugin-message-format'
 import { existsSync } from 'node:fs'
@@ -184,13 +182,10 @@ export async function buildMessages({
   const watchedFiles: string[] = []
   const encoder = new TextEncoder()
 
-  for (const relativeFile of scanFiles(viewsDir, '**/messages.json')) {
+  for (const relativeFile of [...new Bun.Glob('**/messages.json').scanSync(viewsDir)].sort()) {
     const fullPath = path.resolve(viewsDir, relativeFile)
     const scope = path.posix.dirname(relativeFile.replaceAll('\\', '/'))
-    const raw = (await Bun.file(fullPath).json()) as Record<
-      string,
-      unknown
-    >
+    const raw = (await Bun.file(fullPath).json()) as Record<string, unknown>
 
     files.push({
       locale: baseLocale,
@@ -202,16 +197,13 @@ export async function buildMessages({
   }
 
   if (existsSync(messagesDir)) {
-    for (const relativeFile of scanFiles(messagesDir, '**/*.json')) {
+    for (const relativeFile of [...new Bun.Glob('**/*.json').scanSync(messagesDir)].sort()) {
       const fullPath = path.resolve(messagesDir, relativeFile)
       const scope = path.posix.dirname(relativeFile.replaceAll('\\', '/'))
       const locale = new Intl.Locale(
         path.basename(relativeFile, '.json')
       ).toString()
-      const raw = (await Bun.file(fullPath).json()) as Record<
-        string,
-        unknown
-      >
+      const raw = (await Bun.file(fullPath).json()) as Record<string, unknown>
 
       locales.add(locale)
       files.push({
@@ -224,7 +216,9 @@ export async function buildMessages({
     }
   }
 
-  await trackWatchFiles(watchedFiles)
+  for (const file of watchedFiles) {
+    await import(file, { with: { type: 'text' } })
+  }
 
   const settings: ProjectSettings = {
     baseLocale,

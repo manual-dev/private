@@ -3,8 +3,7 @@ import {
   getRequestHost,
   getSafeRedirectLocation
 } from './context.ts'
-import { runRequest } from './http.ts'
-import { createRoutes } from './router.ts'
+import { createRoutes } from './http.ts'
 
 import { expect, test } from 'bun:test'
 
@@ -34,7 +33,7 @@ const NotFoundView: ViewComponent = () => {
   return <p>page not found</p>
 }
 
-const routes = createRoutes(runRequest, {
+const routes = createRoutes({
   Document: TestDocument,
   routes: {
     '/': HomeView,
