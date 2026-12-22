@@ -54,6 +54,7 @@ export interface RequestContext
   subscriptions?: Set<string>
   browserScripts?: Set<string>
   pageStylesheets?: Set<string>
+  csrfToken?: string
 }
 
 export interface ActionContext {

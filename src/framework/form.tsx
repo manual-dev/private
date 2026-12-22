@@ -1,3 +1,5 @@
+import { getContext } from './context.ts'
+
 import type { JsxProps } from './jsx.ts'
 import type { ActionFunction } from './types.ts'
 
@@ -43,6 +45,9 @@ export function Form({
     href = action
   }
 
+  const context = getContext()
+  const csrfToken = (context.csrfToken ??= Bun.CSRF.generate())
+
   return (
     <form
       method={method}
@@ -58,7 +63,7 @@ export function Form({
       <input
         type='hidden'
         name='_dforum_csrf'
-        value={Bun.CSRF.generate()}
+        value={csrfToken}
       />
       {children}
     </form>
