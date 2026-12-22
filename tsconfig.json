@@ -7,9 +7,11 @@
     "jsxImportSource": "#jsx",
     "strict": false,
     "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
     "types": ["bun"],
     "paths": {
-      "/public/*": ["./src/framework/public.d.ts"]
+      "/public/*": ["./src/framework/public.d.ts"],
+      "#messages": ["./dist/i18n/messages.d.ts"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.d.ts"]

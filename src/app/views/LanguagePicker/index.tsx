@@ -1,6 +1,5 @@
-import { t } from '#i18n'
+import { m } from '#messages'
 import { setLanguage } from './api.ts'
-import copy from './copy.ts'
 
 export default ({ locale, locales }) => {
   if (locales.length < 2) {
@@ -10,7 +9,7 @@ export default ({ locale, locales }) => {
   return (
     <form action={setLanguage}>
       <label>
-        {t(copy.language)}
+        {m.languagePicker_language()}
         <select name='locale'>
           {locales.map((option) => (
             <option
@@ -22,7 +21,7 @@ export default ({ locale, locales }) => {
           ))}
         </select>
       </label>
-      <button type='submit'>{t(copy.use)}</button>
+      <button type='submit'>{m.languagePicker_use()}</button>
     </form>
   )
 }

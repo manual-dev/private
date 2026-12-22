@@ -1,0 +1,56 @@
+{
+  "translations_back": "← inicio",
+  "translations_title": "demo de traducciones",
+  "translations_subtitle": "Compilado desde archivos messages.json colocados junto a cada vista y catálogos en app/messages/<Vista>/<idioma>.json sin parser en tiempo de ejecución.",
+  "translations_activeHeading": "idioma activo",
+  "translations_compareHeading": "comparación lado a lado",
+  "translations_colFeature": "función",
+  "translations_colCall": "llamada",
+  "translations_featureParams": "parámetros",
+  "translations_featurePlurals": "plurales CLDR",
+  "translations_featureSelect": "variantes select",
+  "translations_featureCombined": "parámetros + plural",
+  "translations_featureNumber": "formato numérico",
+  "translations_featureCurrency": "formato de moneda",
+  "translations_featureDate": "formato de fecha",
+  "translations_featureFallback": "respaldo automático",
+  "translations_greeting": "Bienvenido de nuevo, {name}.",
+  "translations_replyCount": [
+    {
+      "declarations": ["input count", "local cat = count: plural"],
+      "selectors": ["cat"],
+      "match": {
+        "cat=one": "1 respuesta",
+        "cat=*": "{count} respuestas"
+      }
+    }
+  ],
+  "translations_threadStatus": [
+    {
+      "declarations": ["input status"],
+      "selectors": ["status"],
+      "match": {
+        "status=pinned": "Hilo fijado",
+        "status=locked": "Hilo bloqueado",
+        "status=*": "Hilo abierto"
+      }
+    }
+  ],
+  "translations_memberActivity": [
+    {
+      "declarations": [
+        "input name",
+        "input count",
+        "local cat = count: plural"
+      ],
+      "selectors": ["cat"],
+      "match": {
+        "cat=one": "{name} publicó 1 vez",
+        "cat=*": "{name} publicó {count} veces"
+      }
+    }
+  ],
+  "translations_views": "{count: number}",
+  "translations_currency": "{amount: number style=currency currency=$currency}",
+  "translations_updatedAt": "{date: datetime dateStyle=medium}"
+}

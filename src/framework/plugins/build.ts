@@ -1,3 +1,4 @@
+import { buildMessages } from './i18n.ts'
 import { publicPlugin } from './public.ts'
 
 import { existsSync, mkdirSync } from 'node:fs'
@@ -6,7 +7,9 @@ import { resolve } from 'node:path'
 const frameworkDir = resolve(import.meta.dir, '..')
 const rootDir = resolve(frameworkDir, '../..')
 const viewsDir = resolve(rootDir, 'src/app/views')
+const messagesDir = resolve(rootDir, 'src/app/messages')
 const staticDir = resolve(rootDir, 'dist/static')
+const i18nDir = resolve(rootDir, 'dist/i18n')
 const clientEntry = resolve(frameworkDir, 'client/client.ts')
 
 const viewAssetGlob = new Bun.Glob('**/{browser.ts,style.css}')
@@ -83,6 +86,10 @@ async function buildBrowserAssets(): Promise<void> {
 const isServerEntry = Bun.main
   .replaceAll('\\', '/')
   .endsWith('/start.ts')
+
+if (isServerEntry || !existsSync(i18nDir)) {
+  await buildMessages({ viewsDir, messagesDir, outDir: i18nDir })
+}
 
 if (isServerEntry || !existsSync(staticDir)) {
   await buildBrowserAssets()

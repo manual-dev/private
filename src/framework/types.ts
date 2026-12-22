@@ -1,5 +1,3 @@
-import type { IntlShape } from '@formatjs/intl'
-
 export interface ViewComponent<P = Record<string, unknown>> {
   (props?: P): unknown
 }
@@ -16,7 +14,6 @@ export interface DocumentComponent {
 
 export interface LanguageContext {
   locale: string
-  intl: IntlShape<string>
 }
 
 export interface RequestContext extends LanguageContext {
