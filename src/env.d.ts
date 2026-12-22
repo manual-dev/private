@@ -61,14 +61,6 @@ declare module 'virtual:actions' {
   export default actions
 }
 
-declare module 'virtual:migrations' {
-  import type { Migration } from './framework/database.ts'
-
-  const migrations: readonly Migration[]
-
-  export default migrations
-}
-
 declare module 'virtual:i18n' {
   export type Locale = string
   export const locales: readonly string[]

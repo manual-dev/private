@@ -1,7 +1,7 @@
 import { actionsPlugin } from './actions.ts'
 import { buildClientAssets } from './assets.ts'
 import { buildMessages, i18nPlugin } from './i18n.ts'
-import { migrationsPlugin } from './migrations.ts'
+import { runMigrations } from './migrations.ts'
 import { publicPlugin } from './public.ts'
 import { routesPlugin } from './routes.ts'
 import { viewAssetsPlugin } from './view-assets.ts'
@@ -20,8 +20,7 @@ export const frameworkPlugins: Bun.BunPlugin[] = [
   i18nPlugin,
   viewAssetsPlugin,
   actionsPlugin,
-  routesPlugin,
-  migrationsPlugin
+  routesPlugin
 ]
 
 const isServerEntry = Bun.main
@@ -34,6 +33,10 @@ if (isServerEntry || !existsSync(i18nDir)) {
 
 for (const plugin of frameworkPlugins) {
   await Bun.plugin(plugin)
+}
+
+if (isServerEntry) {
+  await runMigrations({ watch: true })
 }
 
 if (isServerEntry || !existsSync(staticDir)) {

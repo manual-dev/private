@@ -1,4 +1,4 @@
-import { getContext, getSafeRedirectLocation } from '#context'
+import { getContext, getRefererPath } from '#context'
 import { isLocale } from '#i18n'
 
 import { StatusCodes } from 'http-status-codes'
@@ -13,7 +13,7 @@ export function setLanguage({ data }) {
   return new Response(null, {
     status: StatusCodes.SEE_OTHER,
     headers: {
-      'Location': getSafeRedirectLocation(request),
+      'Location': getRefererPath(request),
       'Set-Cookie': `dforum-locale=${data.locale}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly`
     }
   })

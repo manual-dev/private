@@ -40,15 +40,10 @@ export function getRequestHost(request: Request): string | null {
   )
 }
 
-export function getSafeRedirectLocation(request: Request): string {
-  const referer = request.headers.get('referer')
-  const url = referer ? URL.parse(referer) : undefined
+export function getRefererPath(request: Request): string {
+  const url = URL.parse(request.headers.get('referer') ?? '')
 
-  if (!url || url.host !== getRequestHost(request)) {
-    return '/'
-  }
-
-  return `${url.pathname}${url.search}`
+  return url ? `${url.pathname}${url.search}` : '/'
 }
 
 export function publish(topic: string): void {

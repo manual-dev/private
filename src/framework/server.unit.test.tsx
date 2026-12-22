@@ -1,7 +1,7 @@
 import {
   getContext,
-  getRequestHost,
-  getSafeRedirectLocation
+  getRefererPath,
+  getRequestHost
 } from './context.ts'
 import { createRoutes } from './http.ts'
 
@@ -83,23 +83,18 @@ test('enforces HTTP methods and CSP on routes', async () => {
   expect(getApi.headers.get('content-security-policy')).toBeTruthy()
 })
 
-test('validates same-origin redirect targets using forwarded host', () => {
-  const sameOrigin = new Request('http://internal/', {
+test('extracts pathname and search from referer with / fallback', () => {
+  const withReferer = new Request('http://internal/', {
     headers: {
       'x-forwarded-host': 'example.com, proxy.local',
-      'referer': 'https://example.com/live?tab=1'
+      referer: 'https://example.com/live?tab=1'
     }
   })
-  const crossOrigin = new Request('http://example.com/', {
-    headers: {
-      host: 'example.com',
-      referer: 'https://evil.example/phish'
-    }
-  })
+  const withoutReferer = new Request('http://example.com/')
 
-  expect(getRequestHost(sameOrigin)).toBe('example.com')
-  expect(getSafeRedirectLocation(sameOrigin)).toBe('/live?tab=1')
-  expect(getSafeRedirectLocation(crossOrigin)).toBe('/')
+  expect(getRequestHost(withReferer)).toBe('example.com')
+  expect(getRefererPath(withReferer)).toBe('/live?tab=1')
+  expect(getRefererPath(withoutReferer)).toBe('/')
 })
 
 test('rejects cross-site and cross-origin requests at the top', async () => {

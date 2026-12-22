@@ -1,8 +1,9 @@
 import { attachActionUrls, buildActionsModule } from './actions.ts'
-import { loadMigrations } from './migrations.ts'
+import { loadMigrations, runMigrations } from './migrations.ts'
 import { buildRoutesModule } from './routes.ts'
 import { attachViewAssets } from './view-assets.ts'
 
+import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -85,23 +86,31 @@ test('builds virtual:routes with trailing-slash aliases and duplicate detection'
   }
 })
 
-test('loads sequential SQL migrations and rejects gaps', async () => {
+test('runs sequential SQL migrations during preload and rejects gaps', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'migrations-test-'))
+  const dbFile = path.join(root, 'app.sqlite')
 
   try {
     expect(await loadMigrations(path.join(root, 'missing'))).toEqual([])
 
-    writeFileSync(path.join(root, '001-init.sql'), 'SELECT 1;')
-    writeFileSync(path.join(root, '002-users.sql'), 'SELECT 2;')
+    writeFileSync(path.join(root, '001-init.sql'), 'CREATE TABLE items (id INTEGER PRIMARY KEY);')
+    writeFileSync(path.join(root, '002-users.sql'), 'INSERT INTO items (id) VALUES (1);')
 
-    expect(await loadMigrations(root)).toEqual([
-      { file: '001-init.sql', sql: 'SELECT 1;' },
-      { file: '002-users.sql', sql: 'SELECT 2;' }
-    ])
+    await runMigrations({ file: dbFile, migrationsDir: root })
+    await runMigrations({ file: dbFile, migrationsDir: root })
+
+    const db = new Database(dbFile, { readonly: true })
+
+    try {
+      expect(db.query('SELECT COUNT(*) AS count FROM items').get()).toEqual({ count: 1 })
+      expect(db.query('PRAGMA user_version').get()).toEqual({ user_version: 2 })
+    } finally {
+      db.close()
+    }
 
     writeFileSync(path.join(root, '004-gap.sql'), 'SELECT 4;')
 
-    await expect(loadMigrations(root)).rejects.toThrow(
+    await expect(runMigrations({ file: dbFile, migrationsDir: root })).rejects.toThrow(
       'Expected migration 003-*.sql, found 004-gap.sql.'
     )
   } finally {

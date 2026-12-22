@@ -1,4 +1,4 @@
-import { getContext, getSafeRedirectLocation } from '../context.ts'
+import { getContext, getRefererPath } from '../context.ts'
 
 import { StatusCodes } from 'http-status-codes'
 import actions from 'virtual:actions'
@@ -37,7 +37,7 @@ export async function actionHandler(): Promise<Response> {
   }
 
   if (!hasClientScript) {
-    headers.set('Location', getSafeRedirectLocation(request))
+    headers.set('Location', getRefererPath(request))
   }
 
   return new Response(null, {
