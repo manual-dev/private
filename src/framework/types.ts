@@ -22,7 +22,6 @@ export interface DocumentProps {
 }
 
 export interface DocumentComponent extends ViewMetadata {
-  frameworkScript?: string
   (props: DocumentProps): unknown
 }
 
@@ -66,7 +65,7 @@ export type ActionFunction = (
 ) => unknown | Promise<unknown>
 
 export interface HttpServerOptions {
-  staticRoutes?: Record<string, Response>
+  staticDir?: string
   port?: number
   host?: string
 }

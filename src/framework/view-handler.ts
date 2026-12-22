@@ -18,11 +18,9 @@ export function viewHandler(): Response {
   }
 
   context.subscriptions = new Set()
-  context.browserScripts = new Set(
-    [Document.frameworkScript, View.browserScript].filter(
-      (script): script is string => Boolean(script)
-    )
-  )
+  const entryScript = View.browserScript ?? Document.browserScript
+
+  context.browserScripts = new Set(entryScript ? [entryScript] : [])
   context.pageStylesheets = new Set(
     View.stylesheet ? [View.stylesheet] : []
   )
