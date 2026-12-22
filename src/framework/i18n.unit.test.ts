@@ -1,4 +1,5 @@
-import { m } from '#messages'
+import './plugins/messages.ts'
+
 import { requests } from './context.ts'
 import { getLanguage, isLocale, locales } from './i18n.ts'
 import { buildMessages } from './plugins/i18n.ts'
@@ -26,31 +27,37 @@ function runWithLocale<T>(locale: string, fn: () => T): T {
 test('discovers locales from mirrored app/messages files', () => {
   expect(locales).toContain('en')
   expect(locales).toContain('es')
+  expect(locales).toContain('fr')
   expect(isLocale('es')).toBe(true)
   expect(isLocale('zz')).toBe(false)
   expect(getLanguage('dforum-locale=es').locale).toBe('es')
   expect(getLanguage('dforum-locale=zz').locale).toBe('en')
 })
 
-test('resolves translated strings and falls back to English per request context', () => {
-  expect(String(runWithLocale('en', () => m.home_title()))).toBe(
+test('scopes duplicate unprefixed keys per view and falls back to English', async () => {
+  const [{ default: assets }, { default: home }] = await Promise.all([
+    import('../app/views/Assets/messages'),
+    import('../app/views/Home/messages')
+  ])
+
+  expect(String(runWithLocale('en', () => home.title()))).toBe(
     'dforums'
   )
-  expect(String(runWithLocale('es', () => m.home_title()))).toBe(
+  expect(String(runWithLocale('es', () => home.title()))).toBe(
     'dforum'
   )
-  expect(String(runWithLocale('es', () => m.assets_title()))).toBe(
+  expect(String(runWithLocale('es', () => assets.title()))).toBe(
     'colocated view assets'
   )
 })
 
-test('compiles colocated English messages.json with mirrored translation files', async () => {
+test('compiles unprefixed plural messages for nested views across any language', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'dforum-i18n-test-'))
   const viewsDir = path.join(root, 'views')
   const messagesDir = path.join(root, 'messages')
   const outDir = path.join(root, 'out')
-  const threadViewDir = path.join(viewsDir, 'Thread')
-  const threadMessagesDir = path.join(messagesDir, 'Thread')
+  const threadViewDir = path.join(viewsDir, 'Forum', 'Thread')
+  const threadMessagesDir = path.join(messagesDir, 'Forum', 'Thread')
 
   try {
     mkdirSync(threadViewDir, { recursive: true })
@@ -58,7 +65,7 @@ test('compiles colocated English messages.json with mirrored translation files',
     writeFileSync(
       path.join(threadViewDir, 'messages.json'),
       JSON.stringify({
-        reply_count: [
+        replyCount: [
           {
             declarations: [
               'input count',
@@ -76,7 +83,7 @@ test('compiles colocated English messages.json with mirrored translation files',
     writeFileSync(
       path.join(threadMessagesDir, 'es.json'),
       JSON.stringify({
-        reply_count: [
+        replyCount: [
           {
             declarations: [
               'input count',
@@ -94,7 +101,7 @@ test('compiles colocated English messages.json with mirrored translation files',
     writeFileSync(
       path.join(threadMessagesDir, 'fr.json'),
       JSON.stringify({
-        reply_count: [
+        replyCount: [
           {
             declarations: [
               'input count',
@@ -113,33 +120,31 @@ test('compiles colocated English messages.json with mirrored translation files',
     await buildMessages({ viewsDir, messagesDir, outDir })
 
     const compiled = (await import(
-      pathToFileURL(path.join(outDir, 'messages.js')).href
+      pathToFileURL(path.join(outDir, 'views/Forum/Thread.js')).href
     )) as {
-      m: {
-        reply_count: (
-          inputs: { count: number },
-          options?: { locale?: string }
-        ) => string
-      }
+      replyCount: (
+        inputs: { count: number },
+        options?: { locale?: string }
+      ) => string
     }
 
     expect(
-      compiled.m.reply_count({ count: 1 }, { locale: 'en' })
+      compiled.replyCount({ count: 1 }, { locale: 'en' })
     ).toBe('1 reply')
     expect(
-      compiled.m.reply_count({ count: 5 }, { locale: 'en' })
+      compiled.replyCount({ count: 5 }, { locale: 'en' })
     ).toBe('5 replies')
     expect(
-      compiled.m.reply_count({ count: 1 }, { locale: 'es' })
+      compiled.replyCount({ count: 1 }, { locale: 'es' })
     ).toBe('1 respuesta')
     expect(
-      compiled.m.reply_count({ count: 5 }, { locale: 'es' })
+      compiled.replyCount({ count: 5 }, { locale: 'es' })
     ).toBe('5 respuestas')
     expect(
-      compiled.m.reply_count({ count: 0 }, { locale: 'fr' })
+      compiled.replyCount({ count: 0 }, { locale: 'fr' })
     ).toBe('0 réponse')
     expect(
-      compiled.m.reply_count({ count: 5 }, { locale: 'fr' })
+      compiled.replyCount({ count: 5 }, { locale: 'fr' })
     ).toBe('5 réponses')
   } finally {
     rmSync(root, { recursive: true, force: true })

@@ -1,4 +1,5 @@
 import './plugins/public.ts'
+import './plugins/messages.ts'
 
 import { actionHandler } from './action-handler.ts'
 import { registerAction } from './actions.ts'

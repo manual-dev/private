@@ -8,6 +8,110 @@ import type { BundleNested, ProjectSettings } from '@inlang/sdk'
 const baseLocale = 'en'
 const baseMessageGlob = new Bun.Glob('**/messages.json')
 const translationGlob = new Bun.Glob('**/*.json')
+const scopeSeparator = '__'
+const nonAlphanumericPattern = /[^a-zA-Z0-9]/g
+
+function scopeToId(scope: string): string {
+  return scope.replaceAll(nonAlphanumericPattern, '_')
+}
+
+function namespaceEntries(
+  raw: Record<string, unknown>,
+  scope: string,
+  keysByScope: Map<string, Set<string>>
+): Record<string, unknown> {
+  const scopePrefix = scopeToId(scope)
+  const keys = keysByScope.get(scope) ?? new Set<string>()
+  const namespaced: Record<string, unknown> = {}
+
+  for (const [key, value] of Object.entries(raw)) {
+    keys.add(key)
+    namespaced[`${scopePrefix}${scopeSeparator}${key}`] = value
+  }
+
+  keysByScope.set(scope, keys)
+
+  return namespaced
+}
+
+function toPosixSpecifier(fromFile: string, toFile: string): string {
+  const relative = path.posix.relative(
+    path.posix.dirname(fromFile),
+    toFile
+  )
+
+  return relative.startsWith('.') ? relative : `./${relative}`
+}
+
+function buildViewBarrels(
+  keysByScope: Map<string, Set<string>>
+): Record<string, string> {
+  const barrels: Record<string, string> = {}
+
+  for (const [scope, keys] of keysByScope) {
+    const scopePrefix = scopeToId(scope)
+    const sortedKeys = [...keys].sort()
+    const modulePath = `views/${scope}.js`
+    const typePath = `types/src/app/views/${scope}/messages.d.ts`
+
+    const jsSpecifier = toPosixSpecifier(modulePath, 'messages.js')
+    const jsImports = sortedKeys
+      .map(
+        (key) =>
+          `  ${JSON.stringify(`${scopePrefix}${scopeSeparator}${key}`)} as ${key}`
+      )
+      .join(',\n')
+    const jsObjectEntries = sortedKeys
+      .map((key) => `  ${key}`)
+      .join(',\n')
+
+    barrels[modulePath] = [
+      'import {',
+      jsImports,
+      `} from '${jsSpecifier}'`,
+      '',
+      'export {',
+      jsObjectEntries,
+      '}',
+      '',
+      'export default {',
+      jsObjectEntries,
+      '}',
+      ''
+    ].join('\n')
+
+    const dtsSpecifier = toPosixSpecifier(typePath, 'messages.js')
+    const dtsExports = sortedKeys
+      .map(
+        (key) =>
+          `  ${JSON.stringify(`${scopePrefix}${scopeSeparator}${key}`)} as ${key}`
+      )
+      .join(',\n')
+    const dtsProps = sortedKeys
+      .map(
+        (key) =>
+          `  ${key}: typeof __messages[${JSON.stringify(`${scopePrefix}${scopeSeparator}${key}`)}]`
+      )
+      .join(';\n')
+
+    barrels[typePath] = [
+      `import type * as __messages from '${dtsSpecifier}'`,
+      '',
+      'export {',
+      dtsExports,
+      `} from '${dtsSpecifier}'`,
+      '',
+      'declare const messages: {',
+      dtsProps,
+      '}',
+      '',
+      'export default messages',
+      ''
+    ].join('\n')
+  }
+
+  return barrels
+}
 
 function assembleBundles(
   imported: Awaited<ReturnType<typeof messageFormat.importFiles>>
@@ -66,14 +170,23 @@ export async function buildMessages({
   outDir: string
 }): Promise<void> {
   const locales = new Set<string>([baseLocale])
+  const keysByScope = new Map<string, Set<string>>()
   const files: { locale: string; content: Buffer }[] = []
 
-  for (const relativeFile of [...baseMessageGlob.scanSync(viewsDir)].sort()) {
+  for (const relativeFile of [
+    ...baseMessageGlob.scanSync(viewsDir)
+  ].sort()) {
     const fullPath = path.resolve(viewsDir, relativeFile)
+    const scope = path.posix.dirname(relativeFile.replaceAll('\\', '/'))
+    const raw = JSON.parse(
+      fs.readFileSync(fullPath, 'utf-8')
+    ) as Record<string, unknown>
 
     files.push({
       locale: baseLocale,
-      content: fs.readFileSync(fullPath)
+      content: Buffer.from(
+        JSON.stringify(namespaceEntries(raw, scope, keysByScope))
+      )
     })
     await import(fullPath, { with: { type: 'text' } })
   }
@@ -83,14 +196,20 @@ export async function buildMessages({
       ...translationGlob.scanSync(messagesDir)
     ].sort()) {
       const fullPath = path.resolve(messagesDir, relativeFile)
+      const scope = path.posix.dirname(relativeFile.replaceAll('\\', '/'))
       const locale = new Intl.Locale(
         path.basename(relativeFile, '.json')
       ).toString()
+      const raw = JSON.parse(
+        fs.readFileSync(fullPath, 'utf-8')
+      ) as Record<string, unknown>
 
       locales.add(locale)
       files.push({
         locale,
-        content: fs.readFileSync(fullPath)
+        content: Buffer.from(
+          JSON.stringify(namespaceEntries(raw, scope, keysByScope))
+        )
       })
       await import(fullPath, { with: { type: 'text' } })
     }
@@ -106,7 +225,7 @@ export async function buildMessages({
     files,
     settings
   })
-  const output = await compileCatalog({
+  const compiled = await compileCatalog({
     catalog: {
       settings,
       bundles: assembleBundles(imported)
@@ -122,6 +241,11 @@ export async function buildMessages({
       strategy: ['cookie', 'baseLocale']
     }
   })
+
+  const output = {
+    ...compiled,
+    ...buildViewBarrels(keysByScope)
+  }
 
   for (const [relativePath, content] of Object.entries(output)) {
     const targetPath = path.join(outDir, relativePath)

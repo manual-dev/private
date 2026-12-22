@@ -1,11 +1,11 @@
 {
-  "home_title": "dforums",
-  "home_description": "a most excellent and manually coded forum software.",
-  "home_api": "try the api form",
-  "home_live": "try live updates",
-  "home_database": "try the database",
-  "home_assets": "see colocated view assets",
-  "home_translations": "try advanced translations",
-  "home_party": "Party!",
-  "home_markdown": "Markdown preview:"
+  "title": "dforums",
+  "description": "a most excellent and manually coded forum software.",
+  "api": "try the api form",
+  "live": "try live updates",
+  "database": "try the database",
+  "assets": "see colocated view assets",
+  "translations": "try advanced translations",
+  "party": "Party!",
+  "markdown": "Markdown preview:"
 }

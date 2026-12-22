@@ -1,7 +1,6 @@
 import * as morphdomModule from 'morphdom'
 
-const morphdom: typeof morphdomModule.default.default =
-  morphdomModule.default as unknown as typeof morphdomModule.default.default
+const morphdom: typeof morphdomModule.default = morphdomModule.default
 
 const serverPaths = new Set([
   '_ws',

@@ -1,21 +1,20 @@
 {
-  "translations_back": "← home",
-  "translations_title": "translations demo",
-  "translations_subtitle": "Compiled from colocated messages.json files and mirrored app/messages/<View>/<locale>.json catalogs with zero runtime parser.",
-  "translations_activeHeading": "active locale",
-  "translations_compareHeading": "side-by-side comparison",
-  "translations_colFeature": "feature",
-  "translations_colCall": "call",
-  "translations_featureParams": "parameters",
-  "translations_featurePlurals": "CLDR plurals",
-  "translations_featureSelect": "select variants",
-  "translations_featureCombined": "params + plural",
-  "translations_featureNumber": "number format",
-  "translations_featureCurrency": "currency format",
-  "translations_featureDate": "date format",
-  "translations_featureFallback": "missing-key fallback",
-  "translations_greeting": "Welcome back, {name}.",
-  "translations_replyCount": [
+  "back": "← home",
+  "title": "translations demo",
+  "subtitle": "Compiled from colocated messages.json files and mirrored app/messages/<View>/<locale>.json catalogs with zero runtime parser.",
+  "activeHeading": "active locale",
+  "colFeature": "feature",
+  "colCall": "call",
+  "featureParams": "parameters",
+  "featurePlurals": "CLDR plurals",
+  "featureSelect": "select variants",
+  "featureCombined": "params + plural",
+  "featureNumber": "number format",
+  "featureCurrency": "currency format",
+  "featureDate": "date format",
+  "featureFallback": "missing-key fallback",
+  "greeting": "Welcome back, {name}.",
+  "replyCount": [
     {
       "declarations": ["input count", "local cat = count: plural"],
       "selectors": ["cat"],
@@ -25,7 +24,7 @@
       }
     }
   ],
-  "translations_threadStatus": [
+  "threadStatus": [
     {
       "declarations": ["input status"],
       "selectors": ["status"],
@@ -36,7 +35,7 @@
       }
     }
   ],
-  "translations_memberActivity": [
+  "memberActivity": [
     {
       "declarations": [
         "input name",
@@ -50,8 +49,8 @@
       }
     }
   ],
-  "translations_views": "{count: number}",
-  "translations_currency": "{amount: number style=currency currency=$currency}",
-  "translations_updatedAt": "{date: datetime dateStyle=medium}",
-  "translations_englishOnly": "Only defined in English — other locales fall back automatically."
+  "views": "{count: number}",
+  "currency": "{amount: number style=currency currency=$currency}",
+  "updatedAt": "{date: datetime dateStyle=medium}",
+  "englishOnly": "Only defined in English — other locales fall back automatically."
 }

@@ -1,18 +1,23 @@
 {
   "compilerOptions": {
     "target": "ESNext",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
     "jsx": "react-jsx",
     "jsxImportSource": "#jsx",
     "strict": false,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "types": ["bun"],
+    "rootDirs": [".", "./dist/i18n/types"],
     "paths": {
-      "/public/*": ["./src/framework/public.d.ts"],
-      "#messages": ["./dist/i18n/messages.d.ts"]
+      "/public/*": ["./src/framework/public.d.ts"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.d.ts"]
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/**/*.d.ts",
+    "dist/i18n/types/**/*.d.ts"
+  ]
 }

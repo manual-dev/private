@@ -1,21 +1,20 @@
 {
-  "translations_back": "← accueil",
-  "translations_title": "démo de traductions",
-  "translations_subtitle": "Compilé à partir des fichiers messages.json colocalisés et des catalogues app/messages/<Vue>/<langue>.json sans analyseur à l'exécution.",
-  "translations_activeHeading": "langue active",
-  "translations_compareHeading": "comparaison côte à côte",
-  "translations_colFeature": "fonction",
-  "translations_colCall": "appel",
-  "translations_featureParams": "paramètres",
-  "translations_featurePlurals": "pluriels CLDR",
-  "translations_featureSelect": "variantes select",
-  "translations_featureCombined": "paramètres + pluriel",
-  "translations_featureNumber": "format numérique",
-  "translations_featureCurrency": "format monétaire",
-  "translations_featureDate": "format de date",
-  "translations_featureFallback": "repli automatique",
-  "translations_greeting": "Bon retour, {name}.",
-  "translations_replyCount": [
+  "back": "← accueil",
+  "title": "démo de traductions",
+  "subtitle": "Compilé à partir des fichiers messages.json colocalisés et des catalogues app/messages/<Vue>/<langue>.json sans analyseur à l'exécution.",
+  "activeHeading": "langue active",
+  "colFeature": "fonction",
+  "colCall": "appel",
+  "featureParams": "paramètres",
+  "featurePlurals": "pluriels CLDR",
+  "featureSelect": "variantes select",
+  "featureCombined": "paramètres + pluriel",
+  "featureNumber": "format numérique",
+  "featureCurrency": "format monétaire",
+  "featureDate": "format de date",
+  "featureFallback": "repli automatique",
+  "greeting": "Bon retour, {name}.",
+  "replyCount": [
     {
       "declarations": ["input count", "local cat = count: plural"],
       "selectors": ["cat"],
@@ -25,7 +24,7 @@
       }
     }
   ],
-  "translations_threadStatus": [
+  "threadStatus": [
     {
       "declarations": ["input status"],
       "selectors": ["status"],
@@ -36,7 +35,7 @@
       }
     }
   ],
-  "translations_memberActivity": [
+  "memberActivity": [
     {
       "declarations": [
         "input name",
@@ -50,7 +49,7 @@
       }
     }
   ],
-  "translations_views": "{count: number}",
-  "translations_currency": "{amount: number style=currency currency=$currency}",
-  "translations_updatedAt": "{date: datetime dateStyle=medium}"
+  "views": "{count: number}",
+  "currency": "{amount: number style=currency currency=$currency}",
+  "updatedAt": "{date: datetime dateStyle=medium}"
 }

@@ -117,9 +117,7 @@ export function jsx(
       getContext().scripts?.add(assets.browserScript)
     }
 
-    return type(
-      key === undefined ? properties : { ...properties, key }
-    )
+    return type(key === undefined ? properties : { ...properties, key })
   }
 
   let props = properties
