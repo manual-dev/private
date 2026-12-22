@@ -16,18 +16,23 @@ const server = startHttpServer({
   host: Bun.env.HOST ?? '0.0.0.0'
 })
 
-const unitTests = [
-  ...new Bun.Glob('**/*.unit.test.{ts,tsx}').scanSync(srcDir)
+const testFiles = [
+  ...new Bun.Glob('**/*.unit.test.{ts,tsx}').scanSync(srcDir),
+  ...new Bun.Glob('**/e2e.tsx').scanSync(srcDir)
 ].map((file) => resolve(srcDir, file))
 
-for (const file of unitTests) {
+for (const file of testFiles) {
   await import(file, { with: { type: 'text' } })
 }
 
-const tests = unitTests.length
-  ? Bun.spawn([process.execPath, 'test', ...unitTests], {
+const tests = testFiles.length
+  ? Bun.spawn([process.execPath, 'test', ...testFiles], {
       stdout: 'inherit',
-      stderr: 'inherit'
+      stderr: 'inherit',
+      env: {
+        ...Bun.env,
+        E2E_BASE_URL: `http://127.0.0.1:${server.port}`
+      }
     })
   : undefined
 
