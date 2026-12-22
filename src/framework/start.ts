@@ -16,24 +16,39 @@ const server = startHttpServer({
   host: Bun.env.HOST ?? '0.0.0.0'
 })
 
-const testFiles = [
-  ...new Bun.Glob('**/*.unit.test.{ts,tsx}').scanSync(srcDir),
+const unitTests = [
+  ...new Bun.Glob('**/*.unit.test.{ts,tsx}').scanSync(srcDir)
+].map((file) => resolve(srcDir, file))
+const e2eTests = [
   ...new Bun.Glob('**/e2e.tsx').scanSync(srcDir)
 ].map((file) => resolve(srcDir, file))
+const testFiles = [...unitTests, ...e2eTests]
 
 for (const file of testFiles) {
   await import(file, { with: { type: 'text' } })
 }
 
 const tests = testFiles.length
-  ? Bun.spawn([process.execPath, 'test', ...testFiles], {
-      stdout: 'inherit',
-      stderr: 'inherit',
-      env: {
-        ...Bun.env,
-        E2E_BASE_URL: `http://127.0.0.1:${server.port}`
+  ? Bun.spawn(
+      [
+        process.execPath,
+        'test',
+        '--changed',
+        '--bail=1',
+        '--only-failures',
+        '--no-orphans',
+        '--pass-with-no-tests',
+        ...testFiles
+      ],
+      {
+        stdout: 'inherit',
+        stderr: 'inherit',
+        env: {
+          ...Bun.env,
+          E2E_BASE_URL: `http://127.0.0.1:${server.port}`
+        }
       }
-    })
+    )
   : undefined
 
 function shutdown(): void {
