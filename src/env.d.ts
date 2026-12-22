@@ -46,11 +46,11 @@ declare module '/public/*' {
   export default url
 }
 
-declare module 'virtual:routes' {
-  import type { DocumentComponent, ViewComponent } from './framework/jsx.ts'
+declare module 'virtual:views' {
+  import type { DocumentEntry, ViewEntry } from './framework/jsx.ts'
 
-  export const Document: DocumentComponent
-  export const routes: Record<string, ViewComponent>
+  export const document: DocumentEntry
+  export const views: Record<string, ViewEntry>
 }
 
 declare module 'virtual:actions' {

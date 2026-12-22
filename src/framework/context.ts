@@ -8,8 +8,6 @@ export interface RequestContext {
   statusCode: number
   headers: Headers
   locale: string
-  stylesheets?: Set<string>
-  scripts?: Set<string>
   csrfToken?: string
 }
 

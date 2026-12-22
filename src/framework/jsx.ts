@@ -1,24 +1,31 @@
 import { getContext } from './context.ts'
 
-export interface ViewAssets {
-  stylesheet?: string
-  browserScript?: string
-}
-
 export interface ViewComponent<P = Record<string, unknown>> {
   (props?: P): unknown
-  __assets?: ViewAssets
 }
 
 export interface DocumentProps {
   children: unknown
   locale: string
   locales: string[]
+  stylesheets: readonly string[]
+  scripts: readonly string[]
 }
 
 export interface DocumentComponent {
   (props: DocumentProps): unknown
-  __assets?: ViewAssets
+}
+
+export interface ViewEntry {
+  render: ViewComponent
+  stylesheets: readonly string[]
+  scripts: readonly string[]
+}
+
+export interface DocumentEntry {
+  render: DocumentComponent
+  stylesheets: readonly string[]
+  scripts: readonly string[]
 }
 
 export interface ActionContext {
@@ -107,16 +114,6 @@ export function jsx(
   }
 
   if (typeof type === 'function') {
-    const assets = (type as ViewComponent).__assets
-
-    if (assets?.stylesheet) {
-      getContext().stylesheets?.add(assets.stylesheet)
-    }
-
-    if (assets?.browserScript) {
-      getContext().scripts?.add(assets.browserScript)
-    }
-
     return type(key === undefined ? properties : { ...properties, key })
   }
 

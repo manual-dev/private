@@ -1,35 +1,12 @@
 import { attachActionUrls, buildActionsModule } from './actions.ts'
 import { loadMigrations, runMigrations } from './migrations.ts'
-import { buildRoutesModule } from './routes.ts'
-import { attachViewAssets } from './view-assets.ts'
+import { buildViewsModule } from './views.ts'
 
 import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-
-test('attaches __assets directly onto view default exports', () => {
-  const anonymous = attachViewAssets('export default () => <h1>hi</h1>\n', {
-    stylesheet: '/static/Home/style.css',
-    browserScript: '/static/Home/browser.js'
-  })
-
-  expect(anonymous).toContain('const __view = () => <h1>hi</h1>')
-  expect(anonymous).toContain(
-    '__view.__assets = {"stylesheet":"/static/Home/style.css","browserScript":"/static/Home/browser.js"}'
-  )
-
-  const named = attachViewAssets('export default function Card() { return <div /> }\n', {
-    stylesheet: '/static/Card/style.css'
-  })
-
-  expect(named).toContain('function Card() { return <div /> }')
-  expect(named).toContain('Card.__assets = {"stylesheet":"/static/Card/style.css"}')
-  expect(attachViewAssets('export default () => <p>plain</p>\n', {})).toBe(
-    'export default () => <p>plain</p>\n'
-  )
-})
 
 test('attaches __actionUrl and builds virtual:actions with duplicate detection', async () => {
   const transformed = attachActionUrls(
@@ -63,24 +40,40 @@ test('attaches __actionUrl and builds virtual:actions with duplicate detection',
   }
 })
 
-test('builds virtual:routes with trailing-slash aliases and duplicate detection', async () => {
-  const root = mkdtempSync(path.join(tmpdir(), 'routes-test-'))
+test('builds virtual:views with static assets, trailing-slash aliases, and duplicate detection', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'views-test-'))
 
   try {
     mkdirSync(path.join(root, '@Root'), { recursive: true })
     mkdirSync(path.join(root, 'Items'), { recursive: true })
+    mkdirSync(path.join(root, 'Button'), { recursive: true })
     writeFileSync(path.join(root, '@Root', 'index.tsx'), 'export default ({ children }) => children\n')
-    writeFileSync(path.join(root, 'Items', 'index.tsx'), "export const route = '/items'\n")
+    writeFileSync(path.join(root, '@Root', 'style.css'), 'body {}')
+    writeFileSync(path.join(root, 'Button', 'index.tsx'), 'export default () => <button />\n')
+    writeFileSync(path.join(root, 'Button', 'style.css'), 'button {}')
+    writeFileSync(
+      path.join(root, 'Items', 'index.tsx'),
+      "import Button from '../Button/index.tsx'\nexport const route = '/items'\nexport default () => <Button />\n"
+    )
+    writeFileSync(path.join(root, 'Items', 'style.css'), '.items {}')
+    writeFileSync(path.join(root, 'Items', 'browser.ts'), 'console.log(1)')
 
-    const code = await buildRoutesModule(root)
+    const code = await buildViewsModule(root)
 
-    expect(code).toContain('"/items": V0')
-    expect(code).toContain('"/items/": V0')
+    expect(code).toContain(
+      'export const document = { render: Document, stylesheets: ["/static/@Root/style.css"], scripts: ["/static/client.js"] }'
+    )
+    expect(code).toContain(
+      '"/items": { render: V0, stylesheets: ["/static/Items/style.css","/static/Button/style.css"], scripts: ["/static/Items/browser.js"] }'
+    )
+    expect(code).toContain(
+      '"/items/": { render: V0, stylesheets: ["/static/Items/style.css","/static/Button/style.css"], scripts: ["/static/Items/browser.js"] }'
+    )
 
     mkdirSync(path.join(root, 'Dup'), { recursive: true })
     writeFileSync(path.join(root, 'Dup', 'index.tsx'), "export const route = '/items/'\n")
 
-    await expect(buildRoutesModule(root)).rejects.toThrow('Duplicate route "/items/"')
+    await expect(buildViewsModule(root)).rejects.toThrow('Duplicate route "/items/"')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

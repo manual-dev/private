@@ -2,19 +2,19 @@ import { getRequestHost, requests, setServer } from './context.ts'
 import { actionHandler } from './handlers/action.ts'
 import { originalMediaHandler, uploadHandler } from './handlers/media.ts'
 import { staticHandler } from './handlers/static.ts'
-import { viewHandler } from './handlers/view.ts'
+import { viewHandler } from './handlers/view.tsx'
 import { websocketHandler } from './handlers/websocket.ts'
 import { getLanguage } from './i18n.ts'
 import { MAX_UPLOAD_BYTES, VARIANTS_DIR } from './media.ts'
 
 import { StatusCodes } from 'http-status-codes'
 import {
-  Document as defaultDocument,
-  routes as defaultRoutes
-} from 'virtual:routes'
+  document as defaultDocument,
+  views as defaultViews
+} from 'virtual:views'
 
 import type { RequestContext } from './context.ts'
-import type { DocumentComponent, ViewComponent } from './jsx.ts'
+import type { DocumentEntry, ViewEntry } from './jsx.ts'
 import type { Server } from 'bun'
 
 export interface HttpServerOptions {
@@ -25,8 +25,8 @@ export interface HttpServerOptions {
 }
 
 export interface CreateRoutesOptions {
-  Document?: DocumentComponent
-  routes?: Record<string, ViewComponent>
+  document?: DocumentEntry
+  views?: Record<string, ViewEntry>
 }
 
 interface RouteRequest extends Request {
@@ -114,10 +114,10 @@ export async function runRequest(
 }
 
 export function createRoutes({
-  Document = defaultDocument,
-  routes: views = defaultRoutes
+  document = defaultDocument,
+  views = defaultViews
 }: CreateRoutesOptions = {}): RouteTable {
-  const handlers = new Map<ViewComponent, RouteHandler>()
+  const handlers = new Map<ViewEntry['render'], RouteHandler>()
   const table: RouteTable = {
     '/api': (request) => runRequest(request, 'POST', actionHandler),
     '/upload': (request) => runRequest(request, 'POST', uploadHandler),
@@ -130,12 +130,12 @@ export function createRoutes({
       )
   }
 
-  for (const [route, View] of Object.entries(views)) {
-    let handler = handlers.get(View)
+  for (const [route, view] of Object.entries(views)) {
+    let handler = handlers.get(view.render)
 
     if (!handler) {
-      handler = (request) => runRequest(request, 'GET', () => viewHandler(Document, View))
-      handlers.set(View, handler)
+      handler = (request) => runRequest(request, 'GET', () => viewHandler(view, document))
+      handlers.set(view.render, handler)
     }
 
     table[route] = handler

@@ -7,39 +7,52 @@ import { createRoutes } from './http.ts'
 
 import { expect, test } from 'bun:test'
 
-import type { DocumentComponent, ViewComponent } from './jsx.ts'
+import type { DocumentEntry, ViewEntry } from './jsx.ts'
 
-const TestDocument: DocumentComponent = ({ children, locale }) => (
-  <html lang={locale}>
-    <head>
-      <title>test</title>
-    </head>
-    <body>
-      <main id='main'>{children}</main>
-    </body>
-  </html>
-)
-TestDocument.__assets = { stylesheet: '/static/@Root/style.css' }
-
-const HomeView: ViewComponent = () => <h1>welcome</h1>
-HomeView.__assets = {
-  stylesheet: '/static/Home/style.css',
-  browserScript: '/static/Home/browser.js'
+const testDocument: DocumentEntry = {
+  render: ({ children, locale, stylesheets, scripts }) => (
+    <html lang={locale}>
+      <head>
+        <title>test</title>
+        {stylesheets.map((href) => (
+          <link rel='stylesheet' href={href} />
+        ))}
+        {scripts.map((src) => (
+          <script type='module' src={src} />
+        ))}
+      </head>
+      <body>
+        <main id='main'>{children}</main>
+      </body>
+    </html>
+  ),
+  stylesheets: ['/static/@Root/style.css'],
+  scripts: ['/static/client.js']
 }
 
-const NotFoundView: ViewComponent = () => {
-  getContext().statusCode = 404
+const homeView: ViewEntry = {
+  render: () => <h1>welcome</h1>,
+  stylesheets: ['/static/Home/style.css'],
+  scripts: ['/static/Home/browser.js']
+}
 
-  return <p>page not found</p>
+const notFoundView: ViewEntry = {
+  render: () => {
+    getContext().statusCode = 404
+
+    return <p>page not found</p>
+  },
+  stylesheets: [],
+  scripts: []
 }
 
 const routes = createRoutes({
-  Document: TestDocument,
-  routes: {
-    '/': HomeView,
-    '/items': HomeView,
-    '/items/': HomeView,
-    '/*': NotFoundView
+  document: testDocument,
+  views: {
+    '/': homeView,
+    '/items': homeView,
+    '/items/': homeView,
+    '/*': notFoundView
   }
 })
 

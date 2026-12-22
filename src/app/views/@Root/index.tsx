@@ -5,7 +5,9 @@ import favicon from '/public/favicon.svg'
 export default ({
   children,
   locale,
-  locales
+  locales,
+  stylesheets = [],
+  scripts = []
 }) => {
   return (
     <html lang={locale}>
@@ -21,6 +23,18 @@ export default ({
           type='image/svg+xml'
           href={favicon}
         />
+        {stylesheets.map((href) => (
+          <link
+            rel='stylesheet'
+            href={href}
+          />
+        ))}
+        {scripts.map((src) => (
+          <script
+            type='module'
+            src={src}
+          />
+        ))}
       </head>
       <body>
         <main

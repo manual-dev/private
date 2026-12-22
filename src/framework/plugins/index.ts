@@ -3,8 +3,7 @@ import { buildClientAssets } from './assets.ts'
 import { buildMessages, i18nPlugin } from './i18n.ts'
 import { runMigrations } from './migrations.ts'
 import { publicPlugin } from './public.ts'
-import { routesPlugin } from './routes.ts'
-import { viewAssetsPlugin } from './view-assets.ts'
+import { viewsPlugin } from './views.ts'
 
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -18,9 +17,8 @@ const i18nDir = resolve(rootDir, 'dist/i18n')
 export const frameworkPlugins: Bun.BunPlugin[] = [
   publicPlugin,
   i18nPlugin,
-  viewAssetsPlugin,
   actionsPlugin,
-  routesPlugin
+  viewsPlugin
 ]
 
 const isServerEntry = Bun.main
