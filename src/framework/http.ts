@@ -8,13 +8,10 @@ import { getLanguage } from './i18n.ts'
 import { MAX_UPLOAD_BYTES, VARIANTS_DIR } from './media.ts'
 
 import { StatusCodes } from 'http-status-codes'
-import {
-  document as defaultDocument,
-  views as defaultViews
-} from 'virtual:views'
+import { views as defaultViews } from 'virtual:views'
 
 import type { RequestContext } from './context.ts'
-import type { DocumentEntry, ViewEntry } from './jsx.ts'
+import type { ViewEntry } from './jsx.ts'
 import type { Server } from 'bun'
 
 export interface HttpServerOptions {
@@ -25,7 +22,6 @@ export interface HttpServerOptions {
 }
 
 export interface CreateRoutesOptions {
-  document?: DocumentEntry
   views?: Record<string, ViewEntry>
 }
 
@@ -114,7 +110,6 @@ export async function runRequest(
 }
 
 export function createRoutes({
-  document = defaultDocument,
   views = defaultViews
 }: CreateRoutesOptions = {}): RouteTable {
   const handlers = new Map<ViewEntry['render'], RouteHandler>()
@@ -134,7 +129,7 @@ export function createRoutes({
     let handler = handlers.get(view.render)
 
     if (!handler) {
-      handler = (request) => runRequest(request, 'GET', () => viewHandler(view, document))
+      handler = (request) => runRequest(request, 'GET', () => viewHandler(view))
       handlers.set(view.render, handler)
     }
 

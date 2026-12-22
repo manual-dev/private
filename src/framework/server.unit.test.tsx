@@ -3,9 +3,8 @@ import {
   getRefererPath,
   getRequestHost
 } from './context.ts'
-import { createRoutes } from './http.ts'
 
-import { expect, test } from 'bun:test'
+import { expect, mock, test } from 'bun:test'
 
 import type { DocumentEntry, ViewEntry } from './jsx.ts'
 
@@ -46,15 +45,20 @@ const notFoundView: ViewEntry = {
   scripts: []
 }
 
-const routes = createRoutes({
+const mockViews = {
+  '/': homeView,
+  '/items': homeView,
+  '/items/': homeView,
+  '/*': notFoundView
+}
+
+await mock.module('virtual:views', () => ({
   document: testDocument,
-  views: {
-    '/': homeView,
-    '/items': homeView,
-    '/items/': homeView,
-    '/*': notFoundView
-  }
-})
+  views: mockViews
+}))
+
+const { createRoutes } = await import('./http.ts')
+const routes = createRoutes({ views: mockViews })
 
 test('renders routed views with document and view assets', async () => {
   const response = await routes['/'](new Request('http://localhost/'))

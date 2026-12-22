@@ -5,19 +5,16 @@ import { renderToString } from '../jsx.ts'
 import { StatusCodes } from 'http-status-codes'
 import { document } from 'virtual:views'
 
-import type { DocumentEntry, ViewEntry } from '../jsx.ts'
+import type { ViewEntry } from '../jsx.ts'
 
-export function viewHandler(
-  view: ViewEntry,
-  doc: DocumentEntry = document
-): Response {
+export function viewHandler(view: ViewEntry): Response {
   const context = getContext()
   const html = renderToString(
-    doc.render({
+    document.render({
       locale: context.locale,
       locales,
-      stylesheets: doc.stylesheets,
-      scripts: doc.scripts,
+      stylesheets: document.stylesheets,
+      scripts: document.scripts,
       children: (
         <>
           {view.render()}
