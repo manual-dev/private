@@ -43,6 +43,16 @@ const viewModules = Object.fromEntries(
 )
 
 const viewsDir = path.resolve(import.meta.dir, '../app/views')
+const apiLoaders = import.meta.glob<Record<string, unknown>>(
+  '../app/views/**/api.ts'
+)
+const apiModules = Object.fromEntries(
+  await Promise.all(
+    Object.entries(apiLoaders).map(
+      async ([file, load]) => [file, await load()] as const
+    )
+  )
+)
 
 for (const [file, mod] of Object.entries(viewModules)) {
   const absFile = path.resolve(import.meta.dir, file)
@@ -60,16 +70,22 @@ for (const [file, mod] of Object.entries(viewModules)) {
   if (stylesheet || browserScript) {
     registerViewAssets(mod.default, { stylesheet, browserScript })
   }
+}
 
+for (const [file, mod] of Object.entries(apiModules)) {
+  const absFile = path.resolve(import.meta.dir, file)
+  const viewDir = path.dirname(absFile)
+  const viewKey = file.replace('/api.ts', '/index.tsx')
+  const viewRoute = viewModules[viewKey]?.route
   const scope =
-    typeof mod.route === 'string'
-      ? mod.route === '/'
+    typeof viewRoute === 'string'
+      ? viewRoute === '/'
         ? 'Home'
-        : removeTrailingSlashes(mod.route).slice(1)
+        : removeTrailingSlashes(viewRoute).slice(1)
       : path.basename(viewDir)
 
   for (const [name, value] of Object.entries(mod)) {
-    if (name !== 'default' && typeof value === 'function') {
+    if (typeof value === 'function') {
       registerAction(`${scope}/${name}`, value as ActionFunction)
     }
   }

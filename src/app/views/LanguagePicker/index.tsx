@@ -1,27 +1,6 @@
-import { getContext } from '#context'
-import { isLocale, t } from '#i18n'
+import { t } from '#i18n'
+import { setLanguage } from './api.ts'
 import copy from './copy.ts'
-
-import { StatusCodes } from 'http-status-codes'
-
-export function setLanguage({ data }) {
-  const { request } = getContext()
-
-  if (!isLocale(data.locale)) {
-    return new Response(null, { status: StatusCodes.BAD_REQUEST })
-  }
-
-  const referer = request.headers.get('referer')
-  const url = referer ? URL.parse(referer) : undefined
-
-  return new Response(null, {
-    status: StatusCodes.SEE_OTHER,
-    headers: {
-      'Location': url ? `${url.pathname}${url.search}` : '/',
-      'Set-Cookie': `dforum-locale=${data.locale}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly`
-    }
-  })
-}
 
 export default ({ locale, locales }) => {
   if (locales.length < 2) {

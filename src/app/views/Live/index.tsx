@@ -1,10 +1,6 @@
-import { publish } from '#context'
+import { refresh } from './api.ts'
 
 export const route = '/live'
-
-export function refresh() {
-  publish('live-demo')
-}
 
 export default () => {
   return (

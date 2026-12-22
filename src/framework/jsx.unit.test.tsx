@@ -100,6 +100,6 @@ test('enhances forms with registered action functions and reuses one CSRF token 
 
 test('throws when a form action function is not registered', () => {
   expect(() => renderToString(<form action={unregistered} />)).toThrow(
-    TypeError
+    'api.ts'
   )
 })

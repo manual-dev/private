@@ -119,7 +119,7 @@ export function jsx(
 
     if (!registered) {
       throw new TypeError(
-        `Form action "${action.name || '(anonymous)'}" must be exported from its view module.`
+        `Form action "${action.name || '(anonymous)'}" must be exported from a colocated api.ts file.`
       )
     }
 

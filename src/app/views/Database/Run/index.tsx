@@ -1,5 +1,5 @@
-import { publish } from '#context'
 import { db } from '#database'
+import { addRow } from './api.ts'
 import Button from '../Button/index.tsx'
 
 export const route = '/database/run'
@@ -14,19 +14,6 @@ function getRows() {
   `
     )
     .all() as { id: number; message: string; created_at: string }[]
-}
-
-export function addRow({ data }) {
-  db!
-    .query(
-      `
-    INSERT INTO database_examples (message)
-    VALUES (?)
-  `
-    )
-    .run(data.message)
-
-  publish('database')
 }
 
 export default () => {
