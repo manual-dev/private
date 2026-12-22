@@ -1,5 +1,5 @@
 import { publish } from '#context'
-import { deleteMedia, saveMedia } from '#media'
+import { deleteMedia, saveMedia } from '../../media.ts'
 
 export async function uploadImage({
   data
@@ -15,7 +15,7 @@ export async function uploadImage({
     return
   }
 
-  await Promise.all(files.map((file) => saveMedia({ file })))
+  await Promise.all(files.map((file) => saveMedia(file)))
   publish('media')
 }
 

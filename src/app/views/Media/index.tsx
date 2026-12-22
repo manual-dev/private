@@ -1,5 +1,5 @@
-import { listMedia } from '#media'
 import { removeImage, uploadImage } from './api.ts'
+import { listMedia, variantUrl } from '../../media.ts'
 
 export const route = '/media-demo'
 
@@ -29,9 +29,9 @@ export default () => {
         </p>
         <h1>media library demo</h1>
         <p class='media-subtitle'>
-          Upload JPEG, PNG, WebP, or AVIF images (up to 10 MB). Files
-          are deduplicated by SHA-256, converted to responsive AVIF
-          variants with sharp, and streamed from disk.
+          Upload JPEG, PNG, or WebP images (up to 10 MB). Originals are
+          deduplicated by SHA-256 and resized to cached WebP variants on
+          demand with Bun.Image.
         </p>
       </header>
 
@@ -44,7 +44,7 @@ export default () => {
           <input
             type='file'
             name='file'
-            accept='image/jpeg,image/png,image/webp,image/avif'
+            accept='image/jpeg,image/png,image/webp'
             multiple
             required
           />
@@ -55,36 +55,33 @@ export default () => {
 
       {items.length === 0 ? (
         <p class='media-empty'>
-          No media uploaded yet. Upload an image above to see its
-          generated AVIF variants and compression savings.
+          No media uploaded yet. Upload an image above to preview it and
+          generate cached WebP variants on demand.
         </p>
       ) : (
         <div class='media-grid'>
           {items.map((item) => {
-            const srcset = item.variants
-              .map((variant) => `${variant.url} ${variant.width}w`)
+            const srcset = item.widths
+              .map((width) => `${variantUrl(item.key, width)} ${width}w`)
               .join(', ')
 
-            const largest = item.variants[item.variants.length - 1]
-            const smallest = item.variants[0]
+            const largestWidth = item.widths[item.widths.length - 1]
 
             return (
               <article
                 class='media-card'
                 key={item.id}
               >
-                {largest && (
-                  <img
-                    class='media-preview'
-                    src={largest.url}
-                    srcset={srcset}
-                    sizes='(max-width: 720px) 100vw, 480px'
-                    width={item.width}
-                    height={item.height}
-                    alt={item.filename}
-                    loading='lazy'
-                  />
-                )}
+                <img
+                  class='media-preview'
+                  src={variantUrl(item.key, largestWidth)}
+                  srcset={srcset}
+                  sizes='(max-width: 720px) 100vw, 480px'
+                  width={item.width}
+                  height={item.height}
+                  alt={item.filename}
+                  loading='lazy'
+                />
 
                 <div class='media-body'>
                   <div class='media-title-row'>
@@ -96,49 +93,20 @@ export default () => {
                   </div>
 
                   <p class='media-meta'>
-                    {item.variants.length} AVIF variants
-                    {smallest &&
-                      ` (smallest: ${formatBytes(smallest.size)} at ${smallest.width}w)`}
+                    On-demand WebP sizes:{' '}
+                    {item.widths.map((width, index) => (
+                      <>
+                        {index > 0 ? ' · ' : ''}
+                        <a
+                          href={variantUrl(item.key, width)}
+                          target='_blank'
+                          rel='noreferrer'
+                        >
+                          {width}w
+                        </a>
+                      </>
+                    ))}
                   </p>
-
-                  <table class='media-variants'>
-                    <thead>
-                      <tr>
-                        <th>width</th>
-                        <th>size</th>
-                        <th>savings</th>
-                        <th>file</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {item.variants.map((variant) => {
-                        const saved = Math.round(
-                          (1 - variant.size / item.size) * 100
-                        )
-
-                        return (
-                          <tr key={variant.id}>
-                            <td>
-                              {variant.width}×{variant.height}
-                            </td>
-                            <td>{formatBytes(variant.size)}</td>
-                            <td>
-                              {saved > 0 ? `-${saved}%` : `${saved}%`}
-                            </td>
-                            <td>
-                              <a
-                                href={variant.url}
-                                target='_blank'
-                                rel='noreferrer'
-                              >
-                                {variant.width}w.avif
-                              </a>
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
 
                   <div class='media-actions'>
                     <a

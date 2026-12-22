@@ -1,11 +1,9 @@
 import { getRequestHost, requests, setServer } from './context.ts'
 import { actionHandler } from './handlers/action.ts'
-import { originalMediaHandler, uploadHandler } from './handlers/media.ts'
 import { staticHandler } from './handlers/static.ts'
 import { viewHandler } from './handlers/view.tsx'
 import { websocketHandler } from './handlers/websocket.ts'
 import { getLanguage } from './i18n.ts'
-import { MAX_UPLOAD_BYTES, VARIANTS_DIR } from './media.ts'
 
 import { StatusCodes } from 'http-status-codes'
 import { views as defaultViews } from 'virtual:views'
@@ -17,6 +15,8 @@ import type { Server } from 'bun'
 export interface HttpServerOptions {
   staticDir?: string
   publicDir?: string
+  routes?: RouteTable
+  maxRequestBodySize?: number
   port?: number
   host?: string
 }
@@ -25,12 +25,8 @@ export interface CreateRoutesOptions {
   views?: Record<string, ViewEntry>
 }
 
-interface RouteRequest extends Request {
-  params?: Record<string, string>
-}
-
-type RouteHandler = (request: Request) => Promise<Response>
-type RouteTable = Record<string, RouteHandler>
+export type RouteHandler = (request: Request) => Promise<Response>
+export type RouteTable = Record<string, RouteHandler>
 
 const cspHeader = Bun.env.CSP_HEADER_VALUE || "frame-ancestors 'self'"
 
@@ -114,15 +110,7 @@ export function createRoutes({
 }: CreateRoutesOptions = {}): RouteTable {
   const handlers = new Map<ViewEntry['render'], RouteHandler>()
   const table: RouteTable = {
-    '/api': (request) => runRequest(request, 'POST', actionHandler),
-    '/upload': (request) => runRequest(request, 'POST', uploadHandler),
-    '/media/:id/original': (request) =>
-      runRequest(
-        request,
-        'GET',
-        originalMediaHandler,
-        (request as RouteRequest).params
-      )
+    '/api': (request) => runRequest(request, 'POST', actionHandler)
   }
 
   for (const [route, view] of Object.entries(views)) {
@@ -155,18 +143,29 @@ function upgradeLiveSocket(
 export function startHttpServer({
   staticDir,
   publicDir,
+  routes,
+  maxRequestBodySize,
   port,
   host = '127.0.0.1'
 }: HttpServerOptions = {}): Server<undefined> {
+  const extraRoutes: RouteTable = {}
+
+  for (const [pattern, handler] of Object.entries(routes ?? {})) {
+    extraRoutes[pattern] = async (request) =>
+      isAllowedRequest(request)
+        ? withCsp(await handler(request))
+        : forbidden()
+  }
+
   const server = Bun.serve<undefined>({
     hostname: host,
     ...(port !== undefined ? { port } : {}),
-    maxRequestBodySize: MAX_UPLOAD_BYTES * 10 + 65_536,
+    ...(maxRequestBodySize !== undefined ? { maxRequestBodySize } : {}),
     routes: {
       ...(staticDir ? { '/static/*': serveDir(staticDir, '/static/') } : {}),
       ...(publicDir ? { '/public/*': serveDir(publicDir, '/public/') } : {}),
-      '/media/variants/*': serveDir(VARIANTS_DIR, '/media/variants/'),
       '/_ws': upgradeLiveSocket,
+      ...extraRoutes,
       ...createRoutes()
     },
     fetch() {
