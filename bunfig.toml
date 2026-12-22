@@ -12,7 +12,7 @@ port = 3000
 preload = ["./src/framework/plugins/index.ts"]
 
 [lint]
-plugins = ["./configs/oxlint.rules.ts"]
+plugins = ["./oxlint.rules.ts"]
 ignorePatterns = ["dist/", "data/", "node_modules/"]
 
 [lint.categories]
@@ -53,9 +53,5 @@ correctness = "error"
 "project/static-regexp" = "error"
 
 [[lint.overrides]]
-files = ["src/**/*.test.ts", "src/**/*.test.tsx", "src/framework/mount/*.ts"]
+files = ["src/**/*.test.ts", "src/**/*.test.tsx"]
 rules = { "no-empty-pattern" = ["error", { allowObjectPatternsAsParameters = true }] }
-
-[[lint.overrides]]
-files = ["src/app/**/server.ts", "src/framework/auth/session.ts"]
-rules = { "no-unused-expressions" = ["error", { allowTaggedTemplates = true }] }
