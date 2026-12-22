@@ -1,6 +1,0 @@
-{
-  "name": "dforum",
-  "description": "Forum framework and demo application built on Bun 1.5.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
