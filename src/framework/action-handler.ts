@@ -1,7 +1,7 @@
-import { getAction } from './actions.ts'
 import { getContext, getSafeRedirectLocation } from './context.ts'
 
 import { StatusCodes } from 'http-status-codes'
+import actions from 'virtual:actions'
 
 async function readForm(
   request: Request
@@ -23,7 +23,7 @@ async function readForm(
 export async function actionHandler(): Promise<Response> {
   const { request, headers } = getContext()
   const fn = new URL(request.url).searchParams.get('fn')
-  const apiFunction = fn ? getAction(fn) : undefined
+  const apiFunction = fn ? actions[fn] : undefined
 
   headers.set('Cache-Control', 'no-store')
 

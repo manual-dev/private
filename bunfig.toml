@@ -1,12 +1,15 @@
 jsx = "react-jsx"
 jsxImportSource = "#jsx"
-preload = ["./src/framework/plugins/build.ts"]
+preload = ["./src/framework/plugins/index.ts"]
 
 [install.lockfile]
 save = false
 
 [serve]
 port = 3000
+
+[test]
+preload = ["./src/framework/plugins/index.ts"]
 
 [lint]
 plugins = ["./configs/oxlint.rules.ts"]

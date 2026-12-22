@@ -1,6 +1,6 @@
 import { getContext } from './context.ts'
 import { locales } from './i18n.ts'
-import { getViewAssets, renderToString } from './jsx.ts'
+import { renderToString } from './jsx.ts'
 
 import { StatusCodes } from 'http-status-codes'
 
@@ -12,8 +12,8 @@ export function renderView(
 ): Response {
   const context = getContext()
   const { headers } = context
-  const rootAssets = getViewAssets(Document)
-  const viewAssets = getViewAssets(View)
+  const rootAssets = Document.__assets
+  const viewAssets = View.__assets
 
   context.stylesheets = new Set(
     viewAssets?.stylesheet ? [viewAssets.stylesheet] : []

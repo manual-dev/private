@@ -1,16 +1,17 @@
+import { scanFiles, trackWatchFiles } from './watch.ts'
+
 import { compileCatalog } from '@inlang/paraglide-js'
 import messageFormat from '@inlang/plugin-message-format'
-import * as fs from 'node:fs'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import type { BundleNested, ProjectSettings } from '@inlang/sdk'
 
 const baseLocale = 'en'
-const baseMessageGlob = new Bun.Glob('**/messages.json')
-const translationGlob = new Bun.Glob('**/*.json')
 const scopeSeparator = '__'
 const nonAlphanumericPattern = /[^a-zA-Z0-9]/g
 const messagesImportPattern = /^\.\.?\/(?:.*\/)?messages$/
+const virtualI18nPattern = /^virtual:i18n$/
 const defaultRootDir = path.resolve(import.meta.dir, '../../..')
 const defaultViewsDir = path.join(defaultRootDir, 'src/app/views')
 const defaultMessagesDir = path.join(
@@ -18,7 +19,6 @@ const defaultMessagesDir = path.join(
   'src/app/messages'
 )
 const defaultOutDir = path.join(defaultRootDir, 'dist/i18n')
-const defaultCompiledViewsDir = path.join(defaultOutDir, 'views')
 
 function scopeToId(scope: string): string {
   return scope.replaceAll(nonAlphanumericPattern, '_')
@@ -180,49 +180,51 @@ export async function buildMessages({
 }): Promise<void> {
   const locales = new Set<string>([baseLocale])
   const keysByScope = new Map<string, Set<string>>()
-  const files: { locale: string; content: Buffer }[] = []
+  const files: { locale: string; content: Uint8Array }[] = []
+  const watchedFiles: string[] = []
+  const encoder = new TextEncoder()
 
-  for (const relativeFile of [
-    ...baseMessageGlob.scanSync(viewsDir)
-  ].sort()) {
+  for (const relativeFile of scanFiles(viewsDir, '**/messages.json')) {
     const fullPath = path.resolve(viewsDir, relativeFile)
     const scope = path.posix.dirname(relativeFile.replaceAll('\\', '/'))
-    const raw = JSON.parse(
-      fs.readFileSync(fullPath, 'utf-8')
-    ) as Record<string, unknown>
+    const raw = (await Bun.file(fullPath).json()) as Record<
+      string,
+      unknown
+    >
 
     files.push({
       locale: baseLocale,
-      content: Buffer.from(
+      content: encoder.encode(
         JSON.stringify(namespaceEntries(raw, scope, keysByScope))
       )
     })
-    await import(fullPath, { with: { type: 'text' } })
+    watchedFiles.push(fullPath)
   }
 
-  if (fs.existsSync(messagesDir)) {
-    for (const relativeFile of [
-      ...translationGlob.scanSync(messagesDir)
-    ].sort()) {
+  if (existsSync(messagesDir)) {
+    for (const relativeFile of scanFiles(messagesDir, '**/*.json')) {
       const fullPath = path.resolve(messagesDir, relativeFile)
       const scope = path.posix.dirname(relativeFile.replaceAll('\\', '/'))
       const locale = new Intl.Locale(
         path.basename(relativeFile, '.json')
       ).toString()
-      const raw = JSON.parse(
-        fs.readFileSync(fullPath, 'utf-8')
-      ) as Record<string, unknown>
+      const raw = (await Bun.file(fullPath).json()) as Record<
+        string,
+        unknown
+      >
 
       locales.add(locale)
       files.push({
         locale,
-        content: Buffer.from(
+        content: encoder.encode(
           JSON.stringify(namespaceEntries(raw, scope, keysByScope))
         )
       })
-      await import(fullPath, { with: { type: 'text' } })
+      watchedFiles.push(fullPath)
     }
   }
+
+  await trackWatchFiles(watchedFiles)
 
   const settings: ProjectSettings = {
     baseLocale,
@@ -256,54 +258,75 @@ export async function buildMessages({
     ...buildViewBarrels(keysByScope)
   }
 
-  for (const [relativePath, content] of Object.entries(output)) {
-    const targetPath = path.join(outDir, relativePath)
-    const existing = fs.existsSync(targetPath)
-      ? fs.readFileSync(targetPath, 'utf-8')
-      : undefined
+  await Promise.all(
+    Object.entries(output).map(async ([relativePath, content]) => {
+      const targetPath = path.join(outDir, relativePath)
+      const targetFile = Bun.file(targetPath)
+      const existing = (await targetFile.exists())
+        ? await targetFile.text()
+        : undefined
 
-    if (existing !== content) {
-      fs.mkdirSync(path.dirname(targetPath), { recursive: true })
-      fs.writeFileSync(targetPath, content, 'utf-8')
+      if (existing !== content) {
+        await Bun.write(targetPath, content)
+      }
+    })
+  )
+}
+
+export interface I18nPluginOptions {
+  viewsDir?: string
+  outDir?: string
+}
+
+export function createI18nPlugin({
+  viewsDir = defaultViewsDir,
+  outDir = defaultOutDir
+}: I18nPluginOptions = {}): Bun.BunPlugin {
+  const resolvedViewsDir = path.resolve(viewsDir)
+  const resolvedOutDir = path.resolve(outDir)
+  const resolvedCompiledViewsDir = path.join(resolvedOutDir, 'views')
+  const runtimePath = path.join(resolvedOutDir, 'runtime.js')
+
+  return {
+    name: 'i18n',
+    setup(build) {
+      build.onResolve({ filter: virtualI18nPattern }, () => ({
+        path: runtimePath
+      }))
+
+      build.onResolve({ filter: messagesImportPattern }, (args) => {
+        if (!args.importer) {
+          return null
+        }
+
+        const importerDir = path.dirname(path.resolve(args.importer))
+        const targetViewDir = path.dirname(
+          path.resolve(importerDir, args.path)
+        )
+        const rel = path
+          .relative(resolvedViewsDir, targetViewDir)
+          .replaceAll('\\', '/')
+
+        if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+          return null
+        }
+
+        const compiledPath = path.join(
+          resolvedCompiledViewsDir,
+          `${rel}.js`
+        )
+
+        if (!existsSync(compiledPath)) {
+          return null
+        }
+
+        return { path: compiledPath }
+      })
     }
   }
 }
 
-export const i18nPlugin: Bun.BunPlugin = {
-  name: 'dforum-i18n',
-  setup(build) {
-    build.onResolve({ filter: messagesImportPattern }, (args) => {
-      if (!args.importer) {
-        return null
-      }
-
-      const importerDir = path.dirname(path.resolve(args.importer))
-      const targetViewDir = path.dirname(
-        path.resolve(importerDir, args.path)
-      )
-      const rel = path
-        .relative(defaultViewsDir, targetViewDir)
-        .replaceAll('\\', '/')
-
-      if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
-        return null
-      }
-
-      const compiledPath = path.join(
-        defaultCompiledViewsDir,
-        `${rel}.js`
-      )
-
-      if (!fs.existsSync(compiledPath)) {
-        return null
-      }
-
-      return { path: compiledPath }
-    })
-  }
-}
-
-await Bun.plugin(i18nPlugin)
+export const i18nPlugin = createI18nPlugin()
 
 if (import.meta.main) {
   await buildMessages({

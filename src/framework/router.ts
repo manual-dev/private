@@ -1,29 +1,16 @@
-import './plugins/public.ts'
-import './plugins/i18n.ts'
-
 import { actionHandler } from './action-handler.ts'
-import { registerAction } from './actions.ts'
-import { registerViewAssets } from './jsx.ts'
 import {
   originalMediaHandler,
   uploadHandler
 } from './media-handler.ts'
 import { renderView } from './view-handler.ts'
 
-import { existsSync } from 'node:fs'
-import path from 'node:path'
+import {
+  Document as defaultDocument,
+  viewRoutes as defaultViewRoutes
+} from 'virtual:routes'
 
-import type {
-  ActionFunction,
-  DocumentComponent,
-  ViewComponent
-} from './types.ts'
-
-interface ViewModule {
-  default: ViewComponent
-  route?: string
-  [exportName: string]: unknown
-}
+import type { DocumentComponent, ViewComponent } from './types.ts'
 
 export type RunRequest = (
   request: Request,
@@ -32,82 +19,14 @@ export type RunRequest = (
   params?: Record<string, string | undefined>
 ) => Promise<Response>
 
-async function loadModules<T>(
-  loaders: Record<string, () => Promise<T>>
-): Promise<Record<string, T>> {
-  return Object.fromEntries(
-    await Promise.all(
-      Object.entries(loaders).map(
-        async ([file, load]) => [file, await load()] as const
-      )
-    )
-  )
+export interface RouteManifest {
+  Document: DocumentComponent
+  viewRoutes: { route: string; View: ViewComponent }[]
 }
-
-function resolveScope(
-  viewRoute: unknown,
-  viewDir: string
-): string {
-  if (typeof viewRoute !== 'string') {
-    return path.basename(viewDir)
-  }
-
-  if (viewRoute === '/') {
-    return 'Home'
-  }
-
-  return viewRoute.replace(trailingSlashes, '').slice(1)
-}
-
-const trailingSlashes = /\/+$/u
-const viewsDir = path.resolve(import.meta.dir, '../app/views')
-
-const [viewModules, apiModules] = await Promise.all([
-  loadModules(
-    import.meta.glob<ViewModule>('../app/views/**/index.tsx')
-  ),
-  loadModules(
-    import.meta.glob<Record<string, unknown>>(
-      '../app/views/**/api.ts'
-    )
-  )
-])
-
-for (const [file, mod] of Object.entries(viewModules)) {
-  const viewDir = path.dirname(path.resolve(import.meta.dir, file))
-  const relDir = path
-    .relative(viewsDir, viewDir)
-    .replaceAll('\\', '/')
-  const stylesheet = existsSync(path.join(viewDir, 'style.css'))
-    ? `/static/${relDir}/style.css`
-    : undefined
-  const browserScript = existsSync(path.join(viewDir, 'browser.ts'))
-    ? `/static/${relDir}/browser.js`
-    : undefined
-
-  if (stylesheet || browserScript) {
-    registerViewAssets(mod.default, { stylesheet, browserScript })
-  }
-}
-
-for (const [file, mod] of Object.entries(apiModules)) {
-  const viewDir = path.dirname(path.resolve(import.meta.dir, file))
-  const viewRoute =
-    viewModules[file.replace('/api.ts', '/index.tsx')]?.route
-  const scope = resolveScope(viewRoute, viewDir)
-
-  for (const [name, value] of Object.entries(mod)) {
-    if (typeof value === 'function') {
-      registerAction(`${scope}/${name}`, value as ActionFunction)
-    }
-  }
-}
-
-const Document = viewModules['../app/views/@Root/index.tsx']
-  .default as unknown as DocumentComponent
 
 function createViewRoute(
   runRequest: RunRequest,
+  Document: DocumentComponent,
   View: ViewComponent
 ): (request: Request) => Promise<Response> {
   return (request: Request) =>
@@ -115,7 +34,11 @@ function createViewRoute(
 }
 
 export function createRoutes(
-  runRequest: RunRequest
+  runRequest: RunRequest,
+  {
+    Document = defaultDocument,
+    viewRoutes = defaultViewRoutes
+  }: Partial<RouteManifest> = {}
 ): Record<string, (request: Request) => Promise<Response>> {
   const routes: Record<
     string,
@@ -134,12 +57,8 @@ export function createRoutes(
       )
   }
 
-  for (const { route, default: View } of Object.values(viewModules)) {
-    if (!route) {
-      continue
-    }
-
-    const handler = createViewRoute(runRequest, View)
+  for (const { route, View } of viewRoutes) {
+    const handler = createViewRoute(runRequest, Document, View)
 
     routes[route] = handler
 

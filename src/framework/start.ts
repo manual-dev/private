@@ -8,7 +8,7 @@ const srcDir = resolve(import.meta.dir, '..')
 const staticDir = resolve(import.meta.dir, '../../dist/static')
 const publicDir = resolve(import.meta.dir, '../app/public')
 
-await openDatabase()
+openDatabase()
 ensureMediaDirs()
 
 const server = startHttpServer({
@@ -17,13 +17,12 @@ const server = startHttpServer({
   host: Bun.env.HOST ?? '0.0.0.0'
 })
 
-const unitTests = [
-  ...new Bun.Glob('**/*.unit.test.{ts,tsx}').scanSync(srcDir)
-].map((file) => resolve(srcDir, file))
-const e2eTests = [
+const testFiles = [
+  ...new Bun.Glob('**/*.unit.test.{ts,tsx}').scanSync(srcDir),
   ...new Bun.Glob('**/e2e.tsx').scanSync(srcDir)
-].map((file) => resolve(srcDir, file))
-const testFiles = [...unitTests, ...e2eTests]
+]
+  .sort()
+  .map((file) => resolve(srcDir, file))
 
 for (const file of testFiles) {
   await import(file, { with: { type: 'text' } })

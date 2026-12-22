@@ -1,8 +1,9 @@
 import { Database } from 'bun:sqlite'
-import { existsSync, mkdirSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import path from 'node:path'
+import defaultMigrations from 'virtual:migrations'
 
-import type { OpenDatabaseOptions } from './types.ts'
+import type { Migration, OpenDatabaseOptions } from './types.ts'
 
 export let db: Database | undefined
 
@@ -14,58 +15,29 @@ export function getDb(): Database {
   return db
 }
 
-function migrationFiles(directory: string): string[] {
-  if (!existsSync(directory)) {
-    return []
-  }
-
-  const files = [...new Bun.Glob('*.sql').scanSync(directory)].sort()
-
-  for (const [index, file] of files.entries()) {
-    const prefix = String(index + 1).padStart(3, '0')
-
-    if (!file.startsWith(`${prefix}-`)) {
-      throw new Error(
-        `Expected migration ${prefix}-*.sql, found ${file}.`
-      )
-    }
-  }
-
-  return files
-}
-
-async function initializeDatabase(
+function initializeDatabase(
   database: Database,
-  app: string
-): Promise<void> {
-  const directory = path.join(app, 'migrations')
-  const files = migrationFiles(directory)
+  migrations: readonly Migration[]
+): void {
   const row = database.query('PRAGMA user_version').get() as {
     user_version: number
   }
   const version = Number(row.user_version)
 
-  if (version > files.length) {
+  if (version > migrations.length) {
     throw new Error(
       `Database version ${version} is ahead of the available migrations.`
     )
   }
 
-  const pending = files.slice(version)
+  const pending = migrations.slice(version)
 
   if (!pending.length) {
     return
   }
 
-  const scripts = await Promise.all(
-    pending.map(async (file) => ({
-      file,
-      sql: await Bun.file(path.join(directory, file)).text()
-    }))
-  )
-
   const apply = database.transaction(() => {
-    for (const { file, sql } of scripts) {
+    for (const { file, sql } of pending) {
       try {
         database.run(sql)
       } catch (cause) {
@@ -73,16 +45,16 @@ async function initializeDatabase(
       }
     }
 
-    database.run(`PRAGMA user_version = ${files.length}`)
+    database.run(`PRAGMA user_version = ${migrations.length}`)
   })
 
   apply.immediate()
 }
 
-export async function openDatabase({
-  app = path.resolve('src/app'),
-  file = path.resolve('data/app.sqlite')
-}: OpenDatabaseOptions = {}): Promise<Database> {
+export function openDatabase({
+  file = path.resolve('data/app.sqlite'),
+  migrations = defaultMigrations
+}: OpenDatabaseOptions = {}): Database {
   if (file !== ':memory:') {
     mkdirSync(path.dirname(file), { recursive: true })
   }
@@ -93,7 +65,7 @@ export async function openDatabase({
   try {
     db.run('PRAGMA journal_mode = WAL')
     db.run('PRAGMA foreign_keys = ON')
-    await initializeDatabase(db, app)
+    initializeDatabase(db, migrations)
   } catch (error) {
     db.close()
     db = undefined

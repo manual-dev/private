@@ -1,12 +1,13 @@
 import { getContext } from './context.ts'
+
 import {
   isLocale as isParaglideLocale,
   locales as paraglideLocales,
   overwriteGetLocale
-} from '../../dist/i18n/runtime.js'
+} from 'virtual:i18n'
 
 import type { LanguageContext } from './types.ts'
-import type { Locale } from '../../dist/i18n/runtime.js'
+import type { Locale } from 'virtual:i18n'
 
 overwriteGetLocale(() => getContext().locale as Locale)
 

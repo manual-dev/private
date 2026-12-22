@@ -1,34 +1,6 @@
-import { getActionUrl } from './actions.ts'
 import { getContext } from './context.ts'
 
-import type {
-  ActionFunction,
-  DocumentComponent,
-  ViewComponent
-} from './types.ts'
-
-export interface ViewAssets {
-  stylesheet?: string
-  browserScript?: string
-}
-
-const viewAssets = new WeakMap<
-  ViewComponent | DocumentComponent,
-  ViewAssets
->()
-
-export function registerViewAssets(
-  view: ViewComponent | DocumentComponent,
-  assets: ViewAssets
-): void {
-  viewAssets.set(view, assets)
-}
-
-export function getViewAssets(
-  view: ViewComponent | DocumentComponent
-): ViewAssets | undefined {
-  return viewAssets.get(view)
-}
+import type { ActionFunction, ViewComponent } from './types.ts'
 
 const html = Symbol.for('dforum.html')
 const voidElements = new Set([
@@ -107,7 +79,7 @@ export function jsx(
   }
 
   if (typeof type === 'function') {
-    const assets = viewAssets.get(type as ViewComponent)
+    const assets = (type as ViewComponent).__assets
 
     if (assets?.stylesheet) {
       getContext().stylesheets?.add(assets.stylesheet)
@@ -125,7 +97,7 @@ export function jsx(
 
   if (type === 'form' && typeof properties.action === 'function') {
     const action = properties.action as ActionFunction
-    const registered = getActionUrl(action)
+    const registered = action.__actionUrl
 
     if (!registered) {
       throw new TypeError(

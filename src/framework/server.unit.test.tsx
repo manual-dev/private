@@ -1,5 +1,5 @@
-import { getAction } from './actions.ts'
 import {
+  getContext,
   getRequestHost,
   getSafeRedirectLocation
 } from './context.ts'
@@ -8,23 +8,57 @@ import { createRoutes } from './router.ts'
 
 import { expect, test } from 'bun:test'
 
-const routes = createRoutes(runRequest)
+import type { DocumentComponent, ViewComponent } from './types.ts'
 
-test('renders the home view with favicon and autoloaded assets', async () => {
+const TestDocument: DocumentComponent = ({ children, locale }) => (
+  <html lang={locale}>
+    <head>
+      <title>test</title>
+    </head>
+    <body>
+      <main id='main'>{children}</main>
+    </body>
+  </html>
+)
+TestDocument.__assets = { stylesheet: '/static/@Root/style.css' }
+
+const HomeView: ViewComponent = () => <h1>welcome</h1>
+HomeView.__assets = {
+  stylesheet: '/static/Home/style.css',
+  browserScript: '/static/Home/browser.js'
+}
+
+const NotFoundView: ViewComponent = () => {
+  getContext().statusCode = 404
+
+  return <p>page not found</p>
+}
+
+const routes = createRoutes(runRequest, {
+  Document: TestDocument,
+  viewRoutes: [
+    { route: '/', View: HomeView },
+    { route: '/items', View: HomeView },
+    { route: '/*', View: NotFoundView }
+  ]
+})
+
+test('renders routed views with document and view assets', async () => {
   const response = await routes['/'](new Request('http://localhost/'))
   const html = await response.text()
 
   expect(response.status).toBe(200)
   expect(response.headers.get('content-security-policy')).toBeTruthy()
-  expect(html).toContain('href="/public/favicon.svg"')
+  expect(response.headers.get('content-language')).toBe('en')
   expect(html).toContain('href="/static/@Root/style.css"')
   expect(html).toContain('src="/static/client.js"')
   expect(html).toContain('href="/static/Home/style.css"')
   expect(html).toContain('src="/static/Home/browser.js"')
-  expect(typeof getAction('live/refresh')).toBe('function')
+  expect(html).toContain('<h1>welcome</h1>')
+  expect(routes['/items/']).toBe(routes['/items'])
 })
 
-test('renders the not found view for unmatched paths', async () => {
+test('renders the catch-all view with status set through context', async () => {
   const response = await routes['/*'](
     new Request('http://localhost/missing')
   )
@@ -69,9 +103,7 @@ test('validates same-origin redirect targets using forwarded host', () => {
 })
 
 test('imports any /public/ path as its URL string', async () => {
-  const favicon = await import('/public/favicon.svg')
-  const arbitrary = await import('/public/files/report.customext')
+  const asset = await import('/public/files/report.customext')
 
-  expect(favicon.default).toBe('/public/favicon.svg')
-  expect(arbitrary.default).toBe('/public/files/report.customext')
+  expect(asset.default).toBe('/public/files/report.customext')
 })

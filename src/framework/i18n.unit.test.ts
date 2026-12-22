@@ -1,5 +1,4 @@
-import { requests } from './context.ts'
-import { getLanguage, isLocale, locales } from './i18n.ts'
+import { getLanguage, isLocale } from './i18n.ts'
 import { buildMessages } from './plugins/i18n.ts'
 
 import { expect, test } from 'bun:test'
@@ -8,49 +7,57 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import type { RequestContext } from './types.ts'
-
-function runWithLocale<T>(locale: string, fn: () => T): T {
-  const context = {
-    request: new Request('http://localhost/'),
-    headers: new Headers(),
-    params: {},
-    statusCode: 0,
-    locale
-  } as RequestContext
-
-  return requests.run(context, fn)
-}
-
-test('discovers locales from mirrored app/messages files', () => {
-  expect(locales).toContain('en')
-  expect(locales).toContain('es')
-  expect(locales).toContain('fr')
-  expect(isLocale('es')).toBe(true)
-  expect(isLocale('zz')).toBe(false)
-  expect(getLanguage('dforum-locale=es').locale).toBe('es')
+test('falls back to English for missing or invalid locale cookies', () => {
+  expect(getLanguage('').locale).toBe('en')
   expect(getLanguage('dforum-locale=zz').locale).toBe('en')
+  expect(isLocale('en')).toBe(true)
+  expect(isLocale('zz')).toBe(false)
 })
 
 test('scopes duplicate unprefixed keys per view and falls back to English', async () => {
-  const [{ default: assets }, { default: home }] = await Promise.all([
-    import('../app/views/Assets/messages'),
-    import('../app/views/Home/messages')
-  ])
+  const root = mkdtempSync(path.join(tmpdir(), 'i18n-scope-test-'))
+  const viewsDir = path.join(root, 'views')
+  const messagesDir = path.join(root, 'messages')
+  const outDir = path.join(root, 'out')
 
-  expect(String(runWithLocale('en', () => home.title()))).toBe(
-    'dforums'
-  )
-  expect(String(runWithLocale('es', () => home.title()))).toBe(
-    'dforum'
-  )
-  expect(String(runWithLocale('es', () => assets.title()))).toBe(
-    'colocated view assets'
-  )
+  try {
+    mkdirSync(path.join(viewsDir, 'Alpha'), { recursive: true })
+    mkdirSync(path.join(viewsDir, 'Beta'), { recursive: true })
+    mkdirSync(path.join(messagesDir, 'Alpha'), { recursive: true })
+
+    writeFileSync(
+      path.join(viewsDir, 'Alpha', 'messages.json'),
+      JSON.stringify({ title: 'alpha en' })
+    )
+    writeFileSync(
+      path.join(viewsDir, 'Beta', 'messages.json'),
+      JSON.stringify({ title: 'beta en' })
+    )
+    writeFileSync(
+      path.join(messagesDir, 'Alpha', 'es.json'),
+      JSON.stringify({ title: 'alpha es' })
+    )
+
+    await buildMessages({ viewsDir, messagesDir, outDir })
+
+    const [alpha, beta] = (await Promise.all([
+      import(pathToFileURL(path.join(outDir, 'views/Alpha.js')).href),
+      import(pathToFileURL(path.join(outDir, 'views/Beta.js')).href)
+    ])) as [
+      { title: (inputs?: Record<string, never>, opts?: { locale?: string }) => string },
+      { title: (inputs?: Record<string, never>, opts?: { locale?: string }) => string }
+    ]
+
+    expect(alpha.title({}, { locale: 'en' })).toBe('alpha en')
+    expect(alpha.title({}, { locale: 'es' })).toBe('alpha es')
+    expect(beta.title({}, { locale: 'es' })).toBe('beta en')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('compiles unprefixed plural messages for nested views across any language', async () => {
-  const root = mkdtempSync(path.join(tmpdir(), 'dforum-i18n-test-'))
+  const root = mkdtempSync(path.join(tmpdir(), 'i18n-plural-test-'))
   const viewsDir = path.join(root, 'views')
   const messagesDir = path.join(root, 'messages')
   const outDir = path.join(root, 'out')

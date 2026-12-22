@@ -1,14 +1,14 @@
-import { registerAction } from './actions.ts'
 import { requests } from './context.ts'
 import { renderToString } from './jsx.ts'
 
 import { expect, test } from 'bun:test'
 
-import type { RequestContext } from './types.ts'
+import type { ActionFunction, RequestContext } from './types.ts'
 
 const csrfInputPattern = /name="_dforum_csrf" value="([^"]+)"/gu
 
-function submitItem() {}
+const submitItem: ActionFunction = () => {}
+submitItem.__actionUrl = '/api?fn=test/submitItem'
 function unregistered() {}
 
 test('renders elements and escapes text and attributes', () => {
@@ -59,7 +59,6 @@ test('leaves regular HTML forms untouched', () => {
 })
 
 test('enhances forms with registered action functions and reuses one CSRF token per render', () => {
-  registerAction('test/submitItem', submitItem)
 
   const context = {
     request: new Request('http://localhost/'),

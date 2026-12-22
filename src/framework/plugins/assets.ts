@@ -1,26 +1,33 @@
-import { buildMessages } from './i18n.ts'
 import { publicPlugin } from './public.ts'
+import { scanFiles, trackWatchFiles } from './watch.ts'
 
-import { existsSync, mkdirSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const frameworkDir = resolve(import.meta.dir, '..')
 const rootDir = resolve(frameworkDir, '../..')
-const viewsDir = resolve(rootDir, 'src/app/views')
-const messagesDir = resolve(rootDir, 'src/app/messages')
-const staticDir = resolve(rootDir, 'dist/static')
-const i18nDir = resolve(rootDir, 'dist/i18n')
-const clientEntry = resolve(frameworkDir, 'client/client.ts')
-
-const viewAssetGlob = new Bun.Glob('**/{browser.ts,style.css}')
+const defaultViewsDir = resolve(rootDir, 'src/app/views')
+const defaultStaticDir = resolve(rootDir, 'dist/static')
+const defaultClientEntry = resolve(frameworkDir, 'client/client.ts')
 const watchFilePattern = /\.(?:css|ts|tsx|js|jsx|mjs)$/
 
-async function buildBrowserAssets(): Promise<void> {
+export interface BuildClientAssetsOptions {
+  viewsDir?: string
+  staticDir?: string
+  clientEntry?: string
+}
+
+export async function buildClientAssets({
+  viewsDir = defaultViewsDir,
+  staticDir = defaultStaticDir,
+  clientEntry = defaultClientEntry
+}: BuildClientAssetsOptions = {}): Promise<void> {
   mkdirSync(staticDir, { recursive: true })
 
-  const viewEntries = [...viewAssetGlob.scanSync(viewsDir)].map(
-    (file) => resolve(viewsDir, file)
-  )
+  const viewEntries = scanFiles(
+    viewsDir,
+    '**/{browser.ts,style.css}'
+  ).map((file) => resolve(viewsDir, file))
 
   const [clientResult, viewsResult] = await Promise.all([
     Bun.build({
@@ -68,6 +75,7 @@ async function buildBrowserAssets(): Promise<void> {
     ...Object.keys(clientResult.metafile?.inputs ?? {}),
     ...Object.keys(viewsResult.metafile?.inputs ?? {})
   ])
+  const watchedFiles: string[] = []
 
   for (const input of inputs) {
     const file = resolve(input)
@@ -79,18 +87,8 @@ async function buildBrowserAssets(): Promise<void> {
       continue
     }
 
-    await import(file, { with: { type: 'text' } })
+    watchedFiles.push(file)
   }
-}
 
-const isServerEntry = Bun.main
-  .replaceAll('\\', '/')
-  .endsWith('/start.ts')
-
-if (isServerEntry || !existsSync(i18nDir)) {
-  await buildMessages({ viewsDir, messagesDir, outDir: i18nDir })
-}
-
-if (isServerEntry || !existsSync(staticDir)) {
-  await buildBrowserAssets()
+  await trackWatchFiles(watchedFiles)
 }

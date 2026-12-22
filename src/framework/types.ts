@@ -1,5 +1,11 @@
+export interface ViewAssets {
+  stylesheet?: string
+  browserScript?: string
+}
+
 export interface ViewComponent<P = Record<string, unknown>> {
   (props?: P): unknown
+  __assets?: ViewAssets
 }
 
 export interface DocumentProps {
@@ -10,6 +16,7 @@ export interface DocumentProps {
 
 export interface DocumentComponent {
   (props: DocumentProps): unknown
+  __assets?: ViewAssets
 }
 
 export interface LanguageContext {
@@ -30,7 +37,10 @@ export interface ActionContext {
   data: Record<string, FormDataEntryValue | FormDataEntryValue[]>
 }
 
-export type ActionFunction = (context: ActionContext) => unknown
+export interface ActionFunction {
+  (context: ActionContext): unknown
+  __actionUrl?: string
+}
 
 export interface HttpServerOptions {
   staticDir?: string
@@ -39,7 +49,12 @@ export interface HttpServerOptions {
   host?: string
 }
 
+export interface Migration {
+  file: string
+  sql: string
+}
+
 export interface OpenDatabaseOptions {
-  app?: string
   file?: string
+  migrations?: readonly Migration[]
 }
