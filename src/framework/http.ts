@@ -79,7 +79,6 @@ function upgradeLiveSocket(
   })
 }
 
-const isDev = Bun.env.NODE_ENV !== 'production'
 const bootId = crypto.randomUUID()
 
 export function startHttpServer({
@@ -107,9 +106,7 @@ export function startHttpServer({
     websocket: {
       maxPayloadLength: 8192,
       open(webSocket) {
-        if (isDev) {
-          webSocket.send(`__boot:${bootId}`)
-        }
+        webSocket.send(`__boot:${bootId}`)
       },
       message(webSocket, data) {
         if (typeof data !== 'string') {

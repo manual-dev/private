@@ -1,4 +1,3 @@
-import { rmSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import {
   staticAssetBuildPlugin,
@@ -6,14 +5,12 @@ import {
 } from './assets.ts'
 import { Document, viewModules } from './view-modules.ts'
 
-const isDev = Bun.env.NODE_ENV !== 'production'
 const rootDir = resolve(import.meta.dir, '../..')
 const srcDir = resolve(rootDir, 'src')
 const staticDir = resolve(rootDir, 'dist/static')
 const clientEntry = resolve(import.meta.dir, 'client/index.ts')
 
 export async function buildBrowserAssets(): Promise<string> {
-  rmSync(staticDir, { recursive: true, force: true })
 
   const entrypoints = [clientEntry]
   const files: Record<string, string> = {}
@@ -66,16 +63,10 @@ export async function buildBrowserAssets(): Promise<string> {
     target: 'browser',
     format: 'esm',
     splitting: true,
-    minify: !isDev,
+    minify: true,
     sourcemap: 'external',
     publicPath: '/static/',
-    naming: isDev
-      ? {
-          entry: '[dir]/[name].[ext]',
-          chunk: 'chunks/[name].[ext]',
-          asset: '[dir]/[name].[ext]'
-        }
-      : '[hash].[ext]',
+    naming: '[hash].[ext]',
     metafile: true
   })
 
@@ -101,20 +92,18 @@ export async function buildBrowserAssets(): Promise<string> {
 
   await writeStaticAssets(staticDir)
 
-  if (isDev) {
-    for (const input of Object.keys(result.metafile?.inputs ?? {})) {
-      const file = resolve(input)
+  for (const input of Object.keys(result.metafile?.inputs ?? {})) {
+    const file = resolve(input)
 
-      if (
-        file in files ||
-        file.includes('/node_modules/') ||
-        !/\.(?:css|ts|tsx|js|jsx|mjs)$/.test(file)
-      ) {
-        continue
-      }
-
-      await import(file, { with: { type: 'text' } })
+    if (
+      file in files ||
+      file.includes('/node_modules/') ||
+      !/\.(?:css|ts|tsx|js|jsx|mjs)$/.test(file)
+    ) {
+      continue
     }
+
+    await import(file, { with: { type: 'text' } })
   }
 
   return staticDir
