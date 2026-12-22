@@ -103,7 +103,6 @@ export function startHttpServer({
       maxPayloadLength: 8192,
       open(webSocket) {
         if (isDev) {
-          webSocket.subscribe('__dev')
           webSocket.send(`__boot:${bootId}`)
         }
       },
@@ -115,10 +114,6 @@ export function startHttpServer({
         }
 
         const next = new Set(data.split(' ').filter(Boolean))
-
-        if (isDev) {
-          next.add('__dev')
-        }
 
         for (const topic of webSocket.subscriptions) {
           if (!next.has(topic)) {

@@ -49,12 +49,6 @@ function connect() {
       return
     }
 
-    if (event.data === '__dev') {
-      location.reload()
-
-      return
-    }
-
     clearTimeout(reloadTimer)
 
     reloadTimer = setTimeout(() => {
