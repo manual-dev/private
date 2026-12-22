@@ -1,4 +1,4 @@
-import { publish, subscribe } from '#context'
+import { publish } from '#context'
 import { db } from '#database'
 import Button from '../Button/index.tsx'
 
@@ -32,10 +32,8 @@ export function addRow({ data }) {
 export default () => {
   const rows = getRows()
 
-  subscribe('database')
-
   return (
-    <>
+    <section data-live='database'>
       <p>
         <a href='/database'>← database</a>
 
@@ -61,6 +59,6 @@ export default () => {
           </li>
         ))}
       </ol>
-    </>
+    </section>
   )
 }

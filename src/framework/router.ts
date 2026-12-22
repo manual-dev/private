@@ -1,19 +1,29 @@
+import './plugins/public.ts'
+
 import { actionHandler } from './action-handler.ts'
 import { getAction, registerAction } from './actions.ts'
+import { registerViewAssets } from './jsx.ts'
 import {
   originalMediaHandler,
   uploadHandler
 } from './media-handler.ts'
 import { viewHandler } from './view-handler.ts'
-import { viewModules } from './view-modules.ts'
 
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import type {
   ActionFunction,
   CompiledRoute,
-  MatchedRoute
+  MatchedRoute,
+  ViewComponent
 } from './types.ts'
+
+interface ViewModule {
+  default: ViewComponent
+  route?: string
+  [exportName: string]: unknown
+}
 
 const trailingSlashes = /\/+$/u
 
@@ -21,13 +31,42 @@ function removeTrailingSlashes(pathname: string): string {
   return pathname.replace(trailingSlashes, '') || '/'
 }
 
+const viewLoaders = import.meta.glob<ViewModule>(
+  '../app/views/**/index.tsx'
+)
+const viewModules = Object.fromEntries(
+  await Promise.all(
+    Object.entries(viewLoaders).map(
+      async ([file, load]) => [file, await load()] as const
+    )
+  )
+)
+
+const viewsDir = path.resolve(import.meta.dir, '../app/views')
+
 for (const [file, mod] of Object.entries(viewModules)) {
+  const absFile = path.resolve(import.meta.dir, file)
+  const viewDir = path.dirname(absFile)
+  const relDir = path
+    .relative(viewsDir, viewDir)
+    .replaceAll('\\', '/')
+  const stylesheet = existsSync(path.join(viewDir, 'style.css'))
+    ? `/static/${relDir}/style.css`
+    : undefined
+  const browserScript = existsSync(path.join(viewDir, 'browser.ts'))
+    ? `/static/${relDir}/browser.js`
+    : undefined
+
+  if (stylesheet || browserScript) {
+    registerViewAssets(mod.default, { stylesheet, browserScript })
+  }
+
   const scope =
     typeof mod.route === 'string'
       ? mod.route === '/'
         ? 'Home'
         : removeTrailingSlashes(mod.route).slice(1)
-      : path.basename(path.dirname(file))
+      : path.basename(viewDir)
 
   for (const [name, value] of Object.entries(mod)) {
     if (name !== 'default' && typeof value === 'function') {
@@ -48,25 +87,25 @@ const viewRoutes = Object.values(viewModules)
 const routes: CompiledRoute[] = [
   {
     pattern: new URLPattern({ pathname: '/api', search: 'fn=:fn' }),
-    definition: { handler: actionHandler }
+    definition: { method: 'POST', handler: actionHandler }
   },
   {
     pattern: new URLPattern({ pathname: '/api' }),
-    definition: { handler: actionHandler }
+    definition: { method: 'POST', handler: actionHandler }
   },
   {
     pattern: new URLPattern({ pathname: '/upload' }),
-    definition: { handler: uploadHandler }
+    definition: { method: 'POST', handler: uploadHandler }
   },
   {
     pattern: new URLPattern({ pathname: '/media/:id/original' }),
-    definition: { handler: originalMediaHandler }
+    definition: { method: 'GET', handler: originalMediaHandler }
   },
   ...viewRoutes.map(({ route, View }) => ({
     pattern: new URLPattern({
       pathname: removeTrailingSlashes(route)
     }),
-    definition: { handler: viewHandler, View }
+    definition: { method: 'GET' as const, handler: viewHandler, View }
   }))
 ]
 

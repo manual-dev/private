@@ -1,8 +1,34 @@
 import { getActionUrl } from './actions.ts'
 import { getContext } from './context.ts'
-import { getViewAssets } from './view-assets.ts'
 
-import type { ActionFunction, ViewComponent } from './types.ts'
+import type {
+  ActionFunction,
+  DocumentComponent,
+  ViewComponent
+} from './types.ts'
+
+export interface ViewAssets {
+  stylesheet?: string
+  browserScript?: string
+}
+
+const viewAssets = new WeakMap<
+  ViewComponent | DocumentComponent,
+  ViewAssets
+>()
+
+export function registerViewAssets(
+  view: ViewComponent | DocumentComponent,
+  assets: ViewAssets
+): void {
+  viewAssets.set(view, assets)
+}
+
+export function getViewAssets(
+  view: ViewComponent | DocumentComponent
+): ViewAssets | undefined {
+  return viewAssets.get(view)
+}
 
 const html = Symbol.for('dforum.html')
 const voidElements = new Set([
@@ -72,15 +98,14 @@ export function jsx(
   }
 
   if (typeof type === 'function') {
-    const context = getContext()
-    const assets = getViewAssets(type as ViewComponent)
+    const assets = viewAssets.get(type as ViewComponent)
 
     if (assets?.stylesheet) {
-      context.pageStylesheets?.add(assets.stylesheet)
+      getContext().stylesheets?.add(assets.stylesheet)
     }
 
     if (assets?.browserScript) {
-      context.browserScripts?.add(assets.browserScript)
+      getContext().scripts?.add(assets.browserScript)
     }
 
     return type(props)

@@ -6,12 +6,8 @@ export interface ViewComponent<P = Record<string, unknown>> {
 
 export interface DocumentProps {
   children: unknown
-  browserScripts: string[]
-  rootStylesheet?: string
-  pageStylesheets: string[]
   locale: string
   locales: string[]
-  liveTopics: Set<string>
 }
 
 export interface DocumentComponent {
@@ -19,6 +15,7 @@ export interface DocumentComponent {
 }
 
 export interface RouteDefinition {
+  method: 'GET' | 'POST'
   handler: () => Response | Promise<Response>
   View?: ViewComponent
   action?: ActionFunction
@@ -44,9 +41,8 @@ export interface RequestContext
   response?: RequestContext
   statusCode: number
   headers: Headers
-  subscriptions?: Set<string>
-  browserScripts?: Set<string>
-  pageStylesheets?: Set<string>
+  stylesheets?: Set<string>
+  scripts?: Set<string>
   csrfToken?: string
 }
 
@@ -58,6 +54,7 @@ export type ActionFunction = (context: ActionContext) => unknown
 
 export interface HttpServerOptions {
   staticDir?: string
+  publicDir?: string
   port?: number
   host?: string
 }

@@ -1,4 +1,4 @@
-import { publish, subscribe } from '#context'
+import { publish } from '#context'
 
 export const route = '/live'
 
@@ -7,10 +7,8 @@ export function refresh() {
 }
 
 export default () => {
-  subscribe('live-demo')
-
   return (
-    <>
+    <section data-live='live-demo'>
       <h1>live updates</h1>
       <p>
         open this page in two tabs, then send a refresh from either
@@ -20,6 +18,6 @@ export default () => {
       <form action={refresh}>
         <button>refresh all open tabs</button>
       </form>
-    </>
+    </section>
   )
 }

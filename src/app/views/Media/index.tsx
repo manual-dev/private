@@ -1,4 +1,4 @@
-import { publish, subscribe } from '#context'
+import { publish } from '#context'
 import { deleteMedia, listMedia, saveMedia } from '#media'
 
 export const route = '/media-demo'
@@ -49,12 +49,13 @@ export async function removeImage({
 }
 
 export default () => {
-  subscribe('media')
-
   const items = listMedia()
 
   return (
-    <section class='media-demo'>
+    <section
+      class='media-demo'
+      data-live='media'
+    >
       <header class='media-header'>
         <p>
           <a href='/'>← home</a>

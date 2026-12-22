@@ -1,9 +1,6 @@
 jsx = "react-jsx"
 jsxImportSource = "#jsx"
-preload = [
-  "./src/framework/plugins/build.ts",
-  "./src/framework/plugins/assets.ts"
-]
+preload = ["./src/framework/plugins/build.ts"]
 
 [install.lockfile]
 save = false

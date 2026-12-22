@@ -1,50 +1,62 @@
+import './plugins/public.ts'
+
 import { getContext } from './context.ts'
 import { locales } from './i18n.ts'
-import { renderToString } from './jsx.ts'
-import { getClientScript, getViewAssets } from './view-assets.ts'
-import { Document } from './view-modules.ts'
+import { getViewAssets, renderToString } from './jsx.ts'
 
 import { StatusCodes } from 'http-status-codes'
 
+const { default: Document } = await import(
+  '../app/views/@Root/index.tsx'
+)
+
 export function viewHandler(): Response {
   const context = getContext()
-  const { request, headers } = context
+  const { headers } = context
   const View = context.View!
-  const viewAssets = getViewAssets(View)
   const rootAssets = getViewAssets(Document)
-  const entryScript = viewAssets?.browserScript ?? getClientScript()
+  const viewAssets = getViewAssets(View)
 
-  if (request.method !== 'GET') {
-    return new Response('Method not allowed', {
-      status: StatusCodes.METHOD_NOT_ALLOWED,
-      headers: { Allow: 'GET' }
-    })
-  }
-
-  context.subscriptions = new Set()
-  context.browserScripts = new Set(entryScript ? [entryScript] : [])
-  context.pageStylesheets = new Set(
+  context.stylesheets = new Set(
     viewAssets?.stylesheet ? [viewAssets.stylesheet] : []
   )
+  context.scripts = new Set(
+    viewAssets?.browserScript ? [viewAssets.browserScript] : []
+  )
 
-  const html = renderToString(
+  const rendered = renderToString(
     Document({
       children: View(),
-      browserScripts: [...context.browserScripts],
-      rootStylesheet: rootAssets?.stylesheet,
-      pageStylesheets: [...context.pageStylesheets],
       locale: context.locale,
-      locales,
-      liveTopics: context.subscriptions
+      locales
     })
   )
+
+  if (rootAssets?.stylesheet) {
+    context.stylesheets.delete(rootAssets.stylesheet)
+  }
+
+  const headTags = [
+    rootAssets?.stylesheet
+      ? `<link rel="stylesheet" href="${rootAssets.stylesheet}">`
+      : '',
+    '<script type="module" src="/static/client.js"></script>'
+  ].join('')
+  const mainTags = [
+    ...[...context.stylesheets].map(
+      (href) => `<link rel="stylesheet" href="${href}">`
+    ),
+    ...[...context.scripts].map(
+      (src) => `<script type="module" src="${src}"></script>`
+    )
+  ].join('')
+
+  const html = rendered
+    .replace('</head>', `${headTags}</head>`)
+    .replace('</main>', `${mainTags}</main>`)
 
   headers.set('Vary', 'Cookie')
   headers.set('Content-Type', 'text/html; charset=utf-8')
-  headers.set(
-    'Content-Security-Policy',
-    Bun.env.CSP_HEADER_VALUE || "frame-ancestors 'self'"
-  )
 
   return new Response(html, {
     status: context.statusCode || StatusCodes.OK,

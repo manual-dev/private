@@ -15,8 +15,10 @@ function syncSubscriptions() {
     return
   }
 
-  const topics = (document.documentElement.dataset.live ?? '')
-    .split(' ')
+  const topics = [
+    ...document.querySelectorAll<HTMLElement>('[data-live]')
+  ]
+    .flatMap((element) => (element.dataset.live ?? '').split(' '))
     .filter(Boolean)
 
   socket.send(topics.join(' '))

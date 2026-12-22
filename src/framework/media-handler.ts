@@ -15,13 +15,6 @@ import type {MediaRecord} from './media.ts';
 export async function uploadHandler(): Promise<Response> {
   const { request } = getContext()
 
-  if (request.method !== 'POST') {
-    return new Response('Method not allowed', {
-      status: StatusCodes.METHOD_NOT_ALLOWED,
-      headers: { 'Allow': 'POST', 'Cache-Control': 'no-store' }
-    })
-  }
-
   if (
     !request.headers
       .get('content-type')
@@ -91,14 +84,7 @@ export async function uploadHandler(): Promise<Response> {
 }
 
 export async function originalMediaHandler(): Promise<Response> {
-  const { params, request } = getContext()
-
-  if (request.method !== 'GET') {
-    return new Response(null, {
-      status: StatusCodes.METHOD_NOT_ALLOWED,
-      headers: { Allow: 'GET' }
-    })
-  }
+  const { params } = getContext()
 
   const id = Number(params.id)
   const record =

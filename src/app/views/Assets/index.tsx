@@ -1,6 +1,7 @@
 import { t } from '#i18n'
 import copy from './copy.js'
-import poster from './poster.svg'
+
+import poster from '/public/poster.svg'
 
 export const route = '/assets'
 

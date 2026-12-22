@@ -11,12 +11,17 @@ import type { Server } from 'bun'
 
 export { closeDatabase, openDatabase }
 export { getRoute }
-export {
-  getContext,
-  publish,
-  requests,
-  subscribe
-} from './context.ts'
+export { getContext, publish, requests } from './context.ts'
+
+const cspHeader = Bun.env.CSP_HEADER_VALUE || "frame-ancestors 'self'"
+
+function withCsp(response: Response): Response {
+  if (!response.headers.has('Content-Security-Policy')) {
+    response.headers.set('Content-Security-Policy', cspHeader)
+  }
+
+  return response
+}
 
 export async function handleRequest(
   request: Request
@@ -29,6 +34,15 @@ export async function handleRequest(
 
     if (!route) {
       throw new Error(`No request handler for ${request.url}`)
+    }
+
+    if (request.method !== route.method) {
+      return withCsp(
+        new Response('Method not allowed', {
+          status: StatusCodes.METHOD_NOT_ALLOWED,
+          headers: { Allow: route.method }
+        })
+      )
     }
 
     const headers = new Headers({
@@ -44,13 +58,17 @@ export async function handleRequest(
 
     context.response = context
 
-    return await requests.run(context, () => route.handler())
+    return withCsp(
+      await requests.run(context, () => route.handler())
+    )
   } catch (error) {
     console.error(error)
 
-    return new Response('Internal server error', {
-      status: StatusCodes.INTERNAL_SERVER_ERROR
-    })
+    return withCsp(
+      new Response('Internal server error', {
+        status: StatusCodes.INTERNAL_SERVER_ERROR
+      })
+    )
   }
 }
 
@@ -83,6 +101,7 @@ const bootId = crypto.randomUUID()
 
 export function startHttpServer({
   staticDir,
+  publicDir,
   port,
   host = '127.0.0.1'
 }: HttpServerOptions = {}): Server<undefined> {
@@ -92,6 +111,7 @@ export function startHttpServer({
     maxRequestBodySize: MAX_UPLOAD_BYTES * 10 + 65_536,
     routes: {
       ...(staticDir ? { '/static/*': { dir: staticDir } } : {}),
+      ...(publicDir ? { '/public/*': { dir: publicDir } } : {}),
       '/media/variants/*': { dir: VARIANTS_DIR }
     },
     fetch(request, bunServer) {

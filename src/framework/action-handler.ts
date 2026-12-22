@@ -45,13 +45,6 @@ export async function actionHandler(): Promise<Response> {
     })
   }
 
-  if (request.method !== 'POST') {
-    return new Response('Method not allowed', {
-      status: StatusCodes.METHOD_NOT_ALLOWED,
-      headers: { 'Allow': 'POST', 'Cache-Control': 'no-store' }
-    })
-  }
-
   const form = await readForm(request)
 
   if (form instanceof Response) {

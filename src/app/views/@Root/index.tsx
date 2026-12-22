@@ -1,19 +1,14 @@
 import LanguagePicker from '../LanguagePicker/index.tsx'
 
+import favicon from '/public/favicon.svg'
+
 export default ({
   children,
-  browserScripts,
-  rootStylesheet,
-  pageStylesheets,
   locale,
-  locales,
-  liveTopics
+  locales
 }) => {
   return (
-    <html
-      lang={locale}
-      data-live={[...liveTopics].join(' ')}
-    >
+    <html lang={locale}>
       <head>
         <meta charSet='utf-8' />
         <meta
@@ -21,6 +16,11 @@ export default ({
           content='width=device-width, initial-scale=1'
         />
         <title>dforum</title>
+        <link
+          rel='icon'
+          type='image/svg+xml'
+          href={favicon}
+        />
       </head>
       <body>
         <main
@@ -28,34 +28,12 @@ export default ({
           class='main'
           tabindex='-1'
         >
-          {pageStylesheets.map((href) => (
-            <link
-              rel='stylesheet'
-              href={href}
-              key={href}
-            />
-          ))}
           {children}
           {/* <LanguagePicker
             locale={locale}
             locales={locales}
           /> */}
-          {browserScripts.map((src) => (
-            <script
-              type='module'
-              src={src}
-              key={src}
-            />
-          ))}
         </main>
-        <app-assets hidden>
-          {rootStylesheet && (
-            <link
-              rel='stylesheet'
-              href={rootStylesheet}
-            />
-          )}
-        </app-assets>
       </body>
     </html>
   )

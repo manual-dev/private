@@ -25,7 +25,7 @@
   min-block-size: 12rem;
   padding: 2rem;
   border: 1px solid var(--asset-rust);
-  background: var(--asset-paper) url('./pattern.svg') repeat;
+  background: var(--asset-paper) url('/public/pattern.svg') repeat;
   background-size: 8rem 8rem;
 
   h2,

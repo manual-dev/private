@@ -7,6 +7,7 @@ import { resolve } from 'node:path'
 
 const srcDir = resolve(import.meta.dir, '..')
 const staticDir = resolve(import.meta.dir, '../../dist/static')
+const publicDir = resolve(import.meta.dir, '../app/public')
 
 await openDatabase()
 mkdirSync(ORIGINALS_DIR, { recursive: true })
@@ -14,6 +15,7 @@ mkdirSync(VARIANTS_DIR, { recursive: true })
 
 const server = startHttpServer({
   staticDir,
+  publicDir,
   host: Bun.env.HOST ?? '0.0.0.0'
 })
 
