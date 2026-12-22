@@ -110,15 +110,16 @@ export async function buildBrowserAssets(
     }
   }
 
-  for (const [file, module] of Object.entries(viewModules)) {
-    const viewDir = path.dirname(
-      path.resolve(frameworkDirectory, file)
-    )
+  await Promise.all(
+    Object.entries(viewModules).map(async ([file, module]) => {
+      const viewDir = path.dirname(
+        path.resolve(frameworkDirectory, file)
+      )
+      const metadata = await buildViewAssets(staticDir, viewDir)
 
-    const metadata = await buildViewAssets(staticDir, viewDir)
-
-    Object.assign(module.default, metadata)
-  }
+      Object.assign(module.default, metadata)
+    })
+  )
 
   Document.frameworkScript = clientScript
 

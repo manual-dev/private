@@ -1,20 +1,19 @@
 import { getRoute } from './router.ts'
 
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { expect, test } from 'bun:test'
 
 test('returns the home view route', () => {
   const route = getRoute('/')
 
-  assert.equal(route?.handler.name, 'viewHandler')
-  assert.equal(typeof route?.View, 'function')
-  assert.equal(route?.apiScope, 'Home')
+  expect(route?.handler.name).toBe('viewHandler')
+  expect(typeof route?.View).toBe('function')
+  expect(route?.apiScope).toBe('Home')
 })
 
 test('uses the not found view for an unmatched path', () => {
   const route = getRoute('/missing')
 
-  assert.equal(route?.handler.name, 'viewHandler')
-  assert.equal(typeof route?.View, 'function')
-  assert.notEqual(route?.View, getRoute('/')?.View)
+  expect(route?.handler.name).toBe('viewHandler')
+  expect(typeof route?.View).toBe('function')
+  expect(route?.View).not.toBe(getRoute('/')?.View)
 })

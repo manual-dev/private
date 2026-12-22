@@ -47,7 +47,13 @@ function getApiHref(
 
 function renderChildren(children: unknown): string {
   if (Array.isArray(children)) {
-    return children.map(renderChildren).join('')
+    let output = ''
+
+    for (const child of children) {
+      output += renderChildren(child)
+    }
+
+    return output
   }
 
   if (children == null || typeof children === 'boolean') {
@@ -125,31 +131,35 @@ export function jsx(
     })
   }
 
-  const attributes = Object.entries(props)
-    .filter(
-      ([name, value]) =>
-        name !== 'children' &&
-        name !== 'key' &&
-        name !== 'ref' &&
-        value != null &&
-        value !== false
-    )
-    .map(([name, value]) => {
-      if (name === 'action' && typeof value === 'function') {
-        if (type !== 'form') {
-          throw new TypeError(
-            'form action requires a named function inside the view.'
-          )
-        }
+  let attributes = ''
 
-        return ` action="${Bun.escapeHTML(getApiHref(getContext().apiScope, value as ActionFunction))}"`
+  for (const name in props) {
+    if (name === 'children' || name === 'key' || name === 'ref') {
+      continue
+    }
+
+    const value = props[name]
+
+    if (value == null || value === false) {
+      continue
+    }
+
+    if (name === 'action' && typeof value === 'function') {
+      if (type !== 'form') {
+        throw new TypeError(
+          'form action requires a named function inside the view.'
+        )
       }
 
-      return value === true
+      attributes += ` action="${Bun.escapeHTML(getApiHref(getContext().apiScope, value as ActionFunction))}"`
+      continue
+    }
+
+    attributes +=
+      value === true
         ? ` ${name}`
         : ` ${name}="${Bun.escapeHTML(String(value))}"`
-    })
-    .join('')
+  }
 
   const openingTag = `<${type}${attributes}>`
   const actionMarker = actionForm

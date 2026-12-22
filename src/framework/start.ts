@@ -6,7 +6,7 @@ import { ORIGINALS_DIR, VARIANTS_DIR } from './media.ts'
 
 const staticDir = await buildBrowserAssets()
 
-openDatabase()
+await openDatabase()
 mkdirSync(ORIGINALS_DIR, { recursive: true })
 mkdirSync(VARIANTS_DIR, { recursive: true })
 

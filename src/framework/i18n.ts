@@ -1,7 +1,6 @@
 import { getContext } from './context.ts'
 
 import { createIntl } from '@formatjs/intl'
-import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import type { LanguageContext } from './types.ts'
@@ -15,20 +14,20 @@ const catalogs = new Map<string, IntlShape>([
   ]
 ])
 
-for (const file of globSync('*.json', { cwd: localeDirectory })) {
-  const locale = new Intl.Locale(
-    path.basename(file, '.json')
-  ).toString()
+const localeFiles = [...new Bun.Glob('*.json').scanSync(localeDirectory)]
+const loadedCatalogs = await Promise.all(
+  localeFiles.map(async (file) => ({
+    locale: new Intl.Locale(path.basename(file, '.json')).toString(),
+    messages: (await Bun.file(
+      path.join(localeDirectory, file)
+    ).json()) as Record<string, string>
+  }))
+)
 
+for (const { locale, messages } of loadedCatalogs) {
   catalogs.set(
     locale,
-    createIntl({
-      locale,
-      defaultLocale: 'en',
-      messages: JSON.parse(
-        readFileSync(path.join(localeDirectory, file), 'utf8')
-      ) as Record<string, string>
-    })
+    createIntl({ locale, defaultLocale: 'en', messages })
   )
 }
 
@@ -40,10 +39,8 @@ export function isLocale(locale: unknown): locale is string {
 
 export function getLanguage(cookie = ''): LanguageContext {
   const selected = cookie
-    .split(';')
-    .map((value) => value.trim())
-    .find((value) => value.startsWith('dforum-locale='))
-    ?.slice('dforum-locale='.length)
+    ? new Bun.CookieMap(cookie).get('dforum-locale')
+    : undefined
   const locale = isLocale(selected) ? selected : 'en'
 
   return { locale, intl: catalogs.get(locale)! }

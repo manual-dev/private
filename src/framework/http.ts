@@ -1,9 +1,13 @@
-import { requests } from './context.ts'
+import { getRequestHost, requests } from './context.ts'
 import { closeDatabase, openDatabase } from './database.ts'
 import { getLanguage } from './i18n.ts'
-import { createLiveConnection, publish } from './live.ts'
-import { getRoute } from './router.ts'
+import {
+  publish,
+  setLiveServer,
+  syncLiveSubscriptions
+} from './live.ts'
 import { MAX_UPLOAD_BYTES, VARIANTS_DIR } from './media.ts'
+import { getRoute } from './router.ts'
 
 import { StatusCodes } from 'http-status-codes'
 
@@ -55,13 +59,6 @@ export async function handleRequest(
   }
 }
 
-function getRequestHost(request: Request): string | null {
-  return (
-    request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
-    request.headers.get('host')
-  )
-}
-
 function upgradeLiveSocket(
   request: Request,
   server: Server<WebSocketData>
@@ -75,7 +72,7 @@ function upgradeLiveSocket(
     })
   }
 
-  if (server.upgrade(request, { data: {} })) {
+  if (server.upgrade(request, { data: { topics: new Set() } })) {
     return
   }
 
@@ -108,15 +105,6 @@ export function startHttpServer({
     },
     websocket: {
       maxPayloadLength: 8192,
-      open(webSocket) {
-        webSocket.data.connection = createLiveConnection(
-          (message) => {
-            if (webSocket.readyState === 1) {
-              webSocket.send(message)
-            }
-          }
-        )
-      },
       message(webSocket, data) {
         if (typeof data !== 'string') {
           webSocket.close(1003)
@@ -124,13 +112,12 @@ export function startHttpServer({
           return
         }
 
-        webSocket.data.connection?.update(data)
-      },
-      close(webSocket) {
-        webSocket.data.connection?.close()
+        syncLiveSubscriptions(webSocket, data)
       }
     }
   })
+
+  setLiveServer(server)
 
   process.stdout.write(
     `Bun app is listening on http://${host}:${server.port}\n`

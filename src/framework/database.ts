@@ -1,24 +1,31 @@
 import { Database } from 'bun:sqlite'
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync
-} from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 
 import type { OpenDatabaseOptions } from './types.ts'
 
 export let db: Database | undefined
 
-function migrationFiles(directory: string): string[] {
-  if (!existsSync(directory)) {
-    return []
+export function getDb(): Database {
+  if (!db) {
+    throw new Error('Database has not been opened.')
   }
 
-  const files = readdirSync(directory)
-    .filter((file) => file.endsWith('.sql'))
-    .sort()
+  return db
+}
+
+function migrationFiles(directory: string): string[] {
+  let files: string[]
+
+  try {
+    files = [...new Bun.Glob('*.sql').scanSync(directory)].sort()
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return []
+    }
+
+    throw error
+  }
 
   for (const [index, file] of files.entries()) {
     const prefix = String(index + 1).padStart(3, '0')
@@ -33,50 +40,55 @@ function migrationFiles(directory: string): string[] {
   return files
 }
 
-function initializeDatabase(database: Database, app: string): void {
+async function initializeDatabase(
+  database: Database,
+  app: string
+): Promise<void> {
   const directory = path.join(app, 'migrations')
   const files = migrationFiles(directory)
+  const row = database.query('PRAGMA user_version').get() as {
+    user_version: number
+  }
+  const version = Number(row.user_version)
 
-  database.run('BEGIN IMMEDIATE')
+  if (version > files.length) {
+    throw new Error(
+      `Database version ${version} is ahead of the available migrations.`
+    )
+  }
 
-  try {
-    const row = database.query('PRAGMA user_version').get() as {
-      user_version: number
-    }
-    const version = Number(row.user_version)
+  const pending = files.slice(version)
 
-    if (version > files.length) {
-      throw new Error(
-        `Database version ${version} is ahead of the available migrations.`
-      )
-    }
+  if (!pending.length) {
+    return
+  }
 
-    for (const file of files.slice(version)) {
+  const scripts = await Promise.all(
+    pending.map(async (file) => ({
+      file,
+      sql: await Bun.file(path.join(directory, file)).text()
+    }))
+  )
+
+  const apply = database.transaction(() => {
+    for (const { file, sql } of scripts) {
       try {
-        database.run(readFileSync(path.join(directory, file), 'utf8'))
+        database.run(sql)
       } catch (cause) {
         throw new Error(`Migration ${file} failed`, { cause })
       }
     }
 
-    if (version < files.length) {
-      database.run(`PRAGMA user_version = ${files.length}`)
-    }
+    database.run(`PRAGMA user_version = ${files.length}`)
+  })
 
-    database.run('COMMIT')
-  } catch (error) {
-    if (database.inTransaction) {
-      database.run('ROLLBACK')
-    }
-
-    throw error
-  }
+  apply.immediate()
 }
 
-export function openDatabase({
+export async function openDatabase({
   app = path.resolve('src/app'),
   file = path.resolve('data/app.sqlite')
-}: OpenDatabaseOptions = {}): Database {
+}: OpenDatabaseOptions = {}): Promise<Database> {
   if (file !== ':memory:') {
     mkdirSync(path.dirname(file), { recursive: true })
   }
@@ -87,9 +99,10 @@ export function openDatabase({
   try {
     db.run('PRAGMA journal_mode = WAL')
     db.run('PRAGMA foreign_keys = ON')
-    initializeDatabase(db, app)
+    await initializeDatabase(db, app)
   } catch (error) {
     db.close()
+    db = undefined
     throw error
   }
 
@@ -98,4 +111,5 @@ export function openDatabase({
 
 export function closeDatabase(): void {
   db?.close()
+  db = undefined
 }

@@ -1,31 +1,18 @@
-import { getContext } from './context.ts'
+import { getContext, textResponse } from './context.ts'
 import { getMedia, ORIGINALS_DIR, saveMedia } from './media.ts'
 
 import { StatusCodes } from 'http-status-codes'
 import path from 'node:path'
 
-function textResponse(status: number, message: string): Response {
-  return new Response(message, {
-    status,
-    headers: {
-      'Cache-Control': 'no-store',
-      'Content-Type': 'text/plain; charset=utf-8'
-    }
-  })
-}
-
 export async function uploadHandler(): Promise<Response> {
   const { request } = getContext()
 
   if (request.method !== 'POST') {
-    return new Response('Method not allowed', {
-      status: StatusCodes.METHOD_NOT_ALLOWED,
-      headers: {
-        'Allow': 'POST',
-        'Cache-Control': 'no-store',
-        'Content-Type': 'text/plain; charset=utf-8'
-      }
-    })
+    return textResponse(
+      StatusCodes.METHOD_NOT_ALLOWED,
+      'Method not allowed',
+      { Allow: 'POST' }
+    )
   }
 
   const rawContentType = request.headers.get('content-type')

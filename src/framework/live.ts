@@ -1,22 +1,16 @@
 import { getContext } from './context.ts'
 
-import type { LiveConnection } from './types.ts'
+import type { LiveSocket, WebSocketData } from './types.ts'
+import type { Server } from 'bun'
 
-const subscribers = new Map<string, Set<(message: string) => void>>()
 const invalidTopic = /[\s\0]/u
 
-function removeSubscriber(
-  subscribers: Map<string, Set<(message: string) => void>>,
-  topic: string,
-  send: (message: string) => void
+let activeServer: Server<WebSocketData> | undefined
+
+export function setLiveServer(
+  server: Server<WebSocketData> | undefined
 ): void {
-  const clients = subscribers.get(topic)
-
-  clients?.delete(send)
-
-  if (!clients?.size) {
-    subscribers.delete(topic)
-  }
+  activeServer = server
 }
 
 export function subscribe(topic: string): void {
@@ -36,51 +30,27 @@ export function subscribe(topic: string): void {
 }
 
 export function publish(topic: string): void {
-  const clients = subscribers.get(topic)
-
-  if (!clients) {
-    return
-  }
-
-  for (const send of clients) {
-    send(topic)
-  }
+  activeServer?.publish(topic, topic)
 }
 
-export function createLiveConnection(
-  send: (message: string) => void
-): LiveConnection {
-  let topics = new Set<string>()
+export function syncLiveSubscriptions(
+  webSocket: LiveSocket,
+  message: string
+): void {
+  const current = webSocket.data.topics
+  const next = new Set(message.split(' ').filter(Boolean))
 
-  return {
-    update(message: string) {
-      const next = new Set(message.split(' ').filter(Boolean))
-
-      for (const topic of topics) {
-        if (!next.has(topic)) {
-          removeSubscriber(subscribers, topic, send)
-        }
-      }
-
-      for (const topic of next) {
-        if (!topics.has(topic)) {
-          let clients = subscribers.get(topic)
-
-          if (!clients) {
-            clients = new Set()
-            subscribers.set(topic, clients)
-          }
-
-          clients.add(send)
-        }
-      }
-
-      topics = next
-    },
-    close() {
-      for (const topic of topics) {
-        removeSubscriber(subscribers, topic, send)
-      }
+  for (const topic of current) {
+    if (!next.has(topic)) {
+      webSocket.unsubscribe(topic)
     }
   }
+
+  for (const topic of next) {
+    if (!current.has(topic)) {
+      webSocket.subscribe(topic)
+    }
+  }
+
+  webSocket.data.topics = next
 }

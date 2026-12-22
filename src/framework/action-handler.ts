@@ -1,4 +1,4 @@
-import { getContext } from './context.ts'
+import { getContext, getRequestHost, textResponse } from './context.ts'
 import { getApiFunction } from './jsx.ts'
 
 import { StatusCodes } from 'http-status-codes'
@@ -6,30 +6,12 @@ import { StatusCodes } from 'http-status-codes'
 function getSafeRedirectLocation(request: Request): string {
   const referer = request.headers.get('referer')
   const url = referer ? URL.parse(referer) : undefined
-  const expectedHost =
-    request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
-    request.headers.get('host')
 
-  if (!url || url.host !== expectedHost) {
+  if (!url || url.host !== getRequestHost(request)) {
     return '/'
   }
 
   return `${url.pathname}${url.search}`
-}
-
-function textResponse(
-  status: number,
-  message: string,
-  extraHeaders?: Record<string, string>
-): Response {
-  return new Response(message, {
-    status,
-    headers: {
-      'Cache-Control': 'no-store',
-      'Content-Type': 'text/plain; charset=utf-8',
-      ...extraHeaders
-    }
-  })
 }
 
 async function readForm(

@@ -66,13 +66,8 @@ export interface RequestContext
   preloadAssets?: Map<string, StaticAsset>
 }
 
-export interface LiveConnection {
-  update(message: string): void
-  close(): void
-}
-
 export interface WebSocketData {
-  connection?: LiveConnection
+  topics: Set<string>
 }
 
 export type LiveSocket = ServerWebSocket<WebSocketData>

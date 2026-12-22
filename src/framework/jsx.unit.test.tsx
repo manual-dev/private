@@ -1,7 +1,6 @@
 import { renderToString } from './jsx.ts'
 
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { expect, test } from 'bun:test'
 
 test('renders elements and escapes text and attributes', () => {
   const page = (
@@ -13,8 +12,7 @@ test('renders elements and escapes text and attributes', () => {
     </p>
   )
 
-  assert.equal(
-    renderToString(page),
+  expect(renderToString(page)).toBe(
     '<p title="&lt;hello&gt;" class="message">a &amp; b</p>'
   )
 })
@@ -28,8 +26,7 @@ test('renders fragments, nested elements, and boolean attributes', () => {
     </>
   )
 
-  assert.equal(
-    renderToString(page),
+  expect(renderToString(page)).toBe(
     '<label for="name">name</label><input disabled><strong>hello</strong>'
   )
 })
