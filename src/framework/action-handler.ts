@@ -1,5 +1,4 @@
 import { getContext } from './context.ts'
-import { getApiFunction } from './jsx.ts'
 
 import { StatusCodes } from 'http-status-codes'
 
@@ -35,11 +34,9 @@ async function readForm(
 }
 
 export async function actionHandler(): Promise<Response> {
-  const { params, request, headers } = getContext()
+  const { action: apiFunction, request, headers } = getContext()
 
   headers.set('Cache-Control', 'no-store')
-
-  const apiFunction = params.fn && getApiFunction(params.fn)
 
   if (!apiFunction) {
     return new Response('Method not found', {

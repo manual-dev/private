@@ -1,6 +1,6 @@
 import { getContext } from './context.ts'
 
-import type { ActionFunction, ViewComponent } from './types.ts'
+import type { ViewComponent } from './types.ts'
 
 const html = Symbol.for('dforum.html')
 const voidElements = new Set([
@@ -19,31 +19,6 @@ const voidElements = new Set([
   'track',
   'wbr'
 ])
-
-const apiFunctions = new Map<string, ActionFunction>()
-
-export function getApiFunction(
-  id: string
-): ActionFunction | undefined {
-  return apiFunctions.get(id)
-}
-
-function getApiHref(
-  scope: string | undefined,
-  handler: ActionFunction
-): string {
-  if (!scope || !handler.name) {
-    throw new TypeError(
-      'Form api functions need a name and a view scope.'
-    )
-  }
-
-  const id = `${scope}/${handler.name}`
-
-  apiFunctions.set(id, handler)
-
-  return `/api?fn=${id}`
-}
 
 function renderChildren(children: unknown): string {
   if (Array.isArray(children)) {
@@ -79,9 +54,6 @@ export interface JsxProps extends Record<string, unknown> {
   children?: unknown
   key?: unknown
   ref?: unknown
-  method?: unknown
-  src?: string
-  action?: unknown
 }
 
 export function jsx(
@@ -90,14 +62,8 @@ export function jsx(
   key?: unknown
 ): unknown {
   const props: JsxProps = { ...properties, key }
-  const actionForm =
-    type === 'form' && typeof props.action === 'function'
 
   delete props.key
-
-  if (type === 'form' && props.method == null) {
-    props.method = 'post'
-  }
 
   if (type === Fragment) {
     return props.children
@@ -131,17 +97,6 @@ export function jsx(
       continue
     }
 
-    if (name === 'action' && typeof value === 'function') {
-      if (type !== 'form') {
-        throw new TypeError(
-          'form action requires a named function inside the view.'
-        )
-      }
-
-      attributes += ` action="${Bun.escapeHTML(getApiHref(getContext().apiScope, value as ActionFunction))}"`
-      continue
-    }
-
     attributes +=
       value === true
         ? ` ${name}`
@@ -149,14 +104,11 @@ export function jsx(
   }
 
   const openingTag = `<${type}${attributes}>`
-  const actionMarker = actionForm
-    ? `<input type="hidden" name="_dforum_client" value="1" disabled><input type="hidden" name="_dforum_csrf" value="${Bun.CSRF.generate()}">`
-    : ''
 
   return {
     [html]: voidElements.has(type)
       ? openingTag
-      : `${openingTag}${actionMarker}${renderChildren(props.children)}</${type}>`
+      : `${openingTag}${renderChildren(props.children)}</${type}>`
   }
 }
 

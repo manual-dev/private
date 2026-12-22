@@ -3,6 +3,7 @@ import type { DocumentComponent, ViewComponent } from './types.ts'
 export interface ViewModule {
   default: ViewComponent
   route?: string
+  [exportName: string]: unknown
 }
 
 export const viewModules = import.meta.glob<ViewModule>(

@@ -1,8 +1,9 @@
 import { db } from '#database'
+import { Form } from '#form'
 
 export const route = '/api-demo'
 
-function echo({ data }) {
+export function echo({ data }) {
   const { version } = db!
     .query('SELECT sqlite_version() AS version')
     .get() as {
@@ -20,7 +21,7 @@ export default () => {
     <>
       <h1>try an api function</h1>
       <p>submit this form to see the api response</p>
-      <form
+      <Form
         action={echo}
         class='form'
       >
@@ -32,7 +33,7 @@ export default () => {
           />
         </label>
         <button>send</button>
-      </form>
+      </Form>
     </>
   )
 }

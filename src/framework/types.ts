@@ -29,7 +29,7 @@ export interface DocumentComponent extends ViewMetadata {
 export interface RouteDefinition {
   handler: () => Response | Promise<Response>
   View?: ViewComponent
-  apiScope?: string
+  action?: ActionFunction
 }
 
 export interface CompiledRoute {
@@ -53,7 +53,6 @@ export interface RequestContext
   statusCode: number
   headers: Headers
   subscriptions?: Set<string>
-  apiScope?: string
   browserScripts?: Set<string>
   pageStylesheets?: Set<string>
 }

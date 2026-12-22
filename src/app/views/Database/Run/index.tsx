@@ -1,5 +1,6 @@
-import { db } from '#database'
 import { publish, subscribe } from '#context'
+import { db } from '#database'
+import { Form } from '#form'
 
 import Button from '../Button/index.tsx'
 
@@ -17,7 +18,7 @@ function getRows() {
     .all() as { id: number; message: string; created_at: string }[]
 }
 
-function addRow({ data }) {
+export function addRow({ data }) {
   db!
     .query(
       `
@@ -44,7 +45,7 @@ export default () => {
       </p>
       <h1>bun sqlite with a form</h1>
       <p>the form inserts a row, then redirects back to this list.</p>
-      <form action={addRow}>
+      <Form action={addRow}>
         <label>
           message
           <input
@@ -53,7 +54,7 @@ export default () => {
           />
         </label>
         <button>add row</button>
-      </form>
+      </Form>
       <h2>rows</h2>
       <ol>
         {rows.map((row) => (

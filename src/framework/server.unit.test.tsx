@@ -7,7 +7,9 @@ test('returns the home view route', () => {
 
   expect(route?.handler.name).toBe('viewHandler')
   expect(typeof route?.View).toBe('function')
-  expect(route?.apiScope).toBe('Home')
+  expect(typeof getRoute('/api?fn=live/refresh')?.action).toBe(
+    'function'
+  )
 })
 
 test('uses the not found view for an unmatched path', () => {

@@ -7,6 +7,7 @@
     "#http": "./src/framework/http.ts",
     "#context": "./src/framework/context.ts",
     "#i18n": "./src/framework/i18n.ts",
+    "#form": "./src/framework/form.tsx",
     "#jsx/jsx-runtime": "./src/framework/jsx.ts",
     "#database": "./src/framework/database.ts",
     "#media": "./src/framework/media.ts"

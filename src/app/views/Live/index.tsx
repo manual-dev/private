@@ -1,8 +1,9 @@
 import { publish, subscribe } from '#context'
+import { Form } from '#form'
 
 export const route = '/live'
 
-function refresh() {
+export function refresh() {
   publish('live-demo')
 }
 
@@ -17,9 +18,9 @@ export default () => {
         tab.
       </p>
       <p>this page rendered at {new Date().toISOString()}.</p>
-      <form action={refresh}>
+      <Form action={refresh}>
         <button>refresh all open tabs</button>
-      </form>
+      </Form>
     </>
   )
 }

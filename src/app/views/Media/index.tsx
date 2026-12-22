@@ -1,4 +1,5 @@
 import { publish, subscribe } from '#context'
+import { Form } from '#form'
 import { deleteMedia, listMedia, saveMedia } from '#media'
 
 export const route = '/media-demo'
@@ -15,7 +16,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
-async function uploadImage({
+export async function uploadImage({
   data
 }: {
   data: Record<string, FormDataEntryValue | FormDataEntryValue[]>
@@ -33,7 +34,7 @@ async function uploadImage({
   publish('media')
 }
 
-async function removeImage({
+export async function removeImage({
   data
 }: {
   data: Record<string, FormDataEntryValue | FormDataEntryValue[]>
@@ -67,7 +68,7 @@ export default () => {
         </p>
       </header>
 
-      <form
+      <Form
         action={uploadImage}
         enctype='multipart/form-data'
         class='media-upload-form'
@@ -83,7 +84,7 @@ export default () => {
           <span data-file-label>Choose images to upload</span>
         </label>
         <button type='submit'>upload image</button>
-      </form>
+      </Form>
 
       {items.length === 0 ? (
         <p class='media-empty'>
@@ -179,7 +180,7 @@ export default () => {
                     >
                       download original
                     </a>
-                    <form action={removeImage}>
+                    <Form action={removeImage}>
                       <input
                         type='hidden'
                         name='id'
@@ -191,7 +192,7 @@ export default () => {
                       >
                         delete
                       </button>
-                    </form>
+                    </Form>
                   </div>
                 </div>
               </article>

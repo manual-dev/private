@@ -1,10 +1,11 @@
 import { getContext } from '#context'
+import { Form } from '#form'
 import { isLocale, t } from '#i18n'
 import copy from './copy.ts'
 
 import { StatusCodes } from 'http-status-codes'
 
-function setLanguage({ data }) {
+export function setLanguage({ data }) {
   const { request } = getContext()
 
   if (!isLocale(data.locale)) {
@@ -29,7 +30,7 @@ export default ({ locale, locales }) => {
   }
 
   return (
-    <form action={setLanguage}>
+    <Form action={setLanguage}>
       <label>
         {t(copy.language)}
         <select name='locale'>
@@ -44,6 +45,6 @@ export default ({ locale, locales }) => {
         </select>
       </label>
       <button type='submit'>{t(copy.use)}</button>
-    </form>
+    </Form>
   )
 }
