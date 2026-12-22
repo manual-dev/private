@@ -140,7 +140,11 @@ export function listMedia(ownerId?: number): MediaRecord[] {
   const db = getDb()
   const rows = (
     ownerId === undefined
-      ? db.query(`SELECT ${MEDIA_COLUMNS} FROM media ORDER BY id DESC`).all()
+      ? db
+          .query(
+            `SELECT ${MEDIA_COLUMNS} FROM media ORDER BY id DESC`
+          )
+          .all()
       : db
           .query(
             `SELECT ${MEDIA_COLUMNS} FROM media WHERE owner_id = ? ORDER BY id DESC`
@@ -166,7 +170,9 @@ export async function saveMedia({
   const data = await file.bytes()
   const digest = sha256(data)
   const existing = db
-    .query('SELECT id FROM media WHERE owner_id = ? AND original_hash = ?')
+    .query(
+      'SELECT id FROM media WHERE owner_id = ? AND original_hash = ?'
+    )
     .get(ownerId, digest) as { id: number } | undefined
 
   if (existing) {
@@ -200,7 +206,9 @@ export async function saveMedia({
 
   const variants = await Promise.all(
     widths.map(async (width) => {
-      const image = new Bun.Image(data, { maxPixels: MAX_INPUT_PIXELS })
+      const image = new Bun.Image(data, {
+        maxPixels: MAX_INPUT_PIXELS
+      })
         .resize(width)
         .webp({ quality: 80 })
       const encoded = await image.bytes()
@@ -217,7 +225,10 @@ export async function saveMedia({
   await Promise.all([
     Bun.write(path.join(ORIGINALS_DIR, digest), data),
     ...variants.map((variant) =>
-      Bun.write(path.join(VARIANTS_DIR, `${variant.hash}.webp`), variant.data)
+      Bun.write(
+        path.join(VARIANTS_DIR, `${variant.hash}.webp`),
+        variant.data
+      )
     )
   ])
 
@@ -262,7 +273,9 @@ export async function saveMedia({
 
     return (
       db
-        .query('SELECT id FROM media WHERE owner_id = ? AND original_hash = ?')
+        .query(
+          'SELECT id FROM media WHERE owner_id = ? AND original_hash = ?'
+        )
         .get(ownerId, digest) as { id: number }
     ).id
   })()
@@ -288,7 +301,9 @@ export async function deleteMedia(id: number): Promise<boolean> {
       .query('SELECT 1 FROM media WHERE original_hash = ?')
       .get(record.originalHash)
   ) {
-    deletions.push(deleteIfExists(path.join(ORIGINALS_DIR, record.originalHash)))
+    deletions.push(
+      deleteIfExists(path.join(ORIGINALS_DIR, record.originalHash))
+    )
   }
 
   const hasVariantRef = db.prepare(

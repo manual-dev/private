@@ -4,7 +4,10 @@ import type { ActionFunction } from './types.ts'
 const actions = new Map<string, ActionFunction>()
 const actionUrls = new WeakMap<ActionFunction, string>()
 
-export function registerAction(id: string, handler: ActionFunction): void {
+export function registerAction(
+  id: string,
+  handler: ActionFunction
+): void {
   actions.set(id, handler)
   actionUrls.set(handler, `/api?fn=${id}`)
 }

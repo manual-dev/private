@@ -36,10 +36,10 @@ export default ({
             />
           ))}
           {children}
-          <LanguagePicker
+          {/* <LanguagePicker
             locale={locale}
             locales={locales}
-          />
+          /> */}
           {browserScripts.map((src) => (
             <script
               type='module'

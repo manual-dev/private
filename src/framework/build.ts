@@ -17,20 +17,21 @@ export async function buildBrowserAssets(): Promise<string> {
 
   const entrypoints = [clientEntry]
   const files: Record<string, string> = {}
-  const targets = new Map<
-    string,
-    { assign: (href: string) => void }
-  >([
+  const targets = new Map<string, { assign: (href: string) => void }>(
     [
-      clientEntry,
-      { assign: (href) => (Document.browserScript = href) }
+      [
+        clientEntry,
+        { assign: (href) => (Document.browserScript = href) }
+      ]
     ]
-  ])
+  )
 
   await Promise.all(
     Object.entries(viewModules).map(async ([file, mod]) => {
       const dir = new URL('./', new URL(file, import.meta.url))
-      const browserFile = Bun.fileURLToPath(new URL('browser.ts', dir))
+      const browserFile = Bun.fileURLToPath(
+        new URL('browser.ts', dir)
+      )
       const styleFile = Bun.fileURLToPath(new URL('style.css', dir))
 
       if (await Bun.file(browserFile).exists()) {
@@ -79,7 +80,10 @@ export async function buildBrowserAssets(): Promise<string> {
   })
 
   if (!result.success) {
-    throw new AggregateError(result.logs, 'Browser asset build failed')
+    throw new AggregateError(
+      result.logs,
+      'Browser asset build failed'
+    )
   }
 
   for (const [outFile, meta] of Object.entries(

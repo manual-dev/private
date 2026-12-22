@@ -14,7 +14,9 @@ const catalogs = new Map<string, IntlShape>([
   ]
 ])
 
-const localeFiles = [...new Bun.Glob('*.json').scanSync(localeDirectory)]
+const localeFiles = [
+  ...new Bun.Glob('*.json').scanSync(localeDirectory)
+]
 const loadedCatalogs = await Promise.all(
   localeFiles.map(async (file) => ({
     locale: new Intl.Locale(path.basename(file, '.json')).toString(),

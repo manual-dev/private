@@ -45,7 +45,8 @@ export async function uploadHandler(): Promise<Response> {
   const files = form
     .getAll('file')
     .filter(
-      (entry): entry is File => entry instanceof File && entry.size > 0
+      (entry): entry is File =>
+        entry instanceof File && entry.size > 0
     )
 
   if (!files.length) {

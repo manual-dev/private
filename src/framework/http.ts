@@ -11,7 +11,12 @@ import type { Server } from 'bun'
 
 export { closeDatabase, openDatabase }
 export { getRoute }
-export { getContext, publish, requests, subscribe } from './context.ts'
+export {
+  getContext,
+  publish,
+  requests,
+  subscribe
+} from './context.ts'
 
 export async function handleRequest(
   request: Request
