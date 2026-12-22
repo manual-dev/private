@@ -31,6 +31,8 @@ if (isServerEntry) {
   await runMigrations({ watch: true })
 }
 
-if (isServerEntry || !existsSync(staticDir)) {
+const manifestPath = resolve(rootDir, 'dist/manifest.json')
+
+if (isServerEntry || !existsSync(staticDir) || !existsSync(manifestPath)) {
   await buildClientAssets(viewsDir, staticDir)
 }

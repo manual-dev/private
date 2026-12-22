@@ -1,19 +1,71 @@
 import { publicPlugin } from './public.ts'
 
-import { mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { mkdirSync, rmSync } from 'node:fs'
+import { relative, resolve } from 'node:path'
+
+export type AssetManifest = Record<string, string>
 
 const frameworkDir = resolve(import.meta.dir, '..')
 const rootDir = resolve(frameworkDir, '../..')
 const defaultViewsDir = resolve(rootDir, 'src/app/views')
 const defaultStaticDir = resolve(rootDir, 'dist/static')
+const defaultManifestPath = resolve(rootDir, 'dist/manifest.json')
 const defaultClientEntry = resolve(frameworkDir, 'client/client.ts')
 const watchFilePattern = /\.(?:css|ts|tsx|js|jsx|mjs)$/
+
+function toLogicalUrl(entryPoint: string, viewsDir: string): string {
+  const file = resolve(entryPoint)
+
+  if (file === defaultClientEntry) {
+    return '/static/client.js'
+  }
+
+  const rel = relative(viewsDir, file).replaceAll('\\', '/')
+
+  return rel.endsWith('.ts')
+    ? `/static/${rel.slice(0, -3)}.js`
+    : `/static/${rel}`
+}
+
+function toStaticUrl(outputPath: string): string {
+  const normalized = outputPath.replaceAll('\\', '/')
+  const rel = normalized.startsWith('./') ? normalized.slice(2) : normalized
+
+  return `/static/${rel}`
+}
+
+function collectManifest(
+  outputs: Record<string, { entryPoint?: string }>,
+  viewsDir: string
+): AssetManifest {
+  const manifest: AssetManifest = {}
+
+  for (const [outputPath, meta] of Object.entries(outputs)) {
+    if (!meta.entryPoint) {
+      continue
+    }
+
+    manifest[toLogicalUrl(meta.entryPoint, viewsDir)] = toStaticUrl(outputPath)
+  }
+
+  return manifest
+}
+
+export async function readAssetManifest(
+  manifestPath = defaultManifestPath
+): Promise<AssetManifest> {
+  const file = Bun.file(manifestPath)
+
+  return (await file.exists()) ? await file.json() : {}
+}
 
 export async function buildClientAssets(
   viewsDir = defaultViewsDir,
   staticDir = defaultStaticDir
-): Promise<void> {
+): Promise<AssetManifest> {
+  const manifestPath = resolve(staticDir, '..', 'manifest.json')
+
+  rmSync(staticDir, { recursive: true, force: true })
   mkdirSync(staticDir, { recursive: true })
 
   const viewEntries = [...new Bun.Glob('**/{browser.ts,style.css}').scanSync(viewsDir)]
@@ -30,7 +82,7 @@ export async function buildClientAssets(
       minify: true,
       sourcemap: 'external',
       publicPath: '/static/',
-      naming: '[name].[ext]',
+      naming: '[name]-[hash].[ext]',
       metafile: true
     }),
     Bun.build({
@@ -45,7 +97,7 @@ export async function buildClientAssets(
       sourcemap: 'external',
       publicPath: '/static/',
       external: ['/public/*'],
-      naming: { entry: '[dir]/[name].[ext]', chunk: 'chunks/[hash].[ext]' },
+      naming: { entry: '[dir]/[name]-[hash].[ext]', chunk: 'chunks/[hash].[ext]' },
       metafile: true
     })
   ])
@@ -55,6 +107,13 @@ export async function buildClientAssets(
       throw new AggregateError(result.logs, 'Browser asset build failed')
     }
   }
+
+  const manifest: AssetManifest = {
+    ...collectManifest(clientResult.metafile?.outputs ?? {}, viewsDir),
+    ...collectManifest(viewsResult.metafile?.outputs ?? {}, viewsDir)
+  }
+
+  await Bun.write(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
 
   const inputs = new Set([
     ...Object.keys(clientResult.metafile?.inputs ?? {}),
@@ -68,4 +127,6 @@ export async function buildClientAssets(
       await import(file, { with: { type: 'text' } })
     }
   }
+
+  return manifest
 }

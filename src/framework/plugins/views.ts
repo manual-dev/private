@@ -1,6 +1,9 @@
+import { readAssetManifest } from './assets.ts'
 import { readViewRoute, relativeViewDir } from './shared.ts'
 
 import path from 'node:path'
+
+import type { AssetManifest } from './assets.ts'
 
 const virtualViewsPattern = /^virtual:views$/
 const anyPathPattern = /.*/
@@ -37,9 +40,14 @@ async function resolveLocalImport(
   return undefined
 }
 
+function resolveAssetUrl(logicalUrl: string, manifest: AssetManifest): string {
+  return manifest[logicalUrl] ?? logicalUrl
+}
+
 async function collectViewAssets(
   entryFile: string,
   root: string,
+  manifest: AssetManifest,
   excludeStylesheets: ReadonlySet<string> = new Set()
 ): Promise<{ stylesheets: string[]; scripts: string[] }> {
   const stylesheets = new Set<string>()
@@ -70,7 +78,7 @@ async function collectViewAssets(
     ])
 
     if (hasCss) {
-      const href = `/static/${rel}/style.css`
+      const href = resolveAssetUrl(`/static/${rel}/style.css`, manifest)
 
       if (!excludeStylesheets.has(href)) {
         stylesheets.add(href)
@@ -78,7 +86,7 @@ async function collectViewAssets(
     }
 
     if (hasJs) {
-      scripts.add(`/static/${rel}/browser.js`)
+      scripts.add(resolveAssetUrl(`/static/${rel}/browser.js`, manifest))
     }
 
     const scanner = file.endsWith('.tsx') ? tsxTranspiler : tsTranspiler
@@ -99,11 +107,14 @@ async function collectViewAssets(
   return { stylesheets: [...stylesheets], scripts: [...scripts] }
 }
 
-export async function buildViewsModule(viewsDir = defaultViewsDir): Promise<string> {
+export async function buildViewsModule(
+  viewsDir = defaultViewsDir,
+  manifest: AssetManifest = {}
+): Promise<string> {
   const root = path.resolve(viewsDir)
   const rootFile = path.join(root, '@Root/index.tsx')
   const rootCss = (await Bun.file(path.join(root, '@Root/style.css')).exists())
-    ? ['/static/@Root/style.css']
+    ? [resolveAssetUrl('/static/@Root/style.css', manifest)]
     : []
   const rootCssSet = new Set(rootCss)
   const files = [...new Bun.Glob('**/index.tsx').scanSync(root)].sort()
@@ -121,7 +132,7 @@ export async function buildViewsModule(viewsDir = defaultViewsDir): Promise<stri
     }
 
     const alias = `V${count++}`
-    const assets = await collectViewAssets(file, root, rootCssSet)
+    const assets = await collectViewAssets(file, root, manifest, rootCssSet)
     const entryLiteral = `{ render: ${alias}, stylesheets: ${JSON.stringify(assets.stylesheets)}, scripts: ${JSON.stringify(assets.scripts)} }`
 
     imports.push(`import ${alias} from ${JSON.stringify(file)}`)
@@ -138,7 +149,8 @@ export async function buildViewsModule(viewsDir = defaultViewsDir): Promise<stri
     }
   }
 
-  const documentLiteral = `{ render: Document, stylesheets: ${JSON.stringify(rootCss)}, scripts: ["/static/client.js"] }`
+  const clientScripts = [resolveAssetUrl('/static/client.js', manifest)]
+  const documentLiteral = `{ render: Document, stylesheets: ${JSON.stringify(rootCss)}, scripts: ${JSON.stringify(clientScripts)} }`
 
   return `${imports.join('\n')}\n\nexport const document = ${documentLiteral}\nexport const views = {\n${entries.join(',\n')}\n}\n`
 }
@@ -152,7 +164,7 @@ export const viewsPlugin: Bun.BunPlugin = {
     }))
 
     build.onLoad({ filter: anyPathPattern, namespace: 'virtual-views' }, async () => ({
-      contents: await buildViewsModule(defaultViewsDir),
+      contents: await buildViewsModule(defaultViewsDir, await readAssetManifest()),
       loader: 'js'
     }))
   }
