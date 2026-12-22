@@ -1,10 +1,15 @@
 import { mkdirSync } from 'node:fs'
 import { buildBrowserAssets } from './build.ts'
-import { closeDatabase, openDatabase } from './database.ts'
-import { startHttpServer } from './http.ts'
-import { ORIGINALS_DIR, VARIANTS_DIR } from './media.ts'
 
-const staticDir = await buildBrowserAssets()
+const { staticDir, watchFiles } = await buildBrowserAssets()
+
+for (const file of watchFiles) {
+  await import(file, { with: { type: 'text' } })
+}
+
+const { closeDatabase, openDatabase } = await import('./database.ts')
+const { startHttpServer } = await import('./http.ts')
+const { ORIGINALS_DIR, VARIANTS_DIR } = await import('./media.ts')
 
 await openDatabase()
 mkdirSync(ORIGINALS_DIR, { recursive: true })

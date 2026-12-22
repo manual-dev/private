@@ -1,6 +1,7 @@
 import { getContext } from './context.ts'
 import { locales } from './i18n.ts'
 import { renderToString } from './jsx.ts'
+import { getClientScript, getViewAssets } from './view-assets.ts'
 import { Document } from './view-modules.ts'
 
 import { StatusCodes } from 'http-status-codes'
@@ -9,6 +10,9 @@ export function viewHandler(): Response {
   const context = getContext()
   const { request, headers } = context
   const View = context.View!
+  const viewAssets = getViewAssets(View)
+  const rootAssets = getViewAssets(Document)
+  const entryScript = viewAssets?.browserScript ?? getClientScript()
 
   if (request.method !== 'GET') {
     return new Response('Method not allowed', {
@@ -18,18 +22,16 @@ export function viewHandler(): Response {
   }
 
   context.subscriptions = new Set()
-  const entryScript = View.browserScript ?? Document.browserScript
-
   context.browserScripts = new Set(entryScript ? [entryScript] : [])
   context.pageStylesheets = new Set(
-    View.stylesheet ? [View.stylesheet] : []
+    viewAssets?.stylesheet ? [viewAssets.stylesheet] : []
   )
 
   const html = renderToString(
     Document({
       children: View(),
       browserScripts: [...context.browserScripts],
-      rootStylesheet: Document.stylesheet,
+      rootStylesheet: rootAssets?.stylesheet,
       pageStylesheets: [...context.pageStylesheets],
       locale: context.locale,
       locales,

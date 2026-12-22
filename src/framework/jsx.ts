@@ -1,4 +1,5 @@
 import { getContext } from './context.ts'
+import { getViewAssets } from './view-assets.ts'
 
 import type { ViewComponent } from './types.ts'
 
@@ -71,14 +72,14 @@ export function jsx(
 
   if (typeof type === 'function') {
     const context = getContext()
-    const View = type as ViewComponent
+    const assets = getViewAssets(type as ViewComponent)
 
-    if (View.stylesheet) {
-      context.pageStylesheets?.add(View.stylesheet)
+    if (assets?.stylesheet) {
+      context.pageStylesheets?.add(assets.stylesheet)
     }
 
-    if (View.browserScript) {
-      context.browserScripts?.add(View.browserScript)
+    if (assets?.browserScript) {
+      context.browserScripts?.add(assets.browserScript)
     }
 
     return type(props)

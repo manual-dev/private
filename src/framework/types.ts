@@ -1,13 +1,6 @@
 import type { IntlShape } from '@formatjs/intl'
 
-export interface ViewMetadata {
-  stylesheet?: string
-  browserScript?: string
-}
-
-export interface ViewComponent<
-  P = Record<string, unknown>
-> extends ViewMetadata {
+export interface ViewComponent<P = Record<string, unknown>> {
   (props?: P): unknown
 }
 
@@ -21,7 +14,7 @@ export interface DocumentProps {
   liveTopics: Set<string>
 }
 
-export interface DocumentComponent extends ViewMetadata {
+export interface DocumentComponent {
   (props: DocumentProps): unknown
 }
 

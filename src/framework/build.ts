@@ -1,63 +1,119 @@
-import { dirname, resolve } from 'node:path'
-import {
-  staticAssetBuildPlugin,
-  writeStaticAssets
-} from './assets.ts'
-import { Document, viewModules } from './view-modules.ts'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { dirname, extname, relative, resolve } from 'node:path'
+
+import type { BuildManifest } from './view-assets.ts'
 
 const rootDir = resolve(import.meta.dir, '../..')
 const srcDir = resolve(rootDir, 'src')
+const viewsDir = resolve(srcDir, 'app/views')
 const staticDir = resolve(rootDir, 'dist/static')
+const manifestPath = resolve(rootDir, 'dist/manifest.json')
 const clientEntry = resolve(import.meta.dir, 'client/index.ts')
 
-export async function buildBrowserAssets(): Promise<string> {
+const assetPattern =
+  /\.(?:svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|eot)$/i
+const assetGlob = new Bun.Glob(
+  '**/*.{svg,png,jpg,jpeg,webp,avif,gif,ico,woff,woff2,ttf,otf,eot}'
+)
+const viewGlob = new Bun.Glob('**/index.tsx')
+
+export interface BuildResult {
+  staticDir: string
+  manifestPath: string
+  watchFiles: string[]
+}
+
+export async function buildBrowserAssets(): Promise<BuildResult> {
+  mkdirSync(staticDir, { recursive: true })
+
+  const manifest: BuildManifest = { views: {}, assets: {} }
+  const writes: Promise<number>[] = []
+
+  const emitAsset = (filePath: string): string => {
+    const key = relative(rootDir, filePath).replaceAll('\\', '/')
+    const existing = manifest.assets[key]
+
+    if (existing) {
+      return existing
+    }
+
+    const bytes = readFileSync(filePath)
+    const hash = Bun.hash(bytes).toString(36)
+    const filename = `${hash}${extname(filePath).toLowerCase()}`
+    const href = `/static/${filename}`
+
+    manifest.assets[key] = href
+    writes.push(Bun.write(resolve(staticDir, filename), bytes))
+
+    return href
+  }
+
+  for (const rel of assetGlob.scanSync(viewsDir)) {
+    emitAsset(resolve(viewsDir, rel))
+  }
 
   const entrypoints = [clientEntry]
   const files: Record<string, string> = {}
-  const targets = new Map<string, { assign: (href: string) => void }>(
-    [
-      [
-        clientEntry,
-        { assign: (href) => (Document.browserScript = href) }
-      ]
-    ]
-  )
+  const targets = new Map<
+    string,
+    { key: string; field: 'browserScript' | 'stylesheet' }
+  >()
 
-  await Promise.all(
-    Object.entries(viewModules).map(async ([file, mod]) => {
-      const dir = new URL('./', new URL(file, import.meta.url))
-      const browserFile = Bun.fileURLToPath(
-        new URL('browser.ts', dir)
-      )
-      const styleFile = Bun.fileURLToPath(new URL('style.css', dir))
+  for (const rel of viewGlob.scanSync(viewsDir)) {
+    const viewFile = resolve(viewsDir, rel)
+    const viewKey = relative(rootDir, viewFile).replaceAll('\\', '/')
+    const viewDir = dirname(viewFile)
+    const browserFile = resolve(viewDir, 'browser.ts')
+    const styleFile = resolve(viewDir, 'style.css')
 
-      if (await Bun.file(browserFile).exists()) {
-        const virtualEntry = resolve(
-          dirname(browserFile),
-          '__entry.ts'
-        )
+    if (await Bun.file(browserFile).exists()) {
+      const virtualEntry = resolve(viewDir, '__entry.ts')
 
-        files[virtualEntry] =
-          `import ${JSON.stringify(clientEntry)}; import ${JSON.stringify(browserFile)};`
-        entrypoints.push(virtualEntry)
-        targets.set(virtualEntry, {
-          assign: (href) => (mod.default.browserScript = href)
-        })
-      }
+      files[virtualEntry] =
+        `import ${JSON.stringify(clientEntry)}; import ${JSON.stringify(browserFile)};`
+      entrypoints.push(virtualEntry)
+      targets.set(virtualEntry, {
+        key: viewKey,
+        field: 'browserScript'
+      })
+    }
 
-      if (await Bun.file(styleFile).exists()) {
-        entrypoints.push(styleFile)
-        targets.set(styleFile, {
-          assign: (href) => (mod.default.stylesheet = href)
-        })
-      }
-    })
-  )
+    if (await Bun.file(styleFile).exists()) {
+      entrypoints.push(styleFile)
+      targets.set(styleFile, {
+        key: viewKey,
+        field: 'stylesheet'
+      })
+    }
+  }
+
+  const assetPlugin: Bun.BunPlugin = {
+    name: 'dforum-build-assets',
+    setup(build) {
+      build.onResolve({ filter: assetPattern }, (args) => {
+        if (
+          args.kind !== 'url-token' ||
+          /^(?:https?:|data:|\/)/.test(args.path)
+        ) {
+          return null
+        }
+
+        const filePath = resolve(dirname(args.importer), args.path)
+
+        return { path: emitAsset(filePath), external: true }
+      })
+
+      build.onLoad({ filter: assetPattern }, (args) => ({
+        contents: `export default ${JSON.stringify(emitAsset(args.path))}`,
+        loader: 'js'
+      }))
+    }
+  }
 
   const result = await Bun.build({
     entrypoints,
     files,
-    plugins: [staticAssetBuildPlugin],
+    plugins: [assetPlugin],
     root: srcDir,
     outdir: staticDir,
     target: 'browser',
@@ -87,24 +143,36 @@ export async function buildBrowserAssets(): Promise<string> {
     const entry = resolve(meta.entryPoint)
     const href = `/static/${outFile.replace(/^\.\//, '')}`
 
-    targets.get(entry)?.assign(href)
-  }
-
-  await writeStaticAssets(staticDir)
-
-  for (const input of Object.keys(result.metafile?.inputs ?? {})) {
-    const file = resolve(input)
-
-    if (
-      file in files ||
-      file.includes('/node_modules/') ||
-      !/\.(?:css|ts|tsx|js|jsx|mjs)$/.test(file)
-    ) {
+    if (entry === clientEntry) {
+      manifest.clientScript = href
       continue
     }
 
-    await import(file, { with: { type: 'text' } })
+    const target = targets.get(entry)
+
+    if (target) {
+      manifest.views[target.key] ??= {}
+      manifest.views[target.key][target.field] = href
+    }
   }
 
-  return staticDir
+  await Promise.all([
+    ...writes,
+    Bun.write(manifestPath, JSON.stringify(manifest, null, 2))
+  ])
+
+  const watchFiles = Object.keys(result.metafile?.inputs ?? {})
+    .map((input) => resolve(input))
+    .filter(
+      (file) =>
+        !(file in files) &&
+        !file.includes('/node_modules/') &&
+        /\.(?:css|ts|tsx|js|jsx|mjs)$/.test(file)
+    )
+
+  return { staticDir, manifestPath, watchFiles }
+}
+
+if (import.meta.main) {
+  await buildBrowserAssets()
 }
