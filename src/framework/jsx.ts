@@ -115,20 +115,7 @@ export function jsx(
       context.browserScripts?.add(View.browserScript)
     }
 
-    if (View.assets) {
-      for (const asset of View.assets) {
-        context.preloadAssets?.set(asset.href, asset)
-      }
-    }
-
     return type(props)
-  }
-
-  if (type === 'img' && props.src?.startsWith('/static/')) {
-    getContext().preloadAssets?.set(props.src, {
-      href: props.src,
-      as: 'image'
-    })
   }
 
   let attributes = ''

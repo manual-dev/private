@@ -15,25 +15,3 @@ export function getContext(): RequestContext {
 
   return context
 }
-
-export function getRequestHost(request: Request): string | null {
-  return (
-    request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
-    request.headers.get('host')
-  )
-}
-
-export function textResponse(
-  status: number,
-  message: string,
-  extraHeaders?: Record<string, string>
-): Response {
-  return new Response(message, {
-    status,
-    headers: {
-      'Cache-Control': 'no-store',
-      'Content-Type': 'text/plain; charset=utf-8',
-      ...extraHeaders
-    }
-  })
-}

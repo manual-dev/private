@@ -13,20 +13,9 @@ export function viewHandler(): Response {
   if (request.method !== 'GET') {
     return new Response('Method not allowed', {
       status: StatusCodes.METHOD_NOT_ALLOWED,
-      headers: {
-        'Allow': 'GET',
-        'Content-Type': 'text/plain; charset=utf-8'
-      }
+      headers: { Allow: 'GET' }
     })
   }
-
-  const appNavigation = request.headers.get('app-navigation') === '1'
-  const initialAssets = new Map(
-    [
-      ...(appNavigation ? [] : (Document.assets ?? [])),
-      ...(View.assets ?? [])
-    ].map((asset) => [asset.href, asset])
-  )
 
   context.subscriptions = new Set()
   context.browserScripts = new Set(
@@ -34,17 +23,13 @@ export function viewHandler(): Response {
       (script): script is string => Boolean(script)
     )
   )
-
   context.pageStylesheets = new Set(
     View.stylesheet ? [View.stylesheet] : []
   )
 
-  context.preloadAssets = initialAssets
-
-  const page = View()
   const html = renderToString(
     Document({
-      children: page,
+      children: View(),
       browserScripts: [...context.browserScripts],
       rootStylesheet: Document.stylesheet,
       pageStylesheets: [...context.pageStylesheets],
@@ -54,7 +39,7 @@ export function viewHandler(): Response {
     })
   )
 
-  headers.set('Vary', 'App-Navigation, Cookie')
+  headers.set('Vary', 'Cookie')
   headers.set('Content-Type', 'text/html; charset=utf-8')
   headers.set(
     'Content-Security-Policy',

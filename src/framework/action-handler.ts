@@ -1,4 +1,4 @@
-import { getContext, getRequestHost, textResponse } from './context.ts'
+import { getContext } from './context.ts'
 import { getApiFunction } from './jsx.ts'
 
 import { StatusCodes } from 'http-status-codes'
@@ -6,8 +6,11 @@ import { StatusCodes } from 'http-status-codes'
 function getSafeRedirectLocation(request: Request): string {
   const referer = request.headers.get('referer')
   const url = referer ? URL.parse(referer) : undefined
+  const host =
+    request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
+    request.headers.get('host')
 
-  if (!url || url.host !== getRequestHost(request)) {
+  if (!url || url.host !== host) {
     return '/'
   }
 
@@ -21,10 +24,10 @@ async function readForm(
     return await request.formData()
   } catch (error) {
     if (error instanceof TypeError) {
-      return textResponse(
-        StatusCodes.BAD_REQUEST,
-        'Invalid form data.'
-      )
+      return new Response('Invalid form data.', {
+        status: StatusCodes.BAD_REQUEST,
+        headers: { 'Cache-Control': 'no-store' }
+      })
     }
 
     throw error
@@ -39,15 +42,17 @@ export async function actionHandler(): Promise<Response> {
   const apiFunction = params.fn && getApiFunction(params.fn)
 
   if (!apiFunction) {
-    return textResponse(StatusCodes.NOT_FOUND, 'Method not found')
+    return new Response('Method not found', {
+      status: StatusCodes.NOT_FOUND,
+      headers: { 'Cache-Control': 'no-store' }
+    })
   }
 
   if (request.method !== 'POST') {
-    return textResponse(
-      StatusCodes.METHOD_NOT_ALLOWED,
-      'Method not allowed',
-      { Allow: 'POST' }
-    )
+    return new Response('Method not allowed', {
+      status: StatusCodes.METHOD_NOT_ALLOWED,
+      headers: { 'Allow': 'POST', 'Cache-Control': 'no-store' }
+    })
   }
 
   const form = await readForm(request)
@@ -59,7 +64,10 @@ export async function actionHandler(): Promise<Response> {
   const csrfToken = form.get('_dforum_csrf')
 
   if (typeof csrfToken !== 'string' || !Bun.CSRF.verify(csrfToken)) {
-    return textResponse(StatusCodes.FORBIDDEN, 'Invalid form token.')
+    return new Response('Invalid form token.', {
+      status: StatusCodes.FORBIDDEN,
+      headers: { 'Cache-Control': 'no-store' }
+    })
   }
 
   const hasClientScript = form.has('_dforum_client')

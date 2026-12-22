@@ -1,4 +1,4 @@
-import { getContext, textResponse } from './context.ts'
+import { getContext } from './context.ts'
 import { getMedia, ORIGINALS_DIR, saveMedia } from './media.ts'
 
 import { StatusCodes } from 'http-status-codes'
@@ -8,21 +8,20 @@ export async function uploadHandler(): Promise<Response> {
   const { request } = getContext()
 
   if (request.method !== 'POST') {
-    return textResponse(
-      StatusCodes.METHOD_NOT_ALLOWED,
-      'Method not allowed',
-      { Allow: 'POST' }
-    )
+    return new Response('Method not allowed', {
+      status: StatusCodes.METHOD_NOT_ALLOWED,
+      headers: { 'Allow': 'POST', 'Cache-Control': 'no-store' }
+    })
   }
 
   const rawContentType = request.headers.get('content-type')
   const essence = rawContentType?.split(';')[0]?.trim().toLowerCase()
 
   if (!rawContentType || essence !== 'multipart/form-data') {
-    return textResponse(
-      StatusCodes.UNSUPPORTED_MEDIA_TYPE,
-      'Expected multipart/form-data.'
-    )
+    return new Response('Expected multipart/form-data.', {
+      status: StatusCodes.UNSUPPORTED_MEDIA_TYPE,
+      headers: { 'Cache-Control': 'no-store' }
+    })
   }
 
   let form: FormData
@@ -30,10 +29,10 @@ export async function uploadHandler(): Promise<Response> {
   try {
     form = await request.formData()
   } catch {
-    return textResponse(
-      StatusCodes.BAD_REQUEST,
-      'Invalid multipart upload.'
-    )
+    return new Response('Invalid multipart upload.', {
+      status: StatusCodes.BAD_REQUEST,
+      headers: { 'Cache-Control': 'no-store' }
+    })
   }
 
   const files = form
@@ -44,10 +43,10 @@ export async function uploadHandler(): Promise<Response> {
     )
 
   if (!files.length) {
-    return textResponse(
-      StatusCodes.BAD_REQUEST,
-      'Missing file field.'
-    )
+    return new Response('Missing file field.', {
+      status: StatusCodes.BAD_REQUEST,
+      headers: { 'Cache-Control': 'no-store' }
+    })
   }
 
   const results = await Promise.all(
@@ -66,10 +65,10 @@ export async function uploadHandler(): Promise<Response> {
   )
 
   if (!items.length) {
-    return textResponse(
-      StatusCodes.UNSUPPORTED_MEDIA_TYPE,
-      'Unsupported or oversized image.'
-    )
+    return new Response('Unsupported or oversized image.', {
+      status: StatusCodes.UNSUPPORTED_MEDIA_TYPE,
+      headers: { 'Cache-Control': 'no-store' }
+    })
   }
 
   return Response.json(

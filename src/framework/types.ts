@@ -1,15 +1,9 @@
 import type { IntlShape } from '@formatjs/intl'
 import type { ServerWebSocket } from 'bun'
 
-export interface StaticAsset {
-  href: string
-  as: 'image' | 'font'
-}
-
 export interface ViewMetadata {
   stylesheet?: string
   browserScript?: string
-  assets?: StaticAsset[]
 }
 
 export interface ViewComponent<
@@ -63,7 +57,6 @@ export interface RequestContext
   apiScope?: string
   browserScripts?: Set<string>
   pageStylesheets?: Set<string>
-  preloadAssets?: Map<string, StaticAsset>
 }
 
 export interface WebSocketData {

@@ -1,4 +1,4 @@
-import { getRequestHost, requests } from './context.ts'
+import { requests } from './context.ts'
 import { closeDatabase, openDatabase } from './database.ts'
 import { getLanguage } from './i18n.ts'
 import {
@@ -53,8 +53,7 @@ export async function handleRequest(
     console.error(error)
 
     return new Response('Internal server error', {
-      status: StatusCodes.INTERNAL_SERVER_ERROR,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      status: StatusCodes.INTERNAL_SERVER_ERROR
     })
   }
 }
@@ -65,8 +64,11 @@ function upgradeLiveSocket(
 ): Response | undefined {
   const origin = request.headers.get('origin')
   const originHost = origin ? URL.parse(origin)?.host : undefined
+  const host =
+    request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
+    request.headers.get('host')
 
-  if (!originHost || originHost !== getRequestHost(request)) {
+  if (!originHost || originHost !== host) {
     return new Response('Forbidden', {
       status: StatusCodes.FORBIDDEN
     })
