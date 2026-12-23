@@ -1,57 +1,96 @@
-import { Icon } from '#ui'
-import { DARK_THEMES, LIGHT_THEMES, THEMES } from './themes.ts'
+import { getContext } from '#context'
+import { Form, Head, Icon } from '#ui'
+import { setGlow, setTheme, toggleFavorite } from './api.ts'
+import {
+  DARK_THEMES,
+  LIGHT_THEMES,
+  THEMES,
+  readThemePreferences,
+  themeStylesheetHref
+} from './themes.ts'
 
 import type { ThemeDef } from './themes.ts'
 
-function Swatch({ t }: { t: ThemeDef }) {
+function Swatch({
+  t,
+  active,
+  fav
+}: {
+  t: ThemeDef
+  active: boolean
+  fav: boolean
+}) {
   const bg = `linear-gradient(135deg, ${t.panel} 52%, ${t.accent} 52%)`
+
   return (
     <div
       class='tp-item'
-      data-tp-mode={t.mode}
-      data-tp-q={`${t.label} ${t.id} ${t.origin} ${t.mode}`.toLowerCase()}
+      data-mode={t.mode}
     >
-      <button
-        type='button'
-        class='tp-swatch'
-        data-tp-pick={t.id}
-        aria-pressed='false'
+      <Form
+        action={setTheme}
+        class='tp-pick-form'
       >
-        <span
-          class='tp-dot'
-          style={`background:${bg}`}
-          aria-hidden='true'
-        />
-        <span class='tp-name'>{t.label}</span>
-      </button>
-      <button
-        type='button'
-        class='tp-pin'
-        data-tp-pin={t.id}
-        aria-pressed='false'
-        aria-label={`Favorite ${t.label}`}
-        title='Pin favorite'
+        <button
+          type='submit'
+          name='theme'
+          value={t.id}
+          class='tp-swatch'
+          aria-pressed={active ? 'true' : 'false'}
+        >
+          <span
+            class='tp-dot'
+            style={`background:${bg}`}
+            aria-hidden='true'
+          />
+          <span class='tp-name'>{t.label}</span>
+        </button>
+      </Form>
+      <Form
+        action={toggleFavorite}
+        class='tp-pin-form'
       >
-        ★
-      </button>
+        <button
+          type='submit'
+          name='theme'
+          value={t.id}
+          class='tp-pin'
+          aria-pressed={fav ? 'true' : 'false'}
+          aria-label={`${fav ? 'Unfavorite' : 'Favorite'} ${t.label}`}
+          title='Pin favorite'
+        >
+          ★
+        </button>
+      </Form>
     </div>
   )
 }
 
 export function ThemePicker() {
+  const cookie = getContext().request.headers.get('cookie') ?? ''
+  const { active, favorites, glow } = readThemePreferences(cookie)
+  const favIds = new Set(favorites.map((t) => t.id))
+
   return (
     <div
       class='tp-root'
       id='tp-root'
     >
+      <Head>
+        <link
+          id='theme-stylesheet'
+          rel='stylesheet'
+          href={themeStylesheetHref(active.id)}
+        />
+      </Head>
+
       <button
         type='button'
         class='tp-trigger'
         id='tp-trigger'
+        popovertarget='tp-panel'
         data-rail-label='Theme'
         data-rail-key='T'
-        aria-expanded='false'
-        aria-controls='tp-panel'
         aria-label='Appearance'
       >
         <Icon
@@ -63,30 +102,16 @@ export function ThemePicker() {
       <div
         class='tp-panel'
         id='tp-panel'
+        popover='auto'
         role='dialog'
         aria-label='Themes'
-        hidden
       >
         <header class='tp-head'>
           <div class='tp-title'>
             <strong>Appearance</strong>
             <span>{THEMES.length}</span>
           </div>
-          <div class='tp-head-right'>
-            <span
-              class='tp-contrast'
-              id='tp-contrast'
-            >
-              AAA
-            </span>
-            <button
-              type='button'
-              class='tp-shuffle'
-              id='tp-shuffle'
-            >
-              Shuffle
-            </button>
-          </div>
+          <span class='tp-contrast'>{active.contrast}</span>
         </header>
 
         <div class='tp-tools'>
@@ -104,20 +129,25 @@ export function ThemePicker() {
           >
             <button
               type='button'
-              data-tp-filter='all'
-              data-active='true'
+              role='tab'
+              value='all'
+              aria-selected='true'
             >
               All ({THEMES.length})
             </button>
             <button
               type='button'
-              data-tp-filter='dark'
+              role='tab'
+              value='dark'
+              aria-selected='false'
             >
               Dark ({DARK_THEMES.length})
             </button>
             <button
               type='button'
-              data-tp-filter='light'
+              role='tab'
+              value='light'
+              aria-selected='false'
             >
               Light ({LIGHT_THEMES.length})
             </button>
@@ -128,37 +158,50 @@ export function ThemePicker() {
           <section
             class='tp-group'
             id='tp-fav-group'
-            hidden
+            hidden={favorites.length === 0}
           >
             <span class='tp-label'>Favorites</span>
-            <div
-              class='tp-grid'
-              id='tp-fav-grid'
-            />
-          </section>
-
-          <section
-            class='tp-group'
-            data-tp-section='dark'
-          >
-            <span class='tp-label'>Dark ({DARK_THEMES.length})</span>
             <div class='tp-grid'>
-              {DARK_THEMES.map((t) => (
-                <Swatch t={t} />
+              {favorites.map((t) => (
+                <Swatch
+                  t={t}
+                  active={t.id === active.id}
+                  fav
+                />
               ))}
             </div>
           </section>
 
           <section
             class='tp-group'
-            data-tp-section='light'
+            id='tp-dark-group'
+          >
+            <span class='tp-label'>Dark ({DARK_THEMES.length})</span>
+            <div class='tp-grid'>
+              {DARK_THEMES.map((t) => (
+                <Swatch
+                  t={t}
+                  active={t.id === active.id}
+                  fav={favIds.has(t.id)}
+                />
+              ))}
+            </div>
+          </section>
+
+          <section
+            class='tp-group'
+            id='tp-light-group'
           >
             <span class='tp-label'>
               Light ({LIGHT_THEMES.length})
             </span>
             <div class='tp-grid'>
               {LIGHT_THEMES.map((t) => (
-                <Swatch t={t} />
+                <Swatch
+                  t={t}
+                  active={t.id === active.id}
+                  fav={favIds.has(t.id)}
+                />
               ))}
             </div>
           </section>
@@ -173,14 +216,25 @@ export function ThemePicker() {
         </div>
 
         <footer class='tp-foot'>
-          <label class='tp-glow'>
-            <span>Soft backdrop glow</span>
+          <Form action={setGlow}>
             <input
-              type='checkbox'
-              id='tp-glow-toggle'
-              checked
+              type='hidden'
+              name='glow'
+              value={glow ? 'false' : 'true'}
             />
-          </label>
+            <button
+              type='submit'
+              role='switch'
+              aria-checked={glow ? 'true' : 'false'}
+              class='tp-glow'
+            >
+              <span>Soft backdrop glow</span>
+              <span
+                class='tp-switch'
+                aria-hidden='true'
+              />
+            </button>
+          </Form>
         </footer>
       </div>
     </div>

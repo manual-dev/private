@@ -5,729 +5,117 @@ export interface ThemeDef {
   label: string
   mode: ThemeMode
   origin: string
-  bg: string
   panel: string
-  surface: string
-  ink: string
   accent: string
-  glow?: string
-  flat?: boolean
+  contrast: string
 }
 
+export const DEFAULT_THEME_ID = 'espresso'
+export const THEME_COOKIE = 'dforum-theme'
+export const THEME_FAVS_COOKIE = 'dforum-theme-favs'
+export const THEME_GLOW_COOKIE = 'dforum-glow'
+export const DEFAULT_FAVS = ['espresso', 'oled', 'white', 'broadsheet']
+
 export const THEMES: ThemeDef[] = [
-  {
-    id: 'espresso',
-    label: 'Espresso',
-    mode: 'dark',
-    origin: 'baseline',
-    bg: '#0e0b09',
-    panel: '#15110e',
-    surface: '#1e1815',
-    ink: '#f4efe8',
-    accent: '#e59c4c',
-    glow: '#a8583c'
-  },
-  {
-    id: 'oled',
-    label: 'OLED Black',
-    mode: 'dark',
-    origin: 'baseline',
-    bg: '#000000',
-    panel: '#000000',
-    surface: '#0e0e11',
-    ink: '#ffffff',
-    accent: '#ffffff',
-    flat: true
-  },
-  {
-    id: 'indigo',
-    label: 'Indigo',
-    mode: 'dark',
-    origin: 'journal',
-    bg: '#060912',
-    panel: '#0c1120',
-    surface: '#141c32',
-    ink: '#eff2fa',
-    accent: '#e6b86a',
-    glow: '#3856b2'
-  },
-  {
-    id: 'noir',
-    label: 'Noir',
-    mode: 'dark',
-    origin: 'journal',
-    bg: '#0a0a0c',
-    panel: '#121215',
-    surface: '#1b1b20',
-    ink: '#f5f4f0',
-    accent: '#ef5a3c',
-    glow: '#787886'
-  },
-  {
-    id: 'dusk',
-    label: 'Dusk',
-    mode: 'dark',
-    origin: 'journal',
-    bg: '#0b0a12',
-    panel: '#13111e',
-    surface: '#1c192b',
-    ink: '#f1effa',
-    accent: '#a193ff',
-    glow: '#c482d6'
-  },
-  {
-    id: 'fjord',
-    label: 'Fjord',
-    mode: 'dark',
-    origin: 'journal',
-    bg: '#070e12',
-    panel: '#0d171d',
-    surface: '#14222a',
-    ink: '#eaf2f6',
-    accent: '#f0a83e',
-    glow: '#2c80a0'
-  },
-  {
-    id: 'pine',
-    label: 'Pine',
-    mode: 'dark',
-    origin: 'events',
-    bg: '#09110e',
-    panel: '#0f1a16',
-    surface: '#162620',
-    ink: '#e9f2ed',
-    accent: '#d9a45b',
-    glow: '#5fd1ab'
-  },
-  {
-    id: 'oxblood',
-    label: 'Oxblood',
-    mode: 'dark',
-    origin: 'events',
-    bg: '#110a0c',
-    panel: '#191013',
-    surface: '#24171c',
-    ink: '#f5edee',
-    accent: '#e87a6a',
-    glow: '#8c3048'
-  },
-  {
-    id: 'cobalt',
-    label: 'Cobalt',
-    mode: 'dark',
-    origin: 'events',
-    bg: '#080d17',
-    panel: '#0e1626',
-    surface: '#162238',
-    ink: '#edf3fc',
-    accent: '#63acff',
-    glow: '#2c4ea8'
-  },
-  {
-    id: 'graphite',
-    label: 'Graphite',
-    mode: 'dark',
-    origin: 'events',
-    bg: '#0f1012',
-    panel: '#17181c',
-    surface: '#212329',
-    ink: '#f2f3f5',
-    accent: '#c8d64b',
-    glow: '#788296'
-  },
-  {
-    id: 'obsidian',
-    label: 'Obsidian',
-    mode: 'dark',
-    origin: 'wiki',
-    bg: '#0c0f10',
-    panel: '#13181a',
-    surface: '#1b2225',
-    ink: '#eaf5f3',
-    accent: '#4ce0c6',
-    glow: '#2c8094'
-  },
-  {
-    id: 'saffron',
-    label: 'Saffron',
-    mode: 'dark',
-    origin: 'wiki',
-    bg: '#141008',
-    panel: '#1d180c',
-    surface: '#282112',
-    ink: '#f7f1de',
-    accent: '#f0be2e',
-    glow: '#a8782a'
-  },
-  {
-    id: 'plum',
-    label: 'Plum',
-    mode: 'dark',
-    origin: 'wiki',
-    bg: '#120b16',
-    panel: '#1c1222',
-    surface: '#271a30',
-    ink: '#f7ecf3',
-    accent: '#f080b8',
-    glow: '#8048a8'
-  },
-  {
-    id: 'abyss',
-    label: 'Abyss',
-    mode: 'dark',
-    origin: 'wiki',
-    bg: '#061316',
-    panel: '#0b1d22',
-    surface: '#122a30',
-    ink: '#eaf5f7',
-    accent: '#ff7d61',
-    glow: '#1c8a98'
-  },
-  {
-    id: 'marquee',
-    label: 'Marquee',
-    mode: 'dark',
-    origin: 'hangouts',
-    bg: '#0c090a',
-    panel: '#140f11',
-    surface: '#1e1619',
-    ink: '#f7eef1',
-    accent: '#ff4d6d',
-    glow: '#f5b841'
-  },
-  {
-    id: 'moss',
-    label: 'Moss',
-    mode: 'dark',
-    origin: 'hangouts',
-    bg: '#0d100b',
-    panel: '#151a12',
-    surface: '#1e261a',
-    ink: '#edf5e6',
-    accent: '#9be564',
-    glow: '#58803e'
-  },
-  {
-    id: 'vapor',
-    label: 'Vapor',
-    mode: 'dark',
-    origin: 'hangouts',
-    bg: '#0d0a1a',
-    panel: '#130f26',
-    surface: '#1d1738',
-    ink: '#f0edfc',
-    accent: '#38e8ff',
-    glow: '#ff61a6'
-  },
-  {
-    id: 'titanium',
-    label: 'Titanium',
-    mode: 'dark',
-    origin: 'hangouts',
-    bg: '#0e1013',
-    panel: '#15181c',
-    surface: '#1d2228',
-    ink: '#eef2f7',
-    accent: '#9ec5ff',
-    glow: '#667894'
-  },
-  {
-    id: 'arcade',
-    label: 'Arcade',
-    mode: 'dark',
-    origin: 'pages',
-    bg: '#0b0b14',
-    panel: '#131322',
-    surface: '#1b1b30',
-    ink: '#f3f2fa',
-    accent: '#ff9f1c',
-    glow: '#7860e8'
-  },
-  {
-    id: 'cassette',
-    label: 'Cassette',
-    mode: 'dark',
-    origin: 'pages',
-    bg: '#120e12',
-    panel: '#1c161c',
-    surface: '#261e26',
-    ink: '#f5edf5',
-    accent: '#62e3c8',
-    glow: '#a85c94'
-  },
-  {
-    id: 'velvet',
-    label: 'Velvet',
-    mode: 'dark',
-    origin: 'pages',
-    bg: '#080f0d',
-    panel: '#0e1a17',
-    surface: '#152622',
-    ink: '#eaf5f1',
-    accent: '#ff6b8b',
-    glow: '#2a987a'
-  },
-  {
-    id: 'bronze',
-    label: 'Bronze',
-    mode: 'dark',
-    origin: 'pages',
-    bg: '#0b1014',
-    panel: '#121a20',
-    surface: '#1a252d',
-    ink: '#edf2f6',
-    accent: '#e0a96d',
-    glow: '#386a8c'
-  },
-  {
-    id: 'phosphor',
-    label: 'Phosphor',
-    mode: 'dark',
-    origin: 'pages',
-    bg: '#070d08',
-    panel: '#0d170f',
-    surface: '#132216',
-    ink: '#e8fced',
-    accent: '#4ef27d',
-    glow: '#2a844a'
-  },
-  {
-    id: 'synth',
-    label: 'Synth',
-    mode: 'dark',
-    origin: 'pages',
-    bg: '#0d0b18',
-    panel: '#161229',
-    surface: '#201a3a',
-    ink: '#f6f1fc',
-    accent: '#ff55b8',
-    glow: '#5882f5'
-  },
-  {
-    id: 'copper',
-    label: 'Copper',
-    mode: 'dark',
-    origin: 'pages',
-    bg: '#120e0b',
-    panel: '#1b1510',
-    surface: '#251d17',
-    ink: '#f7efe9',
-    accent: '#f0906c',
-    glow: '#a85638'
-  },
-  {
-    id: 'slate',
-    label: 'Slate',
-    mode: 'dark',
-    origin: 'pages',
-    bg: '#0c1016',
-    panel: '#131a24',
-    surface: '#1b2432',
-    ink: '#eef3fa',
-    accent: '#ffd166',
-    glow: '#3866a8'
-  },
-  {
-    id: 'playfield',
-    label: 'Playfield',
-    mode: 'dark',
-    origin: 'store',
-    bg: '#070a14',
-    panel: '#0d1322',
-    surface: '#141c33',
-    ink: '#f0f5ff',
-    accent: '#3d8bff',
-    glow: '#583ee0'
-  },
-  {
-    id: 'overdrive',
-    label: 'Overdrive',
-    mode: 'dark',
-    origin: 'store',
-    bg: '#0a0c0a',
-    panel: '#111511',
-    surface: '#182018',
-    ink: '#effaf1',
-    accent: '#2ee86c',
-    glow: '#1c8048'
-  },
-  {
-    id: 'valkyrie',
-    label: 'Valkyrie',
-    mode: 'dark',
-    origin: 'store',
-    bg: '#0d090e',
-    panel: '#171019',
-    surface: '#221726',
-    ink: '#f8eff6',
-    accent: '#ff8c2b',
-    glow: '#a83476'
-  },
-  {
-    id: 'tactical',
-    label: 'Tactical',
-    mode: 'dark',
-    origin: 'store',
-    bg: '#0c0f12',
-    panel: '#14191f',
-    surface: '#1c242c',
-    ink: '#eef6f8',
-    accent: '#45d9e8',
-    glow: '#2c6084'
-  },
-  {
-    id: 'evening',
-    label: 'Evening',
-    mode: 'dark',
-    origin: 'news',
-    bg: '#0c1014',
-    panel: '#131920',
-    surface: '#1b232d',
-    ink: '#f4f1ea',
-    accent: '#e3b35c',
-    glow: '#386294'
-  },
-  {
-    id: 'pink-slate',
-    label: 'Pink Slate',
-    mode: 'dark',
-    origin: 'news',
-    bg: '#140f12',
-    panel: '#1e161a',
-    surface: '#281e23',
-    ink: '#fceee8',
-    accent: '#f0a494',
-    glow: '#80485c'
-  },
-  {
-    id: 'dispatch',
-    label: 'Dispatch Red',
-    mode: 'dark',
-    origin: 'news',
-    bg: '#0b0b0c',
-    panel: '#141416',
-    surface: '#1d1d21',
-    ink: '#f5f5f5',
-    accent: '#e64545',
-    glow: '#787880'
-  },
-  {
-    id: 'inkwell',
-    label: 'Inkwell',
-    mode: 'dark',
-    origin: 'news',
-    bg: '#08111a',
-    panel: '#0f1b28',
-    surface: '#172738',
-    ink: '#eff6fc',
-    accent: '#80bfff',
-    glow: '#2a5ca8'
-  },
-  {
-    id: 'white',
-    label: 'Pure White',
-    mode: 'light',
-    origin: 'baseline',
-    bg: '#f2f2f4',
-    panel: '#ffffff',
-    surface: '#f4f4f6',
-    ink: '#0c0c0e',
-    accent: '#0c0c0e',
-    flat: true
-  },
-  {
-    id: 'newsprint',
-    label: 'Newsprint',
-    mode: 'light',
-    origin: 'journal',
-    bg: '#e4e2dc',
-    panel: '#f7f6f2',
-    surface: '#fdfcf9',
-    ink: '#181816',
-    accent: '#26408b',
-    glow: '#a89878'
-  },
-  {
-    id: 'lilac',
-    label: 'Lilac',
-    mode: 'light',
-    origin: 'journal',
-    bg: '#e7e4f1',
-    panel: '#faf9fd',
-    surface: '#ffffff',
-    ink: '#1c1829',
-    accent: '#6446e6',
-    glow: '#c482d6'
-  },
-  {
-    id: 'butter',
-    label: 'Butter',
-    mode: 'light',
-    origin: 'journal',
-    bg: '#ece7d4',
-    panel: '#fcfaf1',
-    surface: '#ffffff',
-    ink: '#1d1a11',
-    accent: '#0f6e6b',
-    glow: '#ebc656'
-  },
-  {
-    id: 'vellum',
-    label: 'Vellum',
-    mode: 'light',
-    origin: 'events',
-    bg: '#e9e3d7',
-    panel: '#f8f4ec',
-    surface: '#fdfbf6',
-    ink: '#1d1a15',
-    accent: '#b84a2d',
-    glow: '#b49866'
-  },
-  {
-    id: 'glacier',
-    label: 'Glacier',
-    mode: 'light',
-    origin: 'events',
-    bg: '#e4ebf0',
-    panel: '#f5f8fa',
-    surface: '#ffffff',
-    ink: '#14202b',
-    accent: '#0d6e8a',
-    glow: '#78a4c8'
-  },
-  {
-    id: 'matcha',
-    label: 'Matcha',
-    mode: 'light',
-    origin: 'events',
-    bg: '#e3e8df',
-    panel: '#f5f7f2',
-    surface: '#fcfdf9',
-    ink: '#172017',
-    accent: '#2a6f4e',
-    glow: '#a8b270'
-  },
-  {
-    id: 'peach',
-    label: 'Peach',
-    mode: 'light',
-    origin: 'wiki',
-    bg: '#f0e4dc',
-    panel: '#fcf5f0',
-    surface: '#fffaf7',
-    ink: '#241712',
-    accent: '#b5384b',
-    glow: '#eba884'
-  },
-  {
-    id: 'sky',
-    label: 'Sky',
-    mode: 'light',
-    origin: 'wiki',
-    bg: '#dfeaf5',
-    panel: '#f4f8fc',
-    surface: '#ffffff',
-    ink: '#111d2c',
-    accent: '#1a5fd0',
-    glow: '#5ca0f0'
-  },
-  {
-    id: 'chalk',
-    label: 'Chalk',
-    mode: 'light',
-    origin: 'wiki',
-    bg: '#e4e5e7',
-    panel: '#f5f5f6',
-    surface: '#ffffff',
-    ink: '#161618',
-    accent: '#cf3b1e',
-    glow: '#6e6e78'
-  },
-  {
-    id: 'mint',
-    label: 'Mint',
-    mode: 'light',
-    origin: 'hangouts',
-    bg: '#dceee9',
-    panel: '#f1faf7',
-    surface: '#ffffff',
-    ink: '#0f2420',
-    accent: '#0a7e6e',
-    glow: '#58c6b2'
-  },
-  {
-    id: 'rosewater',
-    label: 'Rosewater',
-    mode: 'light',
-    origin: 'hangouts',
-    bg: '#f2e2e8',
-    panel: '#fdf5f8',
-    surface: '#ffffff',
-    ink: '#26131c',
-    accent: '#b82e6b',
-    glow: '#e876a8'
-  },
-  {
-    id: 'fig',
-    label: 'Fig',
-    mode: 'light',
-    origin: 'hangouts',
-    bg: '#ece6dc',
-    panel: '#faf7f2',
-    surface: '#ffffff',
-    ink: '#20181f',
-    accent: '#762c6e',
-    glow: '#b09266'
-  },
-  {
-    id: 'apricot',
-    label: 'Apricot',
-    mode: 'light',
-    origin: 'pages',
-    bg: '#f5e8d8',
-    panel: '#fff8f0',
-    surface: '#ffffff',
-    ink: '#24180f',
-    accent: '#2451c7',
-    glow: '#ffb878'
-  },
-  {
-    id: 'periwinkle',
-    label: 'Periwinkle',
-    mode: 'light',
-    origin: 'pages',
-    bg: '#e2e5f5',
-    panel: '#f5f6fc',
-    surface: '#ffffff',
-    ink: '#171a2c',
-    accent: '#b8255f',
-    glow: '#7c8cf0'
-  },
-  {
-    id: 'pistachio',
-    label: 'Pistachio',
-    mode: 'light',
-    origin: 'pages',
-    bg: '#e1eee0',
-    panel: '#f4faf3',
-    surface: '#ffffff',
-    ink: '#132215',
-    accent: '#8f2d4f',
-    glow: '#84ce80'
-  },
-  {
-    id: 'manila',
-    label: 'Manila',
-    mode: 'light',
-    origin: 'pages',
-    bg: '#ebe3ce',
-    panel: '#f9f3e3',
-    surface: '#fffcf4',
-    ink: '#211b10',
-    accent: '#0b6e78',
-    glow: '#e0bc6c'
-  },
-  {
-    id: 'cotton',
-    label: 'Cotton',
-    mode: 'light',
-    origin: 'pages',
-    bg: '#eceef4',
-    panel: '#fafbfe',
-    surface: '#ffffff',
-    ink: '#141926',
-    accent: '#d93848',
-    glow: '#587cd2'
-  },
-  {
-    id: 'iris',
-    label: 'Iris',
-    mode: 'light',
-    origin: 'pages',
-    bg: '#e6e2f0',
-    panel: '#f7f5fc',
-    surface: '#ffffff',
-    ink: '#1c162b',
-    accent: '#1a7052',
-    glow: '#8a6ee0'
-  },
-  {
-    id: 'cloud',
-    label: 'Cloud',
-    mode: 'light',
-    origin: 'store',
-    bg: '#e7ebf2',
-    panel: '#f7f9fc',
-    surface: '#ffffff',
-    ink: '#121926',
-    accent: '#d9264c',
-    glow: '#3d8bff'
-  },
-  {
-    id: 'sandstone',
-    label: 'Sandstone',
-    mode: 'light',
-    origin: 'store',
-    bg: '#ece5d8',
-    panel: '#faf6ef',
-    surface: '#ffffff',
-    ink: '#1f1912',
-    accent: '#1c52b5',
-    glow: '#cc9852'
-  },
-  {
-    id: 'sage',
-    label: 'Sage',
-    mode: 'light',
-    origin: 'store',
-    bg: '#e0e9e5',
-    panel: '#f3f8f6',
-    surface: '#ffffff',
-    ink: '#11211b',
-    accent: '#b83c24',
-    glow: '#3e9476'
-  },
-  {
-    id: 'ft-salmon',
-    label: 'FT Salmon',
-    mode: 'light',
-    origin: 'news',
-    bg: '#ebd3c2',
-    panel: '#fceee3',
-    surface: '#f4dfcf',
-    ink: '#1a120e',
-    accent: '#0d5c63',
-    glow: '#d49470'
-  },
-  {
-    id: 'broadsheet',
-    label: 'Broadsheet',
-    mode: 'light',
-    origin: 'news',
-    bg: '#eae6dc',
-    panel: '#fcfbf7',
-    surface: '#f4f2ec',
-    ink: '#121210',
-    accent: '#9e242b',
-    glow: '#b4a88c'
-  },
-  {
-    id: 'oxford',
-    label: 'Oxford',
-    mode: 'light',
-    origin: 'news',
-    bg: '#e1e6ec',
-    panel: '#f8f9fb',
-    surface: '#edf1f6',
-    ink: '#111824',
-    accent: '#0f4c81',
-    glow: '#8ca4c0'
-  }
+  { id: 'espresso', label: 'Espresso', mode: 'dark', origin: 'baseline', panel: '#15110e', accent: '#e59c4c', contrast: 'AAA · 16.4:1' },
+  { id: 'oled', label: 'OLED Black', mode: 'dark', origin: 'baseline', panel: '#000000', accent: '#ffffff', contrast: 'AAA · 21.0:1' },
+  { id: 'indigo', label: 'Indigo', mode: 'dark', origin: 'journal', panel: '#0c1120', accent: '#e6b86a', contrast: 'AAA · 16.8:1' },
+  { id: 'noir', label: 'Noir', mode: 'dark', origin: 'journal', panel: '#121215', accent: '#ef5a3c', contrast: 'AAA · 17.0:1' },
+  { id: 'dusk', label: 'Dusk', mode: 'dark', origin: 'journal', panel: '#13111e', accent: '#a193ff', contrast: 'AAA · 16.4:1' },
+  { id: 'fjord', label: 'Fjord', mode: 'dark', origin: 'journal', panel: '#0d171d', accent: '#f0a83e', contrast: 'AAA · 16.0:1' },
+  { id: 'pine', label: 'Pine', mode: 'dark', origin: 'events', panel: '#0f1a16', accent: '#d9a45b', contrast: 'AAA · 15.6:1' },
+  { id: 'oxblood', label: 'Oxblood', mode: 'dark', origin: 'events', panel: '#191013', accent: '#e87a6a', contrast: 'AAA · 16.2:1' },
+  { id: 'cobalt', label: 'Cobalt', mode: 'dark', origin: 'events', panel: '#0e1626', accent: '#63acff', contrast: 'AAA · 16.2:1' },
+  { id: 'graphite', label: 'Graphite', mode: 'dark', origin: 'events', panel: '#17181c', accent: '#c8d64b', contrast: 'AAA · 16.0:1' },
+  { id: 'obsidian', label: 'Obsidian', mode: 'dark', origin: 'wiki', panel: '#13181a', accent: '#4ce0c6', contrast: 'AAA · 16.1:1' },
+  { id: 'saffron', label: 'Saffron', mode: 'dark', origin: 'wiki', panel: '#1d180c', accent: '#f0be2e', contrast: 'AAA · 15.6:1' },
+  { id: 'plum', label: 'Plum', mode: 'dark', origin: 'wiki', panel: '#1c1222', accent: '#f080b8', contrast: 'AAA · 15.7:1' },
+  { id: 'abyss', label: 'Abyss', mode: 'dark', origin: 'wiki', panel: '#0b1d22', accent: '#ff7d61', contrast: 'AAA · 15.6:1' },
+  { id: 'marquee', label: 'Marquee', mode: 'dark', origin: 'hangouts', panel: '#140f11', accent: '#ff4d6d', contrast: 'AAA · 16.7:1' },
+  { id: 'moss', label: 'Moss', mode: 'dark', origin: 'hangouts', panel: '#151a12', accent: '#9be564', contrast: 'AAA · 15.8:1' },
+  { id: 'vapor', label: 'Vapor', mode: 'dark', origin: 'hangouts', panel: '#130f26', accent: '#38e8ff', contrast: 'AAA · 16.2:1' },
+  { id: 'titanium', label: 'Titanium', mode: 'dark', origin: 'hangouts', panel: '#15181c', accent: '#9ec5ff', contrast: 'AAA · 15.8:1' },
+  { id: 'arcade', label: 'Arcade', mode: 'dark', origin: 'pages', panel: '#131322', accent: '#ff9f1c', contrast: 'AAA · 16.5:1' },
+  { id: 'cassette', label: 'Cassette', mode: 'dark', origin: 'pages', panel: '#1c161c', accent: '#62e3c8', contrast: 'AAA · 15.5:1' },
+  { id: 'velvet', label: 'Velvet', mode: 'dark', origin: 'pages', panel: '#0e1a17', accent: '#ff6b8b', contrast: 'AAA · 16.0:1' },
+  { id: 'bronze', label: 'Bronze', mode: 'dark', origin: 'pages', panel: '#121a20', accent: '#e0a96d', contrast: 'AAA · 15.6:1' },
+  { id: 'phosphor', label: 'Phosphor', mode: 'dark', origin: 'pages', panel: '#0d170f', accent: '#4ef27d', contrast: 'AAA · 17.1:1' },
+  { id: 'synth', label: 'Synth', mode: 'dark', origin: 'pages', panel: '#161229', accent: '#ff55b8', contrast: 'AAA · 16.4:1' },
+  { id: 'copper', label: 'Copper', mode: 'dark', origin: 'pages', panel: '#1b1510', accent: '#f0906c', contrast: 'AAA · 15.9:1' },
+  { id: 'slate', label: 'Slate', mode: 'dark', origin: 'pages', panel: '#131a24', accent: '#ffd166', contrast: 'AAA · 15.7:1' },
+  { id: 'playfield', label: 'Playfield', mode: 'dark', origin: 'store', panel: '#0d1322', accent: '#3d8bff', contrast: 'AAA · 16.9:1' },
+  { id: 'overdrive', label: 'Overdrive', mode: 'dark', origin: 'store', panel: '#111511', accent: '#2ee86c', contrast: 'AAA · 17.2:1' },
+  { id: 'valkyrie', label: 'Valkyrie', mode: 'dark', origin: 'store', panel: '#171019', accent: '#ff8c2b', contrast: 'AAA · 16.6:1' },
+  { id: 'tactical', label: 'Tactical', mode: 'dark', origin: 'store', panel: '#14191f', accent: '#45d9e8', contrast: 'AAA · 16.1:1' },
+  { id: 'evening', label: 'Evening', mode: 'dark', origin: 'news', panel: '#131920', accent: '#e3b35c', contrast: 'AAA · 15.7:1' },
+  { id: 'pink-slate', label: 'Pink Slate', mode: 'dark', origin: 'news', panel: '#1e161a', accent: '#f0a494', contrast: 'AAA · 15.6:1' },
+  { id: 'dispatch', label: 'Dispatch Red', mode: 'dark', origin: 'news', panel: '#141416', accent: '#e64545', contrast: 'AAA · 16.9:1' },
+  { id: 'inkwell', label: 'Inkwell', mode: 'dark', origin: 'news', panel: '#0f1b28', accent: '#80bfff', contrast: 'AAA · 15.9:1' },
+  { id: 'white', label: 'Pure White', mode: 'light', origin: 'baseline', panel: '#ffffff', accent: '#0c0c0e', contrast: 'AAA · 19.5:1' },
+  { id: 'newsprint', label: 'Newsprint', mode: 'light', origin: 'journal', panel: '#f7f6f2', accent: '#26408b', contrast: 'AAA · 16.4:1' },
+  { id: 'lilac', label: 'Lilac', mode: 'light', origin: 'journal', panel: '#faf9fd', accent: '#6446e6', contrast: 'AAA · 16.5:1' },
+  { id: 'butter', label: 'Butter', mode: 'light', origin: 'journal', panel: '#fcfaf1', accent: '#0f6e6b', contrast: 'AAA · 16.6:1' },
+  { id: 'vellum', label: 'Vellum', mode: 'light', origin: 'events', panel: '#f8f4ec', accent: '#b84a2d', contrast: 'AAA · 15.8:1' },
+  { id: 'glacier', label: 'Glacier', mode: 'light', origin: 'events', panel: '#f5f8fa', accent: '#0d6e8a', contrast: 'AAA · 15.5:1' },
+  { id: 'matcha', label: 'Matcha', mode: 'light', origin: 'events', panel: '#f5f7f2', accent: '#2a6f4e', contrast: 'AAA · 15.5:1' },
+  { id: 'peach', label: 'Peach', mode: 'light', origin: 'wiki', panel: '#fcf5f0', accent: '#b5384b', contrast: 'AAA · 16.1:1' },
+  { id: 'sky', label: 'Sky', mode: 'light', origin: 'wiki', panel: '#f4f8fc', accent: '#1a5fd0', contrast: 'AAA · 15.9:1' },
+  { id: 'chalk', label: 'Chalk', mode: 'light', origin: 'wiki', panel: '#f5f5f6', accent: '#cf3b1e', contrast: 'AAA · 16.6:1' },
+  { id: 'mint', label: 'Mint', mode: 'light', origin: 'hangouts', panel: '#f1faf7', accent: '#0a7e6e', contrast: 'AAA · 15.3:1' },
+  { id: 'rosewater', label: 'Rosewater', mode: 'light', origin: 'hangouts', panel: '#fdf5f8', accent: '#b82e6b', contrast: 'AAA · 16.4:1' },
+  { id: 'fig', label: 'Fig', mode: 'light', origin: 'hangouts', panel: '#faf7f2', accent: '#762c6e', contrast: 'AAA · 16.2:1' },
+  { id: 'apricot', label: 'Apricot', mode: 'light', origin: 'pages', panel: '#fff8f0', accent: '#2451c7', contrast: 'AAA · 16.4:1' },
+  { id: 'periwinkle', label: 'Periwinkle', mode: 'light', origin: 'pages', panel: '#f5f6fc', accent: '#b8255f', contrast: 'AAA · 16.0:1' },
+  { id: 'pistachio', label: 'Pistachio', mode: 'light', origin: 'pages', panel: '#f4faf3', accent: '#8f2d4f', contrast: 'AAA · 15.6:1' },
+  { id: 'manila', label: 'Manila', mode: 'light', origin: 'pages', panel: '#f9f3e3', accent: '#0b6e78', contrast: 'AAA · 15.4:1' },
+  { id: 'cotton', label: 'Cotton', mode: 'light', origin: 'pages', panel: '#fafbfe', accent: '#d93848', contrast: 'AAA · 17.0:1' },
+  { id: 'iris', label: 'Iris', mode: 'light', origin: 'pages', panel: '#f7f5fc', accent: '#1a7052', contrast: 'AAA · 16.2:1' },
+  { id: 'cloud', label: 'Cloud', mode: 'light', origin: 'store', panel: '#f7f9fc', accent: '#d9264c', contrast: 'AAA · 16.7:1' },
+  { id: 'sandstone', label: 'Sandstone', mode: 'light', origin: 'store', panel: '#faf6ef', accent: '#1c52b5', contrast: 'AAA · 16.2:1' },
+  { id: 'sage', label: 'Sage', mode: 'light', origin: 'store', panel: '#f3f8f6', accent: '#b83c24', contrast: 'AAA · 15.6:1' },
+  { id: 'ft-salmon', label: 'FT Salmon', mode: 'light', origin: 'news', panel: '#fceee3', accent: '#0d5c63', contrast: 'AAA · 16.3:1' },
+  { id: 'broadsheet', label: 'Broadsheet', mode: 'light', origin: 'news', panel: '#fcfbf7', accent: '#9e242b', contrast: 'AAA · 18.1:1' },
+  { id: 'oxford', label: 'Oxford', mode: 'light', origin: 'news', panel: '#f8f9fb', accent: '#0f4c81', contrast: 'AAA · 16.9:1' }
 ]
+
+const themeById = new Map(THEMES.map((t) => [t.id, t]))
 
 export const DARK_THEMES = THEMES.filter((t) => t.mode === 'dark')
 export const LIGHT_THEMES = THEMES.filter((t) => t.mode === 'light')
 
+export function isThemeId(id: unknown): id is string {
+  return typeof id === 'string' && themeById.has(id)
+}
+
 export function findTheme(id: string | null | undefined): ThemeDef {
-  return THEMES.find((t) => t.id === id) || THEMES[0]
+  return (id ? themeById.get(id) : undefined) ?? THEMES[0]
+}
+
+export function themeStylesheetHref(id: string): string {
+  return `/public/themes/${findTheme(id).id}.css`
+}
+
+export function readThemePreferences(cookieHeader = ''): {
+  active: ThemeDef
+  favorites: ThemeDef[]
+  glow: boolean
+} {
+  const cookies = cookieHeader
+    ? new Bun.CookieMap(cookieHeader)
+    : undefined
+  const active = findTheme(cookies?.get(THEME_COOKIE))
+  const rawFavs = cookies?.get(THEME_FAVS_COOKIE)
+  const favIds =
+    rawFavs === undefined
+      ? DEFAULT_FAVS
+      : rawFavs
+          .split(',')
+          .map((id) => id.trim())
+          .filter(Boolean)
+  const favorites = [...new Set(favIds)]
+    .map((id) => themeById.get(id))
+    .filter((t): t is ThemeDef => t !== undefined)
+  const glow = cookies?.get(THEME_GLOW_COOKIE) !== 'false'
+
+  return { active, favorites, glow }
 }

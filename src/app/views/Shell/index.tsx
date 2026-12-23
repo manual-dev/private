@@ -1,6 +1,7 @@
-import Window from '../Window/index.tsx'
-import Rail from '../Rail/index.tsx'
+import { getContext } from '#context'
 import { Player } from '../Player/index.tsx'
+import Rail from '../Rail/index.tsx'
+import Window from '../Window/index.tsx'
 
 export interface ShellProps {
   rail?: unknown
@@ -16,9 +17,15 @@ export function Shell({
   dock = <Player />,
   preset = 'espresso',
   mode = 'dark',
-  glow = true,
+  glow,
   children
 }: ShellProps) {
+  const cookie = getContext().request.headers.get('cookie') ?? ''
+  const glowEnabled =
+    glow ??
+    (cookie
+      ? new Bun.CookieMap(cookie).get('dforum-glow') !== 'false'
+      : true)
   const hasRail =
     rail !== undefined && rail !== null && rail !== false
   const hasDock =
@@ -30,7 +37,7 @@ export function Shell({
       id='shell'
       data-theme={mode}
       data-preset={preset}
-      data-glow={glow ? 'true' : 'false'}
+      data-glow={glowEnabled ? 'true' : 'false'}
       data-has-rail={hasRail ? 'true' : 'false'}
       data-has-dock={hasDock ? 'true' : 'false'}
     >
