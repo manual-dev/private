@@ -68,14 +68,16 @@ export function viewHandler(view: ViewEntry): Response {
       locales,
       children: (
         <>
-          {view.render()}
-          {view.stylesheets.map((href) => (
-            <link
-              rel='stylesheet'
-              href={href}
+          {document.scripts.map((src) => (
+            <script
+              type='module'
+              src={src}
               crossorigin='anonymous'
             />
           ))}
+
+          {view.render()}
+
           {view.scripts.map((src) => (
             <script
               type='module'
@@ -90,10 +92,6 @@ export function viewHandler(view: ViewEntry): Response {
   const headStart = renderToString(
     <>
       <meta charSet='utf-8' />
-      <meta
-        name='viewport'
-        content='width=device-width, initial-scale=1'
-      />
       {document.stylesheets.map((href) => (
         <link
           rel='stylesheet'
@@ -101,13 +99,17 @@ export function viewHandler(view: ViewEntry): Response {
           crossorigin='anonymous'
         />
       ))}
-      {document.scripts.map((src) => (
-        <script
-          type='module'
-          src={src}
+      {view.stylesheets.map((href) => (
+        <link
+          rel='stylesheet'
+          href={href}
           crossorigin='anonymous'
         />
       ))}
+      <meta
+        name='viewport'
+        content='width=device-width, initial-scale=1'
+      />
     </>
   )
   const headEnd = context.head?.join('') ?? ''

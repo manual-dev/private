@@ -2,6 +2,8 @@ import LanguagePicker from '../LanguagePicker/index.tsx'
 
 import favicon from '/public/favicon.svg'
 
+import Shell from '../Shell/index.tsx'
+
 export default ({ children, locale, locales }) => {
   return (
     <html lang={locale}>
@@ -14,17 +16,7 @@ export default ({ children, locale, locales }) => {
         />
       </head>
       <body>
-        <main
-          id='main'
-          class='main'
-          tabindex='-1'
-        >
-          {children}
-          {/* <LanguagePicker
-            locale={locale}
-            locales={locales}
-          /> */}
-        </main>
+        <Shell>{children}</Shell>
       </body>
     </html>
   )

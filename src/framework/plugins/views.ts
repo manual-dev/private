@@ -57,7 +57,8 @@ async function collectViewAssets(
   entryFile: string,
   root: string,
   manifest: AssetManifest,
-  excludeStylesheets: ReadonlySet<string> = new Set()
+  excludeStylesheets: ReadonlySet<string> = new Set(),
+  excludeScripts: ReadonlySet<string> = new Set()
 ): Promise<{ stylesheets: string[]; scripts: string[] }> {
   const stylesheets = new Set<string>()
   const scripts = new Set<string>()
@@ -98,9 +99,14 @@ async function collectViewAssets(
     }
 
     if (hasJs) {
-      scripts.add(
-        resolveAssetUrl(`/static/${rel}/browser.js`, manifest)
+      const src = resolveAssetUrl(
+        `/static/${rel}/browser.js`,
+        manifest
       )
+
+      if (!excludeScripts.has(src)) {
+        scripts.add(src)
+      }
     }
 
     const scanner = file.endsWith('.tsx')
@@ -129,12 +135,11 @@ export async function buildViewsModule(
 ): Promise<string> {
   const root = path.resolve(viewsDir)
   const rootFile = path.join(root, '@Root/index.tsx')
-  const rootCss = (await Bun.file(
-    path.join(root, '@Root/style.css')
-  ).exists())
-    ? [resolveAssetUrl('/static/@Root/style.css', manifest)]
-    : []
-  const rootCssSet = new Set(rootCss)
+  const rootAssets = (await Bun.file(rootFile).exists())
+    ? await collectViewAssets(rootFile, root, manifest)
+    : { stylesheets: [], scripts: [] }
+  const rootCssSet = new Set(rootAssets.stylesheets)
+  const rootJsSet = new Set(rootAssets.scripts)
   const files = [
     ...new Bun.Glob('**/index.tsx').scanSync(root)
   ].sort()
@@ -156,7 +161,8 @@ export async function buildViewsModule(
       file,
       root,
       manifest,
-      rootCssSet
+      rootCssSet,
+      rootJsSet
     )
     const entryLiteral = `{ render: ${alias}, stylesheets: ${JSON.stringify(assets.stylesheets)}, scripts: ${JSON.stringify(assets.scripts)} }`
 
@@ -177,9 +183,12 @@ export async function buildViewsModule(
   }
 
   const clientScripts = [
-    resolveAssetUrl('/static/client.js', manifest)
+    ...new Set([
+      ...rootAssets.scripts,
+      resolveAssetUrl('/static/client.js', manifest)
+    ])
   ]
-  const documentLiteral = `{ render: Document, stylesheets: ${JSON.stringify(rootCss)}, scripts: ${JSON.stringify(clientScripts)} }`
+  const documentLiteral = `{ render: Document, stylesheets: ${JSON.stringify(rootAssets.stylesheets)}, scripts: ${JSON.stringify(clientScripts)} }`
 
   return `${imports.join('\n')}\n\nexport const document = ${documentLiteral}\nexport const views = {\n${entries.join(',\n')}\n}\n`
 }
