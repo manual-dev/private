@@ -67,9 +67,11 @@ function Swatch({
 }
 
 export function ThemePicker() {
-  const cookie = getContext().request.headers.get('cookie') ?? ''
+  const { request, ui } = getContext()
+  const cookie = request.headers.get('cookie') ?? ''
   const { active, favorites, glow } = readThemePreferences(cookie)
   const favIds = new Set(favorites.map((t) => t.id))
+  const pickerOpen = ui.themePickerOpen === true
 
   return (
     <div
@@ -103,6 +105,7 @@ export function ThemePicker() {
         class='tp-panel'
         id='tp-panel'
         popover='auto'
+        data-open={pickerOpen ? '' : undefined}
         role='dialog'
         aria-label='Themes'
       >

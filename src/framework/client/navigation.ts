@@ -125,6 +125,14 @@ export function refresh() {
   return window.navigation?.reload().finished
 }
 
+function isHtmlResponse(response: Response): boolean {
+  return (
+    (response.status === 200 || response.status === 404) &&
+    response.headers.get('content-type')?.split(';')[0] ===
+      'text/html'
+  )
+}
+
 async function visit(event, url, preservePosition, background) {
   try {
     const response = await fetch(url, {
@@ -134,11 +142,7 @@ async function visit(event, url, preservePosition, background) {
       headers: { 'Accept': 'text/html', 'App-Navigation': '1' }
     })
 
-    if (
-      (response.status !== 200 && response.status !== 404) ||
-      response.headers.get('content-type')?.split(';')[0] !==
-        'text/html'
-    ) {
+    if (!isHtmlResponse(response)) {
       throw new Error(`Could not load ${url.pathname}`)
     }
 
@@ -164,8 +168,8 @@ function navigate(event) {
     !event.canIntercept ||
     event.hashChange ||
     event.downloadRequest !== null ||
-    url.origin !== location.origin ||
     event.formData ||
+    url.origin !== location.origin ||
     serverPaths.has(url.pathname.split('/')[1])
   ) {
     return

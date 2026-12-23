@@ -1,4 +1,9 @@
-import { getRequestHost, requests, setServer } from './context.ts'
+import {
+  getRequestHost,
+  parseUiCookie,
+  requests,
+  setServer
+} from './context.ts'
 import { actionHandler } from './handlers/action.ts'
 import { staticHandler } from './handlers/static.ts'
 import { viewHandler } from './handlers/view.tsx'
@@ -99,12 +104,14 @@ export async function runRequest(
   }
 
   try {
-    const language = getLanguage(request.headers.get('cookie') ?? '')
+    const cookie = request.headers.get('cookie') ?? ''
+    const language = getLanguage(cookie)
     const context: RequestContext = {
       request,
       params,
       statusCode: 0,
       headers: new Headers({ 'Content-Language': language.locale }),
+      ui: parseUiCookie(cookie),
       ...language
     }
 

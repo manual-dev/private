@@ -1,4 +1,4 @@
-import { requests } from './context.ts'
+import { parseUiCookie, requests } from './context.ts'
 import { createMessagesProxy, getLanguage, isLocale } from './i18n.ts'
 import {
   buildMessagesProxyModule,
@@ -22,7 +22,8 @@ function withLocale<T>(locale: string, fn: () => T): T {
       params: {},
       statusCode: 0,
       headers: new Headers(),
-      locale
+      locale,
+      ui: {}
     },
     fn
   )
@@ -33,6 +34,18 @@ test('falls back to English for missing or invalid locale cookies', () => {
   expect(getLanguage('dforum-locale=zz').locale).toBe('en')
   expect(isLocale('en')).toBe(true)
   expect(isLocale('zz')).toBe(false)
+})
+
+test('parses plain JSON ui cookie safely', () => {
+  expect(parseUiCookie('')).toEqual({})
+  expect(parseUiCookie('ui=%7B%22themePickerOpen%22%3Atrue%7D')).toEqual(
+    { themePickerOpen: true }
+  )
+  expect(parseUiCookie('ui={"themePickerOpen":true}')).toEqual({
+    themePickerOpen: true
+  })
+  expect(parseUiCookie('ui=%5B1%2C2%5D')).toEqual({})
+  expect(parseUiCookie('ui=not-json')).toEqual({})
 })
 
 test('proxies view messages to active locale with English fallback', () => {
