@@ -45,7 +45,7 @@ export const TOP_NAV: NavItem[] = [
   {
     id: 'chat',
     label: 'Chat',
-    href: '/live',
+    href: '/chat',
     group: 'talk',
     shortcut: '2'
   },
