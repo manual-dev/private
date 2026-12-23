@@ -1,3 +1,5 @@
+import { Icon } from '#ui'
+
 export interface PlayerProps {
   showHints?: boolean
 }
@@ -52,15 +54,11 @@ export function Player({ showHints = true }: PlayerProps) {
               id='player-prev'
               aria-label='Previous track'
             >
-              <svg
-                width='15'
-                height='15'
-                viewBox='0 0 24 24'
-                fill='currentColor'
-                aria-hidden='true'
-              >
-                <path d='M6 6h2v12H6zm3.5 6 8.5 6V6z' />
-              </svg>
+              <Icon
+                name='skip-back'
+                weight='fill'
+                size={15}
+              />
             </button>
 
             <button
@@ -69,39 +67,18 @@ export function Player({ showHints = true }: PlayerProps) {
               id='player-play'
               aria-label='Play or pause'
             >
-              <svg
+              <Icon
+                name='play'
+                weight='fill'
+                size={14}
                 class='ic-play'
-                width='14'
-                height='14'
-                viewBox='0 0 24 24'
-                fill='currentColor'
-                aria-hidden='true'
-              >
-                <path d='M8 5.14v14l11-7-11-7Z' />
-              </svg>
-              <svg
+              />
+              <Icon
+                name='pause'
+                weight='fill'
+                size={14}
                 class='ic-pause'
-                width='14'
-                height='14'
-                viewBox='0 0 24 24'
-                fill='currentColor'
-                aria-hidden='true'
-              >
-                <rect
-                  x='6'
-                  y='5'
-                  width='4'
-                  height='14'
-                  rx='1.2'
-                />
-                <rect
-                  x='14'
-                  y='5'
-                  width='4'
-                  height='14'
-                  rx='1.2'
-                />
-              </svg>
+              />
             </button>
 
             <button
@@ -110,15 +87,11 @@ export function Player({ showHints = true }: PlayerProps) {
               id='player-next'
               aria-label='Next track'
             >
-              <svg
-                width='15'
-                height='15'
-                viewBox='0 0 24 24'
-                fill='currentColor'
-                aria-hidden='true'
-              >
-                <path d='m6 18 8.5-6L6 6v12zM16 6v12h2V6h-2z' />
-              </svg>
+              <Icon
+                name='skip-forward'
+                weight='fill'
+                size={15}
+              />
             </button>
           </div>
 
@@ -162,36 +135,16 @@ export function Player({ showHints = true }: PlayerProps) {
               aria-pressed='false'
               aria-label='Mute audio'
             >
-              <svg
+              <Icon
+                name='speaker-high'
+                size={15}
                 class='ic-vol'
-                width='15'
-                height='15'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='1.8'
-                stroke-linecap='round'
-                stroke-linejoin='round'
-                aria-hidden='true'
-              >
-                <polygon points='11 5 6 9 2 9 2 15 6 15 11 19 11 5' />
-                <path d='M15.54 8.46a5 5 0 0 1 0 7.07' />
-              </svg>
-              <svg
+              />
+              <Icon
+                name='speaker-x'
+                size={15}
                 class='ic-mute'
-                width='15'
-                height='15'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='1.8'
-                stroke-linecap='round'
-                stroke-linejoin='round'
-                aria-hidden='true'
-              >
-                <polygon points='11 5 6 9 2 9 2 15 6 15 11 19 11 5' />
-                <path d='m22 9-6 6M16 9l6 6' />
-              </svg>
+              />
             </button>
             <div class='player-range is-vol'>
               <span

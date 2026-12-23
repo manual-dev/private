@@ -1,9 +1,7 @@
-import {
-  DARK_THEMES,
-  LIGHT_THEMES,
-  THEMES,
-  type ThemeDef
-} from './themes.ts'
+import { Icon } from '#ui'
+import { DARK_THEMES, LIGHT_THEMES, THEMES } from './themes.ts'
+
+import type { ThemeDef } from './themes.ts'
 
 function Swatch({ t }: { t: ThemeDef }) {
   const bg = `linear-gradient(135deg, ${t.panel} 52%, ${t.accent} 52%)`
@@ -56,43 +54,10 @@ export function ThemePicker() {
         aria-controls='tp-panel'
         aria-label='Appearance'
       >
-        <svg
-          width='18'
-          height='18'
-          viewBox='0 0 24 24'
-          fill='none'
-          stroke='currentColor'
-          stroke-width='1.8'
-          stroke-linecap='round'
-          stroke-linejoin='round'
-          aria-hidden='true'
-        >
-          <circle
-            cx='13.5'
-            cy='6.5'
-            r='0.8'
-            fill='currentColor'
-          />
-          <circle
-            cx='17.5'
-            cy='10.5'
-            r='0.8'
-            fill='currentColor'
-          />
-          <circle
-            cx='8.5'
-            cy='7.5'
-            r='0.8'
-            fill='currentColor'
-          />
-          <circle
-            cx='6.5'
-            cy='12.5'
-            r='0.8'
-            fill='currentColor'
-          />
-          <path d='M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.12a1.65 1.65 0 0 1 1.24-2.7H16a6 6 0 0 0 6-6c0-4.96-4.49-8.49-10-8.49Z' />
-        </svg>
+        <Icon
+          name='palette'
+          size={18}
+        />
       </button>
 
       <div
