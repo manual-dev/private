@@ -103,11 +103,11 @@
   }
 }
 
-:root[data-theme='dark'] .forum .is-illus {
+.shell[data-theme='dark'] .forum .is-illus {
   filter: brightness(0.88) saturate(0.78);
 }
 
-:root[data-preset='oled'] .forum .is-illus {
+.shell[data-preset='oled'] .forum .is-illus {
   filter: brightness(0.88) grayscale(0.4);
 }
 

@@ -673,7 +673,7 @@ export function ForumView() {
 
                       <p>
                         Open Appearance (<code>T</code>) in the bottom
-                        rail to compare
+                        rail to compare{' '}
                         <strong>Espresso</strong> against{' '}
                         <strong>OLED Black</strong>,{' '}
                         <strong>Graphite</strong>,{' '}

@@ -1,311 +1,313 @@
-interface Member {
-  id: string
+const SAVED_KEY = 'tempo_saved_v3'
+const LIST_WIDTH = 288
+const COLUMN_PADDING = 56
+const COLUMN_MIN_WIDTH = 460
+const COLUMN_MAX_WIDTH = 710
+const DESKTOP_BREAKPOINT = 1080
+const SWAP_DELAY_MS = 135
+const FLASH_DURATION_MS = 1400
+const COPY_RESET_MS = 1500
+
+const ESCAPE_RE = /[&<>"']/g
+const ESCAPE_MAP: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}
+const CSS_TOKEN_RE =
+  /(@[a-z-]+)|(--[a-z0-9-]+|[a-z-]+(?=\s*:))|\b(calc|var|none|auto|grid|rgba)\b/gi
+const LINE_SPLIT_RE = /\r?\n/
+const PARAGRAPH_SPLIT_RE = /\r?\n\s*\r?\n/
+const INLINE_CODE_RE = /`([^`]+)`/g
+const BOLD_RE = /\*\*([^*]+)\*\*/g
+const ITALIC_RE = /\*([^*]+)\*/g
+
+const AVATARS = {
+  maya: 'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
+  daniel:
+    'https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
+  hana: 'https://api.dicebear.com/11.x/lorelei/svg?seed=HanaSato&backgroundColor=d8c3ab',
+  claire:
+    'https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
+  tomas:
+    'https://api.dicebear.com/11.x/notionists/svg?seed=TomasLind&backgroundColor=c5b29e',
+  nina: 'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200'
+} as const
+
+interface ThreadReplyData {
   name: string
   handle: string
-  role: string
-  bio: string
   avatar: string
   illus?: boolean
-}
-
-interface Reply {
-  id: string
-  parentId: string | null
-  authorId: string
-  anon?: boolean
   time: string
-  body: string
   votes: number
-  solution?: boolean
+  solved?: boolean
+  text: string
+  codeFile?: string
+  code?: string
 }
 
-interface Poll {
-  q: string
-  options: { label: string; votes: number }[]
-}
-
-interface Thread {
-  id: string
-  channel: string
+interface ThreadData {
+  num: string
   title: string
-  body: string
-  authorId: string
-  anon?: boolean
-  time: string
-  tags: string[]
-  votes: number
-  pinned?: boolean
-  image?: string
-  poll?: Poll
-  replies: Reply[]
-}
-
-const STORAGE_KEY = 'tempo_forum_state_v1'
-
-const MEMBERS: Record<string, Member> = {
-  maya: {
-    id: 'maya',
-    name: 'Maya Lin',
-    handle: '@mayalin',
-    role: 'Design Lead',
-    bio: 'Low-fatigue reading surfaces and calm editorial systems.',
-    avatar:
-      'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160'
-  },
-  daniel: {
-    id: 'daniel',
-    name: 'Daniel Okafor',
-    handle: '@dokafor',
-    role: 'Staff Engineer',
-    bio: 'Local-first storage, browser compositors, and zero-bloat JS.',
-    avatar:
-      'https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160'
-  },
-  claire: {
-    id: 'claire',
-    name: 'Claire Moreau',
-    handle: '@cmoreau',
-    role: 'Systems',
-    bio: 'Accessibility, opt-out privacy norms, and rail travel.',
-    avatar:
-      'https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160'
-  },
-  hana: {
-    id: 'hana',
-    name: 'Hana Sato',
-    handle: '@hsato',
-    role: 'Color & Motion',
-    bio: 'Optical typography, paper contrast, and night photography.',
-    avatar:
-      'https://api.dicebear.com/11.x/lorelei/svg?seed=HanaSato&backgroundColor=d8c3ab',
-    illus: true
-  },
-  tomas: {
-    id: 'tomas',
-    name: 'Tomas Lind',
-    handle: '@tlind',
-    role: 'Frontend',
-    bio: 'Riso zines, CSS architecture, and split-screen games.',
-    avatar:
-      'https://api.dicebear.com/11.x/notionists/svg?seed=TomasLind&backgroundColor=c5b29e',
-    illus: true
-  },
-  nina: {
-    id: 'nina',
-    name: 'Nina Alvarez',
-    handle: '@nalvarez',
-    role: 'Editor',
-    bio: 'Curating Tempo discussions, essays, and listening rooms.',
-    avatar:
-      'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200'
+  meta: string
+  solved: boolean
+  op: {
+    name: string
+    handle: string
+    avatar: string
+    illus?: boolean
+    time: string
+    votes: number
+    paragraphs: string[]
+    codeFile?: string
+    code?: string
   }
+  replies: ThreadReplyData[]
 }
 
-const SEED_THREADS: Thread[] = [
-  {
-    id: 'th-welcome',
-    channel: 'Meta',
-    title:
-      'Welcome to Tempo Forum — calm rules & how threads stay readable',
-    body: 'This forum is built for unhurried conversation, not karma sprints.\n\nUse `Q&A` when you want a crisp answer marked as solved, `Show & Tell` for things you built, and compact member cards everywhere instead of public dossiers.\n\nShortcut tip: press `J`/`K` to step across threads, `Enter` to open, `/` to search, and `N` to start a new discussion.',
-    authorId: 'nina',
-    time: 'Pinned · Dec 20',
-    tags: ['privacy'],
-    votes: 31,
-    pinned: true,
-    replies: [
-      {
-        id: 'r-w1',
-        parentId: null,
-        authorId: 'maya',
-        time: 'Dec 20',
-        body: 'Really appreciate keeping the rail strictly top-level and putting sort/search right inside the window bar.',
-        votes: 11
-      },
-      {
-        id: 'r-w2',
-        parentId: 'r-w1',
-        authorId: 'daniel',
-        time: 'Dec 21',
-        body: 'Same — makes every view feel way lighter to compose in isolation.',
-        votes: 6
-      }
-    ]
-  },
-  {
-    id: 'th-privacy-cards',
-    channel: 'Q&A',
-    title:
-      'Should member directory cards hide city and timezone by default?',
-    body: 'We already ditched full public profiles in favor of compact opt-out cards. The open question for event hosts and regular members is whether `city` and `timezone` should start hidden until you opt in.',
-    authorId: 'claire',
-    time: '42m ago',
-    tags: ['privacy', 'events'],
-    votes: 27,
-    poll: {
-      q: 'Default visibility for city & timezone?',
-      options: [
-        { label: 'Hidden by default (opt-in)', votes: 18 },
-        { label: 'Timezone only by default', votes: 7 },
-        { label: 'Both visible (opt-out)', votes: 2 }
+interface ThreadSnapshot {
+  num: string
+  title: string
+  meta: string
+  opHtml: string
+  repliesHtml: string
+  solved: boolean
+}
+
+interface PaletteCommand {
+  label: string
+  meta: string
+  run: () => void
+}
+
+interface ForumElements {
+  root: HTMLElement
+  listPane: HTMLElement | null
+  paneBar: HTMLElement | null
+  drawerScrim: HTMLElement | null
+  queueGlider: HTMLElement | null
+  listTabsEl: HTMLElement | null
+  tabGlider: HTMLElement | null
+  readingColumn: HTMLElement | null
+  threadScroll: HTMLElement | null
+  threadHead: HTMLElement | null
+  readProgress: HTMLElement | null
+  paneCrumb: HTMLElement | null
+  paneLiveTitle: HTMLElement | null
+  paneStatus: HTMLElement | null
+  jumpSolBtn: HTMLElement | null
+  zenBtn: HTMLElement | null
+  bookmarkBtn: HTMLElement | null
+  titleEl: HTMLElement | null
+  metaEl: HTMLElement | null
+  opEl: HTMLElement | null
+  repliesContainer: HTMLElement | null
+  repliesLabel: HTMLElement | null
+  replyInput: HTMLTextAreaElement | null
+  replyPreview: HTMLElement | null
+  filterInput: HTMLInputElement | null
+  ntModal: HTMLElement | null
+  ntForm: HTMLFormElement | null
+  ntTitle: HTMLInputElement | null
+  ntBody: HTMLTextAreaElement | null
+  palette: HTMLElement | null
+  palInput: HTMLInputElement | null
+  palList: HTMLElement | null
+}
+
+interface ForumState {
+  activeThreadId: string
+  listFilter: string
+  searchTerm: string
+  allCollapsed: boolean
+  maxScroll: number
+  scrollRaf: number
+  palIdx: number
+  threadSeq: number
+  activeInlineComposer: HTMLElement | null
+  savedSet: Set<string>
+  snapshots: Record<string, ThreadSnapshot>
+  extraThreads: Record<string, ThreadData>
+}
+
+const INITIAL_EXTRA_THREADS: Record<string, ThreadData> = {
+  't-1494': {
+    num: '#1494',
+    title: 'Keeping sidebar focus transitions locked to 120Hz',
+    meta: '3 replies · 1.8k views · Updated 28m ago',
+    solved: false,
+    op: {
+      name: 'Daniel Okafor',
+      handle: '@dokafor',
+      avatar: AVATARS.daniel,
+      time: 'Dec 20 · 09:40 AM',
+      votes: 92,
+      paragraphs: [
+        'Transitioning `grid-template-columns` forces the browser to reflow every line of prose on every animation frame during a sidebar toggle.',
+        'Keeping the reading pane full-bleed and gliding the column with `transform: translate3d()` keeps frame times well under 2ms.'
       ]
     },
     replies: [
       {
-        id: 'r-p1',
-        parentId: null,
-        authorId: 'daniel',
-        time: '34m ago',
-        body: 'Hidden by default for city, and maybe show timezone only when you RSVP to a physical/hybrid event.',
+        name: 'Maya Lin',
+        handle: '@mayalin',
+        avatar: AVATARS.maya,
+        time: '10:02 AM',
+        votes: 31,
+        text: 'Pairing it with `ResizeObserver` keeps the reading column dead-center at every screen width.'
+      },
+      {
+        name: 'Tomas Lind',
+        handle: '@tlind',
+        avatar: AVATARS.tomas,
+        illus: true,
+        time: '10:15 AM',
+        votes: 18,
+        text: 'Zero jitter on integrated laptop GPUs now.'
+      },
+      {
+        name: 'Claire Moreau',
+        handle: '@cmoreau',
+        avatar: AVATARS.claire,
+        time: '10:34 AM',
+        votes: 12,
+        text: 'And using `padding-left` inside the top toolbar keeps badges from ever clipping off the edge.'
+      }
+    ]
+  },
+  't-1491': {
+    num: '#1491',
+    title: 'Clean hanging reply trees without opaque patch boxes',
+    meta: '2 replies · 940 views · Updated 1h ago',
+    solved: true,
+    op: {
+      name: 'Tomas Lind',
+      handle: '@tlind',
+      avatar: AVATARS.tomas,
+      illus: true,
+      time: 'Dec 20 · 08:50 AM',
+      votes: 74,
+      paragraphs: [
+        'Drawing a single full-height trunk line and covering the bottom tail with an opaque patch box breaks whenever themes change opacity. Letting each non-last sibling draw its own tangent rail fixes it cleanly.'
+      ],
+      codeFile: 'thread-lines.css',
+      code: '.comment-children > .comment-node {\n  &:first-child > .branch-elbow { top: -18px; height: 35px; }\n  &:not(:last-child) > .sibling-trunk { top: 5px; bottom: -18px; }\n  &:last-child > .sibling-trunk { display: none; }\n}'
+    },
+    replies: [
+      {
+        name: 'Hana Sato',
+        handle: '@hsato',
+        avatar: AVATARS.hana,
+        illus: true,
+        time: '09:12 AM',
+        votes: 29,
+        solved: true,
+        text: 'Starting the sibling trunk at `top: 5px` hits the curve tangent with zero alpha doubling.'
+      },
+      {
+        name: 'Daniel Okafor',
+        handle: '@dokafor',
+        avatar: AVATARS.daniel,
+        time: '09:28 AM',
         votes: 14,
-        solution: true
-      },
-      {
-        id: 'r-p2',
-        parentId: 'r-p1',
-        authorId: 'hana',
-        time: '21m ago',
-        body: 'Seconding this. Sharing timezone only during event scheduling avoids leaking location everywhere else.',
-        votes: 8
-      },
-      {
-        id: 'r-p3',
-        parentId: null,
-        authorId: 'nina',
-        time: '12m ago',
-        body: "Easy to ship as a single boolean default in member prefs. I'll update the handbook doc after the poll closes.",
-        votes: 5
+        text: 'And `:last-child` handles live inline replies automatically with zero extra JS.'
       }
     ]
   },
-  {
-    id: 'th-themes-engine',
-    channel: 'Engineering',
-    title:
-      'Why pulling all 59 themes into one JS token engine stopped CSS override bugs',
-    body: 'Repeating preset blocks inside `shell/style.css` and `ThemePicker/style.css` caused stylesheet order fights. Moving the hex definitions into `ThemePicker/themes.ts` and computing derived tokens inline fixed every theme instantaneously.\n\n```ts\nconst btnFg = lum(t.accent) > 0.36 ? "#12100c" : "#ffffff";\nroot.style.setProperty("--accent", t.accent);\nroot.style.setProperty("--btn-fg", btnFg);\n```',
-    authorId: 'tomas',
-    time: '3h ago',
-    tags: ['css', 'themes', 'local-first'],
-    votes: 24,
+  't-1488': {
+    num: '#1488',
+    title: 'Matching code-well polarity inside light themes',
+    meta: '2 replies · 1.2k views · Updated 3h ago',
+    solved: false,
+    op: {
+      name: 'Hana Sato',
+      handle: '@hsato',
+      avatar: AVATARS.hana,
+      illus: true,
+      time: 'Dec 19 · 11:20 PM',
+      votes: 63,
+      paragraphs: [
+        'Leaving dark code blocks inside Pure White or Cream paper themes punches heavy black rectangles right through your reading rhythm.',
+        'Swapping `--code-bg`, `--code-bar`, and syntax token tokens per theme ties every snippet seamlessly into the surrounding page.'
+      ]
+    },
     replies: [
       {
-        id: 'r-t1',
-        parentId: null,
-        authorId: 'daniel',
-        time: '2h ago',
-        body: 'One small win: keeping a default `:root` fallback in `ThemePicker/style.css` means zero flash of unstyled colors on initial SSR paint.',
+        name: 'Claire Moreau',
+        handle: '@cmoreau',
+        avatar: AVATARS.claire,
+        time: '11:44 PM',
+        votes: 21,
+        text: 'Pure White with `#f5f5f7` code wells reads like a clean print manual.'
+      },
+      {
+        name: 'Maya Lin',
+        handle: '@mayalin',
+        avatar: AVATARS.maya,
+        time: '12:05 AM',
+        votes: 17,
+        text: 'Huge polish win across all four light themes.'
+      }
+    ]
+  },
+  't-1483': {
+    num: '#1483',
+    title: 'Testing ivory and pure white contrast on matte monitors',
+    meta: '2 replies · 810 views · Updated 6h ago',
+    solved: true,
+    op: {
+      name: 'Claire Moreau',
+      handle: '@cmoreau',
+      avatar: AVATARS.claire,
+      time: 'Dec 19 · 07:10 PM',
+      votes: 55,
+      paragraphs: [
+        'Warm light themes turn muddy on matte office panels if muted text creeps too light. Keeping secondary and muted inks disciplined keeps every level crisp even at lower brightness.'
+      ]
+    },
+    replies: [
+      {
+        name: 'Maya Lin',
+        handle: '@mayalin',
+        avatar: AVATARS.maya,
+        time: '07:42 PM',
+        votes: 24,
+        solved: true,
+        text: 'Confirmed — separating the outer tray by a clear value step keeps Cream feeling crisp instead of washed out.'
+      },
+      {
+        name: 'Tomas Lind',
+        handle: '@tlind',
+        avatar: AVATARS.tomas,
+        illus: true,
+        time: '08:05 PM',
         votes: 9,
-        solution: true
-      },
-      {
-        id: 'r-t2',
-        parentId: 'r-t1',
-        authorId: 'tomas',
-        time: '1h ago',
-        body: 'Yep, Espresso fallback stays right in `:root` so SSR looks right before `browser.ts` hydrates.',
-        votes: 4
-      }
-    ]
-  },
-  {
-    id: 'th-dark-pairing',
-    channel: 'Design',
-    title:
-      'Share your favorite late-night theme pairing for long reading sessions',
-    body: "Lately I've been alternating between **Obsidian** for wiki/engineering docs and **FT Salmon** during daylight hours. Curious which of the 59 themes actually stuck for everyone else after a week of real reading.",
-    authorId: 'maya',
-    time: '5h ago',
-    tags: ['themes', 'typography'],
-    votes: 19,
-    image:
-      'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=1200&q=82',
-    replies: [
-      {
-        id: 'r-d1',
-        parentId: null,
-        authorId: 'hana',
-        time: '4h ago',
-        body: 'Broadsheet in the morning, Pink Slate at night. Low-chroma paper tones make serif headings pop without glare.',
-        votes: 7
-      },
-      {
-        id: 'r-d2',
-        parentId: null,
-        authorId: 'claire',
-        time: '3h ago',
-        body: 'Pine and Matcha all week. Still shocked how easy Matcha is to read near a sunlit window.',
-        votes: 5
-      }
-    ]
-  },
-  {
-    id: 'th-watch-battery',
-    channel: 'Q&A',
-    title:
-      'Any tips for running hybrid watch parties without spinning laptop fans?',
-    body: 'When hosting a two-hour hangout room alongside live chat and captions, older integrated laptops run a little warm. Has anyone tested `youtube-nocookie` hardware decode flags or limiting burst animations?',
-    authorId: 'hana',
-    time: '6h ago',
-    tags: ['events', 'audio'],
-    votes: 11,
-    replies: []
-  },
-  {
-    id: 'th-ics-helper',
-    channel: 'Show',
-    title:
-      'Built a zero-dependency RFC 5545 .ics calendar exporter in pure TS',
-    body: 'Shared the tiny helper we wired into Events — handles UTC timestamps, escaped commas/newlines, and bulk exports for every RSVP.\n\n```ts\nconst stamp = (d: Date) =>\n  d.toISOString().replace(/[-:]/g, "").replace(/\\.\\d{3}Z$/, "Z");\n```',
-    authorId: 'daniel',
-    time: '1d ago',
-    tags: ['local-first', 'events'],
-    votes: 16,
-    replies: [
-      {
-        id: 'r-i1',
-        parentId: null,
-        authorId: 'claire',
-        time: '22h ago',
-        body: 'Tested cleanly in Apple Calendar and Thunderbird. CRLF endings matter way more than people realize.',
-        votes: 6
-      }
-    ]
-  },
-  {
-    id: 'th-winter-records',
-    channel: 'General',
-    title:
-      'What quiet winter records are keeping you company this week?',
-    body: 'Looking for gentle instrumental or vocal albums to rotate into the persistent CC audio dock for late December evenings.',
-    authorId: 'nina',
-    time: '1d ago',
-    tags: ['audio'],
-    votes: 14,
-    replies: [
-      {
-        id: 'r-m1',
-        parentId: null,
-        authorId: 'maya',
-        time: '20h ago',
-        body: 'More solo piano loops like Fabrizio Paterlini always sit effortlessly behind reading and coding.',
-        votes: 5
+        text: 'Daytime readability jumped immediately.'
       }
     ]
   }
-]
+}
 
-function escapeHtml(s: string): string {
-  return String(s || '').replace(
-    /[&<>"']/g,
-    (ch) =>
-      ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-      })[ch] || ch
+const FILTER_TITLES: Record<string, string> = {
+  all: 'Color & Craft',
+  unread: 'Unread',
+  solved: 'Solved',
+  saved: 'Saved'
+}
+
+const UPVOTE_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>'
+
+const MINUS_PLUS_SVG =
+  '<span class="spine-pill" aria-hidden="true"><svg class="ic-minus" width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 6h7"/></svg><svg class="ic-plus" width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2.5v7M2.5 6h7"/></svg></span>'
+
+function escapeHtml(value: string): string {
+  return String(value).replace(
+    ESCAPE_RE,
+    (ch) => ESCAPE_MAP[ch] ?? ch
   )
 }
 
@@ -315,998 +317,1746 @@ function toast(message: string): void {
   )
 }
 
-function formatBody(raw: string): string {
-  const parts: string[] = []
-  const fenceRe = /```([a-z]*)\n?([\s\S]*?)```/gi
-  let last = 0
-  let m: RegExpExecArray | null
-  while ((m = fenceRe.exec(raw)) !== null) {
-    const before = raw.slice(last, m.index).trim()
-    if (before) {
-      before.split(/\r?\n\s*\r?\n/).forEach((p) => {
-        const inline = escapeHtml(p)
-          .replace(/`([^`]+)`/g, '<code>$1</code>')
-          .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        parts.push(`<p>${inline}</p>`)
-      })
-    }
-    const lang = m[1] || 'code'
-    const code = m[2].replace(/\n$/, '')
-    parts.push(
-      `<div class="f-code-wrap"><div class="fc-top"><span>${escapeHtml(lang)}</span><button type="button" data-copy-code="true">Copy</button></div><pre><code>${escapeHtml(code)}</code></pre></div>`
+function loadSavedSet(): Set<string> {
+  try {
+    const stored = JSON.parse(
+      localStorage.getItem(SAVED_KEY) || 'null'
     )
-    last = fenceRe.lastIndex
+
+    if (Array.isArray(stored)) {
+      return new Set(
+        stored.filter(
+          (item): item is string => typeof item === 'string'
+        )
+      )
+    }
+  } catch {
+    return new Set(['t-1496', 't-1488'])
   }
-  const tail = raw.slice(last).trim()
-  if (tail) {
-    tail.split(/\r?\n\s*\r?\n/).forEach((p) => {
-      const inline = escapeHtml(p)
-        .replace(/`([^`]+)`/g, '<code>$1</code>')
-        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      parts.push(`<p>${inline}</p>`)
-    })
-  }
-  return parts.join('')
+
+  return new Set(['t-1496', 't-1488'])
 }
 
-function cloneSeeds(): Thread[] {
-  return SEED_THREADS.map((t) => ({
-    ...t,
-    tags: [...t.tags],
-    poll: t.poll
-      ? {
-          q: t.poll.q,
-          options: t.poll.options.map((o) => ({ ...o }))
-        }
-      : undefined,
-    replies: t.replies.map((r) => ({ ...r }))
+function persistSaved(savedSet: Set<string>): void {
+  try {
+    localStorage.setItem(SAVED_KEY, JSON.stringify([...savedSet]))
+  } catch {
+    return
+  }
+}
+
+function highlightCss(codeEl: Element): void {
+  if (
+    !(codeEl instanceof HTMLElement) ||
+    codeEl.dataset.hl === 'true'
+  ) {
+    return
+  }
+
+  codeEl.dataset.hl = 'true'
+  const src = codeEl.textContent || ''
+  let out = ''
+  let last = 0
+
+  CSS_TOKEN_RE.lastIndex = 0
+  let match = CSS_TOKEN_RE.exec(src)
+
+  while (match !== null) {
+    out += escapeHtml(src.slice(last, match.index))
+
+    if (match[1]) {
+      out += `<span class="tk-at">${escapeHtml(match[1])}</span>`
+    } else if (match[2]) {
+      out += `<span class="tk-prop">${escapeHtml(match[2])}</span>`
+    } else if (match[3]) {
+      out += `<span class="tk-val">${escapeHtml(match[3])}</span>`
+    }
+
+    last = CSS_TOKEN_RE.lastIndex
+    match = CSS_TOKEN_RE.exec(src)
+  }
+
+  out += escapeHtml(src.slice(last))
+  codeEl.innerHTML = out
+}
+
+function renderInlineMarkdown(text: string): string {
+  return escapeHtml(text)
+    .replace(INLINE_CODE_RE, '<code>$1</code>')
+    .replace(BOLD_RE, '<strong>$1</strong>')
+    .replace(ITALIC_RE, '<em>$1</em>')
+}
+
+function renderMd(raw: string): string {
+  const out: string[] = []
+
+  for (const line of raw.split(LINE_SPLIT_RE)) {
+    const trimmed = line.trim()
+
+    if (!trimmed) {
+      continue
+    }
+
+    const html = renderInlineMarkdown(trimmed)
+
+    out.push(
+      trimmed.startsWith('> ')
+        ? `<blockquote>${html.slice(5)}</blockquote>`
+        : `<p>${html}</p>`
+    )
+  }
+
+  return out.join('') || '<p><em>Nothing to preview yet.</em></p>'
+}
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false
+  }
+
+  const { tagName } = target
+
+  return (
+    tagName === 'INPUT' ||
+    tagName === 'TEXTAREA' ||
+    tagName === 'SELECT' ||
+    target.isContentEditable
+  )
+}
+
+function getElements(root: HTMLElement): ForumElements {
+  return {
+    root,
+    listPane: root.querySelector('#list-pane'),
+    paneBar: root.querySelector('#pane-bar'),
+    drawerScrim: root.querySelector('#drawer-scrim'),
+    queueGlider: root.querySelector('#queue-glider'),
+    listTabsEl: root.querySelector('#list-tabs'),
+    tabGlider: root.querySelector('#tab-glider'),
+    readingColumn: root.querySelector('#reading-column'),
+    threadScroll: root.querySelector('#thread-scroll'),
+    threadHead: root.querySelector('#thread-head'),
+    readProgress: root.querySelector('#read-progress'),
+    paneCrumb: root.querySelector('#pane-crumb'),
+    paneLiveTitle: root.querySelector('#pane-live-title'),
+    paneStatus: root.querySelector('#pane-status'),
+    jumpSolBtn: root.querySelector('#jump-solution-btn'),
+    zenBtn: root.querySelector('#zen-btn'),
+    bookmarkBtn: root.querySelector('#bookmark-btn'),
+    titleEl: root.querySelector('#thread-title'),
+    metaEl: root.querySelector('#thread-meta'),
+    opEl: root.querySelector('#thread-op'),
+    repliesContainer: root.querySelector('#replies-container'),
+    repliesLabel: root.querySelector('#replies-label'),
+    replyInput: root.querySelector('#reply-input'),
+    replyPreview: root.querySelector('#reply-preview'),
+    filterInput: root.querySelector('#thread-filter-input'),
+    ntModal: root.querySelector('#new-thread-modal'),
+    ntForm: root.querySelector('#new-thread-form'),
+    ntTitle: root.querySelector('#nt-title'),
+    ntBody: root.querySelector('#nt-body'),
+    palette: root.querySelector('#palette'),
+    palInput: root.querySelector('#palette-input'),
+    palList: root.querySelector('#palette-list')
+  }
+}
+
+function moveQueueGlider(els: ForumElements, state: ForumState): void {
+  if (!els.queueGlider) {
+    return
+  }
+
+  const activeRow = els.root.querySelector<HTMLElement>(
+    `.queue-row[data-thread-id="${state.activeThreadId}"]`
+  )
+
+  if (!activeRow || activeRow.hidden) {
+    els.queueGlider.style.opacity = '0'
+
+    return
+  }
+
+  els.queueGlider.style.opacity = '1'
+  els.queueGlider.style.transform = `translate3d(0, ${activeRow.offsetTop}px, 0)`
+  els.queueGlider.style.height = `${activeRow.offsetHeight}px`
+}
+
+function moveTabGlider(els: ForumElements): void {
+  if (!els.tabGlider || !els.listTabsEl) {
+    return
+  }
+
+  const activeTab = els.listTabsEl.querySelector<HTMLElement>(
+    '.lt-btn[data-active="true"]'
+  )
+
+  if (!activeTab || activeTab.offsetWidth === 0) {
+    return
+  }
+
+  els.tabGlider.style.width = `${activeTab.offsetWidth}px`
+  els.tabGlider.style.transform = `translate3d(${activeTab.offsetLeft - 3}px, 0, 0)`
+}
+
+function updateScrollUI(els: ForumElements, state: ForumState): void {
+  if (!els.threadScroll || !els.readProgress) {
+    return
+  }
+
+  const ratio =
+    state.maxScroll > 1
+      ? Math.min(
+          1,
+          Math.max(0, els.threadScroll.scrollTop / state.maxScroll)
+        )
+      : 0
+
+  els.readProgress.style.transform = `scaleX(${ratio})`
+  els.readProgress.style.opacity =
+    els.threadScroll.scrollTop > 20 && state.maxScroll > 80
+      ? '0.55'
+      : '0'
+}
+
+function refreshGeometry(
+  els: ForumElements,
+  state: ForumState
+): void {
+  if (window.innerWidth > DESKTOP_BREAKPOINT) {
+    const winW = els.root.clientWidth
+    const colW = Math.min(
+      COLUMN_MAX_WIDTH,
+      Math.max(COLUMN_MIN_WIDTH, winW - LIST_WIDTH - COLUMN_PADDING)
+    )
+    const safeShift = Math.round(
+      LIST_WIDTH + (winW - LIST_WIDTH) / 2 - winW / 2
+    )
+
+    els.root.style.setProperty('--col-shift', `${safeShift}px`)
+
+    if (els.readingColumn) {
+      els.readingColumn.style.maxWidth = `${colW}px`
+    }
+  } else {
+    els.root.style.setProperty('--col-shift', '0px')
+
+    if (els.readingColumn) {
+      els.readingColumn.style.maxWidth = ''
+    }
+  }
+
+  if (els.threadScroll) {
+    state.maxScroll = Math.max(
+      1,
+      els.threadScroll.scrollHeight - els.threadScroll.clientHeight
+    )
+  }
+
+  moveQueueGlider(els, state)
+  moveTabGlider(els)
+  updateScrollUI(els, state)
+}
+
+function refreshReplyCounts(
+  els: ForumElements,
+  state: ForumState
+): void {
+  if (!els.repliesContainer) {
+    return
+  }
+
+  const total =
+    els.repliesContainer.querySelectorAll('.comment-node').length
+
+  if (els.repliesLabel) {
+    els.repliesLabel.textContent = `${total} ${total === 1 ? 'reply' : 'replies'}`
+  }
+
+  const rowBadge = els.root.querySelector(
+    `[data-reply-count="${state.activeThreadId}"]`
+  )
+
+  if (rowBadge) {
+    rowBadge.textContent = String(total)
+  }
+
+  for (const node of els.repliesContainer.querySelectorAll(
+    '.comment-node.has-children'
+  )) {
+    const descendants = node.querySelectorAll(
+      '.comment-children .comment-node'
+    ).length
+    const word = descendants === 1 ? 'reply' : 'replies'
+    const inlineBtn = node.querySelector(
+      ':scope > .comment-row .collapse-inline'
+    )
+    const stubTxt = node.querySelector(
+      ':scope > .comment-row .stub-text'
+    )
+
+    if (inlineBtn) {
+      inlineBtn.textContent = `Hide ${descendants} ${word}`
+    }
+
+    if (stubTxt) {
+      stubTxt.textContent = `Show ${descendants} ${word}`
+    }
+  }
+}
+
+function syncBookmarkUI(els: ForumElements, state: ForumState): void {
+  const isSaved = state.savedSet.has(state.activeThreadId)
+
+  if (els.bookmarkBtn) {
+    els.bookmarkBtn.setAttribute('aria-pressed', String(isSaved))
+    const svg = els.bookmarkBtn.querySelector('svg')
+
+    if (svg) {
+      svg.setAttribute('fill', isSaved ? 'currentColor' : 'none')
+    }
+  }
+
+  for (const row of els.root.querySelectorAll<HTMLElement>(
+    '.queue-row'
+  )) {
+    const threadId = row.dataset.threadId || ''
+    const saved = state.savedSet.has(threadId)
+
+    row.dataset.saved = String(saved)
+    const flags = row.querySelector('.qr-flags')
+    const existing = flags?.querySelector('.qr-dot.saved')
+
+    if (saved && !existing && flags) {
+      const dot = document.createElement('span')
+
+      dot.className = 'qr-dot saved'
+      dot.title = 'Saved'
+      flags.appendChild(dot)
+    } else if (!saved && existing) {
+      existing.remove()
+    }
+  }
+}
+
+function applyListFilters(
+  els: ForumElements,
+  state: ForumState
+): void {
+  const query = state.searchTerm.trim().toLowerCase()
+  let visible = 0
+
+  for (const row of els.root.querySelectorAll<HTMLElement>(
+    '.queue-row'
+  )) {
+    const matchTab =
+      state.listFilter === 'all' ||
+      (state.listFilter === 'unread' &&
+        row.dataset.unread === 'true') ||
+      (state.listFilter === 'solved' &&
+        row.dataset.solved === 'true') ||
+      (state.listFilter === 'saved' &&
+        state.savedSet.has(row.dataset.threadId || ''))
+    const titleText =
+      row.querySelector('.qr-title')?.textContent?.toLowerCase() || ''
+    const previewText =
+      row.querySelector('.qr-preview')?.textContent?.toLowerCase() ||
+      ''
+    const show =
+      matchTab &&
+      (!query || titleText.includes(query) || previewText.includes(query))
+
+    row.hidden = !show
+
+    if (show) {
+      visible += 1
+    }
+  }
+
+  const headingEl = els.root.querySelector('#list-heading')
+  const countEl = els.root.querySelector('#list-count')
+  const emptyEl = els.root.querySelector<HTMLElement>('#list-empty')
+
+  if (headingEl) {
+    headingEl.textContent =
+      FILTER_TITLES[state.listFilter] || 'Color & Craft'
+  }
+
+  if (countEl) {
+    countEl.textContent = String(visible)
+  }
+
+  if (emptyEl) {
+    emptyEl.hidden = visible > 0
+  }
+
+  for (const btn of els.root.querySelectorAll<HTMLElement>(
+    '[data-list-filter]'
+  )) {
+    if (btn.dataset.listFilter === state.listFilter) {
+      btn.dataset.active = 'true'
+    } else {
+      delete btn.dataset.active
+    }
+  }
+
+  requestAnimationFrame(() => {
+    moveTabGlider(els)
+    moveQueueGlider(els, state)
+  })
+}
+
+function closeListDrawer(els: ForumElements): void {
+  if (els.listPane) {
+    delete els.listPane.dataset.open
+  }
+
+  if (els.drawerScrim) {
+    els.drawerScrim.hidden = true
+  }
+}
+
+function openListDrawer(els: ForumElements): void {
+  if (els.listPane) {
+    els.listPane.dataset.open = 'true'
+  }
+
+  if (els.drawerScrim) {
+    els.drawerScrim.hidden = false
+  }
+}
+
+function closeInlineComposer(state: ForumState): void {
+  if (state.activeInlineComposer) {
+    state.activeInlineComposer.remove()
+    state.activeInlineComposer = null
+  }
+}
+
+function setComposerMode(
+  els: ForumElements,
+  mode: 'write' | 'preview'
+): void {
+  for (const btn of els.root.querySelectorAll<HTMLElement>(
+    '[data-comp-mode]'
+  )) {
+    if (btn.dataset.compMode === mode) {
+      btn.dataset.active = 'true'
+    } else {
+      delete btn.dataset.active
+    }
+  }
+
+  if (!els.replyPreview || !els.replyInput) {
+    return
+  }
+
+  if (mode === 'preview') {
+    els.replyPreview.innerHTML = renderMd(els.replyInput.value)
+    els.replyPreview.hidden = false
+    els.replyInput.hidden = true
+  } else {
+    els.replyPreview.hidden = true
+    els.replyInput.hidden = false
+  }
+}
+
+function toggleZen(els: ForumElements, force?: boolean): void {
+  const next =
+    typeof force === 'boolean'
+      ? force
+      : els.root.dataset.zen !== 'true'
+
+  els.root.dataset.zen = String(next)
+  els.zenBtn?.setAttribute('aria-pressed', String(next))
+  toast(next ? 'Focus mode on (F to exit)' : 'Focus mode off')
+}
+
+function jumpToSolution(els: ForumElements): void {
+  const target = els.root.querySelector('#accepted-solution')
+
+  if (!target) {
+    toast('No accepted answer yet')
+
+    return
+  }
+
+  target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  target.classList.add('flash')
+  window.setTimeout(
+    () => target.classList.remove('flash'),
+    FLASH_DURATION_MS
+  )
+}
+
+function buildCodeWrap(fileName: string, code: string): string {
+  return `<div class="code-wrap"><div class="code-top"><span>${escapeHtml(fileName)}</span><button type="button" class="copy-code-btn">Copy</button></div><pre><code data-lang="css">${escapeHtml(code)}</code></pre></div>`
+}
+
+function buildTopReplyNode(reply: ThreadReplyData): string {
+  const code = reply.code
+    ? buildCodeWrap(reply.codeFile || 'snippet.css', reply.code)
+    : ''
+  const flag = reply.solved
+    ? '<span class="accepted-flag"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Accepted answer</span>'
+    : ''
+  const textHtml = escapeHtml(reply.text).replace(
+    INLINE_CODE_RE,
+    '<code>$1</code>'
+  )
+
+  return `<article class="comment-node ${reply.solved ? 'is-solution' : ''}" ${reply.solved ? 'id="accepted-solution"' : ''} data-collapsed="false"><div class="comment-row"><div class="comment-gutter"><img src="${reply.avatar}" alt="${escapeHtml(reply.name)}" class="avatar ${reply.illus ? 'is-illus' : ''}" /></div><div class="comment-body"><div class="post-byline"><strong>${escapeHtml(reply.name)}</strong><span class="handle">${escapeHtml(reply.handle)}</span><time>${escapeHtml(reply.time)}</time>${flag}</div><div class="post-prose"><p>${textHtml}</p>${code}</div><div class="post-actions"><button type="button" class="vote-btn" data-action="upvote" aria-pressed="false">${UPVOTE_ICON}<span>${reply.votes}</span></button><button type="button" class="plain-act" data-action="inline-reply">Reply</button></div></div></div></article>`
+}
+
+function buildChildHtml(
+  authorName: string,
+  handle: string,
+  avatar: string,
+  text: string
+): string {
+  return `<article class="comment-node is-child" data-collapsed="false"><button type="button" class="branch-elbow" data-action="toggle-collapse" aria-label="Collapse parent branch"></button><button type="button" class="sibling-trunk" data-action="toggle-collapse" aria-label="Collapse parent branch"></button><div class="comment-row"><div class="comment-gutter"><img src="${avatar}" alt="${escapeHtml(authorName)}" class="avatar sm" /></div><div class="comment-body"><div class="post-byline"><strong>${escapeHtml(authorName)}</strong><span class="handle">${escapeHtml(handle)}</span><time>Just now</time></div><div class="post-prose">${renderMd(text)}</div><div class="post-actions"><button type="button" class="vote-btn" data-action="upvote" aria-pressed="true">${UPVOTE_ICON}<span>1</span></button><button type="button" class="plain-act" data-action="inline-reply">Reply</button></div></div></div></article>`
+}
+
+function promoteToBranch(parentNode: HTMLElement): Element | null {
+  if (parentNode.classList.contains('has-children')) {
+    return parentNode.querySelector(
+      ':scope > .children-collapse > .children-clip > .comment-children'
+    )
+  }
+
+  parentNode.classList.add('has-children')
+  parentNode.dataset.collapsed = 'false'
+
+  const gutter = parentNode.querySelector(
+    ':scope > .comment-row > .comment-gutter'
+  )
+
+  if (gutter && !gutter.querySelector('.spine-btn')) {
+    const spine = document.createElement('button')
+
+    spine.type = 'button'
+    spine.className = 'spine-btn'
+    spine.dataset.action = 'toggle-collapse'
+    spine.setAttribute('aria-label', 'Toggle replies')
+    spine.title = 'Click line to fold'
+    spine.innerHTML = `${MINUS_PLUS_SVG}<span class="spine-segment" aria-hidden="true"></span>`
+    gutter.appendChild(spine)
+  }
+
+  const actions = parentNode.querySelector(
+    ':scope > .comment-row > .comment-body > .post-actions'
+  )
+
+  if (actions && !actions.querySelector('.collapse-inline')) {
+    const hideBtn = document.createElement('button')
+
+    hideBtn.type = 'button'
+    hideBtn.className = 'collapse-inline'
+    hideBtn.dataset.action = 'toggle-collapse'
+    hideBtn.textContent = 'Hide 1 reply'
+    actions.appendChild(hideBtn)
+  }
+
+  const body = parentNode.querySelector(
+    ':scope > .comment-row > .comment-body'
+  )
+
+  if (body && !body.querySelector('.collapsed-stub')) {
+    const stub = document.createElement('button')
+
+    stub.type = 'button'
+    stub.className = 'collapsed-stub'
+    stub.dataset.action = 'toggle-collapse'
+    stub.innerHTML =
+      '<span class="stub-icon" aria-hidden="true">+</span><span class="stub-text">Show 1 reply</span>'
+    body.appendChild(stub)
+  }
+
+  const wrap = document.createElement('div')
+
+  wrap.className = 'children-collapse'
+  wrap.innerHTML =
+    '<div class="children-clip"><div class="comment-children"></div></div>'
+  parentNode.appendChild(wrap)
+
+  return wrap.querySelector('.comment-children')
+}
+
+function cleanupIfDetached(
+  root: HTMLElement,
+  controller: AbortController,
+  resizeObserver: ResizeObserver,
+  intersectionObserver: IntersectionObserver | undefined
+): void {
+  if (!root.isConnected) {
+    controller.abort()
+    resizeObserver.disconnect()
+    intersectionObserver?.disconnect()
+  }
+}
+
+function submitInlineReply(
+  els: ForumElements,
+  state: ForumState,
+  targetNode: HTMLElement,
+  textarea: HTMLTextAreaElement
+): void {
+  const value = textarea.value.trim()
+
+  if (!value) {
+    textarea.focus()
+
+    return
+  }
+
+  const host = promoteToBranch(targetNode)
+
+  if (!host) {
+    return
+  }
+
+  targetNode.dataset.collapsed = 'false'
+  const tmp = document.createElement('div')
+
+  tmp.innerHTML = buildChildHtml(
+    'Nina Alvarez',
+    '@nalvarez',
+    AVATARS.nina,
+    value
+  )
+  const childEl = tmp.firstElementChild
+
+  if (!childEl) {
+    return
+  }
+
+  host.appendChild(childEl)
+  closeInlineComposer(state)
+  refreshReplyCounts(els, state)
+  childEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  toast('Reply added')
+}
+
+function openInlineComposer(
+  els: ForumElements,
+  state: ForumState,
+  targetNode: HTMLElement
+): void {
+  closeInlineComposer(state)
+
+  const body = targetNode.querySelector(
+    ':scope > .comment-row > .comment-body'
+  )
+
+  if (!body) {
+    return
+  }
+
+  const authorName =
+    body.querySelector('.post-byline strong')?.textContent || 'reply'
+  const box = document.createElement('div')
+
+  box.className = 'inline-composer'
+  box.innerHTML = `<textarea placeholder="Reply to ${escapeHtml(authorName)}…" aria-label="Inline reply"></textarea><div class="ic-foot"><span class="ic-hint">Ctrl/Cmd + Enter · Esc</span><div class="ic-btns"><button type="button" class="ic-cancel">Cancel</button><button type="button" class="ic-submit">Reply</button></div></div>`
+
+  const actions = body.querySelector(':scope > .post-actions')
+
+  if (actions) {
+    actions.after(box)
+  } else {
+    body.appendChild(box)
+  }
+
+  state.activeInlineComposer = box
+  const textarea = box.querySelector('textarea')
+
+  if (!textarea) {
+    return
+  }
+
+  textarea.focus()
+
+  box
+    .querySelector('.ic-cancel')
+    ?.addEventListener('click', () => closeInlineComposer(state))
+  box
+    .querySelector('.ic-submit')
+    ?.addEventListener('click', () =>
+      submitInlineReply(els, state, targetNode, textarea)
+    )
+  textarea.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+      event.preventDefault()
+      submitInlineReply(els, state, targetNode, textarea)
+    }
+
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      closeInlineComposer(state)
+    }
+  })
+}
+
+function captureSnapshot(
+  els: ForumElements,
+  state: ForumState
+): void {
+  if (
+    !els.paneCrumb ||
+    !els.titleEl ||
+    !els.metaEl ||
+    !els.opEl ||
+    !els.repliesContainer ||
+    !els.paneStatus
+  ) {
+    return
+  }
+
+  state.snapshots[state.activeThreadId] = {
+    num:
+      els.paneCrumb.textContent?.split('·').pop()?.trim() || '#1496',
+    title: els.titleEl.textContent || '',
+    meta: els.metaEl.innerHTML,
+    opHtml: els.opEl.innerHTML,
+    repliesHtml: els.repliesContainer.innerHTML,
+    solved: !els.paneStatus.hidden
+  }
+}
+
+function renderThreadContent(
+  els: ForumElements,
+  state: ForumState,
+  id: string
+): void {
+  const snapshot = state.snapshots[id]
+  const extra = state.extraThreads[id]
+
+  if (snapshot) {
+    if (els.paneCrumb) {
+      els.paneCrumb.textContent = `Color & Craft · ${snapshot.num}`
+    }
+
+    if (els.paneLiveTitle) {
+      els.paneLiveTitle.textContent = snapshot.title
+    }
+
+    if (els.paneStatus) {
+      els.paneStatus.hidden = !snapshot.solved
+    }
+
+    if (els.jumpSolBtn) {
+      els.jumpSolBtn.hidden = !snapshot.solved
+    }
+
+    if (els.titleEl) {
+      els.titleEl.textContent = snapshot.title
+    }
+
+    if (els.metaEl) {
+      els.metaEl.innerHTML = snapshot.meta
+    }
+
+    if (els.opEl) {
+      els.opEl.innerHTML = snapshot.opHtml
+    }
+
+    if (els.repliesContainer) {
+      els.repliesContainer.innerHTML = snapshot.repliesHtml
+    }
+  } else if (extra) {
+    if (els.paneCrumb) {
+      els.paneCrumb.textContent = `Color & Craft · ${extra.num}`
+    }
+
+    if (els.paneLiveTitle) {
+      els.paneLiveTitle.textContent = extra.title
+    }
+
+    if (els.paneStatus) {
+      els.paneStatus.hidden = !extra.solved
+    }
+
+    if (els.jumpSolBtn) {
+      els.jumpSolBtn.hidden = !extra.solved
+    }
+
+    if (els.titleEl) {
+      els.titleEl.textContent = extra.title
+    }
+
+    if (els.metaEl) {
+      els.metaEl.textContent = extra.meta
+    }
+
+    if (els.opEl) {
+      const opCode = extra.op.code
+        ? buildCodeWrap(
+            extra.op.codeFile || 'snippet.css',
+            extra.op.code
+          )
+        : ''
+      const paragraphs = extra.op.paragraphs
+        .map(
+          (paragraph) =>
+            `<p>${escapeHtml(paragraph).replace(INLINE_CODE_RE, '<code>$1</code>')}</p>`
+        )
+        .join('')
+
+      els.opEl.innerHTML = `<div class="comment-row"><div class="comment-gutter"><img src="${extra.op.avatar}" alt="${escapeHtml(extra.op.name)}" class="avatar ${extra.op.illus ? 'is-illus' : ''}" /></div><div class="comment-body"><div class="post-byline"><strong>${escapeHtml(extra.op.name)}</strong><span class="role-tag">Author</span><span class="handle">${escapeHtml(extra.op.handle)}</span><time>${escapeHtml(extra.op.time)}</time></div><div class="post-prose">${paragraphs}${opCode}</div><div class="post-actions"><button type="button" class="vote-btn" data-action="upvote" aria-pressed="false">${UPVOTE_ICON}<span>${extra.op.votes}</span></button><button type="button" class="plain-act" data-action="reply-top">Reply</button></div></div></div>`
+    }
+
+    if (els.repliesContainer) {
+      els.repliesContainer.innerHTML = extra.replies
+        .map(buildTopReplyNode)
+        .join('')
+    }
+  }
+
+  for (const codeEl of els.readingColumn?.querySelectorAll(
+    'pre code'
+  ) ?? []) {
+    highlightCss(codeEl)
+  }
+
+  refreshReplyCounts(els, state)
+
+  if (els.paneBar) {
+    els.paneBar.dataset.scrolled = 'false'
+  }
+
+  els.threadScroll?.scrollTo({
+    top: 0,
+    behavior: 'instant' as ScrollBehavior
+  })
+
+  if (els.threadScroll) {
+    state.maxScroll = Math.max(
+      1,
+      els.threadScroll.scrollHeight - els.threadScroll.clientHeight
+    )
+  }
+
+  updateScrollUI(els, state)
+
+  if (els.readingColumn) {
+    delete els.readingColumn.dataset.swapping
+  }
+}
+
+function openThread(
+  els: ForumElements,
+  state: ForumState,
+  id: string
+): void {
+  if (id === state.activeThreadId) {
+    closeListDrawer(els)
+
+    return
+  }
+
+  closeInlineComposer(state)
+  captureSnapshot(els, state)
+  state.activeThreadId = id
+
+  for (const row of els.root.querySelectorAll<HTMLElement>(
+    '.queue-row'
+  )) {
+    if (row.dataset.threadId === id) {
+      row.dataset.active = 'true'
+      row.dataset.unread = 'false'
+      row.querySelector('.qr-dot.unread')?.remove()
+    } else {
+      delete row.dataset.active
+    }
+  }
+
+  moveQueueGlider(els, state)
+  syncBookmarkUI(els, state)
+
+  if (els.readingColumn) {
+    els.readingColumn.dataset.swapping = 'true'
+  }
+
+  window.setTimeout(
+    () => renderThreadContent(els, state, id),
+    SWAP_DELAY_MS
+  )
+  closeListDrawer(els)
+}
+
+function stepThread(
+  els: ForumElements,
+  state: ForumState,
+  delta: number
+): void {
+  const visible = [
+    ...els.root.querySelectorAll<HTMLElement>('.queue-row')
+  ].filter((row) => !row.hidden)
+
+  if (!visible.length) {
+    return
+  }
+
+  const index = visible.findIndex(
+    (row) => row.dataset.threadId === state.activeThreadId
+  )
+  const next =
+    visible[(index + delta + visible.length) % visible.length]
+
+  if (next?.dataset.threadId) {
+    openThread(els, state, next.dataset.threadId)
+  }
+}
+
+function postReply(els: ForumElements, state: ForumState): void {
+  if (!els.replyInput || !els.repliesContainer) {
+    return
+  }
+
+  const raw = els.replyInput.value.trim()
+
+  if (!raw) {
+    toast('Write a reply first')
+    els.replyInput.focus()
+
+    return
+  }
+
+  const node = document.createElement('article')
+
+  node.className = 'comment-node'
+  node.dataset.collapsed = 'false'
+  node.innerHTML = `<div class="comment-row"><div class="comment-gutter"><img src="${AVATARS.nina}" alt="Nina Alvarez" class="avatar" /></div><div class="comment-body"><div class="post-byline"><strong>Nina Alvarez</strong><span class="handle">@nalvarez</span><time>Just now</time></div><div class="post-prose">${renderMd(raw)}</div><div class="post-actions"><button type="button" class="vote-btn" data-action="upvote" aria-pressed="true">${UPVOTE_ICON}<span>1</span></button><button type="button" class="plain-act" data-action="inline-reply">Reply</button></div></div></div>`
+  els.repliesContainer.appendChild(node)
+  els.replyInput.value = ''
+  setComposerMode(els, 'write')
+  refreshReplyCounts(els, state)
+  node.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  toast('Reply posted')
+}
+
+function openNewThread(els: ForumElements): void {
+  if (!els.ntModal || !els.ntTitle || !els.ntBody) {
+    return
+  }
+
+  if (els.palette) {
+    els.palette.hidden = true
+  }
+
+  els.ntModal.hidden = false
+  els.ntTitle.value = ''
+  els.ntBody.value = ''
+  els.ntTitle.focus()
+}
+
+function closeNewThread(els: ForumElements): void {
+  if (els.ntModal) {
+    els.ntModal.hidden = true
+  }
+}
+
+function closePalette(els: ForumElements): void {
+  if (els.palette) {
+    els.palette.hidden = true
+  }
+}
+
+function getCommands(
+  els: ForumElements,
+  state: ForumState
+): PaletteCommand[] {
+  const threadCommands: PaletteCommand[] = [
+    ...els.root.querySelectorAll<HTMLElement>('.queue-row')
+  ].map((row) => ({
+    label: row.querySelector('.qr-title')?.textContent || '',
+    meta: row.querySelector('.qr-num')?.textContent || '',
+    run: () => {
+      if (row.dataset.threadId) {
+        openThread(els, state, row.dataset.threadId)
+      }
+    }
   }))
+
+  return [
+    ...threadCommands,
+    {
+      label: 'New thread',
+      meta: 'N',
+      run: () => openNewThread(els)
+    },
+    {
+      label:
+        els.root.dataset.zen === 'true'
+          ? 'Exit focus mode'
+          : 'Focus mode',
+      meta: 'F',
+      run: () => toggleZen(els)
+    },
+    {
+      label: 'Jump to accepted answer',
+      meta: 'H',
+      run: () => jumpToSolution(els)
+    },
+    {
+      label: 'Play / Pause audio',
+      meta: 'Space',
+      run: () =>
+        document.dispatchEvent(new CustomEvent('player:toggle'))
+    },
+    {
+      label: 'Next track',
+      meta: 'Audio',
+      run: () =>
+        document.dispatchEvent(new CustomEvent('player:next'))
+    },
+    {
+      label: 'Appearance & themes',
+      meta: 'T',
+      run: () => {
+        const panel = document.getElementById('tp-panel')
+
+        if (panel && typeof panel.togglePopover === 'function') {
+          panel.togglePopover()
+        }
+      }
+    }
+  ]
+}
+
+function renderPalette(els: ForumElements, state: ForumState): void {
+  if (!els.palInput || !els.palList) {
+    return
+  }
+
+  const query = els.palInput.value.trim().toLowerCase()
+  const filtered = getCommands(els, state).filter(
+    (cmd) => !query || cmd.label.toLowerCase().includes(query)
+  )
+
+  state.palIdx = Math.min(
+    state.palIdx,
+    Math.max(0, filtered.length - 1)
+  )
+  els.palList.innerHTML = ''
+
+  for (const [index, cmd] of filtered.entries()) {
+    const button = document.createElement('button')
+
+    button.type = 'button'
+    button.className = 'pal-item'
+
+    if (index === state.palIdx) {
+      button.dataset.selected = 'true'
+    }
+
+    button.innerHTML = `<span>${escapeHtml(cmd.label)}</span><span>${escapeHtml(cmd.meta)}</span>`
+    button.addEventListener('click', () => {
+      closePalette(els)
+      cmd.run()
+    })
+    els.palList.appendChild(button)
+  }
+}
+
+function openPalette(els: ForumElements, state: ForumState): void {
+  if (!els.palette || !els.palInput) {
+    return
+  }
+
+  closeNewThread(els)
+  els.palette.hidden = false
+  els.palInput.value = ''
+  state.palIdx = 0
+  renderPalette(els, state)
+  els.palInput.focus()
+}
+
+function handleReadingClick(
+  els: ForumElements,
+  state: ForumState,
+  event: Event
+): void {
+  const target = event.target
+
+  if (!(target instanceof HTMLElement)) {
+    return
+  }
+
+  const toggleBtn = target.closest<HTMLElement>(
+    '[data-action="toggle-collapse"]'
+  )
+
+  if (toggleBtn) {
+    const isLine =
+      toggleBtn.classList.contains('branch-elbow') ||
+      toggleBtn.classList.contains('sibling-trunk')
+    const node = isLine
+      ? toggleBtn
+          .closest('.comment-children')
+          ?.closest<HTMLElement>('.comment-node')
+      : toggleBtn.closest<HTMLElement>('.comment-node')
+
+    if (node) {
+      node.dataset.collapsed = String(
+        node.dataset.collapsed !== 'true'
+      )
+    }
+
+    return
+  }
+
+  const inlineBtn = target.closest<HTMLElement>(
+    '[data-action="inline-reply"]'
+  )
+
+  if (inlineBtn) {
+    const node = inlineBtn.closest<HTMLElement>('.comment-node')
+
+    if (node) {
+      openInlineComposer(els, state, node)
+    }
+
+    return
+  }
+
+  if (target.closest('[data-action="reply-top"]') && els.replyInput) {
+    closeInlineComposer(state)
+    setComposerMode(els, 'write')
+    els.replyInput.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center'
+    })
+    els.replyInput.focus()
+
+    return
+  }
+
+  const voteBtn =
+    target.closest<HTMLElement>('[data-action="upvote"]') ||
+    target.closest<HTMLElement>('.react-btn')
+
+  if (voteBtn) {
+    const pressed = voteBtn.getAttribute('aria-pressed') === 'true'
+    const num = voteBtn.querySelector('span')
+
+    voteBtn.setAttribute('aria-pressed', String(!pressed))
+
+    if (num) {
+      num.textContent = String(
+        Number(num.textContent) + (pressed ? -1 : 1)
+      )
+    }
+
+    return
+  }
+
+  const copyBtn = target.closest<HTMLElement>('.copy-code-btn')
+
+  if (copyBtn) {
+    const code =
+      copyBtn.closest('.code-wrap')?.querySelector('code')
+        ?.textContent || ''
+
+    void navigator.clipboard.writeText(code).catch(() => undefined)
+    copyBtn.textContent = 'Copied'
+    window.setTimeout(() => {
+      copyBtn.textContent = 'Copy'
+    }, COPY_RESET_MS)
+  }
 }
 
 export function initForum(): void {
-  const root = document.getElementById('forum-root')
-  if (!root || root.dataset.forumWired === 'true') return
-  root.dataset.forumWired = 'true'
+  const root = document.getElementById('forum')
 
-  const indexView = document.getElementById('forum-index-view')
-  const threadView = document.getElementById('forum-thread-view')
-  const threadList = document.getElementById('forum-thread-list')
-  const emptyEl = document.getElementById('forum-empty')
-  const totalCountEl = document.getElementById('forum-total-count')
-  const savedSideCount = document.getElementById(
-    'forum-saved-side-count'
-  )
-  const activeFilterBar = document.getElementById(
-    'forum-active-filter'
-  )
-  const filterLabel = document.getElementById('forum-filter-label')
-  const noticeEl = document.getElementById('forum-notice')
-
-  const backBtn = document.getElementById('forum-back-btn')
-  const sortTabs = document.getElementById('forum-sort-tabs')
-  const sortGlider = document.getElementById('forum-sort-glider')
-  const crumb = document.getElementById('forum-crumb')
-  const searchInp = document.getElementById(
-    'forum-search'
-  ) as HTMLInputElement | null
-
-  const asideInfo = document.getElementById('forum-aside-info')
-  const asideSaved = document.getElementById('forum-aside-saved')
-
-  const composerModal = document.getElementById(
-    'forum-composer-modal'
-  )
-  const composerForm = document.getElementById(
-    'forum-composer-form'
-  ) as HTMLFormElement | null
-  const fcTitle = document.getElementById(
-    'fc-title'
-  ) as HTMLInputElement | null
-  const fcChannel = document.getElementById(
-    'fc-channel'
-  ) as HTMLSelectElement | null
-  const fcTags = document.getElementById(
-    'fc-tags'
-  ) as HTMLInputElement | null
-  const fcBody = document.getElementById(
-    'fc-body'
-  ) as HTMLTextAreaElement | null
-  const fcAddPoll = document.getElementById(
-    'fc-add-poll'
-  ) as HTMLInputElement | null
-  const fcPollBox = document.getElementById('fc-poll-box')
-  const fcPollQ = document.getElementById(
-    'fc-poll-q'
-  ) as HTMLInputElement | null
-  const fcPollOpts = document.getElementById(
-    'fc-poll-opts'
-  ) as HTMLTextAreaElement | null
-  const fcAnon = document.getElementById(
-    'fc-anon'
-  ) as HTMLInputElement | null
-
-  const memberPop = document.getElementById('forum-member-pop')
-  const lightbox = document.getElementById('forum-lightbox')
-  const lbImg = document.getElementById(
-    'forum-lb-img'
-  ) as HTMLImageElement | null
-
-  let threads = cloneSeeds()
-  let savedIds = new Set<string>([
-    'th-privacy-cards',
-    'th-themes-engine'
-  ])
-  let votedThreads = new Set<string>()
-  let votedReplies = new Set<string>()
-  let pollPicks: Record<string, number> = {}
-  let watchedIds = new Set<string>()
-
-  try {
-    const raw = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) || 'null'
-    )
-    if (raw && Array.isArray(raw.threads) && raw.threads.length)
-      threads = raw.threads
-    if (raw && Array.isArray(raw.savedIds))
-      savedIds = new Set(raw.savedIds)
-    if (raw && Array.isArray(raw.votedThreads))
-      votedThreads = new Set(raw.votedThreads)
-    if (raw && Array.isArray(raw.votedReplies))
-      votedReplies = new Set(raw.votedReplies)
-    if (raw && raw.pollPicks) pollPicks = raw.pollPicks
-    if (raw && Array.isArray(raw.watchedIds))
-      watchedIds = new Set(raw.watchedIds)
-  } catch {}
-
-  const persist = () => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          threads,
-          savedIds: [...savedIds],
-          votedThreads: [...votedThreads],
-          votedReplies: [...votedReplies],
-          pollPicks,
-          watchedIds: [...watchedIds]
-        })
-      )
-    } catch {}
+  if (!root || root.dataset.wired === 'true') {
+    return
   }
 
-  let view: 'index' | 'thread' = 'index'
-  let activeThreadId = threads[0].id
-  let channel = 'all'
-  let activeTag = ''
-  let sortMode: 'latest' | 'top' | 'unanswered' = 'latest'
-  let query = ''
-  let focusIdx = 0
-  let replyParentId: string | null = null
-  let collapsedBranches = new Set<string>()
+  root.dataset.wired = 'true'
 
-  const findThread = (id: string) => threads.find((t) => t.id === id)
-  const memberOf = (id: string, anon?: boolean): Member =>
-    anon
-      ? {
-          id: 'anon',
-          name: 'Anonymous member',
-          handle: '@hidden',
-          role: 'Opted out',
-          bio: 'Posted anonymously in this discussion.',
-          avatar: MEMBERS.nina.avatar
+  const els = getElements(root)
+  const controller = new AbortController()
+  const { signal } = controller
+  const state: ForumState = {
+    activeThreadId: 't-1496',
+    listFilter: 'all',
+    searchTerm: '',
+    allCollapsed: false,
+    maxScroll: 1,
+    scrollRaf: 0,
+    palIdx: 0,
+    threadSeq: 1497,
+    activeInlineComposer: null,
+    savedSet: loadSavedSet(),
+    snapshots: {},
+    extraThreads: { ...INITIAL_EXTRA_THREADS }
+  }
+
+  captureSnapshot(els, state)
+
+  for (const codeEl of root.querySelectorAll('pre code')) {
+    highlightCss(codeEl)
+  }
+
+  const resizeObserver = new ResizeObserver(() =>
+    refreshGeometry(els, state)
+  )
+
+  resizeObserver.observe(root)
+
+  if (els.readingColumn) {
+    resizeObserver.observe(els.readingColumn)
+  }
+
+  let intersectionObserver: IntersectionObserver | undefined
+
+  if (
+    els.threadHead &&
+    els.threadScroll &&
+    'IntersectionObserver' in window
+  ) {
+    intersectionObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (els.paneBar) {
+          els.paneBar.dataset.scrolled = entry.isIntersecting
+            ? 'false'
+            : 'true'
         }
-      : MEMBERS[id] || MEMBERS.nina
-
-  const moveGlider = () => {
-    if (!sortTabs || !sortGlider || sortTabs.hidden) return
-    const active = sortTabs.querySelector<HTMLButtonElement>(
-      '.fs-tab[data-active="true"]'
+      },
+      { root: els.threadScroll, threshold: 0.1 }
     )
-    if (!active || active.offsetWidth === 0) return
-    sortGlider.style.width = `${active.offsetWidth}px`
-    sortGlider.style.transform = `translate3d(${active.offsetLeft - 3}px, 0, 0)`
+    intersectionObserver.observe(els.threadHead)
   }
 
-  const getFiltered = (): Thread[] => {
-    const q = query.trim().toLowerCase()
-    const list = threads.filter((t) => {
-      if (channel === 'saved' && !savedIds.has(t.id)) return false
-      if (
-        channel !== 'all' &&
-        channel !== 'saved' &&
-        t.channel !== channel
-      )
-        return false
-      if (activeTag && !t.tags.includes(activeTag)) return false
-      if (sortMode === 'unanswered' && t.replies.length > 0)
-        return false
-      if (
-        q &&
-        !`${t.title} ${t.body} ${t.channel} ${t.tags.join(' ')}`
-          .toLowerCase()
-          .includes(q)
-      )
-        return false
-      return true
-    })
-    return [...list].sort((a, b) => {
-      if (a.pinned && !b.pinned) return -1
-      if (!a.pinned && b.pinned) return 1
-      if (sortMode === 'top') {
-        const av = a.votes + (votedThreads.has(a.id) ? 1 : 0)
-        const bv = b.votes + (votedThreads.has(b.id) ? 1 : 0)
-        return bv - av
+  window.addEventListener(
+    'resize',
+    () => refreshGeometry(els, state),
+    { passive: true, signal }
+  )
+
+  window.navigation?.addEventListener(
+    'navigatesuccess',
+    () =>
+      cleanupIfDetached(
+        root,
+        controller,
+        resizeObserver,
+        intersectionObserver
+      ),
+    { signal }
+  )
+  window.addEventListener(
+    'popstate',
+    () =>
+      cleanupIfDetached(
+        root,
+        controller,
+        resizeObserver,
+        intersectionObserver
+      ),
+    { signal }
+  )
+
+  els.zenBtn?.addEventListener('click', () => toggleZen(els), {
+    signal
+  })
+
+  els.threadScroll?.addEventListener(
+    'scroll',
+    () => {
+      if (state.scrollRaf) {
+        return
       }
-      return 0
+
+      state.scrollRaf = requestAnimationFrame(() => {
+        state.scrollRaf = 0
+        updateScrollUI(els, state)
+      })
+    },
+    { passive: true, signal }
+  )
+
+  els.readingColumn?.addEventListener(
+    'click',
+    (event) => handleReadingClick(els, state, event),
+    { signal }
+  )
+
+  root
+    .querySelector('[data-action="collapse-all"]')
+    ?.addEventListener(
+      'click',
+      (event) => {
+        state.allCollapsed = !state.allCollapsed
+
+        for (const node of els.repliesContainer?.querySelectorAll<HTMLElement>(
+          '.comment-node.has-children'
+        ) ?? []) {
+          node.dataset.collapsed = String(state.allCollapsed)
+        }
+
+        const button = event.currentTarget
+
+        if (button instanceof HTMLElement) {
+          button.textContent = state.allCollapsed
+            ? 'Expand all'
+            : 'Collapse all'
+        }
+      },
+      { signal }
+    )
+
+  for (const row of root.querySelectorAll<HTMLElement>('.queue-row')) {
+    row.addEventListener(
+      'click',
+      () => {
+        if (row.dataset.threadId) {
+          openThread(els, state, row.dataset.threadId)
+        }
+      },
+      { signal }
+    )
+  }
+
+  for (const btn of root.querySelectorAll<HTMLElement>(
+    '[data-list-filter]'
+  )) {
+    btn.addEventListener(
+      'click',
+      () => {
+        state.listFilter = btn.dataset.listFilter || 'all'
+        applyListFilters(els, state)
+      },
+      { signal }
+    )
+  }
+
+  els.filterInput?.addEventListener(
+    'input',
+    () => {
+      state.searchTerm = els.filterInput?.value || ''
+      applyListFilters(els, state)
+    },
+    { signal }
+  )
+
+  for (const btn of root.querySelectorAll<HTMLElement>(
+    '.sort-chip[data-sort]'
+  )) {
+    btn.addEventListener(
+      'click',
+      () => {
+        if (btn.dataset.active === 'true' || !els.repliesContainer) {
+          return
+        }
+
+        for (const chip of root.querySelectorAll<HTMLElement>(
+          '.sort-chip[data-sort]'
+        )) {
+          delete chip.dataset.active
+        }
+
+        btn.dataset.active = 'true'
+
+        for (const child of [
+          ...els.repliesContainer.children
+        ].reverse()) {
+          els.repliesContainer.appendChild(child)
+        }
+      },
+      { signal }
+    )
+  }
+
+  for (const btn of root.querySelectorAll<HTMLElement>(
+    '[data-comp-mode]'
+  )) {
+    btn.addEventListener(
+      'click',
+      () =>
+        setComposerMode(
+          els,
+          btn.dataset.compMode === 'preview' ? 'preview' : 'write'
+        ),
+      { signal }
+    )
+  }
+
+  root
+    .querySelector('#post-reply-btn')
+    ?.addEventListener('click', () => postReply(els, state), {
+      signal
+    })
+
+  els.replyInput?.addEventListener(
+    'keydown',
+    (event) => {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key === 'Enter'
+      ) {
+        event.preventDefault()
+        postReply(els, state)
+      }
+    },
+    { signal }
+  )
+
+  els.jumpSolBtn?.addEventListener(
+    'click',
+    () => jumpToSolution(els),
+    { signal }
+  )
+
+  for (const btn of root.querySelectorAll('[data-action="open-list"]')) {
+    btn.addEventListener('click', () => openListDrawer(els), {
+      signal
     })
   }
 
-  const syncSidebarCounts = () => {
-    if (totalCountEl)
-      totalCountEl.textContent = String(threads.length)
-    if (savedSideCount)
-      savedSideCount.textContent = String(savedIds.size)
-    document
-      .querySelectorAll<HTMLElement>('[data-ch-count]')
-      .forEach((el) => {
-        const ch = el.dataset.chCount
-        el.textContent = String(
-          ch === 'all'
-            ? threads.length
-            : threads.filter((t) => t.channel === ch).length
-        )
-      })
-    document
-      .querySelectorAll<HTMLButtonElement>('[data-channel]')
-      .forEach((b) => {
-        if (b.dataset.channel === channel) b.dataset.active = 'true'
-        else delete b.dataset.active
-      })
-    document
-      .querySelectorAll<HTMLButtonElement>('[data-filter-tag]')
-      .forEach((b) => {
-        if (b.dataset.filterTag === activeTag)
-          b.dataset.active = 'true'
-        else delete b.dataset.active
-      })
+  for (const btn of root.querySelectorAll(
+    '[data-action="close-list"]'
+  )) {
+    btn.addEventListener('click', () => closeListDrawer(els), {
+      signal
+    })
   }
 
-  const renderAside = () => {
-    if (asideSaved) {
-      const saved = threads.filter((t) => savedIds.has(t.id))
-      asideSaved.innerHTML = saved.length
-        ? `<div class="fa-card"><span class="f-label">Bookmarked (${saved.length})</span>${saved.map((t) => `<button type="button" class="fa-link" data-open-thread="${t.id}">${escapeHtml(t.title)}<span>${escapeHtml(t.channel)} · ${t.replies.length} replies</span></button>`).join('')}</div>`
-        : `<div class="fa-card"><span class="f-label">Bookmarked</span><p style="margin:0;color:var(--ink-3)">Save threads to revisit them here.</p></div>`
-    }
+  els.drawerScrim?.addEventListener(
+    'click',
+    () => closeListDrawer(els),
+    { signal }
+  )
 
-    if (!asideInfo) return
-    if (view === 'index') {
-      const totalReplies = threads.reduce(
-        (s, t) => s + t.replies.length,
-        0
-      )
-      const solved = threads.filter((t) =>
-        t.replies.some((r) => r.solution)
-      ).length
-      asideInfo.innerHTML = `
-        <div class="fa-card">
-          <span class="f-label">Forum snapshot</span>
-          <div class="fa-kv"><span>Discussions</span><strong>${threads.length}</strong></div>
-          <div class="fa-kv"><span>Replies</span><strong>${totalReplies}</strong></div>
-          <div class="fa-kv"><span>Solved Q&amp;As</span><strong>${solved}</strong></div>
-        </div>
-        <div class="fa-card">
-          <span class="f-label">Guidelines</span>
-          <ol class="fa-rules">
-            <li>Lead with clarity and context.</li>
-            <li>Mark helpful answers as solved.</li>
-            <li>Respect anonymous and opt-out choices.</li>
-          </ol>
-        </div>
-        <div class="fa-card">
-          <span class="f-label">Shortcuts</span>
-          <div class="fa-kv"><span>New thread</span><strong>N</strong></div>
-          <div class="fa-kv"><span>Move / Open</span><strong>J / K · ↵</strong></div>
-          <div class="fa-kv"><span>Search</span><strong>/</strong></div>
-          <div class="fa-kv"><span>Back to list</span><strong>Esc</strong></div>
-        </div>`
-      return
-    }
+  root.querySelector('#watch-btn')?.addEventListener(
+    'click',
+    (event) => {
+      const btn = event.currentTarget
 
-    const t = findThread(activeThreadId)
-    if (!t) return
-    const participantIds = [
-      ...new Set([
-        t.authorId,
-        ...t.replies.filter((r) => !r.anon).map((r) => r.authorId)
-      ])
-    ]
-    const related = threads
-      .filter(
-        (x) =>
-          x.id !== t.id &&
-          (x.channel === t.channel ||
-            x.tags.some((g) => t.tags.includes(g)))
-      )
-      .slice(0, 3)
-    const watched = watchedIds.has(t.id)
-    asideInfo.innerHTML = `
-      <div class="fa-card">
-        <span class="f-label">Thread controls</span>
-        <div class="fa-kv"><span>Channel</span><strong>${escapeHtml(t.channel)}</strong></div>
-        <div class="fa-kv"><span>Replies</span><strong>${t.replies.length}</strong></div>
-        <button type="button" class="f-btn-ghost" id="fa-watch-btn" style="margin-top:4px">${watched ? 'Watching ✓' : 'Watch thread'}</button>
-      </div>
-      <div class="fa-card">
-        <span class="f-label">Participants</span>
-        <div class="fa-people-row">
-          ${participantIds
-            .map((pid) => {
-              const m = MEMBERS[pid]
-              if (!m) return ''
-              return `<button type="button" class="fa-person-chip" data-open-member="${m.id}"><img src="${m.avatar}" alt="" class="${m.illus ? 'is-illus' : ''}"/><span>${escapeHtml(m.name.split(' ')[0])}</span></button>`
-            })
-            .join('')}
-        </div>
-      </div>
-      ${related.length ? `<div class="fa-card"><span class="f-label">Related</span>${related.map((r) => `<button type="button" class="fa-link" data-open-thread="${r.id}">${escapeHtml(r.title)}<span>${escapeHtml(r.channel)} · ${r.replies.length} replies</span></button>`).join('')}</div>` : ''}`
-
-    asideInfo
-      .querySelector('#fa-watch-btn')
-      ?.addEventListener('click', () => {
-        if (watchedIds.has(t.id)) {
-          watchedIds.delete(t.id)
-          toast('Muted notifications')
-        } else {
-          watchedIds.add(t.id)
-          toast('Watching thread')
-        }
-        persist()
-        renderAside()
-      })
-  }
-
-  const renderIndex = () => {
-    syncSidebarCounts()
-    const list = getFiltered()
-    focusIdx = Math.min(focusIdx, Math.max(0, list.length - 1))
-
-    if (activeFilterBar && filterLabel) {
-      const bits: string[] = []
-      if (activeTag) bits.push(`#${activeTag}`)
-      if (query.trim()) bits.push(`"${query.trim()}"`)
-      activeFilterBar.hidden = bits.length === 0
-      filterLabel.textContent = bits.join(' · ')
-    }
-
-    if (!threadList) return
-    threadList.innerHTML = list
-      .map((t, idx) => {
-        const author = memberOf(t.authorId, t.anon)
-        const solved = t.replies.some((r) => r.solution)
-        const voted = votedThreads.has(t.id)
-        const saved = savedIds.has(t.id)
-        const avs = [
-          ...new Set([
-            t.authorId,
-            ...t.replies.filter((r) => !r.anon).map((r) => r.authorId)
-          ])
-        ].slice(0, 3)
-        const excerpt = t.body
-          .replace(/```[\s\S]*?```/g, '')
-          .replace(/[`*]/g, '')
-          .trim()
-        return `
-          <article class="f-thread-row${idx === focusIdx ? ' is-focused' : ''}" data-row-id="${t.id}" role="listitem">
-            <button type="button" class="ft-vote" data-vote-thread="${t.id}" aria-pressed="${voted}">
-              <span aria-hidden="true">▲</span>
-              <span>${t.votes + (voted ? 1 : 0)}</span>
-            </button>
-            <div class="ft-main">
-              <div class="ft-top">
-                <span class="ft-ch">${escapeHtml(t.channel)}</span>
-                ${t.pinned ? '<span class="f-badge is-pin">PINNED</span>' : ''}
-                ${solved ? '<span class="f-badge is-solved">SOLVED</span>' : ''}
-                ${t.poll ? '<span class="f-badge is-poll">POLL</span>' : ''}
-                <span>· ${escapeHtml(t.time)}</span>
-              </div>
-              <h3><button type="button" data-open-thread="${t.id}">${escapeHtml(t.title)}</button></h3>
-              <p>${escapeHtml(excerpt)}</p>
-              <div class="ft-meta">
-                <button type="button" class="f-author-btn" data-open-member="${author.id}"><img src="${author.avatar}" alt="" class="${author.illus ? 'is-illus' : ''}"/><span>${escapeHtml(author.name)}</span></button>
-                ${t.tags.map((g) => `<button type="button" class="ft-tag" data-filter-tag="${escapeHtml(g)}">#${escapeHtml(g)}</button>`).join('')}
-              </div>
-            </div>
-            <div class="ft-stats">
-              <span class="ft-replies-pill">${t.replies.length} ${t.replies.length === 1 ? 'reply' : 'replies'}</span>
-              <div class="ft-avatars">${avs.map((id) => `<img src="${(MEMBERS[id] || MEMBERS.nina).avatar}" alt=""/>`).join('')}</div>
-              <button type="button" class="f-save-btn" data-save-thread="${t.id}" aria-pressed="${saved}" aria-label="Save thread">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
-              </button>
-            </div>
-          </article>`
-      })
-      .join('')
-
-    if (emptyEl) emptyEl.hidden = list.length > 0
-    renderAside()
-    requestAnimationFrame(moveGlider)
-  }
-
-  const renderReplyBranch = (
-    t: Thread,
-    reply: Reply,
-    depth: number
-  ): string => {
-    const author = memberOf(reply.authorId, reply.anon)
-    const voted = votedReplies.has(reply.id)
-    const children = t.replies.filter((r) => r.parentId === reply.id)
-    const collapsed = collapsedBranches.has(reply.id)
-    return `
-      <div class="f-reply-node${depth > 0 ? ' is-nested' : ''}" id="reply-${reply.id}">
-        <div class="f-reply-card${reply.solution ? ' is-solution' : ''}">
-          <div class="fr-head">
-            <div class="fr-left">
-              <button type="button" class="f-author-btn" data-open-member="${author.id}"><img src="${author.avatar}" alt="" class="${author.illus ? 'is-illus' : ''}"/><strong>${escapeHtml(author.name)}</strong></button>
-              <time>${escapeHtml(reply.time)}</time>
-              ${reply.solution ? '<span class="f-badge is-solved">SOLUTION</span>' : ''}
-            </div>
-            ${children.length ? `<button type="button" style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3)" data-toggle-branch="${reply.id}">${collapsed ? `+ ${children.length} hidden` : '− Collapse'}</button>` : ''}
-          </div>
-          <div class="f-prose">${formatBody(reply.body)}</div>
-          <div class="fr-actions">
-            <button type="button" data-vote-reply="${reply.id}" aria-pressed="${voted}">▲ ${reply.votes + (voted ? 1 : 0)}</button>
-            <button type="button" data-reply-to="${reply.id}">Reply</button>
-            ${t.channel === 'Q&A' ? `<button type="button" class="is-sol" data-mark-solution="${reply.id}" aria-pressed="${Boolean(reply.solution)}">${reply.solution ? 'Accepted ✓' : 'Mark solved'}</button>` : ''}
-          </div>
-        </div>
-        ${!collapsed && children.length ? children.map((c) => renderReplyBranch(t, c, depth + 1)).join('') : ''}
-      </div>`
-  }
-
-  const renderThread = (id: string) => {
-    const t = findThread(id)
-    if (!t || !threadView) return
-    const author = memberOf(t.authorId, t.anon)
-    const voted = votedThreads.has(t.id)
-    const saved = savedIds.has(t.id)
-    const solution = t.replies.find((r) => r.solution)
-    const roots = t.replies.filter((r) => !r.parentId)
-    const pollPick = pollPicks[t.id]
-    const pollTotal = t.poll
-      ? t.poll.options.reduce((s, o) => s + o.votes, 0) +
-        (pollPick !== undefined ? 1 : 0)
-      : 0
-
-    if (crumb) crumb.textContent = t.title
-
-    threadView.innerHTML = `
-      <header class="ftv-head">
-        <div class="ft-top">
-          <span class="ft-ch">${escapeHtml(t.channel)}</span>
-          ${solution ? '<span class="f-badge is-solved">SOLVED</span>' : ''}
-          ${t.tags.map((g) => `<button type="button" class="ft-tag" data-filter-tag="${escapeHtml(g)}">#${escapeHtml(g)}</button>`).join('')}
-        </div>
-        <h1>${escapeHtml(t.title)}</h1>
-        <div class="ftv-meta-row">
-          <div style="display:flex;align-items:center;gap:10px;font-size:12px;color:var(--ink-3)">
-            <button type="button" class="f-author-btn" data-open-member="${author.id}"><img src="${author.avatar}" alt="" class="${author.illus ? 'is-illus' : ''}"/><strong>${escapeHtml(author.name)}</strong></button>
-            <span>· ${escapeHtml(t.time)}</span>
-          </div>
-          <div class="ftv-acts">
-            <button type="button" class="f-btn-ghost" style="height:28px;padding:0 10px" data-vote-thread="${t.id}" aria-pressed="${voted}">▲ ${t.votes + (voted ? 1 : 0)}</button>
-            <button type="button" class="f-btn-ghost" style="height:28px;padding:0 10px" data-save-thread="${t.id}" aria-pressed="${saved}">${saved ? 'Saved ✓' : 'Save'}</button>
-            <button type="button" class="f-btn-ghost" style="height:28px;padding:0 10px" id="ftv-copy-btn">Link</button>
-          </div>
-        </div>
-      </header>
-
-      <article class="ftv-op-card">
-        <div class="f-prose">${formatBody(t.body)}</div>
-        ${t.image ? `<button type="button" class="f-op-img" id="ftv-img-btn"><img src="${t.image}" alt="${escapeHtml(t.title)}"/></button>` : ''}
-        ${
-          t.poll
-            ? `<div class="f-poll-card"><strong>${escapeHtml(t.poll.q)}</strong>${t.poll.options
-                .map((o, idx) => {
-                  const v = o.votes + (pollPick === idx ? 1 : 0)
-                  const pct = Math.round(
-                    (v / Math.max(1, pollTotal)) * 100
-                  )
-                  return `<button type="button" class="fp-opt" data-poll-opt="${t.id}|${idx}" aria-pressed="${pollPick === idx}"><i style="width:${pollPick !== undefined ? pct : 0}%"></i><span>${escapeHtml(o.label)}</span><span>${pollPick !== undefined ? `${pct}%` : ''}</span></button>`
-                })
-                .join(
-                  ''
-                )}<span class="fp-foot">${pollTotal} votes</span></div>`
-            : ''
-        }
-      </article>
-
-      ${solution ? `<div class="f-solved-jump"><span><strong>ACCEPTED SOLUTION</strong> · by ${escapeHtml(memberOf(solution.authorId, solution.anon).name)}</span><button type="button" id="jump-solution-btn">Jump to answer ↓</button></div>` : ''}
-
-      <div class="f-replies-head"><h2>${t.replies.length} ${t.replies.length === 1 ? 'Reply' : 'Replies'}</h2></div>
-      <div class="f-replies-tree">${roots.length ? roots.map((r) => renderReplyBranch(t, r, 0)).join('') : `<p class="forum-empty" style="padding:20px 0">No replies yet — start the conversation below.</p>`}</div>
-
-      <form class="f-reply-composer" id="forum-reply-form">
-        <div class="frc-target" id="frc-target" hidden><span id="frc-target-txt"></span><button type="button" id="frc-cancel-target">×</button></div>
-        <textarea id="forum-reply-input" rows="3" placeholder="Add a thoughtful reply… (⌘Enter to post)" required></textarea>
-        <div class="frc-foot">
-          <label class="fm-check"><input type="checkbox" id="frc-anon"/><span>Reply anonymously</span></label>
-          <button type="submit" class="f-btn-primary">Post reply</button>
-        </div>
-      </form>`
-
-    const targetBox =
-      threadView.querySelector<HTMLElement>('#frc-target')
-    const targetTxt =
-      threadView.querySelector<HTMLElement>('#frc-target-txt')
-    if (replyParentId && targetBox && targetTxt) {
-      const parent = t.replies.find((r) => r.id === replyParentId)
-      if (parent) {
-        targetBox.hidden = false
-        targetTxt.textContent = `Replying to ${memberOf(parent.authorId, parent.anon).name}`
+      if (!(btn instanceof HTMLElement)) {
+        return
       }
-    }
 
-    threadView
-      .querySelector('#ftv-img-btn')
-      ?.addEventListener('click', () => {
-        if (lbImg && lightbox && t.image) {
-          lbImg.src = t.image
-          lightbox.hidden = false
-        }
-      })
-    threadView
-      .querySelector('#ftv-copy-btn')
-      ?.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(
-            `${location.origin}${location.pathname}#${t.id}`
-          )
-        } catch {}
-        toast('Thread link copied')
-      })
-    threadView
-      .querySelector('#jump-solution-btn')
-      ?.addEventListener('click', () => {
-        if (!solution) return
-        const el = document.getElementById(`reply-${solution.id}`)
-        const card = el?.querySelector('.f-reply-card')
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        card?.classList.add('is-flash')
-        setTimeout(() => card?.classList.remove('is-flash'), 1400)
-      })
-    threadView
-      .querySelector('#frc-cancel-target')
-      ?.addEventListener('click', () => {
-        replyParentId = null
-        if (targetBox) targetBox.hidden = true
-      })
-    threadView
-      .querySelector('#forum-reply-form')
-      ?.addEventListener('submit', (e) => {
-        e.preventDefault()
-        const inp = threadView.querySelector<HTMLTextAreaElement>(
-          '#forum-reply-input'
-        )
-        const anon = Boolean(
-          threadView.querySelector<HTMLInputElement>('#frc-anon')
-            ?.checked
-        )
-        const body = (inp?.value || '').trim()
-        if (!body) return
-        t.replies.push({
-          id: `r-${Date.now()}`,
-          parentId: replyParentId,
-          authorId: 'nina',
-          anon,
-          time: 'Just now',
-          body,
-          votes: 1
-        })
-        replyParentId = null
-        persist()
-        renderThread(t.id)
-        renderAside()
-        toast('Reply posted')
-      })
+      const next = btn.getAttribute('aria-pressed') !== 'true'
 
-    renderAside()
-  }
+      btn.setAttribute('aria-pressed', String(next))
+      toast(next ? 'Watching thread' : 'Stopped watching')
+    },
+    { signal }
+  )
 
-  const openThread = (id: string) => {
-    if (!findThread(id)) return
-    activeThreadId = id
-    replyParentId = null
-    view = 'thread'
-    root.dataset.view = 'thread'
-    if (indexView) indexView.hidden = true
-    if (threadView) threadView.hidden = false
-    if (backBtn) backBtn.hidden = false
-    if (sortTabs) sortTabs.hidden = true
-    if (crumb) crumb.hidden = false
-    renderThread(id)
-    document.dispatchEvent(new CustomEvent('window:scroll-top'))
-    document.dispatchEvent(new CustomEvent('window:close-drawers'))
-  }
-
-  const goIndex = () => {
-    view = 'index'
-    root.dataset.view = 'index'
-    if (threadView) threadView.hidden = true
-    if (indexView) indexView.hidden = false
-    if (backBtn) backBtn.hidden = true
-    if (sortTabs) sortTabs.hidden = false
-    if (crumb) crumb.hidden = true
-    renderIndex()
-  }
-
-  const hideMemberPop = () => {
-    if (memberPop) memberPop.hidden = true
-  }
-
-  document.addEventListener('click', async (e) => {
-    const target = e.target as HTMLElement
-
-    const copyCode = target.closest<HTMLButtonElement>(
-      '[data-copy-code]'
-    )
-    if (copyCode) {
-      const code =
-        copyCode.closest('.f-code-wrap')?.querySelector('code')
-          ?.textContent || ''
-      try {
-        await navigator.clipboard.writeText(code)
-      } catch {}
-      copyCode.textContent = 'Copied'
-      setTimeout(() => {
-        copyCode.textContent = 'Copy'
-      }, 1200)
-      return
-    }
-
-    const chBtn = target.closest<HTMLButtonElement>('[data-channel]')
-    if (chBtn?.dataset.channel) {
-      channel = chBtn.dataset.channel
-      focusIdx = 0
-      goIndex()
-      document.dispatchEvent(new CustomEvent('window:close-drawers'))
-      return
-    }
-
-    const tagBtn = target.closest<HTMLButtonElement>(
-      '[data-filter-tag]'
-    )
-    if (tagBtn?.dataset.filterTag) {
-      const next = tagBtn.dataset.filterTag
-      activeTag = activeTag === next ? '' : next
-      focusIdx = 0
-      goIndex()
-      document.dispatchEvent(new CustomEvent('window:close-drawers'))
-      return
-    }
-
-    const openBtn = target.closest<HTMLElement>('[data-open-thread]')
-    if (openBtn?.dataset.openThread) {
-      openThread(openBtn.dataset.openThread)
-      return
-    }
-
-    const voteT = target.closest<HTMLButtonElement>(
-      '[data-vote-thread]'
-    )
-    if (voteT?.dataset.voteThread) {
-      const id = voteT.dataset.voteThread
-      if (votedThreads.has(id)) votedThreads.delete(id)
-      else votedThreads.add(id)
-      persist()
-      if (view === 'thread') renderThread(activeThreadId)
-      else renderIndex()
-      return
-    }
-
-    const saveT = target.closest<HTMLButtonElement>(
-      '[data-save-thread]'
-    )
-    if (saveT?.dataset.saveThread) {
-      const id = saveT.dataset.saveThread
-      if (savedIds.has(id)) {
-        savedIds.delete(id)
-        toast('Removed bookmark')
+  els.bookmarkBtn?.addEventListener(
+    'click',
+    () => {
+      if (state.savedSet.has(state.activeThreadId)) {
+        state.savedSet.delete(state.activeThreadId)
+        toast('Removed from Saved')
       } else {
-        savedIds.add(id)
-        toast('Saved thread')
+        state.savedSet.add(state.activeThreadId)
+        toast('Saved to reading queue')
       }
-      persist()
-      syncSidebarCounts()
-      if (view === 'thread') renderThread(activeThreadId)
-      else renderIndex()
-      return
-    }
 
-    const voteR = target.closest<HTMLButtonElement>(
-      '[data-vote-reply]'
-    )
-    if (voteR?.dataset.voteReply) {
-      const id = voteR.dataset.voteReply
-      if (votedReplies.has(id)) votedReplies.delete(id)
-      else votedReplies.add(id)
-      persist()
-      renderThread(activeThreadId)
-      return
-    }
+      persistSaved(state.savedSet)
+      syncBookmarkUI(els, state)
 
-    const replyTo =
-      target.closest<HTMLButtonElement>('[data-reply-to]')
-    if (replyTo?.dataset.replyTo) {
-      replyParentId = replyTo.dataset.replyTo
-      renderThread(activeThreadId)
-      const inp = document.getElementById(
-        'forum-reply-input'
-      ) as HTMLTextAreaElement | null
-      inp?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      inp?.focus()
-      return
-    }
-
-    const solBtn = target.closest<HTMLButtonElement>(
-      '[data-mark-solution]'
-    )
-    if (solBtn?.dataset.markSolution) {
-      const t = findThread(activeThreadId)
-      if (t) {
-        const rid = solBtn.dataset.markSolution
-        t.replies.forEach((r) => {
-          r.solution = r.id === rid ? !r.solution : false
-        })
-        persist()
-        renderThread(t.id)
-        toast('Updated solution mark')
+      if (state.listFilter === 'saved') {
+        applyListFilters(els, state)
       }
-      return
-    }
+    },
+    { signal }
+  )
 
-    const togBr = target.closest<HTMLButtonElement>(
-      '[data-toggle-branch]'
-    )
-    if (togBr?.dataset.toggleBranch) {
-      const rid = togBr.dataset.toggleBranch
-      if (collapsedBranches.has(rid)) collapsedBranches.delete(rid)
-      else collapsedBranches.add(rid)
-      renderThread(activeThreadId)
-      return
-    }
+  root.querySelector('#copy-link-btn')?.addEventListener(
+    'click',
+    () => {
+      void navigator.clipboard
+        .writeText(
+          `${location.origin}${location.pathname}#${state.activeThreadId}`
+        )
+        .catch(() => undefined)
+      toast('Link copied')
+    },
+    { signal }
+  )
 
-    const pollOpt =
-      target.closest<HTMLButtonElement>('[data-poll-opt]')
-    if (pollOpt?.dataset.pollOpt) {
-      const [tid, idxStr] = pollOpt.dataset.pollOpt.split('|')
-      pollPicks[tid] = Number(idxStr)
-      persist()
-      renderThread(tid)
-      toast('Vote tallied')
-      return
-    }
+  for (const btn of root.querySelectorAll(
+    '[data-action="new-thread"]'
+  )) {
+    btn.addEventListener('click', () => openNewThread(els), {
+      signal
+    })
+  }
 
-    const asideTab = target.closest<HTMLButtonElement>(
-      '[data-aside-tab]'
-    )
-    if (asideTab?.dataset.asideTab) {
-      const tab = asideTab.dataset.asideTab
-      document
-        .querySelectorAll<HTMLButtonElement>('[data-aside-tab]')
-        .forEach((b) => {
-          if (b === asideTab) b.dataset.active = 'true'
-          else delete b.dataset.active
-        })
-      if (asideInfo) asideInfo.hidden = tab !== 'info'
-      if (asideSaved) asideSaved.hidden = tab !== 'saved'
-      return
-    }
+  for (const btn of root.querySelectorAll(
+    '[data-action="close-new-thread"]'
+  )) {
+    btn.addEventListener('click', () => closeNewThread(els), {
+      signal
+    })
+  }
 
-    if (target.closest('[data-open-composer]')) {
-      if (composerModal) composerModal.hidden = false
-      fcTitle?.focus()
-      return
-    }
+  els.ntModal?.addEventListener(
+    'click',
+    (event) => {
+      if (event.target === els.ntModal) {
+        closeNewThread(els)
+      }
+    },
+    { signal }
+  )
 
-    if (target.closest('[data-close-composer]')) {
-      if (composerModal) composerModal.hidden = true
-      return
-    }
+  els.ntForm?.addEventListener(
+    'submit',
+    (event) => {
+      event.preventDefault()
 
-    const mBtn = target.closest<HTMLElement>('[data-open-member]')
-    if (mBtn && memberPop) {
-      e.stopPropagation()
-      const id = mBtn.dataset.openMember || ''
-      const m = id === 'anon' ? memberOf('anon', true) : MEMBERS[id]
-      if (!m) return
-      memberPop.innerHTML = `<div class="fmp-top"><img src="${m.avatar}" alt="" class="${m.illus ? 'is-illus' : ''}"/><div><strong>${escapeHtml(m.name)}</strong><span>${escapeHtml(m.handle)} · ${escapeHtml(m.role)}</span></div></div><p>${escapeHtml(m.bio)}</p><div class="fmp-foot"><span>Compact card · opt-out</span><button type="button" id="fmp-copy">Copy</button></div>`
-      memberPop
-        .querySelector('#fmp-copy')
-        ?.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(m.handle)
-          } catch {}
-          toast(`Copied ${m.handle}`)
-        })
-      const r = mBtn.getBoundingClientRect()
-      memberPop.style.left = `${Math.max(12, Math.min(window.innerWidth - 272, r.left))}px`
-      memberPop.style.top = `${r.bottom + 8 + 150 > window.innerHeight ? Math.max(12, r.top - 155) : r.bottom + 8}px`
-      memberPop.hidden = false
-      return
-    }
+      const title = els.ntTitle?.value.trim() || ''
+      const body = els.ntBody?.value.trim() || ''
 
-    if (memberPop && !memberPop.hidden && !memberPop.contains(target))
-      hideMemberPop()
-  })
+      if (!title || !body || !els.queueGlider) {
+        return
+      }
 
-  backBtn?.addEventListener('click', goIndex)
-  sortTabs?.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>(
-      '[data-sort]'
-    )
-    if (!btn?.dataset.sort) return
-    sortMode = btn.dataset.sort as 'latest' | 'top' | 'unanswered'
-    sortTabs
-      .querySelectorAll<HTMLButtonElement>('[data-sort]')
-      .forEach((b) => {
-        if (b === btn) b.dataset.active = 'true'
-        else delete b.dataset.active
+      const id = `t-${state.threadSeq}`
+      const num = `#${state.threadSeq}`
+
+      state.threadSeq += 1
+      state.extraThreads[id] = {
+        num,
+        title,
+        meta: '0 replies · 1 view · Just now',
+        solved: false,
+        op: {
+          name: 'Nina Alvarez',
+          handle: '@nalvarez',
+          avatar: AVATARS.nina,
+          time: 'Just now',
+          votes: 1,
+          paragraphs: body.split(PARAGRAPH_SPLIT_RE).filter(Boolean)
+        },
+        replies: []
+      }
+
+      const row = document.createElement('button')
+
+      row.type = 'button'
+      row.className = 'queue-row'
+      row.dataset.threadId = id
+      row.dataset.solved = 'false'
+      row.dataset.unread = 'false'
+      row.dataset.saved = 'false'
+      row.innerHTML = `<div class="qr-top"><span class="qr-num">${num}</span><span class="qr-flags"></span><time>now</time></div><strong class="qr-title">${escapeHtml(title)}</strong><p class="qr-preview">${escapeHtml(body.slice(0, 92))}</p><div class="qr-foot"><img src="${AVATARS.nina}" alt="" /><span>Nina Alvarez</span><span class="qr-replies" data-reply-count="${id}">0</span></div>`
+      row.addEventListener('click', () => openThread(els, state, id), {
+        signal
       })
-    focusIdx = 0
-    renderIndex()
-  })
-  searchInp?.addEventListener('input', () => {
-    query = searchInp.value
-    focusIdx = 0
-    if (view !== 'index') goIndex()
-    else renderIndex()
-  })
-  document
-    .getElementById('forum-clear-filter')
-    ?.addEventListener('click', () => {
-      activeTag = ''
-      query = ''
-      if (searchInp) searchInp.value = ''
-      renderIndex()
-    })
-  document
-    .getElementById('forum-dismiss-notice')
-    ?.addEventListener('click', () => {
-      if (noticeEl) noticeEl.hidden = true
-    })
-  document
-    .getElementById('forum-lb-close')
-    ?.addEventListener('click', () => {
-      if (lightbox) lightbox.hidden = true
-    })
-  lightbox?.addEventListener('click', (e) => {
-    if (e.target === lightbox) lightbox.hidden = true
-  })
-  composerModal?.addEventListener('click', (e) => {
-    if (e.target === composerModal) composerModal.hidden = true
-  })
-  fcAddPoll?.addEventListener('change', () => {
-    if (fcPollBox) fcPollBox.hidden = !fcAddPoll.checked
-  })
+      els.queueGlider.after(row)
 
-  composerForm?.addEventListener('submit', (e) => {
-    e.preventDefault()
-    const title = (fcTitle?.value || '').trim()
-    const body = (fcBody?.value || '').trim()
-    if (!title || !body) return
-    const ch = fcChannel?.value || 'General'
-    const tags = (fcTags?.value || '')
-      .split(',')
-      .map((s) => s.trim().toLowerCase().replace(/^#/, ''))
-      .filter(Boolean)
-    let poll: Poll | undefined
-    if (fcAddPoll?.checked && fcPollQ?.value.trim()) {
-      const opts = (fcPollOpts?.value || '')
-        .split(/\r?\n/)
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .slice(0, 4)
-      if (opts.length >= 2)
-        poll = {
-          q: fcPollQ.value.trim(),
-          options: opts.map((label) => ({ label, votes: 0 }))
+      closeNewThread(els)
+      state.listFilter = 'all'
+      state.searchTerm = ''
+
+      if (els.filterInput) {
+        els.filterInput.value = ''
+      }
+
+      applyListFilters(els, state)
+      openThread(els, state, id)
+      toast(`Published ${num}`)
+    },
+    { signal }
+  )
+
+  els.palette?.addEventListener(
+    'click',
+    (event) => {
+      if (event.target === els.palette) {
+        closePalette(els)
+      }
+    },
+    { signal }
+  )
+
+  els.palInput?.addEventListener(
+    'input',
+    () => {
+      state.palIdx = 0
+      renderPalette(els, state)
+    },
+    { signal }
+  )
+
+  els.palInput?.addEventListener(
+    'keydown',
+    (event) => {
+      const items = [
+        ...(els.palList?.querySelectorAll<HTMLElement>('.pal-item') ??
+          [])
+      ]
+
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        state.palIdx = (state.palIdx + 1) % Math.max(1, items.length)
+        renderPalette(els, state)
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        state.palIdx =
+          (state.palIdx - 1 + items.length) %
+          Math.max(1, items.length)
+        renderPalette(els, state)
+      } else if (event.key === 'Enter' && items[state.palIdx]) {
+        event.preventDefault()
+        items[state.palIdx].click()
+      }
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'rail:search',
+    () => {
+      if (!root.isConnected) {
+        cleanupIfDetached(
+          root,
+          controller,
+          resizeObserver,
+          intersectionObserver
+        )
+
+        return
+      }
+
+      if (els.palette?.hidden) {
+        openPalette(els, state)
+      } else {
+        closePalette(els)
+      }
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (!root.isConnected) {
+        cleanupIfDetached(
+          root,
+          controller,
+          resizeObserver,
+          intersectionObserver
+        )
+
+        return
+      }
+
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === 'k'
+      ) {
+        event.preventDefault()
+
+        if (els.palette?.hidden) {
+          openPalette(els, state)
+        } else {
+          closePalette(els)
         }
-    }
-    const created: Thread = {
-      id: `th-${Date.now()}`,
-      channel: ch,
-      title,
-      body,
-      authorId: 'nina',
-      anon: Boolean(fcAnon?.checked),
-      time: 'Just now',
-      tags,
-      votes: 1,
-      poll,
-      replies: []
-    }
-    threads.unshift(created)
-    votedThreads.add(created.id)
-    composerForm.reset()
-    if (fcPollBox) fcPollBox.hidden = true
-    if (composerModal) composerModal.hidden = true
-    persist()
-    openThread(created.id)
-    toast('Thread published')
-  })
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      if (lightbox && !lightbox.hidden) {
-        lightbox.hidden = true
         return
       }
-      if (composerModal && !composerModal.hidden) {
-        composerModal.hidden = true
-        return
-      }
-      if (memberPop && !memberPop.hidden) {
-        hideMemberPop()
-        return
-      }
-      if (view === 'thread') goIndex()
-      return
-    }
-    const target = e.target as HTMLElement | null
-    if (
-      (e.metaKey || e.ctrlKey) &&
-      e.key === 'Enter' &&
-      target?.id === 'forum-reply-input'
-    ) {
-      target.closest('form')?.requestSubmit()
-      return
-    }
-    const tag = target?.tagName || ''
-    if (
-      tag === 'INPUT' ||
-      tag === 'TEXTAREA' ||
-      tag === 'SELECT' ||
-      e.metaKey ||
-      e.ctrlKey ||
-      e.altKey
-    )
-      return
-    const k = e.key.toLowerCase()
-    if (k === 'n') {
-      e.preventDefault()
-      if (composerModal) composerModal.hidden = false
-      fcTitle?.focus()
-    } else if (k === '/') {
-      e.preventDefault()
-      searchInp?.focus()
-    } else if (k === 'r' && view === 'thread') {
-      e.preventDefault()
-      document.getElementById('forum-reply-input')?.focus()
-    } else if (view === 'index' && (k === 'j' || k === 'k')) {
-      const list = getFiltered()
-      if (!list.length) return
-      focusIdx =
-        k === 'j'
-          ? Math.min(list.length - 1, focusIdx + 1)
-          : Math.max(0, focusIdx - 1)
-      renderIndex()
-      threadList
-        ?.querySelectorAll('.f-thread-row')
-        [focusIdx]?.scrollIntoView({ block: 'nearest' })
-    } else if (view === 'index' && e.key === 'Enter') {
-      const list = getFiltered()
-      if (list[focusIdx] && tag !== 'BUTTON' && tag !== 'A')
-        openThread(list[focusIdx].id)
-    }
-  })
 
-  window.addEventListener('resize', moveGlider, { passive: true })
-  renderIndex()
+      if (event.key === 'Escape') {
+        if (els.palette && !els.palette.hidden) {
+          closePalette(els)
+
+          return
+        }
+
+        if (els.ntModal && !els.ntModal.hidden) {
+          closeNewThread(els)
+
+          return
+        }
+
+        if (state.activeInlineComposer) {
+          closeInlineComposer(state)
+
+          return
+        }
+
+        if (els.listPane?.dataset.open === 'true') {
+          closeListDrawer(els)
+
+          return
+        }
+
+        if (root.dataset.zen === 'true') {
+          toggleZen(els, false)
+        }
+
+        return
+      }
+
+      if (
+        isTypingTarget(event.target) ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        (els.palette && !els.palette.hidden) ||
+        (els.ntModal && !els.ntModal.hidden)
+      ) {
+        return
+      }
+
+      const key = event.key.toLowerCase()
+
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        stepThread(els, state, 1)
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        stepThread(els, state, -1)
+      } else if (key === 'f') {
+        event.preventDefault()
+        toggleZen(els)
+      } else if (key === 'n') {
+        event.preventDefault()
+        openNewThread(els)
+      } else if (key === 'c') {
+        event.preventDefault()
+        closeInlineComposer(state)
+        els.replyInput?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center'
+        })
+        els.replyInput?.focus()
+      } else if (key === 'h') {
+        jumpToSolution(els)
+      }
+    },
+    { signal }
+  )
+
+  syncBookmarkUI(els, state)
+  refreshReplyCounts(els, state)
+  refreshGeometry(els, state)
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => refreshGeometry(els, state))
+  )
+}
+
+let navBound = false
+
+function bootForum(): void {
+  if (!navBound) {
+    navBound = true
+    window.navigation?.addEventListener('navigatesuccess', initForum)
+    window.addEventListener('popstate', initForum)
+  }
+
+  initForum()
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initForum)
+  document.addEventListener('DOMContentLoaded', bootForum)
 } else {
-  initForum()
+  bootForum()
 }
