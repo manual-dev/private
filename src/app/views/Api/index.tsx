@@ -1,3 +1,4 @@
+import { Form } from '#ui'
 import { echo } from './api.ts'
 
 export const route = '/api-demo'
@@ -7,7 +8,7 @@ export default () => {
     <>
       <h1>try an api function</h1>
       <p>submit this form to see the api response</p>
-      <form
+      <Form
         action={echo}
         class='form'
       >
@@ -19,7 +20,7 @@ export default () => {
           />
         </label>
         <button>send</button>
-      </form>
+      </Form>
     </>
   )
 }

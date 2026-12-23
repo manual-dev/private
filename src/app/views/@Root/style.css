@@ -5,3 +5,13 @@
 .main {
   min-inline-size: 0;
 }
+
+svg[hidden] {
+  display: none;
+}
+
+.icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: -0.125em;
+}

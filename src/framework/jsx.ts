@@ -1,5 +1,3 @@
-import { getContext } from './context.ts'
-
 export interface ViewComponent<P = Record<string, unknown>> {
   (props?: P): unknown
 }
@@ -117,38 +115,14 @@ export function jsx(
     )
   }
 
-  let props = properties
-  let prefix = ''
-
-  if (type === 'form' && typeof properties.action === 'function') {
-    const action = properties.action as ActionFunction
-    const registered = action.__actionUrl
-
-    if (!registered) {
-      throw new TypeError(
-        `Form action "${action.name || '(anonymous)'}" must be exported from a colocated api.ts file.`
-      )
-    }
-
-    const context = getContext()
-    const csrfToken = (context.csrfToken ??= Bun.CSRF.generate())
-
-    props = {
-      ...properties,
-      action: registered,
-      method: properties.method ?? 'post'
-    }
-    prefix = `<input type="hidden" name="_dforum_client" value="1" disabled><input type="hidden" name="_dforum_csrf" value="${Bun.escapeHTML(csrfToken)}">`
-  }
-
   let attributes = ''
 
-  for (const name in props) {
+  for (const name in properties) {
     if (name === 'children' || name === 'key' || name === 'ref') {
       continue
     }
 
-    const value = props[name]
+    const value = properties[name]
 
     if (value == null || value === false) {
       continue
@@ -165,11 +139,15 @@ export function jsx(
   return {
     [html]: voidElements.has(type)
       ? openingTag
-      : `${openingTag}${prefix}${renderChildren(props.children)}</${type}>`
+      : `${openingTag}${renderChildren(properties.children)}</${type}>`
   }
 }
 
 export { jsx as jsxs }
+
+export function rawHtml(markup: string): unknown {
+  return { [html]: markup }
+}
 
 export function renderToString(node: unknown): string {
   return renderChildren(node)

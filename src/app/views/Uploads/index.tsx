@@ -1,4 +1,5 @@
 import { getDb } from '#database'
+import { Form, Head, Icon, Image } from '#ui'
 import { uploadUrl, uploadWidths } from '#uploads'
 import { removeUpload, uploadFile } from './api.ts'
 
@@ -39,11 +40,23 @@ export default () => {
       class='uploads-demo'
       data-live='uploads'
     >
+      <Head>
+        <meta
+          name='description'
+          content='Upload files and resize images on demand with Bun.Image.'
+        />
+      </Head>
       <header class='uploads-header'>
         <p>
           <a href='/'>← home</a>
         </p>
-        <h1>uploads demo</h1>
+        <h1>
+          <Icon
+            name='upload-simple'
+            size={24}
+          />{' '}
+          uploads demo
+        </h1>
         <p class='uploads-subtitle'>
           Upload any file (up to 10 MB). Files are deduplicated by
           SHA-256 and served from /uploads; JPEG, PNG, and WebP images
@@ -52,7 +65,7 @@ export default () => {
         </p>
       </header>
 
-      <form
+      <Form
         action={uploadFile}
         enctype='multipart/form-data'
         class='uploads-form'
@@ -67,7 +80,7 @@ export default () => {
           <span data-file-label>Choose files to upload</span>
         </label>
         <button type='submit'>upload file</button>
-      </form>
+      </Form>
 
       {items.length === 0 ? (
         <p class='uploads-empty'>
@@ -84,13 +97,6 @@ export default () => {
               isResizable && item.width !== null
                 ? uploadWidths(item.width)
                 : []
-            const srcset = widths
-              .map(
-                (width) => `${uploadUrl(item.key, width)} ${width}w`
-              )
-              .join(', ')
-
-            const largestWidth = widths[widths.length - 1]
 
             return (
               <article
@@ -100,15 +106,13 @@ export default () => {
                 {isResizable &&
                   item.width !== null &&
                   item.height !== null && (
-                    <img
+                    <Image
                       class='uploads-preview'
-                      src={uploadUrl(item.key, largestWidth)}
-                      srcset={srcset}
+                      upload={item.key}
                       sizes='(max-width: 720px) 100vw, 480px'
                       width={item.width}
                       height={item.height}
                       alt={item.filename}
-                      loading='lazy'
                     />
                   )}
 
@@ -146,9 +150,13 @@ export default () => {
                       href={`${uploadUrl(item.key)}?download=1`}
                       class='uploads-link-button'
                     >
+                      <Icon
+                        name='download-simple'
+                        size={16}
+                      />{' '}
                       download original
                     </a>
-                    <form action={removeUpload}>
+                    <Form action={removeUpload}>
                       <input
                         type='hidden'
                         name='id'
@@ -158,9 +166,13 @@ export default () => {
                         type='submit'
                         class='uploads-delete-button'
                       >
+                        <Icon
+                          name='trash'
+                          size={16}
+                        />{' '}
                         delete
                       </button>
-                    </form>
+                    </Form>
                   </div>
                 </div>
               </article>

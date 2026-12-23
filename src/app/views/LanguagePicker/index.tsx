@@ -1,3 +1,4 @@
+import { Form } from '#ui'
 import { setLanguage } from './api.ts'
 import m from './messages.ts'
 
@@ -7,7 +8,7 @@ export default ({ locale, locales }) => {
   }
 
   return (
-    <form action={setLanguage}>
+    <Form action={setLanguage}>
       <label>
         {m.language}
         <select name='locale'>
@@ -22,6 +23,6 @@ export default ({ locale, locales }) => {
         </select>
       </label>
       <button type='submit'>{m.use}</button>
-    </form>
+    </Form>
   )
 }

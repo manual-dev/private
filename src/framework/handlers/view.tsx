@@ -8,14 +8,63 @@ import { document } from 'virtual:views'
 import type { ViewEntry } from '../jsx.ts'
 
 const headOpenPattern = /<head(?:\s[^>]*)?>/i
+const headClosePattern = /<\/head>/i
+const bodyOpenPattern = /<body(?:\s[^>]*)?>/i
 
-function injectHead(html: string, head: string): string {
-  return html.replace(headOpenPattern, (match) => `${match}${head}`)
+function injectDocumentParts(
+  html: string,
+  headStart: string,
+  headEnd: string,
+  sprite: string
+): string {
+  let output = html.replace(
+    headOpenPattern,
+    (match) => `${match}${headStart}`
+  )
+
+  if (headEnd) {
+    output = output.replace(
+      headClosePattern,
+      (match) => `${headEnd}${match}`
+    )
+  }
+
+  if (sprite) {
+    output = output.replace(
+      bodyOpenPattern,
+      (match) => `${match}${sprite}`
+    )
+  }
+
+  return output
 }
 
 export function viewHandler(view: ViewEntry): Response {
   const context = getContext()
-  const head = renderToString(
+  const rendered = renderToString(
+    document.render({
+      locale: context.locale,
+      locales,
+      children: (
+        <>
+          {view.render()}
+          {view.stylesheets.map((href) => (
+            <link
+              rel='stylesheet'
+              href={href}
+            />
+          ))}
+          {view.scripts.map((src) => (
+            <script
+              type='module'
+              src={src}
+            />
+          ))}
+        </>
+      )
+    })
+  )
+  const headStart = renderToString(
     <>
       <meta charSet='utf-8' />
       <meta
@@ -36,31 +85,15 @@ export function viewHandler(view: ViewEntry): Response {
       ))}
     </>
   )
-  const html = injectHead(
-    renderToString(
-      document.render({
-        locale: context.locale,
-        locales,
-        children: (
-          <>
-            {view.render()}
-            {view.stylesheets.map((href) => (
-              <link
-                rel='stylesheet'
-                href={href}
-              />
-            ))}
-            {view.scripts.map((src) => (
-              <script
-                type='module'
-                src={src}
-              />
-            ))}
-          </>
-        )
-      })
-    ),
-    head
+  const headEnd = context.head?.join('') ?? ''
+  const sprite = context.icons?.size
+    ? `<svg id="icon-sprite" hidden aria-hidden="true">${[...context.icons.values()].join('')}</svg>`
+    : ''
+  const html = injectDocumentParts(
+    rendered,
+    headStart,
+    headEnd,
+    sprite
   )
 
   context.headers.set('Vary', 'Cookie')

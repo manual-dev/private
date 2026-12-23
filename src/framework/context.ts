@@ -9,6 +9,8 @@ export interface RequestContext {
   headers: Headers
   locale: string
   csrfToken?: string
+  head?: string[]
+  icons?: Map<string, string>
 }
 
 export const requests = new AsyncLocalStorage<RequestContext>()

@@ -1,3 +1,4 @@
+import { Image } from '#ui'
 import m from './messages.ts'
 
 import poster from '/public/poster.svg'
@@ -8,7 +9,7 @@ export default () => (
   <article class='asset-demo'>
     <h1>{m.title}</h1>
     <p>{m.description}</p>
-    <img
+    <Image
       class='poster'
       src={poster}
       alt={m.imageAlt}

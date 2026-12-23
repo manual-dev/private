@@ -1,3 +1,4 @@
+import { Form } from '#ui'
 import { refresh } from './api.ts'
 
 export const route = '/live'
@@ -11,9 +12,9 @@ export default () => {
         tab.
       </p>
       <p>this page rendered at {new Date().toISOString()}.</p>
-      <form action={refresh}>
+      <Form action={refresh}>
         <button>refresh all open tabs</button>
-      </form>
+      </Form>
     </section>
   )
 }

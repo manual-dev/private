@@ -1,5 +1,6 @@
 import { requests } from './context.ts'
 import { renderToString } from './jsx.ts'
+import { Form, Head, Icon, Image } from './ui/index.ts'
 
 import { expect, test } from 'bun:test'
 
@@ -52,14 +53,14 @@ test('leaves regular HTML forms untouched', () => {
 
   expect(
     renderToString(
-      <form method='get'>
+      <Form method='get'>
         <button>go</button>
-      </form>
+      </Form>
     )
   ).toBe('<form method="get"><button>go</button></form>')
 })
 
-test('enhances forms with registered action functions and reuses one CSRF token per render', () => {
+test('enhances Form with registered action functions and reuses one CSRF token per render', () => {
   const context = {
     request: new Request('http://localhost/'),
     headers: new Headers(),
@@ -69,15 +70,15 @@ test('enhances forms with registered action functions and reuses one CSRF token 
   const html = requests.run(context, () =>
     renderToString(
       <>
-        <form action={submitItem}>
+        <Form action={submitItem}>
           <button>first</button>
-        </form>
-        <form
+        </Form>
+        <Form
           action={submitItem}
           class='second'
         >
           <button>second</button>
-        </form>
+        </Form>
       </>
     )
   )
@@ -97,8 +98,92 @@ test('enhances forms with registered action functions and reuses one CSRF token 
   expect(tokens[1]).toBe(context.csrfToken)
 })
 
-test('throws when a form action function is not registered', () => {
+test('throws when a Form action function is not registered', () => {
   expect(() =>
-    renderToString(<form action={unregistered} />)
+    renderToString(<Form action={unregistered} />)
   ).toThrow('api.ts')
+})
+
+test('collects Head markup onto request context and renders nothing inline', () => {
+  const context = {
+    request: new Request('http://localhost/'),
+    headers: new Headers(),
+    params: {}
+  } as RequestContext
+
+  const body = requests.run(context, () =>
+    renderToString(
+      <>
+        <Head>
+          <meta
+            name='description'
+            content='hello'
+          />
+        </Head>
+        <p>content</p>
+      </>
+    )
+  )
+
+  expect(body).toBe('<p>content</p>')
+  expect(context.head).toEqual([
+    '<meta name="description" content="hello">'
+  ])
+})
+
+test('renders Phosphor Icon references and deduplicates sprite symbols', () => {
+  const context = {
+    request: new Request('http://localhost/'),
+    headers: new Headers(),
+    params: {}
+  } as RequestContext
+
+  const html = requests.run(context, () =>
+    renderToString(
+      <>
+        <Icon name='house' />
+        <Icon
+          name='house'
+          size={16}
+        />
+        <Icon
+          name='house'
+          weight='duotone'
+          label='Home'
+        />
+      </>
+    )
+  )
+
+  expect(html).toContain('<use href="#ph-house"></use>')
+  expect(html).toContain('<use href="#ph-house-duotone"></use>')
+  expect(html).toContain('aria-label="Home"')
+  expect(context.icons?.size).toBe(2)
+})
+
+test('renders responsive srcset for Image upload keys and plain img for static src', () => {
+  const key = `${'a'.repeat(64)}.png`
+  const uploaded = renderToString(
+    <Image
+      upload={key}
+      width={600}
+      height={400}
+      alt='photo'
+      sizes='50vw'
+    />
+  )
+  const staticImg = renderToString(
+    <Image
+      src='/public/poster.svg'
+      alt='poster'
+    />
+  )
+
+  expect(uploaded).toContain(`/uploads/${key}/128.webp 128w`)
+  expect(uploaded).toContain(`/uploads/${key}/480.webp 480w`)
+  expect(uploaded).toContain('sizes="50vw"')
+  expect(uploaded).toContain('loading="lazy"')
+  expect(staticImg).toBe(
+    '<img src="/public/poster.svg" alt="poster" loading="lazy" decoding="async">'
+  )
 })

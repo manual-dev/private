@@ -1,4 +1,5 @@
 import { db } from '#database'
+import { Form } from '#ui'
 import { addRow } from './api.ts'
 import Button from '../Button/index.tsx'
 
@@ -28,7 +29,7 @@ export default () => {
       </p>
       <h1>bun sqlite with a form</h1>
       <p>the form inserts a row, then redirects back to this list.</p>
-      <form action={addRow}>
+      <Form action={addRow}>
         <label>
           message
           <input
@@ -37,7 +38,7 @@ export default () => {
           />
         </label>
         <button>add row</button>
-      </form>
+      </Form>
       <h2>rows</h2>
       <ol>
         {rows.map((row) => (

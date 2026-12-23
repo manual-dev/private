@@ -8,13 +8,15 @@
     "#i18n": "./src/framework/i18n.ts",
     "#jsx/jsx-runtime": "./src/framework/jsx.ts",
     "#database": "./src/framework/database.ts",
-    "#uploads": "./src/framework/uploads.ts"
+    "#uploads": "./src/framework/uploads.ts",
+    "#ui": "./src/framework/ui/index.ts"
   },
   "scripts": {
     "dev": "sh -c 'exec \"$HOME/.bun/bin/bun\" --watch --check src/framework/start.ts' --",
     "start": "bun --watch --check src/framework/start.ts"
   },
   "dependencies": {
+    "@phosphor-icons/core": "^2.1.1",
     "@types/bun": "^1.5.0",
     "canvas-confetti": "^1.9.4",
     "markdown-it": "^15.1.0",
