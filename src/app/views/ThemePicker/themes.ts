@@ -106,7 +106,7 @@ export function readThemePreferences(cookieHeader = ''): {
   const active = findTheme(cookies?.get(THEME_COOKIE))
   const rawFavs = cookies?.get(THEME_FAVS_COOKIE)
   const favIds =
-    rawFavs === undefined
+    rawFavs == null
       ? DEFAULT_FAVS
       : rawFavs
           .split(',')
