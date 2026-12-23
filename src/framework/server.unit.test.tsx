@@ -3,8 +3,12 @@ import {
   getRefererPath,
   getRequestHost
 } from './context.ts'
+import { staticHandler } from './handlers/static.ts'
 
 import { expect, mock, test } from 'bun:test'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 
 import type { DocumentEntry, ViewEntry } from './jsx.ts'
 
@@ -78,6 +82,9 @@ test('renders routed views with document and view assets', async () => {
   expect(html).toContain('href="/static/Home/style.css"')
   expect(html).toContain('src="/static/Home/browser.js"')
   expect(html).toContain('<h1>welcome</h1>')
+  expect(response.headers.get('link')).toBe(
+    '</static/@Root/style.css>; rel=preload; as=style, </static/Home/style.css>; rel=preload; as=style, </static/client.js>; rel=modulepreload, </static/Home/browser.js>; rel=modulepreload'
+  )
   expect(routes['/items/']).toBe(routes['/items'])
 })
 
@@ -165,4 +172,69 @@ test('imports any /public/ path as its URL string', async () => {
   const asset = await import('/public/files/report.customext')
 
   expect(asset.default).toBe('/public/files/report.customext')
+})
+
+test('serves precompressed .zst assets when accepted and falls back otherwise', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'static-zst-test-'))
+
+  try {
+    const css =
+      'body { color: rebeccapurple; font-family: sans-serif; }'.repeat(
+        10
+      )
+    const cssPath = path.join(dir, 'app.css')
+
+    writeFileSync(cssPath, css)
+    writeFileSync(
+      `${cssPath}.zst`,
+      await Bun.zstdCompress(Buffer.from(css), { level: 19 })
+    )
+
+    const withZstd = await staticHandler(
+      new Request('http://localhost/static/app.css', {
+        headers: { 'accept-encoding': 'gzip, deflate, br, zstd' }
+      }),
+      dir,
+      '/static/'
+    )
+    const withoutZstd = await staticHandler(
+      new Request('http://localhost/static/app.css', {
+        headers: { 'accept-encoding': 'gzip, deflate' }
+      }),
+      dir,
+      '/static/'
+    )
+    const disabledZstd = await staticHandler(
+      new Request('http://localhost/static/app.css', {
+        headers: { 'accept-encoding': 'zstd;q=0, gzip' }
+      }),
+      dir,
+      '/static/'
+    )
+
+    expect(withZstd.status).toBe(200)
+    expect(withZstd.headers.get('content-encoding')).toBe('zstd')
+    expect(withZstd.headers.get('vary')).toBe('Accept-Encoding')
+    expect(withZstd.headers.get('content-type')).toContain('text/css')
+    expect(
+      new TextDecoder().decode(
+        Bun.zstdDecompressSync(
+          new Uint8Array(await withZstd.arrayBuffer())
+        )
+      )
+    ).toBe(css)
+
+    expect(withoutZstd.headers.get('content-encoding')).toBeNull()
+    expect(withoutZstd.headers.get('vary')).toBe('Accept-Encoding')
+    expect(withoutZstd.headers.get('content-type')).toContain(
+      'text/css'
+    )
+    expect(await withoutZstd.text()).toBe(css)
+
+    expect(disabledZstd.headers.get('content-encoding')).toBeNull()
+    expect(disabledZstd.headers.get('vary')).toBe('Accept-Encoding')
+    expect(await disabledZstd.text()).toBe(css)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
