@@ -83,7 +83,7 @@ test('renders routed views with document and view assets', async () => {
   expect(html).toContain('src="/static/Home/browser.js"')
   expect(html).toContain('<h1>welcome</h1>')
   expect(response.headers.get('link')).toBe(
-    '</static/@Root/style.css>; rel=preload; as=style, </static/Home/style.css>; rel=preload; as=style, </static/client.js>; rel=modulepreload, </static/Home/browser.js>; rel=modulepreload'
+    '</static/@Root/style.css>; rel=preload; as=style, </static/Home/style.css>; rel=preload; as=style, </static/Home/browser.js>; rel=modulepreload; crossorigin=anonymous'
   )
   expect(routes['/items/']).toBe(routes['/items'])
 })
@@ -234,6 +234,33 @@ test('serves precompressed .zst assets when accepted and falls back otherwise', 
     expect(disabledZstd.headers.get('content-encoding')).toBeNull()
     expect(disabledZstd.headers.get('vary')).toBe('Accept-Encoding')
     expect(await disabledZstd.text()).toBe(css)
+    expect(withoutZstd.headers.get('cache-control')).toBeNull()
+
+    const hashedPath = path.join(dir, 'app-abc12345.css')
+
+    writeFileSync(hashedPath, css)
+
+    const hashed = await staticHandler(
+      new Request('http://localhost/static/app-abc12345.css'),
+      dir,
+      '/static/'
+    )
+    const etag = hashed.headers.get('etag')
+
+    expect(hashed.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable'
+    )
+    expect(etag).toBeTruthy()
+
+    const notModified = await staticHandler(
+      new Request('http://localhost/static/app-abc12345.css', {
+        headers: { 'if-none-match': etag! }
+      }),
+      dir,
+      '/static/'
+    )
+
+    expect(notModified.status).toBe(304)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

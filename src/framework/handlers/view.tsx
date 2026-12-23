@@ -44,13 +44,15 @@ function buildPreloadHeader(view: ViewEntry): string {
     ...document.stylesheets,
     ...view.stylesheets
   ])
-  const scripts = new Set([...document.scripts, ...view.scripts])
+  const scripts = new Set(view.scripts)
 
   return [
     ...[...stylesheets].map(
       (href) => `<${href}>; rel=preload; as=style`
     ),
-    ...[...scripts].map((src) => `<${src}>; rel=modulepreload`)
+    ...[...scripts].map(
+      (src) => `<${src}>; rel=modulepreload; crossorigin=anonymous`
+    )
   ].join(', ')
 }
 
@@ -73,6 +75,7 @@ export function viewHandler(view: ViewEntry): Response {
             <script
               type='module'
               src={src}
+              crossorigin='anonymous'
             />
           ))}
         </>

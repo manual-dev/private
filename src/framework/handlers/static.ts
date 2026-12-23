@@ -2,7 +2,10 @@ import { constants } from 'node:http2'
 import path from 'node:path'
 
 const compressibleExtensionPattern = /\.(?:js|css|mjs|svg)$/i
+const hashedAssetPattern =
+  /(?:^|\/)(?:chunks\/[a-z0-9]{8,}|[^/]+-[a-z0-9]{8,})\.(?:js|css|mjs|svg|map)$/i
 const qualityPattern = /^q\s*=\s*(\d+(?:\.\d+)?)$/
+const immutableCacheControl = 'public, max-age=31536000, immutable'
 
 function acceptsZstd(request: Request): boolean {
   const header = request.headers.get('accept-encoding')
@@ -34,6 +37,12 @@ function acceptsZstd(request: Request): boolean {
   }
 
   return false
+}
+
+function buildEtag(file: Bun.BunFile, encoding = ''): string {
+  const suffix = encoding ? `-${encoding}` : ''
+
+  return `W/"${file.size.toString(36)}-${Math.trunc(file.lastModified).toString(36)}${suffix}"`
 }
 
 export async function staticHandler(
@@ -70,24 +79,44 @@ export async function staticHandler(
     })
   }
 
+  const relPath = target.slice(root.length + 1).replaceAll('\\', '/')
+  const headers = new Headers()
+
+  if (file.type) {
+    headers.set('Content-Type', file.type)
+  }
+
+  if (hashedAssetPattern.test(relPath)) {
+    headers.set('Cache-Control', immutableCacheControl)
+  }
+
+  let bodyFile = file
+  let encoding = ''
+
   if (compressibleExtensionPattern.test(target)) {
     const zstFile = Bun.file(`${target}.zst`)
 
     if (await zstFile.exists()) {
-      const headers = new Headers({
-        Vary: 'Accept-Encoding',
-        ...(file.type ? { 'Content-Type': file.type } : {})
-      })
+      headers.set('Vary', 'Accept-Encoding')
 
       if (acceptsZstd(request)) {
         headers.set('Content-Encoding', 'zstd')
-
-        return new Response(zstFile, { headers })
+        bodyFile = zstFile
+        encoding = 'zstd'
       }
-
-      return new Response(file, { headers })
     }
   }
 
-  return new Response(file)
+  const etag = buildEtag(bodyFile, encoding)
+
+  headers.set('ETag', etag)
+
+  if (request.headers.get('if-none-match') === etag) {
+    return new Response(null, {
+      status: constants.HTTP_STATUS_NOT_MODIFIED,
+      headers
+    })
+  }
+
+  return new Response(bodyFile, { headers })
 }
