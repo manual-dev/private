@@ -1,5 +1,5 @@
-import { StatusCodes } from 'http-status-codes'
 import { existsSync, mkdirSync } from 'node:fs'
+import { constants } from 'node:http2'
 import path from 'node:path'
 
 const UPLOADS_DIR = path.resolve('data/uploads')
@@ -162,7 +162,7 @@ export async function serveUpload(
 ): Promise<Response> {
   if (request.method !== 'GET') {
     return new Response(null, {
-      status: StatusCodes.METHOD_NOT_ALLOWED,
+      status: constants.HTTP_STATUS_METHOD_NOT_ALLOWED,
       headers: { Allow: 'GET' }
     })
   }
@@ -170,13 +170,17 @@ export async function serveUpload(
   const key = (request as RouteRequest).params?.key ?? ''
 
   if (!KEY_PATTERN.test(key)) {
-    return new Response(null, { status: StatusCodes.NOT_FOUND })
+    return new Response(null, {
+      status: constants.HTTP_STATUS_NOT_FOUND
+    })
   }
 
   const file = Bun.file(originalPath(key))
 
   if (!(await file.exists())) {
-    return new Response(null, { status: StatusCodes.NOT_FOUND })
+    return new Response(null, {
+      status: constants.HTTP_STATUS_NOT_FOUND
+    })
   }
 
   const forceDownload =
@@ -184,7 +188,7 @@ export async function serveUpload(
     new URL(request.url).searchParams.has('download')
 
   return new Response(file, {
-    status: StatusCodes.OK,
+    status: constants.HTTP_STATUS_OK,
     headers: {
       'Cache-Control': 'public, max-age=31536000, immutable',
       'X-Content-Type-Options': 'nosniff',
@@ -200,7 +204,7 @@ export async function serveUploadVariant(
 ): Promise<Response> {
   if (request.method !== 'GET') {
     return new Response(null, {
-      status: StatusCodes.METHOD_NOT_ALLOWED,
+      status: constants.HTTP_STATUS_METHOD_NOT_ALLOWED,
       headers: { Allow: 'GET' }
     })
   }
@@ -214,7 +218,9 @@ export async function serveUploadVariant(
     !RESIZABLE_KEY_PATTERN.test(key) ||
     !ALLOWED_WIDTHS.has(width)
   ) {
-    return new Response(null, { status: StatusCodes.NOT_FOUND })
+    return new Response(null, {
+      status: constants.HTTP_STATUS_NOT_FOUND
+    })
   }
 
   const target = variantPath(key, width)
@@ -222,7 +228,7 @@ export async function serveUploadVariant(
 
   if (await cached.exists()) {
     return new Response(cached, {
-      status: StatusCodes.OK,
+      status: constants.HTTP_STATUS_OK,
       headers: {
         'Cache-Control': 'public, max-age=31536000, immutable',
         'Content-Type': 'image/webp',
@@ -234,7 +240,9 @@ export async function serveUploadVariant(
   const source = Bun.file(originalPath(key))
 
   if (!(await source.exists())) {
-    return new Response(null, { status: StatusCodes.NOT_FOUND })
+    return new Response(null, {
+      status: constants.HTTP_STATUS_NOT_FOUND
+    })
   }
 
   const data = await source.bytes()
@@ -252,7 +260,7 @@ export async function serveUploadVariant(
   await Bun.write(target, encoded)
 
   return new Response(Bun.file(target), {
-    status: StatusCodes.OK,
+    status: constants.HTTP_STATUS_OK,
     headers: {
       'Cache-Control': 'public, max-age=31536000, immutable',
       'Content-Type': 'image/webp',

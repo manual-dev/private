@@ -2,7 +2,7 @@ import { getContext } from '../context.ts'
 import { locales } from '../i18n.ts'
 import { renderToString } from '../jsx.ts'
 
-import { StatusCodes } from 'http-status-codes'
+import { constants } from 'node:http2'
 import { document } from 'virtual:views'
 
 import type { ViewEntry } from '../jsx.ts'
@@ -67,7 +67,7 @@ export function viewHandler(view: ViewEntry): Response {
   context.headers.set('Content-Type', 'text/html; charset=utf-8')
 
   return new Response(html, {
-    status: context.statusCode || StatusCodes.OK,
+    status: context.statusCode || constants.HTTP_STATUS_OK,
     headers: context.headers
   })
 }

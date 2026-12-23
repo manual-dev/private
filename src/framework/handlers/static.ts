@@ -1,4 +1,4 @@
-import { StatusCodes } from 'http-status-codes'
+import { constants } from 'node:http2'
 import path from 'node:path'
 
 export async function staticHandler(
@@ -17,13 +17,13 @@ export async function staticHandler(
     target = path.resolve(root, rel)
   } catch {
     return new Response('Bad request', {
-      status: StatusCodes.BAD_REQUEST
+      status: constants.HTTP_STATUS_BAD_REQUEST
     })
   }
 
   if (!target.startsWith(`${root}${path.sep}`)) {
     return new Response('Not found', {
-      status: StatusCodes.NOT_FOUND
+      status: constants.HTTP_STATUS_NOT_FOUND
     })
   }
 
@@ -31,5 +31,7 @@ export async function staticHandler(
 
   return (await file.exists())
     ? new Response(file)
-    : new Response('Not found', { status: StatusCodes.NOT_FOUND })
+    : new Response('Not found', {
+        status: constants.HTTP_STATUS_NOT_FOUND
+      })
 }

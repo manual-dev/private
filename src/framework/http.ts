@@ -10,7 +10,7 @@ import {
   serveUploadVariant
 } from './uploads.ts'
 
-import { StatusCodes } from 'http-status-codes'
+import { constants } from 'node:http2'
 import { views as defaultViews } from 'virtual:views'
 
 import type { RequestContext } from './context.ts'
@@ -43,7 +43,9 @@ function withCsp(response: Response): Response {
 
 function forbidden(): Response {
   return withCsp(
-    new Response('Forbidden', { status: StatusCodes.FORBIDDEN })
+    new Response('Forbidden', {
+      status: constants.HTTP_STATUS_FORBIDDEN
+    })
   )
 }
 
@@ -90,7 +92,7 @@ export async function runRequest(
   if (request.method !== method) {
     return withCsp(
       new Response('Method not allowed', {
-        status: StatusCodes.METHOD_NOT_ALLOWED,
+        status: constants.HTTP_STATUS_METHOD_NOT_ALLOWED,
         headers: { Allow: method }
       })
     )
@@ -112,7 +114,7 @@ export async function runRequest(
 
     return withCsp(
       new Response('Internal server error', {
-        status: StatusCodes.INTERNAL_SERVER_ERROR
+        status: constants.HTTP_STATUS_INTERNAL_SERVER_ERROR
       })
     )
   }
@@ -152,7 +154,7 @@ function upgradeLiveSocket(
   return server.upgrade(request)
     ? undefined
     : new Response('WebSocket upgrade failed', {
-        status: StatusCodes.BAD_REQUEST
+        status: constants.HTTP_STATUS_BAD_REQUEST
       })
 }
 
@@ -187,7 +189,9 @@ export function startHttpServer({
     },
     fetch() {
       return withCsp(
-        new Response('Not found', { status: StatusCodes.NOT_FOUND })
+        new Response('Not found', {
+          status: constants.HTTP_STATUS_NOT_FOUND
+        })
       )
     },
     websocket: websocketHandler

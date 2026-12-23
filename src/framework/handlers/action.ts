@@ -1,6 +1,6 @@
 import { getContext, getRefererPath } from '../context.ts'
 
-import { StatusCodes } from 'http-status-codes'
+import { constants } from 'node:http2'
 import actions from 'virtual:actions'
 
 export async function actionHandler(): Promise<Response> {
@@ -12,7 +12,7 @@ export async function actionHandler(): Promise<Response> {
 
   if (!action) {
     return new Response(null, {
-      status: StatusCodes.NOT_FOUND,
+      status: constants.HTTP_STATUS_NOT_FOUND,
       headers
     })
   }
@@ -22,7 +22,7 @@ export async function actionHandler(): Promise<Response> {
 
   if (typeof csrfToken !== 'string' || !Bun.CSRF.verify(csrfToken)) {
     return new Response(null, {
-      status: StatusCodes.FORBIDDEN,
+      status: constants.HTTP_STATUS_FORBIDDEN,
       headers
     })
   }
@@ -39,7 +39,10 @@ export async function actionHandler(): Promise<Response> {
   }
 
   if (result !== undefined) {
-    return Response.json(result, { status: StatusCodes.OK, headers })
+    return Response.json(result, {
+      status: constants.HTTP_STATUS_OK,
+      headers
+    })
   }
 
   if (!hasClientScript) {
@@ -48,8 +51,8 @@ export async function actionHandler(): Promise<Response> {
 
   return new Response(null, {
     status: hasClientScript
-      ? StatusCodes.NO_CONTENT
-      : StatusCodes.SEE_OTHER,
+      ? constants.HTTP_STATUS_NO_CONTENT
+      : constants.HTTP_STATUS_SEE_OTHER,
     headers
   })
 }
