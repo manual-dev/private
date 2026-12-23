@@ -23,6 +23,8 @@ export function openDatabase(
   db = new Database(file, { create: true })
   db.run('PRAGMA journal_mode = WAL')
   db.run('PRAGMA foreign_keys = ON')
+  db.run('PRAGMA busy_timeout = 5000')
+  db.run('PRAGMA synchronous = NORMAL')
 
   return db
 }
