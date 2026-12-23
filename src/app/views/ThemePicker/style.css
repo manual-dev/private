@@ -158,22 +158,48 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 2px;
+}
 
-  button {
-    height: 24px;
-    border-radius: 6px;
-    font-family: var(--font-mono, monospace);
-    font-size: 10px;
-    color: var(--ink-3);
-    &:hover {
-      color: var(--ink);
-    }
-    &[aria-selected='true'] {
-      background: var(--surface);
-      color: var(--ink);
-      font-weight: 600;
-    }
+.tp-seg-opt {
+  position: relative;
+  height: 24px;
+  border-radius: 6px;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  color: var(--ink-3);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
   }
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &:has(input:checked) {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+.tp-panel:has(#tp-mode-dark:checked) #tp-light-group,
+.tp-panel:has(#tp-mode-dark:checked) .tp-item[data-mode='light'],
+.tp-panel:has(#tp-mode-light:checked) #tp-dark-group,
+.tp-panel:has(#tp-mode-light:checked) .tp-item[data-mode='dark'] {
+  display: none;
 }
 
 .tp-scroll {

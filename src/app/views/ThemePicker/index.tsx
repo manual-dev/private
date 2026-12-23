@@ -124,33 +124,37 @@ export function ThemePicker() {
           />
           <div
             class='tp-seg'
-            role='tablist'
+            role='radiogroup'
             aria-label='Theme mode'
           >
-            <button
-              type='button'
-              role='tab'
-              value='all'
-              aria-selected='true'
-            >
-              All ({THEMES.length})
-            </button>
-            <button
-              type='button'
-              role='tab'
-              value='dark'
-              aria-selected='false'
-            >
-              Dark ({DARK_THEMES.length})
-            </button>
-            <button
-              type='button'
-              role='tab'
-              value='light'
-              aria-selected='false'
-            >
-              Light ({LIGHT_THEMES.length})
-            </button>
+            <label class='tp-seg-opt'>
+              <input
+                type='radio'
+                name='tp-mode'
+                value='all'
+                id='tp-mode-all'
+                checked
+              />
+              <span>All ({THEMES.length})</span>
+            </label>
+            <label class='tp-seg-opt'>
+              <input
+                type='radio'
+                name='tp-mode'
+                value='dark'
+                id='tp-mode-dark'
+              />
+              <span>Dark ({DARK_THEMES.length})</span>
+            </label>
+            <label class='tp-seg-opt'>
+              <input
+                type='radio'
+                name='tp-mode'
+                value='light'
+                id='tp-mode-light'
+              />
+              <span>Light ({LIGHT_THEMES.length})</span>
+            </label>
           </div>
         </div>
 

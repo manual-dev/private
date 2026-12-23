@@ -61,6 +61,14 @@ function applyFilters(
   }
 }
 
+function getModeFilter(panel: HTMLElement): ModeFilter {
+  const checked = panel.querySelector<HTMLInputElement>(
+    'input[name="tp-mode"]:checked'
+  )
+
+  return (checked?.value as ModeFilter | undefined) ?? 'all'
+}
+
 export function initThemePicker(): void {
   const root = document.getElementById('tp-root')
   const panel = document.getElementById('tp-panel')
@@ -74,37 +82,25 @@ export function initThemePicker(): void {
   const search = document.getElementById(
     'tp-search'
   ) as HTMLInputElement | null
-  let modeFilter: ModeFilter = 'all'
 
   panel.addEventListener('toggle', (e) => {
     if ((e as ToggleEvent).newState === 'open') {
-      applyFilters(panel, modeFilter, getSearchQuery(search))
+      applyFilters(panel, getModeFilter(panel), getSearchQuery(search))
       search?.focus()
     }
   })
 
-  panel.addEventListener('click', (e) => {
-    const tab = (e.target as HTMLElement).closest<HTMLButtonElement>(
-      '.tp-seg button[role="tab"]'
-    )
-
-    if (!tab) {
-      return
+  panel.addEventListener('change', (e) => {
+    if (
+      e.target instanceof HTMLInputElement &&
+      e.target.name === 'tp-mode'
+    ) {
+      applyFilters(panel, getModeFilter(panel), getSearchQuery(search))
     }
-
-    modeFilter = tab.value as ModeFilter
-
-    for (const btn of panel.querySelectorAll<HTMLButtonElement>(
-      '.tp-seg button[role="tab"]'
-    )) {
-      btn.setAttribute('aria-selected', String(btn === tab))
-    }
-
-    applyFilters(panel, modeFilter, getSearchQuery(search))
   })
 
   search?.addEventListener('input', () =>
-    applyFilters(panel, modeFilter, getSearchQuery(search))
+    applyFilters(panel, getModeFilter(panel), getSearchQuery(search))
   )
 
   document.addEventListener('keydown', (e) => {

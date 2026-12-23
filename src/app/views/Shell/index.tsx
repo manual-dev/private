@@ -41,12 +41,12 @@ export function Shell({
       data-has-rail={hasRail ? 'true' : 'false'}
       data-has-dock={hasDock ? 'true' : 'false'}
     >
-      <div
-        class='shell-atmosphere'
-        aria-hidden='true'
-      />
-
       <div class='shell-frame'>
+        <div
+          class='shell-atmosphere'
+          aria-hidden='true'
+        />
+
         {hasRail ? <div class='shell-slot-rail'>{rail}</div> : null}
 
         <div class='shell-slot-main'>
