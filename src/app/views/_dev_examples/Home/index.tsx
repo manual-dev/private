@@ -1,6 +1,6 @@
 import m from './messages.ts'
 
-export const route = '/'
+export const route = '/home'
 
 export default () => {
   return (

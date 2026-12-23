@@ -49,9 +49,7 @@ export function Shell({
 
         {hasRail ? <div class='shell-slot-rail'>{rail}</div> : null}
 
-        <div class='shell-slot-main'>
-          <Window padded>{children}</Window>
-        </div>
+        <div class='shell-slot-main'>{children}</div>
 
         {hasDock ? (
           <div

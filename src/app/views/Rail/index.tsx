@@ -38,7 +38,7 @@ export const TOP_NAV: NavItem[] = [
   {
     id: 'forum',
     label: 'Forum',
-    href: '/database',
+    href: '/forum',
     group: 'talk',
     shortcut: '1'
   },
