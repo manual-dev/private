@@ -265,3 +265,42 @@ test('serves precompressed .zst assets when accepted and falls back otherwise', 
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('compresses view HTML with zstd when accepted and falls back otherwise', async () => {
+  const compressed = await routes['/'](
+    new Request('http://localhost/', {
+      headers: { 'accept-encoding': 'gzip, br, zstd' }
+    })
+  )
+  const plain = await routes['/'](
+    new Request('http://localhost/', {
+      headers: { 'accept-encoding': 'gzip, deflate' }
+    })
+  )
+  const disabled = await routes['/'](
+    new Request('http://localhost/', {
+      headers: { 'accept-encoding': 'zstd;q=0, gzip' }
+    })
+  )
+  const plainHtml = await plain.text()
+
+  expect(compressed.headers.get('content-encoding')).toBe('zstd')
+  expect(compressed.headers.get('vary')).toBe(
+    'Cookie, Accept-Encoding'
+  )
+  expect(compressed.headers.get('content-type')).toContain(
+    'text/html'
+  )
+  expect(
+    new TextDecoder().decode(
+      Bun.zstdDecompressSync(
+        new Uint8Array(await compressed.arrayBuffer())
+      )
+    )
+  ).toBe(plainHtml)
+
+  expect(plain.headers.get('content-encoding')).toBeNull()
+  expect(plain.headers.get('vary')).toBe('Cookie, Accept-Encoding')
+  expect(disabled.headers.get('content-encoding')).toBeNull()
+  expect(await disabled.text()).toBe(plainHtml)
+})

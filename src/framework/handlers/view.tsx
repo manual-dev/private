@@ -1,3 +1,4 @@
+import { acceptsZstd } from '../compression.ts'
 import { getContext } from '../context.ts'
 import { locales } from '../i18n.ts'
 import { renderToString } from '../jsx.ts'
@@ -10,6 +11,8 @@ import type { ViewEntry } from '../jsx.ts'
 const headOpenPattern = /<head(?:\s[^>]*)?>/i
 const headClosePattern = /<\/head>/i
 const bodyOpenPattern = /<body(?:\s[^>]*)?>/i
+const minCompressBytes = 256
+const textEncoder = new TextEncoder()
 
 function injectDocumentParts(
   html: string,
@@ -119,10 +122,25 @@ export function viewHandler(view: ViewEntry): Response {
     context.headers.set('Link', linkHeader)
   }
 
-  context.headers.set('Vary', 'Cookie')
+  context.headers.set('Vary', 'Cookie, Accept-Encoding')
   context.headers.set('Content-Type', 'text/html; charset=utf-8')
 
-  return new Response(html, {
+  let body: BodyInit = html
+
+  if (acceptsZstd(context.request)) {
+    const encoded = textEncoder.encode(html)
+
+    if (encoded.byteLength >= minCompressBytes) {
+      const compressed = Bun.zstdCompressSync(encoded, { level: 3 })
+
+      if (compressed.byteLength < encoded.byteLength) {
+        context.headers.set('Content-Encoding', 'zstd')
+        body = new Uint8Array(compressed)
+      }
+    }
+  }
+
+  return new Response(body, {
     status: context.statusCode || constants.HTTP_STATUS_OK,
     headers: context.headers
   })
