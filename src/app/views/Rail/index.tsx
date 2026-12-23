@@ -73,7 +73,7 @@ export const TOP_NAV: NavItem[] = [
   {
     id: 'hangouts',
     label: 'Hangouts',
-    href: '/api-demo',
+    href: '/hangouts',
     group: 'gather',
     shortcut: '6'
   },
