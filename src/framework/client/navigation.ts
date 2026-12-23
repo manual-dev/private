@@ -1,6 +1,4 @@
-import * as morphdomModule from 'morphdom'
-
-const morphdom: typeof morphdomModule.default = morphdomModule.default
+import { morphDocument as patchDocument } from './morph.ts'
 
 const serverPaths = new Set([
   '_ws',
@@ -90,11 +88,11 @@ async function morphDocument({ response, signal, preservePosition }) {
     (script) => !currentScripts.has(script.src)
   )
 
-  morphdom(document.documentElement, next.documentElement, {
-    getNodeKey,
-    onBeforeNodeAdded: (node) => (isPageScript(node) ? false : node),
-    onBeforeElUpdated: (current, nextNode) =>
-      !current.isEqualNode(nextNode) && !isPageScript(current)
+  patchDocument(document, next, {
+    getKey: getNodeKey,
+    skipAdd: (node) => Boolean(isPageScript(node)),
+    skipUpdate: (current) => Boolean(isPageScript(current)),
+    preserveFormState: preservePosition
   })
 
   const main = document.querySelector('main')

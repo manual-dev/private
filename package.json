@@ -19,7 +19,6 @@
     "@phosphor-icons/core": "^2.1.1",
     "@types/bun": "^1.5.0",
     "canvas-confetti": "^1.9.4",
-    "markdown-it": "^15.1.0",
-    "morphdom": "^2.7.8"
+    "markdown-it": "^15.1.0"
   }
 }
