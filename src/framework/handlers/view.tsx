@@ -51,9 +51,12 @@ function buildPreloadHeader(view: ViewEntry): string {
 
   return [
     ...[...stylesheets].map(
-      (href) => `<${href}>; rel=preload; as=style`
+      (href) =>
+        `<${href}>; rel=preload; as=style; crossorigin=anonymous`
     ),
-    ...[...scripts].map((src) => `<${src}>; rel=modulepreload`)
+    ...[...scripts].map(
+      (src) => `<${src}>; rel=script; crossorigin=anonymous`
+    )
   ].join(', ')
 }
 
@@ -70,12 +73,14 @@ export function viewHandler(view: ViewEntry): Response {
             <link
               rel='stylesheet'
               href={href}
+              crossorigin='anonymous'
             />
           ))}
           {view.scripts.map((src) => (
             <script
               type='module'
               src={src}
+              crossorigin='anonymous'
             />
           ))}
         </>
@@ -93,12 +98,14 @@ export function viewHandler(view: ViewEntry): Response {
         <link
           rel='stylesheet'
           href={href}
+          crossorigin='anonymous'
         />
       ))}
       {document.scripts.map((src) => (
         <script
           type='module'
           src={src}
+          crossorigin='anonymous'
         />
       ))}
     </>
