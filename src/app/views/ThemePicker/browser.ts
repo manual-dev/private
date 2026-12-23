@@ -69,52 +69,42 @@ function getModeFilter(panel: HTMLElement): ModeFilter {
   return (checked?.value as ModeFilter | undefined) ?? 'all'
 }
 
-const UI_COOKIE = 'ui'
 const UI_OPEN_KEY = 'themePickerOpen'
+const UI_SCROLL_KEY = 'themePickerScroll'
+const SCROLL_SAVE_DELAY_MS = 100
 
-function readUiCookie(): Record<string, unknown> {
-  const match = document.cookie
-    .split('; ')
-    .find((entry) => entry.startsWith(`${UI_COOKIE}=`))
+function readSavedScroll(): number {
+  const saved = window.UI_COOKIE.get(UI_SCROLL_KEY)
 
-  if (!match) {
-    return {}
-  }
-
-  try {
-    const raw = match.slice(UI_COOKIE.length + 1)
-    const parsed: unknown = JSON.parse(decodeURIComponent(raw))
-
-    if (
-      parsed !== null &&
-      typeof parsed === 'object' &&
-      !Array.isArray(parsed)
-    ) {
-      return parsed as Record<string, unknown>
-    }
-  } catch {
-    return {}
-  }
-
-  return {}
+  return typeof saved === 'number' && Number.isFinite(saved) && saved > 0
+    ? Math.round(saved)
+    : 0
 }
 
-function setUiFlag(key: string, value: boolean): void {
-  const next = readUiCookie()
-
-  if (value) {
-    next[key] = true
-  } else {
-    delete next[key]
-  }
-
-  if (Object.keys(next).length === 0) {
-    document.cookie = `${UI_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`
-
+function saveScrollPosition(scrollEl: HTMLElement | null): void {
+  if (!scrollEl) {
     return
   }
 
-  document.cookie = `${UI_COOKIE}=${encodeURIComponent(JSON.stringify(next))}; Path=/; SameSite=Lax`
+  const top = Math.max(0, Math.round(scrollEl.scrollTop))
+
+  if (top > 0) {
+    window.UI_COOKIE.set(UI_SCROLL_KEY, top)
+  } else {
+    window.UI_COOKIE.remove(UI_SCROLL_KEY)
+  }
+}
+
+function restoreScrollPosition(scrollEl: HTMLElement | null): void {
+  if (!scrollEl) {
+    return
+  }
+
+  const top = readSavedScroll()
+
+  if (top > 0) {
+    scrollEl.scrollTo({ top, behavior: 'instant' })
+  }
 }
 
 export function initThemePicker(): void {
@@ -130,10 +120,15 @@ export function initThemePicker(): void {
   const search = document.getElementById(
     'tp-search'
   ) as HTMLInputElement | null
+  const scrollEl = panel.querySelector<HTMLElement>('.tp-scroll')
   let restoring = false
+  let scrollTimer: ReturnType<typeof setTimeout> | undefined
 
   panel.addEventListener('toggle', (e) => {
     const isOpen = (e as ToggleEvent).newState === 'open'
+
+    clearTimeout(scrollTimer)
+    scrollTimer = undefined
 
     if (restoring) {
       restoring = false
@@ -145,18 +140,20 @@ export function initThemePicker(): void {
           getModeFilter(panel),
           getSearchQuery(search)
         )
+        restoreScrollPosition(scrollEl)
       }
 
       return
     }
 
-    setUiFlag(UI_OPEN_KEY, isOpen)
-
     if (isOpen) {
+      window.UI_COOKIE.set(UI_OPEN_KEY, true)
       panel.setAttribute('data-open', '')
       applyFilters(panel, getModeFilter(panel), getSearchQuery(search))
+      scrollEl?.scrollTo({ top: 0, behavior: 'instant' })
       search?.focus()
     } else {
+      window.UI_COOKIE.remove(UI_OPEN_KEY, UI_SCROLL_KEY)
       panel.removeAttribute('data-open')
     }
   })
@@ -168,6 +165,47 @@ export function initThemePicker(): void {
     restoring = true
     panel.showPopover()
   }
+
+  scrollEl?.addEventListener(
+    'scroll',
+    () => {
+      if (!panel.matches(':popover-open')) {
+        return
+      }
+
+      clearTimeout(scrollTimer)
+      scrollTimer = setTimeout(() => {
+        scrollTimer = undefined
+
+        if (panel.matches(':popover-open')) {
+          saveScrollPosition(scrollEl)
+        }
+      }, SCROLL_SAVE_DELAY_MS)
+    },
+    { passive: true }
+  )
+
+  scrollEl?.addEventListener(
+    'scrollend',
+    () => {
+      if (!panel.matches(':popover-open')) {
+        return
+      }
+
+      clearTimeout(scrollTimer)
+      scrollTimer = undefined
+      saveScrollPosition(scrollEl)
+    },
+    { passive: true }
+  )
+
+  window.addEventListener('pagehide', () => {
+    if (panel.matches(':popover-open')) {
+      clearTimeout(scrollTimer)
+      scrollTimer = undefined
+      saveScrollPosition(scrollEl)
+    }
+  })
 
   panel.addEventListener('change', (e) => {
     if (

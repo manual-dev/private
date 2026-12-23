@@ -68,3 +68,7 @@ declare module 'virtual:i18n' {
 interface FormData {
   toJSON(): Record<string, FormDataEntryValue | FormDataEntryValue[]>
 }
+
+interface Window {
+  UI_COOKIE: import('./framework/ui-cookie.ts').UiCookieApi
+}

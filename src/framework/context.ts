@@ -1,9 +1,11 @@
+import { UI_COOKIE_NAME, parseUiCookieHeader } from './ui-cookie.ts'
+
 import { AsyncLocalStorage } from 'node:async_hooks'
 
+import type { UiCookieState } from './ui-cookie.ts'
 import type { Server } from 'bun'
 
-export const UI_COOKIE = 'ui'
-const MAX_UI_COOKIE_LENGTH = 4096
+export const UI_COOKIE = UI_COOKIE_NAME
 
 export interface RequestContext {
   request: Request
@@ -11,41 +13,14 @@ export interface RequestContext {
   statusCode: number
   headers: Headers
   locale: string
-  ui: Record<string, unknown>
+  ui: UiCookieState
   csrfToken?: string
   head?: string[]
   icons?: Map<string, string>
 }
 
-export function parseUiCookie(
-  cookieHeader = ''
-): Record<string, unknown> {
-  if (!cookieHeader) {
-    return {}
-  }
-
-  const raw = new Bun.CookieMap(cookieHeader).get(UI_COOKIE)
-
-  if (!raw || raw.length > MAX_UI_COOKIE_LENGTH) {
-    return {}
-  }
-
-  try {
-    const decoded = raw.startsWith('{') ? raw : decodeURIComponent(raw)
-    const parsed: unknown = JSON.parse(decoded)
-
-    if (
-      parsed !== null &&
-      typeof parsed === 'object' &&
-      !Array.isArray(parsed)
-    ) {
-      return parsed as Record<string, unknown>
-    }
-  } catch {
-    return {}
-  }
-
-  return {}
+export function parseUiCookie(cookieHeader = ''): UiCookieState {
+  return parseUiCookieHeader(cookieHeader)
 }
 
 export const requests = new AsyncLocalStorage<RequestContext>()
