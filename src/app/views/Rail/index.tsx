@@ -52,7 +52,7 @@ export const TOP_NAV: NavItem[] = [
   {
     id: 'social',
     label: 'Social',
-    href: '/uploads-demo',
+    href: '/social',
     group: 'talk',
     shortcut: '3'
   },
