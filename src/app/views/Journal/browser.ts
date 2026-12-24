@@ -1,27 +1,42 @@
-import { countWords, estimateReadMin, filterEssays, getTagCounts } from './data.ts'
+import {
+  countWords,
+  estimateReadMin,
+  filterEssays,
+  formatHighlightsMarkdown,
+  getSeriesStats,
+  getTagCounts
+} from './data.ts'
 
 import type {
   EssayBlock,
   EssayCategory,
+  HighlightColor,
   IndexFilter,
   IndexLayout,
   JournalAuthor,
   JournalEssay,
   JournalInitialPayload,
+  JournalSeries,
+  LengthFilter,
   ReaderFont,
   ReaderSize,
+  ReaderTone,
   ReaderWidth,
   SavedHighlight
 } from './data.ts'
 
 interface PersistedJournalState {
   essays: JournalEssay[]
+  series: JournalSeries[]
   highlights: SavedHighlight[]
   followedAuthors: string[]
   clappedEssays: string[]
+  likedResponses: string[]
+  subscribed: boolean
   readerFont: ReaderFont
   readerSize: ReaderSize
   readerWidth: ReaderWidth
+  readerTone: ReaderTone
   layout: IndexLayout
 }
 
@@ -33,8 +48,12 @@ interface JournalRuntime {
   view: 'index' | 'article'
   activeEssayId: string | null
   filter: IndexFilter
+  lengthFilter: LengthFilter
   query: string
   activeTag: string | null
+  activeSeriesId: string | null
+  hlFilter: 'all' | HighlightColor
+  draftColor: HighlightColor
   shelfTab: 'queue' | 'notes' | 'topics'
   artTab: 'outline' | 'notes' | 'responses'
   zen: boolean
@@ -43,6 +62,7 @@ interface JournalRuntime {
   audioPlaying: boolean
   audioElapsed: number
   audioDuration: number
+  audioSpeed: number
   audioTimer: number | null
   toastTimer: number | null
   pendingJumpBlock: string | null
@@ -50,7 +70,8 @@ interface JournalRuntime {
   signal: AbortSignal
 }
 
-const STORAGE_KEY = 'journal_state_v2'
+const STORAGE_KEY = 'journal_state_v3'
+const SPEED_STEPS = [1, 1.25, 1.5, 2]
 const PARA_SPLIT_RE = /\n{2,}/
 const QUOTE_PREFIX_RE = /^>\s*/
 const HEADING_PREFIX_RE = /^##\s+/
@@ -91,8 +112,12 @@ function jnIconSvg(name: string, size = 14): string {
       return `<svg ${attrs}><path d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg>`
     case 'share':
       return `<svg ${attrs}><path d="M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z"/></svg>`
-    case 'trash':
-      return `<svg ${attrs}><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"/></svg>`
+    case 'x':
+      return `<svg ${attrs}><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg>`
+    case 'arrow-right':
+      return `<svg ${attrs}><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg>`
+    case 'audio':
+      return `<svg ${attrs}><path d="M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM144,207.64,84.91,161.69A7.94,7.94,0,0,0,80,160H32V96H80a7.94,7.94,0,0,0,4.91-1.69L144,48.36ZM200,128a39.88,39.88,0,0,1-12.56,29.11,8,8,0,0,1-10.88-11.72,24,24,0,0,0,0-34.78,8,8,0,1,1,10.88-11.72A39.88,39.88,0,0,1,200,128Z"/></svg>`
     default:
       return `<svg ${attrs}><circle cx="128" cy="128" r="72"/></svg>`
   }
@@ -136,12 +161,16 @@ function saveState(state: PersistedJournalState): void {
 function loadState(payload: JournalInitialPayload): PersistedJournalState {
   const fallback: PersistedJournalState = {
     essays: payload.essays,
+    series: payload.series,
     highlights: payload.initialHighlights,
     followedAuthors: [],
     clappedEssays: [],
+    likedResponses: [],
+    subscribed: false,
     readerFont: 'serif',
     readerSize: 'md',
     readerWidth: 'normal',
+    readerTone: 'default',
     layout: 'list'
   }
   try {
@@ -151,16 +180,25 @@ function loadState(payload: JournalInitialPayload): PersistedJournalState {
     if (!Array.isArray(parsed.essays) || parsed.essays.length === 0) return fallback
     return {
       essays: parsed.essays,
+      series: Array.isArray(parsed.series) && parsed.series.length > 0 ? parsed.series : payload.series,
       highlights: Array.isArray(parsed.highlights) ? parsed.highlights : fallback.highlights,
       followedAuthors: Array.isArray(parsed.followedAuthors) ? parsed.followedAuthors : [],
       clappedEssays: Array.isArray(parsed.clappedEssays) ? parsed.clappedEssays : [],
+      likedResponses: Array.isArray(parsed.likedResponses) ? parsed.likedResponses : [],
+      subscribed: Boolean(parsed.subscribed),
       readerFont: parsed.readerFont === 'sans' ? 'sans' : 'serif',
       readerSize:
-        parsed.readerSize === 'sm' || parsed.readerSize === 'lg' ? parsed.readerSize : 'md',
+        parsed.readerSize === 'sm' || parsed.readerSize === 'lg' || parsed.readerSize === 'xl'
+          ? parsed.readerSize
+          : 'md',
       readerWidth:
         parsed.readerWidth === 'narrow' || parsed.readerWidth === 'wide'
           ? parsed.readerWidth
           : 'normal',
+      readerTone:
+        parsed.readerTone === 'sepia' || parsed.readerTone === 'contrast'
+          ? parsed.readerTone
+          : 'default',
       layout: parsed.layout === 'grid' ? 'grid' : 'list'
     }
   } catch {
@@ -184,6 +222,7 @@ function applyReaderPrefs(rt: JournalRuntime): void {
   rt.root.dataset.readerFont = rt.state.readerFont
   rt.root.dataset.readerSize = rt.state.readerSize
   rt.root.dataset.readerWidth = rt.state.readerWidth
+  rt.root.dataset.readerTone = rt.state.readerTone
   rt.root.dataset.layout = rt.state.layout
   rt.root.dataset.zen = rt.zen ? 'true' : 'false'
 
@@ -194,16 +233,29 @@ function applyReaderPrefs(rt: JournalRuntime): void {
     btn.setAttribute('aria-pressed', btn.dataset.setSize === rt.state.readerSize ? 'true' : 'false')
   }
   for (const btn of rt.root.querySelectorAll<HTMLButtonElement>('[data-set-width]')) {
-    btn.setAttribute(
-      'aria-pressed',
-      btn.dataset.setWidth === rt.state.readerWidth ? 'true' : 'false'
-    )
+    btn.setAttribute('aria-pressed', btn.dataset.setWidth === rt.state.readerWidth ? 'true' : 'false')
+  }
+  for (const btn of rt.root.querySelectorAll<HTMLButtonElement>('[data-set-tone]')) {
+    btn.setAttribute('aria-pressed', btn.dataset.setTone === rt.state.readerTone ? 'true' : 'false')
   }
   for (const btn of rt.root.querySelectorAll<HTMLButtonElement>('[data-set-layout]')) {
     btn.setAttribute('aria-pressed', btn.dataset.setLayout === rt.state.layout ? 'true' : 'false')
   }
   const zenBtn = document.getElementById('jn-zen-btn')
   if (zenBtn) zenBtn.setAttribute('aria-pressed', rt.zen ? 'true' : 'false')
+
+  const subBtn = document.getElementById('jn-subscribe-btn')
+  if (subBtn) {
+    subBtn.setAttribute('aria-pressed', rt.state.subscribed ? 'true' : 'false')
+    subBtn.textContent = rt.state.subscribed ? 'Subscribed' : 'Subscribe to issue'
+  }
+
+  for (const btn of rt.root.querySelectorAll<HTMLButtonElement>('[data-follow-author]')) {
+    const aid = btn.dataset.followAuthor ?? ''
+    const followed = rt.state.followedAuthors.includes(aid)
+    btn.setAttribute('aria-pressed', followed ? 'true' : 'false')
+    btn.textContent = followed ? 'Following' : 'Follow'
+  }
 }
 
 function stopAudio(rt: JournalRuntime, hideBar: boolean): void {
@@ -226,6 +278,8 @@ function renderAudioBar(rt: JournalRuntime): void {
   const titleEl = document.getElementById('jn-audio-title')
   const timeEl = document.getElementById('jn-audio-time')
   const fillEl = document.getElementById('jn-audio-fill')
+  const speedEl = document.getElementById('jn-audio-speed')
+  const trackEl = document.getElementById('jn-audio-track')
   const essay = getActiveEssay(rt)
 
   if (bar) bar.hidden = !rt.audioOpen || !essay
@@ -233,10 +287,10 @@ function renderAudioBar(rt: JournalRuntime): void {
   if (toggleBtn) toggleBtn.innerHTML = jnIconSvg(rt.audioPlaying ? 'pause' : 'play', 13)
   if (titleEl && essay) titleEl.textContent = essay.title
   if (timeEl) timeEl.textContent = `${formatClock(rt.audioElapsed)} / ${formatClock(rt.audioDuration)}`
-  if (fillEl) {
-    const ratio = rt.audioDuration > 0 ? Math.min(1, rt.audioElapsed / rt.audioDuration) : 0
-    fillEl.style.transform = `scaleX(${ratio.toFixed(4)})`
-  }
+  if (speedEl) speedEl.textContent = `${rt.audioSpeed}×`
+  const ratio = rt.audioDuration > 0 ? Math.min(1, rt.audioElapsed / rt.audioDuration) : 0
+  if (fillEl) fillEl.style.transform = `scaleX(${ratio.toFixed(4)})`
+  if (trackEl) trackEl.setAttribute('aria-valuenow', String(Math.round(ratio * 100)))
 }
 
 function startAudioTick(rt: JournalRuntime): void {
@@ -244,7 +298,7 @@ function startAudioTick(rt: JournalRuntime): void {
   rt.audioPlaying = true
   rt.audioTimer = window.setInterval(() => {
     if (!rt.audioPlaying) return
-    rt.audioElapsed += 1
+    rt.audioElapsed += rt.audioSpeed
     if (rt.audioElapsed >= rt.audioDuration) {
       rt.audioElapsed = rt.audioDuration
       stopAudio(rt, false)
@@ -255,34 +309,40 @@ function startAudioTick(rt: JournalRuntime): void {
   renderAudioBar(rt)
 }
 
-function toggleAudio(rt: JournalRuntime): void {
-  const essay = getActiveEssay(rt)
-  if (!essay) return
-  if (!rt.audioOpen) {
-    rt.audioOpen = true
-    rt.audioElapsed = 0
-    rt.audioDuration = Math.max(60, essay.readMin * 60)
-    startAudioTick(rt)
-    return
-  }
-  stopAudio(rt, true)
+function launchAudioForEssay(rt: JournalRuntime, essay: JournalEssay): void {
+  rt.audioOpen = true
+  rt.audioElapsed = 0
+  rt.audioDuration = Math.max(60, (essay.audioMin ?? essay.readMin) * 60)
+  startAudioTick(rt)
 }
 
-function renderEssayRowHtml(rt: JournalRuntime, essay: JournalEssay): string {
+function renderArchiveRowHtml(rt: JournalRuntime, essay: JournalEssay, idx: number): string {
   const author = getAuthor(rt, essay.authorId)
-  const avatarCls = author.illustrated ? 'jn-avatar xs is-illus' : 'jn-avatar xs'
+  const series = essay.seriesId
+    ? rt.state.series.find((s) => s.id === essay.seriesId)
+    : undefined
+  const avCls = author.illustrated ? 'jn-avatar xs is-illus' : 'jn-avatar xs'
   const statusCls = essay.progress >= 100 ? 'jn-read-stat is-done' : 'jn-read-stat'
   const saveIcon = essay.saved ? jnIconSvg('bookmark-fill', 15) : jnIconSvg('bookmark', 15)
   const saveLabel = essay.saved ? 'Remove from queue' : 'Save to queue'
+  const hlCount = rt.state.highlights.filter((h) => h.essayId === essay.id).length
+  const num = String(idx + 1).padStart(2, '0')
+  const serHtml = series
+    ? `<span aria-hidden="true">·</span><span class="jn-meta-series">${esc(series.title)} · Pt ${essay.seriesPart ?? 1}</span>`
+    : ''
+  const audioHtml = essay.audioMin ? `<span class="jn-meta-quiet">· ${essay.audioMin}m audio</span>` : ''
+  const noteHtml =
+    hlCount > 0 ? `<span class="jn-meta-quiet">· ${hlCount} ${hlCount === 1 ? 'note' : 'notes'}</span>` : ''
+
   return `<article class="jn-row" data-essay-card="${esc(essay.id)}">
+    <span class="jn-row-num" aria-hidden="true">${num}</span>
     <button type="button" class="jn-row-thumb" data-open-essay="${esc(essay.id)}" aria-label="Read ${esc(essay.title)}">
       <img src="${esc(essay.image)}" alt="${esc(essay.alt)}" referrerpolicy="no-referrer" />
     </button>
     <div class="jn-row-body">
       <div class="jn-meta-line">
         <span class="jn-meta-cat">${esc(essay.category)}</span>
-        <span aria-hidden="true">·</span>
-        <span>${esc(essay.issue)}</span>
+        ${serHtml}
         <span aria-hidden="true">·</span>
         <time>${esc(essay.date)}</time>
       </div>
@@ -292,63 +352,85 @@ function renderEssayRowHtml(rt: JournalRuntime, essay: JournalEssay): string {
       <p class="jn-row-deck">${esc(essay.subtitle)}</p>
       <div class="jn-row-foot">
         <div class="jn-byline">
-          <img src="${esc(author.avatar)}" alt="" referrerpolicy="no-referrer" class="${avatarCls}" />
+          <img src="${esc(author.avatar)}" alt="" referrerpolicy="no-referrer" class="${avCls}" />
           <span>${esc(author.name)}</span>
         </div>
+        ${audioHtml}
+        ${noteHtml}
         <span class="jn-foot-spacer"></span>
         <span class="${statusCls}">${esc(statusLabel(essay))}</span>
-        <button type="button" class="jn-icon-btn sm" data-toggle-save="${esc(essay.id)}" aria-pressed="${essay.saved ? 'true' : 'false'}" aria-label="${esc(saveLabel)}" title="${esc(saveLabel)}">${saveIcon}</button>
+        <button type="button" class="jn-icon-btn sm" data-toggle-save="${esc(essay.id)}" aria-pressed="${essay.saved ? 'true' : 'false'}" aria-label="${esc(saveLabel)}">${saveIcon}</button>
       </div>
     </div>
   </article>`
 }
 
-function renderLeadHtml(rt: JournalRuntime, essay: JournalEssay): string {
-  const author = getAuthor(rt, essay.authorId)
-  const avatarCls = author.illustrated ? 'jn-avatar sm is-illus' : 'jn-avatar sm'
-  const saveIcon = essay.saved ? jnIconSvg('bookmark-fill', 15) : jnIconSvg('bookmark', 15)
-  const ratio = Math.max(0, Math.min(1, essay.progress / 100))
-  const statusCls = essay.progress >= 100 ? 'jn-read-stat is-done' : 'jn-read-stat'
-  return `<button type="button" class="jn-lead-media" data-open-essay="${esc(essay.id)}" aria-label="Read ${esc(essay.title)}">
-    <img src="${esc(essay.image)}" alt="${esc(essay.alt)}" referrerpolicy="no-referrer" />
+function renderCoverHtml(rt: JournalRuntime, cover: JournalEssay): string {
+  const author = getAuthor(rt, cover.authorId)
+  const avCls = author.illustrated ? 'jn-avatar sm is-illus' : 'jn-avatar sm'
+  const ratio = Math.max(0, Math.min(1, cover.progress / 100))
+  const ctaLabel =
+    cover.progress >= 100
+      ? 'Read again'
+      : cover.progress > 0
+        ? `Continue · ${cover.progress}%`
+        : 'Read essay'
+  const saveIcon = cover.saved ? jnIconSvg('bookmark-fill', 15) : jnIconSvg('bookmark', 15)
+  const listenBtn = cover.audioMin
+    ? `<button type="button" class="jn-ghost-btn" data-listen-essay="${esc(cover.id)}">${jnIconSvg('audio', 13)}<span>Listen · ${cover.audioMin}m</span></button>`
+    : ''
+
+  return `<button type="button" class="jn-cover-media" data-open-essay="${esc(cover.id)}" aria-label="Read cover essay: ${esc(cover.title)}">
+    <img src="${esc(cover.image)}" alt="${esc(cover.alt)}" referrerpolicy="no-referrer" />
   </button>
-  <div class="jn-lead-copy">
+  <div class="jn-cover-placard">
     <div class="jn-meta-line">
-      <span class="jn-meta-cat">${esc(essay.category)}</span>
+      <span class="jn-meta-cat">Cover Story</span>
       <span aria-hidden="true">·</span>
-      <span>${esc(essay.issue)}</span>
+      <span>${esc(cover.category)}</span>
       <span aria-hidden="true">·</span>
-      <time>${esc(essay.date)}</time>
+      <span>${cover.readMin} min</span>
     </div>
-    <h2 class="jn-lead-title">
-      <button type="button" data-open-essay="${esc(essay.id)}">${esc(essay.title)}</button>
+    <h2 class="jn-cover-title">
+      <button type="button" data-open-essay="${esc(cover.id)}">${esc(cover.title)}</button>
     </h2>
-    <p class="jn-lead-deck">${esc(essay.subtitle)}</p>
-    <div class="jn-lead-foot">
-      <div class="jn-byline">
-        <img src="${esc(author.avatar)}" alt="" referrerpolicy="no-referrer" class="${avatarCls}" />
-        <div class="jn-byline-copy">
-          <strong>${esc(author.name)}</strong>
-          <span>${esc(author.role)}</span>
-        </div>
-      </div>
-      <div class="jn-lead-actions">
-        <span class="${statusCls}">${esc(statusLabel(essay))}</span>
-        <button type="button" class="jn-icon-btn sm" data-toggle-save="${esc(essay.id)}" aria-pressed="${essay.saved ? 'true' : 'false'}" aria-label="Save to queue">${saveIcon}</button>
+    <p class="jn-cover-deck">${esc(cover.subtitle)}</p>
+    <div class="jn-cover-byline">
+      <img src="${esc(author.avatar)}" alt="" referrerpolicy="no-referrer" class="${avCls}" />
+      <div class="jn-byline-copy">
+        <strong>${esc(author.name)}</strong>
+        <span>${esc(author.role)} · ${esc(cover.date)}</span>
       </div>
     </div>
     <div class="jn-progress-track" aria-hidden="true">
       <span class="jn-progress-fill" style="transform: scaleX(${ratio.toFixed(3)})"></span>
     </div>
+    <div class="jn-cover-actions">
+      <button type="button" class="jn-primary-btn" data-open-essay="${esc(cover.id)}">
+        <span>${esc(ctaLabel)}</span>
+        ${jnIconSvg('arrow-right', 13)}
+      </button>
+      ${listenBtn}
+      <span class="jn-foot-spacer"></span>
+      <button type="button" class="jn-icon-btn sm" data-toggle-save="${esc(cover.id)}" aria-pressed="${cover.saved ? 'true' : 'false'}" aria-label="Save cover story to queue">${saveIcon}</button>
+    </div>
   </div>`
 }
 
 function renderIndex(rt: JournalRuntime): void {
-  const leadEl = document.getElementById('jn-lead-card')
+  const showcaseEl = document.getElementById('jn-editorial-showcase')
+  const coverEl = document.getElementById('jn-cover-spread')
+  const seriesBand = document.getElementById('jn-series-band')
   const listEl = document.getElementById('jn-essay-list')
   const emptyEl = document.getElementById('jn-index-empty')
   const metaEl = document.getElementById('jn-issue-meta')
-  const clearTagBtn = document.getElementById('jn-clear-tag-btn')
+  const headingEl = document.getElementById('jn-archive-heading')
+  const activeFilterBar = document.getElementById('jn-active-filter-bar')
+  const activeFilterLabel = document.getElementById('jn-active-filter-label')
+  const edMetaEl = document.getElementById('jn-edition-meta')
+  const lenSelect = document.getElementById('jn-length-select') as HTMLSelectElement | null
+
+  if (lenSelect) lenSelect.value = rt.lengthFilter
 
   for (const tab of rt.root.querySelectorAll<HTMLButtonElement>('[data-index-filter]')) {
     const active = tab.dataset.indexFilter === rt.filter
@@ -356,38 +438,83 @@ function renderIndex(rt: JournalRuntime): void {
     tab.setAttribute('aria-selected', active ? 'true' : 'false')
   }
 
-  const matched = filterEssays(rt.state.essays, rt.filter, rt.query, rt.activeTag)
-  const latestIssue = rt.state.essays[0]?.issue ?? 'Issue 14'
-  if (metaEl) {
-    const unit = matched.length === 1 ? 'essay' : 'essays'
-    metaEl.textContent = `${latestIssue} · ${matched.length} ${unit}`
-  }
-  if (clearTagBtn) {
-    if (rt.activeTag) {
-      clearTagBtn.hidden = false
-      clearTagBtn.textContent = `Clear #${rt.activeTag}`
-    } else {
-      clearTagBtn.hidden = true
-      clearTagBtn.textContent = ''
+  const isFiltered =
+    rt.filter !== 'all' ||
+    rt.lengthFilter !== 'any' ||
+    Boolean(rt.query.trim()) ||
+    Boolean(rt.activeTag) ||
+    Boolean(rt.activeSeriesId)
+
+  if (showcaseEl) showcaseEl.hidden = isFiltered
+  if (edMetaEl) edMetaEl.textContent = `Audio + Print · ${rt.state.essays.length} essays`
+
+  if (activeFilterBar && activeFilterLabel) {
+    const parts: string[] = []
+    if (rt.filter !== 'all') parts.push(rt.filter)
+    if (rt.activeSeriesId) {
+      const ser = rt.state.series.find((s) => s.id === rt.activeSeriesId)
+      if (ser) parts.push(`Series: ${ser.title}`)
     }
+    if (rt.activeTag) parts.push(`#${rt.activeTag}`)
+    if (rt.lengthFilter === 'short') parts.push('Quick ≤ 5 min')
+    if (rt.lengthFilter === 'long') parts.push('Long read 7+ min')
+    if (rt.lengthFilter === 'audio') parts.push('Audio edition')
+    if (rt.query.trim()) parts.push(`"${rt.query.trim()}"`)
+    activeFilterBar.hidden = parts.length === 0
+    activeFilterLabel.textContent = `Filtering by ${parts.join(' · ')}`
+  }
+
+  if (coverEl && rt.state.essays[0]) {
+    coverEl.dataset.essayCard = rt.state.essays[0].id
+    coverEl.innerHTML = renderCoverHtml(rt, rt.state.essays[0])
+  }
+
+  if (seriesBand) {
+    seriesBand.innerHTML = rt.state.series
+      .map((ser) => {
+        const st = getSeriesStats(ser, rt.state.essays)
+        const ratio = Math.max(0, Math.min(1, st.avgProgress / 100))
+        return `<button type="button" class="jn-series-card" data-pick-series="${esc(ser.id)}">
+          <div class="jn-ser-top">
+            <span class="jn-ser-roman">${esc(ser.roman)}</span>
+            <span class="jn-ser-meta">${st.count} essays · ${st.totalMin}m</span>
+          </div>
+          <h3>${esc(ser.title)}</h3>
+          <p>${esc(ser.subtitle)}</p>
+          <div class="jn-ser-foot">
+            <div class="jn-progress-track" aria-hidden="true">
+              <span class="jn-progress-fill" style="transform: scaleX(${ratio.toFixed(3)})"></span>
+            </div>
+            <span>${st.avgProgress}% complete</span>
+          </div>
+        </button>`
+      })
+      .join('')
+  }
+
+  const matched = filterEssays(
+    rt.state.essays,
+    rt.filter,
+    rt.query,
+    rt.activeTag,
+    rt.lengthFilter,
+    rt.activeSeriesId
+  )
+  if (headingEl) {
+    headingEl.textContent = isFiltered ? 'Matching essays' : 'Archive & dispatches'
+  }
+  if (metaEl) {
+    metaEl.textContent = `${matched.length} ${matched.length === 1 ? 'essay' : 'essays'}`
   }
 
   if (matched.length === 0) {
-    if (leadEl) leadEl.hidden = true
     if (listEl) listEl.innerHTML = ''
     if (emptyEl) emptyEl.hidden = false
-    return
-  }
-
-  if (emptyEl) emptyEl.hidden = true
-  const [lead, ...rest] = matched
-  if (leadEl) {
-    leadEl.hidden = false
-    leadEl.dataset.essayCard = lead.id
-    leadEl.innerHTML = renderLeadHtml(rt, lead)
-  }
-  if (listEl) {
-    listEl.innerHTML = rest.map((e) => renderEssayRowHtml(rt, e)).join('')
+  } else {
+    if (emptyEl) emptyEl.hidden = true
+    if (listEl) {
+      listEl.innerHTML = matched.map((e, i) => renderArchiveRowHtml(rt, e, i)).join('')
+    }
   }
 }
 
@@ -397,14 +524,14 @@ function renderHighlightsHtml(
   showEssayTitle: boolean
 ): string {
   if (items.length === 0) {
-    return `<p class="jn-ctx-empty">Click any paragraph while reading to save a highlight or margin note.</p>`
+    return `<p class="jn-ctx-empty">Click any paragraph while reading to save a color-coded highlight or margin note.</p>`
   }
   return items
     .map((h) => {
       const essay = rt.state.essays.find((e) => e.id === h.essayId)
       const label = showEssayTitle && essay ? `${essay.issue} · ${h.createdAt}` : h.createdAt
       const noteHtml = h.note ? `<p>${esc(h.note)}</p>` : ''
-      return `<div class="jn-note-item">
+      return `<div class="jn-note-item is-${esc(h.color)}">
         <blockquote>${esc(h.excerpt)}</blockquote>
         ${noteHtml}
         <div class="jn-note-foot">
@@ -462,20 +589,26 @@ function renderShelf(rt: JournalRuntime): void {
                   e.progress >= 100
                     ? `${e.issue} · Finished`
                     : `${e.issue} · ${remainingMin(e)} min left`
-                return `<button type="button" class="jn-q-item" data-open-essay="${esc(e.id)}">
-                  <strong>${esc(e.title)}</strong>
-                  <span>${esc(sub)}</span>
-                </button>`
+                return `<div class="jn-q-row">
+                  <button type="button" class="jn-q-item" data-open-essay="${esc(e.id)}">
+                    <strong>${esc(e.title)}</strong>
+                    <span>${esc(sub)}</span>
+                  </button>
+                  <button type="button" class="jn-icon-btn sm" data-toggle-save="${esc(e.id)}" aria-label="Remove from queue">${jnIconSvg('x', 12)}</button>
+                </div>`
               })
               .join('')
     }
 
+    for (const btn of rt.root.querySelectorAll<HTMLButtonElement>('[data-hl-filter]')) {
+      btn.setAttribute('aria-pressed', btn.dataset.hlFilter === rt.hlFilter ? 'true' : 'false')
+    }
     const q = rt.query.trim().toLowerCase()
-    const filteredNotes = q
-      ? rt.state.highlights.filter(
-          (h) => h.excerpt.toLowerCase().includes(q) || h.note.toLowerCase().includes(q)
-        )
-      : rt.state.highlights
+    const filteredNotes = rt.state.highlights.filter((h) => {
+      if (rt.hlFilter !== 'all' && h.color !== rt.hlFilter) return false
+      if (!q) return true
+      return h.excerpt.toLowerCase().includes(q) || h.note.toLowerCase().includes(q)
+    })
     const gNotes = document.getElementById('jn-global-notes-list')
     if (gNotes) gNotes.innerHTML = renderHighlightsHtml(rt, filteredNotes, true)
 
@@ -509,18 +642,25 @@ function renderShelf(rt: JournalRuntime): void {
   if (nPanel) nPanel.hidden = rt.artTab !== 'notes'
   if (rPanel) rPanel.hidden = rt.artTab !== 'responses'
 
+  const pctMeta = document.getElementById('jn-art-pct-meta')
+  if (pctMeta) pctMeta.textContent = `${essay.progress}% read`
+
   const outList = document.getElementById('jn-outline-list')
   if (outList) {
     const headings = essay.blocks.filter((b) => b.type === 'h2')
+    const fnLink =
+      essay.footnotes.length > 0
+        ? `<button type="button" class="jn-outline-link" data-jump-block="footnotes">Footnotes (${essay.footnotes.length})</button>`
+        : ''
     outList.innerHTML =
-      headings.length === 0
-        ? `<p class="jn-ctx-empty">Short essay — no section headings.</p>`
+      headings.length === 0 && !fnLink
+        ? `<p class="jn-ctx-empty">Short dispatch — no section headings.</p>`
         : headings
             .map(
               (h, i) =>
                 `<button type="button" class="jn-outline-link" data-jump-block="${esc(h.id)}" data-active="${i === 0 ? 'true' : 'false'}">${esc(h.text)}</button>`
             )
-            .join('')
+            .join('') + fnLink
   }
 
   const aNotes = document.getElementById('jn-art-notes-list')
@@ -538,6 +678,7 @@ function renderShelf(rt: JournalRuntime): void {
             .map((r) => {
               const author = getAuthor(rt, r.authorId)
               const avCls = author.illustrated ? 'jn-avatar xs is-illus' : 'jn-avatar xs'
+              const liked = rt.state.likedResponses.includes(r.id)
               return `<div class="jn-resp-item">
                 <div class="jn-resp-head">
                   <img src="${esc(author.avatar)}" alt="" referrerpolicy="no-referrer" class="${avCls}" />
@@ -545,14 +686,33 @@ function renderShelf(rt: JournalRuntime): void {
                   <time>${esc(r.time)}</time>
                 </div>
                 <p>${esc(r.text)}</p>
+                <button type="button" class="jn-resp-like" data-like-resp="${esc(r.id)}" aria-pressed="${liked ? 'true' : 'false'}">
+                  ${jnIconSvg(liked ? 'heart-fill' : 'heart', 12)}
+                  <span>${r.likes}</span>
+                </button>
               </div>`
             })
             .join('')
   }
 }
 
-function renderBlockHtml(b: EssayBlock, highlightedIds: Set<string>): string {
-  const hlCls = highlightedIds.has(b.id) ? ' is-highlighted' : ''
+function renderBlockHtml(
+  b: EssayBlock,
+  hlColorMap: Map<string, HighlightColor>,
+  isFirstPara: boolean
+): string {
+  const color = hlColorMap.get(b.id)
+  const hlCls = color ? ` hl-${color}` : ''
+  const fnRefs =
+    b.footnoteNums && b.footnoteNums.length > 0
+      ? b.footnoteNums
+          .map(
+            (n) =>
+              `<button type="button" class="jn-fn-ref" data-jump-fn="${n}" aria-label="Footnote ${n}">${n}</button>`
+          )
+          .join('')
+      : ''
+
   if (b.type === 'h2') {
     return `<h2 class="jn-block-h2" id="blk-${esc(b.id)}" data-block-id="${esc(b.id)}">${esc(b.text)}</h2>`
   }
@@ -576,7 +736,8 @@ function renderBlockHtml(b: EssayBlock, highlightedIds: Set<string>): string {
   if (b.type === 'note') {
     return `<aside class="jn-block-note" id="blk-${esc(b.id)}">${esc(b.text)}</aside>`
   }
-  return `<p class="jn-block-p${hlCls}" id="blk-${esc(b.id)}" data-block-id="${esc(b.id)}" data-highlightable="true" title="Click to highlight & add a note">${esc(b.text)}</p>`
+  const leadCls = isFirstPara ? ' is-lead-para' : ''
+  return `<p class="jn-block-p${leadCls}${hlCls}" id="blk-${esc(b.id)}" data-block-id="${esc(b.id)}" data-highlightable="true" title="Click to highlight & add a note">${esc(b.text)}${fnRefs}</p>`
 }
 
 function renderArticle(rt: JournalRuntime): void {
@@ -591,20 +752,66 @@ function renderArticle(rt: JournalRuntime): void {
   const isFollowed = rt.state.followedAuthors.includes(author.id)
   const isClapped = rt.state.clappedEssays.includes(essay.id)
   const avCls = author.illustrated ? 'jn-avatar sm is-illus' : 'jn-avatar sm'
-  const hlIds = new Set(
-    rt.state.highlights.filter((h) => h.essayId === essay.id).map((h) => h.blockId)
-  )
+  const bioAvCls = author.illustrated ? 'jn-avatar lg is-illus' : 'jn-avatar lg'
+  const hlMap = new Map<string, HighlightColor>()
+  for (const h of rt.state.highlights) {
+    if (h.essayId === essay.id) hlMap.set(h.blockId, h.color)
+  }
 
-  if (crumbEl) crumbEl.textContent = `${essay.issue} · ${essay.category}`
+  const leftMin = remainingMin(essay)
+  if (crumbEl) crumbEl.textContent = `${essay.issue} · ${leftMin}m left · ${essay.progress}%`
   if (saveBtn) {
     saveBtn.setAttribute('aria-pressed', essay.saved ? 'true' : 'false')
     saveBtn.innerHTML = jnIconSvg(essay.saved ? 'bookmark-fill' : 'bookmark', 15)
   }
 
+  const series = essay.seriesId ? rt.state.series.find((s) => s.id === essay.seriesId) : null
+  let seriesBannerHtml = ''
+  if (series) {
+    const pos = Math.max(0, series.essayIds.indexOf(essay.id))
+    const nextPartId = series.essayIds[pos + 1]
+    const nextBtn = nextPartId
+      ? `<button type="button" data-open-essay="${esc(nextPartId)}">Next part →</button>`
+      : `<button type="button" data-pick-series="${esc(series.id)}">View full series</button>`
+    seriesBannerHtml = `<div class="jn-series-banner">
+      <span><strong>Series · ${esc(series.title)}</strong> — Part ${pos + 1} of ${series.essayIds.length}</span>
+      ${nextBtn}
+    </div>`
+  }
+
+  const takeawaysHtml =
+    essay.keyPoints.length > 0
+      ? `<details class="jn-takeaways">
+          <summary>In brief · ${essay.keyPoints.length} takeaways</summary>
+          <ul>${essay.keyPoints.map((pt) => `<li>${esc(pt)}</li>`).join('')}</ul>
+        </details>`
+      : ''
+
+  let seenFirstPara = false
+  const blocksHtml = essay.blocks
+    .map((b) => {
+      const isFirst = b.type === 'p' && !seenFirstPara
+      if (isFirst) seenFirstPara = true
+      return renderBlockHtml(b, hlMap, isFirst)
+    })
+    .join('')
+
+  const footnotesHtml =
+    essay.footnotes.length > 0
+      ? `<section class="jn-footnotes" id="blk-footnotes" aria-label="Footnotes">
+          <span class="jn-kicker">Footnotes</span>
+          <ol>${essay.footnotes
+            .map((f) => {
+              const ref = f.refLabel ? ` <em>(${esc(f.refLabel)})</em>` : ''
+              return `<li id="fn-${f.num}">${esc(f.text)}${ref}</li>`
+            })
+            .join('')}</ol>
+        </section>`
+      : ''
+
   const idx = rt.state.essays.findIndex((e) => e.id === essay.id)
   const prevEssay = idx > 0 ? rt.state.essays[idx - 1] : null
   const nextEssay = idx >= 0 && idx < rt.state.essays.length - 1 ? rt.state.essays[idx + 1] : null
-
   const prevHtml = prevEssay
     ? `<button type="button" class="jn-pn-btn" data-open-essay="${esc(prevEssay.id)}">
         <span>Previous</span>
@@ -618,7 +825,8 @@ function renderArticle(rt: JournalRuntime): void {
       </button>`
     : '<div></div>'
 
-  const blocksHtml = essay.blocks.map((b) => renderBlockHtml(b, hlIds)).join('')
+  const wordCount = countWords(essay.blocks.map((b) => b.text).join(' '))
+  const audioMeta = essay.audioMin ? ` · ${essay.audioMin}m audio` : ''
   const figureHtml = essay.image
     ? `<figure class="jn-figure">
         <img src="${esc(essay.image)}" alt="${esc(essay.alt)}" referrerpolicy="no-referrer" />
@@ -626,7 +834,8 @@ function renderArticle(rt: JournalRuntime): void {
       </figure>`
     : ''
 
-  bodyEl.innerHTML = `<header class="jn-art-head">
+  bodyEl.innerHTML = `${seriesBannerHtml}
+    <header class="jn-art-head">
       <div class="jn-meta-line">
         <span class="jn-meta-cat">${esc(essay.category)}</span>
         <span aria-hidden="true">·</span>
@@ -634,7 +843,7 @@ function renderArticle(rt: JournalRuntime): void {
         <span aria-hidden="true">·</span>
         <time>${esc(essay.date)}</time>
         <span aria-hidden="true">·</span>
-        <span>${essay.readMin} min read</span>
+        <span>${wordCount} words${audioMeta}</span>
       </div>
       <h1>${esc(essay.title)}</h1>
       <p class="jn-art-sub">${esc(essay.subtitle)}</p>
@@ -649,8 +858,19 @@ function renderArticle(rt: JournalRuntime): void {
         <button type="button" class="jn-follow-btn" data-follow-author="${esc(author.id)}" aria-pressed="${isFollowed ? 'true' : 'false'}">${isFollowed ? 'Following' : 'Follow'}</button>
       </div>
     </header>
+    ${takeawaysHtml}
     ${figureHtml}
     ${blocksHtml}
+    ${footnotesHtml}
+    <section class="jn-author-card" aria-label="About the author">
+      <img src="${esc(author.avatar)}" alt="" referrerpolicy="no-referrer" class="${bioAvCls}" />
+      <div class="jn-ac-copy">
+        <span>Written by ${esc(author.role)}</span>
+        <strong>${esc(author.name)}</strong>
+        <p>${esc(author.bio)}</p>
+      </div>
+      <button type="button" class="jn-follow-btn" data-follow-author="${esc(author.id)}" aria-pressed="${isFollowed ? 'true' : 'false'}">${isFollowed ? 'Following' : 'Follow'}</button>
+    </section>
     <footer class="jn-art-footer">
       <div class="jn-art-actions">
         <button type="button" class="jn-clap-btn" id="jn-clap-btn" aria-pressed="${isClapped ? 'true' : 'false'}">
@@ -669,16 +889,13 @@ function renderArticle(rt: JournalRuntime): void {
     </footer>`
 
   const barFill = document.getElementById('jn-read-progress-fill')
-  if (barFill) {
-    barFill.style.transform = `scaleX(${(essay.progress / 100).toFixed(3)})`
-  }
+  if (barFill) barFill.style.transform = `scaleX(${(essay.progress / 100).toFixed(3)})`
 
   if (rt.pendingJumpBlock) {
     const targetId = rt.pendingJumpBlock
     rt.pendingJumpBlock = null
     window.requestAnimationFrame(() => {
-      const target = document.getElementById(`blk-${targetId}`)
-      target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      document.getElementById(`blk-${targetId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     })
   } else if (scrollEl) {
     scrollEl.scrollTop = 0
@@ -699,74 +916,39 @@ function syncView(rt: JournalRuntime): void {
   if (isArt) {
     renderArticle(rt)
   } else {
-    closeTypePopover(rt)
+    closeTypePopover()
     stopAudio(rt, true)
     renderIndex(rt)
   }
+  applyReaderPrefs(rt)
   renderShelf(rt)
 }
 
-function setShelfOpen(rt: JournalRuntime, open: boolean): void {
+function setShelfOpen(open: boolean): void {
   const shelf = document.getElementById('jn-shelf')
   const scrim = document.getElementById('jn-drawer-scrim')
   if (shelf) shelf.dataset.drawer = open ? 'true' : 'false'
   if (scrim) scrim.hidden = !open
 }
 
-function closeTypePopover(rt: JournalRuntime): void {
+function closeTypePopover(): void {
   const pop = document.getElementById('jn-type-pop')
   const btn = document.getElementById('jn-type-btn')
   if (pop) pop.hidden = true
   if (btn) btn.setAttribute('aria-expanded', 'false')
-  void rt
 }
 
-function openEssay(rt: JournalRuntime, essayId: string, jumpBlockId?: string): void {
+function openEssay(rt: JournalRuntime, essayId: string, jumpBlockId?: string, autoAudio = false): void {
   const essay = rt.state.essays.find((e) => e.id === essayId)
   if (!essay) return
-  if (rt.activeEssayId !== essayId && rt.audioOpen) {
-    stopAudio(rt, true)
-  }
+  if (rt.activeEssayId !== essayId && rt.audioOpen) stopAudio(rt, true)
   rt.activeEssayId = essayId
   rt.view = 'article'
   rt.artTab = jumpBlockId ? 'notes' : 'outline'
   rt.pendingJumpBlock = jumpBlockId ?? null
-  setShelfOpen(rt, false)
+  setShelfOpen(false)
   syncView(rt)
-}
-
-function updateStudioStats(): void {
-  const title = (document.getElementById('jn-st-title') as HTMLInputElement | null)?.value ?? ''
-  const body = (document.getElementById('jn-st-content') as HTMLTextAreaElement | null)?.value ?? ''
-  const stats = document.getElementById('jn-studio-stats')
-  if (!stats) return
-  const combined = `${title} ${body}`
-  const words = countWords(body)
-  const mins = estimateReadMin(combined)
-  stats.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${mins} min read`
-}
-
-function setStudioMode(mode: 'edit' | 'preview'): void {
-  const editEl = document.getElementById('jn-st-edit')
-  const prevEl = document.getElementById('jn-st-preview')
-  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-studio-mode]')) {
-    btn.dataset.active = btn.dataset.studioMode === mode ? 'true' : 'false'
-  }
-  if (editEl) editEl.hidden = mode !== 'edit'
-  if (prevEl) prevEl.hidden = mode !== 'preview'
-  if (mode === 'preview' && prevEl) {
-    const title = (document.getElementById('jn-st-title') as HTMLInputElement | null)?.value.trim() ?? ''
-    const sub = (document.getElementById('jn-st-sub') as HTMLInputElement | null)?.value.trim() ?? ''
-    const raw = (document.getElementById('jn-st-content') as HTMLTextAreaElement | null)?.value ?? ''
-    const blocks = parseDraftBlocks(raw)
-    const emptySet = new Set<string>()
-    const headTitle = title ? esc(title) : 'Untitled essay'
-    const subHtml = sub ? `<p class="jn-art-sub">${esc(sub)}</p>` : ''
-    const bodyHtml = blocks.length > 0
-      ? blocks.map((b) => renderBlockHtml(b, emptySet)).join('')
-      : `<p class="jn-ctx-empty">Write a paragraph in Edit mode to preview typography here.</p>`
-    prevEl.innerHTML = `<div class="jn-art-head"><h1>${headTitle}</h1>${subHtml}</div>${bodyHtml}`
-  }
+  if (autoAudio) launchAudioForEssay(rt, essay)
 }
 
 function parseDraftBlocks(raw: string): EssayBlock[] {
@@ -787,6 +969,46 @@ function parseDraftBlocks(raw: string): EssayBlock[] {
   })
 }
 
+function updateStudioStats(): void {
+  const title = (document.getElementById('jn-st-title') as HTMLInputElement | null)?.value ?? ''
+  const body = (document.getElementById('jn-st-content') as HTMLTextAreaElement | null)?.value ?? ''
+  const stats = document.getElementById('jn-studio-stats')
+  if (!stats) return
+  const words = countWords(body)
+  const mins = estimateReadMin(`${title} ${body}`)
+  stats.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${mins} min read`
+}
+
+function setStudioMode(mode: 'edit' | 'preview'): void {
+  const editEl = document.getElementById('jn-st-edit')
+  const prevEl = document.getElementById('jn-st-preview')
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-studio-mode]')) {
+    btn.dataset.active = btn.dataset.studioMode === mode ? 'true' : 'false'
+  }
+  if (editEl) editEl.hidden = mode !== 'edit'
+  if (prevEl) prevEl.hidden = mode !== 'preview'
+  if (mode === 'preview' && prevEl) {
+    const title = (document.getElementById('jn-st-title') as HTMLInputElement | null)?.value.trim() ?? ''
+    const sub = (document.getElementById('jn-st-sub') as HTMLInputElement | null)?.value.trim() ?? ''
+    const raw = (document.getElementById('jn-st-content') as HTMLTextAreaElement | null)?.value ?? ''
+    const blocks = parseDraftBlocks(raw)
+    const emptyMap = new Map<string, HighlightColor>()
+    let seenFirst = false
+    const bodyHtml =
+      blocks.length > 0
+        ? blocks
+            .map((b) => {
+              const first = b.type === 'p' && !seenFirst
+              if (first) seenFirst = true
+              return renderBlockHtml(b, emptyMap, first)
+            })
+            .join('')
+        : `<p class="jn-ctx-empty">Write a paragraph in Edit mode to preview typography here.</p>`
+    const subHtml = sub ? `<p class="jn-art-sub">${esc(sub)}</p>` : ''
+    prevEl.innerHTML = `<div class="jn-art-head"><h1>${title ? esc(title) : 'Untitled essay'}</h1>${subHtml}</div>${bodyHtml}`
+  }
+}
+
 function closeStudio(): void {
   const modal = document.getElementById('jn-studio-modal')
   if (modal) modal.hidden = true
@@ -798,9 +1020,7 @@ function openStudio(): void {
   modal.hidden = false
   setStudioMode('edit')
   updateStudioStats()
-  window.requestAnimationFrame(() => {
-    document.getElementById('jn-st-title')?.focus()
-  })
+  window.requestAnimationFrame(() => document.getElementById('jn-st-title')?.focus())
 }
 
 function closeNoteModal(rt: JournalRuntime): void {
@@ -815,6 +1035,10 @@ function openNoteModal(rt: JournalRuntime, essayId: string, blockId: string, exc
   const input = document.getElementById('jn-nm-input') as HTMLTextAreaElement | null
   if (!modal || !exEl || !input) return
   rt.pendingHighlight = { essayId, blockId, excerpt }
+  rt.draftColor = 'amber'
+  for (const btn of modal.querySelectorAll<HTMLButtonElement>('[data-hl-color]')) {
+    btn.setAttribute('aria-pressed', btn.dataset.hlColor === rt.draftColor ? 'true' : 'false')
+  }
   exEl.textContent = excerpt
   input.value = ''
   modal.hidden = false
@@ -837,6 +1061,11 @@ function updateScrollProgress(rt: JournalRuntime): void {
     essay.progress = pct
     saveState(rt.state)
   }
+  const leftMin = remainingMin(essay)
+  const crumbEl = document.getElementById('jn-art-crumb')
+  if (crumbEl) crumbEl.textContent = `${essay.issue} · ${leftMin}m left · ${essay.progress}%`
+  const pctMeta = document.getElementById('jn-art-pct-meta')
+  if (pctMeta) pctMeta.textContent = `${essay.progress}% read`
 
   const headings = essay.blocks.filter((b) => b.type === 'h2')
   let activeId = headings[0]?.id ?? ''
@@ -870,14 +1099,24 @@ function bindEvents(rt: JournalRuntime): void {
         }
         return
       }
+      if (!target.closest('#jn-type-pop')) closeTypePopover()
 
-      if (!target.closest('#jn-type-pop')) {
-        closeTypePopover(rt)
+      const fnBtn = target.closest<HTMLElement>('[data-jump-fn]')
+      if (fnBtn?.dataset.jumpFn) {
+        ev.stopPropagation()
+        document.getElementById(`fn-${fnBtn.dataset.jumpFn}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        return
+      }
+
+      const listenEssayBtn = target.closest<HTMLElement>('[data-listen-essay]')
+      if (listenEssayBtn?.dataset.listenEssay) {
+        openEssay(rt, listenEssayBtn.dataset.listenEssay, undefined, true)
+        return
       }
 
       const openBtn = target.closest<HTMLElement>('[data-open-essay]')
       if (openBtn?.dataset.openEssay) {
-        openEssay(rt, openBtn.dataset.openEssay)
+        openEssay(rt, openBtn.dataset.openEssay, openBtn.dataset.jumpToBlock)
         return
       }
 
@@ -913,6 +1152,38 @@ function bindEvents(rt: JournalRuntime): void {
         return
       }
 
+      const seriesBtn = target.closest<HTMLElement>('[data-pick-series]')
+      if (seriesBtn?.dataset.pickSeries) {
+        rt.activeSeriesId = seriesBtn.dataset.pickSeries
+        rt.filter = 'all'
+        rt.view = 'index'
+        syncView(rt)
+        document.getElementById('jn-archive-heading')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        return
+      }
+
+      const tagBtn = target.closest<HTMLElement>('[data-pick-tag]')
+      if (tagBtn?.dataset.pickTag) {
+        rt.activeTag = rt.activeTag === tagBtn.dataset.pickTag ? null : tagBtn.dataset.pickTag
+        rt.view = 'index'
+        setShelfOpen(false)
+        syncView(rt)
+        return
+      }
+
+      if (target.closest('#jn-clear-filters-btn')) {
+        rt.filter = 'all'
+        rt.lengthFilter = 'any'
+        rt.activeTag = null
+        rt.activeSeriesId = null
+        rt.query = ''
+        const si = document.getElementById('jn-search-input') as HTMLInputElement | null
+        if (si) si.value = ''
+        renderIndex(rt)
+        renderShelf(rt)
+        return
+      }
+
       const layoutBtn = target.closest<HTMLElement>('[data-set-layout]')
       if (layoutBtn?.dataset.setLayout) {
         rt.state.layout = layoutBtn.dataset.setLayout === 'grid' ? 'grid' : 'list'
@@ -935,20 +1206,43 @@ function bindEvents(rt: JournalRuntime): void {
         return
       }
 
-      const tagBtn = target.closest<HTMLElement>('[data-pick-tag]')
-      if (tagBtn?.dataset.pickTag) {
-        const picked = tagBtn.dataset.pickTag
-        rt.activeTag = rt.activeTag === picked ? null : picked
-        rt.view = 'index'
-        setShelfOpen(rt, false)
-        syncView(rt)
+      const hlFilterBtn = target.closest<HTMLElement>('[data-hl-filter]')
+      if (hlFilterBtn?.dataset.hlFilter) {
+        rt.hlFilter = hlFilterBtn.dataset.hlFilter as 'all' | HighlightColor
+        renderShelf(rt)
         return
       }
 
-      if (target.closest('#jn-clear-tag-btn')) {
-        rt.activeTag = null
-        renderIndex(rt)
-        renderShelf(rt)
+      const hlColorBtn = target.closest<HTMLElement>('[data-hl-color]')
+      if (hlColorBtn?.dataset.hlColor) {
+        rt.draftColor = hlColorBtn.dataset.hlColor as HighlightColor
+        for (const b of rt.root.querySelectorAll<HTMLButtonElement>('[data-hl-color]')) {
+          b.setAttribute('aria-pressed', b.dataset.hlColor === rt.draftColor ? 'true' : 'false')
+        }
+        return
+      }
+
+      if (target.closest('#jn-export-md-btn')) {
+        const md = formatHighlightsMarkdown(rt.state.highlights, rt.state.essays)
+        navigator.clipboard?.writeText(md).catch(() => {})
+        showToast(rt, 'Copied highlights as Markdown')
+        return
+      }
+
+      if (target.closest('#jn-export-art-md-btn')) {
+        const essay = getActiveEssay(rt)
+        const items = essay ? rt.state.highlights.filter((h) => h.essayId === essay.id) : []
+        const md = formatHighlightsMarkdown(items, rt.state.essays)
+        navigator.clipboard?.writeText(md).catch(() => {})
+        showToast(rt, 'Copied essay notes as Markdown')
+        return
+      }
+
+      if (target.closest('#jn-subscribe-btn')) {
+        rt.state.subscribed = !rt.state.subscribed
+        saveState(rt.state)
+        applyReaderPrefs(rt)
+        showToast(rt, rt.state.subscribed ? 'Subscribed to weekly issue digest' : 'Unsubscribed')
         return
       }
 
@@ -965,12 +1259,11 @@ function bindEvents(rt: JournalRuntime): void {
       }
 
       if (target.closest('[data-action="open-shelf"]')) {
-        setShelfOpen(rt, true)
+        setShelfOpen(true)
         return
       }
-
       if (target.closest('[data-action="close-shelf"]') || target.closest('#jn-drawer-scrim')) {
-        setShelfOpen(rt, false)
+        setShelfOpen(false)
         return
       }
 
@@ -978,7 +1271,6 @@ function bindEvents(rt: JournalRuntime): void {
         openStudio()
         return
       }
-
       if (target.closest('[data-close-studio]')) {
         closeStudio()
         return
@@ -991,16 +1283,44 @@ function bindEvents(rt: JournalRuntime): void {
       }
 
       if (target.closest('#jn-listen-btn')) {
-        toggleAudio(rt)
+        const essay = getActiveEssay(rt)
+        if (!essay) return
+        if (rt.audioOpen) stopAudio(rt, true)
+        else launchAudioForEssay(rt, essay)
         return
       }
 
       if (target.closest('#jn-audio-toggle')) {
-        if (rt.audioPlaying) {
-          stopAudio(rt, false)
-        } else {
-          startAudioTick(rt)
-        }
+        if (rt.audioPlaying) stopAudio(rt, false)
+        else startAudioTick(rt)
+        return
+      }
+
+      if (target.closest('#jn-audio-back')) {
+        rt.audioElapsed = Math.max(0, rt.audioElapsed - 15)
+        renderAudioBar(rt)
+        return
+      }
+
+      if (target.closest('#jn-audio-fwd')) {
+        rt.audioElapsed = Math.min(rt.audioDuration, rt.audioElapsed + 15)
+        renderAudioBar(rt)
+        return
+      }
+
+      if (target.closest('#jn-audio-speed')) {
+        const idx = SPEED_STEPS.indexOf(rt.audioSpeed)
+        rt.audioSpeed = SPEED_STEPS[(idx + 1) % SPEED_STEPS.length]
+        renderAudioBar(rt)
+        return
+      }
+
+      const track = target.closest<HTMLElement>('#jn-audio-track')
+      if (track) {
+        const rect = track.getBoundingClientRect()
+        const ratio = rect.width > 0 ? Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width)) : 0
+        rt.audioElapsed = Math.round(rt.audioDuration * ratio)
+        renderAudioBar(rt)
         return
       }
 
@@ -1020,7 +1340,7 @@ function bindEvents(rt: JournalRuntime): void {
       const sizeBtn = target.closest<HTMLElement>('[data-set-size]')
       if (sizeBtn?.dataset.setSize) {
         const s = sizeBtn.dataset.setSize
-        rt.state.readerSize = s === 'sm' || s === 'lg' ? s : 'md'
+        rt.state.readerSize = s === 'sm' || s === 'lg' || s === 'xl' ? s : 'md'
         saveState(rt.state)
         applyReaderPrefs(rt)
         return
@@ -1035,6 +1355,15 @@ function bindEvents(rt: JournalRuntime): void {
         return
       }
 
+      const toneBtn = target.closest<HTMLElement>('[data-set-tone]')
+      if (toneBtn?.dataset.setTone) {
+        const t = toneBtn.dataset.setTone
+        rt.state.readerTone = t === 'sepia' || t === 'contrast' ? t : 'default'
+        saveState(rt.state)
+        applyReaderPrefs(rt)
+        return
+      }
+
       const followBtn = target.closest<HTMLElement>('[data-follow-author]')
       if (followBtn?.dataset.followAuthor) {
         const aid = followBtn.dataset.followAuthor
@@ -1043,8 +1372,25 @@ function bindEvents(rt: JournalRuntime): void {
           ? rt.state.followedAuthors.filter((id) => id !== aid)
           : [...rt.state.followedAuthors, aid]
         saveState(rt.state)
-        renderArticle(rt)
-        showToast(rt, exists ? 'Unfollowed author' : 'Following author')
+        applyReaderPrefs(rt)
+        showToast(rt, exists ? 'Unfollowed writer' : 'Following writer')
+        return
+      }
+
+      const likeRespBtn = target.closest<HTMLElement>('[data-like-resp]')
+      if (likeRespBtn?.dataset.likeResp) {
+        const essay = getActiveEssay(rt)
+        const rid = likeRespBtn.dataset.likeResp
+        const resp = essay?.responses.find((r) => r.id === rid)
+        if (resp) {
+          const liked = rt.state.likedResponses.includes(rid)
+          rt.state.likedResponses = liked
+            ? rt.state.likedResponses.filter((id) => id !== rid)
+            : [...rt.state.likedResponses, rid]
+          resp.likes = Math.max(0, resp.likes + (liked ? -1 : 1))
+          saveState(rt.state)
+          renderShelf(rt)
+        }
         return
       }
 
@@ -1063,8 +1409,7 @@ function bindEvents(rt: JournalRuntime): void {
       }
 
       if (target.closest('#jn-share-btn')) {
-        const url = window.location.href
-        navigator.clipboard?.writeText(url).catch(() => {})
+        navigator.clipboard?.writeText(window.location.href).catch(() => {})
         showToast(rt, 'Essay link copied')
         return
       }
@@ -1082,9 +1427,8 @@ function bindEvents(rt: JournalRuntime): void {
 
       const jumpBlk = target.closest<HTMLElement>('[data-jump-block]')
       if (jumpBlk?.dataset.jumpBlock) {
-        const el = document.getElementById(`blk-${jumpBlk.dataset.jumpBlock}`)
-        el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        setShelfOpen(rt, false)
+        document.getElementById(`blk-${jumpBlk.dataset.jumpBlock}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        setShelfOpen(false)
         return
       }
 
@@ -1115,10 +1459,18 @@ function bindEvents(rt: JournalRuntime): void {
       if (hlTarget?.dataset.blockId) {
         const essay = getActiveEssay(rt)
         const block = essay?.blocks.find((b) => b.id === hlTarget.dataset.blockId)
-        if (essay && block) {
-          openNoteModal(rt, essay.id, block.id, block.text)
-        }
+        if (essay && block) openNoteModal(rt, essay.id, block.id, block.text)
       }
+    },
+    { signal }
+  )
+
+  const lenSelect = document.getElementById('jn-length-select') as HTMLSelectElement | null
+  lenSelect?.addEventListener(
+    'change',
+    () => {
+      rt.lengthFilter = lenSelect.value as LengthFilter
+      renderIndex(rt)
     },
     { signal }
   )
@@ -1155,47 +1507,56 @@ function bindEvents(rt: JournalRuntime): void {
     'submit',
     (ev) => {
       ev.preventDefault()
-      const titleInput = document.getElementById('jn-st-title') as HTMLInputElement | null
-      const subInput = document.getElementById('jn-st-sub') as HTMLInputElement | null
-      const catSelect = document.getElementById('jn-st-cat') as HTMLSelectElement | null
-      const tagsInput = document.getElementById('jn-st-tags') as HTMLInputElement | null
-      const contentInput = document.getElementById('jn-st-content') as HTMLTextAreaElement | null
-      const title = titleInput?.value.trim() ?? ''
-      const content = contentInput?.value.trim() ?? ''
+      const title = (document.getElementById('jn-st-title') as HTMLInputElement | null)?.value.trim() ?? ''
+      const sub = (document.getElementById('jn-st-sub') as HTMLInputElement | null)?.value.trim() ?? ''
+      const cat = (document.getElementById('jn-st-cat') as HTMLSelectElement | null)?.value as EssayCategory
+      const seriesId = (document.getElementById('jn-st-series') as HTMLSelectElement | null)?.value || undefined
+      const rawTags = (document.getElementById('jn-st-tags') as HTMLInputElement | null)?.value ?? ''
+      const content = (document.getElementById('jn-st-content') as HTMLTextAreaElement | null)?.value.trim() ?? ''
       if (!title || !content) return
 
-      const rawTags = tagsInput?.value ?? ''
       const tags = rawTags
         .split(TAG_SPLIT_RE)
         .map((t) => t.replace(HASH_STRIP_RE, '').toLowerCase())
         .filter(Boolean)
       const blocks = parseDraftBlocks(content)
-      const nextNum = 10 + rt.state.essays.length
+      const readMin = estimateReadMin(content)
       const newEssay: JournalEssay = {
         id: `e-${Date.now()}`,
-        issue: `Issue ${nextNum}`,
+        issue: 'Issue 14',
         title,
-        subtitle: subInput?.value.trim() || 'Fresh notes from the studio desk.',
-        category: (catSelect?.value as EssayCategory) || 'Design',
+        subtitle: sub || 'Fresh essay published from the studio desk.',
+        category: cat || 'Design',
         authorId: rt.currentUserId,
         date: 'Just now',
-        readMin: estimateReadMin(content),
+        readMin,
+        audioMin: readMin,
+        seriesId,
         image: NEW_ESSAY_IMAGES[rt.state.essays.length % NEW_ESSAY_IMAGES.length],
         imageCaption: 'Studio draft photograph.',
         alt: title,
         tags: tags.length > 0 ? tags : ['essay'],
+        keyPoints: [],
         progress: 0,
         saved: true,
         claps: 1,
         blocks,
+        footnotes: [],
         responses: []
+      }
+      if (seriesId) {
+        const ser = rt.state.series.find((s) => s.id === seriesId)
+        if (ser) {
+          ser.essayIds = [...ser.essayIds, newEssay.id]
+          newEssay.seriesPart = ser.essayIds.length
+        }
       }
       rt.state.essays = [newEssay, ...rt.state.essays]
       saveState(rt.state)
       studioForm.reset()
       closeStudio()
       openEssay(rt, newEssay.id)
-      showToast(rt, 'Essay published to Journal')
+      showToast(rt, 'Essay published to Issue 14')
     },
     { signal }
   )
@@ -1207,13 +1568,13 @@ function bindEvents(rt: JournalRuntime): void {
       ev.preventDefault()
       if (!rt.pendingHighlight) return
       const input = document.getElementById('jn-nm-input') as HTMLTextAreaElement | null
-      const noteText = input?.value.trim() ?? ''
       const hl: SavedHighlight = {
         id: `hl-${Date.now()}`,
         essayId: rt.pendingHighlight.essayId,
         blockId: rt.pendingHighlight.blockId,
         excerpt: rt.pendingHighlight.excerpt,
-        note: noteText,
+        note: input?.value.trim() ?? '',
+        color: rt.draftColor,
         createdAt: 'Just now'
       }
       rt.state.highlights = [hl, ...rt.state.highlights]
@@ -1221,7 +1582,7 @@ function bindEvents(rt: JournalRuntime): void {
       closeNoteModal(rt)
       if (rt.view === 'article') renderArticle(rt)
       renderShelf(rt)
-      showToast(rt, 'Highlight saved to Notes')
+      showToast(rt, 'Highlight saved to notebook')
     },
     { signal }
   )
@@ -1237,13 +1598,7 @@ function bindEvents(rt: JournalRuntime): void {
       if (!essay || !text) return
       essay.responses = [
         ...essay.responses,
-        {
-          id: `er-${Date.now()}`,
-          authorId: rt.currentUserId,
-          time: 'Just now',
-          text,
-          likes: 0
-        }
+        { id: `er-${Date.now()}`, authorId: rt.currentUserId, time: 'Just now', text, likes: 0 }
       ]
       saveState(rt.state)
       if (input) input.value = ''
@@ -1261,8 +1616,8 @@ function bindEvents(rt: JournalRuntime): void {
       if (ev.key === 'Escape') {
         closeStudio()
         closeNoteModal(rt)
-        closeTypePopover(rt)
-        setShelfOpen(rt, false)
+        closeTypePopover()
+        setShelfOpen(false)
         return
       }
       if (!typing && ev.key.toLowerCase() === 'f' && rt.view === 'article') {
@@ -1302,8 +1657,12 @@ function mountJournal(): void {
     view: 'index',
     activeEssayId: null,
     filter: 'all',
+    lengthFilter: 'any',
     query: '',
     activeTag: null,
+    activeSeriesId: null,
+    hlFilter: 'all',
+    draftColor: 'amber',
     shelfTab: 'queue',
     artTab: 'outline',
     zen: false,
@@ -1312,6 +1671,7 @@ function mountJournal(): void {
     audioPlaying: false,
     audioElapsed: 0,
     audioDuration: 420,
+    audioSpeed: 1,
     audioTimer: null,
     toastTimer: null,
     pendingJumpBlock: null,
@@ -1325,7 +1685,6 @@ function mountJournal(): void {
     if (rt.scrollRaf !== null) window.cancelAnimationFrame(rt.scrollRaf)
   })
 
-  applyReaderPrefs(rt)
   syncView(rt)
   bindEvents(rt)
 }
