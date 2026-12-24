@@ -1,1239 +1,1633 @@
+import { Icon } from '#ui'
 import { Window } from '../Window/index.tsx'
+import {
+  ACCESS_META,
+  CITY_COORDS,
+  CITY_NAMES,
+  DEFAULT_RSVPS,
+  DEFAULT_SAVED,
+  FORMAT_META,
+  MEMBERS,
+  SEED_EVENTS,
+  TIMEZONES,
+  TODAY_REF_ISO,
+  TOPICS,
+  WORLD_LANDMASS_PATHS,
+  detectConflicts,
+  extractSummary,
+  formatCountdown,
+  formatDayHeading,
+  formatDuration,
+  formatMonthShort,
+  formatMonthTitle,
+  formatShortDate,
+  formatTimeOnly,
+  getNextFeaturedEvent,
+  getParts,
+  isEventFree,
+  isEventFull,
+  isEventPast,
+  projectGeoPoint,
+  seatsRemaining,
+  serializeInitialData,
+  tzShortLabel
+} from './data.ts'
+
+import type { TempoEvent } from './data.ts'
 
 export const route = '/events'
 
-const TIMEZONES = [
-  { id: 'local', label: 'Local' },
-  { id: 'Asia/Tbilisi', label: 'Tbilisi · GMT+4' },
-  { id: 'UTC', label: 'UTC' },
-  { id: 'Europe/London', label: 'London' },
-  { id: 'America/New_York', label: 'New York' },
-  { id: 'Asia/Tokyo', label: 'Tokyo' }
+const FORMAT_FILTERS = [
+  { id: 'all', label: 'All formats' },
+  { id: 'virtual', label: 'Virtual' },
+  { id: 'physical', label: 'In-person' },
+  { id: 'hybrid', label: 'Hybrid' }
 ] as const
 
-const CITIES = [
-  { id: 'all', label: 'All cities' },
-  { id: 'Tbilisi', label: 'Tbilisi' },
-  { id: 'London', label: 'London' },
-  { id: 'New York', label: 'New York' },
-  { id: 'Berlin', label: 'Berlin' },
-  { id: 'Lisbon', label: 'Lisbon' },
-  { id: 'Tokyo', label: 'Tokyo' }
+const VIEW_TABS = [
+  { id: 'agenda', label: 'Agenda', icon: 'list' },
+  { id: 'month', label: 'Month', icon: 'calendar-dots' },
+  { id: 'week', label: 'Week', icon: 'grid-four' },
+  { id: 'map', label: 'Map', icon: 'map-trifold' }
 ] as const
-
-const TOPICS = [
-  'design',
-  'engineering',
-  'typography',
-  'craft',
-  'community',
-  'audio',
-  'architecture'
-] as const
-
-const NINA_AVATAR =
-  'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200'
 
 export function EventsView() {
-  return (
-    <Window>
-      <div
-        class='events'
-        id='events'
-        data-view='month'
-        data-zen='false'
+  const nowMs = new Date(TODAY_REF_ISO).getTime()
+  const todayKey = getParts(new Date(TODAY_REF_ISO), 'UTC').key
+  const featured =
+    getNextFeaturedEvent(SEED_EVENTS, nowMs) ?? SEED_EVENTS[0]!
+  const conflicts = detectConflicts(SEED_EVENTS, DEFAULT_RSVPS, nowMs)
+  const upcomingSorted = SEED_EVENTS.filter(
+    (ev) => !isEventPast(ev, nowMs)
+  ).sort(
+    (a, b) =>
+      new Date(a.start).getTime() - new Date(b.start).getTime()
+  )
+  const goingCount = Object.values(DEFAULT_RSVPS).filter(
+    (r) =>
+      r.status === 'going' ||
+      r.status === 'maybe' ||
+      r.status === 'waitlist'
+  ).length
+
+  const groupedAgenda: { key: string; items: TempoEvent[] }[] = []
+  for (const ev of upcomingSorted) {
+    const key = getParts(new Date(ev.start), 'UTC').key
+    const prev = groupedAgenda[groupedAgenda.length - 1]
+    if (prev && prev.key === key) {
+      prev.items.push(ev)
+    } else {
+      groupedAgenda.push({ key, items: [ev] })
+    }
+  }
+
+  const sidebarHead = (
+    <div class='ev-side-head'>
+      <span class='ev-side-title'>Events</span>
+      <span
+        class='ev-side-count'
+        id='ev-side-count'
       >
-        <section
-          class='main-stage'
-          aria-label='Events calendar stage'
+        {upcomingSorted.length}
+      </span>
+      <button
+        type='button'
+        class='ev-icon-btn sm ev-mobile-only'
+        data-window-close=''
+        aria-label='Close events sidebar'
+      >
+        <Icon
+          name='x'
+          size={14}
+        />
+      </button>
+    </div>
+  )
+
+  const sidebar = (
+    <div class='ev-side-body'>
+      <button
+        type='button'
+        class='ev-search-trigger'
+        id='ev-open-palette-btn'
+      >
+        <Icon
+          name='magnifying-glass'
+          size={14}
+        />
+        <span>Search events…</span>
+        <kbd>⌘K</kbd>
+      </button>
+
+      <div class='ev-side-section'>
+        <button
+          type='button'
+          class='ev-nav-row is-active'
+          data-quick-filter='upcoming'
         >
-          <header class='stage-bar'>
-            <div class='sb-left'>
-              <div
-                class='view-tabs'
-                id='ev-view-tabs'
-                role='tablist'
-                aria-label='Calendar view'
-              >
-                <span
-                  class='tab-glider'
-                  id='ev-view-glider'
-                  aria-hidden='true'
-                />
-                <button
-                  type='button'
-                  class='vt-btn'
-                  data-set-view='month'
-                  data-active='true'
-                >
-                  Month
-                </button>
-                <button
-                  type='button'
-                  class='vt-btn'
-                  data-set-view='week'
-                >
-                  Week
-                </button>
-                <button
-                  type='button'
-                  class='vt-btn'
-                  data-set-view='agenda'
-                >
-                  Agenda
-                </button>
-                <button
-                  type='button'
-                  class='vt-btn'
-                  data-set-view='map'
-                >
-                  Map
-                </button>
-              </div>
-
-              <div
-                class='date-nav'
-                id='ev-date-nav'
-              >
-                <button
-                  type='button'
-                  class='dn-step'
-                  id='ev-nav-prev'
-                  aria-label='Previous period'
-                >
-                  <svg
-                    width='14'
-                    height='14'
-                    viewBox='0 0 24 24'
-                    fill='none'
-                    stroke='currentColor'
-                    stroke-width='2'
-                    stroke-linecap='round'
-                    stroke-linejoin='round'
-                    aria-hidden='true'
-                  >
-                    <path d='m15 18-6-6 6-6' />
-                  </svg>
-                </button>
-                <button
-                  type='button'
-                  class='dn-today'
-                  data-action='go-today'
-                  title='Jump to today (G)'
-                >
-                  Today
-                </button>
-                <button
-                  type='button'
-                  class='dn-step'
-                  id='ev-nav-next'
-                  aria-label='Next period'
-                >
-                  <svg
-                    width='14'
-                    height='14'
-                    viewBox='0 0 24 24'
-                    fill='none'
-                    stroke='currentColor'
-                    stroke-width='2'
-                    stroke-linecap='round'
-                    stroke-linejoin='round'
-                    aria-hidden='true'
-                  >
-                    <path d='m9 18 6-6-6-6' />
-                  </svg>
-                </button>
-                <h2
-                  class='dn-label'
-                  id='ev-period-label'
-                >
-                  December 2026
-                </h2>
-              </div>
-            </div>
-
-            <div class='sb-right'>
-              <div
-                class='format-seg'
-                id='ev-format-seg'
-                role='group'
-                aria-label='Event format'
-              >
-                <button
-                  type='button'
-                  class='fs-btn'
-                  data-set-format='all'
-                  data-active='true'
-                >
-                  All
-                </button>
-                <button
-                  type='button'
-                  class='fs-btn'
-                  data-set-format='virtual'
-                >
-                  <i
-                    class='fmt-dot is-virtual'
-                    aria-hidden='true'
-                  />
-                  <span>Virtual</span>
-                </button>
-                <button
-                  type='button'
-                  class='fs-btn'
-                  data-set-format='physical'
-                >
-                  <i
-                    class='fmt-dot is-physical'
-                    aria-hidden='true'
-                  />
-                  <span>In-person</span>
-                </button>
-                <button
-                  type='button'
-                  class='fs-btn'
-                  data-set-format='hybrid'
-                >
-                  <i
-                    class='fmt-dot is-hybrid'
-                    aria-hidden='true'
-                  />
-                  <span>Hybrid</span>
-                </button>
-              </div>
-
-              <label
-                class='tz-select-wrap'
-                title='Display timezone'
-              >
-                <svg
-                  width='13'
-                  height='13'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  aria-hidden='true'
-                >
-                  <circle
-                    cx='12'
-                    cy='12'
-                    r='9.5'
-                  />
-                  <path d='M2.5 12h19M12 2.5a14 14 0 0 1 0 19M12 2.5a14 14 0 0 0 0 19' />
-                </svg>
-                <select
-                  id='ev-tz-select'
-                  aria-label='Timezone'
-                >
-                  {TIMEZONES.map((z) => (
-                    <option value={z.id}>{z.label}</option>
-                  ))}
-                </select>
-              </label>
-
-              <button
-                type='button'
-                class='host-btn'
-                data-action='new-event'
-                title='Host event (N)'
-                aria-label='Host event'
-              >
-                <svg
-                  width='13'
-                  height='13'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='2.3'
-                  stroke-linecap='round'
-                  aria-hidden='true'
-                >
-                  <path d='M12 5v14M5 12h14' />
-                </svg>
-                <span class='host-label'>Host</span>
-              </button>
-
-              <button
-                type='button'
-                class='sb-icon zen-desktop'
-                id='ev-zen-btn'
-                aria-pressed='false'
-                title='Expand canvas (F)'
-                aria-label='Expand calendar canvas'
-              >
-                <svg
-                  class='ic-expand'
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <rect
-                    x='3'
-                    y='3'
-                    width='18'
-                    height='18'
-                    rx='3'
-                  />
-                  <path d='M15 3v18' />
-                </svg>
-                <svg
-                  class='ic-collapse'
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <rect
-                    x='3'
-                    y='3'
-                    width='18'
-                    height='18'
-                    rx='3'
-                  />
-                  <path d='M15 3v18M10 9l-3 3 3 3' />
-                </svg>
-              </button>
-
-              <button
-                type='button'
-                class='sb-icon mobile-ctx-btn'
-                data-action='open-ctx'
-                aria-label='Event details'
-              >
-                <svg
-                  width='16'
-                  height='16'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  aria-hidden='true'
-                >
-                  <path d='M4 6h16M4 12h10M4 18h14' />
-                </svg>
-              </button>
-            </div>
-          </header>
-
-          <div
-            class='filter-ribbon'
-            id='ev-filter-ribbon'
+          <Icon
+            name='calendar-blank'
+            size={15}
+          />
+          <span>Upcoming</span>
+          <small>{upcomingSorted.length}</small>
+        </button>
+        <button
+          type='button'
+          class='ev-nav-row'
+          data-open-going=''
+        >
+          <Icon
+            name='calendar-check'
+            size={15}
+          />
+          <span>Going</span>
+          <small id='ev-side-going-count'>{goingCount}</small>
+        </button>
+        <button
+          type='button'
+          class='ev-nav-row'
+          data-quick-filter='saved'
+        >
+          <Icon
+            name='bookmark-simple'
+            size={15}
+          />
+          <span>Saved</span>
+          <small id='ev-side-saved-count'>
+            {DEFAULT_SAVED.length}
+          </small>
+        </button>
+        {conflicts.length > 0 ? (
+          <button
+            type='button'
+            class='ev-nav-row is-warn'
+            id='ev-side-conflict-btn'
+            data-open-going=''
+          >
+            <Icon
+              name='warning-circle'
+              size={15}
+            />
+            <span>Overlaps</span>
+            <small id='ev-side-conflict-count'>
+              {conflicts.length}
+            </small>
+          </button>
+        ) : (
+          <button
+            type='button'
+            class='ev-nav-row is-warn'
+            id='ev-side-conflict-btn'
+            data-open-going=''
             hidden
           >
-            <span class='fr-text'>
-              Filtered by <strong id='ev-filter-ribbon-label' />
-            </span>
+            <Icon
+              name='warning-circle'
+              size={15}
+            />
+            <span>Overlaps</span>
+            <small id='ev-side-conflict-count'>0</small>
+          </button>
+        )}
+      </div>
+
+      <div class='ev-side-group'>
+        <div class='ev-side-label'>Format</div>
+        <div class='ev-side-list'>
+          {FORMAT_FILTERS.map((fmt) => {
+            const count =
+              fmt.id === 'all'
+                ? SEED_EVENTS.length
+                : SEED_EVENTS.filter((e) => e.format === fmt.id)
+                    .length
+            return (
+              <button
+                type='button'
+                class={`ev-filter-row${fmt.id === 'all' ? ' is-active' : ''}`}
+                data-format={fmt.id}
+                aria-pressed={fmt.id === 'all' ? 'true' : 'false'}
+              >
+                {fmt.id === 'all' ? (
+                  <Icon
+                    name='funnel'
+                    size={13}
+                    class='ev-row-ic'
+                  />
+                ) : (
+                  <span
+                    class={`ev-fmt-dot is-${fmt.id}`}
+                    aria-hidden='true'
+                  />
+                )}
+                <span>{fmt.label}</span>
+                <small>{count}</small>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div class='ev-side-group'>
+        <div class='ev-side-label'>Cities</div>
+        <div
+          class='ev-side-list'
+          id='ev-city-list'
+        >
+          <button
+            type='button'
+            class='ev-filter-row is-active'
+            data-city='all'
+            aria-pressed='true'
+          >
+            <Icon
+              name='globe'
+              size={13}
+              class='ev-row-ic'
+            />
+            <span>Everywhere</span>
+            <small>{SEED_EVENTS.length}</small>
+          </button>
+          {CITY_NAMES.map((city) => {
+            const count = SEED_EVENTS.filter(
+              (e) => e.city === city
+            ).length
+            return (
+              <button
+                type='button'
+                class='ev-filter-row'
+                data-city={city}
+                aria-pressed='false'
+              >
+                <Icon
+                  name='map-pin'
+                  size={13}
+                  class='ev-row-ic'
+                />
+                <span>{city}</span>
+                <small>{count}</small>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div class='ev-side-group'>
+        <div class='ev-side-label'>Topics</div>
+        <div
+          class='ev-topic-grid'
+          id='ev-topic-list'
+        >
+          <button
+            type='button'
+            class='ev-topic-btn is-active'
+            data-topic='all'
+          >
+            All
+          </button>
+          {TOPICS.map((topic) => (
             <button
               type='button'
-              id='ev-clear-filters-btn'
+              class='ev-topic-btn'
+              data-topic={topic}
             >
-              Clear filters
+              {topic}
             </button>
-          </div>
+          ))}
+        </div>
+      </div>
 
-          <div
-            class='stage-view'
-            id='ev-view-month'
+      <div class='ev-side-group'>
+        <div class='ev-side-label'>Display</div>
+        <label class='ev-toggle-row'>
+          <input
+            type='checkbox'
+            id='ev-flt-free'
+          />
+          <span>Free events only</span>
+        </label>
+        <label class='ev-toggle-row'>
+          <input
+            type='checkbox'
+            id='ev-flt-hide-past'
+            checked
+          />
+          <span>Hide past events</span>
+        </label>
+        <label class='ev-toggle-row'>
+          <input
+            type='checkbox'
+            id='ev-flt-hide-full'
+          />
+          <span>Open seats only</span>
+        </label>
+        <div class='ev-pref-pair'>
+          <button
+            type='button'
+            class='ev-seg-mini is-active'
+            data-week-start='1'
           >
-            <div
-              class='month-weekdays'
-              id='ev-month-weekdays'
-              aria-hidden='true'
-            />
-            <div
-              class='month-grid'
-              id='ev-month-grid'
-              role='grid'
-              aria-label='Monthly calendar'
-            />
-            <footer class='cal-legend'>
-              <span class='leg-item'>
-                <i class='fmt-dot is-virtual' />
-                Virtual
-              </span>
-              <span class='leg-item'>
-                <i class='fmt-dot is-physical' />
-                In-person
-              </span>
-              <span class='leg-item'>
-                <i class='fmt-dot is-hybrid' />
-                Hybrid
-              </span>
-              <span class='leg-spacer' />
-              <span
-                class='leg-hint'
-                id='ev-month-stat-line'
-              >
-                Hover any day to schedule
-              </span>
-            </footer>
-          </div>
+            Mon first
+          </button>
+          <button
+            type='button'
+            class='ev-seg-mini'
+            data-week-start='0'
+          >
+            Sun first
+          </button>
+        </div>
+        <div class='ev-pref-pair'>
+          <button
+            type='button'
+            class='ev-seg-mini is-active'
+            data-hour-fmt='24'
+          >
+            24h
+          </button>
+          <button
+            type='button'
+            class='ev-seg-mini'
+            data-hour-fmt='12'
+          >
+            12h
+          </button>
+        </div>
+      </div>
 
-          <div
-            class='stage-view'
-            id='ev-view-week'
-            hidden
+      <div class='ev-side-group'>
+        <div class='ev-side-label'>Privacy defaults</div>
+        <label class='ev-toggle-row'>
+          <input
+            type='checkbox'
+            id='ev-pref-show-card'
+            checked
+          />
+          <span>List my attendee card</span>
+        </label>
+        <label class='ev-toggle-row'>
+          <input
+            type='checkbox'
+            id='ev-pref-show-city'
+          />
+          <span>Share city on card</span>
+        </label>
+        <label class='ev-toggle-row'>
+          <input
+            type='checkbox'
+            id='ev-pref-anon-qa'
+            checked
+          />
+          <span>Anonymous Q&amp;A default</span>
+        </label>
+      </div>
+
+      <div class='ev-side-foot'>
+        <button
+          type='button'
+          class='ev-foot-btn'
+          id='ev-export-all-btn'
+        >
+          <Icon
+            name='download-simple'
+            size={14}
+          />
+          <span>Export schedule .ics</span>
+        </button>
+        <button
+          type='button'
+          class='ev-foot-link'
+          id='ev-reset-filters-btn'
+          hidden
+        >
+          Reset filters
+        </button>
+      </div>
+    </div>
+  )
+
+  const topbar = (
+    <div class='ev-topbar'>
+      <button
+        type='button'
+        class='ev-icon-btn ev-mobile-only'
+        data-window-sidebar=''
+        aria-label='Toggle events sidebar'
+      >
+        <Icon
+          name='sidebar'
+          size={16}
+        />
+      </button>
+
+      <div
+        class='ev-view-tabs'
+        id='ev-view-tabs'
+        role='tablist'
+        aria-label='Calendar view'
+      >
+        {VIEW_TABS.map((tab) => (
+          <button
+            type='button'
+            role='tab'
+            class={`ev-view-tab${tab.id === 'agenda' ? ' is-active' : ''}`}
+            data-view={tab.id}
+            aria-selected={tab.id === 'agenda' ? 'true' : 'false'}
           >
-            <div
-              class='week-head-row'
-              id='ev-week-head-row'
+            <Icon
+              name={tab.icon}
+              size={14}
             />
-            <div
-              class='stage-scroll week-scroll'
-              id='ev-week-scroll'
+            <span>{tab.label}</span>
+          </button>
+        ))}
+      </div>
+
+      <div class='ev-period-nav'>
+        <button
+          type='button'
+          class='ev-icon-btn sm'
+          id='ev-prev-btn'
+          aria-label='Previous period'
+        >
+          <Icon
+            name='caret-left'
+            size={14}
+          />
+        </button>
+        <button
+          type='button'
+          class='ev-today-btn'
+          id='ev-today-btn'
+        >
+          Today
+        </button>
+        <button
+          type='button'
+          class='ev-icon-btn sm'
+          id='ev-next-btn'
+          aria-label='Next period'
+        >
+          <Icon
+            name='caret-right'
+            size={14}
+          />
+        </button>
+        <span
+          class='ev-period-label'
+          id='ev-period-label'
+        >
+          {formatMonthShort(2026, 12)}
+        </span>
+      </div>
+
+      <span class='ev-grow' />
+
+      <label
+        class='ev-tz-wrap'
+        title='Display timezone'
+      >
+        <Icon
+          name='clock'
+          size={13}
+        />
+        <select
+          id='ev-tz-select'
+          class='ev-tz-select'
+          aria-label='Timezone'
+        >
+          {TIMEZONES.map((tz) => (
+            <option value={tz.id}>{tz.label}</option>
+          ))}
+        </select>
+      </label>
+
+      <button
+        type='button'
+        class='ev-icon-btn ev-desktop-only'
+        id='ev-zen-btn'
+        aria-label='Toggle inspector pane'
+        title='Toggle inspector pane'
+      >
+        <Icon
+          name='corners-out'
+          size={15}
+        />
+      </button>
+
+      <button
+        type='button'
+        class='ev-icon-btn ev-mobile-only'
+        data-window-aside=''
+        aria-label='Open event details'
+      >
+        <Icon
+          name='sliders-horizontal'
+          size={16}
+        />
+      </button>
+
+      <button
+        type='button'
+        class='ev-primary-btn'
+        id='ev-host-btn'
+      >
+        <Icon
+          name='plus'
+          size={14}
+        />
+        <span>Host</span>
+      </button>
+    </div>
+  )
+
+  const asideHead = (
+    <div class='ev-aside-head'>
+      <div
+        class='ev-aside-tabs'
+        role='tablist'
+        aria-label='Inspector'
+      >
+        <button
+          type='button'
+          role='tab'
+          class='ev-aside-tab is-active'
+          data-aside-tab='event'
+          aria-selected='true'
+        >
+          Details
+        </button>
+        <button
+          type='button'
+          role='tab'
+          class='ev-aside-tab'
+          data-aside-tab='going'
+          aria-selected='false'
+        >
+          <span>Going</span>
+          <span
+            class='ev-tab-count'
+            id='ev-going-badge'
+          >
+            {goingCount}
+          </span>
+        </button>
+      </div>
+      <button
+        type='button'
+        class='ev-icon-btn sm ev-mobile-only'
+        data-window-close=''
+        aria-label='Close inspector'
+      >
+        <Icon
+          name='x'
+          size={14}
+        />
+      </button>
+    </div>
+  )
+
+  const featuredHost = MEMBERS[featured.hostId]
+  const featuredCountdown = formatCountdown(featured, nowMs)
+  const featuredStart = new Date(featured.start)
+  const featuredLeft = seatsRemaining(featured)
+
+  const aside = (
+    <div class='ev-aside-body'>
+      <div
+        id='ev-panel-event'
+        class='ev-aside-panel'
+      >
+        <div class='ev-det-cover'>
+          <img
+            src={featured.image}
+            alt={featured.title}
+            loading='eager'
+            referrerPolicy='no-referrer'
+          />
+          <button
+            type='button'
+            class='ev-cover-zoom'
+            data-lightbox-src={featured.image}
+            data-lightbox-cap={featured.title}
+            aria-label='Expand cover image'
+          >
+            <Icon
+              name='corners-out'
+              size={14}
+            />
+          </button>
+        </div>
+
+        <div class='ev-det-body'>
+          <div class='ev-det-eyebrow'>
+            <span class={`ev-fmt-dot is-${featured.format}`} />
+            <span>{FORMAT_META[featured.format].label}</span>
+            <span aria-hidden='true'>·</span>
+            <span>{featured.topic}</span>
+            <span aria-hidden='true'>·</span>
+            <span>{featuredCountdown.label}</span>
+          </div>
+          <h2 class='ev-det-title'>{featured.title}</h2>
+          <p class='ev-det-desc'>{featured.desc}</p>
+          <div class='ev-det-meta-row'>
+            <Icon
+              name='clock'
+              size={14}
+            />
+            <span>
+              {formatShortDate(featuredStart, 'UTC')} ·{' '}
+              {formatTimeOnly(featuredStart, 'UTC', '24')} UTC (
+              {formatDuration(featured.durationMin)})
+            </span>
+          </div>
+          {featured.venue ? (
+            <div class='ev-det-meta-row'>
+              <Icon
+                name='map-pin'
+                size={14}
+              />
+              <span>
+                {featured.venue}, {featured.city}
+              </span>
+            </div>
+          ) : null}
+          {featuredHost ? (
+            <div class='ev-det-meta-row'>
+              <Icon
+                name='users'
+                size={14}
+              />
+              <span>
+                Hosted by {featuredHost.name} · {featured.goingCount}{' '}
+                going
+                {featuredLeft !== null
+                  ? ` · ${featuredLeft} left`
+                  : ''}
+              </span>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <div
+        id='ev-panel-going'
+        class='ev-aside-panel'
+        hidden
+      />
+    </div>
+  )
+
+  return (
+    <div
+      class='events'
+      id='events-root'
+      data-init={serializeInitialData()}
+    >
+      <Window
+        sidebarHead={sidebarHead}
+        sidebar={sidebar}
+        topbar={topbar}
+        asideHead={asideHead}
+        aside={aside}
+      >
+        <div
+          class='ev-filter-ribbon'
+          id='ev-filter-ribbon'
+          hidden
+        >
+          <span id='ev-filter-ribbon-label' />
+          <button
+            type='button'
+            class='ev-ribbon-clear'
+            id='ev-ribbon-clear-btn'
+          >
+            Clear
+          </button>
+        </div>
+
+        {/* AGENDA VIEW (SSR default) */}
+        <section
+          class='ev-stage'
+          id='ev-view-agenda'
+          aria-label='Event agenda'
+        >
+          <div
+            class='ev-agenda-wrap'
+            id='ev-agenda-wrap'
+          >
+            <article
+              class='ev-hero'
+              id='ev-next-hero'
+              data-select-event={featured.id}
             >
-              <div
-                class='week-grid-wrap'
-                id='ev-week-grid-wrap'
-              >
-                <div
-                  class='week-hours-col'
-                  id='ev-week-hours-col'
+              <div class='ev-hero-media'>
+                <img
+                  src={featured.image}
+                  alt={featured.title}
+                  loading='eager'
+                  referrerPolicy='no-referrer'
                 />
-                <div
-                  class='week-days-cols'
-                  id='ev-week-days-cols'
-                />
-                <div
-                  class='week-now-line'
-                  id='ev-week-now-line'
-                  hidden
-                >
-                  <span
-                    class='now-dot'
-                    aria-hidden='true'
-                  />
+              </div>
+              <div class='ev-hero-copy'>
+                <div class='ev-eyebrow'>
+                  <span class={`ev-fmt-dot is-${featured.format}`} />
+                  <span>{FORMAT_META[featured.format].label}</span>
+                  <span aria-hidden='true'>·</span>
+                  <span>{featured.topic}</span>
+                  <span aria-hidden='true'>·</span>
+                  <span class='ev-hero-countdown'>
+                    {featuredCountdown.label}
+                  </span>
                 </div>
-              </div>
-            </div>
-          </div>
-
-          <div
-            class='stage-view'
-            id='ev-view-agenda'
-            hidden
-          >
-            <div
-              class='stage-scroll'
-              id='ev-agenda-scroll'
-            >
-              <div class='agenda-column'>
-                <section
-                  class='next-hero'
-                  id='ev-next-hero'
-                />
-                <div
-                  class='agenda-groups'
-                  id='ev-agenda-groups'
-                />
-                <p
-                  class='agenda-empty'
-                  id='ev-agenda-empty'
-                  hidden
-                >
-                  No events match your current filters.
+                <h1 class='ev-hero-title'>{featured.title}</h1>
+                <p class='ev-hero-excerpt'>
+                  {extractSummary(featured.desc, 155)}
                 </p>
-              </div>
-            </div>
-          </div>
-
-          <div
-            class='stage-view'
-            id='ev-view-map'
-            hidden
-          >
-            <div class='map-toolbar'>
-              <div
-                class='city-chips'
-                id='ev-city-chips'
-              >
-                {CITIES.map((c) => (
+                <div class='ev-hero-meta'>
+                  <span>
+                    {formatShortDate(featuredStart, 'UTC')} ·{' '}
+                    {formatTimeOnly(featuredStart, 'UTC', '24')}{' '}
+                    {tzShortLabel('UTC', featuredStart)}
+                  </span>
+                  {featured.city ? (
+                    <>
+                      <span aria-hidden='true'>·</span>
+                      <span>
+                        {featured.venue}, {featured.city}
+                      </span>
+                    </>
+                  ) : null}
+                  <span aria-hidden='true'>·</span>
+                  <span>{featured.price}</span>
+                </div>
+                <div class='ev-hero-actions'>
                   <button
                     type='button'
-                    class='city-chip'
-                    data-city={c.id}
-                    data-active={c.id === 'all' ? 'true' : undefined}
+                    class='ev-primary-btn'
+                    data-quick-rsvp={featured.id}
                   >
-                    {c.label}
+                    <Icon
+                      name='check'
+                      size={14}
+                    />
+                    <span>Going</span>
                   </button>
-                ))}
+                  <button
+                    type='button'
+                    class='ev-ghost-btn'
+                    data-select-event={featured.id}
+                  >
+                    View details
+                  </button>
+                </div>
               </div>
-              <span
-                class='map-count'
-                id='ev-map-count'
-              >
-                7 venues
-              </span>
+            </article>
+
+            <div
+              class='ev-agenda-groups'
+              id='ev-agenda-groups'
+            >
+              {groupedAgenda.map((group) => (
+                <section class='ev-day-group'>
+                  <h2 class='ev-day-heading'>
+                    {formatDayHeading(group.key, todayKey)}
+                  </h2>
+                  <div class='ev-day-list'>
+                    {group.items.map((ev) => {
+                      const dt = new Date(ev.start)
+                      const full = isEventFull(ev)
+                      const left = seatsRemaining(ev)
+                      const host = MEMBERS[ev.hostId]
+                      return (
+                        <article
+                          class={`ev-row${ev.id === featured.id ? ' is-selected' : ''}`}
+                          data-select-event={ev.id}
+                        >
+                          <div class='ev-row-time'>
+                            <time dateTime={ev.start}>
+                              {formatTimeOnly(dt, 'UTC', '24')}
+                            </time>
+                            <small>
+                              {formatDuration(ev.durationMin)}
+                            </small>
+                          </div>
+                          <div class='ev-row-main'>
+                            <div class='ev-row-eyebrow'>
+                              <span
+                                class={`ev-fmt-dot is-${ev.format}`}
+                              />
+                              <span>
+                                {FORMAT_META[ev.format].label}
+                              </span>
+                              <span aria-hidden='true'>·</span>
+                              <span>{ev.topic}</span>
+                              {full ? (
+                                <>
+                                  <span aria-hidden='true'>·</span>
+                                  <span class='is-warn-text'>
+                                    Waitlist
+                                  </span>
+                                </>
+                              ) : null}
+                            </div>
+                            <h3 class='ev-row-title'>{ev.title}</h3>
+                            <p class='ev-row-meta'>
+                              {ev.city
+                                ? `${ev.venue ?? ''} · ${ev.city}`
+                                : (ev.platform ?? 'Online')}
+                              {host ? ` · ${host.name}` : ''}
+                              {!isEventFree(ev)
+                                ? ` · ${ev.price}`
+                                : ''}
+                              {ev.access.length > 0
+                                ? ` · ${ev.access
+                                    .slice(0, 2)
+                                    .map(
+                                      (a) =>
+                                        ACCESS_META[a]?.label ?? a
+                                    )
+                                    .join(' · ')}`
+                                : ''}
+                            </p>
+                          </div>
+                          <div class='ev-row-side'>
+                            <span class='ev-row-cap'>
+                              {ev.goingCount}
+                              {ev.capacity > 0
+                                ? `/${ev.capacity}`
+                                : ''}
+                            </span>
+                            <small>
+                              {full
+                                ? 'Full'
+                                : left !== null
+                                  ? `${left} left`
+                                  : 'Open'}
+                            </small>
+                          </div>
+                        </article>
+                      )
+                    })}
+                  </div>
+                </section>
+              ))}
             </div>
-            <div class='world-map-stage'>
-              <div
-                id='ev-world-map'
-                class='leaflet-host'
-                aria-label='Interactive venue map'
+
+            <div
+              class='ev-empty'
+              id='ev-agenda-empty'
+              hidden
+            >
+              <Icon
+                name='calendar-blank'
+                size={24}
               />
-              <div
-                class='map-fallback'
-                id='ev-world-map-fallback'
-                hidden
+              <h3>No events match these filters</h3>
+              <p>Try widening your format, city, or search query.</p>
+              <button
+                type='button'
+                class='ev-ghost-btn'
+                data-reset-filters=''
               >
-                <strong>Interactive map loading…</strong>
+                Reset filters
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* MONTH VIEW */}
+        <section
+          class='ev-stage'
+          id='ev-view-month'
+          aria-label='Month calendar'
+          hidden
+        >
+          <div class='ev-month-wrap'>
+            <div class='ev-month-meta'>
+              <span id='ev-month-stat' />
+              <div class='ev-legend'>
                 <span>
-                  Venues stay clickable in the Agenda and Inspector even
-                  offline.
+                  <i class='ev-fmt-dot is-virtual' /> Virtual
                 </span>
+                <span>
+                  <i class='ev-fmt-dot is-physical' /> In-person
+                </span>
+                <span>
+                  <i class='ev-fmt-dot is-hybrid' /> Hybrid
+                </span>
+              </div>
+            </div>
+            <div
+              class='ev-month-weekdays'
+              id='ev-month-weekdays'
+            />
+            <div
+              class='ev-month-grid'
+              id='ev-month-grid'
+            />
+            <div
+              class='ev-day-strip'
+              id='ev-day-strip'
+              hidden
+            />
+          </div>
+        </section>
+
+        {/* WEEK VIEW */}
+        <section
+          class='ev-stage'
+          id='ev-view-week'
+          aria-label='Week calendar'
+          hidden
+        >
+          <div class='ev-week-wrap'>
+            <div
+              class='ev-week-head'
+              id='ev-week-head'
+            />
+            <div
+              class='ev-week-scroll'
+              id='ev-week-scroll'
+            >
+              <div class='ev-week-body'>
+                <div
+                  class='ev-week-hours'
+                  id='ev-week-hours'
+                />
+                <div
+                  class='ev-week-cols'
+                  id='ev-week-cols'
+                />
+                <div
+                  class='ev-week-now'
+                  id='ev-week-now'
+                  hidden
+                />
               </div>
             </div>
           </div>
         </section>
 
-        <aside
-          class='context-pane'
-          id='ev-context-pane'
-          aria-label='Event inspector and schedule'
+        {/* MAP VIEW (100% Zero-CDN Interactive SVG) */}
+        <section
+          class='ev-stage'
+          id='ev-view-map'
+          aria-label='Venue map'
+          hidden
         >
-          <header class='ctx-head'>
-            <div
-              class='ctx-tabs'
-              role='tablist'
-            >
-              <button
-                type='button'
-                class='ctx-tab'
-                data-ctx-tab='event'
-                data-active='true'
-              >
-                Event
-              </button>
-              <button
-                type='button'
-                class='ctx-tab'
-                data-ctx-tab='going'
-              >
-                Going{' '}
-                <span
-                  class='tab-badge'
-                  id='ev-going-count-badge'
+          <div class='ev-map-wrap'>
+            <div class='ev-map-bar'>
+              <div>
+                <h2 class='ev-map-title'>
+                  Gatherings around the world
+                </h2>
+                <p
+                  class='ev-map-sub'
+                  id='ev-map-count'
                 >
-                  2
-                </span>
-              </button>
-              <button
-                type='button'
-                class='ctx-tab'
-                data-ctx-tab='filters'
-              >
-                Filters
-              </button>
-            </div>
-            <button
-              type='button'
-              class='close-ctx-btn'
-              id='ev-close-ctx-btn'
-              aria-label='Close panel'
-            >
-              ×
-            </button>
-          </header>
-
-          <div
-            class='ctx-scroll'
-            id='ev-ctx-scroll'
-          >
-            <div
-              class='ctx-subview'
-              id='ev-ctx-panel-event'
-            />
-
-            <div
-              class='ctx-subview'
-              id='ev-ctx-panel-going'
-              hidden
-            >
-              <div
-                class='conflict-banner'
-                id='ev-conflict-banner'
-                hidden
-              >
-                <svg
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='2'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <path d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z' />
-                  <path d='M12 9v4M12 17h.01' />
-                </svg>
-                <div id='ev-conflict-text' />
+                  {CITY_NAMES.length} cities · offline vector map
+                </p>
               </div>
-
-              <div class='going-actions-bar'>
-                <span class='ctx-label'>Your schedule</span>
+              <div
+                class='ev-map-cities'
+                id='ev-map-cities'
+              >
                 <button
                   type='button'
-                  class='mini-pill-btn'
-                  id='ev-export-all-ics'
+                  class='ev-topic-btn is-active'
+                  data-city='all'
                 >
-                  Export all .ics
+                  All
                 </button>
+                {CITY_NAMES.map((city) => (
+                  <button
+                    type='button'
+                    class='ev-topic-btn'
+                    data-city={city}
+                  >
+                    {city}
+                  </button>
+                ))}
               </div>
+            </div>
 
-              <div id='ev-going-sections' />
+            <div class='ev-map-frame'>
+              <svg
+                id='ev-world-svg'
+                class='ev-world-svg'
+                viewBox='0 0 960 480'
+                role='img'
+                aria-label='Interactive venue world map'
+              >
+                <g class='ev-map-graticule'>
+                  {[80, 160, 240, 320, 400].map((y) => (
+                    <line
+                      x1='0'
+                      y1={y}
+                      x2='960'
+                      y2={y}
+                    />
+                  ))}
+                  {[160, 320, 480, 640, 800].map((x) => (
+                    <line
+                      x1={x}
+                      y1='0'
+                      x2={x}
+                      y2='480'
+                    />
+                  ))}
+                </g>
+                <g class='ev-map-land'>
+                  {WORLD_LANDMASS_PATHS.map((d) => (
+                    <path d={d} />
+                  ))}
+                </g>
+                <g
+                  class='ev-map-pins'
+                  id='ev-map-pins'
+                >
+                  {CITY_NAMES.map((city) => {
+                    const info = CITY_COORDS[city]!
+                    const pt = projectGeoPoint(
+                      info.lat,
+                      info.lng,
+                      960,
+                      480
+                    )
+                    const count = SEED_EVENTS.filter(
+                      (e) => e.city === city
+                    ).length
+                    return (
+                      <g
+                        class='ev-pin'
+                        data-map-city={city}
+                        transform={`translate(${pt.x}, ${pt.y})`}
+                      >
+                        <circle
+                          class='ev-pin-halo'
+                          r='14'
+                        />
+                        <circle
+                          class='ev-pin-dot'
+                          r='6'
+                        />
+                        <text
+                          class='ev-pin-label'
+                          y='-12'
+                          text-anchor='middle'
+                        >
+                          {city} ({count})
+                        </text>
+                      </g>
+                    )
+                  })}
+                </g>
+              </svg>
             </div>
 
             <div
-              class='ctx-subview'
-              id='ev-ctx-panel-filters'
-              hidden
-            >
-              <div class='ctx-search'>
-                <svg
-                  width='13'
-                  height='13'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.9'
-                  stroke-linecap='round'
-                  aria-hidden='true'
-                >
-                  <circle
-                    cx='11'
-                    cy='11'
-                    r='7.5'
-                  />
-                  <path d='m20.5 20.5-4.1-4.1' />
-                </svg>
-                <input
-                  id='ev-search-input'
-                  type='search'
-                  placeholder='Search title, city, host…'
-                  aria-label='Search events'
-                />
-              </div>
-
-              <section class='ctx-section'>
-                <span class='ctx-label'>Topics</span>
-                <div class='tag-cloud'>
-                  {TOPICS.map((t) => (
-                    <button
-                      type='button'
-                      class='tag-chip'
-                      data-filter-topic={t}
-                    >
-                      #{t}
-                    </button>
-                  ))}
-                </div>
-              </section>
-
-              <section class='ctx-section'>
-                <span class='ctx-label'>Quick toggles</span>
-                <label class='pref-row'>
-                  <span>Free events only</span>
-                  <input
-                    type='checkbox'
-                    id='ev-flt-free'
-                  />
-                </label>
-                <label class='pref-row'>
-                  <span>Hide past events</span>
-                  <input
-                    type='checkbox'
-                    id='ev-flt-hide-past'
-                  />
-                </label>
-                <label class='pref-row'>
-                  <span>Hide full / waitlist events</span>
-                  <input
-                    type='checkbox'
-                    id='ev-flt-hide-full'
-                  />
-                </label>
-              </section>
-
-              <section class='ctx-section'>
-                <span class='ctx-label'>Calendar preferences</span>
-                <div class='seg-pair'>
-                  <button
-                    type='button'
-                    class='sp-btn'
-                    data-week-start='1'
-                    data-active='true'
-                  >
-                    Mon first
-                  </button>
-                  <button
-                    type='button'
-                    class='sp-btn'
-                    data-week-start='0'
-                  >
-                    Sun first
-                  </button>
-                </div>
-                <div class='seg-pair'>
-                  <button
-                    type='button'
-                    class='sp-btn'
-                    data-hour-fmt='24'
-                    data-active='true'
-                  >
-                    24-hour
-                  </button>
-                  <button
-                    type='button'
-                    class='sp-btn'
-                    data-hour-fmt='12'
-                  >
-                    12-hour
-                  </button>
-                </div>
-              </section>
-
-              <section class='ctx-section'>
-                <span class='ctx-label'>Attendee privacy</span>
-                <label class='pref-row'>
-                  <span>Show card in attendee lists</span>
-                  <input
-                    type='checkbox'
-                    id='ev-pref-show-card'
-                    checked
-                  />
-                </label>
-                <label class='pref-row'>
-                  <span>Include city in card</span>
-                  <input
-                    type='checkbox'
-                    id='ev-pref-show-city'
-                  />
-                </label>
-                <label class='pref-row'>
-                  <span>Anonymous Q&amp;A by default</span>
-                  <input
-                    type='checkbox'
-                    id='ev-pref-anon-qa'
-                  />
-                </label>
-              </section>
-
-              <button
-                type='button'
-                class='reset-btn'
-                id='ev-reset-filters-btn'
-              >
-                Reset all filters
-              </button>
-            </div>
+              class='ev-venue-strip'
+              id='ev-venue-strip'
+            />
           </div>
-        </aside>
+        </section>
+      </Window>
 
-        <div
-          class='member-card-pop'
-          id='ev-member-card-pop'
-          hidden
-          role='dialog'
-          aria-label='Member card'
-        />
-
-        <div
-          class='modal-backdrop'
-          id='ev-event-modal'
-          hidden
+      {/* HOST / EDIT EVENT MODAL */}
+      <div
+        class='ev-modal-scrim'
+        id='ev-event-modal'
+        hidden
+      >
+        <form
+          class='ev-modal'
+          id='ev-event-form'
           role='dialog'
           aria-modal='true'
-          aria-labelledby='ev-ne-heading'
+          aria-labelledby='ev-modal-title'
         >
-          <form
-            class='nd-box'
-            id='ev-event-form'
-          >
-            <div class='nd-head'>
-              <h3 id='ev-ne-heading'>Host a new event</h3>
-              <button
-                type='button'
-                class='nd-close'
-                data-action='close-event-modal'
-                aria-label='Close'
-              >
-                ×
-              </button>
-            </div>
-            <div class='nd-body'>
+          <header class='ev-modal-head'>
+            <h2 id='ev-modal-title'>Host an event</h2>
+            <button
+              type='button'
+              class='ev-icon-btn sm'
+              data-close-modal='ev-event-modal'
+              aria-label='Close'
+            >
+              <Icon
+                name='x'
+                size={15}
+              />
+            </button>
+          </header>
+          <div class='ev-modal-body'>
+            <input
+              type='hidden'
+              id='ev-ne-id'
+            />
+            <label class='ev-field'>
+              <span>Title</span>
               <input
                 id='ev-ne-title'
                 type='text'
-                placeholder='Event title…'
                 required
+                maxLength={120}
+                placeholder='Quiet CSS Workshop'
               />
+            </label>
 
+            <div class='ev-field'>
+              <span>Format</span>
               <div
-                class='nd-format-pick'
+                class='ev-format-switch'
                 role='radiogroup'
-                aria-label='Format'
+                aria-label='Event format'
               >
-                <button
-                  type='button'
-                  class='nfp-btn'
-                  data-ne-format='virtual'
-                  data-active='true'
-                >
-                  Virtual
-                </button>
-                <button
-                  type='button'
-                  class='nfp-btn'
-                  data-ne-format='physical'
-                >
-                  In-person
-                </button>
-                <button
-                  type='button'
-                  class='nfp-btn'
-                  data-ne-format='hybrid'
-                >
-                  Hybrid
-                </button>
-              </div>
-
-              <div class='nd-grid-3'>
-                <label class='field-lbl'>
-                  <span>Date</span>
-                  <input
-                    id='ev-ne-date'
-                    type='date'
-                    required
-                  />
-                </label>
-                <label class='field-lbl'>
-                  <span>Start time</span>
-                  <input
-                    id='ev-ne-time'
-                    type='time'
-                    required
-                  />
-                </label>
-                <label class='field-lbl'>
-                  <span>Duration</span>
-                  <select id='ev-ne-duration'>
-                    <option value='45'>45 min</option>
-                    <option
-                      value='60'
-                      selected
+                {(['virtual', 'physical', 'hybrid'] as const).map(
+                  (fmt) => (
+                    <button
+                      type='button'
+                      class={`ev-format-opt${fmt === 'virtual' ? ' is-active' : ''}`}
+                      data-ne-format={fmt}
                     >
-                      1 hour
-                    </option>
-                    <option value='90'>1.5 hours</option>
-                    <option value='120'>2 hours</option>
-                    <option value='180'>3 hours</option>
-                  </select>
-                </label>
+                      <Icon
+                        name={FORMAT_META[fmt].icon}
+                        size={14}
+                      />
+                      <span>{FORMAT_META[fmt].label}</span>
+                    </button>
+                  )
+                )}
               </div>
+            </div>
 
-              <div
-                class='nd-grid-2'
-                id='ev-ne-virtual-fields'
-              >
-                <label class='field-lbl'>
-                  <span>Room platform</span>
-                  <select id='ev-ne-platform'>
-                    <option value='Tempo Live Room'>Tempo Live Room</option>
-                    <option value='Tempo Audio Room'>Tempo Audio Room</option>
-                    <option value='Jitsi Meet'>Jitsi Meet</option>
-                    <option value='Custom stream URL'>Custom stream URL</option>
-                  </select>
-                </label>
-                <label class='field-lbl'>
-                  <span>Join link</span>
-                  <input
-                    id='ev-ne-stream-url'
-                    type='url'
-                    placeholder='https://meet.tempo.local/room'
-                  />
-                </label>
+            <div class='ev-form-grid'>
+              <label class='ev-field'>
+                <span>Date</span>
+                <input
+                  id='ev-ne-date'
+                  type='date'
+                  required
+                />
+              </label>
+              <label class='ev-field'>
+                <span>Start time</span>
+                <input
+                  id='ev-ne-time'
+                  type='time'
+                  required
+                />
+              </label>
+              <label class='ev-field'>
+                <span>Duration</span>
+                <select id='ev-ne-duration'>
+                  <option value='45'>45 min</option>
+                  <option value='60'>1 hour</option>
+                  <option
+                    value='90'
+                    selected
+                  >
+                    90 min
+                  </option>
+                  <option value='120'>2 hours</option>
+                  <option value='150'>2h 30m</option>
+                </select>
+              </label>
+            </div>
+            <p
+              class='ev-field-hint'
+              id='ev-ne-tz-note'
+            >
+              Times interpreted in your active timezone.
+            </p>
+
+            <div
+              class='ev-form-grid two'
+              id='ev-ne-virtual-fields'
+            >
+              <label class='ev-field'>
+                <span>Room platform</span>
+                <select id='ev-ne-platform'>
+                  <option>Tempo Live Room</option>
+                  <option>Tempo Audio Room</option>
+                  <option>Jitsi Meet</option>
+                  <option>External link</option>
+                </select>
+              </label>
+              <label class='ev-field'>
+                <span>Stream URL</span>
+                <input
+                  id='ev-ne-stream'
+                  type='url'
+                  placeholder='https://meet.tempo.local/room'
+                />
+              </label>
+            </div>
+
+            <div
+              class='ev-form-grid two'
+              id='ev-ne-physical-fields'
+              hidden
+            >
+              <label class='ev-field'>
+                <span>City</span>
+                <select id='ev-ne-city'>
+                  {CITY_NAMES.map((city) => (
+                    <option value={city}>{city}</option>
+                  ))}
+                </select>
+              </label>
+              <label class='ev-field'>
+                <span>Venue name</span>
+                <input
+                  id='ev-ne-venue'
+                  type='text'
+                  placeholder='Reading Loft'
+                />
+              </label>
+            </div>
+
+            <div class='ev-form-grid'>
+              <label class='ev-field'>
+                <span>Topic</span>
+                <select id='ev-ne-topic'>
+                  {TOPICS.map((topic) => (
+                    <option value={topic}>{topic}</option>
+                  ))}
+                </select>
+              </label>
+              <label class='ev-field'>
+                <span>Capacity (0 = open)</span>
+                <input
+                  id='ev-ne-capacity'
+                  type='number'
+                  min='0'
+                  max='2000'
+                  value='40'
+                />
+              </label>
+              <label class='ev-field'>
+                <span>Admission</span>
+                <input
+                  id='ev-ne-price'
+                  type='text'
+                  value='Free'
+                  maxLength={40}
+                />
+              </label>
+            </div>
+
+            <div class='ev-field'>
+              <span>Accessibility</span>
+              <div class='ev-check-grid'>
+                {Object.entries(ACCESS_META).map(([key, meta]) => (
+                  <label class='ev-check-item'>
+                    <input
+                      type='checkbox'
+                      name='ev-ne-access'
+                      value={key}
+                      checked={key === 'captions'}
+                    />
+                    <span>{meta.label}</span>
+                  </label>
+                ))}
               </div>
+            </div>
 
-              <div
-                class='nd-grid-2'
-                id='ev-ne-physical-fields'
-                hidden
-              >
-                <label class='field-lbl'>
-                  <span>City</span>
-                  <select id='ev-ne-city'>
-                    <option value='Tbilisi'>Tbilisi</option>
-                    <option value='London'>London</option>
-                    <option value='New York'>New York</option>
-                    <option value='Berlin'>Berlin</option>
-                    <option value='Lisbon'>Lisbon</option>
-                    <option value='Tokyo'>Tokyo</option>
-                  </select>
-                </label>
-                <label class='field-lbl'>
-                  <span>Venue &amp; street</span>
-                  <input
-                    id='ev-ne-venue'
-                    type='text'
-                    placeholder='Fabrika · E. Ninoshvili St 8'
-                  />
-                </label>
-              </div>
-
-              <div class='nd-grid-3'>
-                <label class='field-lbl'>
-                  <span>Topic</span>
-                  <select id='ev-ne-topic'>
-                    {TOPICS.map((t) => (
-                      <option value={t}>{t}</option>
-                    ))}
-                  </select>
-                </label>
-                <label class='field-lbl'>
-                  <span>Capacity</span>
-                  <input
-                    id='ev-ne-capacity'
-                    type='number'
-                    min='0'
-                    max='500'
-                    placeholder='0 = unlimited'
-                  />
-                </label>
-                <label class='field-lbl'>
-                  <span>Price</span>
-                  <input
-                    id='ev-ne-price'
-                    type='text'
-                    placeholder='Free'
-                  />
-                </label>
-              </div>
-
-              <div class='acc-checks'>
-                <label>
-                  <input
-                    type='checkbox'
-                    value='step-free'
-                  />
-                  Step-free access
-                </label>
-                <label>
-                  <input
-                    type='checkbox'
-                    value='captions'
-                    checked
-                  />
-                  Live captions
-                </label>
-                <label>
-                  <input
-                    type='checkbox'
-                    value='quiet-corner'
-                  />
-                  Quiet corner
-                </label>
-                <label>
-                  <input
-                    type='checkbox'
-                    value='child-friendly'
-                  />
-                  Child-friendly
-                </label>
-              </div>
-
+            <label class='ev-field'>
+              <span>Description</span>
               <textarea
                 id='ev-ne-desc'
                 rows={3}
-                placeholder='What should attendees expect or bring?'
-                required
+                maxLength={600}
+                placeholder='What will people learn, build, or share?'
               />
-            </div>
-            <div class='nd-foot'>
-              <span
-                class='nd-tz-note'
-                id='ev-ne-tz-note'
-              >
-                Saved in active timezone
-              </span>
-              <div class='nd-foot-btns'>
-                <button
-                  type='button'
-                  class='nd-cancel'
-                  data-action='close-event-modal'
-                >
-                  Cancel
-                </button>
-                <button
-                  type='submit'
-                  class='nd-submit'
-                >
-                  Publish event
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
+            </label>
+          </div>
+          <footer class='ev-modal-foot'>
+            <button
+              type='button'
+              class='ev-ghost-btn'
+              data-close-modal='ev-event-modal'
+            >
+              Cancel
+            </button>
+            <button
+              type='submit'
+              class='ev-primary-btn'
+              id='ev-ne-submit-btn'
+            >
+              Publish event
+            </button>
+          </footer>
+        </form>
+      </div>
 
+      {/* CHECK-IN PASS MODAL (ZERO-CDN PURE-TS QR) */}
+      <div
+        class='ev-modal-scrim'
+        id='ev-pass-modal'
+        hidden
+      >
         <div
-          class='modal-backdrop'
-          id='ev-pass-modal'
-          hidden
+          class='ev-modal narrow'
           role='dialog'
           aria-modal='true'
           aria-labelledby='ev-pass-heading'
         >
-          <div class='ticket-box'>
-            <div class='ticket-top'>
-              <div>
-                <span
-                  class='ticket-kicker'
-                  id='ev-pass-format'
-                >
-                  IN-PERSON PASS
-                </span>
-                <h3 id='ev-pass-heading'>Event title</h3>
-              </div>
-              <button
-                type='button'
-                class='nd-close'
-                data-action='close-pass'
-                aria-label='Close pass'
-              >
-                ×
-              </button>
-            </div>
-            <div
-              class='ticket-perf'
-              aria-hidden='true'
+          <header class='ev-modal-head'>
+            <h2 id='ev-pass-heading'>Check-in pass</h2>
+            <button
+              type='button'
+              class='ev-icon-btn sm'
+              data-close-modal='ev-pass-modal'
+              aria-label='Close'
+            >
+              <Icon
+                name='x'
+                size={15}
+              />
+            </button>
+          </header>
+          <div class='ev-modal-body ev-pass-body'>
+            <p
+              class='ev-pass-meta'
+              id='ev-pass-meta'
             />
-            <div class='ticket-body'>
-              <div
-                class='qr-shell'
-                id='ev-qr-shell'
-              />
-              <div
-                class='ticket-meta'
-                id='ev-pass-meta'
-              />
-              <div class='ticket-code-row'>
-                <code id='ev-pass-code'>TMP-0000</code>
-                <button
-                  type='button'
-                  class='mini-pill-btn'
-                  id='ev-copy-pass-code'
-                >
-                  Copy code
-                </button>
-              </div>
-              <p class='ticket-tip'>
-                Tip: raise screen brightness before scanning at check-in.
-              </p>
-            </div>
-            <div class='ticket-foot'>
+            <div
+              class='ev-qr-shell'
+              id='ev-qr-shell'
+            />
+            <div class='ev-pass-code-row'>
+              <code id='ev-pass-code' />
               <button
                 type='button'
-                class='nd-cancel'
-                id='ev-download-pass-png'
+                class='ev-ghost-btn sm'
+                id='ev-pass-copy-btn'
               >
-                Save QR PNG
-              </button>
-              <button
-                type='button'
-                class='nd-submit'
-                data-action='close-pass'
-              >
-                Done
+                <Icon
+                  name='copy'
+                  size={13}
+                />
+                <span>Copy</span>
               </button>
             </div>
+            <p class='ev-field-hint'>
+              Generated locally in your browser — works offline with
+              no external QR service.
+            </p>
           </div>
+          <footer class='ev-modal-foot'>
+            <button
+              type='button'
+              class='ev-ghost-btn'
+              id='ev-pass-dl-btn'
+            >
+              <Icon
+                name='download-simple'
+                size={14}
+              />
+              <span>Download SVG</span>
+            </button>
+            <button
+              type='button'
+              class='ev-primary-btn'
+              data-close-modal='ev-pass-modal'
+            >
+              Done
+            </button>
+          </footer>
         </div>
+      </div>
 
+      {/* PRE-JOIN GREENROOM MODAL */}
+      <div
+        class='ev-modal-scrim'
+        id='ev-room-modal'
+        hidden
+      >
         <div
-          class='modal-backdrop'
-          id='ev-room-modal'
-          hidden
+          class='ev-modal'
           role='dialog'
           aria-modal='true'
           aria-labelledby='ev-room-heading'
         >
-          <div class='room-box'>
-            <div class='nd-head'>
-              <h3 id='ev-room-heading'>Pre-join greenroom</h3>
-              <button
-                type='button'
-                class='nd-close'
-                data-action='close-room'
-                aria-label='Close'
-              >
-                ×
-              </button>
-            </div>
-            <div class='room-body'>
+          <header class='ev-modal-head'>
+            <h2 id='ev-room-heading'>Join room</h2>
+            <button
+              type='button'
+              class='ev-icon-btn sm'
+              data-close-modal='ev-room-modal'
+              aria-label='Close'
+            >
+              <Icon
+                name='x'
+                size={15}
+              />
+            </button>
+          </header>
+          <div class='ev-modal-body ev-room-body'>
+            <div
+              class='ev-room-stage'
+              id='ev-room-stage'
+            >
               <div
-                class='room-stage'
-                id='ev-room-stage'
+                class='ev-room-avatar'
+                id='ev-room-avatar'
               >
-                <img
-                  src={NINA_AVATAR}
-                  alt=''
-                  class='room-avatar'
-                />
-                <span
-                  class='room-state-pill'
-                  id='ev-room-state-pill'
-                >
-                  Mic off · Camera off
-                </span>
+                You
               </div>
-              <div class='room-controls'>
-                <button
-                  type='button'
-                  class='rc-btn'
-                  id='ev-room-mic-btn'
-                  aria-pressed='false'
-                >
-                  Mic: Off
-                </button>
-                <button
-                  type='button'
-                  class='rc-btn'
-                  id='ev-room-cam-btn'
-                  aria-pressed='false'
-                >
-                  Cam: Off
-                </button>
-                <button
-                  type='button'
-                  class='rc-btn'
-                  id='ev-room-audio-only'
-                  aria-pressed='false'
-                >
-                  Audio-only
-                </button>
-                <button
-                  type='button'
-                  class='rc-btn'
-                  id='ev-room-captions-btn'
-                  aria-pressed='true'
-                >
-                  Captions: On
-                </button>
-              </div>
-              <p class='room-note'>
-                You always enter muted with video off. No recording starts
-                without a clear banner.
+              <p id='ev-room-status'>
+                Mic and camera start off by default.
               </p>
             </div>
-            <div class='nd-foot'>
+            <div class='ev-room-controls'>
               <button
                 type='button'
-                class='nd-cancel'
-                id='ev-room-copy-link'
+                class='ev-ctrl-btn'
+                id='ev-room-mic-btn'
+                aria-pressed='false'
               >
-                Copy link
-              </button>
-              <button
-                type='button'
-                class='nd-submit'
-                id='ev-room-enter-btn'
-              >
-                Join quietly
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div
-          class='lightbox'
-          id='ev-lightbox'
-          hidden
-          role='dialog'
-          aria-modal='true'
-          aria-label='Image preview'
-        >
-          <button
-            type='button'
-            class='lb-close'
-            id='ev-lb-close'
-            aria-label='Close preview'
-          >
-            ×
-          </button>
-          <figure class='lb-fig'>
-            <img
-              id='ev-lb-img'
-              src=''
-              alt=''
-            />
-            <figcaption id='ev-lb-cap' />
-          </figure>
-        </div>
-
-        <div
-          class='drawer-scrim'
-          id='ev-drawer-scrim'
-          hidden
-        />
-
-        <div
-          class='palette-backdrop'
-          id='ev-palette'
-          hidden
-          role='dialog'
-          aria-modal='true'
-          aria-label='Command palette'
-        >
-          <div class='palette-box'>
-            <div class='pal-input-row'>
-              <svg
-                width='16'
-                height='16'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='1.85'
-                stroke-linecap='round'
-                aria-hidden='true'
-              >
-                <circle
-                  cx='11'
-                  cy='11'
-                  r='7.5'
+                <Icon
+                  name='microphone-slash'
+                  size={15}
                 />
-                <path d='m20.5 20.5-4.1-4.1' />
-              </svg>
-              <input
-                id='ev-palette-input'
-                type='text'
-                placeholder='Jump to event, view, timezone, or theme…'
-                aria-label='Command search'
-              />
-              <kbd>ESC</kbd>
+                <span>Mic off</span>
+              </button>
+              <button
+                type='button'
+                class='ev-ctrl-btn'
+                id='ev-room-cam-btn'
+                aria-pressed='false'
+              >
+                <Icon
+                  name='video-camera-slash'
+                  size={15}
+                />
+                <span>Cam off</span>
+              </button>
+              <button
+                type='button'
+                class='ev-ctrl-btn is-active'
+                id='ev-room-audio-btn'
+                aria-pressed='true'
+              >
+                <Icon
+                  name='speaker-high'
+                  size={15}
+                />
+                <span>Audio-only</span>
+              </button>
+              <button
+                type='button'
+                class='ev-ctrl-btn is-active'
+                id='ev-room-cap-btn'
+                aria-pressed='true'
+              >
+                <Icon
+                  name='closed-captioning'
+                  size={15}
+                />
+                <span>Captions on</span>
+              </button>
             </div>
-            <div
-              class='pal-list'
-              id='ev-palette-list'
-            />
           </div>
+          <footer class='ev-modal-foot'>
+            <button
+              type='button'
+              class='ev-ghost-btn'
+              data-close-modal='ev-room-modal'
+            >
+              Cancel
+            </button>
+            <button
+              type='button'
+              class='ev-primary-btn'
+              id='ev-room-enter-btn'
+            >
+              Enter room
+            </button>
+          </footer>
         </div>
       </div>
-    </Window>
+
+      {/* MEMBER CARD POPOVER */}
+      <div
+        class='ev-member-pop'
+        id='ev-member-pop'
+        role='dialog'
+        aria-label='Member card'
+        hidden
+      />
+
+      {/* LIGHTBOX */}
+      <div
+        class='ev-modal-scrim'
+        id='ev-lightbox'
+        hidden
+      >
+        <div class='ev-lightbox-inner'>
+          <button
+            type='button'
+            class='ev-icon-btn ev-lb-close'
+            data-close-modal='ev-lightbox'
+            aria-label='Close preview'
+          >
+            <Icon
+              name='x'
+              size={18}
+            />
+          </button>
+          <img
+            id='ev-lb-img'
+            src=''
+            alt=''
+            referrerPolicy='no-referrer'
+          />
+          <p id='ev-lb-cap' />
+        </div>
+      </div>
+
+      {/* COMMAND PALETTE */}
+      <div
+        class='ev-palette-scrim'
+        id='ev-palette'
+        hidden
+      >
+        <div
+          class='ev-palette'
+          role='dialog'
+          aria-modal='true'
+          aria-label='Search events and commands'
+        >
+          <div class='ev-pal-input-row'>
+            <Icon
+              name='magnifying-glass'
+              size={16}
+            />
+            <input
+              id='ev-pal-input'
+              type='text'
+              placeholder='Jump to events, cities, views, or timezones…'
+              aria-label='Search events'
+              autoComplete='off'
+            />
+            <kbd>ESC</kbd>
+          </div>
+          <div
+            class='ev-pal-list'
+            id='ev-pal-list'
+          />
+        </div>
+      </div>
+
+      <div
+        class='ev-toast'
+        id='ev-toast'
+        role='status'
+        aria-live='polite'
+        hidden
+      />
+
+      {/* Register icons rendered dynamically by browser.ts inside #icon-sprite */}
+      <div
+        hidden
+        aria-hidden='true'
+      >
+        {[
+          'qr-code',
+          'ticket',
+          'calendar-plus',
+          'arrow-up',
+          'pencil-simple',
+          'trash',
+          'info',
+          'wheelchair',
+          'video-camera',
+          'video-camera-slash',
+          'microphone',
+          'microphone-slash',
+          'closed-captioning',
+          'speaker-high',
+          'copy',
+          'bookmark-simple',
+          'download-simple',
+          'warning-circle',
+          'corners-out',
+          'plus',
+          'check',
+          'clock',
+          'map-pin',
+          'globe'
+        ].map((name) => (
+          <Icon
+            name={name}
+            size={14}
+          />
+        ))}
+      </div>
+    </div>
   )
 }
 

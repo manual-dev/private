@@ -1,261 +1,68 @@
-const LEAFLET_CSS =
-  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'
-const LEAFLET_JS =
-  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'
-const QRCODE_JS =
-  'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'
+import {
+  ACCESS_META,
+  CITY_COORDS,
+  CITY_NAMES,
+  DEFAULT_PREFS,
+  FORMAT_META,
+  HOUR_PX,
+  STORAGE_KEY,
+  TIMEZONES,
+  addDaysKey,
+  buildIcs,
+  buildQrSvg,
+  dateFromLocalInput,
+  detectConflicts,
+  escapeHtml,
+  extractSummary,
+  fillRatio,
+  filterAndSortEvents,
+  formatCountdown,
+  formatDayHeading,
+  formatDuration,
+  formatMonthShort,
+  formatMonthTitle,
+  formatShortDate,
+  formatTimeOnly,
+  getMonthGridCells,
+  getNextFeaturedEvent,
+  getParts,
+  getWeekStartKey,
+  isEventFree,
+  isEventFull,
+  isEventPast,
+  layoutOverlaps,
+  passCodeFor,
+  projectGeoPoint,
+  resolveTz,
+  seatsRemaining,
+  tzShortLabel
+} from './data.ts'
 
-const TODAY_REF = new Date('2026-12-20T02:51:00Z')
-const APP_BOOT_MS = Date.now()
-const HOUR_PX = 56
+import type {
+  AsideTab,
+  CalendarView,
+  CityInfo,
+  EventFormat,
+  EventPrefs,
+  EventsInitialPayload,
+  Member,
+  RsvpRecord,
+  RsvpStatus,
+  TempoEvent
+} from './data.ts'
 
-const CUSTOM_KEY = 'tempo_events_custom_v1'
-const PREFS_KEY = 'tempo_events_prefs_v1'
-const RSVPS_KEY = 'tempo_events_rsvps_v1'
-const SAVED_KEY = 'tempo_events_saved_v1'
-
-const HTML_ESCAPE_RE = /[&<>"']/g
-const HTML_ESCAPE_MAP: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;'
-}
-const BACKSLASH_RE = /\\/g
-const NEWLINE_RE = /\n/g
-const COMMA_RE = /,/g
-const SEMICOLON_RE = /;/g
-const ICS_DASH_COLON_RE = /[-:]/g
-const ICS_MS_RE = /\.\d{3}Z$/
-
-type EventFormat = 'virtual' | 'physical' | 'hybrid'
-type CalendarView = 'month' | 'week' | 'agenda' | 'map'
-type CtxTab = 'event' | 'going' | 'filters'
-type RsvpStatus = 'going' | 'maybe' | 'waitlist' | 'none'
-type HourFmt = '12' | '24'
-
-interface Member {
-  id: string
-  name: string
-  handle: string
-  role: string
-  city: string
-  tz: string
-  bio: string
-  mutual: number
-  avatar: string
-  illus?: boolean
-}
-
-interface QaItem {
-  id: string
-  by: string
-  text: string
-  votes: number
-  anon: boolean
-}
-
-interface RunSlot {
-  offsetMin: number
-  label: string
-}
-
-interface TempoEvent {
-  id: string
-  title: string
-  format: EventFormat
-  topic: string
-  start: string
-  durationMin: number
-  hostId: string
-  city?: string
-  venue?: string
-  address?: string
-  transit?: string
-  lat?: number | null
-  lng?: number | null
-  venueTz?: string
-  platform?: string
-  streamUrl?: string
-  capacity: number
-  goingCount: number
-  privateCount: number
-  listedGuests: string[]
-  price: string
-  access: string[]
-  image: string
-  desc: string
-  runOfShow: RunSlot[]
-  qa: QaItem[]
-}
-
-interface EventPrefs {
-  tz: string
-  weekStart: number
-  hourFmt: HourFmt
-  showCard: boolean
-  showCity: boolean
-  anonQa: boolean
-}
-
-interface RsvpRecord {
-  status: RsvpStatus
-  plusOne: number
-  showCard: boolean
-  note: string
-  reminder: boolean
-}
-
-interface DateParts {
-  year: number
-  month: number
-  day: number
-  hour: number
-  minute: number
-  key: string
-  weekday: string
-}
-
-interface OverlapItem {
-  ev: TempoEvent
-  startMin: number
-  endMin: number
-  col?: number
-}
-
-interface PlacedItem extends OverlapItem {
-  col: number
-  cols: number
-}
-
-interface LeafletLayer {
-  addTo: (map: LeafletMap) => LeafletLayer
-  bindPopup: (html: string) => LeafletLayer
-  on: (event: string, cb: () => void) => LeafletLayer
-}
-
-interface LeafletMap {
-  setView: (coords: [number, number], zoom: number) => LeafletMap
-  flyTo: (coords: [number, number], zoom: number, opts?: { duration?: number }) => void
-  fitBounds: (bounds: unknown, opts?: { maxZoom?: number }) => void
-  removeLayer: (layer: LeafletLayer) => void
-  invalidateSize: () => void
-  remove: () => void
-}
-
-interface LeafletFeatureGroup {
-  getBounds: () => { pad: (v: number) => unknown }
-}
-
-interface LeafletLike {
-  map: (el: Element, opts?: Record<string, unknown>) => LeafletMap
-  tileLayer: (url: string, opts?: Record<string, unknown>) => LeafletLayer
-  divIcon: (opts: Record<string, unknown>) => unknown
-  marker: (coords: [number, number], opts?: Record<string, unknown>) => LeafletLayer
-  featureGroup: (layers: LeafletLayer[]) => LeafletFeatureGroup
-}
-
-interface QrCodeCtor {
-  new (el: Element, opts: Record<string, unknown>): unknown
-  CorrectLevel: { M: number }
-}
-
-interface EventsGlobals {
-  L?: LeafletLike
-  QRCode?: QrCodeCtor
-}
-
-interface Command {
-  label: string
-  meta: string
-  run: () => void
-}
-
-interface EventsEls {
-  viewTabsEl: HTMLElement | null
-  viewGlider: HTMLElement | null
-  periodLabel: HTMLElement | null
-  tzSelect: HTMLSelectElement | null
-  zenBtn: HTMLButtonElement | null
-  filterRibbon: HTMLElement | null
-  filterRibbonLabel: HTMLElement | null
-  viewMonth: HTMLElement | null
-  viewWeek: HTMLElement | null
-  viewAgenda: HTMLElement | null
-  viewMap: HTMLElement | null
-  monthWeekdays: HTMLElement | null
-  monthGrid: HTMLElement | null
-  monthStatLine: HTMLElement | null
-  weekHeadRow: HTMLElement | null
-  weekScroll: HTMLElement | null
-  weekHoursCol: HTMLElement | null
-  weekDaysCols: HTMLElement | null
-  weekNowLine: HTMLElement | null
-  nextHero: HTMLElement | null
-  agendaGroups: HTMLElement | null
-  agendaEmpty: HTMLElement | null
-  mapCountEl: HTMLElement | null
-  worldMapEl: HTMLElement | null
-  worldMapFallback: HTMLElement | null
-  contextPane: HTMLElement | null
-  ctxPanelEvent: HTMLElement | null
-  ctxPanelGoing: HTMLElement | null
-  ctxPanelFilters: HTMLElement | null
-  goingCountBadge: HTMLElement | null
-  conflictBanner: HTMLElement | null
-  conflictText: HTMLElement | null
-  goingSections: HTMLElement | null
-  searchInput: HTMLInputElement | null
-  fltFree: HTMLInputElement | null
-  fltHidePast: HTMLInputElement | null
-  fltHideFull: HTMLInputElement | null
-  prefShowCard: HTMLInputElement | null
-  prefShowCity: HTMLInputElement | null
-  prefAnonQa: HTMLInputElement | null
-  memberCardPop: HTMLElement | null
-  drawerScrim: HTMLElement | null
-  lightbox: HTMLElement | null
-  lbImg: HTMLImageElement | null
-  lbCap: HTMLElement | null
-  eventModal: HTMLElement | null
-  eventForm: HTMLFormElement | null
-  neTitle: HTMLInputElement | null
-  neDate: HTMLInputElement | null
-  neTime: HTMLInputElement | null
-  neDuration: HTMLSelectElement | null
-  neVirtualFields: HTMLElement | null
-  nePhysicalFields: HTMLElement | null
-  nePlatform: HTMLSelectElement | null
-  neStreamUrl: HTMLInputElement | null
-  neCity: HTMLSelectElement | null
-  neVenue: HTMLInputElement | null
-  neTopic: HTMLSelectElement | null
-  neCapacity: HTMLInputElement | null
-  nePrice: HTMLInputElement | null
-  neDesc: HTMLTextAreaElement | null
-  neTzNote: HTMLElement | null
-  passModal: HTMLElement | null
-  passFormat: HTMLElement | null
-  passHeading: HTMLElement | null
-  passMeta: HTMLElement | null
-  passCode: HTMLElement | null
-  qrShell: HTMLElement | null
-  roomModal: HTMLElement | null
-  roomHeading: HTMLElement | null
-  roomStage: HTMLElement | null
-  roomStatePill: HTMLElement | null
-  roomMicBtn: HTMLButtonElement | null
-  roomCamBtn: HTMLButtonElement | null
-  roomAudioOnly: HTMLButtonElement | null
-  roomCaptionsBtn: HTMLButtonElement | null
-  palette: HTMLElement | null
-  palInput: HTMLInputElement | null
-  palList: HTMLElement | null
+interface PersistedState {
+  prefs?: Partial<EventPrefs>
+  rsvps?: Record<string, RsvpRecord>
+  saved?: string[]
+  customEvents?: TempoEvent[]
+  qaOverrides?: Record<string, TempoEvent['qa']>
+  votedQa?: string[]
 }
 
 interface EventsState {
   view: CalendarView
+  asideTab: AsideTab
   cursorYear: number
   cursorMonth: number
   weekAnchorKey: string
@@ -263,749 +70,106 @@ interface EventsState {
   activeEventId: string
   format: 'all' | EventFormat
   topic: string
+  city: string
   search: string
   freeOnly: boolean
   hidePast: boolean
   hideFull: boolean
-  cityFilter: string
-  ctxTab: CtxTab
+  savedOnly: boolean
   neFormat: EventFormat
-  roomEventId: string
+  editingId: string
+  pendingDeleteId: string
   passEventId: string
-  votedQa: Set<string>
-  savedIds: Set<string>
-  customEvents: TempoEvent[]
-  events: TempoEvent[]
-  prefs: EventPrefs
-  rsvps: Record<string, RsvpRecord>
-  weekScrolledOnce: boolean
+  roomEventId: string
   roomMic: boolean
   roomCam: boolean
   roomAudioOnly: boolean
   roomCaptions: boolean
   palIdx: number
-  worldMap: LeafletMap | null
-  worldMarkers: LeafletLayer[]
-  miniMap: LeafletMap | null
-  miniMapEventId: string | null
+  qaSort: 'top' | 'new'
+  weekScrolled: boolean
+  prefs: EventPrefs
+  rsvps: Record<string, RsvpRecord>
+  savedIds: Set<string>
+  votedQa: Set<string>
+  customEvents: TempoEvent[]
+  qaOverrides: Record<string, TempoEvent['qa']>
+  events: TempoEvent[]
+  members: Record<string, Member>
+  cities: Record<string, CityInfo>
+  nowMs: number
+  todayKey: string
+  toastTimer: ReturnType<typeof setTimeout> | null
   countdownTimer: ReturnType<typeof setInterval> | null
 }
 
-interface EventsCtx {
-  root: HTMLElement
-  els: EventsEls
-  state: EventsState
-  ac: AbortController
-  ro: ResizeObserver | null
+interface CommandItem {
+  label: string
+  meta: string
+  run: () => void
 }
 
-const MEMBERS: Record<string, Member> = {
-  maya: {
-    id: 'maya',
-    name: 'Maya Lin',
-    handle: '@mayalin',
-    role: 'Design Lead',
-    city: 'Lisbon',
-    tz: 'Europe/Lisbon',
-    bio: 'Working on low-fatigue reading interfaces and calm color systems.',
-    mutual: 6,
-    avatar:
-      'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160'
-  },
-  daniel: {
-    id: 'daniel',
-    name: 'Daniel Okafor',
-    handle: '@dokafor',
-    role: 'Staff Engineer',
-    city: 'Berlin',
-    tz: 'Europe/Berlin',
-    bio: 'Browser layout performance, local-first sync, and crisp tooling.',
-    mutual: 4,
-    avatar:
-      'https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160'
-  },
-  hana: {
-    id: 'hana',
-    name: 'Hana Sato',
-    handle: '@hsato',
-    role: 'Color & Motion',
-    city: 'Tokyo',
-    tz: 'Asia/Tokyo',
-    bio: 'Variable typography, optical balance, and night photography.',
-    mutual: 5,
-    avatar:
-      'https://api.dicebear.com/11.x/lorelei/svg?seed=HanaSato&backgroundColor=d8c3ab',
-    illus: true
-  },
-  claire: {
-    id: 'claire',
-    name: 'Claire Moreau',
-    handle: '@cmoreau',
-    role: 'Systems',
-    city: 'London',
-    tz: 'Europe/London',
-    bio: 'Print architecture, accessibility audits, and quiet coffee walks.',
-    mutual: 3,
-    avatar:
-      'https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160'
-  },
-  tomas: {
-    id: 'tomas',
-    name: 'Tomas Lind',
-    handle: '@tlind',
-    role: 'Frontend',
-    city: 'New York',
-    tz: 'America/New_York',
-    bio: 'Independent zines, CSS grid geometry, and camera gear.',
-    mutual: 2,
-    avatar:
-      'https://api.dicebear.com/11.x/notionists/svg?seed=TomasLind&backgroundColor=c5b29e',
-    illus: true
-  },
-  nina: {
-    id: 'nina',
-    name: 'Nina Alvarez',
-    handle: '@nalvarez',
-    role: 'Editor',
-    city: 'Tbilisi',
-    tz: 'Asia/Tbilisi',
-    bio: 'Curating Tempo community gatherings and listening rooms.',
-    mutual: 9,
-    avatar:
-      'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200'
-  }
+function ic(name: string, size: number = 14): string {
+  return `<svg class='icon' width='${size}' height='${size}' fill='currentColor' aria-hidden='true'><use href='#ph-${name}' /></svg>`
 }
 
-const PHOTOS = {
-  room: 'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=1200&q=82',
-  desk: 'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=1200&q=82',
-  lake: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1200&q=82',
-  night:
-    'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=1200&q=82',
-  arch: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=82',
-  stage:
-    'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=1200&q=82',
-  meetup:
-    'https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&w=1200&q=82',
-  mic: 'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=1200&q=82',
-  workshop:
-    'https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=1200&q=82',
-  studio:
-    'https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=82',
-  notes:
-    'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1200&q=82',
-  coffee:
-    'https://images.unsplash.com/photo-1453928582365-b6ad33cbcf64?auto=format&fit=crop&w=1200&q=82'
+function el<T extends HTMLElement = HTMLElement>(
+  root: HTMLElement,
+  id: string
+): T | null {
+  return root.querySelector<T>(`#${id}`)
 }
 
-const CITY_COORDS: Record<
-  string,
-  { lat: number; lng: number; tz: string; zoom: number }
-> = {
-  Tbilisi: { lat: 41.7097, lng: 44.8037, tz: 'Asia/Tbilisi', zoom: 13 },
-  London: { lat: 51.5228, lng: -0.1045, tz: 'Europe/London', zoom: 13 },
-  'New York': { lat: 40.7033, lng: -73.9881, tz: 'America/New_York', zoom: 13 },
-  Berlin: { lat: 52.5015, lng: 13.4184, tz: 'Europe/Berlin', zoom: 13 },
-  Lisbon: { lat: 38.7161, lng: -9.1489, tz: 'Europe/Lisbon', zoom: 13 },
-  Tokyo: { lat: 35.6938, lng: 139.7034, tz: 'Asia/Tokyo', zoom: 13 }
-}
-
-const SEED_EVENTS: TempoEvent[] = [
-  {
-    id: 'ev-1',
-    title: 'Quiet UI Salon: Dark Surfaces & Night Reading',
-    format: 'hybrid',
-    topic: 'design',
-    start: '2026-12-20T14:00:00Z',
-    durationMin: 120,
-    hostId: 'maya',
-    city: 'Tbilisi',
-    venue: 'Fabrika Courtyard Hall',
-    address: 'E. Ninoshvili St 8, Tbilisi 0102',
-    transit: '5 min walk from Marjanishvili Metro',
-    lat: 41.7097,
-    lng: 44.8037,
-    venueTz: 'Asia/Tbilisi',
-    platform: 'Tempo Live Room',
-    streamUrl: 'https://meet.tempo.local/quiet-ui-salon',
-    capacity: 60,
-    goingCount: 48,
-    privateCount: 11,
-    listedGuests: ['maya', 'daniel', 'claire'],
-    price: 'Free',
-    access: ['step-free', 'captions', 'quiet-corner'],
-    image: PHOTOS.room,
-    desc: 'An unhurried evening comparing low-fatigue reading themes on OLED laptops and matte displays. In-person tea table in Tbilisi plus a live captioned stream.',
-    runOfShow: [
-      { offsetMin: 0, label: 'Doors, tea, and table setup' },
-      { offsetMin: 25, label: 'Opening talk: retiring noisy chrome' },
-      { offsetMin: 70, label: 'Side-by-side display lab & Q&A' }
-    ],
-    qa: [
-      {
-        id: 'q1',
-        by: 'Daniel Okafor',
-        text: 'Will we compare OLED black vs espresso at 30% brightness?',
-        votes: 9,
-        anon: false
-      },
-      {
-        id: 'q2',
-        by: 'Anonymous attendee',
-        text: 'Is step-free ramp access via the courtyard entrance?',
-        votes: 5,
-        anon: true
-      }
-    ]
-  },
-  {
-    id: 'ev-2',
-    title: 'Live Office Hours: 120Hz Compositor Debugging',
-    format: 'virtual',
-    topic: 'engineering',
-    start: '2026-12-20T15:30:00Z',
-    durationMin: 60,
-    hostId: 'daniel',
-    platform: 'Tempo Live Room',
-    streamUrl: 'https://meet.tempo.local/compositor-hours',
-    capacity: 40,
-    goingCount: 27,
-    privateCount: 6,
-    listedGuests: ['daniel', 'tomas'],
-    price: 'Free',
-    access: ['captions'],
-    image: PHOTOS.desk,
-    desc: 'Drop in with Chrome DevTools traces or stubborn CSS layout animations. Screen sharing is optional and audio-only participants are always welcome.',
-    runOfShow: [
-      { offsetMin: 0, label: 'Collect traces from chat' },
-      { offsetMin: 10, label: 'Live profiling & transform fixes' }
-    ],
-    qa: [
-      {
-        id: 'q1',
-        by: 'Tomas Lind',
-        text: 'Can we look at grid-template-columns animation alternatives?',
-        votes: 7,
-        anon: false
-      }
-    ]
-  },
-  {
-    id: 'ev-3',
-    title: 'Morning Coffee & Sketchwalk',
-    format: 'physical',
-    topic: 'craft',
-    start: '2026-12-21T09:00:00Z',
-    durationMin: 120,
-    hostId: 'claire',
-    city: 'London',
-    venue: 'Clerkenwell Green Bench',
-    address: 'Clerkenwell Green, London EC1R 0EB',
-    transit: 'Farringdon Station (Elizabeth Line)',
-    lat: 51.5228,
-    lng: -0.1045,
-    venueTz: 'Europe/London',
-    capacity: 22,
-    goingCount: 16,
-    privateCount: 4,
-    listedGuests: ['claire', 'maya'],
-    price: 'Free',
-    access: ['step-free', 'quiet-corner'],
-    image: PHOTOS.coffee,
-    desc: 'Bring a pocket notebook, pen, or film camera for a slow two-hour loop sketching winter shadows and signage around Clerkenwell.',
-    runOfShow: [
-      { offsetMin: 0, label: 'Meet by the fountain with coffee' },
-      { offsetMin: 15, label: 'Slow loop through St John Street' },
-      { offsetMin: 100, label: 'Optional table flip-through' }
-    ],
-    qa: []
-  },
-  {
-    id: 'ev-4',
-    title: 'Typography Critique & Variable Fonts Workshop',
-    format: 'virtual',
-    topic: 'typography',
-    start: '2026-12-22T17:00:00Z',
-    durationMin: 90,
-    hostId: 'hana',
-    platform: 'Jitsi Meet',
-    streamUrl: 'https://meet.tempo.local/variable-type',
-    capacity: 30,
-    goingCount: 30,
-    privateCount: 9,
-    listedGuests: ['hana', 'maya', 'claire'],
-    price: 'Free',
-    access: ['captions'],
-    image: PHOTOS.workshop,
-    desc: 'Hands-on optical sizing critique focusing on serif prose, tabular numerals for calendars, and crisp small-label contrast.',
-    runOfShow: [
-      { offsetMin: 0, label: 'Intro to optical size axes' },
-      { offsetMin: 30, label: 'Live critiques of reader screens' }
-    ],
-    qa: [
-      {
-        id: 'q1',
-        by: 'Anonymous attendee',
-        text: 'Will notes be shared for anyone stuck on the waitlist?',
-        votes: 14,
-        anon: true
-      }
-    ]
-  },
-  {
-    id: 'ev-5',
-    title: 'Winter Light Architecture Walk',
-    format: 'physical',
-    topic: 'architecture',
-    start: '2026-12-22T10:00:00Z',
-    durationMin: 120,
-    hostId: 'claire',
-    city: 'Tbilisi',
-    venue: 'Sololaki Corner Terrace',
-    address: 'Lado Asatiani St 24, Tbilisi',
-    transit: '10 min walk from Freedom Square',
-    lat: 41.6897,
-    lng: 44.8005,
-    venueTz: 'Asia/Tbilisi',
-    capacity: 20,
-    goingCount: 14,
-    privateCount: 3,
-    listedGuests: ['claire', 'nina'],
-    price: 'Free',
-    access: ['quiet-corner'],
-    image: PHOTOS.arch,
-    desc: 'Afternoon study of carved timber balconies, limestone facades, and low December sunlight across Old Tbilisi courtyards.',
-    runOfShow: [
-      { offsetMin: 0, label: 'Gather & hand out route cards' },
-      { offsetMin: 90, label: 'Tea stop at Sololaki courtyard' }
-    ],
-    qa: []
-  },
-  {
-    id: 'ev-6',
-    title: 'Year-End Print & Zine Swap',
-    format: 'physical',
-    topic: 'community',
-    start: '2026-12-23T22:00:00Z',
-    durationMin: 150,
-    hostId: 'tomas',
-    city: 'New York',
-    venue: 'DUMBO Reading Loft',
-    address: '55 Water St, Brooklyn, NY 11201',
-    transit: 'F Train to York Street',
-    lat: 40.7033,
-    lng: -73.9881,
-    venueTz: 'America/New_York',
-    capacity: 45,
-    goingCount: 31,
-    privateCount: 7,
-    listedGuests: ['tomas', 'daniel'],
-    price: 'Free',
-    access: ['step-free', 'child-friendly'],
-    image: PHOTOS.meetup,
-    desc: 'Bring extra risograph prints, booklets, or favorite essays to trade. Long tables, warm cider, and zero name-tag networking pressure.',
-    runOfShow: [
-      { offsetMin: 0, label: 'Lay out tables & browse' },
-      { offsetMin: 60, label: 'Five-minute maker show & tell' }
-    ],
-    qa: []
-  },
-  {
-    id: 'ev-7',
-    title: 'Ambient Listening Session: Winter Tape Loops',
-    format: 'virtual',
-    topic: 'audio',
-    start: '2026-12-25T19:00:00Z',
-    durationMin: 120,
-    hostId: 'nina',
-    platform: 'Tempo Audio Room',
-    streamUrl: 'https://meet.tempo.local/winter-loops',
-    capacity: 0,
-    goingCount: 54,
-    privateCount: 19,
-    listedGuests: ['nina', 'hana', 'maya'],
-    price: 'Free',
-    access: ['captions', 'quiet-corner'],
-    image: PHOTOS.mic,
-    desc: 'Cameras off, low-bitrate friendly live audio stream featuring gentle piano loops, field recordings, and quiet text chat.',
-    runOfShow: [
-      { offsetMin: 0, label: 'Set 1 · Cassette rain & felted piano' },
-      { offsetMin: 60, label: 'Set 2 · Open community picks' }
-    ],
-    qa: []
-  },
-  {
-    id: 'ev-8',
-    title: 'Small Web Systems Meetup: Local-first Apps',
-    format: 'hybrid',
-    topic: 'engineering',
-    start: '2026-12-27T16:00:00Z',
-    durationMin: 150,
-    hostId: 'daniel',
-    city: 'Berlin',
-    venue: 'Kreuzberg Project Space',
-    address: 'Oranienstraße 45, 10969 Berlin',
-    transit: 'U8 Kottbusser Tor',
-    lat: 52.5015,
-    lng: 13.4184,
-    venueTz: 'Europe/Berlin',
-    capacity: 80,
-    goingCount: 62,
-    privateCount: 15,
-    listedGuests: ['daniel', 'tomas', 'claire'],
-    price: '€12 / Free online',
-    access: ['step-free', 'captions'],
-    image: PHOTOS.stage,
-    desc: 'Two concise demos on offline sync engines and zero-telemetry user preferences, followed by an open hallway conversation.',
-    runOfShow: [
-      { offsetMin: 0, label: 'Check-in & espresso' },
-      { offsetMin: 30, label: 'Talk 1: Browser storage without tears' },
-      { offsetMin: 80, label: 'Talk 2: Privacy-first community cards' }
-    ],
-    qa: []
-  },
-  {
-    id: 'ev-9',
-    title: 'Color Contrast & Daylight Theme Clinic',
-    format: 'virtual',
-    topic: 'design',
-    start: '2026-12-29T13:00:00Z',
-    durationMin: 75,
-    hostId: 'hana',
-    platform: 'Tempo Live Room',
-    streamUrl: 'https://meet.tempo.local/daylight-clinic',
-    capacity: 45,
-    goingCount: 29,
-    privateCount: 8,
-    listedGuests: ['hana', 'nina'],
-    price: 'Free',
-    access: ['captions'],
-    image: PHOTOS.studio,
-    desc: 'Testing warm paper themes like Vellum and Matcha directly outdoors on laptop displays so muted text never disappears in sunlight.',
-    runOfShow: [
-      { offsetMin: 0, label: 'Quick luminance calibration' },
-      { offsetMin: 20, label: 'Theme reviews & token tweaks' }
-    ],
-    qa: []
-  },
-  {
-    id: 'ev-10',
-    title: 'Midnight Ramen & Photo Walk',
-    format: 'physical',
-    topic: 'craft',
-    start: '2026-12-30T11:00:00Z',
-    durationMin: 150,
-    hostId: 'hana',
-    city: 'Tokyo',
-    venue: 'Shinjuku East Plaza',
-    address: '3-38-1 Shinjuku, Tokyo 160-0022',
-    transit: 'JR Shinjuku East Exit',
-    lat: 35.6938,
-    lng: 139.7034,
-    venueTz: 'Asia/Tokyo',
-    capacity: 16,
-    goingCount: 13,
-    privateCount: 5,
-    listedGuests: ['hana', 'tomas'],
-    price: 'Free (pay own meal)',
-    access: ['quiet-corner'],
-    image: PHOTOS.night,
-    desc: 'Late-evening street color walk hunting neon reflections against wet asphalt, finishing at a small standing ramen counter.',
-    runOfShow: [
-      { offsetMin: 0, label: 'Meet under the East Exit awning' },
-      { offsetMin: 95, label: 'Ramen stop & card reviews' }
-    ],
-    qa: []
-  },
-  {
-    id: 'ev-11',
-    title: '2027 Tempo Community Roadmap Townhall',
-    format: 'hybrid',
-    topic: 'community',
-    start: '2027-01-02T15:00:00Z',
-    durationMin: 120,
-    hostId: 'maya',
-    city: 'Lisbon',
-    venue: 'Príncipe Real Library Annex',
-    address: 'Praça do Príncipe Real 14, Lisbon',
-    transit: 'Metro Rato (Yellow Line)',
-    lat: 38.7161,
-    lng: -9.1489,
-    venueTz: 'Europe/Lisbon',
-    capacity: 150,
-    goingCount: 94,
-    privateCount: 28,
-    listedGuests: ['maya', 'nina', 'daniel', 'claire'],
-    price: 'Free',
-    access: ['step-free', 'captions', 'quiet-corner', 'child-friendly'],
-    image: PHOTOS.lake,
-    desc: 'Open planning conversation across forum, chat, blog, and events. Anonymous questions accepted ahead of time with live written summary.',
-    runOfShow: [
-      { offsetMin: 0, label: '2026 recap & lessons learned' },
-      { offsetMin: 35, label: 'Privacy model: compact cards vs profiles' },
-      { offsetMin: 75, label: 'Open Q&A and next milestones' }
-    ],
-    qa: [
-      {
-        id: 'q1',
-        by: 'Anonymous attendee',
-        text: 'Can we make member directory opt-out the permanent default?',
-        votes: 21,
-        anon: true
-      }
-    ]
-  },
-  {
-    id: 'ev-12',
-    title: 'Post-mortem: Retiring Static Noise Overlays',
-    format: 'virtual',
-    topic: 'design',
-    start: '2026-12-14T16:00:00Z',
-    durationMin: 60,
-    hostId: 'maya',
-    platform: 'Tempo Live Room',
-    streamUrl: 'https://meet.tempo.local/noise-postmortem',
-    capacity: 60,
-    goingCount: 41,
-    privateCount: 12,
-    listedGuests: ['maya', 'hana'],
-    price: 'Free',
-    access: ['captions'],
-    image: PHOTOS.notes,
-    desc: 'Past session reviewing why removing SVG film grain textures immediately improved text crispness and battery life across every theme.',
-    runOfShow: [
-      { offsetMin: 0, label: 'Before/after readability tests' },
-      { offsetMin: 35, label: 'GPU layer notes & Q&A' }
-    ],
-    qa: []
-  }
-]
-
-const scriptCache = new Map<string, Promise<void>>()
-let navBound = false
-
-function escapeHtml(value: unknown): string {
-  return String(value ?? '').replace(
-    HTML_ESCAPE_RE,
-    (ch) => HTML_ESCAPE_MAP[ch] ?? ch
-  )
-}
-
-function loadScriptOnce(src: string): Promise<void> {
-  const cached = scriptCache.get(src)
-  if (cached) {
-    return cached
-  }
-  const promise = new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      `script[src="${src}"]`
-    )
-    if (existing) {
-      if (existing.dataset.loaded === 'true') {
-        resolve()
-        return
-      }
-      existing.addEventListener('load', () => resolve(), { once: true })
-      existing.addEventListener('error', () => reject(new Error('script')), {
-        once: true
-      })
-      return
-    }
-    const script = document.createElement('script')
-    script.src = src
-    script.async = true
-    script.onload = () => {
-      script.dataset.loaded = 'true'
-      resolve()
-    }
-    script.onerror = () => reject(new Error('script'))
-    document.head.appendChild(script)
-  })
-  scriptCache.set(src, promise)
-  return promise
-}
-
-function ensureCssOnce(href: string): void {
-  if (document.querySelector(`link[href="${href}"]`)) {
-    return
-  }
-  const link = document.createElement('link')
-  link.rel = 'stylesheet'
-  link.href = href
-  document.head.appendChild(link)
-}
-
-function ensureLeaflet(): Promise<LeafletLike> {
-  const globals = window as unknown as EventsGlobals
-  if (globals.L) {
-    return Promise.resolve(globals.L)
-  }
-  ensureCssOnce(LEAFLET_CSS)
-  return loadScriptOnce(LEAFLET_JS).then(() => {
-    if (!globals.L) {
-      throw new Error('Leaflet unavailable')
-    }
-    return globals.L
-  })
-}
-
-function ensureQr(): Promise<QrCodeCtor> {
-  const globals = window as unknown as EventsGlobals
-  if (globals.QRCode) {
-    return Promise.resolve(globals.QRCode)
-  }
-  return loadScriptOnce(QRCODE_JS).then(() => {
-    if (!globals.QRCode) {
-      throw new Error('QRCode unavailable')
-    }
-    return globals.QRCode
-  })
-}
-
-function getClockAnchor(): number {
-  return TODAY_REF.getTime() + (Date.now() - APP_BOOT_MS)
-}
-
-function getParts(date: Date, tz: string): DateParts {
-  const opts: Intl.DateTimeFormatOptions = {
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    weekday: 'short',
-    hourCycle: 'h23'
-  }
-  if (tz && tz !== 'local') {
-    opts.timeZone = tz
-  }
-  const fmt = new Intl.DateTimeFormat('en-US', opts)
-  const map: Record<string, string> = {}
-  for (const part of fmt.formatToParts(date)) {
-    map[part.type] = part.value
-  }
-  const year = Number(map.year)
-  const month = Number(map.month)
-  const day = Number(map.day)
-  const hour = Number(map.hour) % 24
-  const minute = Number(map.minute)
-  const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-  return { year, month, day, hour, minute, key, weekday: map.weekday ?? '' }
-}
-
-function tzShortLabel(date: Date, tz: string): string {
+function loadPersisted(): PersistedState {
   try {
-    const opts: Intl.DateTimeFormatOptions = { timeZoneName: 'shortOffset' }
-    if (tz && tz !== 'local') {
-      opts.timeZone = tz
-    }
-    const parts = new Intl.DateTimeFormat('en-US', opts).formatToParts(date)
-    const hit = parts.find((p) => p.type === 'timeZoneName')
-    return hit ? hit.value : 'LOC'
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object'
+      ? (parsed as PersistedState)
+      : {}
   } catch {
-    // WHY: Invalid timeZone names in older browsers or bad stored prefs should fall back gracefully.
-    return 'LOC'
+    return {}
   }
 }
 
-function dateFromLocalInput(dateStr: string, timeStr: string, tz: string): Date {
-  const [y, m, d] = dateStr.split('-').map(Number)
-  const [hh, mm] = timeStr.split(':').map(Number)
-  if (!tz || tz === 'local') {
-    return new Date(y, m - 1, d, hh, mm, 0)
+function savePersisted(state: EventsState): void {
+  try {
+    const payload: PersistedState = {
+      prefs: state.prefs,
+      rsvps: state.rsvps,
+      saved: Array.from(state.savedIds),
+      customEvents: state.customEvents,
+      qaOverrides: state.qaOverrides,
+      votedQa: Array.from(state.votedQa)
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
+  } catch {
+    // ignore storage quota errors
   }
-  const guessUtc = Date.UTC(y, m - 1, d, hh, mm, 0)
-  const p = getParts(new Date(guessUtc), tz)
-  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, 0)
-  return new Date(guessUtc - (asUtc - guessUtc))
 }
 
-function formatTimeOnly(date: Date, tz: string, hourFmt: HourFmt): string {
-  const opts: Intl.DateTimeFormatOptions = {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: hourFmt === '12'
-  }
-  if (tz && tz !== 'local') {
-    opts.timeZone = tz
-  }
-  return new Intl.DateTimeFormat('en-US', opts).format(date)
+function showToast(
+  root: HTMLElement,
+  state: EventsState,
+  msg: string
+): void {
+  const toast = el(root, 'ev-toast')
+  if (!toast) return
+  toast.textContent = msg
+  toast.hidden = false
+  if (state.toastTimer) clearTimeout(state.toastTimer)
+  state.toastTimer = setTimeout(() => {
+    toast.hidden = true
+  }, 2400)
 }
 
-function formatDayHeading(
-  key: string,
-  todayKey: string,
-  tomorrowKey: string
-): string {
-  const [y, m, d] = key.split('-').map(Number)
-  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0))
-  const lbl = new Intl.DateTimeFormat('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC'
-  }).format(dt)
-  if (key === todayKey) {
-    return `Today · ${lbl}`
-  }
-  if (key === tomorrowKey) {
-    return `Tomorrow · ${lbl}`
-  }
-  return lbl
-}
-
-function addDaysKey(key: string, delta: number): string {
-  const [y, m, d] = key.split('-').map(Number)
-  const dt = new Date(Date.UTC(y, m - 1, d + delta, 12, 0, 0))
-  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`
-}
-
-function icsEscape(s: string | undefined): string {
-  return String(s || '')
-    .replace(BACKSLASH_RE, '\\\\')
-    .replace(NEWLINE_RE, '\\n')
-    .replace(COMMA_RE, '\\,')
-    .replace(SEMICOLON_RE, '\\;')
-}
-
-function icsStamp(d: Date): string {
-  return d.toISOString().replace(ICS_DASH_COLON_RE, '').replace(ICS_MS_RE, 'Z')
-}
-
-function buildIcs(evList: TempoEvent[]): string {
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Tempo Events//EN',
-    'CALSCALE:GREGORIAN'
-  ]
-  for (const ev of evList) {
-    const start = new Date(ev.start)
-    const end = new Date(start.getTime() + ev.durationMin * 60000)
-    const loc =
-      ev.format === 'virtual'
-        ? ev.streamUrl || ev.platform || 'Online'
-        : `${ev.venue ?? ''}, ${ev.address ?? ''}`
-    lines.push(
-      'BEGIN:VEVENT',
-      `UID:${ev.id}@tempo.local`,
-      `DTSTAMP:${icsStamp(new Date())}`,
-      `DTSTART:${icsStamp(start)}`,
-      `DTEND:${icsStamp(end)}`,
-      `SUMMARY:${icsEscape(ev.title)}`,
-      `DESCRIPTION:${icsEscape(ev.desc)}`,
-      `LOCATION:${icsEscape(loc)}`,
-      'END:VEVENT'
-    )
-  }
-  lines.push('END:VCALENDAR')
-  return lines.join('\r\n')
-}
-
-function downloadFile(filename: string, text: string, type?: string): void {
-  const blob = new Blob([text], {
-    type: type || 'text/calendar;charset=utf-8'
-  })
+function downloadText(
+  filename: string,
+  content: string,
+  mime: string
+): void {
+  const blob = new Blob([content], { type: mime })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -1016,2902 +180,2290 @@ function downloadFile(filename: string, text: string, type?: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function formatLabel(fmt: EventFormat): string {
-  if (fmt === 'physical') {
-    return 'In-person'
-  }
-  if (fmt === 'hybrid') {
-    return 'Hybrid'
-  }
-  return 'Virtual'
-}
-
-function fmtCountdown(
-  ev: TempoEvent,
-  nowMs: number
-): { text: string; kind: 'past' | 'live' | 'soon' | 'future' } {
-  const s = new Date(ev.start).getTime()
-  const e = s + ev.durationMin * 60000
-  if (nowMs >= e) {
-    return { text: 'Ended', kind: 'past' }
-  }
-  if (nowMs >= s && nowMs < e) {
-    return { text: 'LIVE NOW', kind: 'live' }
-  }
-  const diff = s - nowMs
-  const mins = Math.floor(diff / 60000)
-  if (mins < 60) {
-    const secs = Math.floor((diff % 60000) / 1000)
-    return {
-      text: `In ${mins}m ${String(secs).padStart(2, '0')}s`,
-      kind: 'soon'
-    }
-  }
-  const hrs = Math.floor(mins / 60)
-  if (hrs < 24) {
-    const remM = mins % 60
-    const secs = Math.floor((diff % 60000) / 1000)
-    return {
-      text: `In ${String(hrs).padStart(2, '0')}:${String(remM).padStart(2, '0')}:${String(secs).padStart(2, '0')}`,
-      kind: 'soon'
-    }
-  }
-  const days = Math.ceil(hrs / 24)
-  return { text: `In ${days}d`, kind: 'future' }
-}
-
-function layoutOverlaps(items: OverlapItem[]): PlacedItem[] {
-  const sorted = [...items].sort(
-    (a, b) => a.startMin - b.startMin || b.endMin - a.endMin
-  )
-  const clusters: { items: OverlapItem[]; maxEnd: number }[] = []
-  for (const it of sorted) {
-    let placed: { items: OverlapItem[]; maxEnd: number } | null = null
-    for (const cl of clusters) {
-      if (it.startMin < cl.maxEnd) {
-        placed = cl
-        break
-      }
-    }
-    if (!placed) {
-      clusters.push({ items: [it], maxEnd: it.endMin })
+function syncUrl(state: EventsState): void {
+  try {
+    const url = new URL(location.href)
+    url.searchParams.set('view', state.view)
+    if (state.activeEventId) {
+      url.searchParams.set('event', state.activeEventId)
     } else {
-      placed.items.push(it)
-      if (it.endMin > placed.maxEnd) {
-        placed.maxEnd = it.endMin
-      }
+      url.searchParams.delete('event')
     }
+    if (state.city !== 'all') {
+      url.searchParams.set('city', state.city)
+    } else {
+      url.searchParams.delete('city')
+    }
+    if (url.search !== location.search) {
+      history.replaceState(null, '', url.toString())
+    }
+  } catch {
+    // ignore in restricted contexts
   }
-
-  const out: PlacedItem[] = []
-  for (const cl of clusters) {
-    const cols: number[] = []
-    for (const it of cl.items) {
-      let idx = cols.findIndex((end) => end <= it.startMin)
-      if (idx === -1) {
-        idx = cols.length
-        cols.push(it.endMin)
-      } else {
-        cols[idx] = it.endMin
-      }
-      it.col = idx
-    }
-    const total = Math.max(1, cols.length)
-    for (const it of cl.items) {
-      out.push({ ...it, col: it.col ?? 0, cols: total })
-    }
-  }
-  return out
 }
 
-function passCodeFor(evId: string): string {
-  let sum = 0
-  for (let i = 0; i < evId.length; i++) {
-    sum = (sum * 31 + evId.charCodeAt(i)) % 8999
-  }
-  return `TMP-${1000 + sum}`
-}
-
-function toast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
+function mergeEvents(
+  seed: TempoEvent[],
+  custom: TempoEvent[],
+  qaOverrides: Record<string, TempoEvent['qa']>
+): TempoEvent[] {
+  const combined = [...seed, ...custom].map((ev) => {
+    const qa = qaOverrides[ev.id]
+    return qa ? { ...ev, qa } : { ...ev, qa: ev.qa.slice() }
+  })
+  return combined.sort(
+    (a, b) =>
+      new Date(a.start).getTime() - new Date(b.start).getTime()
   )
 }
 
-function hydrateSeedEvents(): TempoEvent[] {
-  return SEED_EVENTS.map((e) => ({
-    ...e,
-    qa: e.qa.map((q) => ({ ...q })),
-    listedGuests: [...e.listedGuests],
-    runOfShow: e.runOfShow.map((r) => ({ ...r })),
-    access: [...e.access]
-  }))
-}
-
-function readJsonStorage<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key)
-    if (!raw) {
-      return fallback
-    }
-    return JSON.parse(raw) as T
-  } catch {
-    // WHY: Corrupted localStorage data should fall back cleanly to defaults.
-    return fallback
-  }
-}
-
-function writeJsonStorage(key: string, value: unknown): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-  } catch {
-    // WHY: Storage may be unavailable or full in restricted browser contexts.
-  }
-}
-
-function destroyMiniMap(ctx: EventsCtx): void {
-  if (!ctx.state.miniMap) {
-    return
-  }
-  try {
-    ctx.state.miniMap.remove()
-  } catch {
-    // WHY: Leaflet throws if the map container was already detached during navigation.
-  }
-  ctx.state.miniMap = null
-  ctx.state.miniMapEventId = null
-}
-
-function destroyWorldMap(ctx: EventsCtx): void {
-  if (!ctx.state.worldMap) {
-    return
-  }
-  try {
-    ctx.state.worldMap.remove()
-  } catch {
-    // WHY: Leaflet throws if the map container was already detached during navigation.
-  }
-  ctx.state.worldMap = null
-  ctx.state.worldMarkers = []
-}
-
-function cleanupIfDetached(ctx: EventsCtx): boolean {
-  if (document.body.contains(ctx.root)) {
-    return false
-  }
-  ctx.ac.abort()
-  ctx.ro?.disconnect()
-  ctx.ro = null
-  if (ctx.state.countdownTimer !== null) {
-    clearInterval(ctx.state.countdownTimer)
-    ctx.state.countdownTimer = null
-  }
-  destroyMiniMap(ctx)
-  destroyWorldMap(ctx)
-  return true
-}
-
-function getRsvp(ctx: EventsCtx, id: string): RsvpRecord {
+function activeRsvp(state: EventsState, evId: string): RsvpRecord {
   return (
-    ctx.state.rsvps[id] ?? {
+    state.rsvps[evId] ?? {
       status: 'none',
       plusOne: 0,
-      showCard: ctx.state.prefs.showCard,
+      showCard: state.prefs.showCard,
       note: '',
-      reminder: false
+      reminder: true
     }
   )
 }
 
-function isEventFull(ev: TempoEvent): boolean {
-  return ev.capacity > 0 && ev.goingCount >= ev.capacity
+function goingTotalCount(state: EventsState): number {
+  return Object.values(state.rsvps).filter(
+    (r) =>
+      r.status === 'going' ||
+      r.status === 'maybe' ||
+      r.status === 'waitlist'
+  ).length
 }
 
-function isEventPast(ev: TempoEvent): boolean {
-  return (
-    new Date(ev.start).getTime() + ev.durationMin * 60000 < getClockAnchor()
+function visibleEvents(state: EventsState): TempoEvent[] {
+  let list = filterAndSortEvents(
+    state.events,
+    {
+      format: state.format,
+      topic: state.topic,
+      city: state.city,
+      search: state.search,
+      freeOnly: state.freeOnly,
+      hidePast: state.hidePast,
+      hideFull: state.hideFull
+    },
+    state.nowMs
   )
+  if (state.savedOnly) {
+    list = list.filter((ev) => state.savedIds.has(ev.id))
+  }
+  return list
 }
 
-function filteredEvents(ctx: EventsCtx): TempoEvent[] {
-  const q = ctx.state.search.trim().toLowerCase()
-  return ctx.state.events
-    .filter((ev) => {
-      if (ctx.state.format !== 'all' && ev.format !== ctx.state.format) {
-        return false
-      }
-      if (ctx.state.topic && ev.topic !== ctx.state.topic) {
-        return false
-      }
-      if (
-        ctx.state.freeOnly &&
-        ev.price &&
-        !ev.price.toLowerCase().includes('free')
-      ) {
-        return false
-      }
-      if (ctx.state.hidePast && isEventPast(ev)) {
-        return false
-      }
-      if (ctx.state.hideFull && isEventFull(ev)) {
-        return false
-      }
-      if (q) {
-        const host = MEMBERS[ev.hostId]?.name || ''
-        const hay =
-          `${ev.title} ${ev.city || ''} ${ev.venue || ''} ${ev.topic} ${host} ${ev.platform || ''}`.toLowerCase()
-        if (!hay.includes(q)) {
-          return false
-        }
-      }
-      return true
-    })
-    .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
+function findEvent(
+  state: EventsState,
+  id: string
+): TempoEvent | undefined {
+  return state.events.find((e) => e.id === id)
 }
 
-function getWeekStartKey(ctx: EventsCtx, anchorKey: string): string {
-  const [y, m, d] = anchorKey.split('-').map(Number)
-  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0))
-  const diff = (dt.getUTCDay() - ctx.state.prefs.weekStart + 7) % 7
-  return addDaysKey(anchorKey, -diff)
-}
-
-function syncPrivacyUI(ctx: EventsCtx): void {
-  const { prefShowCard, prefShowCity, prefAnonQa, tzSelect } = ctx.els
-  if (prefShowCard) {
-    prefShowCard.checked = ctx.state.prefs.showCard
-  }
-  if (prefShowCity) {
-    prefShowCity.checked = ctx.state.prefs.showCity
-  }
-  if (prefAnonQa) {
-    prefAnonQa.checked = ctx.state.prefs.anonQa
-  }
-  if (tzSelect) {
-    tzSelect.value = ctx.state.prefs.tz
-  }
-  ctx.root.querySelectorAll<HTMLElement>('[data-week-start]').forEach((b) => {
-    if (Number(b.dataset.weekStart) === ctx.state.prefs.weekStart) {
-      b.dataset.active = 'true'
-    } else {
-      delete b.dataset.active
-    }
-  })
-  ctx.root.querySelectorAll<HTMLElement>('[data-hour-fmt]').forEach((b) => {
-    if (b.dataset.hourFmt === ctx.state.prefs.hourFmt) {
-      b.dataset.active = 'true'
-    } else {
-      delete b.dataset.active
-    }
-  })
-}
-
-function updateFilterRibbon(ctx: EventsCtx): void {
-  const { filterRibbon, filterRibbonLabel } = ctx.els
-  const active: string[] = []
-  if (ctx.state.format !== 'all') {
-    active.push(formatLabel(ctx.state.format))
-  }
-  if (ctx.state.topic) {
-    active.push(`#${ctx.state.topic}`)
-  }
-  if (ctx.state.search.trim()) {
-    active.push(`"${ctx.state.search.trim()}"`)
-  }
-  if (ctx.state.freeOnly) {
-    active.push('Free only')
-  }
-  if (ctx.state.hidePast) {
-    active.push('Upcoming only')
-  }
-  if (ctx.state.hideFull) {
-    active.push('Open seats')
-  }
-  if (filterRibbon && filterRibbonLabel) {
-    filterRibbon.hidden = active.length === 0
-    filterRibbonLabel.textContent = active.join(' · ')
-  }
-  ctx.root.querySelectorAll<HTMLElement>('[data-set-format]').forEach((b) => {
-    if (b.dataset.setFormat === ctx.state.format) {
-      b.dataset.active = 'true'
-    } else {
-      delete b.dataset.active
-    }
-  })
-  ctx.root.querySelectorAll<HTMLElement>('[data-filter-topic]').forEach((b) => {
-    if (b.dataset.filterTopic === ctx.state.topic) {
-      b.dataset.active = 'true'
-    } else {
-      delete b.dataset.active
-    }
-  })
-}
-
-function moveViewGlider(ctx: EventsCtx): void {
-  const { viewGlider, viewTabsEl } = ctx.els
-  if (!viewGlider || !viewTabsEl) {
-    return
-  }
-  const active = viewTabsEl.querySelector<HTMLElement>(
-    '.vt-btn[data-active="true"]'
-  )
-  if (!active || active.offsetWidth === 0) {
-    return
-  }
-  viewGlider.style.width = `${active.offsetWidth}px`
-  viewGlider.style.transform = `translate3d(${active.offsetLeft - 3}px, 0, 0)`
-}
-
-function updatePeriodLabel(ctx: EventsCtx): void {
-  const { periodLabel } = ctx.els
-  if (!periodLabel) {
-    return
-  }
-  if (ctx.state.view === 'month') {
-    const dt = new Date(Date.UTC(ctx.state.cursorYear, ctx.state.cursorMonth, 15))
-    periodLabel.textContent = new Intl.DateTimeFormat('en-US', {
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(dt)
-    return
-  }
-  if (ctx.state.view === 'week') {
-    const sKey = getWeekStartKey(ctx, ctx.state.weekAnchorKey)
-    const eKey = addDaysKey(sKey, 6)
-    const a = new Intl.DateTimeFormat('en-US', {
+function renderPeriodLabel(
+  root: HTMLElement,
+  state: EventsState
+): void {
+  const lbl = el(root, 'ev-period-label')
+  if (!lbl) return
+  if (state.view === 'week') {
+    const startKey = getWeekStartKey(
+      state.weekAnchorKey,
+      state.prefs.weekStart
+    )
+    const endKey = addDaysKey(startKey, 6)
+    const [sy = 2026, sm = 12, sd = 1] = startKey
+      .split('-')
+      .map(Number)
+    const [ey = 2026, em = 12, ed = 1] = endKey.split('-').map(Number)
+    const f = new Intl.DateTimeFormat('en-US', {
       month: 'short',
       day: 'numeric',
       timeZone: 'UTC'
-    }).format(new Date(`${sKey}T12:00:00Z`))
-    const b = new Intl.DateTimeFormat('en-US', {
-      month: 'short',
-      day: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${eKey}T12:00:00Z`))
-    periodLabel.textContent = `${a} – ${b}`
+    })
+    lbl.textContent = `${f.format(new Date(Date.UTC(sy, sm - 1, sd, 12)))} – ${f.format(new Date(Date.UTC(ey, em - 1, ed, 12)))}`
     return
   }
-  periodLabel.textContent =
-    ctx.state.view === 'agenda' ? 'Schedule' : 'Venue Map'
-}
-
-function renderMonth(ctx: EventsCtx): void {
-  const { monthWeekdays, monthGrid, monthStatLine } = ctx.els
-  if (!monthWeekdays || !monthGrid) {
-    return
-  }
-  const list = filteredEvents(ctx)
-  const todayKey = getParts(new Date(getClockAnchor()), ctx.state.prefs.tz).key
-  const wkNames =
-    ctx.state.prefs.weekStart === 1
-      ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-      : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-  monthWeekdays.innerHTML = wkNames
-    .map(
-      (n) =>
-        `<span class="${n === 'Sat' || n === 'Sun' ? 'is-wknd' : ''}">${n}</span>`
-    )
-    .join('')
-
-  const first = new Date(
-    Date.UTC(ctx.state.cursorYear, ctx.state.cursorMonth, 1, 12, 0, 0)
+  lbl.textContent = formatMonthShort(
+    state.cursorYear,
+    state.cursorMonth
   )
-  const lead = (first.getUTCDay() - ctx.state.prefs.weekStart + 7) % 7
-  const daysInMonth = new Date(
-    Date.UTC(ctx.state.cursorYear, ctx.state.cursorMonth + 1, 0)
-  ).getUTCDate()
-  const cells = lead + daysInMonth > 35 ? 42 : 35
-
-  const byDay: Record<string, TempoEvent[]> = {}
-  for (const ev of list) {
-    const k = getParts(new Date(ev.start), ctx.state.prefs.tz).key
-    if (!byDay[k]) {
-      byDay[k] = []
-    }
-    byDay[k].push(ev)
-  }
-
-  let monthCount = 0
-  const frag = document.createDocumentFragment()
-  for (let i = 0; i < cells; i++) {
-    const dt = new Date(
-      Date.UTC(ctx.state.cursorYear, ctx.state.cursorMonth, 1 - lead + i, 12, 0, 0)
-    )
-    const y = dt.getUTCFullYear()
-    const m = dt.getUTCMonth()
-    const d = dt.getUTCDate()
-    const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
-    const outside = m !== ctx.state.cursorMonth
-    const dayEvents = byDay[key] ?? []
-    if (!outside) {
-      monthCount += dayEvents.length
-    }
-
-    const cell = document.createElement('div')
-    cell.className = 'day-cell'
-    if (outside) {
-      cell.classList.add('is-outside')
-    }
-    if (key === todayKey) {
-      cell.classList.add('is-today')
-    }
-    if (key === ctx.state.selectedDayKey) {
-      cell.classList.add('is-selected')
-    }
-    cell.dataset.dayKey = key
-    cell.setAttribute('role', 'gridcell')
-
-    const maxChips = 3
-    const shown = dayEvents.slice(0, maxChips)
-    const overflow = dayEvents.length - shown.length
-
-    const chipsHtml = shown
-      .map((ev) => {
-        const st = getRsvp(ctx, ev.id).status
-        const past = isEventPast(ev)
-        const active = ev.id === ctx.state.activeEventId
-        const timeStr = formatTimeOnly(
-          new Date(ev.start),
-          ctx.state.prefs.tz,
-          ctx.state.prefs.hourFmt
-        )
-        return `<button type="button" class="cal-chip is-${ev.format}${past ? ' is-past' : ''}${active ? ' is-active' : ''}" data-select-event="${ev.id}" title="${escapeHtml(ev.title)}"><span class="cc-time">${escapeHtml(timeStr)}</span><span class="cc-title">${escapeHtml(ev.title)}</span>${st === 'going' ? '<span class="cc-rsvp" aria-label="Going"></span>' : ''}</button>`
-      })
-      .join('')
-
-    const dayLabel =
-      d === 1 && outside
-        ? `${d} ${dt.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })}`
-        : String(d)
-    cell.innerHTML = `<div class="dc-head"><span class="dc-num">${dayLabel}</span><button type="button" class="dc-add" data-add-day="${key}" title="Schedule on ${key}" aria-label="Schedule event on ${key}">+</button></div><div class="dc-events">${chipsHtml}${overflow > 0 ? `<button type="button" class="dc-more" data-open-day="${key}">+${overflow} more</button>` : ''}</div>`
-    frag.appendChild(cell)
-  }
-  monthGrid.innerHTML = ''
-  monthGrid.appendChild(frag)
-  if (monthStatLine) {
-    monthStatLine.textContent = `${monthCount} ${monthCount === 1 ? 'event' : 'events'} this month · Hover any day to schedule`
-  }
 }
 
-function formatHourLabel(hour: number, hourFmt: HourFmt): string {
-  if (hourFmt === '12') {
-    const h12 = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour
-    return `${h12}${hour < 12 ? 'a' : 'p'}`
+function renderSidebarState(
+  root: HTMLElement,
+  state: EventsState
+): void {
+  const list = visibleEvents(state)
+  const conflicts = detectConflicts(
+    state.events,
+    state.rsvps,
+    state.nowMs
+  )
+  const sideCount = el(root, 'ev-side-count')
+  if (sideCount) sideCount.textContent = String(list.length)
+  const sideGoing = el(root, 'ev-side-going-count')
+  if (sideGoing)
+    sideGoing.textContent = String(goingTotalCount(state))
+  const sideSaved = el(root, 'ev-side-saved-count')
+  if (sideSaved) sideSaved.textContent = String(state.savedIds.size)
+  const goingBadge = el(root, 'ev-going-badge')
+  if (goingBadge)
+    goingBadge.textContent = String(goingTotalCount(state))
+
+  const conflictBtn = el(root, 'ev-side-conflict-btn')
+  const conflictCount = el(root, 'ev-side-conflict-count')
+  if (conflictBtn && conflictCount) {
+    conflictCount.textContent = String(conflicts.length)
+    conflictBtn.hidden = conflicts.length === 0
   }
-  return `${String(hour).padStart(2, '0')}:00`
-}
 
-function renderWeek(ctx: EventsCtx): void {
-  const { weekHeadRow, weekHoursCol, weekDaysCols, weekNowLine, weekScroll } =
-    ctx.els
-  if (!weekHeadRow || !weekHoursCol || !weekDaysCols) {
-    return
-  }
-  const list = filteredEvents(ctx)
-  const nowDt = new Date(getClockAnchor())
-  const todayKey = getParts(nowDt, ctx.state.prefs.tz).key
-  const startKey = getWeekStartKey(ctx, ctx.state.weekAnchorKey)
-  const days = Array.from({ length: 7 }, (_, i) => addDaysKey(startKey, i))
-
-  weekHeadRow.innerHTML =
-    `<div class="wh-tz">${escapeHtml(tzShortLabel(nowDt, ctx.state.prefs.tz))}</div>` +
-    days
-      .map((k) => {
-        const [y, m, d] = k.split('-').map(Number)
-        const wName = new Intl.DateTimeFormat('en-US', {
-          weekday: 'short',
-          timeZone: 'UTC'
-        }).format(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)))
-        return `<div class="wh-day${k === todayKey ? ' is-today' : ''}"><span>${wName}</span><strong>${d}</strong></div>`
-      })
-      .join('')
-
-  if (!weekHoursCol.childElementCount) {
-    weekHoursCol.innerHTML = Array.from(
-      { length: 24 },
-      (_, h) =>
-        `<div class="hour-lbl">${formatHourLabel(h, ctx.state.prefs.hourFmt)}</div>`
-    ).join('')
-  } else {
-    weekHoursCol.querySelectorAll('.hour-lbl').forEach((el, h) => {
-      el.textContent = formatHourLabel(h, ctx.state.prefs.hourFmt)
+  root
+    .querySelectorAll<HTMLButtonElement>('[data-format]')
+    .forEach((btn) => {
+      const active = btn.dataset.format === state.format
+      btn.classList.toggle('is-active', active)
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false')
     })
-  }
 
-  const byDay: Record<string, OverlapItem[]> = {}
-  for (const k of days) {
-    byDay[k] = []
-  }
-  for (const ev of list) {
-    const s = new Date(ev.start)
-    const sp = getParts(s, ctx.state.prefs.tz)
-    if (byDay[sp.key]) {
-      const startMin = sp.hour * 60 + sp.minute
-      const endMin = Math.min(1440, startMin + ev.durationMin)
-      byDay[sp.key].push({ ev, startMin, endMin })
-    }
-    const e = new Date(s.getTime() + ev.durationMin * 60000 - 1000)
-    const ep = getParts(e, ctx.state.prefs.tz)
-    if (ep.key !== sp.key && byDay[ep.key]) {
-      const endMin = Math.max(20, ep.hour * 60 + ep.minute)
-      byDay[ep.key].push({ ev, startMin: 0, endMin })
-    }
-  }
-
-  const frag = document.createDocumentFragment()
-  for (const k of days) {
-    const col = document.createElement('div')
-    col.className = `wk-col${k === todayKey ? ' is-today' : ''}`
-    const slots = Array.from(
-      { length: 24 },
-      (_, h) =>
-        `<button type="button" class="wk-slot" data-add-slot="${k}|${String(h).padStart(2, '0')}:00" aria-label="Schedule ${k} at ${String(h).padStart(2, '0')}:00"></button>`
-    ).join('')
-    const placed = layoutOverlaps(byDay[k])
-    const evHtml = placed
-      .map((item) => {
-        const top = (item.startMin / 60) * HOUR_PX
-        const height = Math.max(
-          28,
-          ((item.endMin - item.startMin) / 60) * HOUR_PX - 2
-        )
-        const widthPct = 100 / item.cols
-        const leftPct = item.col * widthPct
-        const tStr = formatTimeOnly(
-          new Date(item.ev.start),
-          ctx.state.prefs.tz,
-          ctx.state.prefs.hourFmt
-        )
-        const active = item.ev.id === ctx.state.activeEventId
-        const past = isEventPast(item.ev)
-        return `<button type="button" class="wk-event is-${item.ev.format}${active ? ' is-active' : ''}${past ? ' is-past' : ''}" data-select-event="${item.ev.id}" style="top:${top}px;height:${height}px;left:calc(${leftPct}% + 2px);width:calc(${widthPct}% - 4px)"><strong>${escapeHtml(item.ev.title)}</strong><span>${escapeHtml(tStr)}</span></button>`
-      })
-      .join('')
-    col.innerHTML = slots + evHtml
-    frag.appendChild(col)
-  }
-  weekDaysCols.innerHTML = ''
-  weekDaysCols.appendChild(frag)
-
-  const nowInWeek = days.includes(todayKey)
-  if (weekNowLine) {
-    weekNowLine.hidden = !nowInWeek
-    if (nowInWeek) {
-      const np = getParts(nowDt, ctx.state.prefs.tz)
-      weekNowLine.style.top = `${((np.hour * 60 + np.minute) / 60) * HOUR_PX}px`
-    }
-  }
-
-  if (!ctx.state.weekScrolledOnce && weekScroll) {
-    ctx.state.weekScrolledOnce = true
-    requestAnimationFrame(() => {
-      weekScroll.scrollTop = HOUR_PX * 7.5
+  root
+    .querySelectorAll<HTMLButtonElement>('[data-city]')
+    .forEach((btn) => {
+      const active = btn.dataset.city === state.city
+      btn.classList.toggle('is-active', active)
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false')
     })
+
+  root
+    .querySelectorAll<HTMLButtonElement>('[data-topic]')
+    .forEach((btn) => {
+      btn.classList.toggle(
+        'is-active',
+        btn.dataset.topic === state.topic
+      )
+    })
+
+  root
+    .querySelectorAll<HTMLButtonElement>('[data-week-start]')
+    .forEach((btn) => {
+      btn.classList.toggle(
+        'is-active',
+        Number(btn.dataset.weekStart) === state.prefs.weekStart
+      )
+    })
+
+  root
+    .querySelectorAll<HTMLButtonElement>('[data-hour-fmt]')
+    .forEach((btn) => {
+      btn.classList.toggle(
+        'is-active',
+        btn.dataset.hourFmt === state.prefs.hourFmt
+      )
+    })
+
+  root
+    .querySelectorAll<HTMLButtonElement>('[data-quick-filter]')
+    .forEach((btn) => {
+      const kind = btn.dataset.quickFilter
+      const active =
+        (kind === 'saved' && state.savedOnly) ||
+        (kind === 'upcoming' &&
+          !state.savedOnly &&
+          state.asideTab === 'event')
+      btn.classList.toggle('is-active', active)
+    })
+
+  const fltFree = el<HTMLInputElement>(root, 'ev-flt-free')
+  if (fltFree) fltFree.checked = state.freeOnly
+  const fltPast = el<HTMLInputElement>(root, 'ev-flt-hide-past')
+  if (fltPast) fltPast.checked = state.hidePast
+  const fltFull = el<HTMLInputElement>(root, 'ev-flt-hide-full')
+  if (fltFull) fltFull.checked = state.hideFull
+  const prefCard = el<HTMLInputElement>(root, 'ev-pref-show-card')
+  if (prefCard) prefCard.checked = state.prefs.showCard
+  const prefCity = el<HTMLInputElement>(root, 'ev-pref-show-city')
+  if (prefCity) prefCity.checked = state.prefs.showCity
+  const prefAnon = el<HTMLInputElement>(root, 'ev-pref-anon-qa')
+  if (prefAnon) prefAnon.checked = state.prefs.anonQa
+  const tzSel = el<HTMLSelectElement>(root, 'ev-tz-select')
+  if (tzSel) tzSel.value = state.prefs.tz
+
+  const chips: string[] = []
+  if (state.format !== 'all')
+    chips.push(FORMAT_META[state.format].label)
+  if (state.city !== 'all') chips.push(state.city)
+  if (state.topic !== 'all') chips.push(state.topic)
+  if (state.freeOnly) chips.push('Free only')
+  if (state.hideFull) chips.push('Open seats')
+  if (state.savedOnly) chips.push('Saved')
+  if (state.search.trim()) chips.push(`“${state.search.trim()}”`)
+
+  const ribbon = el(root, 'ev-filter-ribbon')
+  const ribbonLbl = el(root, 'ev-filter-ribbon-label')
+  const resetBtn = el(root, 'ev-reset-filters-btn')
+  if (ribbon && ribbonLbl) {
+    ribbon.hidden = chips.length === 0
+    ribbonLbl.textContent = `${list.length} matching · ${chips.join(' · ')}`
+  }
+  if (resetBtn) {
+    resetBtn.hidden = chips.length === 0 && state.hidePast
   }
 }
 
-function renderAgenda(ctx: EventsCtx): void {
-  const { nextHero, agendaGroups, agendaEmpty } = ctx.els
-  if (!nextHero || !agendaGroups || !agendaEmpty) {
+function renderAgenda(root: HTMLElement, state: EventsState): void {
+  const list = visibleEvents(state)
+  const hero = el(root, 'ev-next-hero')
+  const groupsEl = el(root, 'ev-agenda-groups')
+  const emptyEl = el(root, 'ev-agenda-empty')
+  if (!hero || !groupsEl || !emptyEl) return
+
+  const tz = resolveTz(state.prefs.tz)
+  const featured = getNextFeaturedEvent(list, state.nowMs)
+
+  if (!list.length || !featured) {
+    hero.hidden = true
+    groupsEl.innerHTML = ''
+    emptyEl.hidden = false
     return
   }
-  const nowMs = getClockAnchor()
-  const todayParts = getParts(new Date(nowMs), ctx.state.prefs.tz)
-  const tomorrowKey = addDaysKey(todayParts.key, 1)
-  const list = filteredEvents(ctx)
 
-  const heroEv = list.find((ev) => !isEventPast(ev)) ?? null
-  if (heroEv) {
-    const cd = fmtCountdown(heroEv, nowMs)
-    const startDt = new Date(heroEv.start)
-    const loc =
-      heroEv.format === 'virtual'
-        ? heroEv.platform || 'Online'
-        : `${heroEv.venue ?? ''} · ${heroEv.city ?? ''}`
-    const rsvp = getRsvp(ctx, heroEv.id)
-    nextHero.innerHTML = `
-      <div class="nh-media"><img src="${heroEv.image}" alt="${escapeHtml(heroEv.title)}" /></div>
-      <div class="nh-body">
-        <div class="nh-top">
-          <span class="fmt-pill is-${heroEv.format}"><i class="fmt-dot is-${heroEv.format}"></i>${formatLabel(heroEv.format)}</span>
-          <span class="countdown-pill${cd.kind === 'live' ? ' is-live' : ''}" data-countdown-id="${heroEv.id}">${escapeHtml(cd.text)}</span>
-        </div>
-        <h3><button type="button" data-select-event="${heroEv.id}">${escapeHtml(heroEv.title)}</button></h3>
-        <p>${escapeHtml(formatTimeOnly(startDt, ctx.state.prefs.tz, ctx.state.prefs.hourFmt))} · ${escapeHtml(loc)}</p>
-        <div class="nh-foot">
-          <button type="button" class="primary-pill" data-select-event="${heroEv.id}">View details</button>
-          ${heroEv.format !== 'physical' ? `<button type="button" class="ghost-pill" data-open-room="${heroEv.id}">Pre-join room</button>` : ''}
-          ${heroEv.format !== 'virtual' && rsvp.status === 'going' ? `<button type="button" class="ghost-pill" data-open-pass="${heroEv.id}">Open pass</button>` : ''}
-        </div>
-      </div>`
-  } else {
-    nextHero.innerHTML = ''
-  }
+  emptyEl.hidden = true
+  hero.hidden = false
+  hero.dataset.selectEvent = featured.id
 
-  if (!list.length) {
-    agendaGroups.innerHTML = ''
-    agendaEmpty.hidden = false
-    return
-  }
-  agendaEmpty.hidden = true
+  const fStart = new Date(featured.start)
+  const fCd = formatCountdown(featured, state.nowMs)
+  const fRsvp = activeRsvp(state, featured.id)
+  const fGoing = fRsvp.status === 'going'
+  const fWait = fRsvp.status === 'waitlist'
+  const fFull = isEventFull(featured)
 
-  const groups: Record<string, TempoEvent[]> = {}
+  hero.innerHTML = `
+    <div class='ev-hero-media'>
+      <img src='${escapeHtml(featured.image)}' alt='${escapeHtml(featured.title)}' loading='eager' referrerpolicy='no-referrer' />
+    </div>
+    <div class='ev-hero-copy'>
+      <div class='ev-eyebrow'>
+        <span class='ev-fmt-dot is-${featured.format}'></span>
+        <span>${FORMAT_META[featured.format].label}</span>
+        <span aria-hidden='true'>·</span>
+        <span>${escapeHtml(featured.topic)}</span>
+        <span aria-hidden='true'>·</span>
+        <span class='ev-hero-countdown${fCd.state === 'live' ? ' is-live' : ''}'>${escapeHtml(fCd.label)}</span>
+      </div>
+      <h1 class='ev-hero-title'>${escapeHtml(featured.title)}</h1>
+      <p class='ev-hero-excerpt'>${escapeHtml(extractSummary(featured.desc, 155))}</p>
+      <div class='ev-hero-meta'>
+        <span>${escapeHtml(formatShortDate(fStart, tz))} · ${escapeHtml(formatTimeOnly(fStart, tz, state.prefs.hourFmt))} ${escapeHtml(tzShortLabel(tz, fStart))}</span>
+        ${featured.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(featured.venue ?? '')}, ${escapeHtml(featured.city)}</span>` : ''}
+        <span aria-hidden='true'>·</span>
+        <span>${escapeHtml(featured.price)}</span>
+      </div>
+      <div class='ev-hero-actions'>
+        <button type='button' class='ev-primary-btn${fGoing || fWait ? ' is-active' : ''}' data-quick-rsvp='${escapeHtml(featured.id)}'>
+          ${ic(fGoing ? 'check' : fWait ? 'clock' : 'plus', 14)}
+          <span>${fGoing ? 'Going' : fWait ? 'Waitlisted' : fFull ? 'Join waitlist' : 'RSVP going'}</span>
+        </button>
+        <button type='button' class='ev-ghost-btn' data-select-event='${escapeHtml(featured.id)}'>View details</button>
+      </div>
+    </div>
+  `
+
+  const grouped: { key: string; items: TempoEvent[] }[] = []
   for (const ev of list) {
-    const k = getParts(new Date(ev.start), ctx.state.prefs.tz).key
-    if (!groups[k]) {
-      groups[k] = []
+    const key = getParts(new Date(ev.start), tz).key
+    const last = grouped[grouped.length - 1]
+    if (last && last.key === key) {
+      last.items.push(ev)
+    } else {
+      grouped.push({ key, items: [ev] })
     }
-    groups[k].push(ev)
   }
 
-  agendaGroups.innerHTML = Object.keys(groups)
-    .sort()
-    .map((dayKey) => {
-      const heading = formatDayHeading(dayKey, todayParts.key, tomorrowKey)
-      const cards = groups[dayKey]
+  groupsEl.innerHTML = grouped
+    .map((group) => {
+      const rows = group.items
         .map((ev) => {
-          const s = new Date(ev.start)
-          const e = new Date(s.getTime() + ev.durationMin * 60000)
-          const st = getRsvp(ctx, ev.id).status
+          const dt = new Date(ev.start)
           const full = isEventFull(ev)
-          const past = isEventPast(ev)
-          const active = ev.id === ctx.state.activeEventId
-          const cd = fmtCountdown(ev, nowMs)
-          const host = MEMBERS[ev.hostId] ?? MEMBERS.maya
-          const diffVenueTz =
-            Boolean(ev.venueTz) &&
-            tzShortLabel(s, ev.venueTz ?? '') !==
-              tzShortLabel(s, ctx.state.prefs.tz)
-          const origTime = diffVenueTz
-            ? `${formatTimeOnly(s, ev.venueTz ?? '', ctx.state.prefs.hourFmt)} ${ev.city ?? ''}`
-            : ''
-          const locStr =
-            ev.format === 'virtual'
-              ? `${ev.platform ?? 'Online'} · Online`
-              : ev.format === 'hybrid'
-                ? `${ev.venue ?? ''}, ${ev.city ?? ''} + ${ev.platform ?? 'Online'}`
-                : `${ev.venue ?? ''}, ${ev.city ?? ''}`
-          const capTxt =
-            ev.capacity === 0
-              ? `${ev.goingCount} going`
-              : full
-                ? `Full · ${ev.goingCount}/${ev.capacity}`
-                : `${ev.goingCount}/${ev.capacity} seats`
-          const btnLabel =
-            st === 'going'
-              ? 'Going ✓'
-              : st === 'maybe'
+          const past = isEventPast(ev, state.nowMs)
+          const left = seatsRemaining(ev)
+          const host = state.members[ev.hostId]
+          const rec = activeRsvp(state, ev.id)
+          const statusNote =
+            rec.status === 'going'
+              ? 'Going'
+              : rec.status === 'maybe'
                 ? 'Maybe'
-                : st === 'waitlist'
-                  ? 'Waitlisted'
+                : rec.status === 'waitlist'
+                  ? 'Waitlist'
                   : full
-                    ? 'Waitlist'
-                    : 'RSVP'
+                    ? 'Full'
+                    : left !== null
+                      ? `${left} left`
+                      : 'Open'
+          const localVenueDiff =
+            ev.venueTz && ev.venueTz !== tz
+              ? ` (${formatTimeOnly(dt, ev.venueTz, state.prefs.hourFmt)} ${tzShortLabel(ev.venueTz, dt)} local)`
+              : ''
           return `
-            <article class="ev-card${active ? ' is-active' : ''}${past ? ' is-past' : ''}">
-              <div class="evc-time">
-                <strong>${escapeHtml(formatTimeOnly(s, ctx.state.prefs.tz, ctx.state.prefs.hourFmt))}</strong>
-                <span>to ${escapeHtml(formatTimeOnly(e, ctx.state.prefs.tz, ctx.state.prefs.hourFmt))}</span>
-                ${origTime ? `<span class="evc-orig">${escapeHtml(origTime)}</span>` : ''}
+            <article class='ev-row${ev.id === state.activeEventId ? ' is-selected' : ''}${past ? ' is-past' : ''}' data-select-event='${escapeHtml(ev.id)}'>
+              <div class='ev-row-time'>
+                <time datetime='${escapeHtml(ev.start)}'>${escapeHtml(formatTimeOnly(dt, tz, state.prefs.hourFmt))}</time>
+                <small>${escapeHtml(formatDuration(ev.durationMin))}</small>
               </div>
-              <div class="evc-main">
-                <div class="evc-badges">
-                  <span class="fmt-pill is-${ev.format}"><i class="fmt-dot is-${ev.format}"></i>${formatLabel(ev.format)}</span>
-                  <span class="countdown-pill${cd.kind === 'live' ? ' is-live' : cd.kind === 'past' ? ' is-past' : ''}" data-countdown-id="${ev.id}">${escapeHtml(cd.text)}</span>
-                  <span class="cap-chip${full ? ' is-full' : ''}">${escapeHtml(capTxt)}</span>
+              <div class='ev-row-main'>
+                <div class='ev-row-eyebrow'>
+                  <span class='ev-fmt-dot is-${ev.format}'></span>
+                  <span>${FORMAT_META[ev.format].label}</span>
+                  <span aria-hidden='true'>·</span>
+                  <span>${escapeHtml(ev.topic)}</span>
+                  ${full ? `<span aria-hidden='true'>·</span><span class='is-warn-text'>Waitlist</span>` : ''}
+                  ${state.savedIds.has(ev.id) ? `<span aria-hidden='true'>·</span><span>Saved</span>` : ''}
                 </div>
-                <h4><button type="button" data-select-event="${ev.id}">${escapeHtml(ev.title)}</button></h4>
-                <div class="evc-loc">${escapeHtml(locStr)}</div>
-                <div class="evc-meta">
-                  <button type="button" class="member-pill" data-open-member="${host.id}">
-                    <img src="${host.avatar}" alt="" class="avatar xs${host.illus ? ' is-illus' : ''}" />
-                    <span>${escapeHtml(host.name)}</span>
-                  </button>
-                  <span>#${escapeHtml(ev.topic)}</span>
-                  <span>${escapeHtml(ev.price || 'Free')}</span>
-                </div>
+                <h3 class='ev-row-title'>${escapeHtml(ev.title)}</h3>
+                <p class='ev-row-meta'>${escapeHtml(
+                  [
+                    ev.city
+                      ? `${ev.venue ?? ''} · ${ev.city}`
+                      : (ev.platform ?? 'Online'),
+                    host?.name ?? '',
+                    !isEventFree(ev) ? ev.price : ''
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                )}${escapeHtml(localVenueDiff)}</p>
               </div>
-              <div class="evc-side">
-                <button type="button" class="evc-thumb" data-select-event="${ev.id}"><img src="${ev.image}" alt="" loading="lazy" /></button>
-                <button type="button" class="rsvp-quick" data-quick-rsvp="${ev.id}" data-status="${st}">${btnLabel}</button>
+              <div class='ev-row-side'>
+                <span class='ev-row-cap'>${ev.goingCount + (rec.status === 'going' ? 1 + rec.plusOne : 0)}${ev.capacity > 0 ? `/${ev.capacity}` : ''}</span>
+                <small class='${rec.status === 'going' ? 'is-active-text' : full ? 'is-warn-text' : ''}'>${escapeHtml(statusNote)}</small>
               </div>
-            </article>`
+            </article>
+          `
         })
         .join('')
-      return `<section class="ag-group"><div class="ag-date-head${dayKey === todayParts.key ? ' is-today' : ''}">${escapeHtml(heading)}<span>${groups[dayKey].length}</span></div>${cards}</section>`
+      return `
+        <section class='ev-day-group'>
+          <h2 class='ev-day-heading'>${escapeHtml(formatDayHeading(group.key, state.todayKey))}</h2>
+          <div class='ev-day-list'>${rows}</div>
+        </section>
+      `
     })
     .join('')
 }
 
-function renderWorldMap(ctx: EventsCtx): void {
-  const { mapCountEl, worldMapEl, worldMapFallback } = ctx.els
-  const venues = filteredEvents(ctx).filter(
-    (ev) =>
-      ev.format !== 'virtual' &&
-      typeof ev.lat === 'number' &&
-      typeof ev.lng === 'number'
-  )
-  const scoped =
-    ctx.state.cityFilter === 'all'
-      ? venues
-      : venues.filter((v) => v.city === ctx.state.cityFilter)
-  if (mapCountEl) {
-    mapCountEl.textContent = `${scoped.length} ${scoped.length === 1 ? 'venue' : 'venues'}`
+function renderMonth(root: HTMLElement, state: EventsState): void {
+  const wdEl = el(root, 'ev-month-weekdays')
+  const gridEl = el(root, 'ev-month-grid')
+  const statEl = el(root, 'ev-month-stat')
+  const stripEl = el(root, 'ev-day-strip')
+  if (!wdEl || !gridEl) return
+
+  const tz = resolveTz(state.prefs.tz)
+  const list = visibleEvents(state)
+  const days =
+    state.prefs.weekStart === 1
+      ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+      : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  wdEl.innerHTML = days
+    .map((d) => `<div class='ev-month-wd'>${d}</div>`)
+    .join('')
+
+  const byDay = new Map<string, TempoEvent[]>()
+  for (const ev of list) {
+    const key = getParts(new Date(ev.start), tz).key
+    const arr = byDay.get(key)
+    if (arr) arr.push(ev)
+    else byDay.set(key, [ev])
   }
-  ctx.root.querySelectorAll<HTMLElement>('[data-city]').forEach((b) => {
-    if (b.dataset.city === ctx.state.cityFilter) {
-      b.dataset.active = 'true'
+
+  const cells = getMonthGridCells(
+    state.cursorYear,
+    state.cursorMonth,
+    state.prefs.weekStart,
+    state.todayKey
+  )
+  const monthPrefix = `${state.cursorYear}-${String(state.cursorMonth).padStart(2, '0')}-`
+  const monthCount = list.filter((ev) =>
+    getParts(new Date(ev.start), tz).key.startsWith(monthPrefix)
+  ).length
+  if (statEl) {
+    statEl.textContent = `${monthCount} events in ${formatMonthTitle(state.cursorYear, state.cursorMonth)}`
+  }
+
+  gridEl.innerHTML = cells
+    .map((cell) => {
+      const items = byDay.get(cell.key) ?? []
+      const shown = items.slice(0, 3)
+      const overflow = items.length - shown.length
+      return `
+        <div class='ev-day-cell${cell.inMonth ? '' : ' is-outside'}${cell.isToday ? ' is-today' : ''}${cell.key === state.selectedDayKey ? ' is-selected' : ''}' data-select-day='${cell.key}'>
+          <div class='ev-day-cell-head'>
+            <span class='ev-day-num'>${cell.day}</span>
+            <button type='button' class='ev-day-add' data-host-date='${cell.key}' aria-label='Host event on ${cell.key}'>${ic('plus', 12)}</button>
+          </div>
+          ${shown
+            .map((ev) => {
+              const dt = new Date(ev.start)
+              const tip = `${formatTimeOnly(dt, tz, state.prefs.hourFmt)} · ${ev.title}`
+              return `
+            <button type='button' class='ev-cal-ev${ev.id === state.activeEventId ? ' is-active' : ''}' data-select-event='${escapeHtml(ev.id)}' title='${escapeHtml(tip)}'>
+              <span class='ev-fmt-dot is-${ev.format}'></span>
+              <span>${escapeHtml(ev.title)}</span>
+            </button>
+          `
+            })
+            .join('')}
+          ${overflow > 0 ? `<button type='button' class='ev-cal-more' data-select-day='${cell.key}'>+${overflow} more</button>` : ''}
+        </div>
+      `
+    })
+    .join('')
+
+  if (stripEl) {
+    const selectedItems = byDay.get(state.selectedDayKey) ?? []
+    if (selectedItems.length > 0) {
+      stripEl.hidden = false
+      stripEl.innerHTML = `
+        <h3>${escapeHtml(formatDayHeading(state.selectedDayKey, state.todayKey))}</h3>
+        <div class='ev-day-list'>
+          ${selectedItems
+            .map(
+              (ev) => `
+            <article class='ev-row${ev.id === state.activeEventId ? ' is-selected' : ''}' data-select-event='${escapeHtml(ev.id)}'>
+              <div class='ev-row-time'>
+                <time>${escapeHtml(formatTimeOnly(new Date(ev.start), tz, state.prefs.hourFmt))}</time>
+                <small>${escapeHtml(formatDuration(ev.durationMin))}</small>
+              </div>
+              <div class='ev-row-main'>
+                <div class='ev-row-eyebrow'>
+                  <span class='ev-fmt-dot is-${ev.format}'></span>
+                  <span>${FORMAT_META[ev.format].label}</span>
+                  <span aria-hidden='true'>·</span>
+                  <span>${escapeHtml(ev.topic)}</span>
+                </div>
+                <h3 class='ev-row-title'>${escapeHtml(ev.title)}</h3>
+              </div>
+              <div class='ev-row-side'>
+                <span class='ev-row-cap'>${ev.goingCount}${ev.capacity > 0 ? `/${ev.capacity}` : ''}</span>
+              </div>
+            </article>
+          `
+            )
+            .join('')}
+        </div>
+      `
     } else {
-      delete b.dataset.active
+      stripEl.hidden = true
+      stripEl.innerHTML = ''
     }
-  })
-  if (!worldMapEl) {
-    return
   }
-
-  void ensureLeaflet()
-    .then((L) => {
-      if (cleanupIfDetached(ctx)) {
-        return
-      }
-      if (worldMapFallback) {
-        worldMapFallback.hidden = true
-      }
-      if (!ctx.state.worldMap) {
-        const map = L.map(worldMapEl, { scrollWheelZoom: true }).setView(
-          [39.5, 18],
-          2
-        )
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 18,
-          attribution: '&copy; OpenStreetMap'
-        }).addTo(map)
-        ctx.state.worldMap = map
-      }
-      const map = ctx.state.worldMap
-      for (const m of ctx.state.worldMarkers) {
-        map.removeLayer(m)
-      }
-      ctx.state.worldMarkers = []
-      for (const ev of scoped) {
-        if (typeof ev.lat !== 'number' || typeof ev.lng !== 'number') {
-          continue
-        }
-        const icon = L.divIcon({
-          className: '',
-          html: `<div class="tempo-pin is-${ev.format}${ev.id === ctx.state.activeEventId ? ' is-active' : ''}"></div>`,
-          iconSize: [16, 16],
-          iconAnchor: [8, 8]
-        })
-        const marker = L.marker([ev.lat, ev.lng], { icon }).addTo(map)
-        marker.bindPopup(
-          `<strong>${escapeHtml(ev.title)}</strong><br/>${escapeHtml(ev.venue)}, ${escapeHtml(ev.city)}`
-        )
-        marker.on('click', () => {
-          ctx.state.activeEventId = ev.id
-          switchCtxTab(ctx, 'event')
-        })
-        ctx.state.worldMarkers.push(marker)
-      }
-      setTimeout(() => {
-        if (cleanupIfDetached(ctx) || !ctx.state.worldMap) {
-          return
-        }
-        ctx.state.worldMap.invalidateSize()
-        const cityMeta = CITY_COORDS[ctx.state.cityFilter]
-        if (ctx.state.cityFilter !== 'all' && cityMeta) {
-          ctx.state.worldMap.flyTo([cityMeta.lat, cityMeta.lng], cityMeta.zoom, {
-            duration: 0.7
-          })
-        } else if (scoped.length === 1 && typeof scoped[0].lat === 'number' && typeof scoped[0].lng === 'number') {
-          ctx.state.worldMap.setView([scoped[0].lat, scoped[0].lng], 12)
-        } else if (scoped.length > 1) {
-          const group = L.featureGroup(ctx.state.worldMarkers)
-          ctx.state.worldMap.fitBounds(group.getBounds().pad(0.28), {
-            maxZoom: 6
-          })
-        }
-      }, 80)
-    })
-    .catch(() => {
-      if (worldMapFallback) {
-        worldMapFallback.hidden = false
-        worldMapFallback.innerHTML =
-          '<strong>Map tiles unavailable</strong><span>Use Agenda or Event Inspector for full street addresses and links.</span>'
-      }
-    })
 }
 
-function renderDaySummary(ctx: EventsCtx, dayKey: string): void {
-  const { ctxPanelEvent } = ctx.els
-  if (!ctxPanelEvent) {
-    return
-  }
-  destroyMiniMap(ctx)
-  const dayEvents = filteredEvents(ctx).filter(
-    (ev) => getParts(new Date(ev.start), ctx.state.prefs.tz).key === dayKey
+function renderWeek(root: HTMLElement, state: EventsState): void {
+  const headEl = el(root, 'ev-week-head')
+  const hoursEl = el(root, 'ev-week-hours')
+  const colsEl = el(root, 'ev-week-cols')
+  const nowEl = el(root, 'ev-week-now')
+  const scrollEl = el(root, 'ev-week-scroll')
+  if (!headEl || !hoursEl || !colsEl) return
+
+  const tz = resolveTz(state.prefs.tz)
+  const list = visibleEvents(state)
+  const startKey = getWeekStartKey(
+    state.weekAnchorKey,
+    state.prefs.weekStart
   )
-  const todayKey = getParts(new Date(getClockAnchor()), ctx.state.prefs.tz).key
-  const head = formatDayHeading(dayKey, todayKey, addDaysKey(todayKey, 1))
-  ctxPanelEvent.innerHTML = `
-    <div class="insp-head">
-      <div class="ih-badges"><span class="fmt-pill is-hybrid">${dayEvents.length} scheduled</span></div>
-      <h3>${escapeHtml(head)}</h3>
-    </div>
-    <div class="day-summary-list">
-      ${
-        dayEvents.length
-          ? dayEvents
-              .map(
-                (ev) =>
-                  `<button type="button" class="ds-btn" data-select-event="${ev.id}"><strong>${escapeHtml(ev.title)}</strong><span>${escapeHtml(formatTimeOnly(new Date(ev.start), ctx.state.prefs.tz, ctx.state.prefs.hourFmt))} · ${formatLabel(ev.format)}</span></button>`
-              )
-              .join('')
-          : '<p class="empty-note">Nothing scheduled on this day yet.</p>'
-      }
-    </div>
-    <button type="button" class="primary-pill" data-add-day="${dayKey}">Schedule event on this day</button>`
+  const weekKeys = Array.from({ length: 7 }, (_, i) =>
+    addDaysKey(startKey, i)
+  )
+  const wdFmt = new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    timeZone: 'UTC'
+  })
+
+  headEl.innerHTML =
+    `<div class='ev-week-dh'><span>${escapeHtml(tzShortLabel(tz))}</span></div>` +
+    weekKeys
+      .map((k) => {
+        const [y = 2026, m = 12, d = 1] = k.split('-').map(Number)
+        const lbl = wdFmt.format(new Date(Date.UTC(y, m - 1, d, 12)))
+        return `<div class='ev-week-dh${k === state.todayKey ? ' is-today' : ''}'><span>${lbl}</span><b>${d}</b></div>`
+      })
+      .join('')
+
+  hoursEl.innerHTML = Array.from({ length: 24 }, (_, h) => {
+    const label =
+      state.prefs.hourFmt === '12'
+        ? h === 0
+          ? '12 AM'
+          : h < 12
+            ? `${h} AM`
+            : h === 12
+              ? '12 PM'
+              : `${h - 12} PM`
+        : `${String(h).padStart(2, '0')}:00`
+    return `<div class='ev-week-hour-lbl'>${label}</div>`
+  }).join('')
+
+  colsEl.innerHTML = weekKeys
+    .map((key) => {
+      const dayItems = list
+        .filter((ev) => getParts(new Date(ev.start), tz).key === key)
+        .map((ev) => {
+          const p = getParts(new Date(ev.start), tz)
+          const startMin = p.hour * 60 + p.minute
+          return {
+            ev,
+            startMin,
+            endMin: startMin + Math.max(30, ev.durationMin)
+          }
+        })
+      const placed = layoutOverlaps(dayItems)
+      const blocks = placed
+        .map((item) => {
+          const top = (item.startMin / 60) * HOUR_PX
+          const height = Math.max(
+            26,
+            ((item.endMin - item.startMin) / 60) * HOUR_PX
+          )
+          const widthPct = 100 / item.cols
+          const leftPct = widthPct * item.col
+          return `
+            <button type='button' class='ev-wk-block is-${item.ev.format}${item.ev.id === state.activeEventId ? ' is-active' : ''}' data-select-event='${escapeHtml(item.ev.id)}' style='top:${top}px;height:${height}px;left:calc(${leftPct}% + 2px);width:calc(${widthPct}% - 4px)'>
+              <strong>${escapeHtml(item.ev.title)}</strong>
+              <small>${escapeHtml(formatTimeOnly(new Date(item.ev.start), tz, state.prefs.hourFmt))}</small>
+            </button>
+          `
+        })
+        .join('')
+      return `<div class='ev-week-col' data-week-col='${key}'>${blocks}</div>`
+    })
+    .join('')
+
+  if (nowEl) {
+    const nowParts = getParts(new Date(state.nowMs), tz)
+    if (weekKeys.includes(nowParts.key)) {
+      nowEl.hidden = false
+      nowEl.style.top = `${((nowParts.hour * 60 + nowParts.minute) / 60) * HOUR_PX}px`
+    } else {
+      nowEl.hidden = true
+    }
+  }
+
+  if (scrollEl && !state.weekScrolled) {
+    scrollEl.scrollTop = 8 * HOUR_PX
+    state.weekScrolled = true
+  }
 }
 
-function renderInspector(ctx: EventsCtx): void {
-  const { ctxPanelEvent, lightbox, lbImg, lbCap } = ctx.els
-  if (!ctxPanelEvent) {
+function renderMap(root: HTMLElement, state: EventsState): void {
+  const pinsEl = el(root, 'ev-map-pins')
+  const countEl = el(root, 'ev-map-count')
+  const stripEl = el(root, 'ev-venue-strip')
+  if (!pinsEl || !stripEl) return
+
+  const tz = resolveTz(state.prefs.tz)
+  const list = visibleEvents(state).filter(
+    (e) => e.city && e.lat != null && e.lng != null
+  )
+  const cityCounts = new Map<string, number>()
+  for (const ev of list) {
+    if (ev.city)
+      cityCounts.set(ev.city, (cityCounts.get(ev.city) ?? 0) + 1)
+  }
+
+  if (countEl) {
+    countEl.textContent = `${list.length} in-person / hybrid gatherings across ${cityCounts.size || CITY_NAMES.length} cities · offline vector map`
+  }
+
+  const labelOffsets: Record<
+    string,
+    { x: number; y: number; anchor: string }
+  > = {
+    'London': { x: -10, y: 4, anchor: 'end' },
+    'Berlin': { x: 10, y: -6, anchor: 'start' },
+    'Lisbon': { x: -8, y: 18, anchor: 'end' },
+    'Tbilisi': { x: 0, y: -13, anchor: 'middle' },
+    'New York': { x: 0, y: -13, anchor: 'middle' },
+    'Tokyo': { x: 0, y: -13, anchor: 'middle' }
+  }
+
+  pinsEl.innerHTML = Object.entries(state.cities)
+    .map(([city, info]) => {
+      const pt = projectGeoPoint(info.lat, info.lng, 960, 480)
+      const count = cityCounts.get(city) ?? 0
+      const dimmed = state.city !== 'all' && state.city !== city
+      const selected = state.city === city
+      const off = labelOffsets[city] ?? {
+        x: 0,
+        y: -13,
+        anchor: 'middle'
+      }
+      return `
+        <g class='ev-pin${dimmed ? ' is-dimmed' : ''}${selected ? ' is-selected' : ''}' data-map-city='${escapeHtml(city)}' transform='translate(${pt.x}, ${pt.y})'>
+          <circle class='ev-pin-halo' r='${count > 0 ? 14 : 9}' />
+          <circle class='ev-pin-dot' r='${count > 0 ? 6 : 4}' />
+          <text class='ev-pin-label' x='${off.x}' y='${off.y}' text-anchor='${off.anchor}'>${escapeHtml(city)}${count > 0 ? ` (${count})` : ''}</text>
+        </g>
+      `
+    })
+    .join('')
+
+  root
+    .querySelectorAll<HTMLButtonElement>('#ev-map-cities [data-city]')
+    .forEach((btn) => {
+      btn.classList.toggle(
+        'is-active',
+        btn.dataset.city === state.city
+      )
+    })
+
+  if (list.length === 0) {
+    stripEl.innerHTML = `<div class='ev-field-hint'>No physical or hybrid venues match the current filters.</div>`
     return
   }
-  const ev =
-    ctx.state.events.find((e) => e.id === ctx.state.activeEventId) ??
-    ctx.state.events[0]
-  if (!ev) {
-    return
+
+  stripEl.innerHTML = list
+    .map((ev) => {
+      const dt = new Date(ev.start)
+      return `
+        <button type='button' class='ev-venue-card${ev.id === state.activeEventId ? ' is-selected' : ''}' data-select-event='${escapeHtml(ev.id)}'>
+          <div class='ev-row-eyebrow'>
+            <span class='ev-fmt-dot is-${ev.format}'></span>
+            <span>${escapeHtml(ev.city ?? '')}</span>
+            <span aria-hidden='true'>·</span>
+            <span>${escapeHtml(formatShortDate(dt, tz))}</span>
+          </div>
+          <strong>${escapeHtml(ev.title)}</strong>
+          <small>${escapeHtml(ev.venue ?? '')} · ${escapeHtml(formatTimeOnly(dt, tz, state.prefs.hourFmt))}</small>
+        </button>
+      `
+    })
+    .join('')
+}
+
+function renderInspector(
+  root: HTMLElement,
+  state: EventsState
+): void {
+  const eventPanel = el(root, 'ev-panel-event')
+  const goingPanel = el(root, 'ev-panel-going')
+  if (!eventPanel || !goingPanel) return
+
+  root
+    .querySelectorAll<HTMLButtonElement>('[data-aside-tab]')
+    .forEach((tab) => {
+      const active = tab.dataset.asideTab === state.asideTab
+      tab.classList.toggle('is-active', active)
+      tab.setAttribute('aria-selected', active ? 'true' : 'false')
+    })
+  eventPanel.hidden = state.asideTab !== 'event'
+  goingPanel.hidden = state.asideTab !== 'going'
+
+  const tz = resolveTz(state.prefs.tz)
+  const ev = findEvent(state, state.activeEventId) ?? state.events[0]
+
+  if (ev) {
+    const start = new Date(ev.start)
+    const host = state.members[ev.hostId]
+    const cd = formatCountdown(ev, state.nowMs)
+    const rec = activeRsvp(state, ev.id)
+    const full = isEventFull(ev)
+    const saved = state.savedIds.has(ev.id)
+    const totalGoing =
+      ev.goingCount + (rec.status === 'going' ? 1 + rec.plusOne : 0)
+    const left =
+      ev.capacity > 0 ? Math.max(0, ev.capacity - totalGoing) : null
+    const pct =
+      ev.capacity > 0
+        ? Math.min(100, Math.round((totalGoing / ev.capacity) * 100))
+        : 0
+    const showVenueTz = Boolean(ev.venueTz && ev.venueTz !== tz)
+
+    const qaSorted = ev.qa
+      .slice()
+      .sort((a, b) =>
+        state.qaSort === 'top'
+          ? b.votes - a.votes
+          : (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+      )
+
+    eventPanel.innerHTML = `
+      <div class='ev-det-cover'>
+        <img src='${escapeHtml(ev.image)}' alt='${escapeHtml(ev.title)}' referrerpolicy='no-referrer' />
+        <button type='button' class='ev-cover-zoom' data-lightbox-src='${escapeHtml(ev.image)}' data-lightbox-cap='${escapeHtml(ev.title)}' aria-label='Expand cover image'>${ic('corners-out', 14)}</button>
+      </div>
+      <div class='ev-det-body'>
+        <div class='ev-det-eyebrow'>
+          <span class='ev-fmt-dot is-${ev.format}'></span>
+          <span>${FORMAT_META[ev.format].label}</span>
+          <span aria-hidden='true'>·</span>
+          <span>${escapeHtml(ev.topic)}</span>
+          <span aria-hidden='true'>·</span>
+          <span class='${cd.state === 'live' ? 'is-warn-text' : ''}'>${escapeHtml(cd.label)}</span>
+        </div>
+        <h2 class='ev-det-title'>${escapeHtml(ev.title)}</h2>
+        <p class='ev-det-desc'>${escapeHtml(ev.desc)}</p>
+
+        <div class='ev-rsvp-box'>
+          <div class='ev-rsvp-btns'>
+            <button type='button' class='ev-primary-btn${rec.status === 'going' || rec.status === 'waitlist' ? ' is-active' : ''}' data-set-rsvp='${rec.status === 'going' || rec.status === 'waitlist' ? 'none' : full ? 'waitlist' : 'going'}'>
+              ${ic(rec.status === 'going' ? 'check' : rec.status === 'waitlist' ? 'clock' : 'calendar-plus', 14)}
+              <span>${rec.status === 'going' ? 'Going' : rec.status === 'waitlist' ? 'Waitlisted' : full ? 'Waitlist' : 'Going'}</span>
+            </button>
+            <button type='button' class='ev-ghost-btn${rec.status === 'maybe' ? ' is-active' : ''}' data-set-rsvp='${rec.status === 'maybe' ? 'none' : 'maybe'}'>Maybe</button>
+            <button type='button' class='ev-ghost-btn${saved ? ' is-active' : ''}' id='ev-det-save-btn' aria-label='${saved ? 'Remove bookmark' : 'Save event'}'>${ic('bookmark-simple', 14)}</button>
+          </div>
+          ${
+            rec.status !== 'none'
+              ? `<div class='ev-rsvp-extra'>
+                <div class='ev-rsvp-inline'>
+                  <label class='ev-check-item'><input type='checkbox' id='ev-rsvp-showcard' ${rec.showCard ? 'checked' : ''} /><span>Show my card</span></label>
+                  <label class='ev-check-item'><input type='checkbox' id='ev-rsvp-plusone' ${rec.plusOne > 0 ? 'checked' : ''} /><span>+1 guest</span></label>
+                </div>
+                <textarea class='ev-note-input' id='ev-rsvp-note' rows='2' placeholder='Personal note or prep reminder…'>${escapeHtml(rec.note)}</textarea>
+              </div>`
+              : ''
+          }
+        </div>
+
+        <div class='ev-action-row'>
+          ${ev.format !== 'physical' ? `<button type='button' class='ev-ghost-btn sm' id='ev-open-room-btn'>${ic('video-camera', 13)}<span>Greenroom</span></button>` : ''}
+          ${ev.format !== 'virtual' ? `<button type='button' class='ev-ghost-btn sm' id='ev-open-pass-btn'>${ic('qr-code', 13)}<span>Check-in pass</span></button>` : ''}
+          <button type='button' class='ev-ghost-btn sm' id='ev-det-ics-btn'>${ic('download-simple', 13)}<span>.ics</span></button>
+          <button type='button' class='ev-ghost-btn sm' id='ev-det-copy-link'>${ic('copy', 13)}<span>Copy link</span></button>
+          ${
+            ev.custom
+              ? `<button type='button' class='ev-ghost-btn sm' id='ev-det-edit-btn'>${ic('pencil-simple', 13)}<span>Edit</span></button>
+               <button type='button' class='ev-ghost-btn sm is-danger' id='ev-det-delete-btn'>${ic('trash', 13)}<span>${state.pendingDeleteId === ev.id ? 'Confirm?' : 'Delete'}</span></button>`
+              : ''
+          }
+        </div>
+
+        <div class='ev-det-meta-block'>
+          <div class='ev-det-meta-row'>
+            ${ic('clock', 14)}
+            <div>
+              <span>${escapeHtml(formatShortDate(start, tz))} · ${escapeHtml(formatTimeOnly(start, tz, state.prefs.hourFmt))} ${escapeHtml(tzShortLabel(tz, start))} (${escapeHtml(formatDuration(ev.durationMin))})</span>
+              ${showVenueTz ? `<small>${escapeHtml(formatTimeOnly(start, ev.venueTz!, state.prefs.hourFmt))} ${escapeHtml(tzShortLabel(ev.venueTz!, start))} venue local time</small>` : ''}
+            </div>
+          </div>
+          ${
+            ev.venue
+              ? `<div class='ev-det-meta-row'>
+                ${ic('map-pin', 14)}
+                <div>
+                  <span>${escapeHtml(ev.venue)}, ${escapeHtml(ev.city ?? '')}</span>
+                  ${ev.address ? `<small>${escapeHtml(ev.address)}</small>` : ''}
+                  ${ev.transit ? `<small>${escapeHtml(ev.transit)}</small>` : ''}
+                </div>
+              </div>`
+              : ''
+          }
+          ${
+            ev.platform
+              ? `<div class='ev-det-meta-row'>
+                ${ic('globe', 14)}
+                <div>
+                  <span>${escapeHtml(ev.platform)}</span>
+                  ${ev.streamUrl ? `<small>${escapeHtml(ev.streamUrl)}</small>` : ''}
+                </div>
+              </div>`
+              : ''
+          }
+          <div class='ev-det-meta-row'>
+            ${ic('ticket', 14)}
+            <span>${escapeHtml(ev.price)}</span>
+          </div>
+        </div>
+
+        <div class='ev-cap-wrap'>
+          <div class='ev-cap-line'>
+            <span>${totalGoing}${ev.capacity > 0 ? ` / ${ev.capacity}` : ''} attending</span>
+            <span>${ev.capacity > 0 ? (full ? 'Waitlist open' : `${left} seats left`) : 'Unlimited'}</span>
+          </div>
+          ${ev.capacity > 0 ? `<div class='ev-cap-bar'><i class='${full ? 'is-full' : ''}' style='width:${pct}%'></i></div>` : ''}
+        </div>
+
+        ${
+          ev.runOfShow.length > 0
+            ? `<section class='ev-det-sec'>
+              <div class='ev-det-sec-head'><span>Run of show</span></div>
+              <div class='ev-ros-list'>
+                ${ev.runOfShow
+                  .map((slot) => {
+                    const slotDt = new Date(
+                      start.getTime() + slot.offsetMin * 60000
+                    )
+                    return `<div class='ev-ros-row'><time>${escapeHtml(formatTimeOnly(slotDt, tz, state.prefs.hourFmt))}</time><span>${escapeHtml(slot.label)}</span></div>`
+                  })
+                  .join('')}
+              </div>
+            </section>`
+            : ''
+        }
+
+        ${
+          ev.access.length > 0
+            ? `<section class='ev-det-sec'>
+              <div class='ev-det-sec-head'><span>Accessibility</span></div>
+              <div class='ev-access-list'>
+                ${ev.access
+                  .map((a) => {
+                    const meta = ACCESS_META[a]
+                    return `<span>${ic(meta?.icon ?? 'info', 13)} ${escapeHtml(meta?.label ?? a)}</span>`
+                  })
+                  .join('')}
+              </div>
+            </section>`
+            : ''
+        }
+
+        <section class='ev-det-sec'>
+          <div class='ev-det-sec-head'>
+            <span>Host &amp; guests</span>
+            <small>${ev.privateCount} private</small>
+          </div>
+          <div class='ev-guest-list'>
+            ${(host ? [host] : [])
+              .concat(
+                ev.listedGuests
+                  .filter((id) => id !== ev.hostId)
+                  .map((id) => state.members[id])
+                  .filter((m): m is Member => Boolean(m))
+              )
+              .map(
+                (m) => `
+              <button type='button' class='ev-guest-btn' data-member-id='${escapeHtml(m.id)}'>
+                <img src='${escapeHtml(m.avatar)}' alt='' class='${m.illus ? 'is-illus' : ''}' referrerpolicy='no-referrer' />
+                <span>${escapeHtml(m.name.split(' ')[0] ?? m.name)}${m.id === ev.hostId ? ' · Host' : ''}</span>
+              </button>
+            `
+              )
+              .join('')}
+          </div>
+        </section>
+
+        <section class='ev-det-sec'>
+          <div class='ev-det-sec-head'>
+            <span>Q&amp;A (${ev.qa.length})</span>
+            <button type='button' class='ev-ribbon-clear' id='ev-qa-sort-btn'>Sort: ${state.qaSort === 'top' ? 'Top' : 'Newest'}</button>
+          </div>
+          ${
+            qaSorted.length > 0
+              ? `<div class='ev-qa-list'>
+                ${qaSorted
+                  .map((q) => {
+                    const key = `${ev.id}:${q.id}`
+                    const voted = state.votedQa.has(key)
+                    return `
+                    <div class='ev-qa-item'>
+                      <button type='button' class='ev-qa-vote${voted ? ' is-voted' : ''}' data-vote-qa='${escapeHtml(q.id)}' aria-label='Upvote question'>
+                        ${ic('arrow-up', 11)}
+                        <span>${q.votes}</span>
+                      </button>
+                      <div class='ev-qa-body'>
+                        <p>${escapeHtml(q.text)}</p>
+                        <small>${escapeHtml(q.anon ? 'Anonymous attendee' : q.by)}</small>
+                      </div>
+                    </div>
+                  `
+                  })
+                  .join('')}
+              </div>`
+              : `<p class='ev-field-hint'>No questions yet. Ask something before it starts.</p>`
+          }
+          <form class='ev-qa-form' id='ev-qa-form'>
+            <textarea id='ev-qa-input' rows='2' maxlength='280' placeholder='Ask the host a question…'></textarea>
+            <div class='ev-qa-form-foot'>
+              <label class='ev-check-item'><input type='checkbox' id='ev-qa-anon' ${state.prefs.anonQa ? 'checked' : ''} /><span>Post anonymously</span></label>
+              <button type='submit' class='ev-ghost-btn sm'>Ask</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    `
   }
 
-  destroyMiniMap(ctx)
-  const rsvp = getRsvp(ctx, ev.id)
-  const host = MEMBERS[ev.hostId] ?? MEMBERS.maya
-  const start = new Date(ev.start)
-  const end = new Date(start.getTime() + ev.durationMin * 60000)
-  const cd = fmtCountdown(ev, getClockAnchor())
-  const full = isEventFull(ev)
-  const saved = ctx.state.savedIds.has(ev.id)
-  const capPct =
-    ev.capacity > 0 ? Math.min(100, Math.round((ev.goingCount / ev.capacity) * 100)) : 0
-  const diffVenueTz =
-    Boolean(ev.venueTz) &&
-    tzShortLabel(start, ev.venueTz ?? '') !==
-      tzShortLabel(start, ctx.state.prefs.tz)
-  const yourDateStr = new Intl.DateTimeFormat('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    timeZone: ctx.state.prefs.tz === 'local' ? undefined : ctx.state.prefs.tz
-  }).format(start)
+  // GOING TAB
+  const conflicts = detectConflicts(
+    state.events,
+    state.rsvps,
+    state.nowMs
+  )
+  const rsvpedUpcoming = state.events.filter(
+    (e) =>
+      !isEventPast(e, state.nowMs) &&
+      (state.rsvps[e.id]?.status === 'going' ||
+        state.rsvps[e.id]?.status === 'maybe' ||
+        state.rsvps[e.id]?.status === 'waitlist')
+  )
+  const savedList = state.events.filter((e) =>
+    state.savedIds.has(e.id)
+  )
+  const pastList = state.events.filter((e) =>
+    isEventPast(e, state.nowMs)
+  )
 
-  const guests = ev.listedGuests.filter((id) => Boolean(MEMBERS[id]))
-  const extraPrivate =
-    ev.privateCount + (rsvp.status === 'going' && !rsvp.showCard ? 1 : 0)
-  const showNina = rsvp.status === 'going' && rsvp.showCard
-
-  const rsvpHtml =
-    full && rsvp.status !== 'going'
-      ? `
-    <div class="waitlist-bar">
-      <span>This event is at capacity.</span>
-      <button type="button" class="rsvp-quick" data-rsvp-set="${rsvp.status === 'waitlist' ? 'none' : 'waitlist'}" data-status="${rsvp.status}">${rsvp.status === 'waitlist' ? 'On waitlist #3' : 'Join waitlist'}</button>
-    </div>`
-      : `
-    <div class="rsvp-seg" role="group" aria-label="RSVP status">
-      <button type="button" data-rsvp="going" data-rsvp-set="going" data-active="${rsvp.status === 'going'}">Going</button>
-      <button type="button" data-rsvp="maybe" data-rsvp-set="maybe" data-active="${rsvp.status === 'maybe'}">Maybe</button>
-      <button type="button" data-rsvp="none" data-rsvp-set="none" data-active="${rsvp.status === 'none'}">Can't go</button>
-    </div>`
-
-  const rsvpSub =
-    rsvp.status === 'going' || rsvp.status === 'maybe'
-      ? `
-    <div class="rsvp-sub">
-      <label class="pref-row">
-        <span>Show my card in attendee list</span>
-        <input type="checkbox" id="ev-insp-show-card" ${rsvp.showCard ? 'checked' : ''} />
-      </label>
+  const goingSection = (
+    title: string,
+    items: TempoEvent[],
+    emptyMsg: string
+  ) => `
+    <section class='ev-going-group'>
+      <div class='ev-det-sec-head'><span>${title} (${items.length})</span></div>
       ${
-        ev.format !== 'virtual'
-          ? `<div class="plus-one-row"><span>Bringing a guest (+1)</span><div class="stepper"><button type="button" id="ev-p1-dec" aria-label="Remove guest">−</button><span>${rsvp.plusOne || 0}</span><button type="button" id="ev-p1-inc" aria-label="Add guest">+</button></div></div>`
+        items.length > 0
+          ? items
+              .map((item) => {
+                const dt = new Date(item.start)
+                const status = state.rsvps[item.id]?.status
+                return `
+              <button type='button' class='ev-going-item' data-select-event='${escapeHtml(item.id)}'>
+                <strong>${escapeHtml(item.title)}</strong>
+                <small>${escapeHtml(formatShortDate(dt, tz))} · ${escapeHtml(formatTimeOnly(dt, tz, state.prefs.hourFmt))}${status && status !== 'none' ? ` · ${status}` : ''}</small>
+              </button>
+            `
+              })
+              .join('')
+          : `<p class='ev-field-hint'>${emptyMsg}</p>`
+      }
+    </section>
+  `
+
+  goingPanel.innerHTML = `
+    <div class='ev-going-wrap'>
+      ${
+        conflicts.length > 0
+          ? `<div class='ev-conflict-banner'>
+            <div class='ev-conflict-head'>${ic('warning-circle', 15)}<span>${conflicts.length} schedule overlap${conflicts.length > 1 ? 's' : ''}</span></div>
+            ${conflicts
+              .map(
+                (c) => `
+              <div>
+                <span>${escapeHtml(c.a.title)} overlaps ${escapeHtml(c.b.title)} by ${c.overlapMin} min.</span>
+                <button type='button' class='ev-conflict-jump' data-select-event='${escapeHtml(c.b.id)}'>Review ${escapeHtml(c.b.title)} →</button>
+              </div>
+            `
+              )
+              .join('')}
+          </div>`
           : ''
       }
-      <input type="text" class="note-input" id="ev-insp-note" value="${escapeHtml(rsvp.note || '')}" placeholder="Optional accessibility or dietary note…" aria-label="Attendee note" />
-    </div>`
-      : ''
-
-  const locationCard =
-    ev.format !== 'virtual'
-      ? `
-    <section class="insp-card">
-      <div class="ic-head"><span>Location · ${escapeHtml(ev.city)}</span><button type="button" data-copy-addr="${escapeHtml(ev.address)}">Copy address</button></div>
-      <p><strong>${escapeHtml(ev.venue)}</strong><br/>${escapeHtml(ev.address)}${ev.transit ? `<br/><span style="color:var(--ink-3)">${escapeHtml(ev.transit)}</span>` : ''}</p>
-      <div class="mini-map-host" id="ev-insp-mini-map"></div>
-      <div class="action-grid">
-        <button type="button" data-fly-city="${escapeHtml(ev.city)}">Expand map</button>
-        <a href="https://www.openstreetmap.org/?mlat=${ev.lat}&mlon=${ev.lng}#map=15/${ev.lat}/${ev.lng}" target="_blank" rel="noopener">Open OSM ↗</a>
-      </div>
-    </section>`
-      : ''
-
-  const virtualCard =
-    ev.format !== 'physical'
-      ? `
-    <section class="insp-card">
-      <div class="ic-head"><span>Online Room</span><button type="button" data-copy-link="${escapeHtml(ev.streamUrl)}">Copy link</button></div>
-      <p><strong>${escapeHtml(ev.platform)}</strong><br/>Mic and camera default off when entering. Live captions supported.</p>
-      <button type="button" class="primary-pill" style="justify-content:center" data-open-room="${ev.id}">Preview greenroom</button>
-    </section>`
-      : ''
-
-  const qaHtml = ev.qa
-    .map((q) => {
-      const voted = ctx.state.votedQa.has(`${ev.id}:${q.id}`)
-      return `
-      <div class="qa-item">
-        <button type="button" class="qa-up" data-vote-qa="${q.id}" aria-pressed="${voted}">▲<span>${q.votes + (voted ? 1 : 0)}</span></button>
-        <div><div class="qa-txt">${escapeHtml(q.text)}</div><div class="qa-by">${escapeHtml(q.by)}</div></div>
-      </div>`
-    })
-    .join('')
-
-  ctxPanelEvent.innerHTML = `
-    <button type="button" class="insp-hero" id="ev-insp-hero-btn" aria-label="Expand photo">
-      <img src="${ev.image}" alt="${escapeHtml(ev.title)}" />
-    </button>
-
-    <div class="insp-head">
-      <div class="ih-badges">
-        <span class="fmt-pill is-${ev.format}"><i class="fmt-dot is-${ev.format}"></i>${formatLabel(ev.format)}</span>
-        <span class="countdown-pill${cd.kind === 'live' ? ' is-live' : cd.kind === 'past' ? ' is-past' : ''}" data-countdown-id="${ev.id}">${escapeHtml(cd.text)}</span>
-        <span class="cap-chip">${escapeHtml(ev.price || 'Free')}</span>
-      </div>
-      <h3>${escapeHtml(ev.title)}</h3>
-      <div class="ih-time">${escapeHtml(yourDateStr)} · ${escapeHtml(formatTimeOnly(start, ctx.state.prefs.tz, ctx.state.prefs.hourFmt))}–${escapeHtml(formatTimeOnly(end, ctx.state.prefs.tz, ctx.state.prefs.hourFmt))} (${escapeHtml(tzShortLabel(start, ctx.state.prefs.tz))})</div>
-      ${diffVenueTz ? `<div class="ih-orig">Venue local time: ${escapeHtml(formatTimeOnly(start, ev.venueTz ?? '', ctx.state.prefs.hourFmt))} (${escapeHtml(tzShortLabel(start, ev.venueTz ?? ''))})</div>` : ''}
+      ${goingSection('Upcoming RSVPs', rsvpedUpcoming, 'No RSVPs yet. Pick an event to add it to your schedule.')}
+      ${goingSection('Saved', savedList, 'Bookmark events to keep an eye on them here.')}
+      ${goingSection('Past', pastList, 'Past gatherings appear here for reference.')}
+      <button type='button' class='ev-foot-btn' id='ev-going-export-btn'>${ic('download-simple', 14)}<span>Export all RSVPs (.ics)</span></button>
     </div>
+  `
+}
 
-    <section class="rsvp-box">
-      ${ev.capacity > 0 ? `<div class="cap-meter${full ? ' is-full' : ''}"><div class="cm-row"><span>${full ? 'Waitlist active' : `${ev.capacity - ev.goingCount} seats open`}</span><span>${ev.goingCount}/${ev.capacity}</span></div><div class="cm-track"><i style="width:${capPct}%"></i></div></div>` : ''}
-      ${rsvpHtml}
-      ${rsvpSub}
-    </section>
-
-    <div class="action-grid">
-      ${
-        ev.format !== 'virtual' && rsvp.status === 'going'
-          ? `<button type="button" class="is-primary" data-open-pass="${ev.id}">QR Check-in Pass</button>`
-          : '<button type="button" id="ev-insp-ics-btn">Add .ics</button>'
-      }
-      <button type="button" id="ev-insp-remind-btn" aria-pressed="${Boolean(rsvp.reminder)}">${rsvp.reminder ? 'Reminder on' : 'Remind me'}</button>
-      <button type="button" id="ev-insp-save-btn" aria-pressed="${saved}">${saved ? 'Saved' : 'Save'}</button>
-      <button type="button" id="ev-insp-copy-event">${ev.format !== 'virtual' && rsvp.status === 'going' ? 'Add .ics' : 'Copy link'}</button>
-    </div>
-
-    <section class="insp-card">
-      <div class="ic-head"><span>About</span><span>#${escapeHtml(ev.topic)}</span></div>
-      <p>${escapeHtml(ev.desc)}</p>
-      ${ev.access.length ? `<div class="acc-chips">${ev.access.map((a) => `<span>${escapeHtml(a.replace('-', ' '))}</span>`).join('')}</div>` : ''}
-    </section>
-
-    ${locationCard}
-    ${virtualCard}
-
-    ${
-      ev.runOfShow.length
-        ? `<section class="insp-card"><div class="ic-head"><span>Run of show</span><span>${ev.durationMin} min</span></div><div class="run-list">${ev.runOfShow.map((slot) => `<div class="run-row"><time>${escapeHtml(formatTimeOnly(new Date(start.getTime() + slot.offsetMin * 60000), ctx.state.prefs.tz, ctx.state.prefs.hourFmt))}</time><span>${escapeHtml(slot.label)}</span></div>`).join('')}</div></section>`
-        : ''
-    }
-
-    <section class="insp-card">
-      <div class="ic-head"><span>Host &amp; attendees</span><span>Opt-out</span></div>
-      <div class="guest-cluster">
-        <button type="button" class="member-pill" data-open-member="${host.id}">
-          <img src="${host.avatar}" alt="" class="avatar xs${host.illus ? ' is-illus' : ''}" />
-          <span>${escapeHtml(host.name)} · Host</span>
-        </button>
-        ${guests
-          .filter((id) => id !== host.id)
-          .map((id) => {
-            const m = MEMBERS[id]
-            return `<button type="button" class="member-pill" data-open-member="${m.id}"><img src="${m.avatar}" alt="" class="avatar xs${m.illus ? ' is-illus' : ''}" /><span>${escapeHtml(m.name.split(' ')[0])}</span></button>`
-          })
-          .join('')}
-        ${showNina ? `<button type="button" class="member-pill" data-open-member="nina"><img src="${MEMBERS.nina.avatar}" alt="" class="avatar xs" /><span>You</span></button>` : ''}
-        <span class="priv-count-pill">+${extraPrivate} attending privately</span>
-      </div>
-    </section>
-
-    <section class="insp-card">
-      <div class="ic-head"><span>Questions (${ev.qa.length})</span></div>
-      <form class="qa-form" id="ev-qa-form">
-        <div class="qa-row">
-          <input id="ev-qa-input" type="text" placeholder="Ask the host anything…" aria-label="Ask a question" />
-          <button type="submit">Ask</button>
-        </div>
-        <label class="qa-anon"><input type="checkbox" id="ev-qa-anon-chk" ${ctx.state.prefs.anonQa ? 'checked' : ''} />Post anonymously</label>
-      </form>
-      ${qaHtml}
-    </section>`
-
-  ctxPanelEvent
-    .querySelector('#ev-insp-hero-btn')
-    ?.addEventListener('click', () => {
-      if (!lightbox || !lbImg || !lbCap) {
-        return
-      }
-      lbImg.src = ev.image
-      lbCap.textContent = ev.title
-      lightbox.hidden = false
+function renderAll(
+  root: HTMLElement,
+  state: EventsState,
+  shouldSyncUrl: boolean = true
+): void {
+  root
+    .querySelectorAll<HTMLButtonElement>('[data-view]')
+    .forEach((tab) => {
+      const active = tab.dataset.view === state.view
+      tab.classList.toggle('is-active', active)
+      tab.setAttribute('aria-selected', active ? 'true' : 'false')
     })
 
-  ctxPanelEvent.querySelectorAll<HTMLElement>('[data-rsvp-set]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      setRsvpStatus(ctx, ev.id, (btn.dataset.rsvpSet as RsvpStatus) || 'none')
-    })
-  })
+  for (const v of ['agenda', 'month', 'week', 'map'] as const) {
+    const sec = el(root, `ev-view-${v}`)
+    if (sec) sec.hidden = state.view !== v
+  }
 
-  ctxPanelEvent
-    .querySelector<HTMLInputElement>('#ev-insp-show-card')
-    ?.addEventListener('change', (e) => {
-      const target = e.currentTarget as HTMLInputElement
-      const cur = getRsvp(ctx, ev.id)
-      ctx.state.rsvps[ev.id] = { ...cur, showCard: target.checked }
-      writeJsonStorage(RSVPS_KEY, ctx.state.rsvps)
-      renderInspector(ctx)
-      toast(
-        target.checked
-          ? 'Your card is listed for this event'
-          : 'Attending privately'
+  renderPeriodLabel(root, state)
+  renderSidebarState(root, state)
+
+  if (state.view === 'agenda') renderAgenda(root, state)
+  if (state.view === 'month') renderMonth(root, state)
+  if (state.view === 'week') renderWeek(root, state)
+  if (state.view === 'map') renderMap(root, state)
+
+  renderInspector(root, state)
+  if (shouldSyncUrl) {
+    syncUrl(state)
+  }
+}
+
+function openHostModal(
+  root: HTMLElement,
+  state: EventsState,
+  prefillDate?: string,
+  prefillTime?: string,
+  editEvent?: TempoEvent
+): void {
+  const modal = el(root, 'ev-event-modal')
+  const titleEl = el(root, 'ev-modal-title')
+  const submitBtn = el(root, 'ev-ne-submit-btn')
+  if (!modal) return
+
+  state.editingId = editEvent?.id ?? ''
+  if (titleEl)
+    titleEl.textContent = editEvent ? 'Edit event' : 'Host an event'
+  if (submitBtn)
+    submitBtn.textContent = editEvent
+      ? 'Save changes'
+      : 'Publish event'
+
+  const tz = resolveTz(state.prefs.tz)
+  const startDt = editEvent ? new Date(editEvent.start) : null
+  const parts = startDt ? getParts(startDt, tz) : null
+
+  const idInput = el<HTMLInputElement>(root, 'ev-ne-id')
+  if (idInput) idInput.value = editEvent?.id ?? ''
+  const nameInput = el<HTMLInputElement>(root, 'ev-ne-title')
+  if (nameInput) nameInput.value = editEvent?.title ?? ''
+  const dateInput = el<HTMLInputElement>(root, 'ev-ne-date')
+  if (dateInput)
+    dateInput.value = parts?.key ?? prefillDate ?? '2026-12-26'
+  const timeInput = el<HTMLInputElement>(root, 'ev-ne-time')
+  if (timeInput) {
+    timeInput.value = parts
+      ? `${String(parts.hour).padStart(2, '0')}:${String(parts.minute).padStart(2, '0')}`
+      : (prefillTime ?? '18:00')
+  }
+  const durSel = el<HTMLSelectElement>(root, 'ev-ne-duration')
+  if (durSel) durSel.value = String(editEvent?.durationMin ?? 90)
+  const platSel = el<HTMLSelectElement>(root, 'ev-ne-platform')
+  if (platSel)
+    platSel.value = editEvent?.platform ?? 'Tempo Live Room'
+  const streamInput = el<HTMLInputElement>(root, 'ev-ne-stream')
+  if (streamInput) streamInput.value = editEvent?.streamUrl ?? ''
+  const citySel = el<HTMLSelectElement>(root, 'ev-ne-city')
+  if (citySel) citySel.value = editEvent?.city ?? 'Tbilisi'
+  const venueInput = el<HTMLInputElement>(root, 'ev-ne-venue')
+  if (venueInput) venueInput.value = editEvent?.venue ?? ''
+  const topicSel = el<HTMLSelectElement>(root, 'ev-ne-topic')
+  if (topicSel) topicSel.value = editEvent?.topic ?? 'design'
+  const capInput = el<HTMLInputElement>(root, 'ev-ne-capacity')
+  if (capInput) capInput.value = String(editEvent?.capacity ?? 40)
+  const priceInput = el<HTMLInputElement>(root, 'ev-ne-price')
+  if (priceInput) priceInput.value = editEvent?.price ?? 'Free'
+  const descInput = el<HTMLTextAreaElement>(root, 'ev-ne-desc')
+  if (descInput) descInput.value = editEvent?.desc ?? ''
+
+  const tzNote = el(root, 'ev-ne-tz-note')
+  if (tzNote) {
+    tzNote.textContent = `Times interpreted in ${tzShortLabel(tz)} (${tz}).`
+  }
+
+  state.neFormat = editEvent?.format ?? 'virtual'
+  syncNeFormat(root, state)
+
+  const accSet = new Set(editEvent?.access ?? ['captions'])
+  root
+    .querySelectorAll<HTMLInputElement>('input[name="ev-ne-access"]')
+    .forEach((chk) => {
+      chk.checked = accSet.has(chk.value)
+    })
+
+  modal.hidden = false
+  nameInput?.focus()
+}
+
+function syncNeFormat(root: HTMLElement, state: EventsState): void {
+  root
+    .querySelectorAll<HTMLButtonElement>('[data-ne-format]')
+    .forEach((btn) => {
+      btn.classList.toggle(
+        'is-active',
+        btn.dataset.neFormat === state.neFormat
       )
     })
-
-  ctxPanelEvent.querySelector('#ev-p1-dec')?.addEventListener('click', () => {
-    const cur = getRsvp(ctx, ev.id)
-    ctx.state.rsvps[ev.id] = { ...cur, plusOne: Math.max(0, (cur.plusOne || 0) - 1) }
-    writeJsonStorage(RSVPS_KEY, ctx.state.rsvps)
-    renderInspector(ctx)
-  })
-
-  ctxPanelEvent.querySelector('#ev-p1-inc')?.addEventListener('click', () => {
-    const cur = getRsvp(ctx, ev.id)
-    ctx.state.rsvps[ev.id] = { ...cur, plusOne: Math.min(1, (cur.plusOne || 0) + 1) }
-    writeJsonStorage(RSVPS_KEY, ctx.state.rsvps)
-    renderInspector(ctx)
-  })
-
-  ctxPanelEvent
-    .querySelector<HTMLInputElement>('#ev-insp-note')
-    ?.addEventListener('change', (e) => {
-      const target = e.currentTarget as HTMLInputElement
-      const cur = getRsvp(ctx, ev.id)
-      ctx.state.rsvps[ev.id] = { ...cur, note: target.value.trim() }
-      writeJsonStorage(RSVPS_KEY, ctx.state.rsvps)
-    })
-
-  ctxPanelEvent
-    .querySelector('#ev-insp-ics-btn')
-    ?.addEventListener('click', () => {
-      downloadFile(`${ev.id}.ics`, buildIcs([ev]))
-      toast('Downloaded .ics invite')
-    })
-
-  ctxPanelEvent
-    .querySelector('#ev-insp-copy-event')
-    ?.addEventListener('click', () => {
-      if (ev.format !== 'virtual' && rsvp.status === 'going') {
-        downloadFile(`${ev.id}.ics`, buildIcs([ev]))
-        toast('Downloaded .ics invite')
-        return
-      }
-      void navigator.clipboard
-        ?.writeText(`${location.origin}${location.pathname}#${ev.id}`)
-        .catch(() => {
-          // WHY: Clipboard writes can fail outside secure or user-permitted contexts.
-        })
-      toast('Event link copied')
-    })
-
-  ctxPanelEvent
-    .querySelector('#ev-insp-remind-btn')
-    ?.addEventListener('click', () => {
-      const cur = getRsvp(ctx, ev.id)
-      const nextRem = !cur.reminder
-      ctx.state.rsvps[ev.id] = { ...cur, reminder: nextRem }
-      writeJsonStorage(RSVPS_KEY, ctx.state.rsvps)
-      renderInspector(ctx)
-      toast(nextRem ? 'Reminder set (1 hour before)' : 'Reminder cleared')
-    })
-
-  ctxPanelEvent
-    .querySelector('#ev-insp-save-btn')
-    ?.addEventListener('click', () => {
-      if (ctx.state.savedIds.has(ev.id)) {
-        ctx.state.savedIds.delete(ev.id)
-        toast('Removed from saved')
-      } else {
-        ctx.state.savedIds.add(ev.id)
-        toast('Saved event')
-      }
-      writeJsonStorage(SAVED_KEY, [...ctx.state.savedIds])
-      renderInspector(ctx)
-      renderGoingTab(ctx)
-    })
-
-  ctxPanelEvent
-    .querySelector('#ev-qa-form')
-    ?.addEventListener('submit', (e) => {
-      e.preventDefault()
-      const inp = ctxPanelEvent.querySelector<HTMLInputElement>('#ev-qa-input')
-      const anon = Boolean(
-        ctxPanelEvent.querySelector<HTMLInputElement>('#ev-qa-anon-chk')
-          ?.checked
-      )
-      const txt = (inp?.value || '').trim()
-      if (!txt) {
-        return
-      }
-      const newQ: QaItem = {
-        id: `q-${Date.now()}`,
-        by: anon ? 'Anonymous attendee' : 'Nina Alvarez',
-        text: txt,
-        votes: 1,
-        anon
-      }
-      ev.qa.unshift(newQ)
-      ctx.state.votedQa.add(`${ev.id}:${newQ.id}`)
-      renderInspector(ctx)
-      toast(anon ? 'Question posted anonymously' : 'Question posted')
-    })
-
-  if (
-    ev.format !== 'virtual' &&
-    typeof ev.lat === 'number' &&
-    typeof ev.lng === 'number'
-  ) {
-    const miniHost = ctxPanelEvent.querySelector('#ev-insp-mini-map')
-    if (miniHost) {
-      const lat = ev.lat
-      const lng = ev.lng
-      void ensureLeaflet()
-        .then((L) => {
-          if (
-            cleanupIfDetached(ctx) ||
-            !document.body.contains(miniHost) ||
-            ctx.state.activeEventId !== ev.id
-          ) {
-            return
-          }
-          destroyMiniMap(ctx)
-          ctx.state.miniMapEventId = ev.id
-          const mini = L.map(miniHost, {
-            zoomControl: false,
-            attributionControl: false,
-            dragging: false,
-            scrollWheelZoom: false
-          }).setView([lat, lng], 14)
-          L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 18
-          }).addTo(mini)
-          const icon = L.divIcon({
-            className: '',
-            html: `<div class="tempo-pin is-${ev.format} is-active"></div>`,
-            iconSize: [16, 16],
-            iconAnchor: [8, 8]
-          })
-          L.marker([lat, lng], { icon }).addTo(mini)
-          ctx.state.miniMap = mini
-          setTimeout(() => {
-            if (ctx.state.miniMap && ctx.state.miniMapEventId === ev.id) {
-              ctx.state.miniMap.invalidateSize()
-            }
-          }, 60)
-        })
-        .catch(() => {
-          // WHY: Mini-map is optional progressive enhancement when tile/script CDN is unreachable.
-        })
-    }
-  }
+  const vf = el(root, 'ev-ne-virtual-fields')
+  const pf = el(root, 'ev-ne-physical-fields')
+  if (vf) vf.hidden = state.neFormat === 'physical'
+  if (pf) pf.hidden = state.neFormat === 'virtual'
 }
 
-function detectConflicts(goingEvents: TempoEvent[]): [TempoEvent, TempoEvent][] {
-  const pairs: [TempoEvent, TempoEvent][] = []
-  for (let i = 0; i < goingEvents.length; i++) {
-    for (let j = i + 1; j < goingEvents.length; j++) {
-      const a = goingEvents[i]
-      const b = goingEvents[j]
-      const aS = new Date(a.start).getTime()
-      const aE = aS + a.durationMin * 60000
-      const bS = new Date(b.start).getTime()
-      const bE = bS + b.durationMin * 60000
-      if (aS < bE && bS < aE) {
-        pairs.push([a, b])
-      }
-    }
-  }
-  return pairs
-}
-
-function makeGoingSection(
-  ctx: EventsCtx,
-  label: string,
-  arr: TempoEvent[]
-): string {
-  if (!arr.length) {
-    return ''
-  }
-  return `
-    <div class="going-group">
-      <span class="ctx-label">${label} (${arr.length})</span>
-      ${arr
-        .map(
-          (ev) =>
-            `<button type="button" class="gg-item" data-select-event="${ev.id}"><strong>${escapeHtml(ev.title)}</strong><span>${escapeHtml(getParts(new Date(ev.start), ctx.state.prefs.tz).key)} · ${escapeHtml(formatTimeOnly(new Date(ev.start), ctx.state.prefs.tz, ctx.state.prefs.hourFmt))}</span></button>`
-        )
-        .join('')}
-    </div>`
-}
-
-function renderGoingTab(ctx: EventsCtx): void {
-  const { goingCountBadge, conflictBanner, conflictText, goingSections } =
-    ctx.els
-  const going = ctx.state.events.filter(
-    (e) => getRsvp(ctx, e.id).status === 'going'
-  )
-  const maybe = ctx.state.events.filter(
-    (e) => getRsvp(ctx, e.id).status === 'maybe'
-  )
-  const wait = ctx.state.events.filter(
-    (e) => getRsvp(ctx, e.id).status === 'waitlist'
-  )
-  const saved = ctx.state.events.filter((e) => ctx.state.savedIds.has(e.id))
-
-  if (goingCountBadge) {
-    goingCountBadge.textContent = String(going.length)
-  }
-
-  const conflicts = detectConflicts(going)
-  if (conflictBanner && conflictText) {
-    conflictBanner.hidden = conflicts.length === 0
-    if (conflicts.length) {
-      const [a, b] = conflicts[0]
-      conflictText.innerHTML = `<strong>Schedule overlap</strong>${escapeHtml(a.title)} overlaps with ${escapeHtml(b.title)}.`
-    }
-  }
-
-  if (!goingSections) {
-    return
-  }
-  const html =
-    makeGoingSection(ctx, 'Going', going) +
-    makeGoingSection(ctx, 'Maybe', maybe) +
-    makeGoingSection(ctx, 'Waitlist', wait) +
-    makeGoingSection(ctx, 'Saved', saved)
-  goingSections.innerHTML =
-    html || '<p class="empty-note">RSVP or save events to track them here.</p>'
-}
-
-function setRsvpStatus(
-  ctx: EventsCtx,
-  id: string,
-  status: RsvpStatus
+function openPassModal(
+  root: HTMLElement,
+  state: EventsState,
+  ev: TempoEvent
 ): void {
-  const ev = ctx.state.events.find((e) => e.id === id)
-  if (!ev) {
-    return
+  const modal = el(root, 'ev-pass-modal')
+  const heading = el(root, 'ev-pass-heading')
+  const meta = el(root, 'ev-pass-meta')
+  const shell = el(root, 'ev-qr-shell')
+  const codeEl = el(root, 'ev-pass-code')
+  if (!modal || !shell || !codeEl) return
+
+  state.passEventId = ev.id
+  const code = passCodeFor(ev.id)
+  if (heading) heading.textContent = ev.title
+  if (meta) {
+    const dt = new Date(ev.start)
+    meta.textContent = `${ev.venue ?? 'Venue'} · ${formatShortDate(dt, resolveTz(state.prefs.tz))} · ${formatTimeOnly(dt, resolveTz(state.prefs.tz), state.prefs.hourFmt)}`
   }
-  const prev = getRsvp(ctx, id)
-  if (prev.status === 'going' && status !== 'going') {
-    ev.goingCount = Math.max(0, ev.goingCount - 1)
-  }
-  if (prev.status !== 'going' && status === 'going') {
-    ev.goingCount += 1
-  }
-  ctx.state.rsvps[id] = {
-    ...prev,
-    status,
-    showCard: prev.showCard ?? ctx.state.prefs.showCard
-  }
-  writeJsonStorage(RSVPS_KEY, ctx.state.rsvps)
-  if (status === 'going') {
-    toast("You're going")
-  } else if (status === 'maybe') {
-    toast('Marked as maybe')
-  } else if (status === 'waitlist') {
-    toast('Added to waitlist')
-  } else {
-    toast('RSVP cleared')
-  }
-  renderAll(ctx)
+  shell.innerHTML = buildQrSvg(code, `Check-in QR for ${ev.title}`)
+  codeEl.textContent = code
+  modal.hidden = false
 }
 
-function switchCtxTab(ctx: EventsCtx, tab: CtxTab): void {
-  const { ctxPanelEvent, ctxPanelGoing, ctxPanelFilters } = ctx.els
-  ctx.state.ctxTab = tab
-  ctx.root.querySelectorAll<HTMLElement>('[data-ctx-tab]').forEach((b) => {
-    if (b.dataset.ctxTab === tab) {
-      b.dataset.active = 'true'
-    } else {
-      delete b.dataset.active
-    }
-  })
-  if (ctxPanelEvent) {
-    ctxPanelEvent.hidden = tab !== 'event'
-  }
-  if (ctxPanelGoing) {
-    ctxPanelGoing.hidden = tab !== 'going'
-  }
-  if (ctxPanelFilters) {
-    ctxPanelFilters.hidden = tab !== 'filters'
-  }
-  if (tab === 'going') {
-    renderGoingTab(ctx)
-  }
-  if (tab === 'event') {
-    renderInspector(ctx)
-  }
-}
-
-function switchView(ctx: EventsCtx, view: CalendarView): void {
-  const { viewMonth, viewWeek, viewAgenda, viewMap } = ctx.els
-  ctx.state.view = view
-  ctx.root.dataset.view = view
-  if (viewMonth) {
-    viewMonth.hidden = view !== 'month'
-  }
-  if (viewWeek) {
-    viewWeek.hidden = view !== 'week'
-  }
-  if (viewAgenda) {
-    viewAgenda.hidden = view !== 'agenda'
-  }
-  if (viewMap) {
-    viewMap.hidden = view !== 'map'
-  }
-  ctx.root.querySelectorAll<HTMLElement>('[data-set-view]').forEach((b) => {
-    if (b.dataset.setView === view) {
-      b.dataset.active = 'true'
-    } else {
-      delete b.dataset.active
-    }
-  })
-  updatePeriodLabel(ctx)
-  requestAnimationFrame(() => moveViewGlider(ctx))
-  if (view === 'month') {
-    renderMonth(ctx)
-  } else if (view === 'week') {
-    renderWeek(ctx)
-  } else if (view === 'agenda') {
-    renderAgenda(ctx)
-  } else {
-    renderWorldMap(ctx)
-  }
-}
-
-function renderAll(ctx: EventsCtx): void {
-  updateFilterRibbon(ctx)
-  updatePeriodLabel(ctx)
-  if (ctx.state.view === 'month') {
-    renderMonth(ctx)
-  } else if (ctx.state.view === 'week') {
-    renderWeek(ctx)
-  } else if (ctx.state.view === 'agenda') {
-    renderAgenda(ctx)
-  } else {
-    renderWorldMap(ctx)
-  }
-  renderGoingTab(ctx)
-  if (ctx.state.ctxTab === 'event') {
-    renderInspector(ctx)
-  }
-}
-
-function openDrawer(ctx: EventsCtx): void {
-  if (ctx.els.contextPane) {
-    ctx.els.contextPane.dataset.drawer = 'true'
-  }
-  if (ctx.els.drawerScrim) {
-    ctx.els.drawerScrim.hidden = false
-  }
-}
-
-function closeDrawer(ctx: EventsCtx): void {
-  if (ctx.els.contextPane) {
-    delete ctx.els.contextPane.dataset.drawer
-  }
-  if (ctx.els.drawerScrim) {
-    ctx.els.drawerScrim.hidden = true
-  }
-}
-
-function openEvent(ctx: EventsCtx, id: string): void {
-  ctx.state.activeEventId = id
-  const ev = ctx.state.events.find((e) => e.id === id)
-  if (ev) {
-    ctx.state.selectedDayKey = getParts(
-      new Date(ev.start),
-      ctx.state.prefs.tz
-    ).key
-  }
-  switchCtxTab(ctx, 'event')
-  if (ctx.state.view === 'month') {
-    renderMonth(ctx)
-  } else if (ctx.state.view === 'week') {
-    renderWeek(ctx)
-  } else if (ctx.state.view === 'agenda') {
-    renderAgenda(ctx)
-  } else {
-    renderWorldMap(ctx)
-  }
-  if (window.innerWidth <= 1080) {
-    openDrawer(ctx)
-  }
-}
-
-function toggleZen(ctx: EventsCtx, force?: boolean): void {
-  const next =
-    typeof force === 'boolean' ? force : ctx.root.dataset.zen !== 'true'
-  ctx.root.dataset.zen = String(next)
-  ctx.els.zenBtn?.setAttribute('aria-pressed', String(next))
-  setTimeout(() => {
-    if (cleanupIfDetached(ctx)) {
-      return
-    }
-    moveViewGlider(ctx)
-    if (ctx.state.worldMap && ctx.state.view === 'map') {
-      ctx.state.worldMap.invalidateSize()
-    }
-  }, 60)
-  toast(next ? 'Canvas expanded (F to restore)' : 'Inspector restored')
-}
-
-function closeMemberPopover(ctx: EventsCtx): void {
-  if (ctx.els.memberCardPop && !ctx.els.memberCardPop.hidden) {
-    ctx.els.memberCardPop.hidden = true
-  }
-}
-
-function openMemberCard(
-  ctx: EventsCtx,
-  memberId: string,
-  anchorEl: HTMLElement
+function openRoomModal(
+  root: HTMLElement,
+  state: EventsState,
+  ev: TempoEvent
 ): void {
-  const { memberCardPop } = ctx.els
-  const m = MEMBERS[memberId]
-  if (!m || !memberCardPop) {
-    return
-  }
-  const showCity = memberId === 'nina' ? ctx.state.prefs.showCity : true
-  memberCardPop.innerHTML = `
-    <div class="mc-top">
-      <img src="${m.avatar}" alt="" class="avatar${m.illus ? ' is-illus' : ''}" />
-      <div><strong>${escapeHtml(m.name)}</strong><span>${escapeHtml(m.handle)} · ${escapeHtml(m.role)}</span></div>
-    </div>
-    <p class="mc-bio">${escapeHtml(m.bio)}</p>
-    <div class="mc-meta">
-      ${showCity ? `<span>${escapeHtml(m.city)}</span>` : '<span>City hidden</span>'}
-      <span>· ${m.mutual} mutual events</span>
-    </div>
-    <div class="mc-foot">
-      <span>Compact card · no profile</span>
-      <button type="button" class="mini-pill-btn" data-copy-handle="${escapeHtml(m.handle)}">Copy handle</button>
-    </div>`
-  memberCardPop.hidden = false
-  const r = anchorEl.getBoundingClientRect()
-  const left = Math.min(window.innerWidth - 282, Math.max(12, r.left - 18))
-  const top =
-    r.bottom + 8 + 180 > window.innerHeight
-      ? Math.max(12, r.top - 178)
-      : r.bottom + 8
-  memberCardPop.style.left = `${left}px`
-  memberCardPop.style.top = `${top}px`
+  const modal = el(root, 'ev-room-modal')
+  const heading = el(root, 'ev-room-heading')
+  if (!modal) return
+  state.roomEventId = ev.id
+  state.roomMic = false
+  state.roomCam = false
+  state.roomAudioOnly = true
+  state.roomCaptions = true
+  if (heading) heading.textContent = `Join ${ev.platform ?? 'room'}`
+  syncRoomControls(root, state)
+  modal.hidden = false
 }
 
-function openPassModal(ctx: EventsCtx, evId: string): void {
-  const { passModal, passFormat, passHeading, passMeta, passCode, qrShell } =
-    ctx.els
-  const ev = ctx.state.events.find((e) => e.id === evId)
-  if (!ev || !passModal || !passFormat || !passHeading || !passMeta || !passCode || !qrShell) {
-    return
-  }
-  ctx.state.passEventId = evId
-  const code = passCodeFor(evId)
-  const rsvp = getRsvp(ctx, evId)
-  const s = new Date(ev.start)
-  passFormat.textContent = `${formatLabel(ev.format).toUpperCase()} PASS`
-  passHeading.textContent = ev.title
-  passMeta.innerHTML = `${escapeHtml(ev.venue)}, ${escapeHtml(ev.city)}<br/>${escapeHtml(formatTimeOnly(s, ev.venueTz || ctx.state.prefs.tz, ctx.state.prefs.hourFmt))} local · ${rsvp.plusOne ? '2 seats' : '1 seat'}${rsvp.note ? `<br/>Note: ${escapeHtml(rsvp.note)}` : ''}`
-  passCode.textContent = code
-  qrShell.innerHTML = ''
-  passModal.hidden = false
+function syncRoomControls(
+  root: HTMLElement,
+  state: EventsState
+): void {
+  const stage = el(root, 'ev-room-stage')
+  const status = el(root, 'ev-room-status')
+  const micBtn = el<HTMLButtonElement>(root, 'ev-room-mic-btn')
+  const camBtn = el<HTMLButtonElement>(root, 'ev-room-cam-btn')
+  const audBtn = el<HTMLButtonElement>(root, 'ev-room-audio-btn')
+  const capBtn = el<HTMLButtonElement>(root, 'ev-room-cap-btn')
 
-  const payload = JSON.stringify({
-    pass: code,
-    event: ev.id,
-    seats: 1 + (rsvp.plusOne || 0)
-  })
-  const cs = getComputedStyle(ctx.root)
-  const fg = cs.getPropertyValue('--qr-fg').trim() || '#111111'
-  const bg = cs.getPropertyValue('--qr-bg').trim() || '#ffffff'
-
-  void ensureQr()
-    .then((QR) => {
-      if (cleanupIfDetached(ctx)) {
-        return
-      }
-      qrShell.innerHTML = ''
-      new QR(qrShell, {
-        text: payload,
-        width: 168,
-        height: 168,
-        colorDark: fg,
-        colorLight: bg,
-        correctLevel: QR.CorrectLevel.M
-      })
-    })
-    .catch(() => {
-      const c = document.createElement('canvas')
-      c.width = 168
-      c.height = 168
-      const g = c.getContext('2d')
-      if (!g) {
-        return
-      }
-      g.fillStyle = bg
-      g.fillRect(0, 0, 168, 168)
-      g.fillStyle = fg
-      for (let y = 0; y < 21; y++) {
-        for (let x = 0; x < 21; x++) {
-          const corner =
-            (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13)
-          if (
-            corner ||
-            (x * 7 + y * 13 + code.charCodeAt(x % code.length)) % 3 === 0
-          ) {
-            g.fillRect(x * 8, y * 8, 7, 7)
-          }
-        }
-      }
-      qrShell.appendChild(c)
-    })
-}
-
-function syncRoomUI(ctx: EventsCtx): void {
-  const {
-    roomMicBtn,
-    roomCamBtn,
-    roomAudioOnly,
-    roomCaptionsBtn,
-    roomStage,
-    roomStatePill
-  } = ctx.els
-  if (roomMicBtn) {
-    roomMicBtn.setAttribute('aria-pressed', String(ctx.state.roomMic))
-    roomMicBtn.textContent = `Mic: ${ctx.state.roomMic ? 'On' : 'Off'}`
-  }
-  if (roomCamBtn) {
-    roomCamBtn.setAttribute('aria-pressed', String(ctx.state.roomCam))
-    roomCamBtn.textContent = `Cam: ${ctx.state.roomCam ? 'On' : 'Off'}`
-  }
-  if (roomAudioOnly) {
-    roomAudioOnly.setAttribute('aria-pressed', String(ctx.state.roomAudioOnly))
-  }
-  if (roomCaptionsBtn) {
-    roomCaptionsBtn.setAttribute('aria-pressed', String(ctx.state.roomCaptions))
-    roomCaptionsBtn.textContent = `Captions: ${ctx.state.roomCaptions ? 'On' : 'Off'}`
-  }
-  if (roomStage) {
-    roomStage.classList.toggle(
+  if (stage)
+    stage.classList.toggle(
       'is-cam-on',
-      ctx.state.roomCam && !ctx.state.roomAudioOnly
+      state.roomCam && !state.roomAudioOnly
+    )
+  if (status) {
+    status.textContent = state.roomAudioOnly
+      ? 'Audio-only mode enabled — camera stays off.'
+      : state.roomCam
+        ? 'Camera preview active.'
+        : 'Camera off before entering.'
+  }
+  if (micBtn) {
+    micBtn.classList.toggle('is-active', state.roomMic)
+    micBtn.setAttribute(
+      'aria-pressed',
+      state.roomMic ? 'true' : 'false'
+    )
+    micBtn.innerHTML = `${ic(state.roomMic ? 'microphone' : 'microphone-slash', 15)}<span>${state.roomMic ? 'Mic on' : 'Mic off'}</span>`
+  }
+  if (camBtn) {
+    camBtn.classList.toggle(
+      'is-active',
+      state.roomCam && !state.roomAudioOnly
+    )
+    camBtn.setAttribute(
+      'aria-pressed',
+      state.roomCam ? 'true' : 'false'
+    )
+    camBtn.innerHTML = `${ic(state.roomCam && !state.roomAudioOnly ? 'video-camera' : 'video-camera-slash', 15)}<span>${state.roomCam && !state.roomAudioOnly ? 'Cam on' : 'Cam off'}</span>`
+  }
+  if (audBtn) {
+    audBtn.classList.toggle('is-active', state.roomAudioOnly)
+    audBtn.setAttribute(
+      'aria-pressed',
+      state.roomAudioOnly ? 'true' : 'false'
     )
   }
-  if (roomStatePill) {
-    const camTxt = ctx.state.roomAudioOnly
-      ? 'Audio-only'
-      : ctx.state.roomCam
-        ? 'Camera on'
-        : 'Camera off'
-    roomStatePill.textContent = `${ctx.state.roomMic ? 'Mic on' : 'Mic off'} · ${camTxt}`
+  if (capBtn) {
+    capBtn.classList.toggle('is-active', state.roomCaptions)
+    capBtn.setAttribute(
+      'aria-pressed',
+      state.roomCaptions ? 'true' : 'false'
+    )
+    capBtn.innerHTML = `${ic('closed-captioning', 15)}<span>${state.roomCaptions ? 'Captions on' : 'Captions off'}</span>`
   }
 }
 
-function openRoomModal(ctx: EventsCtx, evId: string): void {
-  const { roomModal, roomHeading } = ctx.els
-  const ev = ctx.state.events.find((e) => e.id === evId)
-  if (!ev || !roomModal || !roomHeading) {
-    return
-  }
-  ctx.state.roomEventId = evId
-  ctx.state.roomMic = false
-  ctx.state.roomCam = false
-  ctx.state.roomAudioOnly = false
-  ctx.state.roomCaptions = true
-  roomHeading.textContent = ev.platform || 'Pre-join greenroom'
-  syncRoomUI(ctx)
-  roomModal.hidden = false
-}
-
-function setNewEventFormat(ctx: EventsCtx, fmt: EventFormat): void {
-  const { eventForm, neVirtualFields, nePhysicalFields } = ctx.els
-  ctx.state.neFormat = fmt
-  eventForm?.querySelectorAll<HTMLElement>('[data-ne-format]').forEach((b) => {
-    if (b.dataset.neFormat === fmt) {
-      b.dataset.active = 'true'
-    } else {
-      delete b.dataset.active
-    }
-  })
-  if (neVirtualFields) {
-    neVirtualFields.hidden = fmt === 'physical'
-  }
-  if (nePhysicalFields) {
-    nePhysicalFields.hidden = fmt === 'virtual'
-  }
-}
-
-function openNewEventModal(
-  ctx: EventsCtx,
-  prefillDate?: string,
-  prefillTime?: string
-): void {
-  const {
-    eventModal,
-    neTitle,
-    neDate,
-    neTime,
-    neDuration,
-    neVenue,
-    neStreamUrl,
-    neCapacity,
-    nePrice,
-    neDesc,
-    neTzNote
-  } = ctx.els
-  if (!eventModal || !neTitle || !neDate || !neTime) {
-    return
-  }
-  closeMemberPopover(ctx)
-  neTitle.value = ''
-  neDate.value = prefillDate || ctx.state.selectedDayKey || '2026-12-20'
-  neTime.value = prefillTime || '18:00'
-  if (neDuration) {
-    neDuration.value = '60'
-  }
-  if (neVenue) {
-    neVenue.value = ''
-  }
-  if (neStreamUrl) {
-    neStreamUrl.value = ''
-  }
-  if (neCapacity) {
-    neCapacity.value = ''
-  }
-  if (nePrice) {
-    nePrice.value = ''
-  }
-  if (neDesc) {
-    neDesc.value = ''
-  }
-  if (neTzNote) {
-    neTzNote.textContent = `Timezone: ${ctx.state.prefs.tz === 'local' ? 'Local clock' : ctx.state.prefs.tz}`
-  }
-  setNewEventFormat(ctx, 'virtual')
-  eventModal.hidden = false
-  neTitle.focus()
-}
-
-function resetFilters(ctx: EventsCtx): void {
-  ctx.state.format = 'all'
-  ctx.state.topic = ''
-  ctx.state.search = ''
-  ctx.state.freeOnly = false
-  ctx.state.hidePast = false
-  ctx.state.hideFull = false
-  if (ctx.els.searchInput) {
-    ctx.els.searchInput.value = ''
-  }
-  if (ctx.els.fltFree) {
-    ctx.els.fltFree.checked = false
-  }
-  if (ctx.els.fltHidePast) {
-    ctx.els.fltHidePast.checked = false
-  }
-  if (ctx.els.fltHideFull) {
-    ctx.els.fltHideFull.checked = false
-  }
-  renderAll(ctx)
-}
-
-function getCommands(ctx: EventsCtx): Command[] {
-  return [
-    {
-      label: 'View: Month calendar',
-      meta: '1',
-      run: () => switchView(ctx, 'month')
-    },
-    {
-      label: 'View: Week timeline',
-      meta: '2',
-      run: () => switchView(ctx, 'week')
-    },
-    {
-      label: 'View: Agenda list',
-      meta: '3',
-      run: () => switchView(ctx, 'agenda')
-    },
-    {
-      label: 'View: Venue map',
-      meta: '4',
-      run: () => switchView(ctx, 'map')
-    },
-    {
-      label: 'Jump to today',
-      meta: 'G',
-      run: () =>
-        ctx.root
-          .querySelector<HTMLButtonElement>('[data-action="go-today"]')
-          ?.click()
-    },
+function buildCommands(
+  root: HTMLElement,
+  state: EventsState
+): CommandItem[] {
+  const cmds: CommandItem[] = [
+    ...state.events.map((ev) => ({
+      label: ev.title,
+      meta: `${FORMAT_META[ev.format].label}${ev.city ? ` · ${ev.city}` : ''}`,
+      run: () => {
+        state.activeEventId = ev.id
+        state.asideTab = 'event'
+        renderAll(root, state)
+      }
+    })),
+    ...(['agenda', 'month', 'week', 'map'] as const).map((v) => ({
+      label: `Switch to ${v[0]!.toUpperCase() + v.slice(1)} view`,
+      meta: 'View',
+      run: () => {
+        state.view = v
+        renderAll(root, state)
+      }
+    })),
+    ...CITY_NAMES.map((city) => ({
+      label: `Filter city: ${city}`,
+      meta: 'City',
+      run: () => {
+        state.city = city
+        state.view = 'map'
+        renderAll(root, state)
+      }
+    })),
+    ...TIMEZONES.map((tz) => ({
+      label: `Timezone: ${tz.label}`,
+      meta: 'Clock',
+      run: () => {
+        state.prefs.tz = tz.id
+        savePersisted(state)
+        renderAll(root, state)
+      }
+    })),
     {
       label: 'Host new event',
-      meta: 'N',
-      run: () => openNewEventModal(ctx)
+      meta: 'Action',
+      run: () => openHostModal(root, state)
     },
     {
-      label: 'Export Going schedule (.ics)',
-      meta: '.ics',
-      run: () =>
-        ctx.root.querySelector<HTMLButtonElement>('#ev-export-all-ics')?.click()
-    },
-    ...ctx.state.events.map((ev) => ({
-      label: ev.title,
-      meta: formatLabel(ev.format),
-      run: () => openEvent(ctx, ev.id)
-    })),
-    ...[
-      'local',
-      'Asia/Tbilisi',
-      'UTC',
-      'Europe/London',
-      'America/New_York',
-      'Asia/Tokyo'
-    ].map((tz) => ({
-      label: `Timezone: ${tz}`,
-      meta: 'TZ',
+      label: 'Export schedule (.ics)',
+      meta: 'Download',
       run: () => {
-        ctx.state.prefs.tz = tz
-        writeJsonStorage(PREFS_KEY, ctx.state.prefs)
-        syncPrivacyUI(ctx)
-        renderAll(ctx)
-        toast(`Timezone: ${tz}`)
+        downloadText(
+          'tempo-events.ics',
+          buildIcs(visibleEvents(state)),
+          'text/calendar'
+        )
+        showToast(root, state, 'Downloaded tempo-events.ics')
       }
-    })),
-    {
-      label: 'Appearance / Theme picker',
-      meta: 'T',
-      run: () => document.getElementById('tp-panel')?.togglePopover?.()
-    },
-    {
-      label: 'Play / Pause music',
-      meta: 'Space',
-      run: () => document.dispatchEvent(new CustomEvent('player:toggle'))
-    },
-    {
-      label: 'Next track',
-      meta: 'Audio',
-      run: () => document.dispatchEvent(new CustomEvent('player:next'))
     }
   ]
+  return cmds
 }
 
-function renderPalette(ctx: EventsCtx): void {
-  const { palInput, palList, palette } = ctx.els
-  if (!palInput || !palList || !palette) {
-    return
-  }
-  const q = palInput.value.trim().toLowerCase()
-  const filtered = getCommands(ctx).filter(
-    (c) =>
-      !q ||
-      c.label.toLowerCase().includes(q) ||
-      c.meta.toLowerCase().includes(q)
+function renderPalette(
+  root: HTMLElement,
+  state: EventsState
+): CommandItem[] {
+  const input = el<HTMLInputElement>(root, 'ev-pal-input')
+  const listEl = el(root, 'ev-pal-list')
+  if (!listEl) return []
+  const q = (input?.value ?? '').trim().toLowerCase()
+  const filtered = buildCommands(root, state)
+    .filter(
+      (c) => !q || `${c.label} ${c.meta}`.toLowerCase().includes(q)
+    )
+    .slice(0, 14)
+  if (state.palIdx >= filtered.length) state.palIdx = 0
+  listEl.innerHTML =
+    filtered.length > 0
+      ? filtered
+          .map(
+            (c, i) => `
+          <button type='button' class='ev-pal-item${i === state.palIdx ? ' is-active' : ''}' data-pal-idx='${i}'>
+            <span>${escapeHtml(c.label)}</span>
+            <small>${escapeHtml(c.meta)}</small>
+          </button>
+        `
+          )
+          .join('')
+      : `<div class='ev-field-hint' style='padding:12px'>No matching events or commands.</div>`
+  return filtered
+}
+
+function initEventsView(): (() => void) | undefined {
+  const root = document.getElementById('events-root')
+  if (!root || root.dataset.mounted === 'true') return undefined
+  root.dataset.mounted = 'true'
+
+  const rawInit = root.dataset.init
+  if (!rawInit) return undefined
+  const payload = JSON.parse(rawInit) as EventsInitialPayload
+  const persisted = loadPersisted()
+
+  const nowMs = new Date(payload.todayRefIso).getTime()
+  const todayKey = getParts(new Date(payload.todayRefIso), 'UTC').key
+  const params = new URLSearchParams(location.search)
+  const initialView = params.get('view')
+  const validView: CalendarView =
+    initialView === 'month' ||
+    initialView === 'week' ||
+    initialView === 'map' ||
+    initialView === 'agenda'
+      ? initialView
+      : 'agenda'
+
+  const customEvents = Array.isArray(persisted.customEvents)
+    ? persisted.customEvents
+    : []
+  const qaOverrides = persisted.qaOverrides ?? {}
+  const events = mergeEvents(
+    payload.events,
+    customEvents,
+    qaOverrides
   )
-  ctx.state.palIdx = Math.min(ctx.state.palIdx, Math.max(0, filtered.length - 1))
-  palList.innerHTML = ''
-  filtered.forEach((cmd, i) => {
-    const b = document.createElement('button')
-    b.type = 'button'
-    b.className = 'pal-item'
-    if (i === ctx.state.palIdx) {
-      b.dataset.selected = 'true'
+
+  const state: EventsState = {
+    view: validView,
+    asideTab: 'event',
+    cursorYear: 2026,
+    cursorMonth: 12,
+    weekAnchorKey: todayKey,
+    selectedDayKey: todayKey,
+    activeEventId:
+      params.get('event') ||
+      (getNextFeaturedEvent(events, nowMs)?.id ??
+        events[0]?.id ??
+        ''),
+    format: 'all',
+    topic: 'all',
+    city: params.get('city') || 'all',
+    search: '',
+    freeOnly: false,
+    hidePast: true,
+    hideFull: false,
+    savedOnly: false,
+    neFormat: 'virtual',
+    editingId: '',
+    pendingDeleteId: '',
+    passEventId: '',
+    roomEventId: '',
+    roomMic: false,
+    roomCam: false,
+    roomAudioOnly: true,
+    roomCaptions: true,
+    palIdx: 0,
+    qaSort: 'top',
+    weekScrolled: false,
+    prefs: { ...DEFAULT_PREFS, ...(persisted.prefs ?? {}) },
+    rsvps: persisted.rsvps ?? { ...payload.defaultRsvps },
+    savedIds: new Set(persisted.saved ?? payload.defaultSaved),
+    votedQa: new Set(persisted.votedQa ?? []),
+    customEvents,
+    qaOverrides,
+    events,
+    members: payload.members,
+    cities: payload.cities ?? CITY_COORDS,
+    nowMs,
+    todayKey,
+    toastTimer: null,
+    countdownTimer: null
+  }
+
+  const ac = new AbortController()
+  const { signal } = ac
+
+  const closeMemberPop = () => {
+    const pop = el(root, 'ev-member-pop')
+    if (pop) pop.hidden = true
+  }
+
+  const closeAllOverlays = () => {
+    for (const id of [
+      'ev-event-modal',
+      'ev-pass-modal',
+      'ev-room-modal',
+      'ev-lightbox',
+      'ev-palette'
+    ]) {
+      const m = el(root, id)
+      if (m) m.hidden = true
     }
-    b.innerHTML = `<span>${escapeHtml(cmd.label)}</span><span>${escapeHtml(cmd.meta)}</span>`
-    b.addEventListener('click', () => {
-      palette.hidden = true
-      cmd.run()
-    })
-    palList.appendChild(b)
-  })
-}
-
-function openPalette(ctx: EventsCtx): void {
-  const { palette, palInput } = ctx.els
-  if (!palette || !palInput) {
-    return
-  }
-  closeMemberPopover(ctx)
-  palette.hidden = false
-  palInput.value = ''
-  ctx.state.palIdx = 0
-  renderPalette(ctx)
-  palInput.focus()
-}
-
-function handleRootClick(ctx: EventsCtx, e: MouseEvent): void {
-  const target = e.target as Element | null
-  if (!target) {
-    return
+    closeMemberPop()
   }
 
-  const selEv = target.closest<HTMLElement>('[data-select-event]')
-  if (selEv?.dataset.selectEvent) {
-    openEvent(ctx, selEv.dataset.selectEvent)
-    return
+  const toggleRsvp = (evId: string, nextStatus: RsvpStatus) => {
+    const cur = activeRsvp(state, evId)
+    state.rsvps[evId] = { ...cur, status: nextStatus }
+    savePersisted(state)
+    const label =
+      nextStatus === 'going'
+        ? 'Marked as Going'
+        : nextStatus === 'maybe'
+          ? 'Marked as Maybe'
+          : nextStatus === 'waitlist'
+            ? 'Added to waitlist'
+            : 'RSVP cleared'
+    showToast(root, state, label)
+    renderAll(root, state)
   }
 
-  const openDay = target.closest<HTMLElement>('[data-open-day]')
-  if (openDay?.dataset.openDay) {
-    ctx.state.selectedDayKey = openDay.dataset.openDay
-    switchCtxTab(ctx, 'event')
-    renderDaySummary(ctx, openDay.dataset.openDay)
-    if (window.innerWidth <= 1080) {
-      openDrawer(ctx)
-    }
-    return
+  const resetFilters = () => {
+    state.format = 'all'
+    state.topic = 'all'
+    state.city = 'all'
+    state.search = ''
+    state.freeOnly = false
+    state.hidePast = true
+    state.hideFull = false
+    state.savedOnly = false
+    renderAll(root, state)
   }
 
-  const addDay = target.closest<HTMLElement>('[data-add-day]')
-  if (addDay?.dataset.addDay) {
-    openNewEventModal(ctx, addDay.dataset.addDay, '18:00')
-    return
-  }
-
-  const addSlot = target.closest<HTMLElement>('[data-add-slot]')
-  if (addSlot?.dataset.addSlot) {
-    const [d, t] = addSlot.dataset.addSlot.split('|')
-    openNewEventModal(ctx, d, t)
-    return
-  }
-
-  const quickRsvp = target.closest<HTMLElement>('[data-quick-rsvp]')
-  if (quickRsvp?.dataset.quickRsvp) {
-    const id = quickRsvp.dataset.quickRsvp
-    const ev = ctx.state.events.find((x) => x.id === id)
-    if (!ev) {
-      return
-    }
-    const cur = getRsvp(ctx, id).status
-    if (cur === 'going' || cur === 'waitlist') {
-      setRsvpStatus(ctx, id, 'none')
-    } else if (isEventFull(ev)) {
-      setRsvpStatus(ctx, id, 'waitlist')
-    } else {
-      setRsvpStatus(ctx, id, 'going')
-    }
-    return
-  }
-
-  const memberBtn = target.closest<HTMLElement>('[data-open-member]')
-  if (memberBtn?.dataset.openMember) {
-    e.stopPropagation()
-    openMemberCard(ctx, memberBtn.dataset.openMember, memberBtn)
-    return
-  }
-
-  const copyHandle = target.closest<HTMLElement>('[data-copy-handle]')
-  if (copyHandle?.dataset.copyHandle) {
-    void navigator.clipboard
-      ?.writeText(copyHandle.dataset.copyHandle)
-      .catch(() => {
-        // WHY: Clipboard writes can fail outside secure or user-permitted contexts.
-      })
-    toast(`Copied ${copyHandle.dataset.copyHandle}`)
-    return
-  }
-
-  const copyAddr = target.closest<HTMLElement>('[data-copy-addr]')
-  if (copyAddr?.dataset.copyAddr) {
-    void navigator.clipboard
-      ?.writeText(copyAddr.dataset.copyAddr)
-      .catch(() => {
-        // WHY: Clipboard writes can fail outside secure or user-permitted contexts.
-      })
-    toast('Address copied')
-    return
-  }
-
-  const copyLink = target.closest<HTMLElement>('[data-copy-link]')
-  if (copyLink?.dataset.copyLink) {
-    void navigator.clipboard
-      ?.writeText(copyLink.dataset.copyLink)
-      .catch(() => {
-        // WHY: Clipboard writes can fail outside secure or user-permitted contexts.
-      })
-    toast('Room link copied')
-    return
-  }
-
-  const flyCity = target.closest<HTMLElement>('[data-fly-city]')
-  if (flyCity?.dataset.flyCity) {
-    ctx.state.cityFilter = flyCity.dataset.flyCity
-    switchView(ctx, 'map')
-    return
-  }
-
-  const passBtn = target.closest<HTMLElement>('[data-open-pass]')
-  if (passBtn?.dataset.openPass) {
-    openPassModal(ctx, passBtn.dataset.openPass)
-    return
-  }
-
-  const roomBtn = target.closest<HTMLElement>('[data-open-room]')
-  if (roomBtn?.dataset.openRoom) {
-    openRoomModal(ctx, roomBtn.dataset.openRoom)
-    return
-  }
-
-  const voteBtn = target.closest<HTMLElement>('[data-vote-qa]')
-  if (voteBtn?.dataset.voteQa) {
-    const key = `${ctx.state.activeEventId}:${voteBtn.dataset.voteQa}`
-    if (ctx.state.votedQa.has(key)) {
-      ctx.state.votedQa.delete(key)
-    } else {
-      ctx.state.votedQa.add(key)
-    }
-    renderInspector(ctx)
-    return
-  }
-
-  const topicBtn = target.closest<HTMLElement>('[data-filter-topic]')
-  if (topicBtn?.dataset.filterTopic) {
-    ctx.state.topic =
-      ctx.state.topic === topicBtn.dataset.filterTopic
-        ? ''
-        : topicBtn.dataset.filterTopic
-    renderAll(ctx)
-    return
-  }
-
-  const cityBtn = target.closest<HTMLElement>('[data-city]')
-  if (cityBtn?.dataset.city) {
-    ctx.state.cityFilter = cityBtn.dataset.city
-    renderWorldMap(ctx)
-    return
-  }
-
-  const dayCell = target.closest<HTMLElement>('.day-cell')
-  if (dayCell?.dataset.dayKey && !target.closest('button')) {
-    ctx.state.selectedDayKey = dayCell.dataset.dayKey
-    renderMonth(ctx)
-    switchCtxTab(ctx, 'event')
-    renderDaySummary(ctx, dayCell.dataset.dayKey)
-  }
-}
-
-function handleKeydown(ctx: EventsCtx, e: KeyboardEvent): void {
-  if (cleanupIfDetached(ctx)) {
-    return
-  }
-  const { lightbox, passModal, roomModal, palette, eventModal, memberCardPop, contextPane } =
-    ctx.els
-  const tag = (e.target as HTMLElement | null)?.tagName ?? ''
-  const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
-
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-    e.preventDefault()
-    if (palette?.hidden) {
-      openPalette(ctx)
-    } else if (palette) {
-      palette.hidden = true
-    }
-    return
-  }
-  if (e.key === 'Escape') {
-    if (lightbox && !lightbox.hidden) {
-      lightbox.hidden = true
-      return
-    }
-    if (passModal && !passModal.hidden) {
-      passModal.hidden = true
-      return
-    }
-    if (roomModal && !roomModal.hidden) {
-      roomModal.hidden = true
-      return
-    }
-    if (palette && !palette.hidden) {
-      palette.hidden = true
-      return
-    }
-    if (eventModal && !eventModal.hidden) {
-      eventModal.hidden = true
-      return
-    }
-    if (memberCardPop && !memberCardPop.hidden) {
-      closeMemberPopover(ctx)
-      return
-    }
-    if (contextPane?.dataset.drawer === 'true') {
-      closeDrawer(ctx)
-      return
-    }
-    if (ctx.root.dataset.zen === 'true') {
-      toggleZen(ctx, false)
-    }
-    return
-  }
-  if (
-    typing ||
-    (palette && !palette.hidden) ||
-    (eventModal && !eventModal.hidden) ||
-    (passModal && !passModal.hidden) ||
-    (roomModal && !roomModal.hidden)
-  ) {
-    return
-  }
-
-  const k = e.key.toLowerCase()
-  if (k === '1') {
-    switchView(ctx, 'month')
-  } else if (k === '2') {
-    switchView(ctx, 'week')
-  } else if (k === '3') {
-    switchView(ctx, 'agenda')
-  } else if (k === '4') {
-    switchView(ctx, 'map')
-  } else if (k === 'g') {
-    ctx.root.querySelector<HTMLButtonElement>('[data-action="go-today"]')?.click()
-  } else if (k === 'f') {
-    e.preventDefault()
-    toggleZen(ctx)
-  } else if (k === 'n') {
-    e.preventDefault()
-    openNewEventModal(ctx)
-  }
-}
-
-function handleEventFormSubmit(ctx: EventsCtx, e: SubmitEvent): void {
-  e.preventDefault()
-  const {
-    eventForm,
-    eventModal,
-    neTitle,
-    neDesc,
-    neDate,
-    neTime,
-    neDuration,
-    neCity,
-    neVenue,
-    neTopic,
-    nePlatform,
-    neStreamUrl,
-    neCapacity,
-    nePrice
-  } = ctx.els
-  if (!eventForm || !eventModal || !neTitle || !neDesc || !neDate || !neTime) {
-    return
-  }
-  const title = neTitle.value.trim()
-  const desc = neDesc.value.trim()
-  if (!title || !desc || !neDate.value || !neTime.value) {
-    return
-  }
-
-  const startDt = dateFromLocalInput(neDate.value, neTime.value, ctx.state.prefs.tz)
-  const city = neCity?.value || 'Tbilisi'
-  const coords = CITY_COORDS[city] ?? CITY_COORDS.Tbilisi
-  const access = Array.from(
-    eventForm.querySelectorAll<HTMLInputElement>('.acc-checks input:checked')
-  ).map((c) => c.value)
-  const newEv: TempoEvent = {
-    id: `ev-c-${Date.now()}`,
-    title,
-    format: ctx.state.neFormat,
-    topic: neTopic?.value || 'community',
-    start: startDt.toISOString(),
-    durationMin: Number(neDuration?.value) || 60,
-    hostId: 'nina',
-    city: ctx.state.neFormat === 'virtual' ? '' : city,
-    venue:
-      ctx.state.neFormat === 'virtual'
-        ? ''
-        : neVenue?.value.trim() || `${city} Studio`,
-    address: ctx.state.neFormat === 'virtual' ? '' : `${city} Center`,
-    transit: '',
-    lat: ctx.state.neFormat === 'virtual' ? null : coords.lat,
-    lng: ctx.state.neFormat === 'virtual' ? null : coords.lng,
-    venueTz: ctx.state.neFormat === 'virtual' ? ctx.state.prefs.tz : coords.tz,
-    platform:
-      ctx.state.neFormat === 'physical'
-        ? ''
-        : nePlatform?.value || 'Tempo Live Room',
-    streamUrl:
-      ctx.state.neFormat === 'physical'
-        ? ''
-        : neStreamUrl?.value.trim() || 'https://meet.tempo.local/live',
-    capacity: Math.max(0, Number(neCapacity?.value) || 0),
-    goingCount: 1,
-    privateCount: 0,
-    listedGuests: ctx.state.prefs.showCard ? ['nina'] : [],
-    price: nePrice?.value.trim() || 'Free',
-    access,
-    image: ctx.state.neFormat === 'virtual' ? PHOTOS.desk : PHOTOS.meetup,
-    desc,
-    runOfShow: [{ offsetMin: 0, label: 'Event begins' }],
-    qa: []
-  }
-
-  ctx.state.events.push(newEv)
-  ctx.state.customEvents.push(newEv)
-  writeJsonStorage(CUSTOM_KEY, ctx.state.customEvents)
-  ctx.state.rsvps[newEv.id] = {
-    status: 'going',
-    plusOne: 0,
-    showCard: ctx.state.prefs.showCard,
-    note: '',
-    reminder: true
-  }
-  writeJsonStorage(RSVPS_KEY, ctx.state.rsvps)
-  const parts = getParts(startDt, ctx.state.prefs.tz)
-  ctx.state.cursorYear = parts.year
-  ctx.state.cursorMonth = parts.month - 1
-  ctx.state.weekAnchorKey = parts.key
-  ctx.state.selectedDayKey = parts.key
-  ctx.state.activeEventId = newEv.id
-  eventModal.hidden = true
-  switchCtxTab(ctx, 'event')
-  renderAll(ctx)
-  toast('Event published locally')
-}
-
-function bindEvents(ctx: EventsCtx): void {
-  const { signal } = ctx.ac
-  const {
-    tzSelect,
-    zenBtn,
-    drawerScrim,
-    searchInput,
-    fltFree,
-    fltHidePast,
-    fltHideFull,
-    prefShowCard,
-    prefShowCity,
-    prefAnonQa,
-    memberCardPop,
-    eventModal,
-    eventForm,
-    passModal,
-    passCode,
-    qrShell,
-    roomModal,
-    roomMicBtn,
-    roomCamBtn,
-    roomAudioOnly,
-    roomCaptionsBtn,
-    lightbox,
-    palette,
-    palInput,
-    palList,
-    contextPane
-  } = ctx.els
-
-  ctx.root.addEventListener('click', (e) => handleRootClick(ctx, e), { signal })
-
-  ctx.root.querySelectorAll<HTMLElement>('[data-set-view]').forEach((b) => {
-    b.addEventListener(
-      'click',
-      () => switchView(ctx, (b.dataset.setView as CalendarView) || 'month'),
-      { signal }
-    )
-  })
-  ctx.root.querySelectorAll<HTMLElement>('[data-set-format]').forEach((b) => {
-    b.addEventListener(
-      'click',
-      () => {
-        ctx.state.format = (b.dataset.setFormat as 'all' | EventFormat) || 'all'
-        renderAll(ctx)
-      },
-      { signal }
-    )
-  })
-  ctx.root.querySelectorAll<HTMLElement>('[data-ctx-tab]').forEach((b) => {
-    b.addEventListener(
-      'click',
-      () => switchCtxTab(ctx, (b.dataset.ctxTab as CtxTab) || 'event'),
-      { signal }
-    )
-  })
-  ctx.root.querySelectorAll('[data-action="open-ctx"]').forEach((b) => {
-    b.addEventListener('click', () => openDrawer(ctx), { signal })
-  })
-  ctx.root
-    .querySelector('#ev-close-ctx-btn')
-    ?.addEventListener('click', () => closeDrawer(ctx), { signal })
-  drawerScrim?.addEventListener('click', () => closeDrawer(ctx), { signal })
-  zenBtn?.addEventListener('click', () => toggleZen(ctx), { signal })
-
-  ctx.root.querySelectorAll('[data-action="go-today"]').forEach((b) => {
-    b.addEventListener(
-      'click',
-      () => {
-        const tp = getParts(new Date(getClockAnchor()), ctx.state.prefs.tz)
-        ctx.state.cursorYear = tp.year
-        ctx.state.cursorMonth = tp.month - 1
-        ctx.state.weekAnchorKey = tp.key
-        ctx.state.selectedDayKey = tp.key
-        renderAll(ctx)
-        toast('Jumped to today')
-      },
-      { signal }
-    )
-  })
-
-  ctx.root.querySelector('#ev-nav-prev')?.addEventListener(
+  root.addEventListener(
     'click',
-    () => {
-      if (ctx.state.view === 'month') {
-        ctx.state.cursorMonth -= 1
-        if (ctx.state.cursorMonth < 0) {
-          ctx.state.cursorMonth = 11
-          ctx.state.cursorYear -= 1
-        }
-      } else if (ctx.state.view === 'week') {
-        ctx.state.weekAnchorKey = addDaysKey(ctx.state.weekAnchorKey, -7)
-      }
-      renderAll(ctx)
-    },
-    { signal }
-  )
+    (event) => {
+      const target = event.target as HTMLElement | null
+      if (!target) return
 
-  ctx.root.querySelector('#ev-nav-next')?.addEventListener(
-    'click',
-    () => {
-      if (ctx.state.view === 'month') {
-        ctx.state.cursorMonth += 1
-        if (ctx.state.cursorMonth > 11) {
-          ctx.state.cursorMonth = 0
-          ctx.state.cursorYear += 1
-        }
-      } else if (ctx.state.view === 'week') {
-        ctx.state.weekAnchorKey = addDaysKey(ctx.state.weekAnchorKey, 7)
-      }
-      renderAll(ctx)
-    },
-    { signal }
-  )
-
-  tzSelect?.addEventListener(
-    'change',
-    () => {
-      ctx.state.prefs.tz = tzSelect.value
-      writeJsonStorage(PREFS_KEY, ctx.state.prefs)
-      renderAll(ctx)
-      toast(
-        `Timezone: ${ctx.state.prefs.tz === 'local' ? 'Local' : ctx.state.prefs.tz}`
+      const closeModalBtn = target.closest<HTMLElement>(
+        '[data-close-modal]'
       )
-    },
-    { signal }
-  )
-
-  searchInput?.addEventListener(
-    'input',
-    () => {
-      ctx.state.search = searchInput.value
-      renderAll(ctx)
-    },
-    { signal }
-  )
-  fltFree?.addEventListener(
-    'change',
-    () => {
-      ctx.state.freeOnly = fltFree.checked
-      renderAll(ctx)
-    },
-    { signal }
-  )
-  fltHidePast?.addEventListener(
-    'change',
-    () => {
-      ctx.state.hidePast = fltHidePast.checked
-      renderAll(ctx)
-    },
-    { signal }
-  )
-  fltHideFull?.addEventListener(
-    'change',
-    () => {
-      ctx.state.hideFull = fltHideFull.checked
-      renderAll(ctx)
-    },
-    { signal }
-  )
-
-  ctx.root.querySelectorAll<HTMLElement>('[data-week-start]').forEach((b) => {
-    b.addEventListener(
-      'click',
-      () => {
-        ctx.state.prefs.weekStart = Number(b.dataset.weekStart)
-        writeJsonStorage(PREFS_KEY, ctx.state.prefs)
-        syncPrivacyUI(ctx)
-        renderAll(ctx)
-      },
-      { signal }
-    )
-  })
-  ctx.root.querySelectorAll<HTMLElement>('[data-hour-fmt]').forEach((b) => {
-    b.addEventListener(
-      'click',
-      () => {
-        ctx.state.prefs.hourFmt = (b.dataset.hourFmt as HourFmt) || '24'
-        writeJsonStorage(PREFS_KEY, ctx.state.prefs)
-        syncPrivacyUI(ctx)
-        renderAll(ctx)
-      },
-      { signal }
-    )
-  })
-
-  ctx.root
-    .querySelector('#ev-clear-filters-btn')
-    ?.addEventListener('click', () => resetFilters(ctx), { signal })
-  ctx.root
-    .querySelector('#ev-reset-filters-btn')
-    ?.addEventListener('click', () => resetFilters(ctx), { signal })
-
-  ctx.root.querySelector('#ev-export-all-ics')?.addEventListener(
-    'click',
-    () => {
-      const going = ctx.state.events.filter(
-        (e) => getRsvp(ctx, e.id).status === 'going'
-      )
-      if (!going.length) {
-        toast('No Going events yet')
+      if (closeModalBtn) {
+        const m = el(root, closeModalBtn.dataset.closeModal ?? '')
+        if (m) m.hidden = true
         return
       }
-      downloadFile('tempo-schedule.ics', buildIcs(going))
-      toast(`Exported ${going.length} events (.ics)`)
-    },
-    { signal }
-  )
 
-  prefShowCard?.addEventListener(
-    'change',
-    () => {
-      ctx.state.prefs.showCard = prefShowCard.checked
-      writeJsonStorage(PREFS_KEY, ctx.state.prefs)
-      syncPrivacyUI(ctx)
-      toast(
-        ctx.state.prefs.showCard
-          ? 'Card visible by default'
-          : 'Opted out of attendee lists'
-      )
-    },
-    { signal }
-  )
-  prefShowCity?.addEventListener(
-    'change',
-    () => {
-      ctx.state.prefs.showCity = prefShowCity.checked
-      writeJsonStorage(PREFS_KEY, ctx.state.prefs)
-    },
-    { signal }
-  )
-  prefAnonQa?.addEventListener(
-    'change',
-    () => {
-      ctx.state.prefs.anonQa = prefAnonQa.checked
-      writeJsonStorage(PREFS_KEY, ctx.state.prefs)
-      if (ctx.state.ctxTab === 'event') {
-        renderInspector(ctx)
+      if (
+        target.classList.contains('ev-modal-scrim') ||
+        target.classList.contains('ev-palette-scrim')
+      ) {
+        target.hidden = true
+        return
       }
-    },
-    { signal }
-  )
 
-  memberCardPop?.addEventListener('click', (e) => e.stopPropagation(), {
-    signal
-  })
-
-  ctx.root.querySelectorAll('[data-action="new-event"]').forEach((b) => {
-    b.addEventListener('click', () => openNewEventModal(ctx), { signal })
-  })
-  ctx.root.querySelectorAll('[data-action="close-event-modal"]').forEach((b) => {
-    b.addEventListener(
-      'click',
-      () => {
-        if (eventModal) {
-          eventModal.hidden = true
+      if (target.closest('#ev-open-palette-btn')) {
+        const pal = el(root, 'ev-palette')
+        const input = el<HTMLInputElement>(root, 'ev-pal-input')
+        if (pal && input) {
+          pal.hidden = false
+          input.value = ''
+          state.palIdx = 0
+          renderPalette(root, state)
+          input.focus()
         }
-      },
-      { signal }
-    )
-  })
-  eventModal?.addEventListener(
-    'click',
-    (e) => {
-      if (e.target === eventModal) {
-        eventModal.hidden = true
+        return
+      }
+
+      const palItem = target.closest<HTMLElement>('[data-pal-idx]')
+      if (palItem) {
+        const idx = Number(palItem.dataset.palIdx)
+        const cmds = renderPalette(root, state)
+        const chosen = cmds[idx]
+        const pal = el(root, 'ev-palette')
+        if (pal) pal.hidden = true
+        chosen?.run()
+        return
+      }
+
+      const lbBtn = target.closest<HTMLElement>('[data-lightbox-src]')
+      if (lbBtn) {
+        const lb = el(root, 'ev-lightbox')
+        const img = el<HTMLImageElement>(root, 'ev-lb-img')
+        const cap = el(root, 'ev-lb-cap')
+        if (lb && img) {
+          img.src = lbBtn.dataset.lightboxSrc ?? ''
+          img.alt = lbBtn.dataset.lightboxCap ?? ''
+          if (cap) cap.textContent = lbBtn.dataset.lightboxCap ?? ''
+          lb.hidden = false
+        }
+        return
+      }
+
+      const memberBtn = target.closest<HTMLElement>(
+        '[data-member-id]'
+      )
+      if (memberBtn) {
+        const member = state.members[memberBtn.dataset.memberId ?? '']
+        const pop = el(root, 'ev-member-pop')
+        if (member && pop) {
+          pop.innerHTML = `
+            <div class='ev-member-pop-head'>
+              <img src='${escapeHtml(member.avatar)}' alt='' class='${member.illus ? 'is-illus' : ''}' referrerpolicy='no-referrer' />
+              <div><strong>${escapeHtml(member.name)}</strong><small>${escapeHtml(member.handle)} · ${escapeHtml(member.role)}</small></div>
+            </div>
+            <p>${escapeHtml(member.bio)}</p>
+            <footer>${escapeHtml(member.city)} · ${escapeHtml(tzShortLabel(member.tz))} · ${member.mutual} mutual gatherings</footer>
+          `
+          const rect = memberBtn.getBoundingClientRect()
+          pop.style.left = `${Math.min(window.innerWidth - 286, Math.max(12, rect.left))}px`
+          pop.style.top = `${Math.min(window.innerHeight - 170, rect.bottom + 8)}px`
+          pop.hidden = false
+        }
+        return
+      }
+
+      if (!target.closest('#ev-member-pop')) {
+        closeMemberPop()
+      }
+
+      if (target.closest('#ev-host-btn')) {
+        openHostModal(root, state)
+        return
+      }
+
+      const hostDateBtn = target.closest<HTMLElement>(
+        '[data-host-date]'
+      )
+      if (hostDateBtn) {
+        event.stopPropagation()
+        openHostModal(root, state, hostDateBtn.dataset.hostDate)
+        return
+      }
+
+      const weekCol = target.closest<HTMLElement>('[data-week-col]')
+      if (weekCol && !target.closest('[data-select-event]')) {
+        const rect = weekCol.getBoundingClientRect()
+        const y = event.clientY - rect.top
+        const hour = Math.max(
+          0,
+          Math.min(23, Math.floor(y / HOUR_PX))
+        )
+        openHostModal(
+          root,
+          state,
+          weekCol.dataset.weekCol,
+          `${String(hour).padStart(2, '0')}:00`
+        )
+        return
+      }
+
+      const viewBtn = target.closest<HTMLButtonElement>('[data-view]')
+      if (viewBtn) {
+        const v = viewBtn.dataset.view as CalendarView
+        if (v) {
+          state.view = v
+          renderAll(root, state)
+        }
+        return
+      }
+
+      const tabBtn = target.closest<HTMLButtonElement>(
+        '[data-aside-tab]'
+      )
+      if (tabBtn) {
+        state.asideTab =
+          tabBtn.dataset.asideTab === 'going' ? 'going' : 'event'
+        renderInspector(root, state)
+        renderSidebarState(root, state)
+        return
+      }
+
+      if (target.closest('[data-open-going]')) {
+        state.asideTab = 'going'
+        renderInspector(root, state)
+        renderSidebarState(root, state)
+        const win = document.getElementById('window')
+        if (win && window.innerWidth <= 1080) {
+          win.dataset.asideOpen = 'true'
+        }
+        return
+      }
+
+      const quickFlt = target.closest<HTMLElement>(
+        '[data-quick-filter]'
+      )
+      if (quickFlt) {
+        state.savedOnly = quickFlt.dataset.quickFilter === 'saved'
+        state.asideTab = 'event'
+        renderAll(root, state)
+        return
+      }
+
+      const fmtBtn = target.closest<HTMLElement>('[data-format]')
+      if (fmtBtn) {
+        state.format =
+          (fmtBtn.dataset.format as 'all' | EventFormat) ?? 'all'
+        renderAll(root, state)
+        return
+      }
+
+      const cityBtn = target.closest<HTMLElement>('[data-city]')
+      if (cityBtn) {
+        state.city = cityBtn.dataset.city ?? 'all'
+        renderAll(root, state)
+        return
+      }
+
+      const mapPin = target.closest<HTMLElement>('[data-map-city]')
+      if (mapPin) {
+        const city = mapPin.dataset.mapCity ?? 'all'
+        state.city = state.city === city ? 'all' : city
+        const matching = visibleEvents(state).find(
+          (e) => e.city === city
+        )
+        if (matching) {
+          state.activeEventId = matching.id
+          state.asideTab = 'event'
+        }
+        renderAll(root, state)
+        return
+      }
+
+      const topicBtn = target.closest<HTMLElement>('[data-topic]')
+      if (topicBtn) {
+        state.topic = topicBtn.dataset.topic ?? 'all'
+        renderAll(root, state)
+        return
+      }
+
+      const wsBtn = target.closest<HTMLElement>('[data-week-start]')
+      if (wsBtn) {
+        state.prefs.weekStart = Number(wsBtn.dataset.weekStart)
+        savePersisted(state)
+        renderAll(root, state)
+        return
+      }
+
+      const hfBtn = target.closest<HTMLElement>('[data-hour-fmt]')
+      if (hfBtn) {
+        state.prefs.hourFmt =
+          hfBtn.dataset.hourFmt === '12' ? '12' : '24'
+        savePersisted(state)
+        renderAll(root, state)
+        return
+      }
+
+      if (
+        target.closest('#ev-reset-filters-btn') ||
+        target.closest('[data-reset-filters]') ||
+        target.closest('#ev-ribbon-clear-btn')
+      ) {
+        resetFilters()
+        return
+      }
+
+      if (target.closest('#ev-prev-btn')) {
+        if (state.view === 'week') {
+          state.weekAnchorKey = addDaysKey(state.weekAnchorKey, -7)
+        } else {
+          state.cursorMonth -= 1
+          if (state.cursorMonth < 1) {
+            state.cursorMonth = 12
+            state.cursorYear -= 1
+          }
+        }
+        renderAll(root, state)
+        return
+      }
+
+      if (target.closest('#ev-next-btn')) {
+        if (state.view === 'week') {
+          state.weekAnchorKey = addDaysKey(state.weekAnchorKey, 7)
+        } else {
+          state.cursorMonth += 1
+          if (state.cursorMonth > 12) {
+            state.cursorMonth = 1
+            state.cursorYear += 1
+          }
+        }
+        renderAll(root, state)
+        return
+      }
+
+      if (target.closest('#ev-today-btn')) {
+        const [y = 2026, m = 12] = state.todayKey
+          .split('-')
+          .map(Number)
+        state.cursorYear = y
+        state.cursorMonth = m
+        state.weekAnchorKey = state.todayKey
+        state.selectedDayKey = state.todayKey
+        renderAll(root, state)
+        return
+      }
+
+      if (target.closest('#ev-zen-btn')) {
+        const win = document.getElementById('window')
+        if (win) {
+          const next =
+            win.dataset.asideCollapsed === 'true' ? 'false' : 'true'
+          win.dataset.asideCollapsed = next
+        }
+        return
+      }
+
+      if (target.closest('#ev-export-all-btn')) {
+        downloadText(
+          'tempo-events.ics',
+          buildIcs(visibleEvents(state)),
+          'text/calendar'
+        )
+        showToast(root, state, 'Downloaded tempo-events.ics')
+        return
+      }
+
+      if (target.closest('#ev-going-export-btn')) {
+        const items = state.events.filter(
+          (e) =>
+            state.rsvps[e.id]?.status === 'going' ||
+            state.rsvps[e.id]?.status === 'maybe'
+        )
+        downloadText(
+          'tempo-my-rsvps.ics',
+          buildIcs(items.length ? items : visibleEvents(state)),
+          'text/calendar'
+        )
+        showToast(root, state, 'Downloaded tempo-my-rsvps.ics')
+        return
+      }
+
+      const quickRsvp = target.closest<HTMLElement>(
+        '[data-quick-rsvp]'
+      )
+      if (quickRsvp) {
+        event.stopPropagation()
+        const id = quickRsvp.dataset.quickRsvp ?? ''
+        const ev = findEvent(state, id)
+        if (!ev) return
+        const cur = activeRsvp(state, id)
+        const next: RsvpStatus =
+          cur.status === 'going' || cur.status === 'waitlist'
+            ? 'none'
+            : isEventFull(ev)
+              ? 'waitlist'
+              : 'going'
+        toggleRsvp(id, next)
+        return
+      }
+
+      const setRsvpBtn =
+        target.closest<HTMLElement>('[data-set-rsvp]')
+      if (setRsvpBtn) {
+        toggleRsvp(
+          state.activeEventId,
+          setRsvpBtn.dataset.setRsvp as RsvpStatus
+        )
+        return
+      }
+
+      if (target.closest('#ev-det-save-btn')) {
+        if (state.savedIds.has(state.activeEventId)) {
+          state.savedIds.delete(state.activeEventId)
+          showToast(root, state, 'Removed from saved')
+        } else {
+          state.savedIds.add(state.activeEventId)
+          showToast(root, state, 'Saved event')
+        }
+        savePersisted(state)
+        renderAll(root, state)
+        return
+      }
+
+      if (target.closest('#ev-det-ics-btn')) {
+        const ev = findEvent(state, state.activeEventId)
+        if (ev) {
+          downloadText(
+            `${ev.id}.ics`,
+            buildIcs([ev]),
+            'text/calendar'
+          )
+          showToast(root, state, `Downloaded ${ev.id}.ics`)
+        }
+        return
+      }
+
+      if (target.closest('#ev-det-copy-link')) {
+        const url = new URL(location.href)
+        url.searchParams.set('event', state.activeEventId)
+        navigator.clipboard?.writeText(url.toString()).catch(() => {})
+        showToast(root, state, 'Event link copied')
+        return
+      }
+
+      if (target.closest('#ev-open-pass-btn')) {
+        const ev = findEvent(state, state.activeEventId)
+        if (ev) openPassModal(root, state, ev)
+        return
+      }
+
+      if (target.closest('#ev-pass-copy-btn')) {
+        const code = passCodeFor(state.passEventId)
+        navigator.clipboard?.writeText(code).catch(() => {})
+        showToast(root, state, 'Pass code copied')
+        return
+      }
+
+      if (target.closest('#ev-pass-dl-btn')) {
+        const code = passCodeFor(state.passEventId)
+        const svg = buildQrSvg(code, `Pass ${code}`)
+          .replace(/var\(--qr-bg, #faf6f0\)/g, '#faf6f0')
+          .replace(/var\(--qr-fg, #18120c\)/g, '#18120c')
+        downloadText(`${code}.svg`, svg, 'image/svg+xml')
+        showToast(root, state, 'Downloaded pass SVG')
+        return
+      }
+
+      if (target.closest('#ev-open-room-btn')) {
+        const ev = findEvent(state, state.activeEventId)
+        if (ev) openRoomModal(root, state, ev)
+        return
+      }
+
+      if (target.closest('#ev-room-mic-btn')) {
+        state.roomMic = !state.roomMic
+        syncRoomControls(root, state)
+        return
+      }
+
+      if (target.closest('#ev-room-cam-btn')) {
+        state.roomCam = !state.roomCam
+        if (state.roomCam) state.roomAudioOnly = false
+        syncRoomControls(root, state)
+        return
+      }
+
+      if (target.closest('#ev-room-audio-btn')) {
+        state.roomAudioOnly = !state.roomAudioOnly
+        if (state.roomAudioOnly) state.roomCam = false
+        syncRoomControls(root, state)
+        return
+      }
+
+      if (target.closest('#ev-room-cap-btn')) {
+        state.roomCaptions = !state.roomCaptions
+        syncRoomControls(root, state)
+        return
+      }
+
+      if (target.closest('#ev-room-enter-btn')) {
+        const modal = el(root, 'ev-room-modal')
+        if (modal) modal.hidden = true
+        showToast(
+          root,
+          state,
+          `Joined room (${state.roomMic ? 'mic on' : 'mic muted'}, ${state.roomCaptions ? 'captions on' : 'captions off'})`
+        )
+        return
+      }
+
+      if (target.closest('#ev-det-edit-btn')) {
+        const ev = findEvent(state, state.activeEventId)
+        if (ev && ev.custom)
+          openHostModal(root, state, undefined, undefined, ev)
+        return
+      }
+
+      if (target.closest('#ev-det-delete-btn')) {
+        if (state.pendingDeleteId !== state.activeEventId) {
+          state.pendingDeleteId = state.activeEventId
+          renderInspector(root, state)
+          return
+        }
+        state.customEvents = state.customEvents.filter(
+          (e) => e.id !== state.activeEventId
+        )
+        delete state.rsvps[state.activeEventId]
+        state.savedIds.delete(state.activeEventId)
+        state.pendingDeleteId = ''
+        state.events = mergeEvents(
+          payload.events,
+          state.customEvents,
+          state.qaOverrides
+        )
+        state.activeEventId = state.events[0]?.id ?? ''
+        savePersisted(state)
+        showToast(root, state, 'Event removed')
+        renderAll(root, state)
+        return
+      }
+
+      if (target.closest('#ev-qa-sort-btn')) {
+        state.qaSort = state.qaSort === 'top' ? 'new' : 'top'
+        renderInspector(root, state)
+        return
+      }
+
+      const voteBtn = target.closest<HTMLElement>('[data-vote-qa]')
+      if (voteBtn) {
+        const ev = findEvent(state, state.activeEventId)
+        const qId = voteBtn.dataset.voteQa ?? ''
+        if (!ev) return
+        const key = `${ev.id}:${qId}`
+        const q = ev.qa.find((item) => item.id === qId)
+        if (!q) return
+        if (state.votedQa.has(key)) {
+          state.votedQa.delete(key)
+          q.votes = Math.max(0, q.votes - 1)
+        } else {
+          state.votedQa.add(key)
+          q.votes += 1
+        }
+        state.qaOverrides[ev.id] = ev.qa.slice()
+        savePersisted(state)
+        renderInspector(root, state)
+        return
+      }
+
+      const neFmtBtn = target.closest<HTMLElement>('[data-ne-format]')
+      if (neFmtBtn) {
+        state.neFormat =
+          (neFmtBtn.dataset.neFormat as EventFormat) ?? 'virtual'
+        syncNeFormat(root, state)
+        return
+      }
+
+      const selEv = target.closest<HTMLElement>('[data-select-event]')
+      if (selEv) {
+        const id = selEv.dataset.selectEvent ?? ''
+        if (id && findEvent(state, id)) {
+          state.activeEventId = id
+          state.asideTab = 'event'
+          state.pendingDeleteId = ''
+          renderAll(root, state)
+        }
+        return
+      }
+
+      const selDay = target.closest<HTMLElement>('[data-select-day]')
+      if (selDay && !target.closest('[data-select-event]')) {
+        state.selectedDayKey =
+          selDay.dataset.selectDay ?? state.todayKey
+        renderMonth(root, state)
       }
     },
     { signal }
   )
-  eventForm?.querySelectorAll<HTMLElement>('[data-ne-format]').forEach((b) => {
-    b.addEventListener(
-      'click',
-      () => setNewEventFormat(ctx, (b.dataset.neFormat as EventFormat) || 'virtual'),
-      { signal }
-    )
-  })
-  eventForm?.addEventListener(
+
+  root.addEventListener(
+    'change',
+    (event) => {
+      const target = event.target as
+        HTMLInputElement | HTMLSelectElement | null
+      if (!target) return
+      if (target.id === 'ev-tz-select') {
+        state.prefs.tz = target.value
+        savePersisted(state)
+        renderAll(root, state)
+      } else if (target.id === 'ev-flt-free') {
+        state.freeOnly = (target as HTMLInputElement).checked
+        renderAll(root, state)
+      } else if (target.id === 'ev-flt-hide-past') {
+        state.hidePast = (target as HTMLInputElement).checked
+        renderAll(root, state)
+      } else if (target.id === 'ev-flt-hide-full') {
+        state.hideFull = (target as HTMLInputElement).checked
+        renderAll(root, state)
+      } else if (target.id === 'ev-pref-show-card') {
+        state.prefs.showCard = (target as HTMLInputElement).checked
+        savePersisted(state)
+      } else if (target.id === 'ev-pref-show-city') {
+        state.prefs.showCity = (target as HTMLInputElement).checked
+        savePersisted(state)
+      } else if (target.id === 'ev-pref-anon-qa') {
+        state.prefs.anonQa = (target as HTMLInputElement).checked
+        savePersisted(state)
+      } else if (target.id === 'ev-rsvp-showcard') {
+        const cur = activeRsvp(state, state.activeEventId)
+        state.rsvps[state.activeEventId] = {
+          ...cur,
+          showCard: (target as HTMLInputElement).checked
+        }
+        savePersisted(state)
+      } else if (target.id === 'ev-rsvp-plusone') {
+        const cur = activeRsvp(state, state.activeEventId)
+        state.rsvps[state.activeEventId] = {
+          ...cur,
+          plusOne: (target as HTMLInputElement).checked ? 1 : 0
+        }
+        savePersisted(state)
+        renderAll(root, state)
+      }
+    },
+    { signal }
+  )
+
+  root.addEventListener(
+    'input',
+    (event) => {
+      const target = event.target as
+        HTMLInputElement | HTMLTextAreaElement | null
+      if (!target) return
+      if (target.id === 'ev-rsvp-note') {
+        const cur = activeRsvp(state, state.activeEventId)
+        state.rsvps[state.activeEventId] = {
+          ...cur,
+          note: target.value
+        }
+        savePersisted(state)
+      } else if (target.id === 'ev-pal-input') {
+        state.palIdx = 0
+        renderPalette(root, state)
+      }
+    },
+    { signal }
+  )
+
+  root.addEventListener(
     'submit',
-    (e) => handleEventFormSubmit(ctx, e),
-    { signal }
-  )
+    (event) => {
+      const form = event.target as HTMLFormElement | null
+      if (!form) return
 
-  ctx.root.querySelectorAll('[data-action="close-pass"]').forEach((b) => {
-    b.addEventListener(
-      'click',
-      () => {
-        if (passModal) {
-          passModal.hidden = true
-        }
-      },
-      { signal }
-    )
-  })
-  passModal?.addEventListener(
-    'click',
-    (e) => {
-      if (e.target === passModal) {
-        passModal.hidden = true
-      }
-    },
-    { signal }
-  )
-  ctx.root.querySelector('#ev-copy-pass-code')?.addEventListener(
-    'click',
-    () => {
-      void navigator.clipboard
-        ?.writeText(passCode?.textContent || '')
-        .catch(() => {
-          // WHY: Clipboard writes can fail outside secure or user-permitted contexts.
+      if (form.id === 'ev-qa-form') {
+        event.preventDefault()
+        const input = el<HTMLTextAreaElement>(root, 'ev-qa-input')
+        const anonChk = el<HTMLInputElement>(root, 'ev-qa-anon')
+        const text = input?.value.trim() ?? ''
+        const ev = findEvent(state, state.activeEventId)
+        if (!text || !ev) return
+        const anon = anonChk?.checked ?? state.prefs.anonQa
+        ev.qa.push({
+          id: `q-${Date.now()}`,
+          by: anon ? 'Anonymous attendee' : 'You',
+          text,
+          votes: 1,
+          anon,
+          createdAt: new Date().toISOString()
         })
-      toast('Pass code copied')
-    },
-    { signal }
-  )
-  ctx.root.querySelector('#ev-download-pass-png')?.addEventListener(
-    'click',
-    () => {
-      const canvas = qrShell?.querySelector('canvas')
-      const img = qrShell?.querySelector('img')
-      const url = canvas ? canvas.toDataURL('image/png') : img ? img.src : ''
-      if (!url) {
-        toast('QR image unavailable')
+        state.qaOverrides[ev.id] = ev.qa.slice()
+        savePersisted(state)
+        showToast(root, state, 'Question posted')
+        renderInspector(root, state)
         return
       }
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `${passCode?.textContent || 'tempo-pass'}.png`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      toast('Pass PNG saved')
-    },
-    { signal }
-  )
 
-  ctx.root.querySelectorAll('[data-action="close-room"]').forEach((b) => {
-    b.addEventListener(
-      'click',
-      () => {
-        if (roomModal) {
-          roomModal.hidden = true
+      if (form.id === 'ev-event-form') {
+        event.preventDefault()
+        const title =
+          el<HTMLInputElement>(root, 'ev-ne-title')?.value.trim() ??
+          ''
+        const dateStr =
+          el<HTMLInputElement>(root, 'ev-ne-date')?.value ??
+          '2026-12-26'
+        const timeStr =
+          el<HTMLInputElement>(root, 'ev-ne-time')?.value ?? '18:00'
+        const durationMin = Number(
+          el<HTMLSelectElement>(root, 'ev-ne-duration')?.value ?? 90
+        )
+        const topic =
+          el<HTMLSelectElement>(root, 'ev-ne-topic')?.value ??
+          'design'
+        const capacity = Math.max(
+          0,
+          Number(
+            el<HTMLInputElement>(root, 'ev-ne-capacity')?.value ?? 0
+          )
+        )
+        const price =
+          el<HTMLInputElement>(root, 'ev-ne-price')?.value.trim() ||
+          'Free'
+        const desc =
+          el<HTMLTextAreaElement>(root, 'ev-ne-desc')?.value.trim() ||
+          'Community gathering hosted on Tempo.'
+        const platform =
+          el<HTMLSelectElement>(root, 'ev-ne-platform')?.value ??
+          'Tempo Live Room'
+        const streamUrl =
+          el<HTMLInputElement>(root, 'ev-ne-stream')?.value.trim() ||
+          ''
+        const city =
+          el<HTMLSelectElement>(root, 'ev-ne-city')?.value ??
+          'Tbilisi'
+        const venue =
+          el<HTMLInputElement>(root, 'ev-ne-venue')?.value.trim() ||
+          ''
+        const access = Array.from(
+          root.querySelectorAll<HTMLInputElement>(
+            'input[name="ev-ne-access"]:checked'
+          )
+        ).map((c) => c.value)
+        if (!title) return
+
+        const tz = resolveTz(state.prefs.tz)
+        const startIso = dateFromLocalInput(
+          dateStr,
+          timeStr,
+          tz
+        ).toISOString()
+        const cityInfo = state.cities[city]
+
+        const evId = state.editingId || `ev-custom-${Date.now()}`
+        const existing = state.customEvents.find((e) => e.id === evId)
+        const record: TempoEvent = {
+          id: evId,
+          title,
+          format: state.neFormat,
+          topic,
+          start: startIso,
+          durationMin,
+          hostId: 'nina',
+          city: state.neFormat === 'virtual' ? undefined : city,
+          venue:
+            state.neFormat === 'virtual'
+              ? undefined
+              : venue || `${city} Studio`,
+          lat:
+            state.neFormat === 'virtual'
+              ? null
+              : (cityInfo?.lat ?? null),
+          lng:
+            state.neFormat === 'virtual'
+              ? null
+              : (cityInfo?.lng ?? null),
+          venueTz:
+            state.neFormat === 'virtual' ? undefined : cityInfo?.tz,
+          platform:
+            state.neFormat === 'physical' ? undefined : platform,
+          streamUrl:
+            state.neFormat === 'physical' ? undefined : streamUrl,
+          capacity,
+          goingCount: existing?.goingCount ?? 1,
+          privateCount: existing?.privateCount ?? 0,
+          listedGuests: existing?.listedGuests ?? ['nina'],
+          price,
+          access,
+          image:
+            existing?.image ??
+            'https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&w=1200&q=82',
+          desc,
+          runOfShow: existing?.runOfShow ?? [
+            { offsetMin: 0, label: 'Welcome & intro' }
+          ],
+          qa: existing?.qa ?? [],
+          custom: true
         }
-      },
-      { signal }
-    )
-  })
-  roomModal?.addEventListener(
-    'click',
-    (e) => {
-      if (e.target === roomModal) {
-        roomModal.hidden = true
-      }
-    },
-    { signal }
-  )
-  roomMicBtn?.addEventListener(
-    'click',
-    () => {
-      ctx.state.roomMic = !ctx.state.roomMic
-      syncRoomUI(ctx)
-    },
-    { signal }
-  )
-  roomCamBtn?.addEventListener(
-    'click',
-    () => {
-      ctx.state.roomCam = !ctx.state.roomCam
-      syncRoomUI(ctx)
-    },
-    { signal }
-  )
-  roomAudioOnly?.addEventListener(
-    'click',
-    () => {
-      ctx.state.roomAudioOnly = !ctx.state.roomAudioOnly
-      if (ctx.state.roomAudioOnly) {
-        ctx.state.roomCam = false
-      }
-      syncRoomUI(ctx)
-    },
-    { signal }
-  )
-  roomCaptionsBtn?.addEventListener(
-    'click',
-    () => {
-      ctx.state.roomCaptions = !ctx.state.roomCaptions
-      syncRoomUI(ctx)
-    },
-    { signal }
-  )
-  ctx.root.querySelector('#ev-room-copy-link')?.addEventListener(
-    'click',
-    () => {
-      const ev = ctx.state.events.find((x) => x.id === ctx.state.roomEventId)
-      void navigator.clipboard
-        ?.writeText(ev?.streamUrl || 'https://meet.tempo.local')
-        .catch(() => {
-          // WHY: Clipboard writes can fail outside secure or user-permitted contexts.
-        })
-      toast('Room link copied')
-    },
-    { signal }
-  )
-  ctx.root.querySelector('#ev-room-enter-btn')?.addEventListener(
-    'click',
-    () => {
-      if (roomModal) {
-        roomModal.hidden = true
-      }
-      toast('Joined quietly (mic & cam respected)')
-    },
-    { signal }
-  )
 
-  ctx.root.querySelector('#ev-lb-close')?.addEventListener(
-    'click',
-    () => {
-      if (lightbox) {
-        lightbox.hidden = true
-      }
-    },
-    { signal }
-  )
-  lightbox?.addEventListener(
-    'click',
-    (e) => {
-      if (e.target === lightbox) {
-        lightbox.hidden = true
-      }
-    },
-    { signal }
-  )
-
-  palette?.addEventListener(
-    'click',
-    (e) => {
-      if (e.target === palette) {
-        palette.hidden = true
-      }
-    },
-    { signal }
-  )
-  palInput?.addEventListener(
-    'input',
-    () => {
-      ctx.state.palIdx = 0
-      renderPalette(ctx)
-    },
-    { signal }
-  )
-  palInput?.addEventListener(
-    'keydown',
-    (e) => {
-      const items = Array.from(
-        palList?.querySelectorAll<HTMLButtonElement>('.pal-item') ?? []
-      )
-      if (e.key === 'ArrowDown') {
-        e.preventDefault()
-        ctx.state.palIdx = (ctx.state.palIdx + 1) % Math.max(1, items.length)
-        renderPalette(ctx)
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault()
-        ctx.state.palIdx =
-          (ctx.state.palIdx - 1 + Math.max(1, items.length)) %
-          Math.max(1, items.length)
-        renderPalette(ctx)
-      } else if (e.key === 'Enter' && items[ctx.state.palIdx]) {
-        e.preventDefault()
-        items[ctx.state.palIdx].click()
-      }
-    },
-    { signal }
-  )
-
-  document.addEventListener('click', () => closeMemberPopover(ctx), { signal })
-  document.addEventListener('keydown', (e) => handleKeydown(ctx, e), { signal })
-  document.addEventListener(
-    'rail:search',
-    (e) => {
-      if (cleanupIfDetached(ctx)) {
-        return
-      }
-      e.preventDefault()
-      openPalette(ctx)
-    },
-    { signal }
-  )
-
-  window.addEventListener(
-    'resize',
-    () => {
-      if (cleanupIfDetached(ctx)) {
-        return
-      }
-      moveViewGlider(ctx)
-      if (window.innerWidth > 1080 && contextPane?.dataset.drawer === 'true') {
-        closeDrawer(ctx)
-      }
-      if (ctx.state.worldMap && ctx.state.view === 'map') {
-        ctx.state.worldMap.invalidateSize()
-      }
-    },
-    { passive: true, signal }
-  )
-}
-
-function queryEls(root: HTMLElement): EventsEls {
-  return {
-    viewTabsEl: root.querySelector('#ev-view-tabs'),
-    viewGlider: root.querySelector('#ev-view-glider'),
-    periodLabel: root.querySelector('#ev-period-label'),
-    tzSelect: root.querySelector('#ev-tz-select'),
-    zenBtn: root.querySelector('#ev-zen-btn'),
-    filterRibbon: root.querySelector('#ev-filter-ribbon'),
-    filterRibbonLabel: root.querySelector('#ev-filter-ribbon-label'),
-    viewMonth: root.querySelector('#ev-view-month'),
-    viewWeek: root.querySelector('#ev-view-week'),
-    viewAgenda: root.querySelector('#ev-view-agenda'),
-    viewMap: root.querySelector('#ev-view-map'),
-    monthWeekdays: root.querySelector('#ev-month-weekdays'),
-    monthGrid: root.querySelector('#ev-month-grid'),
-    monthStatLine: root.querySelector('#ev-month-stat-line'),
-    weekHeadRow: root.querySelector('#ev-week-head-row'),
-    weekScroll: root.querySelector('#ev-week-scroll'),
-    weekHoursCol: root.querySelector('#ev-week-hours-col'),
-    weekDaysCols: root.querySelector('#ev-week-days-cols'),
-    weekNowLine: root.querySelector('#ev-week-now-line'),
-    nextHero: root.querySelector('#ev-next-hero'),
-    agendaGroups: root.querySelector('#ev-agenda-groups'),
-    agendaEmpty: root.querySelector('#ev-agenda-empty'),
-    mapCountEl: root.querySelector('#ev-map-count'),
-    worldMapEl: root.querySelector('#ev-world-map'),
-    worldMapFallback: root.querySelector('#ev-world-map-fallback'),
-    contextPane: root.querySelector('#ev-context-pane'),
-    ctxPanelEvent: root.querySelector('#ev-ctx-panel-event'),
-    ctxPanelGoing: root.querySelector('#ev-ctx-panel-going'),
-    ctxPanelFilters: root.querySelector('#ev-ctx-panel-filters'),
-    goingCountBadge: root.querySelector('#ev-going-count-badge'),
-    conflictBanner: root.querySelector('#ev-conflict-banner'),
-    conflictText: root.querySelector('#ev-conflict-text'),
-    goingSections: root.querySelector('#ev-going-sections'),
-    searchInput: root.querySelector('#ev-search-input'),
-    fltFree: root.querySelector('#ev-flt-free'),
-    fltHidePast: root.querySelector('#ev-flt-hide-past'),
-    fltHideFull: root.querySelector('#ev-flt-hide-full'),
-    prefShowCard: root.querySelector('#ev-pref-show-card'),
-    prefShowCity: root.querySelector('#ev-pref-show-city'),
-    prefAnonQa: root.querySelector('#ev-pref-anon-qa'),
-    memberCardPop: root.querySelector('#ev-member-card-pop'),
-    drawerScrim: root.querySelector('#ev-drawer-scrim'),
-    lightbox: root.querySelector('#ev-lightbox'),
-    lbImg: root.querySelector('#ev-lb-img'),
-    lbCap: root.querySelector('#ev-lb-cap'),
-    eventModal: root.querySelector('#ev-event-modal'),
-    eventForm: root.querySelector('#ev-event-form'),
-    neTitle: root.querySelector('#ev-ne-title'),
-    neDate: root.querySelector('#ev-ne-date'),
-    neTime: root.querySelector('#ev-ne-time'),
-    neDuration: root.querySelector('#ev-ne-duration'),
-    neVirtualFields: root.querySelector('#ev-ne-virtual-fields'),
-    nePhysicalFields: root.querySelector('#ev-ne-physical-fields'),
-    nePlatform: root.querySelector('#ev-ne-platform'),
-    neStreamUrl: root.querySelector('#ev-ne-stream-url'),
-    neCity: root.querySelector('#ev-ne-city'),
-    neVenue: root.querySelector('#ev-ne-venue'),
-    neTopic: root.querySelector('#ev-ne-topic'),
-    neCapacity: root.querySelector('#ev-ne-capacity'),
-    nePrice: root.querySelector('#ev-ne-price'),
-    neDesc: root.querySelector('#ev-ne-desc'),
-    neTzNote: root.querySelector('#ev-ne-tz-note'),
-    passModal: root.querySelector('#ev-pass-modal'),
-    passFormat: root.querySelector('#ev-pass-format'),
-    passHeading: root.querySelector('#ev-pass-heading'),
-    passMeta: root.querySelector('#ev-pass-meta'),
-    passCode: root.querySelector('#ev-pass-code'),
-    qrShell: root.querySelector('#ev-qr-shell'),
-    roomModal: root.querySelector('#ev-room-modal'),
-    roomHeading: root.querySelector('#ev-room-heading'),
-    roomStage: root.querySelector('#ev-room-stage'),
-    roomStatePill: root.querySelector('#ev-room-state-pill'),
-    roomMicBtn: root.querySelector('#ev-room-mic-btn'),
-    roomCamBtn: root.querySelector('#ev-room-cam-btn'),
-    roomAudioOnly: root.querySelector('#ev-room-audio-only'),
-    roomCaptionsBtn: root.querySelector('#ev-room-captions-btn'),
-    palette: root.querySelector('#ev-palette'),
-    palInput: root.querySelector('#ev-palette-input'),
-    palList: root.querySelector('#ev-palette-list')
-  }
-}
-
-export function initEvents(): void {
-  const root = document.getElementById('events')
-  if (!root || root.dataset.wired === 'true') {
-    return
-  }
-  root.dataset.wired = 'true'
-
-  const savedCustom = readJsonStorage<TempoEvent[]>(CUSTOM_KEY, [])
-  const customEvents = Array.isArray(savedCustom) ? savedCustom : []
-  const savedPrefs = readJsonStorage<Partial<EventPrefs> | null>(PREFS_KEY, null)
-  const prefs: EventPrefs = {
-    tz: 'Asia/Tbilisi',
-    weekStart: 1,
-    hourFmt: '24',
-    showCard: true,
-    showCity: false,
-    anonQa: false,
-    ...(savedPrefs && typeof savedPrefs === 'object' ? savedPrefs : {})
-  }
-  const savedRsvps = readJsonStorage<Record<string, RsvpRecord> | null>(
-    RSVPS_KEY,
-    null
-  )
-  const rsvps: Record<string, RsvpRecord> =
-    savedRsvps && typeof savedRsvps === 'object'
-      ? savedRsvps
-      : {
-          'ev-1': {
+        if (state.editingId) {
+          state.customEvents = state.customEvents.map((e) =>
+            e.id === evId ? record : e
+          )
+        } else {
+          state.customEvents.push(record)
+          state.rsvps[evId] = {
             status: 'going',
             plusOne: 0,
-            showCard: true,
-            note: '',
-            reminder: true
-          },
-          'ev-3': {
-            status: 'maybe',
-            plusOne: 0,
-            showCard: true,
-            note: '',
-            reminder: false
-          },
-          'ev-7': {
-            status: 'going',
-            plusOne: 0,
-            showCard: true,
+            showCard: state.prefs.showCard,
             note: '',
             reminder: true
           }
         }
-  const savedArr = readJsonStorage<string[] | null>(SAVED_KEY, null)
-  const savedIds = Array.isArray(savedArr)
-    ? new Set(savedArr)
-    : new Set(['ev-1', 'ev-6', 'ev-11'])
-
-  const ctx: EventsCtx = {
-    root,
-    els: queryEls(root),
-    state: {
-      view: 'month',
-      cursorYear: 2026,
-      cursorMonth: 11,
-      weekAnchorKey: '2026-12-20',
-      selectedDayKey: '2026-12-20',
-      activeEventId: 'ev-1',
-      format: 'all',
-      topic: '',
-      search: '',
-      freeOnly: false,
-      hidePast: false,
-      hideFull: false,
-      cityFilter: 'all',
-      ctxTab: 'event',
-      neFormat: 'virtual',
-      roomEventId: 'ev-1',
-      passEventId: 'ev-1',
-      votedQa: new Set(),
-      savedIds,
-      customEvents,
-      events: [...hydrateSeedEvents(), ...customEvents],
-      prefs,
-      rsvps,
-      weekScrolledOnce: false,
-      roomMic: false,
-      roomCam: false,
-      roomAudioOnly: false,
-      roomCaptions: true,
-      palIdx: 0,
-      worldMap: null,
-      worldMarkers: [],
-      miniMap: null,
-      miniMapEventId: null,
-      countdownTimer: null
-    },
-    ac: new AbortController(),
-    ro: null
-  }
-
-  syncPrivacyUI(ctx)
-  bindEvents(ctx)
-
-  if (typeof ResizeObserver !== 'undefined' && ctx.els.viewTabsEl) {
-    ctx.ro = new ResizeObserver(() => {
-      if (!cleanupIfDetached(ctx)) {
-        moveViewGlider(ctx)
+        state.events = mergeEvents(
+          payload.events,
+          state.customEvents,
+          state.qaOverrides
+        )
+        state.activeEventId = evId
+        state.asideTab = 'event'
+        state.hidePast = false
+        savePersisted(state)
+        const modal = el(root, 'ev-event-modal')
+        if (modal) modal.hidden = true
+        showToast(
+          root,
+          state,
+          state.editingId ? 'Event updated' : 'Event published'
+        )
+        renderAll(root, state)
       }
-    })
-    ctx.ro.observe(ctx.els.viewTabsEl)
-  }
+    },
+    { signal }
+  )
 
-  ctx.state.countdownTimer = setInterval(() => {
-    if (cleanupIfDetached(ctx)) {
-      return
-    }
-    const nowMs = getClockAnchor()
-    ctx.root.querySelectorAll<HTMLElement>('[data-countdown-id]').forEach((el) => {
-      const ev = ctx.state.events.find((x) => x.id === el.dataset.countdownId)
-      if (!ev) {
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      const pal = el(root, 'ev-palette')
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === 'k'
+      ) {
+        event.preventDefault()
+        if (pal) {
+          pal.hidden = !pal.hidden
+          if (!pal.hidden) {
+            const input = el<HTMLInputElement>(root, 'ev-pal-input')
+            if (input) {
+              input.value = ''
+              state.palIdx = 0
+              renderPalette(root, state)
+              input.focus()
+            }
+          }
+        }
         return
       }
-      const cd = fmtCountdown(ev, nowMs)
-      el.textContent = cd.text
-      el.classList.toggle('is-live', cd.kind === 'live')
-      el.classList.toggle('is-past', cd.kind === 'past')
-    })
-  }, 1000)
 
-  renderAll(ctx)
-  requestAnimationFrame(() => requestAnimationFrame(() => moveViewGlider(ctx)))
+      if (event.key === 'Escape') {
+        closeAllOverlays()
+        return
+      }
+
+      if (pal && !pal.hidden) {
+        const cmds = renderPalette(root, state)
+        if (event.key === 'ArrowDown') {
+          event.preventDefault()
+          state.palIdx = (state.palIdx + 1) % Math.max(1, cmds.length)
+          renderPalette(root, state)
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault()
+          state.palIdx =
+            (state.palIdx - 1 + Math.max(1, cmds.length)) %
+            Math.max(1, cmds.length)
+          renderPalette(root, state)
+        } else if (event.key === 'Enter') {
+          event.preventDefault()
+          const chosen = cmds[state.palIdx]
+          pal.hidden = true
+          chosen?.run()
+        }
+      }
+    },
+    { signal }
+  )
+
+  state.countdownTimer = setInterval(() => {
+    if (state.view === 'agenda') {
+      const hero = el(root, 'ev-next-hero')
+      const ev = findEvent(state, hero?.dataset.selectEvent ?? '')
+      if (ev) {
+        const cdEl = hero?.querySelector('.ev-hero-countdown')
+        if (cdEl)
+          cdEl.textContent = formatCountdown(ev, state.nowMs).label
+      }
+    }
+  }, 60000)
+
+  renderAll(root, state, false)
+
+  return () => {
+    ac.abort()
+    if (state.countdownTimer) clearInterval(state.countdownTimer)
+    if (state.toastTimer) clearTimeout(state.toastTimer)
+    delete root.dataset.mounted
+  }
 }
 
-function bootEvents(): void {
-  initEvents()
-  if (navBound) {
+let cleanup: (() => void) | undefined
+let mountedRoot: HTMLElement | null = null
+
+function mount(): void {
+  const nextRoot = document.getElementById('events-root')
+  if (!nextRoot) {
+    cleanup?.()
+    cleanup = undefined
+    mountedRoot = null
     return
   }
-  navBound = true
-  window.navigation?.addEventListener('navigatesuccess', initEvents)
-  window.addEventListener('popstate', initEvents)
+  if (
+    nextRoot === mountedRoot &&
+    nextRoot.dataset.mounted === 'true'
+  ) {
+    return
+  }
+  cleanup?.()
+  mountedRoot = nextRoot
+  cleanup = initEventsView()
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bootEvents, { once: true })
+  document.addEventListener('DOMContentLoaded', mount, { once: true })
 } else {
-  bootEvents()
+  mount()
 }
+
+if ('navigation' in window) {
+  ;(
+    window as unknown as { navigation: EventTarget }
+  ).navigation.addEventListener('navigatesuccess', () => mount())
+}
+window.addEventListener('popstate', () => mount())
