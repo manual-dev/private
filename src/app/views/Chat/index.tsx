@@ -1,168 +1,415 @@
+import { Icon } from '#ui'
 import { Window } from '../Window/index.tsx'
+import {
+  CURRENT_USER_ID,
+  EMOJI_CATS,
+  INITIAL_CONVERSATIONS,
+  MEMBERS,
+  PRESENCE_OPTIONS,
+  QUICK_EMOJIS,
+  serializeInitialData,
+  tokenizeMessageText
+} from './data.ts'
 
-interface Member {
-  id: string
-  name: string
-  handle: string
-  role?: string
-  avatar: string
-  status: 'online' | 'away' | 'offline'
-  illustrated?: boolean
+import type { ChatConversation, ChatMessage } from './data.ts'
+
+export const route = '/chat'
+
+function getPresenceClass(presence: string): string {
+  if (presence === 'Active') return 'is-active'
+  if (presence === 'Deep focus') return 'is-focus'
+  if (presence === 'In a huddle') return 'is-huddle'
+  return 'is-away'
 }
 
-interface Channel {
-  id: string
-  name: string
-  topic: string
-  unread?: number
-  liveCount?: number
-  active?: boolean
+function renderRichText(text: string) {
+  const tokens = tokenizeMessageText(text)
+  return tokens.map((tok, idx) => {
+    if (tok.type === 'code') {
+      return <code key={`c-${idx}`}>{tok.value}</code>
+    }
+    if (tok.type === 'mention') {
+      return (
+        <button
+          key={`m-${idx}`}
+          type='button'
+          class='ch-inline-ref is-mention'
+          data-mention-handle={tok.value}
+        >
+          {tok.value}
+        </button>
+      )
+    }
+    if (tok.type === 'channel') {
+      return (
+        <button
+          key={`h-${idx}`}
+          type='button'
+          class='ch-inline-ref is-channel'
+          data-jump-channel={tok.value.slice(1)}
+        >
+          {tok.value}
+        </button>
+      )
+    }
+    return tok.value
+  })
 }
 
-interface DirectMessage {
-  id: string
-  memberId: string
-  preview: string
-  unread?: number
-  typing?: boolean
+function renderMessage(msg: ChatMessage, grouped: boolean) {
+  const author = MEMBERS[msg.authorId] ?? MEMBERS.nina
+  const isMe = msg.authorId === CURRENT_USER_ID
+  const reactions = Object.entries(msg.reactions).filter(([, count]) => count > 0)
+  const replyCount = msg.replies.length
+  const replyAvatars = msg.replies
+    .map((r) => MEMBERS[r.authorId])
+    .filter((m, idx, arr) => Boolean(m) && arr.findIndex((x) => x?.id === m?.id) === idx)
+    .slice(0, 3)
+
+  return (
+    <article
+      key={msg.id}
+      class={`ch-msg ${grouped ? 'is-grouped' : ''} ${msg.kind === 'decision' ? 'is-decision' : ''}`}
+      data-msg-id={msg.id}
+      data-author-id={msg.authorId}
+    >
+      <div class='ch-msg-gutter'>
+        {grouped ? (
+          <time class='ch-group-time'>{msg.time.replace(' AM', '').replace(' PM', '')}</time>
+        ) : (
+          <div class='ch-av-wrap'>
+            <img
+              src={author.avatar}
+              alt={author.name}
+              referrerPolicy='no-referrer'
+              class={`ch-avatar ${author.illustrated ? 'is-illus' : ''}`}
+            />
+            <span
+              class={`ch-dot sm ${getPresenceClass(author.presence)}`}
+              aria-hidden='true'
+            />
+          </div>
+        )}
+      </div>
+
+      <div class='ch-msg-body'>
+        {msg.quote && (
+          <div class='ch-quote-ref'>
+            <span class='ch-quote-author'>{MEMBERS[msg.quote.authorId]?.name ?? 'Member'}</span>
+            <span class='ch-quote-snippet'>{msg.quote.snippet}</span>
+          </div>
+        )}
+
+        {!grouped && (
+          <header class='ch-msg-head'>
+            <strong class='ch-msg-author'>{author.name}</strong>
+            <span class='ch-msg-role'>{author.role}</span>
+            <span aria-hidden='true'>·</span>
+            <time class='ch-msg-time'>{msg.time}</time>
+            {msg.edited && <span class='ch-msg-edited'>edited</span>}
+            {msg.pinned && <span class='ch-msg-pin-flag'>Pinned</span>}
+          </header>
+        )}
+
+        {msg.kind === 'decision' && (
+          <div class='ch-decision-meta'>
+            <Icon
+              name='check-circle'
+              size={13}
+            />
+            <span>Decision · {msg.decisionStatus ?? 'Agreed'}</span>
+            <button
+              type='button'
+              class='ch-decision-jump'
+              data-action='open-decisions'
+            >
+              View ledger
+            </button>
+          </div>
+        )}
+
+        <p class='ch-msg-text'>{renderRichText(msg.text)}</p>
+
+        {msg.media && msg.media.length > 0 && (
+          <div class={`ch-media-grid ${msg.media.length === 1 ? 'is-single' : ''}`}>
+            {msg.media.map((item) => (
+              <button
+                key={item.url}
+                type='button'
+                class='ch-media-tile'
+                data-lightbox={item.url}
+                data-caption={item.caption}
+              >
+                <img
+                  src={item.url}
+                  alt={item.alt}
+                  referrerPolicy='no-referrer'
+                />
+              </button>
+            ))}
+          </div>
+        )}
+
+        {msg.code && (
+          <div class='ch-code-wrap'>
+            <div class='ch-code-top'>
+              <span>{msg.code.filename}</span>
+              <button
+                type='button'
+                class='ch-copy-code'
+                data-copy-code={msg.id}
+              >
+                Copy
+              </button>
+            </div>
+            <pre>
+              <code>{msg.code.code}</code>
+            </pre>
+          </div>
+        )}
+
+        {msg.file && (
+          <button
+            type='button'
+            class='ch-file-card'
+            data-copy-file={msg.file.summary}
+          >
+            <span class='ch-fc-ext'>{msg.file.ext}</span>
+            <div class='ch-fc-copy'>
+              <strong>{msg.file.name}</strong>
+              <span>{msg.file.meta}</span>
+            </div>
+            <Icon
+              name='download'
+              size={14}
+            />
+          </button>
+        )}
+
+        {msg.poll && (
+          <div
+            class='ch-poll-card'
+            data-poll-id={msg.poll.id}
+          >
+            <div class='ch-poll-head'>
+              <strong>{msg.poll.question}</strong>
+              <span>
+                {msg.poll.options.reduce((sum, opt) => sum + opt.votes, 0)} votes
+              </span>
+            </div>
+            <div class='ch-poll-opts'>
+              {msg.poll.options.map((opt, idx) => {
+                const total = msg.poll!.options.reduce((sum, o) => sum + o.votes, 0)
+                const pct = total > 0 ? Math.round((opt.votes / total) * 100) : 0
+                return (
+                  <button
+                    key={opt.label}
+                    type='button'
+                    class='ch-poll-opt'
+                    data-vote-poll={`${msg.id}|${idx}`}
+                    aria-pressed='false'
+                  >
+                    <span
+                      class='ch-po-fill'
+                      style={{ transform: `scaleX(${pct / 100})` }}
+                      aria-hidden='true'
+                    />
+                    <span class='ch-po-lbl'>{opt.label}</span>
+                    <span class='ch-po-pct'>{pct}%</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {(reactions.length > 0 || msg.bookmarked) && (
+          <div class='ch-msg-rx'>
+            {reactions.map(([emoji, count]) => (
+              <button
+                key={emoji}
+                type='button'
+                class='ch-rx-chip'
+                data-react-msg={`${msg.id}|${emoji}`}
+                aria-pressed='false'
+              >
+                <span>{emoji}</span>
+                <span class='ch-rx-n'>{count}</span>
+              </button>
+            ))}
+            <button
+              type='button'
+              class='ch-rx-add'
+              data-open-emoji-for={msg.id}
+              aria-label='Add reaction'
+            >
+              +
+            </button>
+            {msg.bookmarked && (
+              <span
+                class='ch-saved-note'
+                title='Saved to your bookmarks'
+              >
+                Saved
+              </span>
+            )}
+          </div>
+        )}
+
+        {replyCount > 0 && (
+          <button
+            type='button'
+            class='ch-thread-link'
+            data-open-thread={msg.id}
+          >
+            <span class='ch-thread-avs' aria-hidden='true'>
+              {replyAvatars.map((m) => (
+                <img
+                  key={m.id}
+                  src={m.avatar}
+                  alt=''
+                  referrerPolicy='no-referrer'
+                  class={m.illustrated ? 'is-illus' : ''}
+                />
+              ))}
+            </span>
+            <span class='ch-thread-count'>
+              {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
+            </span>
+            <span class='ch-thread-open'>Open thread</span>
+          </button>
+        )}
+      </div>
+
+      <div
+        class='ch-msg-toolbar'
+        aria-label='Message actions'
+      >
+        <button
+          type='button'
+          data-open-emoji-for={msg.id}
+          title='React'
+          aria-label='Add reaction'
+        >
+          <Icon name='smiley' size={14} />
+        </button>
+        <button
+          type='button'
+          data-open-thread={msg.id}
+          title='Reply in thread'
+          aria-label='Reply in thread'
+        >
+          <Icon name='chat-circle' size={14} />
+        </button>
+        <button
+          type='button'
+          data-reply-quote={msg.id}
+          title='Quote reply'
+          aria-label='Quote reply'
+        >
+          <Icon name='quotes' size={14} />
+        </button>
+        <button
+          type='button'
+          data-toggle-pin={msg.id}
+          title={msg.pinned ? 'Unpin' : 'Pin as decision'}
+          aria-label={msg.pinned ? 'Unpin message' : 'Pin message as decision'}
+          aria-pressed={msg.pinned ? 'true' : 'false'}
+        >
+          <Icon name='push-pin-simple' size={14} />
+        </button>
+        <button
+          type='button'
+          data-toggle-save={msg.id}
+          title={msg.bookmarked ? 'Remove bookmark' : 'Save message'}
+          aria-label={msg.bookmarked ? 'Remove bookmark' : 'Save message'}
+          aria-pressed={msg.bookmarked ? 'true' : 'false'}
+        >
+          <Icon name='bookmark-simple' size={14} />
+        </button>
+        {isMe && (
+          <button
+            type='button'
+            data-delete-msg={msg.id}
+            title='Delete'
+            aria-label='Delete message'
+          >
+            <Icon name='trash' size={14} />
+          </button>
+        )}
+      </div>
+    </article>
+  )
 }
 
-const MEMBERS: Record<string, Member> = {
-  maya: {
-    id: 'maya',
-    name: 'Maya Lin',
-    handle: '@mayalin',
-    role: 'Design Lead',
-    avatar:
-      'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
-    status: 'online'
-  },
-  daniel: {
-    id: 'daniel',
-    name: 'Daniel Okafor',
-    handle: '@dokafor',
-    role: 'Maintainer',
-    avatar:
-      'https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
-    status: 'online'
-  },
-  hana: {
-    id: 'hana',
-    name: 'Hana Sato',
-    handle: '@hsato',
-    role: 'Color & Motion',
-    avatar:
-      'https://api.dicebear.com/11.x/lorelei/svg?seed=HanaSato&backgroundColor=d8c3ab',
-    status: 'online',
-    illustrated: true
-  },
-  claire: {
-    id: 'claire',
-    name: 'Claire Moreau',
-    handle: '@cmoreau',
-    role: 'Systems',
-    avatar:
-      'https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
-    status: 'online'
-  },
-  tomas: {
-    id: 'tomas',
-    name: 'Tomas Lind',
-    handle: '@tlind',
-    role: 'Frontend',
-    avatar:
-      'https://api.dicebear.com/11.x/notionists/svg?seed=TomasLind&backgroundColor=c5b29e',
-    status: 'away',
-    illustrated: true
-  },
-  nina: {
-    id: 'nina',
-    name: 'Nina Alvarez',
-    handle: '@nalvarez',
-    role: 'Product',
-    avatar:
-      'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200',
-    status: 'online'
-  }
+function renderChannelRow(conv: ChatConversation, isActive: boolean) {
+  return (
+    <button
+      key={conv.id}
+      type='button'
+      class={`ch-conv-row ${conv.unread > 0 ? 'has-unread' : ''}`}
+      data-conv-id={conv.id}
+      data-active={isActive ? 'true' : 'false'}
+    >
+      <span class='ch-conv-sigil' aria-hidden='true'>#</span>
+      <span class='ch-conv-name'>{conv.name}</span>
+      {conv.liveHuddleCount ? (
+        <span class='ch-conv-huddle' title={`${conv.liveHuddleCount} in huddle`}>
+          <Icon name='headphones' size={12} />
+          {conv.liveHuddleCount}
+        </span>
+      ) : null}
+      {conv.unread > 0 ? <span class='ch-unread-num'>{conv.unread}</span> : null}
+    </button>
+  )
 }
 
-const CHANNELS: Channel[] = [
-  {
-    id: 'design-systems',
-    name: 'design-systems',
-    topic: 'Color tokens, spacing rhythm, and surface polarity',
-    active: true
-  },
-  {
-    id: 'general',
-    name: 'general',
-    topic: 'Daily check-ins, team notes, and quick updates',
-    unread: 2
-  },
-  {
-    id: 'engineering',
-    name: 'engineering',
-    topic: 'Rendering performance, CSS nesting, and reviews',
-    unread: 4
-  },
-  {
-    id: 'show-and-tell',
-    name: 'show-and-tell',
-    topic: 'Work in progress and shipped screenshots'
-  },
-  {
-    id: 'critique',
-    name: 'critique',
-    topic: 'Honest peer feedback on live screens',
-    liveCount: 4
-  }
-]
-
-const DIRECT_MESSAGES: DirectMessage[] = [
-  {
-    id: 'dm-maya',
-    memberId: 'maya',
-    preview: 'Sent the updated swatches'
-  },
-  {
-    id: 'dm-claire',
-    memberId: 'claire',
-    preview: 'typing…',
-    typing: true
-  },
-  {
-    id: 'dm-daniel',
-    memberId: 'daniel',
-    preview: 'Scrollbars look sharp now',
-    unread: 1
-  },
-  {
-    id: 'dm-hana',
-    memberId: 'hana',
-    preview: 'Pushed the light code wells'
-  }
-]
-
-const PHOTO_ROOM =
-  'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=1200&q=82'
-const PHOTO_ARCH =
-  'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=82'
-const PHOTO_DESK =
-  'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=1200&q=82'
-
-const CSS_SNIPPET = `.shell[data-preset="espresso"] {
-  --bg: #0e0b09;
-  --panel-bg: #15110e;
-  --surface: #1e1815;
-  --accent: #e59c4c;
-}`
-
-const QUICK_EMOJIS = ['☕', '✨', '👍', '🔥', '✅', '👀']
+function renderDmRow(conv: ChatConversation, isActive: boolean) {
+  const m = (conv.memberId ? MEMBERS[conv.memberId] : undefined) ?? MEMBERS.maya
+  const lastMsg = conv.messages[conv.messages.length - 1]
+  const preview = conv.typingText ? 'typing…' : (lastMsg?.text ?? '')
+  return (
+    <button
+      key={conv.id}
+      type='button'
+      class={`ch-conv-row is-dm ${conv.unread > 0 ? 'has-unread' : ''}`}
+      data-conv-id={conv.id}
+      data-active={isActive ? 'true' : 'false'}
+    >
+      <span class='ch-av-wrap'>
+        <img
+          src={m.avatar}
+          alt=''
+          referrerPolicy='no-referrer'
+          class={`ch-avatar xs ${m.illustrated ? 'is-illus' : ''}`}
+        />
+        <span
+          class={`ch-dot xs ${getPresenceClass(m.presence)}`}
+          aria-hidden='true'
+        />
+      </span>
+      <span class='ch-dm-meta'>
+        <span class='ch-conv-name'>{m.name}</span>
+        <span class={`ch-dm-sub ${conv.typingText ? 'is-typing' : ''}`}>
+          {preview}
+        </span>
+      </span>
+      {conv.unread > 0 ? <span class='ch-unread-num'>{conv.unread}</span> : null}
+    </button>
+  )
+}
 
 export function ChatView() {
+  const activeConv = INITIAL_CONVERSATIONS[0]
+  const channels = INITIAL_CONVERSATIONS.filter((c) => c.kind === 'channel')
+  const dms = INITIAL_CONVERSATIONS.filter((c) => c.kind === 'dm')
   const memberList = Object.values(MEMBERS)
-  const onlineMembers = memberList.filter((m) => m.status === 'online')
-  const awayMembers = memberList.filter((m) => m.status !== 'online')
+  const me = MEMBERS[CURRENT_USER_ID] ?? MEMBERS.nina
+  const activeCount = memberList.filter((m) => m.presence !== 'Away').length
+  const totalUnread = INITIAL_CONVERSATIONS.reduce((sum, c) => sum + c.unread, 0)
+  const pinnedMsgs = activeConv.messages.filter((m) => m.pinned || m.kind === 'decision')
+  const activeThreadMsg = activeConv.messages[0]
+  const threadAuthor = MEMBERS[activeThreadMsg.authorId] ?? MEMBERS.maya
 
   return (
     <Window>
@@ -171,1118 +418,489 @@ export function ChatView() {
         id='chat'
         data-zen='false'
         data-panel='open'
+        data-huddle='false'
+        data-density='balanced'
       >
+        <div
+          id='chat-payload'
+          hidden
+          data-json={serializeInitialData()}
+        />
+
         <aside
-          class='channels-pane'
-          id='ch-channels-pane'
-          aria-label='Channels and direct messages'
+          class='ch-nav-pane'
+          id='ch-nav-pane'
+          aria-label='Conversations'
         >
-          <header class='pane-head'>
-            <div class='ph-copy'>
-              <h2>Tempo</h2>
-              <span class='ph-count'>{onlineMembers.length} online</span>
+          <header class='ch-pane-head'>
+            <div class='ch-ph-title'>
+              <h2>Chat</h2>
+              <span class='ch-count' id='ch-online-count'>
+                {activeCount} active
+              </span>
             </div>
-            <button
-              type='button'
-              class='pane-icon-btn hide-mobile'
-              data-action='new-channel'
-              aria-label='Create channel'
-              title='New channel (N)'
-            >
-              <svg
-                width='14'
-                height='14'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='2'
-                stroke-linecap='round'
-                stroke-linejoin='round'
-                aria-hidden='true'
+            <div class='ch-ph-actions'>
+              <button
+                type='button'
+                class='ch-icon-btn'
+                data-action='mark-all-read'
+                title='Mark all read'
+                aria-label='Mark all conversations read'
               >
-                <path d='M12 20h9' />
-                <path d='M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z' />
-              </svg>
-            </button>
-            <button
-              type='button'
-              class='close-drawer-btn'
-              data-action='close-sidebar'
-              aria-label='Close sidebar'
-            >
-              ×
-            </button>
+                <Icon name='check' size={15} />
+              </button>
+              <button
+                type='button'
+                class='ch-icon-btn'
+                data-action='new-channel'
+                title='New channel'
+                aria-label='Create channel'
+              >
+                <Icon name='note-pencil' size={15} />
+              </button>
+              <button
+                type='button'
+                class='ch-icon-btn ch-mobile-close'
+                data-action='close-nav'
+                aria-label='Close conversations drawer'
+              >
+                <Icon name='x' size={15} />
+              </button>
+            </div>
           </header>
 
-          <div class='sidebar-search-wrap'>
-            <div class='sidebar-search'>
-              <svg
-                width='13'
-                height='13'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='1.9'
-                stroke-linecap='round'
-                aria-hidden='true'
-              >
-                <circle
-                  cx='11'
-                  cy='11'
-                  r='7.5'
-                />
-                <path d='m20.5 20.5-4.1-4.1' />
-              </svg>
+          <div class='ch-nav-controls'>
+            <div class='ch-search'>
+              <Icon name='magnifying-glass' size={14} />
               <input
-                id='ch-channel-filter'
+                id='ch-nav-search'
                 type='search'
-                placeholder='Filter conversations…'
-                aria-label='Filter channels and messages'
+                placeholder='Filter channels & people…'
+                aria-label='Filter conversations'
               />
+            </div>
+
+            <div
+              class='ch-filter-tabs'
+              role='tablist'
+              aria-label='Filter inbox'
+            >
+              <button
+                type='button'
+                class='ch-ftab'
+                role='tab'
+                data-nav-filter='all'
+                data-active='true'
+                aria-selected='true'
+              >
+                All
+              </button>
+              <button
+                type='button'
+                class='ch-ftab'
+                role='tab'
+                data-nav-filter='unread'
+                data-active='false'
+                aria-selected='false'
+              >
+                Unread <span class='ch-tab-num' id='ch-unread-total'>{totalUnread}</span>
+              </button>
+              <button
+                type='button'
+                class='ch-ftab'
+                role='tab'
+                data-nav-filter='mentions'
+                data-active='false'
+                aria-selected='false'
+              >
+                Mentions
+              </button>
+              <button
+                type='button'
+                class='ch-ftab'
+                role='tab'
+                data-nav-filter='saved'
+                data-active='false'
+                aria-selected='false'
+              >
+                Saved
+              </button>
             </div>
           </div>
 
-          <div
-            class='sidebar-scroll'
-            id='ch-sidebar-scroll'
-          >
-            <span
-              class='channel-glider'
-              id='ch-channel-glider'
-              aria-hidden='true'
-            />
-
-            <div class='nav-group'>
-              <div class='group-head'>
+          <div class='ch-nav-scroll' id='ch-nav-scroll'>
+            <div class='ch-nav-section' id='ch-channels-section'>
+              <div class='ch-section-head'>
                 <span>Channels</span>
                 <button
                   type='button'
+                  class='ch-sec-add'
                   data-action='new-channel'
                   aria-label='Add channel'
                 >
-                  +
+                  <Icon name='plus' size={13} />
                 </button>
               </div>
-
-              <div
-                id='ch-channel-list'
-                class='group-items'
-              >
-                {CHANNELS.map((ch) => (
-                  <button
-                    key={ch.id}
-                    type='button'
-                    class='conv-row'
-                    data-conv-id={ch.id}
-                    data-kind='channel'
-                    data-label={ch.name}
-                    data-topic={ch.topic}
-                    data-unread={ch.unread ? String(ch.unread) : '0'}
-                    data-active={ch.active ? 'true' : undefined}
-                  >
-                    <span
-                      class='conv-hash'
-                      aria-hidden='true'
-                    >
-                      #
-                    </span>
-                    <span class='conv-name'>{ch.name}</span>
-                    {ch.unread ? (
-                      <span class='unread-badge'>{ch.unread}</span>
-                    ) : null}
-                    {ch.liveCount ? (
-                      <span class='live-chip'>
-                        <i aria-hidden='true' />
-                        {ch.liveCount}
-                      </span>
-                    ) : null}
-                  </button>
-                ))}
+              <div class='ch-conv-list' id='ch-channel-list'>
+                {channels.map((ch, idx) => renderChannelRow(ch, idx === 0))}
               </div>
             </div>
 
-            <div class='nav-group'>
-              <div class='group-head'>
+            <div class='ch-nav-section' id='ch-dms-section'>
+              <div class='ch-section-head'>
                 <span>Direct messages</span>
               </div>
-
-              <div
-                id='ch-dm-list'
-                class='group-items'
-              >
-                {DIRECT_MESSAGES.map((dm) => {
-                  const m = MEMBERS[dm.memberId]
-                  return (
-                    <button
-                      key={dm.id}
-                      type='button'
-                      class='conv-row dm'
-                      data-conv-id={dm.id}
-                      data-kind='dm'
-                      data-label={m.name}
-                      data-topic={`${m.handle} · ${m.role ?? 'Member'}`}
-                      data-unread={dm.unread ? String(dm.unread) : '0'}
-                    >
-                      <div class='av-wrap'>
-                        <img
-                          src={m.avatar}
-                          alt=''
-                          class={
-                            m.illustrated
-                              ? 'avatar xs is-illus'
-                              : 'avatar xs'
-                          }
-                        />
-                        <span
-                          class={`dot-online xs ${m.status}`}
-                          aria-hidden='true'
-                        />
-                      </div>
-                      <div class='dm-meta'>
-                        <span class='conv-name'>{m.name}</span>
-                        <span
-                          class={
-                            dm.typing ? 'dm-sub is-typing' : 'dm-sub'
-                          }
-                        >
-                          {dm.preview}
-                        </span>
-                      </div>
-                      {dm.unread ? (
-                        <span class='unread-badge'>{dm.unread}</span>
-                      ) : null}
-                    </button>
-                  )
-                })}
+              <div class='ch-conv-list' id='ch-dm-list'>
+                {dms.map((dm) => renderDmRow(dm, false))}
               </div>
             </div>
 
-            <p
-              class='sidebar-empty'
-              id='ch-sidebar-empty'
-              hidden
-            >
-              No matching conversations.
+            <p class='ch-nav-empty' id='ch-nav-empty' hidden>
+              No conversations match this filter.
             </p>
           </div>
+
+          <footer class='ch-nav-foot'>
+            <div class='ch-me-row'>
+              <span class='ch-av-wrap'>
+                <img
+                  src={me.avatar}
+                  alt={me.name}
+                  referrerPolicy='no-referrer'
+                  class='ch-avatar sm'
+                />
+                <span
+                  class={`ch-dot xs ${getPresenceClass(me.presence)}`}
+                  id='ch-me-dot'
+                  aria-hidden='true'
+                />
+              </span>
+              <div class='ch-me-copy'>
+                <strong>{me.name}</strong>
+                <select
+                  id='ch-my-presence'
+                  aria-label='Your chat status'
+                  defaultValue={me.presence}
+                >
+                  {PRESENCE_OPTIONS.map((p) => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </footer>
         </aside>
 
         <section
-          class='chat-stage'
-          id='ch-stage'
+          class='ch-stage-pane'
+          id='ch-stage-pane'
           aria-label='Conversation stream'
         >
-          <header class='stage-bar'>
-            <div class='sb-left'>
+          <header class='ch-stage-bar'>
+            <div class='ch-sb-left'>
               <button
                 type='button'
-                class='mobile-menu-btn'
-                data-action='open-sidebar'
-                aria-label='Open channels'
+                class='ch-icon-btn ch-mobile-rooms-btn'
+                data-action='open-nav'
+                aria-label='Open conversations'
               >
-                <svg
-                  width='17'
-                  height='17'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.9'
-                  stroke-linecap='round'
-                  aria-hidden='true'
-                >
-                  <path d='M4 7h16M4 12h16M4 17h10' />
-                </svg>
+                <Icon name='list-bullets' size={17} />
               </button>
 
               <button
                 type='button'
-                class='sb-icon zen-desktop'
+                class='ch-icon-btn ch-zen-desktop'
                 id='ch-zen-btn'
                 aria-pressed='false'
-                title='Focus mode (F)'
+                title='Focus stream (F)'
                 aria-label='Toggle focus mode'
               >
-                <svg
-                  class='ic-expand'
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <rect
-                    x='3'
-                    y='3'
-                    width='18'
-                    height='18'
-                    rx='3'
-                  />
-                  <path d='M9 3v18' />
-                </svg>
-                <svg
-                  class='ic-collapse'
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <rect
-                    x='3'
-                    y='3'
-                    width='18'
-                    height='18'
-                    rx='3'
-                  />
-                  <path d='M9 3v18M14 9l3 3-3 3' />
-                </svg>
+                <Icon name='sidebar-simple' size={16} />
               </button>
 
-              <div class='stage-heading'>
-                <span
-                  class='stage-prefix'
-                  id='ch-stage-prefix'
-                >
-                  #
-                </span>
-                <h1 id='ch-stage-title'>design-systems</h1>
+              <div class='ch-stage-heading'>
+                <div class='ch-sh-title-row'>
+                  <span class='ch-sh-sigil' id='ch-stage-sigil'>#</span>
+                  <h1 id='ch-stage-title'>{activeConv.name}</h1>
+                </div>
+                <p class='ch-sh-topic' id='ch-stage-topic'>{activeConv.topic}</p>
               </div>
-
-              <span
-                class='stage-sep'
-                aria-hidden='true'
-              />
-              <p
-                class='stage-topic'
-                id='ch-stage-topic'
-              >
-                Color tokens, spacing rhythm, and surface polarity
-              </p>
             </div>
 
-            <div class='sb-right'>
-              <div
-                class='member-stack'
-                title={`${memberList.length} members in channel`}
+            <div class='ch-sb-right'>
+              <button
+                type='button'
+                class='ch-ghost-btn'
+                id='ch-huddle-btn'
+                aria-pressed='false'
+                title='Start or join desk huddle'
               >
-                <img
-                  src={MEMBERS.maya.avatar}
-                  alt=''
-                />
-                <img
-                  src={MEMBERS.daniel.avatar}
-                  alt=''
-                />
-                <img
-                  src={MEMBERS.hana.avatar}
-                  alt=''
-                  class='is-illus'
-                />
-                <span>{memberList.length}</span>
-              </div>
+                <Icon name='headphones' size={14} />
+                <span>Huddle</span>
+              </button>
 
               <button
                 type='button'
-                class='sb-icon'
+                class='ch-icon-btn'
+                id='ch-search-toggle-btn'
+                aria-pressed='false'
+                title='Search in conversation'
+                aria-label='Search in conversation'
+              >
+                <Icon name='magnifying-glass' size={15} />
+              </button>
+
+              <button
+                type='button'
+                class='ch-icon-btn'
+                id='ch-density-btn'
+                aria-pressed='false'
+                title='Toggle compact density'
+                aria-label='Toggle compact density'
+              >
+                <Icon name='sliders' size={15} />
+              </button>
+
+              <button
+                type='button'
+                class='ch-icon-btn ch-mobile-ctx-btn'
                 id='ch-panel-toggle-btn'
                 aria-pressed='true'
-                title='Toggle right panel'
-                aria-label='Toggle thread panel'
+                title='Toggle details panel'
+                aria-label='Toggle details panel'
               >
-                <svg
-                  width='16'
-                  height='16'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <rect
-                    x='3'
-                    y='3'
-                    width='18'
-                    height='18'
-                    rx='3'
-                  />
-                  <path d='M15 3v18' />
-                </svg>
+                <Icon name='sidebar' size={16} />
               </button>
             </div>
           </header>
 
           <div
-            class='message-scroll'
-            id='ch-message-scroll'
+            class='ch-huddle-bar'
+            id='ch-huddle-bar'
+            hidden
           >
-            <div
-              class='message-stream'
-              id='ch-message-stream'
-            >
-              <div
-                class='channel-intro'
-                id='ch-channel-intro'
-              >
-                <span class='ci-mark'>#</span>
-                <div>
-                  <strong>Welcome to #design-systems</strong>
-                  <p>
-                    Color tokens, spacing rhythm, and surface polarity
-                    across Tempo.
-                  </p>
-                </div>
+            <div class='ch-hb-left'>
+              <span class='ch-hb-dot' aria-hidden='true' />
+              <strong id='ch-huddle-label'>Desk huddle in #design-systems</strong>
+              <span class='ch-hb-timer' id='ch-huddle-timer'>00:00</span>
+            </div>
+            <div class='ch-hb-right'>
+              <div class='ch-av-stack sm' aria-hidden='true'>
+                <img src={MEMBERS.nina.avatar} alt='' referrerPolicy='no-referrer' />
+                <img src={MEMBERS.claire.avatar} alt='' referrerPolicy='no-referrer' />
+                <img src={MEMBERS.maya.avatar} alt='' referrerPolicy='no-referrer' />
               </div>
-
-              <div class='date-rule'>
-                <span>Today · December 20</span>
-              </div>
-
-              <article
-                class='msg'
-                data-msg-id='m-1'
-                data-author-id='maya'
+              <button
+                type='button'
+                class='ch-hb-btn'
+                id='ch-huddle-mute'
+                aria-pressed='false'
               >
-                <div class='msg-gutter'>
-                  <div class='av-wrap'>
-                    <img
-                      src={MEMBERS.maya.avatar}
-                      alt={MEMBERS.maya.name}
-                      class='avatar'
-                    />
-                    <span
-                      class='dot-online sm'
-                      aria-hidden='true'
-                    />
-                  </div>
-                </div>
-                <div class='msg-body'>
-                  <header class='msg-head'>
-                    <strong>{MEMBERS.maya.name}</strong>
-                    <span class='role-tag'>Design Lead</span>
-                    <time>10:14 AM</time>
-                  </header>
-                  <p class='msg-text'>
-                    Locked the refined eight-theme palette this morning.
-                    Stripped out the background grain completely and kept
-                    surface separation strictly to clean tonal steps —
-                    here are the daylight reference frames side by side:
-                  </p>
-                  <div class='media-grid'>
-                    <button
-                      type='button'
-                      class='media-tile'
-                      data-lightbox={PHOTO_ROOM}
-                      data-caption='Warm sunlit interior — Espresso & Cream reference'
-                    >
-                      <img
-                        src={PHOTO_ROOM}
-                        alt='Warm sunlit living room with timber shadows'
-                        loading='lazy'
-                      />
-                    </button>
-                    <button
-                      type='button'
-                      class='media-tile'
-                      data-lightbox={PHOTO_ARCH}
-                      data-caption='Architectural neutral — Pure White & Porcelain reference'
-                    >
-                      <img
-                        src={PHOTO_ARCH}
-                        alt='Minimalist concrete and glass residence'
-                        loading='lazy'
-                      />
-                    </button>
-                  </div>
-                  <div class='msg-reactions'>
-                    <button
-                      type='button'
-                      class='rx-pill'
-                      aria-pressed='true'
-                    >
-                      ☕ <span>6</span>
-                    </button>
-                    <button
-                      type='button'
-                      class='rx-pill'
-                      aria-pressed='false'
-                    >
-                      ✨ <span>4</span>
-                    </button>
-                    <button
-                      type='button'
-                      class='rx-add'
-                      data-action='quick-react'
-                      aria-label='Add reaction'
-                    >
-                      +
-                    </button>
-                  </div>
-                  <button
-                    type='button'
-                    class='thread-pill'
-                    data-open-thread='m-1'
-                  >
-                    <span class='tp-avs'>
-                      <img
-                        src={MEMBERS.hana.avatar}
-                        alt=''
-                        class='is-illus'
-                      />
-                      <img
-                        src={MEMBERS.daniel.avatar}
-                        alt=''
-                      />
-                      <img
-                        src={MEMBERS.claire.avatar}
-                        alt=''
-                      />
-                    </span>
-                    <span
-                      class='tp-count'
-                      data-thread-count='m-1'
-                    >
-                      3 replies
-                    </span>
-                    <span class='tp-last'>Last reply 6m ago</span>
-                    <span class='tp-open'>Open thread →</span>
-                  </button>
-                </div>
-                <div
-                  class='msg-toolbar'
-                  aria-label='Message actions'
-                >
-                  <button
-                    type='button'
-                    data-action='quick-react'
-                    title='React'
-                    aria-label='React'
-                  >
-                    ☺
-                  </button>
-                  <button
-                    type='button'
-                    data-open-thread='m-1'
-                    title='Reply in thread'
-                    aria-label='Reply in thread'
-                  >
-                    <svg
-                      width='14'
-                      height='14'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' />
-                    </svg>
-                  </button>
-                  <button
-                    type='button'
-                    data-action='copy-msg'
-                    title='Copy text'
-                    aria-label='Copy message'
-                  >
-                    <svg
-                      width='13'
-                      height='13'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <rect
-                        x='9'
-                        y='9'
-                        width='13'
-                        height='13'
-                        rx='2.5'
-                      />
-                      <path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' />
-                    </svg>
-                  </button>
-                </div>
-              </article>
-
-              <article
-                class='msg'
-                data-msg-id='m-2'
-                data-author-id='daniel'
+                <Icon name='microphone' size={13} />
+                <span>Mic on</span>
+              </button>
+              <button
+                type='button'
+                class='ch-hb-btn is-leave'
+                id='ch-huddle-leave'
               >
-                <div class='msg-gutter'>
-                  <div class='av-wrap'>
-                    <img
-                      src={MEMBERS.daniel.avatar}
-                      alt={MEMBERS.daniel.name}
-                      class='avatar'
-                    />
-                    <span
-                      class='dot-online sm'
-                      aria-hidden='true'
-                    />
-                  </div>
-                </div>
-                <div class='msg-body'>
-                  <header class='msg-head'>
-                    <strong>{MEMBERS.daniel.name}</strong>
-                    <span class='role-tag subtle'>Maintainer</span>
-                    <time>10:21 AM</time>
-                  </header>
-                  <p class='msg-text'>
-                    Replaced the dynamic hue math with crisp solid HEX
-                    tokens across every theme so contrast never drifts
-                    when you toggle between OLED Black, Espresso, and Pure
-                    White:
-                  </p>
-                  <div class='code-wrap'>
-                    <div class='code-top'>
-                      <span>espresso.css</span>
-                      <button
-                        type='button'
-                        class='copy-code-btn'
-                      >
-                        Copy
-                      </button>
-                    </div>
-                    <pre>
-                      <code data-lang='css'>{CSS_SNIPPET}</code>
-                    </pre>
-                  </div>
-                </div>
-                <div
-                  class='msg-toolbar'
-                  aria-label='Message actions'
-                >
-                  <button
-                    type='button'
-                    data-action='quick-react'
-                    title='React'
-                    aria-label='React'
-                  >
-                    ☺
-                  </button>
-                  <button
-                    type='button'
-                    data-open-thread='m-2'
-                    title='Reply in thread'
-                    aria-label='Reply in thread'
-                  >
-                    <svg
-                      width='14'
-                      height='14'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' />
-                    </svg>
-                  </button>
-                  <button
-                    type='button'
-                    data-action='copy-msg'
-                    title='Copy text'
-                    aria-label='Copy message'
-                  >
-                    <svg
-                      width='13'
-                      height='13'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <rect
-                        x='9'
-                        y='9'
-                        width='13'
-                        height='13'
-                        rx='2.5'
-                      />
-                      <path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' />
-                    </svg>
-                  </button>
-                </div>
-              </article>
-
-              <article
-                class='msg is-grouped'
-                data-msg-id='m-2b'
-                data-author-id='daniel'
-              >
-                <div class='msg-gutter'>
-                  <time class='group-time'>10:22</time>
-                </div>
-                <div class='msg-body'>
-                  <p class='msg-text'>
-                    Also scoped <code>scrollbar-width</code> cleanly for
-                    Firefox so Chromium renders the rounded thin pill
-                    thumbs without those arrow buttons.
-                  </p>
-                  <div class='msg-reactions'>
-                    <button
-                      type='button'
-                      class='rx-pill'
-                      aria-pressed='true'
-                    >
-                      ✅ <span>8</span>
-                    </button>
-                    <button
-                      type='button'
-                      class='rx-add'
-                      data-action='quick-react'
-                      aria-label='Add reaction'
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-                <div
-                  class='msg-toolbar'
-                  aria-label='Message actions'
-                >
-                  <button
-                    type='button'
-                    data-action='quick-react'
-                    title='React'
-                    aria-label='React'
-                  >
-                    ☺
-                  </button>
-                  <button
-                    type='button'
-                    data-open-thread='m-2b'
-                    title='Reply in thread'
-                    aria-label='Reply in thread'
-                  >
-                    <svg
-                      width='14'
-                      height='14'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' />
-                    </svg>
-                  </button>
-                  <button
-                    type='button'
-                    data-action='copy-msg'
-                    title='Copy text'
-                    aria-label='Copy message'
-                  >
-                    <svg
-                      width='13'
-                      height='13'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <rect
-                        x='9'
-                        y='9'
-                        width='13'
-                        height='13'
-                        rx='2.5'
-                      />
-                      <path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' />
-                    </svg>
-                  </button>
-                </div>
-              </article>
-
-              <div class='unread-rule'>
-                <span>New</span>
-              </div>
-
-              <article
-                class='msg'
-                data-msg-id='m-3'
-                data-author-id='hana'
-              >
-                <div class='msg-gutter'>
-                  <div class='av-wrap'>
-                    <img
-                      src={MEMBERS.hana.avatar}
-                      alt={MEMBERS.hana.name}
-                      class='avatar is-illus'
-                    />
-                    <span
-                      class='dot-online sm'
-                      aria-hidden='true'
-                    />
-                  </div>
-                </div>
-                <div class='msg-body'>
-                  <div class='reply-ref'>
-                    <img
-                      src={MEMBERS.maya.avatar}
-                      alt=''
-                    />
-                    <strong>Maya Lin</strong>
-                    <span>
-                      Locked the refined eight-theme palette this morning…
-                    </span>
-                  </div>
-                  <header class='msg-head'>
-                    <strong>{MEMBERS.hana.name}</strong>
-                    <time>10:29 AM</time>
-                  </header>
-                  <p class='msg-text'>
-                    Exported the finalized token bundle below. Matching
-                    light code wells on Cream, Porcelain, and Sage made
-                    the whole app click together right away.
-                  </p>
-                  <a
-                    href='#file'
-                    class='file-card'
-                    data-action='copy-file'
-                  >
-                    <span class='fc-badge'>CSS</span>
-                    <div class='fc-copy'>
-                      <strong>tempo-themes-v3.css</strong>
-                      <span>4.8 KB · 8 presets · Copy summary</span>
-                    </div>
-                    <span
-                      class='fc-icon'
-                      aria-hidden='true'
-                    >
-                      ↓
-                    </span>
-                  </a>
-                  <div class='msg-reactions'>
-                    <button
-                      type='button'
-                      class='rx-pill'
-                      aria-pressed='false'
-                    >
-                      👍 <span>5</span>
-                    </button>
-                    <button
-                      type='button'
-                      class='rx-add'
-                      data-action='quick-react'
-                      aria-label='Add reaction'
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-                <div
-                  class='msg-toolbar'
-                  aria-label='Message actions'
-                >
-                  <button
-                    type='button'
-                    data-action='quick-react'
-                    title='React'
-                    aria-label='React'
-                  >
-                    ☺
-                  </button>
-                  <button
-                    type='button'
-                    data-open-thread='m-3'
-                    title='Reply in thread'
-                    aria-label='Reply in thread'
-                  >
-                    <svg
-                      width='14'
-                      height='14'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' />
-                    </svg>
-                  </button>
-                  <button
-                    type='button'
-                    data-action='copy-msg'
-                    title='Copy text'
-                    aria-label='Copy message'
-                  >
-                    <svg
-                      width='13'
-                      height='13'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <rect
-                        x='9'
-                        y='9'
-                        width='13'
-                        height='13'
-                        rx='2.5'
-                      />
-                      <path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' />
-                    </svg>
-                  </button>
-                </div>
-              </article>
-
-              <article
-                class='msg'
-                data-msg-id='m-4'
-                data-author-id='tomas'
-              >
-                <div class='msg-gutter'>
-                  <div class='av-wrap'>
-                    <img
-                      src={MEMBERS.tomas.avatar}
-                      alt={MEMBERS.tomas.name}
-                      class='avatar is-illus'
-                    />
-                    <span
-                      class='dot-online sm away'
-                      aria-hidden='true'
-                    />
-                  </div>
-                </div>
-                <div class='msg-body'>
-                  <header class='msg-head'>
-                    <strong>{MEMBERS.tomas.name}</strong>
-                    <time>10:34 AM</time>
-                  </header>
-                  <p class='msg-text'>
-                    Just checked on my matte desk monitor at half
-                    brightness — Cream and Espresso both stay super easy
-                    on the eyes.
-                  </p>
-                </div>
-                <div
-                  class='msg-toolbar'
-                  aria-label='Message actions'
-                >
-                  <button
-                    type='button'
-                    data-action='quick-react'
-                    title='React'
-                    aria-label='React'
-                  >
-                    ☺
-                  </button>
-                  <button
-                    type='button'
-                    data-open-thread='m-4'
-                    title='Reply in thread'
-                    aria-label='Reply in thread'
-                  >
-                    <svg
-                      width='14'
-                      height='14'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' />
-                    </svg>
-                  </button>
-                  <button
-                    type='button'
-                    data-action='copy-msg'
-                    title='Copy text'
-                    aria-label='Copy message'
-                  >
-                    <svg
-                      width='13'
-                      height='13'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <rect
-                        x='9'
-                        y='9'
-                        width='13'
-                        height='13'
-                        rx='2.5'
-                      />
-                      <path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' />
-                    </svg>
-                  </button>
-                </div>
-              </article>
+                Leave
+              </button>
             </div>
           </div>
 
-          <div class='composer-dock'>
+          <div
+            class='ch-pin-strip'
+            id='ch-pin-strip'
+            hidden={pinnedMsgs.length === 0}
+          >
+            <Icon name='push-pin-simple' size={13} />
+            <span id='ch-pin-summary'>
+              {pinnedMsgs.length} {pinnedMsgs.length === 1 ? 'decision' : 'decisions'} pinned — {pinnedMsgs[0]?.text.slice(0, 74)}…
+            </span>
+            <button
+              type='button'
+              class='ch-pin-open'
+              data-action='open-decisions'
+            >
+              Review
+            </button>
+          </div>
+
+          <div
+            class='ch-insearch-bar'
+            id='ch-insearch-bar'
+            hidden
+          >
+            <Icon name='magnifying-glass' size={14} />
+            <input
+              id='ch-insearch-input'
+              type='search'
+              placeholder='Search messages in this conversation…'
+              aria-label='Search messages in current conversation'
+            />
+            <span class='ch-insearch-count' id='ch-insearch-count' />
+            <button
+              type='button'
+              class='ch-icon-btn sm'
+              id='ch-insearch-close'
+              aria-label='Close search'
+            >
+              <Icon name='x' size={14} />
+            </button>
+          </div>
+
+          <div
+            class='ch-catchup-bar'
+            id='ch-catchup-bar'
+            hidden
+          >
+            <div class='ch-cu-copy'>
+              <strong id='ch-cu-title'>Catch up</strong>
+              <span id='ch-cu-text' />
+            </div>
+            <button
+              type='button'
+              class='ch-ghost-btn sm'
+              id='ch-cu-dismiss'
+            >
+              Mark read
+            </button>
+          </div>
+
+          <div
+            class='ch-stream-scroll'
+            id='ch-stream-scroll'
+          >
             <div
-              class='typing-line'
+              class='ch-stream'
+              id='ch-stream'
+            >
+              <div class='ch-intro' id='ch-intro'>
+                <span class='ch-intro-sigil' id='ch-intro-sigil'>#</span>
+                <div class='ch-intro-copy'>
+                  <h2 id='ch-intro-title'>{activeConv.name}</h2>
+                  <p id='ch-intro-desc'>{activeConv.topic}</p>
+                </div>
+              </div>
+
+              <div class='ch-date-rule' id='ch-date-rule'>
+                <span>{activeConv.dateLabel}</span>
+              </div>
+
+              <div class='ch-messages' id='ch-messages'>
+                {activeConv.messages.map((msg, idx) => {
+                  const prev = idx > 0 ? activeConv.messages[idx - 1] : undefined
+                  const grouped = Boolean(
+                    prev && !msg.quote && !msg.kind && !prev.kind && prev.authorId === msg.authorId
+                  )
+                  return renderMessage(msg, grouped)
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div class='ch-composer-dock'>
+            <div
+              class='ch-typing-line'
               id='ch-typing-line'
             >
-              <span
-                class='typing-dots'
-                aria-hidden='true'
-              >
+              <span class='ch-typing-dots' aria-hidden='true'>
                 <i />
                 <i />
                 <i />
               </span>
-              <span>
-                <strong>Claire Moreau</strong> is typing…
-              </span>
+              <span id='ch-typing-text'>{activeConv.typingText ?? ''}</span>
             </div>
 
-            <div class='composer-box'>
+            <div
+              class='ch-slash-pop'
+              id='ch-slash-pop'
+              hidden
+            />
+
+            <div
+              class='ch-draft-bar'
+              id='ch-draft-bar'
+              hidden
+            >
+              <span id='ch-draft-label' />
+              <button
+                type='button'
+                id='ch-draft-cancel'
+                aria-label='Cancel draft mode'
+              >
+                <Icon name='x' size={13} />
+              </button>
+            </div>
+
+            <div class='ch-composer-box'>
               <textarea
                 id='ch-composer-input'
                 rows={1}
-                placeholder='Message #design-systems…'
+                placeholder={`Message #${activeConv.name}…`}
                 aria-label='Message input'
               />
-              <div class='composer-foot'>
-                <div class='comp-tools'>
+              <div class='ch-comp-foot'>
+                <div class='ch-comp-tools'>
                   <button
                     type='button'
-                    class='tool-btn'
-                    id='ch-attach-photo-btn'
-                    title='Share sample photo'
-                    aria-label='Attach photo'
+                    class='ch-tool-btn'
+                    id='ch-tool-photo'
+                    title='Share sample frame'
+                    aria-label='Attach sample photo'
                   >
-                    <svg
-                      width='15'
-                      height='15'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <rect
-                        x='3'
-                        y='3'
-                        width='18'
-                        height='18'
-                        rx='3'
-                      />
-                      <circle
-                        cx='9'
-                        cy='9'
-                        r='2'
-                      />
-                      <path d='m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21' />
-                    </svg>
+                    <Icon name='image' size={15} />
                   </button>
                   <button
                     type='button'
-                    class='tool-btn'
-                    id='ch-insert-code-btn'
+                    class='ch-tool-btn'
+                    id='ch-tool-code'
                     title='Insert inline code'
-                    aria-label='Insert code'
+                    aria-label='Insert inline code'
                   >
-                    <svg
-                      width='15'
-                      height='15'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <path d='m16 18 6-6-6-6M8 6l-6 6 6 6' />
-                    </svg>
+                    <Icon name='code' size={15} />
                   </button>
                   <button
                     type='button'
-                    class='tool-btn'
-                    id='ch-insert-emoji-btn'
+                    class='ch-tool-btn'
+                    id='ch-tool-decision'
+                    aria-pressed='false'
+                    title='Mark message as a decision (/decision)'
+                    aria-label='Mark message as decision'
+                  >
+                    <Icon name='check-circle' size={15} />
+                  </button>
+                  <button
+                    type='button'
+                    class='ch-tool-btn'
+                    id='ch-tool-poll'
+                    title='Create a poll (/poll)'
+                    aria-label='Create a poll'
+                  >
+                    <Icon name='funnel' size={15} />
+                  </button>
+                  <button
+                    type='button'
+                    class='ch-tool-btn'
+                    id='ch-tool-emoji'
                     title='Insert emoji'
                     aria-label='Insert emoji'
                   >
-                    <svg
-                      width='15'
-                      height='15'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <circle
-                        cx='12'
-                        cy='12'
-                        r='9.5'
-                      />
-                      <path d='M8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01' />
-                    </svg>
+                    <Icon name='smiley' size={15} />
                   </button>
                 </div>
 
-                <div class='comp-right'>
-                  <span class='comp-hint'>Enter to send</span>
+                <div class='ch-comp-right'>
+                  <span class='ch-comp-hint'>Enter to send · / commands</span>
                   <button
                     type='button'
-                    class='send-btn'
+                    class='ch-send-btn'
                     id='ch-send-btn'
                     aria-label='Send message'
                   >
                     <span>Send</span>
-                    <svg
-                      width='13'
-                      height='13'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='2.4'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <path d='m5 12 7-7 7 7M12 19V5' />
-                    </svg>
+                    <Icon name='arrow-up' size={13} />
                   </button>
                 </div>
               </div>
@@ -1291,157 +909,137 @@ export function ChatView() {
         </section>
 
         <aside
-          class='context-pane'
-          id='ch-context-pane'
-          aria-label='Thread and members'
+          class='ch-ctx-pane'
+          id='ch-ctx-pane'
+          aria-label='Thread, decisions, files, and people'
         >
-          <header class='ctx-head'>
-            <div
-              class='ctx-tabs'
-              role='tablist'
-            >
+          <header class='ch-ctx-head'>
+            <div class='ch-ctx-tabs' role='tablist'>
               <button
                 type='button'
-                class='ctx-tab'
+                class='ch-ctab'
+                role='tab'
                 data-ctx-tab='thread'
                 data-active='true'
+                aria-selected='true'
               >
                 Thread
               </button>
               <button
                 type='button'
-                class='ctx-tab'
-                data-ctx-tab='members'
+                class='ch-ctab'
+                role='tab'
+                data-ctx-tab='decisions'
+                data-active='false'
+                aria-selected='false'
               >
-                Members
+                Decisions <span class='ch-tab-num' id='ch-decisions-count'>{pinnedMsgs.length}</span>
+              </button>
+              <button
+                type='button'
+                class='ch-ctab'
+                role='tab'
+                data-ctx-tab='files'
+                data-active='false'
+                aria-selected='false'
+              >
+                Files
+              </button>
+              <button
+                type='button'
+                class='ch-ctab'
+                role='tab'
+                data-ctx-tab='people'
+                data-active='false'
+                aria-selected='false'
+              >
+                People
               </button>
             </div>
             <button
               type='button'
-              class='close-ctx-btn'
+              class='ch-icon-btn sm'
               id='ch-close-ctx-btn'
-              aria-label='Close panel'
+              aria-label='Close inspector panel'
             >
-              ×
+              <Icon name='x' size={14} />
             </button>
           </header>
 
-          <div
-            class='ctx-view'
-            id='ch-ctx-thread-view'
-          >
-            <div
-              class='ctx-scroll'
-              id='ch-thread-scroll'
-            >
-              <div
-                class='thread-root'
-                id='ch-thread-root'
-              >
-                <div class='tr-head'>
+          <div class='ch-ctx-view' id='ch-ctx-thread'>
+            <div class='ch-ctx-scroll' id='ch-thread-scroll'>
+              <div class='ch-thread-root' id='ch-thread-root'>
+                <div class='ch-tr-head'>
                   <img
-                    src={MEMBERS.maya.avatar}
+                    src={threadAuthor.avatar}
                     alt=''
-                    class='avatar xs'
+                    referrerPolicy='no-referrer'
+                    class={`ch-avatar xs ${threadAuthor.illustrated ? 'is-illus' : ''}`}
                   />
                   <div>
-                    <strong>{MEMBERS.maya.name}</strong>
-                    <time>10:14 AM</time>
+                    <strong>{threadAuthor.name}</strong>
+                    <time>{activeThreadMsg.time}</time>
                   </div>
                 </div>
-                <p>
-                  Locked the refined eight-theme palette this morning.
-                  Stripped out the background grain completely and kept
-                  surface separation strictly to clean tonal steps.
-                </p>
+                <p>{activeThreadMsg.text}</p>
               </div>
 
-              <div class='replies-rule'>
-                <span id='ch-thread-reply-label'>3 replies</span>
+              <div class='ch-replies-rule'>
+                <span id='ch-thread-reply-label'>
+                  {activeThreadMsg.replies.length} replies
+                </span>
               </div>
 
-              <div
-                class='thread-replies'
-                id='ch-thread-replies'
-              >
-                <div class='t-reply'>
-                  <img
-                    src={MEMBERS.hana.avatar}
-                    alt=''
-                    class='avatar xs is-illus'
-                  />
-                  <div>
-                    <div class='t-r-head'>
-                      <strong>{MEMBERS.hana.name}</strong>
-                      <time>10:16 AM</time>
-                    </div>
-                    <p>
-                      Pure White and Cream both feel way crisper without
-                      that noise layer.
-                    </p>
-                  </div>
-                </div>
-                <div class='t-reply'>
-                  <img
-                    src={MEMBERS.daniel.avatar}
-                    alt=''
-                    class='avatar xs'
-                  />
-                  <div>
-                    <div class='t-r-head'>
-                      <strong>{MEMBERS.daniel.name}</strong>
-                      <time>10:19 AM</time>
-                    </div>
-                    <p>
-                      Confirmed on OLED Black too — true #000 panels stay
-                      completely flat and sharp.
-                    </p>
-                  </div>
-                </div>
-                <div class='t-reply'>
-                  <img
-                    src={MEMBERS.claire.avatar}
-                    alt=''
-                    class='avatar xs'
-                  />
-                  <div>
-                    <div class='t-r-head'>
-                      <strong>{MEMBERS.claire.name}</strong>
-                      <time>10:28 AM</time>
-                    </div>
-                    <p>
-                      Sharing a quick desk shot before we finalize
-                      defaults.
-                    </p>
-                    <button
-                      type='button'
-                      class='mini-photo'
-                      data-lightbox={PHOTO_DESK}
-                      data-caption='Daylight check on Cream theme'
-                    >
+              <div class='ch-thread-replies' id='ch-thread-replies'>
+                {activeThreadMsg.replies.map((rep) => {
+                  const rm = MEMBERS[rep.authorId] ?? MEMBERS.nina
+                  return (
+                    <div key={rep.id} class='ch-t-reply'>
                       <img
-                        src={PHOTO_DESK}
-                        alt='Minimal desk laptop setup'
-                        loading='lazy'
+                        src={rm.avatar}
+                        alt=''
+                        referrerPolicy='no-referrer'
+                        class={`ch-avatar xs ${rm.illustrated ? 'is-illus' : ''}`}
                       />
-                    </button>
-                  </div>
-                </div>
+                      <div class='ch-tr-body'>
+                        <div class='ch-tr-meta'>
+                          <strong>{rm.name}</strong>
+                          <time>{rep.time}</time>
+                        </div>
+                        <p>{rep.text}</p>
+                        {rep.photo && (
+                          <button
+                            type='button'
+                            class='ch-mini-photo'
+                            data-lightbox={rep.photo.url}
+                            data-caption={rep.photo.caption}
+                          >
+                            <img
+                              src={rep.photo.url}
+                              alt={rep.photo.alt}
+                              referrerPolicy='no-referrer'
+                            />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             </div>
 
-            <div class='thread-composer'>
+            <div class='ch-thread-composer'>
               <textarea
                 id='ch-thread-input'
-                rows={2}
+                rows={1}
                 placeholder='Reply in thread…'
                 aria-label='Reply in thread'
               />
-              <div class='tc-foot'>
+              <div class='ch-tc-foot'>
                 <span>Enter to reply</span>
                 <button
                   type='button'
-                  class='tc-send'
+                  class='ch-primary-btn sm'
                   id='ch-thread-send-btn'
                 >
                   Reply
@@ -1450,228 +1048,196 @@ export function ChatView() {
             </div>
           </div>
 
-          <div
-            class='ctx-view'
-            id='ch-ctx-members-view'
-            hidden
-          >
-            <div class='ctx-scroll'>
-              <div class='m-group'>
-                <span class='m-label'>
-                  Online — {onlineMembers.length}
-                </span>
-                {onlineMembers.map((m) => (
-                  <div
-                    key={m.id}
-                    class='m-row'
-                  >
-                    <div class='av-wrap'>
-                      <img
-                        src={m.avatar}
-                        alt={m.name}
-                        class={
-                          m.illustrated
-                            ? 'avatar sm is-illus'
-                            : 'avatar sm'
-                        }
-                      />
-                      <span
-                        class='dot-online sm'
-                        aria-hidden='true'
-                      />
-                    </div>
-                    <div class='m-copy'>
-                      <strong>{m.name}</strong>
-                      <span>{m.role ?? m.handle}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
+          <div class='ch-ctx-view' id='ch-ctx-decisions' hidden>
+            <div class='ch-ctx-scroll' id='ch-decisions-list' />
+          </div>
 
-              <div class='m-group'>
-                <span class='m-label'>Away — {awayMembers.length}</span>
-                {awayMembers.map((m) => (
-                  <div
-                    key={m.id}
-                    class='m-row'
-                  >
-                    <div class='av-wrap'>
-                      <img
-                        src={m.avatar}
-                        alt={m.name}
-                        class={
-                          m.illustrated
-                            ? 'avatar sm is-illus'
-                            : 'avatar sm'
-                        }
-                      />
-                      <span
-                        class='dot-online sm away'
-                        aria-hidden='true'
-                      />
-                    </div>
-                    <div class='m-copy'>
-                      <strong>{m.name}</strong>
-                      <span>{m.role ?? m.handle}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div class='ch-ctx-view' id='ch-ctx-files' hidden>
+            <div class='ch-ctx-scroll' id='ch-files-list' />
+          </div>
+
+          <div class='ch-ctx-view' id='ch-ctx-people' hidden>
+            <div class='ch-ctx-scroll' id='ch-people-list' />
           </div>
         </aside>
 
         <div
-          class='emoji-popover'
-          id='ch-emoji-popover'
+          class='ch-drawer-scrim'
+          id='ch-drawer-scrim'
           hidden
-          role='dialog'
-          aria-label='Pick reaction'
+        />
+
+        <div
+          class='ch-emoji-pop'
+          id='ch-emoji-pop'
+          hidden
         >
-          {QUICK_EMOJIS.map((em) => (
-            <button
-              key={em}
-              type='button'
-              class='em-btn'
-              data-emoji={em}
-            >
-              {em}
-            </button>
+          <div class='ch-ep-quick'>
+            {QUICK_EMOJIS.map((em) => (
+              <button
+                key={em}
+                type='button'
+                data-pick-emoji={em}
+              >
+                {em}
+              </button>
+            ))}
+          </div>
+          {Object.entries(EMOJI_CATS).map(([cat, list]) => (
+            <div key={cat} class='ch-ep-cat'>
+              <span>{cat}</span>
+              <div class='ch-ep-grid'>
+                {list.map((em) => (
+                  <button
+                    key={em}
+                    type='button'
+                    data-pick-emoji={em}
+                  >
+                    {em}
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
 
         <div
-          class='modal-backdrop'
+          class='ch-modal-scrim'
           id='ch-new-channel-modal'
           hidden
-          role='dialog'
-          aria-modal='true'
-          aria-labelledby='ch-nc-heading'
         >
-          <form
-            class='nc-box'
-            id='ch-new-channel-form'
-          >
-            <div class='nc-head'>
-              <h3 id='ch-nc-heading'>Create channel</h3>
+          <div class='ch-modal' role='dialog' aria-modal='true' aria-labelledby='ch-nc-title'>
+            <header class='ch-modal-head'>
+              <h3 id='ch-nc-title'>Create channel</h3>
               <button
                 type='button'
-                class='nc-close'
-                data-action='close-new-channel'
-                aria-label='Close'
+                class='ch-icon-btn sm'
+                data-close-modal='ch-new-channel-modal'
+                aria-label='Close dialog'
               >
-                ×
+                <Icon name='x' size={14} />
               </button>
-            </div>
-            <div class='nc-body'>
-              <input
-                id='ch-nc-name'
-                type='text'
-                placeholder='channel-name'
-                required
-              />
-              <input
-                id='ch-nc-topic'
-                type='text'
-                placeholder='Short topic (optional)'
-              />
-            </div>
-            <div class='nc-foot'>
-              <button
-                type='button'
-                class='nc-cancel'
-                data-action='close-new-channel'
-              >
-                Cancel
-              </button>
-              <button
-                type='submit'
-                class='nc-submit'
-              >
-                Create
-              </button>
-            </div>
-          </form>
+            </header>
+            <form id='ch-nc-form' class='ch-modal-form'>
+              <label>
+                <span>Channel name</span>
+                <input
+                  id='ch-nc-name'
+                  type='text'
+                  placeholder='e.g. launch-notes'
+                  required
+                />
+              </label>
+              <label>
+                <span>Topic</span>
+                <input
+                  id='ch-nc-topic'
+                  type='text'
+                  placeholder='What is this channel for?'
+                />
+              </label>
+              <div class='ch-modal-actions'>
+                <button
+                  type='button'
+                  class='ch-ghost-btn'
+                  data-close-modal='ch-new-channel-modal'
+                >
+                  Cancel
+                </button>
+                <button type='submit' class='ch-primary-btn'>
+                  Create channel
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
 
         <div
-          class='lightbox'
+          class='ch-modal-scrim'
+          id='ch-poll-modal'
+          hidden
+        >
+          <div class='ch-modal' role='dialog' aria-modal='true' aria-labelledby='ch-pm-title'>
+            <header class='ch-modal-head'>
+              <h3 id='ch-pm-title'>New team poll</h3>
+              <button
+                type='button'
+                class='ch-icon-btn sm'
+                data-close-modal='ch-poll-modal'
+                aria-label='Close dialog'
+              >
+                <Icon name='x' size={14} />
+              </button>
+            </header>
+            <form id='ch-poll-form' class='ch-modal-form'>
+              <label>
+                <span>Question</span>
+                <input
+                  id='ch-pm-q'
+                  type='text'
+                  placeholder='What should we decide?'
+                  required
+                />
+              </label>
+              <label>
+                <span>Options (comma separated)</span>
+                <input
+                  id='ch-pm-opts'
+                  type='text'
+                  placeholder='Option A, Option B, Option C'
+                  required
+                />
+              </label>
+              <div class='ch-modal-actions'>
+                <button
+                  type='button'
+                  class='ch-ghost-btn'
+                  data-close-modal='ch-poll-modal'
+                >
+                  Cancel
+                </button>
+                <button type='submit' class='ch-primary-btn'>
+                  Post poll
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div
+          class='ch-lightbox'
           id='ch-lightbox'
           hidden
-          role='dialog'
-          aria-modal='true'
-          aria-label='Image preview'
         >
           <button
             type='button'
-            class='lb-close'
+            class='ch-lb-close'
             id='ch-lb-close'
-            aria-label='Close preview'
+            aria-label='Close image preview'
           >
-            ×
+            <Icon name='x' size={18} />
           </button>
-          <figure class='lb-fig'>
+          <figure class='ch-lb-figure'>
             <img
               id='ch-lb-img'
-              src=''
               alt=''
+              referrerPolicy='no-referrer'
+              hidden
             />
             <figcaption id='ch-lb-cap' />
           </figure>
         </div>
 
         <div
-          class='drawer-scrim'
-          id='ch-drawer-scrim'
+          class='ch-toast'
+          id='ch-toast'
+          role='status'
+          aria-live='polite'
           hidden
         />
-
-        <div
-          class='palette-backdrop'
-          id='ch-palette'
-          hidden
-          role='dialog'
-          aria-modal='true'
-          aria-label='Command palette'
-        >
-          <div class='palette-box'>
-            <div class='pal-input-row'>
-              <svg
-                width='16'
-                height='16'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='1.85'
-                stroke-linecap='round'
-                aria-hidden='true'
-              >
-                <circle
-                  cx='11'
-                  cy='11'
-                  r='7.5'
-                />
-                <path d='m20.5 20.5-4.1-4.1' />
-              </svg>
-              <input
-                id='ch-palette-input'
-                type='text'
-                placeholder='Jump to channel, person, or action…'
-                aria-label='Command search'
-              />
-              <kbd>ESC</kbd>
-            </div>
-            <div
-              class='pal-list'
-              id='ch-palette-list'
-            />
-          </div>
-        </div>
       </div>
     </Window>
   )
 }
-
-export const route = '/chat'
 
 export default ChatView
