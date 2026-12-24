@@ -1,4 +1,5 @@
 import * as browser from './browser.ts'
+import * as css from './style.css'
 
 export interface WindowProps {
   title?: string
@@ -32,7 +33,7 @@ export function Window({
   return (
     <>
       <section
-        class='window'
+        class={css.root}
         id='window'
         data-has-sidebar={hasSidebar ? 'true' : 'false'}
         data-has-aside={hasAside ? 'true' : 'false'}
@@ -43,36 +44,30 @@ export function Window({
       >
         {hasSidebar ? (
           <aside
-            class='window-sidebar'
+            class={css.sidebar}
             id='window-sidebar'
             aria-label='Sidebar'
           >
             {isPresent(sidebarHead) ? (
-              <header class='window-pane-head'>{sidebarHead}</header>
+              <header class={css.paneHead}>{sidebarHead}</header>
             ) : null}
-            <div class='window-pane-scroll'>{sidebar}</div>
+            <div class={css.paneScroll}>{sidebar}</div>
           </aside>
         ) : null}
 
-        <main
-          class='window-main'
-          id='window-main'
-        >
+        <main class={css.main}>
           {hasTopbar ? (
-            <header
-              class='window-bar'
-              id='window-bar'
-            >
+            <header class={css.bar}>
               {isPresent(topbar) ? (
                 topbar
               ) : (
-                <span class='window-title'>{title}</span>
+                <span class={css.title}>{title}</span>
               )}
             </header>
           ) : null}
 
           <div
-            class='window-body'
+            class={css.body}
             id='window-body'
           >
             {children}
@@ -81,20 +76,20 @@ export function Window({
 
         {hasAside ? (
           <aside
-            class='window-aside'
+            class={css.aside}
             id='window-aside'
             aria-label='Inspector'
           >
             {isPresent(asideHead) ? (
-              <header class='window-pane-head'>{asideHead}</header>
+              <header class={css.paneHead}>{asideHead}</header>
             ) : null}
-            <div class='window-pane-scroll'>{aside}</div>
+            <div class={css.paneScroll}>{aside}</div>
           </aside>
         ) : null}
       </section>
 
       <div
-        class='window-scrim'
+        class={css.scrim}
         id='window-scrim'
         onclick={browser.closeWindowDrawers}
         hidden

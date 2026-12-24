@@ -1,4 +1,6 @@
 import { attachActionUrls, buildActionsModule } from './actions.ts'
+import { buildClientAssets } from './assets.ts'
+import { createCssPlugin } from './css.ts'
 import { buildEventStubs } from './events.ts'
 import { loadMigrations, runMigrations } from './migrations.ts'
 import { buildViewsModule } from './views.ts'
@@ -187,6 +189,74 @@ test('runs sequential SQL migrations during preload and rejects gaps', async () 
     ).rejects.toThrow(
       'Expected migration 003-*.sql, found 004-gap.sql.'
     )
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('scopes view CSS as modules with matching hashes and single stylesheet emission', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'css-modules-test-'))
+  const viewsDir = path.join(root, 'views')
+  const staticDir = path.join(root, 'dist', 'static')
+
+  try {
+    mkdirSync(path.join(viewsDir, '@Root'), { recursive: true })
+    mkdirSync(path.join(viewsDir, 'Card'), { recursive: true })
+    mkdirSync(path.join(root, 'outside'), { recursive: true })
+    writeFileSync(
+      path.join(viewsDir, '@Root', 'index.tsx'),
+      'export default ({ children }) => children\n'
+    )
+    writeFileSync(
+      path.join(viewsDir, '@Root', 'style.css'),
+      ':root { color-scheme: light; }\n'
+    )
+    writeFileSync(
+      path.join(viewsDir, 'Card', 'index.tsx'),
+      "export const route = '/card'\nexport default () => null\n"
+    )
+    const cardCss =
+      '.root { display: grid; .title { font-weight: 700; &:hover { color: red; } } }\n'
+
+    writeFileSync(path.join(viewsDir, 'Card', 'style.css'), cardCss)
+    writeFileSync(
+      path.join(viewsDir, 'Card', 'browser.ts'),
+      'import * as css from "./style.css"\nexport function getClass() { return css.title }\n'
+    )
+    writeFileSync(
+      path.join(root, 'outside', 'theme.css'),
+      '.plain { color: black; }\n'
+    )
+
+    await Bun.plugin(createCssPlugin(viewsDir))
+    const runtimeMod = await import(
+      path.join(viewsDir, 'Card', 'style.css')
+    )
+    const manifest = await buildClientAssets(viewsDir, staticDir)
+    const cssUrl = manifest['/static/Card/style.css']
+    const jsUrl = manifest['/static/Card/browser.js']
+
+    expect(cssUrl).toMatch(/^\/static\/Card\/bundle-[a-z0-9]+\.css$/)
+    expect(jsUrl).toMatch(/^\/static\/Card\/bundle-[a-z0-9]+\.js$/)
+
+    const cssOut = await Bun.file(
+      path.join(root, 'dist', cssUrl)
+    ).text()
+    const jsOut = await Bun.file(
+      path.join(root, 'dist', jsUrl)
+    ).text()
+
+    expect(runtimeMod.root).toMatch(/^root_[A-Za-z0-9_-]+$/)
+    expect(runtimeMod.title).toMatch(/^title_[A-Za-z0-9_-]+$/)
+    expect(cssOut).toContain(`.${runtimeMod.root}`)
+    expect(cssOut).toContain(`.${runtimeMod.title}:hover`)
+    expect(jsOut).toContain(runtimeMod.title)
+
+    const emittedCardCss = [
+      ...new Bun.Glob('Card/*.css').scanSync(staticDir)
+    ]
+
+    expect(emittedCardCss).toHaveLength(1)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

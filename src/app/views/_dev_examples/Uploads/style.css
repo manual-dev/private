@@ -1,4 +1,4 @@
-.uploads-demo {
+.root {
   max-inline-size: 62rem;
   margin-inline: auto;
   padding: 1.5rem 1.25rem 3rem;
@@ -10,7 +10,7 @@
   color: #141923;
 }
 
-.uploads-header {
+.header {
   margin-block-end: 1.25rem;
 
   h1 {
@@ -22,11 +22,11 @@
   }
 }
 
-.uploads-subtitle {
+.subtitle {
   color: #5a6475;
 }
 
-.uploads-form {
+.form {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -49,7 +49,7 @@
   }
 }
 
-.uploads-dropzone {
+.dropzone {
   display: flex;
   flex: 1 1 18rem;
   flex-wrap: wrap;
@@ -58,7 +58,7 @@
   font-weight: 500;
 }
 
-.uploads-empty {
+.empty {
   padding: 2rem 1rem;
   border: 1px dashed #cbd5e1;
   border-radius: 10px;
@@ -66,19 +66,19 @@
   text-align: center;
 }
 
-.uploads-grid {
+.grid {
   display: grid;
   gap: 1.25rem;
 }
 
-.uploads-card {
+.card {
   overflow: hidden;
   border: 1px solid #dfe4ec;
   border-radius: 10px;
   background: #fff;
 }
 
-.uploads-preview {
+.preview {
   display: block;
   inline-size: 100%;
   max-block-size: 24rem;
@@ -86,13 +86,13 @@
   background: #f1f5f9;
 }
 
-.uploads-body {
+.body {
   padding: 1rem;
   display: grid;
   gap: 0.65rem;
 }
 
-.uploads-title-row {
+.titleRow {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -106,13 +106,13 @@
   }
 }
 
-.uploads-meta {
+.meta {
   margin: 0;
   font-size: 0.85rem;
   color: #5a6475;
 }
 
-.uploads-actions {
+.actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -120,12 +120,12 @@
   gap: 0.5rem;
 }
 
-.uploads-link-button {
+.linkButton {
   font-size: 0.9rem;
   color: #1d4ed8;
 }
 
-.uploads-delete-button {
+.deleteButton {
   padding: 0.35rem 0.75rem;
   border: 1px solid #fecaca;
   border-radius: 6px;

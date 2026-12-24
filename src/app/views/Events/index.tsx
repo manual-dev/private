@@ -1,3 +1,4 @@
+import * as css from './style.css'
 import { Icon } from '#ui'
 import * as windowBrowser from '../Window/browser.ts'
 import { Window } from '../Window/index.tsx'
@@ -84,17 +85,17 @@ export function EventsView() {
   }
 
   const sidebarHead = (
-    <div class='ev-side-head'>
-      <span class='ev-side-title'>Events</span>
+    <div class={css.sideHead}>
+      <span class={css.sideTitle}>Events</span>
       <span
-        class='ev-side-count'
+        class={css.sideCount}
         id='ev-side-count'
       >
         {upcomingSorted.length}
       </span>
       <button
         type='button'
-        class='ev-icon-btn sm ev-mobile-only'
+        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
         aria-label='Close events sidebar'
         onclick={windowBrowser.closeWindowDrawers}
       >
@@ -107,10 +108,10 @@ export function EventsView() {
   )
 
   const sidebar = (
-    <div class='ev-side-body'>
+    <div class={css.sideBody}>
       <button
         type='button'
-        class='ev-search-trigger'
+        class={css.searchTrigger}
         id='ev-open-palette-btn'
         onclick={browser.openPalette}
       >
@@ -122,10 +123,10 @@ export function EventsView() {
         <kbd>⌘K</kbd>
       </button>
 
-      <div class='ev-side-section'>
+      <div class={css.sideSection}>
         <button
           type='button'
-          class='ev-nav-row is-active'
+          class={`${css.navRow} ${css.active}`}
           data-quick-filter='upcoming'
           onclick={browser.selectQuickFilter}
         >
@@ -138,7 +139,7 @@ export function EventsView() {
         </button>
         <button
           type='button'
-          class='ev-nav-row'
+          class={css.navRow}
           onclick={browser.openGoingTab}
         >
           <Icon
@@ -150,7 +151,7 @@ export function EventsView() {
         </button>
         <button
           type='button'
-          class='ev-nav-row'
+          class={css.navRow}
           data-quick-filter='saved'
           onclick={browser.selectQuickFilter}
         >
@@ -166,7 +167,7 @@ export function EventsView() {
         {conflicts.length > 0 ? (
           <button
             type='button'
-            class='ev-nav-row is-warn'
+            class={`${css.navRow} ${css.warn}`}
             id='ev-side-conflict-btn'
             onclick={browser.openGoingTab}
           >
@@ -182,7 +183,7 @@ export function EventsView() {
         ) : (
           <button
             type='button'
-            class='ev-nav-row is-warn'
+            class={`${css.navRow} ${css.warn}`}
             id='ev-side-conflict-btn'
             onclick={browser.openGoingTab}
             hidden
@@ -197,9 +198,9 @@ export function EventsView() {
         )}
       </div>
 
-      <div class='ev-side-group'>
-        <div class='ev-side-label'>Format</div>
-        <div class='ev-side-list'>
+      <div class={css.sideGroup}>
+        <div class={css.sideLabel}>Format</div>
+        <div class={css.sideList}>
           {FORMAT_FILTERS.map((fmt) => {
             const count =
               fmt.id === 'all'
@@ -209,7 +210,7 @@ export function EventsView() {
             return (
               <button
                 type='button'
-                class={`ev-filter-row${fmt.id === 'all' ? ' is-active' : ''}`}
+                class={`${css.filterRow}${fmt.id === 'all' ? ` ${css.active}` : ''}`}
                 data-format={fmt.id}
                 aria-pressed={fmt.id === 'all' ? 'true' : 'false'}
                 onclick={browser.selectFormat}
@@ -218,11 +219,11 @@ export function EventsView() {
                   <Icon
                     name='funnel'
                     size={13}
-                    class='ev-row-ic'
+                    class={css.rowIc}
                   />
                 ) : (
                   <span
-                    class={`ev-fmt-dot is-${fmt.id}`}
+                    class={`${css.fmtDot} ${css[fmt.id] ?? ''}`}
                     aria-hidden='true'
                   />
                 )}
@@ -234,15 +235,15 @@ export function EventsView() {
         </div>
       </div>
 
-      <div class='ev-side-group'>
-        <div class='ev-side-label'>Cities</div>
+      <div class={css.sideGroup}>
+        <div class={css.sideLabel}>Cities</div>
         <div
-          class='ev-side-list'
+          class={css.sideList}
           id='ev-city-list'
         >
           <button
             type='button'
-            class='ev-filter-row is-active'
+            class={`${css.filterRow} ${css.active}`}
             data-city='all'
             aria-pressed='true'
             onclick={browser.selectCity}
@@ -250,7 +251,7 @@ export function EventsView() {
             <Icon
               name='globe'
               size={13}
-              class='ev-row-ic'
+              class={css.rowIc}
             />
             <span>Everywhere</span>
             <small>{SEED_EVENTS.length}</small>
@@ -262,7 +263,7 @@ export function EventsView() {
             return (
               <button
                 type='button'
-                class='ev-filter-row'
+                class={css.filterRow}
                 data-city={city}
                 aria-pressed='false'
                 onclick={browser.selectCity}
@@ -270,7 +271,7 @@ export function EventsView() {
                 <Icon
                   name='map-pin'
                   size={13}
-                  class='ev-row-ic'
+                  class={css.rowIc}
                 />
                 <span>{city}</span>
                 <small>{count}</small>
@@ -280,15 +281,15 @@ export function EventsView() {
         </div>
       </div>
 
-      <div class='ev-side-group'>
-        <div class='ev-side-label'>Topics</div>
+      <div class={css.sideGroup}>
+        <div class={css.sideLabel}>Topics</div>
         <div
-          class='ev-topic-grid'
+          class={css.topicGrid}
           id='ev-topic-list'
         >
           <button
             type='button'
-            class='ev-topic-btn is-active'
+            class={`${css.topicBtn} ${css.active}`}
             data-topic='all'
             onclick={browser.selectTopic}
           >
@@ -297,7 +298,7 @@ export function EventsView() {
           {TOPICS.map((topic) => (
             <button
               type='button'
-              class='ev-topic-btn'
+              class={css.topicBtn}
               data-topic={topic}
               onclick={browser.selectTopic}
             >
@@ -307,9 +308,9 @@ export function EventsView() {
         </div>
       </div>
 
-      <div class='ev-side-group'>
-        <div class='ev-side-label'>Display</div>
-        <label class='ev-toggle-row'>
+      <div class={css.sideGroup}>
+        <div class={css.sideLabel}>Display</div>
+        <label class={css.toggleRow}>
           <input
             type='checkbox'
             id='ev-flt-free'
@@ -317,7 +318,7 @@ export function EventsView() {
           />
           <span>Free events only</span>
         </label>
-        <label class='ev-toggle-row'>
+        <label class={css.toggleRow}>
           <input
             type='checkbox'
             id='ev-flt-hide-past'
@@ -326,7 +327,7 @@ export function EventsView() {
           />
           <span>Hide past events</span>
         </label>
-        <label class='ev-toggle-row'>
+        <label class={css.toggleRow}>
           <input
             type='checkbox'
             id='ev-flt-hide-full'
@@ -334,10 +335,10 @@ export function EventsView() {
           />
           <span>Open seats only</span>
         </label>
-        <div class='ev-pref-pair'>
+        <div class={css.prefPair}>
           <button
             type='button'
-            class='ev-seg-mini is-active'
+            class={`${css.segMini} ${css.active}`}
             data-week-start='1'
             onclick={browser.setWeekStart}
           >
@@ -345,17 +346,17 @@ export function EventsView() {
           </button>
           <button
             type='button'
-            class='ev-seg-mini'
+            class={css.segMini}
             data-week-start='0'
             onclick={browser.setWeekStart}
           >
             Sun first
           </button>
         </div>
-        <div class='ev-pref-pair'>
+        <div class={css.prefPair}>
           <button
             type='button'
-            class='ev-seg-mini is-active'
+            class={`${css.segMini} ${css.active}`}
             data-hour-fmt='24'
             onclick={browser.setHourFormat}
           >
@@ -363,7 +364,7 @@ export function EventsView() {
           </button>
           <button
             type='button'
-            class='ev-seg-mini'
+            class={css.segMini}
             data-hour-fmt='12'
             onclick={browser.setHourFormat}
           >
@@ -372,9 +373,9 @@ export function EventsView() {
         </div>
       </div>
 
-      <div class='ev-side-group'>
-        <div class='ev-side-label'>Privacy defaults</div>
-        <label class='ev-toggle-row'>
+      <div class={css.sideGroup}>
+        <div class={css.sideLabel}>Privacy defaults</div>
+        <label class={css.toggleRow}>
           <input
             type='checkbox'
             id='ev-pref-show-card'
@@ -383,7 +384,7 @@ export function EventsView() {
           />
           <span>List my attendee card</span>
         </label>
-        <label class='ev-toggle-row'>
+        <label class={css.toggleRow}>
           <input
             type='checkbox'
             id='ev-pref-show-city'
@@ -391,7 +392,7 @@ export function EventsView() {
           />
           <span>Share city on card</span>
         </label>
-        <label class='ev-toggle-row'>
+        <label class={css.toggleRow}>
           <input
             type='checkbox'
             id='ev-pref-anon-qa'
@@ -402,10 +403,10 @@ export function EventsView() {
         </label>
       </div>
 
-      <div class='ev-side-foot'>
+      <div class={css.sideFoot}>
         <button
           type='button'
-          class='ev-foot-btn'
+          class={css.footBtn}
           id='ev-export-all-btn'
           onclick={browser.exportAllEvents}
         >
@@ -417,7 +418,7 @@ export function EventsView() {
         </button>
         <button
           type='button'
-          class='ev-foot-link'
+          class={css.footLink}
           id='ev-reset-filters-btn'
           onclick={browser.resetFilters}
           hidden
@@ -429,10 +430,10 @@ export function EventsView() {
   )
 
   const topbar = (
-    <div class='ev-topbar'>
+    <div class={css.topbar}>
       <button
         type='button'
-        class='ev-icon-btn ev-mobile-only'
+        class={`${css.iconBtn} ${css.mobileOnly}`}
         aria-label='Toggle events sidebar'
         onclick={windowBrowser.toggleWindowSidebar}
       >
@@ -443,7 +444,7 @@ export function EventsView() {
       </button>
 
       <div
-        class='ev-view-tabs'
+        class={css.viewTabs}
         id='ev-view-tabs'
         role='tablist'
         aria-label='Calendar view'
@@ -452,7 +453,7 @@ export function EventsView() {
           <button
             type='button'
             role='tab'
-            class={`ev-view-tab${tab.id === 'agenda' ? ' is-active' : ''}`}
+            class={`${css.viewTab}${tab.id === 'agenda' ? ` ${css.active}` : ''}`}
             data-view={tab.id}
             aria-selected={tab.id === 'agenda' ? 'true' : 'false'}
             onclick={browser.selectView}
@@ -466,10 +467,10 @@ export function EventsView() {
         ))}
       </div>
 
-      <div class='ev-period-nav'>
+      <div class={css.periodNav}>
         <button
           type='button'
-          class='ev-icon-btn sm'
+          class={`${css.iconBtn} ${css.sm}`}
           id='ev-prev-btn'
           aria-label='Previous period'
           onclick={browser.prevPeriod}
@@ -481,7 +482,7 @@ export function EventsView() {
         </button>
         <button
           type='button'
-          class='ev-today-btn'
+          class={css.todayBtn}
           id='ev-today-btn'
           onclick={browser.jumpToToday}
         >
@@ -489,7 +490,7 @@ export function EventsView() {
         </button>
         <button
           type='button'
-          class='ev-icon-btn sm'
+          class={`${css.iconBtn} ${css.sm}`}
           id='ev-next-btn'
           aria-label='Next period'
           onclick={browser.nextPeriod}
@@ -500,17 +501,17 @@ export function EventsView() {
           />
         </button>
         <span
-          class='ev-period-label'
+          class={css.periodLabel}
           id='ev-period-label'
         >
           {formatMonthShort(2026, 12)}
         </span>
       </div>
 
-      <span class='ev-grow' />
+      <span class={css.grow} />
 
       <label
-        class='ev-tz-wrap'
+        class={css.tzWrap}
         title='Display timezone'
       >
         <Icon
@@ -519,7 +520,7 @@ export function EventsView() {
         />
         <select
           id='ev-tz-select'
-          class='ev-tz-select'
+          class={css.tzSelect}
           aria-label='Timezone'
           onchange={browser.changeTimezone}
         >
@@ -531,7 +532,7 @@ export function EventsView() {
 
       <button
         type='button'
-        class='ev-icon-btn ev-desktop-only'
+        class={`${css.iconBtn} ${css.desktopOnly}`}
         id='ev-zen-btn'
         aria-label='Toggle inspector pane'
         title='Toggle inspector pane'
@@ -545,7 +546,7 @@ export function EventsView() {
 
       <button
         type='button'
-        class='ev-icon-btn ev-mobile-only'
+        class={`${css.iconBtn} ${css.mobileOnly}`}
         aria-label='Open event details'
         onclick={windowBrowser.openWindowAside}
       >
@@ -557,7 +558,7 @@ export function EventsView() {
 
       <button
         type='button'
-        class='ev-primary-btn'
+        class={css.primaryBtn}
         id='ev-host-btn'
         onclick={browser.showHostModal}
       >
@@ -571,16 +572,16 @@ export function EventsView() {
   )
 
   const asideHead = (
-    <div class='ev-aside-head'>
+    <div class={css.asideHead}>
       <div
-        class='ev-aside-tabs'
+        class={css.asideTabs}
         role='tablist'
         aria-label='Inspector'
       >
         <button
           type='button'
           role='tab'
-          class='ev-aside-tab is-active'
+          class={`${css.asideTab} ${css.active}`}
           data-aside-tab='event'
           aria-selected='true'
           onclick={browser.selectAsideTab}
@@ -590,14 +591,14 @@ export function EventsView() {
         <button
           type='button'
           role='tab'
-          class='ev-aside-tab'
+          class={css.asideTab}
           data-aside-tab='going'
           aria-selected='false'
           onclick={browser.selectAsideTab}
         >
           <span>Going</span>
           <span
-            class='ev-tab-count'
+            class={css.tabCount}
             id='ev-going-badge'
           >
             {goingCount}
@@ -606,7 +607,7 @@ export function EventsView() {
       </div>
       <button
         type='button'
-        class='ev-icon-btn sm ev-mobile-only'
+        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
         aria-label='Close inspector'
         onclick={windowBrowser.closeWindowDrawers}
       >
@@ -624,16 +625,16 @@ export function EventsView() {
   const featuredLeft = seatsRemaining(featured)
 
   const aside = (
-    <div class='ev-aside-body'>
+    <div class={css.asideBody}>
       <div
         id='ev-panel-event'
-        class='ev-aside-panel'
+        class={css.asidePanel}
         onclick={browser.handleClick}
         onchange={browser.handleChange}
         oninput={browser.handleInput}
         onsubmit={browser.handleSubmit}
       >
-        <div class='ev-det-cover'>
+        <div class={css.detCover}>
           <img
             src={featured.image}
             alt={featured.title}
@@ -642,7 +643,7 @@ export function EventsView() {
           />
           <button
             type='button'
-            class='ev-cover-zoom'
+            class={css.coverZoom}
             data-lightbox-src={featured.image}
             data-lightbox-cap={featured.title}
             aria-label='Expand cover image'
@@ -655,18 +656,18 @@ export function EventsView() {
           </button>
         </div>
 
-        <div class='ev-det-body'>
-          <div class='ev-det-eyebrow'>
-            <span class={`ev-fmt-dot is-${featured.format}`} />
+        <div class={css.detBody}>
+          <div class={css.detEyebrow}>
+            <span class={`${css.fmtDot} ${css[featured.format] ?? ''}`} />
             <span>{FORMAT_META[featured.format].label}</span>
             <span aria-hidden='true'>·</span>
             <span>{featured.topic}</span>
             <span aria-hidden='true'>·</span>
             <span>{featuredCountdown.label}</span>
           </div>
-          <h2 class='ev-det-title'>{featured.title}</h2>
-          <p class='ev-det-desc'>{featured.desc}</p>
-          <div class='ev-det-meta-row'>
+          <h2 class={css.detTitle}>{featured.title}</h2>
+          <p class={css.detDesc}>{featured.desc}</p>
+          <div class={css.detMetaRow}>
             <Icon
               name='clock'
               size={14}
@@ -678,7 +679,7 @@ export function EventsView() {
             </span>
           </div>
           {featured.venue ? (
-            <div class='ev-det-meta-row'>
+            <div class={css.detMetaRow}>
               <Icon
                 name='map-pin'
                 size={14}
@@ -689,7 +690,7 @@ export function EventsView() {
             </div>
           ) : null}
           {featuredHost ? (
-            <div class='ev-det-meta-row'>
+            <div class={css.detMetaRow}>
               <Icon
                 name='users'
                 size={14}
@@ -708,7 +709,7 @@ export function EventsView() {
 
       <div
         id='ev-panel-going'
-        class='ev-aside-panel'
+        class={css.asidePanel}
         onclick={browser.handleClick}
         hidden
       />
@@ -717,7 +718,7 @@ export function EventsView() {
 
   return (
     <div
-      class='events'
+      class={css.root}
       id='events-root'
       data-init={serializeInitialData()}
     >
@@ -729,14 +730,14 @@ export function EventsView() {
         aside={aside}
       >
         <div
-          class='ev-filter-ribbon'
+          class={css.filterRibbon}
           id='ev-filter-ribbon'
           hidden
         >
           <span id='ev-filter-ribbon-label' />
           <button
             type='button'
-            class='ev-ribbon-clear'
+            class={css.ribbonClear}
             id='ev-ribbon-clear-btn'
             onclick={browser.resetFilters}
           >
@@ -746,21 +747,21 @@ export function EventsView() {
 
         {/* AGENDA VIEW (SSR default) */}
         <section
-          class='ev-stage'
+          class={css.stage}
           id='ev-view-agenda'
           aria-label='Event agenda'
         >
           <div
-            class='ev-agenda-wrap'
+            class={css.agendaWrap}
             id='ev-agenda-wrap'
           >
             <article
-              class='ev-hero'
+              class={css.hero}
               id='ev-next-hero'
               data-select-event={featured.id}
               onclick={browser.handleClick}
             >
-              <div class='ev-hero-media'>
+              <div class={css.heroMedia}>
                 <img
                   src={featured.image}
                   alt={featured.title}
@@ -768,22 +769,22 @@ export function EventsView() {
                   referrerPolicy='no-referrer'
                 />
               </div>
-              <div class='ev-hero-copy'>
-                <div class='ev-eyebrow'>
-                  <span class={`ev-fmt-dot is-${featured.format}`} />
+              <div class={css.heroCopy}>
+                <div class={css.eyebrow}>
+                  <span class={`${css.fmtDot} ${css[featured.format] ?? ''}`} />
                   <span>{FORMAT_META[featured.format].label}</span>
                   <span aria-hidden='true'>·</span>
                   <span>{featured.topic}</span>
                   <span aria-hidden='true'>·</span>
-                  <span class='ev-hero-countdown'>
+                  <span class={css.heroCountdown}>
                     {featuredCountdown.label}
                   </span>
                 </div>
-                <h1 class='ev-hero-title'>{featured.title}</h1>
-                <p class='ev-hero-excerpt'>
+                <h1 class={css.heroTitle}>{featured.title}</h1>
+                <p class={css.heroExcerpt}>
                   {extractSummary(featured.desc, 155)}
                 </p>
-                <div class='ev-hero-meta'>
+                <div class={css.heroMeta}>
                   <span>
                     {formatShortDate(featuredStart, 'UTC')} ·{' '}
                     {formatTimeOnly(featuredStart, 'UTC', '24')}{' '}
@@ -800,10 +801,10 @@ export function EventsView() {
                   <span aria-hidden='true'>·</span>
                   <span>{featured.price}</span>
                 </div>
-                <div class='ev-hero-actions'>
+                <div class={css.heroActions}>
                   <button
                     type='button'
-                    class='ev-primary-btn'
+                    class={css.primaryBtn}
                     data-quick-rsvp={featured.id}
                   >
                     <Icon
@@ -814,7 +815,7 @@ export function EventsView() {
                   </button>
                   <button
                     type='button'
-                    class='ev-ghost-btn'
+                    class={css.ghostBtn}
                     data-select-event={featured.id}
                   >
                     View details
@@ -824,16 +825,16 @@ export function EventsView() {
             </article>
 
             <div
-              class='ev-agenda-groups'
+              class={css.agendaGroups}
               id='ev-agenda-groups'
               onclick={browser.handleClick}
             >
               {groupedAgenda.map((group) => (
-                <section class='ev-day-group'>
-                  <h2 class='ev-day-heading'>
+                <section class={css.dayGroup}>
+                  <h2 class={css.dayHeading}>
                     {formatDayHeading(group.key, todayKey)}
                   </h2>
-                  <div class='ev-day-list'>
+                  <div class={css.dayList}>
                     {group.items.map((ev) => {
                       const dt = new Date(ev.start)
                       const full = isEventFull(ev)
@@ -841,10 +842,10 @@ export function EventsView() {
                       const host = MEMBERS[ev.hostId]
                       return (
                         <article
-                          class={`ev-row${ev.id === featured.id ? ' is-selected' : ''}`}
+                          class={`${css.row}${ev.id === featured.id ? ` ${css.selected}` : ''}`}
                           data-select-event={ev.id}
                         >
-                          <div class='ev-row-time'>
+                          <div class={css.rowTime}>
                             <time dateTime={ev.start}>
                               {formatTimeOnly(dt, 'UTC', '24')}
                             </time>
@@ -852,10 +853,10 @@ export function EventsView() {
                               {formatDuration(ev.durationMin)}
                             </small>
                           </div>
-                          <div class='ev-row-main'>
-                            <div class='ev-row-eyebrow'>
+                          <div class={css.rowMain}>
+                            <div class={css.rowEyebrow}>
                               <span
-                                class={`ev-fmt-dot is-${ev.format}`}
+                                class={`${css.fmtDot} ${css[ev.format] ?? ''}`.trim()}
                               />
                               <span>
                                 {FORMAT_META[ev.format].label}
@@ -865,14 +866,14 @@ export function EventsView() {
                               {full ? (
                                 <>
                                   <span aria-hidden='true'>·</span>
-                                  <span class='is-warn-text'>
+                                  <span class={css.warnText}>
                                     Waitlist
                                   </span>
                                 </>
                               ) : null}
                             </div>
-                            <h3 class='ev-row-title'>{ev.title}</h3>
-                            <p class='ev-row-meta'>
+                            <h3 class={css.rowTitle}>{ev.title}</h3>
+                            <p class={css.rowMeta}>
                               {ev.city
                                 ? `${ev.venue ?? ''} · ${ev.city}`
                                 : (ev.platform ?? 'Online')}
@@ -891,8 +892,8 @@ export function EventsView() {
                                 : ''}
                             </p>
                           </div>
-                          <div class='ev-row-side'>
-                            <span class='ev-row-cap'>
+                          <div class={css.rowSide}>
+                            <span class={css.rowCap}>
                               {ev.goingCount}
                               {ev.capacity > 0
                                 ? `/${ev.capacity}`
@@ -915,7 +916,7 @@ export function EventsView() {
             </div>
 
             <div
-              class='ev-empty'
+              class={css.empty}
               id='ev-agenda-empty'
               hidden
             >
@@ -927,7 +928,7 @@ export function EventsView() {
               <p>Try widening your format, city, or search query.</p>
               <button
                 type='button'
-                class='ev-ghost-btn'
+                class={css.ghostBtn}
                 onclick={browser.resetFilters}
               >
                 Reset filters
@@ -938,37 +939,37 @@ export function EventsView() {
 
         {/* MONTH VIEW */}
         <section
-          class='ev-stage'
+          class={css.stage}
           id='ev-view-month'
           aria-label='Month calendar'
           hidden
         >
-          <div class='ev-month-wrap'>
-            <div class='ev-month-meta'>
+          <div class={css.monthWrap}>
+            <div class={css.monthMeta}>
               <span id='ev-month-stat' />
-              <div class='ev-legend'>
+              <div class={css.legend}>
                 <span>
-                  <i class='ev-fmt-dot is-virtual' /> Virtual
+                  <i class={`${css.fmtDot} ${css.virtual}`} /> Virtual
                 </span>
                 <span>
-                  <i class='ev-fmt-dot is-physical' /> In-person
+                  <i class={`${css.fmtDot} ${css.physical}`} /> In-person
                 </span>
                 <span>
-                  <i class='ev-fmt-dot is-hybrid' /> Hybrid
+                  <i class={`${css.fmtDot} ${css.hybrid}`} /> Hybrid
                 </span>
               </div>
             </div>
             <div
-              class='ev-month-weekdays'
+              class={css.monthWeekdays}
               id='ev-month-weekdays'
             />
             <div
-              class='ev-month-grid'
+              class={css.monthGrid}
               id='ev-month-grid'
               onclick={browser.handleClick}
             />
             <div
-              class='ev-day-strip'
+              class={css.dayStrip}
               id='ev-day-strip'
               onclick={browser.handleClick}
               hidden
@@ -978,32 +979,32 @@ export function EventsView() {
 
         {/* WEEK VIEW */}
         <section
-          class='ev-stage'
+          class={css.stage}
           id='ev-view-week'
           aria-label='Week calendar'
           hidden
         >
-          <div class='ev-week-wrap'>
+          <div class={css.weekWrap}>
             <div
-              class='ev-week-head'
+              class={css.weekHead}
               id='ev-week-head'
             />
             <div
-              class='ev-week-scroll'
+              class={css.weekScroll}
               id='ev-week-scroll'
             >
-              <div class='ev-week-body'>
+              <div class={css.weekBody}>
                 <div
-                  class='ev-week-hours'
+                  class={css.weekHours}
                   id='ev-week-hours'
                 />
                 <div
-                  class='ev-week-cols'
+                  class={css.weekCols}
                   id='ev-week-cols'
                   onclick={browser.handleClick}
                 />
                 <div
-                  class='ev-week-now'
+                  class={css.weekNow}
                   id='ev-week-now'
                   hidden
                 />
@@ -1014,31 +1015,31 @@ export function EventsView() {
 
         {/* MAP VIEW (100% Zero-CDN Interactive SVG) */}
         <section
-          class='ev-stage'
+          class={css.stage}
           id='ev-view-map'
           aria-label='Venue map'
           hidden
         >
-          <div class='ev-map-wrap'>
-            <div class='ev-map-bar'>
+          <div class={css.mapWrap}>
+            <div class={css.mapBar}>
               <div>
-                <h2 class='ev-map-title'>
+                <h2 class={css.mapTitle}>
                   Gatherings around the world
                 </h2>
                 <p
-                  class='ev-map-sub'
+                  class={css.mapSub}
                   id='ev-map-count'
                 >
                   {CITY_NAMES.length} cities · offline vector map
                 </p>
               </div>
               <div
-                class='ev-map-cities'
+                class={css.mapCities}
                 id='ev-map-cities'
               >
                 <button
                   type='button'
-                  class='ev-topic-btn is-active'
+                  class={`${css.topicBtn} ${css.active}`}
                   data-city='all'
                   onclick={browser.selectCity}
                 >
@@ -1047,7 +1048,7 @@ export function EventsView() {
                 {CITY_NAMES.map((city) => (
                   <button
                     type='button'
-                    class='ev-topic-btn'
+                    class={css.topicBtn}
                     data-city={city}
                     onclick={browser.selectCity}
                   >
@@ -1057,15 +1058,15 @@ export function EventsView() {
               </div>
             </div>
 
-            <div class='ev-map-frame'>
+            <div class={css.mapFrame}>
               <svg
                 id='ev-world-svg'
-                class='ev-world-svg'
+                class={css.worldSvg}
                 viewBox='0 0 960 480'
                 role='img'
                 aria-label='Interactive venue world map'
               >
-                <g class='ev-map-graticule'>
+                <g class={css.mapGraticule}>
                   {[80, 160, 240, 320, 400].map((y) => (
                     <line
                       x1='0'
@@ -1083,13 +1084,13 @@ export function EventsView() {
                     />
                   ))}
                 </g>
-                <g class='ev-map-land'>
+                <g class={css.mapLand}>
                   {WORLD_LANDMASS_PATHS.map((d) => (
                     <path d={d} />
                   ))}
                 </g>
                 <g
-                  class='ev-map-pins'
+                  
                   id='ev-map-pins'
                   onclick={browser.handleClick}
                 >
@@ -1106,20 +1107,20 @@ export function EventsView() {
                     ).length
                     return (
                       <g
-                        class='ev-pin'
+                        class={css.pin}
                         data-map-city={city}
                         transform={`translate(${pt.x}, ${pt.y})`}
                       >
                         <circle
-                          class='ev-pin-halo'
+                          class={css.pinHalo}
                           r='14'
                         />
                         <circle
-                          class='ev-pin-dot'
+                          class={css.pinDot}
                           r='6'
                         />
                         <text
-                          class='ev-pin-label'
+                          class={css.pinLabel}
                           y='-12'
                           text-anchor='middle'
                         >
@@ -1133,7 +1134,7 @@ export function EventsView() {
             </div>
 
             <div
-              class='ev-venue-strip'
+              class={css.venueStrip}
               id='ev-venue-strip'
               onclick={browser.handleClick}
             />
@@ -1143,24 +1144,24 @@ export function EventsView() {
 
       {/* HOST / EDIT EVENT MODAL */}
       <div
-        class='ev-modal-scrim'
+        class={css.modalScrim}
         id='ev-event-modal'
         onclick={browser.dismissModal}
         hidden
       >
         <form
-          class='ev-modal'
+          class={css.modal}
           id='ev-event-form'
           role='dialog'
           aria-modal='true'
           aria-labelledby='ev-modal-title'
           onsubmit={browser.submitEventForm}
         >
-          <header class='ev-modal-head'>
+          <header class={css.modalHead}>
             <h2 id='ev-modal-title'>Host an event</h2>
             <button
               type='button'
-              class='ev-icon-btn sm'
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-modal='ev-event-modal'
               aria-label='Close'
               onclick={browser.closeModal}
@@ -1171,12 +1172,12 @@ export function EventsView() {
               />
             </button>
           </header>
-          <div class='ev-modal-body'>
+          <div class={css.modalBody}>
             <input
               type='hidden'
               id='ev-ne-id'
             />
-            <label class='ev-field'>
+            <label class={css.field}>
               <span>Title</span>
               <input
                 id='ev-ne-title'
@@ -1187,10 +1188,10 @@ export function EventsView() {
               />
             </label>
 
-            <div class='ev-field'>
+            <div class={css.field}>
               <span>Format</span>
               <div
-                class='ev-format-switch'
+                class={css.formatSwitch}
                 role='radiogroup'
                 aria-label='Event format'
               >
@@ -1198,7 +1199,7 @@ export function EventsView() {
                   (fmt) => (
                     <button
                       type='button'
-                      class={`ev-format-opt${fmt === 'virtual' ? ' is-active' : ''}`}
+                      class={`${css.formatOpt}${fmt === 'virtual' ? ` ${css.active}` : ''}`}
                       data-ne-format={fmt}
                       onclick={browser.selectNewEventFormat}
                     >
@@ -1213,8 +1214,8 @@ export function EventsView() {
               </div>
             </div>
 
-            <div class='ev-form-grid'>
-              <label class='ev-field'>
+            <div class={css.formGrid}>
+              <label class={css.field}>
                 <span>Date</span>
                 <input
                   id='ev-ne-date'
@@ -1222,7 +1223,7 @@ export function EventsView() {
                   required
                 />
               </label>
-              <label class='ev-field'>
+              <label class={css.field}>
                 <span>Start time</span>
                 <input
                   id='ev-ne-time'
@@ -1230,7 +1231,7 @@ export function EventsView() {
                   required
                 />
               </label>
-              <label class='ev-field'>
+              <label class={css.field}>
                 <span>Duration</span>
                 <select id='ev-ne-duration'>
                   <option value='45'>45 min</option>
@@ -1247,17 +1248,17 @@ export function EventsView() {
               </label>
             </div>
             <p
-              class='ev-field-hint'
+              class={css.fieldHint}
               id='ev-ne-tz-note'
             >
               Times interpreted in your active timezone.
             </p>
 
             <div
-              class='ev-form-grid two'
+              class={`${css.formGrid} ${css.two}`}
               id='ev-ne-virtual-fields'
             >
-              <label class='ev-field'>
+              <label class={css.field}>
                 <span>Room platform</span>
                 <select id='ev-ne-platform'>
                   <option>Tempo Live Room</option>
@@ -1266,7 +1267,7 @@ export function EventsView() {
                   <option>External link</option>
                 </select>
               </label>
-              <label class='ev-field'>
+              <label class={css.field}>
                 <span>Stream URL</span>
                 <input
                   id='ev-ne-stream'
@@ -1277,11 +1278,11 @@ export function EventsView() {
             </div>
 
             <div
-              class='ev-form-grid two'
+              class={`${css.formGrid} ${css.two}`}
               id='ev-ne-physical-fields'
               hidden
             >
-              <label class='ev-field'>
+              <label class={css.field}>
                 <span>City</span>
                 <select id='ev-ne-city'>
                   {CITY_NAMES.map((city) => (
@@ -1289,7 +1290,7 @@ export function EventsView() {
                   ))}
                 </select>
               </label>
-              <label class='ev-field'>
+              <label class={css.field}>
                 <span>Venue name</span>
                 <input
                   id='ev-ne-venue'
@@ -1299,8 +1300,8 @@ export function EventsView() {
               </label>
             </div>
 
-            <div class='ev-form-grid'>
-              <label class='ev-field'>
+            <div class={css.formGrid}>
+              <label class={css.field}>
                 <span>Topic</span>
                 <select id='ev-ne-topic'>
                   {TOPICS.map((topic) => (
@@ -1308,7 +1309,7 @@ export function EventsView() {
                   ))}
                 </select>
               </label>
-              <label class='ev-field'>
+              <label class={css.field}>
                 <span>Capacity (0 = open)</span>
                 <input
                   id='ev-ne-capacity'
@@ -1318,7 +1319,7 @@ export function EventsView() {
                   value='40'
                 />
               </label>
-              <label class='ev-field'>
+              <label class={css.field}>
                 <span>Admission</span>
                 <input
                   id='ev-ne-price'
@@ -1329,11 +1330,11 @@ export function EventsView() {
               </label>
             </div>
 
-            <div class='ev-field'>
+            <div class={css.field}>
               <span>Accessibility</span>
-              <div class='ev-check-grid'>
+              <div class={css.checkGrid}>
                 {Object.entries(ACCESS_META).map(([key, meta]) => (
-                  <label class='ev-check-item'>
+                  <label class={css.checkItem}>
                     <input
                       type='checkbox'
                       name='ev-ne-access'
@@ -1346,7 +1347,7 @@ export function EventsView() {
               </div>
             </div>
 
-            <label class='ev-field'>
+            <label class={css.field}>
               <span>Description</span>
               <textarea
                 id='ev-ne-desc'
@@ -1356,10 +1357,10 @@ export function EventsView() {
               />
             </label>
           </div>
-          <footer class='ev-modal-foot'>
+          <footer class={css.modalFoot}>
             <button
               type='button'
-              class='ev-ghost-btn'
+              class={css.ghostBtn}
               data-close-modal='ev-event-modal'
               onclick={browser.closeModal}
             >
@@ -1367,7 +1368,7 @@ export function EventsView() {
             </button>
             <button
               type='submit'
-              class='ev-primary-btn'
+              class={css.primaryBtn}
               id='ev-ne-submit-btn'
             >
               Publish event
@@ -1378,22 +1379,22 @@ export function EventsView() {
 
       {/* CHECK-IN PASS MODAL (ZERO-CDN PURE-TS QR) */}
       <div
-        class='ev-modal-scrim'
+        class={css.modalScrim}
         id='ev-pass-modal'
         onclick={browser.dismissModal}
         hidden
       >
         <div
-          class='ev-modal narrow'
+          class={`${css.modal} ${css.narrow}`}
           role='dialog'
           aria-modal='true'
           aria-labelledby='ev-pass-heading'
         >
-          <header class='ev-modal-head'>
+          <header class={css.modalHead}>
             <h2 id='ev-pass-heading'>Check-in pass</h2>
             <button
               type='button'
-              class='ev-icon-btn sm'
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-modal='ev-pass-modal'
               aria-label='Close'
               onclick={browser.closeModal}
@@ -1404,20 +1405,20 @@ export function EventsView() {
               />
             </button>
           </header>
-          <div class='ev-modal-body ev-pass-body'>
+          <div class={`${css.modalBody} ${css.passBody}`}>
             <p
-              class='ev-pass-meta'
+              class={css.passMeta}
               id='ev-pass-meta'
             />
             <div
-              class='ev-qr-shell'
+              class={css.qrShell}
               id='ev-qr-shell'
             />
-            <div class='ev-pass-code-row'>
+            <div class={css.passCodeRow}>
               <code id='ev-pass-code' />
               <button
                 type='button'
-                class='ev-ghost-btn sm'
+                class={`${css.ghostBtn} ${css.sm}`}
                 id='ev-pass-copy-btn'
                 onclick={browser.copyPassCode}
               >
@@ -1428,15 +1429,15 @@ export function EventsView() {
                 <span>Copy</span>
               </button>
             </div>
-            <p class='ev-field-hint'>
+            <p class={css.fieldHint}>
               Generated locally in your browser — works offline with
               no external QR service.
             </p>
           </div>
-          <footer class='ev-modal-foot'>
+          <footer class={css.modalFoot}>
             <button
               type='button'
-              class='ev-ghost-btn'
+              class={css.ghostBtn}
               id='ev-pass-dl-btn'
               onclick={browser.downloadPass}
             >
@@ -1448,7 +1449,7 @@ export function EventsView() {
             </button>
             <button
               type='button'
-              class='ev-primary-btn'
+              class={css.primaryBtn}
               data-close-modal='ev-pass-modal'
               onclick={browser.closeModal}
             >
@@ -1460,22 +1461,22 @@ export function EventsView() {
 
       {/* PRE-JOIN GREENROOM MODAL */}
       <div
-        class='ev-modal-scrim'
+        class={css.modalScrim}
         id='ev-room-modal'
         onclick={browser.dismissModal}
         hidden
       >
         <div
-          class='ev-modal'
+          class={css.modal}
           role='dialog'
           aria-modal='true'
           aria-labelledby='ev-room-heading'
         >
-          <header class='ev-modal-head'>
+          <header class={css.modalHead}>
             <h2 id='ev-room-heading'>Join room</h2>
             <button
               type='button'
-              class='ev-icon-btn sm'
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-modal='ev-room-modal'
               aria-label='Close'
               onclick={browser.closeModal}
@@ -1486,13 +1487,13 @@ export function EventsView() {
               />
             </button>
           </header>
-          <div class='ev-modal-body ev-room-body'>
+          <div class={css.modalBody}>
             <div
-              class='ev-room-stage'
+              class={css.roomStage}
               id='ev-room-stage'
             >
               <div
-                class='ev-room-avatar'
+                class={css.roomAvatar}
                 id='ev-room-avatar'
               >
                 You
@@ -1501,10 +1502,10 @@ export function EventsView() {
                 Mic and camera start off by default.
               </p>
             </div>
-            <div class='ev-room-controls'>
+            <div class={css.roomControls}>
               <button
                 type='button'
-                class='ev-ctrl-btn'
+                class={css.ctrlBtn}
                 id='ev-room-mic-btn'
                 aria-pressed='false'
                 onclick={browser.toggleRoomMic}
@@ -1517,7 +1518,7 @@ export function EventsView() {
               </button>
               <button
                 type='button'
-                class='ev-ctrl-btn'
+                class={css.ctrlBtn}
                 id='ev-room-cam-btn'
                 aria-pressed='false'
                 onclick={browser.toggleRoomCam}
@@ -1530,7 +1531,7 @@ export function EventsView() {
               </button>
               <button
                 type='button'
-                class='ev-ctrl-btn is-active'
+                class={`${css.ctrlBtn} ${css.active}`}
                 id='ev-room-audio-btn'
                 aria-pressed='true'
                 onclick={browser.toggleRoomAudio}
@@ -1543,7 +1544,7 @@ export function EventsView() {
               </button>
               <button
                 type='button'
-                class='ev-ctrl-btn is-active'
+                class={`${css.ctrlBtn} ${css.active}`}
                 id='ev-room-cap-btn'
                 aria-pressed='true'
                 onclick={browser.toggleRoomCaptions}
@@ -1556,10 +1557,10 @@ export function EventsView() {
               </button>
             </div>
           </div>
-          <footer class='ev-modal-foot'>
+          <footer class={css.modalFoot}>
             <button
               type='button'
-              class='ev-ghost-btn'
+              class={css.ghostBtn}
               data-close-modal='ev-room-modal'
               onclick={browser.closeModal}
             >
@@ -1567,7 +1568,7 @@ export function EventsView() {
             </button>
             <button
               type='button'
-              class='ev-primary-btn'
+              class={css.primaryBtn}
               id='ev-room-enter-btn'
               onclick={browser.enterRoom}
             >
@@ -1579,7 +1580,7 @@ export function EventsView() {
 
       {/* MEMBER CARD POPOVER */}
       <div
-        class='ev-member-pop'
+        class={css.memberPop}
         id='ev-member-pop'
         role='dialog'
         aria-label='Member card'
@@ -1588,15 +1589,15 @@ export function EventsView() {
 
       {/* LIGHTBOX */}
       <div
-        class='ev-modal-scrim'
+        class={css.modalScrim}
         id='ev-lightbox'
         onclick={browser.dismissModal}
         hidden
       >
-        <div class='ev-lightbox-inner'>
+        <div class={css.lightboxInner}>
           <button
             type='button'
-            class='ev-icon-btn ev-lb-close'
+            class={`${css.iconBtn} ${css.lbClose}`}
             data-close-modal='ev-lightbox'
             aria-label='Close preview'
             onclick={browser.closeModal}
@@ -1618,18 +1619,18 @@ export function EventsView() {
 
       {/* COMMAND PALETTE */}
       <div
-        class='ev-palette-scrim'
+        class={css.paletteScrim}
         id='ev-palette'
         onclick={browser.dismissModal}
         hidden
       >
         <div
-          class='ev-palette'
+          class={css.palette}
           role='dialog'
           aria-modal='true'
           aria-label='Search events and commands'
         >
-          <div class='ev-pal-input-row'>
+          <div class={css.palInputRow}>
             <Icon
               name='magnifying-glass'
               size={16}
@@ -1645,7 +1646,7 @@ export function EventsView() {
             <kbd>ESC</kbd>
           </div>
           <div
-            class='ev-pal-list'
+            class={css.palList}
             id='ev-pal-list'
             onclick={browser.handleClick}
           />
@@ -1653,7 +1654,7 @@ export function EventsView() {
       </div>
 
       <div
-        class='ev-toast'
+        class={css.toast}
         id='ev-toast'
         role='status'
         aria-live='polite'

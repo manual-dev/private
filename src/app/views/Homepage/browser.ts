@@ -1,5 +1,6 @@
 import { playPlayer } from '../Player/browser.ts'
 import { showShellToast } from '../Shell/browser.ts'
+import * as css from './style.css'
 
 const SAVED_KEY = 'tempo_home_saved_v1'
 const DONE_KEY = 'tempo_home_done_v1'
@@ -91,7 +92,7 @@ function applyFilters(): void {
   let visible = 0
 
   for (const row of pulseList.querySelectorAll<HTMLElement>(
-    '.pulse-row'
+    `.${css.pulseRow}`
   )) {
     const groupOk =
       activeFilter === 'all' || row.dataset.pulseGroup === activeFilter
@@ -143,13 +144,13 @@ function syncSavedUI(): void {
 
   savedList.innerHTML = ''
   const rows = [
-    ...pulseList.querySelectorAll<HTMLElement>('.pulse-row')
+    ...pulseList.querySelectorAll<HTMLElement>(`.${css.pulseRow}`)
   ].filter((r) => savedIds.has(r.dataset.pulseId || ''))
 
   if (!rows.length) {
     const empty = document.createElement('p')
 
-    empty.className = 'ha-empty'
+    empty.className = css.haEmpty
     empty.textContent =
       'Bookmark updates from the stream to keep them here.'
     savedList.appendChild(empty)
@@ -161,7 +162,7 @@ function syncSavedUI(): void {
     const id = r.dataset.pulseId || ''
     const card = document.createElement('div')
 
-    card.className = 'saved-mini-row'
+    card.className = css.savedMiniRow
 
     const link = document.createElement('a')
 
@@ -209,7 +210,7 @@ function syncCatchupUI(): void {
   let remaining = 0
 
   for (const el of document.querySelectorAll<HTMLElement>(
-    '.catchup-item'
+    `.${css.catchupItem}`
   )) {
     const isDone = doneIds.has(el.dataset.catchupId || '')
 
@@ -222,7 +223,7 @@ function syncCatchupUI(): void {
 
   if (catchupBadge) {
     catchupBadge.textContent = String(remaining)
-    catchupBadge.classList.toggle('is-muted', remaining === 0)
+    catchupBadge.classList.toggle(css.muted, remaining === 0)
   }
 
   if (catchupEmpty) {
@@ -320,7 +321,7 @@ export function selectAsideTab(event: Event): void {
 
 export function clearCatchup(): void {
   for (const el of document.querySelectorAll<HTMLElement>(
-    '.catchup-item'
+    `.${css.catchupItem}`
   )) {
     if (el.dataset.catchupId) {
       doneIds.add(el.dataset.catchupId)
@@ -390,7 +391,7 @@ export function openMemberCard(event: Event): void {
 
     const top = document.createElement('div')
 
-    top.className = 'hmp-top'
+    top.className = css.hmpTop
 
     const img = document.createElement('img')
 
@@ -398,7 +399,7 @@ export function openMemberCard(event: Event): void {
     img.alt = ''
 
     if (m.illus) {
-      img.className = 'is-illus'
+      img.className = css.illus
     }
 
     const meta = document.createElement('div')
@@ -418,7 +419,7 @@ export function openMemberCard(event: Event): void {
 
     const foot = document.createElement('div')
 
-    foot.className = 'hmp-foot'
+    foot.className = css.hmpFoot
 
     const tag = document.createElement('span')
 

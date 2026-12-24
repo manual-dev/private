@@ -1,4 +1,5 @@
 import { showShellToast } from '../Shell/browser.ts'
+import * as css from './style.css'
 
 export interface PlayerTrack {
   title: string
@@ -242,7 +243,7 @@ function renderTrackList(rt: PlayerRuntime): void {
     const btn = document.createElement('button')
 
     btn.type = 'button'
-    btn.className = 'pp-item'
+    btn.className = css.popItem
 
     if (rt.currentMeta.url === t.url) {
       btn.dataset.active = 'true'

@@ -1,3 +1,5 @@
+import * as css from './style.css'
+
 type ModeFilter = 'all' | 'dark' | 'light'
 
 const UI_OPEN_KEY = 'themePickerOpen'
@@ -12,7 +14,9 @@ function getPanel(): HTMLElement | null {
 }
 
 function getSearchQuery(panel: HTMLElement): string {
-  const search = panel.querySelector<HTMLInputElement>('.tp-search')
+  const search = panel.querySelector<HTMLInputElement>(
+    `.${css.search}`
+  )
 
   return (search?.value || '').trim().toLowerCase()
 }
@@ -37,7 +41,7 @@ function filterGroup(
   let visible = 0
 
   for (const item of group.querySelectorAll<HTMLElement>(
-    '.tp-item'
+    `.${css.item}`
   )) {
     const modeOk =
       modeFilter === 'all' || item.dataset.mode === modeFilter
@@ -61,22 +65,24 @@ function applyFilters(panel: HTMLElement): void {
   const query = getSearchQuery(panel)
 
   filterGroup(
-    panel.querySelector<HTMLElement>('#tp-fav-group'),
+    panel.querySelector<HTMLElement>('[data-group="fav"]'),
     modeFilter,
     query
   )
 
   const darkCount = filterGroup(
-    panel.querySelector<HTMLElement>('#tp-dark-group'),
+    panel.querySelector<HTMLElement>('[data-group="dark"]'),
     modeFilter,
     query
   )
   const lightCount = filterGroup(
-    panel.querySelector<HTMLElement>('#tp-light-group'),
+    panel.querySelector<HTMLElement>('[data-group="light"]'),
     modeFilter,
     query
   )
-  const emptyEl = panel.querySelector<HTMLElement>('#tp-empty')
+  const emptyEl = panel.querySelector<HTMLElement>(
+    '[data-empty="true"]'
+  )
 
   if (emptyEl) {
     emptyEl.hidden = darkCount + lightCount > 0
@@ -121,8 +127,10 @@ function restoreScrollPosition(scrollEl: HTMLElement | null): void {
 
 export function syncPanelToggle(event: Event): void {
   const panel = event.currentTarget as HTMLElement
-  const search = panel.querySelector<HTMLInputElement>('.tp-search')
-  const scrollEl = panel.querySelector<HTMLElement>('.tp-scroll')
+  const search = panel.querySelector<HTMLInputElement>(
+    `.${css.search}`
+  )
+  const scrollEl = panel.querySelector<HTMLElement>(`.${css.scroll}`)
   const isOpen = (event as ToggleEvent).newState === 'open'
 
   clearTimeout(scrollTimer)
@@ -206,7 +214,9 @@ window.addEventListener('pagehide', () => {
   if (panel?.matches(':popover-open')) {
     clearTimeout(scrollTimer)
     scrollTimer = undefined
-    saveScrollPosition(panel.querySelector<HTMLElement>('.tp-scroll'))
+    saveScrollPosition(
+      panel.querySelector<HTMLElement>(`.${css.scroll}`)
+    )
   }
 })
 

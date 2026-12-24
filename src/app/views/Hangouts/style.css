@@ -1,4 +1,4 @@
-.hangouts {
+.root {
   --rooms-w: 280px;
   --chat-w: 344px;
   --bar-h: 54px;
@@ -31,33 +31,33 @@
   background: var(--panel-bg);
 }
 
-.hangouts :where(*, *::before, *::after) {
+.root :where(*, *::before, *::after) {
   box-sizing: border-box;
 }
 
-.hangouts :where(a) {
+.root :where(a) {
   color: inherit;
   text-decoration: none;
 }
 
-.hangouts :where(img) {
+.root :where(img) {
   display: block;
   max-width: 100%;
 }
 
-.hangouts :where(button, input, textarea, select) {
+.root :where(button, input, textarea, select) {
   font: inherit;
   color: inherit;
 }
 
-.hangouts :where(button) {
+.root :where(button) {
   border: none;
   background: none;
   padding: 0;
   cursor: pointer;
 }
 
-.hangouts .sr-only {
+.srOnly {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -69,12 +69,12 @@
   border: 0;
 }
 
-.hangouts .hg-rooms-scroll,
-.hangouts .hg-stage-scroll,
-.hangouts .hg-messages,
-.hangouts .hg-people-scroll,
-.hangouts .hg-side-queue,
-.hangouts .hg-pal-list {
+.roomsScroll,
+.stageScroll,
+.messages,
+.peopleScroll,
+.sideQueue,
+.palList {
   scrollbar-gutter: stable;
 
   @media (max-width: 860px) {
@@ -82,7 +82,7 @@
   }
 }
 
-.hangouts .hg-lights-scrim {
+.lightsScrim {
   position: fixed;
   inset: 0;
   z-index: 40;
@@ -92,45 +92,45 @@
   transition: opacity 240ms var(--ease);
 }
 
-.hangouts[data-lights='dim'] {
-  .hg-lights-scrim {
+.root[data-lights='dim'] {
+  .lightsScrim {
     opacity: 1;
   }
 
-  .hg-stage-bar {
+  .stageBar {
     position: relative;
     z-index: 43;
   }
 
-  .hg-theater-frame,
-  .hg-timeline-bar,
-  .hg-presence-deck {
+  .theaterFrame,
+  .timelineBar,
+  .presenceDeck {
     position: relative;
     z-index: 42;
   }
 }
 
-.hangouts .hg-host-strip,
-.hangouts .hg-admin-cta,
-.hangouts .hg-admin-only {
+.hostStrip,
+.adminCta,
+.adminOnly {
   display: none;
 }
 
-.hangouts[data-admin='true'] {
-  .hg-host-strip {
+.root[data-admin='true'] {
+  .hostStrip {
     display: flex;
   }
 
-  .hg-admin-cta {
+  .adminCta {
     display: inline-flex;
   }
 
-  .hg-admin-only {
+  .adminOnly {
     display: inline-flex;
   }
 }
 
-.hangouts[data-layout='below'] {
+.root[data-layout='below'] {
   grid-template-columns: var(--rooms-w) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1.28fr) minmax(260px, 0.92fr);
   grid-template-areas:
@@ -138,30 +138,30 @@
     'rooms chat';
 }
 
-.hangouts[data-layout='cinema'] {
+.root[data-layout='cinema'] {
   grid-template-columns: var(--rooms-w) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   grid-template-areas: 'rooms stage';
 
-  .hg-chat-pane {
+  .chatPane {
     @media (min-width: 1121px) {
       display: none;
     }
   }
 }
 
-.hangouts[data-zen='true'] {
+.root[data-zen='true'] {
   grid-template-columns: minmax(0, 1fr) var(--chat-w);
   grid-template-areas: 'stage chat';
 
-  .hg-rooms-pane {
+  .roomsPane {
     @media (min-width: 901px) {
       display: none;
     }
   }
 }
 
-.hangouts[data-zen='true'][data-layout='below'] {
+.root[data-zen='true'][data-layout='below'] {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1.28fr) minmax(260px, 0.92fr);
   grid-template-areas:
@@ -169,18 +169,18 @@
     'chat';
 }
 
-.hangouts[data-zen='true'][data-layout='cinema'] {
+.root[data-zen='true'][data-layout='cinema'] {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   grid-template-areas: 'stage';
 }
 
 @media (max-width: 1120px) {
-  .hangouts,
-  .hangouts[data-layout='below'],
-  .hangouts[data-layout='cinema'],
-  .hangouts[data-zen='true'],
-  .hangouts[data-zen='true'][data-layout='below'] {
+  .root,
+  .root[data-layout='below'],
+  .root[data-layout='cinema'],
+  .root[data-zen='true'],
+  .root[data-zen='true'][data-layout='below'] {
     grid-template-columns: var(--rooms-w) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     grid-template-areas: 'rooms stage';
@@ -188,11 +188,11 @@
 }
 
 @media (max-width: 860px) {
-  .hangouts,
-  .hangouts[data-layout='below'],
-  .hangouts[data-layout='cinema'],
-  .hangouts[data-zen='true'],
-  .hangouts[data-zen='true'][data-layout='below'] {
+  .root,
+  .root[data-layout='below'],
+  .root[data-layout='cinema'],
+  .root[data-zen='true'],
+  .root[data-zen='true'][data-layout='below'] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     grid-template-areas: 'stage';
@@ -200,7 +200,7 @@
 }
 
 /* Avatars */
-.hangouts .hg-avatar {
+.avatar {
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -216,11 +216,11 @@
   }
 }
 
-.shell[data-theme='dark'] .hangouts .is-illus {
+:global([data-theme='dark']) .root .illus {
   filter: brightness(0.9) saturate(0.82);
 }
 
-.hangouts .hg-avatar-stack {
+.avatarStack {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
@@ -255,7 +255,7 @@
 }
 
 /* Shared Buttons */
-.hangouts .hg-icon-btn {
+.iconBtn {
   width: 30px;
   height: 30px;
   border-radius: var(--r-inner);
@@ -282,7 +282,7 @@
   }
 }
 
-.hangouts .hg-icon-btn.hg-mobile-rooms-btn {
+.iconBtn.mobileRoomsBtn {
   display: none;
 
   @media (max-width: 860px) {
@@ -290,7 +290,7 @@
   }
 }
 
-.hangouts .hg-icon-btn.hg-mobile-chat-btn {
+.iconBtn.mobileChatBtn {
   display: none;
 
   @media (max-width: 1120px) {
@@ -298,7 +298,7 @@
   }
 }
 
-.hangouts .hg-icon-btn.hg-mobile-close {
+.iconBtn.mobileClose {
   display: none;
 
   @media (max-width: 1120px) {
@@ -306,13 +306,13 @@
   }
 }
 
-.hangouts .hg-icon-btn.hg-zen-desktop {
+.iconBtn.zenDesktop {
   @media (max-width: 900px) {
     display: none;
   }
 }
 
-.hangouts .hg-text-btn {
+.textBtn {
   height: 26px;
   padding: 0 8px;
   border-radius: var(--r-inner);
@@ -333,7 +333,7 @@
   }
 }
 
-.hangouts .hg-primary-btn {
+.primaryBtn {
   height: 32px;
   padding: 0 14px;
   border-radius: var(--r-ctrl);
@@ -368,7 +368,7 @@
   }
 }
 
-.hangouts .hg-ghost-btn {
+.ghostBtn {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-ctrl);
@@ -392,7 +392,7 @@
 }
 
 /* Left Rooms Rail */
-.hangouts .hg-rooms-pane {
+.roomsPane {
   grid-area: rooms;
   display: flex;
   flex-direction: column;
@@ -420,7 +420,7 @@
   }
 }
 
-.hangouts .hg-pane-head {
+.paneHead {
   height: var(--bar-h);
   flex-shrink: 0;
   padding: 0 12px 0 16px;
@@ -431,7 +431,7 @@
   gap: 8px;
 }
 
-.hangouts .hg-ph-title {
+.phTitle {
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -446,14 +446,14 @@
   }
 }
 
-.hangouts .hg-count {
+.count {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 
-.hangouts .hg-rooms-controls {
+.roomsControls {
   padding: 10px 14px 0;
   display: flex;
   flex-direction: column;
@@ -462,7 +462,7 @@
   flex-shrink: 0;
 }
 
-.hangouts .hg-search {
+.search {
   height: 32px;
   padding: 0 10px;
   border-radius: var(--r-ctrl);
@@ -495,7 +495,7 @@
   }
 }
 
-.hangouts .hg-filter-tabs {
+.filterTabs {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -507,7 +507,7 @@
   }
 }
 
-.hangouts .hg-ftab {
+.ftab {
   position: relative;
   height: 30px;
   padding: 0 0 6px;
@@ -544,7 +544,7 @@
   }
 }
 
-.hangouts .hg-rooms-scroll {
+.roomsScroll {
   flex: 1;
   overflow-y: auto;
   padding: 4px 0 12px;
@@ -552,7 +552,7 @@
   flex-direction: column;
 }
 
-.hangouts .hg-room-empty {
+.roomEmpty {
   padding: 28px 16px;
   margin: 0;
   font-size: 12.5px;
@@ -560,7 +560,7 @@
   text-align: center;
 }
 
-.hangouts .hg-room-row {
+.roomRow {
   position: relative;
   width: 100%;
   padding: 11px 14px;
@@ -581,7 +581,7 @@
   }
 }
 
-.hangouts .hg-r-thumb {
+.rThumb {
   width: 64px;
   height: 44px;
   border-radius: 6px;
@@ -596,14 +596,14 @@
   }
 }
 
-.hangouts .hg-r-body {
+.rBody {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
-.hangouts .hg-r-meta {
+.rMeta {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -613,27 +613,27 @@
   font-variant-numeric: tabular-nums;
 }
 
-.hangouts .hg-r-status {
+.rStatus {
   font-weight: 600;
 
-  &.is-live {
+  &.live {
     color: var(--accent);
   }
 
-  &.is-muted {
+  &.muted {
     color: var(--ink-3);
   }
 }
 
-.hangouts .hg-r-spacer {
+.rSpacer {
   flex: 1;
 }
 
-.hangouts .hg-r-count {
+.rCount {
   color: var(--ink-2);
 }
 
-.hangouts .hg-r-title {
+.rTitle {
   font-size: 12.5px;
   font-weight: 620;
   line-height: 1.28;
@@ -644,7 +644,7 @@
   text-overflow: ellipsis;
 }
 
-.hangouts .hg-r-foot {
+.rFoot {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -652,7 +652,7 @@
   padding-top: 1px;
 }
 
-.hangouts .hg-r-track {
+.rTrack {
   min-width: 0;
   font-size: 11px;
   color: var(--ink-3);
@@ -661,14 +661,14 @@
   text-overflow: ellipsis;
 }
 
-.hangouts .hg-rooms-foot {
+.roomsFoot {
   padding: 10px 14px;
   border-top: 1px solid var(--line-hair);
   flex-shrink: 0;
 }
 
 /* Center Stage */
-.hangouts .hg-stage-pane {
+.stagePane {
   grid-area: stage;
   display: flex;
   flex-direction: column;
@@ -678,7 +678,7 @@
   background: var(--panel-bg);
 }
 
-.hangouts .hg-stage-bar {
+.stageBar {
   height: var(--bar-h);
   flex-shrink: 0;
   padding: 0 16px;
@@ -695,7 +695,7 @@
   }
 }
 
-.hangouts .hg-sb-left {
+.sbLeft {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -703,21 +703,21 @@
   gap: 10px;
 }
 
-.hangouts .hg-sb-right {
+.sbRight {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
 }
 
-.hangouts .hg-stage-heading {
+.stageHeading {
   min-width: 0;
   display: flex;
   flex-direction: column;
   line-height: 1.22;
 }
 
-.hangouts .hg-sh-eyebrow {
+.shEyebrow {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -732,7 +732,7 @@
   }
 }
 
-.hangouts .hg-sh-status {
+.shStatus {
   font-weight: 650;
 
   &[data-kind='live'] {
@@ -748,7 +748,7 @@
   }
 }
 
-.hangouts .hg-sh-title {
+.shTitle {
   margin: 0;
   font-size: 14.5px;
   font-weight: 660;
@@ -759,7 +759,7 @@
   text-overflow: ellipsis;
 }
 
-.hangouts .hg-layout-tabs {
+.layoutTabs {
   position: relative;
   padding: 3px;
   border-radius: var(--r-ctrl);
@@ -774,7 +774,7 @@
   }
 }
 
-.hangouts .hg-tab-glider {
+.tabGlider {
   position: absolute;
   left: 3px;
   top: 3px;
@@ -787,7 +787,7 @@
   transition: transform 220ms var(--spring), width 200ms var(--ease);
 }
 
-.hangouts .hg-lt-btn {
+.ltBtn {
   position: relative;
   z-index: 1;
   height: 24px;
@@ -808,12 +808,12 @@
   }
 }
 
-.hangouts .hg-stage-scroll {
+.stageScroll {
   flex: 1;
   overflow-y: auto;
 }
 
-.hangouts .hg-theater-wrap {
+.theaterWrap {
   padding: 14px 20px 28px;
   display: flex;
   flex-direction: column;
@@ -827,26 +827,26 @@
   }
 }
 
-.hangouts[data-layout='below'] .hg-theater-wrap {
+.root[data-layout='below'] .theaterWrap {
   padding: 12px 20px 16px;
 }
 
-.hangouts[data-layout='below'] .hg-screen-box {
+.root[data-layout='below'] .screenBox {
   width: auto;
   max-width: 100%;
   max-height: 36vh;
   margin: 0 auto;
 }
 
-.hangouts[data-layout='cinema'] .hg-theater-wrap {
+.root[data-layout='cinema'] .theaterWrap {
   max-width: 1260px;
 }
 
-.hangouts .hg-theater-frame {
+.theaterFrame {
   position: relative;
 }
 
-.hangouts .hg-theater-glow {
+.theaterGlow {
   position: absolute;
   inset: 10% 6% -6%;
   border-radius: 36px;
@@ -857,16 +857,16 @@
   transition: opacity 240ms ease;
 }
 
-.shell[data-theme='light'] .hangouts .hg-theater-glow,
-.shell[data-glow='false'] .hangouts .hg-theater-glow {
+:global([data-theme='light']) .root .theaterGlow,
+:global([data-glow='false']) .root .theaterGlow {
   opacity: 0;
 }
 
-.hangouts[data-lights='dim'] .hg-theater-glow {
+.root[data-lights='dim'] .theaterGlow {
   opacity: 0.24;
 }
 
-.hangouts .hg-screen-box {
+.screenBox {
   position: relative;
   z-index: 1;
   width: 100%;
@@ -879,7 +879,7 @@
   box-shadow: 0 22px 52px -30px rgba(0, 0, 0, 0.72);
 }
 
-.hangouts .hg-screen-curtain {
+.screenCurtain {
   position: absolute;
   inset: 0;
   display: grid;
@@ -890,7 +890,7 @@
   }
 }
 
-.hangouts .hg-curtain-bg {
+.curtainBg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -900,7 +900,7 @@
   transform: scale(1.02);
 }
 
-.hangouts .hg-curtain-scrim {
+.curtainScrim {
   position: absolute;
   inset: 0;
   background: linear-gradient(
@@ -911,7 +911,7 @@
   );
 }
 
-.hangouts .hg-curtain-center {
+.curtainCenter {
   position: relative;
   z-index: 2;
   width: 100%;
@@ -940,7 +940,7 @@
   }
 }
 
-.hangouts .hg-curtain-kicker {
+.curtainKicker {
   margin: 0;
   font-family: var(--font-mono);
   font-size: 10.5px;
@@ -956,7 +956,7 @@
   }
 }
 
-.hangouts .hg-curtain-sub {
+.curtainSub {
   margin: 0;
   font-size: 13px;
   color: rgba(246, 242, 236, 0.78);
@@ -968,7 +968,7 @@
   }
 }
 
-.hangouts .hg-curtain-actions {
+.curtainActions {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -977,7 +977,7 @@
   padding-top: 8px;
 }
 
-.hangouts .hg-curtain-link {
+.curtainLink {
   font-size: 12.5px;
   font-weight: 550;
   color: rgba(246, 242, 236, 0.86);
@@ -991,7 +991,7 @@
   }
 }
 
-.hangouts .hg-intermission {
+.intermission {
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -1022,7 +1022,7 @@
   }
 }
 
-.hangouts .hg-embed-host {
+.embedHost {
   position: absolute;
   inset: 0;
   z-index: 2;
@@ -1039,7 +1039,7 @@
   }
 }
 
-.hangouts .hg-burst-layer {
+.burstLayer {
   position: absolute;
   right: 16px;
   bottom: 12px;
@@ -1049,7 +1049,7 @@
   pointer-events: none;
   overflow: hidden;
 
-  .burst-emoji {
+  .burstEmoji {
     position: absolute;
     bottom: 0;
     font-size: 24px;
@@ -1060,7 +1060,7 @@
 }
 
 /* Timeline & Moments Bar */
-.hangouts .hg-timeline-bar {
+.timelineBar {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1068,7 +1068,7 @@
   border-bottom: 1px solid var(--line-hair);
 }
 
-.hangouts .hg-tl-head {
+.tlHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1076,7 +1076,7 @@
   gap: 8px;
 }
 
-.hangouts .hg-tl-now {
+.tlNow {
   min-width: 0;
   display: flex;
   align-items: center;
@@ -1087,7 +1087,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.hangouts .hg-tl-play {
+.tlPlay {
   width: 24px;
   height: 24px;
   border-radius: 50%;
@@ -1104,12 +1104,12 @@
   }
 }
 
-.hangouts .hg-tl-time {
+.tlTime {
   color: var(--ink);
   font-weight: 600;
 }
 
-.hangouts .hg-tl-track {
+.tlTrack {
   font-family: var(--font-sans, inherit);
   font-size: 12.5px;
   color: var(--ink-2);
@@ -1122,13 +1122,13 @@
   }
 }
 
-.hangouts .hg-tl-actions {
+.tlActions {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.hangouts .hg-tl-btn {
+.tlBtn {
   height: 26px;
   padding: 0 9px;
   border-radius: var(--r-inner);
@@ -1146,7 +1146,7 @@
     color: var(--ink);
   }
 
-  &.is-accent {
+  &.accent {
     color: var(--accent);
     background: var(--accent-soft);
 
@@ -1160,7 +1160,7 @@
   }
 }
 
-.hangouts .hg-tl-rail {
+.tlRail {
   position: relative;
   height: 6px;
   border-radius: 999px;
@@ -1173,7 +1173,7 @@
   }
 }
 
-.hangouts .hg-tl-fill {
+.tlFill {
   position: absolute;
   inset: 0;
   border-radius: 999px;
@@ -1183,13 +1183,13 @@
   pointer-events: none;
 }
 
-.hangouts .hg-tl-markers {
+.tlMarkers {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.hangouts .hg-tl-dot {
+.tlDot {
   position: absolute;
   top: 50%;
   width: 10px;
@@ -1201,7 +1201,7 @@
   pointer-events: auto;
   transition: transform 140ms var(--spring);
 
-  &.is-private {
+  &.private {
     border-color: var(--ok-color);
   }
 
@@ -1211,7 +1211,7 @@
 }
 
 /* Presence & Reactions Deck */
-.hangouts .hg-presence-deck {
+.presenceDeck {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1226,7 +1226,7 @@
   }
 }
 
-.hangouts .hg-pd-left {
+.pdLeft {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1238,7 +1238,7 @@
   }
 }
 
-.hangouts .hg-presence-btn {
+.presenceBtn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1252,7 +1252,7 @@
   }
 }
 
-.hangouts .hg-presence-text {
+.presenceText {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1267,7 +1267,7 @@
   }
 }
 
-.hangouts .hg-mood-wrap select {
+.moodWrap select {
   height: 26px;
   padding: 0 6px;
   border-radius: var(--r-inner);
@@ -1288,14 +1288,14 @@
   }
 }
 
-.hangouts .hg-pd-reactions {
+.pdReactions {
   display: flex;
   align-items: center;
   gap: 1px;
   flex-shrink: 0;
 }
 
-.hangouts .hg-rx-btn {
+.rxBtn {
   width: 26px;
   height: 26px;
   border-radius: var(--r-inner);
@@ -1314,7 +1314,7 @@
   }
 }
 
-.hangouts .hg-pd-right {
+.pdRight {
   display: flex;
   align-items: center;
   gap: 1px;
@@ -1322,7 +1322,7 @@
 }
 
 /* Host Controls Strip */
-.hangouts .hg-host-strip {
+.hostStrip {
   padding: 7px 10px;
   border-radius: var(--r-ctrl);
   background: color-mix(in srgb, var(--warn-color) 9%, var(--surface));
@@ -1343,8 +1343,8 @@
   }
 }
 
-.hangouts .hg-hs-left,
-.hangouts .hg-hs-right {
+.hsLeft,
+.hsRight {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
@@ -1352,7 +1352,7 @@
   flex-shrink: 0;
 }
 
-.hangouts .hg-hs-right {
+.hsRight {
   padding-left: 8px;
   border-left: 1px solid var(--line-hair);
 
@@ -1362,7 +1362,7 @@
   }
 }
 
-.hangouts .hg-hs-label {
+.hsLabel {
   font-size: 11px;
   font-weight: 650;
   color: var(--warn-color);
@@ -1370,7 +1370,7 @@
   white-space: nowrap;
 }
 
-.hangouts .hg-hs-btn {
+.hsBtn {
   height: 25px;
   padding: 0 8px;
   border-radius: var(--r-inner);
@@ -1385,7 +1385,7 @@
     border-color: var(--warn-color);
   }
 
-  &.is-primary {
+  &.primary {
     background: var(--btn-bg);
     color: var(--btn-fg);
     border-color: transparent;
@@ -1397,13 +1397,13 @@
     border-color: transparent;
   }
 
-  &.is-danger:hover {
+  &.danger:hover {
     color: var(--live-color);
     border-color: var(--live-color);
   }
 }
 
-.hangouts .hg-hs-select {
+.hsSelect {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1422,13 +1422,13 @@
 }
 
 /* Details Area (Overview / Up Next / Polls / Moments) */
-.hangouts .hg-details {
+.details {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.hangouts .hg-details-tabs {
+.detailsTabs {
   display: flex;
   align-items: center;
   gap: 18px;
@@ -1441,7 +1441,7 @@
   }
 }
 
-.hangouts .hg-dtab {
+.dtab {
   position: relative;
   height: 34px;
   padding: 0 0 8px;
@@ -1481,14 +1481,14 @@
   }
 }
 
-.hangouts .hg-tab-count {
+.tabCount {
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 
-.hangouts .hg-dpanel {
+.dpanel {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1498,7 +1498,7 @@
   }
 }
 
-.hangouts .hg-overview-grid {
+.overviewGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 28px;
@@ -1509,7 +1509,7 @@
   }
 }
 
-.hangouts .hg-ov-col {
+.ovCol {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1529,19 +1529,19 @@
   }
 }
 
-.hangouts .hg-ov-meta {
+.ovMeta {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-3);
 }
 
-.hangouts .hg-ov-moments,
-.hangouts .hg-moments-list {
+.ovMoments,
+.momentsList {
   display: flex;
   flex-direction: column;
 }
 
-.hangouts .hg-moment-row {
+.momentRow {
   width: 100%;
   padding: 7px 6px;
   margin: 0 -6px;
@@ -1562,7 +1562,7 @@
   }
 }
 
-.hangouts .hg-mo-ts {
+.moTs {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
@@ -1571,7 +1571,7 @@
   flex-shrink: 0;
 }
 
-.hangouts .hg-mo-lbl {
+.moLbl {
   flex: 1;
   min-width: 0;
   font-size: 12.5px;
@@ -1581,14 +1581,14 @@
   text-overflow: ellipsis;
 }
 
-.hangouts .hg-mo-meta {
+.moMeta {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--ink-3);
   flex-shrink: 0;
 }
 
-.hangouts .hg-mo-del {
+.moDel {
   width: 22px;
   height: 22px;
   border-radius: 4px;
@@ -1602,12 +1602,12 @@
   }
 }
 
-.hangouts .hg-inline-form {
+.inlineForm {
   display: grid;
   grid-template-columns: 1.4fr 1fr auto;
   gap: 8px;
 
-  &.is-note {
+  &.note {
     grid-template-columns: 1fr auto;
   }
 
@@ -1630,19 +1630,19 @@
   }
 }
 
-.hangouts .hg-empty {
+.empty {
   margin: 0;
   padding: 14px 0;
   font-size: 12.5px;
   color: var(--ink-3);
 }
 
-.hangouts .hg-queue-list {
+.queueList {
   display: flex;
   flex-direction: column;
 }
 
-.hangouts .hg-q-row {
+.qRow {
   padding: 10px 0;
   border-bottom: 1px solid var(--line-hair);
   display: grid;
@@ -1655,7 +1655,7 @@
   }
 }
 
-.hangouts .hg-q-thumb {
+.qThumb {
   width: 72px;
   height: 44px;
   border-radius: 6px;
@@ -1669,7 +1669,7 @@
   }
 }
 
-.hangouts .hg-q-main {
+.qMain {
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -1692,14 +1692,14 @@
   }
 }
 
-.hangouts .hg-q-actions {
+.qActions {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
 }
 
-.hangouts .hg-vote-btn {
+.voteBtn {
   height: 26px;
   padding: 0 9px;
   border-radius: var(--r-inner);
@@ -1726,13 +1726,13 @@
   }
 }
 
-.hangouts .hg-polls-stack {
+.pollsStack {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.hangouts .hg-poll-card {
+.pollCard {
   padding: 12px 14px;
   border-radius: var(--r-ctrl);
   background: var(--input-well);
@@ -1742,7 +1742,7 @@
   gap: 7px;
 }
 
-.hangouts .hg-pc-head {
+.pcHead {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -1763,7 +1763,7 @@
   }
 }
 
-.hangouts .hg-poll-opt {
+.pollOpt {
   position: relative;
   width: 100%;
   padding: 7px 10px;
@@ -1786,14 +1786,14 @@
   &[aria-pressed='true'] {
     border-color: var(--accent-ring);
 
-    .hg-po-lbl {
+    .poLbl {
       color: var(--ink);
       font-weight: 620;
     }
   }
 }
 
-.hangouts .hg-po-fill {
+.poFill {
   position: absolute;
   inset: 0;
   background: var(--accent-soft);
@@ -1802,17 +1802,17 @@
   pointer-events: none;
 }
 
-.hangouts .hg-po-lbl,
-.hangouts .hg-po-pct {
+.poLbl,
+.poPct {
   position: relative;
   z-index: 1;
 }
 
-.hangouts .hg-po-lbl {
+.poLbl {
   color: var(--ink-2);
 }
 
-.hangouts .hg-po-pct {
+.poPct {
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--ink-2);
@@ -1820,7 +1820,7 @@
 }
 
 /* Right Lounge Chat Rail */
-.hangouts .hg-chat-pane {
+.chatPane {
   grid-area: chat;
   display: flex;
   flex-direction: column;
@@ -1848,7 +1848,7 @@
   }
 }
 
-.hangouts .hg-chat-head {
+.chatHead {
   height: var(--bar-h);
   flex-shrink: 0;
   padding: 0 12px 0 16px;
@@ -1859,14 +1859,14 @@
   gap: 8px;
 }
 
-.hangouts .hg-chat-tabs {
+.chatTabs {
   display: flex;
   align-items: center;
   gap: 16px;
   height: 100%;
 }
 
-.hangouts .hg-ctab {
+.ctab {
   position: relative;
   height: 100%;
   font-size: 12.5px;
@@ -1903,7 +1903,7 @@
   }
 }
 
-.hangouts .hg-chat-view {
+.chatView {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -1914,7 +1914,7 @@
   }
 }
 
-.hangouts .hg-pinned-bar {
+.pinnedBar {
   padding: 9px 12px 9px 16px;
   border-bottom: 1px solid var(--line-hair);
   background: var(--row-tint);
@@ -1929,7 +1929,7 @@
   }
 }
 
-.hangouts .hg-pb-copy {
+.pbCopy {
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -1943,14 +1943,14 @@
   }
 }
 
-.hangouts .hg-pb-kicker {
+.pbKicker {
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
   color: var(--accent);
 }
 
-.hangouts .hg-mini-poll {
+.miniPoll {
   padding: 8px 14px 10px;
   border-bottom: 1px solid var(--line-hair);
   flex-shrink: 0;
@@ -1959,17 +1959,17 @@
     display: none;
   }
 
-  .hg-poll-card {
+  .pollCard {
     padding: 9px 11px;
     gap: 5px;
   }
 
-  .hg-poll-opt {
+  .pollOpt {
     padding: 6px 9px;
   }
 }
 
-.hangouts .hg-messages {
+.messages {
   flex: 1;
   overflow-y: auto;
   padding: 10px 14px 12px;
@@ -1978,11 +1978,11 @@
   gap: 11px;
 }
 
-.hangouts[data-compact='true'] .hg-messages {
+.root[data-compact='true'] .messages {
   gap: 6px;
 }
 
-.hangouts .hg-msg {
+.msg {
   position: relative;
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr);
@@ -1995,21 +1995,21 @@
   &:hover {
     background: var(--row-tint);
 
-    .hg-msg-tools {
+    .msgTools {
       opacity: 1;
       pointer-events: auto;
     }
 
-    .hg-msg-time-hover {
+    .msgTimeHover {
       opacity: 1;
     }
   }
 
-  &.is-grouped {
+  &.grouped {
     margin-top: -8px;
   }
 
-  &.is-system {
+  &.system {
     display: block;
     font-size: 11.5px;
     color: var(--ink-3);
@@ -2018,18 +2018,18 @@
   }
 }
 
-.hangouts .hg-msg-gutter {
+.msgGutter {
   display: flex;
   justify-content: center;
   padding-top: 2px;
 }
 
-.hangouts .hg-av-btn {
+.avBtn {
   display: inline-flex;
   border-radius: 50%;
 }
 
-.hangouts .hg-msg-time-hover {
+.msgTimeHover {
   font-family: var(--font-mono);
   font-size: 9.5px;
   color: var(--ink-3);
@@ -2038,14 +2038,14 @@
   transition: opacity 120ms ease;
 }
 
-.hangouts .hg-msg-body {
+.msgBody {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
-.hangouts .hg-msg-head {
+.msgHead {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -2053,7 +2053,7 @@
   color: var(--ink-3);
 }
 
-.hangouts .hg-msg-author {
+.msgAuthor {
   font-size: 12.5px;
   font-weight: 620;
   color: var(--ink);
@@ -2063,20 +2063,20 @@
   }
 }
 
-.hangouts .hg-msg-role {
+.msgRole {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--accent);
 }
 
-.hangouts .hg-msg-time {
+.msgTime {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 
-.hangouts .hg-msg-quote {
+.msgQuote {
   display: flex;
   gap: 6px;
   font-size: 11px;
@@ -2092,13 +2092,13 @@
   }
 }
 
-.hangouts .hg-msg-quote-text {
+.msgQuoteText {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.hangouts .hg-msg-text {
+.msgText {
   margin: 0;
   font-size: 13px;
   line-height: 1.46;
@@ -2106,7 +2106,7 @@
   text-align: left;
   word-break: break-word;
 
-  &.is-spoiler {
+  &.spoiler {
     filter: blur(5px);
     user-select: none;
     cursor: pointer;
@@ -2118,7 +2118,7 @@
   }
 }
 
-.hangouts .hg-ts-link {
+.tsLink {
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 600;
@@ -2132,14 +2132,14 @@
   }
 }
 
-.hangouts .hg-msg-rx {
+.msgRx {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   padding-top: 3px;
 }
 
-.hangouts .hg-rx-chip {
+.rxChip {
   height: 22px;
   padding: 0 7px;
   border-radius: var(--r-inner);
@@ -2162,13 +2162,13 @@
   }
 }
 
-.hangouts .hg-rx-n {
+.rxN {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--ink-2);
 }
 
-.hangouts .hg-msg-tools {
+.msgTools {
   position: absolute;
   right: 4px;
   top: -8px;
@@ -2200,7 +2200,7 @@
   }
 }
 
-.hangouts .hg-mode-notice {
+.modeNotice {
   padding: 5px 14px;
   border-top: 1px solid var(--line-hair);
   font-family: var(--font-mono);
@@ -2213,7 +2213,7 @@
   }
 }
 
-.hangouts .hg-reply-preview {
+.replyPreview {
   padding: 6px 14px;
   border-top: 1px solid var(--line-hair);
   background: var(--row-tint);
@@ -2237,7 +2237,7 @@
   }
 }
 
-.hangouts .hg-composer {
+.composer {
   padding: 10px 14px 12px;
   border-top: 1px solid var(--line-hair);
   display: flex;
@@ -2246,7 +2246,7 @@
   flex-shrink: 0;
 }
 
-.hangouts .hg-composer-box {
+.composerBox {
   height: 38px;
   padding: 0 5px;
   border-radius: var(--r-ctrl);
@@ -2279,7 +2279,7 @@
   }
 }
 
-.hangouts .hg-ct-btn {
+.ctBtn {
   width: 28px;
   height: 28px;
   border-radius: var(--r-inner);
@@ -2300,7 +2300,7 @@
   }
 }
 
-.hangouts .hg-send-btn {
+.sendBtn {
   width: 28px;
   height: 28px;
   border-radius: var(--r-inner);
@@ -2316,7 +2316,7 @@
   }
 }
 
-.hangouts .hg-composer-hint {
+.composerHint {
   display: flex;
   justify-content: space-between;
   font-size: 10.5px;
@@ -2324,8 +2324,8 @@
 }
 
 /* People & Side Queue */
-.hangouts .hg-people-scroll,
-.hangouts .hg-side-queue {
+.peopleScroll,
+.sideQueue {
   flex: 1;
   overflow-y: auto;
   padding: 12px 14px;
@@ -2334,7 +2334,7 @@
   gap: 10px;
 }
 
-.hangouts .hg-vis-row {
+.visRow {
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line-hair);
   display: flex;
@@ -2348,7 +2348,7 @@
   }
 }
 
-.hangouts .hg-toggle-row {
+.toggleRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2365,13 +2365,13 @@
   }
 }
 
-.hangouts .hg-people-list {
+.peopleList {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.hangouts .hg-person-row {
+.personRow {
   width: 100%;
   padding: 6px 8px;
   margin: 0 -8px;
@@ -2405,14 +2405,14 @@
   }
 }
 
-.hangouts .hg-quiet-line {
+.quietLine {
   padding-top: 8px;
   font-size: 11.5px;
   color: var(--ink-3);
 }
 
 /* Popovers & Modals */
-.hangouts .hg-popover {
+.popover {
   position: fixed;
   z-index: 80;
   border-radius: var(--r-card);
@@ -2425,7 +2425,7 @@
   }
 }
 
-.hangouts .hg-emoji-pop {
+.emojiPop {
   width: 268px;
   padding: 10px;
   display: flex;
@@ -2433,7 +2433,7 @@
   gap: 8px;
 }
 
-.hangouts .hg-ep-cats {
+.epCats {
   display: flex;
   gap: 10px;
   border-bottom: 1px solid var(--line-hair);
@@ -2450,7 +2450,7 @@
   }
 }
 
-.hangouts .hg-ep-grid {
+.epGrid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 4px;
@@ -2468,7 +2468,7 @@
   }
 }
 
-.hangouts .hg-member-pop {
+.memberPop {
   width: 268px;
   padding: 14px;
   display: flex;
@@ -2476,7 +2476,7 @@
   gap: 10px;
 }
 
-.hangouts .hg-mc-top {
+.mcTop {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2499,14 +2499,14 @@
   }
 }
 
-.hangouts .hg-mc-bio {
+.mcBio {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.45;
   color: var(--ink-2);
 }
 
-.hangouts .hg-mc-foot {
+.mcFoot {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2516,7 +2516,7 @@
   padding-top: 8px;
 }
 
-.hangouts .hg-prefs-pop {
+.prefsPop {
   right: 16px;
   top: 56px;
   width: 268px;
@@ -2526,7 +2526,7 @@
   gap: 10px;
 }
 
-.hangouts .hg-pop-head {
+.popHead {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -2543,7 +2543,7 @@
   }
 }
 
-.hangouts .hg-pop-me {
+.popMe {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2566,8 +2566,8 @@
   }
 }
 
-.hangouts .hg-modal-backdrop,
-.hangouts .hg-palette-backdrop {
+.modalBackdrop,
+.paletteBackdrop {
   position: fixed;
   inset: 0;
   z-index: 90;
@@ -2582,7 +2582,7 @@
   }
 }
 
-.hangouts .hg-modal-box {
+.modalBox {
   width: min(460px, 100%);
   border-radius: var(--r-card);
   background: var(--panel-solid);
@@ -2595,7 +2595,7 @@
   }
 }
 
-.hangouts .hg-modal-head {
+.modalHead {
   padding: 14px 16px;
   border-bottom: 1px solid var(--line-hair);
   display: flex;
@@ -2609,20 +2609,20 @@
   }
 }
 
-.hangouts .hg-modal-body {
+.modalBody {
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.hangouts .hg-grid-2 {
+.grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
-.hangouts .hg-field {
+.field {
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -2650,20 +2650,20 @@
   }
 }
 
-.hangouts .hg-field-sub {
+.fieldSub {
   display: block;
   font-size: 11px;
   color: var(--ink-3);
   margin-bottom: 6px;
 }
 
-.hangouts .hg-yt-preview {
+.ytPreview {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-3);
 }
 
-.hangouts .hg-presets {
+.presets {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -2684,7 +2684,7 @@
   }
 }
 
-.hangouts .hg-modal-foot {
+.modalFoot {
   padding: 12px 16px;
   border-top: 1px solid var(--line-hair);
   display: flex;
@@ -2692,7 +2692,7 @@
   gap: 8px;
 }
 
-.hangouts .hg-palette-box {
+.paletteBox {
   width: min(500px, 100%);
   border-radius: var(--r-card);
   background: var(--panel-solid);
@@ -2703,7 +2703,7 @@
   margin-top: 12vh;
 }
 
-.hangouts .hg-pal-input-row {
+.palInputRow {
   padding: 12px 14px;
   border-bottom: 1px solid var(--line-hair);
   display: flex;
@@ -2733,7 +2733,7 @@
   }
 }
 
-.hangouts .hg-pal-list {
+.palList {
   max-height: 300px;
   overflow-y: auto;
   padding: 6px;
@@ -2766,7 +2766,7 @@
   }
 }
 
-.hangouts .hg-drawer-scrim {
+.drawerScrim {
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -2793,9 +2793,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hangouts *,
-  .hangouts *::before,
-  .hangouts *::after {
+  .root *,
+  .root *::before,
+  .root *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

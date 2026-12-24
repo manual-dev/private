@@ -1,10 +1,8 @@
-import LanguagePicker from '../LanguagePicker/index.tsx'
-
 import favicon from '/public/favicon.svg'
 
 import Shell from '../Shell/index.tsx'
 
-export default ({ children, locale, locales }) => {
+export default ({ children, locale }) => {
   return (
     <html lang={locale}>
       <head>

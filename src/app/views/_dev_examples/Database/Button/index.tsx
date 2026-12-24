@@ -1,7 +1,9 @@
+import * as css from './style.css'
+
 export default () => {
   return (
     <>
-      <button class='button'>Click me</button>
+      <button class={css.button}>Click me</button>
     </>
   )
 }

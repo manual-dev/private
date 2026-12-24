@@ -1,3 +1,4 @@
+import * as css from './style.css'
 import { Icon } from '#ui'
 import { Window } from '../Window/index.tsx'
 import * as browser from './browser.ts'
@@ -34,7 +35,7 @@ function renderRichText(text: string) {
         <button
           key={`m-${idx}`}
           type='button'
-          class='ch-inline-ref is-mention'
+          class={css.inlineRef}
           data-mention-handle={tok.value}
         >
           {tok.value}
@@ -46,7 +47,7 @@ function renderRichText(text: string) {
         <button
           key={`h-${idx}`}
           type='button'
-          class='ch-inline-ref is-channel'
+          class={css.inlineRef}
           data-jump-channel={tok.value.slice(1)}
         >
           {tok.value}
@@ -70,50 +71,50 @@ function renderMessage(msg: ChatMessage, grouped: boolean) {
   return (
     <article
       key={msg.id}
-      class={`ch-msg ${grouped ? 'is-grouped' : ''} ${msg.kind === 'decision' ? 'is-decision' : ''}`}
+      class={`${css.msg} ${grouped ? css.grouped : ''} ${msg.kind === 'decision' ? css.decision : ''}`.trim()}
       data-msg-id={msg.id}
       data-author-id={msg.authorId}
     >
-      <div class='ch-msg-gutter'>
+      <div class={css.msgGutter}>
         {grouped ? (
-          <time class='ch-group-time'>{msg.time.replace(' AM', '').replace(' PM', '')}</time>
+          <time class={css.groupTime}>{msg.time.replace(' AM', '').replace(' PM', '')}</time>
         ) : (
-          <div class='ch-av-wrap'>
+          <div class={css.avWrap}>
             <img
               src={author.avatar}
               alt={author.name}
               referrerPolicy='no-referrer'
-              class={`ch-avatar ${author.illustrated ? 'is-illus' : ''}`}
+              class={`${css.avatar} ${author.illustrated ? css.illus : ''}`.trim()}
             />
             <span
-              class={`ch-dot sm ${getPresenceClass(author.presence)}`}
+              class={`${css.dot} ${css.sm} ${css[getPresenceClass(author.presence)] ?? ''}`.trim()}
               aria-hidden='true'
             />
           </div>
         )}
       </div>
 
-      <div class='ch-msg-body'>
+      <div class={css.msgBody}>
         {msg.quote && (
-          <div class='ch-quote-ref'>
-            <span class='ch-quote-author'>{MEMBERS[msg.quote.authorId]?.name ?? 'Member'}</span>
-            <span class='ch-quote-snippet'>{msg.quote.snippet}</span>
+          <div class={css.quoteRef}>
+            <span class={css.quoteAuthor}>{MEMBERS[msg.quote.authorId]?.name ?? 'Member'}</span>
+            <span class={css.quoteSnippet}>{msg.quote.snippet}</span>
           </div>
         )}
 
         {!grouped && (
-          <header class='ch-msg-head'>
-            <strong class='ch-msg-author'>{author.name}</strong>
-            <span class='ch-msg-role'>{author.role}</span>
+          <header class={css.msgHead}>
+            <strong class={css.msgAuthor}>{author.name}</strong>
+            <span class={css.msgRole}>{author.role}</span>
             <span aria-hidden='true'>·</span>
-            <time class='ch-msg-time'>{msg.time}</time>
-            {msg.edited && <span class='ch-msg-edited'>edited</span>}
-            {msg.pinned && <span class='ch-msg-pin-flag'>Pinned</span>}
+            <time class={css.msgTime}>{msg.time}</time>
+            {msg.edited && <span class={css.msgEdited}>edited</span>}
+            {msg.pinned && <span class={css.msgPinFlag}>Pinned</span>}
           </header>
         )}
 
         {msg.kind === 'decision' && (
-          <div class='ch-decision-meta'>
+          <div class={css.decisionMeta}>
             <Icon
               name='check-circle'
               size={13}
@@ -121,7 +122,7 @@ function renderMessage(msg: ChatMessage, grouped: boolean) {
             <span>Decision · {msg.decisionStatus ?? 'Agreed'}</span>
             <button
               type='button'
-              class='ch-decision-jump'
+              class={css.decisionJump}
               data-action='open-decisions'
             >
               View ledger
@@ -129,15 +130,15 @@ function renderMessage(msg: ChatMessage, grouped: boolean) {
           </div>
         )}
 
-        <p class='ch-msg-text'>{renderRichText(msg.text)}</p>
+        <p class={css.msgText}>{renderRichText(msg.text)}</p>
 
         {msg.media && msg.media.length > 0 && (
-          <div class={`ch-media-grid ${msg.media.length === 1 ? 'is-single' : ''}`}>
+          <div class={`${css.mediaGrid} ${msg.media.length === 1 ? css.single : ''}`.trim()}>
             {msg.media.map((item) => (
               <button
                 key={item.url}
                 type='button'
-                class='ch-media-tile'
+                class={css.mediaTile}
                 data-lightbox={item.url}
                 data-caption={item.caption}
               >
@@ -152,12 +153,12 @@ function renderMessage(msg: ChatMessage, grouped: boolean) {
         )}
 
         {msg.code && (
-          <div class='ch-code-wrap'>
-            <div class='ch-code-top'>
+          <div class={css.codeWrap}>
+            <div class={css.codeTop}>
               <span>{msg.code.filename}</span>
               <button
                 type='button'
-                class='ch-copy-code'
+                class={css.copyCode}
                 data-copy-code={msg.id}
               >
                 Copy
@@ -172,11 +173,11 @@ function renderMessage(msg: ChatMessage, grouped: boolean) {
         {msg.file && (
           <button
             type='button'
-            class='ch-file-card'
+            class={css.fileCard}
             data-copy-file={msg.file.summary}
           >
-            <span class='ch-fc-ext'>{msg.file.ext}</span>
-            <div class='ch-fc-copy'>
+            <span class={css.fcExt}>{msg.file.ext}</span>
+            <div class={css.fcCopy}>
               <strong>{msg.file.name}</strong>
               <span>{msg.file.meta}</span>
             </div>
@@ -189,16 +190,16 @@ function renderMessage(msg: ChatMessage, grouped: boolean) {
 
         {msg.poll && (
           <div
-            class='ch-poll-card'
+            class={css.pollCard}
             data-poll-id={msg.poll.id}
           >
-            <div class='ch-poll-head'>
+            <div class={css.pollHead}>
               <strong>{msg.poll.question}</strong>
               <span>
                 {msg.poll.options.reduce((sum, opt) => sum + opt.votes, 0)} votes
               </span>
             </div>
-            <div class='ch-poll-opts'>
+            <div class={css.pollOpts}>
               {msg.poll.options.map((opt, idx) => {
                 const total = msg.poll!.options.reduce((sum, o) => sum + o.votes, 0)
                 const pct = total > 0 ? Math.round((opt.votes / total) * 100) : 0
@@ -206,17 +207,17 @@ function renderMessage(msg: ChatMessage, grouped: boolean) {
                   <button
                     key={opt.label}
                     type='button'
-                    class='ch-poll-opt'
+                    class={css.pollOpt}
                     data-vote-poll={`${msg.id}|${idx}`}
                     aria-pressed='false'
                   >
                     <span
-                      class='ch-po-fill'
+                      class={css.poFill}
                       style={{ transform: `scaleX(${pct / 100})` }}
                       aria-hidden='true'
                     />
-                    <span class='ch-po-lbl'>{opt.label}</span>
-                    <span class='ch-po-pct'>{pct}%</span>
+                    <span class={css.poLbl}>{opt.label}</span>
+                    <span class={css.poPct}>{pct}%</span>
                   </button>
                 )
               })}
@@ -225,22 +226,22 @@ function renderMessage(msg: ChatMessage, grouped: boolean) {
         )}
 
         {(reactions.length > 0 || msg.bookmarked) && (
-          <div class='ch-msg-rx'>
+          <div class={css.msgRx}>
             {reactions.map(([emoji, count]) => (
               <button
                 key={emoji}
                 type='button'
-                class='ch-rx-chip'
+                class={css.rxChip}
                 data-react-msg={`${msg.id}|${emoji}`}
                 aria-pressed='false'
               >
                 <span>{emoji}</span>
-                <span class='ch-rx-n'>{count}</span>
+                <span class={css.rxN}>{count}</span>
               </button>
             ))}
             <button
               type='button'
-              class='ch-rx-add'
+              class={css.rxAdd}
               data-open-emoji-for={msg.id}
               aria-label='Add reaction'
             >
@@ -248,7 +249,7 @@ function renderMessage(msg: ChatMessage, grouped: boolean) {
             </button>
             {msg.bookmarked && (
               <span
-                class='ch-saved-note'
+                class={css.savedNote}
                 title='Saved to your bookmarks'
               >
                 Saved
@@ -260,30 +261,30 @@ function renderMessage(msg: ChatMessage, grouped: boolean) {
         {replyCount > 0 && (
           <button
             type='button'
-            class='ch-thread-link'
+            class={css.threadLink}
             data-open-thread={msg.id}
           >
-            <span class='ch-thread-avs' aria-hidden='true'>
+            <span class={css.threadAvs} aria-hidden='true'>
               {replyAvatars.map((m) => (
                 <img
                   key={m.id}
                   src={m.avatar}
                   alt=''
                   referrerPolicy='no-referrer'
-                  class={m.illustrated ? 'is-illus' : ''}
+                  class={m.illustrated ? css.illus : undefined}
                 />
               ))}
             </span>
-            <span class='ch-thread-count'>
+            <span class={css.threadCount}>
               {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
             </span>
-            <span class='ch-thread-open'>Open thread</span>
+            <span class={css.threadOpen}>Open thread</span>
           </button>
         )}
       </div>
 
       <div
-        class='ch-msg-toolbar'
+        class={css.msgToolbar}
         aria-label='Message actions'
       >
         <button
@@ -348,19 +349,19 @@ function renderChannelRow(conv: ChatConversation, isActive: boolean) {
     <button
       key={conv.id}
       type='button'
-      class={`ch-conv-row ${conv.unread > 0 ? 'has-unread' : ''}`}
+      class={`${css.convRow} ${conv.unread > 0 ? css.hasUnread : ''}`.trim()}
       data-conv-id={conv.id}
       data-active={isActive ? 'true' : 'false'}
     >
-      <span class='ch-conv-sigil' aria-hidden='true'>#</span>
-      <span class='ch-conv-name'>{conv.name}</span>
+      <span class={css.convSigil} aria-hidden='true'>#</span>
+      <span class={css.convName}>{conv.name}</span>
       {conv.liveHuddleCount ? (
-        <span class='ch-conv-huddle' title={`${conv.liveHuddleCount} in huddle`}>
+        <span class={css.convHuddle} title={`${conv.liveHuddleCount} in huddle`}>
           <Icon name='headphones' size={12} />
           {conv.liveHuddleCount}
         </span>
       ) : null}
-      {conv.unread > 0 ? <span class='ch-unread-num'>{conv.unread}</span> : null}
+      {conv.unread > 0 ? <span class={css.unreadNum}>{conv.unread}</span> : null}
     </button>
   )
 }
@@ -373,29 +374,29 @@ function renderDmRow(conv: ChatConversation, isActive: boolean) {
     <button
       key={conv.id}
       type='button'
-      class={`ch-conv-row is-dm ${conv.unread > 0 ? 'has-unread' : ''}`}
+      class={`${css.convRow} ${css.dm} ${conv.unread > 0 ? css.hasUnread : ''}`.trim()}
       data-conv-id={conv.id}
       data-active={isActive ? 'true' : 'false'}
     >
-      <span class='ch-av-wrap'>
+      <span class={css.avWrap}>
         <img
           src={m.avatar}
           alt=''
           referrerPolicy='no-referrer'
-          class={`ch-avatar xs ${m.illustrated ? 'is-illus' : ''}`}
+          class={`${css.avatar} ${css.xs} ${m.illustrated ? css.illus : ''}`.trim()}
         />
         <span
-          class={`ch-dot xs ${getPresenceClass(m.presence)}`}
+          class={`${css.dot} ${css.xs} ${css[getPresenceClass(m.presence)] ?? ''}`.trim()}
           aria-hidden='true'
         />
       </span>
-      <span class='ch-dm-meta'>
-        <span class='ch-conv-name'>{m.name}</span>
-        <span class={`ch-dm-sub ${conv.typingText ? 'is-typing' : ''}`}>
+      <span class={css.dmMeta}>
+        <span class={css.convName}>{m.name}</span>
+        <span class={`${css.dmSub} ${conv.typingText ? css.typing : ''}`.trim()}>
           {preview}
         </span>
       </span>
-      {conv.unread > 0 ? <span class='ch-unread-num'>{conv.unread}</span> : null}
+      {conv.unread > 0 ? <span class={css.unreadNum}>{conv.unread}</span> : null}
     </button>
   )
 }
@@ -415,7 +416,7 @@ export function ChatView() {
   return (
     <Window>
       <div
-        class='chat'
+        class={css.root}
         id='chat'
         data-zen='false'
         data-panel='open'
@@ -434,21 +435,21 @@ export function ChatView() {
         />
 
         <aside
-          class='ch-nav-pane'
+          class={css.navPane}
           id='ch-nav-pane'
           aria-label='Conversations'
         >
-          <header class='ch-pane-head'>
-            <div class='ch-ph-title'>
+          <header class={css.paneHead}>
+            <div class={css.phTitle}>
               <h2>Chat</h2>
-              <span class='ch-count' id='ch-online-count'>
+              <span class={css.count} id='ch-online-count'>
                 {activeCount} active
               </span>
             </div>
-            <div class='ch-ph-actions'>
+            <div class={css.phActions}>
               <button
                 type='button'
-                class='ch-icon-btn'
+                class={css.iconBtn}
                 data-action='mark-all-read'
                 title='Mark all read'
                 aria-label='Mark all conversations read'
@@ -457,7 +458,7 @@ export function ChatView() {
               </button>
               <button
                 type='button'
-                class='ch-icon-btn'
+                class={css.iconBtn}
                 data-action='new-channel'
                 title='New channel'
                 aria-label='Create channel'
@@ -466,7 +467,7 @@ export function ChatView() {
               </button>
               <button
                 type='button'
-                class='ch-icon-btn ch-mobile-close'
+                class={`${css.iconBtn} ${css.mobileClose}`}
                 data-action='close-nav'
                 aria-label='Close conversations drawer'
               >
@@ -475,8 +476,8 @@ export function ChatView() {
             </div>
           </header>
 
-          <div class='ch-nav-controls'>
-            <div class='ch-search'>
+          <div class={css.navControls}>
+            <div class={css.search}>
               <Icon name='magnifying-glass' size={14} />
               <input
                 id='ch-nav-search'
@@ -487,13 +488,13 @@ export function ChatView() {
             </div>
 
             <div
-              class='ch-filter-tabs'
+              class={css.filterTabs}
               role='tablist'
               aria-label='Filter inbox'
             >
               <button
                 type='button'
-                class='ch-ftab'
+                class={css.ftab}
                 role='tab'
                 data-nav-filter='all'
                 data-active='true'
@@ -503,17 +504,17 @@ export function ChatView() {
               </button>
               <button
                 type='button'
-                class='ch-ftab'
+                class={css.ftab}
                 role='tab'
                 data-nav-filter='unread'
                 data-active='false'
                 aria-selected='false'
               >
-                Unread <span class='ch-tab-num' id='ch-unread-total'>{totalUnread}</span>
+                Unread <span class={css.tabNum} id='ch-unread-total'>{totalUnread}</span>
               </button>
               <button
                 type='button'
-                class='ch-ftab'
+                class={css.ftab}
                 role='tab'
                 data-nav-filter='mentions'
                 data-active='false'
@@ -523,7 +524,7 @@ export function ChatView() {
               </button>
               <button
                 type='button'
-                class='ch-ftab'
+                class={css.ftab}
                 role='tab'
                 data-nav-filter='saved'
                 data-active='false'
@@ -534,54 +535,54 @@ export function ChatView() {
             </div>
           </div>
 
-          <div class='ch-nav-scroll' id='ch-nav-scroll'>
-            <div class='ch-nav-section' id='ch-channels-section'>
-              <div class='ch-section-head'>
+          <div class={css.navScroll} id='ch-nav-scroll'>
+            <div class={css.navSection} id='ch-channels-section'>
+              <div class={css.sectionHead}>
                 <span>Channels</span>
                 <button
                   type='button'
-                  class='ch-sec-add'
+                  class={css.secAdd}
                   data-action='new-channel'
                   aria-label='Add channel'
                 >
                   <Icon name='plus' size={13} />
                 </button>
               </div>
-              <div class='ch-conv-list' id='ch-channel-list'>
+              <div class={css.convList} id='ch-channel-list'>
                 {channels.map((ch, idx) => renderChannelRow(ch, idx === 0))}
               </div>
             </div>
 
-            <div class='ch-nav-section' id='ch-dms-section'>
-              <div class='ch-section-head'>
+            <div class={css.navSection} id='ch-dms-section'>
+              <div class={css.sectionHead}>
                 <span>Direct messages</span>
               </div>
-              <div class='ch-conv-list' id='ch-dm-list'>
+              <div class={css.convList} id='ch-dm-list'>
                 {dms.map((dm) => renderDmRow(dm, false))}
               </div>
             </div>
 
-            <p class='ch-nav-empty' id='ch-nav-empty' hidden>
+            <p class={css.navEmpty} id='ch-nav-empty' hidden>
               No conversations match this filter.
             </p>
           </div>
 
-          <footer class='ch-nav-foot'>
-            <div class='ch-me-row'>
-              <span class='ch-av-wrap'>
+          <footer class={css.navFoot}>
+            <div class={css.meRow}>
+              <span class={css.avWrap}>
                 <img
                   src={me.avatar}
                   alt={me.name}
                   referrerPolicy='no-referrer'
-                  class='ch-avatar sm'
+                  class={`${css.avatar} ${css.sm}`}
                 />
                 <span
-                  class={`ch-dot xs ${getPresenceClass(me.presence)}`}
+                  class={`${css.dot} ${css.xs} ${css[getPresenceClass(me.presence)] ?? ''}`.trim()}
                   id='ch-me-dot'
                   aria-hidden='true'
                 />
               </span>
-              <div class='ch-me-copy'>
+              <div class={css.meCopy}>
                 <strong>{me.name}</strong>
                 <select
                   id='ch-my-presence'
@@ -598,15 +599,15 @@ export function ChatView() {
         </aside>
 
         <section
-          class='ch-stage-pane'
+          class={css.stagePane}
           id='ch-stage-pane'
           aria-label='Conversation stream'
         >
-          <header class='ch-stage-bar'>
-            <div class='ch-sb-left'>
+          <header class={css.stageBar}>
+            <div class={css.sbLeft}>
               <button
                 type='button'
-                class='ch-icon-btn ch-mobile-rooms-btn'
+                class={`${css.iconBtn} ${css.mobileRoomsBtn}`}
                 data-action='open-nav'
                 aria-label='Open conversations'
               >
@@ -615,7 +616,7 @@ export function ChatView() {
 
               <button
                 type='button'
-                class='ch-icon-btn ch-zen-desktop'
+                class={`${css.iconBtn} ${css.zenDesktop}`}
                 id='ch-zen-btn'
                 aria-pressed='false'
                 title='Focus stream (F)'
@@ -624,19 +625,19 @@ export function ChatView() {
                 <Icon name='sidebar-simple' size={16} />
               </button>
 
-              <div class='ch-stage-heading'>
-                <div class='ch-sh-title-row'>
-                  <span class='ch-sh-sigil' id='ch-stage-sigil'>#</span>
+              <div class={css.stageHeading}>
+                <div class={css.shTitleRow}>
+                  <span class={css.shSigil} id='ch-stage-sigil'>#</span>
                   <h1 id='ch-stage-title'>{activeConv.name}</h1>
                 </div>
-                <p class='ch-sh-topic' id='ch-stage-topic'>{activeConv.topic}</p>
+                <p class={css.shTopic} id='ch-stage-topic'>{activeConv.topic}</p>
               </div>
             </div>
 
-            <div class='ch-sb-right'>
+            <div class={css.sbRight}>
               <button
                 type='button'
-                class='ch-ghost-btn'
+                class={css.ghostBtn}
                 id='ch-huddle-btn'
                 aria-pressed='false'
                 title='Start or join desk huddle'
@@ -647,7 +648,7 @@ export function ChatView() {
 
               <button
                 type='button'
-                class='ch-icon-btn'
+                class={css.iconBtn}
                 id='ch-search-toggle-btn'
                 aria-pressed='false'
                 title='Search in conversation'
@@ -658,7 +659,7 @@ export function ChatView() {
 
               <button
                 type='button'
-                class='ch-icon-btn'
+                class={css.iconBtn}
                 id='ch-density-btn'
                 aria-pressed='false'
                 title='Toggle compact density'
@@ -669,7 +670,7 @@ export function ChatView() {
 
               <button
                 type='button'
-                class='ch-icon-btn ch-mobile-ctx-btn'
+                class={`${css.iconBtn}`}
                 id='ch-panel-toggle-btn'
                 aria-pressed='true'
                 title='Toggle details panel'
@@ -681,24 +682,24 @@ export function ChatView() {
           </header>
 
           <div
-            class='ch-huddle-bar'
+            class={css.huddleBar}
             id='ch-huddle-bar'
             hidden
           >
-            <div class='ch-hb-left'>
-              <span class='ch-hb-dot' aria-hidden='true' />
+            <div class={css.hbLeft}>
+              <span class={css.hbDot} aria-hidden='true' />
               <strong id='ch-huddle-label'>Desk huddle in #design-systems</strong>
-              <span class='ch-hb-timer' id='ch-huddle-timer'>00:00</span>
+              <span class={css.hbTimer} id='ch-huddle-timer'>00:00</span>
             </div>
-            <div class='ch-hb-right'>
-              <div class='ch-av-stack sm' aria-hidden='true'>
+            <div class={css.hbRight}>
+              <div class={`${css.avStack} ${css.sm}`} aria-hidden='true'>
                 <img src={MEMBERS.nina.avatar} alt='' referrerPolicy='no-referrer' />
                 <img src={MEMBERS.claire.avatar} alt='' referrerPolicy='no-referrer' />
                 <img src={MEMBERS.maya.avatar} alt='' referrerPolicy='no-referrer' />
               </div>
               <button
                 type='button'
-                class='ch-hb-btn'
+                class={css.hbBtn}
                 id='ch-huddle-mute'
                 aria-pressed='false'
               >
@@ -707,7 +708,7 @@ export function ChatView() {
               </button>
               <button
                 type='button'
-                class='ch-hb-btn is-leave'
+                class={`${css.hbBtn} ${css.leave}`}
                 id='ch-huddle-leave'
               >
                 Leave
@@ -716,7 +717,7 @@ export function ChatView() {
           </div>
 
           <div
-            class='ch-pin-strip'
+            class={css.pinStrip}
             id='ch-pin-strip'
             hidden={pinnedMsgs.length === 0}
           >
@@ -726,7 +727,7 @@ export function ChatView() {
             </span>
             <button
               type='button'
-              class='ch-pin-open'
+              class={css.pinOpen}
               data-action='open-decisions'
             >
               Review
@@ -734,7 +735,7 @@ export function ChatView() {
           </div>
 
           <div
-            class='ch-insearch-bar'
+            class={css.insearchBar}
             id='ch-insearch-bar'
             hidden
           >
@@ -745,10 +746,10 @@ export function ChatView() {
               placeholder='Search messages in this conversation…'
               aria-label='Search messages in current conversation'
             />
-            <span class='ch-insearch-count' id='ch-insearch-count' />
+            <span class={css.insearchCount} id='ch-insearch-count' />
             <button
               type='button'
-              class='ch-icon-btn sm'
+              class={`${css.iconBtn} ${css.sm}`}
               id='ch-insearch-close'
               aria-label='Close search'
             >
@@ -757,17 +758,17 @@ export function ChatView() {
           </div>
 
           <div
-            class='ch-catchup-bar'
+            class={css.catchupBar}
             id='ch-catchup-bar'
             hidden
           >
-            <div class='ch-cu-copy'>
+            <div class={css.cuCopy}>
               <strong id='ch-cu-title'>Catch up</strong>
               <span id='ch-cu-text' />
             </div>
             <button
               type='button'
-              class='ch-ghost-btn sm'
+              class={`${css.ghostBtn} ${css.sm}`}
               id='ch-cu-dismiss'
             >
               Mark read
@@ -775,26 +776,26 @@ export function ChatView() {
           </div>
 
           <div
-            class='ch-stream-scroll'
+            class={css.streamScroll}
             id='ch-stream-scroll'
           >
             <div
-              class='ch-stream'
+              class={css.stream}
               id='ch-stream'
             >
-              <div class='ch-intro' id='ch-intro'>
-                <span class='ch-intro-sigil' id='ch-intro-sigil'>#</span>
-                <div class='ch-intro-copy'>
+              <div class={css.intro} id='ch-intro'>
+                <span class={css.introSigil} id='ch-intro-sigil'>#</span>
+                <div class={css.introCopy}>
                   <h2 id='ch-intro-title'>{activeConv.name}</h2>
                   <p id='ch-intro-desc'>{activeConv.topic}</p>
                 </div>
               </div>
 
-              <div class='ch-date-rule' id='ch-date-rule'>
+              <div class={css.dateRule} id='ch-date-rule'>
                 <span>{activeConv.dateLabel}</span>
               </div>
 
-              <div class='ch-messages' id='ch-messages'>
+              <div class={css.messages} id='ch-messages'>
                 {activeConv.messages.map((msg, idx) => {
                   const prev = idx > 0 ? activeConv.messages[idx - 1] : undefined
                   const grouped = Boolean(
@@ -806,12 +807,12 @@ export function ChatView() {
             </div>
           </div>
 
-          <div class='ch-composer-dock'>
+          <div class={css.composerDock}>
             <div
-              class='ch-typing-line'
+              class={css.typingLine}
               id='ch-typing-line'
             >
-              <span class='ch-typing-dots' aria-hidden='true'>
+              <span class={css.typingDots} aria-hidden='true'>
                 <i />
                 <i />
                 <i />
@@ -820,13 +821,13 @@ export function ChatView() {
             </div>
 
             <div
-              class='ch-slash-pop'
+              class={css.slashPop}
               id='ch-slash-pop'
               hidden
             />
 
             <div
-              class='ch-draft-bar'
+              class={css.draftBar}
               id='ch-draft-bar'
               hidden
             >
@@ -840,18 +841,18 @@ export function ChatView() {
               </button>
             </div>
 
-            <div class='ch-composer-box'>
+            <div class={css.composerBox}>
               <textarea
                 id='ch-composer-input'
                 rows={1}
                 placeholder={`Message #${activeConv.name}…`}
                 aria-label='Message input'
               />
-              <div class='ch-comp-foot'>
-                <div class='ch-comp-tools'>
+              <div class={css.compFoot}>
+                <div class={css.compTools}>
                   <button
                     type='button'
-                    class='ch-tool-btn'
+                    class={css.toolBtn}
                     id='ch-tool-photo'
                     title='Share sample frame'
                     aria-label='Attach sample photo'
@@ -860,7 +861,7 @@ export function ChatView() {
                   </button>
                   <button
                     type='button'
-                    class='ch-tool-btn'
+                    class={css.toolBtn}
                     id='ch-tool-code'
                     title='Insert inline code'
                     aria-label='Insert inline code'
@@ -869,7 +870,7 @@ export function ChatView() {
                   </button>
                   <button
                     type='button'
-                    class='ch-tool-btn'
+                    class={css.toolBtn}
                     id='ch-tool-decision'
                     aria-pressed='false'
                     title='Mark message as a decision (/decision)'
@@ -879,7 +880,7 @@ export function ChatView() {
                   </button>
                   <button
                     type='button'
-                    class='ch-tool-btn'
+                    class={css.toolBtn}
                     id='ch-tool-poll'
                     title='Create a poll (/poll)'
                     aria-label='Create a poll'
@@ -888,7 +889,7 @@ export function ChatView() {
                   </button>
                   <button
                     type='button'
-                    class='ch-tool-btn'
+                    class={css.toolBtn}
                     id='ch-tool-emoji'
                     title='Insert emoji'
                     aria-label='Insert emoji'
@@ -897,11 +898,11 @@ export function ChatView() {
                   </button>
                 </div>
 
-                <div class='ch-comp-right'>
-                  <span class='ch-comp-hint'>Enter to send · / commands</span>
+                <div class={css.compRight}>
+                  <span class={css.compHint}>Enter to send · / commands</span>
                   <button
                     type='button'
-                    class='ch-send-btn'
+                    class={css.sendBtn}
                     id='ch-send-btn'
                     aria-label='Send message'
                   >
@@ -915,15 +916,15 @@ export function ChatView() {
         </section>
 
         <aside
-          class='ch-ctx-pane'
+          class={css.ctxPane}
           id='ch-ctx-pane'
           aria-label='Thread, decisions, files, and people'
         >
-          <header class='ch-ctx-head'>
-            <div class='ch-ctx-tabs' role='tablist'>
+          <header class={css.ctxHead}>
+            <div class={css.ctxTabs} role='tablist'>
               <button
                 type='button'
-                class='ch-ctab'
+                class={css.ctab}
                 role='tab'
                 data-ctx-tab='thread'
                 data-active='true'
@@ -933,17 +934,17 @@ export function ChatView() {
               </button>
               <button
                 type='button'
-                class='ch-ctab'
+                class={css.ctab}
                 role='tab'
                 data-ctx-tab='decisions'
                 data-active='false'
                 aria-selected='false'
               >
-                Decisions <span class='ch-tab-num' id='ch-decisions-count'>{pinnedMsgs.length}</span>
+                Decisions <span class={css.tabNum} id='ch-decisions-count'>{pinnedMsgs.length}</span>
               </button>
               <button
                 type='button'
-                class='ch-ctab'
+                class={css.ctab}
                 role='tab'
                 data-ctx-tab='files'
                 data-active='false'
@@ -953,7 +954,7 @@ export function ChatView() {
               </button>
               <button
                 type='button'
-                class='ch-ctab'
+                class={css.ctab}
                 role='tab'
                 data-ctx-tab='people'
                 data-active='false'
@@ -964,7 +965,7 @@ export function ChatView() {
             </div>
             <button
               type='button'
-              class='ch-icon-btn sm'
+              class={`${css.iconBtn} ${css.sm}`}
               id='ch-close-ctx-btn'
               aria-label='Close inspector panel'
             >
@@ -972,15 +973,15 @@ export function ChatView() {
             </button>
           </header>
 
-          <div class='ch-ctx-view' id='ch-ctx-thread'>
-            <div class='ch-ctx-scroll' id='ch-thread-scroll'>
-              <div class='ch-thread-root' id='ch-thread-root'>
-                <div class='ch-tr-head'>
+          <div class={css.ctxView} id='ch-ctx-thread'>
+            <div class={css.ctxScroll} id='ch-thread-scroll'>
+              <div class={css.threadRoot} id='ch-thread-root'>
+                <div class={css.trHead}>
                   <img
                     src={threadAuthor.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
-                    class={`ch-avatar xs ${threadAuthor.illustrated ? 'is-illus' : ''}`}
+                    class={`${css.avatar} ${css.xs} ${threadAuthor.illustrated ? css.illus : ''}`.trim()}
                   />
                   <div>
                     <strong>{threadAuthor.name}</strong>
@@ -990,25 +991,25 @@ export function ChatView() {
                 <p>{activeThreadMsg.text}</p>
               </div>
 
-              <div class='ch-replies-rule'>
+              <div class={css.repliesRule}>
                 <span id='ch-thread-reply-label'>
                   {activeThreadMsg.replies.length} replies
                 </span>
               </div>
 
-              <div class='ch-thread-replies' id='ch-thread-replies'>
+              <div class={css.threadReplies} id='ch-thread-replies'>
                 {activeThreadMsg.replies.map((rep) => {
                   const rm = MEMBERS[rep.authorId] ?? MEMBERS.nina
                   return (
-                    <div key={rep.id} class='ch-t-reply'>
+                    <div key={rep.id} class={css.tReply}>
                       <img
                         src={rm.avatar}
                         alt=''
                         referrerPolicy='no-referrer'
-                        class={`ch-avatar xs ${rm.illustrated ? 'is-illus' : ''}`}
+                        class={`${css.avatar} ${css.xs} ${rm.illustrated ? css.illus : ''}`.trim()}
                       />
-                      <div class='ch-tr-body'>
-                        <div class='ch-tr-meta'>
+                      <div class={css.trBody}>
+                        <div class={css.trMeta}>
                           <strong>{rm.name}</strong>
                           <time>{rep.time}</time>
                         </div>
@@ -1016,7 +1017,7 @@ export function ChatView() {
                         {rep.photo && (
                           <button
                             type='button'
-                            class='ch-mini-photo'
+                            class={css.miniPhoto}
                             data-lightbox={rep.photo.url}
                             data-caption={rep.photo.caption}
                           >
@@ -1034,18 +1035,18 @@ export function ChatView() {
               </div>
             </div>
 
-            <div class='ch-thread-composer'>
+            <div class={css.threadComposer}>
               <textarea
                 id='ch-thread-input'
                 rows={1}
                 placeholder='Reply in thread…'
                 aria-label='Reply in thread'
               />
-              <div class='ch-tc-foot'>
+              <div class={css.tcFoot}>
                 <span>Enter to reply</span>
                 <button
                   type='button'
-                  class='ch-primary-btn sm'
+                  class={`${css.primaryBtn} ${css.sm}`}
                   id='ch-thread-send-btn'
                 >
                   Reply
@@ -1054,31 +1055,31 @@ export function ChatView() {
             </div>
           </div>
 
-          <div class='ch-ctx-view' id='ch-ctx-decisions' hidden>
-            <div class='ch-ctx-scroll' id='ch-decisions-list' />
+          <div class={css.ctxView} id='ch-ctx-decisions' hidden>
+            <div class={css.ctxScroll} id='ch-decisions-list' />
           </div>
 
-          <div class='ch-ctx-view' id='ch-ctx-files' hidden>
-            <div class='ch-ctx-scroll' id='ch-files-list' />
+          <div class={css.ctxView} id='ch-ctx-files' hidden>
+            <div class={css.ctxScroll} id='ch-files-list' />
           </div>
 
-          <div class='ch-ctx-view' id='ch-ctx-people' hidden>
-            <div class='ch-ctx-scroll' id='ch-people-list' />
+          <div class={css.ctxView} id='ch-ctx-people' hidden>
+            <div class={css.ctxScroll} id='ch-people-list' />
           </div>
         </aside>
 
         <div
-          class='ch-drawer-scrim'
+          class={css.drawerScrim}
           id='ch-drawer-scrim'
           hidden
         />
 
         <div
-          class='ch-emoji-pop'
+          class={css.emojiPop}
           id='ch-emoji-pop'
           hidden
         >
-          <div class='ch-ep-quick'>
+          <div class={css.epQuick}>
             {QUICK_EMOJIS.map((em) => (
               <button
                 key={em}
@@ -1090,9 +1091,9 @@ export function ChatView() {
             ))}
           </div>
           {Object.entries(EMOJI_CATS).map(([cat, list]) => (
-            <div key={cat} class='ch-ep-cat'>
+            <div key={cat} class={css.epCat}>
               <span>{cat}</span>
-              <div class='ch-ep-grid'>
+              <div class={css.epGrid}>
                 {list.map((em) => (
                   <button
                     key={em}
@@ -1108,23 +1109,23 @@ export function ChatView() {
         </div>
 
         <div
-          class='ch-modal-scrim'
+          class={css.modalScrim}
           id='ch-new-channel-modal'
           hidden
         >
-          <div class='ch-modal' role='dialog' aria-modal='true' aria-labelledby='ch-nc-title'>
-            <header class='ch-modal-head'>
+          <div class={css.modal} role='dialog' aria-modal='true' aria-labelledby='ch-nc-title'>
+            <header class={css.modalHead}>
               <h3 id='ch-nc-title'>Create channel</h3>
               <button
                 type='button'
-                class='ch-icon-btn sm'
+                class={`${css.iconBtn} ${css.sm}`}
                 data-close-modal='ch-new-channel-modal'
                 aria-label='Close dialog'
               >
                 <Icon name='x' size={14} />
               </button>
             </header>
-            <form id='ch-nc-form' class='ch-modal-form'>
+            <form id='ch-nc-form' class={css.modalForm}>
               <label>
                 <span>Channel name</span>
                 <input
@@ -1142,15 +1143,15 @@ export function ChatView() {
                   placeholder='What is this channel for?'
                 />
               </label>
-              <div class='ch-modal-actions'>
+              <div class={css.modalActions}>
                 <button
                   type='button'
-                  class='ch-ghost-btn'
+                  class={css.ghostBtn}
                   data-close-modal='ch-new-channel-modal'
                 >
                   Cancel
                 </button>
-                <button type='submit' class='ch-primary-btn'>
+                <button type='submit' class={css.primaryBtn}>
                   Create channel
                 </button>
               </div>
@@ -1159,23 +1160,23 @@ export function ChatView() {
         </div>
 
         <div
-          class='ch-modal-scrim'
+          class={css.modalScrim}
           id='ch-poll-modal'
           hidden
         >
-          <div class='ch-modal' role='dialog' aria-modal='true' aria-labelledby='ch-pm-title'>
-            <header class='ch-modal-head'>
+          <div class={css.modal} role='dialog' aria-modal='true' aria-labelledby='ch-pm-title'>
+            <header class={css.modalHead}>
               <h3 id='ch-pm-title'>New team poll</h3>
               <button
                 type='button'
-                class='ch-icon-btn sm'
+                class={`${css.iconBtn} ${css.sm}`}
                 data-close-modal='ch-poll-modal'
                 aria-label='Close dialog'
               >
                 <Icon name='x' size={14} />
               </button>
             </header>
-            <form id='ch-poll-form' class='ch-modal-form'>
+            <form id='ch-poll-form' class={css.modalForm}>
               <label>
                 <span>Question</span>
                 <input
@@ -1194,15 +1195,15 @@ export function ChatView() {
                   required
                 />
               </label>
-              <div class='ch-modal-actions'>
+              <div class={css.modalActions}>
                 <button
                   type='button'
-                  class='ch-ghost-btn'
+                  class={css.ghostBtn}
                   data-close-modal='ch-poll-modal'
                 >
                   Cancel
                 </button>
-                <button type='submit' class='ch-primary-btn'>
+                <button type='submit' class={css.primaryBtn}>
                   Post poll
                 </button>
               </div>
@@ -1211,19 +1212,19 @@ export function ChatView() {
         </div>
 
         <div
-          class='ch-lightbox'
+          class={css.lightbox}
           id='ch-lightbox'
           hidden
         >
           <button
             type='button'
-            class='ch-lb-close'
+            class={css.lbClose}
             id='ch-lb-close'
             aria-label='Close image preview'
           >
             <Icon name='x' size={18} />
           </button>
-          <figure class='ch-lb-figure'>
+          <figure class={css.lbFigure}>
             <img
               id='ch-lb-img'
               alt=''
@@ -1235,7 +1236,7 @@ export function ChatView() {
         </div>
 
         <div
-          class='ch-toast'
+          class={css.toast}
           id='ch-toast'
           role='status'
           aria-live='polite'

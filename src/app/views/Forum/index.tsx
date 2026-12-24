@@ -1,3 +1,4 @@
+import * as css from './style.css'
 import { Icon } from '#ui'
 import { Window } from '../Window/index.tsx'
 import * as browser from './browser.ts'
@@ -121,7 +122,7 @@ function renderInlineText(text: string): unknown[] {
       return (
         <button
           type='button'
-          class='fr-inline-ref'
+          class={css.inlineRef}
           data-open-thread={target?.id ?? ''}
         >
           {part}
@@ -136,7 +137,7 @@ function renderInlineText(text: string): unknown[] {
       return (
         <button
           type='button'
-          class='fr-inline-ref is-mention'
+          class={`${css.inlineRef} ${css.mention}`}
           data-open-member={member?.id ?? ''}
         >
           {part}
@@ -175,7 +176,7 @@ function ThreadQueueRow({
   return (
     <button
       type='button'
-      class='fr-q-row'
+      class={css.qRow}
       data-thread-id={thread.id}
       data-channel={thread.channel}
       data-kind={thread.kind}
@@ -184,8 +185,8 @@ function ThreadQueueRow({
       data-saved={thread.saved ? 'true' : 'false'}
       data-active={active ? 'true' : 'false'}
     >
-      <div class='fr-q-top'>
-        <span class={`fr-q-kind is-${thread.kind}`}>
+      <div class={css.qTop}>
+        <span class={`${css.qKind} ${css[thread.kind] ?? ''}`}>
           <Icon
             name={getKindIcon(thread.kind)}
             size={12}
@@ -194,7 +195,7 @@ function ThreadQueueRow({
         </span>
         {thread.pinned ? (
           <span
-            class='fr-q-pin'
+            class={css.qPin}
             title='Pinned thread'
           >
             <Icon
@@ -206,34 +207,34 @@ function ThreadQueueRow({
         ) : null}
         {thread.unread ? (
           <span
-            class='fr-q-unread-dot'
+            class={css.qUnreadDot}
             title='Unread'
           />
         ) : null}
-        <time class='fr-q-time'>{thread.time}</time>
+        <time class={css.qTime}>{thread.time}</time>
       </div>
 
-      <strong class='fr-q-title'>{thread.title}</strong>
-      <p class='fr-q-preview'>{thread.preview}</p>
+      <strong class={css.qTitle}>{thread.title}</strong>
+      <p class={css.qPreview}>{thread.preview}</p>
 
-      <div class='fr-q-foot'>
+      <div class={css.qFoot}>
         <div
-          class='fr-q-stack'
+          class={css.qStack}
           aria-hidden='true'
         >
           {participants.slice(0, 3).map(({ member }) => (
             <img
               src={member.avatar}
               alt=''
-              class={member.illustrated ? 'is-illus' : ''}
+              class={member.illustrated ? css.illus : undefined}
             />
           ))}
         </div>
-        <span class='fr-q-channel'>{getChannelLabel(thread.channel)}</span>
-        <span class='fr-q-spacer' />
+        <span class={css.qChannel}>{getChannelLabel(thread.channel)}</span>
+        <span class={css.qSpacer} />
         {thread.solved ? (
           <span
-            class='fr-q-solved'
+            class={css.qSolved}
             title={statusLabel}
           >
             <Icon
@@ -244,7 +245,7 @@ function ThreadQueueRow({
           </span>
         ) : null}
         <span
-          class='fr-q-stat'
+          class={css.qStat}
           title='Votes'
         >
           <Icon
@@ -255,7 +256,7 @@ function ThreadQueueRow({
           {thread.votes}
         </span>
         <span
-          class='fr-q-stat'
+          class={css.qStat}
           title='Replies'
           data-reply-count={thread.id}
         >
@@ -290,39 +291,39 @@ function ReplyNode({
   return (
     <article
       class={[
-        'fr-node',
-        isChild ? 'is-child' : '',
-        hasChildren ? 'has-children' : '',
-        reply.isSolution ? 'is-solution' : ''
+        css.node,
+        isChild ? css.child : '',
+        reply.isSolution ? css.solution : ''
       ]
         .filter(Boolean)
         .join(' ')}
       id={reply.isSolution ? 'accepted-solution' : reply.id}
       data-reply-id={reply.id}
+      data-has-children={hasChildren ? 'true' : undefined}
       data-collapsed='false'
     >
       {isChild ? (
         <>
           <button
             type='button'
-            class='fr-branch-elbow'
+            class={css.branchElbow}
             data-action='toggle-collapse'
             aria-label='Fold parent branch'
           />
           <button
             type='button'
-            class='fr-sibling-trunk'
+            class={css.siblingTrunk}
             data-action='toggle-collapse'
             aria-label='Fold parent branch'
           />
         </>
       ) : null}
 
-      <div class='fr-node-row'>
-        <div class='fr-node-gutter'>
+      <div class={css.nodeRow}>
+        <div class={css.nodeGutter}>
           <button
             type='button'
-            class='fr-av-btn'
+            class={css.avBtn}
             data-open-member={author.id}
             aria-label={`View ${author.name}'s profile`}
           >
@@ -330,16 +331,16 @@ function ReplyNode({
               src={author.avatar}
               alt={author.name}
               class={[
-                'fr-avatar',
-                isChild ? 'sm' : '',
-                author.illustrated ? 'is-illus' : ''
+                css.avatar,
+                isChild ? css.sm : '',
+                author.illustrated ? css.illus : ''
               ]
                 .filter(Boolean)
                 .join(' ')}
             />
             {author.online ? (
               <span
-                class={isChild ? 'fr-dot-online sm' : 'fr-dot-online'}
+                class={isChild ? `${css.dotOnline} ${css.sm}` : css.dotOnline}
                 aria-hidden='true'
               />
             ) : null}
@@ -348,45 +349,45 @@ function ReplyNode({
           {hasChildren ? (
             <button
               type='button'
-              class='fr-spine-btn'
+              class={css.spineBtn}
               data-action='toggle-collapse'
               aria-label={`Toggle replies under ${author.name}`}
               title='Fold branch'
             >
               <span
-                class='fr-spine-pill'
+                class={css.spinePill}
                 aria-hidden='true'
               >
-                <span class='ic-minus'>−</span>
-                <span class='ic-plus'>+</span>
+                <span class={css.icMinus}>−</span>
+                <span class={css.icPlus}>+</span>
               </span>
               <span
-                class='fr-spine-line'
+                class={css.spineLine}
                 aria-hidden='true'
               />
             </button>
           ) : null}
         </div>
 
-        <div class='fr-node-body'>
-          <div class='fr-byline'>
+        <div class={css.nodeBody}>
+          <div class={css.byline}>
             <button
               type='button'
-              class='fr-author-name'
+              class={css.authorName}
               data-open-member={author.id}
             >
               {author.name}
             </button>
             {reply.authorId === opAuthorId ? (
-              <span class='fr-role-tag'>Author</span>
+              <span class={css.roleTag}>Author</span>
             ) : author.role ? (
-              <span class='fr-role-tag is-subtle'>{author.role}</span>
+              <span class={`${css.roleTag} ${css.subtle}`}>{author.role}</span>
             ) : null}
-            <span class='fr-handle'>{author.handle}</span>
-            <span class='fr-sep'>·</span>
-            <time class='fr-time'>{reply.time}</time>
+            <span class={css.handle}>{author.handle}</span>
+            <span class={css.sep}>·</span>
+            <time class={css.time}>{reply.time}</time>
             {reply.isSolution ? (
-              <span class='fr-accepted-flag'>
+              <span class={css.acceptedFlag}>
                 <Icon
                   name='check-circle'
                   weight='fill'
@@ -397,14 +398,14 @@ function ReplyNode({
             ) : null}
           </div>
 
-          <div class='fr-prose'>
+          <div class={css.prose}>
             {reply.paragraphs.map((paragraph) => (
               <p>{renderInlineText(paragraph)}</p>
             ))}
             {reply.code ? (
-              <div class='fr-code-wrap'>
-                <div class='fr-code-top'>
-                  <span class='fr-code-file'>
+              <div class={css.codeWrap}>
+                <div class={css.codeTop}>
+                  <span class={css.codeFile}>
                     <Icon
                       name='code'
                       size={12}
@@ -413,7 +414,7 @@ function ReplyNode({
                   </span>
                   <button
                     type='button'
-                    class='fr-copy-code'
+                    class={css.copyCode}
                     data-action='copy-code'
                   >
                     <Icon
@@ -432,10 +433,10 @@ function ReplyNode({
             ) : null}
           </div>
 
-          <div class='fr-actions'>
+          <div class={css.actions}>
             <button
               type='button'
-              class='fr-act-vote'
+              class={css.actVote}
               data-action='vote-reply'
               data-reply-id={reply.id}
               aria-pressed={reply.upvoted ? 'true' : 'false'}
@@ -450,7 +451,7 @@ function ReplyNode({
             {(reply.reactions ?? []).map((react) => (
               <button
                 type='button'
-                class='fr-act-react'
+                class={css.actReact}
                 data-action='toggle-reaction'
                 data-reply-id={reply.id}
                 data-emoji={react.emoji}
@@ -461,7 +462,7 @@ function ReplyNode({
             ))}
             <button
               type='button'
-              class='fr-act-icon'
+              class={css.actIcon}
               data-action='open-react-picker'
               data-reply-id={reply.id}
               aria-label='Add reaction'
@@ -474,7 +475,7 @@ function ReplyNode({
             </button>
             <button
               type='button'
-              class='fr-act-plain'
+              class={css.actPlain}
               data-action='inline-reply'
               data-reply-id={reply.id}
             >
@@ -482,7 +483,7 @@ function ReplyNode({
             </button>
             <button
               type='button'
-              class='fr-act-plain'
+              class={css.actPlain}
               data-action='quote-reply'
               data-reply-id={reply.id}
             >
@@ -492,8 +493,8 @@ function ReplyNode({
               type='button'
               class={
                 reply.isSolution
-                  ? 'fr-act-plain is-solution-btn'
-                  : 'fr-act-plain'
+                  ? `${css.actPlain} ${css.solutionBtn}`
+                  : css.actPlain
               }
               data-action='mark-solution'
               data-reply-id={reply.id}
@@ -503,7 +504,7 @@ function ReplyNode({
             {hasChildren ? (
               <button
                 type='button'
-                class='fr-act-plain fr-collapse-inline'
+                class={`${css.actPlain} ${css.collapseInline}`}
                 data-action='toggle-collapse'
               >
                 Hide {descendantLabel}
@@ -514,25 +515,25 @@ function ReplyNode({
           {hasChildren ? (
             <button
               type='button'
-              class='fr-collapsed-stub'
+              class={css.collapsedStub}
               data-action='toggle-collapse'
             >
               <span
-                class='fr-stub-icon'
+                class={css.stubIcon}
                 aria-hidden='true'
               >
                 +
               </span>
-              <span class='fr-stub-text'>Show {descendantLabel}</span>
+              <span >Show {descendantLabel}</span>
             </button>
           ) : null}
         </div>
       </div>
 
       {hasChildren ? (
-        <div class='fr-children-collapse'>
-          <div class='fr-children-clip'>
-            <div class='fr-children'>
+        <div class={css.childrenCollapse}>
+          <div class={css.childrenClip}>
+            <div class={css.children}>
               {(reply.children ?? []).map((child) => (
                 <ReplyNode
                   reply={child}
@@ -560,7 +561,7 @@ export function ForumView() {
   return (
     <Window>
       <div
-        class='forum'
+        class={css.root}
         id='forum'
         data-zen='false'
         data-context-open='true'
@@ -570,24 +571,24 @@ export function ForumView() {
         onsubmit={browser.handleSubmit}
       >
         <aside
-          class='fr-list-pane'
+          class={css.listPane}
           id='fr-list-pane'
           aria-label='Threads queue'
         >
-          <header class='fr-list-head'>
-            <div class='fr-lh-copy'>
+          <header class={css.listHead}>
+            <div class={css.lhCopy}>
               <h2 id='fr-list-heading'>Discussions</h2>
               <span
-                class='fr-list-count'
+                class={css.listCount}
                 id='fr-list-count'
               >
                 {INITIAL_THREADS.length}
               </span>
             </div>
-            <div class='fr-lh-actions'>
+            <div class={css.lhActions}>
               <button
                 type='button'
-                class='fr-sort-cycle'
+                class={css.sortCycle}
                 id='fr-queue-sort'
                 title='Sort queue'
                 aria-label='Sort threads'
@@ -600,7 +601,7 @@ export function ForumView() {
               </button>
               <button
                 type='button'
-                class='fr-drawer-close'
+                class={css.drawerClose}
                 data-action='close-list'
                 aria-label='Close threads drawer'
               >
@@ -612,11 +613,11 @@ export function ForumView() {
             </div>
           </header>
 
-          <div class='fr-channels' role='tablist' aria-label='Channels'>
+          <div class={css.channels} role='tablist' aria-label='Channels'>
             {CHANNELS.map((ch) => (
               <button
                 type='button'
-                class='fr-ch-btn'
+                class={css.chBtn}
                 role='tab'
                 data-channel-filter={ch.id}
                 aria-selected={ch.id === 'all' ? 'true' : 'false'}
@@ -626,8 +627,8 @@ export function ForumView() {
             ))}
           </div>
 
-          <div class='fr-list-controls'>
-            <div class='fr-search'>
+          <div class={css.listControls}>
+            <div class={css.search}>
               <Icon
                 name='magnifying-glass'
                 size={13}
@@ -641,19 +642,19 @@ export function ForumView() {
             </div>
 
             <div
-              class='fr-status-tabs'
+              class={css.statusTabs}
               id='fr-status-tabs'
               role='tablist'
               aria-label='Status filter'
             >
               <span
-                class='fr-tab-glider'
+                class={css.tabGlider}
                 id='fr-tab-glider'
                 aria-hidden='true'
               />
               <button
                 type='button'
-                class='fr-st-btn'
+                class={css.stBtn}
                 data-list-filter='all'
                 data-active='true'
               >
@@ -661,21 +662,21 @@ export function ForumView() {
               </button>
               <button
                 type='button'
-                class='fr-st-btn'
+                class={css.stBtn}
                 data-list-filter='unread'
               >
                 Unread{unreadTotal > 0 ? ` (${unreadTotal})` : ''}
               </button>
               <button
                 type='button'
-                class='fr-st-btn'
+                class={css.stBtn}
                 data-list-filter='solved'
               >
                 Solved
               </button>
               <button
                 type='button'
-                class='fr-st-btn'
+                class={css.stBtn}
                 data-list-filter='saved'
               >
                 Saved
@@ -684,7 +685,7 @@ export function ForumView() {
           </div>
 
           <div
-            class='fr-queue'
+            class={css.queue}
             id='fr-queue'
           >
             {INITIAL_THREADS.map((thread, idx) => (
@@ -696,7 +697,7 @@ export function ForumView() {
           </div>
 
           <div
-            class='fr-list-empty'
+            class={css.listEmpty}
             id='fr-list-empty'
             hidden
           >
@@ -707,7 +708,7 @@ export function ForumView() {
             <p>No threads match this filter.</p>
             <button
               type='button'
-              class='fr-reset-btn'
+              class={css.resetBtn}
               id='fr-reset-filters'
             >
               Reset filters
@@ -716,18 +717,18 @@ export function ForumView() {
         </aside>
 
         <main
-          class='fr-reading-pane'
+          class={css.readingPane}
           id='fr-reading-pane'
         >
           <header
-            class='fr-pane-bar'
+            class={css.paneBar}
             id='fr-pane-bar'
             data-scrolled='false'
           >
-            <div class='fr-pb-left'>
+            <div class={css.pbLeft}>
               <button
                 type='button'
-                class='fr-icon-btn fr-mobile-list-btn'
+                class={`${css.iconBtn} ${css.mobileListBtn}`}
                 data-action='open-list'
                 aria-label='Open threads list'
               >
@@ -739,7 +740,7 @@ export function ForumView() {
 
               <button
                 type='button'
-                class='fr-icon-btn fr-zen-desktop'
+                class={`${css.iconBtn} ${css.zenDesktop}`}
                 id='fr-zen-btn'
                 aria-pressed='false'
                 title='Focus mode (F)'
@@ -751,15 +752,15 @@ export function ForumView() {
                 />
               </button>
 
-              <div class='fr-pb-title-stack'>
+              <div class={css.pbTitleStack}>
                 <span
-                  class='fr-pb-crumb'
+                  class={css.pbCrumb}
                   id='fr-pane-crumb'
                 >
                   {getChannelLabel(initialThread.channel)} · {initialThread.num}
                 </span>
                 <span
-                  class='fr-pb-live-title'
+                  class={css.pbLiveTitle}
                   id='fr-pane-live-title'
                 >
                   {initialThread.title}
@@ -769,8 +770,8 @@ export function ForumView() {
               <span
                 class={
                   initialThread.solved
-                    ? 'fr-pb-status is-solved'
-                    : 'fr-pb-status'
+                    ? `${css.pbStatus} ${css.solved}`
+                    : css.pbStatus
                 }
                 id='fr-pane-status'
               >
@@ -778,10 +779,10 @@ export function ForumView() {
               </span>
             </div>
 
-            <div class='fr-pb-right'>
+            <div class={css.pbRight}>
               <button
                 type='button'
-                class='fr-jump-btn'
+                class={css.jumpBtn}
                 id='fr-jump-solution'
                 hidden={!initialThread.solved}
                 title='Jump to accepted answer (H)'
@@ -797,7 +798,7 @@ export function ForumView() {
 
               <button
                 type='button'
-                class='fr-new-btn'
+                class={css.newBtn}
                 data-action='new-thread'
                 title='New thread (N)'
                 aria-label='New thread'
@@ -811,7 +812,7 @@ export function ForumView() {
 
               <button
                 type='button'
-                class='fr-icon-btn'
+                class={css.iconBtn}
                 id='fr-watch-btn'
                 aria-pressed='true'
                 title='Watching thread'
@@ -826,7 +827,7 @@ export function ForumView() {
 
               <button
                 type='button'
-                class='fr-icon-btn'
+                class={css.iconBtn}
                 id='fr-bookmark-btn'
                 aria-pressed={initialThread.saved ? 'true' : 'false'}
                 title='Bookmark thread'
@@ -841,7 +842,7 @@ export function ForumView() {
 
               <button
                 type='button'
-                class='fr-icon-btn'
+                class={css.iconBtn}
                 id='fr-copy-link'
                 title='Copy link'
                 aria-label='Copy thread link'
@@ -854,7 +855,7 @@ export function ForumView() {
 
               <button
                 type='button'
-                class='fr-icon-btn'
+                class={css.iconBtn}
                 id='fr-context-btn'
                 aria-pressed='true'
                 title='Toggle context panel'
@@ -868,42 +869,42 @@ export function ForumView() {
             </div>
 
             <div
-              class='fr-read-progress'
+              class={css.readProgress}
               id='fr-read-progress'
               aria-hidden='true'
             />
           </header>
 
           <div
-            class='fr-thread-scroll'
+            class={css.threadScroll}
             id='fr-thread-scroll'
             onscroll={browser.syncThreadScroll}
           >
             <div
-              class='fr-reading-column'
+              class={css.readingColumn}
               id='fr-reading-column'
             >
               <header
-                class='fr-thread-head'
+                class={css.threadHead}
                 id='fr-thread-head'
               >
                 <div
-                  class='fr-thread-eyebrow'
+                  class={css.threadEyebrow}
                   id='fr-thread-eyebrow'
                 >
-                  <span class={`fr-kind-badge is-${initialThread.kind}`}>
+                  <span class={`${css.kindBadge} ${css[initialThread.kind] ?? ''}`}>
                     <Icon
                       name={getKindIcon(initialThread.kind)}
                       size={12}
                     />
                     {getKindLabel(initialThread.kind)}
                   </span>
-                  <span class='fr-eyebrow-ch'>
+                  <span >
                     {getChannelLabel(initialThread.channel)}
                   </span>
-                  <span class='fr-eyebrow-num'>{initialThread.num}</span>
+                  <span >{initialThread.num}</span>
                   {initialThread.pinned ? (
-                    <span class='fr-eyebrow-pin'>
+                    <span class={css.eyebrowPin}>
                       <Icon
                         name='push-pin-simple'
                         weight='fill'
@@ -917,7 +918,7 @@ export function ForumView() {
                 <h1 id='fr-thread-title'>{initialThread.title}</h1>
 
                 <div
-                  class='fr-thread-meta'
+                  class={css.threadMeta}
                   id='fr-thread-meta'
                 >
                   <span id='fr-meta-replies'>
@@ -931,7 +932,7 @@ export function ForumView() {
                   <span id='fr-meta-updated'>{initialThread.updatedLabel}</span>
                   <button
                     type='button'
-                    class='fr-meta-read-toggle'
+                    class={css.metaReadToggle}
                     id='fr-toggle-unread'
                   >
                     Mark unread
@@ -940,14 +941,14 @@ export function ForumView() {
               </header>
 
               <article
-                class='fr-node fr-op-node'
+                class={css.node}
                 id='fr-thread-op'
               >
-                <div class='fr-node-row'>
-                  <div class='fr-node-gutter'>
+                <div class={css.nodeRow}>
+                  <div class={css.nodeGutter}>
                     <button
                       type='button'
-                      class='fr-av-btn'
+                      class={css.avBtn}
                       data-open-member={opAuthor.id}
                       aria-label={`View ${opAuthor.name}'s profile`}
                     >
@@ -956,38 +957,38 @@ export function ForumView() {
                         alt={opAuthor.name}
                         class={
                           opAuthor.illustrated
-                            ? 'fr-avatar is-illus'
-                            : 'fr-avatar'
+                            ? `${css.avatar} ${css.illus}`
+                            : css.avatar
                         }
                       />
                       {opAuthor.online ? (
                         <span
-                          class='fr-dot-online'
+                          class={css.dotOnline}
                           aria-hidden='true'
                         />
                       ) : null}
                     </button>
                   </div>
 
-                  <div class='fr-node-body'>
-                    <div class='fr-byline'>
+                  <div class={css.nodeBody}>
+                    <div class={css.byline}>
                       <button
                         type='button'
-                        class='fr-author-name'
+                        class={css.authorName}
                         data-open-member={opAuthor.id}
                       >
                         {opAuthor.name}
                       </button>
-                      <span class='fr-role-tag'>Author</span>
-                      <span class='fr-handle'>{opAuthor.handle}</span>
-                      <span class='fr-sep'>·</span>
-                      <time class='fr-time'>
+                      <span class={css.roleTag}>Author</span>
+                      <span class={css.handle}>{opAuthor.handle}</span>
+                      <span class={css.sep}>·</span>
+                      <time class={css.time}>
                         {initialThread.createdLabel}
                       </time>
                     </div>
 
                     <div
-                      class='fr-prose'
+                      class={css.prose}
                       id='fr-op-prose'
                     >
                       {initialThread.opParagraphs.map((paragraph) => (
@@ -995,15 +996,15 @@ export function ForumView() {
                       ))}
 
                       {initialThread.figure ? (
-                        <figure class='fr-figure'>
-                          <div class='fr-figure-frame'>
+                        <figure class={css.figure}>
+                          <div class={css.figureFrame}>
                             <img
                               src={initialThread.figure.src}
                               alt={initialThread.figure.alt}
                             />
                             <button
                               type='button'
-                              class='fr-alt-badge'
+                              class={css.altBadge}
                               data-action='open-alt'
                               data-alt={initialThread.figure.alt}
                               aria-label='Read image description'
@@ -1018,9 +1019,9 @@ export function ForumView() {
                       ) : null}
 
                       {initialThread.code ? (
-                        <div class='fr-code-wrap'>
-                          <div class='fr-code-top'>
-                            <span class='fr-code-file'>
+                        <div class={css.codeWrap}>
+                          <div class={css.codeTop}>
+                            <span class={css.codeFile}>
                               <Icon
                                 name='code'
                                 size={12}
@@ -1029,7 +1030,7 @@ export function ForumView() {
                             </span>
                             <button
                               type='button'
-                              class='fr-copy-code'
+                              class={css.copyCode}
                               data-action='copy-code'
                             >
                               <Icon
@@ -1049,12 +1050,12 @@ export function ForumView() {
                     </div>
 
                     <div
-                      class='fr-actions'
+                      class={css.actions}
                       id='fr-op-actions'
                     >
                       <button
                         type='button'
-                        class='fr-act-vote'
+                        class={css.actVote}
                         data-action='vote-op'
                         aria-pressed={initialThread.upvoted ? 'true' : 'false'}
                       >
@@ -1068,7 +1069,7 @@ export function ForumView() {
                       {initialThread.reactions.map((react) => (
                         <button
                           type='button'
-                          class='fr-act-react'
+                          class={css.actReact}
                           data-action='toggle-op-reaction'
                           data-emoji={react.emoji}
                           aria-pressed={react.active ? 'true' : 'false'}
@@ -1078,7 +1079,7 @@ export function ForumView() {
                       ))}
                       <button
                         type='button'
-                        class='fr-act-icon'
+                        class={css.actIcon}
                         data-action='open-react-picker'
                         data-target-op='true'
                         aria-label='Add reaction'
@@ -1091,7 +1092,7 @@ export function ForumView() {
                       </button>
                       <button
                         type='button'
-                        class='fr-act-plain'
+                        class={css.actPlain}
                         data-action='reply-top'
                       >
                         Reply
@@ -1104,12 +1105,12 @@ export function ForumView() {
               <div id='fr-poll-mount' />
 
               <div
-                class='fr-solution-summary'
+                class={css.solutionSummary}
                 id='fr-solution-summary'
                 hidden={!solution || !solutionAuthor}
               >
-                <div class='fr-sol-head'>
-                  <span class='fr-sol-label'>
+                <div class={css.solHead}>
+                  <span class={css.solLabel}>
                     <Icon
                       name='check-circle'
                       weight='fill'
@@ -1120,7 +1121,7 @@ export function ForumView() {
                   </span>
                   <button
                     type='button'
-                    class='fr-sol-jump'
+                    class={css.solJump}
                     data-action='jump-solution'
                   >
                     Jump to reply
@@ -1135,28 +1136,28 @@ export function ForumView() {
                 </p>
               </div>
 
-              <div class='fr-replies-bar'>
+              <div class={css.repliesBar}>
                 <span
-                  class='fr-replies-label'
+                  
                   id='fr-replies-label'
                 >
                   {totalReplies} {totalReplies === 1 ? 'reply' : 'replies'}
                 </span>
                 <span
-                  class='fr-replies-line'
+                  class={css.repliesLine}
                   aria-hidden='true'
                 />
-                <div class='fr-reply-sorts'>
+                <div class={css.replySorts}>
                   <button
                     type='button'
-                    class='fr-sort-chip'
+                    class={css.sortChip}
                     id='fr-collapse-all'
                   >
                     Collapse all
                   </button>
                   <button
                     type='button'
-                    class='fr-sort-chip'
+                    class={css.sortChip}
                     data-reply-sort='oldest'
                     data-active='true'
                   >
@@ -1164,14 +1165,14 @@ export function ForumView() {
                   </button>
                   <button
                     type='button'
-                    class='fr-sort-chip'
+                    class={css.sortChip}
                     data-reply-sort='newest'
                   >
                     Newest
                   </button>
                   <button
                     type='button'
-                    class='fr-sort-chip'
+                    class={css.sortChip}
                     data-reply-sort='top'
                   >
                     Top
@@ -1180,7 +1181,7 @@ export function ForumView() {
               </div>
 
               <div
-                class='fr-replies-container'
+                class={css.repliesContainer}
                 id='fr-replies-container'
               >
                 {initialThread.replies.map((reply) => (
@@ -1193,12 +1194,12 @@ export function ForumView() {
               </div>
 
               <section
-                class='fr-composer'
+                class={css.composer}
                 id='fr-composer'
                 aria-label='Write a reply'
               >
                 <div
-                  class='fr-quote-banner'
+                  class={css.quoteBanner}
                   id='fr-quote-banner'
                   hidden
                 >
@@ -1209,7 +1210,7 @@ export function ForumView() {
                   <span id='fr-quote-label'>Quoting</span>
                   <button
                     type='button'
-                    class='fr-quote-dismiss'
+                    class={css.quoteDismiss}
                     id='fr-quote-dismiss'
                     aria-label='Remove quote'
                   >
@@ -1220,22 +1221,22 @@ export function ForumView() {
                   </button>
                 </div>
 
-                <div class='fr-comp-top'>
-                  <div class='fr-comp-who'>
+                <div class={css.compTop}>
+                  <div class={css.compWho}>
                     <img
                       src={MEMBERS[CURRENT_USER_ID].avatar}
                       alt={MEMBERS[CURRENT_USER_ID].name}
-                      class='fr-avatar xs'
+                      class={`${css.avatar} ${css.xs}`}
                     />
                     <span>
                       Reply as <strong>{MEMBERS[CURRENT_USER_ID].name}</strong>
                     </span>
                   </div>
 
-                  <div class='fr-comp-tools'>
+                  <div class={css.compTools}>
                     <button
                       type='button'
-                      class='fr-tool-btn'
+                      class={css.toolBtn}
                       data-md-wrap='**'
                       title='Bold'
                       aria-label='Bold'
@@ -1244,7 +1245,7 @@ export function ForumView() {
                     </button>
                     <button
                       type='button'
-                      class='fr-tool-btn is-italic'
+                      class={`${css.toolBtn} ${css.italic}`}
                       data-md-wrap='*'
                       title='Italic'
                       aria-label='Italic'
@@ -1253,7 +1254,7 @@ export function ForumView() {
                     </button>
                     <button
                       type='button'
-                      class='fr-tool-btn'
+                      class={css.toolBtn}
                       data-md-wrap='`'
                       title='Inline code'
                       aria-label='Inline code'
@@ -1265,7 +1266,7 @@ export function ForumView() {
                     </button>
                     <button
                       type='button'
-                      class='fr-tool-btn'
+                      class={css.toolBtn}
                       data-md-prefix='> '
                       title='Blockquote'
                       aria-label='Blockquote'
@@ -1278,12 +1279,12 @@ export function ForumView() {
                   </div>
 
                   <div
-                    class='fr-comp-tabs'
+                    class={css.compTabs}
                     role='tablist'
                   >
                     <button
                       type='button'
-                      class='fr-ct-btn'
+                      class={css.ctBtn}
                       data-comp-mode='write'
                       data-active='true'
                     >
@@ -1291,7 +1292,7 @@ export function ForumView() {
                     </button>
                     <button
                       type='button'
-                      class='fr-ct-btn'
+                      class={css.ctBtn}
                       data-comp-mode='preview'
                     >
                       Preview
@@ -1299,7 +1300,7 @@ export function ForumView() {
                   </div>
                 </div>
 
-                <div class='fr-comp-field'>
+                <div class={css.compField}>
                   <textarea
                     id='fr-reply-input'
                     rows={4}
@@ -1307,25 +1308,25 @@ export function ForumView() {
                     aria-label='Reply text'
                   />
                   <div
-                    class='fr-autocomplete'
+                    class={css.autocomplete}
                     id='fr-reply-ac'
                     hidden
                   />
                 </div>
 
                 <div
-                  class='fr-reply-preview fr-prose'
+                  class={`${css.replyPreview} ${css.prose}`}
                   id='fr-reply-preview'
                   hidden
                 />
 
-                <footer class='fr-comp-foot'>
-                  <span class='fr-comp-hint'>
+                <footer class={css.compFoot}>
+                  <span class={css.compHint}>
                     Ctrl/Cmd + Enter to post · @mention · #thread
                   </span>
                   <button
                     type='button'
-                    class='fr-submit-btn'
+                    class={css.submitBtn}
                     id='fr-post-reply'
                   >
                     Post reply
@@ -1337,15 +1338,15 @@ export function ForumView() {
         </main>
 
         <aside
-          class='fr-context-pane'
+          class={css.contextPane}
           id='fr-context-pane'
           aria-label='Thread context'
         >
-          <header class='fr-ctx-head'>
+          <header class={css.ctxHead}>
             <span id='fr-ctx-title'>Thread context</span>
             <button
               type='button'
-              class='fr-drawer-close'
+              class={css.drawerClose}
               data-action='close-context'
               aria-label='Close context panel'
             >
@@ -1357,21 +1358,21 @@ export function ForumView() {
           </header>
 
           <div
-            class='fr-ctx-body'
+            class={css.ctxBody}
             id='fr-ctx-overview'
           >
-            <section class='fr-ctx-section'>
-              <div class='fr-ctx-label-row'>
+            <section class={css.ctxSection}>
+              <div class={css.ctxLabelRow}>
                 <h3>Outline</h3>
               </div>
               <nav
-                class='fr-outline'
+                class={css.outline}
                 id='fr-outline'
                 aria-label='Thread sections'
               >
                 <button
                   type='button'
-                  class='fr-outline-btn'
+                  class={css.outlineBtn}
                   data-jump-anchor='fr-thread-head'
                 >
                   Original post
@@ -1379,7 +1380,7 @@ export function ForumView() {
                 {solution ? (
                   <button
                     type='button'
-                    class='fr-outline-btn is-solved'
+                    class={`${css.outlineBtn} ${css.solved}`}
                     data-jump-anchor='accepted-solution'
                   >
                     Accepted answer
@@ -1387,14 +1388,14 @@ export function ForumView() {
                 ) : null}
                 <button
                   type='button'
-                  class='fr-outline-btn'
+                  class={css.outlineBtn}
                   data-jump-anchor='fr-replies-container'
                 >
                   Replies ({totalReplies})
                 </button>
                 <button
                   type='button'
-                  class='fr-outline-btn'
+                  class={css.outlineBtn}
                   data-jump-anchor='fr-composer'
                 >
                   Write reply
@@ -1402,19 +1403,19 @@ export function ForumView() {
               </nav>
             </section>
 
-            <section class='fr-ctx-section'>
-              <div class='fr-ctx-label-row'>
+            <section class={css.ctxSection}>
+              <div class={css.ctxLabelRow}>
                 <h3>Participants</h3>
-                <span class='fr-ctx-count'>{participants.length}</span>
+                <span class={css.ctxCount}>{participants.length}</span>
               </div>
               <div
-                class='fr-participants'
+                class={css.participants}
                 id='fr-participants'
               >
                 {participants.map(({ member, count }) => (
                   <button
                     type='button'
-                    class='fr-participant-row'
+                    class={css.participantRow}
                     data-open-member={member.id}
                   >
                     <img
@@ -1422,26 +1423,26 @@ export function ForumView() {
                       alt={member.name}
                       class={
                         member.illustrated
-                          ? 'fr-avatar sm is-illus'
-                          : 'fr-avatar sm'
+                          ? `${css.avatar} ${css.sm} ${css.illus}`
+                          : `${css.avatar} ${css.sm}`
                       }
                     />
-                    <span class='fr-p-copy'>
+                    <span class={css.pCopy}>
                       <strong>{member.name}</strong>
                       <span>{member.role ?? member.handle}</span>
                     </span>
-                    <span class='fr-p-count'>{count}</span>
+                    <span class={css.pCount}>{count}</span>
                   </button>
                 ))}
               </div>
             </section>
 
-            <section class='fr-ctx-section'>
-              <div class='fr-ctx-label-row'>
+            <section class={css.ctxSection}>
+              <div class={css.ctxLabelRow}>
                 <h3>Related threads</h3>
               </div>
               <div
-                class='fr-related'
+                class={css.related}
                 id='fr-related'
               >
                 {initialThread.relatedIds.map((rid) => {
@@ -1452,29 +1453,29 @@ export function ForumView() {
                   return (
                     <button
                       type='button'
-                      class='fr-related-row'
+                      class={css.relatedRow}
                       data-open-thread={target.id}
                     >
-                      <span class='fr-rel-num'>{target.num}</span>
-                      <span class='fr-rel-title'>{target.title}</span>
+                      <span class={css.relNum}>{target.num}</span>
+                      <span class={css.relTitle}>{target.title}</span>
                     </button>
                   )
                 })}
               </div>
             </section>
 
-            <section class='fr-ctx-section'>
-              <div class='fr-ctx-label-row'>
+            <section class={css.ctxSection}>
+              <div class={css.ctxLabelRow}>
                 <h3>Topics</h3>
               </div>
               <div
-                class='fr-tags'
+                class={css.tags}
                 id='fr-ctx-tags'
               >
                 {initialThread.tags.map((tag) => (
                   <button
                     type='button'
-                    class='fr-tag-chip'
+                    class={css.tagChip}
                     data-filter-tag={tag}
                   >
                     #{tag}
@@ -1483,7 +1484,7 @@ export function ForumView() {
               </div>
             </section>
 
-            <p class='fr-ctx-tip'>
+            <p class={css.ctxTip}>
               Press <code>F</code> for focus mode, <code>H</code> for
               answer, <code>↑/↓</code> to step threads, or <code>⌘K</code>{' '}
               for commands.
@@ -1491,14 +1492,14 @@ export function ForumView() {
           </div>
 
           <div
-            class='fr-ctx-body'
+            class={css.ctxBody}
             id='fr-ctx-profile'
             hidden
           />
         </aside>
 
         <div
-          class='fr-popover'
+          class={css.popover}
           id='fr-react-popover'
           hidden
           role='menu'
@@ -1507,7 +1508,7 @@ export function ForumView() {
           {REACTION_CHOICES.map((emoji) => (
             <button
               type='button'
-              class='fr-emoji-opt'
+              class={css.emojiOpt}
               data-pick-emoji={emoji}
               aria-label={`React with ${emoji}`}
             >
@@ -1517,13 +1518,13 @@ export function ForumView() {
         </div>
 
         <div
-          class='fr-alt-popover'
+          class={css.altPopover}
           id='fr-alt-popover'
           hidden
           role='dialog'
           aria-label='Image description'
         >
-          <div class='fr-alt-head'>
+          <div class={css.altHead}>
             <span>Image description</span>
             <button
               type='button'
@@ -1540,7 +1541,7 @@ export function ForumView() {
         </div>
 
         <div
-          class='fr-modal-backdrop'
+          class={css.modalBackdrop}
           id='fr-new-thread-modal'
           hidden
           role='dialog'
@@ -1548,14 +1549,14 @@ export function ForumView() {
           aria-labelledby='fr-nt-heading'
         >
           <form
-            class='fr-nt-box'
+            class={css.ntBox}
             id='fr-new-thread-form'
           >
-            <div class='fr-nt-head'>
+            <div class={css.ntHead}>
               <h3 id='fr-nt-heading'>New thread</h3>
               <button
                 type='button'
-                class='fr-nt-close'
+                class={css.ntClose}
                 data-action='close-new-thread'
                 aria-label='Close modal'
               >
@@ -1566,9 +1567,9 @@ export function ForumView() {
               </button>
             </div>
 
-            <div class='fr-nt-body'>
-              <div class='fr-nt-row'>
-                <label class='fr-nt-field'>
+            <div class={css.ntBody}>
+              <div class={css.ntRow}>
+                <label class={css.ntField}>
                   <span>Channel</span>
                   <select id='fr-nt-channel'>
                     {CHANNELS.filter((c) => c.id !== 'all').map((c) => (
@@ -1577,7 +1578,7 @@ export function ForumView() {
                   </select>
                 </label>
 
-                <label class='fr-nt-field'>
+                <label class={css.ntField}>
                   <span>Format</span>
                   <select id='fr-nt-kind'>
                     <option value='discussion'>Discussion</option>
@@ -1601,10 +1602,10 @@ export function ForumView() {
                 required
               />
 
-              <div class='fr-nt-code-toggle'>
+              <div >
                 <button
                   type='button'
-                  class='fr-nt-add-code'
+                  class={css.ntAddCode}
                   id='fr-nt-add-code'
                 >
                   <Icon
@@ -1616,7 +1617,7 @@ export function ForumView() {
               </div>
 
               <div
-                class='fr-nt-code-fields'
+                class={css.ntCodeFields}
                 id='fr-nt-code-fields'
                 hidden
               >
@@ -1633,17 +1634,17 @@ export function ForumView() {
               </div>
             </div>
 
-            <div class='fr-nt-foot'>
+            <div class={css.ntFoot}>
               <button
                 type='button'
-                class='fr-nt-cancel'
+                class={css.ntCancel}
                 data-action='close-new-thread'
               >
                 Cancel
               </button>
               <button
                 type='submit'
-                class='fr-submit-btn'
+                class={css.submitBtn}
               >
                 Publish thread
               </button>
@@ -1652,21 +1653,21 @@ export function ForumView() {
         </div>
 
         <div
-          class='fr-drawer-scrim'
+          class={css.drawerScrim}
           id='fr-drawer-scrim'
           hidden
         />
 
         <div
-          class='fr-palette-backdrop'
+          class={css.paletteBackdrop}
           id='fr-palette'
           hidden
           role='dialog'
           aria-modal='true'
           aria-label='Command palette'
         >
-          <div class='fr-palette-box'>
-            <div class='fr-pal-input-row'>
+          <div class={css.paletteBox}>
+            <div class={css.palInputRow}>
               <Icon
                 name='magnifying-glass'
                 size={15}
@@ -1680,7 +1681,7 @@ export function ForumView() {
               <kbd>ESC</kbd>
             </div>
             <div
-              class='fr-pal-list'
+              class={css.palList}
               id='fr-palette-list'
             />
           </div>

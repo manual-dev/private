@@ -1,8 +1,9 @@
+import { createCssPlugin } from './css.ts'
 import { publicPlugin } from './public.ts'
 import { relativeViewDir } from './shared.ts'
 import { discoverViewAssetGraph } from './views.ts'
 
-import { mkdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 
 export type AssetManifest = Record<string, string>
@@ -15,6 +16,8 @@ const defaultManifestPath = resolve(rootDir, 'dist/manifest.json')
 const defaultClientEntry = resolve(frameworkDir, 'client/client.ts')
 const defaultEventsClient = resolve(frameworkDir, 'client/events.ts')
 const watchFilePattern = /\.(?:css|ts|tsx|js|jsx|mjs)$/
+const cssModulePrefix = 'css-module:'
+const cssModuleSuffix = '.module.css'
 
 function toImportSpecifier(
   fromFile: string,
@@ -43,10 +46,17 @@ function buildCssEntrySource(
 function buildJsEntrySource(
   entryPath: string,
   scripts: string[],
+  stylesheets: string[],
   viewsRoot: string
 ): string {
   const lines: string[] = []
   let hasBrowserModules = false
+
+  for (const file of stylesheets) {
+    lines.push(
+      `import ${JSON.stringify(toImportSpecifier(entryPath, file))}`
+    )
+  }
 
   for (const [index, file] of scripts.entries()) {
     const scope = relativeViewDir(viewsRoot, dirname(file))
@@ -83,9 +93,22 @@ function toStaticUrl(outputPath: string): string {
   return `/static/${rel}`
 }
 
+function toWatchFile(input: string): string {
+  if (input.startsWith(cssModulePrefix)) {
+    const modulePath = input.slice(cssModulePrefix.length)
+
+    return modulePath.endsWith(cssModuleSuffix)
+      ? `${modulePath.slice(0, -cssModuleSuffix.length)}.css`
+      : modulePath
+  }
+
+  return resolve(input)
+}
+
 function collectManifest(
-  outputs: Record<string, { entryPoint?: string }>,
-  logicalUrls: ReadonlyMap<string, string>
+  outputs: Record<string, { entryPoint?: string; cssBundle?: string }>,
+  logicalUrls: ReadonlyMap<string, string>,
+  cssBundleUrls: ReadonlyMap<string, string>
 ): AssetManifest {
   const manifest: AssetManifest = {}
 
@@ -94,10 +117,21 @@ function collectManifest(
       continue
     }
 
-    const logicalUrl = logicalUrls.get(resolve(meta.entryPoint))
+    const entryPath = resolve(meta.entryPoint)
+    const logicalUrl = logicalUrls.get(entryPath)
 
-    if (logicalUrl) {
+    if (
+      logicalUrl &&
+      ((logicalUrl.endsWith('.js') && outputPath.endsWith('.js')) ||
+        (logicalUrl.endsWith('.css') && outputPath.endsWith('.css')))
+    ) {
       manifest[logicalUrl] = toStaticUrl(outputPath)
+    }
+
+    const cssLogicalUrl = cssBundleUrls.get(entryPath)
+
+    if (cssLogicalUrl && meta.cssBundle) {
+      manifest[cssLogicalUrl] = toStaticUrl(meta.cssBundle)
     }
   }
 
@@ -122,49 +156,50 @@ export async function buildClientAssets(
   const virtualEntries: Array<{
     path: string
     logicalUrl: string
+    cssBundleUrl?: string
     contents: string
   }> = []
-
-  if (graph.root.stylesheets.length) {
-    const entry = resolve(viewsRoot, '@Root/bundle.css')
-
-    virtualEntries.push({
-      path: entry,
-      logicalUrl: '/static/@Root/style.css',
-      contents: buildCssEntrySource(entry, graph.root.stylesheets)
-    })
-  }
 
   const rootJsEntry = resolve(viewsRoot, 'client.js')
 
   virtualEntries.push({
     path: rootJsEntry,
     logicalUrl: '/static/client.js',
+    cssBundleUrl: graph.root.stylesheets.length
+      ? '/static/@Root/style.css'
+      : undefined,
     contents: buildJsEntrySource(
       rootJsEntry,
       [defaultClientEntry, ...graph.root.scripts],
+      graph.root.stylesheets,
       viewsRoot
     )
   })
 
   for (const route of graph.routes) {
-    if (route.stylesheets.length) {
-      const entry = resolve(viewsRoot, route.rel, 'bundle.css')
-
-      virtualEntries.push({
-        path: entry,
-        logicalUrl: `/static/${route.rel}/style.css`,
-        contents: buildCssEntrySource(entry, route.stylesheets)
-      })
-    }
-
     if (route.scripts.length) {
       const entry = resolve(viewsRoot, route.rel, 'bundle.js')
 
       virtualEntries.push({
         path: entry,
         logicalUrl: `/static/${route.rel}/browser.js`,
-        contents: buildJsEntrySource(entry, route.scripts, viewsRoot)
+        cssBundleUrl: route.stylesheets.length
+          ? `/static/${route.rel}/style.css`
+          : undefined,
+        contents: buildJsEntrySource(
+          entry,
+          route.scripts,
+          route.stylesheets,
+          viewsRoot
+        )
+      })
+    } else if (route.stylesheets.length) {
+      const entry = resolve(viewsRoot, route.rel, 'bundle.css')
+
+      virtualEntries.push({
+        path: entry,
+        logicalUrl: `/static/${route.rel}/style.css`,
+        contents: buildCssEntrySource(entry, route.stylesheets)
       })
     }
   }
@@ -176,6 +211,11 @@ export async function buildClientAssets(
   const logicalUrls = new Map(
     virtualEntries.map((entry) => [entry.path, entry.logicalUrl])
   )
+  const cssBundleUrls = new Map(
+    virtualEntries
+      .filter((entry) => entry.cssBundleUrl)
+      .map((entry) => [entry.path, entry.cssBundleUrl!])
+  )
 
   rmSync(staticDir, { recursive: true, force: true })
   mkdirSync(staticDir, { recursive: true })
@@ -183,7 +223,7 @@ export async function buildClientAssets(
   const result = await Bun.build({
     entrypoints,
     files,
-    plugins: [publicPlugin],
+    plugins: [publicPlugin, createCssPlugin(viewsRoot)],
     root: viewsRoot,
     outdir: staticDir,
     target: 'browser',
@@ -209,7 +249,8 @@ export async function buildClientAssets(
 
   const manifest = collectManifest(
     result.metafile?.outputs ?? {},
-    logicalUrls
+    logicalUrls,
+    cssBundleUrls
   )
 
   await Bun.write(
@@ -218,14 +259,20 @@ export async function buildClientAssets(
   )
 
   for (const input of Object.keys(result.metafile?.inputs ?? {})) {
-    const file = resolve(input)
+    const file = toWatchFile(input)
 
     if (
       !logicalUrls.has(file) &&
       !file.includes('/node_modules/') &&
-      watchFilePattern.test(file)
+      watchFilePattern.test(file) &&
+      existsSync(file)
     ) {
-      await import(file, { with: { type: 'text' } })
+      await import(
+        file,
+        file.endsWith('.css')
+          ? undefined
+          : { with: { type: 'text' } }
+      )
     }
   }
 

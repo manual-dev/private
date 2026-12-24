@@ -1,3 +1,4 @@
+import * as css from './style.css'
 import {
   countWords,
   estimateReadMin,
@@ -187,10 +188,10 @@ function renderBlockHtml(block: BlogBlock): string {
     case 'ul':
       return `<ul>${block.items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`
     case 'callout':
-      return `<div class='blog-callout'><strong>${esc(block.title)}</strong>${esc(block.text)}</div>`
+      return `<div class='${css.callout}'><strong>${esc(block.title)}</strong>${esc(block.text)}</div>`
     case 'code': {
       const label = esc(block.filename || block.lang || 'code')
-      return `<div class='blog-code-block'><div class='blog-code-head'><span>${label}</span><button type='button' class='blog-code-copy' data-copy-code='${esc(block.id)}'>Copy</button></div><pre><code id='code-${esc(block.id)}'>${esc(block.text)}</code></pre></div>`
+      return `<div class='${css.codeBlock}'><div class='${css.codeHead}'><span>${label}</span><button type='button' class='${css.codeCopy}' data-copy-code='${esc(block.id)}'>Copy</button></div><pre><code id='code-${esc(block.id)}'>${esc(block.text)}</code></pre></div>`
     }
   }
 }
@@ -252,19 +253,19 @@ function renderCardFoot(
   showComments = true
 ): string {
   const author = getAuthor(rt, post.authorId)
-  const avatarCls = `blog-avatar xs ${author.illustrated ? 'is-illus' : ''}`
+  const avatarCls = `${css.avatar} ${css.xs} ${author.illustrated ? css.illus : ''}`
   const commentStat = showComments
-    ? `<span class='blog-stat'>${iconCommentSvg()}${post.comments.length}</span>`
+    ? `<span class='${css.stat}'>${iconCommentSvg()}${post.comments.length}</span>`
     : ''
-  return `<div class='blog-card-foot'>
-    <button type='button' class='blog-author-btn' data-pick-author='${esc(author.id)}'>
+  return `<div class='${css.cardFoot}'>
+    <button type='button' class='${css.authorBtn}' data-pick-author='${esc(author.id)}'>
       <img src='${esc(author.avatar)}' alt='' referrerpolicy='no-referrer' class='${avatarCls}' />
       <span>${esc(author.name)}</span>
     </button>
-    <span class='blog-foot-spacer'></span>
-    <span class='blog-stat'>${iconHeartSvg()}${post.likes}</span>
+    <span class='${css.footSpacer}'></span>
+    <span class='${css.stat}'>${iconHeartSvg()}${post.likes}</span>
     ${commentStat}
-    <button type='button' class='blog-icon-btn sm' data-toggle-save='${esc(post.id)}' aria-pressed='${post.saved ? 'true' : 'false'}' aria-label='${post.saved ? 'Remove bookmark' : 'Bookmark post'}'>
+    <button type='button' class='${css.iconBtn} ${css.sm}' data-toggle-save='${esc(post.id)}' aria-pressed='${post.saved ? 'true' : 'false'}' aria-label='${post.saved ? 'Remove bookmark' : 'Bookmark post'}'>
       ${iconBookmarkSvg()}
     </button>
   </div>`
@@ -275,26 +276,26 @@ function renderPostRow(rt: BlogRuntime, post: BlogPost): string {
     ? rt.series.find((s) => s.id === post.seriesId)
     : undefined
   const seriesPart = series
-    ? `<span class='blog-meta-sep' aria-hidden='true'>·</span><span>${esc(series.title)} Pt ${post.seriesPart ?? 1}</span>`
+    ? `<span class='${css.metaSep}' aria-hidden='true'>·</span><span>${esc(series.title)} Pt ${post.seriesPart ?? 1}</span>`
     : ''
 
-  return `<article class='blog-row' data-post-card='${esc(post.id)}'>
-    <button type='button' class='blog-row-thumb' data-open-post='${esc(post.id)}' aria-label='Read ${esc(post.title)}'>
+  return `<article class='${css.row}' data-post-card='${esc(post.id)}'>
+    <button type='button' class='${css.rowThumb}' data-open-post='${esc(post.id)}' aria-label='Read ${esc(post.title)}'>
       <img src='${esc(post.image)}' alt='${esc(post.alt)}' referrerpolicy='no-referrer' loading='lazy' />
     </button>
-    <div class='blog-row-body'>
-      <div class='blog-meta'>
-        <span class='blog-meta-cat'>${esc(post.category)}</span>
+    <div class='${css.rowBody}'>
+      <div class='${css.meta}'>
+        <span class='${css.metaCat}'>${esc(post.category)}</span>
         ${seriesPart}
-        <span class='blog-meta-sep' aria-hidden='true'>·</span>
+        <span class='${css.metaSep}' aria-hidden='true'>·</span>
         <time>${esc(post.date)}</time>
-        <span class='blog-meta-sep' aria-hidden='true'>·</span>
+        <span class='${css.metaSep}' aria-hidden='true'>·</span>
         <span>${post.readMin} min read</span>
       </div>
-      <h3 class='blog-row-title'>
+      <h3 class='${css.rowTitle}'>
         <button type='button' data-open-post='${esc(post.id)}'>${esc(post.title)}</button>
       </h3>
-      <p class='blog-row-excerpt'>${esc(post.excerpt)}</p>
+      <p class='${css.rowExcerpt}'>${esc(post.excerpt)}</p>
       ${renderCardFoot(rt, post, true)}
     </div>
   </article>`
@@ -307,46 +308,46 @@ function renderHeroSlot(
 ): string {
   const secHtml = secondary
     .map(
-      (post) => `<article class='blog-sec-card'>
-        <button type='button' class='blog-sec-media' data-open-post='${esc(post.id)}' aria-label='Read ${esc(post.title)}'>
+      (post) => `<article class='${css.secCard}'>
+        <button type='button' class='${css.secMedia}' data-open-post='${esc(post.id)}' aria-label='Read ${esc(post.title)}'>
           <img src='${esc(post.image)}' alt='${esc(post.alt)}' referrerpolicy='no-referrer' />
         </button>
-        <div class='blog-meta'>
-          <span class='blog-meta-cat'>${esc(post.category)}</span>
-          <span class='blog-meta-sep' aria-hidden='true'>·</span>
+        <div class='${css.meta}'>
+          <span class='${css.metaCat}'>${esc(post.category)}</span>
+          <span class='${css.metaSep}' aria-hidden='true'>·</span>
           <time>${esc(post.date)}</time>
-          <span class='blog-meta-sep' aria-hidden='true'>·</span>
+          <span class='${css.metaSep}' aria-hidden='true'>·</span>
           <span>${post.readMin} min read</span>
         </div>
-        <h2 class='blog-sec-title'>
+        <h2 class='${css.secTitle}'>
           <button type='button' data-open-post='${esc(post.id)}'>${esc(post.title)}</button>
         </h2>
-        <p class='blog-sec-excerpt'>${esc(post.excerpt)}</p>
+        <p class='${css.secExcerpt}'>${esc(post.excerpt)}</p>
         ${renderCardFoot(rt, post, false)}
       </article>`
     )
     .join('')
 
-  return `<section class='blog-featured' aria-label='Featured post'>
-    <button type='button' class='blog-lead-media' data-open-post='${esc(lead.id)}' aria-label='Read ${esc(lead.title)}'>
+  return `<section class='${css.featured}' aria-label='Featured post'>
+    <button type='button' class='${css.leadMedia}' data-open-post='${esc(lead.id)}' aria-label='Read ${esc(lead.title)}'>
       <img src='${esc(lead.image)}' alt='${esc(lead.alt)}' referrerpolicy='no-referrer' />
     </button>
-    <div class='blog-lead-body'>
-      <div class='blog-meta'>
-        <span class='blog-meta-cat'>Featured · ${esc(lead.category)}</span>
-        <span class='blog-meta-sep' aria-hidden='true'>·</span>
+    <div class='${css.leadBody}'>
+      <div class='${css.meta}'>
+        <span class='${css.metaCat}'>Featured · ${esc(lead.category)}</span>
+        <span class='${css.metaSep}' aria-hidden='true'>·</span>
         <time>${esc(lead.date)}</time>
-        <span class='blog-meta-sep' aria-hidden='true'>·</span>
+        <span class='${css.metaSep}' aria-hidden='true'>·</span>
         <span>${lead.readMin} min read</span>
       </div>
-      <h1 class='blog-lead-title'>
+      <h1 class='${css.leadTitle}'>
         <button type='button' data-open-post='${esc(lead.id)}'>${esc(lead.title)}</button>
       </h1>
-      <p class='blog-lead-excerpt'>${esc(lead.excerpt)}</p>
+      <p class='${css.leadExcerpt}'>${esc(lead.excerpt)}</p>
       ${renderCardFoot(rt, lead, true)}
     </div>
   </section>
-  ${secondary.length > 0 ? `<section class='blog-secondary' aria-label='Recent highlights'>${secHtml}</section>` : ''}`
+  ${secondary.length > 0 ? `<section class='${css.secondary}' aria-label='Recent highlights'>${secHtml}</section>` : ''}`
 }
 
 function hasActiveFilter(rt: BlogRuntime): boolean {
@@ -481,10 +482,10 @@ function renderAside(rt: BlogRuntime): void {
           ? headings
               .map(
                 (h, i) =>
-                  `<button type='button' class='blog-toc-btn' data-jump-sec='${esc(h.id)}' data-active='${i === 0 ? 'true' : 'false'}'>${esc(h.text)}</button>`
+                  `<button type='button' class='${css.tocBtn}' data-jump-sec='${esc(h.id)}' data-active='${i === 0 ? 'true' : 'false'}'>${esc(h.text)}</button>`
               )
               .join('')
-          : `<p class='blog-aside-empty'>Single-section post.</p>`
+          : `<p class='${css.asideEmpty}'>Single-section post.</p>`
     }
     const details = document.getElementById('blog-art-details')
     if (details) {
@@ -516,11 +517,11 @@ function renderAside(rt: BlogRuntime): void {
   if (savedListEl) {
     savedListEl.innerHTML =
       savedPosts.length === 0
-        ? `<p class='blog-aside-empty'>Bookmark posts to keep them handy here.</p>`
+        ? `<p class='${css.asideEmpty}'>Bookmark posts to keep them handy here.</p>`
         : savedPosts
             .map(
               (p) =>
-                `<button type='button' class='blog-saved-item' data-open-post='${esc(p.id)}'><strong>${esc(p.title)}</strong><span>${esc(p.category)} · ${p.readMin} min read</span></button>`
+                `<button type='button' class='${css.savedItem}' data-open-post='${esc(p.id)}'><strong>${esc(p.title)}</strong><span>${esc(p.category)} · ${p.readMin} min read</span></button>`
             )
             .join('')
   }
@@ -531,7 +532,7 @@ function renderAside(rt: BlogRuntime): void {
       .map((s) => {
         const stats = getSeriesStats(s, rt.state.posts)
         const pressed = rt.activeSeriesId === s.id ? 'true' : 'false'
-        return `<button type='button' class='blog-series-btn' data-pick-series='${esc(s.id)}' aria-pressed='${pressed}'><strong>${esc(s.title)}</strong><span>${stats.count} ${stats.count === 1 ? 'post' : 'posts'} · ${stats.totalMin} min total</span></button>`
+        return `<button type='button' class='${css.seriesBtn}' data-pick-series='${esc(s.id)}' aria-pressed='${pressed}'><strong>${esc(s.title)}</strong><span>${stats.count} ${stats.count === 1 ? 'post' : 'posts'} · ${stats.totalMin} min total</span></button>`
       })
       .join('')
   }
@@ -542,7 +543,7 @@ function renderAside(rt: BlogRuntime): void {
     topicsEl.innerHTML = tags
       .map(({ tag, count }) => {
         const pressed = rt.activeTag === tag ? 'true' : 'false'
-        return `<button type='button' class='blog-topic-btn' data-pick-tag='${esc(tag)}' aria-pressed='${pressed}'><span>#${esc(tag)}</span><small>${count}</small></button>`
+        return `<button type='button' class='${css.topicBtn}' data-pick-tag='${esc(tag)}' aria-pressed='${pressed}'><span>#${esc(tag)}</span><small>${count}</small></button>`
       })
       .join('')
   }
@@ -558,8 +559,8 @@ function renderAside(rt: BlogRuntime): void {
           (p) => p.authorId === a.id
         ).length
         const pressed = rt.activeAuthorId === a.id ? 'true' : 'false'
-        const cls = `blog-avatar xs ${a.illustrated ? 'is-illus' : ''}`
-        return `<button type='button' class='blog-writer-btn' data-pick-author='${esc(a.id)}' aria-pressed='${pressed}'><img src='${esc(a.avatar)}' alt='' referrerpolicy='no-referrer' class='${cls}' /><div class='blog-writer-info'><strong>${esc(a.name)}</strong><span>${esc(a.role)} · ${count} ${count === 1 ? 'post' : 'posts'}</span></div></button>`
+        const cls = `${css.avatar} ${css.xs} ${a.illustrated ? css.illus : ''}`
+        return `<button type='button' class='${css.writerBtn}' data-pick-author='${esc(a.id)}' aria-pressed='${pressed}'><img src='${esc(a.avatar)}' alt='' referrerpolicy='no-referrer' class='${cls}' /><div class='${css.writerInfo}'><strong>${esc(a.name)}</strong><span>${esc(a.role)} · ${count} ${count === 1 ? 'post' : 'posts'}</span></div></button>`
       })
       .join('')
   }
@@ -599,33 +600,33 @@ function renderArticle(rt: BlogRuntime): void {
   if (topDeleteBtn) topDeleteBtn.hidden = !post.userCreated
 
   const seriesCrumb = series
-    ? `<span class='blog-meta-sep' aria-hidden='true'>·</span><span>${esc(series.title)} Pt ${post.seriesPart ?? 1}</span>`
+    ? `<span class='${css.metaSep}' aria-hidden='true'>·</span><span>${esc(series.title)} Pt ${post.seriesPart ?? 1}</span>`
     : ''
 
   const bodyHtml = post.blocks.map(renderBlockHtml).join('')
   const tagsHtml = post.tags
     .map(
       (tag) =>
-        `<button type='button' class='blog-tag-link' data-pick-tag='${esc(tag)}'>#${esc(tag)}</button>`
+        `<button type='button' class='${css.tagLink}' data-pick-tag='${esc(tag)}'>#${esc(tag)}</button>`
     )
     .join('')
 
   const prevHtml = prev
-    ? `<button type='button' class='blog-adj-btn' data-open-post='${esc(prev.id)}'><span>Newer post</span><strong>${esc(prev.title)}</strong></button>`
+    ? `<button type='button' class='${css.adjBtn}' data-open-post='${esc(prev.id)}'><span>Newer post</span><strong>${esc(prev.title)}</strong></button>`
     : '<div></div>'
   const nextHtml = next
-    ? `<button type='button' class='blog-adj-btn is-next' data-open-post='${esc(next.id)}'><span>Older post</span><strong>${esc(next.title)}</strong></button>`
+    ? `<button type='button' class='${css.adjBtn} ${css.next}' data-open-post='${esc(next.id)}'><span>Older post</span><strong>${esc(next.title)}</strong></button>`
     : '<div></div>'
 
   const relatedHtml =
     related.length > 0
-      ? `<section class='blog-related'>
-          <h2 class='blog-section-title'>Related posts</h2>
-          <div class='blog-related-grid'>
+      ? `<section class='${css.related}'>
+          <h2 class='${css.sectionTitle}'>Related posts</h2>
+          <div class='${css.relatedGrid}'>
             ${related
               .map(
                 (r) =>
-                  `<button type='button' class='blog-rel-card' data-open-post='${esc(r.id)}'><img src='${esc(r.image)}' alt='${esc(r.alt)}' referrerpolicy='no-referrer' loading='lazy' /><strong>${esc(r.title)}</strong><span>${esc(r.category)} · ${r.readMin} min read</span></button>`
+                  `<button type='button' class='${css.relCard}' data-open-post='${esc(r.id)}'><img src='${esc(r.image)}' alt='${esc(r.alt)}' referrerpolicy='no-referrer' loading='lazy' /><strong>${esc(r.title)}</strong><span>${esc(r.category)} · ${r.readMin} min read</span></button>`
               )
               .join('')}
           </div>
@@ -636,16 +637,16 @@ function renderArticle(rt: BlogRuntime): void {
     .map((c) => {
       const ca = getAuthor(rt, c.authorId)
       const cLiked = rt.state.likedCommentIds.includes(c.id)
-      const cls = `blog-avatar xs ${ca.illustrated ? 'is-illus' : ''}`
-      return `<div class='blog-comment-row'>
+      const cls = `${css.avatar} ${css.xs} ${ca.illustrated ? css.illus : ''}`
+      return `<div class='${css.commentRow}'>
         <img src='${esc(ca.avatar)}' alt='' referrerpolicy='no-referrer' class='${cls}' />
-        <div class='blog-comment-body'>
-          <div class='blog-comment-head'>
+        <div class='${css.commentBody}'>
+          <div class='${css.commentHead}'>
             <strong>${esc(ca.name)}</strong>
             <span>· ${esc(c.time)}</span>
           </div>
           <p>${esc(c.text)}</p>
-          <button type='button' class='blog-comment-like' data-like-comment='${esc(c.id)}' aria-pressed='${cLiked ? 'true' : 'false'}'>
+          <button type='button' class='${css.commentLike}' data-like-comment='${esc(c.id)}' aria-pressed='${cLiked ? 'true' : 'false'}'>
             ${iconHeartSvg()}
             <span>${c.likes}</span>
           </button>
@@ -657,75 +658,75 @@ function renderArticle(rt: BlogRuntime): void {
   const caption = post.imageCaption
     ? `<figcaption>${esc(post.imageCaption)}</figcaption>`
     : ''
-  const avatarCls = `blog-avatar ${author.illustrated ? 'is-illus' : ''}`
-  const avatarLgCls = `blog-avatar lg ${author.illustrated ? 'is-illus' : ''}`
+  const avatarCls = `${css.avatar} ${author.illustrated ? css.illus : ''}`
+  const avatarLgCls = `${css.avatar} ${css.lg} ${author.illustrated ? css.illus : ''}`
 
-  mount.innerHTML = `<header class='blog-art-header'>
-      <div class='blog-meta'>
-        <span class='blog-meta-cat'>${esc(post.category)}</span>
+  mount.innerHTML = `<header class='${css.artHeader}'>
+      <div class='${css.meta}'>
+        <span class='${css.metaCat}'>${esc(post.category)}</span>
         ${seriesCrumb}
-        <span class='blog-meta-sep' aria-hidden='true'>·</span>
+        <span class='${css.metaSep}' aria-hidden='true'>·</span>
         <time>${esc(post.date)}</time>
-        <span class='blog-meta-sep' aria-hidden='true'>·</span>
+        <span class='${css.metaSep}' aria-hidden='true'>·</span>
         <span>${post.readMin} min read</span>
       </div>
-      <h1 class='blog-art-title'>${esc(post.title)}</h1>
-      <p class='blog-art-sub'>${esc(post.excerpt)}</p>
-      <div class='blog-art-byline'>
+      <h1 class='${css.artTitle}'>${esc(post.title)}</h1>
+      <p class='${css.artSub}'>${esc(post.excerpt)}</p>
+      <div class='${css.artByline}'>
         <img src='${esc(author.avatar)}' alt='' referrerpolicy='no-referrer' class='${avatarCls}' />
-        <div class='blog-art-byline-text'>
+        <div class='${css.artBylineText}'>
           <strong><button type='button' data-pick-author='${esc(author.id)}'>${esc(author.name)}</button></strong>
           <span>${esc(author.role)} · ${esc(author.handle)}</span>
         </div>
       </div>
     </header>
 
-    <figure class='blog-art-figure'>
+    <figure class='${css.artFigure}'>
       <img src='${esc(post.image)}' alt='${esc(post.alt)}' referrerpolicy='no-referrer' />
       ${caption}
     </figure>
 
-    <div class='blog-prose'>${bodyHtml}</div>
+    <div class='${css.prose}'>${bodyHtml}</div>
 
-    ${tagsHtml ? `<div class='blog-art-tags'>${tagsHtml}</div>` : ''}
+    ${tagsHtml ? `<div class='${css.artTags}'>${tagsHtml}</div>` : ''}
 
-    <div class='blog-art-actions'>
-      <button type='button' class='blog-ghost-btn' id='blog-art-like-btn' aria-pressed='${liked ? 'true' : 'false'}'>
+    <div class='${css.artActions}'>
+      <button type='button' class='${css.ghostBtn}' id='blog-art-like-btn' aria-pressed='${liked ? 'true' : 'false'}'>
         ${iconHeartSvg()}
         <span>${liked ? 'Liked' : 'Like'} · ${post.likes}</span>
       </button>
-      <button type='button' class='blog-ghost-btn' data-toggle-save='${esc(post.id)}' aria-pressed='${post.saved ? 'true' : 'false'}'>
+      <button type='button' class='${css.ghostBtn}' data-toggle-save='${esc(post.id)}' aria-pressed='${post.saved ? 'true' : 'false'}'>
         ${iconBookmarkSvg()}
         <span>${post.saved ? 'Bookmarked' : 'Bookmark'}</span>
       </button>
-      <button type='button' class='blog-ghost-btn' id='blog-art-copy-btn'>
+      <button type='button' class='${css.ghostBtn}' id='blog-art-copy-btn'>
         <span>Copy link</span>
       </button>
     </div>
 
-    <div class='blog-author-card'>
+    <div class='${css.authorCard}'>
       <img src='${esc(author.avatar)}' alt='' referrerpolicy='no-referrer' class='${avatarLgCls}' />
-      <div class='blog-author-card-body'>
+      <div class='${css.authorCardBody}'>
         <strong>${esc(author.name)}</strong>
         <p>${esc(author.bio)}</p>
       </div>
-      <button type='button' class='blog-ghost-btn' data-pick-author='${esc(author.id)}'>More posts</button>
+      <button type='button' class='${css.ghostBtn}' data-pick-author='${esc(author.id)}'>More posts</button>
     </div>
 
-    ${prev || next ? `<nav class='blog-adjacent' aria-label='Adjacent posts'>${prevHtml}${nextHtml}</nav>` : ''}
+    ${prev || next ? `<nav class='${css.adjacent}' aria-label='Adjacent posts'>${prevHtml}${nextHtml}</nav>` : ''}
 
     ${relatedHtml}
 
-    <section class='blog-comments' id='blog-comments'>
-      <h2 class='blog-section-title'>Comments (${post.comments.length})</h2>
-      <form class='blog-comment-form' id='blog-comment-form'>
+    <section class='${css.comments}' id='blog-comments'>
+      <h2 class='${css.sectionTitle}'>Comments (${post.comments.length})</h2>
+      <form class='${css.commentForm}' id='blog-comment-form'>
         <textarea id='blog-comment-input' placeholder='Add a comment…' required></textarea>
-        <div class='blog-comment-form-foot'>
-          <button type='submit' class='blog-primary-btn'>Post comment</button>
+        <div class='${css.commentFormFoot}'>
+          <button type='submit' class='${css.primaryBtn}'>Post comment</button>
         </div>
       </form>
-      <div class='blog-comment-list'>
-        ${commentsHtml || `<p class='blog-aside-empty'>No comments yet. Start the discussion above.</p>`}
+      <div class='${css.commentList}'>
+        ${commentsHtml || `<p class='${css.asideEmpty}'>No comments yet. Start the discussion above.</p>`}
       </div>
     </section>`
 }
@@ -858,8 +859,8 @@ function setComposerMode(mode: 'edit' | 'preview'): void {
     const bodyHtml =
       blocks.length > 0
         ? blocks.map(renderBlockHtml).join('')
-        : `<p class='blog-aside-empty'>Write a paragraph to preview your post.</p>`
-    prevEl.innerHTML = `<div class='blog-art-header'><h1 class='blog-art-title'>${esc(title)}</h1>${excerpt ? `<p class='blog-art-sub'>${esc(excerpt)}</p>` : ''}</div><div class='blog-prose'>${bodyHtml}</div>`
+        : `<p class='${css.asideEmpty}'>Write a paragraph to preview your post.</p>`
+    prevEl.innerHTML = `<div class='${css.artHeader}'><h1 class='${css.artTitle}'>${esc(title)}</h1>${excerpt ? `<p class='${css.artSub}'>${esc(excerpt)}</p>` : ''}</div><div class='${css.prose}'>${bodyHtml}</div>`
   }
 }
 

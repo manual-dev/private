@@ -1,5 +1,6 @@
 import { Icon } from '#ui'
 import * as browser from './browser.ts'
+import * as css from './style.css'
 
 export interface PlayerProps {
   showHints?: boolean
@@ -12,28 +13,28 @@ export function Player({ showHints = true }: PlayerProps) {
   return (
     <>
       <footer
-        class='player'
+        class={css.root}
         id='player'
         data-playing='false'
         aria-label='Audio player'
       >
         <button
           type='button'
-          class='player-track'
+          class={css.track}
           id='player-track-trigger'
           aria-expanded='false'
           aria-controls='player-popover'
           title='Switch track'
           onclick={browser.toggleTrackPopover}
         >
-          <span class='player-art'>
+          <span class={css.art}>
             <img
               id='player-cover'
               src={DEFAULT_COVER}
               alt='Track artwork'
             />
             <span
-              class='player-eq'
+              class={css.eq}
               aria-hidden='true'
             >
               <i />
@@ -42,17 +43,17 @@ export function Player({ showHints = true }: PlayerProps) {
             </span>
           </span>
 
-          <span class='player-meta'>
+          <span class={css.meta}>
             <strong id='player-title'>Forgive Me</strong>
             <span id='player-artist'>Eva &amp; Manu</span>
           </span>
         </button>
 
-        <div class='player-center'>
-          <div class='player-transport'>
+        <div class={css.center}>
+          <div class={css.transport}>
             <button
               type='button'
-              class='player-icon-btn'
+              class={css.iconBtn}
               aria-label='Previous track'
               onclick={browser.prevTrack}
             >
@@ -65,7 +66,7 @@ export function Player({ showHints = true }: PlayerProps) {
 
             <button
               type='button'
-              class='player-play-btn'
+              class={css.playBtn}
               aria-label='Play or pause'
               onclick={browser.togglePlay}
             >
@@ -73,19 +74,19 @@ export function Player({ showHints = true }: PlayerProps) {
                 name='play'
                 weight='fill'
                 size={14}
-                class='ic-play'
+                class={css.icPlay}
               />
               <Icon
                 name='pause'
                 weight='fill'
                 size={14}
-                class='ic-pause'
+                class={css.icPause}
               />
             </button>
 
             <button
               type='button'
-              class='player-icon-btn'
+              class={css.iconBtn}
               aria-label='Next track'
               onclick={browser.nextTrack}
             >
@@ -97,20 +98,20 @@ export function Player({ showHints = true }: PlayerProps) {
             </button>
           </div>
 
-          <div class='player-seek'>
+          <div class={css.seek}>
             <span id='player-cur'>0:00</span>
             <div
-              class='player-range'
+              class={css.range}
               onpointermove={browser.previewSeek}
               onpointerleave={browser.hideSeekPreview}
             >
               <span
-                class='player-fill'
+                class={css.fill}
                 id='player-seek-fill'
                 aria-hidden='true'
               />
               <span
-                class='player-tip'
+                class={css.tip}
                 id='player-seek-tip'
                 hidden
               >
@@ -131,11 +132,11 @@ export function Player({ showHints = true }: PlayerProps) {
           </div>
         </div>
 
-        <div class='player-right'>
-          <div class='player-vol'>
+        <div class={css.right}>
+          <div class={css.vol}>
             <button
               type='button'
-              class='player-icon-btn player-mute'
+              class={`${css.iconBtn} ${css.mute}`}
               id='player-mute'
               aria-pressed='false'
               aria-label='Mute audio'
@@ -144,17 +145,17 @@ export function Player({ showHints = true }: PlayerProps) {
               <Icon
                 name='speaker-high'
                 size={15}
-                class='ic-vol'
+                class={css.icVol}
               />
               <Icon
                 name='speaker-x'
                 size={15}
-                class='ic-mute'
+                class={css.icMute}
               />
             </button>
-            <div class='player-range is-vol'>
+            <div class={`${css.range} ${css.isVol}`}>
               <span
-                class='player-fill'
+                class={css.fill}
                 id='player-vol-fill'
                 aria-hidden='true'
               />
@@ -173,20 +174,20 @@ export function Player({ showHints = true }: PlayerProps) {
           {showHints ? (
             <>
               <span
-                class='player-sep'
+                class={css.sep}
                 aria-hidden='true'
               />
               <div
-                class='player-hints'
+                class={css.hints}
                 aria-hidden='true'
               >
-                <span class='player-hint'>
+                <span class={css.hint}>
                   <kbd>Space</kbd> Play
                 </span>
-                <span class='player-hint'>
+                <span class={css.hint}>
                   <kbd>M</kbd> Mute
                 </span>
-                <span class='player-hint'>
+                <span class={css.hint}>
                   <kbd>T</kbd> Theme
                 </span>
               </div>
@@ -196,18 +197,18 @@ export function Player({ showHints = true }: PlayerProps) {
       </footer>
 
       <div
-        class='player-popover'
+        class={css.popover}
         id='player-popover'
         role='dialog'
         aria-label='Select track'
         hidden
       >
-        <div class='pp-head'>
+        <div class={css.popHead}>
           <strong>Listening now</strong>
           <span>CC Vocal</span>
         </div>
         <div
-          class='pp-list'
+          class={css.popList}
           id='player-track-list'
           onclick={browser.pickTrack}
         />

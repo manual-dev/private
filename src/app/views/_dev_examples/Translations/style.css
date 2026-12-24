@@ -1,4 +1,4 @@
-.translations-demo {
+.root {
   max-inline-size: 72rem;
   margin-inline: auto;
   padding: 1.5rem 1.25rem 3rem;
@@ -10,7 +10,7 @@
   color: #141923;
 }
 
-.translations-header {
+.header {
   display: grid;
   gap: 0.5rem;
   margin-block-end: 1.75rem;
@@ -21,7 +21,7 @@
   }
 }
 
-.translations-title-row {
+.titleRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -29,12 +29,12 @@
   gap: 1rem;
 }
 
-.translations-subtitle {
+.subtitle {
   color: #5a6475;
   max-inline-size: 52rem;
 }
 
-.translations-block {
+.block {
   margin-block-end: 2rem;
 
   h2 {
@@ -43,45 +43,13 @@
   }
 }
 
-.translations-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 0.75rem;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.translations-card {
-  display: grid;
-  gap: 0.35rem;
-  padding: 0.9rem 1rem;
-  border: 1px solid #dbe2ec;
-  border-radius: 10px;
-  background: #f8fafc;
-
-  code {
-    font-size: 0.78rem;
-    color: #475569;
-  }
-}
-
-.translations-label {
-  font-size: 0.8rem;
-  color: #5a6475;
-}
-
-.translations-value {
-  font-size: 1.05rem;
-}
-
-.translations-table-wrap {
+.tableWrap {
   overflow-x: auto;
   border: 1px solid #dbe2ec;
   border-radius: 10px;
 }
 
-.translations-table {
+.table {
   inline-size: 100%;
   border-collapse: collapse;
   font-size: 0.9rem;
@@ -108,8 +76,8 @@
     color: #334155;
     white-space: nowrap;
   }
+}
 
-  .is-active {
-    background: #eef4ff;
-  }
+.active {
+  background: #eef4ff;
 }

@@ -1,3 +1,4 @@
+import * as css from './style.css'
 import { Icon } from '#ui'
 import * as windowBrowser from '../Window/browser.ts'
 import * as browser from './browser.ts'
@@ -32,17 +33,17 @@ export function WikiView() {
     .slice(0, 5)
 
   const sidebarHead = (
-    <div class='wk-side-head'>
-      <span class='wk-side-title'>Wiki</span>
+    <div class={css.sideHead}>
+      <span class={css.sideTitle}>Wiki</span>
       <span
-        class='wk-side-count'
+        class={css.sideCount}
         id='wk-tree-count'
       >
         {SEED_PAGES.length}
       </span>
       <button
         type='button'
-        class='wk-icon-btn sm wk-mobile-only'
+        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
         onclick={windowBrowser.closeWindowDrawers}
         aria-label='Close wiki sidebar'
       >
@@ -55,10 +56,10 @@ export function WikiView() {
   )
 
   const sidebar = (
-    <div class='wk-side-body'>
+    <div class={css.sideBody}>
       <button
         type='button'
-        class='wk-search-trigger'
+        class={css.searchTrigger}
         id='wk-open-palette-btn'
         onclick={browser.showPalette}
       >
@@ -70,10 +71,10 @@ export function WikiView() {
         <kbd>⌘K</kbd>
       </button>
 
-      <div class='wk-side-top-links'>
+      <div class={css.sideTopLinks}>
         <button
           type='button'
-          class='wk-nav-row is-active'
+          class={`${css.navRow} ${css.active}`}
           data-open-home=''
           aria-current='page'
           onclick={browser.showHome}
@@ -86,7 +87,7 @@ export function WikiView() {
         </button>
         <button
           type='button'
-          class='wk-nav-row'
+          class={css.navRow}
           data-set-view='graph'
           onclick={browser.selectView}
         >
@@ -98,10 +99,10 @@ export function WikiView() {
         </button>
       </div>
 
-      <div class='wk-side-filter-wrap'>
+      <div class={css.sideFilterWrap}>
         <input
           id='wk-tree-search'
-          class='wk-tree-filter'
+          class={css.treeFilter}
           type='search'
           placeholder='Filter pages…'
           aria-label='Filter wiki pages'
@@ -111,7 +112,7 @@ export function WikiView() {
       </div>
 
       <nav
-        class='wk-tree'
+        class={css.tree}
         id='wk-tree-list'
         aria-label='Wiki spaces'
         onclick={browser.handleClick}
@@ -120,39 +121,39 @@ export function WikiView() {
           const pages = SEED_PAGES.filter((p) => p.folder === folder)
           return (
             <div
-              class='wk-folder'
+              class={css.folder}
               data-folder={folder}
             >
               <button
                 type='button'
-                class='wk-folder-btn'
+                class={css.folderBtn}
                 data-toggle-folder={folder}
                 aria-expanded='true'
               >
                 <Icon
                   name='caret-down'
                   size={12}
-                  class='wk-caret'
+                  class={css.caret}
                 />
                 <span>{folder}</span>
                 <small>{pages.length}</small>
               </button>
-              <div class='wk-folder-items'>
+              <div class={css.folderItems}>
                 {pages.map((page) => (
                   <button
                     type='button'
-                    class='wk-page-row'
+                    class={css.pageRow}
                     data-open-page={page.id}
                   >
                     <Icon
                       name='file-text'
                       size={14}
-                      class='wk-page-ic'
+                      class={css.pageIc}
                     />
-                    <span class='wk-page-name'>{page.title}</span>
+                    <span class={css.pageName}>{page.title}</span>
                     {page.status !== 'verified' ? (
                       <span
-                        class={`wk-flag is-${page.status}`}
+                        class={`${css.flag} ${css[page.status] ?? css.isVerified}`}
                         title={STATUS_LABELS[page.status]}
                       />
                     ) : null}
@@ -164,10 +165,10 @@ export function WikiView() {
         })}
       </nav>
 
-      <div class='wk-side-foot'>
+      <div class={css.sideFoot}>
         <button
           type='button'
-          class='wk-ghost-btn wk-full'
+          class={`${css.ghostBtn} ${css.full}`}
           id='wk-export-vault-btn'
           title='Export backup JSON'
           onclick={browser.exportVault}
@@ -183,11 +184,11 @@ export function WikiView() {
   )
 
   const topbar = (
-    <div class='wk-topbar'>
-      <div class='wk-topbar-left'>
+    <div class={css.topbar}>
+      <div class={css.topbarLeft}>
         <button
           type='button'
-          class='wk-icon-btn wk-mobile-sidebar-btn'
+          class={`${css.iconBtn} ${css.mobileSidebarBtn}`}
           onclick={windowBrowser.toggleWindowSidebar}
           aria-label='Open wiki navigation'
         >
@@ -198,12 +199,12 @@ export function WikiView() {
         </button>
 
         <div
-          class='wk-crumb'
+          class={css.crumb}
           id='wk-crumb'
         >
           <button
             type='button'
-            class='wk-crumb-btn'
+            class={css.crumbBtn}
             data-open-home=''
             onclick={browser.showHome}
           >
@@ -211,7 +212,7 @@ export function WikiView() {
           </button>
           <span
             id='wk-crumb-sep-1'
-            class='wk-crumb-sep'
+            class={css.crumbSep}
             hidden
             aria-hidden='true'
           >
@@ -219,28 +220,28 @@ export function WikiView() {
           </span>
           <span
             id='wk-crumb-folder'
-            class='wk-crumb-folder'
+            class={css.crumbFolder}
             hidden
           />
           <span
             id='wk-crumb-sep-2'
-            class='wk-crumb-sep'
+            class={css.crumbSep}
             aria-hidden='true'
           >
             /
           </span>
           <strong
             id='wk-crumb-title'
-            class='wk-crumb-title'
+            class={css.crumbTitle}
           >
             Overview
           </strong>
         </div>
       </div>
 
-      <div class='wk-topbar-right'>
+      <div class={css.topbarRight}>
         <div
-          class='wk-mode-tabs'
+          class={css.modeTabs}
           id='wk-mode-tabs'
           role='tablist'
           aria-label='Page view'
@@ -248,7 +249,7 @@ export function WikiView() {
         >
           <button
             type='button'
-            class='wk-mode-tab'
+            class={css.modeTab}
             data-set-view='read'
             aria-pressed='true'
             onclick={browser.selectView}
@@ -257,7 +258,7 @@ export function WikiView() {
           </button>
           <button
             type='button'
-            class='wk-mode-tab'
+            class={css.modeTab}
             data-set-view='edit'
             aria-pressed='false'
             onclick={browser.selectView}
@@ -266,7 +267,7 @@ export function WikiView() {
           </button>
           <button
             type='button'
-            class='wk-mode-tab'
+            class={css.modeTab}
             data-set-view='diff'
             aria-pressed='false'
             onclick={browser.selectView}
@@ -275,7 +276,7 @@ export function WikiView() {
           </button>
           <button
             type='button'
-            class='wk-mode-tab'
+            class={css.modeTab}
             data-set-view='graph'
             aria-pressed='false'
             onclick={browser.selectView}
@@ -286,7 +287,7 @@ export function WikiView() {
 
         <button
           type='button'
-          class='wk-icon-btn'
+          class={css.iconBtn}
           id='wk-copy-link-btn'
           title='Copy link'
           aria-label='Copy link to page'
@@ -301,7 +302,7 @@ export function WikiView() {
 
         <button
           type='button'
-          class='wk-icon-btn'
+          class={css.iconBtn}
           id='wk-pin-btn'
           aria-pressed='false'
           title='Pin page'
@@ -317,7 +318,7 @@ export function WikiView() {
 
         <button
           type='button'
-          class='wk-icon-btn'
+          class={css.iconBtn}
           id='wk-font-toggle-btn'
           title='Toggle serif / sans reading font'
           aria-label='Toggle reading typeface'
@@ -332,7 +333,7 @@ export function WikiView() {
 
         <button
           type='button'
-          class='wk-icon-btn'
+          class={css.iconBtn}
           id='wk-export-md-btn'
           title='Download Markdown'
           aria-label='Download Markdown'
@@ -347,7 +348,7 @@ export function WikiView() {
 
         <button
           type='button'
-          class='wk-icon-btn wk-mobile-aside-btn'
+          class={`${css.iconBtn} ${css.mobileAsideBtn}`}
           onclick={windowBrowser.toggleWindowAside}
           aria-label='Toggle page details'
         >
@@ -359,7 +360,7 @@ export function WikiView() {
 
         <button
           type='button'
-          class='wk-primary-btn wk-top-new-btn'
+          class={css.primaryBtn}
           id='wk-top-new-btn'
           data-open-new-page=''
           onclick={browser.showNewPageModal}
@@ -368,23 +369,23 @@ export function WikiView() {
             name='plus'
             size={14}
           />
-          <span class='wk-btn-label'>New page</span>
+          <span class={css.btnLabel}>New page</span>
         </button>
       </div>
     </div>
   )
 
   const asideHead = (
-    <div class='wk-aside-head'>
+    <div class={css.asideHead}>
       <div
-        class='wk-aside-tabs'
+        class={css.asideTabs}
         id='wk-aside-tabs'
         role='tablist'
         hidden
       >
         <button
           type='button'
-          class='wk-aside-tab'
+          class={css.asideTab}
           data-aside-tab='outline'
           aria-pressed='true'
           onclick={browser.selectAsideTab}
@@ -393,14 +394,14 @@ export function WikiView() {
         </button>
         <button
           type='button'
-          class='wk-aside-tab'
+          class={css.asideTab}
           data-aside-tab='links'
           aria-pressed='false'
           onclick={browser.selectAsideTab}
         >
           Links
           <span
-            class='wk-aside-tab-num'
+            class={css.asideTabNum}
             id='wk-links-badge'
           >
             0
@@ -408,14 +409,14 @@ export function WikiView() {
         </button>
       </div>
       <span
-        class='wk-aside-static-title'
+        class={css.asideStaticTitle}
         id='wk-aside-static-title'
       >
         Activity
       </span>
       <button
         type='button'
-        class='wk-icon-btn sm wk-mobile-only'
+        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
         onclick={windowBrowser.closeWindowDrawers}
         aria-label='Close inspector'
       >
@@ -428,12 +429,12 @@ export function WikiView() {
   )
 
   const aside = (
-    <div class='wk-aside-body'>
+    <div class={css.asideBody}>
       <div id='wk-aside-home'>
-        <section class='wk-aside-sec'>
-          <h3 class='wk-aside-label'>Recently updated</h3>
+        <section class={css.asideSec}>
+          <h3 class={css.asideLabel}>Recently updated</h3>
           <div
-            class='wk-aside-list'
+            class={css.asideList}
             id='wk-aside-recent'
             onclick={browser.handleClick}
           >
@@ -442,7 +443,7 @@ export function WikiView() {
               return (
                 <button
                   type='button'
-                  class='wk-recent-row'
+                  class={css.recentRow}
                   data-open-page={p.id}
                 >
                   <strong>{p.title}</strong>
@@ -455,18 +456,18 @@ export function WikiView() {
           </div>
         </section>
 
-        <section class='wk-aside-sec'>
-          <h3 class='wk-aside-label'>Contributors</h3>
-          <div class='wk-aside-list'>
+        <section class={css.asideSec}>
+          <h3 class={css.asideLabel}>Contributors</h3>
+          <div class={css.asideList}>
             {Object.values(MEMBERS).map((m) => (
-              <div class='wk-contrib-row'>
+              <div class={css.contribRow}>
                 <img
                   src={m.avatar}
                   alt=''
                   referrerPolicy='no-referrer'
-                  class={`wk-avatar xs ${m.illus ? 'is-illus' : ''}`}
+                  class={`${css.avatar} ${css.xs} ${m.illus ? css.illus : ''}`.trim()}
                 />
-                <div class='wk-contrib-meta'>
+                <div class={css.contribMeta}>
                   <strong>{m.name}</strong>
                   <span>{m.role}</span>
                 </div>
@@ -481,10 +482,10 @@ export function WikiView() {
         hidden
       >
         <div id='wk-aside-outline'>
-          <section class='wk-aside-sec'>
-            <h3 class='wk-aside-label'>On this page</h3>
+          <section class={css.asideSec}>
+            <h3 class={css.asideLabel}>On this page</h3>
             <nav
-              class='wk-toc'
+              class={css.toc}
               id='wk-toc-list'
               aria-label='Table of contents'
               onclick={browser.handleClick}
@@ -492,15 +493,15 @@ export function WikiView() {
           </section>
 
           <section
-            class='wk-aside-sec'
+            class={css.asideSec}
             id='wk-doc-info'
             onchange={browser.handleChange}
           />
 
-          <section class='wk-aside-sec wk-aside-actions'>
+          <section class={`${css.asideSec} ${css.asideActions}`}>
             <button
               type='button'
-              class='wk-ghost-btn wk-full'
+              class={`${css.ghostBtn} ${css.full}`}
               id='wk-verify-btn'
               onclick={browser.verifyPage}
             >
@@ -512,7 +513,7 @@ export function WikiView() {
             </button>
             <button
               type='button'
-              class='wk-ghost-btn wk-full'
+              class={`${css.ghostBtn} ${css.full}`}
               id='wk-duplicate-btn'
               onclick={browser.duplicatePage}
             >
@@ -524,7 +525,7 @@ export function WikiView() {
             </button>
             <button
               type='button'
-              class='wk-ghost-btn wk-full'
+              class={`${css.ghostBtn} ${css.full}`}
               id='wk-print-btn'
               onclick={browser.printPage}
             >
@@ -536,7 +537,7 @@ export function WikiView() {
             </button>
             <button
               type='button'
-              class='wk-ghost-btn wk-full wk-danger-btn'
+              class={`${css.ghostBtn} ${css.full} ${css.dangerBtn}`}
               id='wk-delete-btn'
               onclick={browser.deletePage}
               hidden
@@ -549,7 +550,7 @@ export function WikiView() {
             </button>
             <button
               type='button'
-              class='wk-ghost-btn wk-full'
+              class={`${css.ghostBtn} ${css.full}`}
               id='wk-reset-vault-btn'
               onclick={browser.resetVault}
             >
@@ -573,7 +574,7 @@ export function WikiView() {
 
   return (
     <div
-      class='wiki'
+      class={css.root}
       id='wiki'
       data-view='home'
       data-reader-font='sans'
@@ -588,18 +589,18 @@ export function WikiView() {
       >
         {/* OVERVIEW HUB */}
         <div
-          class='wk-stage'
+          class={css.stage}
           id='wk-view-home'
         >
-          <div class='wk-home-inner'>
-            <header class='wk-home-head'>
+          <div class={css.homeInner}>
+            <header class={css.homeHead}>
               <h1>Handbook &amp; Wiki</h1>
               <p>
                 Shared guides, design standards, and lasting decisions
                 — searchable, linked, and verified.
               </p>
               <div
-                class='wk-health-strip'
+                class={css.healthStrip}
                 id='wk-health-strip'
                 onclick={browser.handleClick}
               >
@@ -607,13 +608,13 @@ export function WikiView() {
                   <strong>{health.total}</strong> docs
                 </span>
                 <span aria-hidden='true'>·</span>
-                <span class='is-verified'>
+                <span class={css.verified}>
                   <strong>{health.verified}</strong> verified
                 </span>
                 <span aria-hidden='true'>·</span>
                 <button
                   type='button'
-                  class='wk-health-btn is-stale'
+                  class={`${css.healthBtn} ${css.stale}`}
                   data-filter-status='stale'
                 >
                   <strong>{health.stale}</strong> needs review
@@ -621,7 +622,7 @@ export function WikiView() {
                 <span aria-hidden='true'>·</span>
                 <button
                   type='button'
-                  class='wk-health-btn is-draft'
+                  class={`${css.healthBtn} ${css.draft}`}
                   data-filter-status='draft'
                 >
                   <strong>{health.draft}</strong> draft
@@ -629,7 +630,7 @@ export function WikiView() {
                 <span aria-hidden='true'>·</span>
                 <button
                   type='button'
-                  class='wk-health-btn'
+                  class={css.healthBtn}
                   data-set-view='graph'
                 >
                   <strong>{health.orphans}</strong> unlinked
@@ -638,15 +639,15 @@ export function WikiView() {
             </header>
 
             <div
-              id='wk-home-content'
+              id='wk-home-content' class={css.homeContent}
               onclick={browser.handleClick}
             >
               {stalePages.length > 0 ? (
                 <section
-                  class='wk-review-box'
+                  class={css.reviewBox}
                   aria-label='Docs needing review'
                 >
-                  <div class='wk-review-head'>
+                  <div class={css.reviewHead}>
                     <Icon
                       name='warning-circle'
                       size={16}
@@ -656,23 +657,23 @@ export function WikiView() {
                       Check accuracy or update before sharing
                     </span>
                   </div>
-                  <div class='wk-review-list'>
+                  <div class={css.reviewList}>
                     {stalePages.map((p) => (
-                      <div class='wk-review-row'>
+                      <div class={css.reviewRow}>
                         <button
                           type='button'
-                          class='wk-review-title'
+                          class={css.reviewTitle}
                           data-open-page={p.id}
                         >
                           {p.title}
                         </button>
-                        <span class='wk-review-meta'>
+                        <span class={css.reviewMeta}>
                           {p.folder} · Updated{' '}
                           {formatShortDate(p.updatedAt)}
                         </span>
                         <button
                           type='button'
-                          class='wk-text-action'
+                          class={css.textAction}
                           data-quick-verify={p.id}
                         >
                           Mark verified
@@ -683,19 +684,19 @@ export function WikiView() {
                 </section>
               ) : null}
 
-              <section class='wk-home-sec'>
-                <h2 class='wk-home-sec-title'>Pinned guides</h2>
-                <div class='wk-pin-grid'>
+              <section class={css.homeSec}>
+                <h2 class={css.homeSecTitle}>Pinned guides</h2>
+                <div class={css.pinGrid}>
                   {pinnedPages.map((p) => (
                     <button
                       type='button'
-                      class='wk-pin-card'
+                      class={css.pinCard}
                       data-open-page={p.id}
                     >
-                      <span class='wk-pin-space'>{p.folder}</span>
+                      <span class={css.pinSpace}>{p.folder}</span>
                       <strong>{p.title}</strong>
                       <p>{extractExcerpt(p.body, 110)}</p>
-                      <span class='wk-pin-meta'>
+                      <span class={css.pinMeta}>
                         {STATUS_LABELS[p.status]} ·{' '}
                         {formatShortDate(p.updatedAt)}
                       </span>
@@ -704,15 +705,15 @@ export function WikiView() {
                 </div>
               </section>
 
-              <section class='wk-home-sec'>
-                <h2 class='wk-home-sec-title'>Spaces</h2>
-                <div class='wk-spaces-grid'>
+              <section class={css.homeSec}>
+                <h2 class={css.homeSecTitle}>Spaces</h2>
+                <div class={css.spacesGrid}>
                   {FOLDERS.map((folder) => {
                     const docs = SEED_PAGES.filter(
                       (p) => p.folder === folder
                     )
                     return (
-                      <div class='wk-space-col'>
+                      <div class={css.spaceCol}>
                         <h3>
                           {folder} <small>{docs.length}</small>
                         </h3>
@@ -721,12 +722,12 @@ export function WikiView() {
                             <li>
                               <button
                                 type='button'
-                                class='wk-space-link'
+                                class={css.spaceLink}
                                 data-open-page={p.id}
                               >
                                 <span>{p.title}</span>
                                 <small
-                                  class={`wk-status-txt is-${p.status}`}
+                                  class={`${css.statusTxt} ${css[p.status] ?? css.isVerified}`}
                                 >
                                   {p.status === 'verified'
                                     ? formatShortDate(p.updatedAt)
@@ -747,13 +748,13 @@ export function WikiView() {
 
         {/* READER VIEW */}
         <div
-          class='wk-stage'
+          class={css.stage}
           id='wk-view-read'
           onscroll={browser.syncReaderProgress}
           hidden
         >
           <article
-            class='wk-doc-wrap'
+            class={css.docWrap}
             id='wk-doc-mount'
             onclick={browser.handleClick}
             onchange={browser.handleChange}
@@ -762,15 +763,15 @@ export function WikiView() {
 
         {/* EDITOR VIEW */}
         <div
-          class='wk-stage wk-stage-editor'
+          class={`${css.stage} ${css.stageEditor}`}
           id='wk-view-edit'
           hidden
         >
-          <div class='wk-ed-bar'>
-            <div class='wk-ed-tools'>
+          <div class={css.edBar}>
+            <div class={css.edTools}>
               <button
                 type='button'
-                class='wk-tool-btn'
+                class={css.toolBtn}
                 data-md-wrap='**'
                 title='Bold'
                 onclick={browser.wrapMarkdown}
@@ -779,7 +780,7 @@ export function WikiView() {
               </button>
               <button
                 type='button'
-                class='wk-tool-btn'
+                class={css.toolBtn}
                 data-md-wrap='*'
                 title='Italic'
                 onclick={browser.wrapMarkdown}
@@ -788,7 +789,7 @@ export function WikiView() {
               </button>
               <button
                 type='button'
-                class='wk-tool-btn'
+                class={css.toolBtn}
                 data-md-line='## '
                 title='Heading 2'
                 onclick={browser.prefixMarkdownLine}
@@ -797,7 +798,7 @@ export function WikiView() {
               </button>
               <button
                 type='button'
-                class='wk-tool-btn'
+                class={css.toolBtn}
                 data-md-wrap='`'
                 title='Inline code'
                 onclick={browser.wrapMarkdown}
@@ -806,7 +807,7 @@ export function WikiView() {
               </button>
               <button
                 type='button'
-                class='wk-tool-btn'
+                class={css.toolBtn}
                 data-md-insert='callout'
                 title='Insert callout'
                 onclick={browser.insertMarkdownSnippet}
@@ -815,7 +816,7 @@ export function WikiView() {
               </button>
               <button
                 type='button'
-                class='wk-tool-btn'
+                class={css.toolBtn}
                 data-md-insert='check'
                 title='Insert checklist'
                 onclick={browser.insertMarkdownSnippet}
@@ -824,7 +825,7 @@ export function WikiView() {
               </button>
               <button
                 type='button'
-                class='wk-tool-btn'
+                class={css.toolBtn}
                 data-md-insert='table'
                 title='Insert table'
                 onclick={browser.insertMarkdownSnippet}
@@ -833,7 +834,7 @@ export function WikiView() {
               </button>
               <button
                 type='button'
-                class='wk-tool-btn is-accent'
+                class={`${css.toolBtn} ${css.accent}`}
                 id='wk-insert-link-btn'
                 title='Insert [[Wiki Link]]'
                 onclick={browser.insertWikiLink}
@@ -843,7 +844,7 @@ export function WikiView() {
             </div>
 
             <div
-              class='wk-seg'
+              class={css.seg}
               role='group'
               aria-label='Editor layout'
             >
@@ -875,14 +876,14 @@ export function WikiView() {
           </div>
 
           <div
-            class='wk-ed-grid'
+            class={css.edGrid}
             id='wk-ed-grid'
             data-pane='split'
           >
-            <div class='wk-ed-src'>
+            <div class={css.edSrc}>
               <input
                 id='wk-ed-title'
-                class='wk-ed-title'
+                class={css.edTitle}
                 type='text'
                 placeholder='Page title…'
                 aria-label='Page title'
@@ -890,13 +891,13 @@ export function WikiView() {
               />
               <textarea
                 id='wk-ed-body'
-                class='wk-ed-textarea'
+                class={css.edTextarea}
                 placeholder='Write Markdown here… type [[ to link another page'
                 aria-label='Markdown content'
                 oninput={browser.updateDraftBody}
               />
               <div
-                class='wk-suggest'
+                class={css.suggest}
                 id='wk-suggest'
                 role='listbox'
                 aria-label='Link a page'
@@ -905,38 +906,38 @@ export function WikiView() {
               />
             </div>
 
-            <div class='wk-ed-prev'>
-              <div class='wk-ed-prev-label'>Preview</div>
-              <div class='wk-ed-prev-scroll'>
+            <div class={css.edPrev}>
+              <div class={css.edPrevLabel}>Preview</div>
+              <div class={css.edPrevScroll}>
                 <h1
-                  class='wk-doc-title'
+                  class={css.docTitle}
                   id='wk-ed-prev-title'
                 />
                 <div
-                  class='wk-prose'
+                  class={css.prose}
                   id='wk-ed-prev-body'
                 />
               </div>
             </div>
           </div>
 
-          <footer class='wk-ed-foot'>
+          <footer class={css.edFoot}>
             <span
-              class='wk-ed-state'
+              class={css.edState}
               id='wk-ed-state'
             >
               Saved locally
             </span>
             <span
-              class='wk-ed-stats'
+              class={css.edStats}
               id='wk-ed-stats'
             >
               0 words
             </span>
-            <span class='wk-grow' />
+            <span class={css.grow} />
             <button
               type='button'
-              class='wk-ghost-btn'
+              class={css.ghostBtn}
               id='wk-ed-revert-btn'
               onclick={browser.revertDraft}
             >
@@ -944,7 +945,7 @@ export function WikiView() {
             </button>
             <button
               type='button'
-              class='wk-primary-btn'
+              class={css.primaryBtn}
               id='wk-ed-save-rev-btn'
               onclick={browser.showCommitModal}
             >
@@ -955,12 +956,12 @@ export function WikiView() {
 
         {/* HISTORY / DIFF VIEW */}
         <div
-          class='wk-stage wk-stage-diff'
+          class={`${css.stage} ${css.stageDiff}`}
           id='wk-view-diff'
           hidden
         >
-          <div class='wk-diff-bar'>
-            <div class='wk-diff-pickers'>
+          <div class={css.diffBar}>
+            <div class={css.diffPickers}>
               <label>
                 <span>From</span>
                 <select
@@ -980,21 +981,21 @@ export function WikiView() {
               </label>
             </div>
 
-            <div class='wk-diff-right'>
+            <div class={css.diffRight}>
               <span
-                class='wk-diff-add'
+                class={css.diffAdd}
                 id='wk-diff-add'
               >
                 +0
               </span>
               <span
-                class='wk-diff-del'
+                class={css.diffDel}
                 id='wk-diff-del'
               >
                 −0
               </span>
               <div
-                class='wk-seg'
+                class={css.seg}
                 role='group'
                 aria-label='Diff layout'
               >
@@ -1017,7 +1018,7 @@ export function WikiView() {
               </div>
               <button
                 type='button'
-                class='wk-ghost-btn'
+                class={css.ghostBtn}
                 id='wk-diff-restore-btn'
                 onclick={browser.restoreRevision}
               >
@@ -1027,20 +1028,20 @@ export function WikiView() {
           </div>
 
           <div
-            class='wk-diff-body'
+            class={css.diffBody}
             id='wk-diff-mount'
           />
         </div>
 
         {/* KNOWLEDGE GRAPH VIEW */}
         <div
-          class='wk-stage wk-stage-graph'
+          class={`${css.stage} ${css.stageGraph}`}
           id='wk-view-graph'
           hidden
         >
-          <div class='wk-graph-bar'>
+          <div class={css.graphBar}>
             <div
-              class='wk-seg'
+              class={css.seg}
               role='group'
               aria-label='Graph scope'
             >
@@ -1063,30 +1064,30 @@ export function WikiView() {
             </div>
 
             <span
-              class='wk-graph-stat'
+              class={css.graphStat}
               id='wk-graph-stat'
             />
-            <span class='wk-grow' />
-            <div class='wk-graph-legend'>
+            <span class={css.grow} />
+            <div class={css.graphLegend}>
               <span>
-                <i class='is-verified' />
+                <i class={css.verified} />
                 Verified
               </span>
               <span>
-                <i class='is-stale' />
+                <i class={css.stale} />
                 Needs review
               </span>
               <span>
-                <i class='is-orphan' />
+                <i class={css.orphan} />
                 Unlinked
               </span>
             </div>
           </div>
 
-          <div class='wk-graph-stage'>
+          <div class={css.graphStage}>
             <svg
               id='wk-graph-svg'
-              class='wk-graph-svg'
+              class={css.graphSvg}
               onclick={browser.openGraphNode}
               onkeydown={browser.activateGraphNode}
               onmouseover={browser.highlightGraphNode}
@@ -1101,24 +1102,24 @@ export function WikiView() {
 
       {/* NEW PAGE MODAL */}
       <div
-        class='wk-modal-scrim'
+        class={css.modalScrim}
         id='wk-new-modal'
         onclick={browser.dismissNewPageModal}
         hidden
       >
         <form
-          class='wk-modal'
+          class={css.modal}
           id='wk-new-form'
           role='dialog'
           aria-modal='true'
           aria-labelledby='wk-new-heading'
           onsubmit={browser.createPage}
         >
-          <header class='wk-modal-head'>
+          <header class={css.modalHead}>
             <h2 id='wk-new-heading'>New wiki page</h2>
             <button
               type='button'
-              class='wk-icon-btn sm'
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-new=''
               aria-label='Close dialog'
               onclick={browser.hideNewPageModal}
@@ -1129,8 +1130,8 @@ export function WikiView() {
               />
             </button>
           </header>
-          <div class='wk-modal-body'>
-            <label class='wk-field'>
+          <div class={css.modalBody}>
+            <label class={css.field}>
               <span>Title</span>
               <input
                 id='wk-np-title'
@@ -1139,8 +1140,8 @@ export function WikiView() {
                 placeholder='e.g. API Rate Limit Policy'
               />
             </label>
-            <div class='wk-field-2'>
-              <label class='wk-field'>
+            <div class={css.field2}>
+              <label class={css.field}>
                 <span>Space</span>
                 <select id='wk-np-folder'>
                   {FOLDERS.map((f) => (
@@ -1148,7 +1149,7 @@ export function WikiView() {
                   ))}
                 </select>
               </label>
-              <label class='wk-field'>
+              <label class={css.field}>
                 <span>Status</span>
                 <select id='wk-np-status'>
                   <option value='draft'>Draft</option>
@@ -1156,7 +1157,7 @@ export function WikiView() {
                 </select>
               </label>
             </div>
-            <label class='wk-field'>
+            <label class={css.field}>
               <span>Template</span>
               <select id='wk-np-template'>
                 {(
@@ -1169,10 +1170,10 @@ export function WikiView() {
               </select>
             </label>
           </div>
-          <footer class='wk-modal-foot'>
+          <footer class={css.modalFoot}>
             <button
               type='button'
-              class='wk-ghost-btn'
+              class={css.ghostBtn}
               data-close-new=''
               onclick={browser.hideNewPageModal}
             >
@@ -1180,7 +1181,7 @@ export function WikiView() {
             </button>
             <button
               type='submit'
-              class='wk-primary-btn'
+              class={css.primaryBtn}
             >
               Create &amp; edit
             </button>
@@ -1190,24 +1191,24 @@ export function WikiView() {
 
       {/* SAVE REVISION MODAL */}
       <div
-        class='wk-modal-scrim'
+        class={css.modalScrim}
         id='wk-commit-modal'
         onclick={browser.dismissCommitModal}
         hidden
       >
         <form
-          class='wk-modal wk-modal-sm'
+          class={`${css.modal} ${css.modalSm}`}
           id='wk-commit-form'
           role='dialog'
           aria-modal='true'
           aria-labelledby='wk-commit-heading'
           onsubmit={browser.saveRevision}
         >
-          <header class='wk-modal-head'>
+          <header class={css.modalHead}>
             <h2 id='wk-commit-heading'>Save revision</h2>
             <button
               type='button'
-              class='wk-icon-btn sm'
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-commit=''
               aria-label='Close dialog'
               onclick={browser.hideCommitModal}
@@ -1218,8 +1219,8 @@ export function WikiView() {
               />
             </button>
           </header>
-          <div class='wk-modal-body'>
-            <label class='wk-field'>
+          <div class={css.modalBody}>
+            <label class={css.field}>
               <span>What changed?</span>
               <input
                 id='wk-cm-note'
@@ -1229,10 +1230,10 @@ export function WikiView() {
               />
             </label>
           </div>
-          <footer class='wk-modal-foot'>
+          <footer class={css.modalFoot}>
             <button
               type='button'
-              class='wk-ghost-btn'
+              class={css.ghostBtn}
               data-close-commit=''
               onclick={browser.hideCommitModal}
             >
@@ -1240,7 +1241,7 @@ export function WikiView() {
             </button>
             <button
               type='submit'
-              class='wk-primary-btn'
+              class={css.primaryBtn}
             >
               Save snapshot
             </button>
@@ -1250,18 +1251,18 @@ export function WikiView() {
 
       {/* COMMAND PALETTE */}
       <div
-        class='wk-palette-scrim'
+        class={css.paletteScrim}
         id='wk-palette'
         onclick={browser.dismissPalette}
         hidden
       >
         <div
-          class='wk-palette'
+          class={css.palette}
           role='dialog'
           aria-modal='true'
           aria-label='Search wiki and commands'
         >
-          <div class='wk-pal-input-row'>
+          <div class={css.palInputRow}>
             <Icon
               name='magnifying-glass'
               size={16}
@@ -1277,7 +1278,7 @@ export function WikiView() {
             <kbd>ESC</kbd>
           </div>
           <div
-            class='wk-pal-list'
+            class={css.palList}
             id='wk-pal-list'
             onclick={browser.handleClick}
           />
@@ -1285,7 +1286,7 @@ export function WikiView() {
       </div>
 
       <div
-        class='wk-toast'
+        class={css.toast}
         id='wk-toast'
         role='status'
         aria-live='polite'

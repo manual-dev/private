@@ -26,7 +26,7 @@ async function resolveLocalImport(
   specifier: string,
   root: string
 ): Promise<string | undefined> {
-  if (!specifier.startsWith('.')) {
+  if (!specifier.startsWith('.') || specifier.endsWith('.css')) {
     return undefined
   }
 

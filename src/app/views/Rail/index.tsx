@@ -1,6 +1,7 @@
 import { Icon } from '#ui'
 import { ThemePicker } from '../ThemePicker'
 import * as browser from './browser.ts'
+import * as css from './style.css'
 
 export type AppId =
   | 'home'
@@ -145,21 +146,23 @@ function Badge({ value }: { value?: number | 'live' | boolean }) {
   if (value === 'live') {
     return (
       <span
-        class='rail-pip is-live'
+        class={`${css.pip} ${css.live}`}
         aria-label='Live'
       />
     )
   }
+
   if (typeof value === 'number' && value > 0) {
     return (
-      <span class='rail-badge'>
+      <span class={css.badge}>
         {value > 99 ? '99+' : String(value)}
       </span>
     )
   }
+
   return (
     <span
-      class='rail-pip'
+      class={css.pip}
       aria-hidden='true'
     />
   )
@@ -173,14 +176,14 @@ export function Rail({
   return (
     <>
       <aside
-        class='rail'
+        class={css.root}
         id='rail'
         data-active-app={activeApp}
         aria-label='Applications'
       >
         <a
           href='/'
-          class='rail-brand'
+          class={css.brand}
           data-app-link='home'
           data-rail-label='Home'
           data-rail-key='Alt+0'
@@ -193,33 +196,35 @@ export function Rail({
           onblur={browser.hideTooltip}
         >
           <span
-            class='rail-orb'
+            class={css.orb}
             aria-hidden='true'
           />
         </a>
 
         <nav
-          class='rail-nav'
+          class={css.nav}
           aria-label='Top-level navigation'
         >
           {GROUPS.map((group, groupIdx) => {
             const items = TOP_NAV.filter(
               (item) => item.group === group
             )
+
             return (
               <>
                 {groupIdx > 0 ? (
                   <span
-                    class='rail-sep'
+                    class={css.sep}
                     aria-hidden='true'
                   />
                 ) : null}
                 {items.map((item) => {
                   const isActive = activeApp === item.id
+
                   return (
                     <a
                       href={item.href}
-                      class='rail-btn'
+                      class={css.btn}
                       data-app-link={item.id}
                       data-rail-label={item.label}
                       data-rail-key={`Alt+${item.shortcut}`}
@@ -244,10 +249,10 @@ export function Rail({
           })}
         </nav>
 
-        <div class='rail-bottom'>
+        <div class={css.bottom}>
           <button
             type='button'
-            class='rail-btn'
+            class={css.btn}
             data-rail-emit='rail:search'
             data-rail-label='Search'
             data-rail-key='⌘K'
@@ -268,7 +273,7 @@ export function Rail({
 
           <button
             type='button'
-            class='rail-avatar-btn'
+            class={css.avatarBtn}
             data-rail-emit='rail:account'
             data-rail-label={user.name}
             aria-expanded='false'
@@ -282,14 +287,14 @@ export function Rail({
             <img
               src={user.avatar}
               alt={user.name}
-              class='rail-avatar'
+              class={css.avatar}
             />
           </button>
         </div>
       </aside>
 
       <div
-        class='rail-tooltip'
+        class={css.tooltip}
         id='rail-tooltip'
         role='tooltip'
         hidden

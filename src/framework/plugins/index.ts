@@ -1,5 +1,6 @@
 import { actionsPlugin } from './actions.ts'
 import { buildClientAssets } from './assets.ts'
+import { cssPlugin } from './css.ts'
 import { eventsPlugin } from './events.ts'
 import { i18nPlugin } from './i18n.ts'
 import { runMigrations } from './migrations.ts'
@@ -15,6 +16,7 @@ const staticDir = resolve(rootDir, 'dist/static')
 
 export const frameworkPlugins: Bun.BunPlugin[] = [
   publicPlugin,
+  cssPlugin,
   i18nPlugin,
   actionsPlugin,
   eventsPlugin,

@@ -1,5 +1,6 @@
 import { applyShellTheme, showShellToast } from '../Shell/browser.ts'
 import { openWindowAside } from '../Window/browser.ts'
+import * as css from './style.css'
 
 const STORAGE_KEY = 'social_state_v2'
 const MAX_POST_LENGTH = 280
@@ -213,7 +214,7 @@ function appendRichText(
   const parts = text.split(TOKEN_SPLIT_RE)
   for (const part of parts) {
     if (part.startsWith('#') && part.length > 1) {
-      const btn = createEl('button', 'soc-inline-token', part)
+      const btn = createEl('button', css.inlineToken, part)
       btn.type = 'button'
       btn.dataset.filterTag = part.slice(1).toLowerCase()
       container.append(btn)
@@ -226,8 +227,7 @@ function appendRichText(
       )
       if (hit) {
         const btn = createEl(
-          'button',
-          'soc-inline-token soc-inline-mention',
+          'button', `${css.inlineToken} ${css.inlineMention}`,
           part
         )
         btn.type = 'button'
@@ -248,7 +248,7 @@ function positionGlider(
     return
   }
   const active = tabsWrap.querySelector<HTMLButtonElement>(
-    '.soc-tab.is-active'
+    `.${css.tab}.${css.active}`
   )
   if (!active) {
     return
@@ -292,9 +292,9 @@ function applyToggleState(
       btn.setAttribute('aria-pressed', nextActive ? 'true' : 'false')
     }
     if (kind === 'like' && nextActive) {
-      btn.classList.remove('is-pop')
+      btn.classList.remove(css.pop)
       void btn.offsetWidth
-      btn.classList.add('is-pop')
+      btn.classList.add(css.pop)
     }
   }
 
@@ -343,7 +343,7 @@ function updatePollDisplay(
     const count =
       Number(opt.dataset.baseVotes ?? '0') + (isSelected ? 1 : 0)
     const pct = total > 0 ? Math.round((count / total) * 100) : 0
-    opt.classList.toggle('is-selected', isSelected)
+    opt.classList.toggle(css.selected, isSelected)
     opt.style.setProperty('--poll-pct', `${pct}%`)
     const pctEl = opt.querySelector<HTMLElement>('[data-poll-pct]')
     if (pctEl) {
@@ -366,12 +366,12 @@ function applyFollowState(
     `[data-follow-btn="${memberId}"]`
   )
   for (const btn of buttons) {
-    btn.classList.toggle('is-following', following)
+    btn.classList.toggle(css.following, following)
     btn.setAttribute('aria-pressed', following ? 'true' : 'false')
     btn.textContent = following ? 'Following' : 'Follow'
   }
   const posts = root.querySelectorAll<HTMLElement>(
-    `.soc-post[data-author-id="${memberId}"]`
+    `.${css.post}[data-author-id="${memberId}"]`
   )
   for (const post of posts) {
     post.dataset.following = following ? 'true' : 'false'
@@ -383,38 +383,37 @@ function buildReplyNode(
   members: Map<string, MemberInfo>
 ): HTMLElement {
   const user = members.get(CURRENT_USER_ID)
-  const row = createEl('div', 'soc-reply')
+  const row = createEl('div', css.reply)
   row.dataset.replyId = reply.id
 
-  const spine = createEl('div', 'soc-reply-spine')
-  const avBtn = createEl('button', 'soc-author-av')
+  const spine = createEl('div', css.replySpine)
+  const avBtn = createEl('button', css.authorAv)
   avBtn.type = 'button'
   avBtn.dataset.openProfile = CURRENT_USER_ID
-  const avWrap = createEl('span', 'soc-av-wrap')
-  const img = createEl('img', 'soc-avatar soc-avatar--sm')
+  const avWrap = createEl('span', css.avWrap)
+  const img = createEl('img', `${css.avatar} ${css.avatarSm}`)
   img.src = user?.avatar ?? ''
   img.alt = user?.name ?? 'You'
   avWrap.append(img)
   avBtn.append(avWrap)
-  spine.append(avBtn, createEl('span', 'soc-spine-line'))
+  spine.append(avBtn, createEl('span', css.spineLine))
 
-  const body = createEl('div', 'soc-reply-body')
-  const head = createEl('div', 'soc-reply-head')
+  const body = createEl('div', css.replyBody)
+  const head = createEl('div', css.replyHead)
   const nameBtn = createEl(
-    'button',
-    'soc-author-name',
+    'button', css.authorName,
     user?.name ?? 'You'
   )
   nameBtn.type = 'button'
   nameBtn.dataset.openProfile = CURRENT_USER_ID
   head.append(
     nameBtn,
-    createEl('span', 'soc-handle', user?.handle ?? '@you'),
-    createEl('span', 'soc-dot', '·'),
-    createEl('span', 'soc-time', reply.time)
+    createEl('span', css.handle, user?.handle ?? '@you'),
+    createEl('span', css.dot, '·'),
+    createEl('span', css.time, reply.time)
   )
 
-  const text = createEl('p', 'soc-reply-text')
+  const text = createEl('p', css.replyText)
   appendRichText(text, reply.text, members)
   body.append(head, text)
   row.append(spine, body)
@@ -427,9 +426,9 @@ function buildActionsNode(
   text: string,
   time: string
 ): HTMLElement {
-  const actions = createEl('footer', 'soc-actions')
+  const actions = createEl('footer', css.actions)
 
-  const replyBtn = createEl('button', 'soc-act')
+  const replyBtn = createEl('button', css.act)
   replyBtn.type = 'button'
   replyBtn.dataset.action = 'reply-toggle'
   replyBtn.setAttribute('aria-expanded', 'false')
@@ -437,8 +436,8 @@ function buildActionsNode(
   replyCount.dataset.count = 'reply'
   replyBtn.append(createIconUse('ph-chat-circle', 16), replyCount)
 
-  const repostWrap = createEl('div', 'soc-repost-wrap')
-  const repostBtn = createEl('button', 'soc-act')
+  const repostWrap = createEl('div', css.repostWrap)
+  const repostBtn = createEl('button', css.act)
   repostBtn.type = 'button'
   repostBtn.dataset.action = 'repost-menu'
   repostBtn.setAttribute('aria-expanded', 'false')
@@ -447,19 +446,19 @@ function buildActionsNode(
   repostCount.dataset.count = 'repost'
   repostBtn.append(createIconUse('ph-repeat', 16), repostCount)
 
-  const menu = createEl('div', 'soc-menu')
+  const menu = createEl('div', css.menu)
   menu.setAttribute('role', 'menu')
   menu.dataset.repostPopover = ''
   menu.hidden = true
 
-  const rpToggle = createEl('button', 'soc-menu-item')
+  const rpToggle = createEl('button', css.menuItem)
   rpToggle.type = 'button'
   rpToggle.dataset.action = 'repost-toggle'
   const rpLabel = createEl('span', undefined, 'Repost')
   rpLabel.dataset.repostLabel = ''
   rpToggle.append(createIconUse('ph-repeat', 14), rpLabel)
 
-  const qtBtn = createEl('button', 'soc-menu-item')
+  const qtBtn = createEl('button', css.menuItem)
   qtBtn.type = 'button'
   qtBtn.dataset.action = 'quote-open'
   qtBtn.dataset.quoteAuthor = author.id
@@ -472,7 +471,7 @@ function buildActionsNode(
   menu.append(rpToggle, qtBtn)
   repostWrap.append(repostBtn, menu)
 
-  const likeBtn = createEl('button', 'soc-act')
+  const likeBtn = createEl('button', css.act)
   likeBtn.type = 'button'
   likeBtn.dataset.action = 'like'
   likeBtn.setAttribute('aria-pressed', 'false')
@@ -480,13 +479,13 @@ function buildActionsNode(
   likeCount.dataset.count = 'like'
   likeBtn.append(createIconUse('ph-heart', 16), likeCount)
 
-  const saveBtn = createEl('button', 'soc-act')
+  const saveBtn = createEl('button', css.act)
   saveBtn.type = 'button'
   saveBtn.dataset.action = 'save'
   saveBtn.setAttribute('aria-pressed', 'false')
   saveBtn.append(createIconUse('ph-bookmark-simple', 16))
 
-  const shareBtn = createEl('button', 'soc-act soc-act--share')
+  const shareBtn = createEl('button', `${css.act} ${css.actShare}`)
   shareBtn.type = 'button'
   shareBtn.dataset.action = 'share'
   shareBtn.dataset.postShare = postId
@@ -524,7 +523,7 @@ function buildUserPostNode(
 
   const article = createEl(
     'article',
-    hasThread ? 'soc-post has-thread is-entering' : 'soc-post is-entering'
+    `${css.post} ${css.entering}`
   )
   article.dataset.postId = post.id
   article.dataset.authorId = CURRENT_USER_ID
@@ -545,47 +544,46 @@ function buildUserPostNode(
     .join(' ')
     .toLowerCase()
 
-  const row = createEl('div', 'soc-post-row')
-  const spine = createEl('div', 'soc-spine')
-  const avBtn = createEl('button', 'soc-author-av')
+  const row = createEl('div', css.postRow)
+  const spine = createEl('div', css.spine)
+  const avBtn = createEl('button', css.authorAv)
   avBtn.type = 'button'
   avBtn.dataset.openProfile = CURRENT_USER_ID
-  const avWrap = createEl('span', 'soc-av-wrap')
-  const avImg = createEl('img', 'soc-avatar soc-avatar--md')
+  const avWrap = createEl('span', css.avWrap)
+  const avImg = createEl('img', `${css.avatar} ${css.avatarMd}`)
   avImg.src = fallbackAuthor.avatar
   avImg.alt = fallbackAuthor.name
-  avWrap.append(avImg, createEl('span', 'soc-online-dot'))
+  avWrap.append(avImg, createEl('span', css.onlineDot))
   avBtn.append(avWrap)
   spine.append(avBtn)
   if (hasThread) {
-    spine.append(createEl('span', 'soc-spine-line'))
+    spine.append(createEl('span', css.spineLine))
   }
 
-  const main = createEl('div', 'soc-post-main')
-  const head = createEl('header', 'soc-post-head')
+  const main = createEl('div', css.postMain)
+  const head = createEl('header', css.postHead)
   const nameBtn = createEl(
-    'button',
-    'soc-author-name',
+    'button', css.authorName,
     fallbackAuthor.name
   )
   nameBtn.type = 'button'
   nameBtn.dataset.openProfile = CURRENT_USER_ID
   head.append(
     nameBtn,
-    createEl('span', 'soc-handle', fallbackAuthor.handle),
-    createEl('span', 'soc-dot', '·'),
-    createEl('span', 'soc-time', post.time)
+    createEl('span', css.handle, fallbackAuthor.handle),
+    createEl('span', css.dot, '·'),
+    createEl('span', css.time, post.time)
   )
 
-  const bodyText = createEl('p', 'soc-post-text')
+  const bodyText = createEl('p', css.postText)
   appendRichText(bodyText, post.text, members)
   main.append(head, bodyText)
 
   if (post.photo) {
-    const media = createEl('div', 'soc-media soc-media--single')
+    const media = createEl('div', `${css.media} ${css.mediaSingle}`)
     media.dataset.postMedia = post.id
-    const frame = createEl('div', 'soc-photo-frame')
-    const btn = createEl('button', 'soc-photo-btn')
+    const frame = createEl('div', css.photoFrame)
+    const btn = createEl('button', css.photoBtn)
     btn.type = 'button'
     btn.dataset.lightboxOpen = ''
     btn.dataset.postId = post.id
@@ -601,7 +599,7 @@ function buildUserPostNode(
     btn.append(img)
     frame.append(btn)
     if (post.photo.alt) {
-      const altBtn = createEl('button', 'soc-alt-badge', 'ALT')
+      const altBtn = createEl('button', css.altBadge, 'ALT')
       altBtn.type = 'button'
       altBtn.dataset.altOpen = ''
       altBtn.dataset.altText = post.photo.alt
@@ -612,28 +610,28 @@ function buildUserPostNode(
   }
 
   if (post.poll) {
-    const poll = createEl('div', 'soc-poll')
+    const poll = createEl('div', css.poll)
     poll.dataset.poll = post.id
     poll.dataset.hasVote = 'false'
-    const pHead = createEl('div', 'soc-poll-head')
-    pHead.append(createEl('span', 'soc-poll-q', post.poll.question))
-    const pMeta = createEl('span', 'soc-poll-meta')
+    const pHead = createEl('div', css.pollHead)
+    pHead.append(createEl('span', css.pollQ, post.poll.question))
+    const pMeta = createEl('span', css.pollMeta)
     const totalSpan = createEl('span', undefined, '0')
     totalSpan.dataset.pollTotal = ''
     pMeta.append(totalSpan, document.createTextNode(' votes · 24h left'))
     pHead.append(pMeta)
 
-    const opts = createEl('div', 'soc-poll-options')
+    const opts = createEl('div', css.pollOptions)
     for (const option of post.poll.options) {
-      const optBtn = createEl('button', 'soc-poll-opt')
+      const optBtn = createEl('button', css.pollOpt)
       optBtn.type = 'button'
       optBtn.dataset.pollOpt = option.id
       optBtn.dataset.baseVotes = String(option.votes)
       optBtn.append(
-        createEl('span', 'soc-poll-fill'),
-        createEl('span', 'soc-poll-label', option.label)
+        createEl('span', css.pollFill),
+        createEl('span', css.pollLabel, option.label)
       )
-      const pct = createEl('span', 'soc-poll-pct', '0%')
+      const pct = createEl('span', css.pollPct, '0%')
       pct.dataset.pollPct = ''
       optBtn.append(pct)
       opts.append(optBtn)
@@ -645,27 +643,27 @@ function buildUserPostNode(
   if (post.quote) {
     const qAuthor = members.get(post.quote.authorId)
     if (qAuthor) {
-      const bq = createEl('blockquote', 'soc-quote')
-      const qHead = createEl('div', 'soc-quote-head')
-      const qBtn = createEl('button', 'soc-quote-author')
+      const bq = createEl('blockquote', css.quote)
+      const qHead = createEl('div', css.quoteHead)
+      const qBtn = createEl('button', css.quoteAuthor)
       qBtn.type = 'button'
       qBtn.dataset.openProfile = qAuthor.id
-      const qAvWrap = createEl('span', 'soc-av-wrap')
-      const qAv = createEl('img', 'soc-avatar soc-avatar--xs')
+      const qAvWrap = createEl('span', css.avWrap)
+      const qAv = createEl('img', `${css.avatar} ${css.avatarXs}`)
       qAv.src = qAuthor.avatar
       qAv.alt = qAuthor.name
       qAvWrap.append(qAv)
       qBtn.append(
         qAvWrap,
-        createEl('strong', 'soc-quote-name', qAuthor.name),
-        createEl('span', 'soc-quote-handle', qAuthor.handle)
+        createEl('strong', css.quoteName, qAuthor.name),
+        createEl('span', css.quoteHandle, qAuthor.handle)
       )
       qHead.append(
         qBtn,
-        createEl('span', 'soc-dot', '·'),
-        createEl('span', 'soc-quote-time', post.quote.time)
+        createEl('span', css.dot, '·'),
+        createEl('span', css.quoteTime, post.quote.time)
       )
-      const qText = createEl('p', 'soc-quote-text')
+      const qText = createEl('p', css.quoteText)
       appendRichText(qText, post.quote.text, members)
       bq.append(qHead, qText)
       main.append(bq)
@@ -682,33 +680,32 @@ function buildUserPostNode(
   article.append(row)
 
   if (hasThread) {
-    const partsWrap = createEl('div', 'soc-thread-parts')
+    const partsWrap = createEl('div', css.threadParts)
     for (let i = 0; i < threadTexts.length; i += 1) {
       const isLast = i === threadTexts.length - 1
-      const pRow = createEl('div', 'soc-post-row soc-thread-part')
-      const pSpine = createEl('div', 'soc-spine')
-      const pAvWrap = createEl('span', 'soc-av-wrap')
-      const pAv = createEl('img', 'soc-avatar soc-avatar--sm')
+      const pRow = createEl('div', `${css.postRow} ${css.threadPart}`)
+      const pSpine = createEl('div', css.spine)
+      const pAvWrap = createEl('span', css.avWrap)
+      const pAv = createEl('img', `${css.avatar} ${css.avatarSm}`)
       pAv.src = fallbackAuthor.avatar
       pAv.alt = fallbackAuthor.name
       pAvWrap.append(pAv)
       pSpine.append(pAvWrap)
       if (!isLast) {
-        pSpine.append(createEl('span', 'soc-spine-line'))
+        pSpine.append(createEl('span', css.spineLine))
       }
-      const pMain = createEl('div', 'soc-post-main')
-      const pHead = createEl('header', 'soc-post-head')
+      const pMain = createEl('div', css.postMain)
+      const pHead = createEl('header', css.postHead)
       pHead.append(
-        createEl('button', 'soc-author-name', fallbackAuthor.name),
+        createEl('button', css.authorName, fallbackAuthor.name),
         createEl(
-          'span',
-          'soc-thread-index',
+          'span', css.threadIndex,
           `${i + 2}/${threadTexts.length + 1}`
         ),
-        createEl('span', 'soc-dot', '·'),
-        createEl('span', 'soc-time', post.time)
+        createEl('span', css.dot, '·'),
+        createEl('span', css.time, post.time)
       )
-      const pText = createEl('p', 'soc-post-text')
+      const pText = createEl('p', css.postText)
       appendRichText(pText, threadTexts[i], members)
       pMain.append(pHead, pText)
       if (isLast) {
@@ -722,23 +719,23 @@ function buildUserPostNode(
     article.append(partsWrap)
   }
 
-  const repliesSection = createEl('section', 'soc-replies')
+  const repliesSection = createEl('section', css.replies)
   repliesSection.dataset.repliesDrawer = ''
   repliesSection.hidden = true
-  const replyList = createEl('div', 'soc-reply-list')
+  const replyList = createEl('div', css.replyList)
   replyList.dataset.replyList = ''
-  const replyForm = createEl('form', 'soc-reply-form')
+  const replyForm = createEl('form', css.replyForm)
   replyForm.dataset.replyForm = ''
-  const rAvWrap = createEl('span', 'soc-av-wrap')
-  const rAv = createEl('img', 'soc-avatar soc-avatar--sm')
+  const rAvWrap = createEl('span', css.avWrap)
+  const rAv = createEl('img', `${css.avatar} ${css.avatarSm}`)
   rAv.src = fallbackAuthor.avatar
   rAv.alt = fallbackAuthor.name
   rAvWrap.append(rAv)
-  const rInput = createEl('input', 'soc-reply-input')
+  const rInput = createEl('input', css.replyInput)
   rInput.type = 'text'
   rInput.maxLength = 240
   rInput.placeholder = `Reply to ${fallbackAuthor.handle}…`
-  const rSubmit = createEl('button', 'soc-reply-submit', 'Reply')
+  const rSubmit = createEl('button', css.replySubmit, 'Reply')
   rSubmit.type = 'submit'
   replyForm.append(rAvWrap, rInput, rSubmit)
   repliesSection.append(replyList, replyForm)
@@ -762,7 +759,7 @@ function hydrateState(
 
   if (state.arrivalsShown) {
     for (const el of root.querySelectorAll<HTMLElement>(
-      '.soc-post[data-arrival="true"]'
+      `.${css.post}[data-arrival="true"]`
     )) {
       el.dataset.arrival = 'false'
       el.hidden = false
@@ -781,7 +778,7 @@ function hydrateState(
 
   for (const [id, liked] of Object.entries(state.likes)) {
     const post = root.querySelector<HTMLElement>(
-      `.soc-post[data-post-id="${id}"]`
+      `.${css.post}[data-post-id="${id}"]`
     )
     if (post) {
       applyToggleState(post, 'like', liked, true)
@@ -790,7 +787,7 @@ function hydrateState(
 
   for (const [id, reposted] of Object.entries(state.reposts)) {
     const post = root.querySelector<HTMLElement>(
-      `.soc-post[data-post-id="${id}"]`
+      `.${css.post}[data-post-id="${id}"]`
     )
     if (post) {
       applyToggleState(post, 'repost', reposted, true)
@@ -799,7 +796,7 @@ function hydrateState(
 
   for (const [id, saved] of Object.entries(state.saves)) {
     const post = root.querySelector<HTMLElement>(
-      `.soc-post[data-post-id="${id}"]`
+      `.${css.post}[data-post-id="${id}"]`
     )
     if (post) {
       applyToggleState(post, 'save', saved, false)
@@ -819,7 +816,7 @@ function hydrateState(
 
   for (const [postId, replyItems] of Object.entries(state.replies)) {
     const post = root.querySelector<HTMLElement>(
-      `.soc-post[data-post-id="${postId}"]`
+      `.${css.post}[data-post-id="${postId}"]`
     )
     const list = post?.querySelector<HTMLElement>('[data-reply-list]')
     const countEl = post?.querySelector<HTMLElement>('[data-count="reply"]')
@@ -833,7 +830,7 @@ function hydrateState(
     }
     if (countEl) {
       countEl.textContent = String(
-        list.querySelectorAll('.soc-reply').length
+        list.querySelectorAll(`.${css.reply}`).length
       )
     }
   }
@@ -1093,9 +1090,9 @@ export function selectTab(ev: Event): void {
     return
   }
   rt.activeTab = tabBtn.dataset.tab as FeedTab
-  for (const btn of rt.root.querySelectorAll<HTMLButtonElement>('.soc-tab')) {
+  for (const btn of rt.root.querySelectorAll<HTMLButtonElement>(`.${css.tab}`)) {
     const isActive = btn === tabBtn
-    btn.classList.toggle('is-active', isActive)
+    btn.classList.toggle(css.active, isActive)
     btn.setAttribute('aria-selected', isActive ? 'true' : 'false')
   }
   positionGlider(rt.tabsWrap, rt.glider)
@@ -1111,7 +1108,7 @@ export function selectMediaView(ev: Event): void {
   rt.mediaView = btn.dataset.mediaView as 'stream' | 'grid'
   for (const el of rt.root.querySelectorAll<HTMLButtonElement>('[data-media-view]')) {
     const active = el === btn
-    el.classList.toggle('is-active', active)
+    el.classList.toggle(css.active, active)
     el.setAttribute('aria-pressed', active ? 'true' : 'false')
   }
   rt.applyFilters()
@@ -1143,10 +1140,10 @@ export function showNewArrivals(): void {
     rt.arrivalPill.hidden = true
   }
   for (const el of rt.root.querySelectorAll<HTMLElement>(
-    '.soc-post[data-arrival="true"]'
+    `.${css.post}[data-arrival="true"]`
   )) {
     el.dataset.arrival = 'false'
-    el.classList.add('is-entering')
+    el.classList.add(css.entering)
     el.hidden = false
   }
   rt.applyFilters()
@@ -1287,7 +1284,7 @@ function handleThemeSwitch(btn: HTMLButtonElement): void {
   const id = btn.dataset.themeSwitch
   if (id && switchWorkspaceTheme(id)) {
     showToast(
-      `Previewing ${btn.querySelector('.soc-swatch-name')?.textContent ?? id}`
+      `Previewing ${btn.querySelector(`.${css.swatchName}`)?.textContent ?? id}`
     )
   }
 }
@@ -1339,8 +1336,8 @@ export function filterProfilePosts(): void {
   }
   rt.activeAuthor = rt.openProfileId
   rt.activeTag = null
-  rt.root.querySelector('#soc-prof-show-posts')?.classList.add('is-active')
-  rt.root.querySelector('#soc-prof-clear')?.classList.remove('is-active')
+  rt.root.querySelector('#soc-prof-show-posts')?.classList.add(css.active)
+  rt.root.querySelector('#soc-prof-clear')?.classList.remove(css.active)
   rt.applyFilters()
 }
 
@@ -1350,8 +1347,8 @@ export function clearProfileFilter(): void {
     return
   }
   rt.activeAuthor = null
-  rt.root.querySelector('#soc-prof-show-posts')?.classList.remove('is-active')
-  rt.root.querySelector('#soc-prof-clear')?.classList.add('is-active')
+  rt.root.querySelector('#soc-prof-show-posts')?.classList.remove(css.active)
+  rt.root.querySelector('#soc-prof-clear')?.classList.add(css.active)
   rt.applyFilters()
 }
 
@@ -1406,7 +1403,7 @@ export function toggleFollow(ev: Event): void {
   if (!rt || !btn || !memberId) {
     return
   }
-  const nextFollowing = !btn.classList.contains('is-following')
+  const nextFollowing = !btn.classList.contains(css.following)
   rt.state.follows[memberId] = nextFollowing
   saveState(rt.state)
   applyFollowState(rt.root, memberId, nextFollowing, rt.members)
@@ -1444,7 +1441,7 @@ export function votePoll(ev: Event): void {
 }
 
 function handleCopyCode(btn: HTMLButtonElement): void {
-  const codeEl = btn.closest('.soc-code')?.querySelector<HTMLElement>('code')
+  const codeEl = btn.closest(`.${css.code}`)?.querySelector<HTMLElement>('code')
   if (!codeEl) {
     return
   }
@@ -1525,7 +1522,7 @@ export function nextLightboxSlide(): void {
 
 function handlePostAction(actionBtn: HTMLButtonElement, ev: Event): void {
   const rt = activeSocial
-  const post = actionBtn.closest<HTMLElement>('.soc-post')
+  const post = actionBtn.closest<HTMLElement>(`.${css.post}`)
   const postId = post?.dataset.postId
   if (!rt || !post || !postId) {
     return
@@ -1534,7 +1531,7 @@ function handlePostAction(actionBtn: HTMLButtonElement, ev: Event): void {
   if (action === 'repost-menu') {
     ev.stopPropagation()
     const menu = actionBtn
-      .closest('.soc-repost-wrap')
+      .closest(`.${css.repostWrap}`)
       ?.querySelector<HTMLElement>('[data-repost-popover]')
     if (menu) {
       const willOpen = menu.hidden
@@ -1576,7 +1573,7 @@ function handlePostAction(actionBtn: HTMLButtonElement, ev: Event): void {
       drawer.hidden = !drawer.hidden
       actionBtn.setAttribute('aria-expanded', drawer.hidden ? 'false' : 'true')
       if (!drawer.hidden) {
-        drawer.querySelector<HTMLInputElement>('.soc-reply-input')?.focus()
+        drawer.querySelector<HTMLInputElement>(`.${css.replyInput}`)?.focus()
       }
     }
   } else if (action === 'share') {
@@ -1608,13 +1605,13 @@ export function handleInlineKeydown(ev: Event): void {
   }
   if (rt.acState && rt.inlineAc && !rt.inlineAc.hidden) {
     const items = Array.from(
-      rt.inlineAc.querySelectorAll<HTMLButtonElement>('.soc-ac-item')
+      rt.inlineAc.querySelectorAll<HTMLButtonElement>(`.${css.acItem}`)
     )
     if (event.key === 'ArrowDown') {
       event.preventDefault()
       rt.acState.index = (rt.acState.index + 1) % items.length
       for (let i = 0; i < items.length; i += 1) {
-        items[i].classList.toggle('is-active', i === rt.acState.index)
+        items[i].classList.toggle(css.active, i === rt.acState.index)
       }
       return
     }
@@ -1622,7 +1619,7 @@ export function handleInlineKeydown(ev: Event): void {
       event.preventDefault()
       rt.acState.index = (rt.acState.index - 1 + items.length) % items.length
       for (let i = 0; i < items.length; i += 1) {
-        items[i].classList.toggle('is-active', i === rt.acState.index)
+        items[i].classList.toggle(css.active, i === rt.acState.index)
       }
       return
     }
@@ -1740,8 +1737,8 @@ function handleReplyFormSubmit(target: HTMLFormElement, ev: Event): void {
     return
   }
   ev.preventDefault()
-  const post = target.closest<HTMLElement>('.soc-post')
-  const input = target.querySelector<HTMLInputElement>('.soc-reply-input')
+  const post = target.closest<HTMLElement>(`.${css.post}`)
+  const input = target.querySelector<HTMLInputElement>(`.${css.replyInput}`)
   const list = post?.querySelector<HTMLElement>('[data-reply-list]')
   const countEl = post?.querySelector<HTMLElement>('[data-count="reply"]')
   if (!post || !input || !list) {
@@ -1763,7 +1760,7 @@ function handleReplyFormSubmit(target: HTMLFormElement, ev: Event): void {
   list.append(node)
   input.value = ''
   if (countEl) {
-    countEl.textContent = String(list.querySelectorAll('.soc-reply').length)
+    countEl.textContent = String(list.querySelectorAll(`.${css.reply}`).length)
   }
   showToast('Reply posted')
 }
@@ -1889,7 +1886,7 @@ function initSocial(): void {
       feedEl.hidden = isMediaGrid
     }
 
-    const posts = Array.from(root.querySelectorAll<HTMLElement>('.soc-post'))
+    const posts = Array.from(root.querySelectorAll<HTMLElement>(`.${css.post}`))
     const normalizedQuery = query.trim().toLowerCase()
     let visibleCount = 0
 
@@ -1929,9 +1926,9 @@ function initSocial(): void {
       }
     }
 
-    for (const row of root.querySelectorAll<HTMLButtonElement>('.soc-topic-row')) {
+    for (const row of root.querySelectorAll<HTMLButtonElement>(`.${css.topicRow}`)) {
       row.classList.toggle(
-        'is-selected',
+        css.selected,
         Boolean(activeTag && row.dataset.filterTag === activeTag)
       )
     }
@@ -2008,13 +2005,13 @@ function initSocial(): void {
       const opt = found.options[i]
       const btn = createEl(
         'button',
-        i === 0 ? 'soc-ac-item is-active' : 'soc-ac-item'
+        i === 0 ? `${css.acItem} ${css.active}` : css.acItem
       )
       btn.type = 'button'
       btn.dataset.acValue = opt.value
       btn.append(
         createEl('span', undefined, opt.label),
-        createEl('span', 'soc-ac-sub', opt.sub)
+        createEl('span', css.acSub, opt.sub)
       )
       inlineAc.append(btn)
     }
@@ -2077,7 +2074,7 @@ function initSocial(): void {
 
     profFollowBtn.hidden = memberId === CURRENT_USER_ID
     profFollowBtn.dataset.followBtn = memberId
-    profFollowBtn.classList.toggle('is-following', member.following)
+    profFollowBtn.classList.toggle(css.following, member.following)
     profFollowBtn.setAttribute(
       'aria-pressed',
       member.following ? 'true' : 'false'
@@ -2124,20 +2121,20 @@ function initSocial(): void {
     const me = members.get(CURRENT_USER_ID)
     threadDraftsEl.replaceChildren()
     for (let i = 0; i < modalDrafts.length; i += 1) {
-      const seg = createEl('div', 'soc-draft-seg')
-      const spine = createEl('div', 'soc-spine')
-      const avWrap = createEl('span', 'soc-av-wrap')
+      const seg = createEl('div', css.draftSeg)
+      const spine = createEl('div', css.spine)
+      const avWrap = createEl('span', css.avWrap)
       const av = createEl(
         'img',
-        i === 0 ? 'soc-avatar soc-avatar--md' : 'soc-avatar soc-avatar--sm'
+        i === 0 ? `${css.avatar} ${css.avatarMd}` : `${css.avatar} ${css.avatarSm}`
       )
       av.src = me?.avatar ?? ''
       av.alt = me?.name ?? 'You'
       avWrap.append(av)
-      spine.append(avWrap, createEl('span', 'soc-spine-line'))
+      spine.append(avWrap, createEl('span', css.spineLine))
 
-      const main = createEl('div', 'soc-draft-main')
-      const head = createEl('div', 'soc-draft-head')
+      const main = createEl('div', css.draftMain)
+      const head = createEl('div', css.draftHead)
       head.append(
         createEl(
           'strong',
@@ -2148,13 +2145,13 @@ function initSocial(): void {
         )
       )
       if (i > 0) {
-        const rm = createEl('button', 'soc-draft-remove', 'Remove')
+        const rm = createEl('button', css.draftRemove, 'Remove')
         rm.type = 'button'
         rm.dataset.removeDraft = String(i)
         head.append(rm)
       }
 
-      const ta = createEl('textarea', 'soc-draft-textarea')
+      const ta = createEl('textarea', css.draftTextarea)
       ta.maxLength = MAX_POST_LENGTH
       ta.value = modalDrafts[i]
       ta.dataset.draftIndex = String(i)
@@ -2259,9 +2256,9 @@ function initSocial(): void {
     if (searchInput) {
       searchInput.value = ''
     }
-    for (const btn of root.querySelectorAll<HTMLButtonElement>('.soc-tab')) {
+    for (const btn of root.querySelectorAll<HTMLButtonElement>(`.${css.tab}`)) {
       const isHome = btn.dataset.tab === 'for-you'
-      btn.classList.toggle('is-active', isHome)
+      btn.classList.toggle(css.active, isHome)
       btn.setAttribute('aria-selected', isHome ? 'true' : 'false')
     }
     positionGlider(tabsWrap, glider)
@@ -2457,7 +2454,7 @@ function initSocial(): void {
       }
       if (
         event.target instanceof Element &&
-        !event.target.closest('.soc-repost-wrap')
+        !event.target.closest(`.${css.repostWrap}`)
       ) {
         closeOpenMenus(root)
       }

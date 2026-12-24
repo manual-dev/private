@@ -1,7 +1,7 @@
 import { getContext } from '#context'
 import { Player } from '../Player/index.tsx'
 import Rail from '../Rail/index.tsx'
-import Window from '../Window/index.tsx'
+import * as css from './style.css'
 
 export interface ShellProps {
   rail?: unknown
@@ -33,7 +33,7 @@ export function Shell({
 
   return (
     <div
-      class='shell'
+      class={css.root}
       id='shell'
       data-theme={mode}
       data-preset={preset}
@@ -41,19 +41,19 @@ export function Shell({
       data-has-rail={hasRail ? 'true' : 'false'}
       data-has-dock={hasDock ? 'true' : 'false'}
     >
-      <div class='shell-frame'>
+      <div class={css.frame}>
         <div
-          class='shell-atmosphere'
+          class={css.atmosphere}
           aria-hidden='true'
         />
 
-        {hasRail ? <div class='shell-slot-rail'>{rail}</div> : null}
+        {hasRail ? <div class={css.railSlot}>{rail}</div> : null}
 
-        <div class='shell-slot-main'>{children}</div>
+        <div class={css.mainSlot}>{children}</div>
 
         {hasDock ? (
           <div
-            class='shell-slot-dock'
+            class={css.dockSlot}
             data-morph-persist='true'
           >
             {dock}
@@ -62,7 +62,7 @@ export function Shell({
       </div>
 
       <div
-        class='shell-toast'
+        class={css.toast}
         id='shell-toast'
         role='status'
         aria-live='polite'

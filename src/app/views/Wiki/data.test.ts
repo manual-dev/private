@@ -1,3 +1,5 @@
+import * as css from './style.css'
+
 import { describe, expect, test } from 'bun:test'
 
 import {
@@ -68,7 +70,7 @@ describe('Wiki data helpers', () => {
       '```'
     ].join('\n')
     const html = renderMarkdownHtml(md, SEED_PAGES)
-    expect(html).toContain('wk-callout is-tip')
+    expect(html).toContain(`${css.callout} ${css.tip}`)
     expect(html).toContain("id='sec-section-one'")
     expect(html).toContain("data-open-page='privacy-cards'")
     expect(html).toContain("data-create-missing='Missing Doc'")

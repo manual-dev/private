@@ -1,12 +1,13 @@
 import * as browser from './browser.ts'
 import m from './messages.ts'
+import * as css from './style.css'
 
 export const route = '/home'
 
 export default () => {
   return (
     <>
-      <h1 class='title'>{m.title}</h1>
+      <h1 class={css.title}>{m.title}</h1>
       <p>{m.description}</p>
       <p>
         <a href='/api-demo'>{m.api}</a>

@@ -1,6 +1,7 @@
 import { getContext } from '#context'
 import { locales } from '#i18n'
 import m from './messages.ts'
+import * as css from './style.css'
 import LanguagePicker from '../LanguagePicker/index.tsx'
 
 export const route = '/translations'
@@ -73,27 +74,27 @@ export default () => {
   const rows = buildRows()
 
   return (
-    <section class='translations-demo'>
-      <header class='translations-header'>
+    <section class={css.root}>
+      <header class={css.header}>
         <p>
           <a href='/'>{m.back}</a>
         </p>
-        <div class='translations-title-row'>
+        <div class={css.titleRow}>
           <h1>{m.title}</h1>
           <LanguagePicker
             locale={locale}
             locales={locales}
           />
         </div>
-        <p class='translations-subtitle'>{m.subtitle}</p>
+        <p class={css.subtitle}>{m.subtitle}</p>
       </header>
 
-      <div class='translations-block'>
+      <div class={css.block}>
         <h2>
           {m.activeHeading} (<code>{locale}</code>)
         </h2>
-        <div class='translations-table-wrap'>
-          <table class='translations-table'>
+        <div class={css.tableWrap}>
+          <table class={css.table}>
             <thead>
               <tr>
                 <th>{m.colFeature}</th>
@@ -108,7 +109,7 @@ export default () => {
                   <td>
                     <code>{row.call}</code>
                   </td>
-                  <td class='is-active'>{row.value}</td>
+                  <td class={css.active}>{row.value}</td>
                 </tr>
               ))}
             </tbody>

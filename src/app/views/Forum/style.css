@@ -1,4 +1,4 @@
-.forum {
+.root {
   --list-w: 304px;
   --ctx-w: 272px;
   --bar-h: 52px;
@@ -32,48 +32,48 @@
   background: var(--panel-bg);
 }
 
-.forum :where(*, *::before, *::after) {
+.root :where(*, *::before, *::after) {
   box-sizing: border-box;
 }
 
-.forum :where(a) {
+.root :where(a) {
   color: inherit;
   text-decoration: none;
 }
 
-.forum :where(img) {
+.root :where(img) {
   display: block;
   max-width: 100%;
 }
 
-.forum :where(button, input, textarea, select) {
+.root :where(button, input, textarea, select) {
   font: inherit;
   color: inherit;
 }
 
-.forum :where(button) {
+.root :where(button) {
   border: none;
   background: none;
   padding: 0;
   cursor: pointer;
 }
 
-.forum .fr-list-pane,
-.forum .fr-pane-bar,
-.forum .fr-actions,
-.forum .fr-context-pane {
+.listPane,
+.paneBar,
+.actions,
+.contextPane {
   user-select: none;
 }
 
-.forum .fr-thread-scroll,
-.forum .fr-queue,
-.forum .fr-ctx-body,
-.forum .fr-pal-list,
-.forum .fr-code-wrap pre {
+.threadScroll,
+.queue,
+.ctxBody,
+.palList,
+.codeWrap pre {
   scrollbar-gutter: stable;
 }
 
-.forum .fr-avatar {
+.avatar {
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -94,15 +94,15 @@
   }
 }
 
-.shell[data-theme='dark'] .forum .is-illus {
+:global([data-theme='dark']) .root .illus {
   filter: brightness(0.9) saturate(0.82);
 }
 
-.shell[data-preset='oled'] .forum .is-illus {
+:global([data-preset='oled']) .root .illus {
   filter: brightness(0.88) grayscale(0.35);
 }
 
-.forum .fr-av-btn {
+.avBtn {
   position: relative;
   display: inline-flex;
   width: fit-content;
@@ -111,7 +111,7 @@
   border-radius: 50%;
 }
 
-.forum .fr-dot-online {
+.dotOnline {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -127,7 +127,7 @@
   }
 }
 
-.forum .fr-list-pane {
+.listPane {
   position: absolute;
   left: 0;
   top: 0;
@@ -145,7 +145,7 @@
     opacity 200ms var(--ease);
 
   @media (min-width: 961px) {
-    .forum[data-zen='true'] & {
+    .root[data-zen='true'] & {
       transform: translate3d(-100%, 0, 0);
       opacity: 0;
       pointer-events: none;
@@ -165,7 +165,7 @@
   }
 }
 
-.forum .fr-list-head {
+.listHead {
   height: var(--bar-h);
   flex-shrink: 0;
   padding: 0 12px 0 16px;
@@ -176,7 +176,7 @@
   gap: 8px;
 }
 
-.forum .fr-lh-copy {
+.lhCopy {
   display: flex;
   align-items: baseline;
   gap: 7px;
@@ -190,20 +190,20 @@
   }
 }
 
-.forum .fr-list-count {
+.listCount {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 
-.forum .fr-lh-actions {
+.lhActions {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.forum .fr-sort-cycle {
+.sortCycle {
   height: 26px;
   padding: 0 8px;
   border-radius: var(--r-inner);
@@ -221,7 +221,7 @@
   }
 }
 
-.forum .fr-drawer-close {
+.drawerClose {
   display: none;
   width: 28px;
   height: 28px;
@@ -236,18 +236,18 @@
 }
 
 @media (max-width: 960px) {
-  .forum .fr-list-pane .fr-drawer-close {
+  .root .listPane .drawerClose {
     display: grid;
   }
 }
 
 @media (max-width: 1240px) {
-  .forum .fr-context-pane .fr-drawer-close {
+  .root .contextPane .drawerClose {
     display: grid;
   }
 }
 
-.forum .fr-channels {
+.channels {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -262,7 +262,7 @@
   }
 }
 
-.forum .fr-ch-btn {
+.chBtn {
   position: relative;
   flex-shrink: 0;
   padding: 6px 9px 9px;
@@ -301,7 +301,7 @@
   }
 }
 
-.forum .fr-list-controls {
+.listControls {
   padding: 10px 12px 9px;
   display: flex;
   flex-direction: column;
@@ -310,7 +310,7 @@
   flex-shrink: 0;
 }
 
-.forum .fr-search {
+.search {
   height: 32px;
   padding: 0 10px;
   border-radius: var(--r-ctrl);
@@ -343,7 +343,7 @@
   }
 }
 
-.forum .fr-status-tabs {
+.statusTabs {
   position: relative;
   display: grid;
   grid-template-columns: 0.7fr 1.25fr 1fr 0.95fr;
@@ -354,7 +354,7 @@
   border: 1px solid var(--line-soft);
 }
 
-.forum .fr-tab-glider {
+.tabGlider {
   position: absolute;
   left: 2px;
   top: 2px;
@@ -369,7 +369,7 @@
     width 200ms var(--ease);
 }
 
-.forum .fr-st-btn {
+.stBtn {
   position: relative;
   z-index: 1;
   height: 24px;
@@ -390,14 +390,14 @@
   }
 }
 
-.forum .fr-queue {
+.queue {
   flex: 1;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
 }
 
-.forum .fr-q-row {
+.qRow {
   position: relative;
   width: 100%;
   padding: 13px 15px 12px 16px;
@@ -438,7 +438,7 @@
   }
 }
 
-.forum .fr-q-top {
+.qTop {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -447,57 +447,57 @@
   color: var(--ink-3);
 }
 
-.forum .fr-q-kind {
+.qKind {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   color: var(--ink-3);
 
-  &.is-rfc {
+  &.rfc {
     color: var(--accent);
   }
 
-  &.is-question {
+  &.question {
     color: var(--ink-2);
   }
 
-  &.is-release {
+  &.release {
     color: var(--solved);
   }
 }
 
-.forum .fr-q-pin {
+.qPin {
   display: inline-flex;
   color: var(--ink-3);
 }
 
-.forum .fr-q-unread-dot {
+.qUnreadDot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--accent);
 }
 
-.forum .fr-q-time {
+.qTime {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
 }
 
-.forum .fr-q-title {
+.qTitle {
   font-size: 13px;
   font-weight: 560;
   line-height: 1.34;
   letter-spacing: -0.014em;
   color: var(--ink-2);
 
-  .fr-q-row[data-unread='true'] &,
-  .fr-q-row[data-active='true'] & {
+  .qRow[data-unread='true'] &,
+  .qRow[data-active='true'] & {
     color: var(--ink);
     font-weight: 650;
   }
 }
 
-.forum .fr-q-preview {
+.qPreview {
   margin: 0;
   font-size: 11.75px;
   line-height: 1.38;
@@ -508,7 +508,7 @@
   overflow: hidden;
 }
 
-.forum .fr-q-foot {
+.qFoot {
   margin-top: 4px;
   display: flex;
   align-items: center;
@@ -517,7 +517,7 @@
   color: var(--ink-3);
 }
 
-.forum .fr-q-stack {
+.qStack {
   display: inline-flex;
   align-items: center;
 
@@ -537,21 +537,21 @@
   }
 }
 
-.forum .fr-q-channel {
+.qChannel {
   font-size: 10.5px;
   color: var(--ink-3);
 }
 
-.forum .fr-q-spacer {
+.qSpacer {
   flex: 1;
 }
 
-.forum .fr-q-solved {
+.qSolved {
   display: inline-flex;
   color: var(--solved);
 }
 
-.forum .fr-q-stat {
+.qStat {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -566,7 +566,7 @@
   }
 }
 
-.forum .fr-list-empty {
+.listEmpty {
   padding: 36px 20px;
   display: flex;
   flex-direction: column;
@@ -585,7 +585,7 @@
   }
 }
 
-.forum .fr-reset-btn {
+.resetBtn {
   height: 28px;
   padding: 0 12px;
   border-radius: var(--r-ctrl);
@@ -599,7 +599,7 @@
   }
 }
 
-.forum .fr-reading-pane {
+.readingPane {
   position: relative;
   flex: 1;
   min-width: 0;
@@ -621,16 +621,16 @@
   }
 }
 
-.forum[data-zen='true'] .fr-reading-pane {
+.root[data-zen='true'] .readingPane {
   padding-left: 0;
   padding-right: 0;
 }
 
-.forum[data-context-open='false'] .fr-reading-pane {
+.root[data-context-open='false'] .readingPane {
   padding-right: 0;
 }
 
-.forum .fr-pane-bar {
+.paneBar {
   position: relative;
   z-index: 10;
   height: var(--bar-h);
@@ -644,7 +644,7 @@
   background: var(--panel-bg);
 }
 
-.forum .fr-read-progress {
+.readProgress {
   position: absolute;
   left: 0;
   right: 0;
@@ -658,7 +658,7 @@
   pointer-events: none;
 }
 
-.forum .fr-pb-left {
+.pbLeft {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -666,14 +666,14 @@
   gap: 8px;
 }
 
-.forum .fr-pb-right {
+.pbRight {
   display: flex;
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
 }
 
-.forum .fr-icon-btn.fr-mobile-list-btn {
+.iconBtn.mobileListBtn {
   display: none;
 
   @media (max-width: 960px) {
@@ -681,13 +681,13 @@
   }
 }
 
-.forum .fr-icon-btn.fr-zen-desktop {
+.iconBtn.zenDesktop {
   @media (max-width: 960px) {
     display: none;
   }
 }
 
-.forum .fr-icon-btn {
+.iconBtn {
   width: 30px;
   height: 30px;
   border-radius: var(--r-inner);
@@ -708,7 +708,7 @@
   }
 }
 
-.forum .fr-pb-title-stack {
+.pbTitleStack {
   position: relative;
   min-width: 0;
   height: 22px;
@@ -718,21 +718,21 @@
   flex: 1;
 }
 
-.forum .fr-pb-crumb,
-.forum .fr-pb-live-title {
+.pbCrumb,
+.pbLiveTitle {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   transition: transform 220ms var(--ease), opacity 180ms var(--ease);
 }
 
-.forum .fr-pb-crumb {
+.pbCrumb {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-3);
 }
 
-.forum .fr-pb-live-title {
+.pbLiveTitle {
   position: absolute;
   left: 0;
   right: 0;
@@ -744,19 +744,19 @@
   opacity: 0;
 }
 
-.forum .fr-pane-bar[data-scrolled='true'] {
-  .fr-pb-crumb {
+.paneBar[data-scrolled='true'] {
+  .pbCrumb {
     transform: translateY(-16px);
     opacity: 0;
   }
 
-  .fr-pb-live-title {
+  .pbLiveTitle {
     transform: translateY(0);
     opacity: 1;
   }
 }
 
-.forum .fr-pb-status {
+.pbStatus {
   height: 20px;
   padding: 0 7px;
   border-radius: 5px;
@@ -769,7 +769,7 @@
   align-items: center;
   flex-shrink: 0;
 
-  &.is-solved {
+  &.solved {
     background: var(--solved-soft);
     color: var(--solved);
   }
@@ -779,7 +779,7 @@
   }
 }
 
-.forum .fr-jump-btn {
+.jumpBtn {
   height: 28px;
   padding: 0 8px 0 9px;
   border-radius: var(--r-inner);
@@ -814,7 +814,7 @@
   }
 }
 
-.forum .fr-new-btn {
+.newBtn {
   height: 28px;
   padding: 0 11px;
   border-radius: var(--r-inner);
@@ -843,13 +843,13 @@
   }
 }
 
-.forum .fr-thread-scroll {
+.threadScroll {
   flex: 1;
   overflow-y: auto;
   scroll-behavior: smooth;
 }
 
-.forum .fr-reading-column {
+.readingColumn {
   max-width: 720px;
   margin: 0 auto;
   padding: 34px 28px 88px;
@@ -869,7 +869,7 @@
   }
 }
 
-.forum .fr-thread-head {
+.threadHead {
   padding-bottom: 18px;
   border-bottom: 1px solid var(--line-soft);
   display: flex;
@@ -887,7 +887,7 @@
   }
 }
 
-.forum .fr-thread-eyebrow {
+.threadEyebrow {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -897,7 +897,7 @@
   color: var(--ink-3);
 }
 
-.forum .fr-kind-badge {
+.kindBadge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -908,27 +908,27 @@
   color: var(--ink-2);
   font-weight: 560;
 
-  &.is-rfc {
+  &.rfc {
     color: var(--accent);
     border-color: var(--accent-ring);
     background: var(--accent-soft);
   }
 
-  &.is-release {
+  &.release {
     color: var(--solved);
     border-color: var(--solved-ring);
     background: var(--solved-soft);
   }
 }
 
-.forum .fr-eyebrow-pin {
+.eyebrowPin {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   color: var(--ink-3);
 }
 
-.forum .fr-thread-meta {
+.threadMeta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -938,7 +938,7 @@
   color: var(--ink-3);
 }
 
-.forum .fr-meta-read-toggle {
+.metaReadToggle {
   margin-left: auto;
   font-family: var(--font-sans);
   font-size: 11.5px;
@@ -953,12 +953,12 @@
   }
 }
 
-.forum .fr-node {
+.node {
   position: relative;
   border-radius: var(--r-card);
   transition: background-color 260ms ease;
 
-  &.is-solution {
+  &.solution {
     padding: 14px 16px;
     margin: 0 -16px;
     box-shadow: inset 2.5px 0 0 var(--solved);
@@ -975,25 +975,25 @@
   }
 }
 
-.forum .fr-node-row {
+.nodeRow {
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr);
   gap: 13px;
 }
 
-.forum .fr-node.is-child > .fr-node-row {
+.node.child > .nodeRow {
   grid-template-columns: 30px minmax(0, 1fr);
   gap: 11px;
 }
 
-.forum .fr-node-gutter {
+.nodeGutter {
   display: flex;
   flex-direction: column;
   align-items: center;
   padding-top: 2px;
 }
 
-.forum .fr-spine-btn {
+.spineBtn {
   flex: 1;
   width: 24px;
   margin-top: 6px;
@@ -1002,7 +1002,7 @@
   align-items: center;
 }
 
-.forum .fr-spine-pill {
+.spinePill {
   width: 17px;
   height: 17px;
   border-radius: 50%;
@@ -1017,12 +1017,12 @@
   flex-shrink: 0;
   transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
 
-  .ic-plus {
+  .icPlus {
     display: none;
   }
 }
 
-.forum .fr-spine-line {
+.spineLine {
   width: 1.5px;
   flex: 1;
   min-height: 10px;
@@ -1030,7 +1030,7 @@
   transition: background 140ms ease;
 }
 
-.forum .fr-children-collapse {
+.childrenCollapse {
   display: grid;
   grid-template-rows: 1fr;
   opacity: 1;
@@ -1038,13 +1038,13 @@
     grid-template-rows 260ms var(--ease),
     opacity 180ms ease;
 
-  & > .fr-children-clip {
+  & > .childrenClip {
     min-height: 0;
     overflow: hidden;
   }
 }
 
-.forum .fr-children {
+.children {
   --trunk-x: 19px;
   --child-indent: 46px;
 
@@ -1060,11 +1060,11 @@
   }
 }
 
-.forum .fr-children > .fr-node {
+.children > .node {
   position: relative;
 }
 
-.forum .fr-branch-elbow {
+.branchElbow {
   position: absolute;
   left: calc(var(--trunk-x) - var(--child-indent) - 0.75px);
   top: 0;
@@ -1077,12 +1077,12 @@
   transition: border-color 140ms ease;
 }
 
-.forum .fr-children > .fr-node:first-child > .fr-branch-elbow {
+.children > .node:first-child > .branchElbow {
   top: -18px;
   height: 35px;
 }
 
-.forum .fr-sibling-trunk {
+.siblingTrunk {
   position: absolute;
   left: calc(var(--trunk-x) - var(--child-indent) - 9px);
   top: 5px;
@@ -1101,11 +1101,11 @@
   }
 }
 
-.forum .fr-children > .fr-node:last-child > .fr-sibling-trunk {
+.children > .node:last-child > .siblingTrunk {
   display: none;
 }
 
-.forum .fr-node.is-child > .fr-children-collapse > .fr-children-clip > .fr-children {
+.node.child > .childrenCollapse > .childrenClip > .children {
   --trunk-x: 15px;
   --child-indent: 38px;
 
@@ -1114,29 +1114,29 @@
   }
 }
 
-.forum .fr-node:has(> .fr-node-row .fr-spine-btn:hover),
-.forum .fr-node:has(> .fr-children-collapse > .fr-children-clip > .fr-children > .fr-node > .fr-branch-elbow:hover),
-.forum .fr-node:has(> .fr-children-collapse > .fr-children-clip > .fr-children > .fr-node > .fr-sibling-trunk:hover) {
-  & > .fr-node-row .fr-spine-pill {
+.node:has(> .nodeRow .spineBtn:hover),
+.node:has(> .childrenCollapse > .childrenClip > .children > .node > .branchElbow:hover),
+.node:has(> .childrenCollapse > .childrenClip > .children > .node > .siblingTrunk:hover) {
+  & > .nodeRow .spinePill {
     border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
   }
 
-  & > .fr-node-row .fr-spine-line {
+  & > .nodeRow .spineLine {
     background: var(--accent);
   }
 
-  & > .fr-children-collapse > .fr-children-clip > .fr-children > .fr-node > .fr-branch-elbow {
+  & > .childrenCollapse > .childrenClip > .children > .node > .branchElbow {
     border-color: var(--accent);
   }
 
-  & > .fr-children-collapse > .fr-children-clip > .fr-children > .fr-node > .fr-sibling-trunk::before {
+  & > .childrenCollapse > .childrenClip > .children > .node > .siblingTrunk::before {
     background: var(--accent);
   }
 }
 
-.forum .fr-collapsed-stub {
+.collapsedStub {
   display: none;
   align-self: flex-start;
   margin-top: 2px;
@@ -1157,7 +1157,7 @@
   }
 }
 
-.forum .fr-stub-icon {
+.stubIcon {
   width: 17px;
   height: 17px;
   border-radius: 50%;
@@ -1169,47 +1169,47 @@
   place-items: center;
 }
 
-.forum .fr-node[data-collapsed='true'] {
-  & > .fr-children-collapse {
+.node[data-collapsed='true'] {
+  & > .childrenCollapse {
     grid-template-rows: 0fr;
     opacity: 0;
   }
 
-  & > .fr-node-row .fr-spine-line {
+  & > .nodeRow .spineLine {
     opacity: 0;
   }
 
-  & > .fr-node-row .fr-collapse-inline {
+  & > .nodeRow .collapseInline {
     display: none;
   }
 
-  & > .fr-node-row .fr-collapsed-stub {
+  & > .nodeRow .collapsedStub {
     display: inline-flex;
   }
 
-  & > .fr-node-row .fr-spine-pill {
+  & > .nodeRow .spinePill {
     border-color: var(--accent-ring);
     background: var(--accent-soft);
     color: var(--accent);
 
-    .ic-minus {
+    .icMinus {
       display: none;
     }
 
-    .ic-plus {
+    .icPlus {
       display: block;
     }
   }
 }
 
-.forum .fr-node-body {
+.nodeBody {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 9px;
 }
 
-.forum .fr-byline {
+.byline {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1218,7 +1218,7 @@
   line-height: 1.3;
 }
 
-.forum .fr-author-name {
+.authorName {
   font-weight: 640;
   color: var(--ink);
   letter-spacing: -0.012em;
@@ -1229,14 +1229,14 @@
   }
 }
 
-.forum .fr-handle,
-.forum .fr-sep,
-.forum .fr-time {
+.handle,
+.sep,
+.time {
   font-size: 12px;
   color: var(--ink-3);
 }
 
-.forum .fr-role-tag {
+.roleTag {
   padding: 1px 6px;
   border-radius: 4px;
   background: var(--accent-soft);
@@ -1245,13 +1245,13 @@
   font-size: 10px;
   font-weight: 560;
 
-  &.is-subtle {
+  &.subtle {
     background: var(--input-well);
     color: var(--ink-2);
   }
 }
 
-.forum .fr-accepted-flag {
+.acceptedFlag {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
@@ -1265,7 +1265,7 @@
   font-weight: 580;
 }
 
-.forum .fr-prose {
+.prose {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1304,7 +1304,7 @@
   }
 }
 
-.forum .fr-inline-ref {
+.inlineRef {
   color: var(--accent);
   font-weight: 560;
   border-radius: 3px;
@@ -1314,12 +1314,12 @@
     text-underline-offset: 2px;
   }
 
-  &.is-mention {
+  &.mention {
     font-weight: 540;
   }
 }
 
-.forum .fr-figure {
+.figure {
   margin: 4px 0;
 
   figcaption {
@@ -1329,7 +1329,7 @@
   }
 }
 
-.forum .fr-figure-frame {
+.figureFrame {
   position: relative;
   border-radius: var(--r-card);
   overflow: hidden;
@@ -1343,7 +1343,7 @@
   }
 }
 
-.forum .fr-alt-badge {
+.altBadge {
   position: absolute;
   left: 9px;
   bottom: 9px;
@@ -1363,7 +1363,7 @@
   }
 }
 
-.forum .fr-code-wrap {
+.codeWrap {
   border-radius: var(--r-card);
   background: var(--code-bg);
   border: 1px solid var(--line);
@@ -1385,21 +1385,21 @@
       color: inherit;
     }
 
-    .tk-at {
+    .tkAt {
       color: var(--tok-at);
     }
 
-    .tk-prop {
+    .tkProp {
       color: var(--tok-prop);
     }
 
-    .tk-val {
+    .tkVal {
       color: var(--tok-val);
     }
   }
 }
 
-.forum .fr-code-top {
+.codeTop {
   height: 32px;
   padding: 0 12px;
   background: var(--code-bar);
@@ -1412,13 +1412,13 @@
   color: var(--code-muted);
 }
 
-.forum .fr-code-file {
+.codeFile {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.forum .fr-copy-code {
+.copyCode {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1434,7 +1434,7 @@
   }
 }
 
-.forum .fr-poll {
+.poll {
   padding: 14px 16px;
   border-radius: var(--r-card);
   background: var(--surface);
@@ -1444,7 +1444,7 @@
   gap: 10px;
 }
 
-.forum .fr-poll-head {
+.pollHead {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -1452,26 +1452,26 @@
   gap: 6px;
 }
 
-.forum .fr-poll-q {
+.pollQ {
   font-size: 13.5px;
   font-weight: 640;
   color: var(--ink);
 }
 
-.forum .fr-poll-meta {
+.pollMeta {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 
-.forum .fr-poll-opts {
+.pollOpts {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.forum .fr-poll-opt {
+.pollOpt {
   position: relative;
   overflow: hidden;
   width: 100%;
@@ -1491,20 +1491,20 @@
     border-color: var(--line-strong);
   }
 
-  &.is-selected {
+  &.selected {
     border-color: var(--accent-ring);
 
-    .fr-poll-fill {
+    .pollFill {
       background: var(--accent-soft);
     }
 
-    .fr-poll-pct {
+    .pollPct {
       color: var(--accent);
     }
   }
 }
 
-.forum .fr-poll-fill {
+.pollFill {
   position: absolute;
   inset: 0 auto 0 0;
   width: 0;
@@ -1513,18 +1513,18 @@
   pointer-events: none;
 }
 
-.forum .fr-poll[data-has-vote='true'] .fr-poll-fill {
+.poll[data-has-vote='true'] .pollFill {
   width: var(--poll-pct, 0%);
 }
 
-.forum .fr-poll-label {
+.pollLabel {
   position: relative;
   z-index: 1;
   font-size: 13px;
   color: var(--ink);
 }
 
-.forum .fr-poll-pct {
+.pollPct {
   position: relative;
   z-index: 1;
   font-family: var(--font-mono);
@@ -1537,12 +1537,12 @@
   transition: opacity 200ms ease, visibility 200ms ease;
 }
 
-.forum .fr-poll[data-has-vote='true'] .fr-poll-pct {
+.poll[data-has-vote='true'] .pollPct {
   opacity: 1;
   visibility: visible;
 }
 
-.forum .fr-solution-summary {
+.solutionSummary {
   padding: 12px 15px;
   border-radius: var(--r-row);
   background: var(--solved-soft);
@@ -1567,14 +1567,14 @@
   }
 }
 
-.forum .fr-sol-head {
+.solHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.forum .fr-sol-label {
+.solLabel {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1584,7 +1584,7 @@
   color: var(--solved);
 }
 
-.forum .fr-sol-jump {
+.solJump {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1598,7 +1598,7 @@
   }
 }
 
-.forum .fr-actions {
+.actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1606,8 +1606,8 @@
   padding-top: 2px;
 }
 
-.forum .fr-act-vote,
-.forum .fr-act-react {
+.actVote,
+.actReact {
   height: 27px;
   padding: 0 9px;
   border-radius: var(--r-inner);
@@ -1633,7 +1633,7 @@
     color: var(--accent);
   }
 
-  &.is-pop {
+  &.pop {
     animation: fr-pop 260ms var(--spring);
   }
 }
@@ -1650,7 +1650,7 @@
   }
 }
 
-.forum .fr-act-icon {
+.actIcon {
   width: 27px;
   height: 27px;
   border-radius: var(--r-inner);
@@ -1664,7 +1664,7 @@
   }
 }
 
-.forum .fr-act-plain {
+.actPlain {
   height: 27px;
   padding: 0 8px;
   border-radius: var(--r-inner);
@@ -1677,12 +1677,12 @@
     color: var(--ink);
   }
 
-  &.is-solution-btn {
+  &.solutionBtn {
     color: var(--solved);
   }
 }
 
-.forum .fr-replies-bar {
+.repliesBar {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1692,20 +1692,20 @@
   color: var(--ink-3);
 }
 
-.forum .fr-replies-line {
+.repliesLine {
   flex: 1;
   height: 1px;
   background: var(--line-soft);
 }
 
-.forum .fr-reply-sorts {
+.replySorts {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   flex-wrap: wrap;
 }
 
-.forum .fr-sort-chip {
+.sortChip {
   height: 25px;
   padding: 0 8px;
   border-radius: var(--r-inner);
@@ -1725,13 +1725,13 @@
   }
 }
 
-.forum .fr-replies-container {
+.repliesContainer {
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
 
-.forum .fr-inline-composer {
+.inlineComposer {
   margin-top: 4px;
   border-radius: var(--r-card);
   background: var(--surface);
@@ -1758,7 +1758,7 @@
   }
 }
 
-.forum .fr-ic-foot {
+.icFoot {
   padding: 7px 10px;
   background: var(--surface-foot);
   border-top: 1px solid var(--line-soft);
@@ -1768,18 +1768,18 @@
   gap: 8px;
 }
 
-.forum .fr-ic-hint {
+.icHint {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--ink-3);
 }
 
-.forum .fr-ic-btns {
+.icBtns {
   display: flex;
   gap: 6px;
 }
 
-.forum .fr-ic-cancel {
+.icCancel {
   height: 27px;
   padding: 0 10px;
   border-radius: var(--r-inner);
@@ -1791,7 +1791,7 @@
   }
 }
 
-.forum .fr-composer {
+.composer {
   margin-top: 10px;
   border-radius: var(--r-card);
   background: var(--surface);
@@ -1804,7 +1804,7 @@
   }
 }
 
-.forum .fr-quote-banner {
+.quoteBanner {
   padding: 8px 14px;
   border-bottom: 1px solid var(--line-soft);
   background: var(--accent-soft);
@@ -1828,7 +1828,7 @@
   }
 }
 
-.forum .fr-quote-dismiss {
+.quoteDismiss {
   width: 22px;
   height: 22px;
   border-radius: 50%;
@@ -1841,7 +1841,7 @@
   }
 }
 
-.forum .fr-comp-top {
+.compTop {
   padding: 9px 12px;
   border-bottom: 1px solid var(--line-soft);
   display: flex;
@@ -1850,7 +1850,7 @@
   gap: 10px;
 }
 
-.forum .fr-comp-who {
+.compWho {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -1862,14 +1862,14 @@
   }
 }
 
-.forum .fr-comp-tools {
+.compTools {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   margin-left: auto;
 }
 
-.forum .fr-tool-btn {
+.toolBtn {
   width: 26px;
   height: 26px;
   border-radius: var(--r-inner);
@@ -1879,7 +1879,7 @@
   font-weight: 660;
   color: var(--ink-3);
 
-  &.is-italic {
+  &.italic {
     font-style: italic;
     font-family: Georgia, serif;
   }
@@ -1890,7 +1890,7 @@
   }
 }
 
-.forum .fr-comp-tabs {
+.compTabs {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
@@ -1898,7 +1898,7 @@
   background: var(--input-well);
 }
 
-.forum .fr-ct-btn {
+.ctBtn {
   height: 22px;
   padding: 0 9px;
   border-radius: 4px;
@@ -1912,12 +1912,12 @@
   }
 }
 
-.forum .fr-comp-field {
+.compField {
   position: relative;
 }
 
-.forum .fr-composer textarea,
-.forum .fr-reply-preview {
+.composer textarea,
+.replyPreview {
   width: 100%;
   min-height: 104px;
   padding: 13px 15px;
@@ -1937,11 +1937,11 @@
   }
 }
 
-.forum .fr-reply-preview[hidden] {
+.replyPreview[hidden] {
   display: none;
 }
 
-.forum .fr-autocomplete {
+.autocomplete {
   position: absolute;
   left: 12px;
   bottom: calc(100% + 4px);
@@ -1962,7 +1962,7 @@
   }
 }
 
-.forum .fr-ac-item {
+.acItem {
   width: 100%;
   padding: 7px 9px;
   border-radius: var(--r-inner);
@@ -1975,13 +1975,13 @@
   color: var(--ink);
 
   &:hover,
-  &.is-active {
+  &.active {
     background: var(--accent-soft);
     color: var(--accent);
   }
 }
 
-.forum .fr-ac-sub {
+.acSub {
   font-size: 11px;
   color: var(--ink-3);
   overflow: hidden;
@@ -1989,7 +1989,7 @@
   white-space: nowrap;
 }
 
-.forum .fr-comp-foot {
+.compFoot {
   padding: 8px 12px;
   background: var(--surface-foot);
   border-top: 1px solid var(--line-soft);
@@ -2000,7 +2000,7 @@
   gap: 10px;
 }
 
-.forum .fr-comp-hint {
+.compHint {
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--ink-3);
@@ -2010,7 +2010,7 @@
   }
 }
 
-.forum .fr-submit-btn {
+.submitBtn {
   height: 30px;
   padding: 0 15px;
   border-radius: var(--r-inner);
@@ -2026,7 +2026,7 @@
   }
 }
 
-.forum .fr-context-pane {
+.contextPane {
   position: absolute;
   right: 0;
   top: 0;
@@ -2044,8 +2044,8 @@
     opacity 200ms var(--ease);
 
   @media (min-width: 1241px) {
-    .forum[data-zen='true'] &,
-    .forum[data-context-open='false'] & {
+    .root[data-zen='true'] &,
+    .root[data-context-open='false'] & {
       transform: translate3d(100%, 0, 0);
       opacity: 0;
       pointer-events: none;
@@ -2065,7 +2065,7 @@
   }
 }
 
-.forum .fr-ctx-head {
+.ctxHead {
   height: var(--bar-h);
   flex-shrink: 0;
   padding: 0 12px 0 16px;
@@ -2079,7 +2079,7 @@
   color: var(--ink);
 }
 
-.forum .fr-ctx-body {
+.ctxBody {
   flex: 1;
   overflow-y: auto;
   padding: 14px 16px;
@@ -2092,13 +2092,13 @@
   }
 }
 
-.forum .fr-ctx-section {
+.ctxSection {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.forum .fr-ctx-label-row {
+.ctxLabelRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2114,13 +2114,13 @@
   }
 }
 
-.forum .fr-ctx-count {
+.ctxCount {
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--ink-3);
 }
 
-.forum .fr-outline {
+.outline {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -2128,7 +2128,7 @@
   padding-left: 10px;
 }
 
-.forum .fr-outline-btn {
+.outlineBtn {
   padding: 4px 6px;
   border-radius: 5px;
   text-align: left;
@@ -2141,19 +2141,19 @@
     color: var(--ink);
   }
 
-  &.is-solved {
+  &.solved {
     color: var(--solved);
     font-weight: 560;
   }
 }
 
-.forum .fr-participants {
+.participants {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.forum .fr-participant-row {
+.participantRow {
   width: 100%;
   padding: 4px 6px;
   margin: 0 -6px;
@@ -2169,7 +2169,7 @@
   }
 }
 
-.forum .fr-p-copy {
+.pCopy {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -2191,7 +2191,7 @@
   }
 }
 
-.forum .fr-p-count {
+.pCount {
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--ink-3);
@@ -2200,13 +2200,13 @@
   background: var(--input-well);
 }
 
-.forum .fr-related {
+.related {
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
-.forum .fr-related-row {
+.relatedRow {
   width: 100%;
   padding: 4px 8px;
   margin: 0 -8px;
@@ -2220,19 +2220,19 @@
   &:hover {
     background: var(--row-tint);
 
-    .fr-rel-title {
+    .relTitle {
       color: var(--ink);
     }
   }
 }
 
-.forum .fr-rel-num {
+.relNum {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--accent);
 }
 
-.forum .fr-rel-title {
+.relTitle {
   font-size: 12px;
   line-height: 1.32;
   color: var(--ink-2);
@@ -2242,13 +2242,13 @@
   overflow: hidden;
 }
 
-.forum .fr-tags {
+.tags {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
 }
 
-.forum .fr-tag-chip {
+.tagChip {
   height: 23px;
   padding: 0 8px;
   border-radius: 5px;
@@ -2264,7 +2264,7 @@
   }
 }
 
-.forum .fr-ctx-tip {
+.ctxTip {
   margin: auto 0 0;
   padding-top: 9px;
   border-top: 1px solid var(--line-soft);
@@ -2282,7 +2282,7 @@
   }
 }
 
-.forum .fr-profile-back {
+.profileBack {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -2300,13 +2300,13 @@
   }
 }
 
-.forum .fr-prof-card {
+.profCard {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.forum .fr-prof-banner {
+.profBanner {
   height: 82px;
   margin: 0 -16px;
   overflow: hidden;
@@ -2320,7 +2320,7 @@
   }
 }
 
-.forum .fr-prof-avatar {
+.profAvatar {
   width: 58px;
   height: 58px;
   margin-top: -38px;
@@ -2331,7 +2331,7 @@
   border: 3px solid var(--pane-tint);
 }
 
-.forum .fr-prof-name {
+.profName {
   margin: 0;
   font-size: 16px;
   font-weight: 660;
@@ -2339,19 +2339,19 @@
   color: var(--ink);
 }
 
-.forum .fr-prof-meta {
+.profMeta {
   font-size: 12px;
   color: var(--ink-3);
 }
 
-.forum .fr-prof-bio {
+.profBio {
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
   color: var(--ink-2);
 }
 
-.forum .fr-prof-stats {
+.profStats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
@@ -2360,7 +2360,7 @@
   border-bottom: 1px solid var(--line-soft);
 }
 
-.forum .fr-prof-stat {
+.profStat {
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -2378,7 +2378,7 @@
   }
 }
 
-.forum .fr-prof-filter {
+.profFilter {
   height: 32px;
   padding: 0 12px;
   border-radius: var(--r-ctrl);
@@ -2393,7 +2393,7 @@
   }
 }
 
-.forum .fr-popover {
+.popover {
   position: fixed;
   z-index: 90;
   padding: 4px;
@@ -2409,7 +2409,7 @@
   }
 }
 
-.forum .fr-emoji-opt {
+.emojiOpt {
   width: 32px;
   height: 32px;
   border-radius: var(--r-inner);
@@ -2424,7 +2424,7 @@
   }
 }
 
-.forum .fr-alt-popover {
+.altPopover {
   position: fixed;
   z-index: 90;
   width: min(300px, calc(100vw - 24px));
@@ -2446,7 +2446,7 @@
   }
 }
 
-.forum .fr-alt-head {
+.altHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2458,8 +2458,8 @@
   color: var(--ink-3);
 }
 
-.forum .fr-modal-backdrop,
-.forum .fr-palette-backdrop {
+.modalBackdrop,
+.paletteBackdrop {
   position: fixed;
   inset: 0;
   z-index: 86;
@@ -2473,13 +2473,13 @@
   }
 }
 
-.forum .fr-palette-backdrop {
+.paletteBackdrop {
   place-items: start center;
   padding-top: 14vh;
 }
 
-.forum .fr-nt-box,
-.forum .fr-palette-box {
+.ntBox,
+.paletteBox {
   background: var(--panel-solid);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-win);
@@ -2489,11 +2489,11 @@
   overflow: hidden;
 }
 
-.forum .fr-nt-box {
+.ntBox {
   width: min(560px, 100%);
 }
 
-.forum .fr-nt-head {
+.ntHead {
   padding: 13px 16px;
   border-bottom: 1px solid var(--line-soft);
   display: flex;
@@ -2507,7 +2507,7 @@
   }
 }
 
-.forum .fr-nt-close {
+.ntClose {
   width: 28px;
   height: 28px;
   border-radius: var(--r-inner);
@@ -2521,7 +2521,7 @@
   }
 }
 
-.forum .fr-nt-body {
+.ntBody {
   padding: 15px 16px;
   display: flex;
   flex-direction: column;
@@ -2554,13 +2554,13 @@
   }
 }
 
-.forum .fr-nt-row {
+.ntRow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
-.forum .fr-nt-field {
+.ntField {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -2572,7 +2572,7 @@
   }
 }
 
-.forum .fr-nt-add-code {
+.ntAddCode {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2589,7 +2589,7 @@
   }
 }
 
-.forum .fr-nt-code-fields {
+.ntCodeFields {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2604,7 +2604,7 @@
   }
 }
 
-.forum .fr-nt-foot {
+.ntFoot {
   padding: 10px 16px;
   background: var(--surface-foot);
   border-top: 1px solid var(--line-soft);
@@ -2613,7 +2613,7 @@
   gap: 8px;
 }
 
-.forum .fr-nt-cancel {
+.ntCancel {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-inner);
@@ -2625,7 +2625,7 @@
   }
 }
 
-.forum .fr-drawer-scrim {
+.drawerScrim {
   position: fixed;
   inset: 0;
   z-index: 58;
@@ -2636,11 +2636,11 @@
   }
 }
 
-.forum .fr-palette-box {
+.paletteBox {
   width: min(520px, 100%);
 }
 
-.forum .fr-pal-input-row {
+.palInputRow {
   padding: 12px 15px;
   border-bottom: 1px solid var(--line-soft);
   display: flex;
@@ -2673,7 +2673,7 @@
   }
 }
 
-.forum .fr-pal-list {
+.palList {
   max-height: 320px;
   overflow-y: auto;
   padding: 6px;
@@ -2682,7 +2682,7 @@
   gap: 1px;
 }
 
-.forum .fr-pal-item {
+.palItem {
   padding: 9px 11px;
   border-radius: var(--r-ctrl);
   display: flex;
@@ -2708,12 +2708,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .forum .fr-list-pane,
-  .forum .fr-context-pane,
-  .forum .fr-reading-pane,
-  .forum .fr-tab-glider,
-  .forum .fr-children-collapse,
-  .forum .fr-reading-column {
+  .root .listPane,
+  .root .contextPane,
+  .root .readingPane,
+  .root .tabGlider,
+  .root .childrenCollapse,
+  .root .readingColumn {
     transition-duration: 0.01ms !important;
   }
 }

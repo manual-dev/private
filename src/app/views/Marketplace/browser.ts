@@ -1,3 +1,4 @@
+import * as css from './style.css'
 import {
   CATEGORY_META,
   CITIES,
@@ -82,7 +83,7 @@ interface CommandItem {
 }
 
 function ic(name: string, size: number = 14): string {
-  return `<svg class='icon' width='${size}' height='${size}' fill='currentColor' aria-hidden='true'><use href='#ph-${name}' /></svg>`
+  return `<svg class='${css.icon}' width='${size}' height='${size}' fill='currentColor' aria-hidden='true'><use href='#ph-${name}' /></svg>`
 }
 
 function el<T extends HTMLElement = HTMLElement>(
@@ -214,27 +215,27 @@ function renderCardMarkup(item: Listing, state: MarketState): string {
   const saved = state.savedIds.has(item.id)
   const comparing = state.compareIds.includes(item.id)
   return `
-    <article class='mk-card' data-select-item='${escapeHtml(item.id)}'>
-      <div class='mk-card-media'>
+    <article class='${css.card}' data-select-item='${escapeHtml(item.id)}'>
+      <div class='${css.cardMedia}'>
         <img src='${escapeHtml(item.images[0] ?? LISTING_IMAGES.deskBox)}' alt='${escapeHtml(item.title)}' loading='lazy' referrerpolicy='no-referrer' />
       </div>
-      <div class='mk-card-body'>
-        <div class='mk-card-eyebrow'>
-          <span class='mk-mode-dot is-${item.mode}'></span>
+      <div class='${css.cardBody}'>
+        <div class='${css.cardEyebrow}'>
+          <span class='${css.modeDot} ${css[item.mode] ?? ""}'></span>
           <span>${MODE_META[item.mode].short}</span>
           <span aria-hidden='true'>·</span>
           <span>${escapeHtml(secondaryMetaLabel(item))}</span>
           ${item.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(item.city)}</span>` : ''}
         </div>
-        <h2 class='mk-card-title'>${escapeHtml(item.title)}</h2>
-        <p class='mk-card-flaw'>${escapeHtml(item.flaws)}</p>
-        <div class='mk-card-foot'>
-          <strong class='mk-card-price'>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
-          ${assess.tone === 'good' ? `<span class='mk-card-verdict is-good'>Below typical</span>` : item.obo ? `<span class='mk-card-verdict'>OBO</span>` : ''}
+        <h2 class='${css.cardTitle}'>${escapeHtml(item.title)}</h2>
+        <p class='${css.cardFlaw}'>${escapeHtml(item.flaws)}</p>
+        <div class='${css.cardFoot}'>
+          <strong class='${css.cardPrice}'>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
+          ${assess.tone === 'good' ? `<span class='${css.cardVerdict} ${css.good}'>Below typical</span>` : item.obo ? `<span class='${css.cardVerdict}'>OBO</span>` : ''}
         </div>
-        <div class='mk-card-actions'>
-          <button type='button' class='mk-card-act${saved ? ' is-active' : ''}' data-toggle-save='${escapeHtml(item.id)}'>${ic('bookmark-simple', 12)}<span>${saved ? 'Saved' : 'Save'}</span></button>
-          <button type='button' class='mk-card-act${comparing ? ' is-active' : ''}' data-toggle-compare='${escapeHtml(item.id)}'>${ic('scales', 12)}<span>${comparing ? 'Added' : 'Compare'}</span></button>
+        <div class='${css.cardActions}'>
+          <button type='button' class='${css.cardAct}${saved ? ' is-active' : ''}' data-toggle-save='${escapeHtml(item.id)}'>${ic('bookmark-simple', 12)}<span>${saved ? 'Saved' : 'Save'}</span></button>
+          <button type='button' class='${css.cardAct}${comparing ? ' is-active' : ''}' data-toggle-compare='${escapeHtml(item.id)}'>${ic('scales', 12)}<span>${comparing ? 'Added' : 'Compare'}</span></button>
         </div>
       </div>
     </article>
@@ -272,14 +273,14 @@ function renderSidebar(root: HTMLElement, state: MarketState): void {
     .querySelectorAll<HTMLButtonElement>('[data-mode]')
     .forEach((btn) => {
       const active = btn.dataset.mode === state.mode
-      btn.classList.toggle('is-active', active)
+      btn.classList.toggle(css.active, active)
       btn.setAttribute('aria-pressed', active ? 'true' : 'false')
     })
   root
     .querySelectorAll<HTMLButtonElement>('[data-category]')
     .forEach((btn) => {
       btn.classList.toggle(
-        'is-active',
+        css.active,
         btn.dataset.category === state.category
       )
     })
@@ -287,14 +288,14 @@ function renderSidebar(root: HTMLElement, state: MarketState): void {
     .querySelectorAll<HTMLButtonElement>('[data-city]')
     .forEach((btn) => {
       const active = btn.dataset.city === state.city
-      btn.classList.toggle('is-active', active)
+      btn.classList.toggle(css.active, active)
       btn.setAttribute('aria-pressed', active ? 'true' : 'false')
     })
   root
     .querySelectorAll<HTMLButtonElement>('[data-fulfillment]')
     .forEach((btn) => {
       btn.classList.toggle(
-        'is-active',
+        css.active,
         btn.dataset.fulfillment === state.fulfillment
       )
     })
@@ -307,7 +308,7 @@ function renderSidebar(root: HTMLElement, state: MarketState): void {
         ((targetView === 'grid' &&
           (state.view === 'grid' || state.view === 'list')) ||
           targetView === state.view)
-      btn.classList.toggle('is-active', active)
+      btn.classList.toggle(css.active, active)
     })
 
   const valChk = el<HTMLInputElement>(root, 'mk-flt-value')
@@ -372,7 +373,7 @@ function renderBrowseStage(
     .forEach((tab) => {
       const active =
         !state.detailId && tab.dataset.view === state.view
-      tab.classList.toggle('is-active', active)
+      tab.classList.toggle(css.active, active)
       tab.setAttribute('aria-selected', active ? 'true' : 'false')
     })
 
@@ -392,26 +393,26 @@ function renderBrowseStage(
       state.savedIds.has(l.id)
     )
     savedEl.innerHTML = `
-      <section class='mk-saved-sec'>
-        <div class='mk-sec-head'><span>Saved listings (${savedItems.length})</span></div>
+      <section class='${css.savedSec}'>
+        <div class='${css.secHead}'><span>Saved listings (${savedItems.length})</span></div>
         ${
           savedItems.length > 0
-            ? `<div class='mk-grid'>${savedItems.map((item) => renderCardMarkup(item, state)).join('')}</div>`
-            : `<p class='mk-hint'>Bookmark listings while browsing to compare or revisit them here.</p>`
+            ? `<div class='${css.grid}'>${savedItems.map((item) => renderCardMarkup(item, state)).join('')}</div>`
+            : `<p class='${css.hint}'>Bookmark listings while browsing to compare or revisit them here.</p>`
         }
       </section>
-      <section class='mk-saved-sec'>
-        <div class='mk-sec-head'><span>Offers &amp; replies (${state.offers.length})</span></div>
+      <section class='${css.savedSec}'>
+        <div class='${css.secHead}'><span>Offers &amp; replies (${state.offers.length})</span></div>
         ${
           state.offers.length > 0
-            ? `<div class='mk-offers-list'>
+            ? `<div class='${css.offersList}'>
                 ${state.offers
                   .slice()
                   .reverse()
                   .map((o) => {
                     const target = findItem(state, o.listingId)
                     return `
-                      <button type='button' class='mk-offer-row' data-select-item='${escapeHtml(o.listingId)}'>
+                      <button type='button' class='${css.offerRow}' data-select-item='${escapeHtml(o.listingId)}'>
                         <div>
                           <strong>${escapeHtml(target?.title ?? 'Listing')}</strong>
                           <p>${escapeHtml(o.text)}</p>
@@ -422,7 +423,7 @@ function renderBrowseStage(
                   })
                   .join('')}
               </div>`
-            : `<p class='mk-hint'>Your sent offers, trade proposals, and ISO replies appear here.</p>`
+            : `<p class='${css.hint}'>Your sent offers, trade proposals, and ISO replies appear here.</p>`
         }
       </section>
     `
@@ -469,13 +470,13 @@ function renderBrowseStage(
       .map((item) => {
         const assess = assessPrice(item, state.currency)
         return `
-          <article class='mk-ledger-row' data-select-item='${escapeHtml(item.id)}'>
-            <div class='mk-ledger-thumb'>
+          <article class='${css.ledgerRow}' data-select-item='${escapeHtml(item.id)}'>
+            <div class='${css.ledgerThumb}'>
               <img src='${escapeHtml(item.images[0] ?? LISTING_IMAGES.deskBox)}' alt='' loading='lazy' referrerpolicy='no-referrer' />
             </div>
-            <div class='mk-ledger-main'>
-              <div class='mk-card-eyebrow'>
-                <span class='mk-mode-dot is-${item.mode}'></span>
+            <div class='${css.ledgerMain}'>
+              <div class='${css.cardEyebrow}'>
+                <span class='${css.modeDot} ${css[item.mode] ?? ""}'></span>
                 <span>${MODE_META[item.mode].short}</span>
                 <span aria-hidden='true'>·</span>
                 <span>${escapeHtml(secondaryMetaLabel(item))}</span>
@@ -486,9 +487,9 @@ function renderBrowseStage(
               <h3>${escapeHtml(item.title)}</h3>
               <p>${escapeHtml(item.flaws)}</p>
             </div>
-            <div class='mk-ledger-price'>
+            <div class='${css.ledgerPrice}'>
               <strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
-              <small class='${assess.tone === 'good' ? 'is-good' : ''}'>${assess.tone === 'good' ? 'Below typical' : item.obo ? 'OBO' : item.fulfillment.includes('digital') ? 'Instant download' : 'Fixed'}</small>
+              <small class='${assess.tone === 'good' ? css.good : ''}'>${assess.tone === 'good' ? 'Below typical' : item.obo ? 'OBO' : item.fulfillment.includes('digital') ? 'Instant download' : 'Fixed'}</small>
             </div>
           </article>
         `
@@ -499,10 +500,10 @@ function renderBrowseStage(
       .map((item) => {
         const seller = state.sellers[item.sellerId]
         return `
-          <article class='mk-iso-card' data-select-item='${escapeHtml(item.id)}'>
+          <article class='${css.isoCard}' data-select-item='${escapeHtml(item.id)}'>
             <div>
-              <div class='mk-card-eyebrow'>
-                <span class='mk-mode-dot is-iso'></span>
+              <div class='${css.cardEyebrow}'>
+                <span class='${css.modeDot} ${css.iso}'></span>
                 <span>${escapeHtml(CATEGORY_META[item.category].label)}</span>
                 ${item.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(item.city)}</span>` : ''}
                 <span aria-hidden='true'>·</span>
@@ -513,9 +514,9 @@ function renderBrowseStage(
               <h3>${escapeHtml(item.title)}</h3>
               <p>${escapeHtml(item.description)}</p>
             </div>
-            <div class='mk-iso-side'>
+            <div class='${css.isoSide}'>
               <strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
-              <button type='button' class='mk-ghost-btn sm' data-open-offer='iso-reply:${escapeHtml(item.id)}'>${ic('handshake', 13)}<span>I have this</span></button>
+              <button type='button' class='${css.ghostBtn} ${css.sm}' data-open-offer='iso-reply:${escapeHtml(item.id)}'>${ic('handshake', 13)}<span>I have this</span></button>
             </div>
           </article>
         `
@@ -575,50 +576,50 @@ function renderDetailView(
 
   wrap.hidden = false
   wrap.innerHTML = `
-    <div class='mk-det-topbar'>
-      <button type='button' class='mk-back-btn' id='mk-back-btn'>
+    <div class='${css.detTopbar}'>
+      <button type='button' class='${css.backBtn}' id='mk-back-btn'>
         ${ic('arrow-left', 15)}
         <span>${backLabel}</span>
       </button>
-      <div class='mk-det-crumbs'>
+      <div class='${css.detCrumbs}'>
         <span>${escapeHtml(CATEGORY_META[item.category].label)}</span>
         ${item.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(item.city)}</span>` : ''}
       </div>
-      <div class='mk-det-top-actions'>
-        <button type='button' class='mk-ghost-btn sm${saved ? ' is-active' : ''}' data-toggle-save='${escapeHtml(item.id)}'>
+      <div class='${css.detTopActions}'>
+        <button type='button' class='${css.ghostBtn} ${css.sm}${saved ? ' is-active' : ''}' data-toggle-save='${escapeHtml(item.id)}'>
           ${ic('bookmark-simple', 13)}
           <span>${saved ? 'Saved' : 'Save'}</span>
         </button>
-        <button type='button' class='mk-ghost-btn sm${comparing ? ' is-active' : ''}' data-toggle-compare='${escapeHtml(item.id)}'>
+        <button type='button' class='${css.ghostBtn} ${css.sm}${comparing ? ' is-active' : ''}' data-toggle-compare='${escapeHtml(item.id)}'>
           ${ic('scales', 13)}
           <span>${comparing ? 'Comparing' : 'Compare'}</span>
         </button>
-        <button type='button' class='mk-ghost-btn sm' id='mk-copy-link-btn'>
+        <button type='button' class='${css.ghostBtn} ${css.sm}' id='mk-copy-link-btn'>
           ${ic('copy', 13)}
           <span>Share</span>
         </button>
         ${
           item.custom
-            ? `<button type='button' class='mk-ghost-btn sm' id='mk-edit-btn'>${ic('pencil-simple', 13)}<span>Edit</span></button>
-               <button type='button' class='mk-ghost-btn sm is-danger' id='mk-delete-btn'>${ic('trash', 13)}<span>${state.pendingDeleteId === item.id ? 'Confirm?' : 'Delete'}</span></button>`
+            ? `<button type='button' class='${css.ghostBtn} ${css.sm}' id='mk-edit-btn'>${ic('pencil-simple', 13)}<span>Edit</span></button>
+               <button type='button' class='${css.ghostBtn} ${css.sm} ${css.danger}' id='mk-delete-btn'>${ic('trash', 13)}<span>${state.pendingDeleteId === item.id ? 'Confirm?' : 'Delete'}</span></button>`
             : ''
         }
       </div>
     </div>
 
-    <div class='mk-det-grid'>
-      <div class='mk-det-media-col'>
-        <div class='mk-det-hero'>
+    <div class='${css.detGrid}'>
+      <div class='${css.detMediaCol}'>
+        <div class='${css.detHero}'>
           <img src='${escapeHtml(item.images[imgIdx] ?? LISTING_IMAGES.deskBox)}' alt='${escapeHtml(item.title)}' referrerpolicy='no-referrer' />
-          ${item.images.length > 1 ? `<span class='mk-det-counter'>${imgIdx + 1} / ${item.images.length}</span>` : ''}
+          ${item.images.length > 1 ? `<span class='${css.detCounter}'>${imgIdx + 1} / ${item.images.length}</span>` : ''}
         </div>
         ${
           item.images.length > 1
-            ? `<div class='mk-thumb-strip'>
+            ? `<div class='${css.thumbStrip}'>
                 ${item.images
                   .map(
                     (src, i) => `
-                  <button type='button' class='mk-thumb-btn${i === imgIdx ? ' is-active' : ''}' data-img-idx='${i}' aria-label='Photo ${i + 1}'>
+                  <button type='button' class='${css.thumbBtn}${i === imgIdx ? ' is-active' : ''}' data-img-idx='${i}' aria-label='Photo ${i + 1}'>
                     <img src='${escapeHtml(src)}' alt='' referrerpolicy='no-referrer' />
                   </button>
                 `
@@ -628,36 +629,36 @@ function renderDetailView(
             : ''
         }
 
-        <div class='mk-flaw-box'>
+        <div class='${css.flawBox}'>
           <strong>Honest condition disclosure</strong>
           <p>${escapeHtml(item.flaws)}</p>
         </div>
 
         ${
           item.tradeFor
-            ? `<div class='mk-flaw-box'>
+            ? `<div class='${css.flawBox}'>
                 <strong>Trade preferences</strong>
                 <p>${escapeHtml(item.tradeFor)}</p>
               </div>`
             : ''
         }
 
-        <section class='mk-det-block'>
-          <div class='mk-sec-head'><span>Included &amp; provenance</span></div>
-          <ul class='mk-check-list'>
+        <section class='${css.detBlock}'>
+          <div class='${css.secHead}'><span>Included &amp; provenance</span></div>
+          <ul class='${css.checkList}'>
             ${item.included.map((inc) => `<li>${ic('check', 14)}<span>${escapeHtml(inc)}</span></li>`).join('')}
           </ul>
-          ${item.year || item.usage ? `<div class='mk-det-meta-row'>${ic('clock', 14)}<span>${escapeHtml([item.year ? `Purchased ${item.year}` : '', item.usage ?? ''].filter(Boolean).join(' · '))}</span></div>` : ''}
-          <div class='mk-det-meta-row'>${ic('info', 14)}<span>${escapeHtml(item.provenance)}</span></div>
-          ${item.license ? `<div class='mk-det-meta-row'>${ic('seal-check', 14)}<span>${escapeHtml(item.license)}</span></div>` : ''}
-          ${item.checksum ? `<div class='mk-det-meta-row'>${ic('package', 14)}<code>${escapeHtml(item.checksum)}</code></div>` : ''}
+          ${item.year || item.usage ? `<div class='${css.detMetaRow}'>${ic('clock', 14)}<span>${escapeHtml([item.year ? `Purchased ${item.year}` : '', item.usage ?? ''].filter(Boolean).join(' · '))}</span></div>` : ''}
+          <div class='${css.detMetaRow}'>${ic('info', 14)}<span>${escapeHtml(item.provenance)}</span></div>
+          ${item.license ? `<div class='${css.detMetaRow}'>${ic('seal-check', 14)}<span>${escapeHtml(item.license)}</span></div>` : ''}
+          ${item.checksum ? `<div class='${css.detMetaRow}'>${ic('package', 14)}<code>${escapeHtml(item.checksum)}</code></div>` : ''}
         </section>
       </div>
 
-      <div class='mk-det-info-col'>
-        <div class='mk-det-buy-card'>
-          <div class='mk-det-eyebrow'>
-            <span class='mk-mode-dot is-${item.mode}'></span>
+      <div class='${css.detInfoCol}'>
+        <div class='${css.detBuyCard}'>
+          <div class='${css.detEyebrow}'>
+            <span class='${css.modeDot} ${css[item.mode] ?? ""}'></span>
             <span>${MODE_META[item.mode].label}</span>
             <span aria-hidden='true'>·</span>
             <span>${escapeHtml(secondaryMetaLabel(item))}</span>
@@ -665,41 +666,41 @@ function renderDetailView(
             <span>${escapeHtml(formatRelativeTime(item.postedAt, state.nowMs))}</span>
           </div>
 
-          <h1 class='mk-det-title'>${escapeHtml(item.title)}</h1>
+          <h1 class='${css.detTitle}'>${escapeHtml(item.title)}</h1>
 
-          <div class='mk-det-price-row'>
-            <strong class='mk-det-price'>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
-            ${item.originalPriceUsd ? `<span class='mk-det-orig'>${escapeHtml(formatMoney(item.originalPriceUsd, state.currency))}</span>` : ''}
-            ${item.obo ? `<span class='mk-det-sub'>Open to offers</span>` : ''}
+          <div class='${css.detPriceRow}'>
+            <strong class='${css.detPrice}'>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
+            ${item.originalPriceUsd ? `<span class='${css.detOrig}'>${escapeHtml(formatMoney(item.originalPriceUsd, state.currency))}</span>` : ''}
+            ${item.obo ? `<span class='${css.detSub}'>Open to offers</span>` : ''}
           </div>
 
           ${
             assess.tone !== 'none'
-              ? `<div class='mk-price-meter'>
-                  <div class='mk-price-track'>
-                    <span class='mk-price-band' aria-hidden='true'></span>
+              ? `<div class='${css.priceMeter}'>
+                  <div class='${css.priceTrack}'>
+                    <span class='${css.priceBand}' aria-hidden='true'></span>
                     <i class='is-${assess.tone}' style='left:${assess.positionPct}%'></i>
                   </div>
-                  <p class='mk-price-verdict is-${assess.tone}'>${escapeHtml(assess.label)}</p>
+                  <p class='${css.priceVerdict} ${css[assess.tone] ?? ""}'>${escapeHtml(assess.label)}</p>
                 </div>`
               : ''
           }
 
-          <p class='mk-det-desc'>${escapeHtml(item.description)}</p>
+          <p class='${css.detDesc}'>${escapeHtml(item.description)}</p>
 
-          <div class='mk-det-cta-stack'>
+          <div class='${css.detCtaStack}'>
             ${
               canBuy
-                ? `<button type='button' class='mk-primary-btn lg${inBag ? ' is-active' : ''}' data-toggle-bag='${escapeHtml(item.id)}'>
+                ? `<button type='button' class='${css.primaryBtn} ${css.lg}${inBag ? ' is-active' : ''}' data-toggle-bag='${escapeHtml(item.id)}'>
                     ${ic(inBag ? 'check' : 'shopping-bag', 15)}
                     <span>${inBag ? 'In bag' : item.mode === 'free' ? 'Claim item' : 'Add to bag'}</span>
                   </button>`
-                : `<button type='button' class='mk-primary-btn lg' data-open-offer='${item.mode === 'iso' ? 'iso-reply' : 'trade'}:${escapeHtml(item.id)}'>
+                : `<button type='button' class='${css.primaryBtn} ${css.lg}' data-open-offer='${item.mode === 'iso' ? 'iso-reply' : 'trade'}:${escapeHtml(item.id)}'>
                     ${ic('handshake', 15)}
                     <span>${item.mode === 'iso' ? 'I have this' : 'Propose trade'}</span>
                   </button>`
             }
-            <button type='button' class='mk-ghost-btn lg' data-open-offer='${item.mode === 'sale' && item.obo ? 'offer' : 'message'}:${escapeHtml(item.id)}'>
+            <button type='button' class='${css.ghostBtn} ${css.lg}' data-open-offer='${item.mode === 'sale' && item.obo ? 'offer' : 'message'}:${escapeHtml(item.id)}'>
               ${ic(item.mode === 'sale' && item.obo ? 'tag' : 'chat-circle', 15)}
               <span>${item.mode === 'sale' && item.obo ? 'Make an offer' : 'Message member'}</span>
             </button>
@@ -707,21 +708,21 @@ function renderDetailView(
 
           ${
             item.city
-              ? `<div class='mk-det-logistics'>
-                  <div class='mk-det-meta-row'>${ic('map-pin', 14)}<span>${escapeHtml(item.pickupSpot ?? item.city)} (${escapeHtml(item.city)})</span></div>
-                  <div class='mk-det-meta-row'>${ic('truck', 14)}<span>${item.fulfillment.includes('shipping') ? 'Insured shipping or safe local handoff' : 'Local in-person pickup only'}</span></div>
+              ? `<div class='${css.detLogistics}'>
+                  <div class='${css.detMetaRow}'>${ic('map-pin', 14)}<span>${escapeHtml(item.pickupSpot ?? item.city)} (${escapeHtml(item.city)})</span></div>
+                  <div class='${css.detMetaRow}'>${ic('truck', 14)}<span>${item.fulfillment.includes('shipping') ? 'Insured shipping or safe local handoff' : 'Local in-person pickup only'}</span></div>
                 </div>`
-              : `<div class='mk-det-logistics'>
-                  <div class='mk-det-meta-row'>${ic('package', 14)}<span>Instant DRM-free offline download · zero launcher</span></div>
+              : `<div class='${css.detLogistics}'>
+                  <div class='${css.detMetaRow}'>${ic('package', 14)}<span>Instant DRM-free offline download · zero launcher</span></div>
                 </div>`
           }
 
           ${
             seller
-              ? `<div class='mk-det-member'>
-                  <div class='mk-sec-head'><span>Listed by</span></div>
-                  <button type='button' class='mk-seller-btn' data-seller-id='${escapeHtml(seller.id)}'>
-                    <img src='${escapeHtml(seller.avatar)}' alt='' class='${seller.illus ? 'is-illus' : ''}' referrerpolicy='no-referrer' />
+              ? `<div class='${css.detMember}'>
+                  <div class='${css.secHead}'><span>Listed by</span></div>
+                  <button type='button' class='${css.sellerBtn}' data-seller-id='${escapeHtml(seller.id)}'>
+                    <img src='${escapeHtml(seller.avatar)}' alt='' class='${seller.illus ? css.illus : ""}' referrerpolicy='no-referrer' />
                     <div>
                       <strong>${escapeHtml(seller.name)}</strong>
                       <small>${escapeHtml(seller.city)} · ${seller.completed} completed · ${escapeHtml(seller.responseTime)}</small>
@@ -734,15 +735,15 @@ function renderDetailView(
       </div>
     </div>
 
-    <section class='mk-det-qa'>
-      <div class='mk-sec-head'><span>Public Q&amp;A (${item.qa.length})</span></div>
+    <section class='${css.detQa}'>
+      <div class='${css.secHead}'><span>Public Q&amp;A (${item.qa.length})</span></div>
       ${
         item.qa.length > 0
-          ? `<div class='mk-qa-list'>
+          ? `<div class='${css.qaList}'>
               ${item.qa
                 .map(
                   (q) => `
-                <div class='mk-qa-item'>
+                <div class='${css.qaItem}'>
                   <p>${escapeHtml(q.text)}</p>
                   <small>${escapeHtml(q.by)}${q.isSeller ? ' · Seller' : ''} · ${escapeHtml(q.time)}</small>
                 </div>
@@ -750,19 +751,19 @@ function renderDetailView(
                 )
                 .join('')}
             </div>`
-          : `<p class='mk-hint'>No questions yet. Ask publicly about condition, fit, or handoff details.</p>`
+          : `<p class='${css.hint}'>No questions yet. Ask publicly about condition, fit, or handoff details.</p>`
       }
-      <form class='mk-qa-form' id='mk-qa-form'>
+      <form class='${css.qaForm}' id='mk-qa-form'>
         <input id='mk-qa-input' type='text' maxlength='240' placeholder='Ask a public question about this listing…' />
-        <button type='submit' class='mk-primary-btn'>Ask question</button>
+        <button type='submit' class='${css.primaryBtn}'>Ask question</button>
       </form>
     </section>
 
     ${
       related.length > 0
-        ? `<section class='mk-det-related'>
-            <div class='mk-sec-head'><span>More in the marketplace</span></div>
-            <div class='mk-grid'>
+        ? `<section class='${css.detRelated}'>
+            <div class='${css.secHead}'><span>More in the marketplace</span></div>
+            <div class='${css.grid}'>
               ${related.map((r) => renderCardMarkup(r, state)).join('')}
             </div>
           </section>`
@@ -788,14 +789,14 @@ function renderBagDrawer(
         ? summary.items
             .map(
               ({ entry, listing }) => `
-        <div class='mk-bag-item'>
-          <div class='mk-bag-item-head'>
-            <button type='button' class='mk-bag-title-btn' data-select-item='${escapeHtml(listing.id)}'>
+        <div class='${css.bagItem}'>
+          <div class='${css.bagItemHead}'>
+            <button type='button' class='${css.bagTitleBtn}' data-select-item='${escapeHtml(listing.id)}'>
               ${escapeHtml(listing.title)}
             </button>
-            <button type='button' class='mk-icon-btn sm' data-remove-bag='${escapeHtml(listing.id)}' aria-label='Remove'>${ic('x', 13)}</button>
+            <button type='button' class='${css.iconBtn} ${css.sm}' data-remove-bag='${escapeHtml(listing.id)}' aria-label='Remove'>${ic('x', 13)}</button>
           </div>
-          <div class='mk-bag-item-foot'>
+          <div class='${css.bagItemFoot}'>
             <span>${escapeHtml(formatListingPrice(listing, state.currency))}</span>
             ${
               listing.fulfillment.length > 1
@@ -810,17 +811,17 @@ function renderBagDrawer(
       `
             )
             .join('')
-        : `<p class='mk-hint'>Your bag is empty. Add items from any listing page to estimate pickup vs shipping totals.</p>`
+        : `<p class='${css.hint}'>Your bag is empty. Add items from any listing page to estimate pickup vs shipping totals.</p>`
     }
     ${
       summary.count > 0
-        ? `<div class='mk-bag-totals'>
+        ? `<div class='${css.bagTotals}'>
           <div><span>Subtotal</span><span>${escapeHtml(summary.formattedSubtotal)}</span></div>
           <div><span>Est. shipping</span><span>${escapeHtml(summary.formattedShipping)}</span></div>
-          <div class='is-total'><span>Total</span><span>${escapeHtml(summary.formattedTotal)}</span></div>
+          <div class='${css.total}'><span>Total</span><span>${escapeHtml(summary.formattedTotal)}</span></div>
         </div>
-        <button type='button' class='mk-primary-btn lg' id='mk-checkout-btn'>Request reservation</button>
-        <p class='mk-hint'>Community handoff first — no payment card is charged here.</p>`
+        <button type='button' class='${css.primaryBtn} ${css.lg}' id='mk-checkout-btn'>Request reservation</button>
+        <p class='${css.hint}'>Community handoff first — no payment card is charged here.</p>`
         : ''
     }
   `
@@ -847,7 +848,7 @@ function renderAll(
     root
       .querySelectorAll<HTMLButtonElement>('[data-view]')
       .forEach((tab) => {
-        tab.classList.remove('is-active')
+        tab.classList.remove(css.active)
         tab.setAttribute('aria-selected', 'false')
       })
     renderDetailView(root, state)
@@ -925,7 +926,7 @@ function syncFormMode(root: HTMLElement, state: MarketState): void {
     .querySelectorAll<HTMLButtonElement>('[data-f-mode]')
     .forEach((btn) => {
       btn.classList.toggle(
-        'is-active',
+        css.active,
         btn.dataset.fMode === state.formMode
       )
     })
@@ -1011,19 +1012,19 @@ function openCompareModal(
   if (items.length < 2) return
 
   body.innerHTML = `
-    <div class='mk-compare-grid'>
+    <div class='${css.compareGrid}'>
       ${items
         .map((item) => {
           const assess = assessPrice(item, state.currency)
           return `
-          <div class='mk-cmp-col'>
+          <div class='${css.cmpCol}'>
             <img src='${escapeHtml(item.images[0] ?? LISTING_IMAGES.deskBox)}' alt='${escapeHtml(item.title)}' referrerpolicy='no-referrer' />
             <h3>${escapeHtml(item.title)}</h3>
-            <div class='mk-cmp-row'><small>Price</small><strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>${assess.label ? ` · <span class='${assess.tone === 'good' ? 'is-tone-good' : ''}'>${escapeHtml(assess.label)}</span>` : ''}</div>
-            <div class='mk-cmp-row'><small>Condition</small>${escapeHtml(secondaryMetaLabel(item))}</div>
-            <div class='mk-cmp-row'><small>Honest flaws</small>${escapeHtml(item.flaws)}</div>
-            <div class='mk-cmp-row'><small>Included</small>${escapeHtml(item.included.join(', '))}</div>
-            <div class='mk-cmp-row'><small>Fulfillment</small>${escapeHtml(item.city ? `${item.city} · ${item.fulfillment.join(' / ')}` : 'Instant digital')}</div>
+            <div class='${css.cmpRow}'><small>Price</small><strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>${assess.label ? ` · <span class='${assess.tone === 'good' ? css.toneGood : ''}'>${escapeHtml(assess.label)}</span>` : ''}</div>
+            <div class='${css.cmpRow}'><small>Condition</small>${escapeHtml(secondaryMetaLabel(item))}</div>
+            <div class='${css.cmpRow}'><small>Honest flaws</small>${escapeHtml(item.flaws)}</div>
+            <div class='${css.cmpRow}'><small>Included</small>${escapeHtml(item.included.join(', '))}</div>
+            <div class='${css.cmpRow}'><small>Fulfillment</small>${escapeHtml(item.city ? `${item.city} · ${item.fulfillment.join(' / ')}` : 'Instant digital')}</div>
           </div>
         `
         })
@@ -1136,14 +1137,14 @@ function renderPalette(
       ? filtered
           .map(
             (c, i) => `
-          <button type='button' class='mk-pal-item${i === state.palIdx ? ' is-active' : ''}' data-pal-idx='${i}'>
+          <button type='button' class='${css.palItem}${i === state.palIdx ? ' is-active' : ''}' data-pal-idx='${i}'>
             <span>${escapeHtml(c.label)}</span>
             <small>${escapeHtml(c.meta)}</small>
           </button>
         `
           )
           .join('')
-      : `<div class='mk-hint' style='padding:12px'>No matching listings or commands.</div>`
+      : `<div class='${css.hint}' style='padding:12px'>No matching listings or commands.</div>`
   return filtered
 }
 
@@ -1337,9 +1338,9 @@ export function dismissModal(ev: Event): void {
   const target = ev.target as HTMLElement | null
   if (
     target &&
-    (target.classList.contains('mk-modal-scrim') ||
-      target.classList.contains('mk-drawer-scrim') ||
-      target.classList.contains('mk-palette-scrim'))
+    (target.classList.contains(css.modalScrim) ||
+      target.classList.contains(css.drawerScrim) ||
+      target.classList.contains(css.paletteScrim))
   ) {
     target.hidden = true
   }
@@ -1536,8 +1537,8 @@ export function handleClick(ev: Event): void {
     const pop = el(root, 'mk-seller-pop')
     if (seller && pop) {
       pop.innerHTML = `
-        <div class='mk-seller-pop-head'>
-          <img src='${escapeHtml(seller.avatar)}' alt='' class='${seller.illus ? 'is-illus' : ''}' referrerpolicy='no-referrer' />
+        <div class='${css.sellerPopHead}'>
+          <img src='${escapeHtml(seller.avatar)}' alt='' class='${seller.illus ? css.illus : ""}' referrerpolicy='no-referrer' />
           <div><strong>${escapeHtml(seller.name)}</strong><small>${escapeHtml(seller.handle)} · ${escapeHtml(seller.role)}</small></div>
         </div>
         <p>${escapeHtml(seller.bio)}</p>

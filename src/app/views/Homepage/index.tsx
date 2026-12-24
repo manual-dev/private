@@ -3,6 +3,7 @@ export const route = '/'
 import * as windowBrowser from '../Window/browser.ts'
 import { Window } from '../Window/index.tsx'
 import * as browser from './browser.ts'
+import * as css from './style.css'
 
 interface PulseItem {
   id: string
@@ -282,23 +283,23 @@ const SPACES: SpaceTile[] = [
 
 export function HomeView() {
   const topbar = (
-    <div class='home-topbar'>
-      <div class='ht-left'>
-        <span class='ht-heading'>Home</span>
+    <div class={css.topbar}>
+      <div class={css.htLeft}>
+        <span class={css.htHeading}>Home</span>
         <div
-          class='home-tabs'
+          class={css.tabs}
           id='home-tabs'
           role='tablist'
           aria-label='Filter community pulse'
         >
           <span
-            class='home-tab-glider'
+            class={css.tabGlider}
             id='home-tab-glider'
             aria-hidden='true'
           />
           <button
             type='button'
-            class='ht-tab'
+            class={css.htTab}
             data-home-filter='all'
             data-active='true'
             onclick={browser.selectFilterTab}
@@ -307,7 +308,7 @@ export function HomeView() {
           </button>
           <button
             type='button'
-            class='ht-tab'
+            class={css.htTab}
             data-home-filter='talk'
             onclick={browser.selectFilterTab}
           >
@@ -315,7 +316,7 @@ export function HomeView() {
           </button>
           <button
             type='button'
-            class='ht-tab'
+            class={css.htTab}
             data-home-filter='read'
             onclick={browser.selectFilterTab}
           >
@@ -323,7 +324,7 @@ export function HomeView() {
           </button>
           <button
             type='button'
-            class='ht-tab'
+            class={css.htTab}
             data-home-filter='gather'
             onclick={browser.selectFilterTab}
           >
@@ -331,7 +332,7 @@ export function HomeView() {
           </button>
           <button
             type='button'
-            class='ht-tab'
+            class={css.htTab}
             data-home-filter='editions'
             onclick={browser.selectFilterTab}
           >
@@ -340,10 +341,10 @@ export function HomeView() {
         </div>
       </div>
 
-      <div class='ht-right'>
+      <div class={css.htRight}>
         <button
           type='button'
-          class='ht-brief-btn'
+          class={css.htBriefBtn}
           title='Play morning audio briefing'
           onclick={browser.toggleBrief}
         >
@@ -352,7 +353,7 @@ export function HomeView() {
         </button>
         <button
           type='button'
-          class='ht-drawer-btn'
+          class={css.htDrawerBtn}
           aria-label='Open catch up panel'
           onclick={windowBrowser.openWindowAside}
         >
@@ -374,21 +375,21 @@ export function HomeView() {
   )
 
   const asideHead = (
-    <div class='home-aside-head'>
+    <div class={css.asideHead}>
       <div
-        class='ha-tabs'
+        class={css.haTabs}
         role='tablist'
       >
         <button
           type='button'
-          class='ha-tab'
+          class={css.haTab}
           data-aside-tab='catchup'
           data-active='true'
           onclick={browser.selectAsideTab}
         >
           Catch up{' '}
           <span
-            class='ha-badge'
+            class={css.haBadge}
             id='home-catchup-badge'
           >
             {CATCHUP_ITEMS.length}
@@ -396,13 +397,13 @@ export function HomeView() {
         </button>
         <button
           type='button'
-          class='ha-tab'
+          class={css.haTab}
           data-aside-tab='saved'
           onclick={browser.selectAsideTab}
         >
           Saved{' '}
           <span
-            class='ha-badge is-muted'
+            class={`${css.haBadge} ${css.muted}`}
             id='home-saved-badge'
           >
             2
@@ -411,7 +412,7 @@ export function HomeView() {
       </div>
       <button
         type='button'
-        class='ha-close'
+        class={css.haClose}
         aria-label='Close panel'
         onclick={windowBrowser.closeWindowDrawers}
       >
@@ -421,41 +422,41 @@ export function HomeView() {
   )
 
   const aside = (
-    <div class='home-aside-body'>
+    <div class={css.asideBody}>
       <div
-        class='ha-panel'
+        class={css.haPanel}
         id='ha-panel-catchup'
       >
-        <div class='ha-row-head'>
-          <span class='home-label'>Private to you</span>
+        <div class={css.haRowHead}>
+          <span class={css.label}>Private to you</span>
           <button
             type='button'
-            class='ha-link-btn'
+            class={css.haLinkBtn}
             onclick={browser.clearCatchup}
           >
             Mark all done
           </button>
         </div>
         <div
-          class='catchup-list'
+          class={css.catchupList}
           id='home-catchup-list'
         >
           {CATCHUP_ITEMS.map((item) => (
             <div
-              class='catchup-item'
+              class={css.catchupItem}
               data-catchup-id={item.id}
             >
               <a
                 href={item.href}
-                class='ci-main'
+                class={css.ciMain}
               >
-                <span class='ci-app'>{item.app}</span>
-                <span class='ci-time'>{item.time}</span>
+                <span class={css.ciApp}>{item.app}</span>
+                <span class={css.ciTime}>{item.time}</span>
                 <p>{item.text}</p>
               </a>
               <button
                 type='button'
-                class='ci-done'
+                class={css.ciDone}
                 data-done-catchup={item.id}
                 title='Mark done'
                 aria-label={`Mark done: ${item.text}`}
@@ -467,7 +468,7 @@ export function HomeView() {
           ))}
         </div>
         <p
-          class='ha-empty'
+          class={css.haEmpty}
           id='home-catchup-empty'
           hidden
         >
@@ -476,42 +477,42 @@ export function HomeView() {
       </div>
 
       <div
-        class='ha-panel'
+        class={css.haPanel}
         id='ha-panel-saved'
         hidden
       >
-        <div class='ha-row-head'>
-          <span class='home-label'>Bookmarks</span>
+        <div class={css.haRowHead}>
+          <span class={css.label}>Bookmarks</span>
         </div>
         <div
-          class='saved-mini-list'
+          class={css.savedMiniList}
           id='home-saved-list'
           onclick={browser.handleSavedList}
         />
       </div>
 
-      <section class='home-people-box'>
-        <div class='ha-row-head'>
-          <span class='home-label'>Around today</span>
-          <span class='hp-optout'>Opt-out</span>
+      <section class={css.peopleBox}>
+        <div class={css.haRowHead}>
+          <span class={css.label}>Around today</span>
+          <span class={css.hpOptout}>Opt-out</span>
         </div>
-        <div class='hp-list'>
+        <div class={css.hpList}>
           {MEMBERS.map((m) => (
             <button
               type='button'
-              class='hp-chip'
+              class={css.hpChip}
               data-member-card={JSON.stringify(m)}
               onclick={browser.openMemberCard}
             >
               <img
                 src={m.avatar}
                 alt=''
-                class={m.illus ? 'hp-avatar is-illus' : 'hp-avatar'}
+                class={m.illus ? `${css.hpAvatar} ${css.illus}` : css.hpAvatar}
               />
               <span>{m.name.split(' ')[0]}</span>
             </button>
           ))}
-          <span class='hp-private'>+14 quiet</span>
+          <span class={css.hpPrivate}>+14 quiet</span>
         </div>
       </section>
     </div>
@@ -523,11 +524,11 @@ export function HomeView() {
       asideHead={asideHead}
       aside={aside}
     >
-      <div class='home-wrap'>
-        <section class='home-hero'>
-          <div class='hh-text'>
+      <div class={css.wrap}>
+        <section class={css.hero}>
+          <div class={css.hhText}>
             <span
-              class='hh-date'
+              class={css.hhDate}
               id='home-date'
             >
               Thursday, December 24, 2026
@@ -540,7 +541,7 @@ export function HomeView() {
             </p>
           </div>
 
-          <div class='hh-search-wrap'>
+          <div class={css.hhSearchWrap}>
             <svg
               width='14'
               height='14'
@@ -569,42 +570,42 @@ export function HomeView() {
         </section>
 
         <section
-          class='home-live-duo'
+          class={css.liveDuo}
           aria-label='Happening right now'
         >
-          <article class='live-card'>
-            <div class='lc-media'>
+          <article class={css.liveCard}>
+            <div class={css.lcMedia}>
               <img
                 src='https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=900&q=80'
                 alt='Late-Night Lo-Fi Study Theater'
               />
             </div>
-            <div class='lc-body'>
-              <div class='lc-top'>
-                <span class='status-pill is-live'>
+            <div class={css.lcBody}>
+              <div class={css.lcTop}>
+                <span class={`${css.statusPill} ${css.live}`}>
                   <i
-                    class='live-dot'
+                    class={css.liveDot}
                     aria-hidden='true'
                   />
                   WATCH PARTY
                 </span>
-                <span class='lc-meta'>18 here</span>
+                <span class={css.lcMeta}>18 here</span>
               </div>
               <h2>Late-Night Lo-Fi Study Theater</h2>
               <p>
                 Quiet desk companion with Maya &amp; crew. Drop in
                 muted or leave an emoji.
               </p>
-              <div class='lc-actions'>
+              <div class={css.lcActions}>
                 <a
                   href='/hangouts'
-                  class='btn-primary'
+                  class={css.btnPrimary}
                 >
                   Join room →
                 </a>
                 <button
                   type='button'
-                  class='btn-ghost'
+                  class={css.btnGhost}
                   data-home-play='0'
                   onclick={browser.playTrack}
                 >
@@ -614,18 +615,18 @@ export function HomeView() {
             </div>
           </article>
 
-          <article class='live-card'>
-            <div class='lc-media'>
+          <article class={css.liveCard}>
+            <div class={css.lcMedia}>
               <img
                 src='https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&w=900&q=80'
                 alt='Winter Tape Loops gathering'
               />
             </div>
-            <div class='lc-body'>
-              <div class='lc-top'>
-                <span class='status-pill is-accent'>NEXT EVENT</span>
+            <div class={css.lcBody}>
+              <div class={css.lcTop}>
+                <span class={`${css.statusPill} ${css.accent}`}>NEXT EVENT</span>
                 <span
-                  class='lc-meta'
+                  class={css.lcMeta}
                   id='home-event-eta'
                 >
                   Tomorrow · 19:00 UTC
@@ -636,10 +637,10 @@ export function HomeView() {
                 Low-bandwidth friendly audio room with gentle piano
                 loops and live captions.
               </p>
-              <div class='lc-actions'>
+              <div class={css.lcActions}>
                 <button
                   type='button'
-                  class='btn-primary'
+                  class={css.btnPrimary}
                   id='home-rsvp-btn'
                   aria-pressed='false'
                   onclick={browser.toggleRsvp}
@@ -648,7 +649,7 @@ export function HomeView() {
                 </button>
                 <a
                   href='/events'
-                  class='btn-ghost'
+                  class={css.btnGhost}
                 >
                   Event details →
                 </a>
@@ -658,19 +659,19 @@ export function HomeView() {
         </section>
 
         <section
-          class='home-spaces'
+          
           aria-label='Spaces'
         >
-          <div class='hs-grid'>
+          <div class={css.hsGrid}>
             {SPACES.map((space) => (
               <a
                 href={space.href}
-                class='space-chip'
+                class={css.spaceChip}
               >
-                <span class='sc-name'>
+                <span class={css.scName}>
                   {space.tone === 'live' ? (
                     <i
-                      class='live-dot'
+                      class={css.liveDot}
                       aria-hidden='true'
                     />
                   ) : null}
@@ -679,8 +680,8 @@ export function HomeView() {
                 <span
                   class={
                     space.tone === 'accent'
-                      ? 'sc-note is-accent'
-                      : 'sc-note'
+                      ? `${css.scNote} ${css.accent}`
+                      : css.scNote
                   }
                 >
                   {space.note}
@@ -691,13 +692,13 @@ export function HomeView() {
         </section>
 
         <section
-          class='home-stream-section'
+          class={css.streamSection}
           aria-label='Recent updates'
         >
-          <div class='hss-head'>
-            <span class='home-label'>Chronological pulse</span>
+          <div class={css.hssHead}>
+            <span class={css.label}>Chronological pulse</span>
             <span
-              class='hss-count'
+              class={css.hssCount}
               id='home-pulse-count'
             >
               {PULSE_ITEMS.length} updates
@@ -705,13 +706,13 @@ export function HomeView() {
           </div>
 
           <div
-            class='pulse-list'
+            class={css.pulseList}
             id='home-pulse-list'
           >
             {PULSE_ITEMS.map((item) => (
               <article
                 class={
-                  item.image ? 'pulse-row has-media' : 'pulse-row'
+                  item.image ? `${css.pulseRow} ${css.hasMedia}` : css.pulseRow
                 }
                 data-pulse-id={item.id}
                 data-pulse-group={item.group}
@@ -719,29 +720,29 @@ export function HomeView() {
                 data-pulse-app={item.app}
                 data-pulse-href={item.href}
               >
-                <div class='pr-main'>
-                  <div class='pr-top'>
+                <div class={css.prMain}>
+                  <div class={css.prTop}>
                     <a
                       href={item.appHref}
-                      class='pr-app'
+                      class={css.prApp}
                     >
                       {item.app}
                     </a>
                     <span
-                      class='pr-dot'
+                      class={css.prDot}
                       aria-hidden='true'
                     >
                       ·
                     </span>
-                    <span class='pr-meta'>{item.meta}</span>
+                    <span>{item.meta}</span>
                     {item.statusTag ? (
                       <span
-                        class={`status-pill is-${item.statusTag.tone}`}
+                        class={`${css.statusPill} ${css[item.statusTag.tone] ?? ''}`}
                       >
                         {item.statusTag.label}
                       </span>
                     ) : null}
-                    <time class='pr-time'>{item.time}</time>
+                    <time class={css.prTime}>{item.time}</time>
                   </div>
 
                   <h3>
@@ -752,32 +753,32 @@ export function HomeView() {
 
                   {item.progress ? (
                     <div
-                      class='pr-prog'
+                      class={css.prProg}
                       aria-label={`${item.progress}% read`}
                     >
                       <i style={`width:${item.progress}%`} />
                     </div>
                   ) : null}
 
-                  <div class='pr-foot'>
-                    <span class='pr-author'>
+                  <div class={css.prFoot}>
+                    <span class={css.prAuthor}>
                       <img
                         src={item.avatar}
                         alt=''
                         class={
                           item.illus
-                            ? 'pr-avatar is-illus'
-                            : 'pr-avatar'
+                            ? `${css.prAvatar} ${css.illus}`
+                            : css.prAvatar
                         }
                       />
                       <span>{item.author}</span>
                     </span>
 
-                    <div class='pr-actions'>
+                    <div class={css.prActions}>
                       {typeof item.audioTrack === 'number' ? (
                         <button
                           type='button'
-                          class='pr-act-btn'
+                          class={css.prActBtn}
                           data-home-play={String(item.audioTrack)}
                           title='Play in audio dock'
                           onclick={browser.playTrack}
@@ -787,7 +788,7 @@ export function HomeView() {
                       ) : null}
                       <button
                         type='button'
-                        class='pr-save-btn'
+                        class={css.prSaveBtn}
                         data-home-save={item.id}
                         aria-pressed='false'
                         aria-label={`Save ${item.title}`}
@@ -814,7 +815,7 @@ export function HomeView() {
                 {item.image ? (
                   <a
                     href={item.href}
-                    class='pr-thumb'
+                    class={css.prThumb}
                   >
                     <img
                       src={item.image}
@@ -828,7 +829,7 @@ export function HomeView() {
           </div>
 
           <p
-            class='pulse-empty'
+            class={css.pulseEmpty}
             id='home-pulse-empty'
             hidden
           >
@@ -838,7 +839,7 @@ export function HomeView() {
       </div>
 
       <div
-        class='home-member-pop'
+        class={css.memberPop}
         id='home-member-pop'
         role='dialog'
         aria-label='Member card'

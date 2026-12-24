@@ -1,4 +1,5 @@
 import confetti from 'canvas-confetti'
+import * as css from './style.css'
 
 type VibeFilter = 'all' | 'Live' | 'Music' | 'Cinema' | 'Nature' | 'Saved'
 type RoomVibe = 'Live' | 'Music' | 'Cinema' | 'Nature'
@@ -382,7 +383,7 @@ function hgLinkTimestamps(escapedText: string): string {
   return escapedText.replace(
     HG_TS_RE,
     (match) =>
-      `<button type="button" class="hg-ts-link" data-jump-ts="${match}" title="Jump timeline to ${match}">${match}</button>`
+      `<button type="button" class="${css.tsLink}" data-jump-ts="${match}" title="Jump timeline to ${match}">${match}</button>`
   )
 }
 
@@ -576,7 +577,7 @@ function hgMoveLayoutGlider(els: HgElements): void {
     return
   }
   const active = els.layoutTabsEl.querySelector<HTMLElement>(
-    '.hg-lt-btn[data-active="true"]'
+    `.${css.ltBtn}[data-active="true"]`
   )
   if (!active || active.offsetWidth === 0) {
     return
@@ -690,7 +691,7 @@ function hgRenderRooms(els: HgElements, state: HgState): void {
               : r.status === 'replay'
                 ? 'Replay'
                 : 'Live'
-            const statusCls = r.intermission || r.status === 'replay' ? 'is-muted' : 'is-live'
+            const statusCls = r.intermission || r.status === 'replay' ? css.muted : css.live
             const vibeLabel = statusText === 'Live' && r.vibe === 'Live' ? 'Stream' : r.vibe
             const avatars = r.viewers
               .slice(0, 3)
@@ -698,13 +699,13 @@ function hgRenderRooms(els: HgElements, state: HgState): void {
               .filter(Boolean)
               .map(
                 (m) =>
-                  `<img src="${hgEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${m.illus ? 'is-illus' : ''}" />`
+                  `<img src="${hgEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${m.illus ? css.illus : ''}" />`
               )
               .join('')
-            return `<button type="button" class="hg-room-row" data-open-room="${hgEscape(r.id)}" data-active="${r.id === state.activeRoomId}"><div class="hg-r-thumb"><img src="${hgEscape(r.thumb)}" alt="" referrerpolicy="no-referrer" loading="lazy" /></div><div class="hg-r-body"><div class="hg-r-meta"><span class="hg-r-status ${statusCls}">${statusText}</span><span aria-hidden="true">·</span><span>${hgEscape(vibeLabel)}</span><span class="hg-r-spacer"></span><span class="hg-r-count">${total}</span></div><strong class="hg-r-title">${hgEscape(r.name)}</strong><div class="hg-r-foot"><div class="hg-avatar-stack sm" aria-hidden="true">${avatars}</div><span class="hg-r-track">${hgEscape(r.nowPlaying)}</span></div></div></button>`
+            return `<button type="button" class="${css.roomRow}" data-open-room="${hgEscape(r.id)}" data-active="${r.id === state.activeRoomId}"><div class="${css.rThumb}"><img src="${hgEscape(r.thumb)}" alt="" referrerpolicy="no-referrer" loading="lazy" /></div><div class="${css.rBody}"><div class="${css.rMeta}"><span class="${css.rStatus} ${statusCls}">${statusText}</span><span aria-hidden="true">·</span><span>${hgEscape(vibeLabel)}</span><span class="${css.rSpacer}"></span><span class="${css.rCount}">${total}</span></div><strong class="${css.rTitle}">${hgEscape(r.name)}</strong><div class="${css.rFoot}"><div class="${css.avatarStack} ${css.sm}" aria-hidden="true">${avatars}</div><span class="${css.rTrack}">${hgEscape(r.nowPlaying)}</span></div></div></button>`
           })
           .join('')
-      : '<p class="hg-room-empty">No rooms match this filter.</p>'
+      : `<p class="${css.roomEmpty}">No rooms match this filter.</p>`
 }
 
 function hgRenderTimeline(els: HgElements, state: HgState): void {
@@ -833,12 +834,12 @@ function hgRenderOverview(els: HgElements, state: HgState): void {
           .slice(0, 4)
           .map(
             (mo) =>
-              `<button type="button" class="hg-moment-row" data-jump-sec="${mo.atSec}"><span class="hg-mo-ts">${hgFormatTs(mo.atSec)}</span><span class="hg-mo-lbl">${hgEscape(mo.label)}</span></button>`
+              `<button type="button" class="${css.momentRow}" data-jump-sec="${mo.atSec}"><span class="${css.moTs}">${hgFormatTs(mo.atSec)}</span><span class="${css.moLbl}">${hgEscape(mo.label)}</span></button>`
           )
           .join('')
-      : '<p class="hg-empty">Press Mark moment above to bookmark a scene.</p>'
+      : `<p class="${css.empty}">Press Mark moment above to bookmark a scene.</p>`
   const embedLabel = r.nocookie ? 'YouTube no-cookie' : 'YouTube embed'
-  els.stagePanelOverview.innerHTML = `<div class="hg-overview-grid"><div class="hg-ov-col"><h3>About this screening</h3><p>${hgEscape(r.desc)}</p><div class="hg-ov-meta">${topics} · ${embedLabel}</div></div><div class="hg-ov-col"><h3>Recent moments</h3><div class="hg-ov-moments">${momentsHtml}</div></div></div>`
+  els.stagePanelOverview.innerHTML = `<div class="${css.overviewGrid}"><div class="${css.ovCol}"><h3>About this screening</h3><p>${hgEscape(r.desc)}</p><div class="${css.ovMeta}">${topics} · ${embedLabel}</div></div><div class="${css.ovCol}"><h3>Recent moments</h3><div class="${css.ovMoments}">${momentsHtml}</div></div></div>`
 }
 
 function hgRenderQueue(els: HgElements, state: HgState): void {
@@ -859,18 +860,18 @@ function hgRenderQueue(els: HgElements, state: HgState): void {
             const voted = state.queueVotes.has(key)
             const votes = q.votes + (voted ? 1 : 0)
             const delBtn = state.admin
-              ? `<button type="button" class="hg-text-btn" data-del-queue="${hgEscape(q.id)}" aria-label="Remove">Remove</button>`
+              ? `<button type="button" class="${css.textBtn}" data-del-queue="${hgEscape(q.id)}" aria-label="Remove">Remove</button>`
               : ''
-            return `<div class="hg-q-row"><div class="hg-q-thumb"><img src="${hgEscape(q.thumb)}" alt="" referrerpolicy="no-referrer" loading="lazy" /></div><div class="hg-q-main"><strong>${hgEscape(q.title)}</strong><span>${hgEscape(q.duration)} · Suggested by ${hgEscape(q.by)}</span></div><div class="hg-q-actions"><button type="button" class="hg-vote-btn" data-vote-queue="${hgEscape(q.id)}" aria-pressed="${voted}">▲ ${votes}</button><button type="button" class="hg-ghost-btn" data-play-queue="${hgEscape(q.id)}">Play</button>${delBtn}</div></div>`
+            return `<div class="${css.qRow}"><div class="${css.qThumb}"><img src="${hgEscape(q.thumb)}" alt="" referrerpolicy="no-referrer" loading="lazy" /></div><div class="${css.qMain}"><strong>${hgEscape(q.title)}</strong><span>${hgEscape(q.duration)} · Suggested by ${hgEscape(q.by)}</span></div><div class="${css.qActions}"><button type="button" class="${css.voteBtn}" data-vote-queue="${hgEscape(q.id)}" aria-pressed="${voted}">▲ ${votes}</button><button type="button" class="${css.ghostBtn}" data-play-queue="${hgEscape(q.id)}">Play</button>${delBtn}</div></div>`
           })
           .join('')
-      : '<p class="hg-empty">Queue is open — add a YouTube link above.</p>'
+      : `<p class="${css.empty}">Queue is open — add a YouTube link above.</p>`
 
   if (els.queueList) {
     els.queueList.innerHTML = html
   }
   if (els.sideQueueList) {
-    els.sideQueueList.innerHTML = `<div class="hg-queue-list">${html}</div>`
+    els.sideQueueList.innerHTML = `<div class="${css.queueList}">${html}</div>`
   }
 }
 
@@ -888,10 +889,10 @@ function hgBuildPollHtml(
       const votes = o.votes + (picked === idx ? 1 : 0)
       const ratio = votes / denom
       const pct = Math.round(ratio * 100)
-      return `<button type="button" class="hg-poll-opt" data-vote-poll="${hgEscape(poll.id)}|${idx}" aria-pressed="${picked === idx}"><span class="hg-po-fill" style="transform:scaleX(${ratio})"></span><span class="hg-po-lbl">${hgEscape(o.label)}</span><span class="hg-po-pct">${pct}%</span></button>`
+      return `<button type="button" class="${css.pollOpt}" data-vote-poll="${hgEscape(poll.id)}|${idx}" aria-pressed="${picked === idx}"><span class="${css.poFill}" style="transform:scaleX(${ratio})"></span><span class="${css.poLbl}">${hgEscape(o.label)}</span><span class="${css.poPct}">${pct}%</span></button>`
     })
     .join('')
-  return `<div class="hg-poll-card"><div class="hg-pc-head"><strong>${hgEscape(poll.question)}</strong><span>${total} votes</span></div>${optionsHtml}</div>`
+  return `<div class="${css.pollCard}"><div class="${css.pcHead}"><strong>${hgEscape(poll.question)}</strong><span>${total} votes</span></div>${optionsHtml}</div>`
 }
 
 function hgRenderPolls(els: HgElements, state: HgState): void {
@@ -900,7 +901,7 @@ function hgRenderPolls(els: HgElements, state: HgState): void {
     els.stagePollsList.innerHTML =
       r.polls.length > 0
         ? r.polls.map((pl) => hgBuildPollHtml(r.id, pl, state.pollVotes)).join('')
-        : `<p class="hg-empty">No active polls yet.${state.admin ? ' Open Host controls to start one.' : ''}</p>`
+        : `<p class="${css.empty}">No active polls yet.${state.admin ? ' Open Host controls to start one.' : ''}</p>`
   }
   if (els.miniPollSlot) {
     els.miniPollSlot.innerHTML =
@@ -923,10 +924,10 @@ function hgRenderMoments(els: HgElements, state: HgState): void {
           .map((mo) => {
             const author = hgGetMember(state, mo.authorId)
             const tag = mo.shared ? author.name : 'Private'
-            return `<div class="hg-moment-row"><button type="button" class="hg-mo-ts" data-jump-sec="${mo.atSec}">${hgFormatTs(mo.atSec)}</button><span class="hg-mo-lbl">${hgEscape(mo.label)}</span><span class="hg-mo-meta">${hgEscape(tag)}</span><button type="button" class="hg-mo-del" data-del-moment="${hgEscape(mo.id)}" aria-label="Remove moment">×</button></div>`
+            return `<div class="${css.momentRow}"><button type="button" class="${css.moTs}" data-jump-sec="${mo.atSec}">${hgFormatTs(mo.atSec)}</button><span class="${css.moLbl}">${hgEscape(mo.label)}</span><span class="${css.moMeta}">${hgEscape(tag)}</span><button type="button" class="${css.moDel}" data-del-moment="${hgEscape(mo.id)}" aria-label="Remove moment">×</button></div>`
           })
           .join('')
-      : '<p class="hg-empty">Mark a moment on the timeline or jot a note above.</p>'
+      : `<p class="${css.empty}">Mark a moment on the timeline or jot a note above.</p>`
 }
 
 function hgRenderPeople(els: HgElements, state: HgState): void {
@@ -944,15 +945,15 @@ function hgRenderPeople(els: HgElements, state: HgState): void {
     .map((id) => {
       const m = state.payload.members[id]
       const hostTag = id === r.hostId ? 'Host · ' : ''
-      return `<button type="button" class="hg-person-row" data-open-member="${hgEscape(m.id)}"><img src="${hgEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="hg-avatar sm ${m.illus ? 'is-illus' : ''}" /><div><strong>${hgEscape(m.name)}</strong><span>${hostTag}${hgEscape(m.mood)}</span></div></button>`
+      return `<button type="button" class="${css.personRow}" data-open-member="${hgEscape(m.id)}"><img src="${hgEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar} ${css.sm} ${m.illus ? css.illus : ''}" /><div><strong>${hgEscape(m.name)}</strong><span>${hostTag}${hgEscape(m.mood)}</span></div></button>`
     })
   if (state.prefs.showCard) {
     rows.unshift(
-      `<button type="button" class="hg-person-row" data-open-member="${hgEscape(me.id)}"><img src="${hgEscape(me.avatar)}" alt="" referrerpolicy="no-referrer" class="hg-avatar sm" /><div><strong>${hgEscape(me.name)} (you)</strong><span>${hgEscape(state.prefs.myMood)}</span></div></button>`
+      `<button type="button" class="${css.personRow}" data-open-member="${hgEscape(me.id)}"><img src="${hgEscape(me.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar} ${css.sm}" /><div><strong>${hgEscape(me.name)} (you)</strong><span>${hgEscape(state.prefs.myMood)}</span></div></button>`
     )
   }
   const quiet = r.quietCount + (state.prefs.showCard ? 0 : 1)
-  els.peopleList.innerHTML = `${rows.join('')}<div class="hg-quiet-line">+${quiet} watching quietly</div>`
+  els.peopleList.innerHTML = `${rows.join('')}<div class="${css.quietLine}">+${quiet} watching quietly</div>`
 }
 
 function hgRenderChat(
@@ -965,7 +966,7 @@ function hgRenderChat(
     const showPin = Boolean(r.pinned) && !state.pinDismissed.has(r.id)
     els.pinnedMsgBar.hidden = !showPin
     if (showPin) {
-      els.pinnedMsgBar.innerHTML = `<div class="hg-pb-copy"><span class="hg-pb-kicker">Host note</span><p>${hgEscape(r.pinned)}</p></div><button type="button" class="hg-icon-btn sm" data-dismiss-pin="true" aria-label="Dismiss host note">×</button>`
+      els.pinnedMsgBar.innerHTML = `<div class="${css.pbCopy}"><span class="${css.pbKicker}">Host note</span><p>${hgEscape(r.pinned)}</p></div><button type="button" class="${css.iconBtn} ${css.sm}" data-dismiss-pin="true" aria-label="Dismiss host note">×</button>`
     }
   }
 
@@ -990,7 +991,7 @@ function hgRenderChat(
       ? r.messages
           .map((m, idx) => {
             if (m.system) {
-              return `<div class="hg-msg is-system">${hgEscape(m.text)}</div>`
+              return `<div class="${css.msg} ${css.system}">${hgEscape(m.text)}</div>`
             }
             const prev = idx > 0 ? r.messages[idx - 1] : undefined
             const grouped =
@@ -1004,35 +1005,35 @@ function hgRenderChat(
               ? r.messages.find((x) => x.id === m.replyTo || x.authorId === m.replyTo)
               : undefined
             const replyHtml = replyTarget
-              ? `<div class="hg-msg-quote"><span>${hgEscape(hgGetMember(state, replyTarget.authorId).name)}</span><span class="hg-msg-quote-text">${hgEscape(replyTarget.text.slice(0, 56))}</span></div>`
+              ? `<div class="${css.msgQuote}"><span>${hgEscape(hgGetMember(state, replyTarget.authorId).name)}</span><span class="${css.msgQuoteText}">${hgEscape(replyTarget.text.slice(0, 56))}</span></div>`
               : ''
             const revealed =
               !state.prefs.autoSpoiler || state.revealedSpoilers.has(m.id)
             const textHtml =
               m.spoiler && !revealed
-                ? `<button type="button" class="hg-msg-text is-spoiler" data-reveal-spoiler="${hgEscape(m.id)}" aria-label="Reveal spoiler">${hgEscape(m.text)}</button>`
-                : `<p class="hg-msg-text">${hgLinkTimestamps(hgEscape(m.text))}</p>`
+                ? `<button type="button" class="${css.msgText} ${css.spoiler}" data-reveal-spoiler="${hgEscape(m.id)}" aria-label="Reveal spoiler">${hgEscape(m.text)}</button>`
+                : `<p class="${css.msgText}">${hgLinkTimestamps(hgEscape(m.text))}</p>`
             const rxEntries = Object.entries(m.reactions ?? {}).filter(
               ([, count]) => count > 0
             )
             const rxHtml =
               rxEntries.length > 0
-                ? `<div class="hg-msg-rx">${rxEntries.map(([emoji, count]) => `<button type="button" class="hg-rx-chip" data-react-msg="${hgEscape(m.id)}|${hgEscape(emoji)}" aria-pressed="false"><span>${hgEscape(emoji)}</span><span class="hg-rx-n">${count}</span></button>`).join('')}</div>`
+                ? `<div class="${css.msgRx}">${rxEntries.map(([emoji, count]) => `<button type="button" class="${css.rxChip}" data-react-msg="${hgEscape(m.id)}|${hgEscape(emoji)}" aria-pressed="false"><span>${hgEscape(emoji)}</span><span class="${css.rxN}">${count}</span></button>`).join('')}</div>`
                 : ''
             const gutter = grouped
-              ? `<time class="hg-msg-time-hover">${hgEscape(m.time ?? '')}</time>`
-              : `<button type="button" class="hg-av-btn" data-open-member="${hgEscape(author.id)}" aria-label="View ${hgEscape(author.name)}"><img src="${hgEscape(author.avatar)}" alt="${hgEscape(author.name)}" referrerpolicy="no-referrer" class="hg-avatar sm ${author.illus ? 'is-illus' : ''}" /></button>`
-            const roleTag = isHost ? '<span class="hg-msg-role">Host</span>' : ''
+              ? `<time class="${css.msgTimeHover}">${hgEscape(m.time ?? '')}</time>`
+              : `<button type="button" class="${css.avBtn}" data-open-member="${hgEscape(author.id)}" aria-label="View ${hgEscape(author.name)}"><img src="${hgEscape(author.avatar)}" alt="${hgEscape(author.name)}" referrerpolicy="no-referrer" class="${css.avatar} ${css.sm} ${author.illus ? css.illus : ''}" /></button>`
+            const roleTag = isHost ? `<span class="${css.msgRole}">Host</span>` : ''
             const head = grouped
               ? ''
-              : `<div class="hg-msg-head"><button type="button" class="hg-msg-author" data-open-member="${hgEscape(author.id)}">${hgEscape(author.name)}</button>${roleTag}<span aria-hidden="true">·</span><time class="hg-msg-time">${hgEscape(m.time ?? '')}</time></div>`
+              : `<div class="${css.msgHead}"><button type="button" class="${css.msgAuthor}" data-open-member="${hgEscape(author.id)}">${hgEscape(author.name)}</button>${roleTag}<span aria-hidden="true">·</span><time class="${css.msgTime}">${hgEscape(m.time ?? '')}</time></div>`
             const adminBtns = state.admin
               ? `<button type="button" data-pin-msg="${hgEscape(m.id)}" title="Pin note">📌</button><button type="button" data-del-msg="${hgEscape(m.id)}" title="Delete">×</button>`
               : ''
-            return `<article class="hg-msg ${grouped ? 'is-grouped' : ''}" data-msg-id="${hgEscape(m.id)}"><div class="hg-msg-gutter">${gutter}</div><div class="hg-msg-body">${head}${replyHtml}${textHtml}${rxHtml}</div><div class="hg-msg-tools"><button type="button" data-react-msg="${hgEscape(m.id)}|❤️" title="Heart">❤️</button><button type="button" data-react-msg="${hgEscape(m.id)}|👏" title="Clap">👏</button><button type="button" data-reply-msg="${hgEscape(m.id)}" title="Reply">${HG_CHAT_ICON_SVG}</button>${adminBtns}</div></article>`
+            return `<article class="${css.msg} ${grouped ? css.grouped : ''}" data-msg-id="${hgEscape(m.id)}"><div class="${css.msgGutter}">${gutter}</div><div class="${css.msgBody}">${head}${replyHtml}${textHtml}${rxHtml}</div><div class="${css.msgTools}"><button type="button" data-react-msg="${hgEscape(m.id)}|❤️" title="Heart">❤️</button><button type="button" data-react-msg="${hgEscape(m.id)}|👏" title="Clap">👏</button><button type="button" data-reply-msg="${hgEscape(m.id)}" title="Reply">${HG_CHAT_ICON_SVG}</button>${adminBtns}</div></article>`
           })
           .join('')
-      : '<p class="hg-empty" style="text-align:center">Quiet room so far — say hello.</p>'
+      : `<p class="${css.empty}" style="text-align:center">Quiet room so far — say hello.</p>`
 
   if (scrollToBottom) {
     els.chatMessages.scrollTop = els.chatMessages.scrollHeight
@@ -1149,7 +1150,7 @@ function hgSpawnReaction(
     return
   }
   const el = document.createElement('span')
-  el.className = 'burst-emoji'
+  el.className = css.burstEmoji
   el.textContent = emoji
   el.style.right = `${10 + Math.floor(Math.random() * 68)}px`
   el.style.setProperty('--drift-x', `${Math.floor(Math.random() * 34 - 17)}px`)
@@ -1279,7 +1280,7 @@ function hgOpenMemberCard(
   hgClosePopovers(els)
   const mood =
     memberId === state.payload.currentUserId ? state.prefs.myMood : member.mood
-  els.memberCardPop.innerHTML = `<div class="hg-mc-top"><img src="${hgEscape(member.avatar)}" alt="${hgEscape(member.name)}" referrerpolicy="no-referrer" class="hg-avatar ${member.illus ? 'is-illus' : ''}" /><div><strong>${hgEscape(member.name)}</strong><span>${hgEscape(member.handle)} · ${hgEscape(member.role)}</span></div></div><p class="hg-mc-bio">${hgEscape(member.bio)}</p><div class="hg-mc-foot"><span>${hgEscape(mood)}</span><button type="button" class="hg-text-btn" data-copy-handle="${hgEscape(member.handle)}">Copy handle</button></div>`
+  els.memberCardPop.innerHTML = `<div class="${css.mcTop}"><img src="${hgEscape(member.avatar)}" alt="${hgEscape(member.name)}" referrerpolicy="no-referrer" class="${css.avatar} ${member.illus ? css.illus : ''}" /><div><strong>${hgEscape(member.name)}</strong><span>${hgEscape(member.handle)} · ${hgEscape(member.role)}</span></div></div><p class="${css.mcBio}">${hgEscape(member.bio)}</p><div class="${css.mcFoot}"><span>${hgEscape(mood)}</span><button type="button" class="${css.textBtn}" data-copy-handle="${hgEscape(member.handle)}">Copy handle</button></div>`
   els.memberCardPop.hidden = false
   const rect = anchor.getBoundingClientRect()
   els.memberCardPop.style.left = `${Math.min(window.innerWidth - 280, Math.max(12, rect.left))}px`
@@ -1517,7 +1518,7 @@ function initHangouts(): void {
       const target = ev.target as HTMLElement | null
       if (
         target &&
-        !target.closest('.hg-popover') &&
+        !target.closest(`.${css.popover}`) &&
         !target.closest('#hg-emoji-picker-btn') &&
         !target.closest('#hg-prefs-trigger')
       ) {

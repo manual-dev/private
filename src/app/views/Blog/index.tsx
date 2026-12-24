@@ -1,3 +1,4 @@
+import * as css from './style.css'
 import { Icon } from '#ui'
 import * as windowBrowser from '../Window/browser.ts'
 import { Window } from '../Window/index.tsx'
@@ -25,12 +26,12 @@ function PostRowCard({ post }: { post: BlogPost }) {
 
   return (
     <article
-      class='blog-row'
+      class={css.row}
       data-post-card={post.id}
     >
       <button
         type='button'
-        class='blog-row-thumb'
+        class={css.rowThumb}
         data-open-post={post.id}
         aria-label={`Read ${post.title}`}
       >
@@ -42,13 +43,13 @@ function PostRowCard({ post }: { post: BlogPost }) {
         />
       </button>
 
-      <div class='blog-row-body'>
-        <div class='blog-meta'>
-          <span class='blog-meta-cat'>{post.category}</span>
+      <div class={css.rowBody}>
+        <div class={css.meta}>
+          <span class={css.metaCat}>{post.category}</span>
           {series ? (
             <>
               <span
-                class='blog-meta-sep'
+                class={css.metaSep}
                 aria-hidden='true'
               >
                 ·
@@ -59,14 +60,14 @@ function PostRowCard({ post }: { post: BlogPost }) {
             </>
           ) : null}
           <span
-            class='blog-meta-sep'
+            class={css.metaSep}
             aria-hidden='true'
           >
             ·
           </span>
           <time>{post.date}</time>
           <span
-            class='blog-meta-sep'
+            class={css.metaSep}
             aria-hidden='true'
           >
             ·
@@ -74,7 +75,7 @@ function PostRowCard({ post }: { post: BlogPost }) {
           <span>{post.readMin} min read</span>
         </div>
 
-        <h3 class='blog-row-title'>
+        <h3 class={css.rowTitle}>
           <button
             type='button'
             data-open-post={post.id}
@@ -83,31 +84,31 @@ function PostRowCard({ post }: { post: BlogPost }) {
           </button>
         </h3>
 
-        <p class='blog-row-excerpt'>{post.excerpt}</p>
+        <p class={css.rowExcerpt}>{post.excerpt}</p>
 
-        <div class='blog-card-foot'>
+        <div class={css.cardFoot}>
           <button
             type='button'
-            class='blog-author-btn'
+            class={css.authorBtn}
             data-pick-author={author.id}
           >
             <img
               src={author.avatar}
               alt=''
               referrerPolicy='no-referrer'
-              class={`blog-avatar xs ${author.illustrated ? 'is-illus' : ''}`}
+              class={`${css.avatar} ${css.xs} ${author.illustrated ? css.illus : ''}`.trim()}
             />
             <span>{author.name}</span>
           </button>
-          <span class='blog-foot-spacer' />
-          <span class='blog-stat'>
+          <span class={css.footSpacer} />
+          <span class={css.stat}>
             <Icon
               name='heart'
               size={13}
             />
             {post.likes}
           </span>
-          <span class='blog-stat'>
+          <span class={css.stat}>
             <Icon
               name='chat-circle'
               size={13}
@@ -116,7 +117,7 @@ function PostRowCard({ post }: { post: BlogPost }) {
           </span>
           <button
             type='button'
-            class='blog-icon-btn sm'
+            class={`${css.iconBtn} ${css.sm}`}
             data-toggle-save={post.id}
             aria-pressed={post.saved ? 'true' : 'false'}
             aria-label={
@@ -147,19 +148,19 @@ export function BlogView() {
   )
 
   const topbar = (
-    <div class='blog-topbar'>
+    <div class={css.topbar}>
       <div
-        class='blog-topbar-left'
+        class={css.topbarLeft}
         id='blog-bar-index'
       >
-        <span class='blog-brand'>Blog</span>
+        <span class={css.brand}>Blog</span>
         <nav
-          class='blog-tabs'
+          class={css.tabs}
           aria-label='Blog categories'
         >
           <button
             type='button'
-            class='blog-tab'
+            class={css.tab}
             data-filter='all'
             aria-pressed='true'
             onclick={browser.selectFilter}
@@ -168,7 +169,7 @@ export function BlogView() {
           </button>
           <button
             type='button'
-            class='blog-tab'
+            class={css.tab}
             data-filter='Engineering'
             aria-pressed='false'
             onclick={browser.selectFilter}
@@ -177,7 +178,7 @@ export function BlogView() {
           </button>
           <button
             type='button'
-            class='blog-tab'
+            class={css.tab}
             data-filter='Design'
             aria-pressed='false'
             onclick={browser.selectFilter}
@@ -186,7 +187,7 @@ export function BlogView() {
           </button>
           <button
             type='button'
-            class='blog-tab'
+            class={css.tab}
             data-filter='Product'
             aria-pressed='false'
             onclick={browser.selectFilter}
@@ -195,14 +196,14 @@ export function BlogView() {
           </button>
           <button
             type='button'
-            class='blog-tab'
+            class={css.tab}
             data-filter='Saved'
             aria-pressed='false'
             onclick={browser.selectFilter}
           >
             Saved
             <span
-              class='blog-tab-count'
+              class={css.tabCount}
               id='blog-saved-count'
             >
               {savedPosts.length}
@@ -212,13 +213,13 @@ export function BlogView() {
       </div>
 
       <div
-        class='blog-topbar-left'
+        class={css.topbarLeft}
         id='blog-bar-article'
         hidden
       >
         <button
           type='button'
-          class='blog-back-btn'
+          class={css.backBtn}
           id='blog-back-btn'
           onclick={browser.showIndex}
         >
@@ -229,14 +230,14 @@ export function BlogView() {
           <span>All posts</span>
         </button>
         <span
-          class='blog-crumb'
+          class={css.crumb}
           id='blog-art-crumb'
         />
       </div>
 
-      <div class='blog-topbar-right'>
+      <div class={css.topbarRight}>
         <label
-          class='blog-search-wrap'
+          class={css.searchWrap}
           id='blog-search-wrap'
           aria-label='Search blog posts'
         >
@@ -247,7 +248,7 @@ export function BlogView() {
           <input
             type='search'
             id='blog-search-input'
-            class='blog-search-input'
+            class={css.searchInput}
             placeholder='Search posts…'
             autoComplete='off'
             oninput={browser.searchPosts}
@@ -261,7 +262,7 @@ export function BlogView() {
         >
           <button
             type='button'
-            class='blog-icon-btn'
+            class={css.iconBtn}
             id='blog-top-copy-btn'
             aria-label='Copy link to post'
             title='Copy link'
@@ -274,7 +275,7 @@ export function BlogView() {
           </button>
           <button
             type='button'
-            class='blog-icon-btn'
+            class={css.iconBtn}
             id='blog-top-save-btn'
             aria-pressed='false'
             aria-label='Bookmark post'
@@ -288,7 +289,7 @@ export function BlogView() {
           </button>
           <button
             type='button'
-            class='blog-icon-btn blog-danger-btn'
+            class={`${css.iconBtn} ${css.dangerBtn}`}
             id='blog-top-delete-btn'
             aria-label='Delete post'
             title='Delete post'
@@ -304,7 +305,7 @@ export function BlogView() {
 
         <button
           type='button'
-          class='blog-icon-btn blog-mobile-aside-btn'
+          class={`${css.iconBtn} ${css.mobileAsideBtn}`}
           aria-label='Toggle blog sidebar'
           onclick={windowBrowser.toggleWindowAside}
         >
@@ -316,7 +317,7 @@ export function BlogView() {
 
         <button
           type='button'
-          class='blog-primary-btn'
+          class={css.primaryBtn}
           id='blog-open-composer'
           onclick={browser.showComposer}
         >
@@ -324,18 +325,18 @@ export function BlogView() {
             name='pencil-simple'
             size={14}
           />
-          <span class='blog-primary-label'>Write post</span>
+          <span class={css.primaryLabel}>Write post</span>
         </button>
       </div>
     </div>
   )
 
   const asideHead = (
-    <div class='blog-aside-head'>
+    <div class={css.asideHead}>
       <span id='blog-aside-title'>Browse</span>
       <button
         type='button'
-        class='blog-icon-btn sm blog-mobile-aside-btn'
+        class={`${css.iconBtn} ${css.sm} ${css.mobileAsideBtn}`}
         aria-label='Close sidebar'
         onclick={windowBrowser.closeWindowDrawers}
       >
@@ -348,25 +349,25 @@ export function BlogView() {
   )
 
   const aside = (
-    <div class='blog-aside-body'>
+    <div class={css.asideBody}>
       <div
         id='blog-aside-index'
         style='display:contents'
       >
-        <section class='blog-aside-section'>
-          <h3 class='blog-aside-label'>
+        <section class={css.asideSection}>
+          <h3 class={css.asideLabel}>
             <span>Bookmarks</span>
             <span id='blog-aside-saved-count'>
               {savedPosts.length}
             </span>
           </h3>
           <div
-            class='blog-aside-list'
+            class={css.asideList}
             id='blog-aside-saved-list'
             onclick={browser.handleClick}
           >
             {savedPosts.length === 0 ? (
-              <p class='blog-aside-empty'>
+              <p class={css.asideEmpty}>
                 Bookmark posts to keep them handy here.
               </p>
             ) : (
@@ -374,7 +375,7 @@ export function BlogView() {
                 <button
                   key={post.id}
                   type='button'
-                  class='blog-saved-item'
+                  class={css.savedItem}
                   data-open-post={post.id}
                 >
                   <strong>{post.title}</strong>
@@ -387,10 +388,10 @@ export function BlogView() {
           </div>
         </section>
 
-        <section class='blog-aside-section'>
-          <h3 class='blog-aside-label'>Series</h3>
+        <section class={css.asideSection}>
+          <h3 class={css.asideLabel}>Series</h3>
           <div
-            class='blog-aside-list'
+            class={css.asideList}
             id='blog-aside-series'
             onclick={browser.handleClick}
           >
@@ -400,7 +401,7 @@ export function BlogView() {
                 <button
                   key={series.id}
                   type='button'
-                  class='blog-series-btn'
+                  class={css.seriesBtn}
                   data-pick-series={series.id}
                   aria-pressed='false'
                 >
@@ -414,10 +415,10 @@ export function BlogView() {
           </div>
         </section>
 
-        <section class='blog-aside-section'>
-          <h3 class='blog-aside-label'>Topics</h3>
+        <section class={css.asideSection}>
+          <h3 class={css.asideLabel}>Topics</h3>
           <div
-            class='blog-topic-list'
+            class={css.topicList}
             id='blog-aside-topics'
             onclick={browser.handleClick}
           >
@@ -425,7 +426,7 @@ export function BlogView() {
               <button
                 key={tag}
                 type='button'
-                class='blog-topic-btn'
+                class={css.topicBtn}
                 data-pick-tag={tag}
                 aria-pressed='false'
               >
@@ -436,10 +437,10 @@ export function BlogView() {
           </div>
         </section>
 
-        <section class='blog-aside-section'>
-          <h3 class='blog-aside-label'>Authors</h3>
+        <section class={css.asideSection}>
+          <h3 class={css.asideLabel}>Authors</h3>
           <div
-            class='blog-aside-list'
+            class={css.asideList}
             id='blog-aside-authors'
             onclick={browser.handleClick}
           >
@@ -451,7 +452,7 @@ export function BlogView() {
                 <button
                   key={author.id}
                   type='button'
-                  class='blog-writer-btn'
+                  class={css.writerBtn}
                   data-pick-author={author.id}
                   aria-pressed='false'
                 >
@@ -459,9 +460,9 @@ export function BlogView() {
                     src={author.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
-                    class={`blog-avatar xs ${author.illustrated ? 'is-illus' : ''}`}
+                    class={`${css.avatar} ${css.xs} ${author.illustrated ? css.illus : ''}`.trim()}
                   />
-                  <div class='blog-writer-info'>
+                  <div class={css.writerInfo}>
                     <strong>{author.name}</strong>
                     <span>
                       {author.role} · {count}{' '}
@@ -480,20 +481,20 @@ export function BlogView() {
         style='display:contents'
         hidden
       >
-        <section class='blog-aside-section'>
-          <h3 class='blog-aside-label'>On this page</h3>
+        <section class={css.asideSection}>
+          <h3 class={css.asideLabel}>On this page</h3>
           <nav
-            class='blog-aside-list'
+            class={css.asideList}
             id='blog-toc-list'
             aria-label='Article sections'
             onclick={browser.handleClick}
           />
         </section>
 
-        <section class='blog-aside-section'>
-          <h3 class='blog-aside-label'>Post details</h3>
+        <section class={css.asideSection}>
+          <h3 class={css.asideLabel}>Post details</h3>
           <div
-            class='blog-aside-empty'
+            class={css.asideEmpty}
             id='blog-art-details'
           />
         </section>
@@ -503,7 +504,7 @@ export function BlogView() {
 
   return (
     <div
-      class='blog'
+      class={css.root}
       id='blog'
       data-view='index'
       data-init={serializeInitialData()}
@@ -514,19 +515,19 @@ export function BlogView() {
         aside={aside}
       >
         <div
-          class='blog-stage'
+          class={css.stage}
           id='blog-view-index'
         >
-          <div class='blog-index-inner'>
+          <div class={css.indexInner}>
             <div
-              class='blog-filter-bar'
+              class={css.filterBar}
               id='blog-filter-bar'
               hidden
             >
               <span id='blog-filter-summary' />
               <button
                 type='button'
-                class='blog-text-btn'
+                class={css.textBtn}
                 id='blog-clear-filters'
                 onclick={browser.resetFilters}
               >
@@ -539,12 +540,12 @@ export function BlogView() {
               onclick={browser.handleClick}
             >
               <section
-                class='blog-featured'
+                class={css.featured}
                 aria-label='Featured post'
               >
                 <button
                   type='button'
-                  class='blog-lead-media'
+                  class={css.leadMedia}
                   data-open-post={lead.id}
                   aria-label={`Read ${lead.title}`}
                 >
@@ -555,20 +556,20 @@ export function BlogView() {
                   />
                 </button>
 
-                <div class='blog-lead-body'>
-                  <div class='blog-meta'>
-                    <span class='blog-meta-cat'>
+                <div class={css.leadBody}>
+                  <div class={css.meta}>
+                    <span class={css.metaCat}>
                       Featured · {lead.category}
                     </span>
                     <span
-                      class='blog-meta-sep'
+                      class={css.metaSep}
                       aria-hidden='true'
                     >
                       ·
                     </span>
                     <time>{lead.date}</time>
                     <span
-                      class='blog-meta-sep'
+                      class={css.metaSep}
                       aria-hidden='true'
                     >
                       ·
@@ -576,7 +577,7 @@ export function BlogView() {
                     <span>{lead.readMin} min read</span>
                   </div>
 
-                  <h1 class='blog-lead-title'>
+                  <h1 class={css.leadTitle}>
                     <button
                       type='button'
                       data-open-post={lead.id}
@@ -585,31 +586,31 @@ export function BlogView() {
                     </button>
                   </h1>
 
-                  <p class='blog-lead-excerpt'>{lead.excerpt}</p>
+                  <p class={css.leadExcerpt}>{lead.excerpt}</p>
 
-                  <div class='blog-card-foot'>
+                  <div class={css.cardFoot}>
                     <button
                       type='button'
-                      class='blog-author-btn'
+                      class={css.authorBtn}
                       data-pick-author={leadAuthor.id}
                     >
                       <img
                         src={leadAuthor.avatar}
                         alt=''
                         referrerPolicy='no-referrer'
-                        class={`blog-avatar xs ${leadAuthor.illustrated ? 'is-illus' : ''}`}
+                        class={`${css.avatar} ${css.xs} ${leadAuthor.illustrated ? css.illus : ''}`.trim()}
                       />
                       <span>{leadAuthor.name}</span>
                     </button>
-                    <span class='blog-foot-spacer' />
-                    <span class='blog-stat'>
+                    <span class={css.footSpacer} />
+                    <span class={css.stat}>
                       <Icon
                         name='heart'
                         size={13}
                       />
                       {lead.likes}
                     </span>
-                    <span class='blog-stat'>
+                    <span class={css.stat}>
                       <Icon
                         name='chat-circle'
                         size={13}
@@ -618,7 +619,7 @@ export function BlogView() {
                     </span>
                     <button
                       type='button'
-                      class='blog-icon-btn sm'
+                      class={`${css.iconBtn} ${css.sm}`}
                       data-toggle-save={lead.id}
                       aria-pressed={lead.saved ? 'true' : 'false'}
                       aria-label={
@@ -637,7 +638,7 @@ export function BlogView() {
               </section>
 
               <section
-                class='blog-secondary'
+                class={css.secondary}
                 aria-label='Recent highlights'
               >
                 {secondary.map((post) => {
@@ -646,11 +647,11 @@ export function BlogView() {
                   return (
                     <article
                       key={post.id}
-                      class='blog-sec-card'
+                      class={css.secCard}
                     >
                       <button
                         type='button'
-                        class='blog-sec-media'
+                        class={css.secMedia}
                         data-open-post={post.id}
                         aria-label={`Read ${post.title}`}
                       >
@@ -660,26 +661,26 @@ export function BlogView() {
                           referrerPolicy='no-referrer'
                         />
                       </button>
-                      <div class='blog-meta'>
-                        <span class='blog-meta-cat'>
+                      <div class={css.meta}>
+                        <span class={css.metaCat}>
                           {post.category}
                         </span>
                         <span
-                          class='blog-meta-sep'
+                          class={css.metaSep}
                           aria-hidden='true'
                         >
                           ·
                         </span>
                         <time>{post.date}</time>
                         <span
-                          class='blog-meta-sep'
+                          class={css.metaSep}
                           aria-hidden='true'
                         >
                           ·
                         </span>
                         <span>{post.readMin} min read</span>
                       </div>
-                      <h2 class='blog-sec-title'>
+                      <h2 class={css.secTitle}>
                         <button
                           type='button'
                           data-open-post={post.id}
@@ -687,23 +688,23 @@ export function BlogView() {
                           {post.title}
                         </button>
                       </h2>
-                      <p class='blog-sec-excerpt'>{post.excerpt}</p>
-                      <div class='blog-card-foot'>
+                      <p class={css.secExcerpt}>{post.excerpt}</p>
+                      <div class={css.cardFoot}>
                         <button
                           type='button'
-                          class='blog-author-btn'
+                          class={css.authorBtn}
                           data-pick-author={author.id}
                         >
                           <img
                             src={author.avatar}
                             alt=''
                             referrerPolicy='no-referrer'
-                            class={`blog-avatar xs ${author.illustrated ? 'is-illus' : ''}`}
+                            class={`${css.avatar} ${css.xs} ${author.illustrated ? css.illus : ''}`.trim()}
                           />
                           <span>{author.name}</span>
                         </button>
-                        <span class='blog-foot-spacer' />
-                        <span class='blog-stat'>
+                        <span class={css.footSpacer} />
+                        <span class={css.stat}>
                           <Icon
                             name='heart'
                             size={13}
@@ -712,7 +713,7 @@ export function BlogView() {
                         </span>
                         <button
                           type='button'
-                          class='blog-icon-btn sm'
+                          class={`${css.iconBtn} ${css.sm}`}
                           data-toggle-save={post.id}
                           aria-pressed={post.saved ? 'true' : 'false'}
                           aria-label={
@@ -733,21 +734,21 @@ export function BlogView() {
               </section>
             </div>
 
-            <div class='blog-feed-head'>
-              <h2 class='blog-feed-heading'>
+            <div class={css.feedHead}>
+              <h2 class={css.feedHeading}>
                 <span id='blog-feed-title'>More posts</span>
                 <span
-                  class='blog-feed-count'
+                  class={css.feedCount}
                   id='blog-feed-count'
                 >
                   {feedPosts.length}
                 </span>
               </h2>
 
-              <div class='blog-feed-tools'>
+              <div class={css.feedTools}>
                 <select
                   id='blog-sort-select'
-                  class='blog-select'
+                  class={css.select}
                   aria-label='Sort posts'
                   onchange={browser.changeSort}
                 >
@@ -757,13 +758,13 @@ export function BlogView() {
                 </select>
 
                 <div
-                  class='blog-layout-toggle'
+                  class={css.layoutToggle}
                   role='group'
                   aria-label='Feed layout'
                 >
                   <button
                     type='button'
-                    class='blog-layout-btn'
+                    class={css.layoutBtn}
                     data-set-layout='list'
                     aria-pressed='true'
                     aria-label='List layout'
@@ -777,7 +778,7 @@ export function BlogView() {
                   </button>
                   <button
                     type='button'
-                    class='blog-layout-btn'
+                    class={css.layoutBtn}
                     data-set-layout='grid'
                     aria-pressed='false'
                     aria-label='Grid layout'
@@ -794,7 +795,7 @@ export function BlogView() {
             </div>
 
             <div
-              class='blog-list'
+              class={css.list}
               id='blog-post-list'
               data-layout='list'
               onclick={browser.handleClick}
@@ -805,7 +806,7 @@ export function BlogView() {
             </div>
 
             <div
-              class='blog-empty'
+              class={css.empty}
               id='blog-empty'
               hidden
             >
@@ -813,7 +814,7 @@ export function BlogView() {
               <p>Try a different category, topic, or search term.</p>
               <button
                 type='button'
-                class='blog-ghost-btn'
+                class={css.ghostBtn}
                 id='blog-empty-clear'
                 onclick={browser.resetFilters}
               >
@@ -824,13 +825,13 @@ export function BlogView() {
         </div>
 
         <div
-          class='blog-stage'
+          class={css.stage}
           id='blog-view-article'
           onscroll={browser.syncArticleProgress}
           hidden
         >
           <article
-            class='blog-article-wrap'
+            class={css.articleWrap}
             id='blog-article-mount'
             onclick={browser.handleClick}
             onsubmit={browser.handleSubmit}
@@ -839,21 +840,21 @@ export function BlogView() {
       </Window>
 
       <div
-        class='blog-modal-scrim'
+        class={css.modalScrim}
         id='blog-composer-modal'
         onclick={browser.dismissComposer}
         hidden
       >
         <div
-          class='blog-modal'
+          class={css.modal}
           role='dialog'
           aria-modal='true'
           aria-labelledby='blog-composer-title'
         >
-          <header class='blog-modal-head'>
+          <header class={css.modalHead}>
             <h2 id='blog-composer-title'>Write a post</h2>
             <div
-              class='blog-mode-tabs'
+              class={css.modeTabs}
               role='group'
               aria-label='Composer mode'
             >
@@ -876,7 +877,7 @@ export function BlogView() {
             </div>
             <button
               type='button'
-              class='blog-icon-btn sm'
+              class={`${css.iconBtn} ${css.sm}`}
               aria-label='Close composer'
               onclick={browser.hideComposer}
             >
@@ -889,15 +890,15 @@ export function BlogView() {
 
           <form
             id='blog-composer-form'
-            class='blog-modal-form'
+            class={css.modalForm}
             onsubmit={browser.publishPost}
           >
-            <div class='blog-modal-scroll'>
+            <div class={css.modalScroll}>
               <div
                 id='blog-composer-edit'
                 style='display:contents'
               >
-                <div class='blog-field'>
+                <div class={css.field}>
                   <label for='blog-in-title'>Title</label>
                   <input
                     id='blog-in-title'
@@ -908,7 +909,7 @@ export function BlogView() {
                   />
                 </div>
 
-                <div class='blog-field'>
+                <div class={css.field}>
                   <label for='blog-in-excerpt'>Summary</label>
                   <input
                     id='blog-in-excerpt'
@@ -918,8 +919,8 @@ export function BlogView() {
                   />
                 </div>
 
-                <div class='blog-field-row'>
-                  <div class='blog-field'>
+                <div class={css.fieldRow}>
+                  <div class={css.field}>
                     <label for='blog-in-category'>Category</label>
                     <select id='blog-in-category'>
                       <option value='Engineering'>Engineering</option>
@@ -928,7 +929,7 @@ export function BlogView() {
                     </select>
                   </div>
 
-                  <div class='blog-field'>
+                  <div class={css.field}>
                     <label for='blog-in-series'>
                       Series (optional)
                     </label>
@@ -945,7 +946,7 @@ export function BlogView() {
                     </select>
                   </div>
 
-                  <div class='blog-field'>
+                  <div class={css.field}>
                     <label for='blog-in-tags'>Tags</label>
                     <input
                       id='blog-in-tags'
@@ -955,17 +956,17 @@ export function BlogView() {
                   </div>
                 </div>
 
-                <div class='blog-field'>
+                <div class={css.field}>
                   <label>Cover image</label>
                   <div
-                    class='blog-cover-picks'
+                    class={css.coverPicks}
                     id='blog-cover-picks'
                   >
                     {COVER_PRESETS.map((preset, idx) => (
                       <button
                         key={preset.id}
                         type='button'
-                        class='blog-cover-pick'
+                        class={css.coverPick}
                         data-cover-url={preset.url}
                         data-cover-alt={preset.alt}
                         aria-pressed={idx === 0 ? 'true' : 'false'}
@@ -983,7 +984,7 @@ export function BlogView() {
                   </div>
                 </div>
 
-                <div class='blog-field'>
+                <div class={css.field}>
                   <label for='blog-in-body'>
                     Body (use ## Heading, &gt; Quote, - Bullet, or
                     ```code```)
@@ -999,30 +1000,30 @@ export function BlogView() {
 
               <div
                 id='blog-composer-preview'
-                class='blog-preview-pane'
+                class={css.previewPane}
                 onclick={browser.handleClick}
                 hidden
               />
             </div>
 
-            <footer class='blog-modal-foot'>
+            <footer class={css.modalFoot}>
               <span
-                class='blog-composer-stats'
+                class={css.composerStats}
                 id='blog-composer-stats'
               >
                 0 words · 1 min read
               </span>
-              <div class='blog-modal-actions'>
+              <div class={css.modalActions}>
                 <button
                   type='button'
-                  class='blog-ghost-btn'
+                  class={css.ghostBtn}
                   onclick={browser.hideComposer}
                 >
                   Cancel
                 </button>
                 <button
                   type='submit'
-                  class='blog-primary-btn'
+                  class={css.primaryBtn}
                 >
                   Publish post
                 </button>
@@ -1033,7 +1034,7 @@ export function BlogView() {
       </div>
 
       <div
-        class='blog-toast'
+        class={css.toast}
         id='blog-toast'
         role='status'
         aria-live='polite'

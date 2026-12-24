@@ -2,6 +2,7 @@ import { getContext } from '#context'
 import { Form, Head, Icon } from '#ui'
 import { setGlow, setTheme, toggleFavorite } from './api.ts'
 import * as browser from './browser.ts'
+import * as css from './style.css'
 import {
   DARK_THEMES,
   LIGHT_THEMES,
@@ -26,37 +27,37 @@ function Swatch({
 
   return (
     <div
-      class='tp-item'
+      class={css.item}
       data-mode={t.mode}
     >
       <Form
         action={setTheme}
-        class='tp-pick-form'
+        class={css.pickForm}
       >
         <button
           type='submit'
           name='theme'
           value={t.id}
-          class='tp-swatch'
+          class={css.swatch}
           aria-pressed={active ? 'true' : 'false'}
         >
           <span
-            class='tp-dot'
+            class={css.dot}
             style={`background:${bg}`}
             aria-hidden='true'
           />
-          <span class='tp-name'>{t.label}</span>
+          <span class={css.name}>{t.label}</span>
         </button>
       </Form>
       <Form
         action={toggleFavorite}
-        class='tp-pin-form'
+        class={css.pinForm}
       >
         <button
           type='submit'
           name='theme'
           value={t.id}
-          class='tp-pin'
+          class={css.pin}
           aria-pressed={fav ? 'true' : 'false'}
           aria-label={`${fav ? 'Unfavorite' : 'Favorite'} ${t.label}`}
           title='Pin favorite'
@@ -76,7 +77,7 @@ export function ThemePicker() {
   const pickerOpen = ui.themePickerOpen === true
 
   return (
-    <div class='tp-root'>
+    <div class={css.root}>
       <Head>
         <link
           id='theme-stylesheet'
@@ -87,7 +88,7 @@ export function ThemePicker() {
 
       <button
         type='button'
-        class='tp-trigger'
+        class={css.trigger}
         popovertarget='tp-panel'
         data-rail-label='Theme'
         data-rail-key='T'
@@ -104,7 +105,7 @@ export function ThemePicker() {
       </button>
 
       <div
-        class='tp-panel'
+        class={css.panel}
         id='tp-panel'
         popover='auto'
         data-open={pickerOpen ? '' : undefined}
@@ -112,54 +113,51 @@ export function ThemePicker() {
         aria-label='Themes'
         ontoggle={browser.syncPanelToggle}
       >
-        <header class='tp-head'>
-          <div class='tp-title'>
+        <header class={css.head}>
+          <div class={css.title}>
             <strong>Appearance</strong>
             <span>{THEMES.length}</span>
           </div>
-          <span class='tp-contrast'>{active.contrast}</span>
+          <span class={css.contrast}>{active.contrast}</span>
         </header>
 
-        <div class='tp-tools'>
+        <div class={css.tools}>
           <input
-            class='tp-search'
+            class={css.search}
             type='search'
             placeholder={`Search ${THEMES.length} themes…`}
             aria-label='Search themes'
             oninput={browser.filterThemes}
           />
           <div
-            class='tp-seg'
+            class={css.seg}
             role='radiogroup'
             aria-label='Theme mode'
           >
-            <label class='tp-seg-opt'>
+            <label class={css.segOpt}>
               <input
                 type='radio'
                 name='tp-mode'
                 value='all'
-                id='tp-mode-all'
                 checked
                 onchange={browser.filterThemes}
               />
               <span>All ({THEMES.length})</span>
             </label>
-            <label class='tp-seg-opt'>
+            <label class={css.segOpt}>
               <input
                 type='radio'
                 name='tp-mode'
                 value='dark'
-                id='tp-mode-dark'
                 onchange={browser.filterThemes}
               />
               <span>Dark ({DARK_THEMES.length})</span>
             </label>
-            <label class='tp-seg-opt'>
+            <label class={css.segOpt}>
               <input
                 type='radio'
                 name='tp-mode'
                 value='light'
-                id='tp-mode-light'
                 onchange={browser.filterThemes}
               />
               <span>Light ({LIGHT_THEMES.length})</span>
@@ -168,17 +166,17 @@ export function ThemePicker() {
         </div>
 
         <div
-          class='tp-scroll'
+          class={css.scroll}
           onscroll={browser.scheduleScrollSave}
           onscrollend={browser.persistScrollNow}
         >
           <section
-            class='tp-group'
-            id='tp-fav-group'
+            class={css.group}
+            data-group='fav'
             hidden={favorites.length === 0}
           >
-            <span class='tp-label'>Favorites</span>
-            <div class='tp-grid'>
+            <span class={css.label}>Favorites</span>
+            <div class={css.grid}>
               {favorites.map((t) => (
                 <Swatch
                   t={t}
@@ -190,11 +188,11 @@ export function ThemePicker() {
           </section>
 
           <section
-            class='tp-group'
-            id='tp-dark-group'
+            class={css.group}
+            data-group='dark'
           >
-            <span class='tp-label'>Dark ({DARK_THEMES.length})</span>
-            <div class='tp-grid'>
+            <span class={css.label}>Dark ({DARK_THEMES.length})</span>
+            <div class={css.grid}>
               {DARK_THEMES.map((t) => (
                 <Swatch
                   t={t}
@@ -206,13 +204,13 @@ export function ThemePicker() {
           </section>
 
           <section
-            class='tp-group'
-            id='tp-light-group'
+            class={css.group}
+            data-group='light'
           >
-            <span class='tp-label'>
+            <span class={css.label}>
               Light ({LIGHT_THEMES.length})
             </span>
-            <div class='tp-grid'>
+            <div class={css.grid}>
               {LIGHT_THEMES.map((t) => (
                 <Swatch
                   t={t}
@@ -224,15 +222,15 @@ export function ThemePicker() {
           </section>
 
           <p
-            class='tp-empty'
-            id='tp-empty'
+            class={css.empty}
+            data-empty='true'
             hidden
           >
             No matching themes.
           </p>
         </div>
 
-        <footer class='tp-foot'>
+        <footer class={css.foot}>
           <Form action={setGlow}>
             <input
               type='hidden'
@@ -243,11 +241,11 @@ export function ThemePicker() {
               type='submit'
               role='switch'
               aria-checked={glow ? 'true' : 'false'}
-              class='tp-glow'
+              class={css.glow}
             >
               <span>Soft backdrop glow</span>
               <span
-                class='tp-switch'
+                class={css.switch}
                 aria-hidden='true'
               />
             </button>

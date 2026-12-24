@@ -1,3 +1,4 @@
+import * as css from './style.css'
 import {
   ACCESS_META,
   CITY_COORDS,
@@ -110,7 +111,7 @@ interface CommandItem {
 }
 
 function ic(name: string, size: number = 14): string {
-  return `<svg class='icon' width='${size}' height='${size}' fill='currentColor' aria-hidden='true'><use href='#ph-${name}' /></svg>`
+  return `<svg class='${css.icon}' width='${size}' height='${size}' fill='currentColor' aria-hidden='true'><use href='#ph-${name}' /></svg>`
 }
 
 function el<T extends HTMLElement = HTMLElement>(
@@ -327,7 +328,7 @@ function renderSidebarState(
     .querySelectorAll<HTMLButtonElement>('[data-format]')
     .forEach((btn) => {
       const active = btn.dataset.format === state.format
-      btn.classList.toggle('is-active', active)
+      btn.classList.toggle(css.active, active)
       btn.setAttribute('aria-pressed', active ? 'true' : 'false')
     })
 
@@ -335,7 +336,7 @@ function renderSidebarState(
     .querySelectorAll<HTMLButtonElement>('[data-city]')
     .forEach((btn) => {
       const active = btn.dataset.city === state.city
-      btn.classList.toggle('is-active', active)
+      btn.classList.toggle(css.active, active)
       btn.setAttribute('aria-pressed', active ? 'true' : 'false')
     })
 
@@ -343,7 +344,7 @@ function renderSidebarState(
     .querySelectorAll<HTMLButtonElement>('[data-topic]')
     .forEach((btn) => {
       btn.classList.toggle(
-        'is-active',
+        css.active,
         btn.dataset.topic === state.topic
       )
     })
@@ -352,7 +353,7 @@ function renderSidebarState(
     .querySelectorAll<HTMLButtonElement>('[data-week-start]')
     .forEach((btn) => {
       btn.classList.toggle(
-        'is-active',
+        css.active,
         Number(btn.dataset.weekStart) === state.prefs.weekStart
       )
     })
@@ -361,7 +362,7 @@ function renderSidebarState(
     .querySelectorAll<HTMLButtonElement>('[data-hour-fmt]')
     .forEach((btn) => {
       btn.classList.toggle(
-        'is-active',
+        css.active,
         btn.dataset.hourFmt === state.prefs.hourFmt
       )
     })
@@ -375,7 +376,7 @@ function renderSidebarState(
         (kind === 'upcoming' &&
           !state.savedOnly &&
           state.asideTab === 'event')
-      btn.classList.toggle('is-active', active)
+      btn.classList.toggle(css.active, active)
     })
 
   const fltFree = el<HTMLInputElement>(root, 'ev-flt-free')
@@ -444,32 +445,32 @@ function renderAgenda(root: HTMLElement, state: EventsState): void {
   const fFull = isEventFull(featured)
 
   hero.innerHTML = `
-    <div class='ev-hero-media'>
+    <div class='${css.heroMedia}'>
       <img src='${escapeHtml(featured.image)}' alt='${escapeHtml(featured.title)}' loading='eager' referrerpolicy='no-referrer' />
     </div>
-    <div class='ev-hero-copy'>
-      <div class='ev-eyebrow'>
-        <span class='ev-fmt-dot is-${featured.format}'></span>
+    <div class='${css.heroCopy}'>
+      <div class='${css.eyebrow}'>
+        <span class='${css.fmtDot} ${css[featured.format] ?? ""}'></span>
         <span>${FORMAT_META[featured.format].label}</span>
         <span aria-hidden='true'>·</span>
         <span>${escapeHtml(featured.topic)}</span>
         <span aria-hidden='true'>·</span>
-        <span class='ev-hero-countdown${fCd.state === 'live' ? ' is-live' : ''}'>${escapeHtml(fCd.label)}</span>
+        <span class='${css.heroCountdown}${fCd.state === 'live' ? ' ${css.live}' : ''}'>${escapeHtml(fCd.label)}</span>
       </div>
-      <h1 class='ev-hero-title'>${escapeHtml(featured.title)}</h1>
-      <p class='ev-hero-excerpt'>${escapeHtml(extractSummary(featured.desc, 155))}</p>
-      <div class='ev-hero-meta'>
+      <h1 class='${css.heroTitle}'>${escapeHtml(featured.title)}</h1>
+      <p class='${css.heroExcerpt}'>${escapeHtml(extractSummary(featured.desc, 155))}</p>
+      <div class='${css.heroMeta}'>
         <span>${escapeHtml(formatShortDate(fStart, tz))} · ${escapeHtml(formatTimeOnly(fStart, tz, state.prefs.hourFmt))} ${escapeHtml(tzShortLabel(tz, fStart))}</span>
         ${featured.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(featured.venue ?? '')}, ${escapeHtml(featured.city)}</span>` : ''}
         <span aria-hidden='true'>·</span>
         <span>${escapeHtml(featured.price)}</span>
       </div>
-      <div class='ev-hero-actions'>
-        <button type='button' class='ev-primary-btn${fGoing || fWait ? ' is-active' : ''}' data-quick-rsvp='${escapeHtml(featured.id)}'>
+      <div class='${css.heroActions}'>
+        <button type='button' class='${css.primaryBtn}${fGoing || fWait ? ` ${css.active}` : ''}' data-quick-rsvp='${escapeHtml(featured.id)}'>
           ${ic(fGoing ? 'check' : fWait ? 'clock' : 'plus', 14)}
           <span>${fGoing ? 'Going' : fWait ? 'Waitlisted' : fFull ? 'Join waitlist' : 'RSVP going'}</span>
         </button>
-        <button type='button' class='ev-ghost-btn' data-select-event='${escapeHtml(featured.id)}'>View details</button>
+        <button type='button' class='${css.ghostBtn}' data-select-event='${escapeHtml(featured.id)}'>View details</button>
       </div>
     </div>
   `
@@ -512,22 +513,22 @@ function renderAgenda(root: HTMLElement, state: EventsState): void {
               ? ` (${formatTimeOnly(dt, ev.venueTz, state.prefs.hourFmt)} ${tzShortLabel(ev.venueTz, dt)} local)`
               : ''
           return `
-            <article class='ev-row${ev.id === state.activeEventId ? ' is-selected' : ''}${past ? ' is-past' : ''}' data-select-event='${escapeHtml(ev.id)}'>
-              <div class='ev-row-time'>
+            <article class='${css.row}${ev.id === state.activeEventId ? ` ${css.selected}` : ''}${past ? ' ${css.past}' : ''}' data-select-event='${escapeHtml(ev.id)}'>
+              <div class='${css.rowTime}'>
                 <time datetime='${escapeHtml(ev.start)}'>${escapeHtml(formatTimeOnly(dt, tz, state.prefs.hourFmt))}</time>
                 <small>${escapeHtml(formatDuration(ev.durationMin))}</small>
               </div>
-              <div class='ev-row-main'>
-                <div class='ev-row-eyebrow'>
-                  <span class='ev-fmt-dot is-${ev.format}'></span>
+              <div class='${css.rowMain}'>
+                <div class='${css.rowEyebrow}'>
+                  <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
                   <span>${FORMAT_META[ev.format].label}</span>
                   <span aria-hidden='true'>·</span>
                   <span>${escapeHtml(ev.topic)}</span>
-                  ${full ? `<span aria-hidden='true'>·</span><span class='is-warn-text'>Waitlist</span>` : ''}
+                  ${full ? `<span aria-hidden='true'>·</span><span class='${css.warnText}'>Waitlist</span>` : ''}
                   ${state.savedIds.has(ev.id) ? `<span aria-hidden='true'>·</span><span>Saved</span>` : ''}
                 </div>
-                <h3 class='ev-row-title'>${escapeHtml(ev.title)}</h3>
-                <p class='ev-row-meta'>${escapeHtml(
+                <h3 class='${css.rowTitle}'>${escapeHtml(ev.title)}</h3>
+                <p class='${css.rowMeta}'>${escapeHtml(
                   [
                     ev.city
                       ? `${ev.venue ?? ''} · ${ev.city}`
@@ -539,18 +540,18 @@ function renderAgenda(root: HTMLElement, state: EventsState): void {
                     .join(' · ')
                 )}${escapeHtml(localVenueDiff)}</p>
               </div>
-              <div class='ev-row-side'>
-                <span class='ev-row-cap'>${ev.goingCount + (rec.status === 'going' ? 1 + rec.plusOne : 0)}${ev.capacity > 0 ? `/${ev.capacity}` : ''}</span>
-                <small class='${rec.status === 'going' ? 'is-active-text' : full ? 'is-warn-text' : ''}'>${escapeHtml(statusNote)}</small>
+              <div class='${css.rowSide}'>
+                <span class='${css.rowCap}'>${ev.goingCount + (rec.status === 'going' ? 1 + rec.plusOne : 0)}${ev.capacity > 0 ? `/${ev.capacity}` : ''}</span>
+                <small class='${full ? css.warnText : ''}'>${escapeHtml(statusNote)}</small>
               </div>
             </article>
           `
         })
         .join('')
       return `
-        <section class='ev-day-group'>
-          <h2 class='ev-day-heading'>${escapeHtml(formatDayHeading(group.key, state.todayKey))}</h2>
-          <div class='ev-day-list'>${rows}</div>
+        <section class='${css.dayGroup}'>
+          <h2 class='${css.dayHeading}'>${escapeHtml(formatDayHeading(group.key, state.todayKey))}</h2>
+          <div class='${css.dayList}'>${rows}</div>
         </section>
       `
     })
@@ -571,7 +572,7 @@ function renderMonth(root: HTMLElement, state: EventsState): void {
       ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
       : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
   wdEl.innerHTML = days
-    .map((d) => `<div class='ev-month-wd'>${d}</div>`)
+    .map((d) => `<div class='${css.monthWd}'>${d}</div>`)
     .join('')
 
   const byDay = new Map<string, TempoEvent[]>()
@@ -602,24 +603,24 @@ function renderMonth(root: HTMLElement, state: EventsState): void {
       const shown = items.slice(0, 3)
       const overflow = items.length - shown.length
       return `
-        <div class='ev-day-cell${cell.inMonth ? '' : ' is-outside'}${cell.isToday ? ' is-today' : ''}${cell.key === state.selectedDayKey ? ' is-selected' : ''}' data-select-day='${cell.key}'>
-          <div class='ev-day-cell-head'>
-            <span class='ev-day-num'>${cell.day}</span>
-            <button type='button' class='ev-day-add' data-host-date='${cell.key}' aria-label='Host event on ${cell.key}'>${ic('plus', 12)}</button>
+        <div class='${css.dayCell}${cell.inMonth ? '' : ' ${css.outside}'}${cell.isToday ? ' ${css.today}' : ''}${cell.key === state.selectedDayKey ? ` ${css.selected}` : ''}' data-select-day='${cell.key}'>
+          <div class='${css.dayCellHead}'>
+            <span class='${css.dayNum}'>${cell.day}</span>
+            <button type='button' class='${css.dayAdd}' data-host-date='${cell.key}' aria-label='Host event on ${cell.key}'>${ic('plus', 12)}</button>
           </div>
           ${shown
             .map((ev) => {
               const dt = new Date(ev.start)
               const tip = `${formatTimeOnly(dt, tz, state.prefs.hourFmt)} · ${ev.title}`
               return `
-            <button type='button' class='ev-cal-ev${ev.id === state.activeEventId ? ' is-active' : ''}' data-select-event='${escapeHtml(ev.id)}' title='${escapeHtml(tip)}'>
-              <span class='ev-fmt-dot is-${ev.format}'></span>
+            <button type='button' class='${css.calEv}${ev.id === state.activeEventId ? ` ${css.active}` : ''}' data-select-event='${escapeHtml(ev.id)}' title='${escapeHtml(tip)}'>
+              <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
               <span>${escapeHtml(ev.title)}</span>
             </button>
           `
             })
             .join('')}
-          ${overflow > 0 ? `<button type='button' class='ev-cal-more' data-select-day='${cell.key}'>+${overflow} more</button>` : ''}
+          ${overflow > 0 ? `<button type='button' class='${css.calMore}' data-select-day='${cell.key}'>+${overflow} more</button>` : ''}
         </div>
       `
     })
@@ -631,26 +632,26 @@ function renderMonth(root: HTMLElement, state: EventsState): void {
       stripEl.hidden = false
       stripEl.innerHTML = `
         <h3>${escapeHtml(formatDayHeading(state.selectedDayKey, state.todayKey))}</h3>
-        <div class='ev-day-list'>
+        <div class='${css.dayList}'>
           ${selectedItems
             .map(
               (ev) => `
-            <article class='ev-row${ev.id === state.activeEventId ? ' is-selected' : ''}' data-select-event='${escapeHtml(ev.id)}'>
-              <div class='ev-row-time'>
+            <article class='${css.row}${ev.id === state.activeEventId ? ` ${css.selected}` : ''}' data-select-event='${escapeHtml(ev.id)}'>
+              <div class='${css.rowTime}'>
                 <time>${escapeHtml(formatTimeOnly(new Date(ev.start), tz, state.prefs.hourFmt))}</time>
                 <small>${escapeHtml(formatDuration(ev.durationMin))}</small>
               </div>
-              <div class='ev-row-main'>
-                <div class='ev-row-eyebrow'>
-                  <span class='ev-fmt-dot is-${ev.format}'></span>
+              <div class='${css.rowMain}'>
+                <div class='${css.rowEyebrow}'>
+                  <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
                   <span>${FORMAT_META[ev.format].label}</span>
                   <span aria-hidden='true'>·</span>
                   <span>${escapeHtml(ev.topic)}</span>
                 </div>
-                <h3 class='ev-row-title'>${escapeHtml(ev.title)}</h3>
+                <h3 class='${css.rowTitle}'>${escapeHtml(ev.title)}</h3>
               </div>
-              <div class='ev-row-side'>
-                <span class='ev-row-cap'>${ev.goingCount}${ev.capacity > 0 ? `/${ev.capacity}` : ''}</span>
+              <div class='${css.rowSide}'>
+                <span class='${css.rowCap}'>${ev.goingCount}${ev.capacity > 0 ? `/${ev.capacity}` : ''}</span>
               </div>
             </article>
           `
@@ -688,12 +689,12 @@ function renderWeek(root: HTMLElement, state: EventsState): void {
   })
 
   headEl.innerHTML =
-    `<div class='ev-week-dh'><span>${escapeHtml(tzShortLabel(tz))}</span></div>` +
+    `<div class='${css.weekDh}'><span>${escapeHtml(tzShortLabel(tz))}</span></div>` +
     weekKeys
       .map((k) => {
         const [y = 2026, m = 12, d = 1] = k.split('-').map(Number)
         const lbl = wdFmt.format(new Date(Date.UTC(y, m - 1, d, 12)))
-        return `<div class='ev-week-dh${k === state.todayKey ? ' is-today' : ''}'><span>${lbl}</span><b>${d}</b></div>`
+        return `<div class='${css.weekDh}${k === state.todayKey ? ' ${css.today}' : ''}'><span>${lbl}</span><b>${d}</b></div>`
       })
       .join('')
 
@@ -708,7 +709,7 @@ function renderWeek(root: HTMLElement, state: EventsState): void {
               ? '12 PM'
               : `${h - 12} PM`
         : `${String(h).padStart(2, '0')}:00`
-    return `<div class='ev-week-hour-lbl'>${label}</div>`
+    return `<div class='${css.weekHourLbl}'>${label}</div>`
   }).join('')
 
   colsEl.innerHTML = weekKeys
@@ -735,14 +736,14 @@ function renderWeek(root: HTMLElement, state: EventsState): void {
           const widthPct = 100 / item.cols
           const leftPct = widthPct * item.col
           return `
-            <button type='button' class='ev-wk-block is-${item.ev.format}${item.ev.id === state.activeEventId ? ' is-active' : ''}' data-select-event='${escapeHtml(item.ev.id)}' style='top:${top}px;height:${height}px;left:calc(${leftPct}% + 2px);width:calc(${widthPct}% - 4px)'>
+            <button type='button' class='${css.wkBlock} ${css[item.ev.format] ?? ""}${item.ev.id === state.activeEventId ? ` ${css.active}` : ''}' data-select-event='${escapeHtml(item.ev.id)}' style='top:${top}px;height:${height}px;left:calc(${leftPct}% + 2px);width:calc(${widthPct}% - 4px)'>
               <strong>${escapeHtml(item.ev.title)}</strong>
               <small>${escapeHtml(formatTimeOnly(new Date(item.ev.start), tz, state.prefs.hourFmt))}</small>
             </button>
           `
         })
         .join('')
-      return `<div class='ev-week-col' data-week-col='${key}'>${blocks}</div>`
+      return `<div class='${css.weekCol}' data-week-col='${key}'>${blocks}</div>`
     })
     .join('')
 
@@ -806,10 +807,10 @@ function renderMap(root: HTMLElement, state: EventsState): void {
         anchor: 'middle'
       }
       return `
-        <g class='ev-pin${dimmed ? ' is-dimmed' : ''}${selected ? ' is-selected' : ''}' data-map-city='${escapeHtml(city)}' transform='translate(${pt.x}, ${pt.y})'>
-          <circle class='ev-pin-halo' r='${count > 0 ? 14 : 9}' />
-          <circle class='ev-pin-dot' r='${count > 0 ? 6 : 4}' />
-          <text class='ev-pin-label' x='${off.x}' y='${off.y}' text-anchor='${off.anchor}'>${escapeHtml(city)}${count > 0 ? ` (${count})` : ''}</text>
+        <g class='${css.pin}${dimmed ? ' ${css.dimmed}' : ''}${selected ? ` ${css.selected}` : ''}' data-map-city='${escapeHtml(city)}' transform='translate(${pt.x}, ${pt.y})'>
+          <circle class='${css.pinHalo}' r='${count > 0 ? 14 : 9}' />
+          <circle class='${css.pinDot}' r='${count > 0 ? 6 : 4}' />
+          <text class='${css.pinLabel}' x='${off.x}' y='${off.y}' text-anchor='${off.anchor}'>${escapeHtml(city)}${count > 0 ? ` (${count})` : ''}</text>
         </g>
       `
     })
@@ -819,13 +820,13 @@ function renderMap(root: HTMLElement, state: EventsState): void {
     .querySelectorAll<HTMLButtonElement>('#ev-map-cities [data-city]')
     .forEach((btn) => {
       btn.classList.toggle(
-        'is-active',
+        css.active,
         btn.dataset.city === state.city
       )
     })
 
   if (list.length === 0) {
-    stripEl.innerHTML = `<div class='ev-field-hint'>No physical or hybrid venues match the current filters.</div>`
+    stripEl.innerHTML = `<div class='${css.fieldHint}'>No physical or hybrid venues match the current filters.</div>`
     return
   }
 
@@ -833,9 +834,9 @@ function renderMap(root: HTMLElement, state: EventsState): void {
     .map((ev) => {
       const dt = new Date(ev.start)
       return `
-        <button type='button' class='ev-venue-card${ev.id === state.activeEventId ? ' is-selected' : ''}' data-select-event='${escapeHtml(ev.id)}'>
-          <div class='ev-row-eyebrow'>
-            <span class='ev-fmt-dot is-${ev.format}'></span>
+        <button type='button' class='${css.venueCard}${ev.id === state.activeEventId ? ` ${css.selected}` : ''}' data-select-event='${escapeHtml(ev.id)}'>
+          <div class='${css.rowEyebrow}'>
+            <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
             <span>${escapeHtml(ev.city ?? '')}</span>
             <span aria-hidden='true'>·</span>
             <span>${escapeHtml(formatShortDate(dt, tz))}</span>
@@ -860,7 +861,7 @@ function renderInspector(
     .querySelectorAll<HTMLButtonElement>('[data-aside-tab]')
     .forEach((tab) => {
       const active = tab.dataset.asideTab === state.asideTab
-      tab.classList.toggle('is-active', active)
+      tab.classList.toggle(css.active, active)
       tab.setAttribute('aria-selected', active ? 'true' : 'false')
     })
   eventPanel.hidden = state.asideTab !== 'event'
@@ -895,59 +896,59 @@ function renderInspector(
       )
 
     eventPanel.innerHTML = `
-      <div class='ev-det-cover'>
+      <div class='${css.detCover}'>
         <img src='${escapeHtml(ev.image)}' alt='${escapeHtml(ev.title)}' referrerpolicy='no-referrer' />
-        <button type='button' class='ev-cover-zoom' data-lightbox-src='${escapeHtml(ev.image)}' data-lightbox-cap='${escapeHtml(ev.title)}' aria-label='Expand cover image'>${ic('corners-out', 14)}</button>
+        <button type='button' class='${css.coverZoom}' data-lightbox-src='${escapeHtml(ev.image)}' data-lightbox-cap='${escapeHtml(ev.title)}' aria-label='Expand cover image'>${ic('corners-out', 14)}</button>
       </div>
-      <div class='ev-det-body'>
-        <div class='ev-det-eyebrow'>
-          <span class='ev-fmt-dot is-${ev.format}'></span>
+      <div class='${css.detBody}'>
+        <div class='${css.detEyebrow}'>
+          <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
           <span>${FORMAT_META[ev.format].label}</span>
           <span aria-hidden='true'>·</span>
           <span>${escapeHtml(ev.topic)}</span>
           <span aria-hidden='true'>·</span>
-          <span class='${cd.state === 'live' ? 'is-warn-text' : ''}'>${escapeHtml(cd.label)}</span>
+          <span class='${cd.state === 'live' ? css.warnText : ''}'>${escapeHtml(cd.label)}</span>
         </div>
-        <h2 class='ev-det-title'>${escapeHtml(ev.title)}</h2>
-        <p class='ev-det-desc'>${escapeHtml(ev.desc)}</p>
+        <h2 class='${css.detTitle}'>${escapeHtml(ev.title)}</h2>
+        <p class='${css.detDesc}'>${escapeHtml(ev.desc)}</p>
 
-        <div class='ev-rsvp-box'>
-          <div class='ev-rsvp-btns'>
-            <button type='button' class='ev-primary-btn${rec.status === 'going' || rec.status === 'waitlist' ? ' is-active' : ''}' data-set-rsvp='${rec.status === 'going' || rec.status === 'waitlist' ? 'none' : full ? 'waitlist' : 'going'}'>
+        <div class='${css.rsvpBox}'>
+          <div class='${css.rsvpBtns}'>
+            <button type='button' class='${css.primaryBtn}${rec.status === 'going' || rec.status === 'waitlist' ? ` ${css.active}` : ''}' data-set-rsvp='${rec.status === 'going' || rec.status === 'waitlist' ? 'none' : full ? 'waitlist' : 'going'}'>
               ${ic(rec.status === 'going' ? 'check' : rec.status === 'waitlist' ? 'clock' : 'calendar-plus', 14)}
               <span>${rec.status === 'going' ? 'Going' : rec.status === 'waitlist' ? 'Waitlisted' : full ? 'Waitlist' : 'Going'}</span>
             </button>
-            <button type='button' class='ev-ghost-btn${rec.status === 'maybe' ? ' is-active' : ''}' data-set-rsvp='${rec.status === 'maybe' ? 'none' : 'maybe'}'>Maybe</button>
-            <button type='button' class='ev-ghost-btn${saved ? ' is-active' : ''}' id='ev-det-save-btn' aria-label='${saved ? 'Remove bookmark' : 'Save event'}'>${ic('bookmark-simple', 14)}</button>
+            <button type='button' class='${css.ghostBtn}${rec.status === 'maybe' ? ` ${css.active}` : ''}' data-set-rsvp='${rec.status === 'maybe' ? 'none' : 'maybe'}'>Maybe</button>
+            <button type='button' class='${css.ghostBtn}${saved ? ` ${css.active}` : ''}' id='ev-det-save-btn' aria-label='${saved ? 'Remove bookmark' : 'Save event'}'>${ic('bookmark-simple', 14)}</button>
           </div>
           ${
             rec.status !== 'none'
-              ? `<div class='ev-rsvp-extra'>
-                <div class='ev-rsvp-inline'>
-                  <label class='ev-check-item'><input type='checkbox' id='ev-rsvp-showcard' ${rec.showCard ? 'checked' : ''} /><span>Show my card</span></label>
-                  <label class='ev-check-item'><input type='checkbox' id='ev-rsvp-plusone' ${rec.plusOne > 0 ? 'checked' : ''} /><span>+1 guest</span></label>
+              ? `<div class='${css.rsvpExtra}'>
+                <div class='${css.rsvpInline}'>
+                  <label class='${css.checkItem}'><input type='checkbox' id='ev-rsvp-showcard' ${rec.showCard ? 'checked' : ''} /><span>Show my card</span></label>
+                  <label class='${css.checkItem}'><input type='checkbox' id='ev-rsvp-plusone' ${rec.plusOne > 0 ? 'checked' : ''} /><span>+1 guest</span></label>
                 </div>
-                <textarea class='ev-note-input' id='ev-rsvp-note' rows='2' placeholder='Personal note or prep reminder…'>${escapeHtml(rec.note)}</textarea>
+                <textarea class='${css.noteInput}' id='ev-rsvp-note' rows='2' placeholder='Personal note or prep reminder…'>${escapeHtml(rec.note)}</textarea>
               </div>`
               : ''
           }
         </div>
 
-        <div class='ev-action-row'>
-          ${ev.format !== 'physical' ? `<button type='button' class='ev-ghost-btn sm' id='ev-open-room-btn'>${ic('video-camera', 13)}<span>Greenroom</span></button>` : ''}
-          ${ev.format !== 'virtual' ? `<button type='button' class='ev-ghost-btn sm' id='ev-open-pass-btn'>${ic('qr-code', 13)}<span>Check-in pass</span></button>` : ''}
-          <button type='button' class='ev-ghost-btn sm' id='ev-det-ics-btn'>${ic('download-simple', 13)}<span>.ics</span></button>
-          <button type='button' class='ev-ghost-btn sm' id='ev-det-copy-link'>${ic('copy', 13)}<span>Copy link</span></button>
+        <div class='${css.actionRow}'>
+          ${ev.format !== 'physical' ? `<button type='button' class='${css.ghostBtn} ${css.sm}' id='ev-open-room-btn'>${ic('video-camera', 13)}<span>Greenroom</span></button>` : ''}
+          ${ev.format !== 'virtual' ? `<button type='button' class='${css.ghostBtn} ${css.sm}' id='ev-open-pass-btn'>${ic('qr-code', 13)}<span>Check-in pass</span></button>` : ''}
+          <button type='button' class='${css.ghostBtn} ${css.sm}' id='ev-det-ics-btn'>${ic('download-simple', 13)}<span>.ics</span></button>
+          <button type='button' class='${css.ghostBtn} ${css.sm}' id='ev-det-copy-link'>${ic('copy', 13)}<span>Copy link</span></button>
           ${
             ev.custom
-              ? `<button type='button' class='ev-ghost-btn sm' id='ev-det-edit-btn'>${ic('pencil-simple', 13)}<span>Edit</span></button>
-               <button type='button' class='ev-ghost-btn sm is-danger' id='ev-det-delete-btn'>${ic('trash', 13)}<span>${state.pendingDeleteId === ev.id ? 'Confirm?' : 'Delete'}</span></button>`
+              ? `<button type='button' class='${css.ghostBtn} ${css.sm}' id='ev-det-edit-btn'>${ic('pencil-simple', 13)}<span>Edit</span></button>
+               <button type='button' class='${css.ghostBtn} ${css.sm} ${css.danger}' id='ev-det-delete-btn'>${ic('trash', 13)}<span>${state.pendingDeleteId === ev.id ? 'Confirm?' : 'Delete'}</span></button>`
               : ''
           }
         </div>
 
-        <div class='ev-det-meta-block'>
-          <div class='ev-det-meta-row'>
+        <div class='${css.detMetaBlock}'>
+          <div class='${css.detMetaRow}'>
             ${ic('clock', 14)}
             <div>
               <span>${escapeHtml(formatShortDate(start, tz))} · ${escapeHtml(formatTimeOnly(start, tz, state.prefs.hourFmt))} ${escapeHtml(tzShortLabel(tz, start))} (${escapeHtml(formatDuration(ev.durationMin))})</span>
@@ -956,7 +957,7 @@ function renderInspector(
           </div>
           ${
             ev.venue
-              ? `<div class='ev-det-meta-row'>
+              ? `<div class='${css.detMetaRow}'>
                 ${ic('map-pin', 14)}
                 <div>
                   <span>${escapeHtml(ev.venue)}, ${escapeHtml(ev.city ?? '')}</span>
@@ -968,7 +969,7 @@ function renderInspector(
           }
           ${
             ev.platform
-              ? `<div class='ev-det-meta-row'>
+              ? `<div class='${css.detMetaRow}'>
                 ${ic('globe', 14)}
                 <div>
                   <span>${escapeHtml(ev.platform)}</span>
@@ -977,31 +978,31 @@ function renderInspector(
               </div>`
               : ''
           }
-          <div class='ev-det-meta-row'>
+          <div class='${css.detMetaRow}'>
             ${ic('ticket', 14)}
             <span>${escapeHtml(ev.price)}</span>
           </div>
         </div>
 
-        <div class='ev-cap-wrap'>
-          <div class='ev-cap-line'>
+        <div class='${css.capWrap}'>
+          <div class='${css.capLine}'>
             <span>${totalGoing}${ev.capacity > 0 ? ` / ${ev.capacity}` : ''} attending</span>
             <span>${ev.capacity > 0 ? (full ? 'Waitlist open' : `${left} seats left`) : 'Unlimited'}</span>
           </div>
-          ${ev.capacity > 0 ? `<div class='ev-cap-bar'><i class='${full ? 'is-full' : ''}' style='width:${pct}%'></i></div>` : ''}
+          ${ev.capacity > 0 ? `<div class='${css.capBar}'><i class='${full ? css.full : ''}' style='width:${pct}%'></i></div>` : ''}
         </div>
 
         ${
           ev.runOfShow.length > 0
-            ? `<section class='ev-det-sec'>
-              <div class='ev-det-sec-head'><span>Run of show</span></div>
-              <div class='ev-ros-list'>
+            ? `<section class='${css.detSec}'>
+              <div class='${css.detSecHead}'><span>Run of show</span></div>
+              <div class='${css.rosList}'>
                 ${ev.runOfShow
                   .map((slot) => {
                     const slotDt = new Date(
                       start.getTime() + slot.offsetMin * 60000
                     )
-                    return `<div class='ev-ros-row'><time>${escapeHtml(formatTimeOnly(slotDt, tz, state.prefs.hourFmt))}</time><span>${escapeHtml(slot.label)}</span></div>`
+                    return `<div class='${css.rosRow}'><time>${escapeHtml(formatTimeOnly(slotDt, tz, state.prefs.hourFmt))}</time><span>${escapeHtml(slot.label)}</span></div>`
                   })
                   .join('')}
               </div>
@@ -1011,9 +1012,9 @@ function renderInspector(
 
         ${
           ev.access.length > 0
-            ? `<section class='ev-det-sec'>
-              <div class='ev-det-sec-head'><span>Accessibility</span></div>
-              <div class='ev-access-list'>
+            ? `<section class='${css.detSec}'>
+              <div class='${css.detSecHead}'><span>Accessibility</span></div>
+              <div class='${css.accessList}'>
                 ${ev.access
                   .map((a) => {
                     const meta = ACCESS_META[a]
@@ -1025,12 +1026,12 @@ function renderInspector(
             : ''
         }
 
-        <section class='ev-det-sec'>
-          <div class='ev-det-sec-head'>
+        <section class='${css.detSec}'>
+          <div class='${css.detSecHead}'>
             <span>Host &amp; guests</span>
             <small>${ev.privateCount} private</small>
           </div>
-          <div class='ev-guest-list'>
+          <div class='${css.guestList}'>
             ${(host ? [host] : [])
               .concat(
                 ev.listedGuests
@@ -1040,8 +1041,8 @@ function renderInspector(
               )
               .map(
                 (m) => `
-              <button type='button' class='ev-guest-btn' data-member-id='${escapeHtml(m.id)}'>
-                <img src='${escapeHtml(m.avatar)}' alt='' class='${m.illus ? 'is-illus' : ''}' referrerpolicy='no-referrer' />
+              <button type='button' class='${css.guestBtn}' data-member-id='${escapeHtml(m.id)}'>
+                <img src='${escapeHtml(m.avatar)}' alt='' class='${m.illus ? css.illus : ''}' referrerpolicy='no-referrer' />
                 <span>${escapeHtml(m.name.split(' ')[0] ?? m.name)}${m.id === ev.hostId ? ' · Host' : ''}</span>
               </button>
             `
@@ -1050,25 +1051,25 @@ function renderInspector(
           </div>
         </section>
 
-        <section class='ev-det-sec'>
-          <div class='ev-det-sec-head'>
+        <section class='${css.detSec}'>
+          <div class='${css.detSecHead}'>
             <span>Q&amp;A (${ev.qa.length})</span>
-            <button type='button' class='ev-ribbon-clear' id='ev-qa-sort-btn'>Sort: ${state.qaSort === 'top' ? 'Top' : 'Newest'}</button>
+            <button type='button' class='${css.ribbonClear}' id='ev-qa-sort-btn'>Sort: ${state.qaSort === 'top' ? 'Top' : 'Newest'}</button>
           </div>
           ${
             qaSorted.length > 0
-              ? `<div class='ev-qa-list'>
+              ? `<div class='${css.qaList}'>
                 ${qaSorted
                   .map((q) => {
                     const key = `${ev.id}:${q.id}`
                     const voted = state.votedQa.has(key)
                     return `
-                    <div class='ev-qa-item'>
-                      <button type='button' class='ev-qa-vote${voted ? ' is-voted' : ''}' data-vote-qa='${escapeHtml(q.id)}' aria-label='Upvote question'>
+                    <div class='${css.qaItem}'>
+                      <button type='button' class='${css.qaVote}${voted ? ` ${css.voted}` : ''}' data-vote-qa='${escapeHtml(q.id)}' aria-label='Upvote question'>
                         ${ic('arrow-up', 11)}
                         <span>${q.votes}</span>
                       </button>
-                      <div class='ev-qa-body'>
+                      <div class='${css.qaBody}'>
                         <p>${escapeHtml(q.text)}</p>
                         <small>${escapeHtml(q.anon ? 'Anonymous attendee' : q.by)}</small>
                       </div>
@@ -1077,13 +1078,13 @@ function renderInspector(
                   })
                   .join('')}
               </div>`
-              : `<p class='ev-field-hint'>No questions yet. Ask something before it starts.</p>`
+              : `<p class='${css.fieldHint}'>No questions yet. Ask something before it starts.</p>`
           }
-          <form class='ev-qa-form' id='ev-qa-form'>
+          <form class='${css.qaForm}' id='ev-qa-form'>
             <textarea id='ev-qa-input' rows='2' maxlength='280' placeholder='Ask the host a question…'></textarea>
-            <div class='ev-qa-form-foot'>
-              <label class='ev-check-item'><input type='checkbox' id='ev-qa-anon' ${state.prefs.anonQa ? 'checked' : ''} /><span>Post anonymously</span></label>
-              <button type='submit' class='ev-ghost-btn sm'>Ask</button>
+            <div class='${css.qaFormFoot}'>
+              <label class='${css.checkItem}'><input type='checkbox' id='ev-qa-anon' ${state.prefs.anonQa ? 'checked' : ''} /><span>Post anonymously</span></label>
+              <button type='submit' class='${css.ghostBtn} ${css.sm}'>Ask</button>
             </div>
           </form>
         </section>
@@ -1116,8 +1117,8 @@ function renderInspector(
     items: TempoEvent[],
     emptyMsg: string
   ) => `
-    <section class='ev-going-group'>
-      <div class='ev-det-sec-head'><span>${title} (${items.length})</span></div>
+    <section class='${css.goingGroup}'>
+      <div class='${css.detSecHead}'><span>${title} (${items.length})</span></div>
       ${
         items.length > 0
           ? items
@@ -1125,30 +1126,30 @@ function renderInspector(
                 const dt = new Date(item.start)
                 const status = state.rsvps[item.id]?.status
                 return `
-              <button type='button' class='ev-going-item' data-select-event='${escapeHtml(item.id)}'>
+              <button type='button' class='${css.goingItem}' data-select-event='${escapeHtml(item.id)}'>
                 <strong>${escapeHtml(item.title)}</strong>
                 <small>${escapeHtml(formatShortDate(dt, tz))} · ${escapeHtml(formatTimeOnly(dt, tz, state.prefs.hourFmt))}${status && status !== 'none' ? ` · ${status}` : ''}</small>
               </button>
             `
               })
               .join('')
-          : `<p class='ev-field-hint'>${emptyMsg}</p>`
+          : `<p class='${css.fieldHint}'>${emptyMsg}</p>`
       }
     </section>
   `
 
   goingPanel.innerHTML = `
-    <div class='ev-going-wrap'>
+    <div class='${css.goingWrap}'>
       ${
         conflicts.length > 0
-          ? `<div class='ev-conflict-banner'>
-            <div class='ev-conflict-head'>${ic('warning-circle', 15)}<span>${conflicts.length} schedule overlap${conflicts.length > 1 ? 's' : ''}</span></div>
+          ? `<div class='${css.conflictBanner}'>
+            <div class='${css.conflictHead}'>${ic('warning-circle', 15)}<span>${conflicts.length} schedule overlap${conflicts.length > 1 ? 's' : ''}</span></div>
             ${conflicts
               .map(
                 (c) => `
               <div>
                 <span>${escapeHtml(c.a.title)} overlaps ${escapeHtml(c.b.title)} by ${c.overlapMin} min.</span>
-                <button type='button' class='ev-conflict-jump' data-select-event='${escapeHtml(c.b.id)}'>Review ${escapeHtml(c.b.title)} →</button>
+                <button type='button' class='${css.conflictJump}' data-select-event='${escapeHtml(c.b.id)}'>Review ${escapeHtml(c.b.title)} →</button>
               </div>
             `
               )
@@ -1159,7 +1160,7 @@ function renderInspector(
       ${goingSection('Upcoming RSVPs', rsvpedUpcoming, 'No RSVPs yet. Pick an event to add it to your schedule.')}
       ${goingSection('Saved', savedList, 'Bookmark events to keep an eye on them here.')}
       ${goingSection('Past', pastList, 'Past gatherings appear here for reference.')}
-      <button type='button' class='ev-foot-btn' id='ev-going-export-btn'>${ic('download-simple', 14)}<span>Export all RSVPs (.ics)</span></button>
+      <button type='button' class='${css.footBtn}' id='ev-going-export-btn'>${ic('download-simple', 14)}<span>Export all RSVPs (.ics)</span></button>
     </div>
   `
 }
@@ -1173,7 +1174,7 @@ function renderAll(
     .querySelectorAll<HTMLButtonElement>('[data-view]')
     .forEach((tab) => {
       const active = tab.dataset.view === state.view
-      tab.classList.toggle('is-active', active)
+      tab.classList.toggle(css.active, active)
       tab.setAttribute('aria-selected', active ? 'true' : 'false')
     })
 
@@ -1277,7 +1278,7 @@ function syncNeFormat(root: HTMLElement, state: EventsState): void {
     .querySelectorAll<HTMLButtonElement>('[data-ne-format]')
     .forEach((btn) => {
       btn.classList.toggle(
-        'is-active',
+        css.active,
         btn.dataset.neFormat === state.neFormat
       )
     })
@@ -1342,7 +1343,7 @@ function syncRoomControls(
 
   if (stage)
     stage.classList.toggle(
-      'is-cam-on',
+      css.camOn,
       state.roomCam && !state.roomAudioOnly
     )
   if (status) {
@@ -1353,7 +1354,7 @@ function syncRoomControls(
         : 'Camera off before entering.'
   }
   if (micBtn) {
-    micBtn.classList.toggle('is-active', state.roomMic)
+    micBtn.classList.toggle(css.active, state.roomMic)
     micBtn.setAttribute(
       'aria-pressed',
       state.roomMic ? 'true' : 'false'
@@ -1362,7 +1363,7 @@ function syncRoomControls(
   }
   if (camBtn) {
     camBtn.classList.toggle(
-      'is-active',
+      css.active,
       state.roomCam && !state.roomAudioOnly
     )
     camBtn.setAttribute(
@@ -1372,14 +1373,14 @@ function syncRoomControls(
     camBtn.innerHTML = `${ic(state.roomCam && !state.roomAudioOnly ? 'video-camera' : 'video-camera-slash', 15)}<span>${state.roomCam && !state.roomAudioOnly ? 'Cam on' : 'Cam off'}</span>`
   }
   if (audBtn) {
-    audBtn.classList.toggle('is-active', state.roomAudioOnly)
+    audBtn.classList.toggle(css.active, state.roomAudioOnly)
     audBtn.setAttribute(
       'aria-pressed',
       state.roomAudioOnly ? 'true' : 'false'
     )
   }
   if (capBtn) {
-    capBtn.classList.toggle('is-active', state.roomCaptions)
+    capBtn.classList.toggle(css.active, state.roomCaptions)
     capBtn.setAttribute(
       'aria-pressed',
       state.roomCaptions ? 'true' : 'false'
@@ -1468,14 +1469,14 @@ function renderPalette(
       ? filtered
           .map(
             (c, i) => `
-          <button type='button' class='ev-pal-item${i === state.palIdx ? ' is-active' : ''}' data-pal-idx='${i}'>
+          <button type='button' class='${css.palItem}${i === state.palIdx ? ` ${css.active}` : ''}' data-pal-idx='${i}'>
             <span>${escapeHtml(c.label)}</span>
             <small>${escapeHtml(c.meta)}</small>
           </button>
         `
           )
           .join('')
-      : `<div class='ev-field-hint' style='padding:12px'>No matching events or commands.</div>`
+      : `<div class='${css.fieldHint}' style='padding:12px'>No matching events or commands.</div>`
   return filtered
 }
 
@@ -2322,8 +2323,8 @@ export function handleClick(ev: Event): void {
     const pop = el(cur.root, 'ev-member-pop')
     if (member && pop) {
       pop.innerHTML = `
-        <div class='ev-member-pop-head'>
-          <img src='${escapeHtml(member.avatar)}' alt='' class='${member.illus ? 'is-illus' : ''}' referrerpolicy='no-referrer' />
+        <div class='${css.memberPopHead}'>
+          <img src='${escapeHtml(member.avatar)}' alt='' class='${member.illus ? css.illus : ''}' referrerpolicy='no-referrer' />
           <div><strong>${escapeHtml(member.name)}</strong><small>${escapeHtml(member.handle)} · ${escapeHtml(member.role)}</small></div>
         </div>
         <p>${escapeHtml(member.bio)}</p>
@@ -2683,7 +2684,7 @@ function initEventsView(): (() => void) | undefined {
       const hero = el(root, 'ev-next-hero')
       const item = findEvent(state, hero?.dataset.selectEvent ?? '')
       if (item) {
-        const cdEl = hero?.querySelector('.ev-hero-countdown')
+        const cdEl = hero?.querySelector(`.${css.heroCountdown}`)
         if (cdEl) {
           cdEl.textContent = formatCountdown(item, state.nowMs).label
         }

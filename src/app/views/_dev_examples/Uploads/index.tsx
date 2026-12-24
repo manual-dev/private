@@ -3,6 +3,7 @@ import { Form, Head, Icon, Image } from '#ui'
 import { uploadUrl, uploadWidths } from '#uploads'
 import { removeUpload, uploadFile } from './api.ts'
 import * as browser from './browser.ts'
+import * as css from './style.css'
 
 export const route = '/uploads-demo'
 
@@ -38,7 +39,7 @@ export default () => {
 
   return (
     <section
-      class='uploads-demo'
+      class={css.root}
       data-live='uploads'
     >
       <Head>
@@ -47,7 +48,7 @@ export default () => {
           content='Upload files and resize images on demand with Bun.Image.'
         />
       </Head>
-      <header class='uploads-header'>
+      <header class={css.header}>
         <p>
           <a href='/'>← home</a>
         </p>
@@ -58,7 +59,7 @@ export default () => {
           />{' '}
           uploads demo
         </h1>
-        <p class='uploads-subtitle'>
+        <p class={css.subtitle}>
           Upload any file (up to 10 MB). Files are deduplicated by
           SHA-256 and served from /uploads; JPEG, PNG, and WebP images
           can also be resized to cached WebP variants on demand with
@@ -69,9 +70,9 @@ export default () => {
       <Form
         action={uploadFile}
         enctype='multipart/form-data'
-        class='uploads-form'
+        class={css.form}
       >
-        <label class='uploads-dropzone'>
+        <label class={css.dropzone}>
           <input
             type='file'
             name='file'
@@ -85,11 +86,11 @@ export default () => {
       </Form>
 
       {items.length === 0 ? (
-        <p class='uploads-empty'>
+        <p class={css.empty}>
           No files uploaded yet. Upload a document or image above.
         </p>
       ) : (
-        <div class='uploads-grid'>
+        <div class={css.grid}>
           {items.map((item) => {
             const isResizable =
               item.width !== null &&
@@ -102,14 +103,14 @@ export default () => {
 
             return (
               <article
-                class='uploads-card'
+                class={css.card}
                 key={item.id}
               >
                 {isResizable &&
                   item.width !== null &&
                   item.height !== null && (
                     <Image
-                      class='uploads-preview'
+                      class={css.preview}
                       upload={item.key}
                       sizes='(max-width: 720px) 100vw, 480px'
                       width={item.width}
@@ -118,10 +119,10 @@ export default () => {
                     />
                   )}
 
-                <div class='uploads-body'>
-                  <div class='uploads-title-row'>
+                <div class={css.body}>
+                  <div class={css.titleRow}>
                     <h2>{item.filename}</h2>
-                    <span class='uploads-meta'>
+                    <span class={css.meta}>
                       {item.width !== null && item.height !== null
                         ? `${item.width}×${item.height} · `
                         : ''}
@@ -130,7 +131,7 @@ export default () => {
                   </div>
 
                   {widths.length > 0 && (
-                    <p class='uploads-meta'>
+                    <p class={css.meta}>
                       On-demand WebP sizes:{' '}
                       {widths.map((width, index) => (
                         <>
@@ -147,10 +148,10 @@ export default () => {
                     </p>
                   )}
 
-                  <div class='uploads-actions'>
+                  <div class={css.actions}>
                     <a
                       href={`${uploadUrl(item.key)}?download=1`}
-                      class='uploads-link-button'
+                      class={css.linkButton}
                     >
                       <Icon
                         name='download-simple'
@@ -166,7 +167,7 @@ export default () => {
                       />
                       <button
                         type='submit'
-                        class='uploads-delete-button'
+                        class={css.deleteButton}
                       >
                         <Icon
                           name='trash'

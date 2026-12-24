@@ -1,3 +1,4 @@
+import * as css from './style.css'
 import {
   PAGE_TEMPLATES,
   computeGraphLayout,
@@ -216,7 +217,7 @@ function downloadFile(
 }
 
 function closeMobileDrawers(rt: WikiRuntime): void {
-  const win = rt.root.querySelector('.window')
+  const win = rt.root.querySelector('#window')
   if (win) {
     win.removeAttribute('data-drawer')
   }
@@ -301,20 +302,20 @@ function renderSidebar(rt: WikiRuntime): void {
   if (countEl) countEl.textContent = String(rt.state.pages.length)
 
   const homeBtn = rt.root.querySelector<HTMLButtonElement>(
-    '.wk-side-top-links [data-open-home]'
+    `.${css.sideTopLinks} [data-open-home]`
   )
   const graphBtn = rt.root.querySelector<HTMLButtonElement>(
-    '.wk-side-top-links [data-set-view="graph"]'
+    `.${css.sideTopLinks} [data-set-view="graph"]`
   )
   if (homeBtn) {
     const active = rt.view === 'home'
-    homeBtn.classList.toggle('is-active', active)
+    homeBtn.classList.toggle(css.active, active)
     if (active) homeBtn.setAttribute('aria-current', 'page')
     else homeBtn.removeAttribute('aria-current')
   }
   if (graphBtn) {
     const active = rt.view === 'graph'
-    graphBtn.classList.toggle('is-active', active)
+    graphBtn.classList.toggle(css.active, active)
     if (active) graphBtn.setAttribute('aria-current', 'page')
     else graphBtn.removeAttribute('aria-current')
   }
@@ -350,25 +351,25 @@ function renderSidebar(rt: WikiRuntime): void {
           )
         const flag =
           page.status !== 'verified'
-            ? `<span class='wk-flag is-${page.status}' title='${esc(STATUS_LABELS[page.status])}'></span>`
+            ? `<span class='${css.flag} ${css[page.status] ?? css.isVerified}' title='${esc(STATUS_LABELS[page.status])}'></span>`
             : ''
-        return `<button type='button' class='wk-page-row${isActive ? ' is-active' : ''}' data-open-page='${esc(page.id)}'${isActive ? " aria-current='page'" : ''}><svg class='icon wk-page-ic' width='14' height='14' fill='currentColor' aria-hidden='true'><use href='#ph-file-text'></use></svg><span class='wk-page-name'>${esc(page.title)}</span>${flag}</button>`
+        return `<button type='button' class='${css.pageRow}${isActive ? ` ${css.active}` : ""}' data-open-page='${esc(page.id)}'${isActive ? " aria-current='page'" : ''}><svg class='icon ${css.pageIc}' width='14' height='14' fill='currentColor' aria-hidden='true'><use href='#ph-file-text'></use></svg><span class='${css.pageName}'>${esc(page.title)}</span>${flag}</button>`
       })
       .join('')
 
     parts.push(
-      `<div class='wk-folder' data-folder='${esc(folder)}' data-collapsed='${collapsed ? 'true' : 'false'}'>` +
-        `<button type='button' class='wk-folder-btn' data-toggle-folder='${esc(folder)}' aria-expanded='${collapsed ? 'false' : 'true'}'>` +
-        `<svg class='icon wk-caret' width='12' height='12' fill='currentColor' aria-hidden='true'><use href='#ph-caret-down'></use></svg>` +
+      `<div class='${css.folder}' data-folder='${esc(folder)}' data-collapsed='${collapsed ? 'true' : 'false'}'>` +
+        `<button type='button' class='${css.folderBtn}' data-toggle-folder='${esc(folder)}' aria-expanded='${collapsed ? 'false' : 'true'}'>` +
+        `<svg class='icon ${css.caret}' width='12' height='12' fill='currentColor' aria-hidden='true'><use href='#ph-caret-down'></use></svg>` +
         `<span>${esc(folder)}</span><small>${pages.length}</small></button>` +
-        `<div class='wk-folder-items'>${rowsHtml}</div></div>`
+        `<div class='${css.folderItems}'>${rowsHtml}</div></div>`
     )
   }
 
   treeEl.innerHTML =
     parts.length > 0
       ? parts.join('')
-      : `<p class='wk-empty-note' style='padding:8px'>No matching pages.</p>`
+      : `<p class='${css.emptyNote}' style='padding:8px'>No matching pages.</p>`
 }
 
 function renderTopbar(rt: WikiRuntime): void {
@@ -459,13 +460,13 @@ function renderHome(rt: WikiRuntime): void {
     stripEl.innerHTML =
       `<span><strong>${health.total}</strong> docs</span>` +
       `<span aria-hidden='true'>·</span>` +
-      `<span class='is-verified'><strong>${health.verified}</strong> verified</span>` +
+      `<span class='${css.verified}'><strong>${health.verified}</strong> verified</span>` +
       `<span aria-hidden='true'>·</span>` +
-      `<button type='button' class='wk-health-btn is-stale' data-filter-status='stale'><strong>${health.stale}</strong> needs review</button>` +
+      `<button type='button' class='${css.healthBtn} ${css.stale}' data-filter-status='stale'><strong>${health.stale}</strong> needs review</button>` +
       `<span aria-hidden='true'>·</span>` +
-      `<button type='button' class='wk-health-btn is-draft' data-filter-status='draft'><strong>${health.draft}</strong> draft</button>` +
+      `<button type='button' class='${css.healthBtn} ${css.draft}' data-filter-status='draft'><strong>${health.draft}</strong> draft</button>` +
       `<span aria-hidden='true'>·</span>` +
-      `<button type='button' class='wk-health-btn' data-set-view='graph'><strong>${health.orphans}</strong> unlinked</button>`
+      `<button type='button' class='${css.healthBtn}' data-set-view='graph'><strong>${health.orphans}</strong> unlinked</button>`
   }
 
   const contentEl = el(rt, 'wk-home-content')
@@ -482,27 +483,27 @@ function renderHome(rt: WikiRuntime): void {
             .map((p) => {
               const author = getMember(rt, p.authorId)
               return (
-                `<div class='wk-review-row'>` +
-                `<button type='button' class='wk-review-title' data-open-page='${esc(p.id)}'>${esc(p.title)}</button>` +
-                `<span class='wk-review-meta'>${esc(p.folder)} · ${esc(author.name)} · Updated ${esc(formatShortDate(p.updatedAt))}</span>` +
+                `<div class='${css.reviewRow}'>` +
+                `<button type='button' class='${css.reviewTitle}' data-open-page='${esc(p.id)}'>${esc(p.title)}</button>` +
+                `<span class='${css.reviewMeta}'>${esc(p.folder)} · ${esc(author.name)} · Updated ${esc(formatShortDate(p.updatedAt))}</span>` +
                 (p.status !== 'verified'
-                  ? `<button type='button' class='wk-text-action' data-quick-verify='${esc(p.id)}'>Mark verified</button>`
+                  ? `<button type='button' class='${css.textAction}' data-quick-verify='${esc(p.id)}'>Mark verified</button>`
                   : '') +
                 `</div>`
               )
             })
             .join('')
-        : `<p class='wk-empty-note'>No ${esc(label.toLowerCase())} pages right now.</p>`
+        : `<p class='${css.emptyNote}'>No ${esc(label.toLowerCase())} pages right now.</p>`
 
     contentEl.innerHTML =
-      `<section class='wk-review-box' aria-label='${esc(label)} pages'>` +
-      `<div class='wk-review-head'>` +
+      `<section class='${css.reviewBox}' aria-label='${esc(label)} pages'>` +
+      `<div class='${css.reviewHead}'>` +
       `<svg class='icon' width='16' height='16' fill='currentColor' aria-hidden='true'><use href='#ph-magnifying-glass'></use></svg>` +
       `<strong>${esc(label)} (${filtered.length})</strong>` +
-      `<span class='wk-grow'></span>` +
-      `<button type='button' class='wk-text-action' data-clear-home-filter=''>Show all</button>` +
+      `<span class='${css.grow}'></span>` +
+      `<button type='button' class='${css.textAction}' data-clear-home-filter=''>Show all</button>` +
       `</div>` +
-      `<div class='wk-review-list'>${rows}</div>` +
+      `<div class='${css.reviewList}'>${rows}</div>` +
       `</section>`
     return
   }
@@ -515,19 +516,19 @@ function renderHome(rt: WikiRuntime): void {
 
   const staleHtml =
     stalePages.length > 0
-      ? `<section class='wk-review-box' aria-label='Docs needing review'>` +
-        `<div class='wk-review-head'>` +
+      ? `<section class='${css.reviewBox}' aria-label='Docs needing review'>` +
+        `<div class='${css.reviewHead}'>` +
         `<svg class='icon' width='16' height='16' fill='currentColor' aria-hidden='true'><use href='#ph-warning-circle'></use></svg>` +
         `<strong>Needs review</strong>` +
         `<span>Check accuracy or update before sharing</span></div>` +
-        `<div class='wk-review-list'>` +
+        `<div class='${css.reviewList}'>` +
         stalePages
           .map(
             (p) =>
-              `<div class='wk-review-row'>` +
-              `<button type='button' class='wk-review-title' data-open-page='${esc(p.id)}'>${esc(p.title)}</button>` +
-              `<span class='wk-review-meta'>${esc(p.folder)} · Updated ${esc(formatShortDate(p.updatedAt))}</span>` +
-              `<button type='button' class='wk-text-action' data-quick-verify='${esc(p.id)}'>Mark verified</button>` +
+              `<div class='${css.reviewRow}'>` +
+              `<button type='button' class='${css.reviewTitle}' data-open-page='${esc(p.id)}'>${esc(p.title)}</button>` +
+              `<span class='${css.reviewMeta}'>${esc(p.folder)} · Updated ${esc(formatShortDate(p.updatedAt))}</span>` +
+              `<button type='button' class='${css.textAction}' data-quick-verify='${esc(p.id)}'>Mark verified</button>` +
               `</div>`
           )
           .join('') +
@@ -536,17 +537,17 @@ function renderHome(rt: WikiRuntime): void {
 
   const pinnedHtml =
     pinnedPages.length > 0
-      ? `<section class='wk-home-sec'>` +
-        `<h2 class='wk-home-sec-title'>Pinned guides</h2>` +
-        `<div class='wk-pin-grid'>` +
+      ? `<section class='${css.homeSec}'>` +
+        `<h2 class='${css.homeSecTitle}'>Pinned guides</h2>` +
+        `<div class='${css.pinGrid}'>` +
         pinnedPages
           .map(
             (p) =>
-              `<button type='button' class='wk-pin-card' data-open-page='${esc(p.id)}'>` +
-              `<span class='wk-pin-space'>${esc(p.folder)}</span>` +
+              `<button type='button' class='${css.pinCard}' data-open-page='${esc(p.id)}'>` +
+              `<span class='${css.pinSpace}'>${esc(p.folder)}</span>` +
               `<strong>${esc(p.title)}</strong>` +
               `<p>${esc(extractExcerpt(p.body, 110))}</p>` +
-              `<span class='wk-pin-meta'>${esc(STATUS_LABELS[p.status])} · ${esc(formatShortDate(p.updatedAt))}</span>` +
+              `<span class='${css.pinMeta}'>${esc(STATUS_LABELS[p.status])} · ${esc(formatShortDate(p.updatedAt))}</span>` +
               `</button>`
           )
           .join('') +
@@ -554,23 +555,23 @@ function renderHome(rt: WikiRuntime): void {
       : ''
 
   const spacesHtml =
-    `<section class='wk-home-sec'>` +
-    `<h2 class='wk-home-sec-title'>Spaces</h2>` +
-    `<div class='wk-spaces-grid'>` +
+    `<section class='${css.homeSec}'>` +
+    `<h2 class='${css.homeSecTitle}'>Spaces</h2>` +
+    `<div class='${css.spacesGrid}'>` +
     folders
       .map((folder) => {
         const docs = rt.state.pages.filter((p) => p.folder === folder)
         if (docs.length === 0) return ''
         return (
-          `<div class='wk-space-col'>` +
+          `<div class='${css.spaceCol}'>` +
           `<h3>${esc(folder)} <small>${docs.length}</small></h3>` +
           `<ul>` +
           docs
             .map(
               (p) =>
-                `<li><button type='button' class='wk-space-link' data-open-page='${esc(p.id)}'>` +
+                `<li><button type='button' class='${css.spaceLink}' data-open-page='${esc(p.id)}'>` +
                 `<span>${esc(p.title)}</span>` +
-                `<small class='wk-status-txt is-${p.status}'>${esc(p.status === 'verified' ? formatShortDate(p.updatedAt) : STATUS_LABELS[p.status])}</small>` +
+                `<small class='${css.statusTxt} ${css[p.status] ?? css.isVerified}'>${esc(p.status === 'verified' ? formatShortDate(p.updatedAt) : STATUS_LABELS[p.status])}</small>` +
                 `</button></li>`
             )
             .join('') +
@@ -601,7 +602,7 @@ function renderAside(rt: WikiRuntime): void {
       .map((p) => {
         const author = getMember(rt, p.authorId)
         return (
-          `<button type='button' class='wk-recent-row' data-open-page='${esc(p.id)}'>` +
+          `<button type='button' class='${css.recentRow}' data-open-page='${esc(p.id)}'>` +
           `<strong>${esc(p.title)}</strong>` +
           `<span>${esc(author.name)} · ${esc(formatShortDate(p.updatedAt))}</span>` +
           `</button>`
@@ -664,10 +665,10 @@ function renderAside(rt: WikiRuntime): void {
         ? headings
             .map(
               (h) =>
-                `<button type='button' class='wk-toc-btn${h.level === 3 ? ' is-h3' : ''}' data-jump-heading='sec-${esc(h.id)}'>${esc(h.text)}</button>`
+                `<button type='button' class='${css.tocBtn}${h.level === 3 ? ` ${css.h3}` : ""}' data-jump-heading='sec-${esc(h.id)}'>${esc(h.text)}</button>`
             )
             .join('')
-        : `<p class='wk-empty-note'>No section headings yet.</p>`
+        : `<p class='${css.emptyNote}'>No section headings yet.</p>`
   }
 
   const infoEl = el(rt, 'wk-doc-info')
@@ -681,13 +682,13 @@ function renderAside(rt: WikiRuntime): void {
       )
       .join('')
     infoEl.innerHTML =
-      `<div class='wk-info-grid'>` +
-      `<div class='wk-info-row'><span>Owner</span><strong>${esc(author.name)}</strong></div>` +
-      `<div class='wk-info-row'><span>Updated</span><strong>${esc(formatShortDate(page.updatedAt))}</strong></div>` +
-      `<div class='wk-info-row'><span>Revisions</span><strong>${page.revisions.length}</strong></div>` +
-      `<div class='wk-info-row'><span>Length</span><strong>${countWords(page.body)} words · ${estimateReadMin(page.body)} min</strong></div>` +
-      `<div class='wk-info-row'><span>Space</span><select class='wk-info-select' id='wk-meta-folder' aria-label='Page space'>${folderOptions}</select></div>` +
-      `<div class='wk-info-row'><span>Status</span><select class='wk-info-select' id='wk-meta-status' aria-label='Page status'>` +
+      `<div class='${css.infoGrid}'>` +
+      `<div class='${css.infoRow}'><span>Owner</span><strong>${esc(author.name)}</strong></div>` +
+      `<div class='${css.infoRow}'><span>Updated</span><strong>${esc(formatShortDate(page.updatedAt))}</strong></div>` +
+      `<div class='${css.infoRow}'><span>Revisions</span><strong>${page.revisions.length}</strong></div>` +
+      `<div class='${css.infoRow}'><span>Length</span><strong>${countWords(page.body)} words · ${estimateReadMin(page.body)} min</strong></div>` +
+      `<div class='${css.infoRow}'><span>Space</span><select class='${css.infoSelect}' id='wk-meta-folder' aria-label='Page space'>${folderOptions}</select></div>` +
+      `<div class='${css.infoRow}'><span>Status</span><select class='${css.infoSelect}' id='wk-meta-status' aria-label='Page status'>` +
       `<option value='verified'${page.status === 'verified' ? ' selected' : ''}>Verified</option>` +
       `<option value='stale'${page.status === 'stale' ? ' selected' : ''}>Needs review</option>` +
       `<option value='draft'${page.status === 'draft' ? ' selected' : ''}>Draft</option>` +
@@ -725,68 +726,68 @@ function renderAside(rt: WikiRuntime): void {
   // Links tab
   if (asideLinks) {
     const incomingHtml =
-      `<section class='wk-aside-sec'>` +
-      `<h3 class='wk-aside-label'>Incoming backlinks (${backlinks.length})</h3>` +
+      `<section class='${css.asideSec}'>` +
+      `<h3 class='${css.asideLabel}'>Incoming backlinks (${backlinks.length})</h3>` +
       (backlinks.length > 0
-        ? `<div class='wk-aside-list'>` +
+        ? `<div class='${css.asideList}'>` +
           backlinks
             .map(
               (bl) =>
-                `<button type='button' class='wk-link-item' data-open-page='${esc(bl.pageId)}'>` +
-                `<div class='wk-link-item-head'><strong>${esc(bl.title)}</strong></div>` +
+                `<button type='button' class='${css.linkItem}' data-open-page='${esc(bl.pageId)}'>` +
+                `<div class='${css.linkItemHead}'><strong>${esc(bl.title)}</strong></div>` +
                 `<p>${esc(bl.snippet)}</p></button>`
             )
             .join('') +
           `</div>`
-        : `<p class='wk-empty-note'>No other pages link here yet.</p>`) +
+        : `<p class='${css.emptyNote}'>No other pages link here yet.</p>`) +
       `</section>`
 
     const outgoingHtml =
-      `<section class='wk-aside-sec'>` +
-      `<h3 class='wk-aside-label'>Outgoing links (${outgoingLabels.length})</h3>` +
+      `<section class='${css.asideSec}'>` +
+      `<h3 class='${css.asideLabel}'>Outgoing links (${outgoingLabels.length})</h3>` +
       (outgoingLabels.length > 0
-        ? `<div class='wk-aside-list'>` +
+        ? `<div class='${css.asideList}'>` +
           outgoingLabels
             .map((label) => {
               const target = resolvePageByTitle(label, rt.state.pages)
               if (target) {
                 return (
-                  `<button type='button' class='wk-link-item' data-open-page='${esc(target.id)}'>` +
+                  `<button type='button' class='${css.linkItem}' data-open-page='${esc(target.id)}'>` +
                   `<strong>${esc(target.title)}</strong>` +
                   `<p>${esc(target.folder)} · ${esc(STATUS_LABELS[target.status])}</p>` +
                   `</button>`
                 )
               }
               return (
-                `<div class='wk-link-item'>` +
-                `<div class='wk-link-item-head'><strong>${esc(label)}</strong>` +
-                `<button type='button' class='wk-text-action' data-create-missing='${esc(label)}'>+ Create</button></div>` +
+                `<div class='${css.linkItem}'>` +
+                `<div class='${css.linkItemHead}'><strong>${esc(label)}</strong>` +
+                `<button type='button' class='${css.textAction}' data-create-missing='${esc(label)}'>+ Create</button></div>` +
                 `<p>Missing page — click Create to draft it.</p></div>`
               )
             })
             .join('') +
           `</div>`
-        : `<p class='wk-empty-note'>Add [[Page Title]] in the editor to connect docs.</p>`) +
+        : `<p class='${css.emptyNote}'>Add [[Page Title]] in the editor to connect docs.</p>`) +
       `</section>`
 
     const mentionsHtml =
-      `<section class='wk-aside-sec'>` +
-      `<h3 class='wk-aside-label'>Unlinked mentions (${mentions.length})</h3>` +
+      `<section class='${css.asideSec}'>` +
+      `<h3 class='${css.asideLabel}'>Unlinked mentions (${mentions.length})</h3>` +
       (mentions.length > 0
-        ? `<div class='wk-aside-list'>` +
+        ? `<div class='${css.asideList}'>` +
           mentions
             .map(
               (m) =>
-                `<div class='wk-link-item'>` +
-                `<div class='wk-link-item-head'>` +
-                `<button type='button' class='wk-link' data-open-page='${esc(m.pageId)}'>${esc(m.title)}</button>` +
-                `<button type='button' class='wk-text-action' data-link-mention='${esc(m.pageId)}'>Link it</button>` +
+                `<div class='${css.linkItem}'>` +
+                `<div class='${css.linkItemHead}'>` +
+                `<button type='button' class='${css.link}' data-open-page='${esc(m.pageId)}'>${esc(m.title)}</button>` +
+                `<button type='button' class='${css.textAction}' data-link-mention='${esc(m.pageId)}'>Link it</button>` +
                 `</div>` +
                 `<p>${esc(m.snippet)}</p></div>`
             )
             .join('') +
           `</div>`
-        : `<p class='wk-empty-note'>No plain-text mentions found.</p>`) +
+        : `<p class='${css.emptyNote}'>No plain-text mentions found.</p>`) +
       `</section>`
 
     asideLinks.innerHTML = `${incomingHtml}${outgoingHtml}${mentionsHtml}`
@@ -805,16 +806,16 @@ function renderReader(rt: WikiRuntime): void {
 
   const staleBanner =
     page.status === 'stale'
-      ? `<div class='wk-stale-banner'>` +
+      ? `<div class='${css.staleBanner}'>` +
         `<div><strong>Needs review</strong><span>Last updated ${esc(formatShortDate(page.updatedAt))}. Verify accuracy before sharing.</span></div>` +
-        `<div class='wk-stale-actions'>` +
-        `<button type='button' class='wk-ghost-btn' data-set-view='edit'>Edit</button>` +
-        `<button type='button' class='wk-primary-btn' data-quick-verify='${esc(page.id)}'>Verify today</button>` +
+        `<div class='${css.staleActions}'>` +
+        `<button type='button' class='${css.ghostBtn}' data-set-view='edit'>Edit</button>` +
+        `<button type='button' class='${css.primaryBtn}' data-quick-verify='${esc(page.id)}'>Verify today</button>` +
         `</div></div>`
       : ''
 
   const bannerHtml = page.banner
-    ? `<figure class='wk-doc-banner'><img src='${esc(page.banner)}' alt='' /></figure>`
+    ? `<figure class='${css.docBanner}'><img src='${esc(page.banner)}' alt='' /></figure>`
     : ''
 
   const statusText =
@@ -823,33 +824,33 @@ function renderReader(rt: WikiRuntime): void {
       : `${STATUS_LABELS[page.status]} · ${formatShortDate(page.updatedAt)}`
 
   const headerHtml =
-    `<header class='wk-doc-header'>` +
-    `<div class='wk-doc-kicker'>` +
-    `<span class='wk-doc-space'>${esc(page.folder)}</span>` +
+    `<header class='${css.docHeader}'>` +
+    `<div class='${css.docKicker}'>` +
+    `<span class='${css.docSpace}'>${esc(page.folder)}</span>` +
     `<span aria-hidden='true'>·</span>` +
-    `<span class='wk-status-txt is-${page.status}'>${esc(statusText)}</span>` +
+    `<span class='${css.statusTxt} ${css[page.status] ?? css.isVerified}'>${esc(statusText)}</span>` +
     `<span aria-hidden='true'>·</span>` +
     `<span>${readMin} min read</span>` +
     `</div>` +
-    `<h1 class='wk-doc-title'>${esc(page.title)}</h1>` +
-    `<div class='wk-doc-byline'>` +
-    `<img src='${esc(author.avatar)}' alt='' referrerPolicy='no-referrer' class='wk-avatar xs${author.illus ? ' is-illus' : ''}' />` +
+    `<h1 class='${css.docTitle}'>${esc(page.title)}</h1>` +
+    `<div class='${css.docByline}'>` +
+    `<img src='${esc(author.avatar)}' alt='' referrerPolicy='no-referrer' class='${css.avatar} ${css.xs}${author.illus ? ` ${css.illus}` : ""}' />` +
     `<strong>${esc(author.name)}</strong>` +
     `<span aria-hidden='true'>·</span>` +
     `<span>${esc(author.role)}</span>` +
     `</div></header>`
 
-  const proseHtml = `<div class='wk-prose'>${renderMarkdownHtml(page.body, rt.state.pages)}</div>`
+  const proseHtml = `<div class='${css.prose}'>${renderMarkdownHtml(page.body, rt.state.pages)}</div>`
 
   const backlinksHtml =
     backlinks.length > 0
-      ? `<section class='wk-backlinks-foot'>` +
+      ? `<section class='${css.backlinksFoot}'>` +
         `<h3>Referenced by ${backlinks.length} ${backlinks.length === 1 ? 'page' : 'pages'}</h3>` +
-        `<div class='wk-bl-grid'>` +
+        `<div class='${css.blGrid}'>` +
         backlinks
           .map(
             (bl) =>
-              `<button type='button' class='wk-bl-card' data-open-page='${esc(bl.pageId)}'>` +
+              `<button type='button' class='${css.blCard}' data-open-page='${esc(bl.pageId)}'>` +
               `<strong>${esc(bl.title)}</strong>` +
               `<span>${esc(bl.snippet)}</span></button>`
           )
@@ -859,12 +860,12 @@ function renderReader(rt: WikiRuntime): void {
 
   const pagerHtml =
     prev || next
-      ? `<nav class='wk-pager' aria-label='Adjacent pages'>` +
+      ? `<nav class='${css.pager}' aria-label='Adjacent pages'>` +
         (prev
-          ? `<button type='button' class='wk-pager-btn' data-open-page='${esc(prev.id)}'><span>← Previous</span><strong>${esc(prev.title)}</strong></button>`
+          ? `<button type='button' class='${css.pagerBtn}' data-open-page='${esc(prev.id)}'><span>← Previous</span><strong>${esc(prev.title)}</strong></button>`
           : `<span></span>`) +
         (next
-          ? `<button type='button' class='wk-pager-btn is-next' data-open-page='${esc(next.id)}'><span>Next →</span><strong>${esc(next.title)}</strong></button>`
+          ? `<button type='button' class='${css.pagerBtn} ${css.next}' data-open-page='${esc(next.id)}'><span>Next →</span><strong>${esc(next.title)}</strong></button>`
           : `<span></span>`) +
         `</nav>`
       : ''
@@ -881,7 +882,7 @@ function updateScrollSpy(rt: WikiRuntime): void {
 
   const headings = Array.from(
     scroller.querySelectorAll<HTMLElement>(
-      '.wk-prose h2, .wk-prose h3'
+      `.${css.prose} h2, .${css.prose} h3`
     )
   )
   if (headings.length === 0) return
@@ -1045,7 +1046,7 @@ function updateSuggest(rt: WikiRuntime): void {
   box.innerHTML = items
     .map(
       (p, i) =>
-        `<button type='button' class='wk-suggest-item' role='option' aria-selected='${i === rt.suggestIndex ? 'true' : 'false'}' data-suggest-pick='${i}'>` +
+        `<button type='button' class='${css.suggestItem}' role='option' aria-selected='${i === rt.suggestIndex ? 'true' : 'false'}' data-suggest-pick='${i}'>` +
         `<strong>${esc(p.title)}</strong><small>${esc(p.folder)}</small></button>`
     )
     .join('')
@@ -1075,7 +1076,7 @@ function renderDiff(rt: WikiRuntime): void {
 
   const revs = page.revisions
   if (revs.length === 0) {
-    mount.innerHTML = `<p class='wk-empty-note'>No revisions saved yet.</p>`
+    mount.innerHTML = `<p class='${css.emptyNote}'>No revisions saved yet.</p>`
     return
   }
 
@@ -1121,12 +1122,12 @@ function renderDiff(rt: WikiRuntime): void {
 
   const toAuthor = getMember(rt, toRev.authorId)
   const metaHtml =
-    `<div class='wk-diff-meta-row'>` +
+    `<div class='${css.diffMetaRow}'>` +
     `<strong>${esc(toRev.id)}</strong> · ${esc(toAuthor.name)} on ${esc(formatShortDate(toRev.date))} — ${esc(toRev.note)}` +
     `</div>`
 
   if (diff.added === 0 && diff.removed === 0) {
-    mount.innerHTML = `${metaHtml}<p class='wk-empty-note'>No differences between the selected revisions. Save a new revision from the Edit view to compare changes.</p>`
+    mount.innerHTML = `${metaHtml}<p class='${css.emptyNote}'>No differences between the selected revisions. Save a new revision from the Edit view to compare changes.</p>`
     return
   }
 
@@ -1136,14 +1137,14 @@ function renderDiff(rt: WikiRuntime): void {
         const prefix =
           row.kind === 'add' ? '+' : row.kind === 'del' ? '−' : ' '
         return (
-          `<tr class='wk-diff-row is-${row.kind}'>` +
-          `<td class='wk-diff-num'>${row.a}</td>` +
-          `<td class='wk-diff-num'>${row.b}</td>` +
+          `<tr class='${css.diffRow} ${row.kind === "add" ? css.add : row.kind === "del" ? css.del : ""}'>` +
+          `<td class='${css.diffNum}'>${row.a}</td>` +
+          `<td class='${css.diffNum}'>${row.b}</td>` +
           `<td>${prefix} ${esc(row.txt)}</td></tr>`
         )
       })
       .join('')
-    mount.innerHTML = `${metaHtml}<table class='wk-diff-table'><tbody>${rowsHtml}</tbody></table>`
+    mount.innerHTML = `${metaHtml}<table class='${css.diffTable}'><tbody>${rowsHtml}</tbody></table>`
     return
   }
 
@@ -1152,32 +1153,32 @@ function renderDiff(rt: WikiRuntime): void {
   for (const row of diff.rows) {
     if (row.kind === 'ctx') {
       leftRows.push(
-        `<tr class='wk-diff-row'><td class='wk-diff-num'>${row.a}</td><td>${esc(row.txt)}</td></tr>`
+        `<tr class='${css.diffRow}'><td class='${css.diffNum}'>${row.a}</td><td>${esc(row.txt)}</td></tr>`
       )
       rightRows.push(
-        `<tr class='wk-diff-row'><td class='wk-diff-num'>${row.b}</td><td>${esc(row.txt)}</td></tr>`
+        `<tr class='${css.diffRow}'><td class='${css.diffNum}'>${row.b}</td><td>${esc(row.txt)}</td></tr>`
       )
     } else if (row.kind === 'del') {
       leftRows.push(
-        `<tr class='wk-diff-row is-del'><td class='wk-diff-num'>${row.a}</td><td>− ${esc(row.txt)}</td></tr>`
+        `<tr class='${css.diffRow} ${css.del}'><td class='${css.diffNum}'>${row.a}</td><td>− ${esc(row.txt)}</td></tr>`
       )
       rightRows.push(
-        `<tr class='wk-diff-row'><td class='wk-diff-num'></td><td> </td></tr>`
+        `<tr class='${css.diffRow}'><td class='${css.diffNum}'></td><td> </td></tr>`
       )
     } else {
       leftRows.push(
-        `<tr class='wk-diff-row'><td class='wk-diff-num'></td><td> </td></tr>`
+        `<tr class='${css.diffRow}'><td class='${css.diffNum}'></td><td> </td></tr>`
       )
       rightRows.push(
-        `<tr class='wk-diff-row is-add'><td class='wk-diff-num'>${row.b}</td><td>+ ${esc(row.txt)}</td></tr>`
+        `<tr class='${css.diffRow} ${css.add}'><td class='${css.diffNum}'>${row.b}</td><td>+ ${esc(row.txt)}</td></tr>`
       )
     }
   }
 
   mount.innerHTML =
-    `${metaHtml}<div class='wk-diff-side'>` +
-    `<table class='wk-diff-table'><tbody>${leftRows.join('')}</tbody></table>` +
-    `<table class='wk-diff-table'><tbody>${rightRows.join('')}</tbody></table>` +
+    `${metaHtml}<div class='${css.diffSide}'>` +
+    `<table class='${css.diffTable}'><tbody>${leftRows.join('')}</tbody></table>` +
+    `<table class='${css.diffTable}'><tbody>${rightRows.join('')}</tbody></table>` +
     `</div>`
 }
 
@@ -1228,7 +1229,7 @@ function renderGraph(rt: WikiRuntime): void {
     line.setAttribute('y1', String(a.y))
     line.setAttribute('x2', String(b.x))
     line.setAttribute('y2', String(b.y))
-    line.setAttribute('class', 'wk-g-edge')
+    line.setAttribute('class', css.gEdge)
     line.dataset.source = e.source
     line.dataset.target = e.target
     edgeGroup.append(line)
@@ -1240,9 +1241,9 @@ function renderGraph(rt: WikiRuntime): void {
   const nodeEls: SVGGElement[] = []
   for (const n of nodes) {
     const g = document.createElementNS(SVG_NS, 'g')
-    const classes = ['wk-g-node', `is-${n.status}`]
-    if (n.orphan) classes.push('is-orphan')
-    if (n.id === rt.activePageId) classes.push('is-focus')
+    const classes = [css.gNode, css[n.status] ?? css.isVerified]
+    if (n.orphan) classes.push(css.orphan)
+    if (n.id === rt.activePageId) classes.push(css.focus)
     g.setAttribute('class', classes.join(' '))
     g.setAttribute('transform', `translate(${n.x}, ${n.y})`)
     g.setAttribute('role', 'button')
@@ -1253,7 +1254,7 @@ function renderGraph(rt: WikiRuntime): void {
     const radius = Math.min(24, 11 + n.degree * 2.2)
     const circle = document.createElementNS(SVG_NS, 'circle')
     circle.setAttribute('r', String(radius))
-    circle.setAttribute('class', 'wk-g-circle')
+    circle.setAttribute('class', css.gCircle)
 
     const shortTitle =
       n.title.length > 26
@@ -1261,7 +1262,7 @@ function renderGraph(rt: WikiRuntime): void {
         : n.title
     const text = document.createElementNS(SVG_NS, 'text')
     text.setAttribute('y', String(radius + 16))
-    text.setAttribute('class', 'wk-g-label')
+    text.setAttribute('class', css.gLabel)
     text.textContent = shortTitle
 
     g.append(circle, text)
@@ -1272,19 +1273,19 @@ function renderGraph(rt: WikiRuntime): void {
 }
 
 function setGraphHighlight(svg: Element, focusId: string | null): void {
-  const edgeEls = svg.querySelectorAll<SVGLineElement>('.wk-g-edge')
-  const nodeEls = svg.querySelectorAll<SVGGElement>('.wk-g-node')
+  const edgeEls = svg.querySelectorAll<SVGLineElement>(`.${css.gEdge}`)
+  const nodeEls = svg.querySelectorAll<SVGGElement>(`.${css.gNode}`)
   if (!focusId) {
-    for (const l of edgeEls) l.classList.remove('is-dim', 'is-hi')
-    for (const g of nodeEls) g.classList.remove('is-dim')
+    for (const l of edgeEls) l.classList.remove(css.dim, css.hi)
+    for (const g of nodeEls) g.classList.remove(css.dim)
     return
   }
   const connected = new Set([focusId])
   for (const l of edgeEls) {
     const hit =
       l.dataset.source === focusId || l.dataset.target === focusId
-    l.classList.toggle('is-hi', hit)
-    l.classList.toggle('is-dim', !hit)
+    l.classList.toggle(css.hi, hit)
+    l.classList.toggle(css.dim, !hit)
     if (hit) {
       if (l.dataset.source) connected.add(l.dataset.source)
       if (l.dataset.target) connected.add(l.dataset.target)
@@ -1292,7 +1293,7 @@ function setGraphHighlight(svg: Element, focusId: string | null): void {
   }
   for (const g of nodeEls) {
     g.classList.toggle(
-      'is-dim',
+      css.dim,
       !connected.has(g.dataset.nodeId ?? '')
     )
   }
@@ -1301,7 +1302,7 @@ function setGraphHighlight(svg: Element, focusId: string | null): void {
 export function highlightGraphNode(ev: Event): void {
   const svg = ev.currentTarget as Element | null
   const node = (ev.target as Element | null)?.closest<SVGGElement>(
-    '.wk-g-node'
+    `.${css.gNode}`
   )
   if (svg && node?.dataset.nodeId) {
     setGraphHighlight(svg, node.dataset.nodeId)
@@ -1311,7 +1312,7 @@ export function highlightGraphNode(ev: Event): void {
 export function clearGraphHighlight(ev: Event): void {
   const svg = ev.currentTarget as Element | null
   const related = (ev as MouseEvent).relatedTarget as Element | null
-  if (svg && !related?.closest('.wk-g-node')) {
+  if (svg && !related?.closest(`.${css.gNode}`)) {
     setGraphHighlight(svg, null)
   }
 }
@@ -1319,7 +1320,7 @@ export function clearGraphHighlight(ev: Event): void {
 export function openGraphNode(ev: Event): void {
   const rt = activeWiki
   const node = (ev.target as Element | null)?.closest<SVGGElement>(
-    '.wk-g-node'
+    `.${css.gNode}`
   )
   if (rt && node?.dataset.nodeId) {
     openPage(rt, node.dataset.nodeId, 'read')
@@ -1331,7 +1332,7 @@ export function activateGraphNode(ev: Event): void {
   if (kev.key !== 'Enter' && kev.key !== ' ') return
   const rt = activeWiki
   const node = (ev.target as Element | null)?.closest<SVGGElement>(
-    '.wk-g-node'
+    `.${css.gNode}`
   )
   if (rt && node?.dataset.nodeId) {
     kev.preventDefault()
@@ -1527,15 +1528,15 @@ function renderPaletteList(rt: WikiRuntime, query: string): void {
   )
 
   if (rt.paletteEntries.length === 0) {
-    listEl.innerHTML = `<p class='wk-empty-note' style='padding:14px'>No matching pages or commands.</p>`
+    listEl.innerHTML = `<p class='${css.emptyNote}' style='padding:14px'>No matching pages or commands.</p>`
     return
   }
 
   listEl.innerHTML = rt.paletteEntries
     .map(
       (entry, idx) =>
-        `<button type='button' class='wk-pal-item' aria-selected='${idx === rt.paletteIndex ? 'true' : 'false'}' data-pal-pick='${idx}'>` +
-        `<div class='wk-pal-item-head'><strong>${esc(entry.title)}</strong><small>${esc(entry.meta)}</small></div>` +
+        `<button type='button' class='${css.palItem}' aria-selected='${idx === rt.paletteIndex ? 'true' : 'false'}' data-pal-pick='${idx}'>` +
+        `<div class='${css.palItemHead}'><strong>${esc(entry.title)}</strong><small>${esc(entry.meta)}</small></div>` +
         `<span>${esc(entry.snippet)}</span></button>`
     )
     .join('')
