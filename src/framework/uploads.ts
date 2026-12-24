@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { constants } from 'node:http2'
 import path from 'node:path'
 
@@ -19,10 +19,10 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
   gif: 'gif'
 }
 const KEY_PATTERN = /^[a-f0-9]{64}\.[a-z0-9]{1,10}$/
-const INLINE_KEY_PATTERN = /^[a-f0-9]{64}\.(jpg|png|webp|gif)$/
 const RESIZABLE_KEY_PATTERN = /^[a-f0-9]{64}\.(jpg|png|webp)$/
 const EXT_PATTERN = /^[a-z0-9]{1,10}$/
 const VARIANT_FILE_PATTERN = /^(\d+)\.webp$/
+const inFlightVariants = new Map<string, Promise<boolean>>()
 
 export interface UploadedFile {
   key: string
@@ -96,6 +96,50 @@ async function deleteIfExists(filePath: string): Promise<void> {
   }
 }
 
+async function writeFileAtomic(
+  dir: string,
+  target: string,
+  data: Uint8Array
+): Promise<void> {
+  mkdirSync(dir, { recursive: true })
+  const tempPath = `${target}.${crypto.randomUUID()}.tmp`
+
+  try {
+    await Bun.write(tempPath, data)
+    renameSync(tempPath, target)
+  } catch (error) {
+    rmSync(tempPath, { force: true })
+    throw error
+  }
+}
+
+async function generateVariant(
+  key: string,
+  width: number,
+  target: string
+): Promise<boolean> {
+  const source = Bun.file(originalPath(key))
+
+  if (!(await source.exists())) {
+    return false
+  }
+
+  const data = await source.bytes()
+  const metadata = await new Bun.Image(data, {
+    maxPixels: MAX_INPUT_PIXELS
+  }).metadata()
+  const encoded = await new Bun.Image(data, {
+    maxPixels: MAX_INPUT_PIXELS
+  })
+    .resize(Math.min(width, metadata.width))
+    .webp({ quality: 80 })
+    .bytes()
+
+  await writeFileAtomic(CACHE_DIR, target, encoded)
+
+  return true
+}
+
 export function uploadUrl(key: string, width?: number): string {
   return width === undefined
     ? `/uploads/${key}`
@@ -122,8 +166,7 @@ export async function upload(
   const target = originalPath(key)
 
   if (!(await Bun.file(target).exists())) {
-    mkdirSync(UPLOADS_DIR, { recursive: true })
-    await Bun.write(target, data)
+    await writeFileAtomic(UPLOADS_DIR, target, data)
   }
 
   const mimeType = image
@@ -157,55 +200,13 @@ export async function deleteUpload(key: string): Promise<boolean> {
   return existed
 }
 
-export async function serveUpload(
-  request: Request
-): Promise<Response> {
-  if (request.method !== 'GET') {
-    return new Response(null, {
-      status: constants.HTTP_STATUS_METHOD_NOT_ALLOWED,
-      headers: { Allow: 'GET' }
-    })
-  }
-
-  const key = (request as RouteRequest).params?.key ?? ''
-
-  if (!KEY_PATTERN.test(key)) {
-    return new Response(null, {
-      status: constants.HTTP_STATUS_NOT_FOUND
-    })
-  }
-
-  const file = Bun.file(originalPath(key))
-
-  if (!(await file.exists())) {
-    return new Response(null, {
-      status: constants.HTTP_STATUS_NOT_FOUND
-    })
-  }
-
-  const forceDownload =
-    !INLINE_KEY_PATTERN.test(key) ||
-    new URL(request.url).searchParams.has('download')
-
-  return new Response(file, {
-    status: constants.HTTP_STATUS_OK,
-    headers: {
-      'Cache-Control': 'public, max-age=31536000, immutable',
-      'X-Content-Type-Options': 'nosniff',
-      ...(forceDownload
-        ? { 'Content-Disposition': `attachment; filename="${key}"` }
-        : {})
-    }
-  })
-}
-
 export async function serveUploadVariant(
   request: Request
 ): Promise<Response> {
-  if (request.method !== 'GET') {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response(null, {
       status: constants.HTTP_STATUS_METHOD_NOT_ALLOWED,
-      headers: { Allow: 'GET' }
+      headers: { Allow: 'GET, HEAD' }
     })
   }
 
@@ -224,47 +225,34 @@ export async function serveUploadVariant(
   }
 
   const target = variantPath(key, width)
-  const cached = Bun.file(target)
 
-  if (await cached.exists()) {
-    return new Response(cached, {
+  if (!(await Bun.file(target).exists())) {
+    const flightKey = `${key}-${width}`
+    let job = inFlightVariants.get(flightKey)
+
+    if (!job) {
+      job = generateVariant(key, width, target).finally(() => {
+        inFlightVariants.delete(flightKey)
+      })
+      inFlightVariants.set(flightKey, job)
+    }
+
+    if (!(await job)) {
+      return new Response(null, {
+        status: constants.HTTP_STATUS_NOT_FOUND
+      })
+    }
+  }
+
+  return new Response(
+    request.method === 'HEAD' ? null : Bun.file(target),
+    {
       status: constants.HTTP_STATUS_OK,
       headers: {
         'Cache-Control': 'public, max-age=31536000, immutable',
         'Content-Type': 'image/webp',
         'X-Content-Type-Options': 'nosniff'
       }
-    })
-  }
-
-  const source = Bun.file(originalPath(key))
-
-  if (!(await source.exists())) {
-    return new Response(null, {
-      status: constants.HTTP_STATUS_NOT_FOUND
-    })
-  }
-
-  const data = await source.bytes()
-  const metadata = await new Bun.Image(data, {
-    maxPixels: MAX_INPUT_PIXELS
-  }).metadata()
-  const encoded = await new Bun.Image(data, {
-    maxPixels: MAX_INPUT_PIXELS
-  })
-    .resize(Math.min(width, metadata.width))
-    .webp({ quality: 80 })
-    .bytes()
-
-  mkdirSync(CACHE_DIR, { recursive: true })
-  await Bun.write(target, encoded)
-
-  return new Response(Bun.file(target), {
-    status: constants.HTTP_STATUS_OK,
-    headers: {
-      'Cache-Control': 'public, max-age=31536000, immutable',
-      'Content-Type': 'image/webp',
-      'X-Content-Type-Options': 'nosniff'
     }
-  })
+  )
 }

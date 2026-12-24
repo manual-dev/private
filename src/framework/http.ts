@@ -5,13 +5,11 @@ import {
   setServer
 } from './context.ts'
 import { actionHandler } from './handlers/action.ts'
-import { staticHandler } from './handlers/static.ts'
 import { viewHandler } from './handlers/view.tsx'
 import { websocketHandler } from './handlers/websocket.ts'
 import { getLanguage } from './i18n.ts'
 import {
   MAX_REQUEST_BODY_SIZE,
-  serveUpload,
   serveUploadVariant
 } from './uploads.ts'
 
@@ -23,8 +21,6 @@ import type { ViewEntry } from './jsx.ts'
 import type { Server } from 'bun'
 
 export interface HttpServerOptions {
-  staticDir?: string
-  publicDir?: string
   port?: number
   host?: string
 }
@@ -75,13 +71,6 @@ function isAllowedRequest(request: Request): boolean {
   return (
     !origin || URL.parse(origin)?.host === getRequestHost(request)
   )
-}
-
-function serveDir(dir: string, prefix: string): RouteHandler {
-  return async (request: Request) =>
-    isAllowedRequest(request)
-      ? withCsp(await staticHandler(request, dir, prefix))
-      : forbidden()
 }
 
 export async function runRequest(
@@ -173,8 +162,6 @@ function guardRoute(handler: RouteHandler): RouteHandler {
 }
 
 export function startHttpServer({
-  staticDir,
-  publicDir,
   port,
   host = '127.0.0.1'
 }: HttpServerOptions = {}): Server<undefined> {
@@ -183,13 +170,6 @@ export function startHttpServer({
     ...(port !== undefined ? { port } : {}),
     maxRequestBodySize: MAX_REQUEST_BODY_SIZE,
     routes: {
-      ...(staticDir
-        ? { '/static/*': serveDir(staticDir, '/static/') }
-        : {}),
-      ...(publicDir
-        ? { '/public/*': serveDir(publicDir, '/public/') }
-        : {}),
-      '/uploads/:key': guardRoute(serveUpload),
       '/uploads/:key/:file': guardRoute(serveUploadVariant),
       '/_ws': upgradeLiveSocket,
       ...createRoutes()

@@ -1,13 +1,12 @@
+import { ensureCaddy } from './caddy.ts'
 import {
   getContext,
   getRefererPath,
   getRequestHost
 } from './context.ts'
-import { staticHandler } from './handlers/static.ts'
 
 import { expect, mock, test } from 'bun:test'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import type { DocumentEntry, ViewEntry } from './jsx.ts'
@@ -174,133 +173,22 @@ test('imports any /public/ path as its URL string', async () => {
   expect(asset.default).toBe('/public/files/report.customext')
 })
 
-test('serves precompressed .zst assets when accepted and falls back otherwise', async () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'static-zst-test-'))
-
-  try {
-    const css =
-      'body { color: rebeccapurple; font-family: sans-serif; }'.repeat(
-        10
-      )
-    const cssPath = path.join(dir, 'app.css')
-
-    writeFileSync(cssPath, css)
-    writeFileSync(
-      `${cssPath}.zst`,
-      await Bun.zstdCompress(Buffer.from(css), { level: 19 })
-    )
-
-    const withZstd = await staticHandler(
-      new Request('http://localhost/static/app.css', {
-        headers: { 'accept-encoding': 'gzip, deflate, br, zstd' }
-      }),
-      dir,
-      '/static/'
-    )
-    const withoutZstd = await staticHandler(
-      new Request('http://localhost/static/app.css', {
-        headers: { 'accept-encoding': 'gzip, deflate' }
-      }),
-      dir,
-      '/static/'
-    )
-    const disabledZstd = await staticHandler(
-      new Request('http://localhost/static/app.css', {
-        headers: { 'accept-encoding': 'zstd;q=0, gzip' }
-      }),
-      dir,
-      '/static/'
-    )
-
-    expect(withZstd.status).toBe(200)
-    expect(withZstd.headers.get('content-encoding')).toBe('zstd')
-    expect(withZstd.headers.get('vary')).toBe('Accept-Encoding')
-    expect(withZstd.headers.get('content-type')).toContain('text/css')
-    expect(
-      new TextDecoder().decode(
-        Bun.zstdDecompressSync(
-          new Uint8Array(await withZstd.arrayBuffer())
-        )
-      )
-    ).toBe(css)
-
-    expect(withoutZstd.headers.get('content-encoding')).toBeNull()
-    expect(withoutZstd.headers.get('vary')).toBe('Accept-Encoding')
-    expect(withoutZstd.headers.get('content-type')).toContain(
-      'text/css'
-    )
-    expect(await withoutZstd.text()).toBe(css)
-
-    expect(disabledZstd.headers.get('content-encoding')).toBeNull()
-    expect(disabledZstd.headers.get('vary')).toBe('Accept-Encoding')
-    expect(await disabledZstd.text()).toBe(css)
-    expect(withoutZstd.headers.get('cache-control')).toBeNull()
-
-    const hashedPath = path.join(dir, 'app-abc12345.css')
-
-    writeFileSync(hashedPath, css)
-
-    const hashed = await staticHandler(
-      new Request('http://localhost/static/app-abc12345.css'),
-      dir,
-      '/static/'
-    )
-    const etag = hashed.headers.get('etag')
-
-    expect(hashed.headers.get('cache-control')).toBe(
-      'public, max-age=31536000, immutable'
-    )
-    expect(etag).toBeTruthy()
-
-    const notModified = await staticHandler(
-      new Request('http://localhost/static/app-abc12345.css', {
-        headers: { 'if-none-match': etag! }
-      }),
-      dir,
-      '/static/'
-    )
-
-    expect(notModified.status).toBe(304)
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
-})
-
-test('compresses view HTML with zstd when accepted and falls back otherwise', async () => {
-  const compressed = await routes['/'](
+test('delegates response compression to Caddy and varies views on Cookie', async () => {
+  const response = await routes['/'](
     new Request('http://localhost/', {
       headers: { 'accept-encoding': 'gzip, br, zstd' }
     })
   )
-  const plain = await routes['/'](
-    new Request('http://localhost/', {
-      headers: { 'accept-encoding': 'gzip, deflate' }
-    })
-  )
-  const disabled = await routes['/'](
-    new Request('http://localhost/', {
-      headers: { 'accept-encoding': 'zstd;q=0, gzip' }
-    })
-  )
-  const plainHtml = await plain.text()
 
-  expect(compressed.headers.get('content-encoding')).toBe('zstd')
-  expect(compressed.headers.get('vary')).toBe(
-    'Cookie, Accept-Encoding'
-  )
-  expect(compressed.headers.get('content-type')).toContain(
-    'text/html'
-  )
-  expect(
-    new TextDecoder().decode(
-      Bun.zstdDecompressSync(
-        new Uint8Array(await compressed.arrayBuffer())
-      )
-    )
-  ).toBe(plainHtml)
+  expect(response.headers.get('content-encoding')).toBeNull()
+  expect(response.headers.get('vary')).toBe('Cookie')
+  expect(response.headers.get('content-type')).toContain('text/html')
+})
 
-  expect(plain.headers.get('content-encoding')).toBeNull()
-  expect(plain.headers.get('vary')).toBe('Cookie, Accept-Encoding')
-  expect(disabled.headers.get('content-encoding')).toBeNull()
-  expect(await disabled.text()).toBe(plainHtml)
+test('returns the local pinned Caddy binary path', async () => {
+  const rootDir = path.resolve(import.meta.dir, '../..')
+  const binary = await ensureCaddy(rootDir)
+
+  expect(binary).toBe(path.resolve(rootDir, 'bin/caddy'))
+  expect(existsSync(binary)).toBe(true)
 })

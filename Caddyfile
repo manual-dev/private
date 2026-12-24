@@ -1,0 +1,70 @@
+{
+	admin off
+}
+
+{$CADDY_ADDRESS::3000} {
+	encode zstd gzip
+
+	header ?Content-Security-Policy "{$CSP_HEADER_VALUE:frame-ancestors 'self'}"
+	header ?X-Content-Type-Options "nosniff"
+
+	handle_path /static/* {
+		root * "{$STATIC_DIR:dist/static}"
+		@hashed path_regexp (^|/)(chunks/[a-z0-9]{8,}|[^/]+-[a-z0-9]{8,})\.(js|css|mjs|svg|map)$
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	handle_path /public/* {
+		root * "{$PUBLIC_DIR:src/app/public}"
+		file_server
+	}
+
+	handle /uploads/* {
+		route {
+			@upload_bad_method not method GET HEAD
+			header @upload_bad_method Allow "GET, HEAD"
+			respond @upload_bad_method 405
+
+			@upload_orig path_regexp upload_orig ^/uploads/([a-f0-9]{64}\.[a-z0-9]{1,10})$
+			handle @upload_orig {
+				root * "{$UPLOADS_DIR:data/uploads}"
+				header Cache-Control "public, max-age=31536000, immutable"
+				header X-Content-Type-Options "nosniff"
+				@download_param query download=*
+				@non_inline_upload not path_regexp \.(?:jpg|png|webp|gif)$
+				header @download_param Content-Disposition `attachment; filename="{re.upload_orig.1}"`
+				header @non_inline_upload Content-Disposition `attachment; filename="{re.upload_orig.1}"`
+				rewrite * /{re.upload_orig.1}
+				file_server
+			}
+
+			@upload_var path_regexp upload_var ^/uploads/([a-f0-9]{64}\.(?:jpg|png|webp))/(128|256|480|768|1280|1920)\.webp$
+			handle @upload_var {
+				@var_cached file {
+					root "{$UPLOADS_DIR:data/uploads}/cache"
+					try_files /{re.upload_var.1}-{re.upload_var.2}.webp
+				}
+				handle @var_cached {
+					root * "{$UPLOADS_DIR:data/uploads}/cache"
+					header Cache-Control "public, max-age=31536000, immutable"
+					header Content-Type "image/webp"
+					header X-Content-Type-Options "nosniff"
+					rewrite * /{re.upload_var.1}-{re.upload_var.2}.webp
+					file_server
+				}
+				handle {
+					reverse_proxy {$APP_UPSTREAM:127.0.0.1:3001}
+				}
+			}
+
+			handle {
+				respond 404
+			}
+		}
+	}
+
+	handle {
+		reverse_proxy {$APP_UPSTREAM:127.0.0.1:3001}
+	}
+}

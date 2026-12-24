@@ -12,29 +12,6 @@ const defaultStaticDir = resolve(rootDir, 'dist/static')
 const defaultManifestPath = resolve(rootDir, 'dist/manifest.json')
 const defaultClientEntry = resolve(frameworkDir, 'client/client.ts')
 const watchFilePattern = /\.(?:css|ts|tsx|js|jsx|mjs)$/
-const compressibleAssetPattern = '**/*.{js,css,mjs,svg}'
-
-async function compressStaticAssets(
-  staticDir: string
-): Promise<void> {
-  const files = [
-    ...new Bun.Glob(compressibleAssetPattern).scanSync(staticDir)
-  ]
-
-  await Promise.all(
-    files.map(async (rel) => {
-      const filePath = resolve(staticDir, rel)
-      const source = new Uint8Array(
-        await Bun.file(filePath).arrayBuffer()
-      )
-      const compressed = await Bun.zstdCompress(source, { level: 19 })
-
-      if (compressed.byteLength < source.byteLength) {
-        await Bun.write(`${filePath}.zst`, compressed)
-      }
-    })
-  )
-}
 
 function toLogicalUrl(entryPoint: string, viewsDir: string): string {
   const file = resolve(entryPoint)
@@ -150,10 +127,10 @@ export async function buildClientAssets(
     ...collectManifest(viewsResult.metafile?.outputs ?? {}, viewsDir)
   }
 
-  await Promise.all([
-    Bun.write(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`),
-    compressStaticAssets(staticDir)
-  ])
+  await Bun.write(
+    manifestPath,
+    `${JSON.stringify(manifest, null, 2)}\n`
+  )
 
   const inputs = new Set([
     ...Object.keys(clientResult.metafile?.inputs ?? {}),
