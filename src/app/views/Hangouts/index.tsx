@@ -1,20 +1,271 @@
+import { Icon } from '#ui'
 import { Window } from '../Window/index.tsx'
+import {
+  CURRENT_USER_ID,
+  INITIAL_ROOMS,
+  MEMBERS,
+  PRESENCE_MOODS,
+  QUICK_REACTIONS,
+  VIBE_FILTERS,
+  formatTimestamp,
+  serializeInitialData
+} from './data.ts'
 
-const QUICK_REACTIONS = [
-  '👏',
-  '❤️',
-  '😂',
-  '✨',
-  '🔥',
-  '🍿',
-  '🥹',
-  '🎧'
-]
+import type { ChatMessage, HangoutRoom } from './data.ts'
 
-const NINA_AVATAR =
-  'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200'
+export const route = '/hangouts'
+
+const TIMESTAMP_RE = /(\b\d{1,2}:\d{2}\b)/g
+
+function renderChatText(text: string) {
+  const parts = text.split(TIMESTAMP_RE)
+  return parts.map((part, idx) => {
+    if (idx % 2 === 1) {
+      return (
+        <button
+          key={`${part}-${idx}`}
+          type='button'
+          class='hg-ts-link'
+          data-jump-ts={part}
+          title={`Jump timeline to ${part}`}
+        >
+          {part}
+        </button>
+      )
+    }
+    return part
+  })
+}
+
+function getRoomTotal(room: HangoutRoom): number {
+  return room.viewers.length + room.quietCount + 1
+}
+
+function renderRoomRow(room: HangoutRoom, isActive: boolean) {
+  const total = getRoomTotal(room)
+  const statusLabel = room.intermission
+    ? 'Intermission'
+    : room.status === 'replay'
+      ? 'Replay'
+      : 'Live'
+  const avatars = room.viewers.slice(0, 3).map((id) => MEMBERS[id]).filter(Boolean)
+
+  return (
+    <button
+      key={room.id}
+      type='button'
+      class='hg-room-row'
+      data-open-room={room.id}
+      data-active={isActive ? 'true' : 'false'}
+    >
+      <div class='hg-r-thumb'>
+        <img
+          src={room.thumb}
+          alt=''
+          referrerPolicy='no-referrer'
+          loading='lazy'
+        />
+      </div>
+      <div class='hg-r-body'>
+        <div class='hg-r-meta'>
+          <span
+            class={`hg-r-status ${room.status === 'replay' || room.intermission ? 'is-muted' : 'is-live'}`}
+          >
+            {statusLabel}
+          </span>
+          <span aria-hidden='true'>·</span>
+          <span>{statusLabel === 'Live' && room.vibe === 'Live' ? 'Stream' : room.vibe}</span>
+          <span class='hg-r-spacer' />
+          <span class='hg-r-count'>{total}</span>
+        </div>
+        <strong class='hg-r-title'>{room.name}</strong>
+        <div class='hg-r-foot'>
+          <div
+            class='hg-avatar-stack sm'
+            aria-hidden='true'
+          >
+            {avatars.map((m) => (
+              <img
+                key={m.id}
+                src={m.avatar}
+                alt=''
+                referrerPolicy='no-referrer'
+                class={m.illus ? 'is-illus' : ''}
+              />
+            ))}
+          </div>
+          <span class='hg-r-track'>{room.nowPlaying}</span>
+        </div>
+      </div>
+    </button>
+  )
+}
+
+function renderInitialMessages(room: HangoutRoom) {
+  const items = room.messages
+  return items.map((msg: ChatMessage, idx: number) => {
+    if (msg.system) {
+      return (
+        <div
+          key={msg.id}
+          class='hg-msg is-system'
+        >
+          {msg.text}
+        </div>
+      )
+    }
+
+    const prev = idx > 0 ? items[idx - 1] : undefined
+    const grouped =
+      Boolean(prev) &&
+      !prev?.system &&
+      !msg.replyTo &&
+      prev?.authorId === msg.authorId
+
+    const author = (msg.authorId ? MEMBERS[msg.authorId] : undefined) ?? MEMBERS.nina
+    const isHost = msg.authorId === room.hostId
+    const replyTarget = msg.replyTo
+      ? items.find((m) => m.id === msg.replyTo || m.authorId === msg.replyTo)
+      : undefined
+    const replyAuthor = replyTarget?.authorId
+      ? (MEMBERS[replyTarget.authorId]?.name ?? 'Member')
+      : ''
+    const reactions = Object.entries(msg.reactions ?? {}).filter(
+      ([, count]) => count > 0
+    )
+
+    return (
+      <article
+        key={msg.id}
+        class={`hg-msg ${grouped ? 'is-grouped' : ''}`}
+        data-msg-id={msg.id}
+      >
+        <div class='hg-msg-gutter'>
+          {grouped ? (
+            <time class='hg-msg-time-hover'>{msg.time}</time>
+          ) : (
+            <button
+              type='button'
+              class='hg-av-btn'
+              data-open-member={author.id}
+              aria-label={`View ${author.name}'s card`}
+            >
+              <img
+                src={author.avatar}
+                alt={author.name}
+                referrerPolicy='no-referrer'
+                class={`hg-avatar sm ${author.illus ? 'is-illus' : ''}`}
+              />
+            </button>
+          )}
+        </div>
+        <div class='hg-msg-body'>
+          {!grouped && (
+            <div class='hg-msg-head'>
+              <button
+                type='button'
+                class='hg-msg-author'
+                data-open-member={author.id}
+              >
+                {author.name}
+              </button>
+              {isHost && <span class='hg-msg-role'>Host</span>}
+              <span aria-hidden='true'>·</span>
+              <time class='hg-msg-time'>{msg.time}</time>
+            </div>
+          )}
+
+          {replyTarget && (
+            <div class='hg-msg-quote'>
+              <span>{replyAuthor}</span>
+              <span class='hg-msg-quote-text'>
+                {replyTarget.text.slice(0, 56)}
+              </span>
+            </div>
+          )}
+
+          {msg.spoiler ? (
+            <button
+              type='button'
+              class='hg-msg-text is-spoiler'
+              data-reveal-spoiler={msg.id}
+              aria-label='Reveal spoiler message'
+            >
+              {msg.text}
+            </button>
+          ) : (
+            <p class='hg-msg-text'>{renderChatText(msg.text)}</p>
+          )}
+
+          {reactions.length > 0 && (
+            <div class='hg-msg-rx'>
+              {reactions.map(([emoji, count]) => (
+                <button
+                  key={emoji}
+                  type='button'
+                  class='hg-rx-chip'
+                  data-react-msg={`${msg.id}|${emoji}`}
+                  aria-pressed='false'
+                >
+                  <span>{emoji}</span>
+                  <span class='hg-rx-n'>{count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div class='hg-msg-tools'>
+          <button
+            type='button'
+            data-react-msg={`${msg.id}|❤️`}
+            title='Heart'
+            aria-label='React with heart'
+          >
+            ❤️
+          </button>
+          <button
+            type='button'
+            data-react-msg={`${msg.id}|👏`}
+            title='Clap'
+            aria-label='React with clap'
+          >
+            👏
+          </button>
+          <button
+            type='button'
+            data-reply-msg={msg.id}
+            title='Reply'
+            aria-label={`Reply to ${author.name}`}
+          >
+            <Icon
+              name='chat-circle'
+              size={13}
+            />
+          </button>
+        </div>
+      </article>
+    )
+  })
+}
 
 export function HangoutsView() {
+  const initialRoom = INITIAL_ROOMS[0]
+  const host = MEMBERS[initialRoom.hostId] ?? MEMBERS.maya
+  const me = MEMBERS[CURRENT_USER_ID] ?? MEMBERS.nina
+  const totalViewers = getRoomTotal(initialRoom)
+  const pct =
+    initialRoom.durationSec > 0
+      ? Math.min(1, initialRoom.elapsedSec / initialRoom.durationSec)
+      : 0
+  const initialPoll = initialRoom.polls[0]
+  const pollTotal = initialPoll
+    ? initialPoll.options.reduce((sum, o) => sum + o.votes, 0)
+    : 0
+  const seatAvatars = [me, ...initialRoom.viewers.map((id) => MEMBERS[id])]
+    .filter((m, idx, arr) => Boolean(m) && arr.findIndex((x) => x?.id === m?.id) === idx)
+    .slice(0, 4)
+
   return (
     <Window>
       <div
@@ -27,212 +278,188 @@ export function HangoutsView() {
         data-compact='false'
       >
         <div
-          class='lights-scrim'
+          id='hangouts-payload'
+          hidden
+          data-json={serializeInitialData()}
+        />
+
+        <div
+          class='hg-lights-scrim'
           id='hg-lights-scrim'
           aria-hidden='true'
         />
 
         <aside
-          class='rooms-pane'
+          class='hg-rooms-pane'
           id='hg-rooms-pane'
           aria-label='Hangout rooms'
         >
-          <header class='rooms-head'>
-            <div class='rh-brand'>
+          <header class='hg-pane-head'>
+            <div class='hg-ph-title'>
+              <h2>Hangouts</h2>
               <span
-                class='live-pulse'
-                aria-hidden='true'
-              />
-              <strong>Hangouts</strong>
+                class='hg-count'
+                id='hg-rooms-count'
+              >
+                {INITIAL_ROOMS.length}
+              </span>
             </div>
-            <span
-              class='rh-count'
-              id='hg-rooms-count'
-            >
-              6
-            </span>
             <button
               type='button'
-              class='close-rooms-btn'
+              class='hg-text-btn'
+              id='hg-admin-mode-btn'
+              aria-pressed='false'
+              title='Toggle host moderation controls'
+            >
+              Host mode
+            </button>
+            <button
+              type='button'
+              class='hg-icon-btn hg-mobile-close'
               id='hg-close-rooms-btn'
               aria-label='Close rooms drawer'
             >
-              ×
+              <Icon
+                name='x'
+                size={16}
+              />
             </button>
           </header>
 
-          <div class='rooms-search-wrap'>
-            <div class='rooms-search'>
-              <svg
-                width='13'
-                height='13'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='1.9'
-                stroke-linecap='round'
-                aria-hidden='true'
-              >
-                <circle
-                  cx='11'
-                  cy='11'
-                  r='7.5'
-                />
-                <path d='m20.5 20.5-4.1-4.1' />
-              </svg>
+          <div class='hg-rooms-controls'>
+            <div class='hg-search'>
+              <Icon
+                name='magnifying-glass'
+                size={14}
+              />
               <input
                 id='hg-room-search'
                 type='search'
-                placeholder='Find a watch party…'
+                placeholder='Search rooms, tracks, topics…'
                 aria-label='Filter hangout rooms'
               />
             </div>
 
             <div
-              class='vibe-filter'
+              class='hg-filter-tabs'
               id='hg-vibe-filter'
-              role='group'
-              aria-label='Filter by vibe'
+              role='tablist'
+              aria-label='Filter rooms by vibe'
             >
-              <button
-                type='button'
-                class='vf-chip'
-                data-vibe-filter='all'
-                data-active='true'
-              >
-                All
-              </button>
-              <button
-                type='button'
-                class='vf-chip'
-                data-vibe-filter='Live'
-              >
-                Live
-              </button>
-              <button
-                type='button'
-                class='vf-chip'
-                data-vibe-filter='Music'
-              >
-                Music
-              </button>
-              <button
-                type='button'
-                class='vf-chip'
-                data-vibe-filter='Nature'
-              >
-                Nature
-              </button>
-              <button
-                type='button'
-                class='vf-chip'
-                data-vibe-filter='Talk'
-              >
-                Talk
-              </button>
+              {VIBE_FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type='button'
+                  class='hg-ftab'
+                  role='tab'
+                  data-vibe-filter={f.id}
+                  aria-selected={f.id === 'all' ? 'true' : 'false'}
+                  data-active={f.id === 'all' ? 'true' : 'false'}
+                >
+                  {f.label}
+                </button>
+              ))}
             </div>
           </div>
 
           <div
-            class='rooms-scroll'
+            class='hg-rooms-scroll'
             id='hg-rooms-list'
-          />
+          >
+            {INITIAL_ROOMS.map((room, idx) => renderRoomRow(room, idx === 0))}
+          </div>
 
-          <footer class='rooms-foot'>
+          <footer class='hg-rooms-foot'>
             <button
               type='button'
-              class='rf-btn primary'
+              class='hg-primary-btn full'
               data-action='create-room'
             >
-              <svg
-                width='13'
-                height='13'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='2.2'
-                stroke-linecap='round'
-                aria-hidden='true'
-              >
-                <path d='M12 5v14M5 12h14' />
-              </svg>
-              <span>New room</span>
-            </button>
-            <button
-              type='button'
-              class='rf-btn'
-              id='hg-admin-mode-btn'
-              aria-pressed='false'
-              title='Toggle host/admin controls demo'
-            >
-              <span>Admin</span>
+              <Icon
+                name='plus'
+                size={14}
+              />
+              <span>Start a room</span>
             </button>
           </footer>
         </aside>
 
         <section
-          class='main-stage'
+          class='hg-stage-pane'
           id='hg-main-stage'
-          aria-label='Watch party stage'
+          aria-label='Screening room stage'
         >
-          <header class='stage-bar'>
-            <div class='sb-left'>
+          <header class='hg-stage-bar'>
+            <div class='hg-sb-left'>
               <button
                 type='button'
-                class='sb-icon mobile-rooms-btn'
+                class='hg-icon-btn hg-mobile-rooms-btn'
                 data-action='open-rooms'
                 aria-label='Open hangout rooms'
               >
-                <svg
-                  width='16'
-                  height='16'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  aria-hidden='true'
-                >
-                  <path d='M3 6h18M3 12h12M3 18h18' />
-                </svg>
+                <Icon
+                  name='list-bullets'
+                  size={17}
+                />
               </button>
 
-              <div class='active-room-head'>
-                <span
-                  class='arh-badge'
-                  id='hg-stage-status-badge'
-                  data-kind='live'
-                >
-                  <i
-                    class='live-dot'
-                    aria-hidden='true'
-                  />
-                  <span id='hg-stage-status-text'>WATCH PARTY</span>
-                </span>
+              <button
+                type='button'
+                class='hg-icon-btn hg-zen-desktop'
+                id='hg-zen-btn'
+                aria-pressed='false'
+                title='Focus stage (F)'
+                aria-label='Toggle focus mode'
+              >
+                <Icon
+                  name='sidebar-simple'
+                  size={16}
+                />
+              </button>
+
+              <div class='hg-stage-heading'>
+                <div class='hg-sh-eyebrow'>
+                  <span
+                    class='hg-sh-status is-live'
+                    id='hg-stage-status-text'
+                    data-kind='live'
+                  >
+                    Live
+                  </span>
+                  <span aria-hidden='true'>·</span>
+                  <span id='hg-stage-vibe'>
+                    {initialRoom.status === 'live' && initialRoom.vibe === 'Live'
+                      ? 'Stream'
+                      : initialRoom.vibe}
+                  </span>
+                  <span aria-hidden='true'>·</span>
+                  <span id='hg-stage-started'>{initialRoom.startedLabel}</span>
+                </div>
                 <h1
-                  class='arh-title'
+                  class='hg-sh-title'
                   id='hg-stage-room-title'
                 >
-                  Late-Night Lo-Fi Study Theater
+                  {initialRoom.name}
                 </h1>
               </div>
             </div>
 
-            <div class='sb-right'>
+            <div class='hg-sb-right'>
               <div
-                class='layout-tabs'
+                class='hg-layout-tabs'
                 id='hg-layout-tabs'
                 role='tablist'
-                aria-label='Theater layout'
+                aria-label='Stage layout'
               >
                 <span
-                  class='tab-glider'
+                  class='hg-tab-glider'
                   id='hg-layout-glider'
                   aria-hidden='true'
                 />
                 <button
                   type='button'
-                  class='lt-btn'
+                  class='hg-lt-btn'
+                  role='tab'
                   data-set-layout='side'
                   data-active='true'
                 >
@@ -240,14 +467,16 @@ export function HangoutsView() {
                 </button>
                 <button
                   type='button'
-                  class='lt-btn'
+                  class='hg-lt-btn'
+                  role='tab'
                   data-set-layout='below'
                 >
                   Below
                 </button>
                 <button
                   type='button'
-                  class='lt-btn'
+                  class='hg-lt-btn'
+                  role='tab'
                   data-set-layout='cinema'
                 >
                   Cinema
@@ -256,221 +485,125 @@ export function HangoutsView() {
 
               <button
                 type='button'
-                class='admin-cta'
+                class='hg-ghost-btn hg-admin-cta'
                 id='hg-open-yt-modal-btn'
-                title='Change YouTube live or video link'
+                title='Change stream link'
               >
-                <svg
-                  width='13'
-                  height='13'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='2'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' />
-                  <path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' />
-                </svg>
-                <span>Set YouTube</span>
+                <Icon
+                  name='link'
+                  size={14}
+                />
+                <span>Set stream</span>
               </button>
 
               <button
                 type='button'
-                class='sb-icon'
+                class='hg-icon-btn'
                 id='hg-lights-btn'
                 aria-pressed='false'
                 title='Dim lights (L)'
-                aria-label='Dim theater lights'
+                aria-label='Dim room lights'
               >
-                <svg
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <path d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z' />
-                </svg>
-              </button>
-
-              <button
-                type='button'
-                class='sb-icon prefs-trigger'
-                id='hg-prefs-trigger'
-                aria-expanded='false'
-                aria-controls='hg-prefs-popover'
-                title='Hangout preferences & privacy'
-                aria-label='Preferences and privacy'
-              >
-                <svg
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <path d='M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6' />
-                </svg>
-                <span
-                  class='me-vis-dot'
-                  id='hg-me-vis-dot'
-                  aria-hidden='true'
+                <Icon
+                  name='moon-stars'
+                  size={16}
                 />
               </button>
 
               <button
                 type='button'
-                class='sb-icon zen-desktop'
-                id='hg-zen-btn'
-                aria-pressed='false'
-                title='Expand stage (F)'
-                aria-label='Toggle full stage'
+                class='hg-icon-btn'
+                id='hg-prefs-trigger'
+                aria-expanded='false'
+                aria-controls='hg-prefs-popover'
+                title='Room preferences and privacy'
+                aria-label='Preferences and privacy'
               >
-                <svg
-                  class='ic-expand'
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <rect
-                    x='3'
-                    y='3'
-                    width='18'
-                    height='18'
-                    rx='3'
-                  />
-                  <path d='M9 3v18' />
-                </svg>
-                <svg
-                  class='ic-collapse'
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <rect
-                    x='3'
-                    y='3'
-                    width='18'
-                    height='18'
-                    rx='3'
-                  />
-                  <path d='M9 3v18M14 9l3 3-3 3' />
-                </svg>
+                <Icon
+                  name='sliders-horizontal'
+                  size={16}
+                />
               </button>
 
               <button
                 type='button'
-                class='sb-icon mobile-chat-btn'
+                class='hg-icon-btn hg-mobile-chat-btn'
                 data-action='open-chat'
-                aria-label='Open hangout chat'
+                aria-label='Open lounge chat'
               >
-                <svg
-                  width='16'
-                  height='16'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' />
-                </svg>
+                <Icon
+                  name='chat-circle'
+                  size={17}
+                />
               </button>
             </div>
           </header>
 
           <div
-            class='stage-scroll'
+            class='hg-stage-scroll'
             id='hg-stage-scroll'
           >
-            <div class='theater-wrap'>
+            <div class='hg-theater-wrap'>
               <section
-                class='theater-frame'
+                class='hg-theater-frame'
                 id='hg-theater-frame'
-                aria-label='Video watch party theater'
+                aria-label='Screening player'
               >
                 <div
-                  class='theater-glow'
-                  id='hg-theater-glow'
+                  class='hg-theater-glow'
                   aria-hidden='true'
                 />
-
                 <div
-                  class='screen-box'
+                  class='hg-screen-box'
                   id='hg-screen-box'
                 >
                   <div
-                    class='screen-curtain'
+                    class='hg-screen-curtain'
                     id='hg-screen-curtain'
                   >
                     <img
                       id='hg-curtain-img'
-                      src=''
-                      alt=''
-                      class='curtain-bg'
+                      src={initialRoom.thumb}
+                      alt={initialRoom.name}
+                      referrerPolicy='no-referrer'
+                      class='hg-curtain-bg'
                     />
                     <div
-                      class='curtain-scrim'
+                      class='hg-curtain-scrim'
                       aria-hidden='true'
                     />
-                    <div class='curtain-center'>
-                      <span
-                        class='curtain-kicker'
+                    <div class='hg-curtain-center'>
+                      <p
+                        class='hg-curtain-kicker'
                         id='hg-curtain-kicker'
                       >
-                        PRIVACY-ENHANCED EMBED
-                      </span>
-                      <h2 id='hg-curtain-title'>Ready to tune in</h2>
-                      <p id='hg-curtain-sub'>
-                        Loads straight from youtube-nocookie.com — zero
-                        tracking cookies before you click play.
+                        No-cookie screening · {initialRoom.nowPlaying}
                       </p>
-                      <div class='curtain-btns'>
+                      <h2 id='hg-curtain-title'>{initialRoom.name}</h2>
+                      <p
+                        class='hg-curtain-sub'
+                        id='hg-curtain-sub'
+                      >
+                        Loads directly from youtube-nocookie.com only when you
+                        click tune in.
+                      </p>
+                      <div class='hg-curtain-actions'>
                         <button
                           type='button'
-                          class='play-theater-btn'
+                          class='hg-primary-btn lg'
                           id='hg-tune-in-btn'
                         >
-                          <svg
-                            width='16'
-                            height='16'
-                            viewBox='0 0 24 24'
-                            fill='currentColor'
-                            aria-hidden='true'
-                          >
-                            <path d='M8 5.14v14l11-7-11-7Z' />
-                          </svg>
-                          <span>Tune in now</span>
+                          <Icon
+                            name='play'
+                            size={15}
+                            weight='fill'
+                          />
+                          <span>Tune in</span>
                         </button>
                         <a
-                          class='ghost-theater-link'
+                          class='hg-curtain-link'
                           id='hg-open-yt-external'
-                          href='#'
+                          href={`https://www.youtube.com/watch?v=${initialRoom.ytId}`}
                           target='_blank'
                           rel='noopener noreferrer'
                         >
@@ -481,36 +614,31 @@ export function HangoutsView() {
                   </div>
 
                   <div
-                    class='intermission-slate'
+                    class='hg-intermission'
                     id='hg-intermission-slate'
                     hidden
                   >
-                    <span
-                      class='im-dot'
-                      aria-hidden='true'
-                    />
                     <strong>Intermission</strong>
                     <p id='hg-intermission-note'>
-                      Grab tea or popcorn — next video starts in a
-                      moment.
+                      {initialRoom.intermissionNote}
                     </p>
                     <button
                       type='button'
-                      class='mini-pill-btn admin-only'
+                      class='hg-primary-btn hg-admin-only'
                       id='hg-end-intermission-btn'
                     >
-                      Resume stream
+                      Resume screening
                     </button>
                   </div>
 
                   <div
-                    class='embed-host'
+                    class='hg-embed-host'
                     id='hg-embed-host'
                     hidden
                   />
 
                   <div
-                    class='reaction-burst-layer'
+                    class='hg-burst-layer'
                     id='hg-reaction-burst-layer'
                     aria-hidden='true'
                   />
@@ -518,189 +646,273 @@ export function HangoutsView() {
               </section>
 
               <section
-                class='theater-deck'
-                aria-label='Room controls and reactions'
+                class='hg-timeline-bar'
+                aria-label='Screening timeline and moments'
               >
-                <div class='td-left'>
-                  <button
-                    type='button'
-                    class='host-pill'
-                    id='hg-stage-host-btn'
-                  >
-                    <img
-                      id='hg-stage-host-avatar'
-                      src=''
-                      alt=''
-                      class='avatar xs'
-                    />
-                    <span id='hg-stage-host-name'>Host</span>
-                  </button>
+                <div class='hg-tl-head'>
+                  <div class='hg-tl-now'>
+                    <button
+                      type='button'
+                      class='hg-tl-play'
+                      id='hg-sync-play-btn'
+                      aria-pressed='true'
+                      aria-label='Pause or resume room clock'
+                    >
+                      <Icon
+                        name='pause'
+                        size={13}
+                        weight='fill'
+                      />
+                    </button>
+                    <span
+                      class='hg-tl-time'
+                      id='hg-tl-time'
+                    >
+                      {formatTimestamp(initialRoom.elapsedSec)}
+                    </span>
+                    <span class='hg-tl-sep'>/</span>
+                    <span
+                      class='hg-tl-dur'
+                      id='hg-tl-dur'
+                    >
+                      {formatTimestamp(initialRoom.durationSec)}
+                    </span>
+                    <span aria-hidden='true'>·</span>
+                    <span
+                      class='hg-tl-track'
+                      id='hg-tl-track'
+                    >
+                      {initialRoom.nowPlaying}
+                    </span>
+                  </div>
 
-                  <button
-                    type='button'
-                    class='viewer-pill'
-                    id='hg-stage-viewers-btn'
-                    title='View people in room'
-                  >
-                    <i
-                      class='v-dot'
-                      aria-hidden='true'
-                    />
-                    <span id='hg-stage-viewer-count'>18 here</span>
-                  </button>
-
-                  <span
-                    class='yt-source-chip'
-                    id='hg-stage-yt-chip'
-                  >
-                    youtube-nocookie
-                  </span>
+                  <div class='hg-tl-actions'>
+                    <button
+                      type='button'
+                      class='hg-tl-btn'
+                      id='hg-resync-btn'
+                      title='Resync with room'
+                    >
+                      <Icon
+                        name='arrows-clockwise'
+                        size={13}
+                      />
+                      <span>Synced</span>
+                    </button>
+                    <button
+                      type='button'
+                      class='hg-tl-btn is-accent'
+                      id='hg-mark-moment-btn'
+                      title='Bookmark current moment (M)'
+                    >
+                      <Icon
+                        name='flag'
+                        size={13}
+                      />
+                      <span>Mark moment</span>
+                    </button>
+                    <button
+                      type='button'
+                      class='hg-tl-btn'
+                      id='hg-reload-embed-btn'
+                      hidden
+                    >
+                      Close player
+                    </button>
+                  </div>
                 </div>
 
                 <div
-                  class='td-center'
+                  class='hg-tl-rail'
+                  id='hg-tl-rail'
+                  role='slider'
+                  tabIndex={0}
+                  aria-label='Screening progress'
+                  aria-valuemin={0}
+                  aria-valuemax={initialRoom.durationSec}
+                  aria-valuenow={initialRoom.elapsedSec}
+                >
+                  <div
+                    class='hg-tl-fill'
+                    id='hg-tl-fill'
+                    style={{ transform: `scaleX(${pct})` }}
+                  />
+                  <div
+                    class='hg-tl-markers'
+                    id='hg-tl-markers'
+                  >
+                    {initialRoom.moments.map((mo) => {
+                      const pos = Math.min(
+                        99,
+                        Math.max(1, (mo.atSec / initialRoom.durationSec) * 100)
+                      )
+                      return (
+                        <button
+                          key={mo.id}
+                          type='button'
+                          class={`hg-tl-dot ${mo.shared ? 'is-shared' : 'is-private'}`}
+                          style={{ left: `${pos}%` }}
+                          data-jump-sec={String(mo.atSec)}
+                          title={`${formatTimestamp(mo.atSec)} — ${mo.label}`}
+                          aria-label={`Jump to ${formatTimestamp(mo.atSec)}: ${mo.label}`}
+                        />
+                      )
+                    })}
+                  </div>
+                </div>
+              </section>
+
+              <section
+                class='hg-presence-deck'
+                aria-label='Room presence and reactions'
+              >
+                <div class='hg-pd-left'>
+                  <button
+                    type='button'
+                    class='hg-presence-btn'
+                    id='hg-stage-viewers-btn'
+                    title='See who is in the room'
+                  >
+                    <div
+                      class='hg-avatar-stack md'
+                      aria-hidden='true'
+                    >
+                      {seatAvatars.map((m) => (
+                        <img
+                          key={m.id}
+                          src={m.avatar}
+                          alt=''
+                          referrerPolicy='no-referrer'
+                          class={m.illus ? 'is-illus' : ''}
+                        />
+                      ))}
+                    </div>
+                    <span class='hg-presence-text'>
+                      <strong id='hg-stage-viewer-count'>
+                        {totalViewers} here
+                      </strong>
+                      <span aria-hidden='true'>·</span>
+                      <span id='hg-stage-host-name'>Host: {host.name}</span>
+                    </span>
+                  </button>
+
+                  <label class='hg-mood-wrap'>
+                    <span class='sr-only'>Your room status</span>
+                    <select
+                      id='hg-my-mood-select'
+                      aria-label='Your room status'
+                    >
+                      {PRESENCE_MOODS.map((mood) => (
+                        <option
+                          key={mood}
+                          value={mood}
+                        >
+                          {mood}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div
+                  class='hg-pd-reactions'
                   role='group'
-                  aria-label='Send live reaction'
+                  aria-label='Send floating reaction'
                 >
                   {QUICK_REACTIONS.map((emoji) => (
                     <button
                       key={emoji}
                       type='button'
-                      class='rx-btn'
+                      class='hg-rx-btn'
                       data-send-reaction={emoji}
-                      aria-label={`React ${emoji}`}
+                      aria-label={`Send ${emoji}`}
                     >
                       {emoji}
                     </button>
                   ))}
                 </div>
 
-                <div class='td-right'>
+                <div class='hg-pd-right'>
                   <button
                     type='button'
-                    class='deck-icon-btn'
+                    class='hg-icon-btn'
                     id='hg-toggle-bursts-btn'
                     aria-pressed='true'
-                    title='Toggle floating emojis'
-                    aria-label='Toggle floating emoji reactions'
+                    title='Toggle floating reactions'
+                    aria-label='Toggle floating reactions'
                   >
-                    <svg
-                      width='14'
-                      height='14'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <circle
-                        cx='12'
-                        cy='12'
-                        r='9'
-                      />
-                      <path d='M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01' />
-                    </svg>
+                    <Icon
+                      name='smiley'
+                      size={16}
+                    />
                   </button>
-
                   <button
                     type='button'
-                    class='deck-icon-btn'
+                    class='hg-icon-btn'
                     id='hg-save-room-btn'
-                    aria-pressed='false'
-                    title='Bookmark room'
-                    aria-label='Bookmark room'
+                    aria-pressed='true'
+                    title='Save room'
+                    aria-label='Save room'
                   >
-                    <svg
-                      width='14'
-                      height='14'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <path d='m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z' />
-                    </svg>
+                    <Icon
+                      name='bookmark-simple'
+                      size={16}
+                    />
                   </button>
-
                   <button
                     type='button'
-                    class='deck-icon-btn'
+                    class='hg-icon-btn'
                     id='hg-copy-invite-btn'
-                    title='Copy room invite link'
+                    title='Copy invite link'
                     aria-label='Copy invite link'
                   >
-                    <svg
-                      width='14'
-                      height='14'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      stroke-width='1.9'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      aria-hidden='true'
-                    >
-                      <path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' />
-                      <path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' />
-                    </svg>
-                  </button>
-
-                  <button
-                    type='button'
-                    class='deck-pill-btn'
-                    id='hg-reload-embed-btn'
-                    hidden
-                    title='Reload or close embed'
-                  >
-                    Close player
+                    <Icon
+                      name='link'
+                      size={16}
+                    />
                   </button>
                 </div>
               </section>
 
               <div
-                class='admin-strip'
+                class='hg-host-strip'
                 id='hg-admin-strip'
               >
-                <div class='as-left'>
-                  <span class='as-tag'>ADMIN CONTROLS</span>
+                <div class='hg-hs-left'>
+                  <span class='hg-hs-label'>Host controls</span>
                   <button
                     type='button'
-                    class='as-btn primary'
+                    class='hg-hs-btn is-primary'
                     data-action='open-yt-modal'
                   >
-                    Change YouTube link
+                    Change stream
                   </button>
                   <button
                     type='button'
-                    class='as-btn'
+                    class='hg-hs-btn'
                     id='hg-admin-intermission-btn'
                     aria-pressed='false'
                   >
-                    Intermission slate
+                    Intermission
                   </button>
                   <button
                     type='button'
-                    class='as-btn'
+                    class='hg-hs-btn'
                     id='hg-admin-emoji-only-btn'
                     aria-pressed='false'
                   >
-                    Emoji-only chat
+                    Emoji-only
                   </button>
                   <button
                     type='button'
-                    class='as-btn'
+                    class='hg-hs-btn'
                     id='hg-admin-poll-btn'
                   >
                     New poll
                   </button>
                 </div>
-                <div class='as-right'>
-                  <label class='as-slow-lbl'>
+                <div class='hg-hs-right'>
+                  <label class='hg-hs-select'>
                     <span>Slow mode</span>
                     <select
                       id='hg-admin-slow-select'
@@ -713,7 +925,7 @@ export function HangoutsView() {
                   </label>
                   <button
                     type='button'
-                    class='as-btn danger'
+                    class='hg-hs-btn is-danger'
                     id='hg-admin-clear-chat-btn'
                   >
                     Clear chat
@@ -722,68 +934,111 @@ export function HangoutsView() {
               </div>
 
               <section
-                class='below-details'
-                aria-label='Watch party details'
+                class='hg-details'
+                aria-label='Screening details'
               >
                 <div
-                  class='bd-tabs'
+                  class='hg-details-tabs'
                   role='tablist'
                 >
                   <button
                     type='button'
-                    class='bd-tab'
-                    data-stage-tab='about'
+                    class='hg-dtab'
+                    role='tab'
+                    data-stage-tab='overview'
                     data-active='true'
                   >
-                    About &amp; Pins
+                    Overview
                   </button>
                   <button
                     type='button'
-                    class='bd-tab'
+                    class='hg-dtab'
+                    role='tab'
                     data-stage-tab='queue'
                   >
-                    Up Next{' '}
+                    Up Next
                     <span
-                      class='tab-badge'
+                      class='hg-tab-count'
                       id='hg-queue-count-badge'
                     >
-                      3
+                      {initialRoom.queue.length}
                     </span>
                   </button>
                   <button
                     type='button'
-                    class='bd-tab'
+                    class='hg-dtab'
+                    role='tab'
                     data-stage-tab='polls'
                   >
                     Polls
                   </button>
                   <button
                     type='button'
-                    class='bd-tab'
-                    data-stage-tab='notes'
+                    class='hg-dtab'
+                    role='tab'
+                    data-stage-tab='moments'
                   >
-                    My Notes
+                    Moments
+                    <span
+                      class='hg-tab-count'
+                      id='hg-moments-count-badge'
+                    >
+                      {initialRoom.moments.length}
+                    </span>
                   </button>
                 </div>
 
                 <div
-                  class='bd-panel'
-                  id='hg-stage-panel-about'
-                />
+                  class='hg-dpanel'
+                  id='hg-stage-panel-overview'
+                >
+                  <div class='hg-overview-grid'>
+                    <div class='hg-ov-col'>
+                      <h3>About this screening</h3>
+                      <p>{initialRoom.desc}</p>
+                      <div class='hg-ov-meta'>
+                        {initialRoom.topics.map((t, i) => (
+                          <span key={t}>
+                            {i > 0 ? ' · ' : ''}#{t}
+                          </span>
+                        ))}
+                        <span> · YouTube no-cookie</span>
+                      </div>
+                    </div>
+                    <div class='hg-ov-col'>
+                      <h3>Recent moments</h3>
+                      <div class='hg-ov-moments'>
+                        {initialRoom.moments.slice(0, 3).map((mo) => (
+                          <button
+                            key={mo.id}
+                            type='button'
+                            class='hg-moment-row'
+                            data-jump-sec={String(mo.atSec)}
+                          >
+                            <span class='hg-mo-ts'>
+                              {formatTimestamp(mo.atSec)}
+                            </span>
+                            <span class='hg-mo-lbl'>{mo.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
                 <div
-                  class='bd-panel'
+                  class='hg-dpanel'
                   id='hg-stage-panel-queue'
                   hidden
                 >
                   <form
-                    class='queue-add-form'
+                    class='hg-inline-form'
                     id='hg-queue-add-form'
                   >
                     <input
                       id='hg-queue-url-input'
                       type='text'
-                      placeholder='Suggest a YouTube link for Up Next…'
+                      placeholder='Paste a YouTube link for Up Next…'
                       aria-label='Suggest YouTube URL'
                       required
                     />
@@ -795,57 +1050,53 @@ export function HangoutsView() {
                     />
                     <button
                       type='submit'
-                      class='primary-pill'
+                      class='hg-primary-btn'
                     >
-                      Suggest
+                      Add to queue
                     </button>
                   </form>
                   <div
-                    class='queue-list'
+                    class='hg-queue-list'
                     id='hg-queue-list'
                   />
                 </div>
 
                 <div
-                  class='bd-panel'
+                  class='hg-dpanel'
                   id='hg-stage-panel-polls'
                   hidden
                 >
                   <div
-                    class='polls-stack'
+                    class='hg-polls-stack'
                     id='hg-stage-polls-list'
                   />
                 </div>
 
                 <div
-                  class='bd-panel'
-                  id='hg-stage-panel-notes'
+                  class='hg-dpanel'
+                  id='hg-stage-panel-moments'
                   hidden
                 >
-                  <p class='notes-hint'>
-                    Private watch-party notes stay strictly in your
-                    browser.
-                  </p>
                   <form
-                    class='stage-note-form'
+                    class='hg-inline-form is-note'
                     id='hg-stage-note-form'
                   >
                     <input
                       id='hg-stage-note-input'
                       type='text'
-                      placeholder='Jot a quick moment or quote from this watch party…'
-                      aria-label='Watch party note'
+                      placeholder='Save a thought at the current timestamp…'
+                      aria-label='Moment note'
                     />
                     <button
                       type='submit'
-                      class='primary-pill'
+                      class='hg-primary-btn'
                     >
-                      Save note
+                      Save moment
                     </button>
                   </form>
                   <div
-                    class='stage-notes-list'
-                    id='hg-stage-notes-list'
+                    class='hg-moments-list'
+                    id='hg-stage-moments-list'
                   />
                 </div>
               </section>
@@ -854,39 +1105,42 @@ export function HangoutsView() {
         </section>
 
         <aside
-          class='chat-pane'
+          class='hg-chat-pane'
           id='hg-chat-pane'
-          aria-label='Hangout chat and room members'
+          aria-label='Lounge chat and participants'
         >
-          <header class='chat-head'>
+          <header class='hg-chat-head'>
             <div
-              class='chat-tabs'
+              class='hg-chat-tabs'
               role='tablist'
             >
               <button
                 type='button'
-                class='chat-tab'
+                class='hg-ctab'
+                role='tab'
                 data-chat-tab='chat'
                 data-active='true'
               >
-                Chat
+                Lounge
               </button>
               <button
                 type='button'
-                class='chat-tab'
+                class='hg-ctab'
+                role='tab'
                 data-chat-tab='people'
               >
-                People{' '}
+                People
                 <span
-                  class='tab-badge'
+                  class='hg-tab-count'
                   id='hg-people-count-badge'
                 >
-                  18
+                  {totalViewers}
                 </span>
               </button>
               <button
                 type='button'
-                class='chat-tab'
+                class='hg-ctab'
+                role='tab'
                 data-chat-tab='queue'
               >
                 Queue
@@ -894,43 +1148,93 @@ export function HangoutsView() {
             </div>
             <button
               type='button'
-              class='close-chat-btn'
+              class='hg-icon-btn hg-mobile-close'
               id='hg-close-chat-btn'
               aria-label='Close chat drawer'
             >
-              ×
+              <Icon
+                name='x'
+                size={16}
+              />
             </button>
           </header>
 
           <div
-            class='chat-view'
+            class='hg-chat-view'
             id='hg-chat-panel-chat'
           >
             <div
-              class='pinned-bar'
+              class='hg-pinned-bar'
               id='hg-pinned-msg-bar'
-              hidden
-            />
-            <div
-              class='mini-poll-slot'
-              id='hg-mini-poll-slot'
-            />
+            >
+              <div class='hg-pb-copy'>
+                <span class='hg-pb-kicker'>Host note</span>
+                <p>{initialRoom.pinned}</p>
+              </div>
+              <button
+                type='button'
+                class='hg-icon-btn sm'
+                data-dismiss-pin='true'
+                aria-label='Dismiss host note'
+              >
+                <Icon
+                  name='x'
+                  size={13}
+                />
+              </button>
+            </div>
 
             <div
-              class='chat-messages'
+              class='hg-mini-poll'
+              id='hg-mini-poll-slot'
+            >
+              {initialPoll && (
+                <div class='hg-poll-card'>
+                  <div class='hg-pc-head'>
+                    <strong>{initialPoll.question}</strong>
+                    <span>{pollTotal} votes</span>
+                  </div>
+                  {initialPoll.options.map((opt, idx) => {
+                    const ratio = pollTotal > 0 ? opt.votes / pollTotal : 0
+                    const pctLabel = Math.round(ratio * 100)
+                    return (
+                      <button
+                        key={opt.label}
+                        type='button'
+                        class='hg-poll-opt'
+                        data-vote-poll={`${initialPoll.id}|${idx}`}
+                        aria-pressed='false'
+                      >
+                        <span
+                          class='hg-po-fill'
+                          style={{ transform: `scaleX(${ratio})` }}
+                        />
+                        <span class='hg-po-lbl'>{opt.label}</span>
+                        <span class='hg-po-pct'>{pctLabel}%</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div
+              class='hg-messages'
               id='hg-chat-messages'
               role='log'
               aria-live='polite'
-            />
+            >
+              {renderInitialMessages(initialRoom)}
+            </div>
 
             <div
-              class='chat-notice'
+              class='hg-mode-notice'
               id='hg-chat-mode-notice'
               hidden
             />
 
             <div
-              class='reply-preview'
+              class='hg-reply-preview'
               id='hg-reply-preview'
               hidden
             >
@@ -945,166 +1249,126 @@ export function HangoutsView() {
             </div>
 
             <form
-              class='chat-composer'
+              class='hg-composer'
               id='hg-chat-form'
             >
-              <div class='composer-tools'>
+              <div class='hg-composer-box'>
                 <button
                   type='button'
-                  class='ct-icon'
+                  class='hg-ct-btn'
                   id='hg-emoji-picker-btn'
                   aria-expanded='false'
                   aria-controls='hg-emoji-popover'
                   title='Insert emoji'
                   aria-label='Emoji picker'
                 >
-                  <svg
-                    width='16'
-                    height='16'
-                    viewBox='0 0 24 24'
-                    fill='none'
-                    stroke='currentColor'
-                    stroke-width='1.85'
-                    stroke-linecap='round'
-                    stroke-linejoin='round'
-                    aria-hidden='true'
-                  >
-                    <circle
-                      cx='12'
-                      cy='12'
-                      r='9'
-                    />
-                    <path d='M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01' />
-                  </svg>
+                  <Icon
+                    name='smiley'
+                    size={16}
+                  />
                 </button>
-
                 <button
                   type='button'
-                  class='ct-icon'
+                  class='hg-ct-btn'
                   id='hg-spoiler-toggle-btn'
                   aria-pressed='false'
-                  title='Mark message as spoiler'
+                  title='Mark as spoiler'
                   aria-label='Toggle spoiler blur'
                 >
-                  <svg
-                    width='15'
-                    height='15'
-                    viewBox='0 0 24 24'
-                    fill='none'
-                    stroke='currentColor'
-                    stroke-width='1.85'
-                    stroke-linecap='round'
-                    stroke-linejoin='round'
-                    aria-hidden='true'
-                  >
-                    <path d='M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z' />
-                    <path d='m2 2 20 20' />
-                  </svg>
+                  <Icon
+                    name='eye-slash'
+                    size={15}
+                  />
                 </button>
-
                 <input
                   id='hg-chat-input'
                   type='text'
-                  placeholder='Say something nice…'
-                  aria-label='Hangout chat message'
+                  placeholder='Write a note or timestamp (08:12)…'
+                  aria-label='Lounge chat message'
                   autocomplete='off'
                 />
-
                 <button
                   type='submit'
-                  class='send-btn'
+                  class='hg-send-btn'
                   id='hg-chat-send-btn'
                   aria-label='Send message'
                 >
-                  <svg
-                    width='15'
-                    height='15'
-                    viewBox='0 0 24 24'
-                    fill='none'
-                    stroke='currentColor'
-                    stroke-width='2'
-                    stroke-linecap='round'
-                    stroke-linejoin='round'
-                    aria-hidden='true'
-                  >
-                    <path d='m22 2-7 20-4-9-9-4Z' />
-                    <path d='M22 2 11 13' />
-                  </svg>
+                  <Icon
+                    name='paper-plane-right'
+                    size={14}
+                    weight='fill'
+                  />
                 </button>
               </div>
-
-              <div class='composer-sub'>
+              <div class='hg-composer-hint'>
                 <span id='hg-slow-cooldown-label'>
-                  Enter to send · respectful chat
+                  Enter to send · type mm:ss to link timeline
                 </span>
                 <span
                   id='hg-spoiler-active-hint'
                   hidden
                 >
-                  Spoiler blur ON
+                  Spoiler on
                 </span>
               </div>
             </form>
           </div>
 
           <div
-            class='chat-view'
+            class='hg-chat-view'
             id='hg-chat-panel-people'
             hidden
           >
-            <div class='people-scroll'>
-              <div class='people-opt-card'>
-                <label class='pref-row'>
-                  <span>Show my card in this room</span>
+            <div class='hg-people-scroll'>
+              <div class='hg-vis-row'>
+                <label class='hg-toggle-row'>
+                  <span>Show my presence in this room</span>
                   <input
                     type='checkbox'
                     id='hg-room-vis-toggle'
                     checked
                   />
                 </label>
-                <span class='poc-sub'>
-                  No follower counts or activity trails — compact cards
-                  only.
-                </span>
+                <p>No follower counts or history trails — quiet presence only.</p>
               </div>
               <div
-                class='people-list'
+                class='hg-people-list'
                 id='hg-people-list'
               />
             </div>
           </div>
 
           <div
-            class='chat-view'
+            class='hg-chat-view'
             id='hg-chat-panel-queue'
             hidden
           >
             <div
-              class='people-scroll'
+              class='hg-side-queue'
               id='hg-side-queue-list'
             />
           </div>
         </aside>
 
         <div
-          class='emoji-popover'
+          class='hg-popover hg-emoji-pop'
           id='hg-emoji-popover'
           hidden
           role='dialog'
           aria-label='Emoji picker'
         >
           <div
-            class='ep-cats'
+            class='hg-ep-cats'
             id='hg-emoji-cats'
           />
           <div
-            class='ep-grid'
+            class='hg-ep-grid'
             id='hg-emoji-grid'
           />
         </div>
 
         <div
-          class='member-card-pop'
+          class='hg-popover hg-member-pop'
           id='hg-member-card-pop'
           hidden
           role='dialog'
@@ -1112,36 +1376,39 @@ export function HangoutsView() {
         />
 
         <div
-          class='prefs-popover'
+          class='hg-popover hg-prefs-pop'
           id='hg-prefs-popover'
           hidden
           role='dialog'
-          aria-label='Hangout preferences and privacy'
+          aria-label='Preferences and privacy'
         >
-          <div class='tp-head'>
-            <strong>Your preferences</strong>
-            <span class='tp-sub'>Opt-out</span>
+          <div class='hg-pop-head'>
+            <strong>Room preferences</strong>
+            <span>Local only</span>
           </div>
-          <div class='priv-me'>
+          <div class='hg-pop-me'>
             <img
-              src={NINA_AVATAR}
-              alt=''
-              class='avatar md'
+              src={me.avatar}
+              alt={me.name}
+              referrerPolicy='no-referrer'
+              class='hg-avatar'
             />
             <div>
-              <strong>Nina Alvarez</strong>
-              <span>@nalvarez · Editor</span>
+              <strong>{me.name}</strong>
+              <span>
+                {me.handle} · {me.role}
+              </span>
             </div>
           </div>
-          <label class='pref-row'>
-            <span>Show my card in rooms</span>
+          <label class='hg-toggle-row'>
+            <span>Show my presence card</span>
             <input
               type='checkbox'
               id='hg-pref-show-card'
               checked
             />
           </label>
-          <label class='pref-row'>
+          <label class='hg-toggle-row'>
             <span>Floating emoji bursts</span>
             <input
               type='checkbox'
@@ -1149,15 +1416,15 @@ export function HangoutsView() {
               checked
             />
           </label>
-          <label class='pref-row'>
+          <label class='hg-toggle-row'>
             <span>Compact chat spacing</span>
             <input
               type='checkbox'
               id='hg-pref-compact-chat'
             />
           </label>
-          <label class='pref-row'>
-            <span>Auto-blur spoiler messages</span>
+          <label class='hg-toggle-row'>
+            <span>Auto-veil spoiler messages</span>
             <input
               type='checkbox'
               id='hg-pref-spoilers'
@@ -1167,7 +1434,7 @@ export function HangoutsView() {
         </div>
 
         <div
-          class='modal-backdrop'
+          class='hg-modal-backdrop'
           id='hg-yt-link-modal'
           hidden
           role='dialog'
@@ -1175,52 +1442,55 @@ export function HangoutsView() {
           aria-labelledby='hg-ytm-heading'
         >
           <form
-            class='nd-box'
+            class='hg-modal-box'
             id='hg-yt-link-form'
           >
-            <div class='nd-head'>
-              <h3 id='hg-ytm-heading'>Set YouTube watch-party link</h3>
+            <div class='hg-modal-head'>
+              <h3 id='hg-ytm-heading'>Set screening stream</h3>
               <button
                 type='button'
-                class='nd-close'
+                class='hg-icon-btn'
                 data-action='close-yt-modal'
                 aria-label='Close'
               >
-                ×
+                <Icon
+                  name='x'
+                  size={16}
+                />
               </button>
             </div>
-            <div class='nd-body'>
-              <label class='field-lbl'>
-                <span>YouTube live stream or video URL</span>
+            <div class='hg-modal-body'>
+              <label class='hg-field'>
+                <span>YouTube watch, live, or share link</span>
                 <input
                   id='hg-yt-url-input'
                   type='text'
-                  placeholder='https://www.youtube.com/watch?v=... or youtu.be/...'
+                  placeholder='https://www.youtube.com/watch?v=…'
                   required
                 />
               </label>
               <div
-                class='yt-parse-preview'
+                class='hg-yt-preview'
                 id='hg-yt-parse-preview'
               >
-                Paste any YouTube watch, live, embed, or share link.
+                Paste any YouTube watch, live, embed, or share URL.
               </div>
-              <div class='yt-presets-wrap'>
-                <span class='field-sub-lbl'>Quick curated streams</span>
+              <div class='hg-presets-wrap'>
+                <span class='hg-field-sub'>Curated presets</span>
                 <div
-                  class='yt-presets'
+                  class='hg-presets'
                   id='hg-yt-presets'
                 />
               </div>
-              <label class='field-lbl'>
-                <span>Host note / intermission message</span>
+              <label class='hg-field'>
+                <span>Intermission note</span>
                 <input
                   id='hg-yt-note-input'
                   type='text'
-                  placeholder='Welcome in! Grab a drink and drop a 👋'
+                  placeholder='Short note shown when screening pauses'
                 />
               </label>
-              <label class='pref-row'>
+              <label class='hg-toggle-row'>
                 <span>Use privacy-enhanced youtube-nocookie.com</span>
                 <input
                   type='checkbox'
@@ -1229,26 +1499,26 @@ export function HangoutsView() {
                 />
               </label>
             </div>
-            <div class='nd-foot'>
+            <div class='hg-modal-foot'>
               <button
                 type='button'
-                class='nd-cancel'
+                class='hg-ghost-btn'
                 data-action='close-yt-modal'
               >
                 Cancel
               </button>
               <button
                 type='submit'
-                class='nd-submit'
+                class='hg-primary-btn'
               >
-                Update theater
+                Update stream
               </button>
             </div>
           </form>
         </div>
 
         <div
-          class='modal-backdrop'
+          class='hg-modal-backdrop'
           id='hg-create-room-modal'
           hidden
           role='dialog'
@@ -1256,41 +1526,44 @@ export function HangoutsView() {
           aria-labelledby='hg-crm-heading'
         >
           <form
-            class='nd-box'
+            class='hg-modal-box'
             id='hg-create-room-form'
           >
-            <div class='nd-head'>
-              <h3 id='hg-crm-heading'>Create hangout room</h3>
+            <div class='hg-modal-head'>
+              <h3 id='hg-crm-heading'>Start a hangout room</h3>
               <button
                 type='button'
-                class='nd-close'
+                class='hg-icon-btn'
                 data-action='close-create-room'
                 aria-label='Close'
               >
-                ×
+                <Icon
+                  name='x'
+                  size={16}
+                />
               </button>
             </div>
-            <div class='nd-body'>
-              <label class='field-lbl'>
+            <div class='hg-modal-body'>
+              <label class='hg-field'>
                 <span>Room name</span>
                 <input
                   id='hg-cr-name'
                   type='text'
-                  placeholder='e.g. Friday Indie Film Screening'
+                  placeholder='e.g. Friday Indie Short Screening'
                   required
                 />
               </label>
-              <div class='nd-grid-2'>
-                <label class='field-lbl'>
+              <div class='hg-grid-2'>
+                <label class='hg-field'>
                   <span>Vibe</span>
                   <select id='hg-cr-vibe'>
-                    <option value='Live'>Live</option>
                     <option value='Music'>Music</option>
+                    <option value='Cinema'>Cinema</option>
                     <option value='Nature'>Nature</option>
-                    <option value='Talk'>Talk</option>
+                    <option value='Live'>Live</option>
                   </select>
                 </label>
-                <label class='field-lbl'>
+                <label class='hg-field'>
                   <span>Slow mode</span>
                   <select id='hg-cr-slow'>
                     <option value='0'>Off</option>
@@ -1299,35 +1572,35 @@ export function HangoutsView() {
                   </select>
                 </label>
               </div>
-              <label class='field-lbl'>
+              <label class='hg-field'>
                 <span>YouTube URL</span>
                 <input
                   id='hg-cr-yt-url'
                   type='text'
-                  placeholder='https://www.youtube.com/watch?v=...'
+                  placeholder='https://www.youtube.com/watch?v=…'
                   required
                 />
               </label>
-              <label class='field-lbl'>
-                <span>Room description</span>
+              <label class='hg-field'>
+                <span>Description</span>
                 <textarea
                   id='hg-cr-desc'
                   rows={2}
-                  placeholder='What are we watching together?'
+                  placeholder='What are we watching or listening to together?'
                 />
               </label>
             </div>
-            <div class='nd-foot'>
+            <div class='hg-modal-foot'>
               <button
                 type='button'
-                class='nd-cancel'
+                class='hg-ghost-btn'
                 data-action='close-create-room'
               >
                 Cancel
               </button>
               <button
                 type='submit'
-                class='nd-submit'
+                class='hg-primary-btn'
               >
                 Open room
               </button>
@@ -1336,7 +1609,7 @@ export function HangoutsView() {
         </div>
 
         <div
-          class='modal-backdrop'
+          class='hg-modal-backdrop'
           id='hg-poll-modal'
           hidden
           role='dialog'
@@ -1344,22 +1617,25 @@ export function HangoutsView() {
           aria-labelledby='hg-pm-heading'
         >
           <form
-            class='nd-box small'
+            class='hg-modal-box small'
             id='hg-poll-form'
           >
-            <div class='nd-head'>
-              <h3 id='hg-pm-heading'>Create watch-party poll</h3>
+            <div class='hg-modal-head'>
+              <h3 id='hg-pm-heading'>New room poll</h3>
               <button
                 type='button'
-                class='nd-close'
+                class='hg-icon-btn'
                 data-action='close-poll-modal'
                 aria-label='Close'
               >
-                ×
+                <Icon
+                  name='x'
+                  size={16}
+                />
               </button>
             </div>
-            <div class='nd-body'>
-              <label class='field-lbl'>
+            <div class='hg-modal-body'>
+              <label class='hg-field'>
                 <span>Question</span>
                 <input
                   id='hg-poll-q'
@@ -1368,7 +1644,7 @@ export function HangoutsView() {
                   required
                 />
               </label>
-              <label class='field-lbl'>
+              <label class='hg-field'>
                 <span>Options (one per line, 2–4 lines)</span>
                 <textarea
                   id='hg-poll-opts'
@@ -1380,17 +1656,17 @@ export function HangoutsView() {
                 />
               </label>
             </div>
-            <div class='nd-foot'>
+            <div class='hg-modal-foot'>
               <button
                 type='button'
-                class='nd-cancel'
+                class='hg-ghost-btn'
                 data-action='close-poll-modal'
               >
                 Cancel
               </button>
               <button
                 type='submit'
-                class='nd-submit'
+                class='hg-primary-btn'
               >
                 Post poll
               </button>
@@ -1399,48 +1675,35 @@ export function HangoutsView() {
         </div>
 
         <div
-          class='drawer-scrim'
+          class='hg-drawer-scrim'
           id='hg-scrim'
           hidden
         />
 
         <div
-          class='palette-backdrop'
+          class='hg-palette-backdrop'
           id='hg-palette'
           hidden
           role='dialog'
           aria-modal='true'
-          aria-label='Quick jump and commands'
+          aria-label='Hangout commands'
         >
-          <div class='palette-box'>
-            <div class='pal-input-row'>
-              <svg
-                width='16'
-                height='16'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='1.85'
-                stroke-linecap='round'
-                aria-hidden='true'
-              >
-                <circle
-                  cx='11'
-                  cy='11'
-                  r='7.5'
-                />
-                <path d='m20.5 20.5-4.1-4.1' />
-              </svg>
+          <div class='hg-palette-box'>
+            <div class='hg-pal-input-row'>
+              <Icon
+                name='magnifying-glass'
+                size={16}
+              />
               <input
                 id='hg-palette-input'
                 type='text'
-                placeholder='Jump to room, layout, admin tool, or theme…'
+                placeholder='Jump to room, layout, dim lights, or mark moment…'
                 aria-label='Command search'
               />
               <kbd>ESC</kbd>
             </div>
             <div
-              class='pal-list'
+              class='hg-pal-list'
               id='hg-palette-list'
             />
           </div>
@@ -1449,7 +1712,5 @@ export function HangoutsView() {
     </Window>
   )
 }
-
-export const route = '/hangouts'
 
 export default HangoutsView
