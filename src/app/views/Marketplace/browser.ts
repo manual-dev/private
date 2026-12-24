@@ -370,7 +370,8 @@ function renderBrowseStage(
   root
     .querySelectorAll<HTMLButtonElement>('[data-view]')
     .forEach((tab) => {
-      const active = !state.detailId && tab.dataset.view === state.view
+      const active =
+        !state.detailId && tab.dataset.view === state.view
       tab.classList.toggle('is-active', active)
       tab.setAttribute('aria-selected', active ? 'true' : 'false')
     })
@@ -558,14 +559,19 @@ function renderDetailView(
           ? 'Back to Ledger'
           : 'Back to Marketplace'
 
-  const related = state.listings
-    .filter(
-      (l) =>
-        l.id !== item.id &&
-        l.mode !== 'iso' &&
-        (l.category === item.category || l.sellerId === item.sellerId)
-    )
-    .slice(0, 3)
+  const primaryRelated = state.listings.filter(
+    (l) =>
+      l.id !== item.id &&
+      l.mode !== 'iso' &&
+      (l.category === item.category || l.sellerId === item.sellerId)
+  )
+  const fallbackRelated = state.listings.filter(
+    (l) =>
+      l.id !== item.id &&
+      l.mode !== 'iso' &&
+      !primaryRelated.some((p) => p.id === l.id)
+  )
+  const related = [...primaryRelated, ...fallbackRelated].slice(0, 3)
 
   wrap.hidden = false
   wrap.innerHTML = `
@@ -765,7 +771,10 @@ function renderDetailView(
   `
 }
 
-function renderBagDrawer(root: HTMLElement, state: MarketState): void {
+function renderBagDrawer(
+  root: HTMLElement,
+  state: MarketState
+): void {
   const body = el(root, 'mk-bag-body')
   if (!body) return
   const summary = computeBagSummary(
@@ -1342,7 +1351,9 @@ function initMarketplace(): (() => void) | undefined {
         )
         state.bag = state.bag.filter((b) => b.listingId !== delId)
         state.savedIds.delete(delId)
-        state.compareIds = state.compareIds.filter((id) => id !== delId)
+        state.compareIds = state.compareIds.filter(
+          (id) => id !== delId
+        )
         state.pendingDeleteId = ''
         state.detailId = ''
         state.listings = mergeListings(

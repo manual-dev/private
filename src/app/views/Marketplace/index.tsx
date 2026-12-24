@@ -428,8 +428,8 @@ export function MarketplaceView() {
                   class='mk-intro-sub'
                   id='mk-intro-sub'
                 >
-                  Honest condition notes, fair-price checks, trades, and
-                  DRM-free digital work.
+                  Honest condition notes, fair-price checks, trades,
+                  and DRM-free digital work.
                 </p>
               </div>
               <div

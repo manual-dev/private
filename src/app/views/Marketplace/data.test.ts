@@ -62,10 +62,18 @@ describe('Marketplace data helpers', () => {
     expect(iso.length).toBe(4)
 
     expect(
-      filterAndSortListings(SEED_LISTINGS, { ...base, mode: 'digital' }, 'grid').length
+      filterAndSortListings(
+        SEED_LISTINGS,
+        { ...base, mode: 'digital' },
+        'grid'
+      ).length
     ).toBe(3)
     expect(
-      filterAndSortListings(SEED_LISTINGS, { ...base, city: 'Tbilisi' }, 'grid').length
+      filterAndSortListings(
+        SEED_LISTINGS,
+        { ...base, city: 'Tbilisi' },
+        'grid'
+      ).length
     ).toBe(2)
     expect(
       filterAndSortListings(
@@ -87,11 +95,17 @@ describe('Marketplace data helpers', () => {
       { ...base, sort: 'price-asc' },
       'list'
     )
-    expect(asc[0]!.priceUsd).toBeLessThanOrEqual(asc[asc.length - 1]!.priceUsd)
+    expect(asc[0]!.priceUsd).toBeLessThanOrEqual(
+      asc[asc.length - 1]!.priceUsd
+    )
   })
 
   test('computeBagSummary calculates shipping vs digital totals', () => {
-    const digitalOnly = computeBagSummary(DEFAULT_BAG, SEED_LISTINGS, 'USD')
+    const digitalOnly = computeBagSummary(
+      DEFAULT_BAG,
+      SEED_LISTINGS,
+      'USD'
+    )
     expect(digitalOnly.count).toBe(1)
     expect(digitalOnly.subtotalUsd).toBe(16)
     expect(digitalOnly.shippingUsd).toBe(0)
@@ -112,11 +126,20 @@ describe('Marketplace data helpers', () => {
 
   test('relative time, word-snapped excerpt, and initial serialization work cleanly', () => {
     const nowMs = new Date(TODAY_REF_ISO).getTime()
-    expect(formatRelativeTime('2026-12-23T17:30:00Z', nowMs)).toBe('30m ago')
-    expect(formatRelativeTime('2026-12-23T14:00:00Z', nowMs)).toBe('4h ago')
-    expect(formatRelativeTime('2026-12-21T18:00:00Z', nowMs)).toBe('2d ago')
+    expect(formatRelativeTime('2026-12-23T17:30:00Z', nowMs)).toBe(
+      '30m ago'
+    )
+    expect(formatRelativeTime('2026-12-23T14:00:00Z', nowMs)).toBe(
+      '4h ago'
+    )
+    expect(formatRelativeTime('2026-12-21T18:00:00Z', nowMs)).toBe(
+      '2d ago'
+    )
 
-    const ex = extractExcerpt('One two three four five six seven eight nine', 18)
+    const ex = extractExcerpt(
+      'One two three four five six seven eight nine',
+      18
+    )
     expect(ex.endsWith('…')).toBe(true)
     expect(ex).not.toContain('fo…')
 

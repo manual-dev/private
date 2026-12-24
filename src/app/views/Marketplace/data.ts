@@ -1,4 +1,5 @@
-export type ListingMode = 'sale' | 'trade' | 'free' | 'digital' | 'iso'
+export type ListingMode =
+  'sale' | 'trade' | 'free' | 'digital' | 'iso'
 export type ListingCategory =
   | 'keyboards'
   | 'audio'
@@ -8,12 +9,7 @@ export type ListingCategory =
   | 'print'
   | 'software'
 export type ConditionGrade =
-  | 'mint'
-  | 'like-new'
-  | 'good'
-  | 'well-loved'
-  | 'parts'
-  | 'drm-free'
+  'mint' | 'like-new' | 'good' | 'well-loved' | 'parts' | 'drm-free'
 export type FulfillmentType = 'pickup' | 'shipping' | 'digital'
 export type CurrencyCode = 'USD' | 'EUR' | 'GBP'
 export type MarketView = 'grid' | 'list' | 'iso' | 'saved'
@@ -128,10 +124,18 @@ export const MODE_META: Record<
   { label: string; short: string; icon: string }
 > = {
   sale: { label: 'For sale', short: 'Sale', icon: 'tag' },
-  trade: { label: 'Trade', short: 'Trade', icon: 'arrows-left-right' },
+  trade: {
+    label: 'Trade',
+    short: 'Trade',
+    icon: 'arrows-left-right'
+  },
   free: { label: 'Free', short: 'Free', icon: 'leaf' },
   digital: { label: 'Digital', short: 'DRM-free', icon: 'package' },
-  iso: { label: 'Wanted (ISO)', short: 'ISO', icon: 'magnifying-glass' }
+  iso: {
+    label: 'Wanted (ISO)',
+    short: 'ISO',
+    icon: 'magnifying-glass'
+  }
 }
 
 export const CATEGORY_META: Record<
@@ -151,12 +155,27 @@ export const CONDITION_META: Record<
   ConditionGrade,
   { label: string; hint: string }
 > = {
-  mint: { label: 'Mint', hint: 'Unopened or zero visible wear' },
-  'like-new': { label: 'Like new', hint: 'Barely used, clean surfaces' },
-  good: { label: 'Good', hint: 'Honest normal wear, fully working' },
-  'well-loved': { label: 'Well-loved', hint: 'Visible scuffs, solid function' },
-  parts: { label: 'For parts', hint: 'Needs repair or salvage use' },
-  'drm-free': { label: 'DRM-free', hint: 'Offline installer or open file' }
+  'mint': { label: 'Mint', hint: 'Unopened or zero visible wear' },
+  'like-new': {
+    label: 'Like new',
+    hint: 'Barely used, clean surfaces'
+  },
+  'good': {
+    label: 'Good',
+    hint: 'Honest normal wear, fully working'
+  },
+  'well-loved': {
+    label: 'Well-loved',
+    hint: 'Visible scuffs, solid function'
+  },
+  'parts': {
+    label: 'For parts',
+    hint: 'Needs repair or salvage use'
+  },
+  'drm-free': {
+    label: 'DRM-free',
+    hint: 'Offline installer or open file'
+  }
 }
 
 export const CITIES = [
@@ -169,12 +188,12 @@ export const CITIES = [
 ] as const
 
 export const SAFE_PICKUP_SPOTS: Record<string, string> = {
-  Tbilisi: 'Fabrika Courtyard Table, Marjanishvili',
-  London: 'Clerkenwell Green Bench, Farringdon',
+  'Tbilisi': 'Fabrika Courtyard Table, Marjanishvili',
+  'London': 'Clerkenwell Green Bench, Farringdon',
   'New York': 'DUMBO Reading Loft, Brooklyn',
-  Berlin: 'Kreuzberg Project Space, Kottbusser Tor',
-  Lisbon: 'Príncipe Real Library Annex',
-  Tokyo: 'Shinjuku East Exit Plaza'
+  'Berlin': 'Kreuzberg Project Space, Kottbusser Tor',
+  'Lisbon': 'Príncipe Real Library Annex',
+  'Tokyo': 'Shinjuku East Exit Plaza'
 }
 
 export const SELLERS: Record<string, Seller> = {
@@ -281,18 +300,12 @@ export const LISTING_IMAGES = {
     'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1100&q=82',
   monitor:
     'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=1100&q=82',
-  lamp:
-    'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=1100&q=82',
-  zine:
-    'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=1100&q=82',
-  game:
-    'https://images.unsplash.com/photo-1672872476232-da16b45c9001?auto=format&fit=crop&w=1100&q=82',
-  type:
-    'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1100&q=82',
-  tape:
-    'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=1100&q=82',
-  film:
-    'https://images.unsplash.com/photo-1495121553079-4c61bcce1894?auto=format&fit=crop&w=1100&q=82',
+  lamp: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=1100&q=82',
+  zine: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=1100&q=82',
+  game: 'https://images.unsplash.com/photo-1672872476232-da16b45c9001?auto=format&fit=crop&w=1100&q=82',
+  type: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1100&q=82',
+  tape: 'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=1100&q=82',
+  film: 'https://images.unsplash.com/photo-1495121553079-4c61bcce1894?auto=format&fit=crop&w=1100&q=82',
   deskBox:
     'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=1100&q=82'
 }
@@ -315,13 +328,15 @@ export const SEED_LISTINGS: Listing[] = [
     postedAt: '2026-12-23T14:20:00Z',
     year: 2024,
     usage: 'Light studio use (~8 months)',
-    flaws: 'Faint thumb shine on left side of the spacebar; otherwise spotless.',
+    flaws:
+      'Faint thumb shine on left side of the spacebar; otherwise spotless.',
     included: [
       'Original box & manual',
       'Braided coiled USB-C cable',
       'Factory rubber mat pad'
     ],
-    provenance: 'Bought new from PFU Europe; stabilizers gently lubed with Tribosys 3203.',
+    provenance:
+      'Bought new from PFU Europe; stabilizers gently lubed with Tribosys 3203.',
     images: [LISTING_IMAGES.keyboard, LISTING_IMAGES.keyboardAlt],
     description:
       'Whisper-quiet Topre domes tuned for late-night writing rooms. Only moving it on because I settled on a split ergo layout for travel.',
@@ -356,13 +371,15 @@ export const SEED_LISTINGS: Listing[] = [
     postedAt: '2026-12-23T11:00:00Z',
     year: 2026,
     usage: 'Instant offline download (2.4 GB)',
-    flaws: 'No cloud save daemon included — stores plain save files locally.',
+    flaws:
+      'No cloud save daemon included — stores plain save files locally.',
     included: [
       'macOS, Linux & Windows offline installers',
       'Original synth soundtrack (FLAC)',
       'Digital artbook PDF'
     ],
-    provenance: 'Published directly by Kurogane Interactive · verified 45fps handheld.',
+    provenance:
+      'Published directly by Kurogane Interactive · verified 45fps handheld.',
     license: 'Lifetime personal offline license · zero launcher',
     checksum: 'sha256:8f4e91c0...b2a7d1',
     images: [LISTING_IMAGES.game],
@@ -400,7 +417,8 @@ export const SEED_LISTINGS: Listing[] = [
       'B+W weather-sealing UV filter',
       '2x NP-W126S batteries & rope strap'
     ],
-    provenance: 'Single owner from Map Camera Shinjuku; sensor & EVF clean.',
+    provenance:
+      'Single owner from Map Camera Shinjuku; sensor & EVF clean.',
     images: [LISTING_IMAGES.camera, LISTING_IMAGES.cameraAlt],
     description:
       'Kept in a padded sling for evening street photography. Selling simply to fund a medium-format darkroom enlarger.',
@@ -428,7 +446,8 @@ export const SEED_LISTINGS: Listing[] = [
       'Thunderbolt 3 cable (65W PD)',
       'Hotkey Puck G2 & original stand'
     ],
-    provenance: 'Used exclusively for low-brightness color & daylight theme testing.',
+    provenance:
+      'Used exclusively for low-brightness color & daylight theme testing.',
     images: [LISTING_IMAGES.monitor],
     description:
       'Crisp matte anti-glare coating that handles both warm espresso dark modes and sunlit Broadsheet paper themes effortlessly. Local pickup only so you can inspect the panel live.',
@@ -450,13 +469,15 @@ export const SEED_LISTINGS: Listing[] = [
     postedAt: '2026-12-22T09:40:00Z',
     year: 2021,
     usage: 'Regular editing use (~2 yrs)',
-    flaws: 'Hairline paint wear on left gimbal screw; fresh earpads installed.',
+    flaws:
+      'Hairline paint wear on left gimbal screw; fresh earpads installed.',
     included: [
       'Yaxi velvet earpads (installed)',
       'Original 1/4" screw adapter',
       'Soft travel pouch'
     ],
-    provenance: 'Classic foldable studio workhorse; coiled cable strain relief intact.',
+    provenance:
+      'Classic foldable studio workhorse; coiled cable strain relief intact.',
     images: [LISTING_IMAGES.headphones],
     description:
       'Reliable neutral monitoring pair with upgraded velvet pads for long listening sessions. Tested across both channels before listing.',
@@ -479,14 +500,16 @@ export const SEED_LISTINGS: Listing[] = [
     postedAt: '2026-12-21T18:30:00Z',
     year: 2020,
     usage: 'Desk-bound, battery holds 12h+',
-    flaws: 'Slight yellowing on the ochre encoder cap; OLED display has zero burn-in.',
+    flaws:
+      'Slight yellowing on the ochre encoder cap; OLED display has zero burn-in.',
     included: [
       'Analog Cases hard shell',
       'Decksaver smoked cover',
       'Original USB-mini charging cable'
     ],
     provenance: 'Firmware 246 installed; all keys bounce evenly.',
-    tradeFor: 'Open to partial trade for a stereo tape delay or 27" matte display.',
+    tradeFor:
+      'Open to partial trade for a stereo tape delay or 27" matte display.',
     images: [LISTING_IMAGES.synth],
     description:
       'Beloved four-track sketchpad that travelled nowhere outside my apartment. Includes protective hard case and cover so it ships safely.',
@@ -510,7 +533,8 @@ export const SEED_LISTINGS: Listing[] = [
     usage: 'Home office lamp',
     flaws: 'Short superficial scratch on the weighted base rim.',
     included: ['2700K warm high-CRI LED bulb', 'EU Type-C plug'],
-    provenance: 'Original spring-balance aluminum arm; holds tension solidly.',
+    provenance:
+      'Original spring-balance aluminum arm; holds tension solidly.',
     images: [LISTING_IMAGES.lamp],
     description:
       'Iconic balanced task lamp throwing calm indirect light across paper notes and mechanical keyboards.',
@@ -533,8 +557,12 @@ export const SEED_LISTINGS: Listing[] = [
     year: 2025,
     usage: 'Read once, stored flat',
     flaws: 'None — crisp corners, zero annotations.',
-    included: ['9 numbered booklets (A5/B5)', 'Acid-free archival sleeve'],
-    provenance: 'Collected at Brooklyn Art Book Fair & Tempo print swaps.',
+    included: [
+      '9 numbered booklets (A5/B5)',
+      'Acid-free archival sleeve'
+    ],
+    provenance:
+      'Collected at Brooklyn Art Book Fair & Tempo print swaps.',
     images: [LISTING_IMAGES.zine],
     description:
       'Nine independent essays and layout experiments covering editorial grids, variable optical sizing, and calm web systems.',
@@ -555,7 +583,11 @@ export const SEED_LISTINGS: Listing[] = [
     year: 2026,
     usage: 'Direct download (42 MB)',
     flaws: 'Cyrillic glyphs slated for v1.2 free update.',
-    included: ['Variable serif & mono fonts', 'Figma & CSS tokens', 'Print specimen PDF'],
+    included: [
+      'Variable serif & mono fonts',
+      'Figma & CSS tokens',
+      'Print specimen PDF'
+    ],
     provenance: 'Independent foundry release by Hana Sato.',
     license: 'Commercial indie license (up to 5 seats)',
     checksum: 'sha256:31a8f7c4...9d0e22',
@@ -579,8 +611,13 @@ export const SEED_LISTINGS: Listing[] = [
     year: 2026,
     usage: '48 lossless loops (680 MB)',
     flaws: 'Includes gentle analog cassette hiss by design.',
-    included: ['48 WAV/FLAC loops', 'Ableton & Octatrack slices', 'Liner notes'],
-    provenance: 'Recorded live during December listening sessions in Tbilisi.',
+    included: [
+      '48 WAV/FLAC loops',
+      'Ableton & Octatrack slices',
+      'Liner notes'
+    ],
+    provenance:
+      'Recorded live during December listening sessions in Tbilisi.',
     license: 'CC-BY-4.0 royalty-free for personal & indie projects',
     checksum: 'sha256:6b2c0d19...e4f81a',
     images: [LISTING_IMAGES.tape],
@@ -602,10 +639,16 @@ export const SEED_LISTINGS: Listing[] = [
     postedAt: '2026-12-19T10:15:00Z',
     year: 1982,
     usage: 'CLA & fresh light seals (2025)',
-    flaws: 'Light brassing on bottom plate; meter runs accurately on 1.35V adapter.',
-    included: ['50mm f/1.8 Zuiko MC lens', 'MR-9 voltage adapter', 'Leather wrist strap'],
+    flaws:
+      'Light brassing on bottom plate; meter runs accurately on 1.35V adapter.',
+    included: [
+      '50mm f/1.8 Zuiko MC lens',
+      'MR-9 voltage adapter',
+      'Leather wrist strap'
+    ],
     provenance: 'Serviced by Oficina Analógica Lisbon last spring.',
-    tradeFor: 'Compact field recorder (Zoom H5 / Sony PCM) or small desktop synth.',
+    tradeFor:
+      'Compact field recorder (Zoom H5 / Sony PCM) or small desktop synth.',
     images: [LISTING_IMAGES.film],
     description:
       'Mechanical all-metal classic with a huge bright viewfinder. Looking for a fair straight swap rather than cash.',
@@ -625,9 +668,15 @@ export const SEED_LISTINGS: Listing[] = [
     postedAt: '2026-12-18T14:00:00Z',
     year: 2025,
     usage: 'Leftovers from studio keyboard builds',
-    flaws: 'Partial Cherry/MT3 sets — great for 60% boards or macro pads.',
-    included: ['2 partial PBT keycap trays', '1 matte beige USB-C cable', 'Wire puller'],
-    provenance: 'Community pass-it-on shelf — free to anyone who will put them to use.',
+    flaws:
+      'Partial Cherry/MT3 sets — great for 60% boards or macro pads.',
+    included: [
+      '2 partial PBT keycap trays',
+      '1 matte beige USB-C cable',
+      'Wire puller'
+    ],
+    provenance:
+      'Community pass-it-on shelf — free to anyone who will put them to use.',
     images: [LISTING_IMAGES.deskBox],
     description:
       'Cleaning out the workshop shelf before year-end. Happy to leave it at the Fabrika courtyard table during the next salon.',
@@ -645,9 +694,11 @@ export const SEED_LISTINGS: Listing[] = [
     city: 'Berlin',
     sellerId: 'daniel',
     postedAt: '2026-12-23T09:15:00Z',
-    flaws: 'Minor cosmetic casing scuffs totally fine — just zero dead pixels.',
+    flaws:
+      'Minor cosmetic casing scuffs totally fine — just zero dead pixels.',
     included: ['Power cable & stand preferred'],
-    provenance: 'Buying for a home coding setup; can pick up around Kreuzberg.',
+    provenance:
+      'Buying for a home coding setup; can pick up around Kreuzberg.',
     images: [LISTING_IMAGES.monitor],
     description:
       'Looking for an anti-glare monitor with single-cable USB-C power delivery (60W+). Flexible on brand — Dell UltraSharp, BenQ, or LG all welcome.',
@@ -667,7 +718,8 @@ export const SEED_LISTINGS: Listing[] = [
     flaws: 'Missing windscreen okay; clean mic capsules essential.',
     included: ['Recorder + SD card preferred'],
     provenance: 'Cash or trade against tape packs & studio gear.',
-    tradeFor: 'Cash up to $450 or trade with BenQ PD2725U + difference.',
+    tradeFor:
+      'Cash up to $450 or trade with BenQ PD2725U + difference.',
     images: [LISTING_IMAGES.tape],
     description:
       'Recording courtyard acoustics and rainy tram rides for Winter Tape Loops Vol. 4.',
@@ -686,7 +738,8 @@ export const SEED_LISTINGS: Listing[] = [
     postedAt: '2026-12-21T08:10:00Z',
     flaws: 'Marginalia or dog-eared pages genuinely welcome.',
     included: ['Single issues or small bundles'],
-    provenance: 'Building a small shared reading shelf at the London meetup.',
+    provenance:
+      'Building a small shared reading shelf at the London meetup.',
     images: [LISTING_IMAGES.zine],
     description:
       'Hunting small-run print booklets about readable interfaces, sustainable web craft, and independent publishing.',
@@ -703,9 +756,11 @@ export const SEED_LISTINGS: Listing[] = [
     city: 'Tokyo',
     sellerId: 'hana',
     postedAt: '2026-12-19T22:00:00Z',
-    flaws: 'Broken PCB or missing stabilizers totally fine for modding.',
+    flaws:
+      'Broken PCB or missing stabilizers totally fine for modding.',
     included: ['Case + plate minimum'],
-    provenance: 'Weekend soldering practice & switch acoustics comparison.',
+    provenance:
+      'Weekend soldering practice & switch acoustics comparison.',
     images: [LISTING_IMAGES.keyboardAlt],
     description:
       'Looking for an inexpensive aluminum tray or switch tester to compare silent tactile switches.',
@@ -714,7 +769,9 @@ export const SEED_LISTINGS: Listing[] = [
 ]
 
 export const DEFAULT_SAVED = ['mk-1', 'mk-3', 'mk-8']
-export const DEFAULT_BAG: BagItem[] = [{ listingId: 'mk-2', fulfillment: 'digital' }]
+export const DEFAULT_BAG: BagItem[] = [
+  { listingId: 'mk-2', fulfillment: 'digital' }
+]
 export const DEFAULT_COMPARE: string[] = []
 
 const HTML_ESCAPE_RE = /[&<>"']/g
@@ -748,7 +805,8 @@ export function formatListingPrice(
 ): string {
   if (item.mode === 'free') return 'Free'
   if (item.mode === 'trade') return 'Trade'
-  if (item.mode === 'iso') return `Up to ${formatMoney(item.priceUsd, currency)}`
+  if (item.mode === 'iso')
+    return `Up to ${formatMoney(item.priceUsd, currency)}`
   return formatMoney(item.priceUsd, currency)
 }
 
@@ -756,7 +814,10 @@ export function formatRelativeTime(
   iso: string,
   nowMs: number = new Date(TODAY_REF_ISO).getTime()
 ): string {
-  const diffMin = Math.max(1, Math.round((nowMs - new Date(iso).getTime()) / 60000))
+  const diffMin = Math.max(
+    1,
+    Math.round((nowMs - new Date(iso).getTime()) / 60000)
+  )
   if (diffMin < 60) return `${diffMin}m ago`
   const diffH = Math.round(diffMin / 60)
   if (diffH < 24) return `${diffH}h ago`
@@ -819,14 +880,18 @@ export function filterAndSortListings(
     } else if (item.mode === 'iso') {
       return false
     }
-    if (filters.category !== 'all' && item.category !== filters.category) {
+    if (
+      filters.category !== 'all' &&
+      item.category !== filters.category
+    ) {
       return false
     }
     if (filters.city !== 'all') {
       if (item.city !== filters.city) return false
     }
     if (filters.fulfillment !== 'all') {
-      if (!item.fulfillment.includes(filters.fulfillment)) return false
+      if (!item.fulfillment.includes(filters.fulfillment))
+        return false
     }
     if (filters.belowTypicalOnly) {
       if (assessPrice(item).tone !== 'good') return false
@@ -861,7 +926,9 @@ export function filterAndSortListings(
           : assessPrice(x).tone === 'fair'
             ? 1
             : 0
-      return score(b) - score(a) || b.postedAt.localeCompare(a.postedAt)
+      return (
+        score(b) - score(a) || b.postedAt.localeCompare(a.postedAt)
+      )
     }
     return b.postedAt.localeCompare(a.postedAt)
   })
@@ -911,7 +978,10 @@ export function computeBagSummary(
   }
 }
 
-export function extractExcerpt(text: string, maxChars: number = 120): string {
+export function extractExcerpt(
+  text: string,
+  maxChars: number = 120
+): string {
   const clean = text.trim().replace(/\s+/g, ' ')
   if (clean.length <= maxChars) return clean
   const sliced = clean.slice(0, maxChars)
