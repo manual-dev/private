@@ -1,11 +1,12 @@
 import { Icon } from '#ui'
 import { Window } from '../Window/index.tsx'
 import {
-  ACTIVE_MEMBER_IDS,
+  ARRIVAL_POSTS,
   COMPOSER_PHOTO_PRESETS,
-  COMPOSER_TAGS,
   CURRENT_USER_ID,
   MEMBERS,
+  MEMBER_LIST,
+  ONLINE_MEMBER_IDS,
   SOCIAL_POSTS,
   SUGGESTED_FOLLOW_IDS,
   TRENDING_TOPICS
@@ -16,10 +17,67 @@ import type { SocialMember, SocialPost } from './data.ts'
 export const route = '/social'
 
 const MAX_POST_LENGTH = 280
-const RING_RADIUS = 9
+const RING_RADIUS = 8.5
 const RING_CIRCUMFERENCE = Number(
   (2 * Math.PI * RING_RADIUS).toFixed(2)
 )
+const TOKEN_SPLIT_RE = /([#@][a-zA-Z0-9_-]+)/g
+const TAG_EXTRACT_RE = /#([a-zA-Z0-9_-]+)/g
+
+function findMemberByHandle(handle: string): SocialMember | undefined {
+  const lower = handle.toLowerCase()
+  return MEMBER_LIST.find((m) => m.handle.toLowerCase() === lower)
+}
+
+function extractInlineTags(post: SocialPost): string[] {
+  const tags = new Set<string>()
+  const sources = [
+    post.text,
+    ...(post.threadNotes?.map((note) => note.text) ?? [])
+  ]
+  for (const text of sources) {
+    TAG_EXTRACT_RE.lastIndex = 0
+    let match = TAG_EXTRACT_RE.exec(text)
+    while (match) {
+      tags.add(match[1].toLowerCase())
+      match = TAG_EXTRACT_RE.exec(text)
+    }
+  }
+  return Array.from(tags)
+}
+
+function renderRichText(text: string): unknown[] {
+  const parts = text.split(TOKEN_SPLIT_RE)
+  return parts.map((part) => {
+    if (part.startsWith('#') && part.length > 1) {
+      const tag = part.slice(1).toLowerCase()
+      return (
+        <button
+          type='button'
+          class='soc-inline-token'
+          data-filter-tag={tag}
+        >
+          {part}
+        </button>
+      )
+    }
+    if (part.startsWith('@') && part.length > 1) {
+      const member = findMemberByHandle(part)
+      if (member) {
+        return (
+          <button
+            type='button'
+            class='soc-inline-token soc-inline-mention'
+            data-open-profile={member.id}
+          >
+            {part}
+          </button>
+        )
+      }
+    }
+    return part
+  })
+}
 
 function MemberAvatar({
   member,
@@ -77,27 +135,42 @@ function PostMedia({
       data-post-media={post.id}
     >
       {photos.map((photo, index) => (
-        <button
-          type='button'
-          class='soc-photo-btn'
-          data-lightbox-open=''
-          data-post-id={post.id}
-          data-photo-index={String(index)}
-          data-src={photo.src}
-          data-caption={photo.caption}
-          data-meta={photo.meta ?? ''}
-          data-author={authorName}
-          aria-label={`View photo: ${photo.caption}`}
-        >
-          <img
-            src={photo.src}
-            alt={photo.alt}
-            loading='lazy'
-          />
+        <div class='soc-photo-frame'>
+          <button
+            type='button'
+            class='soc-photo-btn'
+            data-lightbox-open=''
+            data-post-id={post.id}
+            data-photo-index={String(index)}
+            data-src={photo.src}
+            data-caption={photo.caption}
+            data-alt={photo.alt}
+            data-meta={photo.meta ?? ''}
+            data-author={authorName}
+            aria-label={`View photo: ${photo.caption}`}
+          >
+            <img
+              src={photo.src}
+              alt={photo.alt}
+              loading='lazy'
+            />
+          </button>
+          {photo.alt ? (
+            <button
+              type='button'
+              class='soc-alt-badge'
+              data-alt-open=''
+              data-alt-text={photo.alt}
+              aria-label='Read image description'
+              title='Image description'
+            >
+              ALT
+            </button>
+          ) : null}
           {photos.length === 1 && photo.meta ? (
             <span class='soc-photo-meta'>{photo.meta}</span>
           ) : null}
-        </button>
+        </div>
       ))}
     </div>
   )
@@ -111,19 +184,30 @@ function PostSwatches({ post }: { post: SocialPost }) {
   return (
     <div
       class='soc-swatches'
-      aria-label='Featured theme swatches'
+      role='group'
+      aria-label='Preview live studio themes'
     >
       {post.swatches.map((swatch) => (
-        <div
+        <button
+          type='button'
           class='soc-swatch'
+          data-theme-switch={swatch.id}
+          title={`Switch workspace to ${swatch.name}`}
           style={`--sw-bg:${swatch.bg};--sw-surface:${swatch.surface};--sw-accent:${swatch.accent};--sw-ink:${swatch.ink}`}
         >
           <span class='soc-swatch-chip'>
             <span class='soc-swatch-bar' />
             <span class='soc-swatch-dot' />
           </span>
-          <span class='soc-swatch-name'>{swatch.name}</span>
-        </div>
+          <span class='soc-swatch-foot'>
+            <span class='soc-swatch-name'>{swatch.name}</span>
+            <Icon
+              name='arrow-up-right'
+              size={10}
+              class='soc-swatch-arrow'
+            />
+          </span>
+        </button>
       ))}
     </div>
   )
@@ -233,16 +317,22 @@ function PostQuote({ post }: { post: SocialPost }) {
   return (
     <blockquote class='soc-quote'>
       <div class='soc-quote-head'>
-        <MemberAvatar
-          member={quotedAuthor}
-          size='xs'
-        />
-        <strong class='soc-quote-name'>{quotedAuthor.name}</strong>
-        <span class='soc-quote-handle'>{quotedAuthor.handle}</span>
+        <button
+          type='button'
+          class='soc-quote-author'
+          data-open-profile={quotedAuthor.id}
+        >
+          <MemberAvatar
+            member={quotedAuthor}
+            size='xs'
+          />
+          <strong class='soc-quote-name'>{quotedAuthor.name}</strong>
+          <span class='soc-quote-handle'>{quotedAuthor.handle}</span>
+        </button>
         <span class='soc-dot'>·</span>
         <span class='soc-quote-time'>{post.quote.time}</span>
       </div>
-      <p class='soc-quote-text'>{post.quote.text}</p>
+      <p class='soc-quote-text'>{renderRichText(post.quote.text)}</p>
     </blockquote>
   )
 }
@@ -280,18 +370,146 @@ function PostLink({ post }: { post: SocialPost }) {
   )
 }
 
-function PostCard({ post }: { post: SocialPost }) {
+function PostActions({
+  post,
+  author
+}: {
+  post: SocialPost
+  author: SocialMember
+}) {
+  return (
+    <footer class='soc-actions'>
+      <button
+        type='button'
+        class='soc-act'
+        data-action='reply-toggle'
+        aria-expanded='false'
+        aria-label={`Replies (${post.replies.length})`}
+      >
+        <Icon
+          name='chat-circle'
+          size={16}
+        />
+        <span data-count='reply'>{String(post.replies.length)}</span>
+      </button>
+
+      <div class='soc-repost-wrap'>
+        <button
+          type='button'
+          class={post.defaultReposted ? 'soc-act is-reposted' : 'soc-act'}
+          data-action='repost-menu'
+          aria-expanded='false'
+          aria-haspopup='menu'
+          aria-label='Repost or quote'
+        >
+          <Icon
+            name='repeat'
+            size={16}
+          />
+          <span data-count='repost'>{String(post.reposts)}</span>
+        </button>
+
+        <div
+          class='soc-menu'
+          role='menu'
+          data-repost-popover=''
+          hidden
+        >
+          <button
+            type='button'
+            role='menuitem'
+            class='soc-menu-item'
+            data-action='repost-toggle'
+          >
+            <Icon
+              name='repeat'
+              size={14}
+            />
+            <span data-repost-label=''>
+              {post.defaultReposted ? 'Undo repost' : 'Repost'}
+            </span>
+          </button>
+          <button
+            type='button'
+            role='menuitem'
+            class='soc-menu-item'
+            data-action='quote-open'
+            data-quote-author={author.id}
+            data-quote-time={post.time}
+            data-quote-text={post.text}
+          >
+            <Icon
+              name='quotes'
+              size={14}
+            />
+            <span>Quote post</span>
+          </button>
+        </div>
+      </div>
+
+      <button
+        type='button'
+        class={post.defaultLiked ? 'soc-act is-liked' : 'soc-act'}
+        data-action='like'
+        aria-pressed={post.defaultLiked ? 'true' : 'false'}
+        aria-label='Like'
+      >
+        <Icon
+          name='heart'
+          size={16}
+        />
+        <span data-count='like'>{String(post.likes)}</span>
+      </button>
+
+      <button
+        type='button'
+        class={post.defaultSaved ? 'soc-act is-saved' : 'soc-act'}
+        data-action='save'
+        aria-pressed={post.defaultSaved ? 'true' : 'false'}
+        aria-label='Bookmark post'
+      >
+        <Icon
+          name='bookmark-simple'
+          size={16}
+        />
+      </button>
+
+      <button
+        type='button'
+        class='soc-act soc-act--share'
+        data-action='share'
+        aria-label='Copy link to post'
+      >
+        <Icon
+          name='share-network'
+          size={16}
+        />
+      </button>
+    </footer>
+  )
+}
+
+function PostEntry({
+  post,
+  isArrival = false
+}: {
+  post: SocialPost
+  isArrival?: boolean
+}) {
   const author = MEMBERS[post.authorId]
   if (!author) {
     return null
   }
 
+  const tags = extractInlineTags(post)
   const hasMedia = Boolean(post.photos && post.photos.length > 0)
+  const hasThread = Boolean(post.threadNotes && post.threadNotes.length > 0)
   const searchText = [
     author.name,
     author.handle,
     post.text,
-    post.tags.join(' '),
+    ...(post.threadNotes?.map((note) => note.text) ?? []),
+    tags.join(' '),
     post.link?.title ?? '',
     post.code?.filename ?? ''
   ]
@@ -300,61 +518,76 @@ function PostCard({ post }: { post: SocialPost }) {
 
   return (
     <article
-      class='soc-post'
+      class={hasThread ? 'soc-post has-thread' : 'soc-post'}
       data-post-id={post.id}
       data-author-id={post.authorId}
-      data-tags={post.tags.join(',')}
+      data-tags={tags.join(',')}
       data-has-media={hasMedia ? 'true' : 'false'}
       data-following={author.following ? 'true' : 'false'}
       data-saved={post.defaultSaved ? 'true' : 'false'}
       data-liked={post.defaultLiked ? 'true' : 'false'}
       data-reposted={post.defaultReposted ? 'true' : 'false'}
+      data-arrival={isArrival ? 'true' : 'false'}
       data-search={searchText}
+      hidden={isArrival}
     >
+      {post.pinned ? (
+        <div class='soc-eyebrow'>
+          <Icon
+            name='push-pin-simple'
+            size={12}
+          />
+          <span>Pinned note</span>
+        </div>
+      ) : null}
+
       {post.repostedBy ? (
-        <div class='soc-repost-eyebrow'>
+        <div class='soc-eyebrow'>
           <Icon
             name='repeat'
-            size={13}
+            size={12}
           />
           <span>Reposted by {post.repostedBy}</span>
         </div>
       ) : null}
 
       <div class='soc-post-row'>
-        <button
-          type='button'
-          class='soc-author-av'
-          data-filter-author={post.authorId}
-          aria-label={`Filter posts by ${author.name}`}
-        >
-          <MemberAvatar
-            member={author}
-            size='md'
-            showOnline
-          />
-        </button>
+        <div class='soc-spine'>
+          <button
+            type='button'
+            class='soc-author-av'
+            data-open-profile={post.authorId}
+            aria-label={`View ${author.name}'s profile`}
+          >
+            <MemberAvatar
+              member={author}
+              size='md'
+              showOnline
+            />
+          </button>
+          {hasThread ? (
+            <span
+              class='soc-spine-line'
+              aria-hidden='true'
+            />
+          ) : null}
+        </div>
 
         <div class='soc-post-main'>
           <header class='soc-post-head'>
-            <div class='soc-post-byline'>
-              <button
-                type='button'
-                class='soc-author-name'
-                data-filter-author={post.authorId}
-              >
-                {author.name}
-              </button>
-              {author.role && author.role !== 'You' ? (
-                <span class='soc-role'>{author.role}</span>
-              ) : null}
-              <span class='soc-handle'>{author.handle}</span>
-              <span class='soc-dot'>·</span>
-              <span class='soc-time'>{post.time}</span>
-            </div>
+            <button
+              type='button'
+              class='soc-author-name'
+              data-open-profile={post.authorId}
+            >
+              {author.name}
+            </button>
+            <span class='soc-handle'>{author.handle}</span>
+            <span class='soc-dot'>·</span>
+            <span class='soc-time'>{post.time}</span>
           </header>
 
-          <p class='soc-post-text'>{post.text}</p>
+          <p class='soc-post-text'>{renderRichText(post.text)}</p>
 
           <PostMedia
             post={post}
@@ -366,177 +599,223 @@ function PostCard({ post }: { post: SocialPost }) {
           <PostQuote post={post} />
           <PostLink post={post} />
 
-          {post.tags.length > 0 ? (
-            <div class='soc-post-tags'>
-              {post.tags.map((tag) => (
-                <button
-                  type='button'
-                  class='soc-tag'
-                  data-filter-tag={tag}
-                >
-                  #{tag}
-                </button>
-              ))}
-            </div>
+          {!hasThread ? (
+            <PostActions
+              post={post}
+              author={author}
+            />
           ) : null}
+        </div>
+      </div>
 
-          <footer class='soc-actions'>
-            <button
-              type='button'
-              class='soc-act'
-              data-action='reply-toggle'
-              aria-expanded='false'
-              aria-label={`Replies (${post.replies.length})`}
-            >
-              <Icon
-                name='chat-circle'
-                size={16}
-              />
-              <span data-count='reply'>{String(post.replies.length)}</span>
-            </button>
+      {hasThread && post.threadNotes ? (
+        <div class='soc-thread-parts'>
+          {post.threadNotes.map((note, idx) => {
+            const isLast = idx === post.threadNotes!.length - 1
+            return (
+              <div
+                class='soc-post-row soc-thread-part'
+                data-thread-note={note.id}
+              >
+                <div class='soc-spine'>
+                  <button
+                    type='button'
+                    class='soc-author-av'
+                    data-open-profile={post.authorId}
+                    aria-label={`View ${author.name}'s profile`}
+                  >
+                    <MemberAvatar
+                      member={author}
+                      size='sm'
+                    />
+                  </button>
+                  {!isLast ? (
+                    <span
+                      class='soc-spine-line'
+                      aria-hidden='true'
+                    />
+                  ) : null}
+                </div>
+                <div class='soc-post-main'>
+                  <header class='soc-post-head'>
+                    <button
+                      type='button'
+                      class='soc-author-name'
+                      data-open-profile={post.authorId}
+                    >
+                      {author.name}
+                    </button>
+                    <span class='soc-thread-index'>
+                      {String(idx + 2)}/{String(post.threadNotes!.length + 1)}
+                    </span>
+                    <span class='soc-dot'>·</span>
+                    <span class='soc-time'>{note.time}</span>
+                  </header>
+                  <p class='soc-post-text'>{renderRichText(note.text)}</p>
+                  {isLast ? (
+                    <PostActions
+                      post={post}
+                      author={author}
+                    />
+                  ) : null}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      ) : null}
 
-            <button
-              type='button'
-              class={
-                post.defaultReposted
-                  ? 'soc-act is-reposted'
-                  : 'soc-act'
-              }
-              data-action='repost'
-              aria-pressed={post.defaultReposted ? 'true' : 'false'}
-              aria-label='Repost'
-            >
-              <Icon
-                name='repeat'
-                size={16}
-              />
-              <span data-count='repost'>{String(post.reposts)}</span>
-            </button>
+      <section
+        class='soc-replies'
+        data-replies-drawer=''
+        hidden
+      >
+        <div
+          class='soc-reply-list'
+          data-reply-list=''
+        >
+          {post.replies.map((reply) => {
+            const replyAuthor = MEMBERS[reply.authorId]
+            if (!replyAuthor) {
+              return null
+            }
 
-            <button
-              type='button'
-              class={post.defaultLiked ? 'soc-act is-liked' : 'soc-act'}
-              data-action='like'
-              aria-pressed={post.defaultLiked ? 'true' : 'false'}
-              aria-label='Like'
-            >
-              <Icon
-                name='heart'
-                size={16}
-              />
-              <span data-count='like'>{String(post.likes)}</span>
-            </button>
-
-            <button
-              type='button'
-              class={post.defaultSaved ? 'soc-act is-saved' : 'soc-act'}
-              data-action='save'
-              aria-pressed={post.defaultSaved ? 'true' : 'false'}
-              aria-label='Save post'
-            >
-              <Icon
-                name='bookmark-simple'
-                size={16}
-              />
-            </button>
-
-            <button
-              type='button'
-              class='soc-act soc-act--share'
-              data-action='share'
-              aria-label='Copy post link'
-            >
-              <Icon
-                name='share-network'
-                size={16}
-              />
-            </button>
-          </footer>
-
-          <section
-            class='soc-replies'
-            data-replies-drawer=''
-            hidden
-          >
-            <div
-              class='soc-reply-list'
-              data-reply-list=''
-            >
-              {post.replies.map((reply) => {
-                const replyAuthor = MEMBERS[reply.authorId]
-                if (!replyAuthor) {
-                  return null
-                }
-
-                return (
-                  <div
-                    class='soc-reply'
-                    data-reply-id={reply.id}
+            return (
+              <div
+                class='soc-reply'
+                data-reply-id={reply.id}
+              >
+                <div class='soc-reply-spine'>
+                  <button
+                    type='button'
+                    class='soc-author-av'
+                    data-open-profile={reply.authorId}
+                    aria-label={`View ${replyAuthor.name}'s profile`}
                   >
                     <MemberAvatar
                       member={replyAuthor}
                       size='sm'
                     />
-                    <div class='soc-reply-body'>
-                      <div class='soc-reply-head'>
-                        <strong>{replyAuthor.name}</strong>
-                        <span class='soc-handle'>
-                          {replyAuthor.handle}
-                        </span>
-                        <span class='soc-dot'>·</span>
-                        <span class='soc-time'>{reply.time}</span>
-                      </div>
-                      <p class='soc-reply-text'>{reply.text}</p>
-                    </div>
+                  </button>
+                  <span
+                    class='soc-spine-line'
+                    aria-hidden='true'
+                  />
+                </div>
+                <div class='soc-reply-body'>
+                  <div class='soc-reply-head'>
+                    <button
+                      type='button'
+                      class='soc-author-name'
+                      data-open-profile={reply.authorId}
+                    >
+                      {replyAuthor.name}
+                    </button>
+                    <span class='soc-handle'>{replyAuthor.handle}</span>
+                    <span class='soc-dot'>·</span>
+                    <span class='soc-time'>{reply.time}</span>
                   </div>
-                )
-              })}
-            </div>
-
-            <form
-              class='soc-reply-form'
-              data-reply-form=''
-            >
-              <MemberAvatar
-                member={MEMBERS[CURRENT_USER_ID]}
-                size='sm'
-              />
-              <input
-                type='text'
-                class='soc-reply-input'
-                placeholder={`Reply to ${author.handle}…`}
-                aria-label={`Reply to ${author.name}`}
-                maxlength={240}
-              />
-              <button
-                type='submit'
-                class='soc-reply-submit'
-              >
-                Reply
-              </button>
-            </form>
-          </section>
+                  <p class='soc-reply-text'>
+                    {renderRichText(reply.text)}
+                  </p>
+                </div>
+              </div>
+            )
+          })}
         </div>
-      </div>
+
+        <form
+          class='soc-reply-form'
+          data-reply-form=''
+        >
+          <MemberAvatar
+            member={MEMBERS[CURRENT_USER_ID]}
+            size='sm'
+          />
+          <input
+            type='text'
+            class='soc-reply-input'
+            placeholder={`Reply to ${author.handle}…`}
+            aria-label={`Reply to ${author.name}`}
+            maxlength={240}
+          />
+          <button
+            type='submit'
+            class='soc-reply-submit'
+          >
+            Reply
+          </button>
+        </form>
+      </section>
     </article>
+  )
+}
+
+function MediaGridTile({
+  post,
+  photo,
+  authorName
+}: {
+  post: SocialPost
+  photo: NonNullable<SocialPost['photos']>[number]
+  authorName: string
+}) {
+  return (
+    <button
+      type='button'
+      class='soc-grid-tile'
+      data-lightbox-open=''
+      data-post-id={post.id}
+      data-photo-index='0'
+      data-src={photo.src}
+      data-caption={photo.caption}
+      data-alt={photo.alt}
+      data-meta={photo.meta ?? ''}
+      data-author={authorName}
+      aria-label={`${authorName}: ${photo.caption}`}
+    >
+      <img
+        src={photo.src}
+        alt={photo.alt}
+        loading='lazy'
+      />
+      <span class='soc-grid-overlay'>
+        <strong>{authorName}</strong>
+        {photo.meta ? <span>{photo.meta}</span> : null}
+      </span>
+    </button>
   )
 }
 
 export function SocialView() {
   const currentUser = MEMBERS[CURRENT_USER_ID]
-  const totalReplies = SOCIAL_POSTS.reduce(
-    (sum, post) => sum + post.replies.length,
-    0
-  )
-  const totalMedia = SOCIAL_POSTS.reduce(
-    (sum, post) => sum + (post.photos?.length ?? 0),
-    0
-  )
+  const memberPayload = MEMBER_LIST.map((m) => ({
+    id: m.id,
+    name: m.name,
+    handle: m.handle,
+    role: m.role ?? '',
+    avatar: m.avatar,
+    banner: m.banner,
+    online: Boolean(m.online),
+    illustrated: Boolean(m.illustrated),
+    following: m.following,
+    bio: m.bio,
+    location: m.location,
+    joined: m.joined,
+    followers: m.followers,
+    followingCount: m.followingCount,
+    website: m.website ?? ''
+  }))
+  const topicsPayload = TRENDING_TOPICS.map((t) => t.tag)
 
   return (
     <div
       class='social'
       id='social-root'
+      data-density='comfortable'
+      data-media-layout='stream'
+      data-members={JSON.stringify(memberPayload)}
+      data-topics={JSON.stringify(topicsPayload)}
     >
       <Window
         topbar={
@@ -548,14 +827,14 @@ export function SocialView() {
                   class='soc-live-dot'
                   aria-hidden='true'
                 />
-                <span>5 active</span>
+                <span>{String(ONLINE_MEMBER_IDS.length)} online</span>
               </span>
             </div>
 
             <div
               class='soc-tabs'
               role='tablist'
-              aria-label='Feed view'
+              aria-label='Feeds'
               data-soc-tabs=''
             >
               <span
@@ -604,21 +883,35 @@ export function SocialView() {
             <div class='soc-topbar-right'>
               <button
                 type='button'
-                class='soc-compose-btn'
-                data-focus-composer=''
+                class='soc-icon-btn soc-density-btn'
+                id='soc-density-toggle'
+                title='Toggle compact density'
+                aria-label='Toggle compact density'
+                aria-pressed='false'
               >
                 <Icon
-                  name='pencil-simple'
+                  name='rows'
+                  size={16}
+                />
+              </button>
+
+              <button
+                type='button'
+                class='soc-compose-btn'
+                data-open-composer=''
+              >
+                <Icon
+                  name='pencil-simple-line'
                   size={14}
                 />
-                <span>Post</span>
+                <span>New post</span>
               </button>
 
               <button
                 type='button'
                 class='soc-icon-btn soc-mobile-discover'
                 data-window-open='aside'
-                aria-label='Open discovery panel'
+                aria-label='Open discover panel'
                 title='Discover'
               >
                 <Icon
@@ -631,8 +924,8 @@ export function SocialView() {
                 type='button'
                 class='soc-icon-btn soc-desktop-aside'
                 data-window-toggle='aside'
-                aria-label='Toggle discovery panel'
-                title='Toggle panel'
+                aria-label='Toggle inspector panel'
+                title='Toggle inspector'
               >
                 <Icon
                   name='sidebar-simple'
@@ -644,12 +937,31 @@ export function SocialView() {
         }
         asideHead={
           <div class='soc-aside-head'>
-            <span class='soc-aside-title'>Discover</span>
+            <div class='soc-aside-title-group'>
+              <button
+                type='button'
+                class='soc-aside-back'
+                id='soc-aside-back'
+                aria-label='Back to Discover'
+                hidden
+              >
+                <Icon
+                  name='arrow-left'
+                  size={15}
+                />
+              </button>
+              <span
+                class='soc-aside-title'
+                id='soc-aside-title'
+              >
+                Discover
+              </span>
+            </div>
             <button
               type='button'
               class='soc-icon-btn soc-aside-close'
               data-window-close=''
-              aria-label='Close discovery panel'
+              aria-label='Close panel'
             >
               <Icon
                 name='x'
@@ -659,231 +971,251 @@ export function SocialView() {
           </div>
         }
         aside={
-          <div class='soc-aside'>
-            <div class='soc-search-wrap'>
-              <Icon
-                name='magnifying-glass'
-                size={15}
-                class='soc-search-ic'
-              />
-              <input
-                type='search'
-                class='soc-search'
-                id='soc-search'
-                placeholder='Search posts, people, #tags'
-                aria-label='Search social feed'
-              />
-              <kbd class='soc-search-kbd'>/</kbd>
-            </div>
-
-            <section class='soc-panel'>
-              <div class='soc-panel-head'>
-                <h2>Studio</h2>
-                <span class='soc-panel-meta'>5 online</span>
+          <div class='soc-aside-shell'>
+            <div
+              class='soc-aside'
+              id='soc-discover-pane'
+            >
+              <div class='soc-search-wrap'>
+                <Icon
+                  name='magnifying-glass'
+                  size={15}
+                  class='soc-search-ic'
+                />
+                <input
+                  type='search'
+                  class='soc-search'
+                  id='soc-search'
+                  placeholder='Search notes, @people, #topics'
+                  aria-label='Search social feed'
+                />
+                <kbd class='soc-search-kbd'>/</kbd>
               </div>
-              <div class='soc-active-strip'>
-                {ACTIVE_MEMBER_IDS.map((id) => {
-                  const member = MEMBERS[id]
-                  if (!member) {
-                    return null
-                  }
 
-                  return (
-                    <button
-                      type='button'
-                      class='soc-active-btn'
-                      data-filter-author={id}
-                      title={`${member.name} (${member.handle})`}
-                      aria-label={`Filter posts by ${member.name}`}
-                    >
-                      <MemberAvatar
-                        member={member}
-                        size='md'
-                        showOnline
-                      />
-                      <span class='soc-active-first'>
-                        {member.name.split(' ')[0]}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </section>
-
-            <section class='soc-panel'>
-              <div class='soc-panel-head'>
-                <h2>Trending</h2>
-                <span class='soc-panel-meta'>24h</span>
-              </div>
-              <div class='soc-topics'>
-                {TRENDING_TOPICS.map((topic) => (
-                  <button
-                    type='button'
-                    class='soc-topic-row'
-                    data-filter-tag={topic.tag}
-                  >
-                    <span class='soc-topic-main'>
-                      <span class='soc-topic-cat'>{topic.category}</span>
-                      <strong class='soc-topic-name'>#{topic.tag}</strong>
-                    </span>
-                    <span class='soc-topic-count'>
-                      {String(topic.posts)}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <section class='soc-panel'>
-              <div class='soc-panel-head'>
-                <h2>Who to follow</h2>
-              </div>
-              <div class='soc-follow-list'>
-                {SUGGESTED_FOLLOW_IDS.map((id) => {
-                  const member = MEMBERS[id]
-                  if (!member) {
-                    return null
-                  }
-
-                  return (
-                    <div
-                      class='soc-follow-row'
-                      data-follow-card={id}
-                    >
+              <section class='soc-panel'>
+                <div class='soc-panel-head'>
+                  <h2>Online</h2>
+                  <span class='soc-panel-meta'>Now</span>
+                </div>
+                <div class='soc-online-row'>
+                  {ONLINE_MEMBER_IDS.map((id) => {
+                    const member = MEMBERS[id]
+                    if (!member) {
+                      return null
+                    }
+                    return (
                       <button
                         type='button'
-                        class='soc-follow-info'
-                        data-filter-author={id}
+                        class='soc-online-btn'
+                        data-open-profile={id}
+                        title={`${member.name} (${member.handle})`}
+                        aria-label={`View ${member.name}'s profile`}
                       >
                         <MemberAvatar
                           member={member}
-                          size='sm'
+                          size='md'
+                          showOnline
                         />
-                        <span class='soc-follow-text'>
-                          <strong>{member.name}</strong>
-                          <span>{member.handle}</span>
+                        <span class='soc-online-first'>
+                          {member.name.split(' ')[0]}
                         </span>
                       </button>
-                      <button
-                        type='button'
-                        class={
-                          member.following
-                            ? 'soc-follow-btn is-following'
-                            : 'soc-follow-btn'
-                        }
-                        data-follow-btn={id}
-                        aria-pressed={member.following ? 'true' : 'false'}
-                      >
-                        {member.following ? 'Following' : 'Follow'}
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
-            </section>
+                    )
+                  })}
+                </div>
+              </section>
 
-            <div class='soc-stats'>
-              <div class='soc-stat'>
-                <strong id='soc-stat-posts'>
-                  {String(SOCIAL_POSTS.length)}
-                </strong>
-                <span>Posts</span>
-              </div>
-              <div class='soc-stat'>
-                <strong id='soc-stat-replies'>
-                  {String(totalReplies)}
-                </strong>
-                <span>Replies</span>
-              </div>
-              <div class='soc-stat'>
-                <strong>{String(totalMedia)}</strong>
-                <span>Frames</span>
+              <section class='soc-panel'>
+                <div class='soc-panel-head'>
+                  <h2>Active topics</h2>
+                  <span class='soc-panel-meta'>24h</span>
+                </div>
+                <div class='soc-topics'>
+                  {TRENDING_TOPICS.map((topic) => (
+                    <button
+                      type='button'
+                      class='soc-topic-row'
+                      data-filter-tag={topic.tag}
+                    >
+                      <span class='soc-topic-main'>
+                        <strong class='soc-topic-name'>
+                          #{topic.tag}
+                        </strong>
+                        <span class='soc-topic-cat'>{topic.category}</span>
+                      </span>
+                      <span class='soc-topic-right'>
+                        <span
+                          class='soc-spark'
+                          aria-hidden='true'
+                        >
+                          <span style={`width:${topic.trend}%`} />
+                        </span>
+                        <span class='soc-topic-count'>
+                          {String(topic.posts)}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section class='soc-panel'>
+                <div class='soc-panel-head'>
+                  <h2>People</h2>
+                </div>
+                <div class='soc-follow-list'>
+                  {SUGGESTED_FOLLOW_IDS.map((id) => {
+                    const member = MEMBERS[id]
+                    if (!member) {
+                      return null
+                    }
+                    return (
+                      <div
+                        class='soc-follow-row'
+                        data-follow-card={id}
+                      >
+                        <button
+                          type='button'
+                          class='soc-follow-info'
+                          data-open-profile={id}
+                        >
+                          <MemberAvatar
+                            member={member}
+                            size='sm'
+                          />
+                          <span class='soc-follow-text'>
+                            <strong>{member.name}</strong>
+                            <span>{member.handle}</span>
+                          </span>
+                        </button>
+                        <button
+                          type='button'
+                          class={
+                            member.following
+                              ? 'soc-follow-btn is-following'
+                              : 'soc-follow-btn'
+                          }
+                          data-follow-btn={id}
+                          aria-pressed={member.following ? 'true' : 'false'}
+                        >
+                          {member.following ? 'Following' : 'Follow'}
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              </section>
+
+              <p class='soc-aside-note'>
+                Type <code>@</code> to mention or <code>#</code> to topic-link
+                inline while writing. Press <code>N</code> to compose.
+              </p>
+            </div>
+
+            <div
+              class='soc-profile-pane'
+              id='soc-profile-pane'
+              hidden
+            >
+              <div
+                class='soc-prof-banner'
+                id='soc-prof-banner'
+              />
+              <div class='soc-prof-body'>
+                <div class='soc-prof-top'>
+                  <img
+                    class='soc-prof-avatar'
+                    id='soc-prof-avatar'
+                    alt=''
+                  />
+                  <button
+                    type='button'
+                    class='soc-follow-btn'
+                    id='soc-prof-follow'
+                  >
+                    Follow
+                  </button>
+                </div>
+
+                <div class='soc-prof-identity'>
+                  <strong id='soc-prof-name' />
+                  <span
+                    class='soc-handle'
+                    id='soc-prof-handle'
+                  />
+                </div>
+
+                <p
+                  class='soc-prof-bio'
+                  id='soc-prof-bio'
+                />
+
+                <div
+                  class='soc-prof-meta'
+                  id='soc-prof-meta'
+                />
+
+                <div class='soc-prof-counts'>
+                  <span>
+                    <strong id='soc-prof-following'>0</strong> following
+                  </span>
+                  <span>
+                    <strong id='soc-prof-followers'>0</strong> followers
+                  </span>
+                </div>
+
+                <div class='soc-prof-actions'>
+                  <button
+                    type='button'
+                    class='soc-prof-filter'
+                    id='soc-prof-show-posts'
+                  >
+                    Filter stream
+                  </button>
+                  <button
+                    type='button'
+                    class='soc-prof-filter is-active'
+                    id='soc-prof-clear'
+                  >
+                    All posts
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         }
       >
         <div class='soc-stream-wrap'>
-          <div class='soc-stream'>
+          <div class='soc-column'>
             <form
               class='soc-composer'
-              id='soc-composer'
+              id='soc-inline-composer'
+              autocomplete='off'
             >
-              <MemberAvatar
-                member={currentUser}
-                size='md'
-                showOnline
-              />
-              <div class='soc-composer-main'>
-                <textarea
-                  id='soc-composer-input'
-                  class='soc-composer-input'
-                  rows={2}
-                  maxlength={MAX_POST_LENGTH}
-                  placeholder='Share a note, frame, or snippet with the studio…'
-                  aria-label='Compose a new post'
+              <div class='soc-spine'>
+                <MemberAvatar
+                  member={currentUser}
+                  size='md'
+                  showOnline
                 />
+              </div>
 
-                <div
-                  class='soc-composer-preview'
-                  id='soc-composer-preview'
-                  hidden
-                >
-                  <img
-                    id='soc-preview-img'
-                    alt=''
+              <div class='soc-composer-main'>
+                <div class='soc-composer-field'>
+                  <textarea
+                    id='soc-inline-input'
+                    class='soc-composer-input'
+                    rows={2}
+                    maxlength={MAX_POST_LENGTH}
+                    placeholder='What’s unfolding? Type #topic or @mention naturally…'
+                    aria-label='Write a note'
                   />
-                  <button
-                    type='button'
-                    class='soc-preview-remove'
-                    id='soc-preview-remove'
-                    aria-label='Remove attached photo'
-                  >
-                    <Icon
-                      name='x'
-                      size={13}
-                    />
-                  </button>
-                </div>
-
-                <div
-                  class='soc-composer-picker'
-                  id='soc-photo-picker'
-                  hidden
-                >
-                  {COMPOSER_PHOTO_PRESETS.map((preset) => (
-                    <button
-                      type='button'
-                      class='soc-preset-btn'
-                      data-preset-src={preset.src}
-                      data-preset-alt={preset.alt}
-                      data-preset-caption={preset.caption}
-                    >
-                      <img
-                        src={preset.src}
-                        alt={preset.alt}
-                        loading='lazy'
-                      />
-                      <span>{preset.label}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <div
-                  class='soc-composer-tags'
-                  id='soc-composer-tags'
-                  hidden
-                >
-                  {COMPOSER_TAGS.map((tag) => (
-                    <button
-                      type='button'
-                      class='soc-tag-pick'
-                      data-compose-tag={tag}
-                      aria-pressed='false'
-                    >
-                      #{tag}
-                    </button>
-                  ))}
+                  <div
+                    class='soc-autocomplete'
+                    id='soc-inline-ac'
+                    role='listbox'
+                    hidden
+                  />
                 </div>
 
                 <div class='soc-composer-foot'>
@@ -891,9 +1223,9 @@ export function SocialView() {
                     <button
                       type='button'
                       class='soc-icon-btn'
-                      data-toggle-picker='photo'
-                      aria-label='Attach photo'
-                      title='Attach photo'
+                      data-open-composer='photo'
+                      title='Add photo with alt text'
+                      aria-label='Add photo with alt text'
                     >
                       <Icon
                         name='image'
@@ -903,12 +1235,24 @@ export function SocialView() {
                     <button
                       type='button'
                       class='soc-icon-btn'
-                      data-toggle-picker='tags'
-                      aria-label='Add topic tags'
-                      title='Add topic tags'
+                      data-open-composer='poll'
+                      title='Create poll'
+                      aria-label='Create poll'
                     >
                       <Icon
-                        name='hash'
+                        name='chart-bar-horizontal'
+                        size={17}
+                      />
+                    </button>
+                    <button
+                      type='button'
+                      class='soc-icon-btn'
+                      data-open-composer='thread'
+                      title='Start a multi-post thread'
+                      aria-label='Start a multi-post thread'
+                    >
+                      <Icon
+                        name='list-plus'
                         size={17}
                       />
                     </button>
@@ -920,23 +1264,23 @@ export function SocialView() {
                       title='Characters remaining'
                     >
                       <svg
-                        width='22'
-                        height='22'
-                        viewBox='0 0 22 22'
+                        width='20'
+                        height='20'
+                        viewBox='0 0 20 20'
                         aria-hidden='true'
                       >
                         <circle
-                          cx='11'
-                          cy='11'
+                          cx='10'
+                          cy='10'
                           r={String(RING_RADIUS)}
                           fill='none'
                           stroke='var(--line-strong)'
                           stroke-width='2'
                         />
                         <circle
-                          id='soc-char-ring'
-                          cx='11'
-                          cy='11'
+                          id='soc-inline-ring'
+                          cx='10'
+                          cy='10'
                           r={String(RING_RADIUS)}
                           fill='none'
                           stroke='var(--accent)'
@@ -944,21 +1288,15 @@ export function SocialView() {
                           stroke-linecap='round'
                           stroke-dasharray={String(RING_CIRCUMFERENCE)}
                           stroke-dashoffset={String(RING_CIRCUMFERENCE)}
-                          transform='rotate(-90 11 11)'
+                          transform='rotate(-90 10 10)'
                         />
                       </svg>
-                      <span
-                        class='soc-char-num'
-                        id='soc-char-num'
-                      >
-                        {String(MAX_POST_LENGTH)}
-                      </span>
                     </span>
 
                     <button
                       type='submit'
                       class='soc-post-submit'
-                      id='soc-post-submit'
+                      id='soc-inline-submit'
                       disabled
                     >
                       Post
@@ -967,6 +1305,40 @@ export function SocialView() {
                 </div>
               </div>
             </form>
+
+            <div
+              class='soc-subbar'
+              id='soc-media-bar'
+              hidden
+            >
+              <span class='soc-subbar-label'>Visual archive</span>
+              <div class='soc-layout-toggle'>
+                <button
+                  type='button'
+                  class='soc-layout-btn is-active'
+                  data-media-view='stream'
+                  aria-pressed='true'
+                >
+                  <Icon
+                    name='rows'
+                    size={13}
+                  />
+                  <span>Stream</span>
+                </button>
+                <button
+                  type='button'
+                  class='soc-layout-btn'
+                  data-media-view='grid'
+                  aria-pressed='false'
+                >
+                  <Icon
+                    name='squares-four'
+                    size={13}
+                  />
+                  <span>Grid</span>
+                </button>
+              </div>
+            </div>
 
             <div
               class='soc-filter-banner'
@@ -984,11 +1356,50 @@ export function SocialView() {
             </div>
 
             <div
+              class='soc-media-grid'
+              id='soc-media-grid'
+              hidden
+            >
+              {SOCIAL_POSTS.flatMap((post) => {
+                const author = MEMBERS[post.authorId]
+                if (!author || !post.photos) {
+                  return []
+                }
+                return post.photos.map((photo) => (
+                  <MediaGridTile
+                    post={post}
+                    photo={photo}
+                    authorName={author.name}
+                  />
+                ))
+              })}
+            </div>
+
+            <button
+              type='button'
+              class='soc-arrival-pill'
+              id='soc-arrival-pill'
+              hidden
+            >
+              <Icon
+                name='arrow-up'
+                size={13}
+              />
+              <span>2 new notes from Hana &amp; Daniel</span>
+            </button>
+
+            <div
               class='soc-feed'
               id='soc-feed'
             >
+              {ARRIVAL_POSTS.map((post) => (
+                <PostEntry
+                  post={post}
+                  isArrival
+                />
+              ))}
               {SOCIAL_POSTS.map((post) => (
-                <PostCard post={post} />
+                <PostEntry post={post} />
               ))}
             </div>
 
@@ -999,20 +1410,276 @@ export function SocialView() {
             >
               <Icon
                 name='tray'
-                size={28}
+                size={26}
               />
-              <p id='soc-empty-text'>No posts match this view yet.</p>
+              <p id='soc-empty-text'>No notes match this view yet.</p>
               <button
                 type='button'
                 class='soc-empty-btn'
                 id='soc-empty-reset'
               >
-                Show For You
+                Back to For You
               </button>
             </div>
           </div>
         </div>
       </Window>
+
+      <dialog
+        class='soc-compose-dialog'
+        id='soc-compose-dialog'
+        aria-label='Compose note or thread'
+      >
+        <form
+          class='soc-modal-form'
+          id='soc-modal-form'
+          autocomplete='off'
+        >
+          <header class='soc-modal-bar'>
+            <button
+              type='button'
+              class='soc-modal-cancel'
+              id='soc-modal-close'
+            >
+              Cancel
+            </button>
+            <strong
+              class='soc-modal-title'
+              id='soc-modal-title'
+            >
+              New note
+            </strong>
+            <button
+              type='submit'
+              class='soc-post-submit'
+              id='soc-modal-submit'
+              disabled
+            >
+              Publish
+            </button>
+          </header>
+
+          <div
+            class='soc-modal-body'
+            id='soc-modal-body'
+          >
+            <div
+              class='soc-thread-drafts'
+              id='soc-thread-drafts'
+            />
+
+            <div
+              class='soc-quote-draft'
+              id='soc-quote-draft'
+              hidden
+            >
+              <div class='soc-quote-draft-head'>
+                <strong id='soc-qd-name' />
+                <span
+                  class='soc-handle'
+                  id='soc-qd-handle'
+                />
+                <span class='soc-dot'>·</span>
+                <span
+                  class='soc-time'
+                  id='soc-qd-time'
+                />
+                <button
+                  type='button'
+                  class='soc-qd-remove'
+                  id='soc-qd-remove'
+                  aria-label='Remove quote'
+                >
+                  <Icon
+                    name='x'
+                    size={13}
+                  />
+                </button>
+              </div>
+              <p id='soc-qd-text' />
+            </div>
+
+            <div
+              class='soc-photo-draft'
+              id='soc-photo-draft'
+              hidden
+            >
+              <div class='soc-photo-draft-img'>
+                <img
+                  id='soc-pd-img'
+                  alt=''
+                />
+                <button
+                  type='button'
+                  class='soc-preview-remove'
+                  id='soc-pd-remove'
+                  aria-label='Remove photo'
+                >
+                  <Icon
+                    name='x'
+                    size={13}
+                  />
+                </button>
+              </div>
+              <input
+                type='text'
+                class='soc-alt-input'
+                id='soc-pd-alt'
+                placeholder='Add alt text describing this image…'
+                aria-label='Image alt text'
+              />
+            </div>
+
+            <div
+              class='soc-photo-drawer'
+              id='soc-photo-drawer'
+              hidden
+            >
+              <div class='soc-presets'>
+                {COMPOSER_PHOTO_PRESETS.map((preset) => (
+                  <button
+                    type='button'
+                    class='soc-preset-btn'
+                    data-modal-preset-src={preset.src}
+                    data-modal-preset-alt={preset.alt}
+                    data-modal-preset-caption={preset.caption}
+                  >
+                    <img
+                      src={preset.src}
+                      alt={preset.alt}
+                      loading='lazy'
+                    />
+                    <span>{preset.label}</span>
+                  </button>
+                ))}
+              </div>
+              <div class='soc-url-row'>
+                <input
+                  type='url'
+                  class='soc-alt-input'
+                  id='soc-photo-url'
+                  placeholder='Or paste an image URL…'
+                />
+                <button
+                  type='button'
+                  class='soc-reply-submit'
+                  id='soc-photo-url-add'
+                >
+                  Attach
+                </button>
+              </div>
+            </div>
+
+            <div
+              class='soc-poll-builder'
+              id='soc-poll-builder'
+              hidden
+            >
+              <div class='soc-pb-head'>
+                <span>Interactive poll</span>
+                <button
+                  type='button'
+                  class='soc-filter-clear'
+                  id='soc-poll-remove'
+                >
+                  Remove
+                </button>
+              </div>
+              <input
+                type='text'
+                class='soc-alt-input'
+                id='soc-pb-q'
+                placeholder='Ask a question…'
+              />
+              <div class='soc-pb-opts'>
+                <input
+                  type='text'
+                  class='soc-alt-input'
+                  data-pb-opt=''
+                  placeholder='Option 1'
+                />
+                <input
+                  type='text'
+                  class='soc-alt-input'
+                  data-pb-opt=''
+                  placeholder='Option 2'
+                />
+                <input
+                  type='text'
+                  class='soc-alt-input'
+                  data-pb-opt=''
+                  placeholder='Option 3 (optional)'
+                />
+              </div>
+            </div>
+          </div>
+
+          <footer class='soc-modal-foot'>
+            <div class='soc-composer-tools'>
+              <button
+                type='button'
+                class='soc-icon-btn'
+                id='soc-modal-photo-btn'
+                title='Attach photo'
+                aria-label='Attach photo'
+              >
+                <Icon
+                  name='image'
+                  size={17}
+                />
+              </button>
+              <button
+                type='button'
+                class='soc-icon-btn'
+                id='soc-modal-poll-btn'
+                title='Attach poll'
+                aria-label='Attach poll'
+              >
+                <Icon
+                  name='chart-bar-horizontal'
+                  size={17}
+                />
+              </button>
+            </div>
+
+            <button
+              type='button'
+              class='soc-add-thread-btn'
+              id='soc-add-thread-btn'
+            >
+              <Icon
+                name='plus'
+                size={13}
+              />
+              <span>Add to thread</span>
+            </button>
+          </footer>
+        </form>
+      </dialog>
+
+      <div
+        class='soc-alt-popover'
+        id='soc-alt-popover'
+        role='dialog'
+        aria-label='Image description'
+        hidden
+      >
+        <div class='soc-alt-pop-head'>
+          <strong>Image description</strong>
+          <button
+            type='button'
+            class='soc-icon-btn'
+            id='soc-alt-pop-close'
+            aria-label='Close description'
+          >
+            <Icon
+              name='x'
+              size={14}
+            />
+          </button>
+        </div>
+        <p id='soc-alt-pop-text' />
+      </div>
 
       <dialog
         class='soc-lightbox'
@@ -1025,17 +1692,23 @@ export function SocialView() {
               <strong id='soc-lb-author' />
               <span id='soc-lb-meta' />
             </div>
-            <button
-              type='button'
-              class='soc-icon-btn'
-              id='soc-lb-close'
-              aria-label='Close image preview'
-            >
-              <Icon
-                name='x'
-                size={18}
+            <div class='soc-lb-right'>
+              <span
+                class='soc-lb-counter'
+                id='soc-lb-counter'
               />
-            </button>
+              <button
+                type='button'
+                class='soc-icon-btn'
+                id='soc-lb-close'
+                aria-label='Close image preview'
+              >
+                <Icon
+                  name='x'
+                  size={18}
+                />
+              </button>
+            </div>
           </div>
           <div class='soc-lb-stage'>
             <button
@@ -1067,10 +1740,16 @@ export function SocialView() {
               />
             </button>
           </div>
-          <p
-            class='soc-lb-caption'
-            id='soc-lb-caption'
-          />
+          <div class='soc-lb-foot'>
+            <p
+              class='soc-lb-caption'
+              id='soc-lb-caption'
+            />
+            <p
+              class='soc-lb-alt'
+              id='soc-lb-alt'
+            />
+          </div>
         </div>
       </dialog>
     </div>
