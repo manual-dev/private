@@ -2,6 +2,7 @@ import { getDb } from '#database'
 import { Form, Head, Icon, Image } from '#ui'
 import { uploadUrl, uploadWidths } from '#uploads'
 import { removeUpload, uploadFile } from './api.ts'
+import { updateFileLabel } from './browser.ts'
 
 export const route = '/uploads-demo'
 
@@ -76,8 +77,9 @@ export default () => {
             name='file'
             multiple
             required
+            onchange={updateFileLabel}
           />
-          <span data-file-label>Choose files to upload</span>
+          <span>Choose files to upload</span>
         </label>
         <button type='submit'>upload file</button>
       </Form>

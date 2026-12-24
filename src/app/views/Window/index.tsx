@@ -1,3 +1,5 @@
+import { closeWindowDrawers } from './browser.ts'
+
 export interface WindowProps {
   title?: string
   topbar?: unknown
@@ -94,7 +96,7 @@ export function Window({
       <div
         class='window-scrim'
         id='window-scrim'
-        data-window-close=''
+        onclick={closeWindowDrawers}
         hidden
       />
     </>

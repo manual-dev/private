@@ -92,6 +92,7 @@ interface WikiRuntime {
 }
 
 let activeController: AbortController | null = null
+let activeWiki: WikiRuntime | null = null
 let navBound = false
 
 function esc(value: string): string {
@@ -368,6 +369,7 @@ function renderSidebar(rt: WikiRuntime): void {
     parts.length > 0
       ? parts.join('')
       : `<p class='wk-empty-note' style='padding:8px'>No matching pages.</p>`
+  wireWikiDynamic(treeEl)
 }
 
 function renderTopbar(rt: WikiRuntime): void {
@@ -465,10 +467,11 @@ function renderHome(rt: WikiRuntime): void {
       `<button type='button' class='wk-health-btn is-draft' data-filter-status='draft'><strong>${health.draft}</strong> draft</button>` +
       `<span aria-hidden='true'>·</span>` +
       `<button type='button' class='wk-health-btn' data-set-view='graph'><strong>${health.orphans}</strong> unlinked</button>`
+    wireWikiDynamic(stripEl)
   }
 
   const contentEl = el(rt, 'wk-home-content')
-  if (!contentEl) return
+  if (!contentEl) {return}
 
   if (rt.homeStatusFilter) {
     const filtered = rt.state.pages.filter(
@@ -503,6 +506,7 @@ function renderHome(rt: WikiRuntime): void {
       `</div>` +
       `<div class='wk-review-list'>${rows}</div>` +
       `</section>`
+    wireWikiDynamic(contentEl)
     return
   }
 
@@ -580,6 +584,7 @@ function renderHome(rt: WikiRuntime): void {
     `</div></section>`
 
   contentEl.innerHTML = `${staleHtml}${pinnedHtml}${spacesHtml}`
+  wireWikiDynamic(contentEl)
 }
 
 function renderAside(rt: WikiRuntime): void {
@@ -607,6 +612,7 @@ function renderAside(rt: WikiRuntime): void {
         )
       })
       .join('')
+    wireWikiDynamic(recentEl)
   }
 
   const page = getActivePage(rt)
@@ -667,6 +673,7 @@ function renderAside(rt: WikiRuntime): void {
             )
             .join('')
         : `<p class='wk-empty-note'>No section headings yet.</p>`
+    wireWikiDynamic(tocEl)
   }
 
   const infoEl = el(rt, 'wk-doc-info')
@@ -692,6 +699,7 @@ function renderAside(rt: WikiRuntime): void {
       `<option value='draft'${page.status === 'draft' ? ' selected' : ''}>Draft</option>` +
       `</select></div>` +
       `</div>`
+    wireWikiDynamic(infoEl)
   }
 
   const verifyBtn = el<HTMLButtonElement>(rt, 'wk-verify-btn')
@@ -789,6 +797,7 @@ function renderAside(rt: WikiRuntime): void {
       `</section>`
 
     asideLinks.innerHTML = `${incomingHtml}${outgoingHtml}${mentionsHtml}`
+    wireWikiDynamic(asideLinks)
   }
 }
 
@@ -869,6 +878,7 @@ function renderReader(rt: WikiRuntime): void {
       : ''
 
   mount.innerHTML = `${staleBanner}${bannerHtml}${headerHtml}${proseHtml}${backlinksHtml}${pagerHtml}`
+  wireWikiDynamic(mount)
   updateScrollSpy(rt)
 }
 
@@ -1048,6 +1058,7 @@ function updateSuggest(rt: WikiRuntime): void {
         `<strong>${esc(p.title)}</strong><small>${esc(p.folder)}</small></button>`
     )
     .join('')
+  wireWikiDynamic(box)
   box.hidden = false
 }
 
@@ -1298,17 +1309,17 @@ function renderGraph(rt: WikiRuntime): void {
 
   for (const g of nodeEls) {
     const id = g.dataset.nodeId ?? ''
-    g.addEventListener('mouseenter', () => setHighlight(id))
-    g.addEventListener('mouseleave', () => setHighlight(null))
-    g.addEventListener('focus', () => setHighlight(id))
-    g.addEventListener('blur', () => setHighlight(null))
-    g.addEventListener('click', () => openPage(rt, id, 'read'))
-    g.addEventListener('keydown', (ev) => {
+    g.onmouseenter = () => setHighlight(id)
+    g.onmouseleave = () => setHighlight(null)
+    g.onfocus = () => setHighlight(id)
+    g.onblur = () => setHighlight(null)
+    g.onclick = () => openPage(rt, id, 'read')
+    g.onkeydown = (ev) => {
       if (ev.key === 'Enter' || ev.key === ' ') {
         ev.preventDefault()
         openPage(rt, id, 'read')
       }
-    })
+    }
   }
 }
 
@@ -1512,6 +1523,7 @@ function renderPaletteList(rt: WikiRuntime, query: string): void {
         `<span>${esc(entry.snippet)}</span></button>`
     )
     .join('')
+  wireWikiDynamic(listEl)
 }
 
 function openPalette(rt: WikiRuntime): void {
@@ -1555,723 +1567,888 @@ function exportVaultJson(rt: WikiRuntime): void {
   showToast(rt, 'Backup JSON downloaded')
 }
 
-function bindEvents(rt: WikiRuntime): void {
+export function onOpenPaletteClick(): void {
+  if (activeWiki) {
+    openPalette(activeWiki)
+  }
+}
+
+export function onOpenHomeClick(): void {
+  if (activeWiki) {
+    openHome(activeWiki)
+  }
+}
+
+export function onOpenPageClick(ev: Event): void {
+  const rt = activeWiki
+  const id = (ev.currentTarget as HTMLElement | null)?.dataset.openPage
+  if (rt && id) {
+    openPage(rt, id, 'read')
+  }
+}
+
+export function onSetViewClick(ev: Event): void {
+  const rt = activeWiki
+  const nextView = (ev.currentTarget as HTMLElement | null)?.dataset
+    .setView as WikiViewMode | undefined
+  if (!rt || !nextView) {
+    return
+  }
+  if (nextView === 'graph' && !rt.activePageId) {
+    rt.graphScope = 'global'
+  }
+  rt.view = nextView
+  closeMobileDrawers(rt)
+  syncView(rt)
+}
+
+export function onToggleFolderClick(ev: Event): void {
+  const rt = activeWiki
+  const folder = (ev.currentTarget as HTMLElement | null)?.dataset
+    .toggleFolder
+  if (!rt || !folder) {
+    return
+  }
+  const idx = rt.state.collapsedFolders.indexOf(folder)
+  if (idx === -1) {
+    rt.state.collapsedFolders.push(folder)
+  } else {
+    rt.state.collapsedFolders.splice(idx, 1)
+  }
+  saveState(rt)
+  renderSidebar(rt)
+}
+
+export function onFilterStatusClick(ev: Event): void {
+  const rt = activeWiki
+  const status = (ev.currentTarget as HTMLElement | null)?.dataset
+    .filterStatus as WikiStatus | undefined
+  if (!rt || !status) {
+    return
+  }
+  rt.homeStatusFilter = status
+  renderHome(rt)
+}
+
+export function onClearHomeFilterClick(): void {
+  if (!activeWiki) {
+    return
+  }
+  activeWiki.homeStatusFilter = null
+  renderHome(activeWiki)
+}
+
+export function onQuickVerifyClick(ev: Event): void {
+  const rt = activeWiki
+  const id = (ev.currentTarget as HTMLElement | null)?.dataset
+    .quickVerify
+  if (!rt || !id) {
+    return
+  }
+  const page = rt.state.pages.find((p) => p.id === id)
+  if (page) {
+    page.status = 'verified'
+    page.updatedAt = todayIso()
+    saveState(rt)
+    syncView(rt, true)
+    showToast(rt, `Marked "${page.title}" verified`)
+  }
+}
+
+function onCreateMissingClick(ev: Event): void {
+  const rt = activeWiki
+  const label = (ev.currentTarget as HTMLElement | null)?.dataset
+    .createMissing
+  if (rt && label) {
+    openNewPageModal(rt, label)
+  }
+}
+
+function onLinkMentionClick(ev: Event): void {
+  const rt = activeWiki
+  const id = (ev.currentTarget as HTMLElement | null)?.dataset
+    .linkMention
+  if (!rt || !id) {
+    return
+  }
+  const page = getActivePage(rt)
+  const src = rt.state.pages.find((p) => p.id === id)
+  if (page && src) {
+    const updated = linkFirstUnlinkedMention(src.body, page.title)
+    if (updated) {
+      src.body = updated
+      src.updatedAt = todayIso()
+      saveState(rt)
+      renderAside(rt)
+      if (rt.view === 'read') {
+        renderReader(rt)
+      }
+      showToast(rt, `Linked from "${src.title}"`)
+    }
+  }
+}
+
+function onCopyCodeClick(ev: Event): void {
+  const rt = activeWiki
+  const btn = ev.currentTarget as HTMLElement | null
+  const id = btn?.dataset.copyCode
+  if (!rt || !btn || !id) {
+    return
+  }
+  const codeEl = rt.root.querySelector(`#wk-code-${id}`)
+  const text = codeEl?.textContent ?? ''
+  void navigator.clipboard?.writeText(text).catch(() => undefined)
+  const orig = btn.textContent
+  btn.textContent = 'Copied'
+  window.setTimeout(() => {
+    btn.textContent = orig ?? 'Copy'
+  }, 1200)
+}
+
+export function onAsideTabClick(ev: Event): void {
+  const rt = activeWiki
+  const tab = (ev.currentTarget as HTMLElement | null)?.dataset
+    .asideTab as 'outline' | 'links' | undefined
+  if (!rt || !tab) {
+    return
+  }
+  rt.asideTab = tab
+  renderAside(rt)
+}
+
+function onJumpHeadingClick(ev: Event): void {
+  const rt = activeWiki
+  const id = (ev.currentTarget as HTMLElement | null)?.dataset
+    .jumpHeading
+  if (!rt || !id) {
+    return
+  }
+  const scroller = el(rt, 'wk-view-read')
+  const heading = scroller?.querySelector<HTMLElement>(`#${id}`)
+  if (heading) {
+    heading.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    closeMobileDrawers(rt)
+  }
+}
+
+export function onEditorPaneClick(ev: Event): void {
+  const rt = activeWiki
+  const pane = (ev.currentTarget as HTMLElement | null)?.dataset
+    .editorPane as 'source' | 'split' | 'preview' | undefined
+  if (!rt || !pane) {
+    return
+  }
+  rt.editorPane = pane
+  const grid = el(rt, 'wk-ed-grid')
+  if (grid) {
+    grid.dataset.pane = rt.editorPane
+  }
+  for (const b of rt.root.querySelectorAll<HTMLButtonElement>(
+    '[data-editor-pane]'
+  )) {
+    b.setAttribute(
+      'aria-pressed',
+      b.dataset.editorPane === rt.editorPane ? 'true' : 'false'
+    )
+  }
+}
+
+export function onMdWrapClick(ev: Event): void {
+  const rt = activeWiki
+  const tok = (ev.currentTarget as HTMLElement | null)?.dataset.mdWrap
+  if (!rt || !tok) {
+    return
+  }
+  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+  if (bodyIn) {
+    insertAtSelection(bodyIn, tok, tok, 'text')
+  }
+}
+
+export function onMdLineClick(ev: Event): void {
+  const rt = activeWiki
+  const line = (ev.currentTarget as HTMLElement | null)?.dataset.mdLine
+  if (!rt || !line) {
+    return
+  }
+  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+  if (bodyIn) {
+    insertAtSelection(bodyIn, `\n${line}`, '', 'Heading')
+  }
+}
+
+export function onMdInsertClick(ev: Event): void {
+  const rt = activeWiki
+  const kind = (ev.currentTarget as HTMLElement | null)?.dataset
+    .mdInsert
+  if (!rt || !kind) {
+    return
+  }
+  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+  if (!bodyIn) {
+    return
+  }
+  if (kind === 'callout') {
+    insertAtSelection(
+      bodyIn,
+      '\n> [!NOTE]\n> ',
+      '\n',
+      'Callout text'
+    )
+  } else if (kind === 'check') {
+    insertAtSelection(bodyIn, '\n- [ ] ', '\n', 'Action item')
+  } else if (kind === 'table') {
+    insertAtSelection(
+      bodyIn,
+      '\n| Column A | Column B |\n| --- | --- |\n| Value 1 | Value 2 |\n'
+    )
+  }
+}
+
+export function onInsertLinkClick(): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+  if (bodyIn) {
+    insertAtSelection(bodyIn, '[[', '', '')
+    updateSuggest(rt)
+  }
+}
+
+export function onDiffModeClick(ev: Event): void {
+  const rt = activeWiki
+  const mode = (ev.currentTarget as HTMLElement | null)?.dataset
+    .diffMode as 'unified' | 'side' | undefined
+  if (!rt || !mode) {
+    return
+  }
+  rt.diffMode = mode
+  renderDiff(rt)
+}
+
+export function onGraphScopeClick(ev: Event): void {
+  const rt = activeWiki
+  const scope = (ev.currentTarget as HTMLElement | null)?.dataset
+    .graphScope as 'global' | 'local' | undefined
+  if (!rt || !scope) {
+    return
+  }
+  rt.graphScope = scope
+  renderGraph(rt)
+}
+
+export function onOpenNewPageClick(): void {
+  if (activeWiki) {
+    openNewPageModal(activeWiki)
+  }
+}
+
+export function onCloseNewClick(): void {
+  if (activeWiki) {
+    closeNewPageModal(activeWiki)
+  }
+}
+
+export function onCloseCommitClick(): void {
+  if (activeWiki) {
+    closeCommitModal(activeWiki)
+  }
+}
+
+export function onExportVaultClick(): void {
+  if (activeWiki) {
+    exportVaultJson(activeWiki)
+  }
+}
+
+export function onCopyLinkClick(): void {
+  if (!activeWiki) {
+    return
+  }
+  void navigator.clipboard
+    ?.writeText(window.location.href)
+    .catch(() => undefined)
+  showToast(activeWiki, 'Link copied to clipboard')
+}
+
+export function onPinClick(): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  const page = getActivePage(rt)
+  if (page) {
+    page.pinned = !page.pinned
+    saveState(rt)
+    renderTopbar(rt)
+    showToast(
+      rt,
+      page.pinned
+        ? 'Pinned to Overview'
+        : 'Removed from pinned guides'
+    )
+  }
+}
+
+export function onFontToggleClick(): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  rt.state.readerFont =
+    rt.state.readerFont === 'serif' ? 'sans' : 'serif'
+  saveState(rt)
+  rt.root.dataset.readerFont = rt.state.readerFont
+  renderTopbar(rt)
+  showToast(
+    rt,
+    rt.state.readerFont === 'serif'
+      ? 'Serif reading font enabled'
+      : 'Sans-serif reading font enabled'
+  )
+}
+
+export function onExportMdClick(): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  const page = getActivePage(rt)
+  if (page) {
+    downloadFile(
+      `${slugify(page.title)}.md`,
+      `# ${page.title}\n\n${page.body}\n`,
+      'text/markdown'
+    )
+    showToast(rt, 'Markdown downloaded')
+  }
+}
+
+export function onVerifyClick(): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  const page = getActivePage(rt)
+  if (page) {
+    page.status = 'verified'
+    page.updatedAt = todayIso()
+    saveState(rt)
+    syncView(rt, true)
+    showToast(rt, 'Marked verified today')
+  }
+}
+
+export function onDuplicateClick(): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  const page = getActivePage(rt)
+  if (!page) {
+    return
+  }
+  const baseId = slugify(`${page.title} copy`)
+  let id = baseId
+  let n = 2
+  while (rt.state.pages.some((p) => p.id === id)) {
+    id = `${baseId}-${n}`
+    n += 1
+  }
+  const copy: WikiPage = {
+    ...page,
+    id,
+    title: `${page.title} (Copy)`,
+    status: 'draft',
+    pinned: false,
+    updatedAt: todayIso(),
+    isCustom: true,
+    revisions: [
+      {
+        id: 'r1',
+        date: todayIso(),
+        authorId: rt.currentUserId,
+        note: `Duplicated from "${page.title}"`,
+        body: page.body
+      }
+    ]
+  }
+  rt.state.pages.push(copy)
+  saveState(rt)
+  openPage(rt, copy.id, 'edit')
+  showToast(rt, 'Page duplicated')
+}
+
+export function onPrintClick(): void {
+  window.print()
+}
+
+export function onDeleteClick(): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  const page = getActivePage(rt)
+  if (!page || rt.state.pages.length <= 1) {
+    return
+  }
+  if (rt.confirmDeleteId !== page.id) {
+    rt.confirmDeleteId = page.id
+    if (rt.confirmDeleteTimer !== null) {
+      window.clearTimeout(rt.confirmDeleteTimer)
+    }
+    rt.confirmDeleteTimer = window.setTimeout(() => {
+      rt.confirmDeleteId = null
+      renderAside(rt)
+    }, 3500)
+    renderAside(rt)
+    return
+  }
+  rt.state.pages = rt.state.pages.filter((p) => p.id !== page.id)
+  rt.confirmDeleteId = null
+  saveState(rt)
+  openHome(rt)
+  showToast(rt, `Deleted "${page.title}"`)
+}
+
+export function onResetVaultClick(): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  if (!rt.confirmReset) {
+    rt.confirmReset = true
+    if (rt.confirmResetTimer !== null) {
+      window.clearTimeout(rt.confirmResetTimer)
+    }
+    rt.confirmResetTimer = window.setTimeout(() => {
+      rt.confirmReset = false
+      renderAside(rt)
+    }, 3500)
+    renderAside(rt)
+    return
+  }
+  rt.confirmReset = false
+  rt.state = {
+    pages: clonePages(rt.seedPages),
+    collapsedFolders: [],
+    readerFont: 'sans'
+  }
+  try {
+    window.localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // WHY: Storage may be blocked in restricted browsing contexts.
+  }
+  openHome(rt)
+  showToast(rt, 'Local edits reset to defaults')
+}
+
+export function onEditorRevertClick(): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  const page = getActivePage(rt)
+  const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
+  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+  if (page && titleIn && bodyIn) {
+    titleIn.value = rt.editorBaselineTitle
+    bodyIn.value = rt.editorBaselineBody
+    page.title = rt.editorBaselineTitle
+    page.body = rt.editorBaselineBody
+    rt.editorDirty = false
+    saveState(rt)
+    updateEditorPreview(rt)
+    renderSidebar(rt)
+    renderTopbar(rt)
+    const stateEl = el(rt, 'wk-ed-state')
+    if (stateEl) {
+      stateEl.textContent = 'Reverted'
+    }
+    showToast(rt, 'Reverted unsaved changes')
+  }
+}
+
+export function onEditorSaveRevClick(): void {
+  if (activeWiki) {
+    openCommitModal(activeWiki)
+  }
+}
+
+export function onDiffRestoreClick(): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  const page = getActivePage(rt)
+  if (!page || !rt.diffFromId) {
+    return
+  }
+  const restoredBody = getRevisionBody(page, rt.diffFromId)
+  const lastRev = page.revisions[page.revisions.length - 1]
+  if (lastRev && !lastRev.body) {
+    lastRev.body = page.body
+  }
+  const nextNum = page.revisions.length + 1
+  page.body = restoredBody
+  page.updatedAt = todayIso()
+  page.revisions.push({
+    id: `r${nextNum}`,
+    date: todayIso(),
+    authorId: rt.currentUserId,
+    note: `Restored from ${rt.diffFromId}`,
+    body: restoredBody
+  })
+  rt.diffToId = `r${nextNum}`
+  saveState(rt)
+  syncView(rt, true)
+  showToast(rt, `Restored snapshot ${rt.diffFromId}`)
+}
+
+export function onNewModalBackdropClick(ev: Event): void {
+  if (activeWiki && ev.target === ev.currentTarget) {
+    closeNewPageModal(activeWiki)
+  }
+}
+
+export function onCommitModalBackdropClick(ev: Event): void {
+  if (activeWiki && ev.target === ev.currentTarget) {
+    closeCommitModal(activeWiki)
+  }
+}
+
+export function onPaletteBackdropClick(ev: Event): void {
+  if (activeWiki && ev.target === ev.currentTarget) {
+    closePalette(activeWiki)
+  }
+}
+
+export function onTreeSearchInput(ev: Event): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  rt.treeQuery = (ev.currentTarget as HTMLInputElement).value
+  renderSidebar(rt)
+}
+
+export function onEditorTitleInput(): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  updateEditorPreview(rt)
+  scheduleEditorAutosave(rt)
+}
+
+export function onEditorBodyInput(): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  updateEditorPreview(rt)
+  scheduleEditorAutosave(rt)
+  updateSuggest(rt)
+}
+
+export function onPaletteInput(ev: Event): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  rt.paletteIndex = 0
+  renderPaletteList(rt, (ev.currentTarget as HTMLInputElement).value)
+}
+
+export function onDiffFromChange(ev: Event): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  rt.diffFromId = (ev.currentTarget as HTMLSelectElement).value
+  renderDiff(rt)
+}
+
+export function onDiffToChange(ev: Event): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  rt.diffToId = (ev.currentTarget as HTMLSelectElement).value
+  renderDiff(rt)
+}
+
+export function onNewFormSubmit(ev: Event): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  ev.preventDefault()
+  const titleIn = el<HTMLInputElement>(rt, 'wk-np-title')
+  const folderSel = el<HTMLSelectElement>(rt, 'wk-np-folder')
+  const statusSel = el<HTMLSelectElement>(rt, 'wk-np-status')
+  const tplSel = el<HTMLSelectElement>(rt, 'wk-np-template')
+  const title = titleIn?.value.trim() ?? ''
+  if (!title) {
+    titleIn?.focus()
+    return
+  }
+  const tplId = (tplSel?.value ?? 'blank') as WikiTemplateId
+  const template = PAGE_TEMPLATES[tplId] ?? PAGE_TEMPLATES.blank
+  const baseId = slugify(title)
+  let id = baseId
+  let n = 2
+  while (rt.state.pages.some((p) => p.id === id)) {
+    id = `${baseId}-${n}`
+    n += 1
+  }
+  const newPage: WikiPage = {
+    id,
+    title,
+    folder: folderSel?.value ?? rt.folders[0] ?? 'Start Here',
+    authorId: rt.currentUserId,
+    status: (statusSel?.value ?? 'draft') as WikiStatus,
+    pinned: false,
+    banner: '',
+    updatedAt: todayIso(),
+    isCustom: true,
+    body: template.body,
+    revisions: [
+      {
+        id: 'r1',
+        date: todayIso(),
+        authorId: rt.currentUserId,
+        note: `Created from ${template.label}`,
+        body: template.body
+      }
+    ]
+  }
+  rt.state.pages.push(newPage)
+  saveState(rt)
+  closeNewPageModal(rt)
+  openPage(rt, newPage.id, 'edit')
+  showToast(rt, `Created "${title}"`)
+}
+
+export function onCommitFormSubmit(ev: Event): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  ev.preventDefault()
+  const page = getActivePage(rt)
+  const noteIn = el<HTMLInputElement>(rt, 'wk-cm-note')
+  const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
+  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+  const note = noteIn?.value.trim() ?? ''
+  if (!page || !note) {
+    noteIn?.focus()
+    return
+  }
+  if (rt.autosaveTimer !== null) {
+    window.clearTimeout(rt.autosaveTimer)
+    rt.autosaveTimer = null
+  }
+  const nextTitle = titleIn?.value.trim() || page.title
+  const nextBody = bodyIn?.value ?? page.body
+  const lastRev = page.revisions[page.revisions.length - 1]
+  if (lastRev && !lastRev.body) {
+    lastRev.body = rt.editorBaselineBody
+  }
+  const nextRevId = `r${page.revisions.length + 1}`
+  page.title = nextTitle
+  page.body = nextBody
+  page.updatedAt = todayIso()
+  page.revisions.push({
+    id: nextRevId,
+    date: todayIso(),
+    authorId: rt.currentUserId,
+    note,
+    body: nextBody
+  })
+  rt.editorBaselineTitle = nextTitle
+  rt.editorBaselineBody = nextBody
+  rt.editorDirty = false
+  rt.diffFromId = lastRev?.id ?? nextRevId
+  rt.diffToId = nextRevId
+  saveState(rt)
+  closeCommitModal(rt)
+  renderSidebar(rt)
+  renderTopbar(rt)
+  renderAside(rt)
+  const stateEl = el(rt, 'wk-ed-state')
+  if (stateEl) {
+    stateEl.textContent = `Saved ${nextRevId}`
+  }
+  showToast(rt, `Saved revision ${nextRevId}`)
+}
+
+export function onReadScroll(): void {
+  const rt = activeWiki
+  if (!rt || rt.scrollRaf !== null) {
+    return
+  }
+  rt.scrollRaf = window.requestAnimationFrame(() => {
+    rt.scrollRaf = null
+    updateScrollSpy(rt)
+  })
+}
+
+function onToggleTaskChange(ev: Event): void {
+  const rt = activeWiki
+  const target = ev.currentTarget as HTMLInputElement | null
+  if (!rt || !target) {
+    return
+  }
+  const page = getActivePage(rt)
+  if (!page) {
+    return
+  }
+  const idx = Number(target.dataset.toggleTask ?? -1)
+  if (idx < 0) {
+    return
+  }
+  page.body = toggleTaskInMarkdown(page.body, idx)
+  page.updatedAt = todayIso()
+  saveState(rt)
+  renderReader(rt)
+  renderAside(rt)
+}
+
+function onMetaFolderChange(ev: Event): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  const page = getActivePage(rt)
+  if (page) {
+    page.folder = (ev.currentTarget as HTMLSelectElement).value
+    page.updatedAt = todayIso()
+    saveState(rt)
+    renderSidebar(rt)
+    renderTopbar(rt)
+    showToast(rt, `Moved to ${page.folder}`)
+  }
+}
+
+function onMetaStatusChange(ev: Event): void {
+  const rt = activeWiki
+  if (!rt) {
+    return
+  }
+  const page = getActivePage(rt)
+  if (page) {
+    page.status = (ev.currentTarget as HTMLSelectElement)
+      .value as WikiStatus
+    page.updatedAt = todayIso()
+    saveState(rt)
+    syncView(rt, true)
+    showToast(rt, `Status set to ${STATUS_LABELS[page.status]}`)
+  }
+}
+
+function onPalPickClick(ev: Event): void {
+  const rt = activeWiki
+  const idx = (ev.currentTarget as HTMLElement | null)?.dataset.palPick
+  if (rt && idx !== undefined) {
+    runPaletteEntry(rt, Number(idx))
+  }
+}
+
+function onSuggestPickClick(ev: Event): void {
+  const rt = activeWiki
+  const idx = (ev.currentTarget as HTMLElement | null)?.dataset
+    .suggestPick
+  if (rt && idx !== undefined) {
+    pickSuggest(rt, Number(idx))
+  }
+}
+
+function wireWikiDynamic(container: ParentNode): void {
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-open-page]'
+  )) {
+    node.onclick = onOpenPageClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-toggle-folder]'
+  )) {
+    node.onclick = onToggleFolderClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-filter-status]'
+  )) {
+    node.onclick = onFilterStatusClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-clear-home-filter]'
+  )) {
+    node.onclick = onClearHomeFilterClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-quick-verify]'
+  )) {
+    node.onclick = onQuickVerifyClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-set-view]'
+  )) {
+    node.onclick = onSetViewClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-create-missing]'
+  )) {
+    node.onclick = onCreateMissingClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-link-mention]'
+  )) {
+    node.onclick = onLinkMentionClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-copy-code]'
+  )) {
+    node.onclick = onCopyCodeClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-jump-heading]'
+  )) {
+    node.onclick = onJumpHeadingClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-pal-pick]'
+  )) {
+    node.onclick = onPalPickClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-suggest-pick]'
+  )) {
+    node.onclick = onSuggestPickClick
+  }
+  for (const node of container.querySelectorAll<HTMLInputElement>(
+    'input[data-toggle-task]'
+  )) {
+    node.onchange = onToggleTaskChange
+  }
+  const folderSel = container.querySelector<HTMLSelectElement>(
+    '#wk-meta-folder'
+  )
+  if (folderSel) {
+    folderSel.onchange = onMetaFolderChange
+  }
+  const statusSel = container.querySelector<HTMLSelectElement>(
+    '#wk-meta-status'
+  )
+  if (statusSel) {
+    statusSel.onchange = onMetaStatusChange
+  }
+}
+
+function bindGlobalSideEffects(rt: WikiRuntime): void {
   const { signal } = rt
 
-  rt.root.addEventListener(
-    'click',
-    (ev) => {
-      const target = ev.target as HTMLElement | null
-      if (!target) return
-
-      const palPick = target.closest<HTMLElement>('[data-pal-pick]')
-      if (palPick) {
-        runPaletteEntry(rt, Number(palPick.dataset.palPick ?? 0))
-        return
-      }
-
-      const suggestPick = target.closest<HTMLElement>(
-        '[data-suggest-pick]'
-      )
-      if (suggestPick) {
-        pickSuggest(rt, Number(suggestPick.dataset.suggestPick ?? 0))
-        return
-      }
-
-      if (target.closest('[data-open-home]')) {
-        openHome(rt)
-        return
-      }
-
-      const openPageBtn = target.closest<HTMLElement>(
-        '[data-open-page]'
-      )
-      if (openPageBtn?.dataset.openPage) {
-        openPage(rt, openPageBtn.dataset.openPage, 'read')
-        return
-      }
-
-      const setViewBtn =
-        target.closest<HTMLElement>('[data-set-view]')
-      if (setViewBtn?.dataset.setView) {
-        const nextView = setViewBtn.dataset.setView as WikiViewMode
-        if (nextView === 'graph' && !rt.activePageId) {
-          rt.graphScope = 'global'
-        }
-        rt.view = nextView
-        closeMobileDrawers(rt)
-        syncView(rt)
-        return
-      }
-
-      const toggleFolderBtn = target.closest<HTMLElement>(
-        '[data-toggle-folder]'
-      )
-      if (toggleFolderBtn?.dataset.toggleFolder) {
-        const folder = toggleFolderBtn.dataset.toggleFolder
-        const idx = rt.state.collapsedFolders.indexOf(folder)
-        if (idx === -1) rt.state.collapsedFolders.push(folder)
-        else rt.state.collapsedFolders.splice(idx, 1)
-        saveState(rt)
-        renderSidebar(rt)
-        return
-      }
-
-      const filterBtn = target.closest<HTMLElement>(
-        '[data-filter-status]'
-      )
-      if (filterBtn?.dataset.filterStatus) {
-        rt.homeStatusFilter = filterBtn.dataset
-          .filterStatus as WikiStatus
-        renderHome(rt)
-        return
-      }
-
-      if (target.closest('[data-clear-home-filter]')) {
-        rt.homeStatusFilter = null
-        renderHome(rt)
-        return
-      }
-
-      const verifyBtn = target.closest<HTMLElement>(
-        '[data-quick-verify]'
-      )
-      if (verifyBtn?.dataset.quickVerify) {
-        const id = verifyBtn.dataset.quickVerify
-        const page = rt.state.pages.find((p) => p.id === id)
-        if (page) {
-          page.status = 'verified'
-          page.updatedAt = todayIso()
-          saveState(rt)
-          syncView(rt, true)
-          showToast(rt, `Marked "${page.title}" verified`)
-        }
-        return
-      }
-
-      const createMissingBtn = target.closest<HTMLElement>(
-        '[data-create-missing]'
-      )
-      if (createMissingBtn?.dataset.createMissing) {
-        openNewPageModal(rt, createMissingBtn.dataset.createMissing)
-        return
-      }
-
-      const linkMentionBtn = target.closest<HTMLElement>(
-        '[data-link-mention]'
-      )
-      if (linkMentionBtn?.dataset.linkMention) {
-        const page = getActivePage(rt)
-        const src = rt.state.pages.find(
-          (p) => p.id === linkMentionBtn.dataset.linkMention
-        )
-        if (page && src) {
-          const updated = linkFirstUnlinkedMention(
-            src.body,
-            page.title
-          )
-          if (updated) {
-            src.body = updated
-            src.updatedAt = todayIso()
-            saveState(rt)
-            renderAside(rt)
-            if (rt.view === 'read') renderReader(rt)
-            showToast(rt, `Linked from "${src.title}"`)
-          }
-        }
-        return
-      }
-
-      const copyCodeBtn = target.closest<HTMLElement>(
-        '[data-copy-code]'
-      )
-      if (copyCodeBtn?.dataset.copyCode) {
-        const codeEl = rt.root.querySelector(
-          `#wk-code-${copyCodeBtn.dataset.copyCode}`
-        )
-        const text = codeEl?.textContent ?? ''
-        void navigator.clipboard?.writeText(text).catch(() => {})
-        const orig = copyCodeBtn.textContent
-        copyCodeBtn.textContent = 'Copied'
-        window.setTimeout(() => {
-          copyCodeBtn.textContent = orig ?? 'Copy'
-        }, 1200)
-        return
-      }
-
-      const asideTabBtn = target.closest<HTMLElement>(
-        '[data-aside-tab]'
-      )
-      if (asideTabBtn?.dataset.asideTab) {
-        rt.asideTab = asideTabBtn.dataset.asideTab as
-          'outline' | 'links'
-        renderAside(rt)
-        return
-      }
-
-      const jumpBtn = target.closest<HTMLElement>(
-        '[data-jump-heading]'
-      )
-      if (jumpBtn?.dataset.jumpHeading) {
-        const scroller = el(rt, 'wk-view-read')
-        const heading = scroller?.querySelector<HTMLElement>(
-          `#${jumpBtn.dataset.jumpHeading}`
-        )
-        if (heading) {
-          heading.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start'
-          })
-          closeMobileDrawers(rt)
-        }
-        return
-      }
-
-      const paneBtn = target.closest<HTMLElement>(
-        '[data-editor-pane]'
-      )
-      if (paneBtn?.dataset.editorPane) {
-        rt.editorPane = paneBtn.dataset.editorPane as
-          'source' | 'split' | 'preview'
-        const grid = el(rt, 'wk-ed-grid')
-        if (grid) grid.dataset.pane = rt.editorPane
-        for (const b of rt.root.querySelectorAll<HTMLButtonElement>(
-          '[data-editor-pane]'
-        )) {
-          b.setAttribute(
-            'aria-pressed',
-            b.dataset.editorPane === rt.editorPane ? 'true' : 'false'
-          )
-        }
-        return
-      }
-
-      const wrapBtn = target.closest<HTMLElement>('[data-md-wrap]')
-      if (wrapBtn?.dataset.mdWrap) {
-        const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
-        const tok = wrapBtn.dataset.mdWrap
-        if (bodyIn) insertAtSelection(bodyIn, tok, tok, 'text')
-        return
-      }
-
-      const lineBtn = target.closest<HTMLElement>('[data-md-line]')
-      if (lineBtn?.dataset.mdLine) {
-        const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
-        if (bodyIn) {
-          insertAtSelection(
-            bodyIn,
-            `\n${lineBtn.dataset.mdLine}`,
-            '',
-            'Heading'
-          )
-        }
-        return
-      }
-
-      const insBtn = target.closest<HTMLElement>('[data-md-insert]')
-      if (insBtn?.dataset.mdInsert) {
-        const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
-        if (!bodyIn) return
-        const kind = insBtn.dataset.mdInsert
-        if (kind === 'callout') {
-          insertAtSelection(
-            bodyIn,
-            '\n> [!NOTE]\n> ',
-            '\n',
-            'Callout text'
-          )
-        } else if (kind === 'check') {
-          insertAtSelection(bodyIn, '\n- [ ] ', '\n', 'Action item')
-        } else if (kind === 'table') {
-          insertAtSelection(
-            bodyIn,
-            '\n| Column A | Column B |\n| --- | --- |\n| Value 1 | Value 2 |\n'
-          )
-        }
-        return
-      }
-
-      if (target.closest('#wk-insert-link-btn')) {
-        const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
-        if (bodyIn) {
-          insertAtSelection(bodyIn, '[[', '', '')
-          updateSuggest(rt)
-        }
-        return
-      }
-
-      const diffModeBtn = target.closest<HTMLElement>(
-        '[data-diff-mode]'
-      )
-      if (diffModeBtn?.dataset.diffMode) {
-        rt.diffMode = diffModeBtn.dataset.diffMode as
-          'unified' | 'side'
-        renderDiff(rt)
-        return
-      }
-
-      const graphScopeBtn = target.closest<HTMLElement>(
-        '[data-graph-scope]'
-      )
-      if (graphScopeBtn?.dataset.graphScope) {
-        rt.graphScope = graphScopeBtn.dataset.graphScope as
-          'global' | 'local'
-        renderGraph(rt)
-        return
-      }
-
-      if (target.closest('[data-open-new-page]')) {
-        openNewPageModal(rt)
-        return
-      }
-
-      if (target.closest('[data-close-new]')) {
-        closeNewPageModal(rt)
-        return
-      }
-
-      if (target.closest('[data-close-commit]')) {
-        closeCommitModal(rt)
-        return
-      }
-
-      if (target.closest('#wk-open-palette-btn')) {
-        openPalette(rt)
-        return
-      }
-
-      if (target.closest('#wk-export-vault-btn')) {
-        exportVaultJson(rt)
-        return
-      }
-
-      if (target.closest('#wk-copy-link-btn')) {
-        void navigator.clipboard
-          ?.writeText(window.location.href)
-          .catch(() => {})
-        showToast(rt, 'Link copied to clipboard')
-        return
-      }
-
-      if (target.closest('#wk-pin-btn')) {
-        const page = getActivePage(rt)
-        if (page) {
-          page.pinned = !page.pinned
-          saveState(rt)
-          renderTopbar(rt)
-          showToast(
-            rt,
-            page.pinned
-              ? 'Pinned to Overview'
-              : 'Removed from pinned guides'
-          )
-        }
-        return
-      }
-
-      if (target.closest('#wk-font-toggle-btn')) {
-        rt.state.readerFont =
-          rt.state.readerFont === 'serif' ? 'sans' : 'serif'
-        saveState(rt)
-        rt.root.dataset.readerFont = rt.state.readerFont
-        renderTopbar(rt)
-        showToast(
-          rt,
-          rt.state.readerFont === 'serif'
-            ? 'Serif reading font enabled'
-            : 'Sans-serif reading font enabled'
-        )
-        return
-      }
-
-      if (target.closest('#wk-export-md-btn')) {
-        const page = getActivePage(rt)
-        if (page) {
-          downloadFile(
-            `${slugify(page.title)}.md`,
-            `# ${page.title}\n\n${page.body}\n`,
-            'text/markdown'
-          )
-          showToast(rt, 'Markdown downloaded')
-        }
-        return
-      }
-
-      if (target.closest('#wk-verify-btn')) {
-        const page = getActivePage(rt)
-        if (page) {
-          page.status = 'verified'
-          page.updatedAt = todayIso()
-          saveState(rt)
-          syncView(rt, true)
-          showToast(rt, 'Marked verified today')
-        }
-        return
-      }
-
-      if (target.closest('#wk-duplicate-btn')) {
-        const page = getActivePage(rt)
-        if (page) {
-          const baseId = slugify(`${page.title} copy`)
-          let id = baseId
-          let n = 2
-          while (rt.state.pages.some((p) => p.id === id)) {
-            id = `${baseId}-${n}`
-            n += 1
-          }
-          const copy: WikiPage = {
-            ...page,
-            id,
-            title: `${page.title} (Copy)`,
-            status: 'draft',
-            pinned: false,
-            updatedAt: todayIso(),
-            isCustom: true,
-            revisions: [
-              {
-                id: 'r1',
-                date: todayIso(),
-                authorId: rt.currentUserId,
-                note: `Duplicated from "${page.title}"`,
-                body: page.body
-              }
-            ]
-          }
-          rt.state.pages.push(copy)
-          saveState(rt)
-          openPage(rt, copy.id, 'edit')
-          showToast(rt, 'Page duplicated')
-        }
-        return
-      }
-
-      if (target.closest('#wk-print-btn')) {
-        window.print()
-        return
-      }
-
-      if (target.closest('#wk-delete-btn')) {
-        const page = getActivePage(rt)
-        if (!page || rt.state.pages.length <= 1) return
-        if (rt.confirmDeleteId !== page.id) {
-          rt.confirmDeleteId = page.id
-          if (rt.confirmDeleteTimer !== null) {
-            window.clearTimeout(rt.confirmDeleteTimer)
-          }
-          rt.confirmDeleteTimer = window.setTimeout(() => {
-            rt.confirmDeleteId = null
-            renderAside(rt)
-          }, 3500)
-          renderAside(rt)
-          return
-        }
-        rt.state.pages = rt.state.pages.filter(
-          (p) => p.id !== page.id
-        )
-        rt.confirmDeleteId = null
-        saveState(rt)
-        openHome(rt)
-        showToast(rt, `Deleted "${page.title}"`)
-        return
-      }
-
-      if (target.closest('#wk-reset-vault-btn')) {
-        if (!rt.confirmReset) {
-          rt.confirmReset = true
-          if (rt.confirmResetTimer !== null) {
-            window.clearTimeout(rt.confirmResetTimer)
-          }
-          rt.confirmResetTimer = window.setTimeout(() => {
-            rt.confirmReset = false
-            renderAside(rt)
-          }, 3500)
-          renderAside(rt)
-          return
-        }
-        rt.confirmReset = false
-        rt.state = {
-          pages: clonePages(rt.seedPages),
-          collapsedFolders: [],
-          readerFont: 'sans'
-        }
-        try {
-          window.localStorage.removeItem(STORAGE_KEY)
-        } catch {
-          // Ignore storage error
-        }
-        openHome(rt)
-        showToast(rt, 'Local edits reset to defaults')
-        return
-      }
-
-      if (target.closest('#wk-ed-revert-btn')) {
-        const page = getActivePage(rt)
-        const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
-        const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
-        if (page && titleIn && bodyIn) {
-          titleIn.value = rt.editorBaselineTitle
-          bodyIn.value = rt.editorBaselineBody
-          page.title = rt.editorBaselineTitle
-          page.body = rt.editorBaselineBody
-          rt.editorDirty = false
-          saveState(rt)
-          updateEditorPreview(rt)
-          renderSidebar(rt)
-          renderTopbar(rt)
-          const stateEl = el(rt, 'wk-ed-state')
-          if (stateEl) stateEl.textContent = 'Reverted'
-          showToast(rt, 'Reverted unsaved changes')
-        }
-        return
-      }
-
-      if (target.closest('#wk-ed-save-rev-btn')) {
-        openCommitModal(rt)
-        return
-      }
-
-      if (target.closest('#wk-diff-restore-btn')) {
-        const page = getActivePage(rt)
-        if (!page || !rt.diffFromId) return
-        const restoredBody = getRevisionBody(page, rt.diffFromId)
-        const lastRev = page.revisions[page.revisions.length - 1]
-        if (lastRev && !lastRev.body) {
-          lastRev.body = page.body
-        }
-        const nextNum = page.revisions.length + 1
-        page.body = restoredBody
-        page.updatedAt = todayIso()
-        page.revisions.push({
-          id: `r${nextNum}`,
-          date: todayIso(),
-          authorId: rt.currentUserId,
-          note: `Restored from ${rt.diffFromId}`,
-          body: restoredBody
-        })
-        rt.diffToId = `r${nextNum}`
-        saveState(rt)
-        syncView(rt, true)
-        showToast(rt, `Restored snapshot ${rt.diffFromId}`)
-        return
-      }
-
-      // Close modal/palette when clicking scrim
-      if (target.id === 'wk-new-modal') closeNewPageModal(rt)
-      if (target.id === 'wk-commit-modal') closeCommitModal(rt)
-      if (target.id === 'wk-palette') closePalette(rt)
-    },
-    { signal }
-  )
-
-  // Checkboxes in Reader
-  rt.root.addEventListener(
-    'change',
-    (ev) => {
-      const target = ev.target as HTMLElement | null
-      if (!target) return
-
-      if (target.matches('input[data-toggle-task]')) {
-        const page = getActivePage(rt)
-        if (!page) return
-        const idx = Number(target.dataset.toggleTask ?? -1)
-        if (idx < 0) return
-        page.body = toggleTaskInMarkdown(page.body, idx)
-        page.updatedAt = todayIso()
-        saveState(rt)
-        renderReader(rt)
-        renderAside(rt)
-        return
-      }
-
-      if (target.id === 'wk-meta-folder') {
-        const page = getActivePage(rt)
-        if (page) {
-          page.folder = (target as HTMLSelectElement).value
-          page.updatedAt = todayIso()
-          saveState(rt)
-          renderSidebar(rt)
-          renderTopbar(rt)
-          showToast(rt, `Moved to ${page.folder}`)
-        }
-        return
-      }
-
-      if (target.id === 'wk-meta-status') {
-        const page = getActivePage(rt)
-        if (page) {
-          page.status = (target as HTMLSelectElement)
-            .value as WikiStatus
-          page.updatedAt = todayIso()
-          saveState(rt)
-          syncView(rt, true)
-          showToast(rt, `Status set to ${STATUS_LABELS[page.status]}`)
-        }
-        return
-      }
-
-      if (target.id === 'wk-diff-from') {
-        rt.diffFromId = (target as HTMLSelectElement).value
-        renderDiff(rt)
-        return
-      }
-
-      if (target.id === 'wk-diff-to') {
-        rt.diffToId = (target as HTMLSelectElement).value
-        renderDiff(rt)
-      }
-    },
-    { signal }
-  )
-
-  // Live inputs
-  rt.root.addEventListener(
-    'input',
-    (ev) => {
-      const target = ev.target as HTMLElement | null
-      if (!target) return
-
-      if (target.id === 'wk-tree-search') {
-        rt.treeQuery = (target as HTMLInputElement).value
-        renderSidebar(rt)
-        return
-      }
-
-      if (target.id === 'wk-ed-title' || target.id === 'wk-ed-body') {
-        updateEditorPreview(rt)
-        scheduleEditorAutosave(rt)
-        if (target.id === 'wk-ed-body') updateSuggest(rt)
-        return
-      }
-
-      if (target.id === 'wk-pal-input') {
-        rt.paletteIndex = 0
-        renderPaletteList(rt, (target as HTMLInputElement).value)
-      }
-    },
-    { signal }
-  )
-
-  // Form submissions
-  rt.root.addEventListener(
-    'submit',
-    (ev) => {
-      const form = ev.target as HTMLFormElement | null
-      if (!form) return
-
-      if (form.id === 'wk-new-form') {
-        ev.preventDefault()
-        const titleIn = el<HTMLInputElement>(rt, 'wk-np-title')
-        const folderSel = el<HTMLSelectElement>(rt, 'wk-np-folder')
-        const statusSel = el<HTMLSelectElement>(rt, 'wk-np-status')
-        const tplSel = el<HTMLSelectElement>(rt, 'wk-np-template')
-        const title = titleIn?.value.trim() ?? ''
-        if (!title) {
-          titleIn?.focus()
-          return
-        }
-        const tplId = (tplSel?.value ?? 'blank') as WikiTemplateId
-        const template = PAGE_TEMPLATES[tplId] ?? PAGE_TEMPLATES.blank
-        const baseId = slugify(title)
-        let id = baseId
-        let n = 2
-        while (rt.state.pages.some((p) => p.id === id)) {
-          id = `${baseId}-${n}`
-          n += 1
-        }
-        const newPage: WikiPage = {
-          id,
-          title,
-          folder: folderSel?.value ?? rt.folders[0] ?? 'Start Here',
-          authorId: rt.currentUserId,
-          status: (statusSel?.value ?? 'draft') as WikiStatus,
-          pinned: false,
-          banner: '',
-          updatedAt: todayIso(),
-          isCustom: true,
-          body: template.body,
-          revisions: [
-            {
-              id: 'r1',
-              date: todayIso(),
-              authorId: rt.currentUserId,
-              note: `Created from ${template.label}`,
-              body: template.body
-            }
-          ]
-        }
-        rt.state.pages.push(newPage)
-        saveState(rt)
-        closeNewPageModal(rt)
-        openPage(rt, newPage.id, 'edit')
-        showToast(rt, `Created "${title}"`)
-        return
-      }
-
-      if (form.id === 'wk-commit-form') {
-        ev.preventDefault()
-        const page = getActivePage(rt)
-        const noteIn = el<HTMLInputElement>(rt, 'wk-cm-note')
-        const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
-        const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
-        const note = noteIn?.value.trim() ?? ''
-        if (!page || !note) {
-          noteIn?.focus()
-          return
-        }
-        if (rt.autosaveTimer !== null) {
-          window.clearTimeout(rt.autosaveTimer)
-          rt.autosaveTimer = null
-        }
-        const nextTitle = titleIn?.value.trim() || page.title
-        const nextBody = bodyIn?.value ?? page.body
-        const lastRev = page.revisions[page.revisions.length - 1]
-        if (lastRev && !lastRev.body) {
-          lastRev.body = rt.editorBaselineBody
-        }
-        const nextRevId = `r${page.revisions.length + 1}`
-        page.title = nextTitle
-        page.body = nextBody
-        page.updatedAt = todayIso()
-        page.revisions.push({
-          id: nextRevId,
-          date: todayIso(),
-          authorId: rt.currentUserId,
-          note,
-          body: nextBody
-        })
-        rt.editorBaselineTitle = nextTitle
-        rt.editorBaselineBody = nextBody
-        rt.editorDirty = false
-        rt.diffFromId = lastRev?.id ?? nextRevId
-        rt.diffToId = nextRevId
-        saveState(rt)
-        closeCommitModal(rt)
-        renderSidebar(rt)
-        renderTopbar(rt)
-        renderAside(rt)
-        const stateEl = el(rt, 'wk-ed-state')
-        if (stateEl) stateEl.textContent = `Saved ${nextRevId}`
-        showToast(rt, `Saved revision ${nextRevId}`)
-      }
-    },
-    { signal }
-  )
-
-  // Scroll spy for Reader
-  const readStage = el(rt, 'wk-view-read')
-  readStage?.addEventListener(
-    'scroll',
-    () => {
-      if (rt.scrollRaf !== null) return
-      rt.scrollRaf = window.requestAnimationFrame(() => {
-        rt.scrollRaf = null
-        updateScrollSpy(rt)
-      })
-    },
-    { signal, passive: true }
-  )
-
-  // Keyboard shortcuts
   window.addEventListener(
     'keydown',
     (ev) => {
@@ -2281,8 +2458,11 @@ function bindEvents(rt: WikiRuntime): void {
       ) {
         ev.preventDefault()
         const pal = el(rt, 'wk-palette')
-        if (pal && !pal.hidden) closePalette(rt)
-        else openPalette(rt)
+        if (pal && !pal.hidden) {
+          closePalette(rt)
+        } else {
+          openPalette(rt)
+        }
         return
       }
 
@@ -2345,9 +2525,11 @@ function bindEvents(rt: WikiRuntime): void {
       if (ev.key === 'Escape') {
         const newModal = el(rt, 'wk-new-modal')
         const commitModal = el(rt, 'wk-commit-modal')
-        if (newModal && !newModal.hidden) closeNewPageModal(rt)
-        else if (commitModal && !commitModal.hidden)
+        if (newModal && !newModal.hidden) {
+          closeNewPageModal(rt)
+        } else if (commitModal && !commitModal.hidden) {
           closeCommitModal(rt)
+        }
       }
     },
     { signal }
@@ -2385,14 +2567,18 @@ function bindEvents(rt: WikiRuntime): void {
 
 function mountWiki(): void {
   const root = document.getElementById('wiki')
-  if (!root) return
+  if (!root) {
+    return
+  }
 
   activeController?.abort()
   const controller = new AbortController()
   activeController = controller
 
   const payload = loadPayload(root)
-  if (!payload) return
+  if (!payload) {
+    return
+  }
 
   const state = loadState(payload.pages)
   const params = new URLSearchParams(window.location.search)
@@ -2447,10 +2633,15 @@ function mountWiki(): void {
     signal: controller.signal
   }
 
+  activeWiki = rt
+
   controller.signal.addEventListener('abort', () => {
-    if (rt.toastTimer !== null) window.clearTimeout(rt.toastTimer)
-    if (rt.autosaveTimer !== null)
+    if (rt.toastTimer !== null) {
+      window.clearTimeout(rt.toastTimer)
+    }
+    if (rt.autosaveTimer !== null) {
       window.clearTimeout(rt.autosaveTimer)
+    }
     if (rt.confirmDeleteTimer !== null) {
       window.clearTimeout(rt.confirmDeleteTimer)
     }
@@ -2463,7 +2654,7 @@ function mountWiki(): void {
   })
 
   syncView(rt, true)
-  bindEvents(rt)
+  bindGlobalSideEffects(rt)
 }
 
 mountWiki()

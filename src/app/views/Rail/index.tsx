@@ -1,5 +1,10 @@
 import { Icon } from '#ui'
 import { ThemePicker } from '../ThemePicker'
+import {
+  emitRailAction,
+  hideTooltip,
+  showTooltip
+} from './browser.ts'
 
 export type AppId =
   | 'home'
@@ -108,12 +113,19 @@ const DEFAULT_USER: RailUser = {
     'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=10'
 }
 
+const trailingSlashes = /\/+$/
+
 export function resolveActiveApp(pathname: string): AppId {
-  const clean = pathname.replace(/\/+$/, '') || '/'
-  if (clean === '/') return 'home'
+  const clean = pathname.replace(trailingSlashes, '') || '/'
+
+  if (clean === '/') {
+    return 'home'
+  }
+
   const hit = TOP_NAV.find(
     (item) => clean === item.href || clean.startsWith(`${item.href}/`)
   )
+
   return hit ? hit.id : 'home'
 }
 
@@ -130,14 +142,18 @@ const APP_ICONS: Record<NavItem['id'], string> = {
 }
 
 function Badge({ value }: { value?: number | 'live' | boolean }) {
-  if (!value) return null
-  if (value === 'live')
+  if (!value) {
+    return null
+  }
+
+  if (value === 'live') {
     return (
       <span
         class='rail-pip is-live'
         aria-label='Live'
       />
     )
+  }
   if (typeof value === 'number' && value > 0) {
     return (
       <span class='rail-badge'>
@@ -175,6 +191,10 @@ export function Rail({
           data-active={activeApp === 'home' ? 'true' : undefined}
           aria-current={activeApp === 'home' ? 'page' : undefined}
           aria-label='Home'
+          onpointerover={showTooltip}
+          onpointerout={hideTooltip}
+          onfocus={showTooltip}
+          onblur={hideTooltip}
         >
           <span
             class='rail-orb'
@@ -210,6 +230,10 @@ export function Rail({
                       data-active={isActive ? 'true' : undefined}
                       aria-current={isActive ? 'page' : undefined}
                       aria-label={item.label}
+                      onpointerover={showTooltip}
+                      onpointerout={hideTooltip}
+                      onfocus={showTooltip}
+                      onblur={hideTooltip}
                     >
                       <Icon
                         name={APP_ICONS[item.id]}
@@ -232,6 +256,11 @@ export function Rail({
             data-rail-label='Search'
             data-rail-key='⌘K'
             aria-label='Search'
+            onpointerover={showTooltip}
+            onpointerout={hideTooltip}
+            onfocus={showTooltip}
+            onblur={hideTooltip}
+            onclick={emitRailAction}
           >
             <Icon
               name='magnifying-glass'
@@ -248,6 +277,11 @@ export function Rail({
             data-rail-label={user.name}
             aria-expanded='false'
             aria-label={user.name}
+            onpointerover={showTooltip}
+            onpointerout={hideTooltip}
+            onfocus={showTooltip}
+            onblur={hideTooltip}
+            onclick={emitRailAction}
           >
             <img
               src={user.avatar}

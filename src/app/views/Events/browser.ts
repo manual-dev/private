@@ -36,6 +36,7 @@ import {
   resolveTz,
   seatsRemaining,
   tzShortLabel
+  wireEventsDynamic(root)
 } from './data.ts'
 
 import type {
@@ -663,6 +664,7 @@ function renderMonth(root: HTMLElement, state: EventsState): void {
       stripEl.innerHTML = ''
     }
   }
+  wireEventsDynamic(root)
 }
 
 function renderWeek(root: HTMLElement, state: EventsState): void {
@@ -1194,6 +1196,7 @@ function renderAll(
   if (shouldSyncUrl) {
     syncUrl(state)
   }
+  wireEventsDynamic(root)
 }
 
 function openHostModal(
@@ -1476,16 +1479,1131 @@ function renderPalette(
           )
           .join('')
       : `<div class='ev-field-hint' style='padding:12px'>No matching events or commands.</div>`
+  wireEventsDynamic(listEl)
   return filtered
+}
+
+interface EventsRuntime {
+  root: HTMLElement
+  payload: EventsInitialPayload
+  state: EventsState
+}
+
+let activeEvents: EventsRuntime | null = null
+
+function getEvents(): EventsRuntime | null {
+  return activeEvents
+}
+
+function closeMemberPop(root: HTMLElement): void {
+  const pop = el(root, 'ev-member-pop')
+  if (pop) {
+    pop.hidden = true
+  }
+}
+
+function closeAllOverlays(root: HTMLElement): void {
+  for (const id of [
+    'ev-event-modal',
+    'ev-pass-modal',
+    'ev-room-modal',
+    'ev-lightbox',
+    'ev-palette'
+  ]) {
+    const m = el(root, id)
+    if (m) {
+      m.hidden = true
+    }
+  }
+  closeMemberPop(root)
+}
+
+function toggleRsvpFor(
+  root: HTMLElement,
+  state: EventsState,
+  evId: string,
+  nextStatus: RsvpStatus
+): void {
+  const cur = activeRsvp(state, evId)
+  state.rsvps[evId] = { ...cur, status: nextStatus }
+  savePersisted(state)
+  const label =
+    nextStatus === 'going'
+      ? 'Marked as Going'
+      : nextStatus === 'maybe'
+        ? 'Marked as Maybe'
+        : nextStatus === 'waitlist'
+          ? 'Added to waitlist'
+          : 'RSVP cleared'
+  showToast(root, state, label)
+  renderAll(root, state)
+}
+
+export function onCloseModal(ev: Event): void {
+  const cur = getEvents()
+  const btn = ev.currentTarget as HTMLElement | null
+  const id = btn?.dataset.closeModal
+  if (!cur || !id) {
+    return
+  }
+  const m = el(cur.root, id)
+  if (m) {
+    m.hidden = true
+  }
+}
+
+export function onBackdropClick(ev: Event): void {
+  if (ev.target === ev.currentTarget) {
+    ;(ev.currentTarget as HTMLElement).hidden = true
+  }
+}
+
+export function onOpenPalette(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const pal = el(cur.root, 'ev-palette')
+  const input = el<HTMLInputElement>(cur.root, 'ev-pal-input')
+  if (pal && input) {
+    pal.hidden = false
+    input.value = ''
+    cur.state.palIdx = 0
+    renderPalette(cur.root, cur.state)
+    input.focus()
+  }
+}
+
+function onPalItemClick(ev: Event): void {
+  const cur = getEvents()
+  const btn = ev.currentTarget as HTMLElement | null
+  if (!cur || !btn) {
+    return
+  }
+  const cmds = renderPalette(cur.root, cur.state)
+  const chosen = cmds[Number(btn.dataset.palIdx)]
+  const pal = el(cur.root, 'ev-palette')
+  if (pal) {
+    pal.hidden = true
+  }
+  chosen?.run()
+}
+
+export function onLightboxClick(ev: Event): void {
+  const cur = getEvents()
+  const lbBtn = ev.currentTarget as HTMLElement | null
+  if (!cur || !lbBtn) {
+    return
+  }
+  const lb = el(cur.root, 'ev-lightbox')
+  const img = el<HTMLImageElement>(cur.root, 'ev-lb-img')
+  const cap = el(cur.root, 'ev-lb-cap')
+  if (lb && img) {
+    img.src = lbBtn.dataset.lightboxSrc ?? ''
+    img.alt = lbBtn.dataset.lightboxCap ?? ''
+    if (cap) {
+      cap.textContent = lbBtn.dataset.lightboxCap ?? ''
+    }
+    lb.hidden = false
+  }
+}
+
+function onMemberClick(ev: Event): void {
+  const cur = getEvents()
+  const memberBtn = ev.currentTarget as HTMLElement | null
+  if (!cur || !memberBtn) {
+    return
+  }
+  const member = cur.state.members[memberBtn.dataset.memberId ?? '']
+  const pop = el(cur.root, 'ev-member-pop')
+  if (member && pop) {
+    pop.innerHTML = `
+      <div class='ev-member-pop-head'>
+        <img src='${escapeHtml(member.avatar)}' alt='' class='${member.illus ? 'is-illus' : ''}' referrerpolicy='no-referrer' />
+        <div><strong>${escapeHtml(member.name)}</strong><small>${escapeHtml(member.handle)} · ${escapeHtml(member.role)}</small></div>
+      </div>
+      <p>${escapeHtml(member.bio)}</p>
+      <footer>${escapeHtml(member.city)} · ${escapeHtml(tzShortLabel(member.tz))} · ${member.mutual} mutual gatherings</footer>
+    `
+    const rect = memberBtn.getBoundingClientRect()
+    pop.style.left = `${Math.min(window.innerWidth - 286, Math.max(12, rect.left))}px`
+    pop.style.top = `${Math.min(window.innerHeight - 170, rect.bottom + 8)}px`
+    pop.hidden = false
+  }
+}
+
+export function onOpenHost(): void {
+  const cur = getEvents()
+  if (cur) {
+    openHostModal(cur.root, cur.state)
+  }
+}
+
+function onHostDateClick(ev: Event): void {
+  ev.stopPropagation()
+  const cur = getEvents()
+  const btn = ev.currentTarget as HTMLElement | null
+  if (cur && btn) {
+    openHostModal(cur.root, cur.state, btn.dataset.hostDate)
+  }
+}
+
+function onWeekColClick(ev: Event): void {
+  const target = ev.target as HTMLElement | null
+  const cur = getEvents()
+  const weekCol = ev.currentTarget as HTMLElement | null
+  if (!cur || !weekCol || target?.closest('[data-select-event]')) {
+    return
+  }
+  const rect = weekCol.getBoundingClientRect()
+  const y = (ev as MouseEvent).clientY - rect.top
+  const hour = Math.max(0, Math.min(23, Math.floor(y / HOUR_PX)))
+  openHostModal(
+    cur.root,
+    cur.state,
+    weekCol.dataset.weekCol,
+    `${String(hour).padStart(2, '0')}:00`
+  )
+}
+
+export function onViewClick(ev: Event): void {
+  const cur = getEvents()
+  const btn = ev.currentTarget as HTMLButtonElement | null
+  const v = btn?.dataset.view as CalendarView | undefined
+  if (cur && v) {
+    cur.state.view = v
+    renderAll(cur.root, cur.state)
+  }
+}
+
+export function onAsideTabClick(ev: Event): void {
+  const cur = getEvents()
+  const btn = ev.currentTarget as HTMLButtonElement | null
+  if (!cur || !btn) {
+    return
+  }
+  cur.state.asideTab =
+    btn.dataset.asideTab === 'going' ? 'going' : 'event'
+  renderInspector(cur.root, cur.state)
+  renderSidebarState(cur.root, cur.state)
+}
+
+export function onOpenGoingClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  cur.state.asideTab = 'going'
+  renderInspector(cur.root, cur.state)
+  renderSidebarState(cur.root, cur.state)
+  const win = document.getElementById('window')
+  if (win && window.innerWidth <= 1080) {
+    win.dataset.asideOpen = 'true'
+  }
+}
+
+export function onQuickFilterClick(ev: Event): void {
+  const cur = getEvents()
+  const btn = ev.currentTarget as HTMLElement | null
+  if (!cur || !btn) {
+    return
+  }
+  cur.state.savedOnly = btn.dataset.quickFilter === 'saved'
+  cur.state.asideTab = 'event'
+  renderAll(cur.root, cur.state)
+}
+
+export function onFormatClick(ev: Event): void {
+  const cur = getEvents()
+  const btn = ev.currentTarget as HTMLElement | null
+  if (!cur || !btn) {
+    return
+  }
+  cur.state.format = (btn.dataset.format as 'all' | EventFormat) ?? 'all'
+  renderAll(cur.root, cur.state)
+}
+
+export function onCityClick(ev: Event): void {
+  const cur = getEvents()
+  const btn = ev.currentTarget as HTMLElement | null
+  if (!cur || !btn) {
+    return
+  }
+  cur.state.city = btn.dataset.city ?? 'all'
+  renderAll(cur.root, cur.state)
+}
+
+export function onMapCityClick(ev: Event): void {
+  const cur = getEvents()
+  const pin = ev.currentTarget as HTMLElement | null
+  if (!cur || !pin) {
+    return
+  }
+  const city = pin.dataset.mapCity ?? 'all'
+  cur.state.city = cur.state.city === city ? 'all' : city
+  const matching = visibleEvents(cur.state).find((e) => e.city === city)
+  if (matching) {
+    cur.state.activeEventId = matching.id
+    cur.state.asideTab = 'event'
+  }
+  renderAll(cur.root, cur.state)
+}
+
+export function onTopicClick(ev: Event): void {
+  const cur = getEvents()
+  const btn = ev.currentTarget as HTMLElement | null
+  if (!cur || !btn) {
+    return
+  }
+  cur.state.topic = btn.dataset.topic ?? 'all'
+  renderAll(cur.root, cur.state)
+}
+
+export function onWeekStartClick(ev: Event): void {
+  const cur = getEvents()
+  const btn = ev.currentTarget as HTMLElement | null
+  if (!cur || !btn) {
+    return
+  }
+  cur.state.prefs.weekStart = Number(btn.dataset.weekStart)
+  savePersisted(cur.state)
+  renderAll(cur.root, cur.state)
+}
+
+export function onHourFmtClick(ev: Event): void {
+  const cur = getEvents()
+  const btn = ev.currentTarget as HTMLElement | null
+  if (!cur || !btn) {
+    return
+  }
+  cur.state.prefs.hourFmt = btn.dataset.hourFmt === '12' ? '12' : '24'
+  savePersisted(cur.state)
+  renderAll(cur.root, cur.state)
+}
+
+export function onResetFilters(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const { root, state } = cur
+  state.format = 'all'
+  state.topic = 'all'
+  state.city = 'all'
+  state.search = ''
+  state.freeOnly = false
+  state.hidePast = true
+  state.hideFull = false
+  state.savedOnly = false
+  renderAll(root, state)
+}
+
+export function onPrevPeriod(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const { root, state } = cur
+  if (state.view === 'week') {
+    state.weekAnchorKey = addDaysKey(state.weekAnchorKey, -7)
+  } else {
+    state.cursorMonth -= 1
+    if (state.cursorMonth < 1) {
+      state.cursorMonth = 12
+      state.cursorYear -= 1
+    }
+  }
+  renderAll(root, state)
+}
+
+export function onNextPeriod(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const { root, state } = cur
+  if (state.view === 'week') {
+    state.weekAnchorKey = addDaysKey(state.weekAnchorKey, 7)
+  } else {
+    state.cursorMonth += 1
+    if (state.cursorMonth > 12) {
+      state.cursorMonth = 1
+      state.cursorYear += 1
+    }
+  }
+  renderAll(root, state)
+}
+
+export function onTodayClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const { root, state } = cur
+  const [y = 2026, m = 12] = state.todayKey.split('-').map(Number)
+  state.cursorYear = y
+  state.cursorMonth = m
+  state.weekAnchorKey = state.todayKey
+  state.selectedDayKey = state.todayKey
+  renderAll(root, state)
+}
+
+export function onZenClick(): void {
+  const win = document.getElementById('window')
+  if (win) {
+    win.dataset.asideCollapsed =
+      win.dataset.asideCollapsed === 'true' ? 'false' : 'true'
+  }
+}
+
+export function onExportAllClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  downloadText(
+    'tempo-events.ics',
+    buildIcs(visibleEvents(cur.state)),
+    'text/calendar'
+  )
+  showToast(cur.root, cur.state, 'Downloaded tempo-events.ics')
+}
+
+function onGoingExportClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const items = cur.state.events.filter(
+    (e) =>
+      cur.state.rsvps[e.id]?.status === 'going' ||
+      cur.state.rsvps[e.id]?.status === 'maybe'
+  )
+  downloadText(
+    'tempo-my-rsvps.ics',
+    buildIcs(items.length ? items : visibleEvents(cur.state)),
+    'text/calendar'
+  )
+  showToast(cur.root, cur.state, 'Downloaded tempo-my-rsvps.ics')
+}
+
+export function onQuickRsvpClick(ev: Event): void {
+  ev.stopPropagation()
+  const cur = getEvents()
+  const btn = ev.currentTarget as HTMLElement | null
+  if (!cur || !btn) {
+    return
+  }
+  const id = btn.dataset.quickRsvp ?? ''
+  const item = findEvent(cur.state, id)
+  if (!item) {
+    return
+  }
+  const rsvp = activeRsvp(cur.state, id)
+  const next: RsvpStatus =
+    rsvp.status === 'going' || rsvp.status === 'waitlist'
+      ? 'none'
+      : isEventFull(item)
+        ? 'waitlist'
+        : 'going'
+  toggleRsvpFor(cur.root, cur.state, id, next)
+}
+
+function onSetRsvpClick(ev: Event): void {
+  const cur = getEvents()
+  const btn = ev.currentTarget as HTMLElement | null
+  if (!cur || !btn) {
+    return
+  }
+  toggleRsvpFor(
+    cur.root,
+    cur.state,
+    cur.state.activeEventId,
+    btn.dataset.setRsvp as RsvpStatus
+  )
+}
+
+function onDetSaveClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  if (cur.state.savedIds.has(cur.state.activeEventId)) {
+    cur.state.savedIds.delete(cur.state.activeEventId)
+    showToast(cur.root, cur.state, 'Removed from saved')
+  } else {
+    cur.state.savedIds.add(cur.state.activeEventId)
+    showToast(cur.root, cur.state, 'Saved event')
+  }
+  savePersisted(cur.state)
+  renderAll(cur.root, cur.state)
+}
+
+function onDetIcsClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const item = findEvent(cur.state, cur.state.activeEventId)
+  if (item) {
+    downloadText(`${item.id}.ics`, buildIcs([item]), 'text/calendar')
+    showToast(cur.root, cur.state, `Downloaded ${item.id}.ics`)
+  }
+}
+
+function onDetCopyLinkClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const url = new URL(location.href)
+  url.searchParams.set('event', cur.state.activeEventId)
+  navigator.clipboard?.writeText(url.toString()).catch(() => {})
+  showToast(cur.root, cur.state, 'Event link copied')
+}
+
+function onOpenPassClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const item = findEvent(cur.state, cur.state.activeEventId)
+  if (item) {
+    openPassModal(cur.root, cur.state, item)
+  }
+}
+
+export function onPassCopyClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const code = passCodeFor(cur.state.passEventId)
+  navigator.clipboard?.writeText(code).catch(() => {})
+  showToast(cur.root, cur.state, 'Pass code copied')
+}
+
+export function onPassDlClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const code = passCodeFor(cur.state.passEventId)
+  const svg = buildQrSvg(code, `Pass ${code}`)
+    .replace(/var\(--qr-bg, #faf6f0\)/g, '#faf6f0')
+    .replace(/var\(--qr-fg, #18120c\)/g, '#18120c')
+  downloadText(`${code}.svg`, svg, 'image/svg+xml')
+  showToast(cur.root, cur.state, 'Downloaded pass SVG')
+}
+
+function onOpenRoomClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const item = findEvent(cur.state, cur.state.activeEventId)
+  if (item) {
+    openRoomModal(cur.root, cur.state, item)
+  }
+}
+
+export function onRoomMicClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  cur.state.roomMic = !cur.state.roomMic
+  syncRoomControls(cur.root, cur.state)
+}
+
+export function onRoomCamClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  cur.state.roomCam = !cur.state.roomCam
+  if (cur.state.roomCam) {
+    cur.state.roomAudioOnly = false
+  }
+  syncRoomControls(cur.root, cur.state)
+}
+
+export function onRoomAudioClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  cur.state.roomAudioOnly = !cur.state.roomAudioOnly
+  if (cur.state.roomAudioOnly) {
+    cur.state.roomCam = false
+  }
+  syncRoomControls(cur.root, cur.state)
+}
+
+export function onRoomCapClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  cur.state.roomCaptions = !cur.state.roomCaptions
+  syncRoomControls(cur.root, cur.state)
+}
+
+export function onRoomEnterClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const modal = el(cur.root, 'ev-room-modal')
+  if (modal) {
+    modal.hidden = true
+  }
+  showToast(
+    cur.root,
+    cur.state,
+    `Joined room (${cur.state.roomMic ? 'mic on' : 'mic muted'}, ${cur.state.roomCaptions ? 'captions on' : 'captions off'})`
+  )
+}
+
+function onDetEditClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const item = findEvent(cur.state, cur.state.activeEventId)
+  if (item && item.custom) {
+    openHostModal(cur.root, cur.state, undefined, undefined, item)
+  }
+}
+
+function onDetDeleteClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const { root, state, payload } = cur
+  if (state.pendingDeleteId !== state.activeEventId) {
+    state.pendingDeleteId = state.activeEventId
+    renderInspector(root, state)
+    return
+  }
+  state.customEvents = state.customEvents.filter(
+    (e) => e.id !== state.activeEventId
+  )
+  delete state.rsvps[state.activeEventId]
+  state.savedIds.delete(state.activeEventId)
+  state.pendingDeleteId = ''
+  state.events = mergeEvents(
+    payload.events,
+    state.customEvents,
+    state.qaOverrides
+  )
+  state.activeEventId = state.events[0]?.id ?? ''
+  savePersisted(state)
+  showToast(root, state, 'Event removed')
+  renderAll(root, state)
+}
+
+function onQaSortClick(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  cur.state.qaSort = cur.state.qaSort === 'top' ? 'new' : 'top'
+  renderInspector(cur.root, cur.state)
+}
+
+function onVoteQaClick(ev: Event): void {
+  const cur = getEvents()
+  const voteBtn = ev.currentTarget as HTMLElement | null
+  if (!cur || !voteBtn) {
+    return
+  }
+  const item = findEvent(cur.state, cur.state.activeEventId)
+  const qId = voteBtn.dataset.voteQa ?? ''
+  if (!item) {
+    return
+  }
+  const key = `${item.id}:${qId}`
+  const q = item.qa.find((entry) => entry.id === qId)
+  if (!q) {
+    return
+  }
+  if (cur.state.votedQa.has(key)) {
+    cur.state.votedQa.delete(key)
+    q.votes = Math.max(0, q.votes - 1)
+  } else {
+    cur.state.votedQa.add(key)
+    q.votes += 1
+  }
+  cur.state.qaOverrides[item.id] = item.qa.slice()
+  savePersisted(cur.state)
+  renderInspector(cur.root, cur.state)
+}
+
+export function onNeFormatClick(ev: Event): void {
+  const cur = getEvents()
+  const btn = ev.currentTarget as HTMLElement | null
+  if (!cur || !btn) {
+    return
+  }
+  cur.state.neFormat =
+    (btn.dataset.neFormat as EventFormat) ?? 'virtual'
+  syncNeFormat(cur.root, cur.state)
+}
+
+export function onSelectEventClick(ev: Event): void {
+  const cur = getEvents()
+  const selEv = ev.currentTarget as HTMLElement | null
+  if (!cur || !selEv) {
+    return
+  }
+  const id = selEv.dataset.selectEvent ?? ''
+  if (id && findEvent(cur.state, id)) {
+    cur.state.activeEventId = id
+    cur.state.asideTab = 'event'
+    cur.state.pendingDeleteId = ''
+    renderAll(cur.root, cur.state)
+  }
+}
+
+function onSelectDayClick(ev: Event): void {
+  const target = ev.target as HTMLElement | null
+  const cur = getEvents()
+  const selDay = ev.currentTarget as HTMLElement | null
+  if (!cur || !selDay || target?.closest('[data-select-event]')) {
+    return
+  }
+  cur.state.selectedDayKey = selDay.dataset.selectDay ?? cur.state.todayKey
+  renderMonth(cur.root, cur.state)
+}
+
+export function onTzChange(ev: Event): void {
+  const cur = getEvents()
+  const target = ev.currentTarget as HTMLSelectElement | null
+  if (!cur || !target) {
+    return
+  }
+  cur.state.prefs.tz = target.value
+  savePersisted(cur.state)
+  renderAll(cur.root, cur.state)
+}
+
+export function onFilterFreeChange(ev: Event): void {
+  const cur = getEvents()
+  const target = ev.currentTarget as HTMLInputElement | null
+  if (!cur || !target) {
+    return
+  }
+  cur.state.freeOnly = target.checked
+  renderAll(cur.root, cur.state)
+}
+
+export function onFilterHidePastChange(ev: Event): void {
+  const cur = getEvents()
+  const target = ev.currentTarget as HTMLInputElement | null
+  if (!cur || !target) {
+    return
+  }
+  cur.state.hidePast = target.checked
+  renderAll(cur.root, cur.state)
+}
+
+export function onFilterHideFullChange(ev: Event): void {
+  const cur = getEvents()
+  const target = ev.currentTarget as HTMLInputElement | null
+  if (!cur || !target) {
+    return
+  }
+  cur.state.hideFull = target.checked
+  renderAll(cur.root, cur.state)
+}
+
+export function onPrefShowCardChange(ev: Event): void {
+  const cur = getEvents()
+  const target = ev.currentTarget as HTMLInputElement | null
+  if (!cur || !target) {
+    return
+  }
+  cur.state.prefs.showCard = target.checked
+  savePersisted(cur.state)
+}
+
+export function onPrefShowCityChange(ev: Event): void {
+  const cur = getEvents()
+  const target = ev.currentTarget as HTMLInputElement | null
+  if (!cur || !target) {
+    return
+  }
+  cur.state.prefs.showCity = target.checked
+  savePersisted(cur.state)
+}
+
+export function onPrefAnonQaChange(ev: Event): void {
+  const cur = getEvents()
+  const target = ev.currentTarget as HTMLInputElement | null
+  if (!cur || !target) {
+    return
+  }
+  cur.state.prefs.anonQa = target.checked
+  savePersisted(cur.state)
+}
+
+function onRsvpShowCardChange(ev: Event): void {
+  const cur = getEvents()
+  const target = ev.currentTarget as HTMLInputElement | null
+  if (!cur || !target) {
+    return
+  }
+  const rsvp = activeRsvp(cur.state, cur.state.activeEventId)
+  cur.state.rsvps[cur.state.activeEventId] = {
+    ...rsvp,
+    showCard: target.checked
+  }
+  savePersisted(cur.state)
+}
+
+function onRsvpPlusOneChange(ev: Event): void {
+  const cur = getEvents()
+  const target = ev.currentTarget as HTMLInputElement | null
+  if (!cur || !target) {
+    return
+  }
+  const rsvp = activeRsvp(cur.state, cur.state.activeEventId)
+  cur.state.rsvps[cur.state.activeEventId] = {
+    ...rsvp,
+    plusOne: target.checked ? 1 : 0
+  }
+  savePersisted(cur.state)
+  renderAll(cur.root, cur.state)
+}
+
+function onRsvpNoteInput(ev: Event): void {
+  const cur = getEvents()
+  const target = ev.currentTarget as HTMLTextAreaElement | null
+  if (!cur || !target) {
+    return
+  }
+  const rsvp = activeRsvp(cur.state, cur.state.activeEventId)
+  cur.state.rsvps[cur.state.activeEventId] = {
+    ...rsvp,
+    note: target.value
+  }
+  savePersisted(cur.state)
+}
+
+export function onPaletteInput(): void {
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  cur.state.palIdx = 0
+  renderPalette(cur.root, cur.state)
+}
+
+function onQaSubmit(ev: Event): void {
+  ev.preventDefault()
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const { root, state } = cur
+  const input = el<HTMLTextAreaElement>(root, 'ev-qa-input')
+  const anonChk = el<HTMLInputElement>(root, 'ev-qa-anon')
+  const text = input?.value.trim() ?? ''
+  const item = findEvent(state, state.activeEventId)
+  if (!text || !item) {
+    return
+  }
+  const anon = anonChk?.checked ?? state.prefs.anonQa
+  item.qa.push({
+    id: `q-${Date.now()}`,
+    by: anon ? 'Anonymous attendee' : 'You',
+    text,
+    votes: 1,
+    anon,
+    createdAt: new Date().toISOString()
+  })
+  state.qaOverrides[item.id] = item.qa.slice()
+  savePersisted(state)
+  showToast(root, state, 'Question posted')
+  renderInspector(root, state)
+}
+
+export function onEventFormSubmit(ev: Event): void {
+  ev.preventDefault()
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const { root, state, payload } = cur
+  const title =
+    el<HTMLInputElement>(root, 'ev-ne-title')?.value.trim() ?? ''
+  const dateStr =
+    el<HTMLInputElement>(root, 'ev-ne-date')?.value ?? '2026-12-26'
+  const timeStr =
+    el<HTMLInputElement>(root, 'ev-ne-time')?.value ?? '18:00'
+  const durationMin = Number(
+    el<HTMLSelectElement>(root, 'ev-ne-duration')?.value ?? 90
+  )
+  const topic =
+    el<HTMLSelectElement>(root, 'ev-ne-topic')?.value ?? 'design'
+  const capacity = Math.max(
+    0,
+    Number(el<HTMLInputElement>(root, 'ev-ne-capacity')?.value ?? 0)
+  )
+  const price =
+    el<HTMLInputElement>(root, 'ev-ne-price')?.value.trim() || 'Free'
+  const desc =
+    el<HTMLTextAreaElement>(root, 'ev-ne-desc')?.value.trim() ||
+    'Community gathering hosted on Tempo.'
+  const platform =
+    el<HTMLSelectElement>(root, 'ev-ne-platform')?.value ??
+    'Tempo Live Room'
+  const streamUrl =
+    el<HTMLInputElement>(root, 'ev-ne-stream')?.value.trim() || ''
+  const city =
+    el<HTMLSelectElement>(root, 'ev-ne-city')?.value ?? 'Tbilisi'
+  const venue =
+    el<HTMLInputElement>(root, 'ev-ne-venue')?.value.trim() || ''
+  const access = Array.from(
+    root.querySelectorAll<HTMLInputElement>(
+      'input[name="ev-ne-access"]:checked'
+    )
+  ).map((c) => c.value)
+  if (!title) {
+    return
+  }
+
+  const tz = resolveTz(state.prefs.tz)
+  const startIso = dateFromLocalInput(dateStr, timeStr, tz).toISOString()
+  const cityInfo = state.cities[city]
+
+  const evId = state.editingId || `ev-custom-${Date.now()}`
+  const existing = state.customEvents.find((e) => e.id === evId)
+  const record: TempoEvent = {
+    id: evId,
+    title,
+    format: state.neFormat,
+    topic,
+    start: startIso,
+    durationMin,
+    hostId: 'nina',
+    city: state.neFormat === 'virtual' ? undefined : city,
+    venue:
+      state.neFormat === 'virtual'
+        ? undefined
+        : venue || `${city} Studio`,
+    lat:
+      state.neFormat === 'virtual' ? null : (cityInfo?.lat ?? null),
+    lng:
+      state.neFormat === 'virtual' ? null : (cityInfo?.lng ?? null),
+    venueTz: state.neFormat === 'virtual' ? undefined : cityInfo?.tz,
+    platform: state.neFormat === 'physical' ? undefined : platform,
+    streamUrl: state.neFormat === 'physical' ? undefined : streamUrl,
+    capacity,
+    goingCount: existing?.goingCount ?? 1,
+    privateCount: existing?.privateCount ?? 0,
+    listedGuests: existing?.listedGuests ?? ['nina'],
+    price,
+    access,
+    image:
+      existing?.image ??
+      'https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&w=1200&q=82',
+    desc,
+    runOfShow: existing?.runOfShow ?? [
+      { offsetMin: 0, label: 'Welcome & intro' }
+    ],
+    qa: existing?.qa ?? [],
+    custom: true
+  }
+
+  if (state.editingId) {
+    state.customEvents = state.customEvents.map((e) =>
+      e.id === evId ? record : e
+    )
+  } else {
+    state.customEvents.push(record)
+    state.rsvps[evId] = {
+      status: 'going',
+      plusOne: 0,
+      showCard: state.prefs.showCard,
+      note: '',
+      reminder: true
+    }
+  }
+  state.events = mergeEvents(
+    payload.events,
+    state.customEvents,
+    state.qaOverrides
+  )
+  state.activeEventId = evId
+  state.asideTab = 'event'
+  state.hidePast = false
+  savePersisted(state)
+  const modal = el(root, 'ev-event-modal')
+  if (modal) {
+    modal.hidden = true
+  }
+  showToast(
+    root,
+    state,
+    state.editingId ? 'Event updated' : 'Event published'
+  )
+  renderAll(root, state)
+}
+
+function wireEventsDynamic(container: ParentNode): void {
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-pal-idx]'
+  )) {
+    node.onclick = onPalItemClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-lightbox-src]'
+  )) {
+    node.onclick = onLightboxClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-member-id]'
+  )) {
+    node.onclick = onMemberClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-host-date]'
+  )) {
+    node.onclick = onHostDateClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-week-col]'
+  )) {
+    node.onclick = onWeekColClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-map-city]'
+  )) {
+    node.onclick = onMapCityClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-quick-rsvp]'
+  )) {
+    node.onclick = onQuickRsvpClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-set-rsvp]'
+  )) {
+    node.onclick = onSetRsvpClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-vote-qa]'
+  )) {
+    node.onclick = onVoteQaClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-select-event]'
+  )) {
+    node.onclick = onSelectEventClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-select-day]'
+  )) {
+    node.onclick = onSelectDayClick
+  }
+  for (const node of container.querySelectorAll<HTMLElement>(
+    '[data-reset-filters]'
+  )) {
+    node.onclick = onResetFilters
+  }
+
+  const goingExp = container.querySelector<HTMLElement>(
+    '#ev-going-export-btn'
+  )
+  if (goingExp) {
+    goingExp.onclick = onGoingExportClick
+  }
+  const detSave = container.querySelector<HTMLElement>(
+    '#ev-det-save-btn'
+  )
+  if (detSave) {
+    detSave.onclick = onDetSaveClick
+  }
+  const detIcs = container.querySelector<HTMLElement>(
+    '#ev-det-ics-btn'
+  )
+  if (detIcs) {
+    detIcs.onclick = onDetIcsClick
+  }
+  const detCopy = container.querySelector<HTMLElement>(
+    '#ev-det-copy-link'
+  )
+  if (detCopy) {
+    detCopy.onclick = onDetCopyLinkClick
+  }
+  const openPass = container.querySelector<HTMLElement>(
+    '#ev-open-pass-btn'
+  )
+  if (openPass) {
+    openPass.onclick = onOpenPassClick
+  }
+  const openRoom = container.querySelector<HTMLElement>(
+    '#ev-open-room-btn'
+  )
+  if (openRoom) {
+    openRoom.onclick = onOpenRoomClick
+  }
+  const detEdit = container.querySelector<HTMLElement>(
+    '#ev-det-edit-btn'
+  )
+  if (detEdit) {
+    detEdit.onclick = onDetEditClick
+  }
+  const detDel = container.querySelector<HTMLElement>(
+    '#ev-det-delete-btn'
+  )
+  if (detDel) {
+    detDel.onclick = onDetDeleteClick
+  }
+  const qaSort = container.querySelector<HTMLElement>(
+    '#ev-qa-sort-btn'
+  )
+  if (qaSort) {
+    qaSort.onclick = onQaSortClick
+  }
+  const showCard = container.querySelector<HTMLInputElement>(
+    '#ev-rsvp-showcard'
+  )
+  if (showCard) {
+    showCard.onchange = onRsvpShowCardChange
+  }
+  const plusOne = container.querySelector<HTMLInputElement>(
+    '#ev-rsvp-plusone'
+  )
+  if (plusOne) {
+    plusOne.onchange = onRsvpPlusOneChange
+  }
+  const rsvpNote = container.querySelector<HTMLTextAreaElement>(
+    '#ev-rsvp-note'
+  )
+  if (rsvpNote) {
+    rsvpNote.oninput = onRsvpNoteInput
+  }
+  const qaForm = container.querySelector<HTMLFormElement>('#ev-qa-form')
+  if (qaForm) {
+    qaForm.onsubmit = onQaSubmit
+  }
 }
 
 function initEventsView(): (() => void) | undefined {
   const root = document.getElementById('events-root')
-  if (!root || root.dataset.mounted === 'true') return undefined
+  if (!root || root.dataset.mounted === 'true') {
+    return undefined
+  }
   root.dataset.mounted = 'true'
 
   const rawInit = root.dataset.init
-  if (!rawInit) return undefined
+  if (!rawInit) {
+    return undefined
+  }
   const payload = JSON.parse(rawInit) as EventsInitialPayload
   const persisted = loadPersisted()
 
@@ -1558,802 +2676,21 @@ function initEventsView(): (() => void) | undefined {
     countdownTimer: null
   }
 
+  activeEvents = { root, payload, state }
+
   const ac = new AbortController()
   const { signal } = ac
 
-  const closeMemberPop = () => {
-    const pop = el(root, 'ev-member-pop')
-    if (pop) pop.hidden = true
-  }
-
-  const closeAllOverlays = () => {
-    for (const id of [
-      'ev-event-modal',
-      'ev-pass-modal',
-      'ev-room-modal',
-      'ev-lightbox',
-      'ev-palette'
-    ]) {
-      const m = el(root, id)
-      if (m) m.hidden = true
-    }
-    closeMemberPop()
-  }
-
-  const toggleRsvp = (evId: string, nextStatus: RsvpStatus) => {
-    const cur = activeRsvp(state, evId)
-    state.rsvps[evId] = { ...cur, status: nextStatus }
-    savePersisted(state)
-    const label =
-      nextStatus === 'going'
-        ? 'Marked as Going'
-        : nextStatus === 'maybe'
-          ? 'Marked as Maybe'
-          : nextStatus === 'waitlist'
-            ? 'Added to waitlist'
-            : 'RSVP cleared'
-    showToast(root, state, label)
-    renderAll(root, state)
-  }
-
-  const resetFilters = () => {
-    state.format = 'all'
-    state.topic = 'all'
-    state.city = 'all'
-    state.search = ''
-    state.freeOnly = false
-    state.hidePast = true
-    state.hideFull = false
-    state.savedOnly = false
-    renderAll(root, state)
-  }
-
-  root.addEventListener(
+  document.addEventListener(
     'click',
     (event) => {
       const target = event.target as HTMLElement | null
-      if (!target) return
-
-      const closeModalBtn = target.closest<HTMLElement>(
-        '[data-close-modal]'
-      )
-      if (closeModalBtn) {
-        const m = el(root, closeModalBtn.dataset.closeModal ?? '')
-        if (m) m.hidden = true
-        return
-      }
-
       if (
-        target.classList.contains('ev-modal-scrim') ||
-        target.classList.contains('ev-palette-scrim')
+        target &&
+        !target.closest('#ev-member-pop') &&
+        !target.closest('[data-member-id]')
       ) {
-        target.hidden = true
-        return
-      }
-
-      if (target.closest('#ev-open-palette-btn')) {
-        const pal = el(root, 'ev-palette')
-        const input = el<HTMLInputElement>(root, 'ev-pal-input')
-        if (pal && input) {
-          pal.hidden = false
-          input.value = ''
-          state.palIdx = 0
-          renderPalette(root, state)
-          input.focus()
-        }
-        return
-      }
-
-      const palItem = target.closest<HTMLElement>('[data-pal-idx]')
-      if (palItem) {
-        const idx = Number(palItem.dataset.palIdx)
-        const cmds = renderPalette(root, state)
-        const chosen = cmds[idx]
-        const pal = el(root, 'ev-palette')
-        if (pal) pal.hidden = true
-        chosen?.run()
-        return
-      }
-
-      const lbBtn = target.closest<HTMLElement>('[data-lightbox-src]')
-      if (lbBtn) {
-        const lb = el(root, 'ev-lightbox')
-        const img = el<HTMLImageElement>(root, 'ev-lb-img')
-        const cap = el(root, 'ev-lb-cap')
-        if (lb && img) {
-          img.src = lbBtn.dataset.lightboxSrc ?? ''
-          img.alt = lbBtn.dataset.lightboxCap ?? ''
-          if (cap) cap.textContent = lbBtn.dataset.lightboxCap ?? ''
-          lb.hidden = false
-        }
-        return
-      }
-
-      const memberBtn = target.closest<HTMLElement>(
-        '[data-member-id]'
-      )
-      if (memberBtn) {
-        const member = state.members[memberBtn.dataset.memberId ?? '']
-        const pop = el(root, 'ev-member-pop')
-        if (member && pop) {
-          pop.innerHTML = `
-            <div class='ev-member-pop-head'>
-              <img src='${escapeHtml(member.avatar)}' alt='' class='${member.illus ? 'is-illus' : ''}' referrerpolicy='no-referrer' />
-              <div><strong>${escapeHtml(member.name)}</strong><small>${escapeHtml(member.handle)} · ${escapeHtml(member.role)}</small></div>
-            </div>
-            <p>${escapeHtml(member.bio)}</p>
-            <footer>${escapeHtml(member.city)} · ${escapeHtml(tzShortLabel(member.tz))} · ${member.mutual} mutual gatherings</footer>
-          `
-          const rect = memberBtn.getBoundingClientRect()
-          pop.style.left = `${Math.min(window.innerWidth - 286, Math.max(12, rect.left))}px`
-          pop.style.top = `${Math.min(window.innerHeight - 170, rect.bottom + 8)}px`
-          pop.hidden = false
-        }
-        return
-      }
-
-      if (!target.closest('#ev-member-pop')) {
-        closeMemberPop()
-      }
-
-      if (target.closest('#ev-host-btn')) {
-        openHostModal(root, state)
-        return
-      }
-
-      const hostDateBtn = target.closest<HTMLElement>(
-        '[data-host-date]'
-      )
-      if (hostDateBtn) {
-        event.stopPropagation()
-        openHostModal(root, state, hostDateBtn.dataset.hostDate)
-        return
-      }
-
-      const weekCol = target.closest<HTMLElement>('[data-week-col]')
-      if (weekCol && !target.closest('[data-select-event]')) {
-        const rect = weekCol.getBoundingClientRect()
-        const y = event.clientY - rect.top
-        const hour = Math.max(
-          0,
-          Math.min(23, Math.floor(y / HOUR_PX))
-        )
-        openHostModal(
-          root,
-          state,
-          weekCol.dataset.weekCol,
-          `${String(hour).padStart(2, '0')}:00`
-        )
-        return
-      }
-
-      const viewBtn = target.closest<HTMLButtonElement>('[data-view]')
-      if (viewBtn) {
-        const v = viewBtn.dataset.view as CalendarView
-        if (v) {
-          state.view = v
-          renderAll(root, state)
-        }
-        return
-      }
-
-      const tabBtn = target.closest<HTMLButtonElement>(
-        '[data-aside-tab]'
-      )
-      if (tabBtn) {
-        state.asideTab =
-          tabBtn.dataset.asideTab === 'going' ? 'going' : 'event'
-        renderInspector(root, state)
-        renderSidebarState(root, state)
-        return
-      }
-
-      if (target.closest('[data-open-going]')) {
-        state.asideTab = 'going'
-        renderInspector(root, state)
-        renderSidebarState(root, state)
-        const win = document.getElementById('window')
-        if (win && window.innerWidth <= 1080) {
-          win.dataset.asideOpen = 'true'
-        }
-        return
-      }
-
-      const quickFlt = target.closest<HTMLElement>(
-        '[data-quick-filter]'
-      )
-      if (quickFlt) {
-        state.savedOnly = quickFlt.dataset.quickFilter === 'saved'
-        state.asideTab = 'event'
-        renderAll(root, state)
-        return
-      }
-
-      const fmtBtn = target.closest<HTMLElement>('[data-format]')
-      if (fmtBtn) {
-        state.format =
-          (fmtBtn.dataset.format as 'all' | EventFormat) ?? 'all'
-        renderAll(root, state)
-        return
-      }
-
-      const cityBtn = target.closest<HTMLElement>('[data-city]')
-      if (cityBtn) {
-        state.city = cityBtn.dataset.city ?? 'all'
-        renderAll(root, state)
-        return
-      }
-
-      const mapPin = target.closest<HTMLElement>('[data-map-city]')
-      if (mapPin) {
-        const city = mapPin.dataset.mapCity ?? 'all'
-        state.city = state.city === city ? 'all' : city
-        const matching = visibleEvents(state).find(
-          (e) => e.city === city
-        )
-        if (matching) {
-          state.activeEventId = matching.id
-          state.asideTab = 'event'
-        }
-        renderAll(root, state)
-        return
-      }
-
-      const topicBtn = target.closest<HTMLElement>('[data-topic]')
-      if (topicBtn) {
-        state.topic = topicBtn.dataset.topic ?? 'all'
-        renderAll(root, state)
-        return
-      }
-
-      const wsBtn = target.closest<HTMLElement>('[data-week-start]')
-      if (wsBtn) {
-        state.prefs.weekStart = Number(wsBtn.dataset.weekStart)
-        savePersisted(state)
-        renderAll(root, state)
-        return
-      }
-
-      const hfBtn = target.closest<HTMLElement>('[data-hour-fmt]')
-      if (hfBtn) {
-        state.prefs.hourFmt =
-          hfBtn.dataset.hourFmt === '12' ? '12' : '24'
-        savePersisted(state)
-        renderAll(root, state)
-        return
-      }
-
-      if (
-        target.closest('#ev-reset-filters-btn') ||
-        target.closest('[data-reset-filters]') ||
-        target.closest('#ev-ribbon-clear-btn')
-      ) {
-        resetFilters()
-        return
-      }
-
-      if (target.closest('#ev-prev-btn')) {
-        if (state.view === 'week') {
-          state.weekAnchorKey = addDaysKey(state.weekAnchorKey, -7)
-        } else {
-          state.cursorMonth -= 1
-          if (state.cursorMonth < 1) {
-            state.cursorMonth = 12
-            state.cursorYear -= 1
-          }
-        }
-        renderAll(root, state)
-        return
-      }
-
-      if (target.closest('#ev-next-btn')) {
-        if (state.view === 'week') {
-          state.weekAnchorKey = addDaysKey(state.weekAnchorKey, 7)
-        } else {
-          state.cursorMonth += 1
-          if (state.cursorMonth > 12) {
-            state.cursorMonth = 1
-            state.cursorYear += 1
-          }
-        }
-        renderAll(root, state)
-        return
-      }
-
-      if (target.closest('#ev-today-btn')) {
-        const [y = 2026, m = 12] = state.todayKey
-          .split('-')
-          .map(Number)
-        state.cursorYear = y
-        state.cursorMonth = m
-        state.weekAnchorKey = state.todayKey
-        state.selectedDayKey = state.todayKey
-        renderAll(root, state)
-        return
-      }
-
-      if (target.closest('#ev-zen-btn')) {
-        const win = document.getElementById('window')
-        if (win) {
-          const next =
-            win.dataset.asideCollapsed === 'true' ? 'false' : 'true'
-          win.dataset.asideCollapsed = next
-        }
-        return
-      }
-
-      if (target.closest('#ev-export-all-btn')) {
-        downloadText(
-          'tempo-events.ics',
-          buildIcs(visibleEvents(state)),
-          'text/calendar'
-        )
-        showToast(root, state, 'Downloaded tempo-events.ics')
-        return
-      }
-
-      if (target.closest('#ev-going-export-btn')) {
-        const items = state.events.filter(
-          (e) =>
-            state.rsvps[e.id]?.status === 'going' ||
-            state.rsvps[e.id]?.status === 'maybe'
-        )
-        downloadText(
-          'tempo-my-rsvps.ics',
-          buildIcs(items.length ? items : visibleEvents(state)),
-          'text/calendar'
-        )
-        showToast(root, state, 'Downloaded tempo-my-rsvps.ics')
-        return
-      }
-
-      const quickRsvp = target.closest<HTMLElement>(
-        '[data-quick-rsvp]'
-      )
-      if (quickRsvp) {
-        event.stopPropagation()
-        const id = quickRsvp.dataset.quickRsvp ?? ''
-        const ev = findEvent(state, id)
-        if (!ev) return
-        const cur = activeRsvp(state, id)
-        const next: RsvpStatus =
-          cur.status === 'going' || cur.status === 'waitlist'
-            ? 'none'
-            : isEventFull(ev)
-              ? 'waitlist'
-              : 'going'
-        toggleRsvp(id, next)
-        return
-      }
-
-      const setRsvpBtn =
-        target.closest<HTMLElement>('[data-set-rsvp]')
-      if (setRsvpBtn) {
-        toggleRsvp(
-          state.activeEventId,
-          setRsvpBtn.dataset.setRsvp as RsvpStatus
-        )
-        return
-      }
-
-      if (target.closest('#ev-det-save-btn')) {
-        if (state.savedIds.has(state.activeEventId)) {
-          state.savedIds.delete(state.activeEventId)
-          showToast(root, state, 'Removed from saved')
-        } else {
-          state.savedIds.add(state.activeEventId)
-          showToast(root, state, 'Saved event')
-        }
-        savePersisted(state)
-        renderAll(root, state)
-        return
-      }
-
-      if (target.closest('#ev-det-ics-btn')) {
-        const ev = findEvent(state, state.activeEventId)
-        if (ev) {
-          downloadText(
-            `${ev.id}.ics`,
-            buildIcs([ev]),
-            'text/calendar'
-          )
-          showToast(root, state, `Downloaded ${ev.id}.ics`)
-        }
-        return
-      }
-
-      if (target.closest('#ev-det-copy-link')) {
-        const url = new URL(location.href)
-        url.searchParams.set('event', state.activeEventId)
-        navigator.clipboard?.writeText(url.toString()).catch(() => {})
-        showToast(root, state, 'Event link copied')
-        return
-      }
-
-      if (target.closest('#ev-open-pass-btn')) {
-        const ev = findEvent(state, state.activeEventId)
-        if (ev) openPassModal(root, state, ev)
-        return
-      }
-
-      if (target.closest('#ev-pass-copy-btn')) {
-        const code = passCodeFor(state.passEventId)
-        navigator.clipboard?.writeText(code).catch(() => {})
-        showToast(root, state, 'Pass code copied')
-        return
-      }
-
-      if (target.closest('#ev-pass-dl-btn')) {
-        const code = passCodeFor(state.passEventId)
-        const svg = buildQrSvg(code, `Pass ${code}`)
-          .replace(/var\(--qr-bg, #faf6f0\)/g, '#faf6f0')
-          .replace(/var\(--qr-fg, #18120c\)/g, '#18120c')
-        downloadText(`${code}.svg`, svg, 'image/svg+xml')
-        showToast(root, state, 'Downloaded pass SVG')
-        return
-      }
-
-      if (target.closest('#ev-open-room-btn')) {
-        const ev = findEvent(state, state.activeEventId)
-        if (ev) openRoomModal(root, state, ev)
-        return
-      }
-
-      if (target.closest('#ev-room-mic-btn')) {
-        state.roomMic = !state.roomMic
-        syncRoomControls(root, state)
-        return
-      }
-
-      if (target.closest('#ev-room-cam-btn')) {
-        state.roomCam = !state.roomCam
-        if (state.roomCam) state.roomAudioOnly = false
-        syncRoomControls(root, state)
-        return
-      }
-
-      if (target.closest('#ev-room-audio-btn')) {
-        state.roomAudioOnly = !state.roomAudioOnly
-        if (state.roomAudioOnly) state.roomCam = false
-        syncRoomControls(root, state)
-        return
-      }
-
-      if (target.closest('#ev-room-cap-btn')) {
-        state.roomCaptions = !state.roomCaptions
-        syncRoomControls(root, state)
-        return
-      }
-
-      if (target.closest('#ev-room-enter-btn')) {
-        const modal = el(root, 'ev-room-modal')
-        if (modal) modal.hidden = true
-        showToast(
-          root,
-          state,
-          `Joined room (${state.roomMic ? 'mic on' : 'mic muted'}, ${state.roomCaptions ? 'captions on' : 'captions off'})`
-        )
-        return
-      }
-
-      if (target.closest('#ev-det-edit-btn')) {
-        const ev = findEvent(state, state.activeEventId)
-        if (ev && ev.custom)
-          openHostModal(root, state, undefined, undefined, ev)
-        return
-      }
-
-      if (target.closest('#ev-det-delete-btn')) {
-        if (state.pendingDeleteId !== state.activeEventId) {
-          state.pendingDeleteId = state.activeEventId
-          renderInspector(root, state)
-          return
-        }
-        state.customEvents = state.customEvents.filter(
-          (e) => e.id !== state.activeEventId
-        )
-        delete state.rsvps[state.activeEventId]
-        state.savedIds.delete(state.activeEventId)
-        state.pendingDeleteId = ''
-        state.events = mergeEvents(
-          payload.events,
-          state.customEvents,
-          state.qaOverrides
-        )
-        state.activeEventId = state.events[0]?.id ?? ''
-        savePersisted(state)
-        showToast(root, state, 'Event removed')
-        renderAll(root, state)
-        return
-      }
-
-      if (target.closest('#ev-qa-sort-btn')) {
-        state.qaSort = state.qaSort === 'top' ? 'new' : 'top'
-        renderInspector(root, state)
-        return
-      }
-
-      const voteBtn = target.closest<HTMLElement>('[data-vote-qa]')
-      if (voteBtn) {
-        const ev = findEvent(state, state.activeEventId)
-        const qId = voteBtn.dataset.voteQa ?? ''
-        if (!ev) return
-        const key = `${ev.id}:${qId}`
-        const q = ev.qa.find((item) => item.id === qId)
-        if (!q) return
-        if (state.votedQa.has(key)) {
-          state.votedQa.delete(key)
-          q.votes = Math.max(0, q.votes - 1)
-        } else {
-          state.votedQa.add(key)
-          q.votes += 1
-        }
-        state.qaOverrides[ev.id] = ev.qa.slice()
-        savePersisted(state)
-        renderInspector(root, state)
-        return
-      }
-
-      const neFmtBtn = target.closest<HTMLElement>('[data-ne-format]')
-      if (neFmtBtn) {
-        state.neFormat =
-          (neFmtBtn.dataset.neFormat as EventFormat) ?? 'virtual'
-        syncNeFormat(root, state)
-        return
-      }
-
-      const selEv = target.closest<HTMLElement>('[data-select-event]')
-      if (selEv) {
-        const id = selEv.dataset.selectEvent ?? ''
-        if (id && findEvent(state, id)) {
-          state.activeEventId = id
-          state.asideTab = 'event'
-          state.pendingDeleteId = ''
-          renderAll(root, state)
-        }
-        return
-      }
-
-      const selDay = target.closest<HTMLElement>('[data-select-day]')
-      if (selDay && !target.closest('[data-select-event]')) {
-        state.selectedDayKey =
-          selDay.dataset.selectDay ?? state.todayKey
-        renderMonth(root, state)
-      }
-    },
-    { signal }
-  )
-
-  root.addEventListener(
-    'change',
-    (event) => {
-      const target = event.target as
-        HTMLInputElement | HTMLSelectElement | null
-      if (!target) return
-      if (target.id === 'ev-tz-select') {
-        state.prefs.tz = target.value
-        savePersisted(state)
-        renderAll(root, state)
-      } else if (target.id === 'ev-flt-free') {
-        state.freeOnly = (target as HTMLInputElement).checked
-        renderAll(root, state)
-      } else if (target.id === 'ev-flt-hide-past') {
-        state.hidePast = (target as HTMLInputElement).checked
-        renderAll(root, state)
-      } else if (target.id === 'ev-flt-hide-full') {
-        state.hideFull = (target as HTMLInputElement).checked
-        renderAll(root, state)
-      } else if (target.id === 'ev-pref-show-card') {
-        state.prefs.showCard = (target as HTMLInputElement).checked
-        savePersisted(state)
-      } else if (target.id === 'ev-pref-show-city') {
-        state.prefs.showCity = (target as HTMLInputElement).checked
-        savePersisted(state)
-      } else if (target.id === 'ev-pref-anon-qa') {
-        state.prefs.anonQa = (target as HTMLInputElement).checked
-        savePersisted(state)
-      } else if (target.id === 'ev-rsvp-showcard') {
-        const cur = activeRsvp(state, state.activeEventId)
-        state.rsvps[state.activeEventId] = {
-          ...cur,
-          showCard: (target as HTMLInputElement).checked
-        }
-        savePersisted(state)
-      } else if (target.id === 'ev-rsvp-plusone') {
-        const cur = activeRsvp(state, state.activeEventId)
-        state.rsvps[state.activeEventId] = {
-          ...cur,
-          plusOne: (target as HTMLInputElement).checked ? 1 : 0
-        }
-        savePersisted(state)
-        renderAll(root, state)
-      }
-    },
-    { signal }
-  )
-
-  root.addEventListener(
-    'input',
-    (event) => {
-      const target = event.target as
-        HTMLInputElement | HTMLTextAreaElement | null
-      if (!target) return
-      if (target.id === 'ev-rsvp-note') {
-        const cur = activeRsvp(state, state.activeEventId)
-        state.rsvps[state.activeEventId] = {
-          ...cur,
-          note: target.value
-        }
-        savePersisted(state)
-      } else if (target.id === 'ev-pal-input') {
-        state.palIdx = 0
-        renderPalette(root, state)
-      }
-    },
-    { signal }
-  )
-
-  root.addEventListener(
-    'submit',
-    (event) => {
-      const form = event.target as HTMLFormElement | null
-      if (!form) return
-
-      if (form.id === 'ev-qa-form') {
-        event.preventDefault()
-        const input = el<HTMLTextAreaElement>(root, 'ev-qa-input')
-        const anonChk = el<HTMLInputElement>(root, 'ev-qa-anon')
-        const text = input?.value.trim() ?? ''
-        const ev = findEvent(state, state.activeEventId)
-        if (!text || !ev) return
-        const anon = anonChk?.checked ?? state.prefs.anonQa
-        ev.qa.push({
-          id: `q-${Date.now()}`,
-          by: anon ? 'Anonymous attendee' : 'You',
-          text,
-          votes: 1,
-          anon,
-          createdAt: new Date().toISOString()
-        })
-        state.qaOverrides[ev.id] = ev.qa.slice()
-        savePersisted(state)
-        showToast(root, state, 'Question posted')
-        renderInspector(root, state)
-        return
-      }
-
-      if (form.id === 'ev-event-form') {
-        event.preventDefault()
-        const title =
-          el<HTMLInputElement>(root, 'ev-ne-title')?.value.trim() ??
-          ''
-        const dateStr =
-          el<HTMLInputElement>(root, 'ev-ne-date')?.value ??
-          '2026-12-26'
-        const timeStr =
-          el<HTMLInputElement>(root, 'ev-ne-time')?.value ?? '18:00'
-        const durationMin = Number(
-          el<HTMLSelectElement>(root, 'ev-ne-duration')?.value ?? 90
-        )
-        const topic =
-          el<HTMLSelectElement>(root, 'ev-ne-topic')?.value ??
-          'design'
-        const capacity = Math.max(
-          0,
-          Number(
-            el<HTMLInputElement>(root, 'ev-ne-capacity')?.value ?? 0
-          )
-        )
-        const price =
-          el<HTMLInputElement>(root, 'ev-ne-price')?.value.trim() ||
-          'Free'
-        const desc =
-          el<HTMLTextAreaElement>(root, 'ev-ne-desc')?.value.trim() ||
-          'Community gathering hosted on Tempo.'
-        const platform =
-          el<HTMLSelectElement>(root, 'ev-ne-platform')?.value ??
-          'Tempo Live Room'
-        const streamUrl =
-          el<HTMLInputElement>(root, 'ev-ne-stream')?.value.trim() ||
-          ''
-        const city =
-          el<HTMLSelectElement>(root, 'ev-ne-city')?.value ??
-          'Tbilisi'
-        const venue =
-          el<HTMLInputElement>(root, 'ev-ne-venue')?.value.trim() ||
-          ''
-        const access = Array.from(
-          root.querySelectorAll<HTMLInputElement>(
-            'input[name="ev-ne-access"]:checked'
-          )
-        ).map((c) => c.value)
-        if (!title) return
-
-        const tz = resolveTz(state.prefs.tz)
-        const startIso = dateFromLocalInput(
-          dateStr,
-          timeStr,
-          tz
-        ).toISOString()
-        const cityInfo = state.cities[city]
-
-        const evId = state.editingId || `ev-custom-${Date.now()}`
-        const existing = state.customEvents.find((e) => e.id === evId)
-        const record: TempoEvent = {
-          id: evId,
-          title,
-          format: state.neFormat,
-          topic,
-          start: startIso,
-          durationMin,
-          hostId: 'nina',
-          city: state.neFormat === 'virtual' ? undefined : city,
-          venue:
-            state.neFormat === 'virtual'
-              ? undefined
-              : venue || `${city} Studio`,
-          lat:
-            state.neFormat === 'virtual'
-              ? null
-              : (cityInfo?.lat ?? null),
-          lng:
-            state.neFormat === 'virtual'
-              ? null
-              : (cityInfo?.lng ?? null),
-          venueTz:
-            state.neFormat === 'virtual' ? undefined : cityInfo?.tz,
-          platform:
-            state.neFormat === 'physical' ? undefined : platform,
-          streamUrl:
-            state.neFormat === 'physical' ? undefined : streamUrl,
-          capacity,
-          goingCount: existing?.goingCount ?? 1,
-          privateCount: existing?.privateCount ?? 0,
-          listedGuests: existing?.listedGuests ?? ['nina'],
-          price,
-          access,
-          image:
-            existing?.image ??
-            'https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&w=1200&q=82',
-          desc,
-          runOfShow: existing?.runOfShow ?? [
-            { offsetMin: 0, label: 'Welcome & intro' }
-          ],
-          qa: existing?.qa ?? [],
-          custom: true
-        }
-
-        if (state.editingId) {
-          state.customEvents = state.customEvents.map((e) =>
-            e.id === evId ? record : e
-          )
-        } else {
-          state.customEvents.push(record)
-          state.rsvps[evId] = {
-            status: 'going',
-            plusOne: 0,
-            showCard: state.prefs.showCard,
-            note: '',
-            reminder: true
-          }
-        }
-        state.events = mergeEvents(
-          payload.events,
-          state.customEvents,
-          state.qaOverrides
-        )
-        state.activeEventId = evId
-        state.asideTab = 'event'
-        state.hidePast = false
-        savePersisted(state)
-        const modal = el(root, 'ev-event-modal')
-        if (modal) modal.hidden = true
-        showToast(
-          root,
-          state,
-          state.editingId ? 'Event updated' : 'Event published'
-        )
-        renderAll(root, state)
+        closeMemberPop(root)
       }
     },
     { signal }
@@ -2384,7 +2721,7 @@ function initEventsView(): (() => void) | undefined {
       }
 
       if (event.key === 'Escape') {
-        closeAllOverlays()
+        closeAllOverlays(root)
         return
       }
 
@@ -2414,11 +2751,12 @@ function initEventsView(): (() => void) | undefined {
   state.countdownTimer = setInterval(() => {
     if (state.view === 'agenda') {
       const hero = el(root, 'ev-next-hero')
-      const ev = findEvent(state, hero?.dataset.selectEvent ?? '')
-      if (ev) {
+      const item = findEvent(state, hero?.dataset.selectEvent ?? '')
+      if (item) {
         const cdEl = hero?.querySelector('.ev-hero-countdown')
-        if (cdEl)
-          cdEl.textContent = formatCountdown(ev, state.nowMs).label
+        if (cdEl) {
+          cdEl.textContent = formatCountdown(item, state.nowMs).label
+        }
       }
     }
   }, 60000)
@@ -2427,8 +2765,15 @@ function initEventsView(): (() => void) | undefined {
 
   return () => {
     ac.abort()
-    if (state.countdownTimer) clearInterval(state.countdownTimer)
-    if (state.toastTimer) clearTimeout(state.toastTimer)
+    if (state.countdownTimer) {
+      clearInterval(state.countdownTimer)
+    }
+    if (state.toastTimer) {
+      clearTimeout(state.toastTimer)
+    }
+    if (activeEvents?.root === root) {
+      activeEvents = null
+    }
     delete root.dataset.mounted
   }
 }

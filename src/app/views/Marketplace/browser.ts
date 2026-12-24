@@ -239,6 +239,7 @@ function renderCardMarkup(item: Listing, state: MarketState): string {
       </div>
     </article>
   `
+  wireMarketDynamic(wrap)
 }
 
 function renderSidebar(root: HTMLElement, state: MarketState): void {
@@ -426,6 +427,7 @@ function renderBrowseStage(
         }
       </section>
     `
+    wireMarketDynamic(savedEl)
     return
   }
 
@@ -521,6 +523,12 @@ function renderBrowseStage(
         `
       })
       .join('')
+    wireMarketDynamic(isoEl)
+  }
+  if (state.view === 'grid') {
+    wireMarketDynamic(gridEl)
+  } else if (state.view === 'list') {
+    wireMarketDynamic(ledgerEl)
   }
 }
 
@@ -769,6 +777,7 @@ function renderDetailView(
         : ''
     }
   `
+  wireMarketDynamic(body)
 }
 
 function renderBagDrawer(
@@ -1144,6 +1153,7 @@ function renderPalette(
           )
           .join('')
       : `<div class='mk-hint' style='padding:12px'>No matching listings or commands.</div>`
+  wireMarketDynamic(listEl)
   return filtered
 }
 

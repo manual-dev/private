@@ -33,7 +33,13 @@ export interface ActionFunction {
   __actionUrl?: string
 }
 
+export interface EventHandlerFunction<E = Event> {
+  (event: E): unknown
+  __eventHandler?: string
+}
+
 const html = Symbol.for('dforum.html')
+const eventAttrPattern = /^on[a-z]+$/i
 const voidElements = new Set([
   'area',
   'base',
@@ -125,6 +131,22 @@ export function jsx(
     const value = properties[name]
 
     if (value == null || value === false) {
+      continue
+    }
+
+    if (eventAttrPattern.test(name)) {
+      const handler = (value as EventHandlerFunction).__eventHandler
+
+      if (
+        typeof value !== 'function' ||
+        typeof handler !== 'string'
+      ) {
+        throw new Error(
+          `Event handler "${name}" on <${type}> must be a function imported from browser.ts.`
+        )
+      }
+
+      attributes += ` data-${name.toLowerCase()}="${Bun.escapeHTML(handler)}"`
       continue
     }
 

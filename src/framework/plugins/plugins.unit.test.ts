@@ -1,4 +1,5 @@
 import { attachActionUrls, buildActionsModule } from './actions.ts'
+import { buildEventStubs } from './events.ts'
 import { loadMigrations, runMigrations } from './migrations.ts'
 import { buildViewsModule } from './views.ts'
 
@@ -61,6 +62,21 @@ test('attaches __actionUrl and builds virtual:actions with duplicate detection',
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test('stubs browser.ts exports with __eventHandler tags for server rendering', () => {
+  const stubs = buildEventStubs(
+    'export type Mode = "dark"\nwindow.addEventListener("load", () => {})\nexport function toggle(event: Event) {}\nexport default function ignored() {}',
+    'ThemePicker'
+  )
+
+  expect(stubs).toContain('export function toggle()')
+  expect(stubs).toContain(
+    'toggle.__eventHandler = "ThemePicker/toggle"'
+  )
+  expect(stubs).not.toContain('window.addEventListener')
+  expect(stubs).not.toContain('Mode')
+  expect(stubs).not.toContain('ignored')
 })
 
 test('builds virtual:views with static assets, trailing-slash aliases, and duplicate detection', async () => {

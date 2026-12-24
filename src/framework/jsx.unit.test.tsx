@@ -104,6 +104,34 @@ test('throws when a Form action function is not registered', () => {
   ).toThrow('api.ts')
 })
 
+test('serializes browser.ts event handlers to data-on* attributes and rejects others', () => {
+  const handleClick = (() => {}) as (() => void) & {
+    __eventHandler?: string
+  }
+  handleClick.__eventHandler = 'Blog/handleClick'
+
+  expect(
+    renderToString(
+      <button
+        onclick={handleClick}
+        oninput={false}
+      >
+        save
+      </button>
+    )
+  ).toBe('<button data-onclick="Blog/handleClick">save</button>')
+
+  expect(() =>
+    renderToString(<button onclick={unregistered}>bad</button>)
+  ).toThrow('browser.ts')
+  expect(() =>
+    renderToString(<button onclick='alert(1)'>bad</button>)
+  ).toThrow('browser.ts')
+  expect(() =>
+    renderToString(<button onClick={() => {}}>bad</button>)
+  ).toThrow('browser.ts')
+})
+
 test('collects Head markup onto request context and renders nothing inline', () => {
   const context = {
     request: new Request('http://localhost/'),

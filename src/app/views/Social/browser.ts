@@ -1,3 +1,6 @@
+import { applyShellTheme, showShellToast } from '../Shell/browser.ts'
+import { openWindowAside } from '../Window/browser.ts'
+
 const STORAGE_KEY = 'social_state_v2'
 const MAX_POST_LENGTH = 280
 const RING_CIRCUMFERENCE = 2 * Math.PI * 8.5
@@ -133,9 +136,7 @@ function saveState(state: SocialState): void {
 }
 
 function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
+  showShellToast(message)
 }
 
 function createEl<K extends keyof HTMLElementTagNameMap>(
@@ -845,14 +846,8 @@ function copyText(value: string): void {
 }
 
 function switchWorkspaceTheme(themeId: string): boolean {
-  const btn = document.querySelector<HTMLButtonElement>(
-    `#tp-panel .tp-swatch[value="${themeId}"]`
-  )
-  if (btn) {
-    btn.click()
-    return true
-  }
-  return false
+  applyShellTheme(themeId)
+  return true
 }
 
 function closeOpenMenus(root: HTMLElement): void {
@@ -910,14 +905,808 @@ function buildAcOptions(
   return options.length > 0 ? { options, triggerStart } : null
 }
 
+interface SocialRuntime {
+  root: HTMLElement
+  members: Map<string, MemberInfo>
+  topics: string[]
+  state: SocialState
+  activeTab: FeedTab
+  activeTag: string | null
+  activeAuthor: string | null
+  mediaView: 'stream' | 'grid'
+  query: string
+  openProfileId: string | null
+  acState: { options: AcOption[]; triggerStart: number; index: number } | null
+  modalDrafts: string[]
+  modalPhoto: StoredPhoto | null
+  modalQuote: StoredQuote | null
+  modalPollOpen: boolean
+  lightboxItems: LightboxItem[]
+  lightboxIndex: number
+  tabsWrap: HTMLElement | null
+  glider: HTMLElement | null
+  searchInput: HTMLInputElement | null
+  filterBanner: HTMLElement | null
+  filterText: HTMLElement | null
+  emptyBox: HTMLElement | null
+  emptyText: HTMLElement | null
+  feedEl: HTMLElement | null
+  mediaBar: HTMLElement | null
+  mediaGrid: HTMLElement | null
+  arrivalPill: HTMLButtonElement | null
+  inlineForm: HTMLFormElement | null
+  inlineInput: HTMLTextAreaElement | null
+  inlineRing: SVGCircleElement | null
+  inlineSubmit: HTMLButtonElement | null
+  inlineAc: HTMLElement | null
+  asideTitle: HTMLElement | null
+  asideBack: HTMLButtonElement | null
+  discoverPane: HTMLElement | null
+  profilePane: HTMLElement | null
+  profBanner: HTMLElement | null
+  profAvatar: HTMLImageElement | null
+  profName: HTMLElement | null
+  profHandle: HTMLElement | null
+  profBio: HTMLElement | null
+  profMeta: HTMLElement | null
+  profFollowing: HTMLElement | null
+  profFollowers: HTMLElement | null
+  profFollowBtn: HTMLButtonElement | null
+  composeDialog: HTMLDialogElement | null
+  modalTitle: HTMLElement | null
+  modalSubmit: HTMLButtonElement | null
+  threadDraftsEl: HTMLElement | null
+  quoteDraft: HTMLElement | null
+  qdName: HTMLElement | null
+  qdHandle: HTMLElement | null
+  qdTime: HTMLElement | null
+  qdText: HTMLElement | null
+  photoDraft: HTMLElement | null
+  pdImg: HTMLImageElement | null
+  pdAlt: HTMLInputElement | null
+  photoDrawer: HTMLElement | null
+  photoUrlInput: HTMLInputElement | null
+  pollBuilder: HTMLElement | null
+  pollQInput: HTMLInputElement | null
+  altPop: HTMLElement | null
+  altPopText: HTMLElement | null
+  lightbox: HTMLDialogElement | null
+  lbImg: HTMLImageElement | null
+  lbAuthor: HTMLElement | null
+  lbMeta: HTMLElement | null
+  lbCounter: HTMLElement | null
+  lbCaption: HTMLElement | null
+  lbAlt: HTMLElement | null
+  lbPrev: HTMLButtonElement | null
+  lbNext: HTMLButtonElement | null
+  applyFilters: () => void
+  updateInlineUI: () => void
+  hideAc: () => void
+  renderAc: () => void
+  applyAcValue: (value: string) => void
+  renderProfile: (memberId: string) => void
+  showDiscover: () => void
+  updateModalSubmit: () => void
+  renderModalDrafts: () => void
+  openComposerModal: (mode?: string, quote?: StoredQuote) => void
+  renderLightbox: () => void
+  resetAllFilters: () => void
+}
+
 let socialActiveController: AbortController | null = null
+let activeSocial: SocialRuntime | null = null
 let socialNavBound = false
+
+function wireSocialDynamic(container: ParentNode): void {
+  for (const el of container.querySelectorAll<HTMLElement>('[data-ac-value]')) {
+    el.onclick = onAcItemClick
+  }
+  for (const el of container.querySelectorAll<HTMLElement>('[data-remove-draft]')) {
+    el.onclick = onRemoveDraftClick
+  }
+  for (const el of container.querySelectorAll<HTMLTextAreaElement>('[data-draft-index]')) {
+    el.oninput = onDraftInput
+  }
+  for (const el of container.querySelectorAll<HTMLElement>('[data-open-profile]')) {
+    el.onclick = onOpenProfileClick
+  }
+  for (const el of container.querySelectorAll<HTMLElement>('[data-filter-tag]')) {
+    el.onclick = onFilterTagClick
+  }
+  for (const el of container.querySelectorAll<HTMLElement>('[data-poll-opt]')) {
+    el.onclick = onPollOptClick
+  }
+  for (const el of container.querySelectorAll<HTMLElement>('[data-lightbox-open]')) {
+    el.onclick = onLightboxOpenClick
+  }
+  for (const el of container.querySelectorAll<HTMLElement>('[data-alt-open]')) {
+    el.onclick = onAltOpenClick
+  }
+  for (const el of container.querySelectorAll<HTMLElement>('[data-action]')) {
+    el.onclick = onPostActionClick
+  }
+  for (const el of container.querySelectorAll<HTMLFormElement>('[data-reply-form]')) {
+    el.onsubmit = onReplyFormSubmit
+  }
+}
+
+export function onTabClick(ev: Event): void {
+  const rt = activeSocial
+  const tabBtn = ev.currentTarget as HTMLButtonElement | null
+  if (!rt || !tabBtn?.dataset.tab) {
+    return
+  }
+  rt.activeTab = tabBtn.dataset.tab as FeedTab
+  for (const btn of rt.root.querySelectorAll<HTMLButtonElement>('.soc-tab')) {
+    const isActive = btn === tabBtn
+    btn.classList.toggle('is-active', isActive)
+    btn.setAttribute('aria-selected', isActive ? 'true' : 'false')
+  }
+  positionGlider(rt.tabsWrap, rt.glider)
+  rt.applyFilters()
+}
+
+export function onMediaViewClick(ev: Event): void {
+  const rt = activeSocial
+  const btn = ev.currentTarget as HTMLButtonElement | null
+  if (!rt || !btn?.dataset.mediaView) {
+    return
+  }
+  rt.mediaView = btn.dataset.mediaView as 'stream' | 'grid'
+  for (const el of rt.root.querySelectorAll<HTMLButtonElement>('[data-media-view]')) {
+    const active = el === btn
+    el.classList.toggle('is-active', active)
+    el.setAttribute('aria-pressed', active ? 'true' : 'false')
+  }
+  rt.applyFilters()
+}
+
+export function onDensityToggleClick(): void {
+  const rt = activeSocial
+  if (!rt) {
+    return
+  }
+  const next = rt.state.density === 'compact' ? 'comfortable' : 'compact'
+  rt.state.density = next
+  saveState(rt.state)
+  rt.root.dataset.density = next
+  rt.root
+    .querySelector('#soc-density-toggle')
+    ?.setAttribute('aria-pressed', next === 'compact' ? 'true' : 'false')
+  showToast(next === 'compact' ? 'Compact view' : 'Comfortable view')
+}
+
+export function onArrivalPillClick(): void {
+  const rt = activeSocial
+  if (!rt) {
+    return
+  }
+  rt.state.arrivalsShown = true
+  saveState(rt.state)
+  if (rt.arrivalPill) {
+    rt.arrivalPill.hidden = true
+  }
+  for (const el of rt.root.querySelectorAll<HTMLElement>(
+    '.soc-post[data-arrival="true"]'
+  )) {
+    el.dataset.arrival = 'false'
+    el.classList.add('is-entering')
+    el.hidden = false
+  }
+  rt.applyFilters()
+  rt.root.querySelector<HTMLElement>('.window-body')?.scrollTo({
+    top: 0,
+    behavior: 'smooth'
+  })
+}
+
+export function onOpenComposerClick(ev: Event): void {
+  const rt = activeSocial
+  const mode = (ev.currentTarget as HTMLElement | null)?.dataset.openComposer
+  if (rt) {
+    rt.openComposerModal(mode || undefined)
+  }
+}
+
+export function onModalCloseClick(): void {
+  activeSocial?.composeDialog?.close()
+}
+
+export function onComposeDialogClick(ev: Event): void {
+  if (activeSocial && ev.target === ev.currentTarget) {
+    activeSocial.composeDialog?.close()
+  }
+}
+
+export function onAddThreadClick(): void {
+  const rt = activeSocial
+  if (!rt) {
+    return
+  }
+  rt.modalDrafts.push('')
+  rt.renderModalDrafts()
+  const all = rt.threadDraftsEl?.querySelectorAll<HTMLTextAreaElement>('textarea')
+  all?.[all.length - 1]?.focus()
+}
+
+function onRemoveDraftClick(ev: Event): void {
+  const rt = activeSocial
+  const idx = (ev.currentTarget as HTMLElement | null)?.dataset.removeDraft
+  if (!rt || idx === undefined) {
+    return
+  }
+  rt.modalDrafts.splice(Number(idx), 1)
+  rt.renderModalDrafts()
+}
+
+function onDraftInput(ev: Event): void {
+  const rt = activeSocial
+  const target = ev.currentTarget as HTMLTextAreaElement | null
+  if (!rt || !target?.dataset.draftIndex) {
+    return
+  }
+  rt.modalDrafts[Number(target.dataset.draftIndex)] = target.value
+  rt.updateModalSubmit()
+}
+
+export function onQuoteDraftRemoveClick(): void {
+  const rt = activeSocial
+  if (!rt) {
+    return
+  }
+  rt.modalQuote = null
+  if (rt.quoteDraft) {
+    rt.quoteDraft.hidden = true
+  }
+  rt.renderModalDrafts()
+}
+
+export function onModalPhotoBtnClick(): void {
+  const rt = activeSocial
+  if (rt?.photoDrawer) {
+    rt.photoDrawer.hidden = !rt.photoDrawer.hidden
+  }
+}
+
+export function onModalPollBtnClick(): void {
+  const rt = activeSocial
+  if (!rt?.pollBuilder) {
+    return
+  }
+  rt.modalPollOpen = !rt.modalPollOpen
+  rt.pollBuilder.hidden = !rt.modalPollOpen
+  rt.updateModalSubmit()
+}
+
+export function onPollRemoveClick(): void {
+  const rt = activeSocial
+  if (!rt?.pollBuilder) {
+    return
+  }
+  rt.modalPollOpen = false
+  rt.pollBuilder.hidden = true
+  rt.updateModalSubmit()
+}
+
+export function onPollBuilderInput(): void {
+  activeSocial?.updateModalSubmit()
+}
+
+export function onModalPresetClick(ev: Event): void {
+  const rt = activeSocial
+  const btn = ev.currentTarget as HTMLButtonElement | null
+  if (!rt || !btn || !rt.photoDraft || !rt.pdImg) {
+    return
+  }
+  rt.modalPhoto = {
+    src: btn.dataset.modalPresetSrc ?? '',
+    alt: btn.dataset.modalPresetAlt ?? '',
+    caption: btn.dataset.modalPresetCaption ?? ''
+  }
+  rt.pdImg.src = rt.modalPhoto.src
+  rt.pdImg.alt = rt.modalPhoto.alt
+  if (rt.pdAlt) {
+    rt.pdAlt.value = rt.modalPhoto.alt
+  }
+  rt.photoDraft.hidden = false
+  if (rt.photoDrawer) {
+    rt.photoDrawer.hidden = true
+  }
+  rt.updateModalSubmit()
+}
+
+export function onPhotoUrlAddClick(): void {
+  const rt = activeSocial
+  if (!rt?.photoUrlInput || !rt.photoDraft || !rt.pdImg) {
+    return
+  }
+  const url = rt.photoUrlInput.value.trim()
+  if (url.startsWith('https://') || url.startsWith('http://')) {
+    rt.modalPhoto = { src: url, alt: '', caption: '' }
+    rt.pdImg.src = url
+    rt.pdImg.alt = ''
+    if (rt.pdAlt) {
+      rt.pdAlt.value = ''
+    }
+    rt.photoUrlInput.value = ''
+    rt.photoDraft.hidden = false
+    if (rt.photoDrawer) {
+      rt.photoDrawer.hidden = true
+    }
+    rt.updateModalSubmit()
+  }
+}
+
+export function onPhotoDraftRemoveClick(): void {
+  const rt = activeSocial
+  if (!rt?.photoDraft) {
+    return
+  }
+  rt.modalPhoto = null
+  rt.photoDraft.hidden = true
+  rt.updateModalSubmit()
+}
+
+export function onThemeSwitchClick(ev: Event): void {
+  const btn = ev.currentTarget as HTMLButtonElement | null
+  const id = btn?.dataset.themeSwitch
+  if (id && switchWorkspaceTheme(id)) {
+    showToast(
+      `Previewing ${btn.querySelector('.soc-swatch-name')?.textContent ?? id}`
+    )
+  }
+}
+
+export function onAltOpenClick(ev: Event): void {
+  const rt = activeSocial
+  const btn = ev.currentTarget as HTMLButtonElement | null
+  if (rt?.altPop && rt.altPopText && btn) {
+    rt.altPopText.textContent = btn.dataset.altText ?? ''
+    rt.altPop.hidden = false
+  }
+}
+
+export function onAltPopCloseClick(): void {
+  if (activeSocial?.altPop) {
+    activeSocial.altPop.hidden = true
+  }
+}
+
+export function onOpenProfileClick(ev: Event): void {
+  const rt = activeSocial
+  const id = (ev.currentTarget as HTMLElement | null)?.dataset.openProfile
+  if (rt && id) {
+    rt.renderProfile(id)
+  }
+}
+
+export function onAsideBackClick(): void {
+  activeSocial?.showDiscover()
+}
+
+export function onProfShowPostsClick(): void {
+  const rt = activeSocial
+  if (!rt || !rt.openProfileId) {
+    return
+  }
+  rt.activeAuthor = rt.openProfileId
+  rt.activeTag = null
+  rt.root.querySelector('#soc-prof-show-posts')?.classList.add('is-active')
+  rt.root.querySelector('#soc-prof-clear')?.classList.remove('is-active')
+  rt.applyFilters()
+}
+
+export function onProfClearClick(): void {
+  const rt = activeSocial
+  if (!rt) {
+    return
+  }
+  rt.activeAuthor = null
+  rt.root.querySelector('#soc-prof-show-posts')?.classList.remove('is-active')
+  rt.root.querySelector('#soc-prof-clear')?.classList.add('is-active')
+  rt.applyFilters()
+}
+
+export function onFilterTagClick(ev: Event): void {
+  const rt = activeSocial
+  const tag = (ev.currentTarget as HTMLElement | null)?.dataset.filterTag
+  if (!rt || !tag) {
+    return
+  }
+  rt.activeTag = rt.activeTag === tag ? null : tag
+  rt.activeAuthor = null
+  rt.applyFilters()
+}
+
+export function onFilterClearClick(): void {
+  const rt = activeSocial
+  if (!rt) {
+    return
+  }
+  rt.activeTag = null
+  rt.activeAuthor = null
+  rt.query = ''
+  if (rt.searchInput) {
+    rt.searchInput.value = ''
+  }
+  rt.applyFilters()
+}
+
+export function onEmptyResetClick(): void {
+  activeSocial?.resetAllFilters()
+}
+
+export function onSearchInput(ev: Event): void {
+  const rt = activeSocial
+  if (!rt) {
+    return
+  }
+  rt.query = (ev.currentTarget as HTMLInputElement).value
+  rt.applyFilters()
+}
+
+export function onFollowClick(ev: Event): void {
+  const rt = activeSocial
+  const btn = ev.currentTarget as HTMLButtonElement | null
+  const memberId = btn?.dataset.followBtn
+  if (!rt || !btn || !memberId) {
+    return
+  }
+  const nextFollowing = !btn.classList.contains('is-following')
+  rt.state.follows[memberId] = nextFollowing
+  saveState(rt.state)
+  applyFollowState(rt.root, memberId, nextFollowing, rt.members)
+  if (rt.openProfileId === memberId && rt.profFollowers) {
+    const m = rt.members.get(memberId)
+    if (m) {
+      rt.profFollowers.textContent = String(
+        m.followers + (nextFollowing ? 1 : 0)
+      )
+    }
+  }
+  rt.applyFilters()
+  showToast(nextFollowing ? 'Following member' : 'Unfollowed member')
+}
+
+export function onPollOptClick(ev: Event): void {
+  const rt = activeSocial
+  const opt = ev.currentTarget as HTMLButtonElement | null
+  const pollEl = opt?.closest<HTMLElement>('[data-poll]')
+  const pollId = pollEl?.dataset.poll
+  if (!rt || !opt || !pollEl || !pollId || !opt.dataset.pollOpt) {
+    return
+  }
+  const optionId = opt.dataset.pollOpt
+  rt.state.pollVotes[pollId] = optionId
+  saveState(rt.state)
+  updatePollDisplay(pollEl, optionId)
+  showToast('Vote recorded')
+}
+
+export function onCopyCodeClick(ev: Event): void {
+  const btn = ev.currentTarget as HTMLButtonElement | null
+  const codeEl = btn?.closest('.soc-code')?.querySelector<HTMLElement>('code')
+  if (!btn || !codeEl) {
+    return
+  }
+  copyText(codeEl.textContent ?? '')
+  const label = btn.querySelector<HTMLElement>('[data-copy-label]')
+  if (label) {
+    label.textContent = 'Copied'
+    window.setTimeout(() => {
+      label.textContent = 'Copy'
+    }, COPY_RESET_MS)
+  }
+  showToast('Snippet copied')
+}
+
+export function onLightboxOpenClick(ev: Event): void {
+  const rt = activeSocial
+  const trigger = ev.currentTarget as HTMLButtonElement | null
+  if (!rt || !trigger || !rt.lightbox) {
+    return
+  }
+  const mediaWrap = trigger.closest<HTMLElement>('[data-post-media]')
+  const btns = mediaWrap
+    ? Array.from(
+        mediaWrap.querySelectorAll<HTMLButtonElement>('[data-lightbox-open]')
+      )
+    : [trigger]
+  rt.lightboxItems = btns.map((btn) => ({
+    src: btn.dataset.src ?? '',
+    alt: btn.dataset.alt ?? btn.querySelector('img')?.alt ?? '',
+    caption: btn.dataset.caption ?? '',
+    meta: btn.dataset.meta ?? '',
+    author: btn.dataset.author ?? ''
+  }))
+  rt.lightboxIndex = Math.max(0, Number(trigger.dataset.photoIndex ?? '0'))
+  rt.renderLightbox()
+  rt.lightbox.showModal()
+}
+
+export function onLightboxCloseClick(): void {
+  activeSocial?.lightbox?.close()
+}
+
+export function onLightboxBackdropClick(ev: Event): void {
+  if (activeSocial && ev.target === ev.currentTarget) {
+    activeSocial.lightbox?.close()
+  }
+}
+
+export function onLightboxPrevClick(): void {
+  const rt = activeSocial
+  if (rt && rt.lightboxItems.length > 1) {
+    rt.lightboxIndex =
+      (rt.lightboxIndex - 1 + rt.lightboxItems.length) % rt.lightboxItems.length
+    rt.renderLightbox()
+  }
+}
+
+export function onLightboxNextClick(): void {
+  const rt = activeSocial
+  if (rt && rt.lightboxItems.length > 1) {
+    rt.lightboxIndex = (rt.lightboxIndex + 1) % rt.lightboxItems.length
+    rt.renderLightbox()
+  }
+}
+
+export function onPostActionClick(ev: Event): void {
+  const rt = activeSocial
+  const actionBtn = ev.currentTarget as HTMLButtonElement | null
+  const post = actionBtn?.closest<HTMLElement>('.soc-post')
+  const postId = post?.dataset.postId
+  if (!rt || !actionBtn || !post || !postId) {
+    return
+  }
+  const action = actionBtn.dataset.action
+  if (action === 'repost-menu') {
+    ev.stopPropagation()
+    const menu = actionBtn
+      .closest('.soc-repost-wrap')
+      ?.querySelector<HTMLElement>('[data-repost-popover]')
+    if (menu) {
+      const willOpen = menu.hidden
+      closeOpenMenus(rt.root)
+      menu.hidden = !willOpen
+      actionBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false')
+    }
+  } else if (action === 'repost-toggle') {
+    const next = post.dataset.reposted !== 'true'
+    rt.state.reposts[postId] = next
+    saveState(rt.state)
+    applyToggleState(post, 'repost', next, true)
+    closeOpenMenus(rt.root)
+    showToast(next ? 'Reposted' : 'Repost removed')
+  } else if (action === 'quote-open') {
+    closeOpenMenus(rt.root)
+    rt.openComposerModal(undefined, {
+      authorId: actionBtn.dataset.quoteAuthor ?? '',
+      time: actionBtn.dataset.quoteTime ?? '',
+      text: actionBtn.dataset.quoteText ?? ''
+    })
+  } else if (action === 'like') {
+    const next = post.dataset.liked !== 'true'
+    rt.state.likes[postId] = next
+    saveState(rt.state)
+    applyToggleState(post, 'like', next, true)
+  } else if (action === 'save') {
+    const next = post.dataset.saved !== 'true'
+    rt.state.saves[postId] = next
+    saveState(rt.state)
+    applyToggleState(post, 'save', next, false)
+    if (rt.activeTab === 'saved') {
+      rt.applyFilters()
+    }
+    showToast(next ? 'Saved to bookmarks' : 'Bookmark removed')
+  } else if (action === 'reply-toggle') {
+    const drawer = post.querySelector<HTMLElement>('[data-replies-drawer]')
+    if (drawer) {
+      drawer.hidden = !drawer.hidden
+      actionBtn.setAttribute('aria-expanded', drawer.hidden ? 'false' : 'true')
+      if (!drawer.hidden) {
+        drawer.querySelector<HTMLInputElement>('.soc-reply-input')?.focus()
+      }
+    }
+  } else if (action === 'share') {
+    copyText(`${window.location.origin}/social#${postId}`)
+    showToast('Post link copied')
+  }
+}
+
+export function onInlineInput(): void {
+  const rt = activeSocial
+  if (rt) {
+    rt.updateInlineUI()
+    rt.renderAc()
+  }
+}
+
+export function onInlineKeydown(ev: Event): void {
+  const rt = activeSocial
+  const event = ev as KeyboardEvent
+  if (!rt) {
+    return
+  }
+  if (rt.acState && rt.inlineAc && !rt.inlineAc.hidden) {
+    const items = Array.from(
+      rt.inlineAc.querySelectorAll<HTMLButtonElement>('.soc-ac-item')
+    )
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      rt.acState.index = (rt.acState.index + 1) % items.length
+      for (let i = 0; i < items.length; i += 1) {
+        items[i].classList.toggle('is-active', i === rt.acState.index)
+      }
+      return
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      rt.acState.index = (rt.acState.index - 1 + items.length) % items.length
+      for (let i = 0; i < items.length; i += 1) {
+        items[i].classList.toggle('is-active', i === rt.acState.index)
+      }
+      return
+    }
+    if (event.key === 'Enter' || event.key === 'Tab') {
+      event.preventDefault()
+      const picked = rt.acState.options[rt.acState.index]
+      if (picked) {
+        rt.applyAcValue(picked.value)
+      }
+      return
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      rt.hideAc()
+      return
+    }
+  }
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    event.preventDefault()
+    rt.inlineForm?.requestSubmit()
+  }
+}
+
+function onAcItemClick(ev: Event): void {
+  const val = (ev.currentTarget as HTMLElement | null)?.dataset.acValue
+  if (activeSocial && val) {
+    activeSocial.applyAcValue(val)
+  }
+}
+
+export function onInlineFormSubmit(ev: Event): void {
+  const rt = activeSocial
+  ev.preventDefault()
+  if (!rt?.inlineInput || !rt.feedEl) {
+    return
+  }
+  const text = rt.inlineInput.value.trim()
+  if (!text) {
+    return
+  }
+  const newPost: StoredPost = {
+    id: `p-user-${Date.now()}`,
+    text,
+    time: 'Just now'
+  }
+  rt.state.posts.unshift(newPost)
+  saveState(rt.state)
+  const node = buildUserPostNode(newPost, rt.members)
+  wireSocialDynamic(node)
+  rt.feedEl.prepend(node)
+  rt.inlineInput.value = ''
+  rt.hideAc()
+  rt.updateInlineUI()
+  rt.resetAllFilters()
+  showToast('Note published')
+}
+
+export function onModalFormSubmit(ev: Event): void {
+  const rt = activeSocial
+  ev.preventDefault()
+  if (!rt?.feedEl) {
+    return
+  }
+  const cleanDrafts = rt.modalDrafts
+    .map((t) => t.trim())
+    .filter((t) => t.length > 0)
+  const primary = cleanDrafts[0] ?? ''
+  const rest = cleanDrafts.slice(1)
+
+  let poll: StoredPoll | undefined
+  if (rt.modalPollOpen && rt.pollQInput?.value.trim()) {
+    const optionLabels = Array.from(
+      rt.root.querySelectorAll<HTMLInputElement>('[data-pb-opt]')
+    )
+      .map((i) => i.value.trim())
+      .filter(Boolean)
+    if (optionLabels.length >= 2) {
+      poll = {
+        question: rt.pollQInput.value.trim(),
+        options: optionLabels.map((label, idx) => ({
+          id: `opt-${idx}`,
+          label,
+          votes: 0
+        }))
+      }
+    }
+  }
+
+  if (!primary && !rt.modalPhoto && !poll && !rt.modalQuote) {
+    return
+  }
+
+  const photo: StoredPhoto | undefined = rt.modalPhoto
+    ? {
+        src: rt.modalPhoto.src,
+        caption: rt.modalPhoto.caption,
+        alt: rt.pdAlt?.value.trim() || rt.modalPhoto.alt
+      }
+    : undefined
+
+  const newPost: StoredPost = {
+    id: `p-user-${Date.now()}`,
+    text: primary,
+    threadTexts: rest.length > 0 ? rest : undefined,
+    time: 'Just now',
+    photo,
+    poll,
+    quote: rt.modalQuote ?? undefined
+  }
+
+  rt.state.posts.unshift(newPost)
+  saveState(rt.state)
+  const node = buildUserPostNode(newPost, rt.members)
+  wireSocialDynamic(node)
+  rt.feedEl.prepend(node)
+  rt.composeDialog?.close()
+  rt.resetAllFilters()
+  showToast(rest.length > 0 ? 'Thread published' : 'Note published')
+}
+
+export function onReplyFormSubmit(ev: Event): void {
+  const rt = activeSocial
+  const target = ev.currentTarget as HTMLFormElement | null
+  if (!rt || !target) {
+    return
+  }
+  ev.preventDefault()
+  const post = target.closest<HTMLElement>('.soc-post')
+  const input = target.querySelector<HTMLInputElement>('.soc-reply-input')
+  const list = post?.querySelector<HTMLElement>('[data-reply-list]')
+  const countEl = post?.querySelector<HTMLElement>('[data-count="reply"]')
+  if (!post || !input || !list) {
+    return
+  }
+  const text = input.value.trim()
+  if (!text) {
+    return
+  }
+  const postId = post.dataset.postId ?? ''
+  const reply: StoredReply = {
+    id: `r-user-${Date.now()}`,
+    text,
+    time: 'Just now'
+  }
+  rt.state.replies[postId] = [...(rt.state.replies[postId] ?? []), reply]
+  saveState(rt.state)
+  const node = buildReplyNode(reply, rt.members)
+  wireSocialDynamic(node)
+  list.append(node)
+  input.value = ''
+  if (countEl) {
+    countEl.textContent = String(list.querySelectorAll('.soc-reply').length)
+  }
+  showToast('Reply posted')
+}
 
 function initSocial(): void {
   const root = document.querySelector<HTMLElement>('#social-root')
   if (!root) {
     socialActiveController?.abort()
     socialActiveController = null
+    activeSocial = null
     return
   }
 
@@ -1155,6 +1944,7 @@ function initSocial(): void {
       )
       inlineAc.append(btn)
     }
+    wireSocialDynamic(inlineAc)
     inlineAc.hidden = false
   }
 
@@ -1221,17 +2011,7 @@ function initSocial(): void {
     )
     profFollowBtn.textContent = member.following ? 'Following' : 'Follow'
 
-    const asideEl = root.querySelector<HTMLElement>('#window-aside')
-    const windowEl = root.querySelector<HTMLElement>('#window')
-    if (window.innerWidth <= 1080) {
-      asideEl?.setAttribute('data-drawer', 'true')
-      const scrim = document.querySelector<HTMLElement>('#window-scrim')
-      if (scrim) {
-        scrim.hidden = false
-      }
-    } else if (windowEl?.dataset.asideCollapsed === 'true') {
-      windowEl.dataset.asideCollapsed = 'false'
-    }
+    openWindowAside()
   }
 
   const showDiscover = (): void => {
@@ -1313,6 +2093,7 @@ function initSocial(): void {
       seg.append(spine, main)
       threadDraftsEl.append(seg)
     }
+    wireSocialDynamic(threadDraftsEl)
     if (modalTitle) {
       modalTitle.textContent = modalQuote
         ? 'Quote note'
@@ -1442,658 +2223,173 @@ function initSocial(): void {
   applyFilters()
   updateInlineUI()
 
-  inlineInput?.addEventListener(
-    'input',
-    () => {
-      updateInlineUI()
-      renderAc()
+  wireSocialDynamic(root)
+
+  const rt: SocialRuntime = {
+    root,
+    members,
+    topics,
+    state,
+    get activeTab() {
+      return activeTab
     },
-    { signal }
-  )
-
-  inlineInput?.addEventListener(
-    'keydown',
-    (event) => {
-      if (acState && inlineAc && !inlineAc.hidden) {
-        const items = Array.from(
-          inlineAc.querySelectorAll<HTMLButtonElement>('.soc-ac-item')
-        )
-        if (event.key === 'ArrowDown') {
-          event.preventDefault()
-          acState.index = (acState.index + 1) % items.length
-          for (let i = 0; i < items.length; i += 1) {
-            items[i].classList.toggle('is-active', i === acState.index)
-          }
-          return
-        }
-        if (event.key === 'ArrowUp') {
-          event.preventDefault()
-          acState.index =
-            (acState.index - 1 + items.length) % items.length
-          for (let i = 0; i < items.length; i += 1) {
-            items[i].classList.toggle('is-active', i === acState.index)
-          }
-          return
-        }
-        if (event.key === 'Enter' || event.key === 'Tab') {
-          event.preventDefault()
-          const picked = acState.options[acState.index]
-          if (picked) {
-            applyAcValue(picked.value)
-          }
-          return
-        }
-        if (event.key === 'Escape') {
-          event.preventDefault()
-          hideAc()
-          return
-        }
-      }
-
-      if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
-        event.preventDefault()
-        inlineForm?.requestSubmit()
-      }
+    set activeTab(v) {
+      activeTab = v
     },
-    { signal }
-  )
-
-  inlineForm?.addEventListener(
-    'submit',
-    (event) => {
-      event.preventDefault()
-      if (!inlineInput || !feedEl) {
-        return
-      }
-      const text = inlineInput.value.trim()
-      if (!text) {
-        return
-      }
-      const newPost: StoredPost = {
-        id: `p-user-${Date.now()}`,
-        text,
-        time: 'Just now'
-      }
-      state.posts.unshift(newPost)
-      saveState(state)
-      feedEl.prepend(buildUserPostNode(newPost, members))
-      inlineInput.value = ''
-      hideAc()
-      updateInlineUI()
-      resetAllFilters()
-      showToast('Note published')
+    get activeTag() {
+      return activeTag
     },
-    { signal }
-  )
-
-  threadDraftsEl?.addEventListener(
-    'input',
-    (event) => {
-      const target = event.target
-      if (target instanceof HTMLTextAreaElement && target.dataset.draftIndex) {
-        modalDrafts[Number(target.dataset.draftIndex)] = target.value
-        updateModalSubmit()
-      }
+    set activeTag(v) {
+      activeTag = v
     },
-    { signal }
-  )
-
-  pollQInput?.addEventListener('input', updateModalSubmit, { signal })
-  root
-    .querySelector('#soc-poll-builder')
-    ?.addEventListener('input', updateModalSubmit, { signal })
-
-  modalForm?.addEventListener(
-    'submit',
-    (event) => {
-      event.preventDefault()
-      if (!feedEl) {
-        return
-      }
-      const cleanDrafts = modalDrafts
-        .map((t) => t.trim())
-        .filter((t) => t.length > 0)
-      const primary = cleanDrafts[0] ?? ''
-      const rest = cleanDrafts.slice(1)
-
-      let poll: StoredPoll | undefined
-      if (modalPollOpen && pollQInput?.value.trim()) {
-        const optionLabels = Array.from(
-          root.querySelectorAll<HTMLInputElement>('[data-pb-opt]')
-        )
-          .map((i) => i.value.trim())
-          .filter(Boolean)
-        if (optionLabels.length >= 2) {
-          poll = {
-            question: pollQInput.value.trim(),
-            options: optionLabels.map((label, idx) => ({
-              id: `opt-${idx}`,
-              label,
-              votes: 0
-            }))
-          }
-        }
-      }
-
-      if (!primary && !modalPhoto && !poll && !modalQuote) {
-        return
-      }
-
-      const photo: StoredPhoto | undefined = modalPhoto
-        ? {
-            src: modalPhoto.src,
-            caption: modalPhoto.caption,
-            alt: pdAlt?.value.trim() || modalPhoto.alt
-          }
-        : undefined
-
-      const newPost: StoredPost = {
-        id: `p-user-${Date.now()}`,
-        text: primary,
-        threadTexts: rest.length > 0 ? rest : undefined,
-        time: 'Just now',
-        photo,
-        poll,
-        quote: modalQuote ?? undefined
-      }
-
-      state.posts.unshift(newPost)
-      saveState(state)
-      feedEl.prepend(buildUserPostNode(newPost, members))
-      composeDialog?.close()
-      resetAllFilters()
-      showToast(rest.length > 0 ? 'Thread published' : 'Note published')
+    get activeAuthor() {
+      return activeAuthor
     },
-    { signal }
-  )
-
-  searchInput?.addEventListener(
-    'input',
-    () => {
-      query = searchInput.value
-      applyFilters()
+    set activeAuthor(v) {
+      activeAuthor = v
     },
-    { signal }
-  )
-
-  root.addEventListener(
-    'submit',
-    (event) => {
-      const target = event.target
-      if (!(target instanceof HTMLFormElement) || !target.matches('[data-reply-form]')) {
-        return
-      }
-      event.preventDefault()
-      const post = target.closest<HTMLElement>('.soc-post')
-      const input = target.querySelector<HTMLInputElement>('.soc-reply-input')
-      const list = post?.querySelector<HTMLElement>('[data-reply-list]')
-      const countEl = post?.querySelector<HTMLElement>('[data-count="reply"]')
-      if (!post || !input || !list) {
-        return
-      }
-      const text = input.value.trim()
-      if (!text) {
-        return
-      }
-      const postId = post.dataset.postId ?? ''
-      const reply: StoredReply = {
-        id: `r-user-${Date.now()}`,
-        text,
-        time: 'Just now'
-      }
-      state.replies[postId] = [...(state.replies[postId] ?? []), reply]
-      saveState(state)
-      list.append(buildReplyNode(reply, members))
-      input.value = ''
-      if (countEl) {
-        countEl.textContent = String(
-          list.querySelectorAll('.soc-reply').length
-        )
-      }
-      showToast('Reply posted')
+    get mediaView() {
+      return mediaView
     },
-    { signal }
-  )
+    set mediaView(v) {
+      mediaView = v
+    },
+    get query() {
+      return query
+    },
+    set query(v) {
+      query = v
+    },
+    get openProfileId() {
+      return openProfileId
+    },
+    set openProfileId(v) {
+      openProfileId = v
+    },
+    get acState() {
+      return acState
+    },
+    set acState(v) {
+      acState = v
+    },
+    get modalDrafts() {
+      return modalDrafts
+    },
+    set modalDrafts(v) {
+      modalDrafts = v
+    },
+    get modalPhoto() {
+      return modalPhoto
+    },
+    set modalPhoto(v) {
+      modalPhoto = v
+    },
+    get modalQuote() {
+      return modalQuote
+    },
+    set modalQuote(v) {
+      modalQuote = v
+    },
+    get modalPollOpen() {
+      return modalPollOpen
+    },
+    set modalPollOpen(v) {
+      modalPollOpen = v
+    },
+    get lightboxItems() {
+      return lightboxItems
+    },
+    set lightboxItems(v) {
+      lightboxItems = v
+    },
+    get lightboxIndex() {
+      return lightboxIndex
+    },
+    set lightboxIndex(v) {
+      lightboxIndex = v
+    },
+    tabsWrap,
+    glider,
+    searchInput,
+    filterBanner,
+    filterText,
+    emptyBox,
+    emptyText,
+    feedEl,
+    mediaBar,
+    mediaGrid,
+    arrivalPill,
+    inlineForm,
+    inlineInput,
+    inlineRing,
+    inlineSubmit,
+    inlineAc,
+    asideTitle,
+    asideBack,
+    discoverPane,
+    profilePane,
+    profBanner,
+    profAvatar,
+    profName,
+    profHandle,
+    profBio,
+    profMeta,
+    profFollowing,
+    profFollowers,
+    profFollowBtn,
+    composeDialog,
+    modalTitle,
+    modalSubmit,
+    threadDraftsEl,
+    quoteDraft,
+    qdName,
+    qdHandle,
+    qdTime,
+    qdText,
+    photoDraft,
+    pdImg,
+    pdAlt,
+    photoDrawer,
+    photoUrlInput,
+    pollBuilder,
+    pollQInput,
+    altPop,
+    altPopText,
+    lightbox,
+    lbImg,
+    lbAuthor,
+    lbMeta,
+    lbCounter,
+    lbCaption,
+    lbAlt,
+    lbPrev,
+    lbNext,
+    applyFilters,
+    updateInlineUI,
+    hideAc,
+    renderAc,
+    applyAcValue,
+    renderProfile,
+    showDiscover,
+    updateModalSubmit,
+    renderModalDrafts,
+    openComposerModal,
+    renderLightbox,
+    resetAllFilters
+  }
+  activeSocial = rt
 
-  root.addEventListener(
+  document.addEventListener(
     'click',
     (event) => {
-      const target = event.target
-      if (!(target instanceof Element)) {
+      if (!root.isConnected) {
         return
       }
-
-      const acItem = target.closest<HTMLButtonElement>('[data-ac-value]')
-      if (acItem?.dataset.acValue) {
-        applyAcValue(acItem.dataset.acValue)
-        return
-      }
-
-      if (!target.closest('.soc-repost-wrap')) {
+      if (
+        event.target instanceof Element &&
+        !event.target.closest('.soc-repost-wrap')
+      ) {
         closeOpenMenus(root)
-      }
-
-      const tabBtn = target.closest<HTMLButtonElement>('.soc-tab')
-      if (tabBtn?.dataset.tab) {
-        activeTab = tabBtn.dataset.tab as FeedTab
-        for (const btn of root.querySelectorAll<HTMLButtonElement>('.soc-tab')) {
-          const isActive = btn === tabBtn
-          btn.classList.toggle('is-active', isActive)
-          btn.setAttribute('aria-selected', isActive ? 'true' : 'false')
-        }
-        positionGlider(tabsWrap, glider)
-        applyFilters()
-        return
-      }
-
-      const mediaViewBtn =
-        target.closest<HTMLButtonElement>('[data-media-view]')
-      if (mediaViewBtn?.dataset.mediaView) {
-        mediaView = mediaViewBtn.dataset.mediaView as 'stream' | 'grid'
-        for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-media-view]')) {
-          const active = btn === mediaViewBtn
-          btn.classList.toggle('is-active', active)
-          btn.setAttribute('aria-pressed', active ? 'true' : 'false')
-        }
-        applyFilters()
-        return
-      }
-
-      if (target.closest('#soc-density-toggle')) {
-        const next =
-          state.density === 'compact' ? 'comfortable' : 'compact'
-        state.density = next
-        saveState(state)
-        root.dataset.density = next
-        root
-          .querySelector('#soc-density-toggle')
-          ?.setAttribute(
-            'aria-pressed',
-            next === 'compact' ? 'true' : 'false'
-          )
-        showToast(next === 'compact' ? 'Compact view' : 'Comfortable view')
-        return
-      }
-
-      if (target.closest('#soc-arrival-pill')) {
-        state.arrivalsShown = true
-        saveState(state)
-        if (arrivalPill) {
-          arrivalPill.hidden = true
-        }
-        for (const el of root.querySelectorAll<HTMLElement>(
-          '.soc-post[data-arrival="true"]'
-        )) {
-          el.dataset.arrival = 'false'
-          el.classList.add('is-entering')
-          el.hidden = false
-        }
-        applyFilters()
-        root.querySelector<HTMLElement>('.window-body')?.scrollTo({
-          top: 0,
-          behavior: 'smooth'
-        })
-        return
-      }
-
-      const openCompBtn = target.closest<HTMLButtonElement>(
-        '[data-open-composer]'
-      )
-      if (openCompBtn) {
-        openComposerModal(openCompBtn.dataset.openComposer)
-        return
-      }
-
-      if (target.closest('#soc-modal-close') || target === composeDialog) {
-        composeDialog?.close()
-        return
-      }
-
-      if (target.closest('#soc-add-thread-btn')) {
-        modalDrafts.push('')
-        renderModalDrafts()
-        const all =
-          threadDraftsEl?.querySelectorAll<HTMLTextAreaElement>('textarea')
-        all?.[all.length - 1]?.focus()
-        return
-      }
-
-      const rmDraft = target.closest<HTMLButtonElement>('[data-remove-draft]')
-      if (rmDraft?.dataset.removeDraft) {
-        modalDrafts.splice(Number(rmDraft.dataset.removeDraft), 1)
-        renderModalDrafts()
-        return
-      }
-
-      if (target.closest('#soc-qd-remove')) {
-        modalQuote = null
-        if (quoteDraft) {
-          quoteDraft.hidden = true
-        }
-        renderModalDrafts()
-        return
-      }
-
-      if (target.closest('#soc-modal-photo-btn') && photoDrawer) {
-        photoDrawer.hidden = !photoDrawer.hidden
-        return
-      }
-
-      if (target.closest('#soc-modal-poll-btn') && pollBuilder) {
-        modalPollOpen = !modalPollOpen
-        pollBuilder.hidden = !modalPollOpen
-        updateModalSubmit()
-        return
-      }
-
-      if (target.closest('#soc-poll-remove') && pollBuilder) {
-        modalPollOpen = false
-        pollBuilder.hidden = true
-        updateModalSubmit()
-        return
-      }
-
-      const modalPreset = target.closest<HTMLButtonElement>(
-        '[data-modal-preset-src]'
-      )
-      if (modalPreset && photoDraft && pdImg) {
-        modalPhoto = {
-          src: modalPreset.dataset.modalPresetSrc ?? '',
-          alt: modalPreset.dataset.modalPresetAlt ?? '',
-          caption: modalPreset.dataset.modalPresetCaption ?? ''
-        }
-        pdImg.src = modalPhoto.src
-        pdImg.alt = modalPhoto.alt
-        if (pdAlt) {
-          pdAlt.value = modalPhoto.alt
-        }
-        photoDraft.hidden = false
-        if (photoDrawer) {
-          photoDrawer.hidden = true
-        }
-        updateModalSubmit()
-        return
-      }
-
-      if (target.closest('#soc-photo-url-add') && photoUrlInput && photoDraft && pdImg) {
-        const url = photoUrlInput.value.trim()
-        if (url.startsWith('https://') || url.startsWith('http://')) {
-          modalPhoto = { src: url, alt: '', caption: '' }
-          pdImg.src = url
-          pdImg.alt = ''
-          if (pdAlt) {
-            pdAlt.value = ''
-          }
-          photoUrlInput.value = ''
-          photoDraft.hidden = false
-          if (photoDrawer) {
-            photoDrawer.hidden = true
-          }
-          updateModalSubmit()
-        }
-        return
-      }
-
-      if (target.closest('#soc-pd-remove') && photoDraft) {
-        modalPhoto = null
-        photoDraft.hidden = true
-        updateModalSubmit()
-        return
-      }
-
-      const themeSwatch = target.closest<HTMLButtonElement>(
-        '[data-theme-switch]'
-      )
-      if (themeSwatch?.dataset.themeSwitch) {
-        const id = themeSwatch.dataset.themeSwitch
-        if (switchWorkspaceTheme(id)) {
-          showToast(`Previewing ${themeSwatch.querySelector('.soc-swatch-name')?.textContent ?? id}`)
-        }
-        return
-      }
-
-      const altTrigger = target.closest<HTMLButtonElement>('[data-alt-open]')
-      if (altTrigger && altPop && altPopText) {
-        altPopText.textContent = altTrigger.dataset.altText ?? ''
-        altPop.hidden = false
-        return
-      }
-
-      if (target.closest('#soc-alt-pop-close') && altPop) {
-        altPop.hidden = true
-        return
-      }
-
-      const profileTrigger = target.closest<HTMLButtonElement>(
-        '[data-open-profile]'
-      )
-      if (profileTrigger?.dataset.openProfile) {
-        renderProfile(profileTrigger.dataset.openProfile)
-        return
-      }
-
-      if (target.closest('#soc-aside-back')) {
-        showDiscover()
-        return
-      }
-
-      if (target.closest('#soc-prof-show-posts') && openProfileId) {
-        activeAuthor = openProfileId
-        activeTag = null
-        root.querySelector('#soc-prof-show-posts')?.classList.add('is-active')
-        root.querySelector('#soc-prof-clear')?.classList.remove('is-active')
-        applyFilters()
-        return
-      }
-
-      if (target.closest('#soc-prof-clear')) {
-        activeAuthor = null
-        root.querySelector('#soc-prof-show-posts')?.classList.remove('is-active')
-        root.querySelector('#soc-prof-clear')?.classList.add('is-active')
-        applyFilters()
-        return
-      }
-
-      const filterTagBtn =
-        target.closest<HTMLButtonElement>('[data-filter-tag]')
-      if (filterTagBtn?.dataset.filterTag) {
-        const tag = filterTagBtn.dataset.filterTag
-        activeTag = activeTag === tag ? null : tag
-        activeAuthor = null
-        applyFilters()
-        return
-      }
-
-      if (target.closest('#soc-filter-clear')) {
-        activeTag = null
-        activeAuthor = null
-        query = ''
-        if (searchInput) {
-          searchInput.value = ''
-        }
-        applyFilters()
-        return
-      }
-
-      if (target.closest('#soc-empty-reset')) {
-        resetAllFilters()
-        return
-      }
-
-      const followBtn =
-        target.closest<HTMLButtonElement>('[data-follow-btn]')
-      if (followBtn?.dataset.followBtn) {
-        const memberId = followBtn.dataset.followBtn
-        const nextFollowing = !followBtn.classList.contains('is-following')
-        state.follows[memberId] = nextFollowing
-        saveState(state)
-        applyFollowState(root, memberId, nextFollowing, members)
-        if (openProfileId === memberId && profFollowers) {
-          const m = members.get(memberId)
-          if (m) {
-            profFollowers.textContent = String(
-              m.followers + (nextFollowing ? 1 : 0)
-            )
-          }
-        }
-        applyFilters()
-        showToast(nextFollowing ? 'Following member' : 'Unfollowed member')
-        return
-      }
-
-      const pollOpt = target.closest<HTMLButtonElement>('[data-poll-opt]')
-      if (pollOpt?.dataset.pollOpt) {
-        const pollEl = pollOpt.closest<HTMLElement>('[data-poll]')
-        const pollId = pollEl?.dataset.poll
-        if (pollEl && pollId) {
-          const optionId = pollOpt.dataset.pollOpt
-          state.pollVotes[pollId] = optionId
-          saveState(state)
-          updatePollDisplay(pollEl, optionId)
-          showToast('Vote recorded')
-        }
-        return
-      }
-
-      const copyBtn = target.closest<HTMLButtonElement>('[data-copy-code]')
-      if (copyBtn) {
-        const codeEl = copyBtn
-          .closest('.soc-code')
-          ?.querySelector<HTMLElement>('code')
-        if (codeEl) {
-          copyText(codeEl.textContent ?? '')
-          const label =
-            copyBtn.querySelector<HTMLElement>('[data-copy-label]')
-          if (label) {
-            label.textContent = 'Copied'
-            window.setTimeout(() => {
-              label.textContent = 'Copy'
-            }, COPY_RESET_MS)
-          }
-          showToast('Snippet copied')
-        }
-        return
-      }
-
-      const lightboxTrigger = target.closest<HTMLButtonElement>(
-        '[data-lightbox-open]'
-      )
-      if (lightboxTrigger && lightbox) {
-        const mediaWrap = lightboxTrigger.closest<HTMLElement>(
-          '[data-post-media]'
-        )
-        const btns = mediaWrap
-          ? Array.from(
-              mediaWrap.querySelectorAll<HTMLButtonElement>(
-                '[data-lightbox-open]'
-              )
-            )
-          : [lightboxTrigger]
-        lightboxItems = btns.map((btn) => ({
-          src: btn.dataset.src ?? '',
-          alt: btn.dataset.alt ?? btn.querySelector('img')?.alt ?? '',
-          caption: btn.dataset.caption ?? '',
-          meta: btn.dataset.meta ?? '',
-          author: btn.dataset.author ?? ''
-        }))
-        lightboxIndex = Math.max(
-          0,
-          Number(lightboxTrigger.dataset.photoIndex ?? '0')
-        )
-        renderLightbox()
-        lightbox.showModal()
-        return
-      }
-
-      if (target.closest('#soc-lb-close') || target === lightbox) {
-        lightbox?.close()
-        return
-      }
-
-      if (target.closest('#soc-lb-prev') && lightboxItems.length > 1) {
-        lightboxIndex =
-          (lightboxIndex - 1 + lightboxItems.length) % lightboxItems.length
-        renderLightbox()
-        return
-      }
-
-      if (target.closest('#soc-lb-next') && lightboxItems.length > 1) {
-        lightboxIndex = (lightboxIndex + 1) % lightboxItems.length
-        renderLightbox()
-        return
-      }
-
-      const actionBtn = target.closest<HTMLButtonElement>('[data-action]')
-      if (!actionBtn) {
-        return
-      }
-      const post = actionBtn.closest<HTMLElement>('.soc-post')
-      const postId = post?.dataset.postId
-      if (!post || !postId) {
-        return
-      }
-
-      const action = actionBtn.dataset.action
-      if (action === 'repost-menu') {
-        const menu = actionBtn
-          .closest('.soc-repost-wrap')
-          ?.querySelector<HTMLElement>('[data-repost-popover]')
-        if (menu) {
-          const willOpen = menu.hidden
-          closeOpenMenus(root)
-          menu.hidden = !willOpen
-          actionBtn.setAttribute(
-            'aria-expanded',
-            willOpen ? 'true' : 'false'
-          )
-        }
-      } else if (action === 'repost-toggle') {
-        const next = post.dataset.reposted !== 'true'
-        state.reposts[postId] = next
-        saveState(state)
-        applyToggleState(post, 'repost', next, true)
-        closeOpenMenus(root)
-        showToast(next ? 'Reposted' : 'Repost removed')
-      } else if (action === 'quote-open') {
-        closeOpenMenus(root)
-        openComposerModal(undefined, {
-          authorId: actionBtn.dataset.quoteAuthor ?? '',
-          time: actionBtn.dataset.quoteTime ?? '',
-          text: actionBtn.dataset.quoteText ?? ''
-        })
-      } else if (action === 'like') {
-        const next = post.dataset.liked !== 'true'
-        state.likes[postId] = next
-        saveState(state)
-        applyToggleState(post, 'like', next, true)
-      } else if (action === 'save') {
-        const next = post.dataset.saved !== 'true'
-        state.saves[postId] = next
-        saveState(state)
-        applyToggleState(post, 'save', next, false)
-        if (activeTab === 'saved') {
-          applyFilters()
-        }
-        showToast(next ? 'Saved to bookmarks' : 'Bookmark removed')
-      } else if (action === 'reply-toggle') {
-        const drawer = post.querySelector<HTMLElement>(
-          '[data-replies-drawer]'
-        )
-        if (drawer) {
-          drawer.hidden = !drawer.hidden
-          actionBtn.setAttribute(
-            'aria-expanded',
-            drawer.hidden ? 'false' : 'true'
-          )
-          if (!drawer.hidden) {
-            drawer
-              .querySelector<HTMLInputElement>('.soc-reply-input')
-              ?.focus()
-          }
-        }
-      } else if (action === 'share') {
-        copyText(`${window.location.origin}/social#${postId}`)
-        showToast('Post link copied')
       }
     },
     { signal }

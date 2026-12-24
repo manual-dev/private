@@ -84,7 +84,28 @@ export function toggleWindowPane(
   emitState()
 }
 
-export function toggleWindowZen(force?: boolean): void {
+export function openWindowSidebar(): void {
+  openWindowDrawer('sidebar')
+}
+
+export function openWindowAside(): void {
+  openWindowDrawer('aside')
+}
+
+export function toggleWindowSidebar(): void {
+  toggleWindowPane('sidebar')
+}
+
+export function toggleWindowAside(): void {
+  toggleWindowPane('aside')
+}
+
+export function scrollWindowTop(): void {
+  const { body } = getEls()
+  body?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+}
+
+export function toggleWindowZen(force?: boolean | Event): void {
   const { win } = getEls()
   if (!win) return
   const next =

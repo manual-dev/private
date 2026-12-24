@@ -1,4 +1,55 @@
 import { Icon } from '#ui'
+import {
+  closeWindowDrawers,
+  toggleWindowAside,
+  toggleWindowSidebar
+} from '../Window/browser.ts'
+import {
+  onAsideTabClick,
+  onClearHomeFilterClick,
+  onCloseCommitClick,
+  onCloseNewClick,
+  onCommitFormSubmit,
+  onCommitModalBackdropClick,
+  onCopyLinkClick,
+  onDeleteClick,
+  onDiffFromChange,
+  onDiffModeClick,
+  onDiffRestoreClick,
+  onDiffToChange,
+  onDuplicateClick,
+  onEditorBodyInput,
+  onEditorPaneClick,
+  onEditorRevertClick,
+  onEditorSaveRevClick,
+  onEditorTitleInput,
+  onExportMdClick,
+  onExportVaultClick,
+  onFilterStatusClick,
+  onFontToggleClick,
+  onGraphScopeClick,
+  onInsertLinkClick,
+  onMdInsertClick,
+  onMdLineClick,
+  onMdWrapClick,
+  onNewFormSubmit,
+  onNewModalBackdropClick,
+  onOpenHomeClick,
+  onOpenNewPageClick,
+  onOpenPageClick,
+  onOpenPaletteClick,
+  onPaletteBackdropClick,
+  onPaletteInput,
+  onPinClick,
+  onPrintClick,
+  onQuickVerifyClick,
+  onReadScroll,
+  onResetVaultClick,
+  onSetViewClick,
+  onToggleFolderClick,
+  onTreeSearchInput,
+  onVerifyClick
+} from './browser.ts'
 import { Window } from '../Window/index.tsx'
 import {
   FOLDERS,
@@ -41,7 +92,7 @@ export function WikiView() {
       <button
         type='button'
         class='wk-icon-btn sm wk-mobile-only'
-        data-window-close=''
+        onclick={closeWindowDrawers}
         aria-label='Close wiki sidebar'
       >
         <Icon
@@ -58,6 +109,7 @@ export function WikiView() {
         type='button'
         class='wk-search-trigger'
         id='wk-open-palette-btn'
+        onclick={onOpenPaletteClick}
       >
         <Icon
           name='magnifying-glass'
@@ -73,6 +125,7 @@ export function WikiView() {
           class='wk-nav-row is-active'
           data-open-home=''
           aria-current='page'
+          onclick={onOpenHomeClick}
         >
           <Icon
             name='house'
@@ -84,6 +137,7 @@ export function WikiView() {
           type='button'
           class='wk-nav-row'
           data-set-view='graph'
+          onclick={onSetViewClick}
         >
           <Icon
             name='graph'
@@ -101,6 +155,7 @@ export function WikiView() {
           placeholder='Filter pages…'
           aria-label='Filter wiki pages'
           autoComplete='off'
+          oninput={onTreeSearchInput}
         />
       </div>
 
@@ -121,6 +176,7 @@ export function WikiView() {
                 class='wk-folder-btn'
                 data-toggle-folder={folder}
                 aria-expanded='true'
+                onclick={onToggleFolderClick}
               >
                 <Icon
                   name='caret-down'
@@ -136,6 +192,7 @@ export function WikiView() {
                     type='button'
                     class='wk-page-row'
                     data-open-page={page.id}
+                    onclick={onOpenPageClick}
                   >
                     <Icon
                       name='file-text'
@@ -163,6 +220,7 @@ export function WikiView() {
           class='wk-ghost-btn wk-full'
           id='wk-export-vault-btn'
           title='Export backup JSON'
+          onclick={onExportVaultClick}
         >
           <Icon
             name='download-simple'
@@ -180,7 +238,7 @@ export function WikiView() {
         <button
           type='button'
           class='wk-icon-btn wk-mobile-sidebar-btn'
-          data-window-toggle='sidebar'
+          onclick={toggleWindowSidebar}
           aria-label='Open wiki navigation'
         >
           <Icon
@@ -197,6 +255,7 @@ export function WikiView() {
             type='button'
             class='wk-crumb-btn'
             data-open-home=''
+            onclick={onOpenHomeClick}
           >
             Wiki
           </button>
@@ -242,6 +301,7 @@ export function WikiView() {
             class='wk-mode-tab'
             data-set-view='read'
             aria-pressed='true'
+            onclick={onSetViewClick}
           >
             Read
           </button>
@@ -250,6 +310,7 @@ export function WikiView() {
             class='wk-mode-tab'
             data-set-view='edit'
             aria-pressed='false'
+            onclick={onSetViewClick}
           >
             Edit
           </button>
@@ -258,6 +319,7 @@ export function WikiView() {
             class='wk-mode-tab'
             data-set-view='diff'
             aria-pressed='false'
+            onclick={onSetViewClick}
           >
             History
           </button>
@@ -266,6 +328,7 @@ export function WikiView() {
             class='wk-mode-tab'
             data-set-view='graph'
             aria-pressed='false'
+            onclick={onSetViewClick}
           >
             Graph
           </button>
@@ -277,6 +340,7 @@ export function WikiView() {
           id='wk-copy-link-btn'
           title='Copy link'
           aria-label='Copy link to page'
+          onclick={onCopyLinkClick}
           hidden
         >
           <Icon
@@ -292,6 +356,7 @@ export function WikiView() {
           aria-pressed='false'
           title='Pin page'
           aria-label='Pin page'
+          onclick={onPinClick}
           hidden
         >
           <Icon
@@ -306,6 +371,7 @@ export function WikiView() {
           id='wk-font-toggle-btn'
           title='Toggle serif / sans reading font'
           aria-label='Toggle reading typeface'
+          onclick={onFontToggleClick}
           hidden
         >
           <Icon
@@ -320,6 +386,7 @@ export function WikiView() {
           id='wk-export-md-btn'
           title='Download Markdown'
           aria-label='Download Markdown'
+          onclick={onExportMdClick}
           hidden
         >
           <Icon
@@ -331,7 +398,7 @@ export function WikiView() {
         <button
           type='button'
           class='wk-icon-btn wk-mobile-aside-btn'
-          data-window-toggle='aside'
+          onclick={toggleWindowAside}
           aria-label='Toggle page details'
         >
           <Icon
@@ -345,6 +412,7 @@ export function WikiView() {
           class='wk-primary-btn wk-top-new-btn'
           id='wk-top-new-btn'
           data-open-new-page=''
+          onclick={onOpenNewPageClick}
         >
           <Icon
             name='plus'
@@ -369,6 +437,7 @@ export function WikiView() {
           class='wk-aside-tab'
           data-aside-tab='outline'
           aria-pressed='true'
+          onclick={onAsideTabClick}
         >
           Outline
         </button>
@@ -377,6 +446,7 @@ export function WikiView() {
           class='wk-aside-tab'
           data-aside-tab='links'
           aria-pressed='false'
+          onclick={onAsideTabClick}
         >
           Links
           <span
@@ -396,7 +466,7 @@ export function WikiView() {
       <button
         type='button'
         class='wk-icon-btn sm wk-mobile-only'
-        data-window-close=''
+        onclick={closeWindowDrawers}
         aria-label='Close inspector'
       >
         <Icon
@@ -423,6 +493,7 @@ export function WikiView() {
                   type='button'
                   class='wk-recent-row'
                   data-open-page={p.id}
+                  onclick={onOpenPageClick}
                 >
                   <strong>{p.title}</strong>
                   <span>
@@ -479,6 +550,7 @@ export function WikiView() {
               type='button'
               class='wk-ghost-btn wk-full'
               id='wk-verify-btn'
+              onclick={onVerifyClick}
             >
               <Icon
                 name='check-circle'
@@ -490,6 +562,7 @@ export function WikiView() {
               type='button'
               class='wk-ghost-btn wk-full'
               id='wk-duplicate-btn'
+              onclick={onDuplicateClick}
             >
               <Icon
                 name='copy'
@@ -501,6 +574,7 @@ export function WikiView() {
               type='button'
               class='wk-ghost-btn wk-full'
               id='wk-print-btn'
+              onclick={onPrintClick}
             >
               <Icon
                 name='printer'
@@ -512,6 +586,7 @@ export function WikiView() {
               type='button'
               class='wk-ghost-btn wk-full wk-danger-btn'
               id='wk-delete-btn'
+              onclick={onDeleteClick}
               hidden
             >
               <Icon
@@ -524,6 +599,7 @@ export function WikiView() {
               type='button'
               class='wk-ghost-btn wk-full'
               id='wk-reset-vault-btn'
+              onclick={onResetVaultClick}
             >
               <Icon
                 name='arrow-counter-clockwise'
@@ -585,6 +661,7 @@ export function WikiView() {
                   type='button'
                   class='wk-health-btn is-stale'
                   data-filter-status='stale'
+                  onclick={onFilterStatusClick}
                 >
                   <strong>{health.stale}</strong> needs review
                 </button>
@@ -593,6 +670,7 @@ export function WikiView() {
                   type='button'
                   class='wk-health-btn is-draft'
                   data-filter-status='draft'
+                  onclick={onFilterStatusClick}
                 >
                   <strong>{health.draft}</strong> draft
                 </button>
@@ -601,6 +679,7 @@ export function WikiView() {
                   type='button'
                   class='wk-health-btn'
                   data-set-view='graph'
+                  onclick={onSetViewClick}
                 >
                   <strong>{health.orphans}</strong> unlinked
                 </button>
@@ -630,6 +709,7 @@ export function WikiView() {
                           type='button'
                           class='wk-review-title'
                           data-open-page={p.id}
+                          onclick={onOpenPageClick}
                         >
                           {p.title}
                         </button>
@@ -641,6 +721,7 @@ export function WikiView() {
                           type='button'
                           class='wk-text-action'
                           data-quick-verify={p.id}
+                          onclick={onQuickVerifyClick}
                         >
                           Mark verified
                         </button>
@@ -658,6 +739,7 @@ export function WikiView() {
                       type='button'
                       class='wk-pin-card'
                       data-open-page={p.id}
+                      onclick={onOpenPageClick}
                     >
                       <span class='wk-pin-space'>{p.folder}</span>
                       <strong>{p.title}</strong>
@@ -690,6 +772,7 @@ export function WikiView() {
                                 type='button'
                                 class='wk-space-link'
                                 data-open-page={p.id}
+                                onclick={onOpenPageClick}
                               >
                                 <span>{p.title}</span>
                                 <small
@@ -716,6 +799,7 @@ export function WikiView() {
         <div
           class='wk-stage'
           id='wk-view-read'
+          onscroll={onReadScroll}
           hidden
         >
           <article
@@ -737,6 +821,7 @@ export function WikiView() {
                 class='wk-tool-btn'
                 data-md-wrap='**'
                 title='Bold'
+                onclick={onMdWrapClick}
               >
                 <strong>B</strong>
               </button>
@@ -745,6 +830,7 @@ export function WikiView() {
                 class='wk-tool-btn'
                 data-md-wrap='*'
                 title='Italic'
+                onclick={onMdWrapClick}
               >
                 <em>I</em>
               </button>
@@ -753,6 +839,7 @@ export function WikiView() {
                 class='wk-tool-btn'
                 data-md-line='## '
                 title='Heading 2'
+                onclick={onMdLineClick}
               >
                 H2
               </button>
@@ -761,6 +848,7 @@ export function WikiView() {
                 class='wk-tool-btn'
                 data-md-wrap='`'
                 title='Inline code'
+                onclick={onMdWrapClick}
               >
                 Code
               </button>
@@ -769,6 +857,7 @@ export function WikiView() {
                 class='wk-tool-btn'
                 data-md-insert='callout'
                 title='Insert callout'
+                onclick={onMdInsertClick}
               >
                 Callout
               </button>
@@ -777,6 +866,7 @@ export function WikiView() {
                 class='wk-tool-btn'
                 data-md-insert='check'
                 title='Insert checklist'
+                onclick={onMdInsertClick}
               >
                 Checklist
               </button>
@@ -785,6 +875,7 @@ export function WikiView() {
                 class='wk-tool-btn'
                 data-md-insert='table'
                 title='Insert table'
+                onclick={onMdInsertClick}
               >
                 Table
               </button>
@@ -793,6 +884,7 @@ export function WikiView() {
                 class='wk-tool-btn is-accent'
                 id='wk-insert-link-btn'
                 title='Insert [[Wiki Link]]'
+                onclick={onInsertLinkClick}
               >
                 [[Link]]
               </button>
@@ -807,6 +899,7 @@ export function WikiView() {
                 type='button'
                 data-editor-pane='source'
                 aria-pressed='false'
+                onclick={onEditorPaneClick}
               >
                 Write
               </button>
@@ -814,6 +907,7 @@ export function WikiView() {
                 type='button'
                 data-editor-pane='split'
                 aria-pressed='true'
+                onclick={onEditorPaneClick}
               >
                 Split
               </button>
@@ -821,6 +915,7 @@ export function WikiView() {
                 type='button'
                 data-editor-pane='preview'
                 aria-pressed='false'
+                onclick={onEditorPaneClick}
               >
                 Preview
               </button>
@@ -839,12 +934,14 @@ export function WikiView() {
                 type='text'
                 placeholder='Page title…'
                 aria-label='Page title'
+                oninput={onEditorTitleInput}
               />
               <textarea
                 id='wk-ed-body'
                 class='wk-ed-textarea'
                 placeholder='Write Markdown here… type [[ to link another page'
                 aria-label='Markdown content'
+                oninput={onEditorBodyInput}
               />
               <div
                 class='wk-suggest'
@@ -888,6 +985,7 @@ export function WikiView() {
               type='button'
               class='wk-ghost-btn'
               id='wk-ed-revert-btn'
+              onclick={onEditorRevertClick}
             >
               Revert
             </button>
@@ -895,6 +993,7 @@ export function WikiView() {
               type='button'
               class='wk-primary-btn'
               id='wk-ed-save-rev-btn'
+              onclick={onEditorSaveRevClick}
             >
               Save revision
             </button>
@@ -914,6 +1013,7 @@ export function WikiView() {
                 <select
                   id='wk-diff-from'
                   aria-label='Compare from revision'
+                  onchange={onDiffFromChange}
                 />
               </label>
               <span aria-hidden='true'>→</span>
@@ -922,6 +1022,7 @@ export function WikiView() {
                 <select
                   id='wk-diff-to'
                   aria-label='Compare to revision'
+                  onchange={onDiffToChange}
                 />
               </label>
             </div>
@@ -948,6 +1049,7 @@ export function WikiView() {
                   type='button'
                   data-diff-mode='unified'
                   aria-pressed='true'
+                  onclick={onDiffModeClick}
                 >
                   Unified
                 </button>
@@ -955,6 +1057,7 @@ export function WikiView() {
                   type='button'
                   data-diff-mode='side'
                   aria-pressed='false'
+                  onclick={onDiffModeClick}
                 >
                   Split
                 </button>
@@ -963,6 +1066,7 @@ export function WikiView() {
                 type='button'
                 class='wk-ghost-btn'
                 id='wk-diff-restore-btn'
+                onclick={onDiffRestoreClick}
               >
                 Restore From
               </button>
@@ -991,6 +1095,7 @@ export function WikiView() {
                 type='button'
                 data-graph-scope='global'
                 aria-pressed='true'
+                onclick={onGraphScopeClick}
               >
                 All pages
               </button>
@@ -998,6 +1103,7 @@ export function WikiView() {
                 type='button'
                 data-graph-scope='local'
                 aria-pressed='false'
+                onclick={onGraphScopeClick}
               >
                 Connected to current
               </button>
@@ -1040,6 +1146,7 @@ export function WikiView() {
       <div
         class='wk-modal-scrim'
         id='wk-new-modal'
+        onclick={onNewModalBackdropClick}
         hidden
       >
         <form
@@ -1048,6 +1155,7 @@ export function WikiView() {
           role='dialog'
           aria-modal='true'
           aria-labelledby='wk-new-heading'
+          onsubmit={onNewFormSubmit}
         >
           <header class='wk-modal-head'>
             <h2 id='wk-new-heading'>New wiki page</h2>
@@ -1056,6 +1164,7 @@ export function WikiView() {
               class='wk-icon-btn sm'
               data-close-new=''
               aria-label='Close dialog'
+              onclick={onCloseNewClick}
             >
               <Icon
                 name='x'
@@ -1108,6 +1217,7 @@ export function WikiView() {
               type='button'
               class='wk-ghost-btn'
               data-close-new=''
+              onclick={onCloseNewClick}
             >
               Cancel
             </button>
@@ -1125,6 +1235,7 @@ export function WikiView() {
       <div
         class='wk-modal-scrim'
         id='wk-commit-modal'
+        onclick={onCommitModalBackdropClick}
         hidden
       >
         <form
@@ -1133,6 +1244,7 @@ export function WikiView() {
           role='dialog'
           aria-modal='true'
           aria-labelledby='wk-commit-heading'
+          onsubmit={onCommitFormSubmit}
         >
           <header class='wk-modal-head'>
             <h2 id='wk-commit-heading'>Save revision</h2>
@@ -1141,6 +1253,7 @@ export function WikiView() {
               class='wk-icon-btn sm'
               data-close-commit=''
               aria-label='Close dialog'
+              onclick={onCloseCommitClick}
             >
               <Icon
                 name='x'
@@ -1164,6 +1277,7 @@ export function WikiView() {
               type='button'
               class='wk-ghost-btn'
               data-close-commit=''
+              onclick={onCloseCommitClick}
             >
               Cancel
             </button>
@@ -1181,6 +1295,7 @@ export function WikiView() {
       <div
         class='wk-palette-scrim'
         id='wk-palette'
+        onclick={onPaletteBackdropClick}
         hidden
       >
         <div
@@ -1200,6 +1315,7 @@ export function WikiView() {
               placeholder='Search pages, headings, or body text…'
               aria-label='Search wiki'
               autoComplete='off'
+              oninput={onPaletteInput}
             />
             <kbd>ESC</kbd>
           </div>

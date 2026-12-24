@@ -1,3 +1,4 @@
+import { wireEvents } from './events.ts'
 import { morphDocument as patchDocument } from './morph.ts'
 
 const serverPaths = new Set([
@@ -37,6 +38,8 @@ async function morphDocument({ response, signal, preservePosition }) {
       node instanceof Element ? node.id || undefined : undefined,
     preserveFormState: preservePosition
   })
+
+  wireEvents(document)
 
   if (scriptsToLoad.length > 0) {
     signal.throwIfAborted()

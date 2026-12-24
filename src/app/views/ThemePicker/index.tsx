@@ -2,12 +2,19 @@ import { getContext } from '#context'
 import { Form, Head, Icon } from '#ui'
 import { setGlow, setTheme, toggleFavorite } from './api.ts'
 import {
+  onFilterChange,
+  onPanelToggle,
+  onScroll,
+  onScrollEnd
+} from './browser.ts'
+import {
   DARK_THEMES,
   LIGHT_THEMES,
   THEMES,
   readThemePreferences,
   themeStylesheetHref
 } from './themes.ts'
+import { hideTooltip, showTooltip } from '../Rail/browser.ts'
 
 import type { ThemeDef } from './themes.ts'
 
@@ -74,10 +81,7 @@ export function ThemePicker() {
   const pickerOpen = ui.themePickerOpen === true
 
   return (
-    <div
-      class='tp-root'
-      id='tp-root'
-    >
+    <div class='tp-root'>
       <Head>
         <link
           id='theme-stylesheet'
@@ -89,11 +93,14 @@ export function ThemePicker() {
       <button
         type='button'
         class='tp-trigger'
-        id='tp-trigger'
         popovertarget='tp-panel'
         data-rail-label='Theme'
         data-rail-key='T'
         aria-label='Appearance'
+        onpointerover={showTooltip}
+        onpointerout={hideTooltip}
+        onfocus={showTooltip}
+        onblur={hideTooltip}
       >
         <Icon
           name='palette'
@@ -108,6 +115,7 @@ export function ThemePicker() {
         data-open={pickerOpen ? '' : undefined}
         role='dialog'
         aria-label='Themes'
+        ontoggle={onPanelToggle}
       >
         <header class='tp-head'>
           <div class='tp-title'>
@@ -119,11 +127,11 @@ export function ThemePicker() {
 
         <div class='tp-tools'>
           <input
-            id='tp-search'
             class='tp-search'
             type='search'
             placeholder={`Search ${THEMES.length} themes…`}
             aria-label='Search themes'
+            oninput={onFilterChange}
           />
           <div
             class='tp-seg'
@@ -137,6 +145,7 @@ export function ThemePicker() {
                 value='all'
                 id='tp-mode-all'
                 checked
+                onchange={onFilterChange}
               />
               <span>All ({THEMES.length})</span>
             </label>
@@ -146,6 +155,7 @@ export function ThemePicker() {
                 name='tp-mode'
                 value='dark'
                 id='tp-mode-dark'
+                onchange={onFilterChange}
               />
               <span>Dark ({DARK_THEMES.length})</span>
             </label>
@@ -155,13 +165,18 @@ export function ThemePicker() {
                 name='tp-mode'
                 value='light'
                 id='tp-mode-light'
+                onchange={onFilterChange}
               />
               <span>Light ({LIGHT_THEMES.length})</span>
             </label>
           </div>
         </div>
 
-        <div class='tp-scroll'>
+        <div
+          class='tp-scroll'
+          onscroll={onScroll}
+          onscrollend={onScrollEnd}
+        >
           <section
             class='tp-group'
             id='tp-fav-group'

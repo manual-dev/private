@@ -1,5 +1,6 @@
 import { actionsPlugin } from './actions.ts'
 import { buildClientAssets } from './assets.ts'
+import { eventsPlugin } from './events.ts'
 import { i18nPlugin } from './i18n.ts'
 import { runMigrations } from './migrations.ts'
 import { publicPlugin } from './public.ts'
@@ -16,6 +17,7 @@ export const frameworkPlugins: Bun.BunPlugin[] = [
   publicPlugin,
   i18nPlugin,
   actionsPlugin,
+  eventsPlugin,
   viewsPlugin
 ]
 

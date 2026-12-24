@@ -1,4 +1,5 @@
 import { publicPlugin } from './public.ts'
+import { relativeViewDir } from './shared.ts'
 import { discoverViewAssetGraph } from './views.ts'
 
 import { mkdirSync, rmSync } from 'node:fs'
@@ -12,6 +13,7 @@ const defaultViewsDir = resolve(rootDir, 'src/app/views')
 const defaultStaticDir = resolve(rootDir, 'dist/static')
 const defaultManifestPath = resolve(rootDir, 'dist/manifest.json')
 const defaultClientEntry = resolve(frameworkDir, 'client/client.ts')
+const defaultEventsClient = resolve(frameworkDir, 'client/events.ts')
 const watchFilePattern = /\.(?:css|ts|tsx|js|jsx|mjs)$/
 
 function toImportSpecifier(
@@ -40,14 +42,36 @@ function buildCssEntrySource(
 
 function buildJsEntrySource(
   entryPath: string,
-  scripts: string[]
+  scripts: string[],
+  viewsRoot: string
 ): string {
-  return scripts
-    .map(
-      (file) =>
-        `import ${JSON.stringify(toImportSpecifier(entryPath, file))}`
+  const lines: string[] = []
+  let hasBrowserModules = false
+
+  for (const [index, file] of scripts.entries()) {
+    const scope = relativeViewDir(viewsRoot, dirname(file))
+    const specifier = JSON.stringify(
+      toImportSpecifier(entryPath, file)
     )
-    .join('\n')
+
+    if (scope && file.endsWith('browser.ts')) {
+      hasBrowserModules = true
+      lines.push(`import * as m${index} from ${specifier}`)
+      lines.push(
+        `registerHandlers(${JSON.stringify(scope)}, m${index})`
+      )
+    } else {
+      lines.push(`import ${specifier}`)
+    }
+  }
+
+  if (hasBrowserModules) {
+    lines.unshift(
+      `import { registerHandlers } from ${JSON.stringify(toImportSpecifier(entryPath, defaultEventsClient))}`
+    )
+  }
+
+  return lines.join('\n')
 }
 
 function toStaticUrl(outputPath: string): string {
@@ -116,10 +140,11 @@ export async function buildClientAssets(
   virtualEntries.push({
     path: rootJsEntry,
     logicalUrl: '/static/client.js',
-    contents: buildJsEntrySource(rootJsEntry, [
-      defaultClientEntry,
-      ...graph.root.scripts
-    ])
+    contents: buildJsEntrySource(
+      rootJsEntry,
+      [defaultClientEntry, ...graph.root.scripts],
+      viewsRoot
+    )
   })
 
   for (const route of graph.routes) {
@@ -139,7 +164,7 @@ export async function buildClientAssets(
       virtualEntries.push({
         path: entry,
         logicalUrl: `/static/${route.rel}/browser.js`,
-        contents: buildJsEntrySource(entry, route.scripts)
+        contents: buildJsEntrySource(entry, route.scripts, viewsRoot)
       })
     }
   }

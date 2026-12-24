@@ -1,4 +1,16 @@
 import { Icon } from '#ui'
+import {
+  onMuteClick,
+  onNextClick,
+  onPlayClick,
+  onPrevClick,
+  onSeekChange,
+  onSeekInput,
+  onSeekLeave,
+  onSeekMove,
+  onTrackTriggerClick,
+  onVolumeInput
+} from './browser.ts'
 
 export interface PlayerProps {
   showHints?: boolean
@@ -23,6 +35,7 @@ export function Player({ showHints = true }: PlayerProps) {
           aria-expanded='false'
           aria-controls='player-popover'
           title='Switch track'
+          onclick={onTrackTriggerClick}
         >
           <span class='player-art'>
             <img
@@ -51,8 +64,8 @@ export function Player({ showHints = true }: PlayerProps) {
             <button
               type='button'
               class='player-icon-btn'
-              id='player-prev'
               aria-label='Previous track'
+              onclick={onPrevClick}
             >
               <Icon
                 name='skip-back'
@@ -64,8 +77,8 @@ export function Player({ showHints = true }: PlayerProps) {
             <button
               type='button'
               class='player-play-btn'
-              id='player-play'
               aria-label='Play or pause'
+              onclick={onPlayClick}
             >
               <Icon
                 name='play'
@@ -84,8 +97,8 @@ export function Player({ showHints = true }: PlayerProps) {
             <button
               type='button'
               class='player-icon-btn'
-              id='player-next'
               aria-label='Next track'
+              onclick={onNextClick}
             >
               <Icon
                 name='skip-forward'
@@ -99,7 +112,8 @@ export function Player({ showHints = true }: PlayerProps) {
             <span id='player-cur'>0:00</span>
             <div
               class='player-range'
-              id='player-seek-wrap'
+              onpointermove={onSeekMove}
+              onpointerleave={onSeekLeave}
             >
               <span
                 class='player-fill'
@@ -120,6 +134,8 @@ export function Player({ showHints = true }: PlayerProps) {
                 max='1000'
                 value='0'
                 aria-label='Seek'
+                oninput={onSeekInput}
+                onchange={onSeekChange}
               />
             </div>
             <span id='player-dur'>--:--</span>
@@ -134,6 +150,7 @@ export function Player({ showHints = true }: PlayerProps) {
               id='player-mute'
               aria-pressed='false'
               aria-label='Mute audio'
+              onclick={onMuteClick}
             >
               <Icon
                 name='speaker-high'
@@ -159,6 +176,7 @@ export function Player({ showHints = true }: PlayerProps) {
                 max='100'
                 value='80'
                 aria-label='Volume'
+                oninput={onVolumeInput}
               />
             </div>
           </div>

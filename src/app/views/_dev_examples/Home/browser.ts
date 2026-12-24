@@ -3,28 +3,16 @@ import MarkdownIt from 'markdown-it'
 
 const md = new MarkdownIt()
 
-function cook(text) {
-  const result = md.render(text)
+export function renderPreview(event: Event): void {
+  const input = event.currentTarget as HTMLTextAreaElement
+  const preview = input.nextElementSibling
 
-  return result
+  if (preview) {
+    preview.innerHTML = md.render(input.value)
+  }
 }
 
-const textArea = document.querySelector<HTMLTextAreaElement>('#text')
-
-textArea?.addEventListener('input', () => {
-  const text = textArea.value
-  const html = cook(text)
-
-  document.querySelector('#preview').innerHTML = html
-})
-
-function party() {
+export function party(): void {
   confetti()
-  console.log('party!')
   document.documentElement.dataset.party = 'ready'
 }
-
-document.querySelector('#party')?.addEventListener('click', party)
-
-let count = 0
-console.log(`home loads${count++}`)

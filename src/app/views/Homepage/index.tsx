@@ -1,6 +1,22 @@
 export const route = '/'
 
+import {
+  closeWindowDrawers,
+  openWindowAside
+} from '../Window/browser.ts'
 import { Window } from '../Window/index.tsx'
+import {
+  onAsideTabClick,
+  onBriefClick,
+  onClearCatchupClick,
+  onDoneCatchupClick,
+  onFilterInput,
+  onFilterTabClick,
+  onMemberClick,
+  onPlayClick,
+  onRsvpClick,
+  onSaveClick
+} from './browser.ts'
 
 interface PulseItem {
   id: string
@@ -299,6 +315,7 @@ export function HomeView() {
             class='ht-tab'
             data-home-filter='all'
             data-active='true'
+            onclick={onFilterTabClick}
           >
             All
           </button>
@@ -306,6 +323,7 @@ export function HomeView() {
             type='button'
             class='ht-tab'
             data-home-filter='talk'
+            onclick={onFilterTabClick}
           >
             Talk
           </button>
@@ -313,6 +331,7 @@ export function HomeView() {
             type='button'
             class='ht-tab'
             data-home-filter='read'
+            onclick={onFilterTabClick}
           >
             Read
           </button>
@@ -320,6 +339,7 @@ export function HomeView() {
             type='button'
             class='ht-tab'
             data-home-filter='gather'
+            onclick={onFilterTabClick}
           >
             Gather
           </button>
@@ -327,6 +347,7 @@ export function HomeView() {
             type='button'
             class='ht-tab'
             data-home-filter='editions'
+            onclick={onFilterTabClick}
           >
             Editions
           </button>
@@ -337,8 +358,8 @@ export function HomeView() {
         <button
           type='button'
           class='ht-brief-btn'
-          id='home-brief-btn'
           title='Play morning audio briefing'
+          onclick={onBriefClick}
         >
           <span aria-hidden='true'>▶</span>
           <span>Briefing</span>
@@ -346,8 +367,8 @@ export function HomeView() {
         <button
           type='button'
           class='ht-drawer-btn'
-          data-window-open='aside'
           aria-label='Open catch up panel'
+          onclick={openWindowAside}
         >
           <svg
             width='16'
@@ -377,6 +398,7 @@ export function HomeView() {
           class='ha-tab'
           data-aside-tab='catchup'
           data-active='true'
+          onclick={onAsideTabClick}
         >
           Catch up{' '}
           <span
@@ -390,6 +412,7 @@ export function HomeView() {
           type='button'
           class='ha-tab'
           data-aside-tab='saved'
+          onclick={onAsideTabClick}
         >
           Saved{' '}
           <span
@@ -403,8 +426,8 @@ export function HomeView() {
       <button
         type='button'
         class='ha-close'
-        data-window-close=''
         aria-label='Close panel'
+        onclick={closeWindowDrawers}
       >
         ×
       </button>
@@ -422,7 +445,7 @@ export function HomeView() {
           <button
             type='button'
             class='ha-link-btn'
-            id='home-clear-catchup'
+            onclick={onClearCatchupClick}
           >
             Mark all done
           </button>
@@ -450,6 +473,7 @@ export function HomeView() {
                 data-done-catchup={item.id}
                 title='Mark done'
                 aria-label={`Mark done: ${item.text}`}
+                onclick={onDoneCatchupClick}
               >
                 ✓
               </button>
@@ -490,6 +514,7 @@ export function HomeView() {
               type='button'
               class='hp-chip'
               data-member-card={JSON.stringify(m)}
+              onclick={onMemberClick}
             >
               <img
                 src={m.avatar}
@@ -551,6 +576,7 @@ export function HomeView() {
               type='search'
               placeholder='Filter today’s updates…'
               aria-label='Filter home updates'
+              oninput={onFilterInput}
             />
           </div>
         </section>
@@ -593,6 +619,7 @@ export function HomeView() {
                   type='button'
                   class='btn-ghost'
                   data-home-play='0'
+                  onclick={onPlayClick}
                 >
                   ▶ Listen
                 </button>
@@ -628,6 +655,7 @@ export function HomeView() {
                   class='btn-primary'
                   id='home-rsvp-btn'
                   aria-pressed='false'
+                  onclick={onRsvpClick}
                 >
                   RSVP going
                 </button>
@@ -765,6 +793,7 @@ export function HomeView() {
                           class='pr-act-btn'
                           data-home-play={String(item.audioTrack)}
                           title='Play in audio dock'
+                          onclick={onPlayClick}
                         >
                           ▶ Listen
                         </button>
@@ -775,6 +804,7 @@ export function HomeView() {
                         data-home-save={item.id}
                         aria-pressed='false'
                         aria-label={`Save ${item.title}`}
+                        onclick={onSaveClick}
                       >
                         <svg
                           width='14'

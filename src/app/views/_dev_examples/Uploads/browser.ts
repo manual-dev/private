@@ -1,9 +1,6 @@
-const input = document.querySelector<HTMLInputElement>(
-  '.uploads-form input[type="file"]'
-)
-const label = document.querySelector('[data-file-label]')
-
-input?.addEventListener('change', () => {
+export function updateFileLabel(event: Event): void {
+  const input = event.currentTarget as HTMLInputElement
+  const label = input.nextElementSibling
   const files = [...(input.files ?? [])]
 
   if (!label || !files.length) {
@@ -23,4 +20,4 @@ input?.addEventListener('change', () => {
   )
 
   label.textContent = `${files.length} files selected (${totalKb} KB)`
-})
+}
