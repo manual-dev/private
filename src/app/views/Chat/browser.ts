@@ -992,7 +992,7 @@ function chSwitchConversation(els: ChatElements, state: ChatState, convId: strin
   chRenderAll(els, state)
 }
 
-export function onChatClick(ev: Event): void {
+export function handleClick(ev: Event): void {
   const rt = activeChat
   if (!rt) return
   const { root, els, state } = rt
@@ -1442,7 +1442,7 @@ export function onChatClick(ev: Event): void {
   }
 }
 
-export function onChatInput(ev: Event): void {
+export function handleInput(ev: Event): void {
   const rt = activeChat
   if (!rt) return
   const { els, state } = rt
@@ -1461,7 +1461,7 @@ export function onChatInput(ev: Event): void {
   }
 }
 
-export function onChatChange(ev: Event): void {
+export function handleChange(ev: Event): void {
   const rt = activeChat
   if (!rt) return
   const { els, state } = rt
@@ -1473,7 +1473,7 @@ export function onChatChange(ev: Event): void {
   }
 }
 
-export function onChatKeydown(ev: Event): void {
+export function handleKeydown(ev: Event): void {
   const rt = activeChat
   if (!rt) return
   const { els, state } = rt
@@ -1513,7 +1513,7 @@ export function onChatKeydown(ev: Event): void {
   }
 }
 
-export function onChatSubmit(ev: Event): void {
+export function handleSubmit(ev: Event): void {
   const rt = activeChat
   if (!rt) return
   const { els, state } = rt

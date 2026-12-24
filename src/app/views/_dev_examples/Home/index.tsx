@@ -1,4 +1,4 @@
-import { party, renderPreview } from './browser.ts'
+import * as browser from './browser.ts'
 import m from './messages.ts'
 
 export const route = '/home'
@@ -26,9 +26,9 @@ export default () => {
       <p>
         <a href='/translations'>{m.translations}</a>
       </p>
-      <button onclick={party}>{m.party}</button>
+      <button onclick={browser.party}>{m.party}</button>
       {m.markdown}
-      <textarea oninput={renderPreview} />
+      <textarea oninput={browser.renderPreview} />
       <div />
     </>
   )

@@ -1535,7 +1535,7 @@ function toggleRsvpFor(
   renderAll(root, state)
 }
 
-export function onCloseModal(ev: Event): void {
+export function closeModal(ev: Event): void {
   const cur = getEvents()
   const btn = ev.currentTarget as HTMLElement | null
   const id = btn?.dataset.closeModal
@@ -1548,13 +1548,13 @@ export function onCloseModal(ev: Event): void {
   }
 }
 
-export function onBackdropClick(ev: Event): void {
+export function dismissModal(ev: Event): void {
   if (ev.target === ev.currentTarget) {
     ;(ev.currentTarget as HTMLElement).hidden = true
   }
 }
 
-export function onOpenPalette(): void {
+export function openPalette(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -1570,7 +1570,7 @@ export function onOpenPalette(): void {
   }
 }
 
-export function onLightboxClick(ev: Event): void {
+export function openLightbox(ev: Event): void {
   const cur = getEvents()
   const lbBtn = ev.currentTarget as HTMLElement | null
   if (!cur || !lbBtn) {
@@ -1589,14 +1589,14 @@ export function onLightboxClick(ev: Event): void {
   }
 }
 
-export function onOpenHost(): void {
+export function showHostModal(): void {
   const cur = getEvents()
   if (cur) {
     openHostModal(cur.root, cur.state)
   }
 }
 
-export function onViewClick(ev: Event): void {
+export function selectView(ev: Event): void {
   const cur = getEvents()
   const btn = ev.currentTarget as HTMLButtonElement | null
   const v = btn?.dataset.view as CalendarView | undefined
@@ -1606,7 +1606,7 @@ export function onViewClick(ev: Event): void {
   }
 }
 
-export function onAsideTabClick(ev: Event): void {
+export function selectAsideTab(ev: Event): void {
   const cur = getEvents()
   const btn = ev.currentTarget as HTMLButtonElement | null
   if (!cur || !btn) {
@@ -1618,7 +1618,7 @@ export function onAsideTabClick(ev: Event): void {
   renderSidebarState(cur.root, cur.state)
 }
 
-export function onOpenGoingClick(): void {
+export function openGoingTab(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -1632,7 +1632,7 @@ export function onOpenGoingClick(): void {
   }
 }
 
-export function onQuickFilterClick(ev: Event): void {
+export function selectQuickFilter(ev: Event): void {
   const cur = getEvents()
   const btn = ev.currentTarget as HTMLElement | null
   if (!cur || !btn) {
@@ -1643,7 +1643,7 @@ export function onQuickFilterClick(ev: Event): void {
   renderAll(cur.root, cur.state)
 }
 
-export function onFormatClick(ev: Event): void {
+export function selectFormat(ev: Event): void {
   const cur = getEvents()
   const btn = ev.currentTarget as HTMLElement | null
   if (!cur || !btn) {
@@ -1653,7 +1653,7 @@ export function onFormatClick(ev: Event): void {
   renderAll(cur.root, cur.state)
 }
 
-export function onCityClick(ev: Event): void {
+export function selectCity(ev: Event): void {
   const cur = getEvents()
   const btn = ev.currentTarget as HTMLElement | null
   if (!cur || !btn) {
@@ -1663,7 +1663,7 @@ export function onCityClick(ev: Event): void {
   renderAll(cur.root, cur.state)
 }
 
-export function onMapCityClick(ev: Event): void {
+export function focusMapCity(ev: Event): void {
   const cur = getEvents()
   const pin = ev.currentTarget as HTMLElement | null
   if (!cur || !pin) {
@@ -1679,7 +1679,7 @@ export function onMapCityClick(ev: Event): void {
   renderAll(cur.root, cur.state)
 }
 
-export function onTopicClick(ev: Event): void {
+export function selectTopic(ev: Event): void {
   const cur = getEvents()
   const btn = ev.currentTarget as HTMLElement | null
   if (!cur || !btn) {
@@ -1689,7 +1689,7 @@ export function onTopicClick(ev: Event): void {
   renderAll(cur.root, cur.state)
 }
 
-export function onWeekStartClick(ev: Event): void {
+export function setWeekStart(ev: Event): void {
   const cur = getEvents()
   const btn = ev.currentTarget as HTMLElement | null
   if (!cur || !btn) {
@@ -1700,7 +1700,7 @@ export function onWeekStartClick(ev: Event): void {
   renderAll(cur.root, cur.state)
 }
 
-export function onHourFmtClick(ev: Event): void {
+export function setHourFormat(ev: Event): void {
   const cur = getEvents()
   const btn = ev.currentTarget as HTMLElement | null
   if (!cur || !btn) {
@@ -1711,7 +1711,7 @@ export function onHourFmtClick(ev: Event): void {
   renderAll(cur.root, cur.state)
 }
 
-export function onResetFilters(): void {
+export function resetFilters(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -1728,7 +1728,7 @@ export function onResetFilters(): void {
   renderAll(root, state)
 }
 
-export function onPrevPeriod(): void {
+export function prevPeriod(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -1746,7 +1746,7 @@ export function onPrevPeriod(): void {
   renderAll(root, state)
 }
 
-export function onNextPeriod(): void {
+export function nextPeriod(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -1764,7 +1764,7 @@ export function onNextPeriod(): void {
   renderAll(root, state)
 }
 
-export function onTodayClick(): void {
+export function jumpToToday(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -1778,7 +1778,7 @@ export function onTodayClick(): void {
   renderAll(root, state)
 }
 
-export function onZenClick(): void {
+export function toggleZen(): void {
   const win = document.getElementById('window')
   if (win) {
     win.dataset.asideCollapsed =
@@ -1786,7 +1786,7 @@ export function onZenClick(): void {
   }
 }
 
-export function onExportAllClick(): void {
+export function exportAllEvents(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -1817,7 +1817,7 @@ function onGoingExportClick(): void {
   showToast(cur.root, cur.state, 'Downloaded tempo-my-rsvps.ics')
 }
 
-export function onQuickRsvpClick(ev: Event): void {
+export function quickRsvp(ev: Event): void {
   ev.stopPropagation()
   const cur = getEvents()
   const btn = ev.currentTarget as HTMLElement | null
@@ -1889,7 +1889,7 @@ function onOpenPassClick(): void {
   }
 }
 
-export function onPassCopyClick(): void {
+export function copyPassCode(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -1899,7 +1899,7 @@ export function onPassCopyClick(): void {
   showToast(cur.root, cur.state, 'Pass code copied')
 }
 
-export function onPassDlClick(): void {
+export function downloadPass(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -1923,7 +1923,7 @@ function onOpenRoomClick(): void {
   }
 }
 
-export function onRoomMicClick(): void {
+export function toggleRoomMic(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -1932,7 +1932,7 @@ export function onRoomMicClick(): void {
   syncRoomControls(cur.root, cur.state)
 }
 
-export function onRoomCamClick(): void {
+export function toggleRoomCam(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -1944,7 +1944,7 @@ export function onRoomCamClick(): void {
   syncRoomControls(cur.root, cur.state)
 }
 
-export function onRoomAudioClick(): void {
+export function toggleRoomAudio(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -1956,7 +1956,7 @@ export function onRoomAudioClick(): void {
   syncRoomControls(cur.root, cur.state)
 }
 
-export function onRoomCapClick(): void {
+export function toggleRoomCaptions(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -1965,7 +1965,7 @@ export function onRoomCapClick(): void {
   syncRoomControls(cur.root, cur.state)
 }
 
-export function onRoomEnterClick(): void {
+export function enterRoom(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -2029,7 +2029,7 @@ function onQaSortClick(): void {
   renderInspector(cur.root, cur.state)
 }
 
-export function onNeFormatClick(ev: Event): void {
+export function selectNewEventFormat(ev: Event): void {
   const cur = getEvents()
   const btn = ev.currentTarget as HTMLElement | null
   if (!cur || !btn) {
@@ -2040,7 +2040,7 @@ export function onNeFormatClick(ev: Event): void {
   syncNeFormat(cur.root, cur.state)
 }
 
-export function onSelectEventClick(ev: Event): void {
+export function selectEvent(ev: Event): void {
   const cur = getEvents()
   const selEv = ev.currentTarget as HTMLElement | null
   if (!cur || !selEv) {
@@ -2055,7 +2055,7 @@ export function onSelectEventClick(ev: Event): void {
   }
 }
 
-export function onTzChange(ev: Event): void {
+export function changeTimezone(ev: Event): void {
   const cur = getEvents()
   const target = ev.currentTarget as HTMLSelectElement | null
   if (!cur || !target) {
@@ -2066,7 +2066,7 @@ export function onTzChange(ev: Event): void {
   renderAll(cur.root, cur.state)
 }
 
-export function onFilterFreeChange(ev: Event): void {
+export function toggleFreeOnly(ev: Event): void {
   const cur = getEvents()
   const target = ev.currentTarget as HTMLInputElement | null
   if (!cur || !target) {
@@ -2076,7 +2076,7 @@ export function onFilterFreeChange(ev: Event): void {
   renderAll(cur.root, cur.state)
 }
 
-export function onFilterHidePastChange(ev: Event): void {
+export function toggleHidePast(ev: Event): void {
   const cur = getEvents()
   const target = ev.currentTarget as HTMLInputElement | null
   if (!cur || !target) {
@@ -2086,7 +2086,7 @@ export function onFilterHidePastChange(ev: Event): void {
   renderAll(cur.root, cur.state)
 }
 
-export function onFilterHideFullChange(ev: Event): void {
+export function toggleHideFull(ev: Event): void {
   const cur = getEvents()
   const target = ev.currentTarget as HTMLInputElement | null
   if (!cur || !target) {
@@ -2096,7 +2096,7 @@ export function onFilterHideFullChange(ev: Event): void {
   renderAll(cur.root, cur.state)
 }
 
-export function onPrefShowCardChange(ev: Event): void {
+export function togglePrefShowCard(ev: Event): void {
   const cur = getEvents()
   const target = ev.currentTarget as HTMLInputElement | null
   if (!cur || !target) {
@@ -2106,7 +2106,7 @@ export function onPrefShowCardChange(ev: Event): void {
   savePersisted(cur.state)
 }
 
-export function onPrefShowCityChange(ev: Event): void {
+export function togglePrefShowCity(ev: Event): void {
   const cur = getEvents()
   const target = ev.currentTarget as HTMLInputElement | null
   if (!cur || !target) {
@@ -2116,7 +2116,7 @@ export function onPrefShowCityChange(ev: Event): void {
   savePersisted(cur.state)
 }
 
-export function onPrefAnonQaChange(ev: Event): void {
+export function togglePrefAnonQa(ev: Event): void {
   const cur = getEvents()
   const target = ev.currentTarget as HTMLInputElement | null
   if (!cur || !target) {
@@ -2126,7 +2126,7 @@ export function onPrefAnonQaChange(ev: Event): void {
   savePersisted(cur.state)
 }
 
-export function onPaletteInput(): void {
+export function filterPalette(): void {
   const cur = getEvents()
   if (!cur) {
     return
@@ -2164,7 +2164,7 @@ function onQaSubmit(ev: Event): void {
   renderInspector(root, state)
 }
 
-export function onEventFormSubmit(ev: Event): void {
+export function submitEventForm(ev: Event): void {
   ev.preventDefault()
   const cur = getEvents()
   if (!cur) {
@@ -2287,7 +2287,7 @@ export function onEventFormSubmit(ev: Event): void {
   renderAll(root, state)
 }
 
-export function onEventsClick(ev: Event): void {
+export function handleClick(ev: Event): void {
   const cur = getEvents()
   const target = ev.target as HTMLElement | null
   if (!cur || !target) return
@@ -2440,7 +2440,7 @@ export function onEventsClick(ev: Event): void {
   }
 
   if (target.closest('[data-reset-filters]')) {
-    onResetFilters()
+    resetFilters()
     return
   }
   if (target.closest('#ev-going-export-btn')) {
@@ -2480,7 +2480,7 @@ export function onEventsClick(ev: Event): void {
   }
 }
 
-export function onEventsChange(ev: Event): void {
+export function handleChange(ev: Event): void {
   const cur = getEvents()
   const target = ev.target as HTMLInputElement | null
   if (!cur || !target) return
@@ -2502,7 +2502,7 @@ export function onEventsChange(ev: Event): void {
   }
 }
 
-export function onEventsInput(ev: Event): void {
+export function handleInput(ev: Event): void {
   const cur = getEvents()
   const target = ev.target as HTMLTextAreaElement | null
   if (!cur || target?.id !== 'ev-rsvp-note') return
@@ -2514,7 +2514,7 @@ export function onEventsInput(ev: Event): void {
   savePersisted(cur.state)
 }
 
-export function onEventsSubmit(ev: Event): void {
+export function handleSubmit(ev: Event): void {
   const form = (ev.target as Element | null)?.closest<HTMLFormElement>(
     '#ev-qa-form'
   )

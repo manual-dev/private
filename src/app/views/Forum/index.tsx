@@ -1,12 +1,6 @@
 import { Icon } from '#ui'
 import { Window } from '../Window/index.tsx'
-import {
-  onForumClick,
-  onForumInput,
-  onForumKeydown,
-  onForumSubmit,
-  onThreadScroll
-} from './browser.ts'
+import * as browser from './browser.ts'
 import {
   CHANNELS,
   CURRENT_USER_ID,
@@ -570,10 +564,10 @@ export function ForumView() {
         id='forum'
         data-zen='false'
         data-context-open='true'
-        onclick={onForumClick}
-        oninput={onForumInput}
-        onkeydown={onForumKeydown}
-        onsubmit={onForumSubmit}
+        onclick={browser.handleClick}
+        oninput={browser.handleInput}
+        onkeydown={browser.handleKeydown}
+        onsubmit={browser.handleSubmit}
       >
         <aside
           class='fr-list-pane'
@@ -883,7 +877,7 @@ export function ForumView() {
           <div
             class='fr-thread-scroll'
             id='fr-thread-scroll'
-            onscroll={onThreadScroll}
+            onscroll={browser.syncThreadScroll}
           >
             <div
               class='fr-reading-column'

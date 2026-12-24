@@ -916,7 +916,7 @@ function getBlogRt(): BlogRuntime | null {
   return activeRt
 }
 
-export function onOpenPost(ev: Event): void {
+export function selectPost(ev: Event): void {
   const rt = getBlogRt()
   const btn = ev.currentTarget as HTMLElement | null
   const id = btn?.dataset.openPost
@@ -926,7 +926,7 @@ export function onOpenPost(ev: Event): void {
   }
 }
 
-export function onToggleSave(ev: Event): void {
+export function togglePostSave(ev: Event): void {
   const rt = getBlogRt()
   const btn = ev.currentTarget as HTMLElement | null
   const id = btn?.dataset.toggleSave
@@ -945,7 +945,7 @@ export function onToggleSave(ev: Event): void {
   }
 }
 
-export function onTopSaveClick(): void {
+export function toggleCurrentSave(): void {
   const rt = getBlogRt()
   const post = rt ? getActivePost(rt) : null
 
@@ -981,7 +981,7 @@ function onArtLikeClick(): void {
   renderArticle(rt)
 }
 
-export function onTopCopyClick(): void {
+export function copyPostLink(): void {
   const rt = getBlogRt()
 
   if (rt) {
@@ -989,7 +989,7 @@ export function onTopCopyClick(): void {
   }
 }
 
-export function onTopDeleteClick(): void {
+export function deleteCurrentPost(): void {
   const rt = getBlogRt()
   const post = rt ? getActivePost(rt) : null
 
@@ -1001,7 +1001,7 @@ export function onTopDeleteClick(): void {
   }
 }
 
-export function onBackClick(): void {
+export function showIndex(): void {
   const rt = getBlogRt()
 
   if (rt) {
@@ -1009,7 +1009,7 @@ export function onBackClick(): void {
   }
 }
 
-export function onFilterClick(ev: Event): void {
+export function selectFilter(ev: Event): void {
   const rt = getBlogRt()
   const btn = ev.currentTarget as HTMLElement | null
   const filter = btn?.dataset.filter
@@ -1025,7 +1025,7 @@ export function onFilterClick(ev: Event): void {
   syncView(rt)
 }
 
-export function onPickSeries(ev: Event): void {
+export function toggleSeries(ev: Event): void {
   const rt = getBlogRt()
   const btn = ev.currentTarget as HTMLElement | null
   const nextId = btn?.dataset.pickSeries
@@ -1041,7 +1041,7 @@ export function onPickSeries(ev: Event): void {
   syncView(rt)
 }
 
-export function onPickTag(ev: Event): void {
+export function toggleTag(ev: Event): void {
   const rt = getBlogRt()
   const btn = ev.currentTarget as HTMLElement | null
   const nextTag = btn?.dataset.pickTag
@@ -1057,7 +1057,7 @@ export function onPickTag(ev: Event): void {
   syncView(rt)
 }
 
-export function onPickAuthor(ev: Event): void {
+export function toggleAuthor(ev: Event): void {
   const rt = getBlogRt()
   const btn = ev.currentTarget as HTMLElement | null
   const nextAuthor = btn?.dataset.pickAuthor
@@ -1074,7 +1074,7 @@ export function onPickAuthor(ev: Event): void {
   syncView(rt)
 }
 
-export function onClearFilters(): void {
+export function resetFilters(): void {
   const rt = getBlogRt()
 
   if (rt) {
@@ -1082,7 +1082,7 @@ export function onClearFilters(): void {
   }
 }
 
-export function onSetLayout(ev: Event): void {
+export function setLayout(ev: Event): void {
   const rt = getBlogRt()
   const btn = ev.currentTarget as HTMLElement | null
   const layout = btn?.dataset.setLayout
@@ -1096,21 +1096,21 @@ export function onSetLayout(ev: Event): void {
   renderIndex(rt)
 }
 
-export function onOpenComposer(): void {
+export function showComposer(): void {
   openComposer()
 }
 
-export function onCloseComposer(): void {
+export function hideComposer(): void {
   closeComposer()
 }
 
-export function onComposerBackdropClick(ev: Event): void {
+export function dismissComposer(ev: Event): void {
   if (ev.target === ev.currentTarget) {
     closeComposer()
   }
 }
 
-export function onComposerMode(ev: Event): void {
+export function switchComposerMode(ev: Event): void {
   const btn = ev.currentTarget as HTMLElement | null
   const mode = btn?.dataset.composerMode
 
@@ -1119,7 +1119,7 @@ export function onComposerMode(ev: Event): void {
   }
 }
 
-export function onPickCover(ev: Event): void {
+export function chooseCover(ev: Event): void {
   const rt = getBlogRt()
   const coverBtn = ev.currentTarget as HTMLElement | null
 
@@ -1137,7 +1137,7 @@ export function onPickCover(ev: Event): void {
   }
 }
 
-export function onSearchInput(ev: Event): void {
+export function searchPosts(ev: Event): void {
   const rt = getBlogRt()
   const input = ev.currentTarget as HTMLInputElement | null
 
@@ -1147,11 +1147,11 @@ export function onSearchInput(ev: Event): void {
   }
 }
 
-export function onComposerInput(): void {
+export function refreshComposerStats(): void {
   updateComposerStats()
 }
 
-export function onSortChange(ev: Event): void {
+export function changeSort(ev: Event): void {
   const rt = getBlogRt()
   const select = ev.currentTarget as HTMLSelectElement | null
 
@@ -1193,7 +1193,7 @@ function onCommentSubmit(ev: Event): void {
   showToast(rt, 'Comment posted')
 }
 
-export function onComposerSubmit(ev: Event): void {
+export function publishPost(ev: Event): void {
   ev.preventDefault()
   const rt = getBlogRt()
   const form = ev.currentTarget as HTMLFormElement | null
@@ -1293,7 +1293,7 @@ export function onComposerSubmit(ev: Event): void {
   showToast(rt, 'Post published')
 }
 
-export function onArticleScroll(): void {
+export function syncArticleProgress(): void {
   const rt = getBlogRt()
 
   if (!rt || rt.scrollRaf !== null) {
@@ -1312,7 +1312,7 @@ export function onArticleScroll(): void {
   })
 }
 
-export function onBlogClick(ev: Event): void {
+export function handleClick(ev: Event): void {
   const target = ev.target as Element | null
   const rt = getBlogRt()
   if (!target || !rt) return
@@ -1418,11 +1418,11 @@ export function onBlogClick(ev: Event): void {
   }
 
   if (target.closest('#blog-art-copy-btn')) {
-    onTopCopyClick()
+    copyPostLink()
   }
 }
 
-export function onBlogSubmit(ev: Event): void {
+export function handleSubmit(ev: Event): void {
   const form = (ev.target as Element | null)?.closest<HTMLFormElement>(
     '#blog-comment-form'
   )

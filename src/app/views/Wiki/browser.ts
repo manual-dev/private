@@ -1298,7 +1298,7 @@ function setGraphHighlight(svg: Element, focusId: string | null): void {
   }
 }
 
-export function onGraphOver(ev: Event): void {
+export function highlightGraphNode(ev: Event): void {
   const svg = ev.currentTarget as Element | null
   const node = (ev.target as Element | null)?.closest<SVGGElement>(
     '.wk-g-node'
@@ -1308,7 +1308,7 @@ export function onGraphOver(ev: Event): void {
   }
 }
 
-export function onGraphOut(ev: Event): void {
+export function clearGraphHighlight(ev: Event): void {
   const svg = ev.currentTarget as Element | null
   const related = (ev as MouseEvent).relatedTarget as Element | null
   if (svg && !related?.closest('.wk-g-node')) {
@@ -1316,7 +1316,7 @@ export function onGraphOut(ev: Event): void {
   }
 }
 
-export function onGraphClick(ev: Event): void {
+export function openGraphNode(ev: Event): void {
   const rt = activeWiki
   const node = (ev.target as Element | null)?.closest<SVGGElement>(
     '.wk-g-node'
@@ -1326,7 +1326,7 @@ export function onGraphClick(ev: Event): void {
   }
 }
 
-export function onGraphKeydown(ev: Event): void {
+export function activateGraphNode(ev: Event): void {
   const kev = ev as KeyboardEvent
   if (kev.key !== 'Enter' && kev.key !== ' ') return
   const rt = activeWiki
@@ -1582,19 +1582,19 @@ function exportVaultJson(rt: WikiRuntime): void {
   showToast(rt, 'Backup JSON downloaded')
 }
 
-export function onOpenPaletteClick(): void {
+export function showPalette(): void {
   if (activeWiki) {
     openPalette(activeWiki)
   }
 }
 
-export function onOpenHomeClick(): void {
+export function showHome(): void {
   if (activeWiki) {
     openHome(activeWiki)
   }
 }
 
-export function onOpenPageClick(ev: Event): void {
+export function selectPage(ev: Event): void {
   const rt = activeWiki
   const id = (ev.currentTarget as HTMLElement | null)?.dataset.openPage
   if (rt && id) {
@@ -1602,7 +1602,7 @@ export function onOpenPageClick(ev: Event): void {
   }
 }
 
-export function onSetViewClick(ev: Event): void {
+export function selectView(ev: Event): void {
   const rt = activeWiki
   const nextView = (ev.currentTarget as HTMLElement | null)?.dataset
     .setView as WikiViewMode | undefined
@@ -1617,7 +1617,7 @@ export function onSetViewClick(ev: Event): void {
   syncView(rt)
 }
 
-export function onToggleFolderClick(ev: Event): void {
+export function toggleFolder(ev: Event): void {
   const rt = activeWiki
   const folder = (ev.currentTarget as HTMLElement | null)?.dataset
     .toggleFolder
@@ -1634,7 +1634,7 @@ export function onToggleFolderClick(ev: Event): void {
   renderSidebar(rt)
 }
 
-export function onFilterStatusClick(ev: Event): void {
+export function filterByStatus(ev: Event): void {
   const rt = activeWiki
   const status = (ev.currentTarget as HTMLElement | null)?.dataset
     .filterStatus as WikiStatus | undefined
@@ -1645,7 +1645,7 @@ export function onFilterStatusClick(ev: Event): void {
   renderHome(rt)
 }
 
-export function onClearHomeFilterClick(): void {
+export function clearHomeFilter(): void {
   if (!activeWiki) {
     return
   }
@@ -1653,7 +1653,7 @@ export function onClearHomeFilterClick(): void {
   renderHome(activeWiki)
 }
 
-export function onQuickVerifyClick(ev: Event): void {
+export function quickVerify(ev: Event): void {
   const rt = activeWiki
   const id = (ev.currentTarget as HTMLElement | null)?.dataset
     .quickVerify
@@ -1670,7 +1670,7 @@ export function onQuickVerifyClick(ev: Event): void {
   }
 }
 
-export function onAsideTabClick(ev: Event): void {
+export function selectAsideTab(ev: Event): void {
   const rt = activeWiki
   const tab = (ev.currentTarget as HTMLElement | null)?.dataset
     .asideTab as 'outline' | 'links' | undefined
@@ -1681,7 +1681,7 @@ export function onAsideTabClick(ev: Event): void {
   renderAside(rt)
 }
 
-export function onEditorPaneClick(ev: Event): void {
+export function selectEditorPane(ev: Event): void {
   const rt = activeWiki
   const pane = (ev.currentTarget as HTMLElement | null)?.dataset
     .editorPane as 'source' | 'split' | 'preview' | undefined
@@ -1703,7 +1703,7 @@ export function onEditorPaneClick(ev: Event): void {
   }
 }
 
-export function onMdWrapClick(ev: Event): void {
+export function wrapMarkdown(ev: Event): void {
   const rt = activeWiki
   const tok = (ev.currentTarget as HTMLElement | null)?.dataset.mdWrap
   if (!rt || !tok) {
@@ -1715,7 +1715,7 @@ export function onMdWrapClick(ev: Event): void {
   }
 }
 
-export function onMdLineClick(ev: Event): void {
+export function prefixMarkdownLine(ev: Event): void {
   const rt = activeWiki
   const line = (ev.currentTarget as HTMLElement | null)?.dataset.mdLine
   if (!rt || !line) {
@@ -1727,7 +1727,7 @@ export function onMdLineClick(ev: Event): void {
   }
 }
 
-export function onMdInsertClick(ev: Event): void {
+export function insertMarkdownSnippet(ev: Event): void {
   const rt = activeWiki
   const kind = (ev.currentTarget as HTMLElement | null)?.dataset
     .mdInsert
@@ -1755,7 +1755,7 @@ export function onMdInsertClick(ev: Event): void {
   }
 }
 
-export function onInsertLinkClick(): void {
+export function insertWikiLink(): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -1767,7 +1767,7 @@ export function onInsertLinkClick(): void {
   }
 }
 
-export function onDiffModeClick(ev: Event): void {
+export function selectDiffMode(ev: Event): void {
   const rt = activeWiki
   const mode = (ev.currentTarget as HTMLElement | null)?.dataset
     .diffMode as 'unified' | 'side' | undefined
@@ -1778,7 +1778,7 @@ export function onDiffModeClick(ev: Event): void {
   renderDiff(rt)
 }
 
-export function onGraphScopeClick(ev: Event): void {
+export function selectGraphScope(ev: Event): void {
   const rt = activeWiki
   const scope = (ev.currentTarget as HTMLElement | null)?.dataset
     .graphScope as 'global' | 'local' | undefined
@@ -1789,31 +1789,31 @@ export function onGraphScopeClick(ev: Event): void {
   renderGraph(rt)
 }
 
-export function onOpenNewPageClick(): void {
+export function showNewPageModal(): void {
   if (activeWiki) {
     openNewPageModal(activeWiki)
   }
 }
 
-export function onCloseNewClick(): void {
+export function hideNewPageModal(): void {
   if (activeWiki) {
     closeNewPageModal(activeWiki)
   }
 }
 
-export function onCloseCommitClick(): void {
+export function hideCommitModal(): void {
   if (activeWiki) {
     closeCommitModal(activeWiki)
   }
 }
 
-export function onExportVaultClick(): void {
+export function exportVault(): void {
   if (activeWiki) {
     exportVaultJson(activeWiki)
   }
 }
 
-export function onCopyLinkClick(): void {
+export function copyPageLink(): void {
   if (!activeWiki) {
     return
   }
@@ -1823,7 +1823,7 @@ export function onCopyLinkClick(): void {
   showToast(activeWiki, 'Link copied to clipboard')
 }
 
-export function onPinClick(): void {
+export function togglePin(): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -1842,7 +1842,7 @@ export function onPinClick(): void {
   }
 }
 
-export function onFontToggleClick(): void {
+export function toggleFont(): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -1860,7 +1860,7 @@ export function onFontToggleClick(): void {
   )
 }
 
-export function onExportMdClick(): void {
+export function exportMarkdown(): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -1876,7 +1876,7 @@ export function onExportMdClick(): void {
   }
 }
 
-export function onVerifyClick(): void {
+export function verifyPage(): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -1891,7 +1891,7 @@ export function onVerifyClick(): void {
   }
 }
 
-export function onDuplicateClick(): void {
+export function duplicatePage(): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -1931,11 +1931,11 @@ export function onDuplicateClick(): void {
   showToast(rt, 'Page duplicated')
 }
 
-export function onPrintClick(): void {
+export function printPage(): void {
   window.print()
 }
 
-export function onDeleteClick(): void {
+export function deletePage(): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -1963,7 +1963,7 @@ export function onDeleteClick(): void {
   showToast(rt, `Deleted "${page.title}"`)
 }
 
-export function onResetVaultClick(): void {
+export function resetVault(): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -1995,7 +1995,7 @@ export function onResetVaultClick(): void {
   showToast(rt, 'Local edits reset to defaults')
 }
 
-export function onEditorRevertClick(): void {
+export function revertDraft(): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -2021,13 +2021,13 @@ export function onEditorRevertClick(): void {
   }
 }
 
-export function onEditorSaveRevClick(): void {
+export function showCommitModal(): void {
   if (activeWiki) {
     openCommitModal(activeWiki)
   }
 }
 
-export function onDiffRestoreClick(): void {
+export function restoreRevision(): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -2057,25 +2057,25 @@ export function onDiffRestoreClick(): void {
   showToast(rt, `Restored snapshot ${rt.diffFromId}`)
 }
 
-export function onNewModalBackdropClick(ev: Event): void {
+export function dismissNewPageModal(ev: Event): void {
   if (activeWiki && ev.target === ev.currentTarget) {
     closeNewPageModal(activeWiki)
   }
 }
 
-export function onCommitModalBackdropClick(ev: Event): void {
+export function dismissCommitModal(ev: Event): void {
   if (activeWiki && ev.target === ev.currentTarget) {
     closeCommitModal(activeWiki)
   }
 }
 
-export function onPaletteBackdropClick(ev: Event): void {
+export function dismissPalette(ev: Event): void {
   if (activeWiki && ev.target === ev.currentTarget) {
     closePalette(activeWiki)
   }
 }
 
-export function onTreeSearchInput(ev: Event): void {
+export function searchTree(ev: Event): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -2084,7 +2084,7 @@ export function onTreeSearchInput(ev: Event): void {
   renderSidebar(rt)
 }
 
-export function onEditorTitleInput(): void {
+export function updateDraftTitle(): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -2093,7 +2093,7 @@ export function onEditorTitleInput(): void {
   scheduleEditorAutosave(rt)
 }
 
-export function onEditorBodyInput(): void {
+export function updateDraftBody(): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -2103,7 +2103,7 @@ export function onEditorBodyInput(): void {
   updateSuggest(rt)
 }
 
-export function onPaletteInput(ev: Event): void {
+export function filterPalette(ev: Event): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -2112,7 +2112,7 @@ export function onPaletteInput(ev: Event): void {
   renderPaletteList(rt, (ev.currentTarget as HTMLInputElement).value)
 }
 
-export function onDiffFromChange(ev: Event): void {
+export function selectDiffFrom(ev: Event): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -2121,7 +2121,7 @@ export function onDiffFromChange(ev: Event): void {
   renderDiff(rt)
 }
 
-export function onDiffToChange(ev: Event): void {
+export function selectDiffTo(ev: Event): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -2130,7 +2130,7 @@ export function onDiffToChange(ev: Event): void {
   renderDiff(rt)
 }
 
-export function onNewFormSubmit(ev: Event): void {
+export function createPage(ev: Event): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -2182,7 +2182,7 @@ export function onNewFormSubmit(ev: Event): void {
   showToast(rt, `Created "${title}"`)
 }
 
-export function onCommitFormSubmit(ev: Event): void {
+export function saveRevision(ev: Event): void {
   const rt = activeWiki
   if (!rt) {
     return
@@ -2235,7 +2235,7 @@ export function onCommitFormSubmit(ev: Event): void {
   showToast(rt, `Saved revision ${nextRevId}`)
 }
 
-export function onReadScroll(): void {
+export function syncReaderProgress(): void {
   const rt = activeWiki
   if (!rt || rt.scrollRaf !== null) {
     return
@@ -2246,7 +2246,7 @@ export function onReadScroll(): void {
   })
 }
 
-export function onWikiClick(ev: Event): void {
+export function handleClick(ev: Event): void {
   const rt = activeWiki
   const target = ev.target as Element | null
   if (!rt || !target) return
@@ -2361,7 +2361,7 @@ export function onWikiClick(ev: Event): void {
   }
 }
 
-export function onWikiChange(ev: Event): void {
+export function handleChange(ev: Event): void {
   const rt = activeWiki
   const target = ev.target as HTMLInputElement | HTMLSelectElement | null
   if (!rt || !target) return

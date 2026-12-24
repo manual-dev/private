@@ -997,7 +997,7 @@ let socialActiveController: AbortController | null = null
 let activeSocial: SocialRuntime | null = null
 let socialNavBound = false
 
-export function onAcListClick(ev: Event): void {
+export function handleAcList(ev: Event): void {
   const btn = (ev.target as Element | null)?.closest<HTMLElement>(
     '[data-ac-value]'
   )
@@ -1006,7 +1006,7 @@ export function onAcListClick(ev: Event): void {
   }
 }
 
-export function onDraftsClick(ev: Event): void {
+export function handleDrafts(ev: Event): void {
   const rt = activeSocial
   const btn = (ev.target as Element | null)?.closest<HTMLElement>(
     '[data-remove-draft]'
@@ -1019,7 +1019,7 @@ export function onDraftsClick(ev: Event): void {
   rt.renderModalDrafts()
 }
 
-export function onDraftsInput(ev: Event): void {
+export function updateDrafts(ev: Event): void {
   const rt = activeSocial
   const target = (ev.target as Element | null)?.closest<HTMLTextAreaElement>(
     '[data-draft-index]'
@@ -1031,7 +1031,7 @@ export function onDraftsInput(ev: Event): void {
   rt.updateModalSubmit()
 }
 
-export function onFeedClick(ev: Event): void {
+export function handleFeed(ev: Event): void {
   const target = ev.target as Element | null
   if (!target) {
     return
@@ -1077,7 +1077,7 @@ export function onFeedClick(ev: Event): void {
   }
 }
 
-export function onFeedSubmit(ev: Event): void {
+export function submitFeedForm(ev: Event): void {
   const form = (ev.target as Element | null)?.closest<HTMLFormElement>(
     '[data-reply-form]'
   )
@@ -1086,7 +1086,7 @@ export function onFeedSubmit(ev: Event): void {
   }
 }
 
-export function onTabClick(ev: Event): void {
+export function selectTab(ev: Event): void {
   const rt = activeSocial
   const tabBtn = ev.currentTarget as HTMLButtonElement | null
   if (!rt || !tabBtn?.dataset.tab) {
@@ -1102,7 +1102,7 @@ export function onTabClick(ev: Event): void {
   rt.applyFilters()
 }
 
-export function onMediaViewClick(ev: Event): void {
+export function selectMediaView(ev: Event): void {
   const rt = activeSocial
   const btn = ev.currentTarget as HTMLButtonElement | null
   if (!rt || !btn?.dataset.mediaView) {
@@ -1117,7 +1117,7 @@ export function onMediaViewClick(ev: Event): void {
   rt.applyFilters()
 }
 
-export function onDensityToggleClick(): void {
+export function toggleDensity(): void {
   const rt = activeSocial
   if (!rt) {
     return
@@ -1132,7 +1132,7 @@ export function onDensityToggleClick(): void {
   showToast(next === 'compact' ? 'Compact view' : 'Comfortable view')
 }
 
-export function onArrivalPillClick(): void {
+export function showNewArrivals(): void {
   const rt = activeSocial
   if (!rt) {
     return
@@ -1156,7 +1156,7 @@ export function onArrivalPillClick(): void {
   })
 }
 
-export function onOpenComposerClick(ev: Event): void {
+export function openComposer(ev: Event): void {
   const rt = activeSocial
   const mode = (ev.currentTarget as HTMLElement | null)?.dataset.openComposer
   if (rt) {
@@ -1164,17 +1164,17 @@ export function onOpenComposerClick(ev: Event): void {
   }
 }
 
-export function onModalCloseClick(): void {
+export function closeComposeModal(): void {
   activeSocial?.composeDialog?.close()
 }
 
-export function onComposeDialogClick(ev: Event): void {
+export function dismissComposeDialog(ev: Event): void {
   if (activeSocial && ev.target === ev.currentTarget) {
     activeSocial.composeDialog?.close()
   }
 }
 
-export function onAddThreadClick(): void {
+export function addThreadNote(): void {
   const rt = activeSocial
   if (!rt) {
     return
@@ -1185,7 +1185,7 @@ export function onAddThreadClick(): void {
   all?.[all.length - 1]?.focus()
 }
 
-export function onQuoteDraftRemoveClick(): void {
+export function removeQuoteDraft(): void {
   const rt = activeSocial
   if (!rt) {
     return
@@ -1197,14 +1197,14 @@ export function onQuoteDraftRemoveClick(): void {
   rt.renderModalDrafts()
 }
 
-export function onModalPhotoBtnClick(): void {
+export function togglePhotoPanel(): void {
   const rt = activeSocial
   if (rt?.photoDrawer) {
     rt.photoDrawer.hidden = !rt.photoDrawer.hidden
   }
 }
 
-export function onModalPollBtnClick(): void {
+export function togglePollPanel(): void {
   const rt = activeSocial
   if (!rt?.pollBuilder) {
     return
@@ -1214,7 +1214,7 @@ export function onModalPollBtnClick(): void {
   rt.updateModalSubmit()
 }
 
-export function onPollRemoveClick(): void {
+export function removePoll(): void {
   const rt = activeSocial
   if (!rt?.pollBuilder) {
     return
@@ -1224,11 +1224,11 @@ export function onPollRemoveClick(): void {
   rt.updateModalSubmit()
 }
 
-export function onPollBuilderInput(): void {
+export function updatePollBuilder(): void {
   activeSocial?.updateModalSubmit()
 }
 
-export function onModalPresetClick(ev: Event): void {
+export function addPresetPhoto(ev: Event): void {
   const rt = activeSocial
   const btn = ev.currentTarget as HTMLButtonElement | null
   if (!rt || !btn || !rt.photoDraft || !rt.pdImg) {
@@ -1251,7 +1251,7 @@ export function onModalPresetClick(ev: Event): void {
   rt.updateModalSubmit()
 }
 
-export function onPhotoUrlAddClick(): void {
+export function addPhotoUrl(): void {
   const rt = activeSocial
   if (!rt?.photoUrlInput || !rt.photoDraft || !rt.pdImg) {
     return
@@ -1273,7 +1273,7 @@ export function onPhotoUrlAddClick(): void {
   }
 }
 
-export function onPhotoDraftRemoveClick(): void {
+export function removeDraftPhoto(): void {
   const rt = activeSocial
   if (!rt?.photoDraft) {
     return
@@ -1292,7 +1292,7 @@ function handleThemeSwitch(btn: HTMLButtonElement): void {
   }
 }
 
-export function onThemeSwitchClick(ev: Event): void {
+export function switchTheme(ev: Event): void {
   const btn = ev.currentTarget as HTMLButtonElement | null
   if (btn) {
     handleThemeSwitch(btn)
@@ -1307,20 +1307,20 @@ function handleAltOpen(btn: HTMLButtonElement): void {
   }
 }
 
-export function onAltOpenClick(ev: Event): void {
+export function openAltPopover(ev: Event): void {
   const btn = ev.currentTarget as HTMLButtonElement | null
   if (btn) {
     handleAltOpen(btn)
   }
 }
 
-export function onAltPopCloseClick(): void {
+export function closeAltPopover(): void {
   if (activeSocial?.altPop) {
     activeSocial.altPop.hidden = true
   }
 }
 
-export function onOpenProfileClick(ev: Event): void {
+export function openProfile(ev: Event): void {
   const rt = activeSocial
   const id = (ev.currentTarget as HTMLElement | null)?.dataset.openProfile
   if (rt && id) {
@@ -1328,11 +1328,11 @@ export function onOpenProfileClick(ev: Event): void {
   }
 }
 
-export function onAsideBackClick(): void {
+export function closeProfile(): void {
   activeSocial?.showDiscover()
 }
 
-export function onProfShowPostsClick(): void {
+export function filterProfilePosts(): void {
   const rt = activeSocial
   if (!rt || !rt.openProfileId) {
     return
@@ -1344,7 +1344,7 @@ export function onProfShowPostsClick(): void {
   rt.applyFilters()
 }
 
-export function onProfClearClick(): void {
+export function clearProfileFilter(): void {
   const rt = activeSocial
   if (!rt) {
     return
@@ -1365,14 +1365,14 @@ function handleFilterTag(tag: string): void {
   rt.applyFilters()
 }
 
-export function onFilterTagClick(ev: Event): void {
+export function filterByTag(ev: Event): void {
   const tag = (ev.currentTarget as HTMLElement | null)?.dataset.filterTag
   if (tag) {
     handleFilterTag(tag)
   }
 }
 
-export function onFilterClearClick(): void {
+export function clearActiveFilter(): void {
   const rt = activeSocial
   if (!rt) {
     return
@@ -1386,11 +1386,11 @@ export function onFilterClearClick(): void {
   rt.applyFilters()
 }
 
-export function onEmptyResetClick(): void {
+export function resetFeedFilters(): void {
   activeSocial?.resetAllFilters()
 }
 
-export function onSearchInput(ev: Event): void {
+export function searchFeed(ev: Event): void {
   const rt = activeSocial
   if (!rt) {
     return
@@ -1399,7 +1399,7 @@ export function onSearchInput(ev: Event): void {
   rt.applyFilters()
 }
 
-export function onFollowClick(ev: Event): void {
+export function toggleFollow(ev: Event): void {
   const rt = activeSocial
   const btn = ev.currentTarget as HTMLButtonElement | null
   const memberId = btn?.dataset.followBtn
@@ -1436,7 +1436,7 @@ function handlePollOpt(opt: HTMLButtonElement): void {
   showToast('Vote recorded')
 }
 
-export function onPollOptClick(ev: Event): void {
+export function votePoll(ev: Event): void {
   const opt = ev.currentTarget as HTMLButtonElement | null
   if (opt) {
     handlePollOpt(opt)
@@ -1459,7 +1459,7 @@ function handleCopyCode(btn: HTMLButtonElement): void {
   showToast('Snippet copied')
 }
 
-export function onCopyCodeClick(ev: Event): void {
+export function copyCode(ev: Event): void {
   const btn = ev.currentTarget as HTMLButtonElement | null
   if (btn) {
     handleCopyCode(btn)
@@ -1489,24 +1489,24 @@ function handleLightboxOpen(trigger: HTMLButtonElement): void {
   rt.lightbox.showModal()
 }
 
-export function onLightboxOpenClick(ev: Event): void {
+export function openLightbox(ev: Event): void {
   const trigger = ev.currentTarget as HTMLButtonElement | null
   if (trigger) {
     handleLightboxOpen(trigger)
   }
 }
 
-export function onLightboxCloseClick(): void {
+export function closeLightbox(): void {
   activeSocial?.lightbox?.close()
 }
 
-export function onLightboxBackdropClick(ev: Event): void {
+export function dismissLightbox(ev: Event): void {
   if (activeSocial && ev.target === ev.currentTarget) {
     activeSocial.lightbox?.close()
   }
 }
 
-export function onLightboxPrevClick(): void {
+export function prevLightboxSlide(): void {
   const rt = activeSocial
   if (rt && rt.lightboxItems.length > 1) {
     rt.lightboxIndex =
@@ -1515,7 +1515,7 @@ export function onLightboxPrevClick(): void {
   }
 }
 
-export function onLightboxNextClick(): void {
+export function nextLightboxSlide(): void {
   const rt = activeSocial
   if (rt && rt.lightboxItems.length > 1) {
     rt.lightboxIndex = (rt.lightboxIndex + 1) % rt.lightboxItems.length
@@ -1585,14 +1585,14 @@ function handlePostAction(actionBtn: HTMLButtonElement, ev: Event): void {
   }
 }
 
-export function onPostActionClick(ev: Event): void {
+export function runPostAction(ev: Event): void {
   const actionBtn = ev.currentTarget as HTMLButtonElement | null
   if (actionBtn) {
     handlePostAction(actionBtn, ev)
   }
 }
 
-export function onInlineInput(): void {
+export function updateInlineComposer(): void {
   const rt = activeSocial
   if (rt) {
     rt.updateInlineUI()
@@ -1600,7 +1600,7 @@ export function onInlineInput(): void {
   }
 }
 
-export function onInlineKeydown(ev: Event): void {
+export function handleInlineKeydown(ev: Event): void {
   const rt = activeSocial
   const event = ev as KeyboardEvent
   if (!rt) {
@@ -1646,7 +1646,7 @@ export function onInlineKeydown(ev: Event): void {
   }
 }
 
-export function onInlineFormSubmit(ev: Event): void {
+export function submitInlinePost(ev: Event): void {
   const rt = activeSocial
   ev.preventDefault()
   if (!rt?.inlineInput || !rt.feedEl) {
@@ -1672,7 +1672,7 @@ export function onInlineFormSubmit(ev: Event): void {
   showToast('Note published')
 }
 
-export function onModalFormSubmit(ev: Event): void {
+export function submitModalPost(ev: Event): void {
   const rt = activeSocial
   ev.preventDefault()
   if (!rt?.feedEl) {
@@ -1768,7 +1768,7 @@ function handleReplyFormSubmit(target: HTMLFormElement, ev: Event): void {
   showToast('Reply posted')
 }
 
-export function onReplyFormSubmit(ev: Event): void {
+export function submitReply(ev: Event): void {
   const target = ev.currentTarget as HTMLFormElement | null
   if (target) {
     handleReplyFormSubmit(target, ev)

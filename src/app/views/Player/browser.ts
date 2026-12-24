@@ -268,7 +268,7 @@ function renderTrackList(rt: PlayerRuntime): void {
   }
 }
 
-export function onTrackListClick(event: Event): void {
+export function pickTrack(event: Event): void {
   const btn = (event.target as Element | null)?.closest<HTMLElement>(
     '[data-track-idx]'
   )
@@ -361,7 +361,7 @@ export function playPlayer(detail: PlayerPlayDetail = {}): void {
   }
 }
 
-export function onTrackTriggerClick(event: Event): void {
+export function toggleTrackPopover(event: Event): void {
   event.stopPropagation()
 
   const rt = getRuntime()
@@ -383,11 +383,11 @@ export function onTrackTriggerClick(event: Event): void {
   }
 }
 
-export function onPlayClick(): void {
+export function togglePlay(): void {
   togglePlayState(getRuntime())
 }
 
-export function onPrevClick(): void {
+export function prevTrack(): void {
   const rt = getRuntime()
 
   if (rt.audio.currentTime > 3) {
@@ -397,13 +397,13 @@ export function onPrevClick(): void {
   }
 }
 
-export function onNextClick(): void {
+export function nextTrack(): void {
   const rt = getRuntime()
 
   loadTrack(rt, rt.trackIdx + 1, true)
 }
 
-export function onMuteClick(): void {
+export function toggleMute(): void {
   const rt = getRuntime()
 
   rt.audio.muted = !rt.audio.muted
@@ -411,7 +411,7 @@ export function onMuteClick(): void {
   syncUI(rt)
 }
 
-export function onVolumeInput(event: Event): void {
+export function setVolume(event: Event): void {
   const rt = getRuntime()
   const volEl = event.currentTarget as HTMLInputElement
   const v = Number(volEl.value) / 100
@@ -422,7 +422,7 @@ export function onVolumeInput(event: Event): void {
   syncUI(rt)
 }
 
-export function onSeekInput(event: Event): void {
+export function scrubSeek(event: Event): void {
   const rt = getRuntime()
   const seekEl = event.currentTarget as HTMLInputElement
   const seekFill = document.getElementById('player-seek-fill')
@@ -440,7 +440,7 @@ export function onSeekInput(event: Event): void {
   }
 }
 
-export function onSeekChange(event: Event): void {
+export function commitSeek(event: Event): void {
   const rt = getRuntime()
   const seekEl = event.currentTarget as HTMLInputElement
 
@@ -452,7 +452,7 @@ export function onSeekChange(event: Event): void {
   rt.seeking = false
 }
 
-export function onSeekMove(event: Event): void {
+export function previewSeek(event: Event): void {
   const rt = getRuntime()
   const pointer = event as PointerEvent
   const seekWrap = event.currentTarget as HTMLElement
@@ -478,7 +478,7 @@ export function onSeekMove(event: Event): void {
   seekTip.textContent = fmtSec(pct * rt.audio.duration)
 }
 
-export function onSeekLeave(): void {
+export function hideSeekPreview(): void {
   const seekTip = document.getElementById('player-seek-tip')
 
   if (seekTip) {
@@ -549,7 +549,7 @@ if (!rt.globalBound) {
     }
 
     if (e.key.toLowerCase() === 'm') {
-      onMuteClick()
+      toggleMute()
     } else if (
       e.code === 'Space' &&
       tag !== 'BUTTON' &&

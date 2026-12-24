@@ -1,4 +1,4 @@
-import { closeWindowDrawers } from './browser.ts'
+import * as browser from './browser.ts'
 
 export interface WindowProps {
   title?: string
@@ -96,7 +96,7 @@ export function Window({
       <div
         class='window-scrim'
         id='window-scrim'
-        onclick={closeWindowDrawers}
+        onclick={browser.closeWindowDrawers}
         hidden
       />
     </>

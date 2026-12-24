@@ -1,53 +1,7 @@
 import { Icon } from '#ui'
-import {
-  closeWindowDrawers,
-  openWindowAside,
-  toggleWindowSidebar
-} from '../Window/browser.ts'
+import * as windowBrowser from '../Window/browser.ts'
 import { Window } from '../Window/index.tsx'
-import {
-  onAsideTabClick,
-  onBackdropClick,
-  onCityClick,
-  onCloseModal,
-  onEventFormSubmit,
-  onEventsChange,
-  onEventsClick,
-  onEventsInput,
-  onEventsSubmit,
-  onExportAllClick,
-  onFilterFreeChange,
-  onFilterHideFullChange,
-  onFilterHidePastChange,
-  onFormatClick,
-  onHourFmtClick,
-  onLightboxClick,
-  onNeFormatClick,
-  onNextPeriod,
-  onOpenGoingClick,
-  onOpenHost,
-  onOpenPalette,
-  onPaletteInput,
-  onPassCopyClick,
-  onPassDlClick,
-  onPrefAnonQaChange,
-  onPrefShowCardChange,
-  onPrefShowCityChange,
-  onPrevPeriod,
-  onQuickFilterClick,
-  onResetFilters,
-  onRoomAudioClick,
-  onRoomCamClick,
-  onRoomCapClick,
-  onRoomEnterClick,
-  onRoomMicClick,
-  onTodayClick,
-  onTopicClick,
-  onTzChange,
-  onViewClick,
-  onWeekStartClick,
-  onZenClick
-} from './browser.ts'
+import * as browser from './browser.ts'
 import {
   ACCESS_META,
   CITY_COORDS,
@@ -142,7 +96,7 @@ export function EventsView() {
         type='button'
         class='ev-icon-btn sm ev-mobile-only'
         aria-label='Close events sidebar'
-        onclick={closeWindowDrawers}
+        onclick={windowBrowser.closeWindowDrawers}
       >
         <Icon
           name='x'
@@ -158,7 +112,7 @@ export function EventsView() {
         type='button'
         class='ev-search-trigger'
         id='ev-open-palette-btn'
-        onclick={onOpenPalette}
+        onclick={browser.openPalette}
       >
         <Icon
           name='magnifying-glass'
@@ -173,7 +127,7 @@ export function EventsView() {
           type='button'
           class='ev-nav-row is-active'
           data-quick-filter='upcoming'
-          onclick={onQuickFilterClick}
+          onclick={browser.selectQuickFilter}
         >
           <Icon
             name='calendar-blank'
@@ -185,7 +139,7 @@ export function EventsView() {
         <button
           type='button'
           class='ev-nav-row'
-          onclick={onOpenGoingClick}
+          onclick={browser.openGoingTab}
         >
           <Icon
             name='calendar-check'
@@ -198,7 +152,7 @@ export function EventsView() {
           type='button'
           class='ev-nav-row'
           data-quick-filter='saved'
-          onclick={onQuickFilterClick}
+          onclick={browser.selectQuickFilter}
         >
           <Icon
             name='bookmark-simple'
@@ -214,7 +168,7 @@ export function EventsView() {
             type='button'
             class='ev-nav-row is-warn'
             id='ev-side-conflict-btn'
-            onclick={onOpenGoingClick}
+            onclick={browser.openGoingTab}
           >
             <Icon
               name='warning-circle'
@@ -230,7 +184,7 @@ export function EventsView() {
             type='button'
             class='ev-nav-row is-warn'
             id='ev-side-conflict-btn'
-            onclick={onOpenGoingClick}
+            onclick={browser.openGoingTab}
             hidden
           >
             <Icon
@@ -258,7 +212,7 @@ export function EventsView() {
                 class={`ev-filter-row${fmt.id === 'all' ? ' is-active' : ''}`}
                 data-format={fmt.id}
                 aria-pressed={fmt.id === 'all' ? 'true' : 'false'}
-                onclick={onFormatClick}
+                onclick={browser.selectFormat}
               >
                 {fmt.id === 'all' ? (
                   <Icon
@@ -291,7 +245,7 @@ export function EventsView() {
             class='ev-filter-row is-active'
             data-city='all'
             aria-pressed='true'
-            onclick={onCityClick}
+            onclick={browser.selectCity}
           >
             <Icon
               name='globe'
@@ -311,7 +265,7 @@ export function EventsView() {
                 class='ev-filter-row'
                 data-city={city}
                 aria-pressed='false'
-                onclick={onCityClick}
+                onclick={browser.selectCity}
               >
                 <Icon
                   name='map-pin'
@@ -336,7 +290,7 @@ export function EventsView() {
             type='button'
             class='ev-topic-btn is-active'
             data-topic='all'
-            onclick={onTopicClick}
+            onclick={browser.selectTopic}
           >
             All
           </button>
@@ -345,7 +299,7 @@ export function EventsView() {
               type='button'
               class='ev-topic-btn'
               data-topic={topic}
-              onclick={onTopicClick}
+              onclick={browser.selectTopic}
             >
               {topic}
             </button>
@@ -359,7 +313,7 @@ export function EventsView() {
           <input
             type='checkbox'
             id='ev-flt-free'
-            onchange={onFilterFreeChange}
+            onchange={browser.toggleFreeOnly}
           />
           <span>Free events only</span>
         </label>
@@ -367,7 +321,7 @@ export function EventsView() {
           <input
             type='checkbox'
             id='ev-flt-hide-past'
-            onchange={onFilterHidePastChange}
+            onchange={browser.toggleHidePast}
             checked
           />
           <span>Hide past events</span>
@@ -376,7 +330,7 @@ export function EventsView() {
           <input
             type='checkbox'
             id='ev-flt-hide-full'
-            onchange={onFilterHideFullChange}
+            onchange={browser.toggleHideFull}
           />
           <span>Open seats only</span>
         </label>
@@ -385,7 +339,7 @@ export function EventsView() {
             type='button'
             class='ev-seg-mini is-active'
             data-week-start='1'
-            onclick={onWeekStartClick}
+            onclick={browser.setWeekStart}
           >
             Mon first
           </button>
@@ -393,7 +347,7 @@ export function EventsView() {
             type='button'
             class='ev-seg-mini'
             data-week-start='0'
-            onclick={onWeekStartClick}
+            onclick={browser.setWeekStart}
           >
             Sun first
           </button>
@@ -403,7 +357,7 @@ export function EventsView() {
             type='button'
             class='ev-seg-mini is-active'
             data-hour-fmt='24'
-            onclick={onHourFmtClick}
+            onclick={browser.setHourFormat}
           >
             24h
           </button>
@@ -411,7 +365,7 @@ export function EventsView() {
             type='button'
             class='ev-seg-mini'
             data-hour-fmt='12'
-            onclick={onHourFmtClick}
+            onclick={browser.setHourFormat}
           >
             12h
           </button>
@@ -424,7 +378,7 @@ export function EventsView() {
           <input
             type='checkbox'
             id='ev-pref-show-card'
-            onchange={onPrefShowCardChange}
+            onchange={browser.togglePrefShowCard}
             checked
           />
           <span>List my attendee card</span>
@@ -433,7 +387,7 @@ export function EventsView() {
           <input
             type='checkbox'
             id='ev-pref-show-city'
-            onchange={onPrefShowCityChange}
+            onchange={browser.togglePrefShowCity}
           />
           <span>Share city on card</span>
         </label>
@@ -441,7 +395,7 @@ export function EventsView() {
           <input
             type='checkbox'
             id='ev-pref-anon-qa'
-            onchange={onPrefAnonQaChange}
+            onchange={browser.togglePrefAnonQa}
             checked
           />
           <span>Anonymous Q&amp;A default</span>
@@ -453,7 +407,7 @@ export function EventsView() {
           type='button'
           class='ev-foot-btn'
           id='ev-export-all-btn'
-          onclick={onExportAllClick}
+          onclick={browser.exportAllEvents}
         >
           <Icon
             name='download-simple'
@@ -465,7 +419,7 @@ export function EventsView() {
           type='button'
           class='ev-foot-link'
           id='ev-reset-filters-btn'
-          onclick={onResetFilters}
+          onclick={browser.resetFilters}
           hidden
         >
           Reset filters
@@ -480,7 +434,7 @@ export function EventsView() {
         type='button'
         class='ev-icon-btn ev-mobile-only'
         aria-label='Toggle events sidebar'
-        onclick={toggleWindowSidebar}
+        onclick={windowBrowser.toggleWindowSidebar}
       >
         <Icon
           name='sidebar'
@@ -501,7 +455,7 @@ export function EventsView() {
             class={`ev-view-tab${tab.id === 'agenda' ? ' is-active' : ''}`}
             data-view={tab.id}
             aria-selected={tab.id === 'agenda' ? 'true' : 'false'}
-            onclick={onViewClick}
+            onclick={browser.selectView}
           >
             <Icon
               name={tab.icon}
@@ -518,7 +472,7 @@ export function EventsView() {
           class='ev-icon-btn sm'
           id='ev-prev-btn'
           aria-label='Previous period'
-          onclick={onPrevPeriod}
+          onclick={browser.prevPeriod}
         >
           <Icon
             name='caret-left'
@@ -529,7 +483,7 @@ export function EventsView() {
           type='button'
           class='ev-today-btn'
           id='ev-today-btn'
-          onclick={onTodayClick}
+          onclick={browser.jumpToToday}
         >
           Today
         </button>
@@ -538,7 +492,7 @@ export function EventsView() {
           class='ev-icon-btn sm'
           id='ev-next-btn'
           aria-label='Next period'
-          onclick={onNextPeriod}
+          onclick={browser.nextPeriod}
         >
           <Icon
             name='caret-right'
@@ -567,7 +521,7 @@ export function EventsView() {
           id='ev-tz-select'
           class='ev-tz-select'
           aria-label='Timezone'
-          onchange={onTzChange}
+          onchange={browser.changeTimezone}
         >
           {TIMEZONES.map((tz) => (
             <option value={tz.id}>{tz.label}</option>
@@ -581,7 +535,7 @@ export function EventsView() {
         id='ev-zen-btn'
         aria-label='Toggle inspector pane'
         title='Toggle inspector pane'
-        onclick={onZenClick}
+        onclick={browser.toggleZen}
       >
         <Icon
           name='corners-out'
@@ -593,7 +547,7 @@ export function EventsView() {
         type='button'
         class='ev-icon-btn ev-mobile-only'
         aria-label='Open event details'
-        onclick={openWindowAside}
+        onclick={windowBrowser.openWindowAside}
       >
         <Icon
           name='sliders-horizontal'
@@ -605,7 +559,7 @@ export function EventsView() {
         type='button'
         class='ev-primary-btn'
         id='ev-host-btn'
-        onclick={onOpenHost}
+        onclick={browser.showHostModal}
       >
         <Icon
           name='plus'
@@ -629,7 +583,7 @@ export function EventsView() {
           class='ev-aside-tab is-active'
           data-aside-tab='event'
           aria-selected='true'
-          onclick={onAsideTabClick}
+          onclick={browser.selectAsideTab}
         >
           Details
         </button>
@@ -639,7 +593,7 @@ export function EventsView() {
           class='ev-aside-tab'
           data-aside-tab='going'
           aria-selected='false'
-          onclick={onAsideTabClick}
+          onclick={browser.selectAsideTab}
         >
           <span>Going</span>
           <span
@@ -654,7 +608,7 @@ export function EventsView() {
         type='button'
         class='ev-icon-btn sm ev-mobile-only'
         aria-label='Close inspector'
-        onclick={closeWindowDrawers}
+        onclick={windowBrowser.closeWindowDrawers}
       >
         <Icon
           name='x'
@@ -674,10 +628,10 @@ export function EventsView() {
       <div
         id='ev-panel-event'
         class='ev-aside-panel'
-        onclick={onEventsClick}
-        onchange={onEventsChange}
-        oninput={onEventsInput}
-        onsubmit={onEventsSubmit}
+        onclick={browser.handleClick}
+        onchange={browser.handleChange}
+        oninput={browser.handleInput}
+        onsubmit={browser.handleSubmit}
       >
         <div class='ev-det-cover'>
           <img
@@ -692,7 +646,7 @@ export function EventsView() {
             data-lightbox-src={featured.image}
             data-lightbox-cap={featured.title}
             aria-label='Expand cover image'
-            onclick={onLightboxClick}
+            onclick={browser.openLightbox}
           >
             <Icon
               name='corners-out'
@@ -755,7 +709,7 @@ export function EventsView() {
       <div
         id='ev-panel-going'
         class='ev-aside-panel'
-        onclick={onEventsClick}
+        onclick={browser.handleClick}
         hidden
       />
     </div>
@@ -784,7 +738,7 @@ export function EventsView() {
             type='button'
             class='ev-ribbon-clear'
             id='ev-ribbon-clear-btn'
-            onclick={onResetFilters}
+            onclick={browser.resetFilters}
           >
             Clear
           </button>
@@ -804,7 +758,7 @@ export function EventsView() {
               class='ev-hero'
               id='ev-next-hero'
               data-select-event={featured.id}
-              onclick={onEventsClick}
+              onclick={browser.handleClick}
             >
               <div class='ev-hero-media'>
                 <img
@@ -872,7 +826,7 @@ export function EventsView() {
             <div
               class='ev-agenda-groups'
               id='ev-agenda-groups'
-              onclick={onEventsClick}
+              onclick={browser.handleClick}
             >
               {groupedAgenda.map((group) => (
                 <section class='ev-day-group'>
@@ -974,7 +928,7 @@ export function EventsView() {
               <button
                 type='button'
                 class='ev-ghost-btn'
-                onclick={onResetFilters}
+                onclick={browser.resetFilters}
               >
                 Reset filters
               </button>
@@ -1011,12 +965,12 @@ export function EventsView() {
             <div
               class='ev-month-grid'
               id='ev-month-grid'
-              onclick={onEventsClick}
+              onclick={browser.handleClick}
             />
             <div
               class='ev-day-strip'
               id='ev-day-strip'
-              onclick={onEventsClick}
+              onclick={browser.handleClick}
               hidden
             />
           </div>
@@ -1046,7 +1000,7 @@ export function EventsView() {
                 <div
                   class='ev-week-cols'
                   id='ev-week-cols'
-                  onclick={onEventsClick}
+                  onclick={browser.handleClick}
                 />
                 <div
                   class='ev-week-now'
@@ -1086,7 +1040,7 @@ export function EventsView() {
                   type='button'
                   class='ev-topic-btn is-active'
                   data-city='all'
-                  onclick={onCityClick}
+                  onclick={browser.selectCity}
                 >
                   All
                 </button>
@@ -1095,7 +1049,7 @@ export function EventsView() {
                     type='button'
                     class='ev-topic-btn'
                     data-city={city}
-                    onclick={onCityClick}
+                    onclick={browser.selectCity}
                   >
                     {city}
                   </button>
@@ -1137,7 +1091,7 @@ export function EventsView() {
                 <g
                   class='ev-map-pins'
                   id='ev-map-pins'
-                  onclick={onEventsClick}
+                  onclick={browser.handleClick}
                 >
                   {CITY_NAMES.map((city) => {
                     const info = CITY_COORDS[city]!
@@ -1181,7 +1135,7 @@ export function EventsView() {
             <div
               class='ev-venue-strip'
               id='ev-venue-strip'
-              onclick={onEventsClick}
+              onclick={browser.handleClick}
             />
           </div>
         </section>
@@ -1191,7 +1145,7 @@ export function EventsView() {
       <div
         class='ev-modal-scrim'
         id='ev-event-modal'
-        onclick={onBackdropClick}
+        onclick={browser.dismissModal}
         hidden
       >
         <form
@@ -1200,7 +1154,7 @@ export function EventsView() {
           role='dialog'
           aria-modal='true'
           aria-labelledby='ev-modal-title'
-          onsubmit={onEventFormSubmit}
+          onsubmit={browser.submitEventForm}
         >
           <header class='ev-modal-head'>
             <h2 id='ev-modal-title'>Host an event</h2>
@@ -1209,7 +1163,7 @@ export function EventsView() {
               class='ev-icon-btn sm'
               data-close-modal='ev-event-modal'
               aria-label='Close'
-              onclick={onCloseModal}
+              onclick={browser.closeModal}
             >
               <Icon
                 name='x'
@@ -1246,7 +1200,7 @@ export function EventsView() {
                       type='button'
                       class={`ev-format-opt${fmt === 'virtual' ? ' is-active' : ''}`}
                       data-ne-format={fmt}
-                      onclick={onNeFormatClick}
+                      onclick={browser.selectNewEventFormat}
                     >
                       <Icon
                         name={FORMAT_META[fmt].icon}
@@ -1407,7 +1361,7 @@ export function EventsView() {
               type='button'
               class='ev-ghost-btn'
               data-close-modal='ev-event-modal'
-              onclick={onCloseModal}
+              onclick={browser.closeModal}
             >
               Cancel
             </button>
@@ -1426,7 +1380,7 @@ export function EventsView() {
       <div
         class='ev-modal-scrim'
         id='ev-pass-modal'
-        onclick={onBackdropClick}
+        onclick={browser.dismissModal}
         hidden
       >
         <div
@@ -1442,7 +1396,7 @@ export function EventsView() {
               class='ev-icon-btn sm'
               data-close-modal='ev-pass-modal'
               aria-label='Close'
-              onclick={onCloseModal}
+              onclick={browser.closeModal}
             >
               <Icon
                 name='x'
@@ -1465,7 +1419,7 @@ export function EventsView() {
                 type='button'
                 class='ev-ghost-btn sm'
                 id='ev-pass-copy-btn'
-                onclick={onPassCopyClick}
+                onclick={browser.copyPassCode}
               >
                 <Icon
                   name='copy'
@@ -1484,7 +1438,7 @@ export function EventsView() {
               type='button'
               class='ev-ghost-btn'
               id='ev-pass-dl-btn'
-              onclick={onPassDlClick}
+              onclick={browser.downloadPass}
             >
               <Icon
                 name='download-simple'
@@ -1496,7 +1450,7 @@ export function EventsView() {
               type='button'
               class='ev-primary-btn'
               data-close-modal='ev-pass-modal'
-              onclick={onCloseModal}
+              onclick={browser.closeModal}
             >
               Done
             </button>
@@ -1508,7 +1462,7 @@ export function EventsView() {
       <div
         class='ev-modal-scrim'
         id='ev-room-modal'
-        onclick={onBackdropClick}
+        onclick={browser.dismissModal}
         hidden
       >
         <div
@@ -1524,7 +1478,7 @@ export function EventsView() {
               class='ev-icon-btn sm'
               data-close-modal='ev-room-modal'
               aria-label='Close'
-              onclick={onCloseModal}
+              onclick={browser.closeModal}
             >
               <Icon
                 name='x'
@@ -1553,7 +1507,7 @@ export function EventsView() {
                 class='ev-ctrl-btn'
                 id='ev-room-mic-btn'
                 aria-pressed='false'
-                onclick={onRoomMicClick}
+                onclick={browser.toggleRoomMic}
               >
                 <Icon
                   name='microphone-slash'
@@ -1566,7 +1520,7 @@ export function EventsView() {
                 class='ev-ctrl-btn'
                 id='ev-room-cam-btn'
                 aria-pressed='false'
-                onclick={onRoomCamClick}
+                onclick={browser.toggleRoomCam}
               >
                 <Icon
                   name='video-camera-slash'
@@ -1579,7 +1533,7 @@ export function EventsView() {
                 class='ev-ctrl-btn is-active'
                 id='ev-room-audio-btn'
                 aria-pressed='true'
-                onclick={onRoomAudioClick}
+                onclick={browser.toggleRoomAudio}
               >
                 <Icon
                   name='speaker-high'
@@ -1592,7 +1546,7 @@ export function EventsView() {
                 class='ev-ctrl-btn is-active'
                 id='ev-room-cap-btn'
                 aria-pressed='true'
-                onclick={onRoomCapClick}
+                onclick={browser.toggleRoomCaptions}
               >
                 <Icon
                   name='closed-captioning'
@@ -1607,7 +1561,7 @@ export function EventsView() {
               type='button'
               class='ev-ghost-btn'
               data-close-modal='ev-room-modal'
-              onclick={onCloseModal}
+              onclick={browser.closeModal}
             >
               Cancel
             </button>
@@ -1615,7 +1569,7 @@ export function EventsView() {
               type='button'
               class='ev-primary-btn'
               id='ev-room-enter-btn'
-              onclick={onRoomEnterClick}
+              onclick={browser.enterRoom}
             >
               Enter room
             </button>
@@ -1636,7 +1590,7 @@ export function EventsView() {
       <div
         class='ev-modal-scrim'
         id='ev-lightbox'
-        onclick={onBackdropClick}
+        onclick={browser.dismissModal}
         hidden
       >
         <div class='ev-lightbox-inner'>
@@ -1645,7 +1599,7 @@ export function EventsView() {
             class='ev-icon-btn ev-lb-close'
             data-close-modal='ev-lightbox'
             aria-label='Close preview'
-            onclick={onCloseModal}
+            onclick={browser.closeModal}
           >
             <Icon
               name='x'
@@ -1666,7 +1620,7 @@ export function EventsView() {
       <div
         class='ev-palette-scrim'
         id='ev-palette'
-        onclick={onBackdropClick}
+        onclick={browser.dismissModal}
         hidden
       >
         <div
@@ -1686,14 +1640,14 @@ export function EventsView() {
               placeholder='Jump to events, cities, views, or timezones…'
               aria-label='Search events'
               autoComplete='off'
-              oninput={onPaletteInput}
+              oninput={browser.filterPalette}
             />
             <kbd>ESC</kbd>
           </div>
           <div
             class='ev-pal-list'
             id='ev-pal-list'
-            onclick={onEventsClick}
+            onclick={browser.handleClick}
           />
         </div>
       </div>

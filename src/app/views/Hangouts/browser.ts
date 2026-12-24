@@ -1609,7 +1609,7 @@ function initHangouts(): void {
   requestAnimationFrame(() => hgMoveLayoutGlider(els))
 }
 
-export function onHangoutsInput(ev: Event): void {
+export function handleInput(ev: Event): void {
   const rt = activeHangouts
   const target = ev.target as HTMLInputElement | null
   if (!rt || !target) return
@@ -1630,7 +1630,7 @@ export function onHangoutsInput(ev: Event): void {
   }
 }
 
-export function onHangoutsChange(ev: Event): void {
+export function handleChange(ev: Event): void {
   const rt = activeHangouts
   const target = ev.target as HTMLInputElement | HTMLSelectElement | null
   if (!rt || !target) return
@@ -1667,7 +1667,7 @@ export function onHangoutsChange(ev: Event): void {
   }
 }
 
-export function onTimelineKeydown(ev: Event): void {
+export function seekWithKeyboard(ev: Event): void {
   const rt = activeHangouts
   if (!rt) return
   const kev = ev as KeyboardEvent
@@ -1682,7 +1682,7 @@ export function onTimelineKeydown(ev: Event): void {
   }
 }
 
-export function onHangoutsSubmit(ev: Event): void {
+export function handleSubmit(ev: Event): void {
   const rt = activeHangouts
   const form = ev.target as HTMLFormElement | null
   if (!rt || !form) return
@@ -1857,7 +1857,7 @@ export function onHangoutsSubmit(ev: Event): void {
   }
 }
 
-export function onHangoutsClick(ev: Event): void {
+export function handleClick(ev: Event): void {
   const rt = activeHangouts
   if (!rt) return
   const { root, els, state } = rt

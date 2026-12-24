@@ -2101,7 +2101,7 @@ export function initForum(): void {
   requestAnimationFrame(() => frMoveTabGlider(els))
 }
 
-export function onForumClick(event: Event): void {
+export function handleClick(event: Event): void {
   const rt = activeForum
   if (!rt) {
     return
@@ -2366,7 +2366,7 @@ export function onForumClick(event: Event): void {
   }
 }
 
-export function onForumInput(event: Event): void {
+export function handleInput(event: Event): void {
   const rt = activeForum
   if (!rt) {
     return
@@ -2385,7 +2385,7 @@ export function onForumInput(event: Event): void {
   }
 }
 
-export function onForumKeydown(event: Event): void {
+export function handleKeydown(event: Event): void {
   const rt = activeForum
   if (!rt) {
     return
@@ -2473,7 +2473,7 @@ export function onForumKeydown(event: Event): void {
   }
 }
 
-export function onForumSubmit(event: Event): void {
+export function handleSubmit(event: Event): void {
   const rt = activeForum
   if (!rt) {
     return
@@ -2534,7 +2534,7 @@ export function onForumSubmit(event: Event): void {
   frToast(`Published ${num}`)
 }
 
-export function onThreadScroll(): void {
+export function syncThreadScroll(): void {
   const rt = activeForum
   if (!rt) {
     return

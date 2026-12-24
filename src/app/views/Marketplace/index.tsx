@@ -1,36 +1,7 @@
 import { Icon } from '#ui'
-import {
-  closeWindowDrawers,
-  toggleWindowSidebar
-} from '../Window/browser.ts'
+import * as windowBrowser from '../Window/browser.ts'
 import { Window } from '../Window/index.tsx'
-import {
-  onBackdropClick,
-  onCategoryClick,
-  onCityClick,
-  onClearCompare,
-  onCloseModal,
-  onCurrencyChange,
-  onFormModeClick,
-  onFulfillmentClick,
-  onMarketChange,
-  onMarketClick,
-  onMarketSubmit,
-  onModeClick,
-  onOboFilterChange,
-  onOfferSubmit,
-  onOpenBag,
-  onOpenCompare,
-  onOpenPalette,
-  onOpenPost,
-  onOpenView,
-  onPaletteInput,
-  onPostSubmit,
-  onResetFilters,
-  onSortChange,
-  onValueFilterChange,
-  onViewTab
-} from './browser.ts'
+import * as browser from './browser.ts'
 import {
   CATEGORY_META,
   CITIES,
@@ -78,7 +49,7 @@ export function MarketplaceView() {
         type='button'
         class='mk-icon-btn sm mk-mobile-only'
         aria-label='Close marketplace sidebar'
-        onclick={closeWindowDrawers}
+        onclick={windowBrowser.closeWindowDrawers}
       >
         <Icon
           name='x'
@@ -94,7 +65,7 @@ export function MarketplaceView() {
         type='button'
         class='mk-search-trigger'
         id='mk-open-palette-btn'
-        onclick={onOpenPalette}
+        onclick={browser.openPalette}
       >
         <Icon
           name='magnifying-glass'
@@ -109,7 +80,7 @@ export function MarketplaceView() {
           type='button'
           class='mk-nav-row is-active'
           data-open-view='grid'
-          onclick={onOpenView}
+          onclick={browser.openView}
         >
           <Icon
             name='storefront'
@@ -122,7 +93,7 @@ export function MarketplaceView() {
           type='button'
           class='mk-nav-row'
           data-open-view='iso'
-          onclick={onOpenView}
+          onclick={browser.openView}
         >
           <Icon
             name='magnifying-glass'
@@ -135,7 +106,7 @@ export function MarketplaceView() {
           type='button'
           class='mk-nav-row'
           data-open-view='saved'
-          onclick={onOpenView}
+          onclick={browser.openView}
         >
           <Icon
             name='bookmark-simple'
@@ -150,7 +121,7 @@ export function MarketplaceView() {
           type='button'
           class='mk-nav-row'
           id='mk-open-bag-side'
-          onclick={onOpenBag}
+          onclick={browser.openBag}
         >
           <Icon
             name='shopping-bag'
@@ -175,7 +146,7 @@ export function MarketplaceView() {
                 class={`mk-filter-row${m.id === 'all' ? ' is-active' : ''}`}
                 data-mode={m.id}
                 aria-pressed={m.id === 'all' ? 'true' : 'false'}
-                onclick={onModeClick}
+                onclick={browser.selectMode}
               >
                 <span class={`mk-mode-dot is-${m.id}`} />
                 <span>{m.label}</span>
@@ -193,7 +164,7 @@ export function MarketplaceView() {
             type='button'
             class='mk-cat-btn is-active'
             data-category='all'
-            onclick={onCategoryClick}
+            onclick={browser.selectCategory}
           >
             All
           </button>
@@ -202,7 +173,7 @@ export function MarketplaceView() {
               type='button'
               class='mk-cat-btn'
               data-category={key}
-              onclick={onCategoryClick}
+              onclick={browser.selectCategory}
             >
               {meta.label}
             </button>
@@ -218,7 +189,7 @@ export function MarketplaceView() {
             class='mk-filter-row is-active'
             data-city='all'
             aria-pressed='true'
-            onclick={onCityClick}
+            onclick={browser.selectCity}
           >
             <Icon
               name='truck'
@@ -238,7 +209,7 @@ export function MarketplaceView() {
                 class='mk-filter-row'
                 data-city={city}
                 aria-pressed='false'
-                onclick={onCityClick}
+                onclick={browser.selectCity}
               >
                 <Icon
                   name='map-pin'
@@ -259,7 +230,7 @@ export function MarketplaceView() {
           <input
             type='checkbox'
             id='mk-flt-value'
-            onchange={onValueFilterChange}
+            onchange={browser.filterByValue}
           />
           <span>Below typical price</span>
         </label>
@@ -267,7 +238,7 @@ export function MarketplaceView() {
           <input
             type='checkbox'
             id='mk-flt-obo'
-            onchange={onOboFilterChange}
+            onchange={browser.toggleOboFilter}
           />
           <span>Open to offers / OBO</span>
         </label>
@@ -276,7 +247,7 @@ export function MarketplaceView() {
             type='button'
             class='mk-seg-mini is-active'
             data-fulfillment='all'
-            onclick={onFulfillmentClick}
+            onclick={browser.selectFulfillment}
           >
             Any
           </button>
@@ -284,7 +255,7 @@ export function MarketplaceView() {
             type='button'
             class='mk-seg-mini'
             data-fulfillment='pickup'
-            onclick={onFulfillmentClick}
+            onclick={browser.selectFulfillment}
           >
             Pickup
           </button>
@@ -292,7 +263,7 @@ export function MarketplaceView() {
             type='button'
             class='mk-seg-mini'
             data-fulfillment='digital'
-            onclick={onFulfillmentClick}
+            onclick={browser.selectFulfillment}
           >
             Digital
           </button>
@@ -304,7 +275,7 @@ export function MarketplaceView() {
           type='button'
           class='mk-foot-btn'
           id='mk-open-compare-btn'
-          onclick={onOpenCompare}
+          onclick={browser.openCompare}
           disabled
         >
           <Icon
@@ -317,7 +288,7 @@ export function MarketplaceView() {
           type='button'
           class='mk-foot-link'
           id='mk-reset-filters-btn'
-          onclick={onResetFilters}
+          onclick={browser.resetFilters}
           hidden
         >
           Reset filters
@@ -332,7 +303,7 @@ export function MarketplaceView() {
         type='button'
         class='mk-icon-btn mk-mobile-only'
         aria-label='Toggle marketplace sidebar'
-        onclick={toggleWindowSidebar}
+        onclick={windowBrowser.toggleWindowSidebar}
       >
         <Icon
           name='sidebar'
@@ -352,7 +323,7 @@ export function MarketplaceView() {
             class={`mk-view-tab${tab.id === 'grid' ? ' is-active' : ''}`}
             data-view={tab.id}
             aria-selected={tab.id === 'grid' ? 'true' : 'false'}
-            onclick={onViewTab}
+            onclick={browser.selectViewTab}
           >
             <Icon
               name={tab.icon}
@@ -373,7 +344,7 @@ export function MarketplaceView() {
           id='mk-sort-select'
           class='mk-select'
           aria-label='Sort listings'
-          onchange={onSortChange}
+          onchange={browser.sortListings}
         >
           <option value='newest'>Newest</option>
           <option value='value'>Best value</option>
@@ -390,7 +361,7 @@ export function MarketplaceView() {
           id='mk-currency-select'
           class='mk-select'
           aria-label='Currency'
-          onchange={onCurrencyChange}
+          onchange={browser.changeCurrency}
         >
           {Object.entries(CURRENCY_META).map(([code, meta]) => (
             <option value={code}>{meta.label}</option>
@@ -403,7 +374,7 @@ export function MarketplaceView() {
         class='mk-ghost-btn sm mk-bag-btn'
         id='mk-open-bag-btn'
         aria-label='Open bag'
-        onclick={onOpenBag}
+        onclick={browser.openBag}
       >
         <Icon
           name='shopping-bag'
@@ -422,7 +393,7 @@ export function MarketplaceView() {
         type='button'
         class='mk-primary-btn'
         id='mk-post-btn'
-        onclick={onOpenPost}
+        onclick={browser.showPostModal}
       >
         <Icon
           name='plus'
@@ -454,7 +425,7 @@ export function MarketplaceView() {
             type='button'
             class='mk-ribbon-clear'
             id='mk-ribbon-clear-btn'
-            onclick={onResetFilters}
+            onclick={browser.resetFilters}
           >
             Clear
           </button>
@@ -498,7 +469,7 @@ export function MarketplaceView() {
             <div
               class='mk-grid'
               id='mk-grid'
-              onclick={onMarketClick}
+              onclick={browser.handleClick}
             >
               {activeListings.map((item) => {
                 const priceInfo = assessPrice(item, 'USD')
@@ -555,21 +526,21 @@ export function MarketplaceView() {
             <div
               class='mk-ledger'
               id='mk-ledger'
-              onclick={onMarketClick}
+              onclick={browser.handleClick}
               hidden
             />
 
             <div
               class='mk-iso-list'
               id='mk-iso-list'
-              onclick={onMarketClick}
+              onclick={browser.handleClick}
               hidden
             />
 
             <div
               class='mk-saved-view'
               id='mk-saved-view'
-              onclick={onMarketClick}
+              onclick={browser.handleClick}
               hidden
             />
 
@@ -587,7 +558,7 @@ export function MarketplaceView() {
               <button
                 type='button'
                 class='mk-ghost-btn'
-                onclick={onResetFilters}
+                onclick={browser.resetFilters}
               >
                 Reset filters
               </button>
@@ -598,8 +569,8 @@ export function MarketplaceView() {
           <div
             class='mk-detail-wrap'
             id='mk-detail-wrap'
-            onclick={onMarketClick}
-            onsubmit={onMarketSubmit}
+            onclick={browser.handleClick}
+            onsubmit={browser.handleSubmit}
             hidden
           />
         </section>
@@ -609,7 +580,7 @@ export function MarketplaceView() {
       <div
         class='mk-drawer-scrim'
         id='mk-bag-drawer'
-        onclick={onBackdropClick}
+        onclick={browser.dismissModal}
         hidden
       >
         <aside
@@ -625,7 +596,7 @@ export function MarketplaceView() {
               class='mk-icon-btn sm'
               data-close-modal='mk-bag-drawer'
               aria-label='Close bag'
-              onclick={onCloseModal}
+              onclick={browser.closeModal}
             >
               <Icon
                 name='x'
@@ -636,8 +607,8 @@ export function MarketplaceView() {
           <div
             class='mk-drawer-body'
             id='mk-bag-body'
-            onclick={onMarketClick}
-            onchange={onMarketChange}
+            onclick={browser.handleClick}
+            onchange={browser.handleChange}
           />
         </aside>
       </div>
@@ -646,7 +617,7 @@ export function MarketplaceView() {
       <div
         class='mk-modal-scrim'
         id='mk-post-modal'
-        onclick={onBackdropClick}
+        onclick={browser.dismissModal}
         hidden
       >
         <form
@@ -655,7 +626,7 @@ export function MarketplaceView() {
           role='dialog'
           aria-modal='true'
           aria-labelledby='mk-post-title'
-          onsubmit={onPostSubmit}
+          onsubmit={browser.submitListing}
         >
           <header class='mk-modal-head'>
             <h2 id='mk-post-title'>Post a listing</h2>
@@ -664,7 +635,7 @@ export function MarketplaceView() {
               class='mk-icon-btn sm'
               data-close-modal='mk-post-modal'
               aria-label='Close'
-              onclick={onCloseModal}
+              onclick={browser.closeModal}
             >
               <Icon
                 name='x'
@@ -698,7 +669,7 @@ export function MarketplaceView() {
                     type='button'
                     class={`mk-mode-opt${m === 'sale' ? ' is-active' : ''}`}
                     data-f-mode={m}
-                    onclick={onFormModeClick}
+                    onclick={browser.selectFormMode}
                   >
                     {MODE_META[m].short}
                   </button>
@@ -825,7 +796,7 @@ export function MarketplaceView() {
               type='button'
               class='mk-ghost-btn'
               data-close-modal='mk-post-modal'
-              onclick={onCloseModal}
+              onclick={browser.closeModal}
             >
               Cancel
             </button>
@@ -844,7 +815,7 @@ export function MarketplaceView() {
       <div
         class='mk-modal-scrim'
         id='mk-offer-modal'
-        onclick={onBackdropClick}
+        onclick={browser.dismissModal}
         hidden
       >
         <form
@@ -853,7 +824,7 @@ export function MarketplaceView() {
           role='dialog'
           aria-modal='true'
           aria-labelledby='mk-offer-title'
-          onsubmit={onOfferSubmit}
+          onsubmit={browser.submitOffer}
         >
           <header class='mk-modal-head'>
             <h2 id='mk-offer-title'>Make an offer</h2>
@@ -862,7 +833,7 @@ export function MarketplaceView() {
               class='mk-icon-btn sm'
               data-close-modal='mk-offer-modal'
               aria-label='Close'
-              onclick={onCloseModal}
+              onclick={browser.closeModal}
             >
               <Icon
                 name='x'
@@ -903,7 +874,7 @@ export function MarketplaceView() {
               type='button'
               class='mk-ghost-btn'
               data-close-modal='mk-offer-modal'
-              onclick={onCloseModal}
+              onclick={browser.closeModal}
             >
               Cancel
             </button>
@@ -921,7 +892,7 @@ export function MarketplaceView() {
       <div
         class='mk-modal-scrim'
         id='mk-compare-modal'
-        onclick={onBackdropClick}
+        onclick={browser.dismissModal}
         hidden
       >
         <div
@@ -937,7 +908,7 @@ export function MarketplaceView() {
               class='mk-icon-btn sm'
               data-close-modal='mk-compare-modal'
               aria-label='Close'
-              onclick={onCloseModal}
+              onclick={browser.closeModal}
             >
               <Icon
                 name='x'
@@ -948,14 +919,14 @@ export function MarketplaceView() {
           <div
             class='mk-modal-body mk-compare-body'
             id='mk-compare-body'
-            onclick={onMarketClick}
+            onclick={browser.handleClick}
           />
           <footer class='mk-modal-foot'>
             <button
               type='button'
               class='mk-ghost-btn'
               id='mk-clear-compare-btn'
-              onclick={onClearCompare}
+              onclick={browser.clearCompare}
             >
               Clear selection
             </button>
@@ -963,7 +934,7 @@ export function MarketplaceView() {
               type='button'
               class='mk-primary-btn'
               data-close-modal='mk-compare-modal'
-              onclick={onCloseModal}
+              onclick={browser.closeModal}
             >
               Done
             </button>
@@ -984,7 +955,7 @@ export function MarketplaceView() {
       <div
         class='mk-palette-scrim'
         id='mk-palette'
-        onclick={onBackdropClick}
+        onclick={browser.dismissModal}
         hidden
       >
         <div
@@ -1004,14 +975,14 @@ export function MarketplaceView() {
               placeholder='Search items, flaws, cities, or actions…'
               aria-label='Search marketplace'
               autoComplete='off'
-              oninput={onPaletteInput}
+              oninput={browser.filterPalette}
             />
             <kbd>ESC</kbd>
           </div>
           <div
             class='mk-pal-list'
             id='mk-pal-list'
-            onclick={onMarketClick}
+            onclick={browser.handleClick}
           />
         </div>
       </div>

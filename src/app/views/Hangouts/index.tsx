@@ -1,12 +1,6 @@
 import { Icon } from '#ui'
 import { Window } from '../Window/index.tsx'
-import {
-  onHangoutsChange,
-  onHangoutsClick,
-  onHangoutsInput,
-  onHangoutsSubmit,
-  onTimelineKeydown
-} from './browser.ts'
+import * as browser from './browser.ts'
 import {
   CURRENT_USER_ID,
   INITIAL_ROOMS,
@@ -283,10 +277,10 @@ export function HangoutsView() {
         data-admin='false'
         data-zen='false'
         data-compact='false'
-        onclick={onHangoutsClick}
-        oninput={onHangoutsInput}
-        onchange={onHangoutsChange}
-        onsubmit={onHangoutsSubmit}
+        onclick={browser.handleClick}
+        oninput={browser.handleInput}
+        onchange={browser.handleChange}
+        onsubmit={browser.handleSubmit}
       >
         <div
           id='hangouts-payload'
@@ -742,7 +736,7 @@ export function HangoutsView() {
                   aria-valuemin={0}
                   aria-valuemax={initialRoom.durationSec}
                   aria-valuenow={initialRoom.elapsedSec}
-                  onkeydown={onTimelineKeydown}
+                  onkeydown={browser.seekWithKeyboard}
                 >
                   <div
                     class='hg-tl-fill'

@@ -187,7 +187,7 @@ function syncSavedUI(): void {
   }
 }
 
-export function onSavedListClick(event: Event): void {
+export function handleSavedList(event: Event): void {
   const btn = (event.target as Element | null)?.closest<HTMLElement>(
     '[data-remove-saved]'
   )
@@ -249,7 +249,7 @@ function hideMemberPop(): void {
   }
 }
 
-export function onFilterTabClick(event: Event): void {
+export function selectFilterTab(event: Event): void {
   const btn = event.currentTarget as HTMLButtonElement
   const tabsWrap = document.getElementById('home-tabs')
 
@@ -271,16 +271,16 @@ export function onFilterTabClick(event: Event): void {
   requestAnimationFrame(moveGlider)
 }
 
-export function onFilterInput(): void {
+export function filterFeed(): void {
   applyFilters()
 }
 
-export function onBriefClick(): void {
+export function toggleBrief(): void {
   playPlayer({ track: 0 })
   showShellToast('Playing morning briefing')
 }
 
-export function onRsvpClick(): void {
+export function toggleRsvp(): void {
   rsvped = !rsvped
 
   try {
@@ -293,7 +293,7 @@ export function onRsvpClick(): void {
   )
 }
 
-export function onAsideTabClick(event: Event): void {
+export function selectAsideTab(event: Event): void {
   const btn = event.currentTarget as HTMLButtonElement
   const tab = btn.dataset.asideTab
   const catchupPanel = document.getElementById('ha-panel-catchup')
@@ -318,7 +318,7 @@ export function onAsideTabClick(event: Event): void {
   }
 }
 
-export function onClearCatchupClick(): void {
+export function clearCatchup(): void {
   for (const el of document.querySelectorAll<HTMLElement>(
     '.catchup-item'
   )) {
@@ -332,14 +332,14 @@ export function onClearCatchupClick(): void {
   showShellToast('All caught up')
 }
 
-export function onPlayClick(event: Event): void {
+export function playTrack(event: Event): void {
   const btn = event.currentTarget as HTMLElement
 
   playPlayer({ track: Number(btn.dataset.homePlay) || 0 })
   showShellToast('Playing in dock')
 }
 
-export function onSaveClick(event: Event): void {
+export function toggleSaved(event: Event): void {
   const btn = event.currentTarget as HTMLElement
   const id = btn.dataset.homeSave
 
@@ -359,7 +359,7 @@ export function onSaveClick(event: Event): void {
   syncSavedUI()
 }
 
-export function onDoneCatchupClick(event: Event): void {
+export function markCatchupDone(event: Event): void {
   const btn = event.currentTarget as HTMLElement
   const id = btn.dataset.doneCatchup
 
@@ -373,7 +373,7 @@ export function onDoneCatchupClick(event: Event): void {
   showShellToast('Marked done')
 }
 
-export function onMemberClick(event: Event): void {
+export function openMemberCard(event: Event): void {
   event.stopPropagation()
 
   const memberBtn = event.currentTarget as HTMLElement
@@ -440,7 +440,7 @@ export function onMemberClick(event: Event): void {
   } catch {}
 }
 
-export async function onMemberPopClick(event: Event): Promise<void> {
+export async function handleMemberCard(event: Event): Promise<void> {
   const btn = (event.target as Element | null)?.closest<HTMLElement>(
     '[data-copy-handle]'
   )

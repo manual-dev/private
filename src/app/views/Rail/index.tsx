@@ -1,10 +1,6 @@
 import { Icon } from '#ui'
 import { ThemePicker } from '../ThemePicker'
-import {
-  emitRailAction,
-  hideTooltip,
-  showTooltip
-} from './browser.ts'
+import * as browser from './browser.ts'
 
 export type AppId =
   | 'home'
@@ -191,10 +187,10 @@ export function Rail({
           data-active={activeApp === 'home' ? 'true' : undefined}
           aria-current={activeApp === 'home' ? 'page' : undefined}
           aria-label='Home'
-          onpointerover={showTooltip}
-          onpointerout={hideTooltip}
-          onfocus={showTooltip}
-          onblur={hideTooltip}
+          onpointerover={browser.showTooltip}
+          onpointerout={browser.hideTooltip}
+          onfocus={browser.showTooltip}
+          onblur={browser.hideTooltip}
         >
           <span
             class='rail-orb'
@@ -230,10 +226,10 @@ export function Rail({
                       data-active={isActive ? 'true' : undefined}
                       aria-current={isActive ? 'page' : undefined}
                       aria-label={item.label}
-                      onpointerover={showTooltip}
-                      onpointerout={hideTooltip}
-                      onfocus={showTooltip}
-                      onblur={hideTooltip}
+                      onpointerover={browser.showTooltip}
+                      onpointerout={browser.hideTooltip}
+                      onfocus={browser.showTooltip}
+                      onblur={browser.hideTooltip}
                     >
                       <Icon
                         name={APP_ICONS[item.id]}
@@ -256,11 +252,11 @@ export function Rail({
             data-rail-label='Search'
             data-rail-key='⌘K'
             aria-label='Search'
-            onpointerover={showTooltip}
-            onpointerout={hideTooltip}
-            onfocus={showTooltip}
-            onblur={hideTooltip}
-            onclick={emitRailAction}
+            onpointerover={browser.showTooltip}
+            onpointerout={browser.hideTooltip}
+            onfocus={browser.showTooltip}
+            onblur={browser.hideTooltip}
+            onclick={browser.emitRailAction}
           >
             <Icon
               name='magnifying-glass'
@@ -277,11 +273,11 @@ export function Rail({
             data-rail-label={user.name}
             aria-expanded='false'
             aria-label={user.name}
-            onpointerover={showTooltip}
-            onpointerout={hideTooltip}
-            onfocus={showTooltip}
-            onblur={hideTooltip}
-            onclick={emitRailAction}
+            onpointerover={browser.showTooltip}
+            onpointerout={browser.hideTooltip}
+            onfocus={browser.showTooltip}
+            onblur={browser.hideTooltip}
+            onclick={browser.emitRailAction}
           >
             <img
               src={user.avatar}

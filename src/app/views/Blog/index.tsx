@@ -1,30 +1,7 @@
 import { Icon } from '#ui'
-import {
-  closeWindowDrawers,
-  toggleWindowAside
-} from '../Window/browser.ts'
+import * as windowBrowser from '../Window/browser.ts'
 import { Window } from '../Window/index.tsx'
-import {
-  onArticleScroll,
-  onBackClick,
-  onBlogClick,
-  onBlogSubmit,
-  onClearFilters,
-  onCloseComposer,
-  onComposerBackdropClick,
-  onComposerInput,
-  onComposerMode,
-  onComposerSubmit,
-  onFilterClick,
-  onOpenComposer,
-  onPickCover,
-  onSearchInput,
-  onSetLayout,
-  onSortChange,
-  onTopCopyClick,
-  onTopDeleteClick,
-  onTopSaveClick
-} from './browser.ts'
+import * as browser from './browser.ts'
 import {
   AUTHORS,
   COVER_PRESETS,
@@ -185,7 +162,7 @@ export function BlogView() {
             class='blog-tab'
             data-filter='all'
             aria-pressed='true'
-            onclick={onFilterClick}
+            onclick={browser.selectFilter}
           >
             All
           </button>
@@ -194,7 +171,7 @@ export function BlogView() {
             class='blog-tab'
             data-filter='Engineering'
             aria-pressed='false'
-            onclick={onFilterClick}
+            onclick={browser.selectFilter}
           >
             Engineering
           </button>
@@ -203,7 +180,7 @@ export function BlogView() {
             class='blog-tab'
             data-filter='Design'
             aria-pressed='false'
-            onclick={onFilterClick}
+            onclick={browser.selectFilter}
           >
             Design
           </button>
@@ -212,7 +189,7 @@ export function BlogView() {
             class='blog-tab'
             data-filter='Product'
             aria-pressed='false'
-            onclick={onFilterClick}
+            onclick={browser.selectFilter}
           >
             Product
           </button>
@@ -221,7 +198,7 @@ export function BlogView() {
             class='blog-tab'
             data-filter='Saved'
             aria-pressed='false'
-            onclick={onFilterClick}
+            onclick={browser.selectFilter}
           >
             Saved
             <span
@@ -243,7 +220,7 @@ export function BlogView() {
           type='button'
           class='blog-back-btn'
           id='blog-back-btn'
-          onclick={onBackClick}
+          onclick={browser.showIndex}
         >
           <Icon
             name='arrow-left'
@@ -273,7 +250,7 @@ export function BlogView() {
             class='blog-search-input'
             placeholder='Search posts…'
             autoComplete='off'
-            oninput={onSearchInput}
+            oninput={browser.searchPosts}
           />
         </label>
 
@@ -288,7 +265,7 @@ export function BlogView() {
             id='blog-top-copy-btn'
             aria-label='Copy link to post'
             title='Copy link'
-            onclick={onTopCopyClick}
+            onclick={browser.copyPostLink}
           >
             <Icon
               name='link'
@@ -302,7 +279,7 @@ export function BlogView() {
             aria-pressed='false'
             aria-label='Bookmark post'
             title='Bookmark post'
-            onclick={onTopSaveClick}
+            onclick={browser.toggleCurrentSave}
           >
             <Icon
               name='bookmark-simple'
@@ -315,7 +292,7 @@ export function BlogView() {
             id='blog-top-delete-btn'
             aria-label='Delete post'
             title='Delete post'
-            onclick={onTopDeleteClick}
+            onclick={browser.deleteCurrentPost}
             hidden
           >
             <Icon
@@ -329,7 +306,7 @@ export function BlogView() {
           type='button'
           class='blog-icon-btn blog-mobile-aside-btn'
           aria-label='Toggle blog sidebar'
-          onclick={toggleWindowAside}
+          onclick={windowBrowser.toggleWindowAside}
         >
           <Icon
             name='list'
@@ -341,7 +318,7 @@ export function BlogView() {
           type='button'
           class='blog-primary-btn'
           id='blog-open-composer'
-          onclick={onOpenComposer}
+          onclick={browser.showComposer}
         >
           <Icon
             name='pencil-simple'
@@ -360,7 +337,7 @@ export function BlogView() {
         type='button'
         class='blog-icon-btn sm blog-mobile-aside-btn'
         aria-label='Close sidebar'
-        onclick={closeWindowDrawers}
+        onclick={windowBrowser.closeWindowDrawers}
       >
         <Icon
           name='x'
@@ -386,7 +363,7 @@ export function BlogView() {
           <div
             class='blog-aside-list'
             id='blog-aside-saved-list'
-            onclick={onBlogClick}
+            onclick={browser.handleClick}
           >
             {savedPosts.length === 0 ? (
               <p class='blog-aside-empty'>
@@ -415,7 +392,7 @@ export function BlogView() {
           <div
             class='blog-aside-list'
             id='blog-aside-series'
-            onclick={onBlogClick}
+            onclick={browser.handleClick}
           >
             {INITIAL_SERIES.map((series) => {
               const stats = getSeriesStats(series, ordered)
@@ -442,7 +419,7 @@ export function BlogView() {
           <div
             class='blog-topic-list'
             id='blog-aside-topics'
-            onclick={onBlogClick}
+            onclick={browser.handleClick}
           >
             {tagCounts.map(({ tag, count }) => (
               <button
@@ -464,7 +441,7 @@ export function BlogView() {
           <div
             class='blog-aside-list'
             id='blog-aside-authors'
-            onclick={onBlogClick}
+            onclick={browser.handleClick}
           >
             {writers.map((author) => {
               const count = ordered.filter(
@@ -509,7 +486,7 @@ export function BlogView() {
             class='blog-aside-list'
             id='blog-toc-list'
             aria-label='Article sections'
-            onclick={onBlogClick}
+            onclick={browser.handleClick}
           />
         </section>
 
@@ -551,7 +528,7 @@ export function BlogView() {
                 type='button'
                 class='blog-text-btn'
                 id='blog-clear-filters'
-                onclick={onClearFilters}
+                onclick={browser.resetFilters}
               >
                 Clear filters
               </button>
@@ -559,7 +536,7 @@ export function BlogView() {
 
             <div
               id='blog-hero-slot'
-              onclick={onBlogClick}
+              onclick={browser.handleClick}
             >
               <section
                 class='blog-featured'
@@ -772,7 +749,7 @@ export function BlogView() {
                   id='blog-sort-select'
                   class='blog-select'
                   aria-label='Sort posts'
-                  onchange={onSortChange}
+                  onchange={browser.changeSort}
                 >
                   <option value='latest'>Latest</option>
                   <option value='popular'>Most liked</option>
@@ -791,7 +768,7 @@ export function BlogView() {
                     aria-pressed='true'
                     aria-label='List layout'
                     title='List layout'
-                    onclick={onSetLayout}
+                    onclick={browser.setLayout}
                   >
                     <Icon
                       name='rows'
@@ -805,7 +782,7 @@ export function BlogView() {
                     aria-pressed='false'
                     aria-label='Grid layout'
                     title='Grid layout'
-                    onclick={onSetLayout}
+                    onclick={browser.setLayout}
                   >
                     <Icon
                       name='grid-four'
@@ -820,7 +797,7 @@ export function BlogView() {
               class='blog-list'
               id='blog-post-list'
               data-layout='list'
-              onclick={onBlogClick}
+              onclick={browser.handleClick}
             >
               {feedPosts.map((post) => (
                 <PostRowCard post={post} />
@@ -838,7 +815,7 @@ export function BlogView() {
                 type='button'
                 class='blog-ghost-btn'
                 id='blog-empty-clear'
-                onclick={onClearFilters}
+                onclick={browser.resetFilters}
               >
                 Clear filters
               </button>
@@ -849,14 +826,14 @@ export function BlogView() {
         <div
           class='blog-stage'
           id='blog-view-article'
-          onscroll={onArticleScroll}
+          onscroll={browser.syncArticleProgress}
           hidden
         >
           <article
             class='blog-article-wrap'
             id='blog-article-mount'
-            onclick={onBlogClick}
-            onsubmit={onBlogSubmit}
+            onclick={browser.handleClick}
+            onsubmit={browser.handleSubmit}
           />
         </div>
       </Window>
@@ -864,7 +841,7 @@ export function BlogView() {
       <div
         class='blog-modal-scrim'
         id='blog-composer-modal'
-        onclick={onComposerBackdropClick}
+        onclick={browser.dismissComposer}
         hidden
       >
         <div
@@ -884,7 +861,7 @@ export function BlogView() {
                 type='button'
                 data-composer-mode='edit'
                 aria-pressed='true'
-                onclick={onComposerMode}
+                onclick={browser.switchComposerMode}
               >
                 Write
               </button>
@@ -892,7 +869,7 @@ export function BlogView() {
                 type='button'
                 data-composer-mode='preview'
                 aria-pressed='false'
-                onclick={onComposerMode}
+                onclick={browser.switchComposerMode}
               >
                 Preview
               </button>
@@ -901,7 +878,7 @@ export function BlogView() {
               type='button'
               class='blog-icon-btn sm'
               aria-label='Close composer'
-              onclick={onCloseComposer}
+              onclick={browser.hideComposer}
             >
               <Icon
                 name='x'
@@ -913,7 +890,7 @@ export function BlogView() {
           <form
             id='blog-composer-form'
             class='blog-modal-form'
-            onsubmit={onComposerSubmit}
+            onsubmit={browser.publishPost}
           >
             <div class='blog-modal-scroll'>
               <div
@@ -927,7 +904,7 @@ export function BlogView() {
                     type='text'
                     required
                     placeholder='Give your post a clear headline'
-                    oninput={onComposerInput}
+                    oninput={browser.refreshComposerStats}
                   />
                 </div>
 
@@ -994,7 +971,7 @@ export function BlogView() {
                         aria-pressed={idx === 0 ? 'true' : 'false'}
                         aria-label={preset.label}
                         title={preset.label}
-                        onclick={onPickCover}
+                        onclick={browser.chooseCover}
                       >
                         <img
                           src={preset.url}
@@ -1015,7 +992,7 @@ export function BlogView() {
                     id='blog-in-body'
                     required
                     placeholder='Start writing your post…'
-                    oninput={onComposerInput}
+                    oninput={browser.refreshComposerStats}
                   />
                 </div>
               </div>
@@ -1023,7 +1000,7 @@ export function BlogView() {
               <div
                 id='blog-composer-preview'
                 class='blog-preview-pane'
-                onclick={onBlogClick}
+                onclick={browser.handleClick}
                 hidden
               />
             </div>
@@ -1039,7 +1016,7 @@ export function BlogView() {
                 <button
                   type='button'
                   class='blog-ghost-btn'
-                  onclick={onCloseComposer}
+                  onclick={browser.hideComposer}
                 >
                   Cancel
                 </button>

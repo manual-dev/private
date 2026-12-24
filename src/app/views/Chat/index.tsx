@@ -1,12 +1,6 @@
 import { Icon } from '#ui'
 import { Window } from '../Window/index.tsx'
-import {
-  onChatChange,
-  onChatClick,
-  onChatInput,
-  onChatKeydown,
-  onChatSubmit
-} from './browser.ts'
+import * as browser from './browser.ts'
 import {
   CURRENT_USER_ID,
   EMOJI_CATS,
@@ -427,11 +421,11 @@ export function ChatView() {
         data-panel='open'
         data-huddle='false'
         data-density='balanced'
-        onclick={onChatClick}
-        oninput={onChatInput}
-        onchange={onChatChange}
-        onkeydown={onChatKeydown}
-        onsubmit={onChatSubmit}
+        onclick={browser.handleClick}
+        oninput={browser.handleInput}
+        onchange={browser.handleChange}
+        onkeydown={browser.handleKeydown}
+        onsubmit={browser.handleSubmit}
       >
         <div
           id='chat-payload'

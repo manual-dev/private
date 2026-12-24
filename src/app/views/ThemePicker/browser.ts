@@ -119,7 +119,7 @@ function restoreScrollPosition(scrollEl: HTMLElement | null): void {
   }
 }
 
-export function onPanelToggle(event: Event): void {
+export function syncPanelToggle(event: Event): void {
   const panel = event.currentTarget as HTMLElement
   const search = panel.querySelector<HTMLInputElement>('.tp-search')
   const scrollEl = panel.querySelector<HTMLElement>('.tp-scroll')
@@ -152,7 +152,7 @@ export function onPanelToggle(event: Event): void {
   }
 }
 
-export function onFilterChange(): void {
+export function filterThemes(): void {
   const panel = getPanel()
 
   if (panel) {
@@ -160,7 +160,7 @@ export function onFilterChange(): void {
   }
 }
 
-export function onScroll(event: Event): void {
+export function scheduleScrollSave(event: Event): void {
   const panel = getPanel()
   const scrollEl = event.currentTarget as HTMLElement
 
@@ -178,7 +178,7 @@ export function onScroll(event: Event): void {
   }, SCROLL_SAVE_DELAY_MS)
 }
 
-export function onScrollEnd(event: Event): void {
+export function persistScrollNow(event: Event): void {
   const panel = getPanel()
 
   if (!panel?.matches(':popover-open')) {

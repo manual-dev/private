@@ -1186,7 +1186,7 @@ function resetMarketFilters(root: HTMLElement, state: MarketState): void {
   renderAll(root, state)
 }
 
-export function onOpenPalette(): void {
+export function openPalette(): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   const pal = el(root, 'mk-palette')
@@ -1200,7 +1200,7 @@ export function onOpenPalette(): void {
   }
 }
 
-export function onOpenView(ev: Event): void {
+export function openView(ev: Event): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   const btn = ev.currentTarget as HTMLElement | null
@@ -1209,7 +1209,7 @@ export function onOpenView(ev: Event): void {
   renderAll(root, state)
 }
 
-export function onViewTab(ev: Event): void {
+export function selectViewTab(ev: Event): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   const btn = ev.currentTarget as HTMLElement | null
@@ -1218,7 +1218,7 @@ export function onViewTab(ev: Event): void {
   renderAll(root, state)
 }
 
-export function onOpenBag(): void {
+export function openBag(): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   renderBagDrawer(root, state)
@@ -1226,7 +1226,7 @@ export function onOpenBag(): void {
   if (drawer) drawer.hidden = false
 }
 
-export function onModeClick(ev: Event): void {
+export function selectMode(ev: Event): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   const btn = ev.currentTarget as HTMLElement | null
@@ -1238,7 +1238,7 @@ export function onModeClick(ev: Event): void {
   renderAll(root, state)
 }
 
-export function onCategoryClick(ev: Event): void {
+export function selectCategory(ev: Event): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   const btn = ev.currentTarget as HTMLElement | null
@@ -1249,7 +1249,7 @@ export function onCategoryClick(ev: Event): void {
   renderAll(root, state)
 }
 
-export function onCityClick(ev: Event): void {
+export function selectCity(ev: Event): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   const btn = ev.currentTarget as HTMLElement | null
@@ -1259,7 +1259,7 @@ export function onCityClick(ev: Event): void {
   renderAll(root, state)
 }
 
-export function onFulfillmentClick(ev: Event): void {
+export function selectFulfillment(ev: Event): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   const btn = ev.currentTarget as HTMLElement | null
@@ -1270,7 +1270,7 @@ export function onFulfillmentClick(ev: Event): void {
   renderAll(root, state)
 }
 
-export function onValueFilterChange(ev: Event): void {
+export function filterByValue(ev: Event): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   state.belowTypicalOnly = Boolean(
@@ -1280,7 +1280,7 @@ export function onValueFilterChange(ev: Event): void {
   renderAll(root, state)
 }
 
-export function onOboFilterChange(ev: Event): void {
+export function toggleOboFilter(ev: Event): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   state.oboOnly = Boolean(
@@ -1290,12 +1290,12 @@ export function onOboFilterChange(ev: Event): void {
   renderAll(root, state)
 }
 
-export function onOpenCompare(): void {
+export function openCompare(): void {
   if (!activeMarket) return
   openCompareModal(activeMarket.root, activeMarket.state)
 }
 
-export function onClearCompare(): void {
+export function clearCompare(): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   state.compareIds = []
@@ -1304,12 +1304,12 @@ export function onClearCompare(): void {
   renderAll(root, state, false)
 }
 
-export function onResetFilters(): void {
+export function resetFilters(): void {
   if (!activeMarket) return
   resetMarketFilters(activeMarket.root, activeMarket.state)
 }
 
-export function onSortChange(ev: Event): void {
+export function sortListings(ev: Event): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   const target = ev.currentTarget as HTMLSelectElement | null
@@ -1318,7 +1318,7 @@ export function onSortChange(ev: Event): void {
   renderAll(root, state, false)
 }
 
-export function onCurrencyChange(ev: Event): void {
+export function changeCurrency(ev: Event): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   const target = ev.currentTarget as HTMLSelectElement | null
@@ -1328,12 +1328,12 @@ export function onCurrencyChange(ev: Event): void {
   renderAll(root, state, false)
 }
 
-export function onOpenPost(): void {
+export function showPostModal(): void {
   if (!activeMarket) return
   openPostModal(activeMarket.root, activeMarket.state)
 }
 
-export function onBackdropClick(ev: Event): void {
+export function dismissModal(ev: Event): void {
   const target = ev.target as HTMLElement | null
   if (
     target &&
@@ -1345,14 +1345,14 @@ export function onBackdropClick(ev: Event): void {
   }
 }
 
-export function onCloseModal(ev: Event): void {
+export function closeModal(ev: Event): void {
   if (!activeMarket) return
   const btn = ev.currentTarget as HTMLElement | null
   const m = el(activeMarket.root, btn?.dataset.closeModal ?? '')
   if (m) m.hidden = true
 }
 
-export function onFormModeClick(ev: Event): void {
+export function selectFormMode(ev: Event): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   const btn = ev.currentTarget as HTMLElement | null
@@ -1360,20 +1360,20 @@ export function onFormModeClick(ev: Event): void {
   syncFormMode(root, state)
 }
 
-export function onPaletteInput(): void {
+export function filterPalette(): void {
   if (!activeMarket) return
   activeMarket.state.palIdx = 0
   renderPalette(activeMarket.root, activeMarket.state)
 }
 
-export function onSelectItem(ev: Event): void {
+export function selectItem(ev: Event): void {
   if (!activeMarket) return
   const elTarget = ev.currentTarget as HTMLElement | null
   const id = elTarget?.dataset.selectItem ?? ''
   if (id) openListingDetail(activeMarket.root, activeMarket.state, id)
 }
 
-export function onPostSubmit(ev: Event): void {
+export function submitListing(ev: Event): void {
   if (!activeMarket) return
   const { root, state, baseListings } = activeMarket
   ev.preventDefault()
@@ -1479,7 +1479,7 @@ export function onPostSubmit(ev: Event): void {
   renderAll(root, state)
 }
 
-export function onOfferSubmit(ev: Event): void {
+export function submitOffer(ev: Event): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   ev.preventDefault()
@@ -1509,7 +1509,7 @@ export function onOfferSubmit(ev: Event): void {
   renderAll(root, state, false)
 }
 
-export function onMarketClick(ev: Event): void {
+export function handleClick(ev: Event): void {
   if (!activeMarket) return
   const { root, state, baseListings } = activeMarket
   const target = ev.target as HTMLElement | null
@@ -1699,7 +1699,7 @@ export function onMarketClick(ev: Event): void {
   }
 }
 
-export function onMarketChange(ev: Event): void {
+export function handleChange(ev: Event): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   const target = ev.target as HTMLSelectElement | null
@@ -1715,7 +1715,7 @@ export function onMarketChange(ev: Event): void {
   }
 }
 
-export function onMarketSubmit(ev: Event): void {
+export function handleSubmit(ev: Event): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   const form = ev.target as HTMLFormElement | null
