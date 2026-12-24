@@ -167,7 +167,7 @@ export const MEMBERS: Record<string, SocialMember> = {
     online: true,
     illustrated: true,
     following: false,
-    bio: 'Curating the weekly Journal digest, slow reads, and community salons.',
+    bio: 'Curating the weekly Blog digest, slow reads, and community salons.',
     location: 'Kyoto',
     joined: 'May 2024',
     followers: 356,
@@ -266,7 +266,7 @@ export const COMPOSER_PHOTO_PRESETS: ComposerPhotoPreset[] = [
 export const TRENDING_TOPICS: TrendingTopic[] = [
   { tag: 'themes', category: 'Release', posts: 42, trend: 94 },
   { tag: 'design-systems', category: 'Craft', posts: 28, trend: 78 },
-  { tag: 'studio', category: 'Journal', posts: 19, trend: 62 },
+  { tag: 'studio', category: 'Blog', posts: 19, trend: 62 },
   { tag: 'typography', category: 'Craft', posts: 16, trend: 55 },
   { tag: 'photography', category: 'Gallery', posts: 14, trend: 49 },
   { tag: 'changelog', category: 'Platform', posts: 11, trend: 38 }
@@ -336,7 +336,7 @@ export const SOCIAL_POSTS: SocialPost[] = [
         id: 'r-themes-1',
         authorId: 'maya',
         time: '2h',
-        text: 'Broadsheet on long Journal reads is genuinely my new default. Zero eye strain.'
+        text: 'Broadsheet on long Blog reads is genuinely my new default. Zero eye strain.'
       },
       {
         id: 'r-themes-2',
@@ -388,7 +388,7 @@ export const SOCIAL_POSTS: SocialPost[] = [
     id: 'p-tokens',
     authorId: 'daniel',
     time: '1h',
-    text: 'Replaced every hard-coded hover alpha across Forum, Chat, and Journal with a single color-mix() surface recipe. Light #themes stopped looking washed out immediately. #changelog #design-systems',
+    text: 'Replaced every hard-coded hover alpha across Forum, Chat, and Blog with a single color-mix() surface recipe. Light #themes stopped looking washed out immediately. #changelog #design-systems',
     likes: 63,
     reposts: 24,
     defaultReposted: true,
@@ -507,15 +507,15 @@ export const SOCIAL_POSTS: SocialPost[] = [
     ]
   },
   {
-    id: 'p-journal-link',
+    id: 'p-blog-link',
     authorId: 'maya',
     time: '9h',
-    text: 'New essay is live in Journal — covers our contrast floor, why rail icons never pulse unnecessarily, and how @tlind tests dark/light #themes side by side. #typography',
+    text: 'New post is live on the Blog — covers our contrast floor, why rail icons never pulse unnecessarily, and how @tlind tests dark/light #themes side by side. #typography',
     likes: 76,
     reposts: 21,
     link: {
-      href: '/journal',
-      domain: 'journal · essay',
+      href: '/blog',
+      domain: 'blog · post',
       title: 'Quiet interfaces and the discipline of one accent',
       excerpt:
         'A field guide to building dense creative tools that still breathe across fifty-nine color presets without turning every toolbar into a rainbow.',

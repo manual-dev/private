@@ -6,7 +6,7 @@ export type AppId =
   | 'forum'
   | 'chat'
   | 'social'
-  | 'journal'
+  | 'blog'
   | 'events'
   | 'hangouts'
   | 'wiki'
@@ -57,9 +57,9 @@ export const TOP_NAV: NavItem[] = [
     shortcut: '3'
   },
   {
-    id: 'journal',
-    label: 'Journal',
-    href: '/journal',
+    id: 'blog',
+    label: 'Blog',
+    href: '/blog',
     group: 'gather',
     shortcut: '4'
   },
@@ -121,7 +121,7 @@ const APP_ICONS: Record<NavItem['id'], string> = {
   forum: 'chat-text',
   chat: 'chats',
   social: 'broadcast',
-  journal: 'notebook',
+  blog: 'article',
   events: 'calendar-dots',
   hangouts: 'video-conference',
   wiki: 'graph',

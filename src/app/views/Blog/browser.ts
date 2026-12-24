@@ -1,0 +1,1423 @@
+import {
+  countWords,
+  estimateReadMin,
+  filterPosts,
+  getAdjacentPosts,
+  getRelatedPosts,
+  getSeriesStats,
+  getTagCounts,
+  slugify,
+  sortPosts
+} from './data.ts'
+
+import type {
+  BlogAuthor,
+  BlogBlock,
+  BlogCategory,
+  BlogComment,
+  BlogFilter,
+  BlogInitialPayload,
+  BlogLayout,
+  BlogPost,
+  BlogSeries,
+  BlogSort
+} from './data.ts'
+
+const STORAGE_KEY = 'blog_state_v1'
+const DEFAULT_COVER =
+  'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=1400&q=84'
+const DEFAULT_COVER_ALT =
+  'Warm sunlit studio interior with timber shadows'
+const PARA_SPLIT_RE = /\n{2,}/
+const HEADING_PREFIX_RE = /^##\s+/
+const QUOTE_PREFIX_RE = /^>\s+/
+const LIST_LINE_RE = /^[-*]\s+/
+const CODE_FENCE_RE = /^```([a-z0-9_-]*)\n([\s\S]*?)\n?```$/i
+const TAG_SPLIT_RE = /[,\s#]+/
+
+interface BlogPersistedState {
+  posts: BlogPost[]
+  likedPostIds: string[]
+  likedCommentIds: string[]
+  layout: BlogLayout
+}
+
+interface BlogRuntime {
+  root: HTMLElement
+  currentUserId: string
+  authors: Record<string, BlogAuthor>
+  series: BlogSeries[]
+  state: BlogPersistedState
+  view: 'index' | 'article'
+  activePostId: string | null
+  filter: BlogFilter
+  sort: BlogSort
+  query: string
+  activeTag: string | null
+  activeSeriesId: string | null
+  activeAuthorId: string | null
+  selectedCoverUrl: string
+  selectedCoverAlt: string
+  toastTimer: number | null
+  scrollRaf: number | null
+  signal: AbortSignal
+}
+
+let activeController: AbortController | null = null
+let navBound = false
+
+function esc(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
+function loadPayload(root: HTMLElement): BlogInitialPayload | null {
+  const raw = root.dataset.init
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) as BlogInitialPayload
+  } catch {
+    return null
+  }
+}
+
+function loadState(seedPosts: BlogPost[]): BlogPersistedState {
+  const fallback: BlogPersistedState = {
+    posts: seedPosts.map((p) => ({
+      ...p,
+      tags: p.tags.slice(),
+      blocks: p.blocks.slice(),
+      comments: p.comments.map((c) => ({ ...c }))
+    })),
+    likedPostIds: [],
+    likedCommentIds: [],
+    layout: 'list'
+  }
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return fallback
+    const parsed = JSON.parse(raw) as Partial<BlogPersistedState>
+    if (!Array.isArray(parsed.posts) || parsed.posts.length === 0) {
+      return fallback
+    }
+    return {
+      posts: parsed.posts,
+      likedPostIds: Array.isArray(parsed.likedPostIds)
+        ? parsed.likedPostIds
+        : [],
+      likedCommentIds: Array.isArray(parsed.likedCommentIds)
+        ? parsed.likedCommentIds
+        : [],
+      layout: parsed.layout === 'grid' ? 'grid' : 'list'
+    }
+  } catch {
+    return fallback
+  }
+}
+
+function saveState(state: BlogPersistedState): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+  } catch {}
+}
+
+function parseDraftBlocks(raw: string): BlogBlock[] {
+  const chunks = raw
+    .trim()
+    .split(PARA_SPLIT_RE)
+    .map((c) => c.trim())
+    .filter(Boolean)
+
+  return chunks.map((chunk, i) => {
+    const id = `blk-${i}`
+    const fence = CODE_FENCE_RE.exec(chunk)
+    if (fence) {
+      return {
+        id,
+        type: 'code',
+        lang: fence[1] || 'text',
+        filename: fence[1] ? `snippet.${fence[1]}` : 'snippet',
+        text: fence[2].trimEnd()
+      }
+    }
+    if (HEADING_PREFIX_RE.test(chunk)) {
+      return {
+        id,
+        type: 'h2',
+        text: chunk.replace(HEADING_PREFIX_RE, '').trim()
+      }
+    }
+    if (QUOTE_PREFIX_RE.test(chunk)) {
+      return {
+        id,
+        type: 'quote',
+        text: chunk.replace(QUOTE_PREFIX_RE, '').trim()
+      }
+    }
+    const lines = chunk.split('\n').map((l) => l.trim())
+    if (
+      lines.length > 0 &&
+      lines.every((l) => LIST_LINE_RE.test(l))
+    ) {
+      return {
+        id,
+        type: 'ul',
+        items: lines.map((l) => l.replace(LIST_LINE_RE, '').trim())
+      }
+    }
+    return { id, type: 'p', text: chunk }
+  })
+}
+
+function renderBlockHtml(block: BlogBlock): string {
+  switch (block.type) {
+    case 'p':
+      return `<p>${esc(block.text)}</p>`
+    case 'h2':
+      return `<h2 id='sec-${esc(block.id)}'>${esc(block.text)}</h2>`
+    case 'quote': {
+      const cite = block.cite ? `<cite>${esc(block.cite)}</cite>` : ''
+      return `<blockquote>${esc(block.text)}${cite}</blockquote>`
+    }
+    case 'ul':
+      return `<ul>${block.items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`
+    case 'callout':
+      return `<div class='blog-callout'><strong>${esc(block.title)}</strong>${esc(block.text)}</div>`
+    case 'code': {
+      const label = esc(block.filename || block.lang || 'code')
+      return `<div class='blog-code-block'><div class='blog-code-head'><span>${label}</span><button type='button' class='blog-code-copy' data-copy-code='${esc(block.id)}'>Copy</button></div><pre><code id='code-${esc(block.id)}'>${esc(block.text)}</code></pre></div>`
+    }
+  }
+}
+
+function iconBookmarkSvg(): string {
+  return `<svg width='15' height='15' viewBox='0 0 256 256' fill='currentColor' aria-hidden='true'><path d='M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Zm0,177.57-51.77-32.35a8,8,0,0,0-8.48,0L72,209.57V48H184Z'/></svg>`
+}
+
+function iconHeartSvg(): string {
+  return `<svg width='13' height='13' viewBox='0 0 256 256' fill='currentColor' aria-hidden='true'><path d='M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z'/></svg>`
+}
+
+function iconCommentSvg(): string {
+  return `<svg width='13' height='13' viewBox='0 0 256 256' fill='currentColor' aria-hidden='true'><path d='M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z'/></svg>`
+}
+
+function getActivePost(rt: BlogRuntime): BlogPost | null {
+  if (!rt.activePostId) return null
+  return rt.state.posts.find((p) => p.id === rt.activePostId) ?? null
+}
+
+function getAuthor(rt: BlogRuntime, authorId: string): BlogAuthor {
+  return (
+    rt.authors[authorId] ??
+    rt.authors[rt.currentUserId] ??
+    Object.values(rt.authors)[0]
+  )
+}
+
+function showToast(rt: BlogRuntime, message: string): void {
+  const el = document.getElementById('blog-toast')
+  if (!el) return
+  el.textContent = message
+  el.hidden = false
+  if (rt.toastTimer !== null) window.clearTimeout(rt.toastTimer)
+  rt.toastTimer = window.setTimeout(() => {
+    el.hidden = true
+    rt.toastTimer = null
+  }, 2400)
+}
+
+function syncUrl(slug: string | null, replace = false): void {
+  const url = new URL(location.href)
+  if (slug) url.searchParams.set('post', slug)
+  else url.searchParams.delete('post')
+  const next = `${url.pathname}${url.search}${url.hash}`
+  if (
+    next === `${location.pathname}${location.search}${location.hash}`
+  ) {
+    return
+  }
+  if (replace) history.replaceState({ blogPost: slug }, '', next)
+  else history.pushState({ blogPost: slug }, '', next)
+}
+
+function renderCardFoot(
+  rt: BlogRuntime,
+  post: BlogPost,
+  showComments = true
+): string {
+  const author = getAuthor(rt, post.authorId)
+  const avatarCls = `blog-avatar xs ${author.illustrated ? 'is-illus' : ''}`
+  const commentStat = showComments
+    ? `<span class='blog-stat'>${iconCommentSvg()}${post.comments.length}</span>`
+    : ''
+  return `<div class='blog-card-foot'>
+    <button type='button' class='blog-author-btn' data-pick-author='${esc(author.id)}'>
+      <img src='${esc(author.avatar)}' alt='' referrerpolicy='no-referrer' class='${avatarCls}' />
+      <span>${esc(author.name)}</span>
+    </button>
+    <span class='blog-foot-spacer'></span>
+    <span class='blog-stat'>${iconHeartSvg()}${post.likes}</span>
+    ${commentStat}
+    <button type='button' class='blog-icon-btn sm' data-toggle-save='${esc(post.id)}' aria-pressed='${post.saved ? 'true' : 'false'}' aria-label='${post.saved ? 'Remove bookmark' : 'Bookmark post'}'>
+      ${iconBookmarkSvg()}
+    </button>
+  </div>`
+}
+
+function renderPostRow(rt: BlogRuntime, post: BlogPost): string {
+  const series = post.seriesId
+    ? rt.series.find((s) => s.id === post.seriesId)
+    : undefined
+  const seriesPart = series
+    ? `<span class='blog-meta-sep' aria-hidden='true'>·</span><span>${esc(series.title)} Pt ${post.seriesPart ?? 1}</span>`
+    : ''
+
+  return `<article class='blog-row' data-post-card='${esc(post.id)}'>
+    <button type='button' class='blog-row-thumb' data-open-post='${esc(post.id)}' aria-label='Read ${esc(post.title)}'>
+      <img src='${esc(post.image)}' alt='${esc(post.alt)}' referrerpolicy='no-referrer' loading='lazy' />
+    </button>
+    <div class='blog-row-body'>
+      <div class='blog-meta'>
+        <span class='blog-meta-cat'>${esc(post.category)}</span>
+        ${seriesPart}
+        <span class='blog-meta-sep' aria-hidden='true'>·</span>
+        <time>${esc(post.date)}</time>
+        <span class='blog-meta-sep' aria-hidden='true'>·</span>
+        <span>${post.readMin} min read</span>
+      </div>
+      <h3 class='blog-row-title'>
+        <button type='button' data-open-post='${esc(post.id)}'>${esc(post.title)}</button>
+      </h3>
+      <p class='blog-row-excerpt'>${esc(post.excerpt)}</p>
+      ${renderCardFoot(rt, post, true)}
+    </div>
+  </article>`
+}
+
+function renderHeroSlot(
+  rt: BlogRuntime,
+  lead: BlogPost,
+  secondary: BlogPost[]
+): string {
+  const secHtml = secondary
+    .map(
+      (post) => `<article class='blog-sec-card'>
+        <button type='button' class='blog-sec-media' data-open-post='${esc(post.id)}' aria-label='Read ${esc(post.title)}'>
+          <img src='${esc(post.image)}' alt='${esc(post.alt)}' referrerpolicy='no-referrer' />
+        </button>
+        <div class='blog-meta'>
+          <span class='blog-meta-cat'>${esc(post.category)}</span>
+          <span class='blog-meta-sep' aria-hidden='true'>·</span>
+          <time>${esc(post.date)}</time>
+          <span class='blog-meta-sep' aria-hidden='true'>·</span>
+          <span>${post.readMin} min read</span>
+        </div>
+        <h2 class='blog-sec-title'>
+          <button type='button' data-open-post='${esc(post.id)}'>${esc(post.title)}</button>
+        </h2>
+        <p class='blog-sec-excerpt'>${esc(post.excerpt)}</p>
+        ${renderCardFoot(rt, post, false)}
+      </article>`
+    )
+    .join('')
+
+  return `<section class='blog-featured' aria-label='Featured post'>
+    <button type='button' class='blog-lead-media' data-open-post='${esc(lead.id)}' aria-label='Read ${esc(lead.title)}'>
+      <img src='${esc(lead.image)}' alt='${esc(lead.alt)}' referrerpolicy='no-referrer' />
+    </button>
+    <div class='blog-lead-body'>
+      <div class='blog-meta'>
+        <span class='blog-meta-cat'>Featured · ${esc(lead.category)}</span>
+        <span class='blog-meta-sep' aria-hidden='true'>·</span>
+        <time>${esc(lead.date)}</time>
+        <span class='blog-meta-sep' aria-hidden='true'>·</span>
+        <span>${lead.readMin} min read</span>
+      </div>
+      <h1 class='blog-lead-title'>
+        <button type='button' data-open-post='${esc(lead.id)}'>${esc(lead.title)}</button>
+      </h1>
+      <p class='blog-lead-excerpt'>${esc(lead.excerpt)}</p>
+      ${renderCardFoot(rt, lead, true)}
+    </div>
+  </section>
+  ${secondary.length > 0 ? `<section class='blog-secondary' aria-label='Recent highlights'>${secHtml}</section>` : ''}`
+}
+
+function hasActiveFilter(rt: BlogRuntime): boolean {
+  return (
+    rt.filter !== 'all' ||
+    rt.sort !== 'latest' ||
+    rt.query.trim().length > 0 ||
+    rt.activeTag !== null ||
+    rt.activeSeriesId !== null ||
+    rt.activeAuthorId !== null
+  )
+}
+
+function renderIndex(rt: BlogRuntime): void {
+  const savedCount = rt.state.posts.filter((p) => p.saved).length
+  const savedCountEl = document.getElementById('blog-saved-count')
+  if (savedCountEl) savedCountEl.textContent = String(savedCount)
+
+  for (const btn of rt.root.querySelectorAll<HTMLButtonElement>(
+    '[data-filter]'
+  )) {
+    btn.setAttribute(
+      'aria-pressed',
+      btn.dataset.filter === rt.filter ? 'true' : 'false'
+    )
+  }
+  for (const btn of rt.root.querySelectorAll<HTMLButtonElement>(
+    '[data-set-layout]'
+  )) {
+    btn.setAttribute(
+      'aria-pressed',
+      btn.dataset.setLayout === rt.state.layout ? 'true' : 'false'
+    )
+  }
+
+  const filtered = sortPosts(
+    filterPosts(
+      rt.state.posts,
+      rt.filter,
+      rt.query,
+      rt.activeTag,
+      rt.activeSeriesId,
+      rt.activeAuthorId
+    ),
+    rt.sort
+  )
+
+  const filterBar = document.getElementById('blog-filter-bar')
+  const filterSummary = document.getElementById('blog-filter-summary')
+  const parts: string[] = []
+  if (rt.filter === 'Saved') parts.push('Saved bookmarks')
+  else if (rt.filter !== 'all') parts.push(rt.filter)
+  if (rt.activeSeriesId) {
+    const s = rt.series.find((x) => x.id === rt.activeSeriesId)
+    if (s) parts.push(`Series: ${s.title}`)
+  }
+  if (rt.activeTag) parts.push(`#${rt.activeTag}`)
+  if (rt.activeAuthorId) {
+    parts.push(getAuthor(rt, rt.activeAuthorId).name)
+  }
+  if (rt.query.trim()) parts.push(`"${rt.query.trim()}"`)
+
+  if (filterBar && filterSummary) {
+    if (parts.length > 0) {
+      filterBar.hidden = false
+      filterSummary.innerHTML = `Showing <strong>${filtered.length}</strong> ${filtered.length === 1 ? 'post' : 'posts'} · ${esc(parts.join(' · '))}`
+    } else {
+      filterBar.hidden = true
+    }
+  }
+
+  const heroSlot = document.getElementById('blog-hero-slot')
+  const listEl = document.getElementById('blog-post-list')
+  const emptyEl = document.getElementById('blog-empty')
+  const feedTitle = document.getElementById('blog-feed-title')
+  const feedCount = document.getElementById('blog-feed-count')
+
+  const showHero = !hasActiveFilter(rt) && filtered.length >= 3
+  if (heroSlot) {
+    if (showHero) {
+      heroSlot.hidden = false
+      heroSlot.innerHTML = renderHeroSlot(
+        rt,
+        filtered[0],
+        filtered.slice(1, 3)
+      )
+    } else {
+      heroSlot.hidden = true
+      heroSlot.innerHTML = ''
+    }
+  }
+
+  const feedRows = showHero ? filtered.slice(3) : filtered
+  if (feedTitle) {
+    feedTitle.textContent = showHero
+      ? 'More posts'
+      : rt.filter === 'Saved'
+        ? 'Bookmarked posts'
+        : 'Posts'
+  }
+  if (feedCount) feedCount.textContent = String(feedRows.length)
+
+  if (listEl) {
+    listEl.dataset.layout = rt.state.layout
+    listEl.innerHTML = feedRows
+      .map((post) => renderPostRow(rt, post))
+      .join('')
+    listEl.hidden = filtered.length === 0
+  }
+  if (emptyEl) emptyEl.hidden = filtered.length > 0
+}
+
+function renderAside(rt: BlogRuntime): void {
+  const asideTitle = document.getElementById('blog-aside-title')
+  const asideIndex = document.getElementById('blog-aside-index')
+  const asideArt = document.getElementById('blog-aside-article')
+  const isArt = rt.view === 'article' && getActivePost(rt) !== null
+
+  if (asideTitle)
+    asideTitle.textContent = isArt ? 'Outline' : 'Browse'
+  if (asideIndex) asideIndex.hidden = isArt
+  if (asideArt) asideArt.hidden = !isArt
+
+  if (isArt) {
+    const post = getActivePost(rt)
+    if (!post) return
+    const headings = post.blocks.filter((b) => b.type === 'h2')
+    const tocList = document.getElementById('blog-toc-list')
+    if (tocList) {
+      tocList.innerHTML =
+        headings.length > 0
+          ? headings
+              .map(
+                (h, i) =>
+                  `<button type='button' class='blog-toc-btn' data-jump-sec='${esc(h.id)}' data-active='${i === 0 ? 'true' : 'false'}'>${esc(h.text)}</button>`
+              )
+              .join('')
+          : `<p class='blog-aside-empty'>Single-section post.</p>`
+    }
+    const details = document.getElementById('blog-art-details')
+    if (details) {
+      const series = post.seriesId
+        ? rt.series.find((s) => s.id === post.seriesId)
+        : undefined
+      const parts = [
+        `${post.category}`,
+        `${post.date}`,
+        `${post.readMin} min read`
+      ]
+      if (series)
+        parts.push(`${series.title} Pt ${post.seriesPart ?? 1}`)
+      details.textContent = parts.join(' · ')
+    }
+    return
+  }
+
+  const savedPosts = sortPosts(
+    rt.state.posts.filter((p) => p.saved),
+    'latest'
+  )
+  const savedCountEl = document.getElementById(
+    'blog-aside-saved-count'
+  )
+  const savedListEl = document.getElementById('blog-aside-saved-list')
+  if (savedCountEl)
+    savedCountEl.textContent = String(savedPosts.length)
+  if (savedListEl) {
+    savedListEl.innerHTML =
+      savedPosts.length === 0
+        ? `<p class='blog-aside-empty'>Bookmark posts to keep them handy here.</p>`
+        : savedPosts
+            .map(
+              (p) =>
+                `<button type='button' class='blog-saved-item' data-open-post='${esc(p.id)}'><strong>${esc(p.title)}</strong><span>${esc(p.category)} · ${p.readMin} min read</span></button>`
+            )
+            .join('')
+  }
+
+  const seriesEl = document.getElementById('blog-aside-series')
+  if (seriesEl) {
+    seriesEl.innerHTML = rt.series
+      .map((s) => {
+        const stats = getSeriesStats(s, rt.state.posts)
+        const pressed = rt.activeSeriesId === s.id ? 'true' : 'false'
+        return `<button type='button' class='blog-series-btn' data-pick-series='${esc(s.id)}' aria-pressed='${pressed}'><strong>${esc(s.title)}</strong><span>${stats.count} ${stats.count === 1 ? 'post' : 'posts'} · ${stats.totalMin} min total</span></button>`
+      })
+      .join('')
+  }
+
+  const topicsEl = document.getElementById('blog-aside-topics')
+  if (topicsEl) {
+    const tags = getTagCounts(rt.state.posts)
+    topicsEl.innerHTML = tags
+      .map(({ tag, count }) => {
+        const pressed = rt.activeTag === tag ? 'true' : 'false'
+        return `<button type='button' class='blog-topic-btn' data-pick-tag='${esc(tag)}' aria-pressed='${pressed}'><span>#${esc(tag)}</span><small>${count}</small></button>`
+      })
+      .join('')
+  }
+
+  const authorsEl = document.getElementById('blog-aside-authors')
+  if (authorsEl) {
+    const writers = Object.values(rt.authors).filter((a) =>
+      rt.state.posts.some((p) => p.authorId === a.id)
+    )
+    authorsEl.innerHTML = writers
+      .map((a) => {
+        const count = rt.state.posts.filter(
+          (p) => p.authorId === a.id
+        ).length
+        const pressed = rt.activeAuthorId === a.id ? 'true' : 'false'
+        const cls = `blog-avatar xs ${a.illustrated ? 'is-illus' : ''}`
+        return `<button type='button' class='blog-writer-btn' data-pick-author='${esc(a.id)}' aria-pressed='${pressed}'><img src='${esc(a.avatar)}' alt='' referrerpolicy='no-referrer' class='${cls}' /><div class='blog-writer-info'><strong>${esc(a.name)}</strong><span>${esc(a.role)} · ${count} ${count === 1 ? 'post' : 'posts'}</span></div></button>`
+      })
+      .join('')
+  }
+}
+
+function renderArticle(rt: BlogRuntime): void {
+  const post = getActivePost(rt)
+  const mount = document.getElementById('blog-article-mount')
+  if (!post || !mount) return
+
+  const author = getAuthor(rt, post.authorId)
+  const series = post.seriesId
+    ? rt.series.find((s) => s.id === post.seriesId)
+    : undefined
+  const liked = rt.state.likedPostIds.includes(post.id)
+  const { prev, next } = getAdjacentPosts(post.id, rt.state.posts)
+  const related = getRelatedPosts(post, rt.state.posts, 3)
+
+  const crumb = document.getElementById('blog-art-crumb')
+  if (crumb) {
+    crumb.textContent = `${post.category} · ${post.date} · ${post.readMin} min read`
+  }
+
+  const topSaveBtn = document.getElementById('blog-top-save-btn')
+  if (topSaveBtn) {
+    topSaveBtn.setAttribute(
+      'aria-pressed',
+      post.saved ? 'true' : 'false'
+    )
+    topSaveBtn.setAttribute(
+      'aria-label',
+      post.saved ? 'Remove bookmark' : 'Bookmark post'
+    )
+  }
+
+  const topDeleteBtn = document.getElementById('blog-top-delete-btn')
+  if (topDeleteBtn) topDeleteBtn.hidden = !post.userCreated
+
+  const seriesCrumb = series
+    ? `<span class='blog-meta-sep' aria-hidden='true'>·</span><span>${esc(series.title)} Pt ${post.seriesPart ?? 1}</span>`
+    : ''
+
+  const bodyHtml = post.blocks.map(renderBlockHtml).join('')
+  const tagsHtml = post.tags
+    .map(
+      (tag) =>
+        `<button type='button' class='blog-tag-link' data-pick-tag='${esc(tag)}'>#${esc(tag)}</button>`
+    )
+    .join('')
+
+  const prevHtml = prev
+    ? `<button type='button' class='blog-adj-btn' data-open-post='${esc(prev.id)}'><span>Newer post</span><strong>${esc(prev.title)}</strong></button>`
+    : '<div></div>'
+  const nextHtml = next
+    ? `<button type='button' class='blog-adj-btn is-next' data-open-post='${esc(next.id)}'><span>Older post</span><strong>${esc(next.title)}</strong></button>`
+    : '<div></div>'
+
+  const relatedHtml =
+    related.length > 0
+      ? `<section class='blog-related'>
+          <h2 class='blog-section-title'>Related posts</h2>
+          <div class='blog-related-grid'>
+            ${related
+              .map(
+                (r) =>
+                  `<button type='button' class='blog-rel-card' data-open-post='${esc(r.id)}'><img src='${esc(r.image)}' alt='${esc(r.alt)}' referrerpolicy='no-referrer' loading='lazy' /><strong>${esc(r.title)}</strong><span>${esc(r.category)} · ${r.readMin} min read</span></button>`
+              )
+              .join('')}
+          </div>
+        </section>`
+      : ''
+
+  const commentsHtml = post.comments
+    .map((c) => {
+      const ca = getAuthor(rt, c.authorId)
+      const cLiked = rt.state.likedCommentIds.includes(c.id)
+      const cls = `blog-avatar xs ${ca.illustrated ? 'is-illus' : ''}`
+      return `<div class='blog-comment-row'>
+        <img src='${esc(ca.avatar)}' alt='' referrerpolicy='no-referrer' class='${cls}' />
+        <div class='blog-comment-body'>
+          <div class='blog-comment-head'>
+            <strong>${esc(ca.name)}</strong>
+            <span>· ${esc(c.time)}</span>
+          </div>
+          <p>${esc(c.text)}</p>
+          <button type='button' class='blog-comment-like' data-like-comment='${esc(c.id)}' aria-pressed='${cLiked ? 'true' : 'false'}'>
+            ${iconHeartSvg()}
+            <span>${c.likes}</span>
+          </button>
+        </div>
+      </div>`
+    })
+    .join('')
+
+  const caption = post.imageCaption
+    ? `<figcaption>${esc(post.imageCaption)}</figcaption>`
+    : ''
+  const avatarCls = `blog-avatar ${author.illustrated ? 'is-illus' : ''}`
+  const avatarLgCls = `blog-avatar lg ${author.illustrated ? 'is-illus' : ''}`
+
+  mount.innerHTML = `<header class='blog-art-header'>
+      <div class='blog-meta'>
+        <span class='blog-meta-cat'>${esc(post.category)}</span>
+        ${seriesCrumb}
+        <span class='blog-meta-sep' aria-hidden='true'>·</span>
+        <time>${esc(post.date)}</time>
+        <span class='blog-meta-sep' aria-hidden='true'>·</span>
+        <span>${post.readMin} min read</span>
+      </div>
+      <h1 class='blog-art-title'>${esc(post.title)}</h1>
+      <p class='blog-art-sub'>${esc(post.excerpt)}</p>
+      <div class='blog-art-byline'>
+        <img src='${esc(author.avatar)}' alt='' referrerpolicy='no-referrer' class='${avatarCls}' />
+        <div class='blog-art-byline-text'>
+          <strong><button type='button' data-pick-author='${esc(author.id)}'>${esc(author.name)}</button></strong>
+          <span>${esc(author.role)} · ${esc(author.handle)}</span>
+        </div>
+      </div>
+    </header>
+
+    <figure class='blog-art-figure'>
+      <img src='${esc(post.image)}' alt='${esc(post.alt)}' referrerpolicy='no-referrer' />
+      ${caption}
+    </figure>
+
+    <div class='blog-prose'>${bodyHtml}</div>
+
+    ${tagsHtml ? `<div class='blog-art-tags'>${tagsHtml}</div>` : ''}
+
+    <div class='blog-art-actions'>
+      <button type='button' class='blog-ghost-btn' id='blog-art-like-btn' aria-pressed='${liked ? 'true' : 'false'}'>
+        ${iconHeartSvg()}
+        <span>${liked ? 'Liked' : 'Like'} · ${post.likes}</span>
+      </button>
+      <button type='button' class='blog-ghost-btn' data-toggle-save='${esc(post.id)}' aria-pressed='${post.saved ? 'true' : 'false'}'>
+        ${iconBookmarkSvg()}
+        <span>${post.saved ? 'Bookmarked' : 'Bookmark'}</span>
+      </button>
+      <button type='button' class='blog-ghost-btn' id='blog-art-copy-btn'>
+        <span>Copy link</span>
+      </button>
+    </div>
+
+    <div class='blog-author-card'>
+      <img src='${esc(author.avatar)}' alt='' referrerpolicy='no-referrer' class='${avatarLgCls}' />
+      <div class='blog-author-card-body'>
+        <strong>${esc(author.name)}</strong>
+        <p>${esc(author.bio)}</p>
+      </div>
+      <button type='button' class='blog-ghost-btn' data-pick-author='${esc(author.id)}'>More posts</button>
+    </div>
+
+    ${prev || next ? `<nav class='blog-adjacent' aria-label='Adjacent posts'>${prevHtml}${nextHtml}</nav>` : ''}
+
+    ${relatedHtml}
+
+    <section class='blog-comments' id='blog-comments'>
+      <h2 class='blog-section-title'>Comments (${post.comments.length})</h2>
+      <form class='blog-comment-form' id='blog-comment-form'>
+        <textarea id='blog-comment-input' placeholder='Add a comment…' required></textarea>
+        <div class='blog-comment-form-foot'>
+          <button type='submit' class='blog-primary-btn'>Post comment</button>
+        </div>
+      </form>
+      <div class='blog-comment-list'>
+        ${commentsHtml || `<p class='blog-aside-empty'>No comments yet. Start the discussion above.</p>`}
+      </div>
+    </section>`
+}
+
+function syncView(rt: BlogRuntime): void {
+  const isArt = rt.view === 'article' && getActivePost(rt) !== null
+  rt.root.dataset.view = isArt ? 'article' : 'index'
+
+  const barIndex = document.getElementById('blog-bar-index')
+  const barArt = document.getElementById('blog-bar-article')
+  const searchWrap = document.getElementById('blog-search-wrap')
+  const artActions = document.getElementById('blog-art-top-actions')
+  const viewIndex = document.getElementById('blog-view-index')
+  const viewArt = document.getElementById('blog-view-article')
+
+  if (barIndex) barIndex.hidden = isArt
+  if (barArt) barArt.hidden = !isArt
+  if (searchWrap) searchWrap.hidden = isArt
+  if (artActions) artActions.hidden = !isArt
+  if (viewIndex) viewIndex.hidden = isArt
+  if (viewArt) viewArt.hidden = !isArt
+
+  if (isArt) renderArticle(rt)
+  else renderIndex(rt)
+  renderAside(rt)
+}
+
+function openPost(
+  rt: BlogRuntime,
+  postId: string,
+  pushUrl = true
+): void {
+  const post = rt.state.posts.find((p) => p.id === postId)
+  if (!post) return
+  rt.activePostId = post.id
+  rt.view = 'article'
+  if (pushUrl) syncUrl(post.slug)
+  syncView(rt)
+  const scrollEl = document.getElementById('blog-view-article')
+  if (scrollEl) scrollEl.scrollTop = 0
+}
+
+function backToIndex(rt: BlogRuntime, pushUrl = true): void {
+  rt.view = 'index'
+  rt.activePostId = null
+  if (pushUrl) syncUrl(null)
+  syncView(rt)
+}
+
+function clearFilters(rt: BlogRuntime): void {
+  rt.filter = 'all'
+  rt.sort = 'latest'
+  rt.query = ''
+  rt.activeTag = null
+  rt.activeSeriesId = null
+  rt.activeAuthorId = null
+  const input = document.getElementById(
+    'blog-search-input'
+  ) as HTMLInputElement | null
+  if (input) input.value = ''
+  const sortEl = document.getElementById(
+    'blog-sort-select'
+  ) as HTMLSelectElement | null
+  if (sortEl) sortEl.value = 'latest'
+  syncView(rt)
+}
+
+function copyCurrentPostLink(rt: BlogRuntime): void {
+  const post = getActivePost(rt)
+  if (!post) return
+  const url = new URL(location.href)
+  url.searchParams.set('post', post.slug)
+  navigator.clipboard?.writeText(url.toString()).catch(() => {})
+  showToast(rt, 'Link copied to clipboard')
+}
+
+function updateComposerStats(): void {
+  const title =
+    (
+      document.getElementById(
+        'blog-in-title'
+      ) as HTMLInputElement | null
+    )?.value ?? ''
+  const body =
+    (
+      document.getElementById(
+        'blog-in-body'
+      ) as HTMLTextAreaElement | null
+    )?.value ?? ''
+  const el = document.getElementById('blog-composer-stats')
+  if (!el) return
+  const words = countWords(body)
+  const mins = estimateReadMin(`${title} ${body}`)
+  el.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${mins} min read`
+}
+
+function setComposerMode(mode: 'edit' | 'preview'): void {
+  const editEl = document.getElementById('blog-composer-edit')
+  const prevEl = document.getElementById('blog-composer-preview')
+  for (const btn of document.querySelectorAll<HTMLButtonElement>(
+    '[data-composer-mode]'
+  )) {
+    btn.setAttribute(
+      'aria-pressed',
+      btn.dataset.composerMode === mode ? 'true' : 'false'
+    )
+  }
+  if (editEl) editEl.hidden = mode !== 'edit'
+  if (prevEl) prevEl.hidden = mode !== 'preview'
+  if (mode === 'preview' && prevEl) {
+    const title =
+      (
+        document.getElementById(
+          'blog-in-title'
+        ) as HTMLInputElement | null
+      )?.value.trim() || 'Untitled post'
+    const excerpt =
+      (
+        document.getElementById(
+          'blog-in-excerpt'
+        ) as HTMLInputElement | null
+      )?.value.trim() ?? ''
+    const raw =
+      (
+        document.getElementById(
+          'blog-in-body'
+        ) as HTMLTextAreaElement | null
+      )?.value ?? ''
+    const blocks = parseDraftBlocks(raw)
+    const bodyHtml =
+      blocks.length > 0
+        ? blocks.map(renderBlockHtml).join('')
+        : `<p class='blog-aside-empty'>Write a paragraph to preview your post.</p>`
+    prevEl.innerHTML = `<div class='blog-art-header'><h1 class='blog-art-title'>${esc(title)}</h1>${excerpt ? `<p class='blog-art-sub'>${esc(excerpt)}</p>` : ''}</div><div class='blog-prose'>${bodyHtml}</div>`
+  }
+}
+
+function openComposer(): void {
+  const modal = document.getElementById('blog-composer-modal')
+  if (!modal) return
+  modal.hidden = false
+  setComposerMode('edit')
+  updateComposerStats()
+  window.requestAnimationFrame(() =>
+    document.getElementById('blog-in-title')?.focus()
+  )
+}
+
+function closeComposer(): void {
+  const modal = document.getElementById('blog-composer-modal')
+  if (modal) modal.hidden = true
+}
+
+function updateActiveHeading(rt: BlogRuntime): void {
+  if (rt.view !== 'article') return
+  const post = getActivePost(rt)
+  const scrollEl = document.getElementById('blog-view-article')
+  if (!post || !scrollEl) return
+  const headings = post.blocks.filter((b) => b.type === 'h2')
+  if (headings.length === 0) return
+
+  const topEdge = scrollEl.getBoundingClientRect().top
+  let activeId = headings[0].id
+  for (const h of headings) {
+    const node = document.getElementById(`sec-${h.id}`)
+    if (!node) continue
+    if (node.getBoundingClientRect().top - topEdge <= 120) {
+      activeId = h.id
+    }
+  }
+  for (const btn of rt.root.querySelectorAll<HTMLButtonElement>(
+    '[data-jump-sec]'
+  )) {
+    btn.dataset.active =
+      btn.dataset.jumpSec === activeId ? 'true' : 'false'
+  }
+}
+
+function formatToday(): string {
+  return new Date().toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  })
+}
+
+function bindEvents(rt: BlogRuntime): void {
+  const { signal } = rt
+
+  rt.root.addEventListener(
+    'click',
+    (ev) => {
+      const target = ev.target as HTMLElement | null
+      if (!target) return
+
+      const copyCodeBtn = target.closest<HTMLElement>(
+        '[data-copy-code]'
+      )
+      if (copyCodeBtn?.dataset.copyCode) {
+        const codeEl = document.getElementById(
+          `code-${copyCodeBtn.dataset.copyCode}`
+        )
+        if (codeEl) {
+          navigator.clipboard
+            ?.writeText(codeEl.textContent ?? '')
+            .catch(() => {})
+          copyCodeBtn.textContent = 'Copied'
+          window.setTimeout(() => {
+            copyCodeBtn.textContent = 'Copy'
+          }, 1500)
+        }
+        return
+      }
+
+      const openBtn = target.closest<HTMLElement>('[data-open-post]')
+      if (openBtn?.dataset.openPost) {
+        openPost(rt, openBtn.dataset.openPost)
+        return
+      }
+
+      const saveBtn = target.closest<HTMLElement>(
+        '[data-toggle-save]'
+      )
+      if (saveBtn?.dataset.toggleSave) {
+        const post = rt.state.posts.find(
+          (p) => p.id === saveBtn.dataset.toggleSave
+        )
+        if (post) {
+          post.saved = !post.saved
+          saveState(rt.state)
+          syncView(rt)
+          showToast(
+            rt,
+            post.saved ? 'Post bookmarked' : 'Bookmark removed'
+          )
+        }
+        return
+      }
+
+      if (target.closest('#blog-top-save-btn') && getActivePost(rt)) {
+        const post = getActivePost(rt)
+        if (post) {
+          post.saved = !post.saved
+          saveState(rt.state)
+          syncView(rt)
+          showToast(
+            rt,
+            post.saved ? 'Post bookmarked' : 'Bookmark removed'
+          )
+        }
+        return
+      }
+
+      if (target.closest('#blog-art-like-btn') && getActivePost(rt)) {
+        const post = getActivePost(rt)
+        if (post) {
+          const idx = rt.state.likedPostIds.indexOf(post.id)
+          if (idx === -1) {
+            rt.state.likedPostIds.push(post.id)
+            post.likes += 1
+          } else {
+            rt.state.likedPostIds.splice(idx, 1)
+            post.likes = Math.max(0, post.likes - 1)
+          }
+          saveState(rt.state)
+          renderArticle(rt)
+        }
+        return
+      }
+
+      if (
+        target.closest('#blog-top-copy-btn') ||
+        target.closest('#blog-art-copy-btn')
+      ) {
+        copyCurrentPostLink(rt)
+        return
+      }
+
+      if (target.closest('#blog-top-delete-btn')) {
+        const post = getActivePost(rt)
+        if (post?.userCreated) {
+          rt.state.posts = rt.state.posts.filter(
+            (p) => p.id !== post.id
+          )
+          saveState(rt.state)
+          backToIndex(rt)
+          showToast(rt, 'Post deleted')
+        }
+        return
+      }
+
+      const commentLikeBtn = target.closest<HTMLElement>(
+        '[data-like-comment]'
+      )
+      if (commentLikeBtn?.dataset.likeComment) {
+        const post = getActivePost(rt)
+        const comment = post?.comments.find(
+          (c) => c.id === commentLikeBtn.dataset.likeComment
+        )
+        if (comment) {
+          const idx = rt.state.likedCommentIds.indexOf(comment.id)
+          if (idx === -1) {
+            rt.state.likedCommentIds.push(comment.id)
+            comment.likes += 1
+          } else {
+            rt.state.likedCommentIds.splice(idx, 1)
+            comment.likes = Math.max(0, comment.likes - 1)
+          }
+          saveState(rt.state)
+          renderArticle(rt)
+        }
+        return
+      }
+
+      if (target.closest('#blog-back-btn')) {
+        backToIndex(rt)
+        return
+      }
+
+      const filterBtn = target.closest<HTMLElement>('[data-filter]')
+      if (filterBtn?.dataset.filter) {
+        rt.filter = filterBtn.dataset.filter as BlogFilter
+        rt.view = 'index'
+        rt.activePostId = null
+        syncUrl(null)
+        syncView(rt)
+        return
+      }
+
+      const seriesBtn = target.closest<HTMLElement>(
+        '[data-pick-series]'
+      )
+      if (seriesBtn?.dataset.pickSeries) {
+        const nextId = seriesBtn.dataset.pickSeries
+        rt.activeSeriesId =
+          rt.activeSeriesId === nextId ? null : nextId
+        rt.view = 'index'
+        rt.activePostId = null
+        syncUrl(null)
+        syncView(rt)
+        return
+      }
+
+      const tagBtn = target.closest<HTMLElement>('[data-pick-tag]')
+      if (tagBtn?.dataset.pickTag) {
+        const nextTag = tagBtn.dataset.pickTag
+        rt.activeTag = rt.activeTag === nextTag ? null : nextTag
+        rt.view = 'index'
+        rt.activePostId = null
+        syncUrl(null)
+        syncView(rt)
+        return
+      }
+
+      const authorBtn = target.closest<HTMLElement>(
+        '[data-pick-author]'
+      )
+      if (authorBtn?.dataset.pickAuthor) {
+        const nextAuthor = authorBtn.dataset.pickAuthor
+        rt.activeAuthorId =
+          rt.activeAuthorId === nextAuthor ? null : nextAuthor
+        rt.view = 'index'
+        rt.activePostId = null
+        syncUrl(null)
+        syncView(rt)
+        return
+      }
+
+      if (
+        target.closest('#blog-clear-filters') ||
+        target.closest('#blog-empty-clear')
+      ) {
+        clearFilters(rt)
+        return
+      }
+
+      const layoutBtn = target.closest<HTMLElement>(
+        '[data-set-layout]'
+      )
+      if (layoutBtn?.dataset.setLayout) {
+        rt.state.layout =
+          layoutBtn.dataset.setLayout === 'grid' ? 'grid' : 'list'
+        saveState(rt.state)
+        renderIndex(rt)
+        return
+      }
+
+      const tocBtn = target.closest<HTMLElement>('[data-jump-sec]')
+      if (tocBtn?.dataset.jumpSec) {
+        document
+          .getElementById(`sec-${tocBtn.dataset.jumpSec}`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        return
+      }
+
+      if (target.closest('#blog-open-composer')) {
+        openComposer()
+        return
+      }
+
+      if (target.closest('[data-close-composer]')) {
+        closeComposer()
+        return
+      }
+
+      const composerModal = document.getElementById(
+        'blog-composer-modal'
+      )
+      if (target === composerModal) {
+        closeComposer()
+        return
+      }
+
+      const modeBtn = target.closest<HTMLElement>(
+        '[data-composer-mode]'
+      )
+      if (modeBtn?.dataset.composerMode) {
+        setComposerMode(
+          modeBtn.dataset.composerMode === 'preview'
+            ? 'preview'
+            : 'edit'
+        )
+        return
+      }
+
+      const coverBtn = target.closest<HTMLElement>('[data-cover-url]')
+      if (coverBtn?.dataset.coverUrl) {
+        rt.selectedCoverUrl = coverBtn.dataset.coverUrl
+        rt.selectedCoverAlt =
+          coverBtn.dataset.coverAlt || DEFAULT_COVER_ALT
+        for (const el of rt.root.querySelectorAll<HTMLButtonElement>(
+          '[data-cover-url]'
+        )) {
+          el.setAttribute(
+            'aria-pressed',
+            el === coverBtn ? 'true' : 'false'
+          )
+        }
+      }
+    },
+    { signal }
+  )
+
+  rt.root.addEventListener(
+    'input',
+    (ev) => {
+      const target = ev.target as HTMLElement | null
+      if (!target) return
+      if (target.id === 'blog-search-input') {
+        rt.query = (target as HTMLInputElement).value
+        renderIndex(rt)
+        return
+      }
+      if (
+        target.id === 'blog-in-title' ||
+        target.id === 'blog-in-body'
+      ) {
+        updateComposerStats()
+      }
+    },
+    { signal }
+  )
+
+  rt.root.addEventListener(
+    'change',
+    (ev) => {
+      const target = ev.target as HTMLElement | null
+      if (target?.id === 'blog-sort-select') {
+        rt.sort = (target as HTMLSelectElement).value as BlogSort
+        renderIndex(rt)
+      }
+    },
+    { signal }
+  )
+
+  rt.root.addEventListener(
+    'submit',
+    (ev) => {
+      const form = ev.target as HTMLFormElement | null
+      if (!form) return
+
+      if (form.id === 'blog-comment-form') {
+        ev.preventDefault()
+        const post = getActivePost(rt)
+        const input = document.getElementById(
+          'blog-comment-input'
+        ) as HTMLTextAreaElement | null
+        const text = input?.value.trim() ?? ''
+        if (!post || !text) return
+        const comment: BlogComment = {
+          id: `bc-${Date.now()}`,
+          authorId: rt.currentUserId,
+          time: 'Just now',
+          text,
+          likes: 0
+        }
+        post.comments.push(comment)
+        saveState(rt.state)
+        renderArticle(rt)
+        showToast(rt, 'Comment posted')
+        return
+      }
+
+      if (form.id === 'blog-composer-form') {
+        ev.preventDefault()
+        const title =
+          (
+            document.getElementById(
+              'blog-in-title'
+            ) as HTMLInputElement | null
+          )?.value.trim() ?? ''
+        const excerpt =
+          (
+            document.getElementById(
+              'blog-in-excerpt'
+            ) as HTMLInputElement | null
+          )?.value.trim() ?? ''
+        const category = ((
+          document.getElementById(
+            'blog-in-category'
+          ) as HTMLSelectElement | null
+        )?.value ?? 'Engineering') as BlogCategory
+        const seriesId =
+          (
+            document.getElementById(
+              'blog-in-series'
+            ) as HTMLSelectElement | null
+          )?.value || undefined
+        const tagsRaw =
+          (
+            document.getElementById(
+              'blog-in-tags'
+            ) as HTMLInputElement | null
+          )?.value ?? ''
+        const bodyRaw =
+          (
+            document.getElementById(
+              'blog-in-body'
+            ) as HTMLTextAreaElement | null
+          )?.value ?? ''
+        if (!title || !excerpt || !bodyRaw.trim()) return
+
+        const tags = Array.from(
+          new Set(
+            tagsRaw
+              .toLowerCase()
+              .split(TAG_SPLIT_RE)
+              .map((t) => t.trim())
+              .filter(Boolean)
+          )
+        )
+        const blocks = parseDraftBlocks(bodyRaw)
+        const newId = `b-${Date.now()}`
+        const series = seriesId
+          ? rt.series.find((s) => s.id === seriesId)
+          : undefined
+        const newPost: BlogPost = {
+          id: newId,
+          slug: `${slugify(title)}-${String(Date.now()).slice(-4)}`,
+          title,
+          excerpt,
+          category,
+          authorId: rt.currentUserId,
+          date: formatToday(),
+          publishedAt: Math.floor(Date.now() / 1000),
+          readMin: estimateReadMin(`${title} ${excerpt} ${bodyRaw}`),
+          seriesId,
+          seriesPart: series ? series.postIds.length + 1 : undefined,
+          image: rt.selectedCoverUrl || DEFAULT_COVER,
+          alt: rt.selectedCoverAlt || DEFAULT_COVER_ALT,
+          tags,
+          saved: false,
+          likes: 0,
+          blocks:
+            blocks.length > 0
+              ? blocks
+              : [{ id: 'blk-0', type: 'p', text: bodyRaw.trim() }],
+          comments: [],
+          userCreated: true
+        }
+        if (series) series.postIds.push(newId)
+        rt.state.posts.unshift(newPost)
+        saveState(rt.state)
+        form.reset()
+        closeComposer()
+        openPost(rt, newId)
+        showToast(rt, 'Post published')
+      }
+    },
+    { signal }
+  )
+
+  const articleScroll = document.getElementById('blog-view-article')
+  articleScroll?.addEventListener(
+    'scroll',
+    () => {
+      if (rt.scrollRaf !== null) return
+      rt.scrollRaf = window.requestAnimationFrame(() => {
+        rt.scrollRaf = null
+        updateActiveHeading(rt)
+      })
+    },
+    { passive: true, signal }
+  )
+
+  document.addEventListener(
+    'keydown',
+    (ev) => {
+      if (ev.key === 'Escape') {
+        const modal = document.getElementById('blog-composer-modal')
+        if (modal && !modal.hidden) {
+          closeComposer()
+          return
+        }
+      }
+    },
+    { signal }
+  )
+
+  window.addEventListener(
+    'popstate',
+    () => {
+      const slug = new URLSearchParams(location.search).get('post')
+      if (!slug) {
+        backToIndex(rt, false)
+        return
+      }
+      const match = rt.state.posts.find((p) => p.slug === slug)
+      if (match) openPost(rt, match.id, false)
+    },
+    { signal }
+  )
+}
+
+function mountBlog(): void {
+  const root = document.getElementById('blog')
+  if (!root) return
+  const payload = loadPayload(root)
+  if (!payload) return
+
+  activeController?.abort()
+  const controller = new AbortController()
+  activeController = controller
+
+  const state = loadState(payload.posts)
+  const initialSlug = new URLSearchParams(location.search).get('post')
+  const matchedPost = initialSlug
+    ? state.posts.find((p) => p.slug === initialSlug)
+    : undefined
+
+  const rt: BlogRuntime = {
+    root,
+    currentUserId: payload.currentUserId,
+    authors: payload.authors,
+    series: payload.series.map((s) => ({
+      ...s,
+      postIds: s.postIds.slice()
+    })),
+    state,
+    view: matchedPost ? 'article' : 'index',
+    activePostId: matchedPost?.id ?? null,
+    filter: 'all',
+    sort: 'latest',
+    query: '',
+    activeTag: null,
+    activeSeriesId: null,
+    activeAuthorId: null,
+    selectedCoverUrl: DEFAULT_COVER,
+    selectedCoverAlt: DEFAULT_COVER_ALT,
+    toastTimer: null,
+    scrollRaf: null,
+    signal: controller.signal
+  }
+
+  controller.signal.addEventListener('abort', () => {
+    if (rt.toastTimer !== null) window.clearTimeout(rt.toastTimer)
+    if (rt.scrollRaf !== null) {
+      window.cancelAnimationFrame(rt.scrollRaf)
+    }
+  })
+
+  syncView(rt)
+  bindEvents(rt)
+}
+
+mountBlog()
+
+if (!navBound) {
+  navBound = true
+  // WHY: Re-mount when navigating between SPA views inside the Bun framework shell.
+  const nav = (window as unknown as { navigation?: EventTarget })
+    .navigation
+  nav?.addEventListener('navigatesuccess', () => {
+    if (document.getElementById('blog')) mountBlog()
+  })
+}

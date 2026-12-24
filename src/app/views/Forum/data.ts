@@ -169,7 +169,7 @@ export const MEMBERS: Record<string, ForumMember> = {
       'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=75',
     online: true,
     illustrated: true,
-    bio: 'Curating the weekly Journal digest, light-theme calibration, and community salons.',
+    bio: 'Curating the weekly Blog digest, light-theme calibration, and community salons.',
     location: 'Kyoto',
     joined: 'May 2024',
     threadsCount: 14,
@@ -363,7 +363,7 @@ export const INITIAL_THREADS: ForumThread[] = [
     tags: ['tokens', 'themes', 'rfc'],
     relatedIds: ['t-1496', 't-1488', 't-1483'],
     opParagraphs: [
-      'Across Forum, Social, Journal, and Chat we still carry a handful of hand-picked `rgba()` hover values tuned originally for Espresso. When someone switches to a pale paper theme like Broadsheet or Manila, those overlays flatten out or skew warm.',
+      'Across Forum, Social, Blog, and Chat we still carry a handful of hand-picked `rgba()` hover values tuned originally for Espresso. When someone switches to a pale paper theme like Broadsheet or Manila, those overlays flatten out or skew warm.',
       'This RFC proposes deriving every interactive row hover, subtle surface rim, and muted hairline from `color-mix(in srgb, var(--ink) ...%, transparent)`. That cuts ~40 KB of per-theme overrides while keeping dark/light parity automatic. Pair with @dokafor’s thread on composited transitions in #1494.',
       'Cast your vote below before Friday so we can lock the default for the v0.5 release notes.'
     ],

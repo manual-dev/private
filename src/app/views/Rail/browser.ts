@@ -3,7 +3,7 @@ const SHORTCUT_ROUTES: Record<string, string> = {
   '1': '/forum',
   '2': '/chat',
   '3': '/social',
-  '4': '/journal',
+  '4': '/blog',
   '5': '/events',
   '6': '/hangouts',
   '7': '/wiki',

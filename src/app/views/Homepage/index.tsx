@@ -136,9 +136,9 @@ const PULSE_ITEMS: PulseItem[] = [
     meta: '19 replies · Q&A'
   },
   {
-    id: 'p-journal-1',
-    app: 'Journal',
-    appHref: '/journal',
+    id: 'p-blog-1',
+    app: 'Blog',
+    appHref: '/blog',
     group: 'read',
     title:
       'Designing dark reading surfaces that stay quiet for hours',
@@ -148,11 +148,10 @@ const PULSE_ITEMS: PulseItem[] = [
     authorId: 'maya',
     avatar: MEMBERS[0].avatar,
     time: '2h ago',
-    href: '/journal',
-    meta: '7 min read · 38% done',
+    href: '/blog',
+    meta: '6 min read · Blog',
     image:
-      'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=900&q=80',
-    progress: 38
+      'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=900&q=80'
   },
   {
     id: 'p-social-1',
@@ -266,7 +265,7 @@ const SPACES: SpaceTile[] = [
     tone: 'accent'
   },
   { label: 'Social', href: '/social', note: 'Chronological' },
-  { label: 'Journal', href: '/journal', note: '5 essays' },
+  { label: 'Blog', href: '/blog', note: '7 posts' },
   { label: 'Events', href: '/events', note: 'Dec 25 next up' },
   {
     label: 'Hangouts',

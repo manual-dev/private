@@ -69,7 +69,7 @@ export function initHome(): void {
   const memberPop = document.getElementById('home-member-pop')
 
   let activeFilter = 'all'
-  let savedIds = loadArray(SAVED_KEY, ['p-news-1', 'p-journal-1'])
+  let savedIds = loadArray(SAVED_KEY, ['p-news-1', 'p-blog-1'])
   let doneIds = loadArray(DONE_KEY, [])
   let rsvped = false
   try {

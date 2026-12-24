@@ -739,7 +739,7 @@ const SEED_EVENTS: TempoEvent[] = [
     price: 'Free',
     access: ['step-free', 'captions', 'quiet-corner', 'child-friendly'],
     image: PHOTOS.lake,
-    desc: 'Open planning conversation across forum, chat, journal, and events. Anonymous questions accepted ahead of time with live written summary.',
+    desc: 'Open planning conversation across forum, chat, blog, and events. Anonymous questions accepted ahead of time with live written summary.',
     runOfShow: [
       { offsetMin: 0, label: '2026 recap & lessons learned' },
       { offsetMin: 35, label: 'Privacy model: compact cards vs profiles' },
