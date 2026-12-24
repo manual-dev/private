@@ -59,7 +59,7 @@ export const TOP_NAV: NavItem[] = [
   {
     id: 'journal',
     label: 'Journal',
-    href: '/assets',
+    href: '/journal',
     group: 'gather',
     shortcut: '4'
   },
