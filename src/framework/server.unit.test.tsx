@@ -1,4 +1,4 @@
-import { buildCaddyfile, ensureCaddy } from './caddy.ts'
+import { ensureCaddy } from './caddy.ts'
 import {
   getContext,
   getRefererPath,
@@ -185,31 +185,26 @@ test('delegates response compression to Caddy and varies views on Cookie', async
   expect(response.headers.get('content-type')).toContain('text/html')
 })
 
-test('returns the local pinned Caddy binary path', async () => {
+test('returns the local pinned Caddy binary path', () => {
   const rootDir = path.resolve(import.meta.dir, '../..')
-  const binary = await ensureCaddy(rootDir)
+  const binary = ensureCaddy(rootDir)
 
   expect(binary).toBe(path.resolve(rootDir, 'bin/caddy'))
   expect(existsSync(binary)).toBe(true)
 })
 
-test('generates Caddy config from explicit runtime values with no fallbacks', () => {
-  const caddyfile = buildCaddyfile({
-    port: 4321,
-    upstream: '127.0.0.1:45678',
-    staticDir: '/app/dist/static',
-    publicDir: '/app/src/app/public',
-    uploadsDir: '/app/data/uploads',
-    csp: "frame-ancestors 'self'"
-  })
+test('uses a standalone Caddyfile backed by shared env vars with no fallback ports', async () => {
+  const rootDir = path.resolve(import.meta.dir, '../..')
+  const caddyfile = await Bun.file(
+    path.join(rootDir, 'Caddyfile')
+  ).text()
 
   expect(caddyfile).toContain('persist_config off')
-  expect(caddyfile).toContain(':4321 {')
-  expect(caddyfile).toContain('reverse_proxy 127.0.0.1:45678')
-  expect(caddyfile).toContain('root * "/app/dist/static"')
-  expect(caddyfile).toContain('root * "/app/src/app/public"')
-  expect(caddyfile).toContain('root * "/app/data/uploads"')
-  expect(caddyfile).toContain('root "/app/data/uploads/cache"')
-  expect(caddyfile).not.toContain('{$')
+  expect(caddyfile).toContain(':{$PORT} {')
+  expect(caddyfile).toContain('reverse_proxy {$APP_UPSTREAM}')
+  expect(caddyfile).toContain('root * "{$STATIC_DIR}"')
+  expect(caddyfile).toContain('root * "{$PUBLIC_DIR}"')
+  expect(caddyfile).toContain('root * "{$UPLOADS_DIR}"')
   expect(caddyfile).not.toContain('3001')
+  expect(caddyfile).not.toContain(':3000')
 })

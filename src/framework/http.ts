@@ -32,9 +32,8 @@ export interface CreateRoutesOptions {
 type RouteHandler = (request: Request) => Promise<Response>
 type RouteTable = Record<string, RouteHandler>
 
-export const DEFAULT_CSP = "frame-ancestors 'self'"
-
-const cspHeader = Bun.env.CSP_HEADER_VALUE || DEFAULT_CSP
+const cspHeader =
+  Bun.env.CSP_HEADER_VALUE || "frame-ancestors 'self'"
 
 function withCsp(response: Response): Response {
   if (!response.headers.has('Content-Security-Policy')) {
