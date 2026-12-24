@@ -1,1247 +1,1223 @@
+import { Icon } from '#ui'
 import { Window } from '../Window/index.tsx'
+import {
+  FOLDERS,
+  MEMBERS,
+  PAGE_TEMPLATES,
+  SEED_PAGES,
+  extractExcerpt,
+  formatShortDate,
+  getHealthStats,
+  serializeInitialData
+} from './data.ts'
+
+import type { WikiPage, WikiTemplateId } from './data.ts'
 
 export const route = '/wiki'
 
+const STATUS_LABELS: Record<WikiPage['status'], string> = {
+  verified: 'Verified',
+  stale: 'Needs review',
+  draft: 'Draft'
+}
+
 export function WikiView() {
-  return (
-    <Window>
-      <div
-        class='wiki'
-        id='wiki'
-        data-view='read'
-        data-editor-pane='split'
-        data-reader-font='sans'
-        data-reader-size='md'
-        data-reader-width='normal'
-        data-zen='false'
+  const health = getHealthStats(SEED_PAGES)
+  const pinnedPages = SEED_PAGES.filter((p) => p.pinned)
+  const stalePages = SEED_PAGES.filter((p) => p.status === 'stale')
+  const recentPages = SEED_PAGES.slice()
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, 5)
+
+  const sidebarHead = (
+    <div class='wk-side-head'>
+      <span class='wk-side-title'>Wiki</span>
+      <span
+        class='wk-side-count'
+        id='wk-tree-count'
       >
-        <aside
-          class='tree-pane'
-          id='wk-tree-pane'
-          aria-label='Wiki pages'
+        {SEED_PAGES.length}
+      </span>
+      <button
+        type='button'
+        class='wk-icon-btn sm wk-mobile-only'
+        data-window-close=''
+        aria-label='Close wiki sidebar'
+      >
+        <Icon
+          name='x'
+          size={14}
+        />
+      </button>
+    </div>
+  )
+
+  const sidebar = (
+    <div class='wk-side-body'>
+      <button
+        type='button'
+        class='wk-search-trigger'
+        id='wk-open-palette-btn'
+      >
+        <Icon
+          name='magnifying-glass'
+          size={14}
+        />
+        <span>Search wiki…</span>
+        <kbd>⌘K</kbd>
+      </button>
+
+      <div class='wk-side-top-links'>
+        <button
+          type='button'
+          class='wk-nav-row is-active'
+          data-open-home=''
+          aria-current='page'
         >
-          <header class='tree-head'>
-            <div class='tree-title'>
-              <span
-                class='tt-dot'
-                aria-hidden='true'
-              />
-              <strong>Handbook</strong>
-            </div>
-            <span
-              class='tree-count'
-              id='wk-tree-count'
-            >
-              10
-            </span>
-            <button
-              type='button'
-              class='close-tree-btn'
-              id='wk-close-tree-btn'
-              aria-label='Close pages drawer'
-            >
-              ×
-            </button>
-          </header>
-
-          <div class='tree-search-wrap'>
-            <div class='tree-search'>
-              <svg
-                width='13'
-                height='13'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='1.9'
-                stroke-linecap='round'
-                aria-hidden='true'
-              >
-                <circle
-                  cx='11'
-                  cy='11'
-                  r='7.5'
-                />
-                <path d='m20.5 20.5-4.1-4.1' />
-              </svg>
-              <input
-                id='wk-tree-search-input'
-                type='search'
-                placeholder='Filter pages…'
-                aria-label='Filter wiki pages'
-              />
-            </div>
-          </div>
-
-          <nav
-            class='tree-scroll'
-            id='wk-tree-list'
-            aria-label='Page directory'
+          <Icon
+            name='house'
+            size={15}
           />
-
-          <footer class='tree-foot'>
-            <button
-              type='button'
-              class='tf-btn primary'
-              data-action='new-page'
-            >
-              <svg
-                width='13'
-                height='13'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='2.2'
-                stroke-linecap='round'
-                aria-hidden='true'
-              >
-                <path d='M12 5v14M5 12h14' />
-              </svg>
-              <span>New page</span>
-            </button>
-            <button
-              type='button'
-              class='tf-btn'
-              id='wk-export-vault-btn'
-              title='Export entire Wiki vault as JSON'
-            >
-              <svg
-                width='13'
-                height='13'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='1.9'
-                stroke-linecap='round'
-                stroke-linejoin='round'
-                aria-hidden='true'
-              >
-                <path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' />
-                <polyline points='7 10 12 15 17 10' />
-                <line
-                  x1='12'
-                  y1='15'
-                  x2='12'
-                  y2='3'
-                />
-              </svg>
-              <span>Vault</span>
-            </button>
-          </footer>
-        </aside>
-
-        <section
-          class='main-stage'
-          aria-label='Wiki document stage'
+          <span>Overview</span>
+        </button>
+        <button
+          type='button'
+          class='wk-nav-row'
+          data-set-view='graph'
         >
-          <header class='stage-bar'>
-            <div class='sb-left'>
-              <button
-                type='button'
-                class='sb-icon mobile-tree-btn'
-                data-action='open-tree'
-                aria-label='Open page tree'
-              >
-                <svg
-                  width='16'
-                  height='16'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  aria-hidden='true'
-                >
-                  <path d='M3 6h18M3 12h12M3 18h18' />
-                </svg>
-              </button>
+          <Icon
+            name='graph'
+            size={15}
+          />
+          <span>Knowledge graph</span>
+        </button>
+      </div>
 
-              <div
-                class='breadcrumbs'
-                id='wk-breadcrumbs'
-              >
-                <span
-                  class='bc-folder'
-                  id='wk-bc-folder'
-                >
-                  Start Here
-                </span>
-                <span
-                  class='bc-sep'
-                  aria-hidden='true'
-                >
-                  /
-                </span>
-                <span
-                  class='bc-title'
-                  id='wk-bc-title'
-                >
-                  Welcome to Tempo Handbook
-                </span>
-              </div>
+      <div class='wk-side-filter-wrap'>
+        <input
+          id='wk-tree-search'
+          class='wk-tree-filter'
+          type='search'
+          placeholder='Filter pages…'
+          aria-label='Filter wiki pages'
+          autoComplete='off'
+        />
+      </div>
 
-              <span
-                class='status-pill'
-                id='wk-stage-status-pill'
-                data-status='verified'
-              >
-                Verified
-              </span>
-            </div>
-
-            <div class='sb-right'>
-              <div
-                class='mode-tabs'
-                id='wk-mode-tabs'
-                role='tablist'
-                aria-label='Document mode'
-              >
-                <span
-                  class='tab-glider'
-                  id='wk-mode-glider'
-                  aria-hidden='true'
-                />
-                <button
-                  type='button'
-                  class='mt-btn'
-                  data-set-view='read'
-                  data-active='true'
-                >
-                  Read
-                </button>
-                <button
-                  type='button'
-                  class='mt-btn'
-                  data-set-view='edit'
-                >
-                  Edit
-                </button>
-                <button
-                  type='button'
-                  class='mt-btn'
-                  data-set-view='diff'
-                >
-                  Diff
-                </button>
-                <button
-                  type='button'
-                  class='mt-btn'
-                  data-set-view='graph'
-                >
-                  Graph
-                </button>
-              </div>
-
-              <button
-                type='button'
-                class='aa-btn'
-                id='wk-type-trigger'
-                aria-expanded='false'
-                aria-controls='wk-type-popover'
-                title='Typography (A)'
-                aria-label='Reading typography'
-              >
-                Aa
-              </button>
-
-              <button
-                type='button'
-                class='sb-icon'
-                id='wk-export-md-btn'
-                title='Download Markdown (.md)'
-                aria-label='Download Markdown'
-              >
-                <svg
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' />
-                  <polyline points='7 10 12 15 17 10' />
-                  <line
-                    x1='12'
-                    y1='15'
-                    x2='12'
-                    y2='3'
-                  />
-                </svg>
-              </button>
-
-              <button
-                type='button'
-                class='sb-icon zen-desktop'
-                id='wk-zen-btn'
-                aria-pressed='false'
-                title='Focus mode (F)'
-                aria-label='Toggle focus mode'
-              >
-                <svg
-                  class='ic-expand'
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <rect
-                    x='3'
-                    y='3'
-                    width='18'
-                    height='18'
-                    rx='3'
-                  />
-                  <path d='M15 3v18' />
-                </svg>
-                <svg
-                  class='ic-collapse'
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <rect
-                    x='3'
-                    y='3'
-                    width='18'
-                    height='18'
-                    rx='3'
-                  />
-                  <path d='M15 3v18M10 9l-3 3 3 3' />
-                </svg>
-              </button>
-
-              <button
-                type='button'
-                class='sb-icon mobile-ctx-btn'
-                data-action='open-ctx'
-                aria-label='Outline and backlinks'
-              >
-                <svg
-                  width='16'
-                  height='16'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  aria-hidden='true'
-                >
-                  <path d='M4 6h16M4 12h10M4 18h14' />
-                </svg>
-              </button>
-            </div>
-          </header>
-
-          <div
-            class='stage-view'
-            id='wk-view-read'
-          >
+      <nav
+        class='wk-tree'
+        id='wk-tree-list'
+        aria-label='Wiki spaces'
+      >
+        {FOLDERS.map((folder) => {
+          const pages = SEED_PAGES.filter((p) => p.folder === folder)
+          return (
             <div
-              class='stage-scroll'
-              id='wk-read-scroll'
+              class='wk-folder'
+              data-folder={folder}
             >
-              <article
-                class='doc-column'
-                id='wk-doc-column'
-              >
-                <div
-                  class='stale-banner'
-                  id='wk-stale-banner'
-                  hidden
-                >
-                  <div>
-                    <strong id='wk-stale-title'>Needs review</strong>
-                    <span id='wk-stale-sub'>
-                      Last verified over 90 days ago. Confirm it is still
-                      accurate or edit it.
-                    </span>
-                  </div>
-                  <div class='sb-actions'>
-                    <button
-                      type='button'
-                      class='mini-pill-btn'
-                      id='wk-banner-verify-btn'
-                    >
-                      Mark verified
-                    </button>
-                    <button
-                      type='button'
-                      class='ghost-mini-btn'
-                      data-set-view='edit'
-                    >
-                      Edit
-                    </button>
-                  </div>
-                </div>
-
-                <figure
-                  class='doc-banner'
-                  id='wk-doc-banner'
-                  hidden
-                >
-                  <img
-                    id='wk-doc-banner-img'
-                    src=''
-                    alt=''
-                  />
-                </figure>
-
-                <header class='doc-header'>
-                  <div class='doc-kicker-row'>
-                    <span
-                      class='doc-icon-badge'
-                      id='wk-doc-icon'
-                    >
-                      H
-                    </span>
-                    <span
-                      class='doc-folder-tag'
-                      id='wk-doc-folder-tag'
-                    >
-                      Start Here
-                    </span>
-                    <button
-                      type='button'
-                      class='doc-pin-btn'
-                      id='wk-doc-pin-btn'
-                      aria-pressed='false'
-                      title='Pin to top'
-                    >
-                      Pin
-                    </button>
-                  </div>
-                  <h1 id='wk-doc-title'>Welcome to Tempo Handbook</h1>
-                  <div
-                    class='doc-meta-row'
-                    id='wk-doc-meta-row'
-                  />
-                </header>
-
-                <div
-                  class='md-body'
-                  id='wk-doc-body'
-                />
-
-                <section class='doc-feedback'>
-                  <div class='df-left'>
-                    <strong>Was this page clear and up to date?</strong>
-                    <span id='wk-df-status'>
-                      Local feedback stays respectful and private.
-                    </span>
-                  </div>
-                  <div class='df-btns'>
-                    <button
-                      type='button'
-                      class='df-btn'
-                      id='wk-fb-helpful-btn'
-                      aria-pressed='false'
-                    >
-                      Helpful
-                    </button>
-                    <button
-                      type='button'
-                      class='df-btn warn'
-                      id='wk-fb-stale-btn'
-                      aria-pressed='false'
-                    >
-                      Flag outdated
-                    </button>
-                  </div>
-                </section>
-
-                <section
-                  class='doc-backlinks-foot'
-                  id='wk-doc-backlinks-foot'
-                />
-
-                <nav
-                  class='doc-pager'
-                  aria-label='Adjacent pages'
-                >
-                  <button
-                    type='button'
-                    class='dp-card'
-                    id='wk-prev-page-btn'
-                  >
-                    <span>← Previous</span>
-                    <strong id='wk-prev-page-title'>—</strong>
-                  </button>
-                  <button
-                    type='button'
-                    class='dp-card next'
-                    id='wk-next-page-btn'
-                  >
-                    <span>Next →</span>
-                    <strong id='wk-next-page-title'>—</strong>
-                  </button>
-                </nav>
-              </article>
-            </div>
-          </div>
-
-          <div
-            class='stage-view'
-            id='wk-view-edit'
-            hidden
-          >
-            <div class='editor-toolbar'>
-              <div class='et-group'>
-                <button
-                  type='button'
-                  class='et-btn'
-                  data-md-wrap='**'
-                  title='Bold'
-                >
-                  B
-                </button>
-                <button
-                  type='button'
-                  class='et-btn italic'
-                  data-md-wrap='*'
-                  title='Italic'
-                >
-                  I
-                </button>
-                <button
-                  type='button'
-                  class='et-btn'
-                  data-md-line='## '
-                  title='Heading 2'
-                >
-                  H2
-                </button>
-                <button
-                  type='button'
-                  class='et-btn'
-                  data-md-wrap='`'
-                  title='Inline code'
-                >
-                  &lt;/&gt;
-                </button>
-                <button
-                  type='button'
-                  class='et-btn'
-                  data-md-insert='callout'
-                  title='Insert callout'
-                >
-                  Callout
-                </button>
-                <button
-                  type='button'
-                  class='et-btn'
-                  data-md-insert='check'
-                  title='Insert checklist'
-                >
-                  Check
-                </button>
-                <button
-                  type='button'
-                  class='et-btn'
-                  data-md-insert='table'
-                  title='Insert table'
-                >
-                  Table
-                </button>
-                <button
-                  type='button'
-                  class='et-btn accent'
-                  id='wk-insert-link-btn'
-                  title='Insert [[Wiki Link]]'
-                >
-                  [[Link]]
-                </button>
-              </div>
-
-              <div class='et-right'>
-                <div
-                  class='pane-seg'
-                  role='group'
-                  aria-label='Editor layout'
-                >
-                  <button
-                    type='button'
-                    data-editor-pane='source'
-                  >
-                    Source
-                  </button>
-                  <button
-                    type='button'
-                    data-editor-pane='split'
-                    data-active='true'
-                  >
-                    Split
-                  </button>
-                  <button
-                    type='button'
-                    data-editor-pane='preview'
-                  >
-                    Preview
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div class='editor-split'>
-              <div class='ed-source-col'>
-                <input
-                  id='wk-ed-title-input'
-                  class='ed-title-input'
-                  type='text'
-                  placeholder='Page title…'
-                  aria-label='Page title'
-                />
-                <textarea
-                  id='wk-ed-textarea'
-                  class='ed-textarea'
-                  placeholder='Write Markdown here… type [[ to link another page'
-                  aria-label='Markdown source'
-                />
-                <div
-                  class='wiki-suggest'
-                  id='wk-wiki-suggest'
-                  hidden
-                  role='listbox'
-                  aria-label='Link a page'
-                />
-              </div>
-
-              <div class='ed-preview-col'>
-                <div class='ed-preview-label'>Live preview</div>
-                <div class='ed-preview-scroll'>
-                  <h1
-                    class='ed-prev-title'
-                    id='wk-ed-prev-title'
-                  />
-                  <div
-                    class='md-body'
-                    id='wk-ed-preview-body'
-                  />
-                </div>
-              </div>
-            </div>
-
-            <footer class='editor-statusbar'>
-              <span
-                class='ed-save-state'
-                id='wk-ed-save-state'
-              >
-                Synced locally
-              </span>
-              <span
-                class='ed-stats'
-                id='wk-ed-stats'
-              >
-                0 words
-              </span>
-              <span class='ed-spacer' />
               <button
                 type='button'
-                class='ghost-mini-btn'
-                id='wk-ed-revert-btn'
+                class='wk-folder-btn'
+                data-toggle-folder={folder}
+                aria-expanded='true'
               >
-                Revert
+                <Icon
+                  name='caret-down'
+                  size={12}
+                  class='wk-caret'
+                />
+                <span>{folder}</span>
+                <small>{pages.length}</small>
               </button>
-              <button
-                type='button'
-                class='primary-pill'
-                id='wk-ed-commit-btn'
-              >
-                Save revision
-              </button>
-            </footer>
-          </div>
-
-          <div
-            class='stage-view'
-            id='wk-view-diff'
-            hidden
-          >
-            <div class='diff-toolbar'>
-              <div class='dt-pickers'>
-                <label class='dt-lbl'>
-                  <span>From</span>
-                  <select
-                    id='wk-diff-from-select'
-                    aria-label='Compare from revision'
-                  />
-                </label>
-                <span
-                  class='dt-arrow'
-                  aria-hidden='true'
-                >
-                  →
-                </span>
-                <label class='dt-lbl'>
-                  <span>To</span>
-                  <select
-                    id='wk-diff-to-select'
-                    aria-label='Compare to revision'
-                  />
-                </label>
-              </div>
-
-              <div class='dt-right'>
-                <span
-                  class='diff-stat-add'
-                  id='wk-diff-stat-add'
-                >
-                  +0
-                </span>
-                <span
-                  class='diff-stat-del'
-                  id='wk-diff-stat-del'
-                >
-                  −0
-                </span>
-                <div class='pane-seg'>
+              <div class='wk-folder-items'>
+                {pages.map((page) => (
                   <button
                     type='button'
-                    data-diff-mode='unified'
-                    data-active='true'
+                    class='wk-page-row'
+                    data-open-page={page.id}
                   >
-                    Unified
+                    <Icon
+                      name='file-text'
+                      size={14}
+                      class='wk-page-ic'
+                    />
+                    <span class='wk-page-name'>{page.title}</span>
+                    {page.status !== 'verified' ? (
+                      <span
+                        class={`wk-flag is-${page.status}`}
+                        title={STATUS_LABELS[page.status]}
+                      />
+                    ) : null}
                   </button>
-                  <button
-                    type='button'
-                    data-diff-mode='side'
-                  >
-                    Side by side
-                  </button>
-                </div>
-                <button
-                  type='button'
-                  class='mini-pill-btn'
-                  id='wk-diff-restore-btn'
-                >
-                  Restore From
-                </button>
+                ))}
               </div>
             </div>
+          )
+        })}
+      </nav>
 
-            <div
-              class='diff-rev-meta'
-              id='wk-diff-rev-meta'
-            />
+      <div class='wk-side-foot'>
+        <button
+          type='button'
+          class='wk-ghost-btn wk-full'
+          id='wk-export-vault-btn'
+          title='Export backup JSON'
+        >
+          <Icon
+            name='download-simple'
+            size={14}
+          />
+          <span>Export backup JSON</span>
+        </button>
+      </div>
+    </div>
+  )
 
-            <div
-              class='stage-scroll diff-scroll'
-              id='wk-diff-output'
-            />
-          </div>
+  const topbar = (
+    <div class='wk-topbar'>
+      <div class='wk-topbar-left'>
+        <button
+          type='button'
+          class='wk-icon-btn wk-mobile-sidebar-btn'
+          data-window-toggle='sidebar'
+          aria-label='Open wiki navigation'
+        >
+          <Icon
+            name='sidebar-simple'
+            size={16}
+          />
+        </button>
 
-          <div
-            class='stage-view'
-            id='wk-view-graph'
-            hidden
+        <div
+          class='wk-crumb'
+          id='wk-crumb'
+        >
+          <button
+            type='button'
+            class='wk-crumb-btn'
+            data-open-home=''
           >
-            <div class='graph-toolbar'>
-              <div class='pane-seg'>
-                <button
-                  type='button'
-                  data-graph-scope='global'
-                  data-active='true'
-                >
-                  Global graph
-                </button>
-                <button
-                  type='button'
-                  data-graph-scope='local'
-                >
-                  Local (1-hop)
-                </button>
-              </div>
-              <div
-                class='graph-legend'
-                id='wk-graph-legend'
-              />
-              <span
-                class='graph-stat'
-                id='wk-graph-stat'
-              >
-                0 nodes · 0 links
-              </span>
-              <button
-                type='button'
-                class='ghost-mini-btn'
-                id='wk-graph-reheat-btn'
-              >
-                Re-center
-              </button>
-            </div>
+            Wiki
+          </button>
+          <span
+            id='wk-crumb-sep-1'
+            class='wk-crumb-sep'
+            hidden
+            aria-hidden='true'
+          >
+            /
+          </span>
+          <span
+            id='wk-crumb-folder'
+            class='wk-crumb-folder'
+            hidden
+          />
+          <span
+            id='wk-crumb-sep-2'
+            class='wk-crumb-sep'
+            aria-hidden='true'
+          >
+            /
+          </span>
+          <strong
+            id='wk-crumb-title'
+            class='wk-crumb-title'
+          >
+            Overview
+          </strong>
+        </div>
+      </div>
 
-            <div
-              class='graph-stage'
-              id='wk-graph-stage'
-            >
-              <svg
-                id='wk-graph-svg'
-                class='graph-svg'
-                aria-label='Wiki link knowledge graph'
-              />
-              <div
-                class='graph-hud'
-                id='wk-graph-hud'
-                hidden
-              />
-              <div
-                class='graph-fallback'
-                id='wk-graph-fallback'
-                hidden
-              >
-                <strong>Interactive graph loading…</strong>
-                <span>
-                  All [[wiki links]] and backlinks remain active in the
-                  Links panel.
-                </span>
-              </div>
-            </div>
+      <div class='wk-topbar-right'>
+        <div
+          class='wk-mode-tabs'
+          id='wk-mode-tabs'
+          role='tablist'
+          aria-label='Page view'
+          hidden
+        >
+          <button
+            type='button'
+            class='wk-mode-tab'
+            data-set-view='read'
+            aria-pressed='true'
+          >
+            Read
+          </button>
+          <button
+            type='button'
+            class='wk-mode-tab'
+            data-set-view='edit'
+            aria-pressed='false'
+          >
+            Edit
+          </button>
+          <button
+            type='button'
+            class='wk-mode-tab'
+            data-set-view='diff'
+            aria-pressed='false'
+          >
+            History
+          </button>
+          <button
+            type='button'
+            class='wk-mode-tab'
+            data-set-view='graph'
+            aria-pressed='false'
+          >
+            Graph
+          </button>
+        </div>
+
+        <button
+          type='button'
+          class='wk-icon-btn'
+          id='wk-copy-link-btn'
+          title='Copy link'
+          aria-label='Copy link to page'
+          hidden
+        >
+          <Icon
+            name='link'
+            size={15}
+          />
+        </button>
+
+        <button
+          type='button'
+          class='wk-icon-btn'
+          id='wk-pin-btn'
+          aria-pressed='false'
+          title='Pin page'
+          aria-label='Pin page'
+          hidden
+        >
+          <Icon
+            name='push-pin'
+            size={15}
+          />
+        </button>
+
+        <button
+          type='button'
+          class='wk-icon-btn'
+          id='wk-font-toggle-btn'
+          title='Toggle serif / sans reading font'
+          aria-label='Toggle reading typeface'
+          hidden
+        >
+          <Icon
+            name='text-aa'
+            size={15}
+          />
+        </button>
+
+        <button
+          type='button'
+          class='wk-icon-btn'
+          id='wk-export-md-btn'
+          title='Download Markdown'
+          aria-label='Download Markdown'
+          hidden
+        >
+          <Icon
+            name='download-simple'
+            size={15}
+          />
+        </button>
+
+        <button
+          type='button'
+          class='wk-icon-btn wk-mobile-aside-btn'
+          data-window-toggle='aside'
+          aria-label='Toggle page details'
+        >
+          <Icon
+            name='list'
+            size={16}
+          />
+        </button>
+
+        <button
+          type='button'
+          class='wk-primary-btn wk-top-new-btn'
+          id='wk-top-new-btn'
+          data-open-new-page=''
+        >
+          <Icon
+            name='plus'
+            size={14}
+          />
+          <span class='wk-btn-label'>New page</span>
+        </button>
+      </div>
+    </div>
+  )
+
+  const asideHead = (
+    <div class='wk-aside-head'>
+      <div
+        class='wk-aside-tabs'
+        id='wk-aside-tabs'
+        role='tablist'
+        hidden
+      >
+        <button
+          type='button'
+          class='wk-aside-tab'
+          data-aside-tab='outline'
+          aria-pressed='true'
+        >
+          Outline
+        </button>
+        <button
+          type='button'
+          class='wk-aside-tab'
+          data-aside-tab='links'
+          aria-pressed='false'
+        >
+          Links
+          <span
+            class='wk-aside-tab-num'
+            id='wk-links-badge'
+          >
+            0
+          </span>
+        </button>
+      </div>
+      <span
+        class='wk-aside-static-title'
+        id='wk-aside-static-title'
+      >
+        Activity
+      </span>
+      <button
+        type='button'
+        class='wk-icon-btn sm wk-mobile-only'
+        data-window-close=''
+        aria-label='Close inspector'
+      >
+        <Icon
+          name='x'
+          size={14}
+        />
+      </button>
+    </div>
+  )
+
+  const aside = (
+    <div class='wk-aside-body'>
+      <div id='wk-aside-home'>
+        <section class='wk-aside-sec'>
+          <h3 class='wk-aside-label'>Recently updated</h3>
+          <div
+            class='wk-aside-list'
+            id='wk-aside-recent'
+          >
+            {recentPages.map((p) => {
+              const author = MEMBERS[p.authorId] ?? MEMBERS.nina
+              return (
+                <button
+                  type='button'
+                  class='wk-recent-row'
+                  data-open-page={p.id}
+                >
+                  <strong>{p.title}</strong>
+                  <span>
+                    {author.name} · {formatShortDate(p.updatedAt)}
+                  </span>
+                </button>
+              )
+            })}
           </div>
         </section>
 
-        <aside
-          class='context-pane'
-          id='wk-context-pane'
-          aria-label='Document companion'
-        >
-          <header class='ctx-head'>
-            <div
-              class='ctx-tabs'
-              role='tablist'
-            >
-              <button
-                type='button'
-                class='ctx-tab'
-                data-ctx-tab='outline'
-                data-active='true'
-              >
-                Outline
-              </button>
-              <button
-                type='button'
-                class='ctx-tab'
-                data-ctx-tab='links'
-              >
-                Links{' '}
-                <span
-                  class='tab-badge'
-                  id='wk-links-count-badge'
-                >
-                  0
-                </span>
-              </button>
-              <button
-                type='button'
-                class='ctx-tab'
-                data-ctx-tab='notes'
-              >
-                Notes
-              </button>
-            </div>
+        <section class='wk-aside-sec'>
+          <h3 class='wk-aside-label'>Contributors</h3>
+          <div class='wk-aside-list'>
+            {Object.values(MEMBERS).map((m) => (
+              <div class='wk-contrib-row'>
+                <img
+                  src={m.avatar}
+                  alt=''
+                  referrerPolicy='no-referrer'
+                  class={`wk-avatar xs ${m.illus ? 'is-illus' : ''}`}
+                />
+                <div class='wk-contrib-meta'>
+                  <strong>{m.name}</strong>
+                  <span>{m.role}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      <div
+        id='wk-aside-doc'
+        hidden
+      >
+        <div id='wk-aside-outline'>
+          <section class='wk-aside-sec'>
+            <h3 class='wk-aside-label'>On this page</h3>
+            <nav
+              class='wk-toc'
+              id='wk-toc-list'
+              aria-label='Table of contents'
+            />
+          </section>
+
+          <section
+            class='wk-aside-sec'
+            id='wk-doc-info'
+          />
+
+          <section class='wk-aside-sec wk-aside-actions'>
             <button
               type='button'
-              class='close-ctx-btn'
-              id='wk-close-ctx-btn'
-              aria-label='Close panel'
+              class='wk-ghost-btn wk-full'
+              id='wk-verify-btn'
             >
-              ×
+              <Icon
+                name='check-circle'
+                size={14}
+              />
+              <span>Mark verified today</span>
             </button>
-          </header>
-
-          <div class='ctx-scroll'>
-            <div
-              class='ctx-subview'
-              id='wk-ctx-panel-outline'
+            <button
+              type='button'
+              class='wk-ghost-btn wk-full'
+              id='wk-duplicate-btn'
             >
-              <div class='ctx-card'>
-                <div class='ctx-label'>On this page</div>
-                <nav
-                  class='toc-list'
-                  id='wk-toc-list'
-                  aria-label='Table of contents'
-                />
-              </div>
-
-              <div
-                class='ctx-card'
-                id='wk-meta-card'
+              <Icon
+                name='copy'
+                size={14}
               />
-
-              <div class='ctx-actions-stack'>
-                <button
-                  type='button'
-                  class='ghost-block-btn'
-                  id='wk-ctx-verify-btn'
-                >
-                  Mark verified today
-                </button>
-                <button
-                  type='button'
-                  class='ghost-block-btn'
-                  id='wk-ctx-print-btn'
-                >
-                  Print clean copy
-                </button>
-                <button
-                  type='button'
-                  class='ghost-block-btn danger'
-                  id='wk-ctx-delete-btn'
-                  hidden
-                >
-                  Delete custom page
-                </button>
-                <button
-                  type='button'
-                  class='ghost-block-btn'
-                  id='wk-reset-vault-btn'
-                >
-                  Reset local edits
-                </button>
-              </div>
-            </div>
-
-            <div
-              class='ctx-subview'
-              id='wk-ctx-panel-links'
-              hidden
-            />
-
-            <div
-              class='ctx-subview'
-              id='wk-ctx-panel-notes'
+              <span>Duplicate page</span>
+            </button>
+            <button
+              type='button'
+              class='wk-ghost-btn wk-full'
+              id='wk-print-btn'
+            >
+              <Icon
+                name='printer'
+                size={14}
+              />
+              <span>Print clean copy</span>
+            </button>
+            <button
+              type='button'
+              class='wk-ghost-btn wk-full wk-danger-btn'
+              id='wk-delete-btn'
               hidden
             >
-              <p class='priv-hint'>
-                Private margin notes stay strictly in your browser. Nobody
-                else sees them.
-              </p>
-              <form
-                class='note-form'
-                id='wk-private-note-form'
-              >
-                <textarea
-                  id='wk-private-note-input'
-                  rows={3}
-                  placeholder='Jot a private thought on this page…'
-                  aria-label='Private margin note'
-                />
-                <button
-                  type='submit'
-                  class='primary-pill'
-                >
-                  Add private note
-                </button>
-              </form>
-              <div
-                class='notes-list'
-                id='wk-private-notes-list'
+              <Icon
+                name='trash'
+                size={14}
               />
-            </div>
-          </div>
-        </aside>
+              <span>Delete page</span>
+            </button>
+            <button
+              type='button'
+              class='wk-ghost-btn wk-full'
+              id='wk-reset-vault-btn'
+            >
+              <Icon
+                name='arrow-counter-clockwise'
+                size={14}
+              />
+              <span>Reset local edits</span>
+            </button>
+          </section>
+        </div>
 
         <div
-          class='type-popover'
-          id='wk-type-popover'
+          id='wk-aside-links'
           hidden
-          role='dialog'
-          aria-label='Typography settings'
+        />
+      </div>
+    </div>
+  )
+
+  return (
+    <div
+      class='wiki'
+      id='wiki'
+      data-view='home'
+      data-reader-font='sans'
+      data-init={serializeInitialData()}
+    >
+      <Window
+        sidebarHead={sidebarHead}
+        sidebar={sidebar}
+        topbar={topbar}
+        asideHead={asideHead}
+        aside={aside}
+      >
+        {/* OVERVIEW HUB */}
+        <div
+          class='wk-stage'
+          id='wk-view-home'
         >
-          <div class='tp-head'>
-            <strong>Typography</strong>
-            <span class='tp-sub'>Reader view</span>
-          </div>
+          <div class='wk-home-inner'>
+            <header class='wk-home-head'>
+              <h1>Handbook &amp; Wiki</h1>
+              <p>
+                Shared guides, design standards, and lasting decisions
+                — searchable, linked, and verified.
+              </p>
+              <div
+                class='wk-health-strip'
+                id='wk-health-strip'
+              >
+                <span>
+                  <strong>{health.total}</strong> docs
+                </span>
+                <span aria-hidden='true'>·</span>
+                <span class='is-verified'>
+                  <strong>{health.verified}</strong> verified
+                </span>
+                <span aria-hidden='true'>·</span>
+                <button
+                  type='button'
+                  class='wk-health-btn is-stale'
+                  data-filter-status='stale'
+                >
+                  <strong>{health.stale}</strong> needs review
+                </button>
+                <span aria-hidden='true'>·</span>
+                <button
+                  type='button'
+                  class='wk-health-btn is-draft'
+                  data-filter-status='draft'
+                >
+                  <strong>{health.draft}</strong> draft
+                </button>
+                <span aria-hidden='true'>·</span>
+                <button
+                  type='button'
+                  class='wk-health-btn'
+                  data-set-view='graph'
+                >
+                  <strong>{health.orphans}</strong> unlinked
+                </button>
+              </div>
+            </header>
 
-          <div class='tp-group'>
-            <span class='tp-label'>Typeface</span>
-            <div class='seg-row'>
-              <button
-                type='button'
-                class='seg-opt'
-                data-set-font='sans'
-                data-active='true'
-              >
-                Sans
-              </button>
-              <button
-                type='button'
-                class='seg-opt serif-preview'
-                data-set-font='serif'
-              >
-                Serif
-              </button>
-            </div>
-          </div>
+            <div id='wk-home-content'>
+              {stalePages.length > 0 ? (
+                <section
+                  class='wk-review-box'
+                  aria-label='Docs needing review'
+                >
+                  <div class='wk-review-head'>
+                    <Icon
+                      name='warning-circle'
+                      size={16}
+                    />
+                    <strong>Needs review</strong>
+                    <span>
+                      Check accuracy or update before sharing
+                    </span>
+                  </div>
+                  <div class='wk-review-list'>
+                    {stalePages.map((p) => (
+                      <div class='wk-review-row'>
+                        <button
+                          type='button'
+                          class='wk-review-title'
+                          data-open-page={p.id}
+                        >
+                          {p.title}
+                        </button>
+                        <span class='wk-review-meta'>
+                          {p.folder} · Updated{' '}
+                          {formatShortDate(p.updatedAt)}
+                        </span>
+                        <button
+                          type='button'
+                          class='wk-text-action'
+                          data-quick-verify={p.id}
+                        >
+                          Mark verified
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
 
-          <div class='tp-group'>
-            <span class='tp-label'>Text size</span>
-            <div class='seg-row four'>
-              <button
-                type='button'
-                class='seg-opt'
-                data-set-size='sm'
-              >
-                S
-              </button>
-              <button
-                type='button'
-                class='seg-opt'
-                data-set-size='md'
-                data-active='true'
-              >
-                M
-              </button>
-              <button
-                type='button'
-                class='seg-opt'
-                data-set-size='lg'
-              >
-                L
-              </button>
-              <button
-                type='button'
-                class='seg-opt'
-                data-set-size='xl'
-              >
-                XL
-              </button>
-            </div>
-          </div>
+              <section class='wk-home-sec'>
+                <h2 class='wk-home-sec-title'>Pinned guides</h2>
+                <div class='wk-pin-grid'>
+                  {pinnedPages.map((p) => (
+                    <button
+                      type='button'
+                      class='wk-pin-card'
+                      data-open-page={p.id}
+                    >
+                      <span class='wk-pin-space'>{p.folder}</span>
+                      <strong>{p.title}</strong>
+                      <p>{extractExcerpt(p.body, 110)}</p>
+                      <span class='wk-pin-meta'>
+                        {STATUS_LABELS[p.status]} ·{' '}
+                        {formatShortDate(p.updatedAt)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
 
-          <div class='tp-group'>
-            <span class='tp-label'>Line width</span>
-            <div class='seg-row three'>
-              <button
-                type='button'
-                class='seg-opt'
-                data-set-width='narrow'
-              >
-                Narrow
-              </button>
-              <button
-                type='button'
-                class='seg-opt'
-                data-set-width='normal'
-                data-active='true'
-              >
-                Normal
-              </button>
-              <button
-                type='button'
-                class='seg-opt'
-                data-set-width='wide'
-              >
-                Wide
-              </button>
+              <section class='wk-home-sec'>
+                <h2 class='wk-home-sec-title'>Spaces</h2>
+                <div class='wk-spaces-grid'>
+                  {FOLDERS.map((folder) => {
+                    const docs = SEED_PAGES.filter(
+                      (p) => p.folder === folder
+                    )
+                    return (
+                      <div class='wk-space-col'>
+                        <h3>
+                          {folder} <small>{docs.length}</small>
+                        </h3>
+                        <ul>
+                          {docs.map((p) => (
+                            <li>
+                              <button
+                                type='button'
+                                class='wk-space-link'
+                                data-open-page={p.id}
+                              >
+                                <span>{p.title}</span>
+                                <small
+                                  class={`wk-status-txt is-${p.status}`}
+                                >
+                                  {p.status === 'verified'
+                                    ? formatShortDate(p.updatedAt)
+                                    : STATUS_LABELS[p.status]}
+                                </small>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )
+                  })}
+                </div>
+              </section>
             </div>
           </div>
         </div>
 
+        {/* READER VIEW */}
         <div
-          class='member-card-pop'
-          id='wk-member-card-pop'
+          class='wk-stage'
+          id='wk-view-read'
           hidden
-          role='dialog'
-          aria-label='Member card'
-        />
-
-        <div
-          class='modal-backdrop'
-          id='wk-new-page-modal'
-          hidden
-          role='dialog'
-          aria-modal='true'
-          aria-labelledby='wk-np-heading'
         >
-          <form
-            class='nd-box'
-            id='wk-new-page-form'
-          >
-            <div class='nd-head'>
-              <h3 id='wk-np-heading'>Create wiki page</h3>
+          <article
+            class='wk-doc-wrap'
+            id='wk-doc-mount'
+          />
+        </div>
+
+        {/* EDITOR VIEW */}
+        <div
+          class='wk-stage wk-stage-editor'
+          id='wk-view-edit'
+          hidden
+        >
+          <div class='wk-ed-bar'>
+            <div class='wk-ed-tools'>
               <button
                 type='button'
-                class='nd-close'
-                data-action='close-new-page'
-                aria-label='Close'
+                class='wk-tool-btn'
+                data-md-wrap='**'
+                title='Bold'
               >
-                ×
+                <strong>B</strong>
+              </button>
+              <button
+                type='button'
+                class='wk-tool-btn'
+                data-md-wrap='*'
+                title='Italic'
+              >
+                <em>I</em>
+              </button>
+              <button
+                type='button'
+                class='wk-tool-btn'
+                data-md-line='## '
+                title='Heading 2'
+              >
+                H2
+              </button>
+              <button
+                type='button'
+                class='wk-tool-btn'
+                data-md-wrap='`'
+                title='Inline code'
+              >
+                Code
+              </button>
+              <button
+                type='button'
+                class='wk-tool-btn'
+                data-md-insert='callout'
+                title='Insert callout'
+              >
+                Callout
+              </button>
+              <button
+                type='button'
+                class='wk-tool-btn'
+                data-md-insert='check'
+                title='Insert checklist'
+              >
+                Checklist
+              </button>
+              <button
+                type='button'
+                class='wk-tool-btn'
+                data-md-insert='table'
+                title='Insert table'
+              >
+                Table
+              </button>
+              <button
+                type='button'
+                class='wk-tool-btn is-accent'
+                id='wk-insert-link-btn'
+                title='Insert [[Wiki Link]]'
+              >
+                [[Link]]
               </button>
             </div>
-            <div class='nd-body'>
-              <label class='field-lbl'>
-                <span>Title</span>
-                <input
-                  id='wk-np-title'
-                  type='text'
-                  placeholder='e.g. Offline Sync Guide'
-                  required
+
+            <div
+              class='wk-seg'
+              role='group'
+              aria-label='Editor layout'
+            >
+              <button
+                type='button'
+                data-editor-pane='source'
+                aria-pressed='false'
+              >
+                Write
+              </button>
+              <button
+                type='button'
+                data-editor-pane='split'
+                aria-pressed='true'
+              >
+                Split
+              </button>
+              <button
+                type='button'
+                data-editor-pane='preview'
+                aria-pressed='false'
+              >
+                Preview
+              </button>
+            </div>
+          </div>
+
+          <div
+            class='wk-ed-grid'
+            id='wk-ed-grid'
+            data-pane='split'
+          >
+            <div class='wk-ed-src'>
+              <input
+                id='wk-ed-title'
+                class='wk-ed-title'
+                type='text'
+                placeholder='Page title…'
+                aria-label='Page title'
+              />
+              <textarea
+                id='wk-ed-body'
+                class='wk-ed-textarea'
+                placeholder='Write Markdown here… type [[ to link another page'
+                aria-label='Markdown content'
+              />
+              <div
+                class='wk-suggest'
+                id='wk-suggest'
+                role='listbox'
+                aria-label='Link a page'
+                hidden
+              />
+            </div>
+
+            <div class='wk-ed-prev'>
+              <div class='wk-ed-prev-label'>Preview</div>
+              <div class='wk-ed-prev-scroll'>
+                <h1
+                  class='wk-doc-title'
+                  id='wk-ed-prev-title'
+                />
+                <div
+                  class='wk-prose'
+                  id='wk-ed-prev-body'
+                />
+              </div>
+            </div>
+          </div>
+
+          <footer class='wk-ed-foot'>
+            <span
+              class='wk-ed-state'
+              id='wk-ed-state'
+            >
+              Saved locally
+            </span>
+            <span
+              class='wk-ed-stats'
+              id='wk-ed-stats'
+            >
+              0 words
+            </span>
+            <span class='wk-grow' />
+            <button
+              type='button'
+              class='wk-ghost-btn'
+              id='wk-ed-revert-btn'
+            >
+              Revert
+            </button>
+            <button
+              type='button'
+              class='wk-primary-btn'
+              id='wk-ed-save-rev-btn'
+            >
+              Save revision
+            </button>
+          </footer>
+        </div>
+
+        {/* HISTORY / DIFF VIEW */}
+        <div
+          class='wk-stage wk-stage-diff'
+          id='wk-view-diff'
+          hidden
+        >
+          <div class='wk-diff-bar'>
+            <div class='wk-diff-pickers'>
+              <label>
+                <span>From</span>
+                <select
+                  id='wk-diff-from'
+                  aria-label='Compare from revision'
                 />
               </label>
-              <div class='nd-grid-2'>
-                <label class='field-lbl'>
-                  <span>Folder</span>
-                  <select id='wk-np-folder'>
-                    <option value='Start Here'>Start Here</option>
-                    <option value='Community Norms'>
-                      Community Norms
-                    </option>
-                    <option value='Design System'>Design System</option>
-                    <option value='Engineering'>Engineering</option>
-                    <option value='Events & Ops'>Events &amp; Ops</option>
-                  </select>
-                </label>
-                <label class='field-lbl'>
-                  <span>Status</span>
-                  <select id='wk-np-status'>
-                    <option value='draft'>Draft</option>
-                    <option value='verified'>Verified</option>
-                  </select>
-                </label>
+              <span aria-hidden='true'>→</span>
+              <label>
+                <span>To</span>
+                <select
+                  id='wk-diff-to'
+                  aria-label='Compare to revision'
+                />
+              </label>
+            </div>
+
+            <div class='wk-diff-right'>
+              <span
+                class='wk-diff-add'
+                id='wk-diff-add'
+              >
+                +0
+              </span>
+              <span
+                class='wk-diff-del'
+                id='wk-diff-del'
+              >
+                −0
+              </span>
+              <div
+                class='wk-seg'
+                role='group'
+                aria-label='Diff layout'
+              >
+                <button
+                  type='button'
+                  data-diff-mode='unified'
+                  aria-pressed='true'
+                >
+                  Unified
+                </button>
+                <button
+                  type='button'
+                  data-diff-mode='side'
+                  aria-pressed='false'
+                >
+                  Split
+                </button>
               </div>
-              <label class='field-lbl'>
-                <span>Template</span>
-                <select id='wk-np-template'>
-                  <option value='blank'>Clean blank page</option>
-                  <option value='guide'>
-                    How-to guide (with checklist)
-                  </option>
-                  <option value='rfc'>Proposal / Decision note</option>
+              <button
+                type='button'
+                class='wk-ghost-btn'
+                id='wk-diff-restore-btn'
+              >
+                Restore From
+              </button>
+            </div>
+          </div>
+
+          <div
+            class='wk-diff-body'
+            id='wk-diff-mount'
+          />
+        </div>
+
+        {/* KNOWLEDGE GRAPH VIEW */}
+        <div
+          class='wk-stage wk-stage-graph'
+          id='wk-view-graph'
+          hidden
+        >
+          <div class='wk-graph-bar'>
+            <div
+              class='wk-seg'
+              role='group'
+              aria-label='Graph scope'
+            >
+              <button
+                type='button'
+                data-graph-scope='global'
+                aria-pressed='true'
+              >
+                All pages
+              </button>
+              <button
+                type='button'
+                data-graph-scope='local'
+                aria-pressed='false'
+              >
+                Connected to current
+              </button>
+            </div>
+
+            <span
+              class='wk-graph-stat'
+              id='wk-graph-stat'
+            />
+            <span class='wk-grow' />
+            <div class='wk-graph-legend'>
+              <span>
+                <i class='is-verified' />
+                Verified
+              </span>
+              <span>
+                <i class='is-stale' />
+                Needs review
+              </span>
+              <span>
+                <i class='is-orphan' />
+                Unlinked
+              </span>
+            </div>
+          </div>
+
+          <div class='wk-graph-stage'>
+            <svg
+              id='wk-graph-svg'
+              class='wk-graph-svg'
+              viewBox='0 0 820 520'
+              role='img'
+              aria-label='Wiki page link graph'
+            />
+          </div>
+        </div>
+      </Window>
+
+      {/* NEW PAGE MODAL */}
+      <div
+        class='wk-modal-scrim'
+        id='wk-new-modal'
+        hidden
+      >
+        <form
+          class='wk-modal'
+          id='wk-new-form'
+          role='dialog'
+          aria-modal='true'
+          aria-labelledby='wk-new-heading'
+        >
+          <header class='wk-modal-head'>
+            <h2 id='wk-new-heading'>New wiki page</h2>
+            <button
+              type='button'
+              class='wk-icon-btn sm'
+              data-close-new=''
+              aria-label='Close dialog'
+            >
+              <Icon
+                name='x'
+                size={15}
+              />
+            </button>
+          </header>
+          <div class='wk-modal-body'>
+            <label class='wk-field'>
+              <span>Title</span>
+              <input
+                id='wk-np-title'
+                type='text'
+                required
+                placeholder='e.g. API Rate Limit Policy'
+              />
+            </label>
+            <div class='wk-field-2'>
+              <label class='wk-field'>
+                <span>Space</span>
+                <select id='wk-np-folder'>
+                  {FOLDERS.map((f) => (
+                    <option value={f}>{f}</option>
+                  ))}
+                </select>
+              </label>
+              <label class='wk-field'>
+                <span>Status</span>
+                <select id='wk-np-status'>
+                  <option value='draft'>Draft</option>
+                  <option value='verified'>Verified</option>
                 </select>
               </label>
             </div>
-            <div class='nd-foot'>
-              <button
-                type='button'
-                class='nd-cancel'
-                data-action='close-new-page'
-              >
-                Cancel
-              </button>
-              <button
-                type='submit'
-                class='nd-submit'
-              >
-                Create &amp; edit
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <div
-          class='modal-backdrop'
-          id='wk-commit-modal'
-          hidden
-          role='dialog'
-          aria-modal='true'
-          aria-labelledby='wk-cm-heading'
-        >
-          <form
-            class='nd-box small'
-            id='wk-commit-form'
-          >
-            <div class='nd-head'>
-              <h3 id='wk-cm-heading'>Save revision</h3>
-              <button
-                type='button'
-                class='nd-close'
-                data-action='close-commit'
-                aria-label='Close'
-              >
-                ×
-              </button>
-            </div>
-            <div class='nd-body'>
-              <label class='field-lbl'>
-                <span>Short summary of what changed</span>
-                <input
-                  id='wk-cm-note'
-                  type='text'
-                  placeholder='Clarified contrast ratios and checklist items'
-                  required
-                />
-              </label>
-            </div>
-            <div class='nd-foot'>
-              <button
-                type='button'
-                class='nd-cancel'
-                data-action='close-commit'
-              >
-                Cancel
-              </button>
-              <button
-                type='submit'
-                class='nd-submit'
-              >
-                Save snapshot
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <div
-          class='drawer-scrim'
-          id='wk-drawer-scrim'
-          hidden
-        />
-
-        <div
-          class='palette-backdrop'
-          id='wk-palette'
-          hidden
-          role='dialog'
-          aria-modal='true'
-          aria-label='Quick find and commands'
-        >
-          <div class='palette-box'>
-            <div class='pal-input-row'>
-              <svg
-                width='16'
-                height='16'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='1.85'
-                stroke-linecap='round'
-                aria-hidden='true'
-              >
-                <circle
-                  cx='11'
-                  cy='11'
-                  r='7.5'
-                />
-                <path d='m20.5 20.5-4.1-4.1' />
-              </svg>
-              <input
-                id='wk-palette-input'
-                type='text'
-                placeholder='Search pages, headings, modes, or commands…'
-                aria-label='Command search'
-              />
-              <kbd>ESC</kbd>
-            </div>
-            <div
-              class='pal-list'
-              id='wk-palette-list'
-            />
+            <label class='wk-field'>
+              <span>Template</span>
+              <select id='wk-np-template'>
+                {(
+                  Object.keys(PAGE_TEMPLATES) as WikiTemplateId[]
+                ).map((id) => (
+                  <option value={id}>
+                    {PAGE_TEMPLATES[id].label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
+          <footer class='wk-modal-foot'>
+            <button
+              type='button'
+              class='wk-ghost-btn'
+              data-close-new=''
+            >
+              Cancel
+            </button>
+            <button
+              type='submit'
+              class='wk-primary-btn'
+            >
+              Create &amp; edit
+            </button>
+          </footer>
+        </form>
+      </div>
+
+      {/* SAVE REVISION MODAL */}
+      <div
+        class='wk-modal-scrim'
+        id='wk-commit-modal'
+        hidden
+      >
+        <form
+          class='wk-modal wk-modal-sm'
+          id='wk-commit-form'
+          role='dialog'
+          aria-modal='true'
+          aria-labelledby='wk-commit-heading'
+        >
+          <header class='wk-modal-head'>
+            <h2 id='wk-commit-heading'>Save revision</h2>
+            <button
+              type='button'
+              class='wk-icon-btn sm'
+              data-close-commit=''
+              aria-label='Close dialog'
+            >
+              <Icon
+                name='x'
+                size={15}
+              />
+            </button>
+          </header>
+          <div class='wk-modal-body'>
+            <label class='wk-field'>
+              <span>What changed?</span>
+              <input
+                id='wk-cm-note'
+                type='text'
+                required
+                placeholder='e.g. Updated contrast table and links'
+              />
+            </label>
+          </div>
+          <footer class='wk-modal-foot'>
+            <button
+              type='button'
+              class='wk-ghost-btn'
+              data-close-commit=''
+            >
+              Cancel
+            </button>
+            <button
+              type='submit'
+              class='wk-primary-btn'
+            >
+              Save snapshot
+            </button>
+          </footer>
+        </form>
+      </div>
+
+      {/* COMMAND PALETTE */}
+      <div
+        class='wk-palette-scrim'
+        id='wk-palette'
+        hidden
+      >
+        <div
+          class='wk-palette'
+          role='dialog'
+          aria-modal='true'
+          aria-label='Search wiki and commands'
+        >
+          <div class='wk-pal-input-row'>
+            <Icon
+              name='magnifying-glass'
+              size={16}
+            />
+            <input
+              id='wk-pal-input'
+              type='text'
+              placeholder='Search pages, headings, or body text…'
+              aria-label='Search wiki'
+              autoComplete='off'
+            />
+            <kbd>ESC</kbd>
+          </div>
+          <div
+            class='wk-pal-list'
+            id='wk-pal-list'
+          />
         </div>
       </div>
-    </Window>
+
+      <div
+        class='wk-toast'
+        id='wk-toast'
+        role='status'
+        aria-live='polite'
+        hidden
+      />
+    </div>
   )
 }
 

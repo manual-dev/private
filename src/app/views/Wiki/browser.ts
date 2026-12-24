@@ -1,3659 +1,2479 @@
-interface WikiMember {
-  id: string
-  name: string
-  handle: string
-  role: string
-  bio: string
-  avatar: string
-  illus?: boolean
+import {
+  PAGE_TEMPLATES,
+  computeGraphLayout,
+  computeLineDiff,
+  countWords,
+  estimateReadMin,
+  extractExcerpt,
+  extractHeadings,
+  extractWikiLinks,
+  findBacklinks,
+  findOrphanPages,
+  findUnlinkedMentions,
+  formatShortDate,
+  getAdjacentPages,
+  getHealthStats,
+  getRevisionBody,
+  renderMarkdownHtml,
+  resolvePageByTitle,
+  searchVault,
+  slugify,
+  toggleTaskInMarkdown
+} from './data.ts'
+
+import type {
+  WikiInitialPayload,
+  WikiMember,
+  WikiPage,
+  WikiStatus,
+  WikiTemplateId,
+  WikiViewMode
+} from './data.ts'
+
+const STORAGE_KEY = 'wiki_vault_v2'
+const SVG_NS = 'http://www.w3.org/2000/svg'
+const CODE_BLOCK_RE = /```[\s\S]*?```/g
+
+const STATUS_LABELS: Record<WikiStatus, string> = {
+  verified: 'Verified',
+  stale: 'Needs review',
+  draft: 'Draft'
 }
 
-interface WikiRevision {
-  id: string
-  date: string
-  authorId: string
-  note: string
-  body: string
-}
-
-interface WikiPage {
-  id: string
-  title: string
-  folder: string
-  icon: string
-  authorId: string
-  status: 'verified' | 'stale' | 'draft'
-  pinned: boolean
-  banner: string
-  updatedAt: string
-  isCustom?: boolean
-  body: string
-  revisions: WikiRevision[]
-}
-
-interface PrivateNote {
-  text: string
-  at: string
-}
-
-interface VaultPayload {
-  schema: string
+interface WikiPersistedState {
   pages: WikiPage[]
-  notes: Record<string, PrivateNote[]>
-  feedback: Record<string, string>
+  collapsedFolders: string[]
+  readerFont: 'sans' | 'serif'
 }
 
-interface DiffPart {
-  added?: boolean
-  removed?: boolean
-  value: string
-}
-
-interface DiffRow {
-  kind: 'add' | 'del' | 'ctx'
-  a: number | ''
-  b: number | ''
-  txt: string
-}
-
-interface MarkedLike {
-  parse?: (md: string, opts?: Record<string, unknown>) => string
-  marked?: {
-    parse: (md: string, opts?: Record<string, unknown>) => string
-  }
-}
-
-interface DOMPurifyLike {
-  sanitize: (html: string, opts?: Record<string, unknown>) => string
-}
-
-interface DiffLike {
-  diffLines?: (a: string, b: string) => DiffPart[]
-}
-
-interface GraphNode {
+interface PaletteEntry {
+  kind: 'page' | 'command'
   id: string
   title: string
-  folder: string
-  deg: number
-  x?: number
-  y?: number
-  fx?: number | null
-  fy?: number | null
-}
-
-interface GraphLink {
-  source: string | GraphNode
-  target: string | GraphNode
-}
-
-interface D3SimulationLike {
-  force: (name: string, forceObj: unknown) => D3SimulationLike
-  on: (event: string, fn: () => void) => D3SimulationLike
-  alphaTarget: (val: number) => D3SimulationLike
-  restart: () => D3SimulationLike
-  stop: () => void
-}
-
-interface D3SelectionLike {
-  selectAll: (selector: string) => D3SelectionLike
-  data: (items: unknown[]) => D3SelectionLike
-  enter: () => D3SelectionLike
-  append: (tag: string) => D3SelectionLike
-  remove: () => D3SelectionLike
-  attr: (
-    name: string,
-    val: string | number | ((d: never) => string | number)
-  ) => D3SelectionLike
-  text: (val: (d: never) => string) => D3SelectionLike
-  call: (behavior: unknown) => D3SelectionLike
-  classed: (
-    name: string,
-    val: boolean | ((d: never) => boolean)
-  ) => D3SelectionLike
-  on: (
-    event: string,
-    fn: (ev: Event, d: never) => void
-  ) => D3SelectionLike
-}
-
-interface D3DragLike {
-  on: (
-    event: string,
-    fn: (ev: { active: number; x: number; y: number }, d: GraphNode) => void
-  ) => D3DragLike
-}
-
-interface D3ZoomLike {
-  scaleExtent: (ext: [number, number]) => D3ZoomLike
-  on: (
-    event: string,
-    fn: (ev: { transform: string }) => void
-  ) => D3ZoomLike
-}
-
-interface D3ForceLinkLike {
-  id: (fn: (d: GraphNode) => string) => D3ForceLinkLike
-  distance: (d: number) => D3ForceLinkLike
-}
-
-interface D3ForceManyBodyLike {
-  strength: (s: number) => D3ForceManyBodyLike
-}
-
-interface D3ForceAxisLike {
-  strength: (s: number) => D3ForceAxisLike
-}
-
-interface D3Like {
-  select: (el: Element) => D3SelectionLike
-  zoom: () => D3ZoomLike
-  drag: () => D3DragLike
-  forceSimulation: (nodes: GraphNode[]) => D3SimulationLike
-  forceLink: (links: GraphLink[]) => D3ForceLinkLike
-  forceManyBody: () => D3ForceManyBodyLike
-  forceCenter: (x: number, y: number) => unknown
-  forceCollide: (r: number) => unknown
-  forceX?: (x: number) => D3ForceAxisLike
-  forceY?: (y: number) => D3ForceAxisLike
-}
-
-interface WikiGlobals {
-  marked?: MarkedLike
-  DOMPurify?: DOMPurifyLike
-  Diff?: DiffLike
-  d3?: D3Like
-}
-
-type ViewMode = 'read' | 'edit' | 'diff' | 'graph'
-type CtxTab = 'outline' | 'links' | 'notes'
-type EditorPane = 'source' | 'split' | 'preview'
-type DiffMode = 'unified' | 'side'
-type GraphScope = 'global' | 'local'
-type TypePrefKey = 'font' | 'size' | 'width'
-
-interface WikiCommand {
-  label: string
   meta: string
-  run: () => void
+  snippet: string
+  pageId?: string
+  action?: () => void
 }
 
-interface WikiEls {
-  treePane: HTMLElement | null
-  treeList: HTMLElement | null
-  treeCount: HTMLElement | null
-  treeSearchInput: HTMLInputElement | null
-  modeTabsEl: HTMLElement | null
-  modeGlider: HTMLElement | null
-  bcFolder: HTMLElement | null
-  bcTitle: HTMLElement | null
-  stageStatusPill: HTMLElement | null
-  zenBtn: HTMLButtonElement | null
-  viewRead: HTMLElement | null
-  viewEdit: HTMLElement | null
-  viewDiff: HTMLElement | null
-  viewGraph: HTMLElement | null
-  readScroll: HTMLElement | null
-  staleBanner: HTMLElement | null
-  docBanner: HTMLElement | null
-  docBannerImg: HTMLImageElement | null
-  docIcon: HTMLElement | null
-  docFolderTag: HTMLElement | null
-  docPinBtn: HTMLButtonElement | null
-  docTitle: HTMLElement | null
-  docMetaRow: HTMLElement | null
-  docBody: HTMLElement | null
-  docBacklinksFoot: HTMLElement | null
-  fbHelpfulBtn: HTMLButtonElement | null
-  fbStaleBtn: HTMLButtonElement | null
-  dfStatus: HTMLElement | null
-  prevPageBtn: HTMLButtonElement | null
-  prevPageTitle: HTMLElement | null
-  nextPageBtn: HTMLButtonElement | null
-  nextPageTitle: HTMLElement | null
-  edTitleInput: HTMLInputElement | null
-  edTextarea: HTMLTextAreaElement | null
-  edPrevTitle: HTMLElement | null
-  edPreviewBody: HTMLElement | null
-  edSaveState: HTMLElement | null
-  edStats: HTMLElement | null
-  wikiSuggest: HTMLElement | null
-  diffFromSelect: HTMLSelectElement | null
-  diffToSelect: HTMLSelectElement | null
-  diffStatAdd: HTMLElement | null
-  diffStatDel: HTMLElement | null
-  diffRevMeta: HTMLElement | null
-  diffOutput: HTMLElement | null
-  graphLegend: HTMLElement | null
-  graphStat: HTMLElement | null
-  graphStage: HTMLElement | null
-  graphSvg: SVGSVGElement | null
-  graphHud: HTMLElement | null
-  graphFallback: HTMLElement | null
-  contextPane: HTMLElement | null
-  ctxPanelOutline: HTMLElement | null
-  ctxPanelLinks: HTMLElement | null
-  ctxPanelNotes: HTMLElement | null
-  linksCountBadge: HTMLElement | null
-  tocList: HTMLElement | null
-  metaCard: HTMLElement | null
-  ctxVerifyBtn: HTMLButtonElement | null
-  ctxDeleteBtn: HTMLButtonElement | null
-  privateNoteForm: HTMLFormElement | null
-  privateNoteInput: HTMLTextAreaElement | null
-  privateNotesList: HTMLElement | null
-  typePopover: HTMLElement | null
-  typeTrigger: HTMLButtonElement | null
-  memberCardPop: HTMLElement | null
-  drawerScrim: HTMLElement | null
-  newPageModal: HTMLElement | null
-  newPageForm: HTMLFormElement | null
-  npTitle: HTMLInputElement | null
-  npFolder: HTMLSelectElement | null
-  npStatus: HTMLSelectElement | null
-  npTemplate: HTMLSelectElement | null
-  commitModal: HTMLElement | null
-  commitForm: HTMLFormElement | null
-  cmNote: HTMLInputElement | null
-  palette: HTMLElement | null
-  palInput: HTMLInputElement | null
-  palList: HTMLElement | null
-}
-
-interface WikiState {
-  pages: WikiPage[]
-  privateNotes: Record<string, PrivateNote[]>
-  feedbackMap: Record<string, string>
-  collapsedFolders: Set<string>
-  activePageId: string
-  view: ViewMode
-  ctxTab: CtxTab
-  treeQuery: string
-  editorPane: EditorPane
-  diffMode: DiffMode
-  graphScope: GraphScope
-  dirtyTimer: ReturnType<typeof setTimeout> | null
-  d3Sim: D3SimulationLike | null
-  mdReady: boolean
-  markedLib: ((md: string, opts?: Record<string, unknown>) => string) | null
-  purifyLib: DOMPurifyLike | null
-  palIdx: number
-  scrollRaf: number | null
-}
-
-interface WikiCtx {
+interface WikiRuntime {
   root: HTMLElement
-  els: WikiEls
-  state: WikiState
-  ac: AbortController
-  ro: ResizeObserver | null
+  currentUserId: string
+  folders: string[]
+  members: Record<string, WikiMember>
+  seedPages: WikiPage[]
+  state: WikiPersistedState
+  view: WikiViewMode
+  activePageId: string | null
+  asideTab: 'outline' | 'links'
+  homeStatusFilter: WikiStatus | null
+  treeQuery: string
+  editorPane: 'source' | 'split' | 'preview'
+  editorBaselineTitle: string
+  editorBaselineBody: string
+  editorDirty: boolean
+  autosaveTimer: number | null
+  diffFromId: string | null
+  diffToId: string | null
+  diffMode: 'unified' | 'side'
+  graphScope: 'global' | 'local'
+  suggestItems: WikiPage[]
+  suggestIndex: number
+  suggestStart: number
+  paletteEntries: PaletteEntry[]
+  paletteIndex: number
+  confirmDeleteId: string | null
+  confirmDeleteTimer: number | null
+  confirmReset: boolean
+  confirmResetTimer: number | null
+  toastTimer: number | null
+  scrollRaf: number | null
+  signal: AbortSignal
 }
 
-const MARKED_JS =
-  'https://cdnjs.cloudflare.com/ajax/libs/marked/16.2.0/lib/marked.umd.min.js'
-const PURIFY_JS =
-  'https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.5.1/purify.min.js'
-const DIFF_JS =
-  'https://cdnjs.cloudflare.com/ajax/libs/jsdiff/9.0.0/diff.min.js'
-const D3_JS =
-  'https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.2/d3.min.js'
-
-const STORAGE_KEY = 'tempo_wiki_vault_v1'
-const FOLDERS = [
-  'Start Here',
-  'Community Norms',
-  'Design System',
-  'Engineering',
-  'Events & Ops'
-]
-const FOLDER_VAR: Record<string, string> = {
-  'Start Here': '--g-start',
-  'Community Norms': '--g-norms',
-  'Design System': '--g-design',
-  Engineering: '--g-eng',
-  'Events & Ops': '--g-ops'
-}
-
-const MEMBERS: Record<string, WikiMember> = {
-  maya: {
-    id: 'maya',
-    name: 'Maya Lin',
-    handle: '@mayalin',
-    role: 'Design Lead',
-    bio: 'Low-fatigue reading systems, color polarity, and calm tokens.',
-    avatar:
-      'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160'
-  },
-  daniel: {
-    id: 'daniel',
-    name: 'Daniel Okafor',
-    handle: '@dokafor',
-    role: 'Staff Engineer',
-    bio: 'Local-first storage, browser compositors, and zero-telemetry tools.',
-    avatar:
-      'https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160'
-  },
-  hana: {
-    id: 'hana',
-    name: 'Hana Sato',
-    handle: '@hsato',
-    role: 'Color & Motion',
-    bio: 'Optical typography, theme audits, and daylight legibility.',
-    avatar:
-      'https://api.dicebear.com/11.x/lorelei/svg?seed=HanaSato&backgroundColor=d8c3ab',
-    illus: true
-  },
-  claire: {
-    id: 'claire',
-    name: 'Claire Moreau',
-    handle: '@cmoreau',
-    role: 'Systems',
-    bio: 'Accessibility, event checklists, and community governance.',
-    avatar:
-      'https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160'
-  },
-  nina: {
-    id: 'nina',
-    name: 'Nina Alvarez',
-    handle: '@nalvarez',
-    role: 'Editor',
-    bio: 'Curating Tempo handbooks, listening rooms, and salons.',
-    avatar:
-      'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200'
-  }
-}
-
-const SEED_PAGES: WikiPage[] = [
-  {
-    id: 'welcome',
-    title: 'Welcome to Tempo Handbook',
-    folder: 'Start Here',
-    icon: 'H',
-    authorId: 'nina',
-    status: 'verified',
-    pinned: true,
-    banner:
-      'https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1400&q=82',
-    updatedAt: '2026-12-18',
-    body: `> [!TIP]
-> Everything in this handbook is editable locally, linked with \`[[double brackets]]\`, and exportable as plain Markdown or one portable JSON vault.
-
-Tempo is built around **calm, user-owned tools**. Forum answers scroll away and chat evaporates, so evergreen decisions and guides live right here.
-
-## Quick start checklist
-
-- [x] Read [[Privacy & Compact Cards]] before inviting guests
-- [ ] Review [[Theme & Contrast Standards]] when adding a color preset
-- [ ] Bookmark [[Local-First Storage Spec]] for backup format details
-- [ ] Explore the interactive **Graph** view to spot unlinked pages
-
-## How the handbook is organized
-
-| Section | Purpose | Review cycle |
-| --- | --- | --- |
-| Start Here | Onboarding and writing rules | Quarterly |
-| Community Norms | Privacy, opt-out directory, care | Every 90 days |
-| Design System | Tokens, spacing, surface craft | Per release |
-| Engineering | Storage schemas & frame pacing | Per milestone |
-| Events & Ops | Physical, virtual, and hybrid hosting | Before salons |
-
-## Core principles
-
-1. **Zero dark patterns.** Never gate reading behind logins or engagement streaks.
-2. **Evergreen dates.** Every doc shows when a human last verified it. Outdated notes raise a calm warning instead of quietly misleading readers.
-3. **Plain ownership.** See [[Zero-Noise Surface Policy]] for why visual clarity matters more than decorative effects.`,
-    revisions: [
-      {
-        id: 'r1',
-        date: '2026-11-04',
-        authorId: 'nina',
-        note: 'Initial handbook index',
-        body: 'Welcome to Tempo.\n\n## How the handbook is organized\n\nStart reading [[Privacy & Compact Cards]] and [[Theme & Contrast Standards]].'
-      },
-      {
-        id: 'r2',
-        date: '2026-12-18',
-        authorId: 'nina',
-        note: 'Added onboarding checklist & review table',
-        body: ''
-      }
-    ]
-  },
-  {
-    id: 'privacy-cards',
-    title: 'Privacy & Compact Cards',
-    folder: 'Community Norms',
-    icon: 'P',
-    authorId: 'claire',
-    status: 'verified',
-    pinned: true,
-    banner: '',
-    updatedAt: '2026-12-15',
-    body: `> [!NOTE]
-> Full-blown public user profiles duplicate information, invite comparison, and feel invasive. Tempo replaces them with small, opt-out member cards.
-
-## What a compact card includes
-
-- Display name, handle, and community role
-- Optional short one-line note written by the member
-- City or timezone **only** if explicitly enabled
-- Mutual events count when viewing an event guest list
-
-## What we refuse to show
-
-- Follower counts or "popular member" leaderboards
-- Public contribution heatmaps or "last seen online" timestamps
-- Aggregated cross-app post dossiers
-
-When people join an event from [[Hosting Physical & Hybrid Events]], they can toggle **Show my card in attendee list** independently on every RSVP. Guests who opt out still count toward capacity as private attendees.
-
-See also: [[Moderation & Conflict Care]] and [[Welcome to Tempo Handbook]].`,
-    revisions: [
-      {
-        id: 'r1',
-        date: '2026-10-20',
-        authorId: 'claire',
-        note: 'Drafted opt-out policy',
-        body: 'Members may hide their card from directories at any time.\n\nNo public follower counts.'
-      },
-      {
-        id: 'r2',
-        date: '2026-12-15',
-        authorId: 'claire',
-        note: 'Clarified per-RSVP visibility & mutual events',
-        body: ''
-      }
-    ]
-  },
-  {
-    id: 'moderation-care',
-    title: 'Moderation & Conflict Care',
-    folder: 'Community Norms',
-    icon: 'M',
-    authorId: 'claire',
-    status: 'stale',
-    pinned: false,
-    banner: '',
-    updatedAt: '2026-08-29',
-    body: `> [!WARNING]
-> This guide has not been re-verified since August 2026. Review escalation steps before the January townhall.
-
-We favor quiet, restorative conversation over public call-outs. Most friction comes from missing context rather than malice.
-
-## Response checklist
-
-- [ ] Pause and read the full thread before stepping in
-- [ ] Offer a private note first when the issue is tone or clarity
-- [ ] Record durable policy clarifications back in [[Privacy & Compact Cards]]
-- [ ] Rotate moderation stewardship every quarter to prevent burnout
-
-## Unresolved edge cases
-
-Anonymous Q&A during [[Hosting Physical & Hybrid Events]] protects shy attendees, so stewards should review flagged submissions without trying to de-anonymize them.`,
-    revisions: [
-      {
-        id: 'r1',
-        date: '2026-08-29',
-        authorId: 'claire',
-        note: 'Initial moderation notes',
-        body: ''
-      }
-    ]
-  },
-  {
-    id: 'theme-contrast',
-    title: 'Theme & Contrast Standards',
-    folder: 'Design System',
-    icon: 'T',
-    authorId: 'hana',
-    status: 'verified',
-    pinned: false,
-    banner:
-      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=82',
-    updatedAt: '2026-12-17',
-    body: `Every Tempo app ships **Espresso**, **OLED Black**, and **Pure White** as anchor baselines, plus editorial themes tuned to that tool's purpose.
-
-## Contrast minimums
-
-| Token pair | Minimum ratio | Target |
-| --- | --- | --- |
-| \`--ink\` on \`--panel-solid\` | 7.0 : 1 (AAA) | 14+ : 1 |
-| \`--ink-2\` on \`--surface\` | 6.0 : 1 | 9+ : 1 |
-| \`--ink-3\` on \`--panel-solid\` | 4.5 : 1 (AA) | 5.2+ : 1 |
-
-## Code-well polarity
-
-Never drop a dark \`#1e1e1e\` rectangle into a warm paper theme. Bind \`--code-bg\`, \`--code-bar\`, and \`--code-ink\` directly inside every theme block:
-
-\`\`\`css
-.shell[data-preset="peach"] {
-  --code-bg: #f3e9e2;
-  --code-bar: #e8dbd2;
-  --code-ink: #241712;
-}
-\`\`\`
-
-Pair this with [[Zero-Noise Surface Policy]] and [[Compositor & Scroll Performance]].`,
-    revisions: [
-      {
-        id: 'r1',
-        date: '2026-11-12',
-        authorId: 'hana',
-        note: 'Initial contrast table',
-        body: 'Target 4.5:1 on body text.\n\nKeep code wells light in light themes.'
-      },
-      {
-        id: 'r2',
-        date: '2026-12-17',
-        authorId: 'hana',
-        note: 'Added AAA baseline & Peach token example',
-        body: ''
-      }
-    ]
-  },
-  {
-    id: 'zero-noise',
-    title: 'Zero-Noise Surface Policy',
-    folder: 'Design System',
-    icon: 'Z',
-    authorId: 'maya',
-    status: 'verified',
-    pinned: false,
-    banner: '',
-    updatedAt: '2026-12-14',
-    body: `Decorative SVG grain overlays and thick translucent borders mask weak value hierarchy and hurt laptop battery life.
-
-## Three rules
-
-1. **Continuous datum hairline.** All top chrome across sidebars, stage, and inspector shares one exact \`52px\` height.
-2. **Pure tonal steps.** Separate outer tray (\`--bg\`), panels (\`--panel-bg\`), inset wells (\`--input-well\`), and cards (\`--surface\`) purely with luminance.
-3. **Zero static grain.** Crisp typography beats synthetic paper texture on every OLED and IPS display we tested.
-
-> [!TIP]
-> If a screen looks flat, adjust luminance spacing by 3% between \`--bg\` and \`--panel-bg\` before reaching for a shadow.
-
-Related: [[Theme & Contrast Standards]] and [[Welcome to Tempo Handbook]].`,
-    revisions: [
-      {
-        id: 'r1',
-        date: '2026-12-14',
-        authorId: 'maya',
-        note: 'Published post-mortem policy',
-        body: ''
-      }
-    ]
-  },
-  {
-    id: 'local-storage-spec',
-    title: 'Local-First Storage Spec',
-    folder: 'Engineering',
-    icon: 'L',
-    authorId: 'daniel',
-    status: 'verified',
-    pinned: false,
-    banner:
-      'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=1400&q=82',
-    updatedAt: '2026-12-16',
-    body: `Tempo stores user preferences, checklists, drafts, and private margin notes locally so the interface responds instantly with zero tracking beacons.
-
-## Export schema
-
-Every Wiki export downloads one readable JSON bundle:
-
-\`\`\`json
-{
-  "schema": "tempo-wiki-vault-v1",
-  "exportedAt": "2026-12-20T03:00:00Z",
-  "pages": [],
-  "notes": {}
-}
-\`\`\`
-
-## Guardrails
-
-- [x] Always wrap \`localStorage\` calls in \`try / catch\` for private browsing windows
-- [x] Offer one-click JSON export and Markdown download per page
-- [ ] Add optional encrypted passphrase backup before merging all apps
-
-See [[Compositor & Scroll Performance]] and [[Welcome to Tempo Handbook]].`,
-    revisions: [
-      {
-        id: 'r1',
-        date: '2026-12-01',
-        authorId: 'daniel',
-        note: 'Drafted key naming conventions',
-        body: 'Use versioned keys ending in `_v1`.'
-      },
-      {
-        id: 'r2',
-        date: '2026-12-16',
-        authorId: 'daniel',
-        note: 'Documented vault export JSON schema',
-        body: ''
-      }
-    ]
-  },
-  {
-    id: 'compositor-perf',
-    title: 'Compositor & Scroll Performance',
-    folder: 'Engineering',
-    icon: 'C',
-    authorId: 'daniel',
-    status: 'verified',
-    pinned: false,
-    banner: '',
-    updatedAt: '2026-12-12',
-    body: `Smooth scrolling comes from refusing to trigger layout reflow during motion.
-
-## Preferred patterns
-
-- Animate segmented tab gliders with \`translate3d()\` instead of repositioning \`left\`
-- Reserve \`scrollbar-gutter: stable\` on every scrollable pane so content never jumps sideways
-- Throttle scroll-spy updates through \`requestAnimationFrame\`
-
-> [!NOTE]
-> Even a subtle \`width\` transition over long prose columns forces every paragraph to re-wrap 60 times a second.
-
-Pair with [[Zero-Noise Surface Policy]] and [[Local-First Storage Spec]].`,
-    revisions: [
-      {
-        id: 'r1',
-        date: '2026-12-12',
-        authorId: 'daniel',
-        note: 'Captured scroll-gutter & rAF rules',
-        body: ''
-      }
-    ]
-  },
-  {
-    id: 'hosting-events',
-    title: 'Hosting Physical & Hybrid Events',
-    folder: 'Events & Ops',
-    icon: 'E',
-    authorId: 'nina',
-    status: 'verified',
-    pinned: false,
-    banner:
-      'https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&w=1400&q=82',
-    updatedAt: '2026-12-19',
-    body: `Great community salons respect everyone's time, bandwidth, and privacy.
-
-## Pre-event checklist
-
-- [x] Publish exact venue address, nearest transit stop, and accessibility tags
-- [ ] Include venue local time alongside viewer timezone conversion
-- [ ] Enable anonymous Q&A and opt-out attendee visibility per [[Privacy & Compact Cards]]
-- [ ] Test pre-join room defaults (mic **OFF**, camera **OFF**)
-
-## After the event
-
-Write a short summary note and link back to [[Welcome to Tempo Handbook]] or any policy updates decided in the room.`,
-    revisions: [
-      {
-        id: 'r1',
-        date: '2026-12-19',
-        authorId: 'nina',
-        note: 'Unified hybrid greenroom checklist',
-        body: ''
-      }
-    ]
-  },
-  {
-    id: 'writing-docs',
-    title: 'Writing Clear Documentation',
-    folder: 'Start Here',
-    icon: 'W',
-    authorId: 'maya',
-    status: 'draft',
-    pinned: false,
-    banner: '',
-    updatedAt: '2026-12-19',
-    body: `Write for a tired colleague arriving at midnight with a concrete question.
-
-## Practical habits
-
-- Lead with the answer or checklist before history
-- Keep headings scannable so the right-hand Outline tells the whole story
-- Link related docs naturally using \`[[double brackets]]\` — try linking [[Theme & Contrast Standards]] or [[Local-First Storage Spec]]
-
-When mentioning another page by exact title without brackets, open the **Links** tab to convert it in one click.`,
-    revisions: [
-      {
-        id: 'r1',
-        date: '2026-12-19',
-        authorId: 'maya',
-        note: 'Initial style draft',
-        body: ''
-      }
-    ]
-  },
-  {
-    id: 'audio-licensing',
-    title: 'Audio Licensing Notes',
-    folder: 'Events & Ops',
-    icon: 'A',
-    authorId: 'nina',
-    status: 'verified',
-    pinned: false,
-    banner: '',
-    updatedAt: '2026-12-05',
-    body: `All music streamed inside the Tempo audio dock uses verified Creative Commons vocal recordings hosted on the Internet Archive.
-
-## Current rotation
-
-- *Forgive Me* — Eva & Manu
-- *Forever Blue* — Fabrizio Paterlini & March Rosetta
-- *Pop* — Pisu
-
-Keep this page updated whenever rotating tracks so attribution remains clean and transparent.`,
-    revisions: [
-      {
-        id: 'r1',
-        date: '2026-12-05',
-        authorId: 'nina',
-        note: 'Documented CC rotation credits',
-        body: ''
-      }
-    ]
-  }
-]
-
-const WIKI_LINK_RE = /\[\[([^\]]+)\]\]/g
-const HAS_WIKI_LINK_RE = /\[\[[^\]]+\]\]/
-const HTML_ESCAPE_RE = /[&<>"']/g
-const NON_ALNUM_RE = /[^a-z0-9]+/g
-const EDGE_DASH_RE = /^-|-$/g
-const CODE_FENCE_RE = /```[\s\S]*?```/g
-const MD_STRIP_RE = /[#>*_`|[\]-]/g
-const SNIPPET_STRIP_RE = /[#>*_`]/g
-const WHITESPACE_RE = /\s+/
-const LINE_SPLIT_RE = /\r?\n/
-const TASK_LINE_RE = /^\s*- \[(x| )\] /i
-const TASK_CHECK_RE = /\[(x| )\]/i
-const CALLOUT_RE =
-  /^\s*\[!(NOTE|TIP|WARNING)\]\s*(?:<br\s*\/?>|\n)?/i
-const LANG_CLASS_RE = /language-([a-z0-9]+)/i
-const WIKI_SUGGEST_RE = /\[\[([^\]\n]*)$/
-const NEWLINE_END_RE = /\n$/
-
-const HTML_ENTITY_MAP: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;'
-}
-
-const scriptCache: Record<string, Promise<void>> = {}
+let activeController: AbortController | null = null
 let navBound = false
 
-function escapeHtml(s: string | null | undefined): string {
-  return String(s ?? '').replace(
-    HTML_ESCAPE_RE,
-    (ch) => HTML_ENTITY_MAP[ch] ?? ch
-  )
-}
-
-function loadScriptOnce(src: string): Promise<void> {
-  if (scriptCache[src]) {
-    return scriptCache[src]
-  }
-  scriptCache[src] = new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      `script[src="${src}"]`
-    )
-    if (existing) {
-      if (existing.dataset.loaded === 'true') {
-        resolve()
-        return
-      }
-      existing.addEventListener('load', () => resolve(), { once: true })
-      existing.addEventListener('error', () => reject(new Error('script')), {
-        once: true
-      })
-      return
-    }
-    const s = document.createElement('script')
-    s.src = src
-    s.async = true
-    s.onload = () => {
-      s.dataset.loaded = 'true'
-      resolve()
-    }
-    s.onerror = () => reject(new Error('script'))
-    document.head.appendChild(s)
-  })
-  return scriptCache[src]
-}
-
-function slugify(s: string | null | undefined): string {
-  return (
-    String(s ?? '')
-      .toLowerCase()
-      .replace(NON_ALNUM_RE, '-')
-      .replace(EDGE_DASH_RE, '') || `page-${Date.now()}`
-  )
+function esc(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
 }
 
 function todayIso(): string {
-  return '2026-12-20'
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
 }
 
-function wordCount(md: string): number {
-  const clean = String(md || '')
-    .replace(CODE_FENCE_RE, ' ')
-    .replace(MD_STRIP_RE, ' ')
-  return clean.trim().split(WHITESPACE_RE).filter(Boolean).length
-}
-
-function extractWikiLinks(md: string): string[] {
-  const out: string[] = []
-  const seen = new Set<string>()
-  WIKI_LINK_RE.lastIndex = 0
-  let m = WIKI_LINK_RE.exec(String(md || ''))
-  while (m !== null) {
-    const target = m[1].trim()
-    const key = target.toLowerCase()
-    if (target && !seen.has(key)) {
-      seen.add(key)
-      out.push(target)
-    }
-    m = WIKI_LINK_RE.exec(String(md || ''))
-  }
-  return out
-}
-
-function simpleMdFallback(md: string): string {
-  const lines = String(md || '').split(LINE_SPLIT_RE)
-  const out: string[] = []
-  let inCode = false
-  for (const line of lines) {
-    if (line.startsWith('```')) {
-      inCode = !inCode
-      out.push(inCode ? '<pre><code>' : '</code></pre>')
-      continue
-    }
-    if (inCode) {
-      out.push(`${escapeHtml(line)}\n`)
-      continue
-    }
-    if (line.startsWith('### ')) {
-      out.push(`<h3>${escapeHtml(line.slice(4))}</h3>`)
-    } else if (line.startsWith('## ')) {
-      out.push(`<h2>${escapeHtml(line.slice(3))}</h2>`)
-    } else if (line.startsWith('# ')) {
-      out.push(`<h1>${escapeHtml(line.slice(2))}</h1>`)
-    } else if (TASK_LINE_RE.test(line)) {
-      const chk = line.includes('[x]') || line.includes('[X]')
-      const idx = line.indexOf('] ')
-      const rest = idx >= 0 ? line.slice(idx + 2) : line
-      out.push(
-        `<ul><li><input type="checkbox"${chk ? ' checked' : ''}/> ${escapeHtml(rest)}</li></ul>`
-      )
-    } else if (line.startsWith('- ')) {
-      out.push(`<ul><li>${escapeHtml(line.slice(2))}</li></ul>`)
-    } else if (line.startsWith('> ')) {
-      out.push(`<blockquote>${escapeHtml(line.slice(2))}</blockquote>`)
-    } else if (line.trim()) {
-      out.push(`<p>${escapeHtml(line)}</p>`)
-    }
-  }
-  return out.join('')
-}
-
-function simpleLineDiff(aText: string, bText: string): DiffPart[] {
-  const a = String(aText || '').split(LINE_SPLIT_RE)
-  const b = String(bText || '').split(LINE_SPLIT_RE)
-  const parts: DiffPart[] = []
-  const max = Math.max(a.length, b.length)
-  for (let i = 0; i < max; i += 1) {
-    if (a[i] === b[i]) {
-      parts.push({ value: `${a[i] ?? ''}\n` })
-    } else {
-      if (i < a.length) {
-        parts.push({ removed: true, value: `${a[i]}\n` })
-      }
-      if (i < b.length) {
-        parts.push({ added: true, value: `${b[i]}\n` })
-      }
-    }
-  }
-  return parts
-}
-
-function hydrateSeedPages(): WikiPage[] {
-  return SEED_PAGES.map((p) => ({
+function clonePages(pages: WikiPage[]): WikiPage[] {
+  return pages.map((p) => ({
     ...p,
-    revisions: p.revisions.map((r, idx, arr) => ({
-      ...r,
-      body: idx === arr.length - 1 && !r.body ? p.body : r.body
-    }))
+    revisions: p.revisions.map((r) => ({ ...r }))
   }))
 }
 
-function readSavedVault(): Partial<VaultPayload> | null {
+function loadPayload(root: HTMLElement): WikiInitialPayload | null {
+  const raw = root.dataset.init
+  if (!raw) return null
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
-    if (raw && typeof raw === 'object') {
-      return raw as Partial<VaultPayload>
-    }
+    return JSON.parse(raw) as WikiInitialPayload
   } catch {
     return null
+  }
+}
+
+function loadState(seedPages: WikiPage[]): WikiPersistedState {
+  const fallback: WikiPersistedState = {
+    pages: clonePages(seedPages),
+    collapsedFolders: [],
+    readerFont: 'sans'
+  }
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY)
+    if (!raw) return fallback
+    const parsed = JSON.parse(raw) as Partial<WikiPersistedState>
+    if (!Array.isArray(parsed.pages) || parsed.pages.length === 0) {
+      return fallback
+    }
+    return {
+      pages: parsed.pages.map((p) => ({
+        ...p,
+        revisions: Array.isArray(p.revisions)
+          ? p.revisions.map((r) => ({ ...r }))
+          : []
+      })),
+      collapsedFolders: Array.isArray(parsed.collapsedFolders)
+        ? parsed.collapsedFolders
+        : [],
+      readerFont: parsed.readerFont === 'serif' ? 'serif' : 'sans'
+    }
+  } catch {
+    return fallback
+  }
+}
+
+function saveState(rt: WikiRuntime): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(rt.state))
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+function getActivePage(rt: WikiRuntime): WikiPage | null {
+  if (!rt.activePageId) return null
+  return rt.state.pages.find((p) => p.id === rt.activePageId) ?? null
+}
+
+function getMember(rt: WikiRuntime, id: string): WikiMember {
+  return (
+    rt.members[id] ??
+    rt.members[rt.currentUserId] ??
+    Object.values(rt.members)[0]
+  )
+}
+
+function el<T extends HTMLElement = HTMLElement>(
+  rt: WikiRuntime,
+  id: string
+): T | null {
+  return rt.root.querySelector<T>(`#${id}`)
+}
+
+function showToast(rt: WikiRuntime, message: string): void {
+  const toast = el(rt, 'wk-toast')
+  if (!toast) return
+  toast.textContent = message
+  toast.hidden = false
+  if (rt.toastTimer !== null) window.clearTimeout(rt.toastTimer)
+  rt.toastTimer = window.setTimeout(() => {
+    toast.hidden = true
+    rt.toastTimer = null
+  }, 2400)
+}
+
+function downloadFile(
+  filename: string,
+  content: string,
+  mime: string
+): void {
+  const blob = new Blob([content], { type: mime })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.append(a)
+  a.click()
+  a.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function closeMobileDrawers(rt: WikiRuntime): void {
+  const win = rt.root.querySelector('.window')
+  if (win) {
+    win.removeAttribute('data-drawer')
+  }
+}
+
+function syncUrl(rt: WikiRuntime, replace = false): void {
+  try {
+    const url = new URL(window.location.href)
+    if (rt.view === 'home') {
+      url.searchParams.delete('page')
+      url.searchParams.delete('mode')
+    } else if (rt.view === 'graph' && !rt.activePageId) {
+      url.searchParams.delete('page')
+      url.searchParams.set('mode', 'graph')
+    } else {
+      if (rt.activePageId) {
+        url.searchParams.set('page', rt.activePageId)
+      }
+      if (rt.view !== 'read') {
+        url.searchParams.set('mode', rt.view)
+      } else {
+        url.searchParams.delete('mode')
+      }
+    }
+    if (replace) {
+      window.history.replaceState(null, '', url.toString())
+    } else if (url.toString() !== window.location.href) {
+      window.history.pushState(null, '', url.toString())
+    }
+  } catch {
+    // Ignore history API issues inside restricted iframes
+  }
+}
+
+function linkFirstUnlinkedMention(
+  sourceBody: string,
+  targetTitle: string
+): string | null {
+  const lowerTarget = targetTitle.toLowerCase()
+  const codeRanges: Array<[number, number]> = []
+  CODE_BLOCK_RE.lastIndex = 0
+  let cm = CODE_BLOCK_RE.exec(sourceBody)
+  while (cm) {
+    codeRanges.push([cm.index, cm.index + cm[0].length])
+    cm = CODE_BLOCK_RE.exec(sourceBody)
+  }
+
+  const linkRanges: Array<[number, number]> = []
+  const linkRe = /\[\[[^\]]+\]\]/g
+  let lm = linkRe.exec(sourceBody)
+  while (lm) {
+    linkRanges.push([lm.index, lm.index + lm[0].length])
+    lm = linkRe.exec(sourceBody)
+  }
+
+  const lowerBody = sourceBody.toLowerCase()
+  let searchFrom = 0
+  while (searchFrom < lowerBody.length) {
+    const idx = lowerBody.indexOf(lowerTarget, searchFrom)
+    if (idx === -1) return null
+    const end = idx + lowerTarget.length
+    const inCode = codeRanges.some(([s, e]) => idx >= s && idx < e)
+    const inLink = linkRanges.some(([s, e]) => idx >= s && idx < e)
+    if (!inCode && !inLink) {
+      return `${sourceBody.slice(0, idx)}[[${targetTitle}]]${sourceBody.slice(end)}`
+    }
+    searchFrom = end
   }
   return null
 }
 
-function saveVault(ctx: WikiCtx): void {
-  try {
-    const payload: VaultPayload = {
-      schema: 'tempo-wiki-vault-v1',
-      pages: ctx.state.pages,
-      notes: ctx.state.privateNotes,
-      feedback: ctx.state.feedbackMap
-    }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
-  } catch {
-    // WHY: Private browsing or storage quotas may reject writes without blocking local reading.
+function getAllFolders(rt: WikiRuntime): string[] {
+  const extra = new Set<string>()
+  for (const p of rt.state.pages) {
+    if (!rt.folders.includes(p.folder)) extra.add(p.folder)
   }
+  return [...rt.folders, ...extra]
 }
 
-function toast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
+function renderSidebar(rt: WikiRuntime): void {
+  const countEl = el(rt, 'wk-tree-count')
+  if (countEl) countEl.textContent = String(rt.state.pages.length)
+
+  const homeBtn = rt.root.querySelector<HTMLButtonElement>(
+    '.wk-side-top-links [data-open-home]'
   )
-}
-
-function cleanupIfDetached(ctx: WikiCtx): boolean {
-  if (document.body.contains(ctx.root)) {
-    return false
-  }
-  if (ctx.state.dirtyTimer) {
-    clearTimeout(ctx.state.dirtyTimer)
-    ctx.state.dirtyTimer = null
-  }
-  if (ctx.state.scrollRaf !== null) {
-    cancelAnimationFrame(ctx.state.scrollRaf)
-    ctx.state.scrollRaf = null
-  }
-  if (ctx.state.d3Sim) {
-    try {
-      ctx.state.d3Sim.stop()
-    } catch {
-      // WHY: D3 may throw if the simulation was already torn down during navigation.
-    }
-    ctx.state.d3Sim = null
-  }
-  ctx.ro?.disconnect()
-  ctx.ac.abort()
-  return true
-}
-
-function activePage(ctx: WikiCtx): WikiPage {
-  return (
-    ctx.state.pages.find((p) => p.id === ctx.state.activePageId) ||
-    ctx.state.pages[0]
+  const graphBtn = rt.root.querySelector<HTMLButtonElement>(
+    '.wk-side-top-links [data-set-view="graph"]'
   )
-}
-
-function findPageByTitle(ctx: WikiCtx, title: string): WikiPage | null {
-  const q = String(title || '').trim().toLowerCase()
-  return (
-    ctx.state.pages.find((p) => p.title.toLowerCase() === q) || null
-  )
-}
-
-function statusLabel(status: WikiPage['status']): string {
-  if (status === 'verified') {
-    return 'Verified'
+  if (homeBtn) {
+    const active = rt.view === 'home'
+    homeBtn.classList.toggle('is-active', active)
+    if (active) homeBtn.setAttribute('aria-current', 'page')
+    else homeBtn.removeAttribute('aria-current')
   }
-  if (status === 'stale') {
-    return 'Needs review'
+  if (graphBtn) {
+    const active = rt.view === 'graph'
+    graphBtn.classList.toggle('is-active', active)
+    if (active) graphBtn.setAttribute('aria-current', 'page')
+    else graphBtn.removeAttribute('aria-current')
   }
-  return 'Draft'
-}
 
-function autoLinkMention(body: string, title: string): string {
-  const needle = title.toLowerCase()
-  const lower = body.toLowerCase()
-  let searchFrom = 0
-  while (searchFrom <= lower.length - needle.length) {
-    const idx = lower.indexOf(needle, searchFrom)
-    if (idx === -1) {
-      return body
-    }
-    const before = body.slice(Math.max(0, idx - 2), idx)
-    const after = body.slice(idx + title.length, idx + title.length + 2)
-    if (before !== '[[' && after !== ']]') {
-      return `${body.slice(0, idx)}[[${title}]]${body.slice(idx + title.length)}`
-    }
-    searchFrom = idx + title.length
-  }
-  return body
-}
+  const treeEl = el(rt, 'wk-tree-list')
+  if (!treeEl) return
 
-function applyTypePref(
-  ctx: WikiCtx,
-  key: TypePrefKey,
-  value: string
-): void {
-  const attr =
-    key === 'font'
-      ? 'readerFont'
-      : key === 'size'
-        ? 'readerSize'
-        : 'readerWidth'
-  ctx.root.dataset[attr] = value
-  const sel =
-    key === 'font'
-      ? '[data-set-font]'
-      : key === 'size'
-        ? '[data-set-size]'
-        : '[data-set-width]'
-  const prop =
-    key === 'font'
-      ? 'setFont'
-      : key === 'size'
-        ? 'setSize'
-        : 'setWidth'
-  ctx.root.querySelectorAll<HTMLElement>(sel).forEach((b) => {
-    if (b.dataset[prop] === value) {
-      b.dataset.active = 'true'
-    } else {
-      delete b.dataset.active
-    }
-  })
-  try {
-    localStorage.setItem(`tempo_wiki_${key}_v1`, value)
-  } catch {
-    // WHY: Private browsing or storage quotas may reject preference writes.
-  }
-}
+  const q = rt.treeQuery.trim().toLowerCase()
+  const folders = getAllFolders(rt)
+  const parts: string[] = []
 
-function ensureMarkdownStack(ctx: WikiCtx): Promise<void> {
-  if (ctx.state.mdReady) {
-    return Promise.resolve()
-  }
-  return Promise.all([loadScriptOnce(MARKED_JS), loadScriptOnce(PURIFY_JS)])
-    .then(() => {
-      const g = window as unknown as WikiGlobals
-      const parseFn = g.marked?.parse
-        ? (md: string, opts?: Record<string, unknown>) =>
-            g.marked?.parse?.(md, opts) ?? ''
-        : g.marked?.marked?.parse
-          ? (md: string, opts?: Record<string, unknown>) =>
-              g.marked?.marked?.parse(md, opts) ?? ''
-          : null
-      ctx.state.markedLib = parseFn
-      ctx.state.purifyLib = g.DOMPurify ?? null
-      ctx.state.mdReady = Boolean(parseFn && ctx.state.purifyLib)
+  for (const folder of folders) {
+    const pages = rt.state.pages.filter((p) => {
+      if (p.folder !== folder) return false
+      if (!q) return true
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.folder.toLowerCase().includes(q)
+      )
     })
-    .catch(() => {
-      ctx.state.mdReady = false
-    })
-}
+    if (q && pages.length === 0) continue
 
-function toggleTaskInPage(
-  ctx: WikiCtx,
-  taskIndex: number,
-  checked: boolean
-): void {
-  const p = activePage(ctx)
-  let seen = 0
-  const lines = p.body.split(LINE_SPLIT_RE)
-  let inCode = false
-  for (let i = 0; i < lines.length; i += 1) {
-    if (lines[i].startsWith('```')) {
-      inCode = !inCode
-      continue
-    }
-    if (inCode) {
-      continue
-    }
-    if (TASK_LINE_RE.test(lines[i])) {
-      if (seen === taskIndex) {
-        lines[i] = lines[i].replace(TASK_CHECK_RE, checked ? '[x]' : '[ ]')
-        break
-      }
-      seen += 1
-    }
-  }
-  p.body = lines.join('\n')
-  if (p.revisions.length) {
-    p.revisions[p.revisions.length - 1].body = p.body
-  }
-  saveVault(ctx)
-  toast(checked ? 'Checklist item completed' : 'Checklist item reopened')
-}
-
-function enhanceCallouts(container: HTMLElement): void {
-  container.querySelectorAll('blockquote').forEach((bq) => {
-    const firstP = bq.querySelector('p')
-    if (!firstP) {
-      return
-    }
-    const m = firstP.innerHTML.match(CALLOUT_RE)
-    if (!m) {
-      return
-    }
-    const kind = m[1].toLowerCase()
-    firstP.innerHTML = firstP.innerHTML.slice(m[0].length).trim()
-    const box = document.createElement('div')
-    box.className = `callout is-${kind}`
-    box.innerHTML = `<div class="co-head">${m[1]}</div>`
-    while (bq.firstChild) {
-      box.appendChild(bq.firstChild)
-    }
-    bq.replaceWith(box)
-  })
-}
-
-function enhanceCheckboxes(
-  ctx: WikiCtx,
-  container: HTMLElement,
-  interactiveTasks: boolean
-): void {
-  let taskIdx = 0
-  container
-    .querySelectorAll<HTMLInputElement>('li input[type="checkbox"]')
-    .forEach((chk) => {
-      const li = chk.closest('li')
-      if (!li) {
-        return
-      }
-      const idx = taskIdx
-      taskIdx += 1
-      chk.disabled = !interactiveTasks
-      li.classList.add('task-item')
-      if (chk.checked) {
-        li.classList.add('is-checked')
-      }
-      const nodes: ChildNode[] = []
-      li.childNodes.forEach((n) => {
-        if (n !== chk) {
-          nodes.push(n)
-        }
+    const collapsed = !q && rt.state.collapsedFolders.includes(folder)
+    const rowsHtml = pages
+      .map((page) => {
+        const isActive =
+          rt.activePageId === page.id &&
+          rt.view !== 'home' &&
+          !(
+            rt.view === 'graph' &&
+            rt.graphScope === 'global' &&
+            !rt.activePageId
+          )
+        const flag =
+          page.status !== 'verified'
+            ? `<span class='wk-flag is-${page.status}' title='${esc(STATUS_LABELS[page.status])}'></span>`
+            : ''
+        return `<button type='button' class='wk-page-row${isActive ? ' is-active' : ''}' data-open-page='${esc(page.id)}'${isActive ? " aria-current='page'" : ''}><svg class='icon wk-page-ic' width='14' height='14' fill='currentColor' aria-hidden='true'><use href='#ph-file-text'></use></svg><span class='wk-page-name'>${esc(page.title)}</span>${flag}</button>`
       })
-      const span = document.createElement('span')
-      nodes.forEach((n) => span.appendChild(n))
-      li.appendChild(span)
-      if (interactiveTasks) {
-        chk.addEventListener(
-          'change',
-          () => {
-            li.classList.toggle('is-checked', chk.checked)
-            toggleTaskInPage(ctx, idx, chk.checked)
-          },
-          { signal: ctx.ac.signal }
-        )
-      }
-    })
+      .join('')
+
+    parts.push(
+      `<div class='wk-folder' data-folder='${esc(folder)}' data-collapsed='${collapsed ? 'true' : 'false'}'>` +
+        `<button type='button' class='wk-folder-btn' data-toggle-folder='${esc(folder)}' aria-expanded='${collapsed ? 'false' : 'true'}'>` +
+        `<svg class='icon wk-caret' width='12' height='12' fill='currentColor' aria-hidden='true'><use href='#ph-caret-down'></use></svg>` +
+        `<span>${esc(folder)}</span><small>${pages.length}</small></button>` +
+        `<div class='wk-folder-items'>${rowsHtml}</div></div>`
+    )
+  }
+
+  treeEl.innerHTML =
+    parts.length > 0
+      ? parts.join('')
+      : `<p class='wk-empty-note' style='padding:8px'>No matching pages.</p>`
 }
 
-function enhanceCodeBlocks(ctx: WikiCtx, container: HTMLElement): void {
-  container.querySelectorAll('pre').forEach((pre) => {
-    if (pre.parentElement?.classList.contains('code-block-wrap')) {
-      return
-    }
-    const code = pre.querySelector('code')
-    const langMatch = code?.className.match(LANG_CLASS_RE)
-    const wrap = document.createElement('div')
-    wrap.className = 'code-block-wrap'
-    const bar = document.createElement('div')
-    bar.className = 'cb-top'
-    bar.innerHTML = `<span>${escapeHtml(langMatch ? langMatch[1] : 'code')}</span><button type="button">Copy</button>`
-    const btn = bar.querySelector('button')
-    if (btn) {
-      btn.addEventListener(
-        'click',
-        async () => {
-          try {
-            await navigator.clipboard.writeText(pre.textContent || '')
-          } catch {
-            // WHY: Clipboard writes fail in restricted iframes or unfocused tabs.
-          }
-          btn.textContent = 'Copied'
-          setTimeout(() => {
-            btn.textContent = 'Copy'
-          }, 1300)
-        },
-        { signal: ctx.ac.signal }
+function renderTopbar(rt: WikiRuntime): void {
+  const page = getActivePage(rt)
+  const sep1 = el(rt, 'wk-crumb-sep-1')
+  const folderEl = el(rt, 'wk-crumb-folder')
+  const sep2 = el(rt, 'wk-crumb-sep-2')
+  const titleEl = el(rt, 'wk-crumb-title')
+  const modeTabs = el(rt, 'wk-mode-tabs')
+  const copyBtn = el(rt, 'wk-copy-link-btn')
+  const pinBtn = el(rt, 'wk-pin-btn')
+  const fontBtn = el(rt, 'wk-font-toggle-btn')
+  const exportBtn = el(rt, 'wk-export-md-btn')
+
+  if (rt.view === 'home') {
+    if (sep1) sep1.hidden = true
+    if (folderEl) folderEl.hidden = true
+    if (sep2) sep2.hidden = false
+    if (titleEl) titleEl.textContent = 'Overview'
+    if (modeTabs) modeTabs.hidden = true
+    if (copyBtn) copyBtn.hidden = true
+    if (pinBtn) pinBtn.hidden = true
+    if (fontBtn) fontBtn.hidden = true
+    if (exportBtn) exportBtn.hidden = true
+    return
+  }
+
+  if (rt.view === 'graph' && !page) {
+    if (sep1) sep1.hidden = true
+    if (folderEl) folderEl.hidden = true
+    if (sep2) sep2.hidden = false
+    if (titleEl) titleEl.textContent = 'Knowledge graph'
+    if (modeTabs) modeTabs.hidden = true
+    if (copyBtn) copyBtn.hidden = true
+    if (pinBtn) pinBtn.hidden = true
+    if (fontBtn) fontBtn.hidden = true
+    if (exportBtn) exportBtn.hidden = true
+    return
+  }
+
+  if (!page) return
+
+  if (sep1) sep1.hidden = false
+  if (folderEl) {
+    folderEl.textContent = page.folder
+    folderEl.hidden = false
+  }
+  if (sep2) sep2.hidden = false
+  if (titleEl) titleEl.textContent = page.title
+  if (modeTabs) {
+    modeTabs.hidden = false
+    for (const btn of modeTabs.querySelectorAll<HTMLButtonElement>(
+      '[data-set-view]'
+    )) {
+      btn.setAttribute(
+        'aria-pressed',
+        btn.dataset.setView === rt.view ? 'true' : 'false'
       )
     }
-    pre.replaceWith(wrap)
-    wrap.appendChild(bar)
-    wrap.appendChild(pre)
-  })
-}
-
-function enhanceWikiLinks(ctx: WikiCtx, container: HTMLElement): void {
-  const walk = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
-  const textNodes: Text[] = []
-  let cur = walk.nextNode()
-  while (cur) {
-    if (
-      cur instanceof Text &&
-      cur.parentElement &&
-      !cur.parentElement.closest('code, pre, a') &&
-      cur.nodeValue &&
-      HAS_WIKI_LINK_RE.test(cur.nodeValue)
-    ) {
-      textNodes.push(cur)
-    }
-    cur = walk.nextNode()
   }
-  for (const tn of textNodes) {
-    const val = tn.nodeValue || ''
-    const frag = document.createDocumentFragment()
-    let last = 0
-    WIKI_LINK_RE.lastIndex = 0
-    let m = WIKI_LINK_RE.exec(val)
-    while (m !== null) {
-      if (m.index > last) {
-        frag.appendChild(document.createTextNode(val.slice(last, m.index)))
-      }
-      const title = m[1].trim()
-      const target = findPageByTitle(ctx, title)
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = `wiki-link${target ? '' : ' is-missing'}`
-      btn.textContent = target ? target.title : `${title} +`
-      btn.dataset.wikiTarget = title
-      frag.appendChild(btn)
-      last = WIKI_LINK_RE.lastIndex
-      m = WIKI_LINK_RE.exec(val)
-    }
-    if (last < val.length) {
-      frag.appendChild(document.createTextNode(val.slice(last)))
-    }
-    tn.replaceWith(frag)
-  }
-}
-
-function renderMarkdownInto(
-  ctx: WikiCtx,
-  container: HTMLElement | null,
-  markdown: string,
-  interactiveTasks: boolean
-): void {
-  if (!container) {
-    return
-  }
-  const html =
-    ctx.state.mdReady && ctx.state.markedLib && ctx.state.purifyLib
-      ? ctx.state.purifyLib.sanitize(
-          ctx.state.markedLib(String(markdown || ''), {
-            gfm: true,
-            breaks: false
-          }),
-          { USE_PROFILES: { html: true } }
-        )
-      : simpleMdFallback(markdown)
-
-  container.innerHTML = html
-  enhanceCallouts(container)
-  enhanceCheckboxes(ctx, container, interactiveTasks)
-  enhanceCodeBlocks(ctx, container)
-  enhanceWikiLinks(ctx, container)
-
-  container.querySelectorAll('h2, h3').forEach((h, i) => {
-    if (!h.id) {
-      h.id = `wk-h-${slugify(h.textContent)}-${i}`
-    }
-  })
-}
-
-function moveModeGlider(ctx: WikiCtx): void {
-  const { modeGlider, modeTabsEl } = ctx.els
-  if (!modeGlider || !modeTabsEl) {
-    return
-  }
-  const active = modeTabsEl.querySelector<HTMLElement>(
-    '.mt-btn[data-active="true"]'
-  )
-  if (!active || active.offsetWidth === 0) {
-    return
-  }
-  modeGlider.style.width = `${active.offsetWidth}px`
-  modeGlider.style.transform = `translate3d(${active.offsetLeft - 3}px, 0, 0)`
-}
-
-function renderTreeBtn(ctx: WikiCtx, p: WikiPage): string {
-  const colorVar = FOLDER_VAR[p.folder] || '--accent'
-  const flag =
-    p.status === 'stale'
-      ? '<i class="ti-flag" title="Needs review"></i>'
-      : ''
-  return `<button type="button" class="tree-item" data-open-page="${escapeHtml(p.id)}" data-active="${p.id === ctx.state.activePageId}"><i class="ti-dot" style="background:var(${colorVar})"></i><span class="ti-label">${escapeHtml(p.title)}</span>${flag}</button>`
-}
-
-function renderTree(ctx: WikiCtx): void {
-  const { treeList, treeCount } = ctx.els
-  if (!treeList) {
-    return
-  }
-  const q = ctx.state.treeQuery.trim().toLowerCase()
-  if (treeCount) {
-    treeCount.textContent = String(ctx.state.pages.length)
-  }
-
-  const pinned = ctx.state.pages.filter(
-    (p) => p.pinned && (!q || p.title.toLowerCase().includes(q))
-  )
-  let html = ''
-
-  if (pinned.length && !q) {
-    html += `<div class="tree-folder"><button type="button" class="tf-head" aria-expanded="true"><span>Pinned</span></button><div class="tf-items">${pinned.map((p) => renderTreeBtn(ctx, p)).join('')}</div></div>`
-  }
-
-  for (const folder of FOLDERS) {
-    const items = ctx.state.pages.filter(
-      (p) =>
-        p.folder === folder &&
-        (!q ||
-          p.title.toLowerCase().includes(q) ||
-          p.body.toLowerCase().includes(q))
+  if (copyBtn) copyBtn.hidden = false
+  if (pinBtn) {
+    pinBtn.hidden = false
+    pinBtn.setAttribute(
+      'aria-pressed',
+      page.pinned ? 'true' : 'false'
     )
-    if (!items.length) {
-      continue
-    }
-    const expanded = q ? true : !ctx.state.collapsedFolders.has(folder)
-    html += `<div class="tree-folder"><button type="button" class="tf-head" data-toggle-folder="${escapeHtml(folder)}" aria-expanded="${expanded}"><span>${escapeHtml(folder)}</span><span class="tf-chev">▾</span></button><div class="tf-items"${expanded ? '' : ' hidden'}>${items.map((p) => renderTreeBtn(ctx, p)).join('')}</div></div>`
+    pinBtn.title = page.pinned ? 'Unpin page' : 'Pin page'
   }
-
-  treeList.innerHTML =
-    html || '<p class="empty-note padded">No pages match.</p>'
+  if (fontBtn) {
+    fontBtn.hidden = false
+    fontBtn.setAttribute(
+      'aria-pressed',
+      rt.state.readerFont === 'serif' ? 'true' : 'false'
+    )
+    fontBtn.title =
+      rt.state.readerFont === 'serif'
+        ? 'Switch to sans-serif font'
+        : 'Switch to serif font'
+  }
+  if (exportBtn) exportBtn.hidden = false
 }
 
-function renderHeaderMeta(ctx: WikiCtx): void {
-  const p = activePage(ctx)
-  if (ctx.els.bcFolder) {
-    ctx.els.bcFolder.textContent = p.folder
+function renderHome(rt: WikiRuntime): void {
+  const health = getHealthStats(rt.state.pages)
+  const stripEl = el(rt, 'wk-health-strip')
+  if (stripEl) {
+    stripEl.innerHTML =
+      `<span><strong>${health.total}</strong> docs</span>` +
+      `<span aria-hidden='true'>·</span>` +
+      `<span class='is-verified'><strong>${health.verified}</strong> verified</span>` +
+      `<span aria-hidden='true'>·</span>` +
+      `<button type='button' class='wk-health-btn is-stale' data-filter-status='stale'><strong>${health.stale}</strong> needs review</button>` +
+      `<span aria-hidden='true'>·</span>` +
+      `<button type='button' class='wk-health-btn is-draft' data-filter-status='draft'><strong>${health.draft}</strong> draft</button>` +
+      `<span aria-hidden='true'>·</span>` +
+      `<button type='button' class='wk-health-btn' data-set-view='graph'><strong>${health.orphans}</strong> unlinked</button>`
   }
-  if (ctx.els.bcTitle) {
-    ctx.els.bcTitle.textContent = p.title
-  }
-  if (ctx.els.stageStatusPill) {
-    ctx.els.stageStatusPill.dataset.status = p.status
-    ctx.els.stageStatusPill.textContent = statusLabel(p.status)
-  }
-}
 
-function computeBacklinks(
-  ctx: WikiCtx,
-  targetPage: WikiPage
-): { page: WikiPage; snippet: string }[] {
-  const targetLower = targetPage.title.toLowerCase()
-  const out: { page: WikiPage; snippet: string }[] = []
-  for (const other of ctx.state.pages) {
-    if (other.id === targetPage.id) {
-      continue
-    }
-    const links = extractWikiLinks(other.body).map((l) => l.toLowerCase())
-    if (!links.includes(targetLower)) {
-      continue
-    }
-    const line =
-      other.body
-        .split(LINE_SPLIT_RE)
-        .find((ln) => ln.toLowerCase().includes(`[[${targetLower}]]`)) ||
-      other.body.slice(0, 90)
-    out.push({
-      page: other,
-      snippet: line.replace(SNIPPET_STRIP_RE, '').trim().slice(0, 120)
-    })
-  }
-  return out
-}
+  const contentEl = el(rt, 'wk-home-content')
+  if (!contentEl) return
 
-function computeUnlinkedMentions(
-  ctx: WikiCtx,
-  targetPage: WikiPage
-): WikiPage[] {
-  if (targetPage.title.length < 5) {
-    return []
-  }
-  const needle = targetPage.title.toLowerCase()
-  const out: WikiPage[] = []
-  for (const other of ctx.state.pages) {
-    if (other.id === targetPage.id) {
-      continue
-    }
-    const lower = other.body.toLowerCase()
-    if (lower.includes(needle) && !lower.includes(`[[${needle}]]`)) {
-      out.push(other)
-    }
-  }
-  return out
-}
+  if (rt.homeStatusFilter) {
+    const filtered = rt.state.pages.filter(
+      (p) => p.status === rt.homeStatusFilter
+    )
+    const label = STATUS_LABELS[rt.homeStatusFilter]
+    const rows =
+      filtered.length > 0
+        ? filtered
+            .map((p) => {
+              const author = getMember(rt, p.authorId)
+              return (
+                `<div class='wk-review-row'>` +
+                `<button type='button' class='wk-review-title' data-open-page='${esc(p.id)}'>${esc(p.title)}</button>` +
+                `<span class='wk-review-meta'>${esc(p.folder)} · ${esc(author.name)} · Updated ${esc(formatShortDate(p.updatedAt))}</span>` +
+                (p.status !== 'verified'
+                  ? `<button type='button' class='wk-text-action' data-quick-verify='${esc(p.id)}'>Mark verified</button>`
+                  : '') +
+                `</div>`
+              )
+            })
+            .join('')
+        : `<p class='wk-empty-note'>No ${esc(label.toLowerCase())} pages right now.</p>`
 
-function renderOutline(ctx: WikiCtx): void {
-  const p = activePage(ctx)
-  const headings = Array.from(
-    ctx.els.docBody?.querySelectorAll<HTMLElement>('h2, h3') || []
+    contentEl.innerHTML =
+      `<section class='wk-review-box' aria-label='${esc(label)} pages'>` +
+      `<div class='wk-review-head'>` +
+      `<svg class='icon' width='16' height='16' fill='currentColor' aria-hidden='true'><use href='#ph-magnifying-glass'></use></svg>` +
+      `<strong>${esc(label)} (${filtered.length})</strong>` +
+      `<span class='wk-grow'></span>` +
+      `<button type='button' class='wk-text-action' data-clear-home-filter=''>Show all</button>` +
+      `</div>` +
+      `<div class='wk-review-list'>${rows}</div>` +
+      `</section>`
+    return
+  }
+
+  const stalePages = rt.state.pages.filter(
+    (p) => p.status === 'stale'
   )
-  if (ctx.els.tocList) {
-    ctx.els.tocList.innerHTML = headings.length
-      ? headings
+  const pinnedPages = rt.state.pages.filter((p) => p.pinned)
+  const folders = getAllFolders(rt)
+
+  const staleHtml =
+    stalePages.length > 0
+      ? `<section class='wk-review-box' aria-label='Docs needing review'>` +
+        `<div class='wk-review-head'>` +
+        `<svg class='icon' width='16' height='16' fill='currentColor' aria-hidden='true'><use href='#ph-warning-circle'></use></svg>` +
+        `<strong>Needs review</strong>` +
+        `<span>Check accuracy or update before sharing</span></div>` +
+        `<div class='wk-review-list'>` +
+        stalePages
           .map(
-            (h, i) =>
-              `<button type="button" class="toc-link ${h.tagName === 'H3' ? 'lvl-3' : ''}" data-scroll-heading="${escapeHtml(h.id)}"${i === 0 ? ' data-active="true"' : ''}>${escapeHtml(h.textContent)}</button>`
+            (p) =>
+              `<div class='wk-review-row'>` +
+              `<button type='button' class='wk-review-title' data-open-page='${esc(p.id)}'>${esc(p.title)}</button>` +
+              `<span class='wk-review-meta'>${esc(p.folder)} · Updated ${esc(formatShortDate(p.updatedAt))}</span>` +
+              `<button type='button' class='wk-text-action' data-quick-verify='${esc(p.id)}'>Mark verified</button>` +
+              `</div>`
           )
-          .join('')
-      : '<p class="empty-note">Add ## headings to build an outline.</p>'
-  }
-  if (ctx.els.metaCard) {
-    const m = MEMBERS[p.authorId] || MEMBERS.nina
-    ctx.els.metaCard.innerHTML = `<div class="ctx-label">Details</div><dl class="meta-kv"><dt>Status</dt><dd>${escapeHtml(statusLabel(p.status))}</dd><dt>Maintainer</dt><dd><button type="button" class="meta-member-btn" data-open-member="${escapeHtml(m.id)}">${escapeHtml(m.name)}</button></dd><dt>Updated</dt><dd>${escapeHtml(p.updatedAt)}</dd><dt>Words</dt><dd>${wordCount(p.body)}</dd></dl>`
-  }
+          .join('') +
+        `</div></section>`
+      : ''
+
+  const pinnedHtml =
+    pinnedPages.length > 0
+      ? `<section class='wk-home-sec'>` +
+        `<h2 class='wk-home-sec-title'>Pinned guides</h2>` +
+        `<div class='wk-pin-grid'>` +
+        pinnedPages
+          .map(
+            (p) =>
+              `<button type='button' class='wk-pin-card' data-open-page='${esc(p.id)}'>` +
+              `<span class='wk-pin-space'>${esc(p.folder)}</span>` +
+              `<strong>${esc(p.title)}</strong>` +
+              `<p>${esc(extractExcerpt(p.body, 110))}</p>` +
+              `<span class='wk-pin-meta'>${esc(STATUS_LABELS[p.status])} · ${esc(formatShortDate(p.updatedAt))}</span>` +
+              `</button>`
+          )
+          .join('') +
+        `</div></section>`
+      : ''
+
+  const spacesHtml =
+    `<section class='wk-home-sec'>` +
+    `<h2 class='wk-home-sec-title'>Spaces</h2>` +
+    `<div class='wk-spaces-grid'>` +
+    folders
+      .map((folder) => {
+        const docs = rt.state.pages.filter((p) => p.folder === folder)
+        if (docs.length === 0) return ''
+        return (
+          `<div class='wk-space-col'>` +
+          `<h3>${esc(folder)} <small>${docs.length}</small></h3>` +
+          `<ul>` +
+          docs
+            .map(
+              (p) =>
+                `<li><button type='button' class='wk-space-link' data-open-page='${esc(p.id)}'>` +
+                `<span>${esc(p.title)}</span>` +
+                `<small class='wk-status-txt is-${p.status}'>${esc(p.status === 'verified' ? formatShortDate(p.updatedAt) : STATUS_LABELS[p.status])}</small>` +
+                `</button></li>`
+            )
+            .join('') +
+          `</ul></div>`
+        )
+      })
+      .join('') +
+    `</div></section>`
+
+  contentEl.innerHTML = `${staleHtml}${pinnedHtml}${spacesHtml}`
 }
 
-function renderLinksPanel(ctx: WikiCtx): void {
-  const p = activePage(ctx)
-  const backlinks = computeBacklinks(ctx, p)
-  const outgoing = extractWikiLinks(p.body)
-  const unlinked = computeUnlinkedMentions(ctx, p)
+function renderAside(rt: WikiRuntime): void {
+  const asideTabs = el(rt, 'wk-aside-tabs')
+  const staticTitle = el(rt, 'wk-aside-static-title')
+  const asideHome = el(rt, 'wk-aside-home')
+  const asideDoc = el(rt, 'wk-aside-doc')
+  const asideOutline = el(rt, 'wk-aside-outline')
+  const asideLinks = el(rt, 'wk-aside-links')
+  const recentEl = el(rt, 'wk-aside-recent')
 
-  if (ctx.els.linksCountBadge) {
-    ctx.els.linksCountBadge.textContent = String(
-      backlinks.length + outgoing.length
-    )
+  if (recentEl) {
+    const recent = rt.state.pages
+      .slice()
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .slice(0, 5)
+    recentEl.innerHTML = recent
+      .map((p) => {
+        const author = getMember(rt, p.authorId)
+        return (
+          `<button type='button' class='wk-recent-row' data-open-page='${esc(p.id)}'>` +
+          `<strong>${esc(p.title)}</strong>` +
+          `<span>${esc(author.name)} · ${esc(formatShortDate(p.updatedAt))}</span>` +
+          `</button>`
+        )
+      })
+      .join('')
   }
-  if (!ctx.els.ctxPanelLinks) {
+
+  const page = getActivePage(rt)
+  const showDocAside =
+    page !== null &&
+    rt.view !== 'home' &&
+    !(rt.view === 'graph' && !page)
+
+  if (!showDocAside) {
+    if (asideTabs) asideTabs.hidden = true
+    if (staticTitle) {
+      staticTitle.hidden = false
+      staticTitle.textContent =
+        rt.view === 'graph' ? 'Graph activity' : 'Activity'
+    }
+    if (asideHome) asideHome.hidden = false
+    if (asideDoc) asideDoc.hidden = true
     return
   }
 
-  const backHtml = backlinks.length
-    ? backlinks
-        .map(
-          (b) =>
-            `<button type="button" class="link-item" data-open-page="${escapeHtml(b.page.id)}"><strong>${escapeHtml(b.page.title)}</strong><span>${escapeHtml(b.snippet)}</span></button>`
-        )
-        .join('')
-    : '<p class="empty-note">No pages link here yet.</p>'
-
-  const outHtml = outgoing.length
-    ? outgoing
-        .map((t) => {
-          const target = findPageByTitle(ctx, t)
-          return `<button type="button" class="link-item" data-wiki-target="${escapeHtml(t)}"><strong>${escapeHtml(target ? target.title : t)}</strong><span>${escapeHtml(target ? target.folder : 'Missing — click to create')}</span></button>`
-        })
-        .join('')
-    : '<p class="empty-note">Type [[ in Edit mode to connect pages.</p>'
-
-  const unHtml = unlinked.length
-    ? unlinked
-        .map(
-          (o) =>
-            `<div class="mention-row"><span>${escapeHtml(o.title)}</span><button type="button" class="mini-pill-btn" data-autolink-from="${escapeHtml(o.id)}">Link it</button></div>`
-        )
-        .join('')
-    : '<p class="empty-note">No unlinked mentions found.</p>'
-
-  ctx.els.ctxPanelLinks.innerHTML = `<div class="ctx-card"><div class="ctx-label">Backlinks (${backlinks.length})</div>${backHtml}</div><div class="ctx-card"><div class="ctx-label">Outgoing (${outgoing.length})</div>${outHtml}</div><div class="ctx-card"><div class="ctx-label">Unlinked mentions (${unlinked.length})</div>${unHtml}</div>`
-}
-
-function renderPrivateNotes(ctx: WikiCtx): void {
-  const p = activePage(ctx)
-  const list = ctx.state.privateNotes[p.id] || []
-  if (!ctx.els.privateNotesList) {
-    return
-  }
-  ctx.els.privateNotesList.innerHTML = list.length
-    ? list
-        .map(
-          (n, i) =>
-            `<div class="pn-card"><p>${escapeHtml(n.text)}</p><time>${escapeHtml(n.at)}</time><button type="button" data-del-note="${i}" aria-label="Delete note">×</button></div>`
-        )
-        .join('')
-    : '<p class="empty-note">No private notes on this page.</p>'
-}
-
-function renderReadView(ctx: WikiCtx): void {
-  const p = activePage(ctx)
-  const author = MEMBERS[p.authorId] || MEMBERS.nina
-  const wc = wordCount(p.body)
-  const readMin = Math.max(1, Math.ceil(wc / 190))
-
-  renderHeaderMeta(ctx)
-  if (ctx.els.staleBanner) {
-    ctx.els.staleBanner.hidden = p.status !== 'stale'
-  }
-  if (ctx.els.docBanner && ctx.els.docBannerImg) {
-    ctx.els.docBanner.hidden = !p.banner
-    if (p.banner) {
-      ctx.els.docBannerImg.src = p.banner
-      ctx.els.docBannerImg.alt = p.title
+  if (asideTabs) {
+    asideTabs.hidden = false
+    for (const btn of asideTabs.querySelectorAll<HTMLButtonElement>(
+      '[data-aside-tab]'
+    )) {
+      btn.setAttribute(
+        'aria-pressed',
+        btn.dataset.asideTab === rt.asideTab ? 'true' : 'false'
+      )
     }
   }
-  if (ctx.els.docIcon) {
-    ctx.els.docIcon.textContent = p.icon || p.title.charAt(0).toUpperCase()
-  }
-  if (ctx.els.docFolderTag) {
-    ctx.els.docFolderTag.textContent = p.folder
-  }
-  if (ctx.els.docPinBtn) {
-    ctx.els.docPinBtn.setAttribute('aria-pressed', String(Boolean(p.pinned)))
-    ctx.els.docPinBtn.textContent = p.pinned ? 'Pinned' : 'Pin'
-  }
-  if (ctx.els.docTitle) {
-    ctx.els.docTitle.textContent = p.title
-  }
-  if (ctx.els.docMetaRow) {
-    const revWord = p.revisions.length === 1 ? 'revision' : 'revisions'
-    ctx.els.docMetaRow.innerHTML = `<button type="button" class="member-pill" data-open-member="${escapeHtml(author.id)}"><img src="${escapeHtml(author.avatar)}" alt="" class="avatar xs${author.illus ? ' is-illus' : ''}"/><span>${escapeHtml(author.name)}</span></button><span>Updated ${escapeHtml(p.updatedAt)}</span><span>·</span><span>${wc} words (${readMin} min read)</span><span>·</span><span>${p.revisions.length} ${revWord}</span>`
+  if (staticTitle) staticTitle.hidden = true
+  if (asideHome) asideHome.hidden = true
+  if (asideDoc) asideDoc.hidden = false
+  if (asideOutline) asideOutline.hidden = rt.asideTab !== 'outline'
+  if (asideLinks) asideLinks.hidden = rt.asideTab !== 'links'
+
+  const backlinks = findBacklinks(page, rt.state.pages)
+  const mentions = findUnlinkedMentions(page, rt.state.pages)
+  const outgoingLabels = extractWikiLinks(page.body)
+  const linkBadge = el(rt, 'wk-links-badge')
+  if (linkBadge) {
+    linkBadge.textContent = String(
+      backlinks.length + outgoingLabels.length + mentions.length
+    )
   }
 
-  renderMarkdownInto(ctx, ctx.els.docBody, p.body, true)
-
-  const fb = ctx.state.feedbackMap[p.id] || ''
-  if (ctx.els.fbHelpfulBtn) {
-    ctx.els.fbHelpfulBtn.setAttribute('aria-pressed', String(fb === 'helpful'))
-  }
-  if (ctx.els.fbStaleBtn) {
-    ctx.els.fbStaleBtn.setAttribute('aria-pressed', String(fb === 'stale'))
-  }
-  if (ctx.els.dfStatus) {
-    ctx.els.dfStatus.textContent =
-      fb === 'helpful'
-        ? 'Marked helpful locally.'
-        : fb === 'stale'
-          ? 'Flagged for review locally.'
-          : 'Local feedback stays respectful and private.'
+  // Outline tab
+  const tocEl = el(rt, 'wk-toc-list')
+  if (tocEl) {
+    const headings = extractHeadings(page.body)
+    tocEl.innerHTML =
+      headings.length > 0
+        ? headings
+            .map(
+              (h) =>
+                `<button type='button' class='wk-toc-btn${h.level === 3 ? ' is-h3' : ''}' data-jump-heading='sec-${esc(h.id)}'>${esc(h.text)}</button>`
+            )
+            .join('')
+        : `<p class='wk-empty-note'>No section headings yet.</p>`
   }
 
-  const backlinks = computeBacklinks(ctx, p)
-  if (ctx.els.docBacklinksFoot) {
-    const pageWord = backlinks.length === 1 ? 'page' : 'pages'
-    ctx.els.docBacklinksFoot.innerHTML = backlinks.length
-      ? `<span class="ctx-label">Referenced by ${backlinks.length} ${pageWord}</span><div class="bf-grid">${backlinks.map((b) => `<button type="button" class="bf-card" data-open-page="${escapeHtml(b.page.id)}"><strong>${escapeHtml(b.page.title)}</strong><span>${escapeHtml(b.snippet)}</span></button>`).join('')}</div>`
+  const infoEl = el(rt, 'wk-doc-info')
+  if (infoEl) {
+    const author = getMember(rt, page.authorId)
+    const folders = getAllFolders(rt)
+    const folderOptions = folders
+      .map(
+        (f) =>
+          `<option value='${esc(f)}'${f === page.folder ? ' selected' : ''}>${esc(f)}</option>`
+      )
+      .join('')
+    infoEl.innerHTML =
+      `<div class='wk-info-grid'>` +
+      `<div class='wk-info-row'><span>Owner</span><strong>${esc(author.name)}</strong></div>` +
+      `<div class='wk-info-row'><span>Updated</span><strong>${esc(formatShortDate(page.updatedAt))}</strong></div>` +
+      `<div class='wk-info-row'><span>Revisions</span><strong>${page.revisions.length}</strong></div>` +
+      `<div class='wk-info-row'><span>Length</span><strong>${countWords(page.body)} words · ${estimateReadMin(page.body)} min</strong></div>` +
+      `<div class='wk-info-row'><span>Space</span><select class='wk-info-select' id='wk-meta-folder' aria-label='Page space'>${folderOptions}</select></div>` +
+      `<div class='wk-info-row'><span>Status</span><select class='wk-info-select' id='wk-meta-status' aria-label='Page status'>` +
+      `<option value='verified'${page.status === 'verified' ? ' selected' : ''}>Verified</option>` +
+      `<option value='stale'${page.status === 'stale' ? ' selected' : ''}>Needs review</option>` +
+      `<option value='draft'${page.status === 'draft' ? ' selected' : ''}>Draft</option>` +
+      `</select></div>` +
+      `</div>`
+  }
+
+  const verifyBtn = el<HTMLButtonElement>(rt, 'wk-verify-btn')
+  if (verifyBtn) {
+    verifyBtn.hidden = page.status === 'verified'
+  }
+
+  const deleteBtn = el<HTMLButtonElement>(rt, 'wk-delete-btn')
+  if (deleteBtn) {
+    deleteBtn.hidden = rt.state.pages.length <= 1
+    const label = deleteBtn.querySelector('span')
+    if (label) {
+      label.textContent =
+        rt.confirmDeleteId === page.id
+          ? 'Click again to delete'
+          : 'Delete page'
+    }
+  }
+
+  const resetBtn = el<HTMLButtonElement>(rt, 'wk-reset-vault-btn')
+  if (resetBtn) {
+    const label = resetBtn.querySelector('span')
+    if (label) {
+      label.textContent = rt.confirmReset
+        ? 'Click again to reset all'
+        : 'Reset local edits'
+    }
+  }
+
+  // Links tab
+  if (asideLinks) {
+    const incomingHtml =
+      `<section class='wk-aside-sec'>` +
+      `<h3 class='wk-aside-label'>Incoming backlinks (${backlinks.length})</h3>` +
+      (backlinks.length > 0
+        ? `<div class='wk-aside-list'>` +
+          backlinks
+            .map(
+              (bl) =>
+                `<button type='button' class='wk-link-item' data-open-page='${esc(bl.pageId)}'>` +
+                `<div class='wk-link-item-head'><strong>${esc(bl.title)}</strong></div>` +
+                `<p>${esc(bl.snippet)}</p></button>`
+            )
+            .join('') +
+          `</div>`
+        : `<p class='wk-empty-note'>No other pages link here yet.</p>`) +
+      `</section>`
+
+    const outgoingHtml =
+      `<section class='wk-aside-sec'>` +
+      `<h3 class='wk-aside-label'>Outgoing links (${outgoingLabels.length})</h3>` +
+      (outgoingLabels.length > 0
+        ? `<div class='wk-aside-list'>` +
+          outgoingLabels
+            .map((label) => {
+              const target = resolvePageByTitle(label, rt.state.pages)
+              if (target) {
+                return (
+                  `<button type='button' class='wk-link-item' data-open-page='${esc(target.id)}'>` +
+                  `<strong>${esc(target.title)}</strong>` +
+                  `<p>${esc(target.folder)} · ${esc(STATUS_LABELS[target.status])}</p>` +
+                  `</button>`
+                )
+              }
+              return (
+                `<div class='wk-link-item'>` +
+                `<div class='wk-link-item-head'><strong>${esc(label)}</strong>` +
+                `<button type='button' class='wk-text-action' data-create-missing='${esc(label)}'>+ Create</button></div>` +
+                `<p>Missing page — click Create to draft it.</p></div>`
+              )
+            })
+            .join('') +
+          `</div>`
+        : `<p class='wk-empty-note'>Add [[Page Title]] in the editor to connect docs.</p>`) +
+      `</section>`
+
+    const mentionsHtml =
+      `<section class='wk-aside-sec'>` +
+      `<h3 class='wk-aside-label'>Unlinked mentions (${mentions.length})</h3>` +
+      (mentions.length > 0
+        ? `<div class='wk-aside-list'>` +
+          mentions
+            .map(
+              (m) =>
+                `<div class='wk-link-item'>` +
+                `<div class='wk-link-item-head'>` +
+                `<button type='button' class='wk-link' data-open-page='${esc(m.pageId)}'>${esc(m.title)}</button>` +
+                `<button type='button' class='wk-text-action' data-link-mention='${esc(m.pageId)}'>Link it</button>` +
+                `</div>` +
+                `<p>${esc(m.snippet)}</p></div>`
+            )
+            .join('') +
+          `</div>`
+        : `<p class='wk-empty-note'>No plain-text mentions found.</p>`) +
+      `</section>`
+
+    asideLinks.innerHTML = `${incomingHtml}${outgoingHtml}${mentionsHtml}`
+  }
+}
+
+function renderReader(rt: WikiRuntime): void {
+  const mount = el(rt, 'wk-doc-mount')
+  const page = getActivePage(rt)
+  if (!mount || !page) return
+
+  const author = getMember(rt, page.authorId)
+  const readMin = estimateReadMin(page.body)
+  const backlinks = findBacklinks(page, rt.state.pages)
+  const { prev, next } = getAdjacentPages(page.id, rt.state.pages)
+
+  const staleBanner =
+    page.status === 'stale'
+      ? `<div class='wk-stale-banner'>` +
+        `<div><strong>Needs review</strong><span>Last updated ${esc(formatShortDate(page.updatedAt))}. Verify accuracy before sharing.</span></div>` +
+        `<div class='wk-stale-actions'>` +
+        `<button type='button' class='wk-ghost-btn' data-set-view='edit'>Edit</button>` +
+        `<button type='button' class='wk-primary-btn' data-quick-verify='${esc(page.id)}'>Verify today</button>` +
+        `</div></div>`
       : ''
-  }
 
-  const idx = ctx.state.pages.findIndex((x) => x.id === p.id)
-  const prev = idx > 0 ? ctx.state.pages[idx - 1] : null
-  const next =
-    idx < ctx.state.pages.length - 1 ? ctx.state.pages[idx + 1] : null
-  if (ctx.els.prevPageBtn && ctx.els.prevPageTitle) {
-    ctx.els.prevPageBtn.disabled = !prev
-    ctx.els.prevPageTitle.textContent = prev ? prev.title : 'Start'
-    ctx.els.prevPageBtn.dataset.jumpId = prev ? prev.id : ''
-  }
-  if (ctx.els.nextPageBtn && ctx.els.nextPageTitle) {
-    ctx.els.nextPageBtn.disabled = !next
-    ctx.els.nextPageTitle.textContent = next ? next.title : 'End'
-    ctx.els.nextPageBtn.dataset.jumpId = next ? next.id : ''
-  }
+  const bannerHtml = page.banner
+    ? `<figure class='wk-doc-banner'><img src='${esc(page.banner)}' alt='' /></figure>`
+    : ''
 
-  renderOutline(ctx)
-  renderLinksPanel(ctx)
-  renderPrivateNotes(ctx)
-  if (ctx.els.ctxVerifyBtn) {
-    ctx.els.ctxVerifyBtn.textContent =
-      p.status === 'verified' ? 'Verified · Re-confirm' : 'Mark verified today'
+  const statusText =
+    page.status === 'verified'
+      ? `Verified ${formatShortDate(page.updatedAt)}`
+      : `${STATUS_LABELS[page.status]} · ${formatShortDate(page.updatedAt)}`
+
+  const headerHtml =
+    `<header class='wk-doc-header'>` +
+    `<div class='wk-doc-kicker'>` +
+    `<span class='wk-doc-space'>${esc(page.folder)}</span>` +
+    `<span aria-hidden='true'>·</span>` +
+    `<span class='wk-status-txt is-${page.status}'>${esc(statusText)}</span>` +
+    `<span aria-hidden='true'>·</span>` +
+    `<span>${readMin} min read</span>` +
+    `</div>` +
+    `<h1 class='wk-doc-title'>${esc(page.title)}</h1>` +
+    `<div class='wk-doc-byline'>` +
+    `<img src='${esc(author.avatar)}' alt='' referrerPolicy='no-referrer' class='wk-avatar xs${author.illus ? ' is-illus' : ''}' />` +
+    `<strong>${esc(author.name)}</strong>` +
+    `<span aria-hidden='true'>·</span>` +
+    `<span>${esc(author.role)}</span>` +
+    `</div></header>`
+
+  const proseHtml = `<div class='wk-prose'>${renderMarkdownHtml(page.body, rt.state.pages)}</div>`
+
+  const backlinksHtml =
+    backlinks.length > 0
+      ? `<section class='wk-backlinks-foot'>` +
+        `<h3>Referenced by ${backlinks.length} ${backlinks.length === 1 ? 'page' : 'pages'}</h3>` +
+        `<div class='wk-bl-grid'>` +
+        backlinks
+          .map(
+            (bl) =>
+              `<button type='button' class='wk-bl-card' data-open-page='${esc(bl.pageId)}'>` +
+              `<strong>${esc(bl.title)}</strong>` +
+              `<span>${esc(bl.snippet)}</span></button>`
+          )
+          .join('') +
+        `</div></section>`
+      : ''
+
+  const pagerHtml =
+    prev || next
+      ? `<nav class='wk-pager' aria-label='Adjacent pages'>` +
+        (prev
+          ? `<button type='button' class='wk-pager-btn' data-open-page='${esc(prev.id)}'><span>← Previous</span><strong>${esc(prev.title)}</strong></button>`
+          : `<span></span>`) +
+        (next
+          ? `<button type='button' class='wk-pager-btn is-next' data-open-page='${esc(next.id)}'><span>Next →</span><strong>${esc(next.title)}</strong></button>`
+          : `<span></span>`) +
+        `</nav>`
+      : ''
+
+  mount.innerHTML = `${staleBanner}${bannerHtml}${headerHtml}${proseHtml}${backlinksHtml}${pagerHtml}`
+  updateScrollSpy(rt)
+}
+
+function updateScrollSpy(rt: WikiRuntime): void {
+  if (rt.view !== 'read') return
+  const scroller = el(rt, 'wk-view-read')
+  const tocEl = el(rt, 'wk-toc-list')
+  if (!scroller || !tocEl) return
+
+  const headings = Array.from(
+    scroller.querySelectorAll<HTMLElement>(
+      '.wk-prose h2, .wk-prose h3'
+    )
+  )
+  if (headings.length === 0) return
+
+  const topOffset = scroller.getBoundingClientRect().top + 80
+  let currentId = headings[0].id
+  for (const h of headings) {
+    if (h.getBoundingClientRect().top <= topOffset) {
+      currentId = h.id
+    } else {
+      break
+    }
   }
-  if (ctx.els.ctxDeleteBtn) {
-    ctx.els.ctxDeleteBtn.hidden = !p.isCustom
+  for (const btn of tocEl.querySelectorAll<HTMLButtonElement>(
+    '[data-jump-heading]'
+  )) {
+    btn.setAttribute(
+      'data-active',
+      btn.dataset.jumpHeading === currentId ? 'true' : 'false'
+    )
   }
 }
 
-function updateEditorStats(ctx: WikiCtx): void {
-  const wc = wordCount(ctx.els.edTextarea?.value || '')
-  if (ctx.els.edStats) {
-    ctx.els.edStats.textContent = `${wc} words · ${Math.max(1, Math.ceil(wc / 190))} min read`
+function updateEditorPreview(rt: WikiRuntime): void {
+  const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
+  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+  const prevTitle = el(rt, 'wk-ed-prev-title')
+  const prevBody = el(rt, 'wk-ed-prev-body')
+  const statsEl = el(rt, 'wk-ed-stats')
+
+  const title = titleIn?.value ?? ''
+  const body = bodyIn?.value ?? ''
+  if (prevTitle) prevTitle.textContent = title || 'Untitled page'
+  if (prevBody) {
+    prevBody.innerHTML = renderMarkdownHtml(body, rt.state.pages)
+  }
+  if (statsEl) {
+    const words = countWords(body)
+    statsEl.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${estimateReadMin(body)} min read`
   }
 }
 
-function syncEditorFromPage(ctx: WikiCtx): void {
-  const p = activePage(ctx)
-  if (ctx.els.edTitleInput) {
-    ctx.els.edTitleInput.value = p.title
+function renderEditor(rt: WikiRuntime): void {
+  const page = getActivePage(rt)
+  if (!page) return
+
+  const grid = el(rt, 'wk-ed-grid')
+  if (grid) grid.dataset.pane = rt.editorPane
+
+  for (const btn of rt.root.querySelectorAll<HTMLButtonElement>(
+    '[data-editor-pane]'
+  )) {
+    btn.setAttribute(
+      'aria-pressed',
+      btn.dataset.editorPane === rt.editorPane ? 'true' : 'false'
+    )
   }
-  if (ctx.els.edTextarea) {
-    ctx.els.edTextarea.value = p.body
-  }
-  if (ctx.els.edPrevTitle) {
-    ctx.els.edPrevTitle.textContent = p.title
-  }
-  renderMarkdownInto(ctx, ctx.els.edPreviewBody, p.body, false)
-  updateEditorStats(ctx)
-  if (ctx.els.edSaveState) {
-    ctx.els.edSaveState.textContent = 'Synced locally'
-  }
+
+  const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
+  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+  if (titleIn) titleIn.value = page.title
+  if (bodyIn) bodyIn.value = page.body
+  rt.editorBaselineTitle = page.title
+  rt.editorBaselineBody = page.body
+  rt.editorDirty = false
+
+  const stateEl = el(rt, 'wk-ed-state')
+  if (stateEl) stateEl.textContent = 'Saved locally'
+
+  hideSuggest(rt)
+  updateEditorPreview(rt)
 }
 
-function checkWikiAutocomplete(ctx: WikiCtx): void {
-  const { edTextarea, wikiSuggest } = ctx.els
-  if (!edTextarea || !wikiSuggest) {
+function scheduleEditorAutosave(rt: WikiRuntime): void {
+  const page = getActivePage(rt)
+  const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
+  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+  const stateEl = el(rt, 'wk-ed-state')
+  if (!page || !titleIn || !bodyIn) return
+
+  rt.editorDirty = true
+  if (stateEl) stateEl.textContent = 'Saving…'
+  if (rt.autosaveTimer !== null) window.clearTimeout(rt.autosaveTimer)
+
+  rt.autosaveTimer = window.setTimeout(() => {
+    const target = getActivePage(rt)
+    if (!target) return
+    const nextTitle = titleIn.value.trim() || 'Untitled page'
+    target.title = nextTitle
+    target.body = bodyIn.value
+    target.updatedAt = todayIso()
+    saveState(rt)
+    renderSidebar(rt)
+    renderTopbar(rt)
+    renderAside(rt)
+    if (stateEl) stateEl.textContent = 'Saved locally'
+    rt.autosaveTimer = null
+  }, 260)
+}
+
+function insertAtSelection(
+  textarea: HTMLTextAreaElement,
+  before: string,
+  after = '',
+  placeholder = ''
+): void {
+  const start = textarea.selectionStart
+  const end = textarea.selectionEnd
+  const selected = textarea.value.slice(start, end) || placeholder
+  const replacement = `${before}${selected}${after}`
+  textarea.setRangeText(replacement, start, end, 'end')
+  textarea.focus()
+  textarea.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+function hideSuggest(rt: WikiRuntime): void {
+  const box = el(rt, 'wk-suggest')
+  if (box) box.hidden = true
+  rt.suggestItems = []
+  rt.suggestIndex = 0
+  rt.suggestStart = -1
+}
+
+function updateSuggest(rt: WikiRuntime): void {
+  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+  const box = el(rt, 'wk-suggest')
+  if (!bodyIn || !box) return
+
+  const cursor = bodyIn.selectionStart
+  const before = bodyIn.value.slice(0, cursor)
+  const openIdx = before.lastIndexOf('[[')
+  if (openIdx === -1) {
+    hideSuggest(rt)
     return
   }
-  const before = edTextarea.value.slice(0, edTextarea.selectionStart)
-  const match = before.match(WIKI_SUGGEST_RE)
-  if (!match) {
-    wikiSuggest.hidden = true
+  const query = before.slice(openIdx + 2)
+  if (query.includes(']]') || query.includes('\n')) {
+    hideSuggest(rt)
     return
   }
-  const q = match[1].toLowerCase()
-  const matches = ctx.state.pages
-    .filter((p) => p.title.toLowerCase().includes(q))
+
+  const lower = query.toLowerCase()
+  const items = rt.state.pages
+    .filter(
+      (p) =>
+        p.id !== rt.activePageId &&
+        (!lower ||
+          p.title.toLowerCase().includes(lower) ||
+          p.folder.toLowerCase().includes(lower))
+    )
     .slice(0, 6)
-  if (!matches.length) {
-    wikiSuggest.hidden = true
+
+  if (items.length === 0) {
+    hideSuggest(rt)
     return
   }
-  wikiSuggest.hidden = false
-  wikiSuggest.innerHTML = matches
+
+  rt.suggestStart = openIdx
+  rt.suggestItems = items
+  rt.suggestIndex = Math.min(rt.suggestIndex, items.length - 1)
+  box.innerHTML = items
     .map(
-      (m) =>
-        `<button type="button" data-insert-wiki="${escapeHtml(m.title)}"><span>${escapeHtml(m.title)}</span><span>${escapeHtml(m.folder)}</span></button>`
+      (p, i) =>
+        `<button type='button' class='wk-suggest-item' role='option' aria-selected='${i === rt.suggestIndex ? 'true' : 'false'}' data-suggest-pick='${i}'>` +
+        `<strong>${esc(p.title)}</strong><small>${esc(p.folder)}</small></button>`
     )
     .join('')
+  box.hidden = false
 }
 
-function onEditorInput(ctx: WikiCtx): void {
-  const p = activePage(ctx)
-  const nextTitle = (ctx.els.edTitleInput?.value || '').trim() || p.title
-  const nextBody = ctx.els.edTextarea?.value || ''
-  if (ctx.els.edPrevTitle) {
-    ctx.els.edPrevTitle.textContent = nextTitle
-  }
-  renderMarkdownInto(ctx, ctx.els.edPreviewBody, nextBody, false)
-  updateEditorStats(ctx)
-  checkWikiAutocomplete(ctx)
-  if (ctx.els.edSaveState) {
-    ctx.els.edSaveState.textContent = 'Saving…'
-  }
-  if (ctx.state.dirtyTimer) {
-    clearTimeout(ctx.state.dirtyTimer)
-  }
-  ctx.state.dirtyTimer = setTimeout(() => {
-    if (cleanupIfDetached(ctx)) {
-      return
-    }
-    p.title = nextTitle
-    p.body = nextBody
-    p.updatedAt = todayIso()
-    saveVault(ctx)
-    renderHeaderMeta(ctx)
-    renderTree(ctx)
-    renderLinksPanel(ctx)
-    if (ctx.els.edSaveState) {
-      ctx.els.edSaveState.textContent = 'Autosaved locally'
-    }
-  }, 320)
+function pickSuggest(rt: WikiRuntime, index: number): void {
+  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+  const item = rt.suggestItems[index]
+  if (!bodyIn || !item || rt.suggestStart === -1) return
+  const cursor = bodyIn.selectionStart
+  const replacement = `[[${item.title}]]`
+  bodyIn.setRangeText(replacement, rt.suggestStart, cursor, 'end')
+  hideSuggest(rt)
+  bodyIn.focus()
+  bodyIn.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
-function insertTextAtCursor(
-  ctx: WikiCtx,
-  insert: string,
-  replaceChars = 0
-): void {
-  const edTextarea = ctx.els.edTextarea
-  if (!edTextarea) {
-    return
-  }
-  const start = edTextarea.selectionStart - replaceChars
-  const end = edTextarea.selectionEnd
-  const val = edTextarea.value
-  edTextarea.value = `${val.slice(0, start)}${insert}${val.slice(end)}`
-  edTextarea.selectionStart = start + insert.length
-  edTextarea.selectionEnd = start + insert.length
-  edTextarea.focus()
-  onEditorInput(ctx)
-}
+function renderDiff(rt: WikiRuntime): void {
+  const page = getActivePage(rt)
+  const fromSel = el<HTMLSelectElement>(rt, 'wk-diff-from')
+  const toSel = el<HTMLSelectElement>(rt, 'wk-diff-to')
+  const addEl = el(rt, 'wk-diff-add')
+  const delEl = el(rt, 'wk-diff-del')
+  const mount = el(rt, 'wk-diff-mount')
+  if (!page || !fromSel || !toSel || !mount) return
 
-function paintDiff(ctx: WikiCtx, revs: WikiRevision[]): void {
-  const {
-    diffFromSelect,
-    diffToSelect,
-    diffRevMeta,
-    diffStatAdd,
-    diffStatDel,
-    diffOutput
-  } = ctx.els
-  if (!diffFromSelect || !diffToSelect || !diffOutput) {
-    return
-  }
-  const fi = Math.max(
-    0,
-    Math.min(revs.length - 1, Number(diffFromSelect.value) || 0)
-  )
-  const ti = Math.max(
-    0,
-    Math.min(revs.length - 1, Number(diffToSelect.value) || 0)
-  )
-  const fromRev = revs[fi]
-  const toRev = revs[ti]
-  const author = MEMBERS[toRev.authorId] || MEMBERS.nina
-  if (diffRevMeta) {
-    diffRevMeta.innerHTML = `<span><strong>v${ti + 1}</strong> · ${escapeHtml(toRev.note)} by ${escapeHtml(author.name)} (${escapeHtml(toRev.date)})</span><code>v${fi + 1} → v${ti + 1}</code>`
-  }
-  const g = window as unknown as WikiGlobals
-  const diffParts = g.Diff?.diffLines
-    ? g.Diff.diffLines(fromRev.body, toRev.body)
-    : simpleLineDiff(fromRev.body, toRev.body)
-
-  let adds = 0
-  let dels = 0
-  const rows: DiffRow[] = []
-  let lnA = 1
-  let lnB = 1
-
-  for (const part of diffParts) {
-    if (part.value === '') {
-      continue
-    }
-    const lines = part.value.replace(NEWLINE_END_RE, '').split('\n')
-    for (const line of lines) {
-      if (part.added) {
-        adds += 1
-        rows.push({ kind: 'add', a: '', b: lnB, txt: line })
-        lnB += 1
-      } else if (part.removed) {
-        dels += 1
-        rows.push({ kind: 'del', a: lnA, b: '', txt: line })
-        lnA += 1
-      } else {
-        rows.push({ kind: 'ctx', a: lnA, b: lnB, txt: line })
-        lnA += 1
-        lnB += 1
-      }
-    }
-  }
-
-  if (diffStatAdd) {
-    diffStatAdd.textContent = `+${adds}`
-  }
-  if (diffStatDel) {
-    diffStatDel.textContent = `−${dels}`
-  }
-
-  if (ctx.state.diffMode === 'unified') {
-    const bodyHtml = rows
-      .map((r) => {
-        const sign = r.kind === 'add' ? '+' : r.kind === 'del' ? '−' : ''
-        return `<tr class="is-${r.kind}"><td class="ln">${r.a}</td><td class="ln">${r.b}</td><td class="sg">${sign}</td><td>${escapeHtml(r.txt)}</td></tr>`
-      })
-      .join('')
-    diffOutput.innerHTML = `<table class="diff-table"><tbody>${bodyHtml}</tbody></table>`
-  } else {
-    const leftHtml = rows
-      .map((r) =>
-        r.kind === 'add'
-          ? '<div class="ds-line is-empty"></div>'
-          : `<div class="ds-line${r.kind === 'del' ? ' is-del' : ''}">${escapeHtml(r.txt)}</div>`
-      )
-      .join('')
-    const rightHtml = rows
-      .map((r) =>
-        r.kind === 'del'
-          ? '<div class="ds-line is-empty"></div>'
-          : `<div class="ds-line${r.kind === 'add' ? ' is-add' : ''}">${escapeHtml(r.txt)}</div>`
-      )
-      .join('')
-    diffOutput.innerHTML = `<div class="diff-side-grid"><div class="ds-col"><div class="ds-head">From v${fi + 1} (${escapeHtml(fromRev.date)})</div>${leftHtml}</div><div class="ds-col"><div class="ds-head">To v${ti + 1} (${escapeHtml(toRev.date)})</div>${rightHtml}</div></div>`
-  }
-}
-
-function renderDiffView(ctx: WikiCtx, preserveSelection: boolean): void {
-  const p = activePage(ctx)
-  const revs = p.revisions
-  const { diffFromSelect, diffToSelect, diffOutput } = ctx.els
-  if (!diffFromSelect || !diffToSelect || !diffOutput) {
+  const revs = page.revisions
+  if (revs.length === 0) {
+    mount.innerHTML = `<p class='wk-empty-note'>No revisions saved yet.</p>`
     return
   }
 
-  const samePage =
-    preserveSelection &&
-    diffFromSelect.dataset.pageId === p.id &&
-    diffFromSelect.options.length === revs.length
-  const prevFrom = samePage
-    ? Number(diffFromSelect.value)
-    : Math.max(0, revs.length - 2)
-  const prevTo = samePage
-    ? Number(diffToSelect.value)
-    : Math.max(0, revs.length - 1)
+  if (!rt.diffFromId || !revs.some((r) => r.id === rt.diffFromId)) {
+    rt.diffFromId =
+      revs.length > 1 ? revs[revs.length - 2].id : revs[0].id
+  }
+  if (!rt.diffToId || !revs.some((r) => r.id === rt.diffToId)) {
+    rt.diffToId = revs[revs.length - 1].id
+  }
 
   const optionsHtml = revs
+    .map((r) => `${r.id} · ${formatShortDate(r.date)} — ${r.note}`)
     .map(
-      (r, i) =>
-        `<option value="${i}">v${i + 1} · ${escapeHtml(r.date)} — ${escapeHtml(r.note.slice(0, 26))}</option>`
+      (label, i) =>
+        `<option value='${esc(revs[i].id)}'>${esc(label)}</option>`
     )
     .join('')
-  diffFromSelect.innerHTML = optionsHtml
-  diffToSelect.innerHTML = optionsHtml
-  diffFromSelect.dataset.pageId = p.id
-  diffFromSelect.value = String(
-    Math.max(0, Math.min(revs.length - 1, prevFrom))
-  )
-  diffToSelect.value = String(
-    Math.max(0, Math.min(revs.length - 1, prevTo))
-  )
 
-  loadScriptOnce(DIFF_JS)
-    .catch(() => {
-      // WHY: Falls back cleanly to simpleLineDiff when the jsdiff CDN is unreachable.
-    })
-    .finally(() => {
-      if (!cleanupIfDetached(ctx)) {
-        paintDiff(ctx, revs)
-      }
-    })
-}
+  fromSel.innerHTML = optionsHtml
+  toSel.innerHTML = optionsHtml
+  fromSel.value = rt.diffFromId
+  toSel.value = rt.diffToId
 
-function colorForFolder(cs: CSSStyleDeclaration, folder: string): string {
-  return (
-    cs.getPropertyValue(FOLDER_VAR[folder] || '--accent').trim() || '#4ce0c6'
-  )
-}
+  for (const btn of rt.root.querySelectorAll<HTMLButtonElement>(
+    '[data-diff-mode]'
+  )) {
+    btn.setAttribute(
+      'aria-pressed',
+      btn.dataset.diffMode === rt.diffMode ? 'true' : 'false'
+    )
+  }
 
-function graphNodeHudHtml(d: GraphNode): string {
-  return `<strong>${escapeHtml(d.title)}</strong><span>${escapeHtml(d.folder)} · ${d.deg} connections</span><button type="button" class="mini-pill-btn" data-graph-open="${escapeHtml(d.id)}">Open page</button>`
-}
+  const fromRev = revs.find((r) => r.id === rt.diffFromId) ?? revs[0]
+  const toRev =
+    revs.find((r) => r.id === rt.diffToId) ?? revs[revs.length - 1]
+  const fromBody = getRevisionBody(page, fromRev.id)
+  const toBody = getRevisionBody(page, toRev.id)
+  const diff = computeLineDiff(fromBody, toBody)
 
-function buildD3Graph(
-  ctx: WikiCtx,
-  d3: D3Like,
-  nodes: GraphNode[],
-  links: GraphLink[]
-): void {
-  const { graphSvg, graphStage, graphHud, graphFallback } = ctx.els
-  if (!graphSvg || !graphStage) {
+  if (addEl) addEl.textContent = `+${diff.added}`
+  if (delEl) delEl.textContent = `−${diff.removed}`
+
+  const toAuthor = getMember(rt, toRev.authorId)
+  const metaHtml =
+    `<div class='wk-diff-meta-row'>` +
+    `<strong>${esc(toRev.id)}</strong> · ${esc(toAuthor.name)} on ${esc(formatShortDate(toRev.date))} — ${esc(toRev.note)}` +
+    `</div>`
+
+  if (diff.added === 0 && diff.removed === 0) {
+    mount.innerHTML = `${metaHtml}<p class='wk-empty-note'>No differences between the selected revisions. Save a new revision from the Edit view to compare changes.</p>`
     return
   }
-  if (graphFallback) {
-    graphFallback.hidden = true
-  }
-  const cs = getComputedStyle(ctx.root)
-  const w = graphStage.clientWidth || 720
-  const h = graphStage.clientHeight || 460
 
-  const svg = d3.select(graphSvg)
-  svg.selectAll('*').remove()
-  const g = svg.append('g')
-
-  svg.call(
-    d3
-      .zoom()
-      .scaleExtent([0.45, 2.5])
-      .on('zoom', (ev) => g.attr('transform', ev.transform))
-  )
-
-  const linkEl = g
-    .append('g')
-    .selectAll('line')
-    .data(links)
-    .enter()
-    .append('line')
-    .attr('class', 'g-link')
-    .attr('stroke-width', 1.3)
-
-  const sim = d3.forceSimulation(nodes)
-
-  const nodeEl = g
-    .append('g')
-    .selectAll('g')
-    .data(nodes)
-    .enter()
-    .append('g')
-    .attr('class', (d: GraphNode) =>
-      `g-node${d.id === ctx.state.activePageId ? ' is-current' : ''}`
-    )
-    .call(
-      d3
-        .drag()
-        .on('start', (ev, d) => {
-          if (!ev.active) {
-            sim.alphaTarget(0.3).restart()
-          }
-          d.fx = d.x
-          d.fy = d.y
-        })
-        .on('drag', (ev, d) => {
-          d.fx = ev.x
-          d.fy = ev.y
-        })
-        .on('end', (ev, d) => {
-          if (!ev.active) {
-            sim.alphaTarget(0)
-          }
-          d.fx = null
-          d.fy = null
-        })
-    )
-
-  nodeEl
-    .append('circle')
-    .attr('r', (d: GraphNode) => 7 + Math.min(11, d.deg * 2.2))
-    .attr('fill', (d: GraphNode) => colorForFolder(cs, d.folder))
-
-  nodeEl
-    .append('text')
-    .attr('dx', (d: GraphNode) => 11 + Math.min(10, d.deg * 2))
-    .attr('dy', 4)
-    .text((d: GraphNode) =>
-      d.title.length > 26 ? `${d.title.slice(0, 25)}…` : d.title
-    )
-
-  nodeEl
-    .on('mouseenter', (_ev, d: GraphNode) => {
-      const adj = new Set<string>([d.id])
-      for (const l of links) {
-        const s = typeof l.source === 'object' ? l.source.id : l.source
-        const t = typeof l.target === 'object' ? l.target.id : l.target
-        if (s === d.id) {
-          adj.add(t)
-        }
-        if (t === d.id) {
-          adj.add(s)
-        }
-      }
-      nodeEl.classed('is-dim', (n: GraphNode) => !adj.has(n.id))
-      linkEl
-        .classed('is-hi', (l: GraphLink) => {
-          const s = typeof l.source === 'object' ? l.source.id : l.source
-          const t = typeof l.target === 'object' ? l.target.id : l.target
-          return s === d.id || t === d.id
-        })
-        .classed('is-dim', (l: GraphLink) => {
-          const s = typeof l.source === 'object' ? l.source.id : l.source
-          const t = typeof l.target === 'object' ? l.target.id : l.target
-          return !(s === d.id || t === d.id)
-        })
-      if (graphHud) {
-        graphHud.hidden = false
-        graphHud.innerHTML = graphNodeHudHtml(d)
-      }
-    })
-    .on('mouseleave', () => {
-      nodeEl.classed('is-dim', false)
-      linkEl.classed('is-hi', false).classed('is-dim', false)
-    })
-    .on('click', (_ev, d: GraphNode) => {
-      ctx.state.activePageId = d.id
-      renderHeaderMeta(ctx)
-      renderTree(ctx)
-      renderOutline(ctx)
-      renderLinksPanel(ctx)
-      if (graphHud) {
-        graphHud.hidden = false
-        graphHud.innerHTML = graphNodeHudHtml(d)
-      }
-    })
-    .on('dblclick', (_ev, d: GraphNode) => openPage(ctx, d.id, 'read'))
-
-  sim
-    .force(
-      'link',
-      d3
-        .forceLink(links)
-        .id((d) => d.id)
-        .distance(108)
-    )
-    .force('charge', d3.forceManyBody().strength(-320))
-    .force('center', d3.forceCenter(w / 2, h / 2))
-    .force('collide', d3.forceCollide(30))
-
-  // WHY: Pull disconnected orphan nodes gently toward the frame center so labels do not drift off-screen.
-  if (d3.forceX) {
-    sim.force('x', d3.forceX(w / 2).strength(0.09))
-  }
-  if (d3.forceY) {
-    sim.force('y', d3.forceY(h / 2).strength(0.11))
-  }
-
-  sim.on('tick', () => {
-      linkEl
-        .attr(
-          'x1',
-          (d: GraphLink) => (typeof d.source === 'object' ? (d.source.x ?? 0) : 0)
+  if (rt.diffMode === 'unified') {
+    const rowsHtml = diff.rows
+      .map((row) => {
+        const prefix =
+          row.kind === 'add' ? '+' : row.kind === 'del' ? '−' : ' '
+        return (
+          `<tr class='wk-diff-row is-${row.kind}'>` +
+          `<td class='wk-diff-num'>${row.a}</td>` +
+          `<td class='wk-diff-num'>${row.b}</td>` +
+          `<td>${prefix} ${esc(row.txt)}</td></tr>`
         )
-        .attr(
-          'y1',
-          (d: GraphLink) => (typeof d.source === 'object' ? (d.source.y ?? 0) : 0)
-        )
-        .attr(
-          'x2',
-          (d: GraphLink) => (typeof d.target === 'object' ? (d.target.x ?? 0) : 0)
-        )
-        .attr(
-          'y2',
-          (d: GraphLink) => (typeof d.target === 'object' ? (d.target.y ?? 0) : 0)
-        )
-      nodeEl.attr('transform', (d: GraphNode) => `translate(${d.x ?? 0},${d.y ?? 0})`)
-    })
-
-  ctx.state.d3Sim = sim
-}
-
-function renderGraph(ctx: WikiCtx): void {
-  const { graphSvg, graphStage, graphLegend, graphStat, graphFallback } =
-    ctx.els
-  if (!graphSvg || !graphStage) {
+      })
+      .join('')
+    mount.innerHTML = `${metaHtml}<table class='wk-diff-table'><tbody>${rowsHtml}</tbody></table>`
     return
   }
-  if (ctx.state.d3Sim) {
-    try {
-      ctx.state.d3Sim.stop()
-    } catch {
-      // WHY: D3 may throw if the previous simulation was already stopped.
-    }
-    ctx.state.d3Sim = null
-  }
 
-  const cs = getComputedStyle(ctx.root)
-  if (graphLegend) {
-    graphLegend.innerHTML = FOLDERS.map(
-      (f) =>
-        `<span><i style="background:${colorForFolder(cs, f)}"></i>${escapeHtml(f.split(' ')[0])}</span>`
-    ).join('')
-  }
-
-  const allLinks: { source: string; target: string }[] = []
-  for (const p of ctx.state.pages) {
-    for (const t of extractWikiLinks(p.body)) {
-      const target = findPageByTitle(ctx, t)
-      if (target && target.id !== p.id) {
-        allLinks.push({ source: p.id, target: target.id })
-      }
-    }
-  }
-
-  let nodeIds = new Set(ctx.state.pages.map((p) => p.id))
-  let scopedLinks = allLinks
-  if (ctx.state.graphScope === 'local') {
-    nodeIds = new Set([ctx.state.activePageId])
-    for (const l of allLinks) {
-      if (l.source === ctx.state.activePageId) {
-        nodeIds.add(l.target)
-      }
-      if (l.target === ctx.state.activePageId) {
-        nodeIds.add(l.source)
-      }
-    }
-    scopedLinks = allLinks.filter(
-      (l) => nodeIds.has(l.source) && nodeIds.has(l.target)
-    )
-  }
-
-  const degree: Record<string, number> = {}
-  for (const p of ctx.state.pages) {
-    degree[p.id] = 0
-  }
-  for (const l of allLinks) {
-    degree[l.source] = (degree[l.source] || 0) + 1
-    degree[l.target] = (degree[l.target] || 0) + 1
-  }
-  const orphans = ctx.state.pages.filter((p) => degree[p.id] === 0).length
-  if (graphStat) {
-    graphStat.textContent = `${nodeIds.size} nodes · ${scopedLinks.length} links${orphans ? ` · ${orphans} unlinked` : ''}`
-  }
-
-  loadScriptOnce(D3_JS)
-    .then(() => {
-      if (cleanupIfDetached(ctx)) {
-        return
-      }
-      const d3 = (window as unknown as WikiGlobals).d3
-      if (!d3) {
-        throw new Error('d3')
-      }
-      const nodes: GraphNode[] = ctx.state.pages
-        .filter((p) => nodeIds.has(p.id))
-        .map((p) => ({
-          id: p.id,
-          title: p.title,
-          folder: p.folder,
-          deg: degree[p.id] || 0
-        }))
-      const links: GraphLink[] = scopedLinks.map((l) => ({ ...l }))
-      buildD3Graph(ctx, d3, nodes, links)
-    })
-    .catch(() => {
-      if (graphFallback) {
-        graphFallback.hidden = false
-        graphFallback.innerHTML =
-          '<strong>Graph visualization offline</strong><span>Use the Links companion tab for full backlink navigation.</span>'
-      }
-    })
-}
-
-function closeDrawers(ctx: WikiCtx): void {
-  if (ctx.els.treePane) {
-    delete ctx.els.treePane.dataset.drawer
-  }
-  if (ctx.els.contextPane) {
-    delete ctx.els.contextPane.dataset.drawer
-  }
-  if (ctx.els.drawerScrim) {
-    ctx.els.drawerScrim.hidden = true
-  }
-}
-
-function closePopovers(ctx: WikiCtx): void {
-  if (ctx.els.typePopover) {
-    ctx.els.typePopover.hidden = true
-  }
-  ctx.els.typeTrigger?.setAttribute('aria-expanded', 'false')
-  if (ctx.els.memberCardPop) {
-    ctx.els.memberCardPop.hidden = true
-  }
-}
-
-function switchView(ctx: WikiCtx, view: ViewMode): void {
-  ctx.state.view = view
-  ctx.root.dataset.view = view
-  if (ctx.els.viewRead) {
-    ctx.els.viewRead.hidden = view !== 'read'
-  }
-  if (ctx.els.viewEdit) {
-    ctx.els.viewEdit.hidden = view !== 'edit'
-  }
-  if (ctx.els.viewDiff) {
-    ctx.els.viewDiff.hidden = view !== 'diff'
-  }
-  if (ctx.els.viewGraph) {
-    ctx.els.viewGraph.hidden = view !== 'graph'
-  }
-  ctx.root.querySelectorAll<HTMLElement>('[data-set-view]').forEach((b) => {
-    if (b.dataset.setView === view) {
-      b.dataset.active = 'true'
+  const leftRows: string[] = []
+  const rightRows: string[] = []
+  for (const row of diff.rows) {
+    if (row.kind === 'ctx') {
+      leftRows.push(
+        `<tr class='wk-diff-row'><td class='wk-diff-num'>${row.a}</td><td>${esc(row.txt)}</td></tr>`
+      )
+      rightRows.push(
+        `<tr class='wk-diff-row'><td class='wk-diff-num'>${row.b}</td><td>${esc(row.txt)}</td></tr>`
+      )
+    } else if (row.kind === 'del') {
+      leftRows.push(
+        `<tr class='wk-diff-row is-del'><td class='wk-diff-num'>${row.a}</td><td>− ${esc(row.txt)}</td></tr>`
+      )
+      rightRows.push(
+        `<tr class='wk-diff-row'><td class='wk-diff-num'></td><td> </td></tr>`
+      )
     } else {
-      delete b.dataset.active
+      leftRows.push(
+        `<tr class='wk-diff-row'><td class='wk-diff-num'></td><td> </td></tr>`
+      )
+      rightRows.push(
+        `<tr class='wk-diff-row is-add'><td class='wk-diff-num'>${row.b}</td><td>+ ${esc(row.txt)}</td></tr>`
+      )
     }
-  })
-  requestAnimationFrame(() => moveModeGlider(ctx))
-  if (view === 'read') {
-    renderReadView(ctx)
-  } else if (view === 'edit') {
-    syncEditorFromPage(ctx)
-  } else if (view === 'diff') {
-    renderDiffView(ctx, false)
-  } else {
-    renderGraph(ctx)
   }
+
+  mount.innerHTML =
+    `${metaHtml}<div class='wk-diff-side'>` +
+    `<table class='wk-diff-table'><tbody>${leftRows.join('')}</tbody></table>` +
+    `<table class='wk-diff-table'><tbody>${rightRows.join('')}</tbody></table>` +
+    `</div>`
+}
+
+function renderGraph(rt: WikiRuntime): void {
+  const svg = el(rt, 'wk-graph-svg')
+  const statEl = el(rt, 'wk-graph-stat')
+  if (!svg) return
+
+  const effectiveScope: 'global' | 'local' =
+    rt.graphScope === 'local' && rt.activePageId ? 'local' : 'global'
+
+  for (const btn of rt.root.querySelectorAll<HTMLButtonElement>(
+    '[data-graph-scope]'
+  )) {
+    const scope = btn.dataset.graphScope as 'global' | 'local'
+    btn.setAttribute(
+      'aria-pressed',
+      scope === effectiveScope ? 'true' : 'false'
+    )
+    if (scope === 'local') {
+      btn.disabled = !rt.activePageId
+    }
+  }
+
+  const { nodes, edges } = computeGraphLayout(
+    rt.state.pages,
+    rt.activePageId,
+    effectiveScope,
+    820,
+    520
+  )
+  const orphans = findOrphanPages(rt.state.pages).length
+  if (statEl) {
+    statEl.textContent = `${nodes.length} pages · ${edges.length} links · ${orphans} unlinked`
+  }
+
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]))
+  svg.replaceChildren()
+
+  const edgeGroup = document.createElementNS(SVG_NS, 'g')
+  const edgeEls: SVGLineElement[] = []
+  for (const e of edges) {
+    const a = nodeMap.get(e.source)
+    const b = nodeMap.get(e.target)
+    if (!a || !b) continue
+    const line = document.createElementNS(SVG_NS, 'line')
+    line.setAttribute('x1', String(a.x))
+    line.setAttribute('y1', String(a.y))
+    line.setAttribute('x2', String(b.x))
+    line.setAttribute('y2', String(b.y))
+    line.setAttribute('class', 'wk-g-edge')
+    line.dataset.source = e.source
+    line.dataset.target = e.target
+    edgeGroup.append(line)
+    edgeEls.push(line)
+  }
+  svg.append(edgeGroup)
+
+  const nodeGroup = document.createElementNS(SVG_NS, 'g')
+  const nodeEls: SVGGElement[] = []
+  for (const n of nodes) {
+    const g = document.createElementNS(SVG_NS, 'g')
+    const classes = ['wk-g-node', `is-${n.status}`]
+    if (n.orphan) classes.push('is-orphan')
+    if (n.id === rt.activePageId) classes.push('is-focus')
+    g.setAttribute('class', classes.join(' '))
+    g.setAttribute('transform', `translate(${n.x}, ${n.y})`)
+    g.setAttribute('role', 'button')
+    g.setAttribute('tabindex', '0')
+    g.setAttribute('aria-label', `Open ${n.title}`)
+    g.dataset.nodeId = n.id
+
+    const radius = Math.min(24, 11 + n.degree * 2.2)
+    const circle = document.createElementNS(SVG_NS, 'circle')
+    circle.setAttribute('r', String(radius))
+    circle.setAttribute('class', 'wk-g-circle')
+
+    const shortTitle =
+      n.title.length > 26
+        ? `${n.title.slice(0, 24).trimEnd()}…`
+        : n.title
+    const text = document.createElementNS(SVG_NS, 'text')
+    text.setAttribute('y', String(radius + 16))
+    text.setAttribute('class', 'wk-g-label')
+    text.textContent = shortTitle
+
+    g.append(circle, text)
+    nodeGroup.append(g)
+    nodeEls.push(g)
+  }
+  svg.append(nodeGroup)
+
+  const setHighlight = (focusId: string | null): void => {
+    if (!focusId) {
+      for (const l of edgeEls) {
+        l.classList.remove('is-dim', 'is-hi')
+      }
+      for (const g of nodeEls) g.classList.remove('is-dim')
+      return
+    }
+    const connected = new Set([focusId])
+    for (const l of edgeEls) {
+      const hit =
+        l.dataset.source === focusId || l.dataset.target === focusId
+      l.classList.toggle('is-hi', hit)
+      l.classList.toggle('is-dim', !hit)
+      if (hit) {
+        if (l.dataset.source) connected.add(l.dataset.source)
+        if (l.dataset.target) connected.add(l.dataset.target)
+      }
+    }
+    for (const g of nodeEls) {
+      g.classList.toggle(
+        'is-dim',
+        !connected.has(g.dataset.nodeId ?? '')
+      )
+    }
+  }
+
+  for (const g of nodeEls) {
+    const id = g.dataset.nodeId ?? ''
+    g.addEventListener('mouseenter', () => setHighlight(id))
+    g.addEventListener('mouseleave', () => setHighlight(null))
+    g.addEventListener('focus', () => setHighlight(id))
+    g.addEventListener('blur', () => setHighlight(null))
+    g.addEventListener('click', () => openPage(rt, id, 'read'))
+    g.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault()
+        openPage(rt, id, 'read')
+      }
+    })
+  }
+}
+
+function syncView(rt: WikiRuntime, skipUrl = false): void {
+  rt.root.dataset.view = rt.view
+  rt.root.dataset.readerFont = rt.state.readerFont
+
+  const homeStage = el(rt, 'wk-view-home')
+  const readStage = el(rt, 'wk-view-read')
+  const editStage = el(rt, 'wk-view-edit')
+  const diffStage = el(rt, 'wk-view-diff')
+  const graphStage = el(rt, 'wk-view-graph')
+
+  if (homeStage) homeStage.hidden = rt.view !== 'home'
+  if (readStage) readStage.hidden = rt.view !== 'read'
+  if (editStage) editStage.hidden = rt.view !== 'edit'
+  if (diffStage) diffStage.hidden = rt.view !== 'diff'
+  if (graphStage) graphStage.hidden = rt.view !== 'graph'
+
+  renderSidebar(rt)
+  renderTopbar(rt)
+  renderAside(rt)
+
+  if (rt.view === 'home') {
+    renderHome(rt)
+  } else if (rt.view === 'read') {
+    renderReader(rt)
+    if (readStage) readStage.scrollTop = 0
+  } else if (rt.view === 'edit') {
+    renderEditor(rt)
+  } else if (rt.view === 'diff') {
+    renderDiff(rt)
+  } else if (rt.view === 'graph') {
+    renderGraph(rt)
+  }
+
+  if (!skipUrl) syncUrl(rt)
+}
+
+function openHome(rt: WikiRuntime): void {
+  rt.view = 'home'
+  rt.activePageId = null
+  rt.homeStatusFilter = null
+  closeMobileDrawers(rt)
+  syncView(rt)
 }
 
 function openPage(
-  ctx: WikiCtx,
-  id: string,
-  targetView?: ViewMode
+  rt: WikiRuntime,
+  pageId: string,
+  mode: WikiViewMode = 'read'
 ): void {
-  if (!ctx.state.pages.some((p) => p.id === id)) {
+  if (!rt.state.pages.some((p) => p.id === pageId)) {
+    openHome(rt)
     return
   }
-  ctx.state.activePageId = id
-  closeDrawers(ctx)
-  renderTree(ctx)
-  if (targetView) {
-    switchView(ctx, targetView)
-  } else if (ctx.state.view === 'graph') {
-    renderGraph(ctx)
-  } else {
-    switchView(
-      ctx,
-      ctx.state.view === 'diff'
-        ? 'diff'
-        : ctx.state.view === 'edit'
-          ? 'edit'
-          : 'read'
-    )
-  }
-  ctx.els.readScroll?.scrollTo({ top: 0, behavior: 'instant' })
+  rt.activePageId = pageId
+  rt.view = mode === 'home' ? 'read' : mode
+  rt.diffFromId = null
+  rt.diffToId = null
+  rt.confirmDeleteId = null
+  closeMobileDrawers(rt)
+  syncView(rt)
 }
 
-function openNewPageModal(ctx: WikiCtx, prefillTitle: string): void {
-  closePopovers(ctx)
-  const { newPageModal, npTitle, npFolder, npStatus, npTemplate } = ctx.els
-  if (!newPageModal || !npTitle || !npFolder || !npStatus || !npTemplate) {
-    return
+function openNewPageModal(rt: WikiRuntime, prefillTitle = ''): void {
+  const modal = el(rt, 'wk-new-modal')
+  const titleIn = el<HTMLInputElement>(rt, 'wk-np-title')
+  const folderSel = el<HTMLSelectElement>(rt, 'wk-np-folder')
+  const statusSel = el<HTMLSelectElement>(rt, 'wk-np-status')
+  const tplSel = el<HTMLSelectElement>(rt, 'wk-np-template')
+  if (!modal) return
+  if (titleIn) titleIn.value = prefillTitle
+  if (folderSel) {
+    const active = getActivePage(rt)
+    folderSel.value = active
+      ? active.folder
+      : (rt.folders[0] ?? 'Start Here')
   }
-  npTitle.value = prefillTitle || ''
-  npFolder.value = activePage(ctx).folder || 'Start Here'
-  npStatus.value = 'draft'
-  npTemplate.value = prefillTitle ? 'guide' : 'blank'
-  newPageModal.hidden = false
-  npTitle.focus()
+  if (statusSel) statusSel.value = 'draft'
+  if (tplSel) tplSel.value = 'guide'
+  modal.hidden = false
+  window.setTimeout(() => titleIn?.focus(), 20)
 }
 
-function handleWikiTarget(ctx: WikiCtx, title: string): void {
-  const existing = findPageByTitle(ctx, title)
-  if (existing) {
-    openPage(ctx, existing.id, 'read')
-    return
-  }
-  openNewPageModal(ctx, title)
-  toast(`Create "${title}"`)
+function closeNewPageModal(rt: WikiRuntime): void {
+  const modal = el(rt, 'wk-new-modal')
+  if (modal) modal.hidden = true
 }
 
-function switchCtxTab(ctx: WikiCtx, tab: CtxTab): void {
-  ctx.state.ctxTab = tab
-  ctx.root.querySelectorAll<HTMLElement>('[data-ctx-tab]').forEach((b) => {
-    if (b.dataset.ctxTab === tab) {
-      b.dataset.active = 'true'
-    } else {
-      delete b.dataset.active
-    }
-  })
-  if (ctx.els.ctxPanelOutline) {
-    ctx.els.ctxPanelOutline.hidden = tab !== 'outline'
-  }
-  if (ctx.els.ctxPanelLinks) {
-    ctx.els.ctxPanelLinks.hidden = tab !== 'links'
-  }
-  if (ctx.els.ctxPanelNotes) {
-    ctx.els.ctxPanelNotes.hidden = tab !== 'notes'
-  }
-  if (tab === 'links') {
-    renderLinksPanel(ctx)
-  }
-  if (tab === 'notes') {
-    renderPrivateNotes(ctx)
-  }
+function openCommitModal(rt: WikiRuntime): void {
+  const modal = el(rt, 'wk-commit-modal')
+  const noteIn = el<HTMLInputElement>(rt, 'wk-cm-note')
+  if (!modal) return
+  if (noteIn) noteIn.value = ''
+  modal.hidden = false
+  window.setTimeout(() => noteIn?.focus(), 20)
 }
 
-function toggleZen(ctx: WikiCtx, force?: boolean): void {
-  const next =
-    typeof force === 'boolean' ? force : ctx.root.dataset.zen !== 'true'
-  ctx.root.dataset.zen = String(next)
-  ctx.els.zenBtn?.setAttribute('aria-pressed', String(next))
-  setTimeout(() => {
-    if (cleanupIfDetached(ctx)) {
-      return
-    }
-    moveModeGlider(ctx)
-    if (ctx.state.view === 'graph') {
-      renderGraph(ctx)
-    }
-  }, 60)
-  toast(next ? 'Focus mode on (F to exit)' : 'Focus mode off')
+function closeCommitModal(rt: WikiRuntime): void {
+  const modal = el(rt, 'wk-commit-modal')
+  if (modal) modal.hidden = true
 }
 
-function toggleTypePopover(ctx: WikiCtx): void {
-  const { typePopover, typeTrigger } = ctx.els
-  if (!typePopover) {
-    return
-  }
-  const open = typePopover.hidden
-  closePopovers(ctx)
-  typePopover.hidden = !open
-  typeTrigger?.setAttribute('aria-expanded', String(open))
-}
+function renderPaletteList(rt: WikiRuntime, query: string): void {
+  const listEl = el(rt, 'wk-pal-list')
+  if (!listEl) return
 
-function exportMarkdown(ctx: WikiCtx): void {
-  const p = activePage(ctx)
-  const md = `---\ntitle: "${p.title}"\nfolder: "${p.folder}"\nstatus: "${p.status}"\nupdated: "${p.updatedAt}"\n---\n\n${p.body}\n`
-  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${slugify(p.title)}.md`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-  toast('Downloaded Markdown (.md)')
-}
+  const q = query.trim().toLowerCase()
+  const pageHits: PaletteEntry[] = searchVault(
+    rt.state.pages,
+    query
+  ).map((h) => ({
+    kind: 'page',
+    id: `p:${h.pageId}`,
+    title: h.title,
+    meta:
+      h.matchKind === 'title'
+        ? h.folder
+        : `${h.folder} · ${h.matchKind}`,
+    snippet: h.snippet,
+    pageId: h.pageId
+  }))
 
-function exportVaultJson(ctx: WikiCtx): void {
-  const payload = JSON.stringify(
+  const allCommands: PaletteEntry[] = [
     {
-      schema: 'tempo-wiki-vault-v1',
-      exportedAt: new Date().toISOString(),
-      pages: ctx.state.pages,
-      notes: ctx.state.privateNotes
-    },
-    null,
-    2
-  )
-  const blob = new Blob([payload], {
-    type: 'application/json;charset=utf-8'
-  })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'tempo-wiki-vault.json'
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-  toast('Exported full Wiki vault (.json)')
-}
-
-function resetVault(ctx: WikiCtx): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // WHY: Private browsing or storage quotas may reject localStorage removal.
-  }
-  ctx.state.pages = hydrateSeedPages()
-  ctx.state.privateNotes = {}
-  ctx.state.feedbackMap = {}
-  ctx.state.activePageId = ctx.state.pages[0].id
-  closePopovers(ctx)
-  closeDrawers(ctx)
-  renderTree(ctx)
-  switchView(ctx, 'read')
-  toast('Reset local edits to defaults')
-}
-
-function verifyActivePage(ctx: WikiCtx): void {
-  const p = activePage(ctx)
-  p.status = 'verified'
-  p.updatedAt = todayIso()
-  saveVault(ctx)
-  renderTree(ctx)
-  renderReadView(ctx)
-  toast('Marked verified today')
-}
-
-function getCommands(ctx: WikiCtx): WikiCommand[] {
-  return [
-    ...ctx.state.pages.map((p) => ({
-      label: p.title,
-      meta: p.folder,
-      run: () => openPage(ctx, p.id, 'read')
-    })),
-    {
-      label: 'Mode: Read document',
-      meta: '1',
-      run: () => switchView(ctx, 'read')
+      kind: 'command',
+      id: 'cmd:home',
+      title: 'Go to Overview',
+      meta: 'Command',
+      snippet: 'Open handbook hub and health stats',
+      action: () => openHome(rt)
     },
     {
-      label: 'Mode: Edit Markdown',
-      meta: '2',
-      run: () => switchView(ctx, 'edit')
+      kind: 'command',
+      id: 'cmd:new',
+      title: 'Create new page',
+      meta: 'Command',
+      snippet:
+        'Start from blank, guide, proposal, or runbook template',
+      action: () => openNewPageModal(rt)
     },
     {
-      label: 'Mode: History & Diff',
-      meta: '3',
-      run: () => switchView(ctx, 'diff')
+      kind: 'command',
+      id: 'cmd:graph',
+      title: 'Open knowledge graph',
+      meta: 'Command',
+      snippet: 'Visualize page links and unlinked docs',
+      action: () => {
+        rt.view = 'graph'
+        rt.graphScope = 'global'
+        syncView(rt)
+      }
     },
     {
-      label: 'Mode: Knowledge Graph',
-      meta: '4',
-      run: () => switchView(ctx, 'graph')
-    },
-    {
-      label: 'New wiki page',
-      meta: 'N',
-      run: () => openNewPageModal(ctx, '')
-    },
-    {
-      label: 'Export current page (.md)',
-      meta: 'MD',
-      run: () => exportMarkdown(ctx)
-    },
-    {
-      label: 'Export full vault (.json)',
-      meta: 'JSON',
-      run: () => exportVaultJson(ctx)
-    },
-    {
-      label: 'Reset local edits',
-      meta: 'Reset',
-      run: () => resetVault(ctx)
-    },
-    {
-      label: 'Toggle focus mode',
-      meta: 'F',
-      run: () => toggleZen(ctx)
-    },
-    {
-      label: 'Open appearance / theme picker',
-      meta: 'Theme',
-      run: () => document.getElementById('tp-panel')?.togglePopover?.()
-    },
-    {
-      label: 'Play / Pause music',
-      meta: 'Player',
-      run: () => document.dispatchEvent(new CustomEvent('player:toggle'))
-    },
-    {
-      label: 'Next track',
-      meta: 'Player',
-      run: () => document.dispatchEvent(new CustomEvent('player:next'))
+      kind: 'command',
+      id: 'cmd:export',
+      title: 'Export backup JSON',
+      meta: 'Command',
+      snippet: 'Download all pages and revision history',
+      action: () => {
+        const bundle = {
+          schema: 'wiki-vault-v2',
+          exportedAt: new Date().toISOString(),
+          pages: rt.state.pages
+        }
+        downloadFile(
+          `wiki-backup-${todayIso()}.json`,
+          JSON.stringify(bundle, null, 2),
+          'application/json'
+        )
+        showToast(rt, 'Backup JSON downloaded')
+      }
     }
   ]
-}
 
-function renderPalette(ctx: WikiCtx): void {
-  const { palette, palInput, palList } = ctx.els
-  if (!palette || !palInput || !palList) {
+  const cmdHits = q
+    ? allCommands.filter(
+        (c) =>
+          c.title.toLowerCase().includes(q) ||
+          c.snippet.toLowerCase().includes(q)
+      )
+    : allCommands.slice(0, 3)
+
+  rt.paletteEntries = [...pageHits, ...cmdHits]
+  rt.paletteIndex = Math.min(
+    rt.paletteIndex,
+    Math.max(0, rt.paletteEntries.length - 1)
+  )
+
+  if (rt.paletteEntries.length === 0) {
+    listEl.innerHTML = `<p class='wk-empty-note' style='padding:14px'>No matching pages or commands.</p>`
     return
   }
-  const q = (palInput.value || '').trim().toLowerCase()
-  const filtered = getCommands(ctx).filter(
-    (c) =>
-      !q ||
-      c.label.toLowerCase().includes(q) ||
-      c.meta.toLowerCase().includes(q)
-  )
-  ctx.state.palIdx = Math.min(
-    ctx.state.palIdx,
-    Math.max(0, filtered.length - 1)
-  )
-  palList.innerHTML = ''
-  filtered.forEach((cmd, i) => {
-    const b = document.createElement('button')
-    b.type = 'button'
-    b.className = 'pal-item'
-    if (i === ctx.state.palIdx) {
-      b.dataset.selected = 'true'
-    }
-    b.innerHTML = `<span>${escapeHtml(cmd.label)}</span><span>${escapeHtml(cmd.meta)}</span>`
-    b.addEventListener(
-      'click',
-      () => {
-        palette.hidden = true
-        cmd.run()
-      },
-      { signal: ctx.ac.signal }
+
+  listEl.innerHTML = rt.paletteEntries
+    .map(
+      (entry, idx) =>
+        `<button type='button' class='wk-pal-item' aria-selected='${idx === rt.paletteIndex ? 'true' : 'false'}' data-pal-pick='${idx}'>` +
+        `<div class='wk-pal-item-head'><strong>${esc(entry.title)}</strong><small>${esc(entry.meta)}</small></div>` +
+        `<span>${esc(entry.snippet)}</span></button>`
     )
-    palList.appendChild(b)
-  })
+    .join('')
 }
 
-function openPalette(ctx: WikiCtx): void {
-  const { palette, palInput } = ctx.els
-  if (!palette || !palInput) {
-    return
-  }
-  closePopovers(ctx)
-  palette.hidden = false
-  palInput.value = ''
-  ctx.state.palIdx = 0
-  renderPalette(ctx)
-  palInput.focus()
+function openPalette(rt: WikiRuntime): void {
+  const modal = el(rt, 'wk-palette')
+  const input = el<HTMLInputElement>(rt, 'wk-pal-input')
+  if (!modal || !input) return
+  input.value = ''
+  rt.paletteIndex = 0
+  renderPaletteList(rt, '')
+  modal.hidden = false
+  window.setTimeout(() => input.focus(), 20)
 }
 
-function togglePalette(ctx: WikiCtx): void {
-  const palette = ctx.els.palette
-  if (!palette) {
-    return
-  }
-  if (palette.hidden) {
-    openPalette(ctx)
-  } else {
-    palette.hidden = true
-  }
+function closePalette(rt: WikiRuntime): void {
+  const modal = el(rt, 'wk-palette')
+  if (modal) modal.hidden = true
 }
 
-async function handleRootClick(ctx: WikiCtx, e: Event): Promise<void> {
-  const target = e.target as HTMLElement | null
-  if (!target) {
-    return
-  }
-
-  const wikiBtn = target.closest<HTMLElement>('[data-wiki-target]')
-  if (wikiBtn?.dataset.wikiTarget) {
-    handleWikiTarget(ctx, wikiBtn.dataset.wikiTarget)
-    return
-  }
-
-  const openBtn = target.closest<HTMLElement>('[data-open-page]')
-  if (openBtn?.dataset.openPage) {
-    openPage(ctx, openBtn.dataset.openPage)
-    return
-  }
-
-  const graphOpen = target.closest<HTMLElement>('[data-graph-open]')
-  if (graphOpen?.dataset.graphOpen) {
-    openPage(ctx, graphOpen.dataset.graphOpen, 'read')
-    return
-  }
-
-  const folderBtn = target.closest<HTMLElement>('[data-toggle-folder]')
-  if (folderBtn?.dataset.toggleFolder) {
-    const f = folderBtn.dataset.toggleFolder
-    if (ctx.state.collapsedFolders.has(f)) {
-      ctx.state.collapsedFolders.delete(f)
-    } else {
-      ctx.state.collapsedFolders.add(f)
-    }
-    renderTree(ctx)
-    return
-  }
-
-  const scrollH = target.closest<HTMLElement>('[data-scroll-heading]')
-  if (scrollH?.dataset.scrollHeading) {
-    ctx.els.docBody
-      ?.querySelector(`#${CSS.escape(scrollH.dataset.scrollHeading)}`)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    closeDrawers(ctx)
-    return
-  }
-
-  const autoLink = target.closest<HTMLElement>('[data-autolink-from]')
-  if (autoLink?.dataset.autolinkFrom) {
-    const src = ctx.state.pages.find(
-      (x) => x.id === autoLink.dataset.autolinkFrom
-    )
-    const cur = activePage(ctx)
-    if (src && cur) {
-      src.body = autoLinkMention(src.body, cur.title)
-      saveVault(ctx)
-      renderLinksPanel(ctx)
-      toast(`Linked from ${src.title}`)
-    }
-    return
-  }
-
-  const delNote = target.closest<HTMLElement>('[data-del-note]')
-  if (delNote?.dataset.delNote !== undefined) {
-    const p = activePage(ctx)
-    const idx = Number(delNote.dataset.delNote)
-    if (ctx.state.privateNotes[p.id]) {
-      ctx.state.privateNotes[p.id].splice(idx, 1)
-      saveVault(ctx)
-      renderPrivateNotes(ctx)
-      toast('Private note deleted')
-    }
-    return
-  }
-
-  const memberBtn = target.closest<HTMLElement>('[data-open-member]')
-  if (memberBtn?.dataset.openMember && ctx.els.memberCardPop) {
-    e.stopPropagation()
-    const m = MEMBERS[memberBtn.dataset.openMember]
-    if (!m) {
-      return
-    }
-    closePopovers(ctx)
-    ctx.els.memberCardPop.innerHTML = `<div class="mc-top"><img src="${escapeHtml(m.avatar)}" alt="" class="avatar${m.illus ? ' is-illus' : ''}"/><div><strong>${escapeHtml(m.name)}</strong><span>${escapeHtml(m.handle)} · ${escapeHtml(m.role)}</span></div></div><p class="mc-bio">${escapeHtml(m.bio)}</p><div class="mc-foot"><span>Compact card · no profile</span><button type="button" class="mini-pill-btn" data-copy-handle="${escapeHtml(m.handle)}">Copy</button></div>`
-    ctx.els.memberCardPop.hidden = false
-    const r = memberBtn.getBoundingClientRect()
-    ctx.els.memberCardPop.style.left = `${Math.min(window.innerWidth - 278, Math.max(12, r.left))}px`
-    ctx.els.memberCardPop.style.top = `${r.bottom + 8 + 150 > window.innerHeight ? Math.max(12, r.top - 150) : r.bottom + 8}px`
-    return
-  }
-
-  const copyHandle = target.closest<HTMLElement>('[data-copy-handle]')
-  if (copyHandle?.dataset.copyHandle) {
-    try {
-      await navigator.clipboard.writeText(copyHandle.dataset.copyHandle)
-    } catch {
-      // WHY: Clipboard writes fail in restricted iframes or unfocused tabs.
-    }
-    toast(`Copied ${copyHandle.dataset.copyHandle}`)
-    return
-  }
-
-  const insertWiki = target.closest<HTMLElement>('[data-insert-wiki]')
-  if (insertWiki?.dataset.insertWiki && ctx.els.edTextarea) {
-    const before = ctx.els.edTextarea.value.slice(
-      0,
-      ctx.els.edTextarea.selectionStart
-    )
-    const match = before.match(WIKI_SUGGEST_RE)
-    insertTextAtCursor(
-      ctx,
-      `[[${insertWiki.dataset.insertWiki}]]`,
-      match ? match[0].length : 0
-    )
-    if (ctx.els.wikiSuggest) {
-      ctx.els.wikiSuggest.hidden = true
-    }
+function runPaletteEntry(rt: WikiRuntime, idx: number): void {
+  const entry = rt.paletteEntries[idx]
+  if (!entry) return
+  closePalette(rt)
+  if (entry.kind === 'page' && entry.pageId) {
+    openPage(rt, entry.pageId, 'read')
+  } else if (entry.action) {
+    entry.action()
   }
 }
 
-function handleKeydown(ctx: WikiCtx, e: KeyboardEvent): void {
-  if (cleanupIfDetached(ctx)) {
-    return
+function exportVaultJson(rt: WikiRuntime): void {
+  const bundle = {
+    schema: 'wiki-vault-v2',
+    exportedAt: new Date().toISOString(),
+    pages: rt.state.pages
   }
-  const el = e.target instanceof Element ? e.target : null
-  const tag = el?.tagName || ''
-  const typing =
-    tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
-
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-    e.preventDefault()
-    togglePalette(ctx)
-    return
-  }
-
-  const {
-    palette,
-    commitModal,
-    newPageModal,
-    wikiSuggest,
-    typePopover,
-    memberCardPop,
-    treePane,
-    contextPane
-  } = ctx.els
-
-  if (e.key === 'Escape') {
-    if (palette && !palette.hidden) {
-      palette.hidden = true
-      return
-    }
-    if (commitModal && !commitModal.hidden) {
-      commitModal.hidden = true
-      return
-    }
-    if (newPageModal && !newPageModal.hidden) {
-      newPageModal.hidden = true
-      return
-    }
-    if (wikiSuggest && !wikiSuggest.hidden) {
-      wikiSuggest.hidden = true
-      return
-    }
-    if (
-      (typePopover && !typePopover.hidden) ||
-      (memberCardPop && !memberCardPop.hidden)
-    ) {
-      closePopovers(ctx)
-      return
-    }
-    if (
-      treePane?.dataset.drawer === 'true' ||
-      contextPane?.dataset.drawer === 'true'
-    ) {
-      closeDrawers(ctx)
-      return
-    }
-    if (ctx.root.dataset.zen === 'true') {
-      toggleZen(ctx, false)
-    }
-    return
-  }
-
-  if (
-    typing ||
-    e.metaKey ||
-    e.ctrlKey ||
-    e.altKey ||
-    (palette && !palette.hidden) ||
-    (newPageModal && !newPageModal.hidden) ||
-    (commitModal && !commitModal.hidden)
-  ) {
-    return
-  }
-
-  const k = e.key.toLowerCase()
-  if (k === '1') {
-    switchView(ctx, 'read')
-  } else if (k === '2' || k === 'e') {
-    switchView(ctx, 'edit')
-  } else if (k === '3') {
-    switchView(ctx, 'diff')
-  } else if (k === '4') {
-    switchView(ctx, 'graph')
-  } else if (k === 'a' && ctx.state.view === 'read') {
-    e.preventDefault()
-    toggleTypePopover(ctx)
-  } else if (k === 'n') {
-    e.preventDefault()
-    openNewPageModal(ctx, '')
-  } else if (k === 'f') {
-    e.preventDefault()
-    toggleZen(ctx)
-  }
-}
-
-function bindEditorAndDiff(ctx: WikiCtx): void {
-  const sig = ctx.ac.signal
-  ctx.els.edTitleInput?.addEventListener(
-    'input',
-    () => onEditorInput(ctx),
-    { signal: sig }
+  downloadFile(
+    `wiki-backup-${todayIso()}.json`,
+    JSON.stringify(bundle, null, 2),
+    'application/json'
   )
-  ctx.els.edTextarea?.addEventListener(
-    'input',
-    () => onEditorInput(ctx),
-    { signal: sig }
-  )
-  ctx.els.edTextarea?.addEventListener(
-    'keyup',
-    () => checkWikiAutocomplete(ctx),
-    { signal: sig }
-  )
+  showToast(rt, 'Backup JSON downloaded')
+}
 
-  ctx.root.querySelectorAll<HTMLElement>('[data-md-wrap]').forEach((b) => {
-    b.addEventListener(
-      'click',
-      () => {
-        const ta = ctx.els.edTextarea
-        const w = b.dataset.mdWrap || ''
-        if (!ta || !w) {
-          return
+function bindEvents(rt: WikiRuntime): void {
+  const { signal } = rt
+
+  rt.root.addEventListener(
+    'click',
+    (ev) => {
+      const target = ev.target as HTMLElement | null
+      if (!target) return
+
+      const palPick = target.closest<HTMLElement>('[data-pal-pick]')
+      if (palPick) {
+        runPaletteEntry(rt, Number(palPick.dataset.palPick ?? 0))
+        return
+      }
+
+      const suggestPick = target.closest<HTMLElement>(
+        '[data-suggest-pick]'
+      )
+      if (suggestPick) {
+        pickSuggest(rt, Number(suggestPick.dataset.suggestPick ?? 0))
+        return
+      }
+
+      if (target.closest('[data-open-home]')) {
+        openHome(rt)
+        return
+      }
+
+      const openPageBtn = target.closest<HTMLElement>(
+        '[data-open-page]'
+      )
+      if (openPageBtn?.dataset.openPage) {
+        openPage(rt, openPageBtn.dataset.openPage, 'read')
+        return
+      }
+
+      const setViewBtn =
+        target.closest<HTMLElement>('[data-set-view]')
+      if (setViewBtn?.dataset.setView) {
+        const nextView = setViewBtn.dataset.setView as WikiViewMode
+        if (nextView === 'graph' && !rt.activePageId) {
+          rt.graphScope = 'global'
         }
-        const s = ta.selectionStart
-        const end = ta.selectionEnd
-        const sel = ta.value.slice(s, end) || 'text'
-        ta.setRangeText(`${w}${sel}${w}`, s, end, 'end')
-        ta.focus()
-        onEditorInput(ctx)
-      },
-      { signal: sig }
-    )
-  })
+        rt.view = nextView
+        closeMobileDrawers(rt)
+        syncView(rt)
+        return
+      }
 
-  ctx.root.querySelectorAll<HTMLElement>('[data-md-line]').forEach((b) => {
-    b.addEventListener(
-      'click',
-      () =>
-        insertTextAtCursor(ctx, `\n${b.dataset.mdLine || ''}Section heading\n`),
-      { signal: sig }
-    )
-  })
+      const toggleFolderBtn = target.closest<HTMLElement>(
+        '[data-toggle-folder]'
+      )
+      if (toggleFolderBtn?.dataset.toggleFolder) {
+        const folder = toggleFolderBtn.dataset.toggleFolder
+        const idx = rt.state.collapsedFolders.indexOf(folder)
+        if (idx === -1) rt.state.collapsedFolders.push(folder)
+        else rt.state.collapsedFolders.splice(idx, 1)
+        saveState(rt)
+        renderSidebar(rt)
+        return
+      }
 
-  ctx.root.querySelectorAll<HTMLElement>('[data-md-insert]').forEach((b) => {
-    b.addEventListener(
-      'click',
-      () => {
-        const kind = b.dataset.mdInsert
+      const filterBtn = target.closest<HTMLElement>(
+        '[data-filter-status]'
+      )
+      if (filterBtn?.dataset.filterStatus) {
+        rt.homeStatusFilter = filterBtn.dataset
+          .filterStatus as WikiStatus
+        renderHome(rt)
+        return
+      }
+
+      if (target.closest('[data-clear-home-filter]')) {
+        rt.homeStatusFilter = null
+        renderHome(rt)
+        return
+      }
+
+      const verifyBtn = target.closest<HTMLElement>(
+        '[data-quick-verify]'
+      )
+      if (verifyBtn?.dataset.quickVerify) {
+        const id = verifyBtn.dataset.quickVerify
+        const page = rt.state.pages.find((p) => p.id === id)
+        if (page) {
+          page.status = 'verified'
+          page.updatedAt = todayIso()
+          saveState(rt)
+          syncView(rt, true)
+          showToast(rt, `Marked "${page.title}" verified`)
+        }
+        return
+      }
+
+      const createMissingBtn = target.closest<HTMLElement>(
+        '[data-create-missing]'
+      )
+      if (createMissingBtn?.dataset.createMissing) {
+        openNewPageModal(rt, createMissingBtn.dataset.createMissing)
+        return
+      }
+
+      const linkMentionBtn = target.closest<HTMLElement>(
+        '[data-link-mention]'
+      )
+      if (linkMentionBtn?.dataset.linkMention) {
+        const page = getActivePage(rt)
+        const src = rt.state.pages.find(
+          (p) => p.id === linkMentionBtn.dataset.linkMention
+        )
+        if (page && src) {
+          const updated = linkFirstUnlinkedMention(
+            src.body,
+            page.title
+          )
+          if (updated) {
+            src.body = updated
+            src.updatedAt = todayIso()
+            saveState(rt)
+            renderAside(rt)
+            if (rt.view === 'read') renderReader(rt)
+            showToast(rt, `Linked from "${src.title}"`)
+          }
+        }
+        return
+      }
+
+      const copyCodeBtn = target.closest<HTMLElement>(
+        '[data-copy-code]'
+      )
+      if (copyCodeBtn?.dataset.copyCode) {
+        const codeEl = rt.root.querySelector(
+          `#wk-code-${copyCodeBtn.dataset.copyCode}`
+        )
+        const text = codeEl?.textContent ?? ''
+        void navigator.clipboard?.writeText(text).catch(() => {})
+        const orig = copyCodeBtn.textContent
+        copyCodeBtn.textContent = 'Copied'
+        window.setTimeout(() => {
+          copyCodeBtn.textContent = orig ?? 'Copy'
+        }, 1200)
+        return
+      }
+
+      const asideTabBtn = target.closest<HTMLElement>(
+        '[data-aside-tab]'
+      )
+      if (asideTabBtn?.dataset.asideTab) {
+        rt.asideTab = asideTabBtn.dataset.asideTab as
+          'outline' | 'links'
+        renderAside(rt)
+        return
+      }
+
+      const jumpBtn = target.closest<HTMLElement>(
+        '[data-jump-heading]'
+      )
+      if (jumpBtn?.dataset.jumpHeading) {
+        const scroller = el(rt, 'wk-view-read')
+        const heading = scroller?.querySelector<HTMLElement>(
+          `#${jumpBtn.dataset.jumpHeading}`
+        )
+        if (heading) {
+          heading.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+          })
+          closeMobileDrawers(rt)
+        }
+        return
+      }
+
+      const paneBtn = target.closest<HTMLElement>(
+        '[data-editor-pane]'
+      )
+      if (paneBtn?.dataset.editorPane) {
+        rt.editorPane = paneBtn.dataset.editorPane as
+          'source' | 'split' | 'preview'
+        const grid = el(rt, 'wk-ed-grid')
+        if (grid) grid.dataset.pane = rt.editorPane
+        for (const b of rt.root.querySelectorAll<HTMLButtonElement>(
+          '[data-editor-pane]'
+        )) {
+          b.setAttribute(
+            'aria-pressed',
+            b.dataset.editorPane === rt.editorPane ? 'true' : 'false'
+          )
+        }
+        return
+      }
+
+      const wrapBtn = target.closest<HTMLElement>('[data-md-wrap]')
+      if (wrapBtn?.dataset.mdWrap) {
+        const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+        const tok = wrapBtn.dataset.mdWrap
+        if (bodyIn) insertAtSelection(bodyIn, tok, tok, 'text')
+        return
+      }
+
+      const lineBtn = target.closest<HTMLElement>('[data-md-line]')
+      if (lineBtn?.dataset.mdLine) {
+        const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+        if (bodyIn) {
+          insertAtSelection(
+            bodyIn,
+            `\n${lineBtn.dataset.mdLine}`,
+            '',
+            'Heading'
+          )
+        }
+        return
+      }
+
+      const insBtn = target.closest<HTMLElement>('[data-md-insert]')
+      if (insBtn?.dataset.mdInsert) {
+        const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+        if (!bodyIn) return
+        const kind = insBtn.dataset.mdInsert
         if (kind === 'callout') {
-          insertTextAtCursor(
-            ctx,
-            '\n> [!NOTE]\n> Helpful note for readers.\n'
+          insertAtSelection(
+            bodyIn,
+            '\n> [!NOTE]\n> ',
+            '\n',
+            'Callout text'
           )
         } else if (kind === 'check') {
-          insertTextAtCursor(
-            ctx,
-            '\n- [ ] Action item\n- [ ] Follow-up check\n'
-          )
+          insertAtSelection(bodyIn, '\n- [ ] ', '\n', 'Action item')
         } else if (kind === 'table') {
-          insertTextAtCursor(
-            ctx,
-            '\n| Column | Value |\n| --- | --- |\n| Item | Detail |\n'
+          insertAtSelection(
+            bodyIn,
+            '\n| Column A | Column B |\n| --- | --- |\n| Value 1 | Value 2 |\n'
           )
         }
-      },
-      { signal: sig }
-    )
-  })
-
-  ctx.root.querySelector('#wk-insert-link-btn')?.addEventListener(
-    'click',
-    (e) => {
-      e.stopPropagation()
-      insertTextAtCursor(ctx, '[[')
-      checkWikiAutocomplete(ctx)
-    },
-    { signal: sig }
-  )
-
-  ctx.root
-    .querySelectorAll<HTMLElement>('[data-editor-pane]')
-    .forEach((b) => {
-      b.addEventListener(
-        'click',
-        () => {
-          const pane = (b.dataset.editorPane as EditorPane) || 'split'
-          ctx.state.editorPane = pane
-          ctx.root.dataset.editorPane = pane
-          ctx.root
-            .querySelectorAll<HTMLElement>('[data-editor-pane]')
-            .forEach((x) => {
-              if (x.dataset.editorPane === pane) {
-                x.dataset.active = 'true'
-              } else {
-                delete x.dataset.active
-              }
-            })
-        },
-        { signal: sig }
-      )
-    })
-
-  ctx.root.querySelector('#wk-ed-revert-btn')?.addEventListener(
-    'click',
-    () => {
-      const p = activePage(ctx)
-      const latest = p.revisions[p.revisions.length - 1]
-      if (!latest) {
         return
       }
-      p.body = latest.body
-      saveVault(ctx)
-      syncEditorFromPage(ctx)
-      toast('Reverted to latest snapshot')
-    },
-    { signal: sig }
-  )
 
-  ctx.root.querySelector('#wk-ed-commit-btn')?.addEventListener(
-    'click',
-    () => {
-      closePopovers(ctx)
-      if (!ctx.els.commitModal || !ctx.els.cmNote) {
-        return
-      }
-      ctx.els.cmNote.value = ''
-      ctx.els.commitModal.hidden = false
-      ctx.els.cmNote.focus()
-    },
-    { signal: sig }
-  )
-
-  ctx.root
-    .querySelectorAll('[data-action="close-commit"]')
-    .forEach((b) =>
-      b.addEventListener(
-        'click',
-        () => {
-          if (ctx.els.commitModal) {
-            ctx.els.commitModal.hidden = true
-          }
-        },
-        { signal: sig }
-      )
-    )
-
-  ctx.els.commitModal?.addEventListener(
-    'click',
-    (e) => {
-      if (e.target === ctx.els.commitModal && ctx.els.commitModal) {
-        ctx.els.commitModal.hidden = true
-      }
-    },
-    { signal: sig }
-  )
-
-  ctx.els.commitForm?.addEventListener(
-    'submit',
-    (e) => {
-      e.preventDefault()
-      const note = ctx.els.cmNote?.value.trim() || ''
-      if (!note) {
-        return
-      }
-      const p = activePage(ctx)
-      if (ctx.state.dirtyTimer) {
-        clearTimeout(ctx.state.dirtyTimer)
-        ctx.state.dirtyTimer = null
-      }
-      p.title = (ctx.els.edTitleInput?.value || '').trim() || p.title
-      p.body = ctx.els.edTextarea?.value || p.body
-      p.updatedAt = todayIso()
-      p.revisions.push({
-        id: `r-${Date.now()}`,
-        date: todayIso(),
-        authorId: 'nina',
-        note,
-        body: p.body
-      })
-      saveVault(ctx)
-      if (ctx.els.commitModal) {
-        ctx.els.commitModal.hidden = true
-      }
-      if (ctx.els.edSaveState) {
-        ctx.els.edSaveState.textContent = `Saved v${p.revisions.length}`
-      }
-      renderTree(ctx)
-      renderHeaderMeta(ctx)
-      renderLinksPanel(ctx)
-      toast(`Saved snapshot v${p.revisions.length}`)
-    },
-    { signal: sig }
-  )
-
-  ctx.els.diffFromSelect?.addEventListener(
-    'change',
-    () => renderDiffView(ctx, true),
-    { signal: sig }
-  )
-  ctx.els.diffToSelect?.addEventListener(
-    'change',
-    () => renderDiffView(ctx, true),
-    { signal: sig }
-  )
-
-  ctx.root.querySelectorAll<HTMLElement>('[data-diff-mode]').forEach((b) => {
-    b.addEventListener(
-      'click',
-      () => {
-        const mode = (b.dataset.diffMode as DiffMode) || 'unified'
-        ctx.state.diffMode = mode
-        ctx.root
-          .querySelectorAll<HTMLElement>('[data-diff-mode]')
-          .forEach((x) => {
-            if (x.dataset.diffMode === mode) {
-              x.dataset.active = 'true'
-            } else {
-              delete x.dataset.active
-            }
-          })
-        renderDiffView(ctx, true)
-      },
-      { signal: sig }
-    )
-  })
-
-  ctx.root.querySelector('#wk-diff-restore-btn')?.addEventListener(
-    'click',
-    () => {
-      const p = activePage(ctx)
-      const fi = Math.max(
-        0,
-        Math.min(
-          p.revisions.length - 1,
-          Number(ctx.els.diffFromSelect?.value) || 0
-        )
-      )
-      const snap = p.revisions[fi]
-      if (!snap) {
-        return
-      }
-      p.body = snap.body
-      p.updatedAt = todayIso()
-      p.revisions.push({
-        id: `r-${Date.now()}`,
-        date: todayIso(),
-        authorId: 'nina',
-        note: `Restored v${fi + 1}`,
-        body: snap.body
-      })
-      saveVault(ctx)
-      renderDiffView(ctx, false)
-      toast(`Restored v${fi + 1} as new snapshot`)
-    },
-    { signal: sig }
-  )
-}
-
-function bindModalsAndControls(ctx: WikiCtx): void {
-  const sig = ctx.ac.signal
-
-  ctx.root
-    .querySelectorAll<HTMLElement>('[data-graph-scope]')
-    .forEach((b) => {
-      b.addEventListener(
-        'click',
-        () => {
-          const scope = (b.dataset.graphScope as GraphScope) || 'global'
-          ctx.state.graphScope = scope
-          ctx.root
-            .querySelectorAll<HTMLElement>('[data-graph-scope]')
-            .forEach((x) => {
-              if (x.dataset.graphScope === scope) {
-                x.dataset.active = 'true'
-              } else {
-                delete x.dataset.active
-              }
-            })
-          renderGraph(ctx)
-        },
-        { signal: sig }
-      )
-    })
-
-  ctx.root.querySelector('#wk-graph-reheat-btn')?.addEventListener(
-    'click',
-    () => renderGraph(ctx),
-    { signal: sig }
-  )
-
-  ctx.els.privateNoteForm?.addEventListener(
-    'submit',
-    (e) => {
-      e.preventDefault()
-      const txt = (ctx.els.privateNoteInput?.value || '').trim()
-      if (!txt) {
-        return
-      }
-      const p = activePage(ctx)
-      if (!ctx.state.privateNotes[p.id]) {
-        ctx.state.privateNotes[p.id] = []
-      }
-      ctx.state.privateNotes[p.id].unshift({
-        text: txt,
-        at: `${todayIso()} · local only`
-      })
-      if (ctx.els.privateNoteInput) {
-        ctx.els.privateNoteInput.value = ''
-      }
-      saveVault(ctx)
-      renderPrivateNotes(ctx)
-      toast('Private note saved')
-    },
-    { signal: sig }
-  )
-
-  ctx.root.querySelector('#wk-export-md-btn')?.addEventListener(
-    'click',
-    () => exportMarkdown(ctx),
-    { signal: sig }
-  )
-  ctx.root.querySelector('#wk-export-vault-btn')?.addEventListener(
-    'click',
-    () => exportVaultJson(ctx),
-    { signal: sig }
-  )
-  ctx.root.querySelector('#wk-reset-vault-btn')?.addEventListener(
-    'click',
-    () => resetVault(ctx),
-    { signal: sig }
-  )
-
-  ctx.root.querySelectorAll('[data-action="new-page"]').forEach((b) =>
-    b.addEventListener('click', () => openNewPageModal(ctx, ''), {
-      signal: sig
-    })
-  )
-  ctx.root
-    .querySelectorAll('[data-action="close-new-page"]')
-    .forEach((b) =>
-      b.addEventListener(
-        'click',
-        () => {
-          if (ctx.els.newPageModal) {
-            ctx.els.newPageModal.hidden = true
-          }
-        },
-        { signal: sig }
-      )
-    )
-  ctx.els.newPageModal?.addEventListener(
-    'click',
-    (e) => {
-      if (e.target === ctx.els.newPageModal && ctx.els.newPageModal) {
-        ctx.els.newPageModal.hidden = true
-      }
-    },
-    { signal: sig }
-  )
-  ctx.els.newPageForm?.addEventListener(
-    'submit',
-    (e) => {
-      e.preventDefault()
-      const title = ctx.els.npTitle?.value.trim() || ''
-      if (!title) {
-        return
-      }
-      const existing = findPageByTitle(ctx, title)
-      if (existing) {
-        if (ctx.els.newPageModal) {
-          ctx.els.newPageModal.hidden = true
+      if (target.closest('#wk-insert-link-btn')) {
+        const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+        if (bodyIn) {
+          insertAtSelection(bodyIn, '[[', '', '')
+          updateSuggest(rt)
         }
-        openPage(ctx, existing.id, 'edit')
         return
       }
-      const folder = ctx.els.npFolder?.value || 'Start Here'
-      const tpl = ctx.els.npTemplate?.value || 'blank'
-      const status =
-        (ctx.els.npStatus?.value as WikiPage['status']) || 'draft'
-      const activeTitle = activePage(ctx).title
-      const body =
-        tpl === 'guide'
-          ? `Brief summary of **${title}**.\n\n## Steps\n\n- [ ] Step one\n- [ ] Step two\n\n## Related\n\n- [[${activeTitle}]]`
-          : tpl === 'rfc'
-            ? `> [!NOTE]\n> Status: Draft proposal open for review.\n\n## Problem\n\nDescribe the gap plainly.\n\n## Proposal\n\nOutline the simplest user-first path.\n\n## Open risks\n\n- None logged yet.`
-            : `Start writing **${title}** here…\n\nLink back to [[${activeTitle}]].`
 
-      const page: WikiPage = {
-        id: `${slugify(title)}-${Date.now().toString(36).slice(-4)}`,
-        title,
-        folder,
-        icon: title.charAt(0).toUpperCase(),
-        authorId: 'nina',
-        status,
-        pinned: false,
-        banner: '',
-        updatedAt: todayIso(),
-        isCustom: true,
-        body,
-        revisions: [
-          {
-            id: `r-${Date.now()}`,
-            date: todayIso(),
-            authorId: 'nina',
-            note: 'Created page',
-            body
-          }
-        ]
-      }
-      ctx.state.pages.push(page)
-      saveVault(ctx)
-      if (ctx.els.newPageModal) {
-        ctx.els.newPageModal.hidden = true
-      }
-      ctx.state.activePageId = page.id
-      renderTree(ctx)
-      switchView(ctx, 'edit')
-      toast(`Created "${title}"`)
-    },
-    { signal: sig }
-  )
-
-  ctx.els.typeTrigger?.addEventListener(
-    'click',
-    (e) => {
-      e.stopPropagation()
-      toggleTypePopover(ctx)
-    },
-    { signal: sig }
-  )
-  ctx.els.typePopover?.addEventListener(
-    'click',
-    (e) => e.stopPropagation(),
-    { signal: sig }
-  )
-  ctx.els.memberCardPop?.addEventListener(
-    'click',
-    (e) => e.stopPropagation(),
-    { signal: sig }
-  )
-  ctx.root.querySelectorAll<HTMLElement>('[data-set-font]').forEach((b) =>
-    b.addEventListener(
-      'click',
-      () => applyTypePref(ctx, 'font', b.dataset.setFont || 'sans'),
-      { signal: sig }
-    )
-  )
-  ctx.root.querySelectorAll<HTMLElement>('[data-set-size]').forEach((b) =>
-    b.addEventListener(
-      'click',
-      () => applyTypePref(ctx, 'size', b.dataset.setSize || 'md'),
-      { signal: sig }
-    )
-  )
-  ctx.root.querySelectorAll<HTMLElement>('[data-set-width]').forEach((b) =>
-    b.addEventListener(
-      'click',
-      () => applyTypePref(ctx, 'width', b.dataset.setWidth || 'normal'),
-      { signal: sig }
-    )
-  )
-
-  ctx.els.palette?.addEventListener(
-    'click',
-    (e) => {
-      if (e.target === ctx.els.palette && ctx.els.palette) {
-        ctx.els.palette.hidden = true
-      }
-    },
-    { signal: sig }
-  )
-  ctx.els.palInput?.addEventListener(
-    'input',
-    () => {
-      ctx.state.palIdx = 0
-      renderPalette(ctx)
-    },
-    { signal: sig }
-  )
-  ctx.els.palInput?.addEventListener(
-    'keydown',
-    (e) => {
-      const items = Array.from(
-        ctx.els.palList?.querySelectorAll<HTMLButtonElement>('.pal-item') ||
-          []
+      const diffModeBtn = target.closest<HTMLElement>(
+        '[data-diff-mode]'
       )
-      if (e.key === 'ArrowDown') {
-        e.preventDefault()
-        ctx.state.palIdx =
-          (ctx.state.palIdx + 1) % Math.max(1, items.length)
-        renderPalette(ctx)
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault()
-        ctx.state.palIdx =
-          (ctx.state.palIdx - 1 + items.length) % Math.max(1, items.length)
-        renderPalette(ctx)
-      } else if (e.key === 'Enter' && items[ctx.state.palIdx]) {
-        e.preventDefault()
-        items[ctx.state.palIdx].click()
-      }
-    },
-    { signal: sig }
-  )
-}
-
-function bindEvents(ctx: WikiCtx): void {
-  const sig = ctx.ac.signal
-
-  ctx.root.addEventListener(
-    'click',
-    (e) => {
-      void handleRootClick(ctx, e)
-    },
-    { signal: sig }
-  )
-
-  ctx.root.querySelectorAll<HTMLElement>('[data-set-view]').forEach((b) =>
-    b.addEventListener(
-      'click',
-      () => switchView(ctx, (b.dataset.setView as ViewMode) || 'read'),
-      { signal: sig }
-    )
-  )
-  ctx.root.querySelectorAll<HTMLElement>('[data-ctx-tab]').forEach((b) =>
-    b.addEventListener(
-      'click',
-      () => switchCtxTab(ctx, (b.dataset.ctxTab as CtxTab) || 'outline'),
-      { signal: sig }
-    )
-  )
-  ctx.root.querySelector('[data-action="open-tree"]')?.addEventListener(
-    'click',
-    () => {
-      if (ctx.els.treePane) {
-        ctx.els.treePane.dataset.drawer = 'true'
-      }
-      if (ctx.els.drawerScrim) {
-        ctx.els.drawerScrim.hidden = false
-      }
-    },
-    { signal: sig }
-  )
-  ctx.root.querySelector('#wk-close-tree-btn')?.addEventListener(
-    'click',
-    () => closeDrawers(ctx),
-    { signal: sig }
-  )
-  ctx.root.querySelector('[data-action="open-ctx"]')?.addEventListener(
-    'click',
-    () => {
-      if (ctx.els.contextPane) {
-        ctx.els.contextPane.dataset.drawer = 'true'
-      }
-      if (ctx.els.drawerScrim) {
-        ctx.els.drawerScrim.hidden = false
-      }
-    },
-    { signal: sig }
-  )
-  ctx.root.querySelector('#wk-close-ctx-btn')?.addEventListener(
-    'click',
-    () => closeDrawers(ctx),
-    { signal: sig }
-  )
-  ctx.els.drawerScrim?.addEventListener(
-    'click',
-    () => closeDrawers(ctx),
-    { signal: sig }
-  )
-  ctx.els.zenBtn?.addEventListener(
-    'click',
-    () => toggleZen(ctx),
-    { signal: sig }
-  )
-  ctx.els.treeSearchInput?.addEventListener(
-    'input',
-    (e) => {
-      ctx.state.treeQuery = (e.target as HTMLInputElement).value
-      renderTree(ctx)
-    },
-    { signal: sig }
-  )
-
-  ctx.els.docPinBtn?.addEventListener(
-    'click',
-    () => {
-      const p = activePage(ctx)
-      p.pinned = !p.pinned
-      saveVault(ctx)
-      renderTree(ctx)
-      renderReadView(ctx)
-      toast(p.pinned ? 'Pinned page' : 'Unpinned page')
-    },
-    { signal: sig }
-  )
-  ctx.root.querySelector('#wk-banner-verify-btn')?.addEventListener(
-    'click',
-    () => verifyActivePage(ctx),
-    { signal: sig }
-  )
-  ctx.els.ctxVerifyBtn?.addEventListener(
-    'click',
-    () => verifyActivePage(ctx),
-    { signal: sig }
-  )
-  ctx.root.querySelector('#wk-ctx-print-btn')?.addEventListener(
-    'click',
-    () => window.print(),
-    { signal: sig }
-  )
-  ctx.els.ctxDeleteBtn?.addEventListener(
-    'click',
-    () => {
-      const p = activePage(ctx)
-      if (!p.isCustom) {
+      if (diffModeBtn?.dataset.diffMode) {
+        rt.diffMode = diffModeBtn.dataset.diffMode as
+          'unified' | 'side'
+        renderDiff(rt)
         return
       }
-      ctx.state.pages = ctx.state.pages.filter((x) => x.id !== p.id)
-      ctx.state.activePageId = ctx.state.pages[0].id
-      saveVault(ctx)
-      renderTree(ctx)
-      switchView(ctx, 'read')
-      toast('Custom page deleted')
-    },
-    { signal: sig }
-  )
 
-  ctx.els.fbHelpfulBtn?.addEventListener(
-    'click',
-    () => {
-      const p = activePage(ctx)
-      ctx.state.feedbackMap[p.id] =
-        ctx.state.feedbackMap[p.id] === 'helpful' ? '' : 'helpful'
-      saveVault(ctx)
-      renderReadView(ctx)
-      toast('Thanks — noted locally')
-    },
-    { signal: sig }
-  )
-  ctx.els.fbStaleBtn?.addEventListener(
-    'click',
-    () => {
-      const p = activePage(ctx)
-      ctx.state.feedbackMap[p.id] = 'stale'
-      p.status = 'stale'
-      saveVault(ctx)
-      renderTree(ctx)
-      renderReadView(ctx)
-      toast('Flagged as needs review')
-    },
-    { signal: sig }
-  )
-
-  ctx.els.prevPageBtn?.addEventListener(
-    'click',
-    () => {
-      const id = ctx.els.prevPageBtn?.dataset.jumpId
-      if (id) {
-        openPage(ctx, id, 'read')
-      }
-    },
-    { signal: sig }
-  )
-  ctx.els.nextPageBtn?.addEventListener(
-    'click',
-    () => {
-      const id = ctx.els.nextPageBtn?.dataset.jumpId
-      if (id) {
-        openPage(ctx, id, 'read')
-      }
-    },
-    { signal: sig }
-  )
-
-  ctx.els.readScroll?.addEventListener(
-    'scroll',
-    () => {
-      if (ctx.state.scrollRaf !== null) {
+      const graphScopeBtn = target.closest<HTMLElement>(
+        '[data-graph-scope]'
+      )
+      if (graphScopeBtn?.dataset.graphScope) {
+        rt.graphScope = graphScopeBtn.dataset.graphScope as
+          'global' | 'local'
+        renderGraph(rt)
         return
       }
-      ctx.state.scrollRaf = requestAnimationFrame(() => {
-        ctx.state.scrollRaf = null
-        const readScroll = ctx.els.readScroll
-        if (!readScroll) {
+
+      if (target.closest('[data-open-new-page]')) {
+        openNewPageModal(rt)
+        return
+      }
+
+      if (target.closest('[data-close-new]')) {
+        closeNewPageModal(rt)
+        return
+      }
+
+      if (target.closest('[data-close-commit]')) {
+        closeCommitModal(rt)
+        return
+      }
+
+      if (target.closest('#wk-open-palette-btn')) {
+        openPalette(rt)
+        return
+      }
+
+      if (target.closest('#wk-export-vault-btn')) {
+        exportVaultJson(rt)
+        return
+      }
+
+      if (target.closest('#wk-copy-link-btn')) {
+        void navigator.clipboard
+          ?.writeText(window.location.href)
+          .catch(() => {})
+        showToast(rt, 'Link copied to clipboard')
+        return
+      }
+
+      if (target.closest('#wk-pin-btn')) {
+        const page = getActivePage(rt)
+        if (page) {
+          page.pinned = !page.pinned
+          saveState(rt)
+          renderTopbar(rt)
+          showToast(
+            rt,
+            page.pinned
+              ? 'Pinned to Overview'
+              : 'Removed from pinned guides'
+          )
+        }
+        return
+      }
+
+      if (target.closest('#wk-font-toggle-btn')) {
+        rt.state.readerFont =
+          rt.state.readerFont === 'serif' ? 'sans' : 'serif'
+        saveState(rt)
+        rt.root.dataset.readerFont = rt.state.readerFont
+        renderTopbar(rt)
+        showToast(
+          rt,
+          rt.state.readerFont === 'serif'
+            ? 'Serif reading font enabled'
+            : 'Sans-serif reading font enabled'
+        )
+        return
+      }
+
+      if (target.closest('#wk-export-md-btn')) {
+        const page = getActivePage(rt)
+        if (page) {
+          downloadFile(
+            `${slugify(page.title)}.md`,
+            `# ${page.title}\n\n${page.body}\n`,
+            'text/markdown'
+          )
+          showToast(rt, 'Markdown downloaded')
+        }
+        return
+      }
+
+      if (target.closest('#wk-verify-btn')) {
+        const page = getActivePage(rt)
+        if (page) {
+          page.status = 'verified'
+          page.updatedAt = todayIso()
+          saveState(rt)
+          syncView(rt, true)
+          showToast(rt, 'Marked verified today')
+        }
+        return
+      }
+
+      if (target.closest('#wk-duplicate-btn')) {
+        const page = getActivePage(rt)
+        if (page) {
+          const baseId = slugify(`${page.title} copy`)
+          let id = baseId
+          let n = 2
+          while (rt.state.pages.some((p) => p.id === id)) {
+            id = `${baseId}-${n}`
+            n += 1
+          }
+          const copy: WikiPage = {
+            ...page,
+            id,
+            title: `${page.title} (Copy)`,
+            status: 'draft',
+            pinned: false,
+            updatedAt: todayIso(),
+            isCustom: true,
+            revisions: [
+              {
+                id: 'r1',
+                date: todayIso(),
+                authorId: rt.currentUserId,
+                note: `Duplicated from "${page.title}"`,
+                body: page.body
+              }
+            ]
+          }
+          rt.state.pages.push(copy)
+          saveState(rt)
+          openPage(rt, copy.id, 'edit')
+          showToast(rt, 'Page duplicated')
+        }
+        return
+      }
+
+      if (target.closest('#wk-print-btn')) {
+        window.print()
+        return
+      }
+
+      if (target.closest('#wk-delete-btn')) {
+        const page = getActivePage(rt)
+        if (!page || rt.state.pages.length <= 1) return
+        if (rt.confirmDeleteId !== page.id) {
+          rt.confirmDeleteId = page.id
+          if (rt.confirmDeleteTimer !== null) {
+            window.clearTimeout(rt.confirmDeleteTimer)
+          }
+          rt.confirmDeleteTimer = window.setTimeout(() => {
+            rt.confirmDeleteId = null
+            renderAside(rt)
+          }, 3500)
+          renderAside(rt)
           return
         }
-        const headings = Array.from(
-          ctx.els.docBody?.querySelectorAll<HTMLElement>('h2, h3') || []
+        rt.state.pages = rt.state.pages.filter(
+          (p) => p.id !== page.id
         )
-        let curId = headings[0]?.id || ''
-        const ref = readScroll.scrollTop + 90
-        for (const h of headings) {
-          if (h.offsetTop <= ref) {
-            curId = h.id
+        rt.confirmDeleteId = null
+        saveState(rt)
+        openHome(rt)
+        showToast(rt, `Deleted "${page.title}"`)
+        return
+      }
+
+      if (target.closest('#wk-reset-vault-btn')) {
+        if (!rt.confirmReset) {
+          rt.confirmReset = true
+          if (rt.confirmResetTimer !== null) {
+            window.clearTimeout(rt.confirmResetTimer)
           }
+          rt.confirmResetTimer = window.setTimeout(() => {
+            rt.confirmReset = false
+            renderAside(rt)
+          }, 3500)
+          renderAside(rt)
+          return
         }
-        ctx.els.tocList
-          ?.querySelectorAll<HTMLElement>('.toc-link')
-          .forEach((el) => {
-            if (el.dataset.scrollHeading === curId) {
-              el.dataset.active = 'true'
-            } else {
-              delete el.dataset.active
+        rt.confirmReset = false
+        rt.state = {
+          pages: clonePages(rt.seedPages),
+          collapsedFolders: [],
+          readerFont: 'sans'
+        }
+        try {
+          window.localStorage.removeItem(STORAGE_KEY)
+        } catch {
+          // Ignore storage error
+        }
+        openHome(rt)
+        showToast(rt, 'Local edits reset to defaults')
+        return
+      }
+
+      if (target.closest('#wk-ed-revert-btn')) {
+        const page = getActivePage(rt)
+        const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
+        const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+        if (page && titleIn && bodyIn) {
+          titleIn.value = rt.editorBaselineTitle
+          bodyIn.value = rt.editorBaselineBody
+          page.title = rt.editorBaselineTitle
+          page.body = rt.editorBaselineBody
+          rt.editorDirty = false
+          saveState(rt)
+          updateEditorPreview(rt)
+          renderSidebar(rt)
+          renderTopbar(rt)
+          const stateEl = el(rt, 'wk-ed-state')
+          if (stateEl) stateEl.textContent = 'Reverted'
+          showToast(rt, 'Reverted unsaved changes')
+        }
+        return
+      }
+
+      if (target.closest('#wk-ed-save-rev-btn')) {
+        openCommitModal(rt)
+        return
+      }
+
+      if (target.closest('#wk-diff-restore-btn')) {
+        const page = getActivePage(rt)
+        if (!page || !rt.diffFromId) return
+        const restoredBody = getRevisionBody(page, rt.diffFromId)
+        const lastRev = page.revisions[page.revisions.length - 1]
+        if (lastRev && !lastRev.body) {
+          lastRev.body = page.body
+        }
+        const nextNum = page.revisions.length + 1
+        page.body = restoredBody
+        page.updatedAt = todayIso()
+        page.revisions.push({
+          id: `r${nextNum}`,
+          date: todayIso(),
+          authorId: rt.currentUserId,
+          note: `Restored from ${rt.diffFromId}`,
+          body: restoredBody
+        })
+        rt.diffToId = `r${nextNum}`
+        saveState(rt)
+        syncView(rt, true)
+        showToast(rt, `Restored snapshot ${rt.diffFromId}`)
+        return
+      }
+
+      // Close modal/palette when clicking scrim
+      if (target.id === 'wk-new-modal') closeNewPageModal(rt)
+      if (target.id === 'wk-commit-modal') closeCommitModal(rt)
+      if (target.id === 'wk-palette') closePalette(rt)
+    },
+    { signal }
+  )
+
+  // Checkboxes in Reader
+  rt.root.addEventListener(
+    'change',
+    (ev) => {
+      const target = ev.target as HTMLElement | null
+      if (!target) return
+
+      if (target.matches('input[data-toggle-task]')) {
+        const page = getActivePage(rt)
+        if (!page) return
+        const idx = Number(target.dataset.toggleTask ?? -1)
+        if (idx < 0) return
+        page.body = toggleTaskInMarkdown(page.body, idx)
+        page.updatedAt = todayIso()
+        saveState(rt)
+        renderReader(rt)
+        renderAside(rt)
+        return
+      }
+
+      if (target.id === 'wk-meta-folder') {
+        const page = getActivePage(rt)
+        if (page) {
+          page.folder = (target as HTMLSelectElement).value
+          page.updatedAt = todayIso()
+          saveState(rt)
+          renderSidebar(rt)
+          renderTopbar(rt)
+          showToast(rt, `Moved to ${page.folder}`)
+        }
+        return
+      }
+
+      if (target.id === 'wk-meta-status') {
+        const page = getActivePage(rt)
+        if (page) {
+          page.status = (target as HTMLSelectElement)
+            .value as WikiStatus
+          page.updatedAt = todayIso()
+          saveState(rt)
+          syncView(rt, true)
+          showToast(rt, `Status set to ${STATUS_LABELS[page.status]}`)
+        }
+        return
+      }
+
+      if (target.id === 'wk-diff-from') {
+        rt.diffFromId = (target as HTMLSelectElement).value
+        renderDiff(rt)
+        return
+      }
+
+      if (target.id === 'wk-diff-to') {
+        rt.diffToId = (target as HTMLSelectElement).value
+        renderDiff(rt)
+      }
+    },
+    { signal }
+  )
+
+  // Live inputs
+  rt.root.addEventListener(
+    'input',
+    (ev) => {
+      const target = ev.target as HTMLElement | null
+      if (!target) return
+
+      if (target.id === 'wk-tree-search') {
+        rt.treeQuery = (target as HTMLInputElement).value
+        renderSidebar(rt)
+        return
+      }
+
+      if (target.id === 'wk-ed-title' || target.id === 'wk-ed-body') {
+        updateEditorPreview(rt)
+        scheduleEditorAutosave(rt)
+        if (target.id === 'wk-ed-body') updateSuggest(rt)
+        return
+      }
+
+      if (target.id === 'wk-pal-input') {
+        rt.paletteIndex = 0
+        renderPaletteList(rt, (target as HTMLInputElement).value)
+      }
+    },
+    { signal }
+  )
+
+  // Form submissions
+  rt.root.addEventListener(
+    'submit',
+    (ev) => {
+      const form = ev.target as HTMLFormElement | null
+      if (!form) return
+
+      if (form.id === 'wk-new-form') {
+        ev.preventDefault()
+        const titleIn = el<HTMLInputElement>(rt, 'wk-np-title')
+        const folderSel = el<HTMLSelectElement>(rt, 'wk-np-folder')
+        const statusSel = el<HTMLSelectElement>(rt, 'wk-np-status')
+        const tplSel = el<HTMLSelectElement>(rt, 'wk-np-template')
+        const title = titleIn?.value.trim() ?? ''
+        if (!title) {
+          titleIn?.focus()
+          return
+        }
+        const tplId = (tplSel?.value ?? 'blank') as WikiTemplateId
+        const template = PAGE_TEMPLATES[tplId] ?? PAGE_TEMPLATES.blank
+        const baseId = slugify(title)
+        let id = baseId
+        let n = 2
+        while (rt.state.pages.some((p) => p.id === id)) {
+          id = `${baseId}-${n}`
+          n += 1
+        }
+        const newPage: WikiPage = {
+          id,
+          title,
+          folder: folderSel?.value ?? rt.folders[0] ?? 'Start Here',
+          authorId: rt.currentUserId,
+          status: (statusSel?.value ?? 'draft') as WikiStatus,
+          pinned: false,
+          banner: '',
+          updatedAt: todayIso(),
+          isCustom: true,
+          body: template.body,
+          revisions: [
+            {
+              id: 'r1',
+              date: todayIso(),
+              authorId: rt.currentUserId,
+              note: `Created from ${template.label}`,
+              body: template.body
             }
-          })
+          ]
+        }
+        rt.state.pages.push(newPage)
+        saveState(rt)
+        closeNewPageModal(rt)
+        openPage(rt, newPage.id, 'edit')
+        showToast(rt, `Created "${title}"`)
+        return
+      }
+
+      if (form.id === 'wk-commit-form') {
+        ev.preventDefault()
+        const page = getActivePage(rt)
+        const noteIn = el<HTMLInputElement>(rt, 'wk-cm-note')
+        const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
+        const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+        const note = noteIn?.value.trim() ?? ''
+        if (!page || !note) {
+          noteIn?.focus()
+          return
+        }
+        if (rt.autosaveTimer !== null) {
+          window.clearTimeout(rt.autosaveTimer)
+          rt.autosaveTimer = null
+        }
+        const nextTitle = titleIn?.value.trim() || page.title
+        const nextBody = bodyIn?.value ?? page.body
+        const lastRev = page.revisions[page.revisions.length - 1]
+        if (lastRev && !lastRev.body) {
+          lastRev.body = rt.editorBaselineBody
+        }
+        const nextRevId = `r${page.revisions.length + 1}`
+        page.title = nextTitle
+        page.body = nextBody
+        page.updatedAt = todayIso()
+        page.revisions.push({
+          id: nextRevId,
+          date: todayIso(),
+          authorId: rt.currentUserId,
+          note,
+          body: nextBody
+        })
+        rt.editorBaselineTitle = nextTitle
+        rt.editorBaselineBody = nextBody
+        rt.editorDirty = false
+        rt.diffFromId = lastRev?.id ?? nextRevId
+        rt.diffToId = nextRevId
+        saveState(rt)
+        closeCommitModal(rt)
+        renderSidebar(rt)
+        renderTopbar(rt)
+        renderAside(rt)
+        const stateEl = el(rt, 'wk-ed-state')
+        if (stateEl) stateEl.textContent = `Saved ${nextRevId}`
+        showToast(rt, `Saved revision ${nextRevId}`)
+      }
+    },
+    { signal }
+  )
+
+  // Scroll spy for Reader
+  const readStage = el(rt, 'wk-view-read')
+  readStage?.addEventListener(
+    'scroll',
+    () => {
+      if (rt.scrollRaf !== null) return
+      rt.scrollRaf = window.requestAnimationFrame(() => {
+        rt.scrollRaf = null
+        updateScrollSpy(rt)
       })
     },
-    { passive: true, signal: sig }
+    { signal, passive: true }
   )
 
-  document.addEventListener(
-    'click',
-    () => {
-      if (cleanupIfDetached(ctx)) {
-        return
-      }
-      closePopovers(ctx)
-      if (ctx.els.wikiSuggest) {
-        ctx.els.wikiSuggest.hidden = true
-      }
-    },
-    { signal: sig }
-  )
-
-  document.addEventListener(
-    'rail:search',
-    () => {
-      if (cleanupIfDetached(ctx)) {
-        return
-      }
-      togglePalette(ctx)
-    },
-    { signal: sig }
-  )
-
-  document.addEventListener(
+  // Keyboard shortcuts
+  window.addEventListener(
     'keydown',
-    (e) => handleKeydown(ctx, e),
-    { signal: sig }
+    (ev) => {
+      if (
+        (ev.metaKey || ev.ctrlKey) &&
+        ev.key.toLowerCase() === 'k'
+      ) {
+        ev.preventDefault()
+        const pal = el(rt, 'wk-palette')
+        if (pal && !pal.hidden) closePalette(rt)
+        else openPalette(rt)
+        return
+      }
+
+      const pal = el(rt, 'wk-palette')
+      if (pal && !pal.hidden) {
+        if (ev.key === 'Escape') {
+          ev.preventDefault()
+          closePalette(rt)
+        } else if (ev.key === 'ArrowDown') {
+          ev.preventDefault()
+          if (rt.paletteEntries.length > 0) {
+            rt.paletteIndex =
+              (rt.paletteIndex + 1) % rt.paletteEntries.length
+            const input = el<HTMLInputElement>(rt, 'wk-pal-input')
+            renderPaletteList(rt, input?.value ?? '')
+          }
+        } else if (ev.key === 'ArrowUp') {
+          ev.preventDefault()
+          if (rt.paletteEntries.length > 0) {
+            rt.paletteIndex =
+              (rt.paletteIndex - 1 + rt.paletteEntries.length) %
+              rt.paletteEntries.length
+            const input = el<HTMLInputElement>(rt, 'wk-pal-input')
+            renderPaletteList(rt, input?.value ?? '')
+          }
+        } else if (ev.key === 'Enter') {
+          ev.preventDefault()
+          runPaletteEntry(rt, rt.paletteIndex)
+        }
+        return
+      }
+
+      const suggestBox = el(rt, 'wk-suggest')
+      if (
+        suggestBox &&
+        !suggestBox.hidden &&
+        document.activeElement?.id === 'wk-ed-body'
+      ) {
+        if (ev.key === 'Escape') {
+          ev.preventDefault()
+          hideSuggest(rt)
+        } else if (ev.key === 'ArrowDown') {
+          ev.preventDefault()
+          rt.suggestIndex =
+            (rt.suggestIndex + 1) % rt.suggestItems.length
+          updateSuggest(rt)
+        } else if (ev.key === 'ArrowUp') {
+          ev.preventDefault()
+          rt.suggestIndex =
+            (rt.suggestIndex - 1 + rt.suggestItems.length) %
+            rt.suggestItems.length
+          updateSuggest(rt)
+        } else if (ev.key === 'Enter' || ev.key === 'Tab') {
+          ev.preventDefault()
+          pickSuggest(rt, rt.suggestIndex)
+        }
+        return
+      }
+
+      if (ev.key === 'Escape') {
+        const newModal = el(rt, 'wk-new-modal')
+        const commitModal = el(rt, 'wk-commit-modal')
+        if (newModal && !newModal.hidden) closeNewPageModal(rt)
+        else if (commitModal && !commitModal.hidden)
+          closeCommitModal(rt)
+      }
+    },
+    { signal }
   )
 
   window.addEventListener(
-    'resize',
+    'popstate',
     () => {
-      if (cleanupIfDetached(ctx)) {
-        return
-      }
-      moveModeGlider(ctx)
+      const params = new URLSearchParams(window.location.search)
+      const pageParam = params.get('page')
+      const modeParam = params.get('mode') as WikiViewMode | null
       if (
-        window.innerWidth > 1180 &&
-        ctx.els.contextPane?.dataset.drawer === 'true'
+        pageParam &&
+        rt.state.pages.some((p) => p.id === pageParam)
       ) {
-        closeDrawers(ctx)
+        rt.activePageId = pageParam
+        rt.view =
+          modeParam &&
+          ['read', 'edit', 'diff', 'graph'].includes(modeParam)
+            ? modeParam
+            : 'read'
+      } else if (modeParam === 'graph') {
+        rt.activePageId = null
+        rt.view = 'graph'
+        rt.graphScope = 'global'
+      } else {
+        rt.activePageId = null
+        rt.view = 'home'
       }
-      if (
-        window.innerWidth > 820 &&
-        ctx.els.treePane?.dataset.drawer === 'true'
-      ) {
-        closeDrawers(ctx)
-      }
-      if (ctx.state.view === 'graph') {
-        renderGraph(ctx)
-      }
+      syncView(rt, true)
     },
-    { passive: true, signal: sig }
+    { signal }
   )
-
-  bindEditorAndDiff(ctx)
-  bindModalsAndControls(ctx)
 }
 
-function queryEls(root: HTMLElement): WikiEls {
-  return {
-    treePane: root.querySelector('#wk-tree-pane'),
-    treeList: root.querySelector('#wk-tree-list'),
-    treeCount: root.querySelector('#wk-tree-count'),
-    treeSearchInput: root.querySelector('#wk-tree-search-input'),
-    modeTabsEl: root.querySelector('#wk-mode-tabs'),
-    modeGlider: root.querySelector('#wk-mode-glider'),
-    bcFolder: root.querySelector('#wk-bc-folder'),
-    bcTitle: root.querySelector('#wk-bc-title'),
-    stageStatusPill: root.querySelector('#wk-stage-status-pill'),
-    zenBtn: root.querySelector('#wk-zen-btn'),
-    viewRead: root.querySelector('#wk-view-read'),
-    viewEdit: root.querySelector('#wk-view-edit'),
-    viewDiff: root.querySelector('#wk-view-diff'),
-    viewGraph: root.querySelector('#wk-view-graph'),
-    readScroll: root.querySelector('#wk-read-scroll'),
-    staleBanner: root.querySelector('#wk-stale-banner'),
-    docBanner: root.querySelector('#wk-doc-banner'),
-    docBannerImg: root.querySelector('#wk-doc-banner-img'),
-    docIcon: root.querySelector('#wk-doc-icon'),
-    docFolderTag: root.querySelector('#wk-doc-folder-tag'),
-    docPinBtn: root.querySelector('#wk-doc-pin-btn'),
-    docTitle: root.querySelector('#wk-doc-title'),
-    docMetaRow: root.querySelector('#wk-doc-meta-row'),
-    docBody: root.querySelector('#wk-doc-body'),
-    docBacklinksFoot: root.querySelector('#wk-doc-backlinks-foot'),
-    fbHelpfulBtn: root.querySelector('#wk-fb-helpful-btn'),
-    fbStaleBtn: root.querySelector('#wk-fb-stale-btn'),
-    dfStatus: root.querySelector('#wk-df-status'),
-    prevPageBtn: root.querySelector('#wk-prev-page-btn'),
-    prevPageTitle: root.querySelector('#wk-prev-page-title'),
-    nextPageBtn: root.querySelector('#wk-next-page-btn'),
-    nextPageTitle: root.querySelector('#wk-next-page-title'),
-    edTitleInput: root.querySelector('#wk-ed-title-input'),
-    edTextarea: root.querySelector('#wk-ed-textarea'),
-    edPrevTitle: root.querySelector('#wk-ed-prev-title'),
-    edPreviewBody: root.querySelector('#wk-ed-preview-body'),
-    edSaveState: root.querySelector('#wk-ed-save-state'),
-    edStats: root.querySelector('#wk-ed-stats'),
-    wikiSuggest: root.querySelector('#wk-wiki-suggest'),
-    diffFromSelect: root.querySelector('#wk-diff-from-select'),
-    diffToSelect: root.querySelector('#wk-diff-to-select'),
-    diffStatAdd: root.querySelector('#wk-diff-stat-add'),
-    diffStatDel: root.querySelector('#wk-diff-stat-del'),
-    diffRevMeta: root.querySelector('#wk-diff-rev-meta'),
-    diffOutput: root.querySelector('#wk-diff-output'),
-    graphLegend: root.querySelector('#wk-graph-legend'),
-    graphStat: root.querySelector('#wk-graph-stat'),
-    graphStage: root.querySelector('#wk-graph-stage'),
-    graphSvg: root.querySelector('#wk-graph-svg'),
-    graphHud: root.querySelector('#wk-graph-hud'),
-    graphFallback: root.querySelector('#wk-graph-fallback'),
-    contextPane: root.querySelector('#wk-context-pane'),
-    ctxPanelOutline: root.querySelector('#wk-ctx-panel-outline'),
-    ctxPanelLinks: root.querySelector('#wk-ctx-panel-links'),
-    ctxPanelNotes: root.querySelector('#wk-ctx-panel-notes'),
-    linksCountBadge: root.querySelector('#wk-links-count-badge'),
-    tocList: root.querySelector('#wk-toc-list'),
-    metaCard: root.querySelector('#wk-meta-card'),
-    ctxVerifyBtn: root.querySelector('#wk-ctx-verify-btn'),
-    ctxDeleteBtn: root.querySelector('#wk-ctx-delete-btn'),
-    privateNoteForm: root.querySelector('#wk-private-note-form'),
-    privateNoteInput: root.querySelector('#wk-private-note-input'),
-    privateNotesList: root.querySelector('#wk-private-notes-list'),
-    typePopover: root.querySelector('#wk-type-popover'),
-    typeTrigger: root.querySelector('#wk-type-trigger'),
-    memberCardPop: root.querySelector('#wk-member-card-pop'),
-    drawerScrim: root.querySelector('#wk-drawer-scrim'),
-    newPageModal: root.querySelector('#wk-new-page-modal'),
-    newPageForm: root.querySelector('#wk-new-page-form'),
-    npTitle: root.querySelector('#wk-np-title'),
-    npFolder: root.querySelector('#wk-np-folder'),
-    npStatus: root.querySelector('#wk-np-status'),
-    npTemplate: root.querySelector('#wk-np-template'),
-    commitModal: root.querySelector('#wk-commit-modal'),
-    commitForm: root.querySelector('#wk-commit-form'),
-    cmNote: root.querySelector('#wk-cm-note'),
-    palette: root.querySelector('#wk-palette'),
-    palInput: root.querySelector('#wk-palette-input'),
-    palList: root.querySelector('#wk-palette-list')
-  }
-}
-
-export function initWiki(): void {
+function mountWiki(): void {
   const root = document.getElementById('wiki')
-  if (!root || root.dataset.wired === 'true') {
-    return
+  if (!root) return
+
+  activeController?.abort()
+  const controller = new AbortController()
+  activeController = controller
+
+  const payload = loadPayload(root)
+  if (!payload) return
+
+  const state = loadState(payload.pages)
+  const params = new URLSearchParams(window.location.search)
+  const pageParam = params.get('page')
+  const modeParam = params.get('mode') as WikiViewMode | null
+
+  let initialView: WikiViewMode = 'home'
+  let initialPageId: string | null = null
+  if (pageParam && state.pages.some((p) => p.id === pageParam)) {
+    initialPageId = pageParam
+    initialView =
+      modeParam &&
+      ['read', 'edit', 'diff', 'graph'].includes(modeParam)
+        ? modeParam
+        : 'read'
+  } else if (modeParam === 'graph') {
+    initialView = 'graph'
   }
-  root.dataset.wired = 'true'
 
-  const saved = readSavedVault()
-  const pages =
-    saved?.pages && Array.isArray(saved.pages) && saved.pages.length
-      ? saved.pages
-      : hydrateSeedPages()
-
-  const ctx: WikiCtx = {
+  const rt: WikiRuntime = {
     root,
-    els: queryEls(root),
-    state: {
-      pages,
-      privateNotes:
-        saved?.notes && typeof saved.notes === 'object' ? saved.notes : {},
-      feedbackMap:
-        saved?.feedback && typeof saved.feedback === 'object'
-          ? saved.feedback
-          : {},
-      collapsedFolders: new Set<string>(),
-      activePageId: pages[0].id,
-      view: 'read',
-      ctxTab: 'outline',
-      treeQuery: '',
-      editorPane: 'split',
-      diffMode: 'unified',
-      graphScope: 'global',
-      dirtyTimer: null,
-      d3Sim: null,
-      mdReady: false,
-      markedLib: null,
-      purifyLib: null,
-      palIdx: 0,
-      scrollRaf: null
-    },
-    ac: new AbortController(),
-    ro: null
+    currentUserId: payload.currentUserId,
+    folders: payload.folders,
+    members: payload.members,
+    seedPages: clonePages(payload.pages),
+    state,
+    view: initialView,
+    activePageId: initialPageId,
+    asideTab: 'outline',
+    homeStatusFilter: null,
+    treeQuery: '',
+    editorPane: 'split',
+    editorBaselineTitle: '',
+    editorBaselineBody: '',
+    editorDirty: false,
+    autosaveTimer: null,
+    diffFromId: null,
+    diffToId: null,
+    diffMode: 'unified',
+    graphScope: 'global',
+    suggestItems: [],
+    suggestIndex: 0,
+    suggestStart: -1,
+    paletteEntries: [],
+    paletteIndex: 0,
+    confirmDeleteId: null,
+    confirmDeleteTimer: null,
+    confirmReset: false,
+    confirmResetTimer: null,
+    toastTimer: null,
+    scrollRaf: null,
+    signal: controller.signal
   }
 
-  try {
-    applyTypePref(
-      ctx,
-      'font',
-      localStorage.getItem('tempo_wiki_font_v1') || 'sans'
-    )
-    applyTypePref(
-      ctx,
-      'size',
-      localStorage.getItem('tempo_wiki_size_v1') || 'md'
-    )
-    applyTypePref(
-      ctx,
-      'width',
-      localStorage.getItem('tempo_wiki_width_v1') || 'normal'
-    )
-  } catch {
-    applyTypePref(ctx, 'font', 'sans')
-  }
-
-  if (typeof ResizeObserver !== 'undefined' && ctx.els.modeTabsEl) {
-    ctx.ro = new ResizeObserver(() => {
-      if (!cleanupIfDetached(ctx)) {
-        moveModeGlider(ctx)
-      }
-    })
-    ctx.ro.observe(ctx.els.modeTabsEl)
-  }
-
-  bindEvents(ctx)
-  renderTree(ctx)
-  switchView(ctx, 'read')
-  requestAnimationFrame(() => requestAnimationFrame(() => moveModeGlider(ctx)))
-
-  void ensureMarkdownStack(ctx).finally(() => {
-    if (cleanupIfDetached(ctx)) {
-      return
+  controller.signal.addEventListener('abort', () => {
+    if (rt.toastTimer !== null) window.clearTimeout(rt.toastTimer)
+    if (rt.autosaveTimer !== null)
+      window.clearTimeout(rt.autosaveTimer)
+    if (rt.confirmDeleteTimer !== null) {
+      window.clearTimeout(rt.confirmDeleteTimer)
     }
-    if (ctx.state.view === 'read') {
-      renderReadView(ctx)
-    } else if (ctx.state.view === 'edit') {
-      syncEditorFromPage(ctx)
+    if (rt.confirmResetTimer !== null) {
+      window.clearTimeout(rt.confirmResetTimer)
     }
-    requestAnimationFrame(() => moveModeGlider(ctx))
+    if (rt.scrollRaf !== null) {
+      window.cancelAnimationFrame(rt.scrollRaf)
+    }
   })
+
+  syncView(rt, true)
+  bindEvents(rt)
 }
 
-function bootWiki(): void {
-  initWiki()
-  if (navBound) {
-    return
-  }
+mountWiki()
+
+if (!navBound) {
   navBound = true
-  window.navigation?.addEventListener('navigatesuccess', initWiki)
-  window.addEventListener('popstate', initWiki)
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bootWiki, { once: true })
-} else {
-  bootWiki()
+  // WHY: Re-mount when navigating between SPA views inside the Bun framework shell.
+  const nav = (window as unknown as { navigation?: EventTarget })
+    .navigation
+  nav?.addEventListener('navigatesuccess', () => {
+    if (document.getElementById('wiki')) mountWiki()
+  })
 }

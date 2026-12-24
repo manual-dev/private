@@ -4,8 +4,8 @@ import path from 'node:path'
 
 const baseLocale = 'en'
 const messagesFilePattern = /[\\/]messages\.ts$/
-const rawMessagesPattern = /\?raw$/
 const virtualI18nPattern = /^virtual:i18n$/
+const rawMessagesPattern = /\?raw$/
 const anyPathPattern = /.*/
 const defaultRootDir = path.resolve(import.meta.dir, '../../..')
 const defaultViewsDir = path.join(defaultRootDir, 'src/app/views')
@@ -100,7 +100,7 @@ export const i18nPlugin: Bun.BunPlugin = {
 
     build.onLoad(
       { filter: messagesFilePattern },
-      ({ path: file }) => {
+      async ({ path: file }) => {
         const scope = relativeViewDir(
           defaultViewsDir,
           path.dirname(file)

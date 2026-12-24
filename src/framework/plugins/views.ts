@@ -5,12 +5,12 @@ import path from 'node:path'
 
 import type { AssetManifest } from './assets.ts'
 
-const virtualViewsPattern = /^virtual:views$/
-const anyPathPattern = /.*/
 const defaultViewsDir = path.resolve(
   import.meta.dir,
   '../../app/views'
 )
+const virtualViewsPattern = /^virtual:views$/
+const anyPathPattern = /.*/
 const tsxTranspiler = new Bun.Transpiler({ loader: 'tsx' })
 const tsTranspiler = new Bun.Transpiler({ loader: 'ts' })
 const localExtensions = ['', '.tsx', '.ts', '/index.tsx', '/index.ts']
