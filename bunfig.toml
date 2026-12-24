@@ -5,9 +5,6 @@ preload = ["./src/framework/plugins/index.ts"]
 [install.lockfile]
 save = false
 
-[serve]
-port = 3000
-
 [test]
 preload = ["./src/framework/plugins/index.ts"]
 

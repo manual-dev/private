@@ -1,4 +1,4 @@
-import { ensureCaddy } from './caddy.ts'
+import { buildCaddyfile, ensureCaddy } from './caddy.ts'
 import {
   getContext,
   getRefererPath,
@@ -191,4 +191,25 @@ test('returns the local pinned Caddy binary path', async () => {
 
   expect(binary).toBe(path.resolve(rootDir, 'bin/caddy'))
   expect(existsSync(binary)).toBe(true)
+})
+
+test('generates Caddy config from explicit runtime values with no fallbacks', () => {
+  const caddyfile = buildCaddyfile({
+    port: 4321,
+    upstream: '127.0.0.1:45678',
+    staticDir: '/app/dist/static',
+    publicDir: '/app/src/app/public',
+    uploadsDir: '/app/data/uploads',
+    csp: "frame-ancestors 'self'"
+  })
+
+  expect(caddyfile).toContain('persist_config off')
+  expect(caddyfile).toContain(':4321 {')
+  expect(caddyfile).toContain('reverse_proxy 127.0.0.1:45678')
+  expect(caddyfile).toContain('root * "/app/dist/static"')
+  expect(caddyfile).toContain('root * "/app/src/app/public"')
+  expect(caddyfile).toContain('root * "/app/data/uploads"')
+  expect(caddyfile).toContain('root "/app/data/uploads/cache"')
+  expect(caddyfile).not.toContain('{$')
+  expect(caddyfile).not.toContain('3001')
 })

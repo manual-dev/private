@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { constants } from 'node:http2'
 import path from 'node:path'
 
-const UPLOADS_DIR = path.resolve('data/uploads')
+export const UPLOADS_DIR = path.resolve('data/uploads')
 const CACHE_DIR = path.join(UPLOADS_DIR, 'cache')
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024

@@ -1,34 +1,52 @@
 import { startCaddy } from './caddy.ts'
 import { closeDatabase, openDatabase } from './database.ts'
-import { startHttpServer } from './http.ts'
+import { DEFAULT_CSP, startHttpServer } from './http.ts'
+import { UPLOADS_DIR } from './uploads.ts'
 
 import { resolve } from 'node:path'
+
+const DEFAULT_PORT = 3000
+const LOOPBACK_HOST = '127.0.0.1'
+
+function readPort(value: string | undefined): number {
+  const parsed = Number(value)
+
+  return value &&
+    Number.isInteger(parsed) &&
+    parsed > 0 &&
+    parsed < 65_536
+    ? parsed
+    : DEFAULT_PORT
+}
 
 const srcDir = resolve(import.meta.dir, '..')
 const rootDir = resolve(srcDir, '..')
 const staticDir = resolve(rootDir, 'dist/static')
 const publicDir = resolve(srcDir, 'app/public')
-const uploadsDir = resolve(rootDir, 'data/uploads')
-const publicPort = Number(Bun.env.PORT ?? Bun.env.APP_PORT ?? 3000)
-const internalPort = Number(Bun.env.INTERNAL_PORT ?? 0)
-const caddyAddress = Bun.env.CADDY_ADDRESS ?? `:${publicPort}`
+const port = readPort(Bun.env.PORT)
+const csp = Bun.env.CSP_HEADER_VALUE || DEFAULT_CSP
 
 openDatabase()
 
 const server = startHttpServer({
-  host: '127.0.0.1',
-  port: internalPort
+  host: LOOPBACK_HOST,
+  port: 0
 })
 
+if (!server.port) {
+  throw new Error('Failed to bind internal HTTP server port')
+}
+
 const caddy = await startCaddy(rootDir, {
-  CADDY_ADDRESS: caddyAddress,
-  APP_UPSTREAM: `127.0.0.1:${server.port ?? internalPort}`,
-  STATIC_DIR: staticDir,
-  PUBLIC_DIR: publicDir,
-  UPLOADS_DIR: uploadsDir,
-  CSP_HEADER_VALUE:
-    Bun.env.CSP_HEADER_VALUE ?? "frame-ancestors 'self'"
+  port,
+  upstream: `${LOOPBACK_HOST}:${server.port}`,
+  staticDir,
+  publicDir,
+  uploadsDir: UPLOADS_DIR,
+  csp
 })
+
+process.stdout.write(`App is ready on http://localhost:${port}\n`)
 
 const testFiles = [
   ...new Bun.Glob('**/*.unit.test.{ts,tsx}').scanSync(srcDir),
@@ -58,7 +76,7 @@ const tests = testFiles.length
         stderr: 'inherit',
         env: {
           ...Bun.env,
-          E2E_BASE_URL: `http://127.0.0.1:${publicPort}`
+          E2E_BASE_URL: `http://${LOOPBACK_HOST}:${port}`
         }
       }
     )
@@ -73,3 +91,7 @@ function shutdown(): void {
 
 process.once('SIGINT', shutdown)
 process.once('SIGTERM', shutdown)
+process.once('exit', () => {
+  tests?.kill()
+  caddy.kill()
+})
