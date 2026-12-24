@@ -1,261 +1,654 @@
+import { Icon } from '#ui'
 import { Window } from '../Window/index.tsx'
+import {
+  CHANNELS,
+  CURRENT_USER_ID,
+  INITIAL_THREADS,
+  MEMBERS,
+  REACTION_CHOICES
+} from './data.ts'
 
-interface Member {
-  name: string
-  handle: string
-  role?: string
-  avatar: string
-  online?: boolean
-  illustrated?: boolean
-}
+import type {
+  ForumMember,
+  ForumReply,
+  ForumThread,
+  ForumThreadKind
+} from './data.ts'
 
-interface ThreadSummary {
-  id: string
-  num: string
-  title: string
-  preview: string
-  author: Member
-  time: string
-  replies: number
-  solved?: boolean
-  unread?: boolean
-  saved?: boolean
-  active?: boolean
-}
+export const route = '/forum'
 
-const MEMBERS: Record<string, Member> = {
-  maya: {
-    name: 'Maya Lin',
-    handle: '@mayalin',
-    role: 'Author',
-    avatar:
-      'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
-    online: true
-  },
-  daniel: {
-    name: 'Daniel Okafor',
-    handle: '@dokafor',
-    role: 'Maintainer',
-    avatar:
-      'https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
-    online: true
-  },
-  hana: {
-    name: 'Hana Sato',
-    handle: '@hsato',
-    avatar:
-      'https://api.dicebear.com/11.x/lorelei/svg?seed=HanaSato&backgroundColor=d8c3ab',
-    online: true,
-    illustrated: true
-  },
-  claire: {
-    name: 'Claire Moreau',
-    handle: '@cmoreau',
-    avatar:
-      'https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160'
-  },
-  tomas: {
-    name: 'Tomas Lind',
-    handle: '@tlind',
-    avatar:
-      'https://api.dicebear.com/11.x/notionists/svg?seed=TomasLind&backgroundColor=c5b29e',
-    online: true,
-    illustrated: true
-  },
-  nina: {
-    name: 'Nina Alvarez',
-    handle: '@nalvarez',
-    avatar:
-      'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200'
+const INLINE_FORMAT_RE = /(\*\*[^*]+\*\*|`[^`]+`|#[0-9]{4}|@[a-zA-Z0-9_]+)/g
+
+function countReplies(replies: ForumReply[]): number {
+  let total = 0
+  for (const reply of replies) {
+    total += 1
+    if (reply.children?.length) {
+      total += countReplies(reply.children)
+    }
   }
+  return total
 }
 
-const MOOD_IMAGE =
-  'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=1400&q=84'
+function collectParticipants(thread: ForumThread): {
+  member: ForumMember
+  count: number
+}[] {
+  const counts = new Map<string, number>()
+  counts.set(thread.authorId, 1)
 
-const THREAD_LIST: ThreadSummary[] = [
-  {
-    id: 't-1496',
-    num: '#1496',
-    title:
-      'Warm dark modes that still feel relaxing after eight hours',
-    preview:
-      'Why low-chroma espresso neutrals beat blue-slate glare every night.',
-    author: MEMBERS.maya,
-    time: '4m',
-    replies: 5,
-    solved: true,
-    saved: true,
-    active: true
-  },
-  {
-    id: 't-1494',
-    num: '#1494',
-    title: 'Keeping sidebar focus transitions locked to 120Hz',
-    preview:
-      'Gliding with translate3d instead of animating CSS grid tracks.',
-    author: MEMBERS.daniel,
-    time: '28m',
-    replies: 3,
-    unread: true
-  },
-  {
-    id: 't-1491',
-    num: '#1491',
-    title: 'Clean hanging reply trees without opaque patch boxes',
-    preview:
-      'Letting each non-last sibling draw its own tangent trunk rail.',
-    author: MEMBERS.tomas,
-    time: '1h',
-    replies: 2,
-    solved: true
-  },
-  {
-    id: 't-1488',
-    num: '#1488',
-    title: 'Matching code-well polarity inside light themes',
-    preview: 'Why dark bricks on bright paper break editorial calm.',
-    author: MEMBERS.hana,
-    time: '3h',
-    replies: 2,
-    unread: true,
-    saved: true
-  },
-  {
-    id: 't-1483',
-    num: '#1483',
-    title: 'Testing ivory and pure white contrast on matte monitors',
-    preview:
-      'Holding ink legible at forty percent daytime brightness.',
-    author: MEMBERS.claire,
-    time: '6h',
-    replies: 2,
-    solved: true
+  const stack = [...thread.replies]
+  while (stack.length) {
+    const item = stack.pop()
+    if (!item) {
+      continue
+    }
+    counts.set(item.authorId, (counts.get(item.authorId) ?? 0) + 1)
+    if (item.children) {
+      for (const child of item.children) {
+        stack.push(child)
+      }
+    }
   }
-]
 
-const OP_CODE = `:root {
-  --bg: #0e0b09;
-  --panel-bg: rgba(21, 17, 14, 0.92);
-  --surface: #1d1714;
-  --ink: #f4efe8;
-  --accent: #e59c4c;
-}`
+  const out: { member: ForumMember; count: number }[] = []
+  for (const [id, count] of counts.entries()) {
+    const member = MEMBERS[id]
+    if (member) {
+      out.push({ member, count })
+    }
+  }
+  return out.sort((a, b) => b.count - a.count)
+}
 
-const DANIEL_CODE = `.comment-children > .comment-node {
-  &:first-child > .branch-elbow { top: -18px; height: 35px; }
-  &:not(:last-child) > .sibling-trunk { top: 5px; bottom: -18px; }
-  &:last-child > .sibling-trunk { display: none; }
-}`
+function findSolution(replies: ForumReply[]): ForumReply | undefined {
+  for (const reply of replies) {
+    if (reply.isSolution) {
+      return reply
+    }
+    if (reply.children?.length) {
+      const nested = findSolution(reply.children)
+      if (nested) {
+        return nested
+      }
+    }
+  }
+  return undefined
+}
 
-function CollapseGlyph() {
+function getKindIcon(kind: ForumThreadKind): string {
+  if (kind === 'question') {
+    return 'question'
+  }
+  if (kind === 'rfc') {
+    return 'git-branch'
+  }
+  if (kind === 'release') {
+    return 'megaphone'
+  }
+  return 'chat-circle'
+}
+
+function getKindLabel(kind: ForumThreadKind): string {
+  if (kind === 'question') {
+    return 'Question'
+  }
+  if (kind === 'rfc') {
+    return 'RFC'
+  }
+  if (kind === 'release') {
+    return 'Release'
+  }
+  return 'Discussion'
+}
+
+function getChannelLabel(id: string): string {
+  return CHANNELS.find((ch) => ch.id === id)?.label ?? id
+}
+
+function renderInlineText(text: string): unknown[] {
+  const parts = text.split(INLINE_FORMAT_RE)
+  return parts.map((part) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong>{part.slice(2, -2)}</strong>
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return <code>{part.slice(1, -1)}</code>
+    }
+    if (part.startsWith('#') && part.length === 5) {
+      const target = INITIAL_THREADS.find((item) => item.num === part)
+      return (
+        <button
+          type='button'
+          class='fr-inline-ref'
+          data-open-thread={target?.id ?? ''}
+        >
+          {part}
+        </button>
+      )
+    }
+    if (part.startsWith('@') && part.length > 1) {
+      const lower = part.toLowerCase()
+      const member = Object.values(MEMBERS).find(
+        (m) => m.handle.toLowerCase() === lower
+      )
+      return (
+        <button
+          type='button'
+          class='fr-inline-ref is-mention'
+          data-open-member={member?.id ?? ''}
+        >
+          {part}
+        </button>
+      )
+    }
+    return part
+  })
+}
+
+function serializeInitialData(): string {
+  return JSON.stringify({
+    currentUserId: CURRENT_USER_ID,
+    channels: CHANNELS,
+    members: MEMBERS,
+    threads: INITIAL_THREADS,
+    reactions: REACTION_CHOICES
+  }).replaceAll('</', '<\\/')
+}
+
+function ThreadQueueRow({
+  thread,
+  active
+}: {
+  thread: ForumThread
+  active: boolean
+}) {
+  const participants = collectParticipants(thread)
+  const replyCount = countReplies(thread.replies)
+  const statusLabel = thread.solved
+    ? 'Solved'
+    : thread.kind === 'rfc'
+      ? 'Review'
+      : 'Open'
+
   return (
-    <span
-      class='spine-pill'
-      aria-hidden='true'
+    <button
+      type='button'
+      class='fr-q-row'
+      data-thread-id={thread.id}
+      data-channel={thread.channel}
+      data-kind={thread.kind}
+      data-solved={thread.solved ? 'true' : 'false'}
+      data-unread={thread.unread ? 'true' : 'false'}
+      data-saved={thread.saved ? 'true' : 'false'}
+      data-active={active ? 'true' : 'false'}
     >
-      <svg
-        class='ic-minus'
-        width='9'
-        height='9'
-        viewBox='0 0 12 12'
-        fill='none'
-        stroke='currentColor'
-        stroke-width='2'
-        stroke-linecap='round'
-      >
-        <path d='M2.5 6h7' />
-      </svg>
-      <svg
-        class='ic-plus'
-        width='9'
-        height='9'
-        viewBox='0 0 12 12'
-        fill='none'
-        stroke='currentColor'
-        stroke-width='2'
-        stroke-linecap='round'
-      >
-        <path d='M6 2.5v7M2.5 6h7' />
-      </svg>
-    </span>
+      <div class='fr-q-top'>
+        <span class={`fr-q-kind is-${thread.kind}`}>
+          <Icon
+            name={getKindIcon(thread.kind)}
+            size={12}
+          />
+          <span>{thread.num}</span>
+        </span>
+        {thread.pinned ? (
+          <span
+            class='fr-q-pin'
+            title='Pinned thread'
+          >
+            <Icon
+              name='push-pin-simple'
+              weight='fill'
+              size={11}
+            />
+          </span>
+        ) : null}
+        {thread.unread ? (
+          <span
+            class='fr-q-unread-dot'
+            title='Unread'
+          />
+        ) : null}
+        <time class='fr-q-time'>{thread.time}</time>
+      </div>
+
+      <strong class='fr-q-title'>{thread.title}</strong>
+      <p class='fr-q-preview'>{thread.preview}</p>
+
+      <div class='fr-q-foot'>
+        <div
+          class='fr-q-stack'
+          aria-hidden='true'
+        >
+          {participants.slice(0, 3).map(({ member }) => (
+            <img
+              src={member.avatar}
+              alt=''
+              class={member.illustrated ? 'is-illus' : ''}
+            />
+          ))}
+        </div>
+        <span class='fr-q-channel'>{getChannelLabel(thread.channel)}</span>
+        <span class='fr-q-spacer' />
+        {thread.solved ? (
+          <span
+            class='fr-q-solved'
+            title={statusLabel}
+          >
+            <Icon
+              name='check-circle'
+              weight='fill'
+              size={12}
+            />
+          </span>
+        ) : null}
+        <span
+          class='fr-q-stat'
+          title='Votes'
+        >
+          <Icon
+            name='caret-up'
+            weight='fill'
+            size={10}
+          />
+          {thread.votes}
+        </span>
+        <span
+          class='fr-q-stat'
+          title='Replies'
+          data-reply-count={thread.id}
+        >
+          <Icon
+            name='chat-circle'
+            size={11}
+          />
+          {replyCount}
+        </span>
+      </div>
+    </button>
+  )
+}
+
+function ReplyNode({
+  reply,
+  opAuthorId,
+  isChild
+}: {
+  reply: ForumReply
+  opAuthorId: string
+  isChild: boolean
+}) {
+  const author = MEMBERS[reply.authorId]
+  if (!author) {
+    return null
+  }
+  const hasChildren = Boolean(reply.children?.length)
+  const descendantCount = countReplies(reply.children ?? [])
+  const descendantLabel = `${descendantCount} ${descendantCount === 1 ? 'reply' : 'replies'}`
+
+  return (
+    <article
+      class={[
+        'fr-node',
+        isChild ? 'is-child' : '',
+        hasChildren ? 'has-children' : '',
+        reply.isSolution ? 'is-solution' : ''
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      id={reply.isSolution ? 'accepted-solution' : reply.id}
+      data-reply-id={reply.id}
+      data-collapsed='false'
+    >
+      {isChild ? (
+        <>
+          <button
+            type='button'
+            class='fr-branch-elbow'
+            data-action='toggle-collapse'
+            aria-label='Fold parent branch'
+          />
+          <button
+            type='button'
+            class='fr-sibling-trunk'
+            data-action='toggle-collapse'
+            aria-label='Fold parent branch'
+          />
+        </>
+      ) : null}
+
+      <div class='fr-node-row'>
+        <div class='fr-node-gutter'>
+          <button
+            type='button'
+            class='fr-av-btn'
+            data-open-member={author.id}
+            aria-label={`View ${author.name}'s profile`}
+          >
+            <img
+              src={author.avatar}
+              alt={author.name}
+              class={[
+                'fr-avatar',
+                isChild ? 'sm' : '',
+                author.illustrated ? 'is-illus' : ''
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            />
+            {author.online ? (
+              <span
+                class={isChild ? 'fr-dot-online sm' : 'fr-dot-online'}
+                aria-hidden='true'
+              />
+            ) : null}
+          </button>
+
+          {hasChildren ? (
+            <button
+              type='button'
+              class='fr-spine-btn'
+              data-action='toggle-collapse'
+              aria-label={`Toggle replies under ${author.name}`}
+              title='Fold branch'
+            >
+              <span
+                class='fr-spine-pill'
+                aria-hidden='true'
+              >
+                <span class='ic-minus'>−</span>
+                <span class='ic-plus'>+</span>
+              </span>
+              <span
+                class='fr-spine-line'
+                aria-hidden='true'
+              />
+            </button>
+          ) : null}
+        </div>
+
+        <div class='fr-node-body'>
+          <div class='fr-byline'>
+            <button
+              type='button'
+              class='fr-author-name'
+              data-open-member={author.id}
+            >
+              {author.name}
+            </button>
+            {reply.authorId === opAuthorId ? (
+              <span class='fr-role-tag'>Author</span>
+            ) : author.role ? (
+              <span class='fr-role-tag is-subtle'>{author.role}</span>
+            ) : null}
+            <span class='fr-handle'>{author.handle}</span>
+            <span class='fr-sep'>·</span>
+            <time class='fr-time'>{reply.time}</time>
+            {reply.isSolution ? (
+              <span class='fr-accepted-flag'>
+                <Icon
+                  name='check-circle'
+                  weight='fill'
+                  size={12}
+                />
+                Accepted answer
+              </span>
+            ) : null}
+          </div>
+
+          <div class='fr-prose'>
+            {reply.paragraphs.map((paragraph) => (
+              <p>{renderInlineText(paragraph)}</p>
+            ))}
+            {reply.code ? (
+              <div class='fr-code-wrap'>
+                <div class='fr-code-top'>
+                  <span class='fr-code-file'>
+                    <Icon
+                      name='code'
+                      size={12}
+                    />
+                    {reply.code.filename}
+                  </span>
+                  <button
+                    type='button'
+                    class='fr-copy-code'
+                    data-action='copy-code'
+                  >
+                    <Icon
+                      name='copy'
+                      size={12}
+                    />
+                    Copy
+                  </button>
+                </div>
+                <pre>
+                  <code data-lang={reply.code.language}>
+                    {reply.code.code}
+                  </code>
+                </pre>
+              </div>
+            ) : null}
+          </div>
+
+          <div class='fr-actions'>
+            <button
+              type='button'
+              class='fr-act-vote'
+              data-action='vote-reply'
+              data-reply-id={reply.id}
+              aria-pressed={reply.upvoted ? 'true' : 'false'}
+            >
+              <Icon
+                name='caret-up'
+                weight='fill'
+                size={12}
+              />
+              <span>{reply.votes}</span>
+            </button>
+            {(reply.reactions ?? []).map((react) => (
+              <button
+                type='button'
+                class='fr-act-react'
+                data-action='toggle-reaction'
+                data-reply-id={reply.id}
+                data-emoji={react.emoji}
+                aria-pressed={react.active ? 'true' : 'false'}
+              >
+                {react.emoji} <span>{react.count}</span>
+              </button>
+            ))}
+            <button
+              type='button'
+              class='fr-act-icon'
+              data-action='open-react-picker'
+              data-reply-id={reply.id}
+              aria-label='Add reaction'
+              title='Add reaction'
+            >
+              <Icon
+                name='smiley'
+                size={14}
+              />
+            </button>
+            <button
+              type='button'
+              class='fr-act-plain'
+              data-action='inline-reply'
+              data-reply-id={reply.id}
+            >
+              Reply
+            </button>
+            <button
+              type='button'
+              class='fr-act-plain'
+              data-action='quote-reply'
+              data-reply-id={reply.id}
+            >
+              Quote
+            </button>
+            <button
+              type='button'
+              class={
+                reply.isSolution
+                  ? 'fr-act-plain is-solution-btn'
+                  : 'fr-act-plain'
+              }
+              data-action='mark-solution'
+              data-reply-id={reply.id}
+            >
+              {reply.isSolution ? 'Unmark answer' : 'Mark answer'}
+            </button>
+            {hasChildren ? (
+              <button
+                type='button'
+                class='fr-act-plain fr-collapse-inline'
+                data-action='toggle-collapse'
+              >
+                Hide {descendantLabel}
+              </button>
+            ) : null}
+          </div>
+
+          {hasChildren ? (
+            <button
+              type='button'
+              class='fr-collapsed-stub'
+              data-action='toggle-collapse'
+            >
+              <span
+                class='fr-stub-icon'
+                aria-hidden='true'
+              >
+                +
+              </span>
+              <span class='fr-stub-text'>Show {descendantLabel}</span>
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {hasChildren ? (
+        <div class='fr-children-collapse'>
+          <div class='fr-children-clip'>
+            <div class='fr-children'>
+              {(reply.children ?? []).map((child) => (
+                <ReplyNode
+                  reply={child}
+                  opAuthorId={opAuthorId}
+                  isChild
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </article>
   )
 }
 
 export function ForumView() {
+  const initialThread = INITIAL_THREADS[0]
+  const opAuthor = MEMBERS[initialThread.authorId]
+  const participants = collectParticipants(initialThread)
+  const totalReplies = countReplies(initialThread.replies)
+  const solution = findSolution(initialThread.replies)
+  const solutionAuthor = solution ? MEMBERS[solution.authorId] : undefined
+  const unreadTotal = INITIAL_THREADS.filter((t) => t.unread).length
+
   return (
     <Window>
       <div
         class='forum'
         id='forum'
         data-zen='false'
+        data-context-open='true'
       >
         <aside
-          class='list-pane'
-          id='list-pane'
-          aria-label='Threads list'
+          class='fr-list-pane'
+          id='fr-list-pane'
+          aria-label='Threads queue'
         >
-          <header class='list-head'>
-            <div class='lh-copy'>
-              <h2 id='list-heading'>Color &amp; Craft</h2>
+          <header class='fr-list-head'>
+            <div class='fr-lh-copy'>
+              <h2 id='fr-list-heading'>Discussions</h2>
               <span
-                class='list-sub'
-                id='list-count'
+                class='fr-list-count'
+                id='fr-list-count'
               >
-                5
+                {INITIAL_THREADS.length}
               </span>
             </div>
-            <button
-              type='button'
-              class='close-drawer-btn'
-              data-action='close-list'
-              aria-label='Close list'
-            >
-              ×
-            </button>
+            <div class='fr-lh-actions'>
+              <button
+                type='button'
+                class='fr-sort-cycle'
+                id='fr-queue-sort'
+                title='Sort queue'
+                aria-label='Sort threads'
+              >
+                <Icon
+                  name='sliders-horizontal'
+                  size={14}
+                />
+                <span id='fr-queue-sort-label'>Active</span>
+              </button>
+              <button
+                type='button'
+                class='fr-drawer-close'
+                data-action='close-list'
+                aria-label='Close threads drawer'
+              >
+                <Icon
+                  name='x'
+                  size={16}
+                />
+              </button>
+            </div>
           </header>
 
-          <div class='list-controls'>
-            <div class='list-search'>
-              <svg
-                width='13'
-                height='13'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='1.9'
-                stroke-linecap='round'
-                aria-hidden='true'
+          <div class='fr-channels' role='tablist' aria-label='Channels'>
+            {CHANNELS.map((ch) => (
+              <button
+                type='button'
+                class='fr-ch-btn'
+                role='tab'
+                data-channel-filter={ch.id}
+                aria-selected={ch.id === 'all' ? 'true' : 'false'}
               >
-                <circle
-                  cx='11'
-                  cy='11'
-                  r='7.5'
-                />
-                <path d='m20.5 20.5-4.1-4.1' />
-              </svg>
+                {ch.label}
+              </button>
+            ))}
+          </div>
+
+          <div class='fr-list-controls'>
+            <div class='fr-search'>
+              <Icon
+                name='magnifying-glass'
+                size={13}
+              />
               <input
-                id='thread-filter-input'
+                id='fr-filter-input'
                 type='search'
-                placeholder='Filter threads…'
+                placeholder='Filter title, #num, @author…'
                 aria-label='Filter threads'
               />
             </div>
 
             <div
-              class='list-tabs'
-              id='list-tabs'
+              class='fr-status-tabs'
+              id='fr-status-tabs'
               role='tablist'
-              aria-label='Thread filter'
+              aria-label='Status filter'
             >
               <span
-                class='tab-glider'
-                id='tab-glider'
+                class='fr-tab-glider'
+                id='fr-tab-glider'
                 aria-hidden='true'
               />
               <button
                 type='button'
-                class='lt-btn'
+                class='fr-st-btn'
                 data-list-filter='all'
                 data-active='true'
               >
@@ -263,21 +656,21 @@ export function ForumView() {
               </button>
               <button
                 type='button'
-                class='lt-btn'
+                class='fr-st-btn'
                 data-list-filter='unread'
               >
-                Unread
+                Unread{unreadTotal > 0 ? ` (${unreadTotal})` : ''}
               </button>
               <button
                 type='button'
-                class='lt-btn'
+                class='fr-st-btn'
                 data-list-filter='solved'
               >
                 Solved
               </button>
               <button
                 type='button'
-                class='lt-btn'
+                class='fr-st-btn'
                 data-list-filter='saved'
               >
                 Saved
@@ -286,441 +679,413 @@ export function ForumView() {
           </div>
 
           <div
-            class='thread-queue'
-            id='thread-queue'
+            class='fr-queue'
+            id='fr-queue'
           >
-            <span
-              class='queue-glider'
-              id='queue-glider'
-              aria-hidden='true'
-            />
-
-            {THREAD_LIST.map((t) => (
-              <button
-                key={t.id}
-                type='button'
-                class='queue-row'
-                data-thread-id={t.id}
-                data-solved={t.solved ? 'true' : 'false'}
-                data-unread={t.unread ? 'true' : 'false'}
-                data-saved={t.saved ? 'true' : 'false'}
-                data-active={t.active ? 'true' : undefined}
-              >
-                <div class='qr-top'>
-                  <span class='qr-num'>{t.num}</span>
-                  <span class='qr-flags'>
-                    {t.solved ? (
-                      <span
-                        class='qr-dot solved'
-                        title='Solved'
-                      />
-                    ) : null}
-                    {t.unread ? (
-                      <span
-                        class='qr-dot unread'
-                        title='Unread'
-                      />
-                    ) : null}
-                    {t.saved ? (
-                      <span
-                        class='qr-dot saved'
-                        title='Saved'
-                      />
-                    ) : null}
-                  </span>
-                  <time>{t.time}</time>
-                </div>
-                <strong class='qr-title'>{t.title}</strong>
-                <p class='qr-preview'>{t.preview}</p>
-                <div class='qr-foot'>
-                  <img
-                    src={t.author.avatar}
-                    alt=''
-                    class={t.author.illustrated ? 'is-illus' : ''}
-                  />
-                  <span>{t.author.name}</span>
-                  <span
-                    class='qr-replies'
-                    data-reply-count={t.id}
-                  >
-                    {t.replies}
-                  </span>
-                </div>
-              </button>
+            {INITIAL_THREADS.map((thread, idx) => (
+              <ThreadQueueRow
+                thread={thread}
+                active={idx === 0}
+              />
             ))}
           </div>
-          <p
-            class='list-empty'
-            id='list-empty'
+
+          <div
+            class='fr-list-empty'
+            id='fr-list-empty'
             hidden
           >
-            No matching threads.
-          </p>
+            <Icon
+              name='tray'
+              size={22}
+            />
+            <p>No threads match this filter.</p>
+            <button
+              type='button'
+              class='fr-reset-btn'
+              id='fr-reset-filters'
+            >
+              Reset filters
+            </button>
+          </div>
         </aside>
 
         <main
-          class='reading-pane'
-          id='reading-pane'
+          class='fr-reading-pane'
+          id='fr-reading-pane'
         >
           <header
-            class='pane-bar'
-            id='pane-bar'
+            class='fr-pane-bar'
+            id='fr-pane-bar'
             data-scrolled='false'
           >
-            <div class='pb-left'>
+            <div class='fr-pb-left'>
               <button
                 type='button'
-                class='mobile-list-btn'
+                class='fr-icon-btn fr-mobile-list-btn'
                 data-action='open-list'
-                aria-label='Open threads'
+                aria-label='Open threads list'
               >
-                <svg
-                  width='17'
-                  height='17'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.9'
-                  stroke-linecap='round'
-                  aria-hidden='true'
-                >
-                  <path d='M4 7h16M4 12h16M4 17h10' />
-                </svg>
+                <Icon
+                  name='list-bullets'
+                  size={17}
+                />
               </button>
 
               <button
                 type='button'
-                class='pb-icon zen-desktop'
-                id='zen-btn'
+                class='fr-icon-btn fr-zen-desktop'
+                id='fr-zen-btn'
                 aria-pressed='false'
                 title='Focus mode (F)'
                 aria-label='Toggle focus mode'
               >
-                <svg
-                  class='ic-expand'
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <rect
-                    x='3'
-                    y='3'
-                    width='18'
-                    height='18'
-                    rx='3'
-                  />
-                  <path d='M9 3v18' />
-                </svg>
-                <svg
-                  class='ic-collapse'
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <rect
-                    x='3'
-                    y='3'
-                    width='18'
-                    height='18'
-                    rx='3'
-                  />
-                  <path d='M9 3v18M14 9l3 3-3 3' />
-                </svg>
+                <Icon
+                  name='sidebar-simple'
+                  size={16}
+                />
               </button>
 
-              <div class='pb-title-stack'>
+              <div class='fr-pb-title-stack'>
                 <span
-                  class='pb-crumb'
-                  id='pane-crumb'
+                  class='fr-pb-crumb'
+                  id='fr-pane-crumb'
                 >
-                  Color &amp; Craft · #1496
+                  {getChannelLabel(initialThread.channel)} · {initialThread.num}
                 </span>
                 <span
-                  class='pb-live-title'
-                  id='pane-live-title'
+                  class='fr-pb-live-title'
+                  id='fr-pane-live-title'
                 >
-                  Warm dark modes that still feel relaxing after eight
-                  hours
+                  {initialThread.title}
                 </span>
               </div>
 
               <span
-                class='pb-status'
-                id='pane-status'
+                class={
+                  initialThread.solved
+                    ? 'fr-pb-status is-solved'
+                    : 'fr-pb-status'
+                }
+                id='fr-pane-status'
               >
-                Solved
+                {initialThread.solved ? 'Solved' : 'Open'}
               </span>
             </div>
 
-            <div class='pb-right'>
+            <div class='fr-pb-right'>
               <button
                 type='button'
-                class='pb-jump'
-                id='jump-solution-btn'
+                class='fr-jump-btn'
+                id='fr-jump-solution'
+                hidden={!initialThread.solved}
+                title='Jump to accepted answer (H)'
               >
-                Solution <kbd>H</kbd>
+                <Icon
+                  name='check-circle'
+                  weight='fill'
+                  size={12}
+                />
+                <span>Solution</span>
+                <kbd>H</kbd>
               </button>
 
               <button
                 type='button'
-                class='pb-icon pb-compose'
+                class='fr-new-btn'
                 data-action='new-thread'
                 title='New thread (N)'
                 aria-label='New thread'
               >
-                <svg
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='2'
-                  stroke-linecap='round'
-                  aria-hidden='true'
-                >
-                  <path d='M12 5v14M5 12h14' />
-                </svg>
+                <Icon
+                  name='plus'
+                  size={14}
+                />
+                <span>New thread</span>
               </button>
 
               <button
                 type='button'
-                class='pb-icon'
-                id='watch-btn'
+                class='fr-icon-btn'
+                id='fr-watch-btn'
                 aria-pressed='true'
                 title='Watching thread'
                 aria-label='Watch thread'
               >
-                <svg
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='currentColor'
-                  stroke='currentColor'
-                  stroke-width='1.6'
-                  aria-hidden='true'
-                >
-                  <path d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9' />
-                  <path d='M10.3 21a1.94 1.94 0 0 0 3.4 0' />
-                </svg>
+                <Icon
+                  name='bell'
+                  weight='fill'
+                  size={15}
+                />
               </button>
 
               <button
                 type='button'
-                class='pb-icon'
-                id='bookmark-btn'
-                aria-pressed='true'
-                title='Saved'
+                class='fr-icon-btn'
+                id='fr-bookmark-btn'
+                aria-pressed={initialThread.saved ? 'true' : 'false'}
+                title='Bookmark thread'
                 aria-label='Bookmark thread'
               >
-                <svg
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='currentColor'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <path d='m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z' />
-                </svg>
+                <Icon
+                  name='bookmark-simple'
+                  weight={initialThread.saved ? 'fill' : 'regular'}
+                  size={15}
+                />
               </button>
 
               <button
                 type='button'
-                class='pb-icon'
-                id='copy-link-btn'
+                class='fr-icon-btn'
+                id='fr-copy-link'
                 title='Copy link'
-                aria-label='Copy link'
+                aria-label='Copy thread link'
               >
-                <svg
-                  width='15'
-                  height='15'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  stroke-width='1.8'
-                  stroke-linecap='round'
-                  stroke-linejoin='round'
-                  aria-hidden='true'
-                >
-                  <path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' />
-                  <path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' />
-                </svg>
+                <Icon
+                  name='link'
+                  size={15}
+                />
+              </button>
+
+              <button
+                type='button'
+                class='fr-icon-btn'
+                id='fr-context-btn'
+                aria-pressed='true'
+                title='Toggle context panel'
+                aria-label='Toggle thread context panel'
+              >
+                <Icon
+                  name='compass'
+                  size={16}
+                />
               </button>
             </div>
 
             <div
-              class='read-progress'
-              id='read-progress'
+              class='fr-read-progress'
+              id='fr-read-progress'
               aria-hidden='true'
             />
           </header>
 
           <div
-            class='thread-scroll'
-            id='thread-scroll'
+            class='fr-thread-scroll'
+            id='fr-thread-scroll'
           >
             <div
-              class='reading-column'
-              id='reading-column'
+              class='fr-reading-column'
+              id='fr-reading-column'
             >
               <header
-                class='thread-head'
-                id='thread-head'
+                class='fr-thread-head'
+                id='fr-thread-head'
               >
-                <h1 id='thread-title'>
-                  Warm dark modes that still feel relaxing after eight
-                  hours
-                </h1>
                 <div
-                  class='thread-meta'
-                  id='thread-meta'
+                  class='fr-thread-eyebrow'
+                  id='fr-thread-eyebrow'
                 >
-                  <span>5 replies</span>
+                  <span class={`fr-kind-badge is-${initialThread.kind}`}>
+                    <Icon
+                      name={getKindIcon(initialThread.kind)}
+                      size={12}
+                    />
+                    {getKindLabel(initialThread.kind)}
+                  </span>
+                  <span class='fr-eyebrow-ch'>
+                    {getChannelLabel(initialThread.channel)}
+                  </span>
+                  <span class='fr-eyebrow-num'>{initialThread.num}</span>
+                  {initialThread.pinned ? (
+                    <span class='fr-eyebrow-pin'>
+                      <Icon
+                        name='push-pin-simple'
+                        weight='fill'
+                        size={11}
+                      />
+                      Pinned
+                    </span>
+                  ) : null}
+                </div>
+
+                <h1 id='fr-thread-title'>{initialThread.title}</h1>
+
+                <div
+                  class='fr-thread-meta'
+                  id='fr-thread-meta'
+                >
+                  <span id='fr-meta-replies'>
+                    {totalReplies} {totalReplies === 1 ? 'reply' : 'replies'}
+                  </span>
                   <span aria-hidden='true'>·</span>
-                  <span>4.1k views</span>
+                  <span id='fr-meta-views'>{initialThread.views} views</span>
                   <span aria-hidden='true'>·</span>
-                  <span>Updated 4m ago</span>
+                  <span id='fr-meta-read'>{initialThread.readTime} read</span>
+                  <span aria-hidden='true'>·</span>
+                  <span id='fr-meta-updated'>{initialThread.updatedLabel}</span>
+                  <button
+                    type='button'
+                    class='fr-meta-read-toggle'
+                    id='fr-toggle-unread'
+                  >
+                    Mark unread
+                  </button>
                 </div>
               </header>
 
               <article
-                class='comment-node op-node'
-                id='thread-op'
+                class='fr-node fr-op-node'
+                id='fr-thread-op'
               >
-                <div class='comment-row'>
-                  <div class='comment-gutter'>
-                    <div class='av-wrap'>
+                <div class='fr-node-row'>
+                  <div class='fr-node-gutter'>
+                    <button
+                      type='button'
+                      class='fr-av-btn'
+                      data-open-member={opAuthor.id}
+                      aria-label={`View ${opAuthor.name}'s profile`}
+                    >
                       <img
-                        src={MEMBERS.maya.avatar}
-                        alt={MEMBERS.maya.name}
-                        class='avatar'
+                        src={opAuthor.avatar}
+                        alt={opAuthor.name}
+                        class={
+                          opAuthor.illustrated
+                            ? 'fr-avatar is-illus'
+                            : 'fr-avatar'
+                        }
                       />
-                      <span
-                        class='dot-online'
-                        aria-hidden='true'
-                      />
-                    </div>
+                      {opAuthor.online ? (
+                        <span
+                          class='fr-dot-online'
+                          aria-hidden='true'
+                        />
+                      ) : null}
+                    </button>
                   </div>
 
-                  <div class='comment-body'>
-                    <div class='post-byline'>
-                      <strong>{MEMBERS.maya.name}</strong>
-                      <span class='role-tag'>Author</span>
-                      <span class='handle'>
-                        {MEMBERS.maya.handle}
-                      </span>
-                      <time>Dec 20 · 10:02 AM</time>
+                  <div class='fr-node-body'>
+                    <div class='fr-byline'>
+                      <button
+                        type='button'
+                        class='fr-author-name'
+                        data-open-member={opAuthor.id}
+                      >
+                        {opAuthor.name}
+                      </button>
+                      <span class='fr-role-tag'>Author</span>
+                      <span class='fr-handle'>{opAuthor.handle}</span>
+                      <span class='fr-sep'>·</span>
+                      <time class='fr-time'>
+                        {initialThread.createdLabel}
+                      </time>
                     </div>
 
-                    <div class='post-prose'>
-                      <p>
-                        Most dark themes feel impressive for five
-                        seconds and tiring after an hour. Pure neon
-                        accents over cold blue-slate fight for
-                        attention on every line, while heavy brown
-                        shadows quickly turn muddy and dull.
-                      </p>
+                    <div
+                      class='fr-prose'
+                      id='fr-op-prose'
+                    >
+                      {initialThread.opParagraphs.map((paragraph) => (
+                        <p>{renderInlineText(paragraph)}</p>
+                      ))}
 
-                      <figure class='post-figure'>
-                        <img
-                          src={MOOD_IMAGE}
-                          alt='Warm sunlit living room with timber shadows'
-                        />
-                        <figcaption>
-                          Clean dark surfaces behave like sunlit
-                          timber: deep, quiet, and crisp enough that
-                          warm highlights stay effortless.
-                        </figcaption>
-                      </figure>
+                      {initialThread.figure ? (
+                        <figure class='fr-figure'>
+                          <div class='fr-figure-frame'>
+                            <img
+                              src={initialThread.figure.src}
+                              alt={initialThread.figure.alt}
+                            />
+                            <button
+                              type='button'
+                              class='fr-alt-badge'
+                              data-action='open-alt'
+                              data-alt={initialThread.figure.alt}
+                              aria-label='Read image description'
+                            >
+                              ALT
+                            </button>
+                          </div>
+                          <figcaption>
+                            {initialThread.figure.caption}
+                          </figcaption>
+                        </figure>
+                      ) : null}
 
-                      <p>
-                        What finally clicked for us was anchoring the
-                        outer frame deep and clean, separating panels
-                        by subtle value steps instead of noisy
-                        textures, and limiting our warm caramel accent
-                        strictly to active focus states:
-                      </p>
-
-                      <div class='code-wrap'>
-                        <div class='code-top'>
-                          <span>espresso.css</span>
-                          <button
-                            type='button'
-                            class='copy-code-btn'
-                          >
-                            Copy
-                          </button>
+                      {initialThread.code ? (
+                        <div class='fr-code-wrap'>
+                          <div class='fr-code-top'>
+                            <span class='fr-code-file'>
+                              <Icon
+                                name='code'
+                                size={12}
+                              />
+                              {initialThread.code.filename}
+                            </span>
+                            <button
+                              type='button'
+                              class='fr-copy-code'
+                              data-action='copy-code'
+                            >
+                              <Icon
+                                name='copy'
+                                size={12}
+                              />
+                              Copy
+                            </button>
+                          </div>
+                          <pre>
+                            <code data-lang={initialThread.code.language}>
+                              {initialThread.code.code}
+                            </code>
+                          </pre>
                         </div>
-                        <pre>
-                          <code data-lang='css'>{OP_CODE}</code>
-                        </pre>
-                      </div>
-
-                      <p>
-                        Open Appearance (<code>T</code>) in the bottom
-                        rail to compare{' '}
-                        <strong>Espresso</strong> against{' '}
-                        <strong>OLED Black</strong>,{' '}
-                        <strong>Graphite</strong>,{' '}
-                        <strong>Pine</strong>, and four matching
-                        daylight themes.
-                      </p>
+                      ) : null}
                     </div>
 
-                    <div class='post-actions'>
+                    <div
+                      class='fr-actions'
+                      id='fr-op-actions'
+                    >
                       <button
                         type='button'
-                        class='vote-btn'
-                        data-action='upvote'
-                        aria-pressed='true'
+                        class='fr-act-vote'
+                        data-action='vote-op'
+                        aria-pressed={initialThread.upvoted ? 'true' : 'false'}
                       >
-                        <svg
-                          width='14'
-                          height='14'
-                          viewBox='0 0 24 24'
-                          fill='none'
-                          stroke='currentColor'
-                          stroke-width='2.2'
-                          stroke-linecap='round'
-                          stroke-linejoin='round'
-                          aria-hidden='true'
+                        <Icon
+                          name='caret-up'
+                          weight='fill'
+                          size={12}
+                        />
+                        <span>{initialThread.votes}</span>
+                      </button>
+                      {initialThread.reactions.map((react) => (
+                        <button
+                          type='button'
+                          class='fr-act-react'
+                          data-action='toggle-op-reaction'
+                          data-emoji={react.emoji}
+                          aria-pressed={react.active ? 'true' : 'false'}
                         >
-                          <path d='m18 15-6-6-6 6' />
-                        </svg>
-                        <span>214</span>
-                      </button>
+                          {react.emoji} <span>{react.count}</span>
+                        </button>
+                      ))}
                       <button
                         type='button'
-                        class='react-btn'
-                        aria-pressed='true'
+                        class='fr-act-icon'
+                        data-action='open-react-picker'
+                        data-target-op='true'
+                        aria-label='Add reaction'
+                        title='Add reaction'
                       >
-                        ☕ <span>41</span>
+                        <Icon
+                          name='smiley'
+                          size={14}
+                        />
                       </button>
                       <button
                         type='button'
-                        class='react-btn'
-                        aria-pressed='false'
-                      >
-                        ✨ <span>26</span>
-                      </button>
-                      <button
-                        type='button'
-                        class='plain-act'
+                        class='fr-act-plain'
                         data-action='reply-top'
                       >
                         Reply
@@ -730,582 +1095,189 @@ export function ForumView() {
                 </div>
               </article>
 
-              <div class='replies-divider'>
-                <span id='replies-label'>5 replies</span>
-                <span
-                  class='rd-line'
-                  aria-hidden='true'
-                />
-                <div class='rd-sort'>
+              <div id='fr-poll-mount' />
+
+              <div
+                class='fr-solution-summary'
+                id='fr-solution-summary'
+                hidden={!solution || !solutionAuthor}
+              >
+                <div class='fr-sol-head'>
+                  <span class='fr-sol-label'>
+                    <Icon
+                      name='check-circle'
+                      weight='fill'
+                      size={13}
+                    />
+                    Accepted answer
+                    {solutionAuthor ? ` · ${solutionAuthor.name}` : ''}
+                  </span>
                   <button
                     type='button'
-                    class='sort-chip'
-                    data-action='collapse-all'
+                    class='fr-sol-jump'
+                    data-action='jump-solution'
+                  >
+                    Jump to reply
+                    <Icon
+                      name='arrow-right'
+                      size={12}
+                    />
+                  </button>
+                </div>
+                <p id='fr-sol-excerpt'>
+                  {solution?.paragraphs[0] ?? ''}
+                </p>
+              </div>
+
+              <div class='fr-replies-bar'>
+                <span
+                  class='fr-replies-label'
+                  id='fr-replies-label'
+                >
+                  {totalReplies} {totalReplies === 1 ? 'reply' : 'replies'}
+                </span>
+                <span
+                  class='fr-replies-line'
+                  aria-hidden='true'
+                />
+                <div class='fr-reply-sorts'>
+                  <button
+                    type='button'
+                    class='fr-sort-chip'
+                    id='fr-collapse-all'
                   >
                     Collapse all
                   </button>
                   <button
                     type='button'
-                    class='sort-chip'
-                    data-sort='oldest'
+                    class='fr-sort-chip'
+                    data-reply-sort='oldest'
                     data-active='true'
                   >
                     Oldest
                   </button>
                   <button
                     type='button'
-                    class='sort-chip'
-                    data-sort='newest'
+                    class='fr-sort-chip'
+                    data-reply-sort='newest'
                   >
                     Newest
+                  </button>
+                  <button
+                    type='button'
+                    class='fr-sort-chip'
+                    data-reply-sort='top'
+                  >
+                    Top
                   </button>
                 </div>
               </div>
 
               <div
-                class='replies-container'
-                id='replies-container'
+                class='fr-replies-container'
+                id='fr-replies-container'
               >
-                <article
-                  class='comment-node is-solution'
-                  id='accepted-solution'
-                  data-collapsed='false'
-                >
-                  <div class='comment-row'>
-                    <div class='comment-gutter'>
-                      <div class='av-wrap'>
-                        <img
-                          src={MEMBERS.hana.avatar}
-                          alt={MEMBERS.hana.name}
-                          class='avatar is-illus'
-                        />
-                        <span
-                          class='dot-online'
-                          aria-hidden='true'
-                        />
-                      </div>
-                    </div>
-
-                    <div class='comment-body'>
-                      <div class='post-byline'>
-                        <strong>{MEMBERS.hana.name}</strong>
-                        <span class='handle'>
-                          {MEMBERS.hana.handle}
-                        </span>
-                        <time>10:42 AM</time>
-                        <span class='accepted-flag'>
-                          <svg
-                            width='11'
-                            height='11'
-                            viewBox='0 0 24 24'
-                            fill='none'
-                            stroke='currentColor'
-                            stroke-width='2.8'
-                            stroke-linecap='round'
-                            stroke-linejoin='round'
-                            aria-hidden='true'
-                          >
-                            <path d='m5 12 5 5L20 7' />
-                          </svg>
-                          Accepted answer
-                        </span>
-                      </div>
-
-                      <div class='post-prose'>
-                        <p>
-                          Drop background film grain and keep
-                          saturation low on dark surfaces. Your eye
-                          reads clean luminance steps instantly — and
-                          the moment you put warm cream ink on deep
-                          roasted charcoal instead of pure white on
-                          gray, night reading stops feeling clinical.
-                        </p>
-                      </div>
-
-                      <div class='post-actions'>
-                        <button
-                          type='button'
-                          class='vote-btn'
-                          data-action='upvote'
-                          aria-pressed='false'
-                        >
-                          <svg
-                            width='14'
-                            height='14'
-                            viewBox='0 0 24 24'
-                            fill='none'
-                            stroke='currentColor'
-                            stroke-width='2.2'
-                            stroke-linecap='round'
-                            stroke-linejoin='round'
-                            aria-hidden='true'
-                          >
-                            <path d='m18 15-6-6-6 6' />
-                          </svg>
-                          <span>86</span>
-                        </button>
-                        <button
-                          type='button'
-                          class='plain-act'
-                          data-action='inline-reply'
-                        >
-                          Reply
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-
-                <article
-                  class='comment-node has-children'
-                  data-collapsed='false'
-                >
-                  <div class='comment-row'>
-                    <div class='comment-gutter'>
-                      <div class='av-wrap'>
-                        <img
-                          src={MEMBERS.daniel.avatar}
-                          alt={MEMBERS.daniel.name}
-                          class='avatar'
-                        />
-                        <span
-                          class='dot-online'
-                          aria-hidden='true'
-                        />
-                      </div>
-                      <button
-                        type='button'
-                        class='spine-btn'
-                        data-action='toggle-collapse'
-                        aria-label='Toggle thread by Daniel Okafor'
-                        title='Click line to fold'
-                      >
-                        <CollapseGlyph />
-                        <span
-                          class='spine-segment'
-                          aria-hidden='true'
-                        />
-                      </button>
-                    </div>
-
-                    <div class='comment-body'>
-                      <div class='post-byline'>
-                        <strong>{MEMBERS.daniel.name}</strong>
-                        <span class='role-tag subtle'>
-                          Maintainer
-                        </span>
-                        <span class='handle'>
-                          {MEMBERS.daniel.handle}
-                        </span>
-                        <time>11:04 AM</time>
-                      </div>
-
-                      <div class='post-prose'>
-                        <p>
-                          Clean reply guide lines help just as much as
-                          color choice. Letting each non-last sibling
-                          draw its own tangent trunk removes
-                          overlapping alpha seams and works
-                          identically on OLED and Pure White:
-                        </p>
-                        <div class='code-wrap'>
-                          <div class='code-top'>
-                            <span>thread-lines.css</span>
-                            <button
-                              type='button'
-                              class='copy-code-btn'
-                            >
-                              Copy
-                            </button>
-                          </div>
-                          <pre>
-                            <code data-lang='css'>{DANIEL_CODE}</code>
-                          </pre>
-                        </div>
-                      </div>
-
-                      <div class='post-actions'>
-                        <button
-                          type='button'
-                          class='vote-btn'
-                          data-action='upvote'
-                          aria-pressed='false'
-                        >
-                          <svg
-                            width='14'
-                            height='14'
-                            viewBox='0 0 24 24'
-                            fill='none'
-                            stroke='currentColor'
-                            stroke-width='2.2'
-                            stroke-linecap='round'
-                            stroke-linejoin='round'
-                            aria-hidden='true'
-                          >
-                            <path d='m18 15-6-6-6 6' />
-                          </svg>
-                          <span>38</span>
-                        </button>
-                        <button
-                          type='button'
-                          class='react-btn'
-                          aria-pressed='false'
-                        >
-                          ☕ <span>14</span>
-                        </button>
-                        <button
-                          type='button'
-                          class='plain-act'
-                          data-action='inline-reply'
-                        >
-                          Reply
-                        </button>
-                        <button
-                          type='button'
-                          class='collapse-inline'
-                          data-action='toggle-collapse'
-                        >
-                          Hide 3 replies
-                        </button>
-                      </div>
-
-                      <button
-                        type='button'
-                        class='collapsed-stub'
-                        data-action='toggle-collapse'
-                      >
-                        <span
-                          class='stub-icon'
-                          aria-hidden='true'
-                        >
-                          +
-                        </span>
-                        <span class='stub-text'>Show 3 replies</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class='children-collapse'>
-                    <div class='children-clip'>
-                      <div class='comment-children'>
-                        <article
-                          class='comment-node has-children is-child'
-                          data-collapsed='false'
-                        >
-                          <button
-                            type='button'
-                            class='branch-elbow'
-                            data-action='toggle-collapse'
-                            aria-label='Collapse parent branch'
-                          />
-                          <button
-                            type='button'
-                            class='sibling-trunk'
-                            data-action='toggle-collapse'
-                            aria-label='Collapse parent branch'
-                          />
-
-                          <div class='comment-row'>
-                            <div class='comment-gutter'>
-                              <div class='av-wrap'>
-                                <img
-                                  src={MEMBERS.tomas.avatar}
-                                  alt={MEMBERS.tomas.name}
-                                  class='avatar sm is-illus'
-                                />
-                                <span
-                                  class='dot-online sm'
-                                  aria-hidden='true'
-                                />
-                              </div>
-                              <button
-                                type='button'
-                                class='spine-btn'
-                                data-action='toggle-collapse'
-                                aria-label='Toggle thread by Tomas Lind'
-                                title='Click line to fold'
-                              >
-                                <CollapseGlyph />
-                                <span
-                                  class='spine-segment'
-                                  aria-hidden='true'
-                                />
-                              </button>
-                            </div>
-
-                            <div class='comment-body'>
-                              <div class='post-byline'>
-                                <strong>{MEMBERS.tomas.name}</strong>
-                                <span class='handle'>
-                                  {MEMBERS.tomas.handle}
-                                </span>
-                                <time>11:15 AM</time>
-                              </div>
-
-                              <div class='post-prose'>
-                                <p>
-                                  Giving every theme its own
-                                  calibrated code-well surface made
-                                  the biggest visual jump for me.
-                                  Light modes finally read like crisp
-                                  printed documentation instead of
-                                  dark boxes stuck onto white paper.
-                                </p>
-                              </div>
-
-                              <div class='post-actions'>
-                                <button
-                                  type='button'
-                                  class='vote-btn'
-                                  data-action='upvote'
-                                  aria-pressed='true'
-                                >
-                                  <svg
-                                    width='14'
-                                    height='14'
-                                    viewBox='0 0 24 24'
-                                    fill='none'
-                                    stroke='currentColor'
-                                    stroke-width='2.2'
-                                    stroke-linecap='round'
-                                    stroke-linejoin='round'
-                                    aria-hidden='true'
-                                  >
-                                    <path d='m18 15-6-6-6 6' />
-                                  </svg>
-                                  <span>22</span>
-                                </button>
-                                <button
-                                  type='button'
-                                  class='plain-act'
-                                  data-action='inline-reply'
-                                >
-                                  Reply
-                                </button>
-                                <button
-                                  type='button'
-                                  class='collapse-inline'
-                                  data-action='toggle-collapse'
-                                >
-                                  Hide 1 reply
-                                </button>
-                              </div>
-
-                              <button
-                                type='button'
-                                class='collapsed-stub'
-                                data-action='toggle-collapse'
-                              >
-                                <span
-                                  class='stub-icon'
-                                  aria-hidden='true'
-                                >
-                                  +
-                                </span>
-                                <span class='stub-text'>
-                                  Show 1 reply
-                                </span>
-                              </button>
-                            </div>
-                          </div>
-
-                          <div class='children-collapse'>
-                            <div class='children-clip'>
-                              <div class='comment-children'>
-                                <article
-                                  class='comment-node is-child'
-                                  data-collapsed='false'
-                                >
-                                  <button
-                                    type='button'
-                                    class='branch-elbow'
-                                    data-action='toggle-collapse'
-                                    aria-label='Collapse parent branch'
-                                  />
-                                  <button
-                                    type='button'
-                                    class='sibling-trunk'
-                                    data-action='toggle-collapse'
-                                    aria-label='Collapse parent branch'
-                                  />
-
-                                  <div class='comment-row'>
-                                    <div class='comment-gutter'>
-                                      <img
-                                        src={MEMBERS.maya.avatar}
-                                        alt={MEMBERS.maya.name}
-                                        class='avatar sm'
-                                      />
-                                    </div>
-
-                                    <div class='comment-body'>
-                                      <div class='post-byline'>
-                                        <strong>
-                                          {MEMBERS.maya.name}
-                                        </strong>
-                                        <span class='role-tag'>
-                                          Author
-                                        </span>
-                                        <span class='handle'>
-                                          {MEMBERS.maya.handle}
-                                        </span>
-                                        <time>11:21 AM</time>
-                                      </div>
-
-                                      <div class='post-prose'>
-                                        <p>
-                                          Agreed — and trimming the
-                                          theme list down to eight
-                                          carefully dialed options
-                                          beats fourteen muddy ones.
-                                        </p>
-                                      </div>
-
-                                      <div class='post-actions'>
-                                        <button
-                                          type='button'
-                                          class='vote-btn'
-                                          data-action='upvote'
-                                          aria-pressed='false'
-                                        >
-                                          <svg
-                                            width='14'
-                                            height='14'
-                                            viewBox='0 0 24 24'
-                                            fill='none'
-                                            stroke='currentColor'
-                                            stroke-width='2.2'
-                                            stroke-linecap='round'
-                                            stroke-linejoin='round'
-                                            aria-hidden='true'
-                                          >
-                                            <path d='m18 15-6-6-6 6' />
-                                          </svg>
-                                          <span>15</span>
-                                        </button>
-                                        <button
-                                          type='button'
-                                          class='plain-act'
-                                          data-action='inline-reply'
-                                        >
-                                          Reply
-                                        </button>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </article>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-
-                        <article
-                          class='comment-node is-child'
-                          data-collapsed='false'
-                        >
-                          <button
-                            type='button'
-                            class='branch-elbow'
-                            data-action='toggle-collapse'
-                            aria-label='Collapse parent branch'
-                          />
-                          <button
-                            type='button'
-                            class='sibling-trunk'
-                            data-action='toggle-collapse'
-                            aria-label='Collapse parent branch'
-                          />
-
-                          <div class='comment-row'>
-                            <div class='comment-gutter'>
-                              <img
-                                src={MEMBERS.claire.avatar}
-                                alt={MEMBERS.claire.name}
-                                class='avatar sm'
-                              />
-                            </div>
-
-                            <div class='comment-body'>
-                              <div class='post-byline'>
-                                <strong>{MEMBERS.claire.name}</strong>
-                                <span class='handle'>
-                                  {MEMBERS.claire.handle}
-                                </span>
-                                <time>11:28 AM</time>
-                              </div>
-
-                              <div class='post-prose'>
-                                <p>
-                                  <strong>Cream</strong> during the
-                                  morning and{' '}
-                                  <strong>Espresso</strong> at night
-                                  is honestly the cleanest pairing I
-                                  have worked in all year.
-                                </p>
-                              </div>
-
-                              <div class='post-actions'>
-                                <button
-                                  type='button'
-                                  class='vote-btn'
-                                  data-action='upvote'
-                                  aria-pressed='false'
-                                >
-                                  <svg
-                                    width='14'
-                                    height='14'
-                                    viewBox='0 0 24 24'
-                                    fill='none'
-                                    stroke='currentColor'
-                                    stroke-width='2.2'
-                                    stroke-linecap='round'
-                                    stroke-linejoin='round'
-                                    aria-hidden='true'
-                                  >
-                                    <path d='m18 15-6-6-6 6' />
-                                  </svg>
-                                  <span>27</span>
-                                </button>
-                                <button
-                                  type='button'
-                                  class='plain-act'
-                                  data-action='inline-reply'
-                                >
-                                  Reply
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                      </div>
-                    </div>
-                  </div>
-                </article>
+                {initialThread.replies.map((reply) => (
+                  <ReplyNode
+                    reply={reply}
+                    opAuthorId={initialThread.authorId}
+                    isChild={false}
+                  />
+                ))}
               </div>
 
               <section
-                class='composer'
-                id='composer'
-                aria-label='Post a reply'
+                class='fr-composer'
+                id='fr-composer'
+                aria-label='Write a reply'
               >
-                <div class='comp-top'>
-                  <div class='comp-who'>
+                <div
+                  class='fr-quote-banner'
+                  id='fr-quote-banner'
+                  hidden
+                >
+                  <Icon
+                    name='quotes'
+                    size={13}
+                  />
+                  <span id='fr-quote-label'>Quoting</span>
+                  <button
+                    type='button'
+                    class='fr-quote-dismiss'
+                    id='fr-quote-dismiss'
+                    aria-label='Remove quote'
+                  >
+                    <Icon
+                      name='x'
+                      size={12}
+                    />
+                  </button>
+                </div>
+
+                <div class='fr-comp-top'>
+                  <div class='fr-comp-who'>
                     <img
-                      src={MEMBERS.nina.avatar}
-                      alt={MEMBERS.nina.name}
-                      class='avatar xs'
+                      src={MEMBERS[CURRENT_USER_ID].avatar}
+                      alt={MEMBERS[CURRENT_USER_ID].name}
+                      class='fr-avatar xs'
                     />
                     <span>
-                      Reply as <strong>Nina Alvarez</strong>
+                      Reply as <strong>{MEMBERS[CURRENT_USER_ID].name}</strong>
                     </span>
                   </div>
+
+                  <div class='fr-comp-tools'>
+                    <button
+                      type='button'
+                      class='fr-tool-btn'
+                      data-md-wrap='**'
+                      title='Bold'
+                      aria-label='Bold'
+                    >
+                      B
+                    </button>
+                    <button
+                      type='button'
+                      class='fr-tool-btn is-italic'
+                      data-md-wrap='*'
+                      title='Italic'
+                      aria-label='Italic'
+                    >
+                      I
+                    </button>
+                    <button
+                      type='button'
+                      class='fr-tool-btn'
+                      data-md-wrap='`'
+                      title='Inline code'
+                      aria-label='Inline code'
+                    >
+                      <Icon
+                        name='code'
+                        size={13}
+                      />
+                    </button>
+                    <button
+                      type='button'
+                      class='fr-tool-btn'
+                      data-md-prefix='> '
+                      title='Blockquote'
+                      aria-label='Blockquote'
+                    >
+                      <Icon
+                        name='quotes'
+                        size={13}
+                      />
+                    </button>
+                  </div>
+
                   <div
-                    class='comp-tabs'
+                    class='fr-comp-tabs'
                     role='tablist'
                   >
                     <button
                       type='button'
-                      class='ct-btn'
+                      class='fr-ct-btn'
                       data-comp-mode='write'
                       data-active='true'
                     >
@@ -1313,7 +1285,7 @@ export function ForumView() {
                     </button>
                     <button
                       type='button'
-                      class='ct-btn'
+                      class='fr-ct-btn'
                       data-comp-mode='preview'
                     >
                       Preview
@@ -1321,26 +1293,34 @@ export function ForumView() {
                   </div>
                 </div>
 
-                <textarea
-                  id='reply-input'
-                  rows={4}
-                  placeholder='Write a reply… supports **bold**, *italic*, `code`, and > quotes'
-                  aria-label='Reply text'
-                />
+                <div class='fr-comp-field'>
+                  <textarea
+                    id='fr-reply-input'
+                    rows={4}
+                    placeholder='Add to the discussion… type @ to mention, # to link a thread, or markdown.'
+                    aria-label='Reply text'
+                  />
+                  <div
+                    class='fr-autocomplete'
+                    id='fr-reply-ac'
+                    hidden
+                  />
+                </div>
+
                 <div
-                  class='reply-preview post-prose'
-                  id='reply-preview'
+                  class='fr-reply-preview fr-prose'
+                  id='fr-reply-preview'
                   hidden
                 />
 
-                <footer class='comp-foot'>
-                  <span class='comp-hint'>
-                    Ctrl/Cmd + Enter to post
+                <footer class='fr-comp-foot'>
+                  <span class='fr-comp-hint'>
+                    Ctrl/Cmd + Enter to post · @mention · #thread
                   </span>
                   <button
                     type='button'
-                    class='post-submit'
-                    id='post-reply-btn'
+                    class='fr-submit-btn'
+                    id='fr-post-reply'
                   >
                     Post reply
                   </button>
@@ -1350,115 +1330,364 @@ export function ForumView() {
           </div>
         </main>
 
+        <aside
+          class='fr-context-pane'
+          id='fr-context-pane'
+          aria-label='Thread context'
+        >
+          <header class='fr-ctx-head'>
+            <span id='fr-ctx-title'>Thread context</span>
+            <button
+              type='button'
+              class='fr-drawer-close'
+              data-action='close-context'
+              aria-label='Close context panel'
+            >
+              <Icon
+                name='x'
+                size={16}
+              />
+            </button>
+          </header>
+
+          <div
+            class='fr-ctx-body'
+            id='fr-ctx-overview'
+          >
+            <section class='fr-ctx-section'>
+              <div class='fr-ctx-label-row'>
+                <h3>Outline</h3>
+              </div>
+              <nav
+                class='fr-outline'
+                id='fr-outline'
+                aria-label='Thread sections'
+              >
+                <button
+                  type='button'
+                  class='fr-outline-btn'
+                  data-jump-anchor='fr-thread-head'
+                >
+                  Original post
+                </button>
+                {solution ? (
+                  <button
+                    type='button'
+                    class='fr-outline-btn is-solved'
+                    data-jump-anchor='accepted-solution'
+                  >
+                    Accepted answer
+                  </button>
+                ) : null}
+                <button
+                  type='button'
+                  class='fr-outline-btn'
+                  data-jump-anchor='fr-replies-container'
+                >
+                  Replies ({totalReplies})
+                </button>
+                <button
+                  type='button'
+                  class='fr-outline-btn'
+                  data-jump-anchor='fr-composer'
+                >
+                  Write reply
+                </button>
+              </nav>
+            </section>
+
+            <section class='fr-ctx-section'>
+              <div class='fr-ctx-label-row'>
+                <h3>Participants</h3>
+                <span class='fr-ctx-count'>{participants.length}</span>
+              </div>
+              <div
+                class='fr-participants'
+                id='fr-participants'
+              >
+                {participants.map(({ member, count }) => (
+                  <button
+                    type='button'
+                    class='fr-participant-row'
+                    data-open-member={member.id}
+                  >
+                    <img
+                      src={member.avatar}
+                      alt={member.name}
+                      class={
+                        member.illustrated
+                          ? 'fr-avatar sm is-illus'
+                          : 'fr-avatar sm'
+                      }
+                    />
+                    <span class='fr-p-copy'>
+                      <strong>{member.name}</strong>
+                      <span>{member.role ?? member.handle}</span>
+                    </span>
+                    <span class='fr-p-count'>{count}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section class='fr-ctx-section'>
+              <div class='fr-ctx-label-row'>
+                <h3>Related threads</h3>
+              </div>
+              <div
+                class='fr-related'
+                id='fr-related'
+              >
+                {initialThread.relatedIds.map((rid) => {
+                  const target = INITIAL_THREADS.find((t) => t.id === rid)
+                  if (!target) {
+                    return null
+                  }
+                  return (
+                    <button
+                      type='button'
+                      class='fr-related-row'
+                      data-open-thread={target.id}
+                    >
+                      <span class='fr-rel-num'>{target.num}</span>
+                      <span class='fr-rel-title'>{target.title}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+
+            <section class='fr-ctx-section'>
+              <div class='fr-ctx-label-row'>
+                <h3>Topics</h3>
+              </div>
+              <div
+                class='fr-tags'
+                id='fr-ctx-tags'
+              >
+                {initialThread.tags.map((tag) => (
+                  <button
+                    type='button'
+                    class='fr-tag-chip'
+                    data-filter-tag={tag}
+                  >
+                    #{tag}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <p class='fr-ctx-tip'>
+              Press <code>F</code> for focus mode, <code>H</code> for
+              answer, <code>↑/↓</code> to step threads, or <code>⌘K</code>{' '}
+              for commands.
+            </p>
+          </div>
+
+          <div
+            class='fr-ctx-body'
+            id='fr-ctx-profile'
+            hidden
+          />
+        </aside>
+
         <div
-          class='modal-backdrop'
-          id='new-thread-modal'
+          class='fr-popover'
+          id='fr-react-popover'
+          hidden
+          role='menu'
+          aria-label='Pick a reaction'
+        >
+          {REACTION_CHOICES.map((emoji) => (
+            <button
+              type='button'
+              class='fr-emoji-opt'
+              data-pick-emoji={emoji}
+              aria-label={`React with ${emoji}`}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+
+        <div
+          class='fr-alt-popover'
+          id='fr-alt-popover'
+          hidden
+          role='dialog'
+          aria-label='Image description'
+        >
+          <div class='fr-alt-head'>
+            <span>Image description</span>
+            <button
+              type='button'
+              id='fr-alt-close'
+              aria-label='Close description'
+            >
+              <Icon
+                name='x'
+                size={13}
+              />
+            </button>
+          </div>
+          <p id='fr-alt-text' />
+        </div>
+
+        <div
+          class='fr-modal-backdrop'
+          id='fr-new-thread-modal'
           hidden
           role='dialog'
           aria-modal='true'
-          aria-labelledby='nt-heading'
+          aria-labelledby='fr-nt-heading'
         >
           <form
-            class='nt-box'
-            id='new-thread-form'
+            class='fr-nt-box'
+            id='fr-new-thread-form'
           >
-            <div class='nt-head'>
-              <h3 id='nt-heading'>New thread</h3>
+            <div class='fr-nt-head'>
+              <h3 id='fr-nt-heading'>New thread</h3>
               <button
                 type='button'
-                class='nt-close'
+                class='fr-nt-close'
                 data-action='close-new-thread'
-                aria-label='Close'
+                aria-label='Close modal'
               >
-                ×
+                <Icon
+                  name='x'
+                  size={16}
+                />
               </button>
             </div>
 
-            <div class='nt-body'>
+            <div class='fr-nt-body'>
+              <div class='fr-nt-row'>
+                <label class='fr-nt-field'>
+                  <span>Channel</span>
+                  <select id='fr-nt-channel'>
+                    {CHANNELS.filter((c) => c.id !== 'all').map((c) => (
+                      <option value={c.id}>{c.label}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label class='fr-nt-field'>
+                  <span>Format</span>
+                  <select id='fr-nt-kind'>
+                    <option value='discussion'>Discussion</option>
+                    <option value='question'>Question</option>
+                    <option value='rfc'>RFC</option>
+                  </select>
+                </label>
+              </div>
+
               <input
-                id='nt-title'
+                id='fr-nt-title'
                 type='text'
                 placeholder='Clear, specific title…'
                 required
               />
+
               <textarea
-                id='nt-body'
+                id='fr-nt-body'
                 rows={5}
-                placeholder='Write your message… supports **bold**, `code`, and > quotes'
+                placeholder='Write your post… supports **bold**, `code`, @mentions, and #1496 thread links.'
                 required
               />
+
+              <div class='fr-nt-code-toggle'>
+                <button
+                  type='button'
+                  class='fr-nt-add-code'
+                  id='fr-nt-add-code'
+                >
+                  <Icon
+                    name='code'
+                    size={13}
+                  />
+                  Attach code snippet
+                </button>
+              </div>
+
+              <div
+                class='fr-nt-code-fields'
+                id='fr-nt-code-fields'
+                hidden
+              >
+                <input
+                  id='fr-nt-code-file'
+                  type='text'
+                  placeholder='filename.css'
+                />
+                <textarea
+                  id='fr-nt-code-body'
+                  rows={4}
+                  placeholder='Paste snippet here…'
+                />
+              </div>
             </div>
 
-            <div class='nt-foot'>
+            <div class='fr-nt-foot'>
               <button
                 type='button'
-                class='nt-cancel'
+                class='fr-nt-cancel'
                 data-action='close-new-thread'
               >
                 Cancel
               </button>
               <button
                 type='submit'
-                class='nt-submit'
+                class='fr-submit-btn'
               >
-                Publish
+                Publish thread
               </button>
             </div>
           </form>
         </div>
 
         <div
-          class='drawer-scrim'
-          id='drawer-scrim'
+          class='fr-drawer-scrim'
+          id='fr-drawer-scrim'
           hidden
         />
 
         <div
-          class='palette-backdrop'
-          id='palette'
+          class='fr-palette-backdrop'
+          id='fr-palette'
           hidden
           role='dialog'
           aria-modal='true'
           aria-label='Command palette'
         >
-          <div class='palette-box'>
-            <div class='pal-input-row'>
-              <svg
-                width='16'
-                height='16'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='1.85'
-                stroke-linecap='round'
-                aria-hidden='true'
-              >
-                <circle
-                  cx='11'
-                  cy='11'
-                  r='7.5'
-                />
-                <path d='m20.5 20.5-4.1-4.1' />
-              </svg>
+          <div class='fr-palette-box'>
+            <div class='fr-pal-input-row'>
+              <Icon
+                name='magnifying-glass'
+                size={15}
+              />
               <input
-                id='palette-input'
+                id='fr-palette-input'
                 type='text'
-                placeholder='Jump to thread, action, or music…'
+                placeholder='Jump to thread, channel, action, or audio…'
                 aria-label='Command search'
               />
               <kbd>ESC</kbd>
             </div>
             <div
-              class='pal-list'
-              id='palette-list'
+              class='fr-pal-list'
+              id='fr-palette-list'
             />
           </div>
         </div>
+
+        <div
+          id='forum-payload'
+          hidden
+          data-json={serializeInitialData()}
+        />
       </div>
     </Window>
   )
 }
-
-export const route = '/forum'
 
 export default ForumView
