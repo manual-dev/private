@@ -180,16 +180,27 @@ function syncSavedUI(): void {
 
     del.type = 'button'
     del.textContent = '×'
+    del.dataset.removeSaved = id
     del.setAttribute('aria-label', 'Remove bookmark')
-    del.onclick = () => {
-      savedIds.delete(id)
-      saveArray(SAVED_KEY, savedIds)
-      syncSavedUI()
-      showShellToast('Removed bookmark')
-    }
     card.append(link, del)
     savedList.appendChild(card)
   }
+}
+
+export function onSavedListClick(event: Event): void {
+  const btn = (event.target as Element | null)?.closest<HTMLElement>(
+    '[data-remove-saved]'
+  )
+  const id = btn?.dataset.removeSaved
+
+  if (!id) {
+    return
+  }
+
+  savedIds.delete(id)
+  saveArray(SAVED_KEY, savedIds)
+  syncSavedUI()
+  showShellToast('Removed bookmark')
 }
 
 function syncCatchupUI(): void {
@@ -417,13 +428,7 @@ export function onMemberClick(event: Event): void {
 
     copy.type = 'button'
     copy.textContent = 'Copy handle'
-    copy.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(m.handle || '')
-      } catch {}
-
-      showShellToast(`Copied ${m.handle || ''}`)
-    }
+    copy.dataset.copyHandle = m.handle || ''
     foot.append(tag, copy)
     memberPop.append(top, p, foot)
 
@@ -433,6 +438,24 @@ export function onMemberClick(event: Event): void {
     memberPop.style.top = `${r.bottom + 8 + 160 > window.innerHeight ? Math.max(12, r.top - 165) : r.bottom + 8}px`
     memberPop.hidden = false
   } catch {}
+}
+
+export async function onMemberPopClick(event: Event): Promise<void> {
+  const btn = (event.target as Element | null)?.closest<HTMLElement>(
+    '[data-copy-handle]'
+  )
+
+  if (!btn) {
+    return
+  }
+
+  const handle = btn.dataset.copyHandle || ''
+
+  try {
+    await navigator.clipboard.writeText(handle)
+  } catch {}
+
+  showShellToast(`Copied ${handle}`)
 }
 
 savedIds = loadArray(SAVED_KEY, ['p-news-1', 'p-blog-1'])

@@ -369,7 +369,6 @@ function renderSidebar(rt: WikiRuntime): void {
     parts.length > 0
       ? parts.join('')
       : `<p class='wk-empty-note' style='padding:8px'>No matching pages.</p>`
-  wireWikiDynamic(treeEl)
 }
 
 function renderTopbar(rt: WikiRuntime): void {
@@ -467,7 +466,6 @@ function renderHome(rt: WikiRuntime): void {
       `<button type='button' class='wk-health-btn is-draft' data-filter-status='draft'><strong>${health.draft}</strong> draft</button>` +
       `<span aria-hidden='true'>·</span>` +
       `<button type='button' class='wk-health-btn' data-set-view='graph'><strong>${health.orphans}</strong> unlinked</button>`
-    wireWikiDynamic(stripEl)
   }
 
   const contentEl = el(rt, 'wk-home-content')
@@ -506,7 +504,6 @@ function renderHome(rt: WikiRuntime): void {
       `</div>` +
       `<div class='wk-review-list'>${rows}</div>` +
       `</section>`
-    wireWikiDynamic(contentEl)
     return
   }
 
@@ -584,7 +581,6 @@ function renderHome(rt: WikiRuntime): void {
     `</div></section>`
 
   contentEl.innerHTML = `${staleHtml}${pinnedHtml}${spacesHtml}`
-  wireWikiDynamic(contentEl)
 }
 
 function renderAside(rt: WikiRuntime): void {
@@ -612,7 +608,6 @@ function renderAside(rt: WikiRuntime): void {
         )
       })
       .join('')
-    wireWikiDynamic(recentEl)
   }
 
   const page = getActivePage(rt)
@@ -673,7 +668,6 @@ function renderAside(rt: WikiRuntime): void {
             )
             .join('')
         : `<p class='wk-empty-note'>No section headings yet.</p>`
-    wireWikiDynamic(tocEl)
   }
 
   const infoEl = el(rt, 'wk-doc-info')
@@ -699,7 +693,6 @@ function renderAside(rt: WikiRuntime): void {
       `<option value='draft'${page.status === 'draft' ? ' selected' : ''}>Draft</option>` +
       `</select></div>` +
       `</div>`
-    wireWikiDynamic(infoEl)
   }
 
   const verifyBtn = el<HTMLButtonElement>(rt, 'wk-verify-btn')
@@ -797,7 +790,6 @@ function renderAside(rt: WikiRuntime): void {
       `</section>`
 
     asideLinks.innerHTML = `${incomingHtml}${outgoingHtml}${mentionsHtml}`
-    wireWikiDynamic(asideLinks)
   }
 }
 
@@ -878,7 +870,6 @@ function renderReader(rt: WikiRuntime): void {
       : ''
 
   mount.innerHTML = `${staleBanner}${bannerHtml}${headerHtml}${proseHtml}${backlinksHtml}${pagerHtml}`
-  wireWikiDynamic(mount)
   updateScrollSpy(rt)
 }
 
@@ -1058,7 +1049,6 @@ function updateSuggest(rt: WikiRuntime): void {
         `<strong>${esc(p.title)}</strong><small>${esc(p.folder)}</small></button>`
     )
     .join('')
-  wireWikiDynamic(box)
   box.hidden = false
 }
 
@@ -1279,47 +1269,73 @@ function renderGraph(rt: WikiRuntime): void {
     nodeEls.push(g)
   }
   svg.append(nodeGroup)
+}
 
-  const setHighlight = (focusId: string | null): void => {
-    if (!focusId) {
-      for (const l of edgeEls) {
-        l.classList.remove('is-dim', 'is-hi')
-      }
-      for (const g of nodeEls) g.classList.remove('is-dim')
-      return
-    }
-    const connected = new Set([focusId])
-    for (const l of edgeEls) {
-      const hit =
-        l.dataset.source === focusId || l.dataset.target === focusId
-      l.classList.toggle('is-hi', hit)
-      l.classList.toggle('is-dim', !hit)
-      if (hit) {
-        if (l.dataset.source) connected.add(l.dataset.source)
-        if (l.dataset.target) connected.add(l.dataset.target)
-      }
-    }
-    for (const g of nodeEls) {
-      g.classList.toggle(
-        'is-dim',
-        !connected.has(g.dataset.nodeId ?? '')
-      )
+function setGraphHighlight(svg: Element, focusId: string | null): void {
+  const edgeEls = svg.querySelectorAll<SVGLineElement>('.wk-g-edge')
+  const nodeEls = svg.querySelectorAll<SVGGElement>('.wk-g-node')
+  if (!focusId) {
+    for (const l of edgeEls) l.classList.remove('is-dim', 'is-hi')
+    for (const g of nodeEls) g.classList.remove('is-dim')
+    return
+  }
+  const connected = new Set([focusId])
+  for (const l of edgeEls) {
+    const hit =
+      l.dataset.source === focusId || l.dataset.target === focusId
+    l.classList.toggle('is-hi', hit)
+    l.classList.toggle('is-dim', !hit)
+    if (hit) {
+      if (l.dataset.source) connected.add(l.dataset.source)
+      if (l.dataset.target) connected.add(l.dataset.target)
     }
   }
-
   for (const g of nodeEls) {
-    const id = g.dataset.nodeId ?? ''
-    g.onmouseenter = () => setHighlight(id)
-    g.onmouseleave = () => setHighlight(null)
-    g.onfocus = () => setHighlight(id)
-    g.onblur = () => setHighlight(null)
-    g.onclick = () => openPage(rt, id, 'read')
-    g.onkeydown = (ev) => {
-      if (ev.key === 'Enter' || ev.key === ' ') {
-        ev.preventDefault()
-        openPage(rt, id, 'read')
-      }
-    }
+    g.classList.toggle(
+      'is-dim',
+      !connected.has(g.dataset.nodeId ?? '')
+    )
+  }
+}
+
+export function onGraphOver(ev: Event): void {
+  const svg = ev.currentTarget as Element | null
+  const node = (ev.target as Element | null)?.closest<SVGGElement>(
+    '.wk-g-node'
+  )
+  if (svg && node?.dataset.nodeId) {
+    setGraphHighlight(svg, node.dataset.nodeId)
+  }
+}
+
+export function onGraphOut(ev: Event): void {
+  const svg = ev.currentTarget as Element | null
+  const related = (ev as MouseEvent).relatedTarget as Element | null
+  if (svg && !related?.closest('.wk-g-node')) {
+    setGraphHighlight(svg, null)
+  }
+}
+
+export function onGraphClick(ev: Event): void {
+  const rt = activeWiki
+  const node = (ev.target as Element | null)?.closest<SVGGElement>(
+    '.wk-g-node'
+  )
+  if (rt && node?.dataset.nodeId) {
+    openPage(rt, node.dataset.nodeId, 'read')
+  }
+}
+
+export function onGraphKeydown(ev: Event): void {
+  const kev = ev as KeyboardEvent
+  if (kev.key !== 'Enter' && kev.key !== ' ') return
+  const rt = activeWiki
+  const node = (ev.target as Element | null)?.closest<SVGGElement>(
+    '.wk-g-node'
+  )
+  if (rt && node?.dataset.nodeId) {
+    kev.preventDefault()
+    openPage(rt, node.dataset.nodeId, 'read')
   }
 }
 
@@ -1523,7 +1539,6 @@ function renderPaletteList(rt: WikiRuntime, query: string): void {
         `<span>${esc(entry.snippet)}</span></button>`
     )
     .join('')
-  wireWikiDynamic(listEl)
 }
 
 function openPalette(rt: WikiRuntime): void {
@@ -1655,56 +1670,6 @@ export function onQuickVerifyClick(ev: Event): void {
   }
 }
 
-function onCreateMissingClick(ev: Event): void {
-  const rt = activeWiki
-  const label = (ev.currentTarget as HTMLElement | null)?.dataset
-    .createMissing
-  if (rt && label) {
-    openNewPageModal(rt, label)
-  }
-}
-
-function onLinkMentionClick(ev: Event): void {
-  const rt = activeWiki
-  const id = (ev.currentTarget as HTMLElement | null)?.dataset
-    .linkMention
-  if (!rt || !id) {
-    return
-  }
-  const page = getActivePage(rt)
-  const src = rt.state.pages.find((p) => p.id === id)
-  if (page && src) {
-    const updated = linkFirstUnlinkedMention(src.body, page.title)
-    if (updated) {
-      src.body = updated
-      src.updatedAt = todayIso()
-      saveState(rt)
-      renderAside(rt)
-      if (rt.view === 'read') {
-        renderReader(rt)
-      }
-      showToast(rt, `Linked from "${src.title}"`)
-    }
-  }
-}
-
-function onCopyCodeClick(ev: Event): void {
-  const rt = activeWiki
-  const btn = ev.currentTarget as HTMLElement | null
-  const id = btn?.dataset.copyCode
-  if (!rt || !btn || !id) {
-    return
-  }
-  const codeEl = rt.root.querySelector(`#wk-code-${id}`)
-  const text = codeEl?.textContent ?? ''
-  void navigator.clipboard?.writeText(text).catch(() => undefined)
-  const orig = btn.textContent
-  btn.textContent = 'Copied'
-  window.setTimeout(() => {
-    btn.textContent = orig ?? 'Copy'
-  }, 1200)
-}
-
 export function onAsideTabClick(ev: Event): void {
   const rt = activeWiki
   const tab = (ev.currentTarget as HTMLElement | null)?.dataset
@@ -1714,21 +1679,6 @@ export function onAsideTabClick(ev: Event): void {
   }
   rt.asideTab = tab
   renderAside(rt)
-}
-
-function onJumpHeadingClick(ev: Event): void {
-  const rt = activeWiki
-  const id = (ev.currentTarget as HTMLElement | null)?.dataset
-    .jumpHeading
-  if (!rt || !id) {
-    return
-  }
-  const scroller = el(rt, 'wk-view-read')
-  const heading = scroller?.querySelector<HTMLElement>(`#${id}`)
-  if (heading) {
-    heading.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    closeMobileDrawers(rt)
-  }
 }
 
 export function onEditorPaneClick(ev: Event): void {
@@ -2296,153 +2246,159 @@ export function onReadScroll(): void {
   })
 }
 
-function onToggleTaskChange(ev: Event): void {
+export function onWikiClick(ev: Event): void {
   const rt = activeWiki
-  const target = ev.currentTarget as HTMLInputElement | null
-  if (!rt || !target) {
-    return
-  }
-  const page = getActivePage(rt)
-  if (!page) {
-    return
-  }
-  const idx = Number(target.dataset.toggleTask ?? -1)
-  if (idx < 0) {
-    return
-  }
-  page.body = toggleTaskInMarkdown(page.body, idx)
-  page.updatedAt = todayIso()
-  saveState(rt)
-  renderReader(rt)
-  renderAside(rt)
-}
+  const target = ev.target as Element | null
+  if (!rt || !target) return
 
-function onMetaFolderChange(ev: Event): void {
-  const rt = activeWiki
-  if (!rt) {
+  const openBtn = target.closest<HTMLElement>('[data-open-page]')
+  if (openBtn?.dataset.openPage) {
+    openPage(rt, openBtn.dataset.openPage, 'read')
     return
   }
-  const page = getActivePage(rt)
-  if (page) {
-    page.folder = (ev.currentTarget as HTMLSelectElement).value
-    page.updatedAt = todayIso()
+  const folderBtn = target.closest<HTMLElement>('[data-toggle-folder]')
+  if (folderBtn?.dataset.toggleFolder) {
+    const folder = folderBtn.dataset.toggleFolder
+    const idx = rt.state.collapsedFolders.indexOf(folder)
+    if (idx === -1) rt.state.collapsedFolders.push(folder)
+    else rt.state.collapsedFolders.splice(idx, 1)
     saveState(rt)
     renderSidebar(rt)
-    renderTopbar(rt)
-    showToast(rt, `Moved to ${page.folder}`)
-  }
-}
-
-function onMetaStatusChange(ev: Event): void {
-  const rt = activeWiki
-  if (!rt) {
     return
   }
-  const page = getActivePage(rt)
-  if (page) {
-    page.status = (ev.currentTarget as HTMLSelectElement)
-      .value as WikiStatus
-    page.updatedAt = todayIso()
-    saveState(rt)
-    syncView(rt, true)
-    showToast(rt, `Status set to ${STATUS_LABELS[page.status]}`)
+  const statusBtn = target.closest<HTMLElement>('[data-filter-status]')
+  if (statusBtn?.dataset.filterStatus) {
+    rt.homeStatusFilter = statusBtn.dataset.filterStatus as WikiStatus
+    renderHome(rt)
+    return
+  }
+  if (target.closest('[data-clear-home-filter]')) {
+    rt.homeStatusFilter = null
+    renderHome(rt)
+    return
+  }
+  const verifyBtn = target.closest<HTMLElement>('[data-quick-verify]')
+  if (verifyBtn?.dataset.quickVerify) {
+    const page = rt.state.pages.find(
+      (p) => p.id === verifyBtn.dataset.quickVerify
+    )
+    if (page) {
+      page.status = 'verified'
+      page.updatedAt = todayIso()
+      saveState(rt)
+      syncView(rt, true)
+      showToast(rt, `Marked "${page.title}" verified`)
+    }
+    return
+  }
+  const viewBtn = target.closest<HTMLElement>('[data-set-view]')
+  if (viewBtn?.dataset.setView) {
+    const nextView = viewBtn.dataset.setView as WikiViewMode
+    if (nextView === 'graph' && !rt.activePageId) {
+      rt.graphScope = 'global'
+    }
+    rt.view = nextView
+    closeMobileDrawers(rt)
+    syncView(rt)
+    return
+  }
+  const missingBtn = target.closest<HTMLElement>('[data-create-missing]')
+  if (missingBtn?.dataset.createMissing) {
+    openNewPageModal(rt, missingBtn.dataset.createMissing)
+    return
+  }
+  const mentionBtn = target.closest<HTMLElement>('[data-link-mention]')
+  if (mentionBtn?.dataset.linkMention) {
+    const page = getActivePage(rt)
+    const src = rt.state.pages.find(
+      (p) => p.id === mentionBtn.dataset.linkMention
+    )
+    if (page && src) {
+      const updated = linkFirstUnlinkedMention(src.body, page.title)
+      if (updated) {
+        src.body = updated
+        src.updatedAt = todayIso()
+        saveState(rt)
+        renderAside(rt)
+        if (rt.view === 'read') renderReader(rt)
+        showToast(rt, `Linked from "${src.title}"`)
+      }
+    }
+    return
+  }
+  const copyBtn = target.closest<HTMLElement>('[data-copy-code]')
+  if (copyBtn?.dataset.copyCode) {
+    const codeEl = rt.root.querySelector(`#wk-code-${copyBtn.dataset.copyCode}`)
+    const text = codeEl?.textContent ?? ''
+    void navigator.clipboard?.writeText(text).catch(() => undefined)
+    const orig = copyBtn.textContent
+    copyBtn.textContent = 'Copied'
+    window.setTimeout(() => {
+      copyBtn.textContent = orig ?? 'Copy'
+    }, 1200)
+    return
+  }
+  const headBtn = target.closest<HTMLElement>('[data-jump-heading]')
+  if (headBtn?.dataset.jumpHeading) {
+    const scroller = el(rt, 'wk-view-read')
+    const heading = scroller?.querySelector<HTMLElement>(
+      `#${headBtn.dataset.jumpHeading}`
+    )
+    if (heading) {
+      heading.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      closeMobileDrawers(rt)
+    }
+    return
+  }
+  const palBtn = target.closest<HTMLElement>('[data-pal-pick]')
+  if (palBtn?.dataset.palPick !== undefined) {
+    runPaletteEntry(rt, Number(palBtn.dataset.palPick))
+    return
+  }
+  const suggestBtn = target.closest<HTMLElement>('[data-suggest-pick]')
+  if (suggestBtn?.dataset.suggestPick !== undefined) {
+    pickSuggest(rt, Number(suggestBtn.dataset.suggestPick))
   }
 }
 
-function onPalPickClick(ev: Event): void {
+export function onWikiChange(ev: Event): void {
   const rt = activeWiki
-  const idx = (ev.currentTarget as HTMLElement | null)?.dataset.palPick
-  if (rt && idx !== undefined) {
-    runPaletteEntry(rt, Number(idx))
+  const target = ev.target as HTMLInputElement | HTMLSelectElement | null
+  if (!rt || !target) return
+  if (
+    target instanceof HTMLInputElement &&
+    target.dataset.toggleTask !== undefined
+  ) {
+    const page = getActivePage(rt)
+    const idx = Number(target.dataset.toggleTask)
+    if (page && idx >= 0) {
+      page.body = toggleTaskInMarkdown(page.body, idx)
+      page.updatedAt = todayIso()
+      saveState(rt)
+      renderReader(rt)
+      renderAside(rt)
+    }
+    return
   }
-}
-
-function onSuggestPickClick(ev: Event): void {
-  const rt = activeWiki
-  const idx = (ev.currentTarget as HTMLElement | null)?.dataset
-    .suggestPick
-  if (rt && idx !== undefined) {
-    pickSuggest(rt, Number(idx))
-  }
-}
-
-function wireWikiDynamic(container: ParentNode): void {
-  for (const node of container.querySelectorAll<HTMLElement>(
-    '[data-open-page]'
-  )) {
-    node.onclick = onOpenPageClick
-  }
-  for (const node of container.querySelectorAll<HTMLElement>(
-    '[data-toggle-folder]'
-  )) {
-    node.onclick = onToggleFolderClick
-  }
-  for (const node of container.querySelectorAll<HTMLElement>(
-    '[data-filter-status]'
-  )) {
-    node.onclick = onFilterStatusClick
-  }
-  for (const node of container.querySelectorAll<HTMLElement>(
-    '[data-clear-home-filter]'
-  )) {
-    node.onclick = onClearHomeFilterClick
-  }
-  for (const node of container.querySelectorAll<HTMLElement>(
-    '[data-quick-verify]'
-  )) {
-    node.onclick = onQuickVerifyClick
-  }
-  for (const node of container.querySelectorAll<HTMLElement>(
-    '[data-set-view]'
-  )) {
-    node.onclick = onSetViewClick
-  }
-  for (const node of container.querySelectorAll<HTMLElement>(
-    '[data-create-missing]'
-  )) {
-    node.onclick = onCreateMissingClick
-  }
-  for (const node of container.querySelectorAll<HTMLElement>(
-    '[data-link-mention]'
-  )) {
-    node.onclick = onLinkMentionClick
-  }
-  for (const node of container.querySelectorAll<HTMLElement>(
-    '[data-copy-code]'
-  )) {
-    node.onclick = onCopyCodeClick
-  }
-  for (const node of container.querySelectorAll<HTMLElement>(
-    '[data-jump-heading]'
-  )) {
-    node.onclick = onJumpHeadingClick
-  }
-  for (const node of container.querySelectorAll<HTMLElement>(
-    '[data-pal-pick]'
-  )) {
-    node.onclick = onPalPickClick
-  }
-  for (const node of container.querySelectorAll<HTMLElement>(
-    '[data-suggest-pick]'
-  )) {
-    node.onclick = onSuggestPickClick
-  }
-  for (const node of container.querySelectorAll<HTMLInputElement>(
-    'input[data-toggle-task]'
-  )) {
-    node.onchange = onToggleTaskChange
-  }
-  const folderSel = container.querySelector<HTMLSelectElement>(
-    '#wk-meta-folder'
-  )
-  if (folderSel) {
-    folderSel.onchange = onMetaFolderChange
-  }
-  const statusSel = container.querySelector<HTMLSelectElement>(
-    '#wk-meta-status'
-  )
-  if (statusSel) {
-    statusSel.onchange = onMetaStatusChange
+  if (target.id === 'wk-meta-folder') {
+    const page = getActivePage(rt)
+    if (page) {
+      page.folder = target.value
+      page.updatedAt = todayIso()
+      saveState(rt)
+      renderSidebar(rt)
+      renderTopbar(rt)
+      showToast(rt, `Moved to ${page.folder}`)
+    }
+  } else if (target.id === 'wk-meta-status') {
+    const page = getActivePage(rt)
+    if (page) {
+      page.status = target.value as WikiStatus
+      page.updatedAt = todayIso()
+      saveState(rt)
+      syncView(rt, true)
+      showToast(rt, `Status set to ${STATUS_LABELS[page.status]}`)
+    }
   }
 }
 

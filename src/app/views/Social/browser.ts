@@ -997,36 +997,92 @@ let socialActiveController: AbortController | null = null
 let activeSocial: SocialRuntime | null = null
 let socialNavBound = false
 
-function wireSocialDynamic(container: ParentNode): void {
-  for (const el of container.querySelectorAll<HTMLElement>('[data-ac-value]')) {
-    el.onclick = onAcItemClick
+export function onAcListClick(ev: Event): void {
+  const btn = (ev.target as Element | null)?.closest<HTMLElement>(
+    '[data-ac-value]'
+  )
+  if (activeSocial && btn?.dataset.acValue) {
+    activeSocial.applyAcValue(btn.dataset.acValue)
   }
-  for (const el of container.querySelectorAll<HTMLElement>('[data-remove-draft]')) {
-    el.onclick = onRemoveDraftClick
+}
+
+export function onDraftsClick(ev: Event): void {
+  const rt = activeSocial
+  const btn = (ev.target as Element | null)?.closest<HTMLElement>(
+    '[data-remove-draft]'
+  )
+  const idx = btn?.dataset.removeDraft
+  if (!rt || idx === undefined) {
+    return
   }
-  for (const el of container.querySelectorAll<HTMLTextAreaElement>('[data-draft-index]')) {
-    el.oninput = onDraftInput
+  rt.modalDrafts.splice(Number(idx), 1)
+  rt.renderModalDrafts()
+}
+
+export function onDraftsInput(ev: Event): void {
+  const rt = activeSocial
+  const target = (ev.target as Element | null)?.closest<HTMLTextAreaElement>(
+    '[data-draft-index]'
+  )
+  if (!rt || !target?.dataset.draftIndex) {
+    return
   }
-  for (const el of container.querySelectorAll<HTMLElement>('[data-open-profile]')) {
-    el.onclick = onOpenProfileClick
+  rt.modalDrafts[Number(target.dataset.draftIndex)] = target.value
+  rt.updateModalSubmit()
+}
+
+export function onFeedClick(ev: Event): void {
+  const target = ev.target as Element | null
+  if (!target) {
+    return
   }
-  for (const el of container.querySelectorAll<HTMLElement>('[data-filter-tag]')) {
-    el.onclick = onFilterTagClick
+  const actionBtn = target.closest<HTMLButtonElement>('[data-action]')
+  if (actionBtn) {
+    handlePostAction(actionBtn, ev)
+    return
   }
-  for (const el of container.querySelectorAll<HTMLElement>('[data-poll-opt]')) {
-    el.onclick = onPollOptClick
+  const pollBtn = target.closest<HTMLButtonElement>('[data-poll-opt]')
+  if (pollBtn) {
+    handlePollOpt(pollBtn)
+    return
   }
-  for (const el of container.querySelectorAll<HTMLElement>('[data-lightbox-open]')) {
-    el.onclick = onLightboxOpenClick
+  const altBtn = target.closest<HTMLButtonElement>('[data-alt-open]')
+  if (altBtn) {
+    handleAltOpen(altBtn)
+    return
   }
-  for (const el of container.querySelectorAll<HTMLElement>('[data-alt-open]')) {
-    el.onclick = onAltOpenClick
+  const lbBtn = target.closest<HTMLButtonElement>('[data-lightbox-open]')
+  if (lbBtn) {
+    handleLightboxOpen(lbBtn)
+    return
   }
-  for (const el of container.querySelectorAll<HTMLElement>('[data-action]')) {
-    el.onclick = onPostActionClick
+  const profileBtn = target.closest<HTMLElement>('[data-open-profile]')
+  if (profileBtn?.dataset.openProfile) {
+    activeSocial?.renderProfile(profileBtn.dataset.openProfile)
+    return
   }
-  for (const el of container.querySelectorAll<HTMLFormElement>('[data-reply-form]')) {
-    el.onsubmit = onReplyFormSubmit
+  const tagBtn = target.closest<HTMLElement>('[data-filter-tag]')
+  if (tagBtn?.dataset.filterTag) {
+    handleFilterTag(tagBtn.dataset.filterTag)
+    return
+  }
+  const copyBtn = target.closest<HTMLButtonElement>('[data-copy-code]')
+  if (copyBtn) {
+    handleCopyCode(copyBtn)
+    return
+  }
+  const themeBtn = target.closest<HTMLButtonElement>('[data-theme-switch]')
+  if (themeBtn) {
+    handleThemeSwitch(themeBtn)
+  }
+}
+
+export function onFeedSubmit(ev: Event): void {
+  const form = (ev.target as Element | null)?.closest<HTMLFormElement>(
+    '[data-reply-form]'
+  )
+  if (form) {
+    handleReplyFormSubmit(form, ev)
   }
 }
 
@@ -1129,26 +1185,6 @@ export function onAddThreadClick(): void {
   all?.[all.length - 1]?.focus()
 }
 
-function onRemoveDraftClick(ev: Event): void {
-  const rt = activeSocial
-  const idx = (ev.currentTarget as HTMLElement | null)?.dataset.removeDraft
-  if (!rt || idx === undefined) {
-    return
-  }
-  rt.modalDrafts.splice(Number(idx), 1)
-  rt.renderModalDrafts()
-}
-
-function onDraftInput(ev: Event): void {
-  const rt = activeSocial
-  const target = ev.currentTarget as HTMLTextAreaElement | null
-  if (!rt || !target?.dataset.draftIndex) {
-    return
-  }
-  rt.modalDrafts[Number(target.dataset.draftIndex)] = target.value
-  rt.updateModalSubmit()
-}
-
 export function onQuoteDraftRemoveClick(): void {
   const rt = activeSocial
   if (!rt) {
@@ -1247,9 +1283,8 @@ export function onPhotoDraftRemoveClick(): void {
   rt.updateModalSubmit()
 }
 
-export function onThemeSwitchClick(ev: Event): void {
-  const btn = ev.currentTarget as HTMLButtonElement | null
-  const id = btn?.dataset.themeSwitch
+function handleThemeSwitch(btn: HTMLButtonElement): void {
+  const id = btn.dataset.themeSwitch
   if (id && switchWorkspaceTheme(id)) {
     showToast(
       `Previewing ${btn.querySelector('.soc-swatch-name')?.textContent ?? id}`
@@ -1257,12 +1292,25 @@ export function onThemeSwitchClick(ev: Event): void {
   }
 }
 
-export function onAltOpenClick(ev: Event): void {
-  const rt = activeSocial
+export function onThemeSwitchClick(ev: Event): void {
   const btn = ev.currentTarget as HTMLButtonElement | null
-  if (rt?.altPop && rt.altPopText && btn) {
+  if (btn) {
+    handleThemeSwitch(btn)
+  }
+}
+
+function handleAltOpen(btn: HTMLButtonElement): void {
+  const rt = activeSocial
+  if (rt?.altPop && rt.altPopText) {
     rt.altPopText.textContent = btn.dataset.altText ?? ''
     rt.altPop.hidden = false
+  }
+}
+
+export function onAltOpenClick(ev: Event): void {
+  const btn = ev.currentTarget as HTMLButtonElement | null
+  if (btn) {
+    handleAltOpen(btn)
   }
 }
 
@@ -1307,15 +1355,21 @@ export function onProfClearClick(): void {
   rt.applyFilters()
 }
 
-export function onFilterTagClick(ev: Event): void {
+function handleFilterTag(tag: string): void {
   const rt = activeSocial
-  const tag = (ev.currentTarget as HTMLElement | null)?.dataset.filterTag
-  if (!rt || !tag) {
+  if (!rt) {
     return
   }
   rt.activeTag = rt.activeTag === tag ? null : tag
   rt.activeAuthor = null
   rt.applyFilters()
+}
+
+export function onFilterTagClick(ev: Event): void {
+  const tag = (ev.currentTarget as HTMLElement | null)?.dataset.filterTag
+  if (tag) {
+    handleFilterTag(tag)
+  }
 }
 
 export function onFilterClearClick(): void {
@@ -1368,12 +1422,11 @@ export function onFollowClick(ev: Event): void {
   showToast(nextFollowing ? 'Following member' : 'Unfollowed member')
 }
 
-export function onPollOptClick(ev: Event): void {
+function handlePollOpt(opt: HTMLButtonElement): void {
   const rt = activeSocial
-  const opt = ev.currentTarget as HTMLButtonElement | null
-  const pollEl = opt?.closest<HTMLElement>('[data-poll]')
+  const pollEl = opt.closest<HTMLElement>('[data-poll]')
   const pollId = pollEl?.dataset.poll
-  if (!rt || !opt || !pollEl || !pollId || !opt.dataset.pollOpt) {
+  if (!rt || !pollEl || !pollId || !opt.dataset.pollOpt) {
     return
   }
   const optionId = opt.dataset.pollOpt
@@ -1383,10 +1436,16 @@ export function onPollOptClick(ev: Event): void {
   showToast('Vote recorded')
 }
 
-export function onCopyCodeClick(ev: Event): void {
-  const btn = ev.currentTarget as HTMLButtonElement | null
-  const codeEl = btn?.closest('.soc-code')?.querySelector<HTMLElement>('code')
-  if (!btn || !codeEl) {
+export function onPollOptClick(ev: Event): void {
+  const opt = ev.currentTarget as HTMLButtonElement | null
+  if (opt) {
+    handlePollOpt(opt)
+  }
+}
+
+function handleCopyCode(btn: HTMLButtonElement): void {
+  const codeEl = btn.closest('.soc-code')?.querySelector<HTMLElement>('code')
+  if (!codeEl) {
     return
   }
   copyText(codeEl.textContent ?? '')
@@ -1400,10 +1459,16 @@ export function onCopyCodeClick(ev: Event): void {
   showToast('Snippet copied')
 }
 
-export function onLightboxOpenClick(ev: Event): void {
+export function onCopyCodeClick(ev: Event): void {
+  const btn = ev.currentTarget as HTMLButtonElement | null
+  if (btn) {
+    handleCopyCode(btn)
+  }
+}
+
+function handleLightboxOpen(trigger: HTMLButtonElement): void {
   const rt = activeSocial
-  const trigger = ev.currentTarget as HTMLButtonElement | null
-  if (!rt || !trigger || !rt.lightbox) {
+  if (!rt || !rt.lightbox) {
     return
   }
   const mediaWrap = trigger.closest<HTMLElement>('[data-post-media]')
@@ -1422,6 +1487,13 @@ export function onLightboxOpenClick(ev: Event): void {
   rt.lightboxIndex = Math.max(0, Number(trigger.dataset.photoIndex ?? '0'))
   rt.renderLightbox()
   rt.lightbox.showModal()
+}
+
+export function onLightboxOpenClick(ev: Event): void {
+  const trigger = ev.currentTarget as HTMLButtonElement | null
+  if (trigger) {
+    handleLightboxOpen(trigger)
+  }
 }
 
 export function onLightboxCloseClick(): void {
@@ -1451,12 +1523,11 @@ export function onLightboxNextClick(): void {
   }
 }
 
-export function onPostActionClick(ev: Event): void {
+function handlePostAction(actionBtn: HTMLButtonElement, ev: Event): void {
   const rt = activeSocial
-  const actionBtn = ev.currentTarget as HTMLButtonElement | null
-  const post = actionBtn?.closest<HTMLElement>('.soc-post')
+  const post = actionBtn.closest<HTMLElement>('.soc-post')
   const postId = post?.dataset.postId
-  if (!rt || !actionBtn || !post || !postId) {
+  if (!rt || !post || !postId) {
     return
   }
   const action = actionBtn.dataset.action
@@ -1514,6 +1585,13 @@ export function onPostActionClick(ev: Event): void {
   }
 }
 
+export function onPostActionClick(ev: Event): void {
+  const actionBtn = ev.currentTarget as HTMLButtonElement | null
+  if (actionBtn) {
+    handlePostAction(actionBtn, ev)
+  }
+}
+
 export function onInlineInput(): void {
   const rt = activeSocial
   if (rt) {
@@ -1568,13 +1646,6 @@ export function onInlineKeydown(ev: Event): void {
   }
 }
 
-function onAcItemClick(ev: Event): void {
-  const val = (ev.currentTarget as HTMLElement | null)?.dataset.acValue
-  if (activeSocial && val) {
-    activeSocial.applyAcValue(val)
-  }
-}
-
 export function onInlineFormSubmit(ev: Event): void {
   const rt = activeSocial
   ev.preventDefault()
@@ -1593,7 +1664,6 @@ export function onInlineFormSubmit(ev: Event): void {
   rt.state.posts.unshift(newPost)
   saveState(rt.state)
   const node = buildUserPostNode(newPost, rt.members)
-  wireSocialDynamic(node)
   rt.feedEl.prepend(node)
   rt.inlineInput.value = ''
   rt.hideAc()
@@ -1658,17 +1728,15 @@ export function onModalFormSubmit(ev: Event): void {
   rt.state.posts.unshift(newPost)
   saveState(rt.state)
   const node = buildUserPostNode(newPost, rt.members)
-  wireSocialDynamic(node)
   rt.feedEl.prepend(node)
   rt.composeDialog?.close()
   rt.resetAllFilters()
   showToast(rest.length > 0 ? 'Thread published' : 'Note published')
 }
 
-export function onReplyFormSubmit(ev: Event): void {
+function handleReplyFormSubmit(target: HTMLFormElement, ev: Event): void {
   const rt = activeSocial
-  const target = ev.currentTarget as HTMLFormElement | null
-  if (!rt || !target) {
+  if (!rt) {
     return
   }
   ev.preventDefault()
@@ -1692,13 +1760,19 @@ export function onReplyFormSubmit(ev: Event): void {
   rt.state.replies[postId] = [...(rt.state.replies[postId] ?? []), reply]
   saveState(rt.state)
   const node = buildReplyNode(reply, rt.members)
-  wireSocialDynamic(node)
   list.append(node)
   input.value = ''
   if (countEl) {
     countEl.textContent = String(list.querySelectorAll('.soc-reply').length)
   }
   showToast('Reply posted')
+}
+
+export function onReplyFormSubmit(ev: Event): void {
+  const target = ev.currentTarget as HTMLFormElement | null
+  if (target) {
+    handleReplyFormSubmit(target, ev)
+  }
 }
 
 function initSocial(): void {
@@ -1944,7 +2018,6 @@ function initSocial(): void {
       )
       inlineAc.append(btn)
     }
-    wireSocialDynamic(inlineAc)
     inlineAc.hidden = false
   }
 
@@ -2093,7 +2166,6 @@ function initSocial(): void {
       seg.append(spine, main)
       threadDraftsEl.append(seg)
     }
-    wireSocialDynamic(threadDraftsEl)
     if (modalTitle) {
       modalTitle.textContent = modalQuote
         ? 'Quote note'
@@ -2222,8 +2294,6 @@ function initSocial(): void {
 
   applyFilters()
   updateInlineUI()
-
-  wireSocialDynamic(root)
 
   const rt: SocialRuntime = {
     root,

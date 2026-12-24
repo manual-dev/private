@@ -433,7 +433,6 @@ function renderIndex(rt: BlogRuntime): void {
         filtered[0],
         filtered.slice(1, 3)
       )
-      wireBlogDynamic(heroSlot)
     } else {
       heroSlot.hidden = true
       heroSlot.innerHTML = ''
@@ -455,7 +454,6 @@ function renderIndex(rt: BlogRuntime): void {
     listEl.innerHTML = feedRows
       .map((post) => renderPostRow(rt, post))
       .join('')
-    wireBlogDynamic(listEl)
     listEl.hidden = filtered.length === 0
   }
   if (emptyEl) emptyEl.hidden = filtered.length > 0
@@ -487,7 +485,6 @@ function renderAside(rt: BlogRuntime): void {
               )
               .join('')
           : `<p class='blog-aside-empty'>Single-section post.</p>`
-      wireBlogDynamic(tocList)
     }
     const details = document.getElementById('blog-art-details')
     if (details) {
@@ -526,7 +523,6 @@ function renderAside(rt: BlogRuntime): void {
                 `<button type='button' class='blog-saved-item' data-open-post='${esc(p.id)}'><strong>${esc(p.title)}</strong><span>${esc(p.category)} · ${p.readMin} min read</span></button>`
             )
             .join('')
-    wireBlogDynamic(savedListEl)
   }
 
   const seriesEl = document.getElementById('blog-aside-series')
@@ -538,7 +534,6 @@ function renderAside(rt: BlogRuntime): void {
         return `<button type='button' class='blog-series-btn' data-pick-series='${esc(s.id)}' aria-pressed='${pressed}'><strong>${esc(s.title)}</strong><span>${stats.count} ${stats.count === 1 ? 'post' : 'posts'} · ${stats.totalMin} min total</span></button>`
       })
       .join('')
-    wireBlogDynamic(seriesEl)
   }
 
   const topicsEl = document.getElementById('blog-aside-topics')
@@ -550,7 +545,6 @@ function renderAside(rt: BlogRuntime): void {
         return `<button type='button' class='blog-topic-btn' data-pick-tag='${esc(tag)}' aria-pressed='${pressed}'><span>#${esc(tag)}</span><small>${count}</small></button>`
       })
       .join('')
-    wireBlogDynamic(topicsEl)
   }
 
   const authorsEl = document.getElementById('blog-aside-authors')
@@ -568,7 +562,6 @@ function renderAside(rt: BlogRuntime): void {
         return `<button type='button' class='blog-writer-btn' data-pick-author='${esc(a.id)}' aria-pressed='${pressed}'><img src='${esc(a.avatar)}' alt='' referrerpolicy='no-referrer' class='${cls}' /><div class='blog-writer-info'><strong>${esc(a.name)}</strong><span>${esc(a.role)} · ${count} ${count === 1 ? 'post' : 'posts'}</span></div></button>`
       })
       .join('')
-    wireBlogDynamic(authorsEl)
   }
 }
 
@@ -735,7 +728,6 @@ function renderArticle(rt: BlogRuntime): void {
         ${commentsHtml || `<p class='blog-aside-empty'>No comments yet. Start the discussion above.</p>`}
       </div>
     </section>`
-  wireBlogDynamic(mount)
 }
 
 function syncView(rt: BlogRuntime): void {
@@ -868,7 +860,6 @@ function setComposerMode(mode: 'edit' | 'preview'): void {
         ? blocks.map(renderBlockHtml).join('')
         : `<p class='blog-aside-empty'>Write a paragraph to preview your post.</p>`
     prevEl.innerHTML = `<div class='blog-art-header'><h1 class='blog-art-title'>${esc(title)}</h1>${excerpt ? `<p class='blog-art-sub'>${esc(excerpt)}</p>` : ''}</div><div class='blog-prose'>${bodyHtml}</div>`
-    wireBlogDynamic(prevEl)
   }
 }
 
@@ -923,27 +914,6 @@ function formatToday(): string {
 
 function getBlogRt(): BlogRuntime | null {
   return activeRt
-}
-
-function onCopyCodeClick(ev: Event): void {
-  const btn = ev.currentTarget as HTMLElement | null
-  const codeId = btn?.dataset.copyCode
-
-  if (!btn || !codeId) {
-    return
-  }
-
-  const codeEl = document.getElementById(`code-${codeId}`)
-
-  if (codeEl) {
-    navigator.clipboard
-      ?.writeText(codeEl.textContent ?? '')
-      .catch(() => {})
-    btn.textContent = 'Copied'
-    window.setTimeout(() => {
-      btn.textContent = 'Copy'
-    }, 1500)
-  }
 }
 
 export function onOpenPost(ev: Event): void {
@@ -1028,34 +998,6 @@ export function onTopDeleteClick(): void {
     saveState(rt.state)
     backToIndex(rt)
     showToast(rt, 'Post deleted')
-  }
-}
-
-function onLikeCommentClick(ev: Event): void {
-  const rt = getBlogRt()
-  const btn = ev.currentTarget as HTMLElement | null
-  const cid = btn?.dataset.likeComment
-
-  if (!rt || !cid) {
-    return
-  }
-
-  const post = getActivePost(rt)
-  const comment = post?.comments.find((c) => c.id === cid)
-
-  if (comment) {
-    const idx = rt.state.likedCommentIds.indexOf(comment.id)
-
-    if (idx === -1) {
-      rt.state.likedCommentIds.push(comment.id)
-      comment.likes += 1
-    } else {
-      rt.state.likedCommentIds.splice(idx, 1)
-      comment.likes = Math.max(0, comment.likes - 1)
-    }
-
-    saveState(rt.state)
-    renderArticle(rt)
   }
 }
 
@@ -1152,17 +1094,6 @@ export function onSetLayout(ev: Event): void {
   rt.state.layout = layout === 'grid' ? 'grid' : 'list'
   saveState(rt.state)
   renderIndex(rt)
-}
-
-function onJumpSecClick(ev: Event): void {
-  const btn = ev.currentTarget as HTMLElement | null
-  const sec = btn?.dataset.jumpSec
-
-  if (sec) {
-    document
-      .getElementById(`sec-${sec}`)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
 }
 
 export function onOpenComposer(): void {
@@ -1381,77 +1312,122 @@ export function onArticleScroll(): void {
   })
 }
 
-function wireBlogDynamic(container: ParentNode): void {
-  for (const el of container.querySelectorAll<HTMLElement>(
-    '[data-copy-code]'
-  )) {
-    el.onclick = onCopyCodeClick
+export function onBlogClick(ev: Event): void {
+  const target = ev.target as Element | null
+  const rt = getBlogRt()
+  if (!target || !rt) return
+
+  const copyBtn = target.closest<HTMLElement>('[data-copy-code]')
+  if (copyBtn?.dataset.copyCode) {
+    const codeEl = document.getElementById(`code-${copyBtn.dataset.copyCode}`)
+    if (codeEl) {
+      navigator.clipboard
+        ?.writeText(codeEl.textContent ?? '')
+        .catch(() => {})
+      copyBtn.textContent = 'Copied'
+      window.setTimeout(() => {
+        copyBtn.textContent = 'Copy'
+      }, 1500)
+    }
+    return
   }
 
-  for (const el of container.querySelectorAll<HTMLElement>(
-    '[data-open-post]'
-  )) {
-    el.onclick = onOpenPost
+  const openBtn = target.closest<HTMLElement>('[data-open-post]')
+  if (openBtn?.dataset.openPost) {
+    openPost(rt, openBtn.dataset.openPost)
+    return
   }
 
-  for (const el of container.querySelectorAll<HTMLElement>(
-    '[data-toggle-save]'
-  )) {
-    el.onclick = onToggleSave
+  const saveBtn = target.closest<HTMLElement>('[data-toggle-save]')
+  if (saveBtn?.dataset.toggleSave) {
+    const post = rt.state.posts.find((p) => p.id === saveBtn.dataset.toggleSave)
+    if (post) {
+      post.saved = !post.saved
+      saveState(rt.state)
+      syncView(rt)
+      showToast(rt, post.saved ? 'Post bookmarked' : 'Bookmark removed')
+    }
+    return
   }
 
-  for (const el of container.querySelectorAll<HTMLElement>(
-    '[data-like-comment]'
-  )) {
-    el.onclick = onLikeCommentClick
+  const likeCommentBtn = target.closest<HTMLElement>('[data-like-comment]')
+  if (likeCommentBtn?.dataset.likeComment) {
+    const post = getActivePost(rt)
+    const comment = post?.comments.find(
+      (c) => c.id === likeCommentBtn.dataset.likeComment
+    )
+    if (comment) {
+      const idx = rt.state.likedCommentIds.indexOf(comment.id)
+      if (idx === -1) {
+        rt.state.likedCommentIds.push(comment.id)
+        comment.likes += 1
+      } else {
+        rt.state.likedCommentIds.splice(idx, 1)
+        comment.likes = Math.max(0, comment.likes - 1)
+      }
+      saveState(rt.state)
+      renderArticle(rt)
+    }
+    return
   }
 
-  for (const el of container.querySelectorAll<HTMLElement>(
-    '[data-pick-series]'
-  )) {
-    el.onclick = onPickSeries
+  const seriesBtn = target.closest<HTMLElement>('[data-pick-series]')
+  if (seriesBtn?.dataset.pickSeries) {
+    const nextId = seriesBtn.dataset.pickSeries
+    rt.activeSeriesId = rt.activeSeriesId === nextId ? null : nextId
+    rt.view = 'index'
+    rt.activePostId = null
+    syncUrl(null)
+    syncView(rt)
+    return
   }
 
-  for (const el of container.querySelectorAll<HTMLElement>(
-    '[data-pick-tag]'
-  )) {
-    el.onclick = onPickTag
+  const tagBtn = target.closest<HTMLElement>('[data-pick-tag]')
+  if (tagBtn?.dataset.pickTag) {
+    const nextTag = tagBtn.dataset.pickTag
+    rt.activeTag = rt.activeTag === nextTag ? null : nextTag
+    rt.view = 'index'
+    rt.activePostId = null
+    syncUrl(null)
+    syncView(rt)
+    return
   }
 
-  for (const el of container.querySelectorAll<HTMLElement>(
-    '[data-pick-author]'
-  )) {
-    el.onclick = onPickAuthor
+  const authorBtn = target.closest<HTMLElement>('[data-pick-author]')
+  if (authorBtn?.dataset.pickAuthor) {
+    const nextAuthor = authorBtn.dataset.pickAuthor
+    rt.activeAuthorId = rt.activeAuthorId === nextAuthor ? null : nextAuthor
+    rt.view = 'index'
+    rt.activePostId = null
+    syncUrl(null)
+    syncView(rt)
+    return
   }
 
-  for (const el of container.querySelectorAll<HTMLElement>(
-    '[data-jump-sec]'
-  )) {
-    el.onclick = onJumpSecClick
+  const secBtn = target.closest<HTMLElement>('[data-jump-sec]')
+  if (secBtn?.dataset.jumpSec) {
+    document
+      .getElementById(`sec-${secBtn.dataset.jumpSec}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    return
   }
 
-  const artLike = container.querySelector<HTMLElement>(
-    '#blog-art-like-btn'
-  )
-
-  if (artLike) {
-    artLike.onclick = onArtLikeClick
+  if (target.closest('#blog-art-like-btn')) {
+    onArtLikeClick()
+    return
   }
 
-  const artCopy = container.querySelector<HTMLElement>(
-    '#blog-art-copy-btn'
-  )
-
-  if (artCopy) {
-    artCopy.onclick = onTopCopyClick
+  if (target.closest('#blog-art-copy-btn')) {
+    onTopCopyClick()
   }
+}
 
-  const commentForm = container.querySelector<HTMLFormElement>(
+export function onBlogSubmit(ev: Event): void {
+  const form = (ev.target as Element | null)?.closest<HTMLFormElement>(
     '#blog-comment-form'
   )
-
-  if (commentForm) {
-    commentForm.onsubmit = onCommentSubmit
+  if (form) {
+    onCommentSubmit(ev)
   }
 }
 

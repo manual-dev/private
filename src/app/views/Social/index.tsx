@@ -1,5 +1,51 @@
 import { Icon } from '#ui'
+import {
+  closeWindowDrawers,
+  openWindowAside,
+  toggleWindowAside
+} from '../Window/browser.ts'
 import { Window } from '../Window/index.tsx'
+import {
+  onAcListClick,
+  onAddThreadClick,
+  onAltPopCloseClick,
+  onArrivalPillClick,
+  onAsideBackClick,
+  onComposeDialogClick,
+  onDensityToggleClick,
+  onDraftsClick,
+  onDraftsInput,
+  onEmptyResetClick,
+  onFeedClick,
+  onFeedSubmit,
+  onFilterClearClick,
+  onFilterTagClick,
+  onFollowClick,
+  onInlineFormSubmit,
+  onInlineInput,
+  onInlineKeydown,
+  onLightboxBackdropClick,
+  onLightboxCloseClick,
+  onLightboxNextClick,
+  onLightboxPrevClick,
+  onMediaViewClick,
+  onModalCloseClick,
+  onModalFormSubmit,
+  onModalPhotoBtnClick,
+  onModalPollBtnClick,
+  onModalPresetClick,
+  onOpenComposerClick,
+  onOpenProfileClick,
+  onPhotoDraftRemoveClick,
+  onPhotoUrlAddClick,
+  onPollBuilderInput,
+  onPollRemoveClick,
+  onProfClearClick,
+  onProfShowPostsClick,
+  onQuoteDraftRemoveClick,
+  onSearchInput,
+  onTabClick
+} from './browser.ts'
 import {
   ARRIVAL_POSTS,
   COMPOSER_PHOTO_PRESETS,
@@ -848,6 +894,7 @@ export function SocialView() {
                 class='soc-tab is-active'
                 aria-selected='true'
                 data-tab='for-you'
+                onclick={onTabClick}
               >
                 For You
               </button>
@@ -857,6 +904,7 @@ export function SocialView() {
                 class='soc-tab'
                 aria-selected='false'
                 data-tab='following'
+                onclick={onTabClick}
               >
                 Following
               </button>
@@ -866,6 +914,7 @@ export function SocialView() {
                 class='soc-tab'
                 aria-selected='false'
                 data-tab='media'
+                onclick={onTabClick}
               >
                 Media
               </button>
@@ -875,6 +924,7 @@ export function SocialView() {
                 class='soc-tab'
                 aria-selected='false'
                 data-tab='saved'
+                onclick={onTabClick}
               >
                 Saved
               </button>
@@ -888,6 +938,7 @@ export function SocialView() {
                 title='Toggle compact density'
                 aria-label='Toggle compact density'
                 aria-pressed='false'
+                onclick={onDensityToggleClick}
               >
                 <Icon
                   name='rows'
@@ -899,6 +950,7 @@ export function SocialView() {
                 type='button'
                 class='soc-compose-btn'
                 data-open-composer=''
+                onclick={onOpenComposerClick}
               >
                 <Icon
                   name='pencil-simple-line'
@@ -910,9 +962,9 @@ export function SocialView() {
               <button
                 type='button'
                 class='soc-icon-btn soc-mobile-discover'
-                data-window-open='aside'
                 aria-label='Open discover panel'
                 title='Discover'
+                onclick={openWindowAside}
               >
                 <Icon
                   name='compass'
@@ -923,9 +975,9 @@ export function SocialView() {
               <button
                 type='button'
                 class='soc-icon-btn soc-desktop-aside'
-                data-window-toggle='aside'
                 aria-label='Toggle inspector panel'
                 title='Toggle inspector'
+                onclick={toggleWindowAside}
               >
                 <Icon
                   name='sidebar-simple'
@@ -944,6 +996,7 @@ export function SocialView() {
                 id='soc-aside-back'
                 aria-label='Back to Discover'
                 hidden
+                onclick={onAsideBackClick}
               >
                 <Icon
                   name='arrow-left'
@@ -960,8 +1013,8 @@ export function SocialView() {
             <button
               type='button'
               class='soc-icon-btn soc-aside-close'
-              data-window-close=''
               aria-label='Close panel'
+              onclick={closeWindowDrawers}
             >
               <Icon
                 name='x'
@@ -988,6 +1041,7 @@ export function SocialView() {
                   id='soc-search'
                   placeholder='Search notes, @people, #topics'
                   aria-label='Search social feed'
+                  oninput={onSearchInput}
                 />
                 <kbd class='soc-search-kbd'>/</kbd>
               </div>
@@ -1010,6 +1064,7 @@ export function SocialView() {
                         data-open-profile={id}
                         title={`${member.name} (${member.handle})`}
                         aria-label={`View ${member.name}'s profile`}
+                        onclick={onOpenProfileClick}
                       >
                         <MemberAvatar
                           member={member}
@@ -1036,6 +1091,7 @@ export function SocialView() {
                       type='button'
                       class='soc-topic-row'
                       data-filter-tag={topic.tag}
+                      onclick={onFilterTagClick}
                     >
                       <span class='soc-topic-main'>
                         <strong class='soc-topic-name'>
@@ -1078,6 +1134,7 @@ export function SocialView() {
                           type='button'
                           class='soc-follow-info'
                           data-open-profile={id}
+                          onclick={onOpenProfileClick}
                         >
                           <MemberAvatar
                             member={member}
@@ -1097,6 +1154,7 @@ export function SocialView() {
                           }
                           data-follow-btn={id}
                           aria-pressed={member.following ? 'true' : 'false'}
+                          onclick={onFollowClick}
                         >
                           {member.following ? 'Following' : 'Follow'}
                         </button>
@@ -1132,6 +1190,7 @@ export function SocialView() {
                     type='button'
                     class='soc-follow-btn'
                     id='soc-prof-follow'
+                    onclick={onFollowClick}
                   >
                     Follow
                   </button>
@@ -1169,6 +1228,7 @@ export function SocialView() {
                     type='button'
                     class='soc-prof-filter'
                     id='soc-prof-show-posts'
+                    onclick={onProfShowPostsClick}
                   >
                     Filter stream
                   </button>
@@ -1176,6 +1236,7 @@ export function SocialView() {
                     type='button'
                     class='soc-prof-filter is-active'
                     id='soc-prof-clear'
+                    onclick={onProfClearClick}
                   >
                     All posts
                   </button>
@@ -1191,6 +1252,7 @@ export function SocialView() {
               class='soc-composer'
               id='soc-inline-composer'
               autocomplete='off'
+              onsubmit={onInlineFormSubmit}
             >
               <div class='soc-spine'>
                 <MemberAvatar
@@ -1209,12 +1271,15 @@ export function SocialView() {
                     maxlength={MAX_POST_LENGTH}
                     placeholder='What’s unfolding? Type #topic or @mention naturally…'
                     aria-label='Write a note'
+                    oninput={onInlineInput}
+                    onkeydown={onInlineKeydown}
                   />
                   <div
                     class='soc-autocomplete'
                     id='soc-inline-ac'
                     role='listbox'
                     hidden
+                    onclick={onAcListClick}
                   />
                 </div>
 
@@ -1226,6 +1291,7 @@ export function SocialView() {
                       data-open-composer='photo'
                       title='Add photo with alt text'
                       aria-label='Add photo with alt text'
+                      onclick={onOpenComposerClick}
                     >
                       <Icon
                         name='image'
@@ -1238,6 +1304,7 @@ export function SocialView() {
                       data-open-composer='poll'
                       title='Create poll'
                       aria-label='Create poll'
+                      onclick={onOpenComposerClick}
                     >
                       <Icon
                         name='chart-bar-horizontal'
@@ -1250,6 +1317,7 @@ export function SocialView() {
                       data-open-composer='thread'
                       title='Start a multi-post thread'
                       aria-label='Start a multi-post thread'
+                      onclick={onOpenComposerClick}
                     >
                       <Icon
                         name='list-plus'
@@ -1318,6 +1386,7 @@ export function SocialView() {
                   class='soc-layout-btn is-active'
                   data-media-view='stream'
                   aria-pressed='true'
+                  onclick={onMediaViewClick}
                 >
                   <Icon
                     name='rows'
@@ -1330,6 +1399,7 @@ export function SocialView() {
                   class='soc-layout-btn'
                   data-media-view='grid'
                   aria-pressed='false'
+                  onclick={onMediaViewClick}
                 >
                   <Icon
                     name='squares-four'
@@ -1350,6 +1420,7 @@ export function SocialView() {
                 type='button'
                 class='soc-filter-clear'
                 id='soc-filter-clear'
+                onclick={onFilterClearClick}
               >
                 Clear
               </button>
@@ -1359,6 +1430,7 @@ export function SocialView() {
               class='soc-media-grid'
               id='soc-media-grid'
               hidden
+              onclick={onFeedClick}
             >
               {SOCIAL_POSTS.flatMap((post) => {
                 const author = MEMBERS[post.authorId]
@@ -1380,6 +1452,7 @@ export function SocialView() {
               class='soc-arrival-pill'
               id='soc-arrival-pill'
               hidden
+              onclick={onArrivalPillClick}
             >
               <Icon
                 name='arrow-up'
@@ -1391,6 +1464,8 @@ export function SocialView() {
             <div
               class='soc-feed'
               id='soc-feed'
+              onclick={onFeedClick}
+              onsubmit={onFeedSubmit}
             >
               {ARRIVAL_POSTS.map((post) => (
                 <PostEntry
@@ -1417,6 +1492,7 @@ export function SocialView() {
                 type='button'
                 class='soc-empty-btn'
                 id='soc-empty-reset'
+                onclick={onEmptyResetClick}
               >
                 Back to For You
               </button>
@@ -1429,17 +1505,20 @@ export function SocialView() {
         class='soc-compose-dialog'
         id='soc-compose-dialog'
         aria-label='Compose note or thread'
+        onclick={onComposeDialogClick}
       >
         <form
           class='soc-modal-form'
           id='soc-modal-form'
           autocomplete='off'
+          onsubmit={onModalFormSubmit}
         >
           <header class='soc-modal-bar'>
             <button
               type='button'
               class='soc-modal-cancel'
               id='soc-modal-close'
+              onclick={onModalCloseClick}
             >
               Cancel
             </button>
@@ -1466,6 +1545,8 @@ export function SocialView() {
             <div
               class='soc-thread-drafts'
               id='soc-thread-drafts'
+              onclick={onDraftsClick}
+              oninput={onDraftsInput}
             />
 
             <div
@@ -1489,6 +1570,7 @@ export function SocialView() {
                   class='soc-qd-remove'
                   id='soc-qd-remove'
                   aria-label='Remove quote'
+                  onclick={onQuoteDraftRemoveClick}
                 >
                   <Icon
                     name='x'
@@ -1514,6 +1596,7 @@ export function SocialView() {
                   class='soc-preview-remove'
                   id='soc-pd-remove'
                   aria-label='Remove photo'
+                  onclick={onPhotoDraftRemoveClick}
                 >
                   <Icon
                     name='x'
@@ -1543,6 +1626,7 @@ export function SocialView() {
                     data-modal-preset-src={preset.src}
                     data-modal-preset-alt={preset.alt}
                     data-modal-preset-caption={preset.caption}
+                    onclick={onModalPresetClick}
                   >
                     <img
                       src={preset.src}
@@ -1564,6 +1648,7 @@ export function SocialView() {
                   type='button'
                   class='soc-reply-submit'
                   id='soc-photo-url-add'
+                  onclick={onPhotoUrlAddClick}
                 >
                   Attach
                 </button>
@@ -1574,6 +1659,7 @@ export function SocialView() {
               class='soc-poll-builder'
               id='soc-poll-builder'
               hidden
+              oninput={onPollBuilderInput}
             >
               <div class='soc-pb-head'>
                 <span>Interactive poll</span>
@@ -1581,6 +1667,7 @@ export function SocialView() {
                   type='button'
                   class='soc-filter-clear'
                   id='soc-poll-remove'
+                  onclick={onPollRemoveClick}
                 >
                   Remove
                 </button>
@@ -1622,6 +1709,7 @@ export function SocialView() {
                 id='soc-modal-photo-btn'
                 title='Attach photo'
                 aria-label='Attach photo'
+                onclick={onModalPhotoBtnClick}
               >
                 <Icon
                   name='image'
@@ -1634,6 +1722,7 @@ export function SocialView() {
                 id='soc-modal-poll-btn'
                 title='Attach poll'
                 aria-label='Attach poll'
+                onclick={onModalPollBtnClick}
               >
                 <Icon
                   name='chart-bar-horizontal'
@@ -1646,6 +1735,7 @@ export function SocialView() {
               type='button'
               class='soc-add-thread-btn'
               id='soc-add-thread-btn'
+              onclick={onAddThreadClick}
             >
               <Icon
                 name='plus'
@@ -1671,6 +1761,7 @@ export function SocialView() {
             class='soc-icon-btn'
             id='soc-alt-pop-close'
             aria-label='Close description'
+            onclick={onAltPopCloseClick}
           >
             <Icon
               name='x'
@@ -1685,6 +1776,7 @@ export function SocialView() {
         class='soc-lightbox'
         id='soc-lightbox'
         aria-label='Image preview'
+        onclick={onLightboxBackdropClick}
       >
         <div class='soc-lb-inner'>
           <div class='soc-lb-bar'>
@@ -1702,6 +1794,7 @@ export function SocialView() {
                 class='soc-icon-btn'
                 id='soc-lb-close'
                 aria-label='Close image preview'
+                onclick={onLightboxCloseClick}
               >
                 <Icon
                   name='x'
@@ -1717,6 +1810,7 @@ export function SocialView() {
               id='soc-lb-prev'
               aria-label='Previous photo'
               hidden
+              onclick={onLightboxPrevClick}
             >
               <Icon
                 name='caret-left'
@@ -1733,6 +1827,7 @@ export function SocialView() {
               id='soc-lb-next'
               aria-label='Next photo'
               hidden
+              onclick={onLightboxNextClick}
             >
               <Icon
                 name='caret-right'

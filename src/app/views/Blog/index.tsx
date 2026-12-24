@@ -7,6 +7,8 @@ import { Window } from '../Window/index.tsx'
 import {
   onArticleScroll,
   onBackClick,
+  onBlogClick,
+  onBlogSubmit,
   onClearFilters,
   onCloseComposer,
   onComposerBackdropClick,
@@ -15,15 +17,10 @@ import {
   onComposerSubmit,
   onFilterClick,
   onOpenComposer,
-  onOpenPost,
-  onPickAuthor,
   onPickCover,
-  onPickSeries,
-  onPickTag,
   onSearchInput,
   onSetLayout,
   onSortChange,
-  onToggleSave,
   onTopCopyClick,
   onTopDeleteClick,
   onTopSaveClick
@@ -59,7 +56,6 @@ function PostRowCard({ post }: { post: BlogPost }) {
         class='blog-row-thumb'
         data-open-post={post.id}
         aria-label={`Read ${post.title}`}
-        onclick={onOpenPost}
       >
         <img
           src={post.image}
@@ -105,7 +101,6 @@ function PostRowCard({ post }: { post: BlogPost }) {
           <button
             type='button'
             data-open-post={post.id}
-            onclick={onOpenPost}
           >
             {post.title}
           </button>
@@ -118,7 +113,6 @@ function PostRowCard({ post }: { post: BlogPost }) {
             type='button'
             class='blog-author-btn'
             data-pick-author={author.id}
-            onclick={onPickAuthor}
           >
             <img
               src={author.avatar}
@@ -151,7 +145,6 @@ function PostRowCard({ post }: { post: BlogPost }) {
             aria-label={
               post.saved ? 'Remove bookmark' : 'Bookmark post'
             }
-            onclick={onToggleSave}
           >
             <Icon
               name='bookmark-simple'
@@ -393,6 +386,7 @@ export function BlogView() {
           <div
             class='blog-aside-list'
             id='blog-aside-saved-list'
+            onclick={onBlogClick}
           >
             {savedPosts.length === 0 ? (
               <p class='blog-aside-empty'>
@@ -405,7 +399,6 @@ export function BlogView() {
                   type='button'
                   class='blog-saved-item'
                   data-open-post={post.id}
-                  onclick={onOpenPost}
                 >
                   <strong>{post.title}</strong>
                   <span>
@@ -422,6 +415,7 @@ export function BlogView() {
           <div
             class='blog-aside-list'
             id='blog-aside-series'
+            onclick={onBlogClick}
           >
             {INITIAL_SERIES.map((series) => {
               const stats = getSeriesStats(series, ordered)
@@ -432,7 +426,6 @@ export function BlogView() {
                   class='blog-series-btn'
                   data-pick-series={series.id}
                   aria-pressed='false'
-                  onclick={onPickSeries}
                 >
                   <strong>{series.title}</strong>
                   <span>
@@ -449,6 +442,7 @@ export function BlogView() {
           <div
             class='blog-topic-list'
             id='blog-aside-topics'
+            onclick={onBlogClick}
           >
             {tagCounts.map(({ tag, count }) => (
               <button
@@ -457,7 +451,6 @@ export function BlogView() {
                 class='blog-topic-btn'
                 data-pick-tag={tag}
                 aria-pressed='false'
-                onclick={onPickTag}
               >
                 <span>#{tag}</span>
                 <small>{count}</small>
@@ -471,6 +464,7 @@ export function BlogView() {
           <div
             class='blog-aside-list'
             id='blog-aside-authors'
+            onclick={onBlogClick}
           >
             {writers.map((author) => {
               const count = ordered.filter(
@@ -483,7 +477,6 @@ export function BlogView() {
                   class='blog-writer-btn'
                   data-pick-author={author.id}
                   aria-pressed='false'
-                  onclick={onPickAuthor}
                 >
                   <img
                     src={author.avatar}
@@ -516,6 +509,7 @@ export function BlogView() {
             class='blog-aside-list'
             id='blog-toc-list'
             aria-label='Article sections'
+            onclick={onBlogClick}
           />
         </section>
 
@@ -563,7 +557,10 @@ export function BlogView() {
               </button>
             </div>
 
-            <div id='blog-hero-slot'>
+            <div
+              id='blog-hero-slot'
+              onclick={onBlogClick}
+            >
               <section
                 class='blog-featured'
                 aria-label='Featured post'
@@ -573,7 +570,6 @@ export function BlogView() {
                   class='blog-lead-media'
                   data-open-post={lead.id}
                   aria-label={`Read ${lead.title}`}
-                  onclick={onOpenPost}
                 >
                   <img
                     src={lead.image}
@@ -607,7 +603,6 @@ export function BlogView() {
                     <button
                       type='button'
                       data-open-post={lead.id}
-                      onclick={onOpenPost}
                     >
                       {lead.title}
                     </button>
@@ -620,7 +615,6 @@ export function BlogView() {
                       type='button'
                       class='blog-author-btn'
                       data-pick-author={leadAuthor.id}
-                      onclick={onPickAuthor}
                     >
                       <img
                         src={leadAuthor.avatar}
@@ -655,7 +649,6 @@ export function BlogView() {
                           ? 'Remove bookmark'
                           : 'Bookmark post'
                       }
-                      onclick={onToggleSave}
                     >
                       <Icon
                         name='bookmark-simple'
@@ -683,7 +676,6 @@ export function BlogView() {
                         class='blog-sec-media'
                         data-open-post={post.id}
                         aria-label={`Read ${post.title}`}
-                        onclick={onOpenPost}
                       >
                         <img
                           src={post.image}
@@ -714,7 +706,6 @@ export function BlogView() {
                         <button
                           type='button'
                           data-open-post={post.id}
-                          onclick={onOpenPost}
                         >
                           {post.title}
                         </button>
@@ -725,7 +716,6 @@ export function BlogView() {
                           type='button'
                           class='blog-author-btn'
                           data-pick-author={author.id}
-                          onclick={onPickAuthor}
                         >
                           <img
                             src={author.avatar}
@@ -753,7 +743,6 @@ export function BlogView() {
                               ? 'Remove bookmark'
                               : 'Bookmark post'
                           }
-                          onclick={onToggleSave}
                         >
                           <Icon
                             name='bookmark-simple'
@@ -831,6 +820,7 @@ export function BlogView() {
               class='blog-list'
               id='blog-post-list'
               data-layout='list'
+              onclick={onBlogClick}
             >
               {feedPosts.map((post) => (
                 <PostRowCard post={post} />
@@ -865,6 +855,8 @@ export function BlogView() {
           <article
             class='blog-article-wrap'
             id='blog-article-mount'
+            onclick={onBlogClick}
+            onsubmit={onBlogSubmit}
           />
         </div>
       </Window>
@@ -1031,6 +1023,7 @@ export function BlogView() {
               <div
                 id='blog-composer-preview'
                 class='blog-preview-pane'
+                onclick={onBlogClick}
                 hidden
               />
             </div>

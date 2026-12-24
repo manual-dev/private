@@ -263,12 +263,22 @@ function renderTrackList(rt: PlayerRuntime): void {
     span.textContent = t.artist
     meta.append(strong, span)
     btn.append(img, meta)
-    btn.onclick = () => {
-      loadTrack(rt, i, true)
-      closePopover()
-    }
+    btn.dataset.trackIdx = String(i)
     list.appendChild(btn)
   }
+}
+
+export function onTrackListClick(event: Event): void {
+  const btn = (event.target as Element | null)?.closest<HTMLElement>(
+    '[data-track-idx]'
+  )
+
+  if (!btn) {
+    return
+  }
+
+  loadTrack(getRuntime(), Number(btn.dataset.trackIdx), true)
+  closePopover()
 }
 
 function loadCustom(

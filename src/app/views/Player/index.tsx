@@ -8,6 +8,7 @@ import {
   onSeekInput,
   onSeekLeave,
   onSeekMove,
+  onTrackListClick,
   onTrackTriggerClick,
   onVolumeInput
 } from './browser.ts'
@@ -220,6 +221,7 @@ export function Player({ showHints = true }: PlayerProps) {
         <div
           class='pp-list'
           id='player-track-list'
+          onclick={onTrackListClick}
         />
       </div>
     </>

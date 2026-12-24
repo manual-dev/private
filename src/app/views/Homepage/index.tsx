@@ -13,9 +13,11 @@ import {
   onFilterInput,
   onFilterTabClick,
   onMemberClick,
+  onMemberPopClick,
   onPlayClick,
   onRsvpClick,
-  onSaveClick
+  onSaveClick,
+  onSavedListClick
 } from './browser.ts'
 
 interface PulseItem {
@@ -500,6 +502,7 @@ export function HomeView() {
         <div
           class='saved-mini-list'
           id='home-saved-list'
+          onclick={onSavedListClick}
         />
       </div>
 
@@ -855,6 +858,7 @@ export function HomeView() {
         id='home-member-pop'
         role='dialog'
         aria-label='Member card'
+        onclick={onMemberPopClick}
         hidden
       />
     </Window>

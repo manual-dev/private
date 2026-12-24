@@ -13,6 +13,9 @@ import {
   onCurrencyChange,
   onFormModeClick,
   onFulfillmentClick,
+  onMarketChange,
+  onMarketClick,
+  onMarketSubmit,
   onModeClick,
   onOboFilterChange,
   onOfferSubmit,
@@ -24,7 +27,6 @@ import {
   onPaletteInput,
   onPostSubmit,
   onResetFilters,
-  onSelectItem,
   onSortChange,
   onValueFilterChange,
   onViewTab
@@ -496,6 +498,7 @@ export function MarketplaceView() {
             <div
               class='mk-grid'
               id='mk-grid'
+              onclick={onMarketClick}
             >
               {activeListings.map((item) => {
                 const priceInfo = assessPrice(item, 'USD')
@@ -507,7 +510,6 @@ export function MarketplaceView() {
                   <article
                     class='mk-card'
                     data-select-item={item.id}
-                    onclick={onSelectItem}
                   >
                     <div class='mk-card-media'>
                       <img
@@ -553,18 +555,21 @@ export function MarketplaceView() {
             <div
               class='mk-ledger'
               id='mk-ledger'
+              onclick={onMarketClick}
               hidden
             />
 
             <div
               class='mk-iso-list'
               id='mk-iso-list'
+              onclick={onMarketClick}
               hidden
             />
 
             <div
               class='mk-saved-view'
               id='mk-saved-view'
+              onclick={onMarketClick}
               hidden
             />
 
@@ -593,6 +598,8 @@ export function MarketplaceView() {
           <div
             class='mk-detail-wrap'
             id='mk-detail-wrap'
+            onclick={onMarketClick}
+            onsubmit={onMarketSubmit}
             hidden
           />
         </section>
@@ -629,6 +636,8 @@ export function MarketplaceView() {
           <div
             class='mk-drawer-body'
             id='mk-bag-body'
+            onclick={onMarketClick}
+            onchange={onMarketChange}
           />
         </aside>
       </div>
@@ -939,6 +948,7 @@ export function MarketplaceView() {
           <div
             class='mk-modal-body mk-compare-body'
             id='mk-compare-body'
+            onclick={onMarketClick}
           />
           <footer class='mk-modal-foot'>
             <button
@@ -1001,6 +1011,7 @@ export function MarketplaceView() {
           <div
             class='mk-pal-list'
             id='mk-pal-list'
+            onclick={onMarketClick}
           />
         </div>
       </div>

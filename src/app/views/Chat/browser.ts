@@ -224,6 +224,7 @@ const ESC_GT_RE = />/g
 const ESC_QUOT_RE = /"/g
 
 let chatActiveController: AbortController | null = null
+let activeChat: { root: HTMLElement; els: ChatElements; state: ChatState } | null = null
 let chatNavBound = false
 
 function chEscape(val: string): string {
@@ -991,628 +992,598 @@ function chSwitchConversation(els: ChatElements, state: ChatState, convId: strin
   chRenderAll(els, state)
 }
 
-function chBindEvents(els: ChatElements, state: ChatState, signal: AbortSignal): void {
-  const { root } = els
+export function onChatClick(ev: Event): void {
+  const rt = activeChat
+  if (!rt) return
+  const { root, els, state } = rt
+  const target = ev.target as HTMLElement | null
+  if (!target) return
 
-  root.addEventListener(
-    'click',
-    (ev) => {
-      const target = ev.target as HTMLElement | null
-      if (!target) return
+  const slashBtn = target.closest<HTMLElement>('[data-slash-pick]')
+  if (slashBtn) {
+    chApplySlashPick(els, state, Number(slashBtn.getAttribute('data-slash-pick')))
+    return
+  }
 
-      const slashBtn = target.closest<HTMLElement>('[data-slash-pick]')
-      if (slashBtn) {
-        chApplySlashPick(els, state, Number(slashBtn.getAttribute('data-slash-pick')))
-        return
-      }
+  const convBtn = target.closest<HTMLElement>('[data-conv-id]')
+  if (convBtn) {
+    const id = convBtn.getAttribute('data-conv-id')
+    if (id) chSwitchConversation(els, state, id)
+    return
+  }
 
-      const convBtn = target.closest<HTMLElement>('[data-conv-id]')
-      if (convBtn) {
-        const id = convBtn.getAttribute('data-conv-id')
-        if (id) chSwitchConversation(els, state, id)
-        return
-      }
-
-      const filterBtn = target.closest<HTMLElement>('[data-nav-filter]')
-      if (filterBtn) {
-        const f = filterBtn.getAttribute('data-nav-filter') as ChatState['navFilter']
-        if (f) {
-          state.navFilter = f
-          chRenderNav(els, state)
-        }
-        return
-      }
-
-      const ctxTab = target.closest<HTMLElement>('[data-ctx-tab]')
-      if (ctxTab) {
-        const tab = ctxTab.getAttribute('data-ctx-tab') as ChatState['activeCtxTab']
-        if (tab) {
-          state.activeCtxTab = tab
-          chRenderInspector(els, state)
-        }
-        return
-      }
-
-      const jumpChannel = target.closest<HTMLElement>('[data-jump-channel]')
-      if (jumpChannel) {
-        const name = jumpChannel.getAttribute('data-jump-channel')?.toLowerCase()
-        const match = state.conversations.find((c) => c.name.toLowerCase() === name)
-        if (match) {
-          chSwitchConversation(els, state, match.id)
-        } else {
-          chShowToast(els, state, `#${name ?? 'channel'} not found`)
-        }
-        return
-      }
-
-      const mentionBtn = target.closest<HTMLElement>('[data-mention-handle]')
-      if (mentionBtn) {
-        state.activeCtxTab = 'people'
-        root.dataset.panel = 'open'
-        if (els.panelToggleBtn) els.panelToggleBtn.setAttribute('aria-pressed', 'true')
-        chRenderInspector(els, state)
-        return
-      }
-
-      const actionBtn = target.closest<HTMLElement>('[data-action]')
-      if (actionBtn) {
-        const act = actionBtn.getAttribute('data-action')
-        if (act === 'open-nav') {
-          if (els.navPane) els.navPane.setAttribute('data-drawer', 'true')
-          if (els.drawerScrim) els.drawerScrim.hidden = false
-        } else if (act === 'close-nav') {
-          chCloseDrawers(els)
-        } else if (act === 'new-channel') {
-          if (els.ncModal) els.ncModal.hidden = false
-          els.ncName?.focus()
-        } else if (act === 'mark-all-read') {
-          for (const c of state.conversations) c.unread = 0
-          chSave(state)
-          chRenderAll(els, state)
-          chShowToast(els, state, 'All conversations marked read')
-        } else if (act === 'open-decisions') {
-          state.activeCtxTab = 'decisions'
-          root.dataset.panel = 'open'
-          if (els.panelToggleBtn) els.panelToggleBtn.setAttribute('aria-pressed', 'true')
-          if (window.innerWidth <= 1120 && els.ctxPane) {
-            els.ctxPane.setAttribute('data-drawer', 'true')
-            if (els.drawerScrim) els.drawerScrim.hidden = false
-          }
-          chRenderInspector(els, state)
-        }
-        return
-      }
-
-      const openThread = target.closest<HTMLElement>('[data-open-thread]')
-      if (openThread) {
-        const id = openThread.getAttribute('data-open-thread')
-        if (id) {
-          state.activeThreadMsgId = id
-          state.activeCtxTab = 'thread'
-          root.dataset.panel = 'open'
-          if (els.panelToggleBtn) els.panelToggleBtn.setAttribute('aria-pressed', 'true')
-          if (window.innerWidth <= 1120 && els.ctxPane) {
-            els.ctxPane.setAttribute('data-drawer', 'true')
-            if (els.drawerScrim) els.drawerScrim.hidden = false
-          }
-          chRenderInspector(els, state)
-          els.threadInput?.focus()
-        }
-        return
-      }
-
-      const reactBtn = target.closest<HTMLElement>('[data-react-msg]')
-      if (reactBtn) {
-        const raw = reactBtn.getAttribute('data-react-msg') ?? ''
-        const [msgId, emoji] = raw.split('|')
-        const conv = chGetConv(state)
-        const msg = chFindMsg(conv, msgId)
-        if (msg && emoji) {
-          const active = Boolean(state.myReactions[raw])
-          state.myReactions[raw] = !active
-          msg.reactions[emoji] = Math.max(0, (msg.reactions[emoji] ?? 0) + (active ? -1 : 1))
-          chSave(state)
-          chRenderStage(els, state)
-        }
-        return
-      }
-
-      const emojiFor = target.closest<HTMLElement>('[data-open-emoji-for]')
-      if (emojiFor) {
-        state.emojiTargetMsgId = emojiFor.getAttribute('data-open-emoji-for')
-        if (els.emojiPop) els.emojiPop.hidden = false
-        return
-      }
-
-      const pickEmoji = target.closest<HTMLElement>('[data-pick-emoji]')
-      if (pickEmoji) {
-        const emoji = pickEmoji.getAttribute('data-pick-emoji') ?? ''
-        if (state.emojiTargetMsgId && emoji) {
-          const conv = chGetConv(state)
-          const msg = chFindMsg(conv, state.emojiTargetMsgId)
-          if (msg) {
-            const key = `${msg.id}|${emoji}`
-            state.myReactions[key] = true
-            msg.reactions[emoji] = (msg.reactions[emoji] ?? 0) + 1
-            chSave(state)
-            chRenderStage(els, state)
-          }
-        } else if (els.composerInput && emoji) {
-          els.composerInput.value += emoji
-          els.composerInput.focus()
-        }
-        state.emojiTargetMsgId = null
-        if (els.emojiPop) els.emojiPop.hidden = true
-        return
-      }
-
-      const quoteBtn = target.closest<HTMLElement>('[data-reply-quote]')
-      if (quoteBtn) {
-        const msg = chFindMsg(chGetConv(state), quoteBtn.getAttribute('data-reply-quote') ?? '')
-        if (msg) {
-          state.quoteDraft = { authorId: msg.authorId, snippet: msg.text.slice(0, 64) }
-          chRenderStage(els, state)
-          els.composerInput?.focus()
-        }
-        return
-      }
-
-      const pinBtn = target.closest<HTMLElement>('[data-toggle-pin]')
-      if (pinBtn) {
-        const msg = chFindMsg(chGetConv(state), pinBtn.getAttribute('data-toggle-pin') ?? '')
-        if (msg) {
-          msg.pinned = !msg.pinned
-          if (msg.pinned) {
-            msg.kind = 'decision'
-            msg.decisionStatus = msg.decisionStatus ?? 'Agreed'
-            chShowToast(els, state, 'Pinned to Decisions ledger')
-          } else {
-            msg.kind = 'default'
-            chShowToast(els, state, 'Removed pin')
-          }
-          chSave(state)
-          chRenderStage(els, state)
-          chRenderInspector(els, state)
-        }
-        return
-      }
-
-      const decStatusBtn = target.closest<HTMLElement>('[data-toggle-decision-status]')
-      if (decStatusBtn) {
-        const msg = chFindMsg(chGetConv(state), decStatusBtn.getAttribute('data-toggle-decision-status') ?? '')
-        if (msg) {
-          msg.decisionStatus = msg.decisionStatus === 'Agreed' ? 'Open' : 'Agreed'
-          chSave(state)
-          chRenderStage(els, state)
-          chRenderInspector(els, state)
-        }
-        return
-      }
-
-      const jumpMsgBtn = target.closest<HTMLElement>('[data-jump-msg]')
-      if (jumpMsgBtn) {
-        const id = jumpMsgBtn.getAttribute('data-jump-msg') ?? ''
-        const el = root.querySelector<HTMLElement>(`.ch-msg[data-msg-id="${id}"]`)
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-          el.classList.add('is-search-hit')
-          window.setTimeout(() => el.classList.remove('is-search-hit'), 1400)
-        }
-        return
-      }
-
-      const saveBtn = target.closest<HTMLElement>('[data-toggle-save]')
-      if (saveBtn) {
-        const msg = chFindMsg(chGetConv(state), saveBtn.getAttribute('data-toggle-save') ?? '')
-        if (msg) {
-          msg.bookmarked = !msg.bookmarked
-          chShowToast(els, state, msg.bookmarked ? 'Saved message' : 'Removed bookmark')
-          chSave(state)
-          chRenderNav(els, state)
-          chRenderStage(els, state)
-        }
-        return
-      }
-
-      const delBtn = target.closest<HTMLElement>('[data-delete-msg]')
-      if (delBtn) {
-        const id = delBtn.getAttribute('data-delete-msg') ?? ''
-        const conv = chGetConv(state)
-        conv.messages = conv.messages.filter((m) => m.id !== id)
-        chSave(state)
-        chRenderAll(els, state)
-        chShowToast(els, state, 'Message deleted')
-        return
-      }
-
-      const votePollBtn = target.closest<HTMLElement>('[data-vote-poll]')
-      if (votePollBtn) {
-        const [msgId, idxStr] = (votePollBtn.getAttribute('data-vote-poll') ?? '').split('|')
-        const idx = Number(idxStr)
-        const msg = chFindMsg(chGetConv(state), msgId)
-        if (msg?.poll && !Number.isNaN(idx)) {
-          const prev = state.votedPolls[msg.poll.id]
-          if (typeof prev === 'number' && msg.poll.options[prev]) {
-            msg.poll.options[prev].votes = Math.max(0, msg.poll.options[prev].votes - 1)
-          }
-          if (prev === idx) {
-            delete state.votedPolls[msg.poll.id]
-          } else {
-            state.votedPolls[msg.poll.id] = idx
-            if (msg.poll.options[idx]) msg.poll.options[idx].votes += 1
-          }
-          chSave(state)
-          chRenderStage(els, state)
-        }
-        return
-      }
-
-      const copyCodeBtn = target.closest<HTMLElement>('[data-copy-code]')
-      if (copyCodeBtn) {
-        const msg = chFindMsg(chGetConv(state), copyCodeBtn.getAttribute('data-copy-code') ?? '')
-        if (msg?.code) {
-          navigator.clipboard?.writeText(msg.code.code).catch(() => {})
-          chShowToast(els, state, `Copied ${msg.code.filename}`)
-        }
-        return
-      }
-
-      const copyFileBtn = target.closest<HTMLElement>('[data-copy-file]')
-      if (copyFileBtn) {
-        const summary = copyFileBtn.getAttribute('data-copy-file') ?? ''
-        navigator.clipboard?.writeText(summary).catch(() => {})
-        chShowToast(els, state, 'Copied file summary')
-        return
-      }
-
-      const lbBtn = target.closest<HTMLElement>('[data-lightbox]')
-      if (lbBtn && els.lightbox && els.lbImg) {
-        const src = lbBtn.getAttribute('data-lightbox') ?? ''
-        const cap = lbBtn.getAttribute('data-caption') ?? ''
-        if (src) {
-          els.lbImg.src = src
-          els.lbImg.hidden = false
-          if (els.lbCap) els.lbCap.textContent = cap
-          els.lightbox.hidden = false
-        }
-        return
-      }
-
-      const closeModalBtn = target.closest<HTMLElement>('[data-close-modal]')
-      if (closeModalBtn) {
-        const modal = root.querySelector<HTMLElement>(`#${closeModalBtn.getAttribute('data-close-modal')}`)
-        if (modal) modal.hidden = true
-        return
-      }
-
-      if (els.emojiPop && !els.emojiPop.hidden && !target.closest('#ch-emoji-pop') && !target.closest('#ch-tool-emoji')) {
-        els.emojiPop.hidden = true
-      }
-    },
-    { signal }
-  )
-
-  els.drawerScrim?.addEventListener('click', () => chCloseDrawers(els), { signal })
-  els.navSearch?.addEventListener(
-    'input',
-    () => {
-      state.navSearch = els.navSearch?.value ?? ''
+  const filterBtn = target.closest<HTMLElement>('[data-nav-filter]')
+  if (filterBtn) {
+    const f = filterBtn.getAttribute('data-nav-filter') as ChatState['navFilter']
+    if (f) {
+      state.navFilter = f
       chRenderNav(els, state)
-    },
-    { signal }
-  )
-  els.myPresenceSelect?.addEventListener(
-    'change',
-    () => {
-      state.myPresence = els.myPresenceSelect?.value ?? 'Active'
-      chSave(state)
-      chRenderNav(els, state)
+    }
+    return
+  }
+
+  const ctxTab = target.closest<HTMLElement>('[data-ctx-tab]')
+  if (ctxTab) {
+    const tab = ctxTab.getAttribute('data-ctx-tab') as ChatState['activeCtxTab']
+    if (tab) {
+      state.activeCtxTab = tab
       chRenderInspector(els, state)
-    },
-    { signal }
-  )
+    }
+    return
+  }
 
-  els.zenBtn?.addEventListener(
-    'click',
-    () => {
-      const next = root.dataset.zen !== 'true'
-      root.dataset.zen = String(next)
-      els.zenBtn?.setAttribute('aria-pressed', String(next))
-    },
-    { signal }
-  )
-  els.panelToggleBtn?.addEventListener(
-    'click',
-    () => {
-      if (window.innerWidth <= 1120) {
-        const open = els.ctxPane?.getAttribute('data-drawer') === 'true'
-        if (open) {
-          chCloseDrawers(els)
-        } else {
-          els.ctxPane?.setAttribute('data-drawer', 'true')
-          if (els.drawerScrim) els.drawerScrim.hidden = false
-        }
-        return
+  const jumpChannel = target.closest<HTMLElement>('[data-jump-channel]')
+  if (jumpChannel) {
+    const name = jumpChannel.getAttribute('data-jump-channel')?.toLowerCase()
+    const match = state.conversations.find((c) => c.name.toLowerCase() === name)
+    if (match) {
+      chSwitchConversation(els, state, match.id)
+    } else {
+      chShowToast(els, state, `#${name ?? 'channel'} not found`)
+    }
+    return
+  }
+
+  const mentionBtn = target.closest<HTMLElement>('[data-mention-handle]')
+  if (mentionBtn) {
+    state.activeCtxTab = 'people'
+    root.dataset.panel = 'open'
+    if (els.panelToggleBtn) els.panelToggleBtn.setAttribute('aria-pressed', 'true')
+    chRenderInspector(els, state)
+    return
+  }
+
+  const actionBtn = target.closest<HTMLElement>('[data-action]')
+  if (actionBtn) {
+    const act = actionBtn.getAttribute('data-action')
+    if (act === 'open-nav') {
+      if (els.navPane) els.navPane.setAttribute('data-drawer', 'true')
+      if (els.drawerScrim) els.drawerScrim.hidden = false
+    } else if (act === 'close-nav') {
+      chCloseDrawers(els)
+    } else if (act === 'new-channel') {
+      if (els.ncModal) els.ncModal.hidden = false
+      els.ncName?.focus()
+    } else if (act === 'mark-all-read') {
+      for (const c of state.conversations) c.unread = 0
+      chSave(state)
+      chRenderAll(els, state)
+      chShowToast(els, state, 'All conversations marked read')
+    } else if (act === 'open-decisions') {
+      state.activeCtxTab = 'decisions'
+      root.dataset.panel = 'open'
+      if (els.panelToggleBtn) els.panelToggleBtn.setAttribute('aria-pressed', 'true')
+      if (window.innerWidth <= 1120 && els.ctxPane) {
+        els.ctxPane.setAttribute('data-drawer', 'true')
+        if (els.drawerScrim) els.drawerScrim.hidden = false
       }
-      const nextOpen = root.dataset.panel !== 'open'
-      root.dataset.panel = nextOpen ? 'open' : 'closed'
-      els.panelToggleBtn?.setAttribute('aria-pressed', String(nextOpen))
-    },
-    { signal }
-  )
-  root.querySelector('#ch-close-ctx-btn')?.addEventListener(
-    'click',
-    () => {
-      if (window.innerWidth <= 1120) {
-        chCloseDrawers(els)
-      } else {
-        root.dataset.panel = 'closed'
-        els.panelToggleBtn?.setAttribute('aria-pressed', 'false')
+      chRenderInspector(els, state)
+    }
+    return
+  }
+
+  const openThread = target.closest<HTMLElement>('[data-open-thread]')
+  if (openThread) {
+    const id = openThread.getAttribute('data-open-thread')
+    if (id) {
+      state.activeThreadMsgId = id
+      state.activeCtxTab = 'thread'
+      root.dataset.panel = 'open'
+      if (els.panelToggleBtn) els.panelToggleBtn.setAttribute('aria-pressed', 'true')
+      if (window.innerWidth <= 1120 && els.ctxPane) {
+        els.ctxPane.setAttribute('data-drawer', 'true')
+        if (els.drawerScrim) els.drawerScrim.hidden = false
       }
-    },
-    { signal }
-  )
+      chRenderInspector(els, state)
+      els.threadInput?.focus()
+    }
+    return
+  }
 
-  els.huddleBtn?.addEventListener('click', () => chToggleHuddle(els, state), { signal })
-  root.querySelector('#ch-huddle-leave')?.addEventListener('click', () => chToggleHuddle(els, state, true), { signal })
-  els.huddleMuteBtn?.addEventListener(
-    'click',
-    () => {
-      state.huddleMuted = !state.huddleMuted
-      els.huddleMuteBtn?.setAttribute('aria-pressed', String(state.huddleMuted))
-      const label = els.huddleMuteBtn?.querySelector('span')
-      if (label) label.textContent = state.huddleMuted ? 'Muted' : 'Mic on'
-    },
-    { signal }
-  )
+  const reactBtn = target.closest<HTMLElement>('[data-react-msg]')
+  if (reactBtn) {
+    const raw = reactBtn.getAttribute('data-react-msg') ?? ''
+    const [msgId, emoji] = raw.split('|')
+    const conv = chGetConv(state)
+    const msg = chFindMsg(conv, msgId)
+    if (msg && emoji) {
+      const active = Boolean(state.myReactions[raw])
+      state.myReactions[raw] = !active
+      msg.reactions[emoji] = Math.max(0, (msg.reactions[emoji] ?? 0) + (active ? -1 : 1))
+      chSave(state)
+      chRenderStage(els, state)
+    }
+    return
+  }
 
-  els.searchToggleBtn?.addEventListener(
-    'click',
-    () => {
-      if (!els.inSearchBar) return
-      const nextShow = els.inSearchBar.hidden
-      els.inSearchBar.hidden = !nextShow
-      els.searchToggleBtn?.setAttribute('aria-pressed', String(nextShow))
-      if (nextShow) {
-        els.inSearchInput?.focus()
-      } else {
-        state.inSearch = ''
-        if (els.inSearchInput) els.inSearchInput.value = ''
+  const emojiFor = target.closest<HTMLElement>('[data-open-emoji-for]')
+  if (emojiFor) {
+    state.emojiTargetMsgId = emojiFor.getAttribute('data-open-emoji-for')
+    if (els.emojiPop) els.emojiPop.hidden = false
+    return
+  }
+
+  const pickEmoji = target.closest<HTMLElement>('[data-pick-emoji]')
+  if (pickEmoji) {
+    const emoji = pickEmoji.getAttribute('data-pick-emoji') ?? ''
+    if (state.emojiTargetMsgId && emoji) {
+      const conv = chGetConv(state)
+      const msg = chFindMsg(conv, state.emojiTargetMsgId)
+      if (msg) {
+        const key = `${msg.id}|${emoji}`
+        state.myReactions[key] = true
+        msg.reactions[emoji] = (msg.reactions[emoji] ?? 0) + 1
+        chSave(state)
         chRenderStage(els, state)
       }
-    },
-    { signal }
-  )
-  root.querySelector('#ch-insearch-close')?.addEventListener(
-    'click',
-    () => {
-      if (els.inSearchBar) els.inSearchBar.hidden = true
-      els.searchToggleBtn?.setAttribute('aria-pressed', 'false')
+    } else if (els.composerInput && emoji) {
+      els.composerInput.value += emoji
+      els.composerInput.focus()
+    }
+    state.emojiTargetMsgId = null
+    if (els.emojiPop) els.emojiPop.hidden = true
+    return
+  }
+
+  const quoteBtn = target.closest<HTMLElement>('[data-reply-quote]')
+  if (quoteBtn) {
+    const msg = chFindMsg(chGetConv(state), quoteBtn.getAttribute('data-reply-quote') ?? '')
+    if (msg) {
+      state.quoteDraft = { authorId: msg.authorId, snippet: msg.text.slice(0, 64) }
+      chRenderStage(els, state)
+      els.composerInput?.focus()
+    }
+    return
+  }
+
+  const pinBtn = target.closest<HTMLElement>('[data-toggle-pin]')
+  if (pinBtn) {
+    const msg = chFindMsg(chGetConv(state), pinBtn.getAttribute('data-toggle-pin') ?? '')
+    if (msg) {
+      msg.pinned = !msg.pinned
+      if (msg.pinned) {
+        msg.kind = 'decision'
+        msg.decisionStatus = msg.decisionStatus ?? 'Agreed'
+        chShowToast(els, state, 'Pinned to Decisions ledger')
+      } else {
+        msg.kind = 'default'
+        chShowToast(els, state, 'Removed pin')
+      }
+      chSave(state)
+      chRenderStage(els, state)
+      chRenderInspector(els, state)
+    }
+    return
+  }
+
+  const decStatusBtn = target.closest<HTMLElement>('[data-toggle-decision-status]')
+  if (decStatusBtn) {
+    const msg = chFindMsg(chGetConv(state), decStatusBtn.getAttribute('data-toggle-decision-status') ?? '')
+    if (msg) {
+      msg.decisionStatus = msg.decisionStatus === 'Agreed' ? 'Open' : 'Agreed'
+      chSave(state)
+      chRenderStage(els, state)
+      chRenderInspector(els, state)
+    }
+    return
+  }
+
+  const jumpMsgBtn = target.closest<HTMLElement>('[data-jump-msg]')
+  if (jumpMsgBtn) {
+    const id = jumpMsgBtn.getAttribute('data-jump-msg') ?? ''
+    const el = root.querySelector<HTMLElement>(`.ch-msg[data-msg-id="${id}"]`)
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      el.classList.add('is-search-hit')
+      window.setTimeout(() => el.classList.remove('is-search-hit'), 1400)
+    }
+    return
+  }
+
+  const saveBtn = target.closest<HTMLElement>('[data-toggle-save]')
+  if (saveBtn) {
+    const msg = chFindMsg(chGetConv(state), saveBtn.getAttribute('data-toggle-save') ?? '')
+    if (msg) {
+      msg.bookmarked = !msg.bookmarked
+      chShowToast(els, state, msg.bookmarked ? 'Saved message' : 'Removed bookmark')
+      chSave(state)
+      chRenderNav(els, state)
+      chRenderStage(els, state)
+    }
+    return
+  }
+
+  const delBtn = target.closest<HTMLElement>('[data-delete-msg]')
+  if (delBtn) {
+    const id = delBtn.getAttribute('data-delete-msg') ?? ''
+    const conv = chGetConv(state)
+    conv.messages = conv.messages.filter((m) => m.id !== id)
+    chSave(state)
+    chRenderAll(els, state)
+    chShowToast(els, state, 'Message deleted')
+    return
+  }
+
+  const votePollBtn = target.closest<HTMLElement>('[data-vote-poll]')
+  if (votePollBtn) {
+    const [msgId, idxStr] = (votePollBtn.getAttribute('data-vote-poll') ?? '').split('|')
+    const idx = Number(idxStr)
+    const msg = chFindMsg(chGetConv(state), msgId)
+    if (msg?.poll && !Number.isNaN(idx)) {
+      const prev = state.votedPolls[msg.poll.id]
+      if (typeof prev === 'number' && msg.poll.options[prev]) {
+        msg.poll.options[prev].votes = Math.max(0, msg.poll.options[prev].votes - 1)
+      }
+      if (prev === idx) {
+        delete state.votedPolls[msg.poll.id]
+      } else {
+        state.votedPolls[msg.poll.id] = idx
+        if (msg.poll.options[idx]) msg.poll.options[idx].votes += 1
+      }
+      chSave(state)
+      chRenderStage(els, state)
+    }
+    return
+  }
+
+  const copyCodeBtn = target.closest<HTMLElement>('[data-copy-code]')
+  if (copyCodeBtn) {
+    const msg = chFindMsg(chGetConv(state), copyCodeBtn.getAttribute('data-copy-code') ?? '')
+    if (msg?.code) {
+      navigator.clipboard?.writeText(msg.code.code).catch(() => {})
+      chShowToast(els, state, `Copied ${msg.code.filename}`)
+    }
+    return
+  }
+
+  const copyFileBtn = target.closest<HTMLElement>('[data-copy-file]')
+  if (copyFileBtn) {
+    const summary = copyFileBtn.getAttribute('data-copy-file') ?? ''
+    navigator.clipboard?.writeText(summary).catch(() => {})
+    chShowToast(els, state, 'Copied file summary')
+    return
+  }
+
+  const lbBtn = target.closest<HTMLElement>('[data-lightbox]')
+  if (lbBtn && els.lightbox && els.lbImg) {
+    const src = lbBtn.getAttribute('data-lightbox') ?? ''
+    const cap = lbBtn.getAttribute('data-caption') ?? ''
+    if (src) {
+      els.lbImg.src = src
+      els.lbImg.hidden = false
+      if (els.lbCap) els.lbCap.textContent = cap
+      els.lightbox.hidden = false
+    }
+    return
+  }
+
+  const closeModalBtn = target.closest<HTMLElement>('[data-close-modal]')
+  if (closeModalBtn) {
+    const modal = root.querySelector<HTMLElement>(`#${closeModalBtn.getAttribute('data-close-modal')}`)
+    if (modal) modal.hidden = true
+    return
+  }
+
+  if (target.closest('#ch-drawer-scrim')) {
+    chCloseDrawers(els)
+    return
+  }
+
+  if (target.closest('#ch-zen-btn')) {
+    const next = root.dataset.zen !== 'true'
+    root.dataset.zen = String(next)
+    els.zenBtn?.setAttribute('aria-pressed', String(next))
+    return
+  }
+
+  if (target.closest('#ch-panel-toggle-btn')) {
+    if (window.innerWidth <= 1120) {
+      const open = els.ctxPane?.getAttribute('data-drawer') === 'true'
+      if (open) {
+        chCloseDrawers(els)
+      } else {
+        els.ctxPane?.setAttribute('data-drawer', 'true')
+        if (els.drawerScrim) els.drawerScrim.hidden = false
+      }
+      return
+    }
+    const nextOpen = root.dataset.panel !== 'open'
+    root.dataset.panel = nextOpen ? 'open' : 'closed'
+    els.panelToggleBtn?.setAttribute('aria-pressed', String(nextOpen))
+    return
+  }
+
+  if (target.closest('#ch-close-ctx-btn')) {
+    if (window.innerWidth <= 1120) {
+      chCloseDrawers(els)
+    } else {
+      root.dataset.panel = 'closed'
+      els.panelToggleBtn?.setAttribute('aria-pressed', 'false')
+    }
+    return
+  }
+
+  if (target.closest('#ch-huddle-btn')) {
+    chToggleHuddle(els, state)
+    return
+  }
+
+  if (target.closest('#ch-huddle-leave')) {
+    chToggleHuddle(els, state, true)
+    return
+  }
+
+  if (target.closest('#ch-huddle-mute')) {
+    state.huddleMuted = !state.huddleMuted
+    els.huddleMuteBtn?.setAttribute('aria-pressed', String(state.huddleMuted))
+    const label = els.huddleMuteBtn?.querySelector('span')
+    if (label) label.textContent = state.huddleMuted ? 'Muted' : 'Mic on'
+    return
+  }
+
+  if (target.closest('#ch-search-toggle-btn')) {
+    if (!els.inSearchBar) return
+    const nextShow = els.inSearchBar.hidden
+    els.inSearchBar.hidden = !nextShow
+    els.searchToggleBtn?.setAttribute('aria-pressed', String(nextShow))
+    if (nextShow) {
+      els.inSearchInput?.focus()
+    } else {
       state.inSearch = ''
       if (els.inSearchInput) els.inSearchInput.value = ''
       chRenderStage(els, state)
-    },
-    { signal }
-  )
-  els.inSearchInput?.addEventListener(
-    'input',
-    () => {
-      state.inSearch = els.inSearchInput?.value ?? ''
-      chRenderStage(els, state)
-    },
-    { signal }
-  )
+    }
+    return
+  }
 
-  els.densityBtn?.addEventListener(
-    'click',
-    () => {
-      state.density = state.density === 'compact' ? 'balanced' : 'compact'
-      chSave(state)
-      chRenderAll(els, state)
-    },
-    { signal }
-  )
-  root.querySelector('#ch-cu-dismiss')?.addEventListener(
-    'click',
-    () => {
-      const conv = chGetConv(state)
-      conv.unread = 0
-      chSave(state)
-      chRenderAll(els, state)
-    },
-    { signal }
-  )
+  if (target.closest('#ch-insearch-close')) {
+    if (els.inSearchBar) els.inSearchBar.hidden = true
+    els.searchToggleBtn?.setAttribute('aria-pressed', 'false')
+    state.inSearch = ''
+    if (els.inSearchInput) els.inSearchInput.value = ''
+    chRenderStage(els, state)
+    return
+  }
 
-  els.composerInput?.addEventListener(
-    'input',
-    () => {
-      if (els.composerInput) chAutoGrow(els.composerInput)
-      chUpdateSlashMenu(els, state)
-    },
-    { signal }
-  )
-  els.composerInput?.addEventListener(
-    'keydown',
-    (ev) => {
-      if (els.slashPop && !els.slashPop.hidden && state.slashItems.length > 0) {
-        if (ev.key === 'ArrowDown') {
-          ev.preventDefault()
-          state.slashIdx = (state.slashIdx + 1) % state.slashItems.length
-          chUpdateSlashMenu(els, state)
-          return
+  if (target.closest('#ch-density-btn')) {
+    state.density = state.density === 'compact' ? 'balanced' : 'compact'
+    chSave(state)
+    chRenderAll(els, state)
+    return
+  }
+
+  if (target.closest('#ch-cu-dismiss')) {
+    const conv = chGetConv(state)
+    conv.unread = 0
+    chSave(state)
+    chRenderAll(els, state)
+    return
+  }
+
+  if (target.closest('#ch-send-btn')) {
+    chSendMessage(els, state)
+    return
+  }
+
+  if (target.closest('#ch-draft-cancel')) {
+    state.decisionDraft = false
+    state.quoteDraft = null
+    chRenderStage(els, state)
+    return
+  }
+
+  if (target.closest('#ch-tool-photo')) {
+    chPostPhoto(els, state)
+    return
+  }
+
+  if (target.closest('#ch-tool-code')) {
+    if (!els.composerInput) return
+    els.composerInput.value += ' `token` '
+    els.composerInput.focus()
+    return
+  }
+
+  if (target.closest('#ch-tool-decision')) {
+    state.decisionDraft = !state.decisionDraft
+    chRenderStage(els, state)
+    els.composerInput?.focus()
+    return
+  }
+
+  if (target.closest('#ch-tool-poll')) {
+    if (els.pollModal) els.pollModal.hidden = false
+    els.pollQ?.focus()
+    return
+  }
+
+  if (target.closest('#ch-tool-emoji')) {
+    state.emojiTargetMsgId = null
+    if (els.emojiPop) els.emojiPop.hidden = !els.emojiPop.hidden
+    return
+  }
+
+  if (target.closest('#ch-thread-send-btn')) {
+    chSendThreadReply(els, state)
+    return
+  }
+
+  if (target.closest('#ch-lb-close') || target === els.lightbox) {
+    if (els.lightbox) els.lightbox.hidden = true
+    if (els.lbImg) {
+      els.lbImg.removeAttribute('src')
+      els.lbImg.hidden = true
+    }
+    return
+  }
+
+  if (els.emojiPop && !els.emojiPop.hidden && !target.closest('#ch-emoji-pop') && !target.closest('#ch-tool-emoji')) {
+    els.emojiPop.hidden = true
+  }
+}
+
+export function onChatInput(ev: Event): void {
+  const rt = activeChat
+  if (!rt) return
+  const { els, state } = rt
+  const target = ev.target as HTMLElement | null
+  if (!target) return
+
+  if (target === els.navSearch) {
+    state.navSearch = els.navSearch?.value ?? ''
+    chRenderNav(els, state)
+  } else if (target === els.inSearchInput) {
+    state.inSearch = els.inSearchInput?.value ?? ''
+    chRenderStage(els, state)
+  } else if (target === els.composerInput) {
+    chAutoGrow(els.composerInput)
+    chUpdateSlashMenu(els, state)
+  }
+}
+
+export function onChatChange(ev: Event): void {
+  const rt = activeChat
+  if (!rt) return
+  const { els, state } = rt
+  if (ev.target === els.myPresenceSelect) {
+    state.myPresence = els.myPresenceSelect?.value ?? 'Active'
+    chSave(state)
+    chRenderNav(els, state)
+    chRenderInspector(els, state)
+  }
+}
+
+export function onChatKeydown(ev: Event): void {
+  const rt = activeChat
+  if (!rt) return
+  const { els, state } = rt
+  const keyEv = ev as KeyboardEvent
+  const target = ev.target as HTMLElement | null
+
+  if (target === els.composerInput) {
+    if (els.slashPop && !els.slashPop.hidden && state.slashItems.length > 0) {
+      if (keyEv.key === 'ArrowDown') {
+        keyEv.preventDefault()
+        state.slashIdx = (state.slashIdx + 1) % state.slashItems.length
+        chUpdateSlashMenu(els, state)
+        return
+      }
+      if (keyEv.key === 'ArrowUp') {
+        keyEv.preventDefault()
+        state.slashIdx = (state.slashIdx - 1 + state.slashItems.length) % state.slashItems.length
+        chUpdateSlashMenu(els, state)
+        return
+      }
+      if (keyEv.key === 'Enter' || keyEv.key === 'Tab') {
+        keyEv.preventDefault()
+        chApplySlashPick(els, state, state.slashIdx)
+        return
+      }
+    }
+    if (keyEv.key === 'Enter' && !keyEv.shiftKey) {
+      keyEv.preventDefault()
+      chSendMessage(els, state)
+    }
+    return
+  }
+
+  if (target === els.threadInput && keyEv.key === 'Enter' && !keyEv.shiftKey) {
+    keyEv.preventDefault()
+    chSendThreadReply(els, state)
+  }
+}
+
+export function onChatSubmit(ev: Event): void {
+  const rt = activeChat
+  if (!rt) return
+  const { els, state } = rt
+  const target = ev.target as HTMLElement | null
+
+  if (target === els.ncForm) {
+    ev.preventDefault()
+    const slug = chSlug(els.ncName?.value ?? '')
+    if (!slug) return
+    const newConv: ChatConversation = {
+      id: slug,
+      kind: 'channel',
+      name: slug,
+      topic: els.ncTopic?.value.trim() || 'Shared studio channel',
+      unread: 0,
+      dateLabel: 'Today · December 23',
+      messages: [
+        {
+          id: `m-init-${state.seq++}`,
+          authorId: state.payload.currentUserId,
+          time: chFormatNow(),
+          text: `Opened #${slug} — drop notes, snippets, or decisions here.`,
+          reactions: {},
+          replies: []
         }
-        if (ev.key === 'ArrowUp') {
-          ev.preventDefault()
-          state.slashIdx = (state.slashIdx - 1 + state.slashItems.length) % state.slashItems.length
-          chUpdateSlashMenu(els, state)
-          return
-        }
-        if (ev.key === 'Enter' || ev.key === 'Tab') {
-          ev.preventDefault()
-          chApplySlashPick(els, state, state.slashIdx)
-          return
-        }
-      }
-      if (ev.key === 'Enter' && !ev.shiftKey) {
-        ev.preventDefault()
-        chSendMessage(els, state)
-      }
-    },
-    { signal }
-  )
-  root.querySelector('#ch-send-btn')?.addEventListener('click', () => chSendMessage(els, state), { signal })
-  root.querySelector('#ch-draft-cancel')?.addEventListener(
-    'click',
-    () => {
-      state.decisionDraft = false
-      state.quoteDraft = null
-      chRenderStage(els, state)
-    },
-    { signal }
-  )
-  root.querySelector('#ch-tool-photo')?.addEventListener('click', () => chPostPhoto(els, state), { signal })
-  root.querySelector('#ch-tool-code')?.addEventListener(
-    'click',
-    () => {
-      if (!els.composerInput) return
-      els.composerInput.value += ' `token` '
-      els.composerInput.focus()
-    },
-    { signal }
-  )
-  els.decisionToolBtn?.addEventListener(
-    'click',
-    () => {
-      state.decisionDraft = !state.decisionDraft
-      chRenderStage(els, state)
-      els.composerInput?.focus()
-    },
-    { signal }
-  )
-  root.querySelector('#ch-tool-poll')?.addEventListener(
-    'click',
-    () => {
-      if (els.pollModal) els.pollModal.hidden = false
-      els.pollQ?.focus()
-    },
-    { signal }
-  )
-  root.querySelector('#ch-tool-emoji')?.addEventListener(
-    'click',
-    () => {
-      state.emojiTargetMsgId = null
-      if (els.emojiPop) els.emojiPop.hidden = !els.emojiPop.hidden
-    },
-    { signal }
-  )
+      ]
+    }
+    state.conversations.unshift(newConv)
+    if (els.ncName) els.ncName.value = ''
+    if (els.ncTopic) els.ncTopic.value = ''
+    if (els.ncModal) els.ncModal.hidden = true
+    chSave(state)
+    chSwitchConversation(els, state, newConv.id)
+    chShowToast(els, state, `Created #${slug}`)
+    return
+  }
 
-  els.threadInput?.addEventListener(
-    'keydown',
-    (ev) => {
-      if (ev.key === 'Enter' && !ev.shiftKey) {
-        ev.preventDefault()
-        chSendThreadReply(els, state)
-      }
-    },
-    { signal }
-  )
-  root.querySelector('#ch-thread-send-btn')?.addEventListener('click', () => chSendThreadReply(els, state), { signal })
+  if (target === els.pollForm) {
+    ev.preventDefault()
+    const question = els.pollQ?.value.trim() ?? ''
+    const optsRaw = (els.pollOpts?.value ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 5)
+    if (!question || optsRaw.length < 2) return
+    const conv = chGetConv(state)
+    conv.messages.push({
+      id: `m-poll-${state.seq++}`,
+      authorId: state.payload.currentUserId,
+      time: chFormatNow(),
+      text: 'Quick vote:',
+      poll: {
+        id: `pl-${state.seq++}`,
+        question,
+        options: optsRaw.map((label) => ({ label, votes: 0 }))
+      },
+      reactions: {},
+      replies: []
+    })
+    if (els.pollQ) els.pollQ.value = ''
+    if (els.pollOpts) els.pollOpts.value = ''
+    if (els.pollModal) els.pollModal.hidden = true
+    chSave(state)
+    chRenderAll(els, state)
+    chScrollBottom(els)
+  }
+}
 
-  els.ncForm?.addEventListener(
-    'submit',
-    (ev) => {
-      ev.preventDefault()
-      const slug = chSlug(els.ncName?.value ?? '')
-      if (!slug) return
-      const newConv: ChatConversation = {
-        id: slug,
-        kind: 'channel',
-        name: slug,
-        topic: els.ncTopic?.value.trim() || 'Shared studio channel',
-        unread: 0,
-        dateLabel: 'Today · December 23',
-        messages: [
-          {
-            id: `m-init-${state.seq++}`,
-            authorId: state.payload.currentUserId,
-            time: chFormatNow(),
-            text: `Opened #${slug} — drop notes, snippets, or decisions here.`,
-            reactions: {},
-            replies: []
-          }
-        ]
-      }
-      state.conversations.unshift(newConv)
-      if (els.ncName) els.ncName.value = ''
-      if (els.ncTopic) els.ncTopic.value = ''
-      if (els.ncModal) els.ncModal.hidden = true
-      chSave(state)
-      chSwitchConversation(els, state, newConv.id)
-      chShowToast(els, state, `Created #${slug}`)
-    },
-    { signal }
-  )
-
-  els.pollForm?.addEventListener(
-    'submit',
-    (ev) => {
-      ev.preventDefault()
-      const question = els.pollQ?.value.trim() ?? ''
-      const optsRaw = (els.pollOpts?.value ?? '')
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .slice(0, 5)
-      if (!question || optsRaw.length < 2) return
-      const conv = chGetConv(state)
-      conv.messages.push({
-        id: `m-poll-${state.seq++}`,
-        authorId: state.payload.currentUserId,
-        time: chFormatNow(),
-        text: 'Quick vote:',
-        poll: {
-          id: `pl-${state.seq++}`,
-          question,
-          options: optsRaw.map((label) => ({ label, votes: 0 }))
-        },
-        reactions: {},
-        replies: []
-      })
-      if (els.pollQ) els.pollQ.value = ''
-      if (els.pollOpts) els.pollOpts.value = ''
-      if (els.pollModal) els.pollModal.hidden = true
-      chSave(state)
-      chRenderAll(els, state)
-      chScrollBottom(els)
-    },
-    { signal }
-  )
-
-  root.querySelector('#ch-lb-close')?.addEventListener(
-    'click',
-    () => {
-      if (els.lightbox) els.lightbox.hidden = true
-      if (els.lbImg) {
-        els.lbImg.removeAttribute('src')
-        els.lbImg.hidden = true
-      }
-    },
-    { signal }
-  )
-  els.lightbox?.addEventListener(
-    'click',
-    (ev) => {
-      if (ev.target === els.lightbox) {
-        if (els.lightbox) els.lightbox.hidden = true
-        if (els.lbImg) {
-          els.lbImg.removeAttribute('src')
-          els.lbImg.hidden = true
-        }
-      }
-    },
-    { signal }
-  )
-
+function bindChatGlobalEvents(els: ChatElements, signal: AbortSignal): void {
   document.addEventListener(
     'keydown',
     (ev) => {
@@ -1683,14 +1654,16 @@ function mountChat(): void {
 
   const controller = new AbortController()
   chatActiveController = controller
+  const els = chQueryEls(root)
+  activeChat = { root, els, state }
   controller.signal.addEventListener('abort', () => {
     if (state.huddleTimerId !== null) window.clearInterval(state.huddleTimerId)
     if (state.toastTimerId !== null) window.clearTimeout(state.toastTimerId)
+    if (activeChat?.root === root) activeChat = null
   })
 
-  const els = chQueryEls(root)
   chRenderAll(els, state)
-  chBindEvents(els, state, controller.signal)
+  bindChatGlobalEvents(els, controller.signal)
 }
 
 mountChat()

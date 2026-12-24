@@ -120,32 +120,6 @@ export function initWindow(): void {
   if (!win || win.dataset.windowWired === 'true') return
   win.dataset.windowWired = 'true'
 
-  document.addEventListener('click', (e) => {
-    const target = e.target as HTMLElement | null
-    if (!target) return
-
-    const openEl = target.closest<HTMLElement>('[data-window-open]')
-    if (openEl) {
-      const pane = openEl.dataset.windowOpen
-      if (pane === 'sidebar' || pane === 'aside')
-        openWindowDrawer(pane)
-      return
-    }
-
-    const toggleEl = target.closest<HTMLElement>(
-      '[data-window-toggle]'
-    )
-    if (toggleEl) {
-      const kind = toggleEl.dataset.windowToggle
-      if (kind === 'sidebar' || kind === 'aside')
-        toggleWindowPane(kind)
-      else if (kind === 'zen') toggleWindowZen()
-      return
-    }
-
-    if (target.closest('[data-window-close]')) closeWindowDrawers()
-  })
-
   document.addEventListener('window:toggle-sidebar', (e) => {
     const open = (e as CustomEvent<{ open?: boolean }>).detail?.open
     toggleWindowPane('sidebar', open)

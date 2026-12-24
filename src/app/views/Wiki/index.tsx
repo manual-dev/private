@@ -6,7 +6,6 @@ import {
 } from '../Window/browser.ts'
 import {
   onAsideTabClick,
-  onClearHomeFilterClick,
   onCloseCommitClick,
   onCloseNewClick,
   onCommitFormSubmit,
@@ -25,8 +24,11 @@ import {
   onEditorTitleInput,
   onExportMdClick,
   onExportVaultClick,
-  onFilterStatusClick,
   onFontToggleClick,
+  onGraphClick,
+  onGraphKeydown,
+  onGraphOut,
+  onGraphOver,
   onGraphScopeClick,
   onInsertLinkClick,
   onMdInsertClick,
@@ -36,19 +38,18 @@ import {
   onNewModalBackdropClick,
   onOpenHomeClick,
   onOpenNewPageClick,
-  onOpenPageClick,
   onOpenPaletteClick,
   onPaletteBackdropClick,
   onPaletteInput,
   onPinClick,
   onPrintClick,
-  onQuickVerifyClick,
   onReadScroll,
   onResetVaultClick,
   onSetViewClick,
-  onToggleFolderClick,
   onTreeSearchInput,
-  onVerifyClick
+  onVerifyClick,
+  onWikiChange,
+  onWikiClick
 } from './browser.ts'
 import { Window } from '../Window/index.tsx'
 import {
@@ -163,6 +164,7 @@ export function WikiView() {
         class='wk-tree'
         id='wk-tree-list'
         aria-label='Wiki spaces'
+        onclick={onWikiClick}
       >
         {FOLDERS.map((folder) => {
           const pages = SEED_PAGES.filter((p) => p.folder === folder)
@@ -176,7 +178,6 @@ export function WikiView() {
                 class='wk-folder-btn'
                 data-toggle-folder={folder}
                 aria-expanded='true'
-                onclick={onToggleFolderClick}
               >
                 <Icon
                   name='caret-down'
@@ -192,7 +193,6 @@ export function WikiView() {
                     type='button'
                     class='wk-page-row'
                     data-open-page={page.id}
-                    onclick={onOpenPageClick}
                   >
                     <Icon
                       name='file-text'
@@ -485,6 +485,7 @@ export function WikiView() {
           <div
             class='wk-aside-list'
             id='wk-aside-recent'
+            onclick={onWikiClick}
           >
             {recentPages.map((p) => {
               const author = MEMBERS[p.authorId] ?? MEMBERS.nina
@@ -493,7 +494,6 @@ export function WikiView() {
                   type='button'
                   class='wk-recent-row'
                   data-open-page={p.id}
-                  onclick={onOpenPageClick}
                 >
                   <strong>{p.title}</strong>
                   <span>
@@ -537,12 +537,14 @@ export function WikiView() {
               class='wk-toc'
               id='wk-toc-list'
               aria-label='Table of contents'
+              onclick={onWikiClick}
             />
           </section>
 
           <section
             class='wk-aside-sec'
             id='wk-doc-info'
+            onchange={onWikiChange}
           />
 
           <section class='wk-aside-sec wk-aside-actions'>
@@ -612,6 +614,7 @@ export function WikiView() {
 
         <div
           id='wk-aside-links'
+          onclick={onWikiClick}
           hidden
         />
       </div>
@@ -648,6 +651,7 @@ export function WikiView() {
               <div
                 class='wk-health-strip'
                 id='wk-health-strip'
+                onclick={onWikiClick}
               >
                 <span>
                   <strong>{health.total}</strong> docs
@@ -661,7 +665,6 @@ export function WikiView() {
                   type='button'
                   class='wk-health-btn is-stale'
                   data-filter-status='stale'
-                  onclick={onFilterStatusClick}
                 >
                   <strong>{health.stale}</strong> needs review
                 </button>
@@ -670,7 +673,6 @@ export function WikiView() {
                   type='button'
                   class='wk-health-btn is-draft'
                   data-filter-status='draft'
-                  onclick={onFilterStatusClick}
                 >
                   <strong>{health.draft}</strong> draft
                 </button>
@@ -679,14 +681,16 @@ export function WikiView() {
                   type='button'
                   class='wk-health-btn'
                   data-set-view='graph'
-                  onclick={onSetViewClick}
                 >
                   <strong>{health.orphans}</strong> unlinked
                 </button>
               </div>
             </header>
 
-            <div id='wk-home-content'>
+            <div
+              id='wk-home-content'
+              onclick={onWikiClick}
+            >
               {stalePages.length > 0 ? (
                 <section
                   class='wk-review-box'
@@ -709,7 +713,6 @@ export function WikiView() {
                           type='button'
                           class='wk-review-title'
                           data-open-page={p.id}
-                          onclick={onOpenPageClick}
                         >
                           {p.title}
                         </button>
@@ -721,7 +724,6 @@ export function WikiView() {
                           type='button'
                           class='wk-text-action'
                           data-quick-verify={p.id}
-                          onclick={onQuickVerifyClick}
                         >
                           Mark verified
                         </button>
@@ -739,7 +741,6 @@ export function WikiView() {
                       type='button'
                       class='wk-pin-card'
                       data-open-page={p.id}
-                      onclick={onOpenPageClick}
                     >
                       <span class='wk-pin-space'>{p.folder}</span>
                       <strong>{p.title}</strong>
@@ -772,7 +773,6 @@ export function WikiView() {
                                 type='button'
                                 class='wk-space-link'
                                 data-open-page={p.id}
-                                onclick={onOpenPageClick}
                               >
                                 <span>{p.title}</span>
                                 <small
@@ -805,6 +805,8 @@ export function WikiView() {
           <article
             class='wk-doc-wrap'
             id='wk-doc-mount'
+            onclick={onWikiClick}
+            onchange={onWikiChange}
           />
         </div>
 
@@ -948,6 +950,7 @@ export function WikiView() {
                 id='wk-suggest'
                 role='listbox'
                 aria-label='Link a page'
+                onclick={onWikiClick}
                 hidden
               />
             </div>
@@ -1134,6 +1137,10 @@ export function WikiView() {
             <svg
               id='wk-graph-svg'
               class='wk-graph-svg'
+              onclick={onGraphClick}
+              onkeydown={onGraphKeydown}
+              onmouseover={onGraphOver}
+              onmouseout={onGraphOut}
               viewBox='0 0 820 520'
               role='img'
               aria-label='Wiki page link graph'
@@ -1322,6 +1329,7 @@ export function WikiView() {
           <div
             class='wk-pal-list'
             id='wk-pal-list'
+            onclick={onWikiClick}
           />
         </div>
       </div>

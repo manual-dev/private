@@ -11,6 +11,10 @@ import {
   onCityClick,
   onCloseModal,
   onEventFormSubmit,
+  onEventsChange,
+  onEventsClick,
+  onEventsInput,
+  onEventsSubmit,
   onExportAllClick,
   onFilterFreeChange,
   onFilterHideFullChange,
@@ -18,7 +22,6 @@ import {
   onFormatClick,
   onHourFmtClick,
   onLightboxClick,
-  onMapCityClick,
   onNeFormatClick,
   onNextPeriod,
   onOpenGoingClick,
@@ -32,14 +35,12 @@ import {
   onPrefShowCityChange,
   onPrevPeriod,
   onQuickFilterClick,
-  onQuickRsvpClick,
   onResetFilters,
   onRoomAudioClick,
   onRoomCamClick,
   onRoomCapClick,
   onRoomEnterClick,
   onRoomMicClick,
-  onSelectEventClick,
   onTodayClick,
   onTopicClick,
   onTzChange,
@@ -673,6 +674,10 @@ export function EventsView() {
       <div
         id='ev-panel-event'
         class='ev-aside-panel'
+        onclick={onEventsClick}
+        onchange={onEventsChange}
+        oninput={onEventsInput}
+        onsubmit={onEventsSubmit}
       >
         <div class='ev-det-cover'>
           <img
@@ -750,6 +755,7 @@ export function EventsView() {
       <div
         id='ev-panel-going'
         class='ev-aside-panel'
+        onclick={onEventsClick}
         hidden
       />
     </div>
@@ -798,7 +804,7 @@ export function EventsView() {
               class='ev-hero'
               id='ev-next-hero'
               data-select-event={featured.id}
-              onclick={onSelectEventClick}
+              onclick={onEventsClick}
             >
               <div class='ev-hero-media'>
                 <img
@@ -845,7 +851,6 @@ export function EventsView() {
                     type='button'
                     class='ev-primary-btn'
                     data-quick-rsvp={featured.id}
-                    onclick={onQuickRsvpClick}
                   >
                     <Icon
                       name='check'
@@ -857,7 +862,6 @@ export function EventsView() {
                     type='button'
                     class='ev-ghost-btn'
                     data-select-event={featured.id}
-                    onclick={onSelectEventClick}
                   >
                     View details
                   </button>
@@ -868,6 +872,7 @@ export function EventsView() {
             <div
               class='ev-agenda-groups'
               id='ev-agenda-groups'
+              onclick={onEventsClick}
             >
               {groupedAgenda.map((group) => (
                 <section class='ev-day-group'>
@@ -884,7 +889,6 @@ export function EventsView() {
                         <article
                           class={`ev-row${ev.id === featured.id ? ' is-selected' : ''}`}
                           data-select-event={ev.id}
-                          onclick={onSelectEventClick}
                         >
                           <div class='ev-row-time'>
                             <time dateTime={ev.start}>
@@ -1007,10 +1011,12 @@ export function EventsView() {
             <div
               class='ev-month-grid'
               id='ev-month-grid'
+              onclick={onEventsClick}
             />
             <div
               class='ev-day-strip'
               id='ev-day-strip'
+              onclick={onEventsClick}
               hidden
             />
           </div>
@@ -1040,6 +1046,7 @@ export function EventsView() {
                 <div
                   class='ev-week-cols'
                   id='ev-week-cols'
+                  onclick={onEventsClick}
                 />
                 <div
                   class='ev-week-now'
@@ -1130,6 +1137,7 @@ export function EventsView() {
                 <g
                   class='ev-map-pins'
                   id='ev-map-pins'
+                  onclick={onEventsClick}
                 >
                   {CITY_NAMES.map((city) => {
                     const info = CITY_COORDS[city]!
@@ -1147,7 +1155,6 @@ export function EventsView() {
                         class='ev-pin'
                         data-map-city={city}
                         transform={`translate(${pt.x}, ${pt.y})`}
-                        onclick={onMapCityClick}
                       >
                         <circle
                           class='ev-pin-halo'
@@ -1174,6 +1181,7 @@ export function EventsView() {
             <div
               class='ev-venue-strip'
               id='ev-venue-strip'
+              onclick={onEventsClick}
             />
           </div>
         </section>
@@ -1685,6 +1693,7 @@ export function EventsView() {
           <div
             class='ev-pal-list'
             id='ev-pal-list'
+            onclick={onEventsClick}
           />
         </div>
       </div>

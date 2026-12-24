@@ -239,7 +239,6 @@ function renderCardMarkup(item: Listing, state: MarketState): string {
       </div>
     </article>
   `
-  wireMarketDynamic(wrap)
 }
 
 function renderSidebar(root: HTMLElement, state: MarketState): void {
@@ -427,7 +426,6 @@ function renderBrowseStage(
         }
       </section>
     `
-    wireMarketDynamic(savedEl)
     return
   }
 
@@ -523,12 +521,6 @@ function renderBrowseStage(
         `
       })
       .join('')
-    wireMarketDynamic(isoEl)
-  }
-  if (state.view === 'grid') {
-    wireMarketDynamic(gridEl)
-  } else if (state.view === 'list') {
-    wireMarketDynamic(ledgerEl)
   }
 }
 
@@ -777,7 +769,6 @@ function renderDetailView(
         : ''
     }
   `
-  wireMarketDynamic(body)
 }
 
 function renderBagDrawer(
@@ -1153,8 +1144,598 @@ function renderPalette(
           )
           .join('')
       : `<div class='mk-hint' style='padding:12px'>No matching listings or commands.</div>`
-  wireMarketDynamic(listEl)
   return filtered
+}
+
+interface MarketRuntime {
+  root: HTMLElement
+  state: MarketState
+  baseListings: Listing[]
+}
+
+let activeMarket: MarketRuntime | null = null
+
+function closeSellerPop(root: HTMLElement): void {
+  const pop = el(root, 'mk-seller-pop')
+  if (pop) pop.hidden = true
+}
+
+function closeOverlays(root: HTMLElement): void {
+  for (const id of [
+    'mk-post-modal',
+    'mk-offer-modal',
+    'mk-compare-modal',
+    'mk-bag-drawer',
+    'mk-palette'
+  ]) {
+    const m = el(root, id)
+    if (m) m.hidden = true
+  }
+  closeSellerPop(root)
+}
+
+function resetMarketFilters(root: HTMLElement, state: MarketState): void {
+  state.mode = 'all'
+  state.category = 'all'
+  state.city = 'all'
+  state.fulfillment = 'all'
+  state.search = ''
+  state.belowTypicalOnly = false
+  state.oboOnly = false
+  state.detailId = ''
+  renderAll(root, state)
+}
+
+export function onOpenPalette(): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  const pal = el(root, 'mk-palette')
+  const input = el<HTMLInputElement>(root, 'mk-pal-input')
+  if (pal && input) {
+    pal.hidden = false
+    input.value = ''
+    state.palIdx = 0
+    renderPalette(root, state)
+    input.focus()
+  }
+}
+
+export function onOpenView(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  const btn = ev.currentTarget as HTMLElement | null
+  state.view = (btn?.dataset.openView as MarketView) ?? 'grid'
+  state.detailId = ''
+  renderAll(root, state)
+}
+
+export function onViewTab(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  const btn = ev.currentTarget as HTMLElement | null
+  state.view = (btn?.dataset.view as MarketView) ?? 'grid'
+  state.detailId = ''
+  renderAll(root, state)
+}
+
+export function onOpenBag(): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  renderBagDrawer(root, state)
+  const drawer = el(root, 'mk-bag-drawer')
+  if (drawer) drawer.hidden = false
+}
+
+export function onModeClick(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  const btn = ev.currentTarget as HTMLElement | null
+  state.mode = (btn?.dataset.mode as 'all' | ListingMode) ?? 'all'
+  state.detailId = ''
+  if (state.view === 'iso' || state.view === 'saved') {
+    state.view = 'grid'
+  }
+  renderAll(root, state)
+}
+
+export function onCategoryClick(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  const btn = ev.currentTarget as HTMLElement | null
+  state.category =
+    (btn?.dataset.category as 'all' | ListingCategory) ?? 'all'
+  state.detailId = ''
+  if (state.view === 'saved') state.view = 'grid'
+  renderAll(root, state)
+}
+
+export function onCityClick(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  const btn = ev.currentTarget as HTMLElement | null
+  state.city = btn?.dataset.city ?? 'all'
+  state.detailId = ''
+  if (state.view === 'saved') state.view = 'grid'
+  renderAll(root, state)
+}
+
+export function onFulfillmentClick(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  const btn = ev.currentTarget as HTMLElement | null
+  state.fulfillment =
+    (btn?.dataset.fulfillment as 'all' | FulfillmentType) ?? 'all'
+  state.detailId = ''
+  if (state.view === 'saved') state.view = 'grid'
+  renderAll(root, state)
+}
+
+export function onValueFilterChange(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  state.belowTypicalOnly = Boolean(
+    (ev.currentTarget as HTMLInputElement | null)?.checked
+  )
+  state.detailId = ''
+  renderAll(root, state)
+}
+
+export function onOboFilterChange(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  state.oboOnly = Boolean(
+    (ev.currentTarget as HTMLInputElement | null)?.checked
+  )
+  state.detailId = ''
+  renderAll(root, state)
+}
+
+export function onOpenCompare(): void {
+  if (!activeMarket) return
+  openCompareModal(activeMarket.root, activeMarket.state)
+}
+
+export function onClearCompare(): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  state.compareIds = []
+  const m = el(root, 'mk-compare-modal')
+  if (m) m.hidden = true
+  renderAll(root, state, false)
+}
+
+export function onResetFilters(): void {
+  if (!activeMarket) return
+  resetMarketFilters(activeMarket.root, activeMarket.state)
+}
+
+export function onSortChange(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  const target = ev.currentTarget as HTMLSelectElement | null
+  if (!target) return
+  state.sort = target.value as SortMode
+  renderAll(root, state, false)
+}
+
+export function onCurrencyChange(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  const target = ev.currentTarget as HTMLSelectElement | null
+  if (!target) return
+  state.currency = target.value as CurrencyCode
+  savePersisted(state)
+  renderAll(root, state, false)
+}
+
+export function onOpenPost(): void {
+  if (!activeMarket) return
+  openPostModal(activeMarket.root, activeMarket.state)
+}
+
+export function onBackdropClick(ev: Event): void {
+  const target = ev.target as HTMLElement | null
+  if (
+    target &&
+    (target.classList.contains('mk-modal-scrim') ||
+      target.classList.contains('mk-drawer-scrim') ||
+      target.classList.contains('mk-palette-scrim'))
+  ) {
+    target.hidden = true
+  }
+}
+
+export function onCloseModal(ev: Event): void {
+  if (!activeMarket) return
+  const btn = ev.currentTarget as HTMLElement | null
+  const m = el(activeMarket.root, btn?.dataset.closeModal ?? '')
+  if (m) m.hidden = true
+}
+
+export function onFormModeClick(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  const btn = ev.currentTarget as HTMLElement | null
+  state.formMode = (btn?.dataset.fMode as ListingMode) ?? 'sale'
+  syncFormMode(root, state)
+}
+
+export function onPaletteInput(): void {
+  if (!activeMarket) return
+  activeMarket.state.palIdx = 0
+  renderPalette(activeMarket.root, activeMarket.state)
+}
+
+export function onSelectItem(ev: Event): void {
+  if (!activeMarket) return
+  const elTarget = ev.currentTarget as HTMLElement | null
+  const id = elTarget?.dataset.selectItem ?? ''
+  if (id) openListingDetail(activeMarket.root, activeMarket.state, id)
+}
+
+export function onPostSubmit(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state, baseListings } = activeMarket
+  ev.preventDefault()
+  const title =
+    el<HTMLInputElement>(root, 'mk-f-title')?.value.trim() ?? ''
+  const flaws =
+    el<HTMLInputElement>(root, 'mk-f-flaws')?.value.trim() ?? ''
+  if (!title || !flaws) return
+  const category =
+    (el<HTMLSelectElement>(root, 'mk-f-category')
+      ?.value as ListingCategory) ?? 'keyboards'
+  const priceUsd =
+    state.formMode === 'free' || state.formMode === 'trade'
+      ? 0
+      : Math.max(
+          0,
+          Number(el<HTMLInputElement>(root, 'mk-f-price')?.value ?? 0)
+        )
+  const condition =
+    (el<HTMLSelectElement>(root, 'mk-f-condition')
+      ?.value as ConditionGrade) ?? 'good'
+  const city =
+    state.formMode === 'digital'
+      ? undefined
+      : (el<HTMLSelectElement>(root, 'mk-f-city')?.value ?? 'Tbilisi')
+  const fulRaw =
+    el<HTMLSelectElement>(root, 'mk-f-fulfill')?.value ?? 'both'
+  const fulfillment: FulfillmentType[] =
+    state.formMode === 'digital' || fulRaw === 'digital'
+      ? ['digital']
+      : fulRaw === 'both'
+        ? ['pickup', 'shipping']
+        : [fulRaw as FulfillmentType]
+  const includedRaw =
+    el<HTMLInputElement>(root, 'mk-f-included')?.value ?? ''
+  const included = includedRaw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  const tradeFor =
+    el<HTMLInputElement>(root, 'mk-f-trade')?.value.trim() || undefined
+  const description =
+    el<HTMLTextAreaElement>(root, 'mk-f-desc')?.value.trim() ||
+    'Listed directly by a community member.'
+  const obo = Boolean(el<HTMLInputElement>(root, 'mk-f-obo')?.checked)
+
+  const id = state.editingId || `mk-custom-${Date.now()}`
+  const existing = state.customListings.find((l) => l.id === id)
+  const imgMap: Record<ListingCategory, string> = {
+    keyboards: LISTING_IMAGES.keyboard,
+    audio: LISTING_IMAGES.headphones,
+    cameras: LISTING_IMAGES.camera,
+    displays: LISTING_IMAGES.monitor,
+    desk: LISTING_IMAGES.lamp,
+    print: LISTING_IMAGES.zine,
+    software: LISTING_IMAGES.type
+  }
+  const record: Listing = {
+    id,
+    title,
+    mode: state.formMode,
+    category,
+    priceUsd,
+    obo: state.formMode === 'sale' ? obo : false,
+    condition: state.formMode === 'digital' ? 'drm-free' : condition,
+    fulfillment,
+    city,
+    pickupSpot: city ? SAFE_PICKUP_SPOTS[city] : undefined,
+    sellerId: 'nina',
+    postedAt: existing?.postedAt ?? new Date().toISOString(),
+    flaws,
+    included: included.length ? included : ['As pictured'],
+    provenance: 'Community member listing posted on Tempo.',
+    tradeFor,
+    images: existing?.images ?? [imgMap[category]],
+    description,
+    qa: existing?.qa ?? [],
+    custom: true
+  }
+
+  if (state.editingId) {
+    state.customListings = state.customListings.map((l) =>
+      l.id === id ? record : l
+    )
+  } else {
+    state.customListings.unshift(record)
+  }
+  state.listings = mergeListings(
+    baseListings,
+    state.customListings,
+    state.qaOverrides
+  )
+  state.view = record.mode === 'iso' ? 'iso' : 'grid'
+  state.detailId = id
+  savePersisted(state)
+  const m = el(root, 'mk-post-modal')
+  if (m) m.hidden = true
+  showToast(
+    root,
+    state,
+    state.editingId ? 'Listing updated' : 'Listing published'
+  )
+  renderAll(root, state)
+}
+
+export function onOfferSubmit(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  ev.preventDefault()
+  const text =
+    el<HTMLTextAreaElement>(root, 'mk-offer-note')?.value.trim() ?? ''
+  const amtRaw = Number(
+    el<HTMLInputElement>(root, 'mk-offer-amount')?.value ?? 0
+  )
+  if (!text || !state.offerTargetId) return
+  state.offers.push({
+    id: `off-${Date.now()}`,
+    listingId: state.offerTargetId,
+    kind: state.offerKind,
+    amountUsd:
+      state.offerKind === 'offer' || state.offerKind === 'iso-reply'
+        ? amtRaw > 0
+          ? amtRaw
+          : undefined
+        : undefined,
+    text,
+    createdAt: new Date().toISOString()
+  })
+  savePersisted(state)
+  const m = el(root, 'mk-offer-modal')
+  if (m) m.hidden = true
+  showToast(root, state, 'Sent to member')
+  renderAll(root, state, false)
+}
+
+export function onMarketClick(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state, baseListings } = activeMarket
+  const target = ev.target as HTMLElement | null
+  if (!target) return
+
+  if (target.closest('#mk-back-btn')) {
+    closeListingDetail(root, state)
+    return
+  }
+
+  const palItem = target.closest<HTMLElement>('[data-pal-idx]')
+  if (palItem) {
+    const cmds = renderPalette(root, state)
+    const chosen = cmds[Number(palItem.dataset.palIdx)]
+    const pal = el(root, 'mk-palette')
+    if (pal) pal.hidden = true
+    chosen?.run()
+    return
+  }
+
+  const sellerBtn = target.closest<HTMLElement>('[data-seller-id]')
+  if (sellerBtn) {
+    const seller = state.sellers[sellerBtn.dataset.sellerId ?? '']
+    const pop = el(root, 'mk-seller-pop')
+    if (seller && pop) {
+      pop.innerHTML = `
+        <div class='mk-seller-pop-head'>
+          <img src='${escapeHtml(seller.avatar)}' alt='' class='${seller.illus ? 'is-illus' : ''}' referrerpolicy='no-referrer' />
+          <div><strong>${escapeHtml(seller.name)}</strong><small>${escapeHtml(seller.handle)} · ${escapeHtml(seller.role)}</small></div>
+        </div>
+        <p>${escapeHtml(seller.bio)}</p>
+        <footer>${escapeHtml(seller.city)} · ${seller.completed} sales/trades · ${seller.mutual} mutual gatherings</footer>
+      `
+      const rect = sellerBtn.getBoundingClientRect()
+      pop.style.left = `${Math.min(window.innerWidth - 290, Math.max(12, rect.left))}px`
+      pop.style.top = `${Math.min(window.innerHeight - 170, Math.max(12, rect.top - 12))}px`
+      pop.hidden = false
+    }
+    return
+  }
+
+  if (target.closest('#mk-edit-btn')) {
+    const item = findItem(state, state.detailId)
+    if (item && item.custom) openPostModal(root, state, item)
+    return
+  }
+
+  if (target.closest('#mk-delete-btn')) {
+    if (state.pendingDeleteId !== state.detailId) {
+      state.pendingDeleteId = state.detailId
+      renderDetailView(root, state)
+      return
+    }
+    const delId = state.detailId
+    state.customListings = state.customListings.filter(
+      (l) => l.id !== delId
+    )
+    state.bag = state.bag.filter((b) => b.listingId !== delId)
+    state.savedIds.delete(delId)
+    state.compareIds = state.compareIds.filter((id) => id !== delId)
+    state.pendingDeleteId = ''
+    state.detailId = ''
+    state.listings = mergeListings(
+      baseListings,
+      state.customListings,
+      state.qaOverrides
+    )
+    savePersisted(state)
+    showToast(root, state, 'Listing removed')
+    renderAll(root, state)
+    return
+  }
+
+  if (target.closest('#mk-copy-link-btn')) {
+    const url = new URL(location.href)
+    url.searchParams.set('item', state.detailId)
+    navigator.clipboard?.writeText(url.toString()).catch(() => {})
+    showToast(root, state, 'Listing link copied')
+    return
+  }
+
+  if (target.closest('#mk-checkout-btn')) {
+    showToast(
+      root,
+      state,
+      `Reservation request sent for ${state.bag.length} item${state.bag.length > 1 ? 's' : ''}`
+    )
+    const drawer = el(root, 'mk-bag-drawer')
+    if (drawer) drawer.hidden = true
+    return
+  }
+
+  if (target.closest('[data-reset-filters]')) {
+    resetMarketFilters(root, state)
+    return
+  }
+
+  const saveBtn = target.closest<HTMLElement>('[data-toggle-save]')
+  if (saveBtn) {
+    ev.stopPropagation()
+    const id = saveBtn.dataset.toggleSave ?? ''
+    if (state.savedIds.has(id)) {
+      state.savedIds.delete(id)
+      showToast(root, state, 'Removed from saved')
+    } else {
+      state.savedIds.add(id)
+      showToast(root, state, 'Saved listing')
+    }
+    savePersisted(state)
+    renderAll(root, state, false)
+    return
+  }
+
+  const cmpToggle = target.closest<HTMLElement>('[data-toggle-compare]')
+  if (cmpToggle) {
+    ev.stopPropagation()
+    const id = cmpToggle.dataset.toggleCompare ?? ''
+    if (state.compareIds.includes(id)) {
+      state.compareIds = state.compareIds.filter((x) => x !== id)
+    } else if (state.compareIds.length >= 3) {
+      showToast(root, state, 'You can compare up to 3 listings')
+      return
+    } else {
+      state.compareIds.push(id)
+      showToast(
+        root,
+        state,
+        `Added to compare (${state.compareIds.length}/3)`
+      )
+    }
+    renderAll(root, state, false)
+    return
+  }
+
+  const bagToggle = target.closest<HTMLElement>('[data-toggle-bag]')
+  if (bagToggle) {
+    const id = bagToggle.dataset.toggleBag ?? ''
+    const item = findItem(state, id)
+    if (!item) return
+    if (state.bag.some((b) => b.listingId === id)) {
+      state.bag = state.bag.filter((b) => b.listingId !== id)
+      showToast(root, state, 'Removed from bag')
+    } else {
+      state.bag.push({
+        listingId: id,
+        fulfillment: item.fulfillment[0] ?? 'pickup'
+      })
+      showToast(root, state, 'Added to bag')
+    }
+    savePersisted(state)
+    renderAll(root, state, false)
+    return
+  }
+
+  const rmBag = target.closest<HTMLElement>('[data-remove-bag]')
+  if (rmBag) {
+    state.bag = state.bag.filter(
+      (b) => b.listingId !== rmBag.dataset.removeBag
+    )
+    savePersisted(state)
+    renderAll(root, state, false)
+    return
+  }
+
+  const offerBtn = target.closest<HTMLElement>('[data-open-offer]')
+  if (offerBtn) {
+    ev.stopPropagation()
+    const [kind, id] = (offerBtn.dataset.openOffer ?? '').split(':')
+    const item = findItem(state, id ?? '')
+    if (item && kind) {
+      openOfferModal(root, state, kind as OfferRecord['kind'], item)
+    }
+    return
+  }
+
+  const imgBtn = target.closest<HTMLElement>('[data-img-idx]')
+  if (imgBtn) {
+    state.activeImageIdx = Number(imgBtn.dataset.imgIdx)
+    renderDetailView(root, state)
+    return
+  }
+
+  const sel = target.closest<HTMLElement>('[data-select-item]')
+  if (sel) {
+    const id = sel.dataset.selectItem ?? ''
+    openListingDetail(root, state, id)
+  }
+}
+
+export function onMarketChange(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  const target = ev.target as HTMLSelectElement | null
+  if (target?.dataset.bagFulfill) {
+    const id = target.dataset.bagFulfill
+    state.bag = state.bag.map((b) =>
+      b.listingId === id
+        ? { ...b, fulfillment: target.value as FulfillmentType }
+        : b
+    )
+    savePersisted(state)
+    renderBagDrawer(root, state)
+  }
+}
+
+export function onMarketSubmit(ev: Event): void {
+  if (!activeMarket) return
+  const { root, state } = activeMarket
+  const form = ev.target as HTMLFormElement | null
+  if (form?.id === 'mk-qa-form') {
+    ev.preventDefault()
+    const input = el<HTMLInputElement>(root, 'mk-qa-input')
+    const item = findItem(state, state.detailId)
+    const text = input?.value.trim() ?? ''
+    if (!item || !text) return
+    item.qa.push({
+      id: `qa-${Date.now()}`,
+      by: 'You',
+      text,
+      time: 'Just now'
+    })
+    state.qaOverrides[item.id] = item.qa.slice()
+    savePersisted(state)
+    showToast(root, state, 'Question posted')
+    renderDetailView(root, state)
+  }
 }
 
 function initMarketplace(): (() => void) | undefined {
@@ -1221,594 +1802,18 @@ function initMarketplace(): (() => void) | undefined {
 
   const ac = new AbortController()
   const { signal } = ac
+  activeMarket = { root, state, baseListings: payload.listings }
 
-  const closeSellerPop = () => {
-    const pop = el(root, 'mk-seller-pop')
-    if (pop) pop.hidden = true
-  }
-
-  const closeOverlays = () => {
-    for (const id of [
-      'mk-post-modal',
-      'mk-offer-modal',
-      'mk-compare-modal',
-      'mk-bag-drawer',
-      'mk-palette'
-    ]) {
-      const m = el(root, id)
-      if (m) m.hidden = true
-    }
-    closeSellerPop()
-  }
-
-  const resetFilters = () => {
-    state.mode = 'all'
-    state.category = 'all'
-    state.city = 'all'
-    state.fulfillment = 'all'
-    state.search = ''
-    state.belowTypicalOnly = false
-    state.oboOnly = false
-    state.detailId = ''
-    renderAll(root, state)
-  }
-
-  root.addEventListener(
+  document.addEventListener(
     'click',
     (event) => {
       const target = event.target as HTMLElement | null
       if (!target) return
-
-      const closeBtn = target.closest<HTMLElement>(
-        '[data-close-modal]'
-      )
-      if (closeBtn) {
-        const m = el(root, closeBtn.dataset.closeModal ?? '')
-        if (m) m.hidden = true
-        return
-      }
       if (
-        target.classList.contains('mk-modal-scrim') ||
-        target.classList.contains('mk-drawer-scrim') ||
-        target.classList.contains('mk-palette-scrim')
+        !target.closest('#mk-seller-pop') &&
+        !target.closest('[data-seller-id]')
       ) {
-        target.hidden = true
-        return
-      }
-
-      if (
-        target.closest('#mk-open-bag-btn') ||
-        target.closest('#mk-open-bag-side')
-      ) {
-        renderBagDrawer(root, state)
-        const drawer = el(root, 'mk-bag-drawer')
-        if (drawer) drawer.hidden = false
-        return
-      }
-
-      if (target.closest('#mk-back-btn')) {
-        closeListingDetail(root, state)
-        return
-      }
-
-      if (target.closest('#mk-open-palette-btn')) {
-        const pal = el(root, 'mk-palette')
-        const input = el<HTMLInputElement>(root, 'mk-pal-input')
-        if (pal && input) {
-          pal.hidden = false
-          input.value = ''
-          state.palIdx = 0
-          renderPalette(root, state)
-          input.focus()
-        }
-        return
-      }
-
-      const palItem = target.closest<HTMLElement>('[data-pal-idx]')
-      if (palItem) {
-        const cmds = renderPalette(root, state)
-        const chosen = cmds[Number(palItem.dataset.palIdx)]
-        const pal = el(root, 'mk-palette')
-        if (pal) pal.hidden = true
-        chosen?.run()
-        return
-      }
-
-      const sellerBtn = target.closest<HTMLElement>(
-        '[data-seller-id]'
-      )
-      if (sellerBtn) {
-        const seller = state.sellers[sellerBtn.dataset.sellerId ?? '']
-        const pop = el(root, 'mk-seller-pop')
-        if (seller && pop) {
-          pop.innerHTML = `
-            <div class='mk-seller-pop-head'>
-              <img src='${escapeHtml(seller.avatar)}' alt='' class='${seller.illus ? 'is-illus' : ''}' referrerpolicy='no-referrer' />
-              <div><strong>${escapeHtml(seller.name)}</strong><small>${escapeHtml(seller.handle)} · ${escapeHtml(seller.role)}</small></div>
-            </div>
-            <p>${escapeHtml(seller.bio)}</p>
-            <footer>${escapeHtml(seller.city)} · ${seller.completed} sales/trades · ${seller.mutual} mutual gatherings</footer>
-          `
-          const rect = sellerBtn.getBoundingClientRect()
-          pop.style.left = `${Math.min(window.innerWidth - 290, Math.max(12, rect.left))}px`
-          pop.style.top = `${Math.min(window.innerHeight - 170, Math.max(12, rect.top - 12))}px`
-          pop.hidden = false
-        }
-        return
-      }
-      if (!target.closest('#mk-seller-pop')) closeSellerPop()
-
-      if (target.closest('#mk-post-btn')) {
-        openPostModal(root, state)
-        return
-      }
-
-      if (target.closest('#mk-edit-btn')) {
-        const item = findItem(state, state.detailId)
-        if (item && item.custom) openPostModal(root, state, item)
-        return
-      }
-
-      if (target.closest('#mk-delete-btn')) {
-        if (state.pendingDeleteId !== state.detailId) {
-          state.pendingDeleteId = state.detailId
-          renderDetailView(root, state)
-          return
-        }
-        const delId = state.detailId
-        state.customListings = state.customListings.filter(
-          (l) => l.id !== delId
-        )
-        state.bag = state.bag.filter((b) => b.listingId !== delId)
-        state.savedIds.delete(delId)
-        state.compareIds = state.compareIds.filter(
-          (id) => id !== delId
-        )
-        state.pendingDeleteId = ''
-        state.detailId = ''
-        state.listings = mergeListings(
-          payload.listings,
-          state.customListings,
-          state.qaOverrides
-        )
-        savePersisted(state)
-        showToast(root, state, 'Listing removed')
-        renderAll(root, state)
-        return
-      }
-
-      if (target.closest('#mk-open-compare-btn')) {
-        openCompareModal(root, state)
-        return
-      }
-
-      if (target.closest('#mk-clear-compare-btn')) {
-        state.compareIds = []
-        const m = el(root, 'mk-compare-modal')
-        if (m) m.hidden = true
-        renderAll(root, state, false)
-        return
-      }
-
-      if (target.closest('#mk-copy-link-btn')) {
-        const url = new URL(location.href)
-        url.searchParams.set('item', state.detailId)
-        navigator.clipboard?.writeText(url.toString()).catch(() => {})
-        showToast(root, state, 'Listing link copied')
-        return
-      }
-
-      if (target.closest('#mk-checkout-btn')) {
-        showToast(
-          root,
-          state,
-          `Reservation request sent for ${state.bag.length} item${state.bag.length > 1 ? 's' : ''}`
-        )
-        const drawer = el(root, 'mk-bag-drawer')
-        if (drawer) drawer.hidden = true
-        return
-      }
-
-      const viewTab = target.closest<HTMLElement>('[data-view]')
-      if (viewTab) {
-        state.view = (viewTab.dataset.view as MarketView) ?? 'grid'
-        state.detailId = ''
-        renderAll(root, state)
-        return
-      }
-
-      const openView = target.closest<HTMLElement>('[data-open-view]')
-      if (openView) {
-        state.view =
-          (openView.dataset.openView as MarketView) ?? 'grid'
-        state.detailId = ''
-        renderAll(root, state)
-        return
-      }
-
-      const modeBtn = target.closest<HTMLElement>('[data-mode]')
-      if (modeBtn) {
-        state.mode =
-          (modeBtn.dataset.mode as 'all' | ListingMode) ?? 'all'
-        state.detailId = ''
-        if (state.view === 'iso' || state.view === 'saved') {
-          state.view = 'grid'
-        }
-        renderAll(root, state)
-        return
-      }
-
-      const catBtn = target.closest<HTMLElement>('[data-category]')
-      if (catBtn) {
-        state.category =
-          (catBtn.dataset.category as 'all' | ListingCategory) ??
-          'all'
-        state.detailId = ''
-        if (state.view === 'saved') state.view = 'grid'
-        renderAll(root, state)
-        return
-      }
-
-      const cityBtn = target.closest<HTMLElement>('[data-city]')
-      if (cityBtn) {
-        state.city = cityBtn.dataset.city ?? 'all'
-        state.detailId = ''
-        if (state.view === 'saved') state.view = 'grid'
-        renderAll(root, state)
-        return
-      }
-
-      const fulBtn = target.closest<HTMLElement>('[data-fulfillment]')
-      if (fulBtn) {
-        state.fulfillment =
-          (fulBtn.dataset.fulfillment as 'all' | FulfillmentType) ??
-          'all'
-        state.detailId = ''
-        if (state.view === 'saved') state.view = 'grid'
-        renderAll(root, state)
-        return
-      }
-
-      if (
-        target.closest('#mk-reset-filters-btn') ||
-        target.closest('[data-reset-filters]') ||
-        target.closest('#mk-ribbon-clear-btn')
-      ) {
-        resetFilters()
-        return
-      }
-
-      const saveBtn = target.closest<HTMLElement>(
-        '[data-toggle-save]'
-      )
-      if (saveBtn) {
-        event.stopPropagation()
-        const id = saveBtn.dataset.toggleSave ?? ''
-        if (state.savedIds.has(id)) {
-          state.savedIds.delete(id)
-          showToast(root, state, 'Removed from saved')
-        } else {
-          state.savedIds.add(id)
-          showToast(root, state, 'Saved listing')
-        }
-        savePersisted(state)
-        renderAll(root, state, false)
-        return
-      }
-
-      const cmpToggle = target.closest<HTMLElement>(
-        '[data-toggle-compare]'
-      )
-      if (cmpToggle) {
-        event.stopPropagation()
-        const id = cmpToggle.dataset.toggleCompare ?? ''
-        if (state.compareIds.includes(id)) {
-          state.compareIds = state.compareIds.filter((x) => x !== id)
-        } else if (state.compareIds.length >= 3) {
-          showToast(root, state, 'You can compare up to 3 listings')
-          return
-        } else {
-          state.compareIds.push(id)
-          showToast(
-            root,
-            state,
-            `Added to compare (${state.compareIds.length}/3)`
-          )
-        }
-        renderAll(root, state, false)
-        return
-      }
-
-      const bagToggle = target.closest<HTMLElement>(
-        '[data-toggle-bag]'
-      )
-      if (bagToggle) {
-        const id = bagToggle.dataset.toggleBag ?? ''
-        const item = findItem(state, id)
-        if (!item) return
-        if (state.bag.some((b) => b.listingId === id)) {
-          state.bag = state.bag.filter((b) => b.listingId !== id)
-          showToast(root, state, 'Removed from bag')
-        } else {
-          state.bag.push({
-            listingId: id,
-            fulfillment: item.fulfillment[0] ?? 'pickup'
-          })
-          showToast(root, state, 'Added to bag')
-        }
-        savePersisted(state)
-        renderAll(root, state, false)
-        return
-      }
-
-      const rmBag = target.closest<HTMLElement>('[data-remove-bag]')
-      if (rmBag) {
-        state.bag = state.bag.filter(
-          (b) => b.listingId !== rmBag.dataset.removeBag
-        )
-        savePersisted(state)
-        renderAll(root, state, false)
-        return
-      }
-
-      const offerBtn = target.closest<HTMLElement>(
-        '[data-open-offer]'
-      )
-      if (offerBtn) {
-        event.stopPropagation()
-        const [kind, id] = (offerBtn.dataset.openOffer ?? '').split(
-          ':'
-        )
-        const item = findItem(state, id ?? '')
-        if (item && kind) {
-          openOfferModal(
-            root,
-            state,
-            kind as OfferRecord['kind'],
-            item
-          )
-        }
-        return
-      }
-
-      const imgBtn = target.closest<HTMLElement>('[data-img-idx]')
-      if (imgBtn) {
-        state.activeImageIdx = Number(imgBtn.dataset.imgIdx)
-        renderDetailView(root, state)
-        return
-      }
-
-      const fModeBtn = target.closest<HTMLElement>('[data-f-mode]')
-      if (fModeBtn) {
-        state.formMode =
-          (fModeBtn.dataset.fMode as ListingMode) ?? 'sale'
-        syncFormMode(root, state)
-        return
-      }
-
-      const sel = target.closest<HTMLElement>('[data-select-item]')
-      if (sel) {
-        const id = sel.dataset.selectItem ?? ''
-        openListingDetail(root, state, id)
-      }
-    },
-    { signal }
-  )
-
-  root.addEventListener(
-    'change',
-    (event) => {
-      const target = event.target as
-        HTMLInputElement | HTMLSelectElement | null
-      if (!target) return
-      if (target.id === 'mk-sort-select') {
-        state.sort = target.value as SortMode
-        renderAll(root, state, false)
-      } else if (target.id === 'mk-currency-select') {
-        state.currency = target.value as CurrencyCode
-        savePersisted(state)
-        renderAll(root, state, false)
-      } else if (target.id === 'mk-flt-value') {
-        state.belowTypicalOnly = (target as HTMLInputElement).checked
-        state.detailId = ''
-        renderAll(root, state)
-      } else if (target.id === 'mk-flt-obo') {
-        state.oboOnly = (target as HTMLInputElement).checked
-        state.detailId = ''
-        renderAll(root, state)
-      } else if (target.dataset.bagFulfill) {
-        const id = target.dataset.bagFulfill
-        state.bag = state.bag.map((b) =>
-          b.listingId === id
-            ? { ...b, fulfillment: target.value as FulfillmentType }
-            : b
-        )
-        savePersisted(state)
-        renderBagDrawer(root, state)
-      }
-    },
-    { signal }
-  )
-
-  root.addEventListener(
-    'input',
-    (event) => {
-      const target = event.target as HTMLInputElement | null
-      if (target?.id === 'mk-pal-input') {
-        state.palIdx = 0
-        renderPalette(root, state)
-      }
-    },
-    { signal }
-  )
-
-  root.addEventListener(
-    'submit',
-    (event) => {
-      const form = event.target as HTMLFormElement | null
-      if (!form) return
-
-      if (form.id === 'mk-qa-form') {
-        event.preventDefault()
-        const input = el<HTMLInputElement>(root, 'mk-qa-input')
-        const item = findItem(state, state.detailId)
-        const text = input?.value.trim() ?? ''
-        if (!item || !text) return
-        item.qa.push({
-          id: `qa-${Date.now()}`,
-          by: 'You',
-          text,
-          time: 'Just now'
-        })
-        state.qaOverrides[item.id] = item.qa.slice()
-        savePersisted(state)
-        showToast(root, state, 'Question posted')
-        renderDetailView(root, state)
-        return
-      }
-
-      if (form.id === 'mk-offer-form') {
-        event.preventDefault()
-        const text =
-          el<HTMLTextAreaElement>(
-            root,
-            'mk-offer-note'
-          )?.value.trim() ?? ''
-        const amtRaw = Number(
-          el<HTMLInputElement>(root, 'mk-offer-amount')?.value ?? 0
-        )
-        if (!text || !state.offerTargetId) return
-        state.offers.push({
-          id: `off-${Date.now()}`,
-          listingId: state.offerTargetId,
-          kind: state.offerKind,
-          amountUsd:
-            state.offerKind === 'offer' ||
-            state.offerKind === 'iso-reply'
-              ? amtRaw > 0
-                ? amtRaw
-                : undefined
-              : undefined,
-          text,
-          createdAt: new Date().toISOString()
-        })
-        savePersisted(state)
-        const m = el(root, 'mk-offer-modal')
-        if (m) m.hidden = true
-        showToast(root, state, 'Sent to member')
-        renderAll(root, state, false)
-        return
-      }
-
-      if (form.id === 'mk-post-form') {
-        event.preventDefault()
-        const title =
-          el<HTMLInputElement>(root, 'mk-f-title')?.value.trim() ?? ''
-        const flaws =
-          el<HTMLInputElement>(root, 'mk-f-flaws')?.value.trim() ?? ''
-        if (!title || !flaws) return
-        const category =
-          (el<HTMLSelectElement>(root, 'mk-f-category')
-            ?.value as ListingCategory) ?? 'keyboards'
-        const priceUsd =
-          state.formMode === 'free' || state.formMode === 'trade'
-            ? 0
-            : Math.max(
-                0,
-                Number(
-                  el<HTMLInputElement>(root, 'mk-f-price')?.value ?? 0
-                )
-              )
-        const condition =
-          (el<HTMLSelectElement>(root, 'mk-f-condition')
-            ?.value as ConditionGrade) ?? 'good'
-        const city =
-          state.formMode === 'digital'
-            ? undefined
-            : (el<HTMLSelectElement>(root, 'mk-f-city')?.value ??
-              'Tbilisi')
-        const fulRaw =
-          el<HTMLSelectElement>(root, 'mk-f-fulfill')?.value ?? 'both'
-        const fulfillment: FulfillmentType[] =
-          state.formMode === 'digital' || fulRaw === 'digital'
-            ? ['digital']
-            : fulRaw === 'both'
-              ? ['pickup', 'shipping']
-              : [fulRaw as FulfillmentType]
-        const includedRaw =
-          el<HTMLInputElement>(root, 'mk-f-included')?.value ?? ''
-        const included = includedRaw
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-        const tradeFor =
-          el<HTMLInputElement>(root, 'mk-f-trade')?.value.trim() ||
-          undefined
-        const description =
-          el<HTMLTextAreaElement>(root, 'mk-f-desc')?.value.trim() ||
-          'Listed directly by a community member.'
-        const obo = Boolean(
-          el<HTMLInputElement>(root, 'mk-f-obo')?.checked
-        )
-
-        const id = state.editingId || `mk-custom-${Date.now()}`
-        const existing = state.customListings.find((l) => l.id === id)
-        const imgMap: Record<ListingCategory, string> = {
-          keyboards: LISTING_IMAGES.keyboard,
-          audio: LISTING_IMAGES.headphones,
-          cameras: LISTING_IMAGES.camera,
-          displays: LISTING_IMAGES.monitor,
-          desk: LISTING_IMAGES.lamp,
-          print: LISTING_IMAGES.zine,
-          software: LISTING_IMAGES.type
-        }
-        const record: Listing = {
-          id,
-          title,
-          mode: state.formMode,
-          category,
-          priceUsd,
-          obo: state.formMode === 'sale' ? obo : false,
-          condition:
-            state.formMode === 'digital' ? 'drm-free' : condition,
-          fulfillment,
-          city,
-          pickupSpot: city ? SAFE_PICKUP_SPOTS[city] : undefined,
-          sellerId: 'nina',
-          postedAt: existing?.postedAt ?? new Date().toISOString(),
-          flaws,
-          included: included.length ? included : ['As pictured'],
-          provenance: 'Community member listing posted on Tempo.',
-          tradeFor,
-          images: existing?.images ?? [imgMap[category]],
-          description,
-          qa: existing?.qa ?? [],
-          custom: true
-        }
-
-        if (state.editingId) {
-          state.customListings = state.customListings.map((l) =>
-            l.id === id ? record : l
-          )
-        } else {
-          state.customListings.unshift(record)
-        }
-        state.listings = mergeListings(
-          payload.listings,
-          state.customListings,
-          state.qaOverrides
-        )
-        state.view = record.mode === 'iso' ? 'iso' : 'grid'
-        state.detailId = id
-        savePersisted(state)
-        const m = el(root, 'mk-post-modal')
-        if (m) m.hidden = true
-        showToast(
-          root,
-          state,
-          state.editingId ? 'Listing updated' : 'Listing published'
-        )
-        renderAll(root, state)
+        closeSellerPop(root)
       }
     },
     { signal }
@@ -1838,7 +1843,7 @@ function initMarketplace(): (() => void) | undefined {
         return
       }
       if (event.key === 'Escape') {
-        closeOverlays()
+        closeOverlays(root)
         return
       }
       if (pal && !pal.hidden) {
@@ -1869,6 +1874,7 @@ function initMarketplace(): (() => void) | undefined {
   return () => {
     ac.abort()
     if (state.toastTimer) clearTimeout(state.toastTimer)
+    if (activeMarket?.root === root) activeMarket = null
     delete root.dataset.mounted
   }
 }

@@ -240,6 +240,7 @@ interface FrElements {
 }
 
 let forumActiveController: AbortController | null = null
+let activeForum: { root: HTMLElement; els: FrElements; state: FrState } | null = null
 let forumNavBound = false
 
 function frEscape(value: string): string {
@@ -1270,6 +1271,7 @@ function frOpenInlineReply(
     body.querySelector('.fr-author-name')?.textContent || 'reply'
   const box = document.createElement('div')
   box.className = 'fr-inline-composer'
+  box.dataset.parentId = parentId
   box.innerHTML = `<textarea placeholder="Reply to ${frEscape(authorName)}…" aria-label="Inline reply"></textarea><div class="fr-ic-foot"><span class="fr-ic-hint">Ctrl/Cmd + Enter · Esc</span><div class="fr-ic-btns"><button type="button" class="fr-ic-cancel">Cancel</button><button type="button" class="fr-submit-btn">Reply</button></div></div>`
   const actions = body.querySelector(':scope > .fr-actions')
   if (actions) {
@@ -1279,27 +1281,7 @@ function frOpenInlineReply(
   }
   state.activeInlineComposer = box
   const ta = box.querySelector('textarea')
-  if (!ta) {
-    return
-  }
-  ta.focus()
-  box.querySelector('.fr-ic-cancel')?.addEventListener('click', () => {
-    box.remove()
-    state.activeInlineComposer = null
-  })
-  box.querySelector('.fr-submit-btn')?.addEventListener('click', () => {
-    frSubmitInlineReply(els, state, parentId, ta)
-  })
-  ta.addEventListener('keydown', (event) => {
-    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
-      event.preventDefault()
-      frSubmitInlineReply(els, state, parentId, ta)
-    } else if (event.key === 'Escape') {
-      event.stopPropagation()
-      box.remove()
-      state.activeInlineComposer = null
-    }
-  })
+  ta?.focus()
 }
 
 function frSubmitInlineReply(
@@ -1540,17 +1522,21 @@ function frBuildCommands(
   ]
 }
 
-function frRenderPalette(els: FrElements, state: FrState): void {
-  if (!els.palInput || !els.palList) {
-    return
-  }
-  const query = els.palInput.value.trim().toLowerCase()
-  const cmds = frBuildCommands(els, state).filter(
+function frGetFilteredPaletteCommands(els: FrElements, state: FrState) {
+  const query = els.palInput?.value.trim().toLowerCase() ?? ''
+  return frBuildCommands(els, state).filter(
     (c) =>
       !query ||
       c.label.toLowerCase().includes(query) ||
       c.meta.toLowerCase().includes(query)
   )
+}
+
+function frRenderPalette(els: FrElements, state: FrState): void {
+  if (!els.palList || !els.palInput) {
+    return
+  }
+  const cmds = frGetFilteredPaletteCommands(els, state)
   state.palIdx = Math.min(state.palIdx, Math.max(0, cmds.length - 1))
   els.palList.innerHTML = cmds
     .map(
@@ -1558,15 +1544,6 @@ function frRenderPalette(els: FrElements, state: FrState): void {
         `<button type="button" class="fr-pal-item" data-pal-idx="${idx}" ${idx === state.palIdx ? 'data-selected="true"' : ''}><span>${frEscape(cmd.label)}</span><span>${frEscape(cmd.meta)}</span></button>`
     )
     .join('')
-  for (const btn of els.palList.querySelectorAll<HTMLElement>('.fr-pal-item')) {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.palIdx)
-      if (els.palette) {
-        els.palette.hidden = true
-      }
-      cmds[idx]?.run()
-    })
-  }
 }
 
 function frStepThread(els: FrElements, state: FrState, delta: number): void {
@@ -1986,479 +1963,12 @@ export function initForum(): void {
 
   const els = frGetElements(root)
   const state = frHydrateState(payload)
-
-  root.addEventListener(
-    'click',
-    (event) => frHandleRootClick(els, state, event),
-    { signal }
-  )
-
-  for (const chBtn of root.querySelectorAll<HTMLElement>(
-    '[data-channel-filter]'
-  )) {
-    chBtn.addEventListener(
-      'click',
-      () => {
-        state.channelFilter = chBtn.dataset.channelFilter || 'all'
-        state.authorFilter = null
-        state.tagFilter = null
-        frRenderQueue(els, state)
-      },
-      { signal }
-    )
-  }
-
-  for (const stBtn of root.querySelectorAll<HTMLElement>(
-    '[data-list-filter]'
-  )) {
-    stBtn.addEventListener(
-      'click',
-      () => {
-        state.statusFilter = stBtn.dataset.listFilter || 'all'
-        frRenderQueue(els, state)
-      },
-      { signal }
-    )
-  }
-
-  root.querySelector('#fr-queue-sort')?.addEventListener(
-    'click',
-    () => {
-      state.queueSort =
-        state.queueSort === 'active'
-          ? 'top'
-          : state.queueSort === 'top'
-            ? 'new'
-            : 'active'
-      frRenderQueue(els, state)
-    },
-    { signal }
-  )
-
-  els.filterInput?.addEventListener(
-    'input',
-    () => {
-      state.searchTerm = els.filterInput?.value || ''
-      frRenderQueue(els, state)
-    },
-    { signal }
-  )
-
-  root.querySelector('#fr-reset-filters')?.addEventListener(
-    'click',
-    () => {
-      state.channelFilter = 'all'
-      state.statusFilter = 'all'
-      state.searchTerm = ''
-      state.authorFilter = null
-      state.tagFilter = null
-      if (els.filterInput) {
-        els.filterInput.value = ''
-      }
-      frRenderQueue(els, state)
-    },
-    { signal }
-  )
-
-  els.zenBtn?.addEventListener(
-    'click',
-    () => {
-      const next = root.dataset.zen !== 'true'
-      root.dataset.zen = String(next)
-      els.zenBtn?.setAttribute('aria-pressed', String(next))
-      frToast(next ? 'Focus mode on (F to exit)' : 'Focus mode off')
-    },
-    { signal }
-  )
-
-  els.contextBtn?.addEventListener(
-    'click',
-    () => {
-      if (window.innerWidth <= CONTEXT_BP) {
-        const nextOpen = els.contextPane?.dataset.open !== 'true'
-        if (els.contextPane) {
-          els.contextPane.dataset.open = String(nextOpen)
-        }
-        if (els.drawerScrim) {
-          els.drawerScrim.hidden = !nextOpen
-        }
-      } else {
-        const next = root.dataset.contextOpen !== 'false' ? 'false' : 'true'
-        root.dataset.contextOpen = next
-        els.contextBtn?.setAttribute('aria-pressed', String(next === 'true'))
-      }
-    },
-    { signal }
-  )
-
-  for (const btn of root.querySelectorAll('[data-action="open-list"]')) {
-    btn.addEventListener(
-      'click',
-      () => {
-        if (els.listPane) {
-          els.listPane.dataset.open = 'true'
-        }
-        if (els.drawerScrim) {
-          els.drawerScrim.hidden = false
-        }
-      },
-      { signal }
-    )
-  }
-
-  for (const btn of root.querySelectorAll(
-    '[data-action="close-list"], [data-action="close-context"]'
-  )) {
-    btn.addEventListener('click', () => frCloseDrawers(els), { signal })
-  }
-
-  els.drawerScrim?.addEventListener('click', () => frCloseDrawers(els), {
-    signal
+  activeForum = { root, els, state }
+  signal.addEventListener('abort', () => {
+    if (activeForum?.root === root) {
+      activeForum = null
+    }
   })
-
-  els.jumpSolBtn?.addEventListener('click', () => frJumpToSolution(els), {
-    signal
-  })
-
-  els.bookmarkBtn?.addEventListener(
-    'click',
-    () => {
-      const thread = frGetActiveThread(state)
-      if (state.savedSet.has(thread.id)) {
-        state.savedSet.delete(thread.id)
-        frToast('Removed from Saved')
-      } else {
-        state.savedSet.add(thread.id)
-        frToast('Saved thread')
-      }
-      frSavePersisted(state)
-      frSyncHeaderStatus(els, state)
-      frRenderQueue(els, state)
-    },
-    { signal }
-  )
-
-  els.watchBtn?.addEventListener(
-    'click',
-    () => {
-      if (!els.watchBtn) {
-        return
-      }
-      const next = els.watchBtn.getAttribute('aria-pressed') !== 'true'
-      els.watchBtn.setAttribute('aria-pressed', String(next))
-      frToast(next ? 'Watching thread' : 'Stopped watching')
-    },
-    { signal }
-  )
-
-  root.querySelector('#fr-copy-link')?.addEventListener(
-    'click',
-    () => {
-      void navigator.clipboard
-        .writeText(
-          `${location.origin}${location.pathname}#${state.activeThreadId}`
-        )
-        .catch(() => undefined)
-      frToast('Thread link copied')
-    },
-    { signal }
-  )
-
-  els.toggleUnreadBtn?.addEventListener(
-    'click',
-    () => {
-      const thread = frGetActiveThread(state)
-      const next = !frIsThreadUnread(state, thread)
-      state.unreadMap[thread.id] = next
-      frSavePersisted(state)
-      frSyncHeaderStatus(els, state)
-      frRenderQueue(els, state)
-      frToast(next ? 'Marked as unread' : 'Marked as read')
-    },
-    { signal }
-  )
-
-  els.collapseAllBtn?.addEventListener(
-    'click',
-    () => {
-      state.allCollapsed = !state.allCollapsed
-      for (const node of els.repliesContainer?.querySelectorAll<HTMLElement>(
-        '.fr-node.has-children'
-      ) ?? []) {
-        node.dataset.collapsed = String(state.allCollapsed)
-      }
-      if (els.collapseAllBtn) {
-        els.collapseAllBtn.textContent = state.allCollapsed
-          ? 'Expand all'
-          : 'Collapse all'
-      }
-    },
-    { signal }
-  )
-
-  for (const chip of root.querySelectorAll<HTMLElement>('[data-reply-sort]')) {
-    chip.addEventListener(
-      'click',
-      () => {
-        const next = chip.dataset.replySort
-        if (next === 'oldest' || next === 'newest' || next === 'top') {
-          state.replySort = next
-          frRenderActiveThread(els, state)
-        }
-      },
-      { signal }
-    )
-  }
-
-  for (const btn of root.querySelectorAll<HTMLElement>('[data-comp-mode]')) {
-    btn.addEventListener(
-      'click',
-      () =>
-        frSetComposerMode(
-          els,
-          state,
-          btn.dataset.compMode === 'preview' ? 'preview' : 'write'
-        ),
-      { signal }
-    )
-  }
-
-  for (const btn of root.querySelectorAll<HTMLElement>('[data-md-wrap]')) {
-    btn.addEventListener(
-      'click',
-      () => frApplyMdTool(els, btn.dataset.mdWrap),
-      { signal }
-    )
-  }
-
-  for (const btn of root.querySelectorAll<HTMLElement>('[data-md-prefix]')) {
-    btn.addEventListener(
-      'click',
-      () => frApplyMdTool(els, undefined, btn.dataset.mdPrefix),
-      { signal }
-    )
-  }
-
-  root.querySelector('#fr-quote-dismiss')?.addEventListener(
-    'click',
-    () => frSetQuote(els, state, null),
-    { signal }
-  )
-
-  root.querySelector('#fr-post-reply')?.addEventListener(
-    'click',
-    () => frPostTopReply(els, state),
-    { signal }
-  )
-
-  els.replyInput?.addEventListener('input', () => frUpdateAc(els, state), {
-    signal
-  })
-
-  els.replyInput?.addEventListener(
-    'keydown',
-    (event) => {
-      if (state.acMatches.length && els.replyAc && !els.replyAc.hidden) {
-        if (event.key === 'ArrowDown') {
-          event.preventDefault()
-          state.acIndex = (state.acIndex + 1) % state.acMatches.length
-          for (const [i, item] of [
-            ...els.replyAc.querySelectorAll('.fr-ac-item')
-          ].entries()) {
-            item.classList.toggle('is-active', i === state.acIndex)
-          }
-          return
-        }
-        if (event.key === 'ArrowUp') {
-          event.preventDefault()
-          state.acIndex =
-            (state.acIndex - 1 + state.acMatches.length) %
-            state.acMatches.length
-          for (const [i, item] of [
-            ...els.replyAc.querySelectorAll('.fr-ac-item')
-          ].entries()) {
-            item.classList.toggle('is-active', i === state.acIndex)
-          }
-          return
-        }
-        if (event.key === 'Enter' || event.key === 'Tab') {
-          event.preventDefault()
-          frApplyAc(els, state, state.acIndex)
-          return
-        }
-        if (event.key === 'Escape') {
-          frHideAc(els, state)
-          return
-        }
-      }
-      if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
-        event.preventDefault()
-        frPostTopReply(els, state)
-      }
-    },
-    { signal }
-  )
-
-  root.querySelector('#fr-alt-close')?.addEventListener(
-    'click',
-    () => {
-      if (els.altPopover) {
-        els.altPopover.hidden = true
-      }
-    },
-    { signal }
-  )
-
-  for (const btn of root.querySelectorAll('[data-action="new-thread"]')) {
-    btn.addEventListener('click', () => frOpenNewThread(els), { signal })
-  }
-
-  for (const btn of root.querySelectorAll(
-    '[data-action="close-new-thread"]'
-  )) {
-    btn.addEventListener(
-      'click',
-      () => {
-        if (els.ntModal) {
-          els.ntModal.hidden = true
-        }
-      },
-      { signal }
-    )
-  }
-
-  root.querySelector('#fr-nt-add-code')?.addEventListener(
-    'click',
-    () => {
-      if (els.ntCodeFields) {
-        els.ntCodeFields.hidden = !els.ntCodeFields.hidden
-      }
-    },
-    { signal }
-  )
-
-  els.ntModal?.addEventListener(
-    'click',
-    (event) => {
-      if (event.target === els.ntModal && els.ntModal) {
-        els.ntModal.hidden = true
-      }
-    },
-    { signal }
-  )
-
-  els.ntForm?.addEventListener(
-    'submit',
-    (event) => {
-      event.preventDefault()
-      const title = els.ntTitle?.value.trim() || ''
-      const body = els.ntBody?.value.trim() || ''
-      if (!title || !body) {
-        return
-      }
-      const id = `t-${state.threadSeq}`
-      const num = `#${state.threadSeq}`
-      state.threadSeq += 1
-      const codeBody = els.ntCodeBody?.value.trim() || ''
-      const codeFile = els.ntCodeFile?.value.trim() || 'snippet.css'
-      const newThread: FrThread = {
-        id,
-        num,
-        channel: els.ntChannel?.value || 'design',
-        kind: els.ntKind?.value || 'discussion',
-        title,
-        preview: body.slice(0, 96),
-        authorId: state.payload.currentUserId,
-        time: 'now',
-        updatedLabel: 'Updated just now',
-        createdLabel: 'Just now',
-        createdAt: Date.now() / 1000,
-        views: '1',
-        readTime: '1 min',
-        unread: false,
-        saved: false,
-        votes: 1,
-        upvoted: true,
-        tags: [els.ntChannel?.value || 'design'],
-        relatedIds: ['t-1496'],
-        opParagraphs: body.split(FR_PARA_RE).filter(Boolean),
-        code: codeBody
-          ? { filename: codeFile, language: 'css', code: codeBody }
-          : undefined,
-        reactions: [],
-        replies: []
-      }
-      state.extraThreads.unshift(newThread)
-      state.threads.unshift(newThread)
-      state.channelFilter = 'all'
-      state.statusFilter = 'all'
-      state.authorFilter = null
-      state.tagFilter = null
-      if (els.ntModal) {
-        els.ntModal.hidden = true
-      }
-      frSavePersisted(state)
-      frOpenThread(els, state, id)
-      frToast(`Published ${num}`)
-    },
-    { signal }
-  )
-
-  els.palette?.addEventListener(
-    'click',
-    (event) => {
-      if (event.target === els.palette && els.palette) {
-        els.palette.hidden = true
-      }
-    },
-    { signal }
-  )
-
-  els.palInput?.addEventListener(
-    'input',
-    () => {
-      state.palIdx = 0
-      frRenderPalette(els, state)
-    },
-    { signal }
-  )
-
-  els.palInput?.addEventListener(
-    'keydown',
-    (event) => {
-      const items = [
-        ...(els.palList?.querySelectorAll<HTMLElement>('.fr-pal-item') ?? [])
-      ]
-      if (event.key === 'ArrowDown') {
-        event.preventDefault()
-        state.palIdx = (state.palIdx + 1) % Math.max(1, items.length)
-        frRenderPalette(els, state)
-      } else if (event.key === 'ArrowUp') {
-        event.preventDefault()
-        state.palIdx =
-          (state.palIdx - 1 + items.length) % Math.max(1, items.length)
-        frRenderPalette(els, state)
-      } else if (event.key === 'Enter' && items[state.palIdx]) {
-        event.preventDefault()
-        items[state.palIdx].click()
-      }
-    },
-    { signal }
-  )
-
-  els.threadScroll?.addEventListener(
-    'scroll',
-    () => {
-      if (state.scrollRaf) {
-        return
-      }
-      state.scrollRaf = requestAnimationFrame(() => {
-        state.scrollRaf = 0
-        frUpdateScrollUI(els, state)
-      })
-    },
-    { passive: true, signal }
-  )
 
   if (els.threadHead && els.threadScroll && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(
@@ -2589,6 +2099,454 @@ export function initForum(): void {
   frRenderQueue(els, state)
   frRenderActiveThread(els, state)
   requestAnimationFrame(() => frMoveTabGlider(els))
+}
+
+export function onForumClick(event: Event): void {
+  const rt = activeForum
+  if (!rt) {
+    return
+  }
+  const { root, els, state } = rt
+  const target = event.target
+  if (!(target instanceof HTMLElement)) {
+    return
+  }
+
+  frHandleRootClick(els, state, event)
+
+  const palBtn = target.closest<HTMLElement>('.fr-pal-item')
+  if (palBtn) {
+    const idx = Number(palBtn.dataset.palIdx)
+    const cmds = frGetFilteredPaletteCommands(els, state)
+    if (els.palette) {
+      els.palette.hidden = true
+    }
+    cmds[idx]?.run()
+    return
+  }
+
+  const inlineBox = target.closest<HTMLElement>('.fr-inline-composer')
+  if (inlineBox) {
+    if (target.closest('.fr-ic-cancel')) {
+      inlineBox.remove()
+      state.activeInlineComposer = null
+      return
+    }
+    if (target.closest('.fr-submit-btn')) {
+      const parentId = inlineBox.dataset.parentId
+      const ta = inlineBox.querySelector('textarea')
+      if (parentId && ta) {
+        frSubmitInlineReply(els, state, parentId, ta)
+      }
+      return
+    }
+  }
+
+  const chBtn = target.closest<HTMLElement>('[data-channel-filter]')
+  if (chBtn) {
+    state.channelFilter = chBtn.dataset.channelFilter || 'all'
+    state.authorFilter = null
+    state.tagFilter = null
+    frRenderQueue(els, state)
+    return
+  }
+
+  const stBtn = target.closest<HTMLElement>('[data-list-filter]')
+  if (stBtn) {
+    state.statusFilter = stBtn.dataset.listFilter || 'all'
+    frRenderQueue(els, state)
+    return
+  }
+
+  if (target.closest('#fr-queue-sort')) {
+    state.queueSort =
+      state.queueSort === 'active'
+        ? 'top'
+        : state.queueSort === 'top'
+          ? 'new'
+          : 'active'
+    frRenderQueue(els, state)
+    return
+  }
+
+  if (target.closest('#fr-reset-filters')) {
+    state.channelFilter = 'all'
+    state.statusFilter = 'all'
+    state.searchTerm = ''
+    state.authorFilter = null
+    state.tagFilter = null
+    if (els.filterInput) {
+      els.filterInput.value = ''
+    }
+    frRenderQueue(els, state)
+    return
+  }
+
+  if (target.closest('#fr-zen-btn')) {
+    const next = root.dataset.zen !== 'true'
+    root.dataset.zen = String(next)
+    els.zenBtn?.setAttribute('aria-pressed', String(next))
+    frToast(next ? 'Focus mode on (F to exit)' : 'Focus mode off')
+    return
+  }
+
+  if (target.closest('#fr-context-btn')) {
+    if (window.innerWidth <= CONTEXT_BP) {
+      const nextOpen = els.contextPane?.dataset.open !== 'true'
+      if (els.contextPane) {
+        els.contextPane.dataset.open = String(nextOpen)
+      }
+      if (els.drawerScrim) {
+        els.drawerScrim.hidden = !nextOpen
+      }
+    } else {
+      const next = root.dataset.contextOpen !== 'false' ? 'false' : 'true'
+      root.dataset.contextOpen = next
+      els.contextBtn?.setAttribute('aria-pressed', String(next === 'true'))
+    }
+    return
+  }
+
+  if (target.closest('[data-action="open-list"]')) {
+    if (els.listPane) {
+      els.listPane.dataset.open = 'true'
+    }
+    if (els.drawerScrim) {
+      els.drawerScrim.hidden = false
+    }
+    return
+  }
+
+  if (
+    target.closest('[data-action="close-list"]') ||
+    target.closest('[data-action="close-context"]') ||
+    target.closest('#fr-drawer-scrim')
+  ) {
+    frCloseDrawers(els)
+    return
+  }
+
+  if (target.closest('#fr-jump-solution')) {
+    frJumpToSolution(els)
+    return
+  }
+
+  if (target.closest('#fr-bookmark-btn')) {
+    const thread = frGetActiveThread(state)
+    if (state.savedSet.has(thread.id)) {
+      state.savedSet.delete(thread.id)
+      frToast('Removed from Saved')
+    } else {
+      state.savedSet.add(thread.id)
+      frToast('Saved thread')
+    }
+    frSavePersisted(state)
+    frSyncHeaderStatus(els, state)
+    frRenderQueue(els, state)
+    return
+  }
+
+  if (target.closest('#fr-watch-btn')) {
+    if (!els.watchBtn) {
+      return
+    }
+    const next = els.watchBtn.getAttribute('aria-pressed') !== 'true'
+    els.watchBtn.setAttribute('aria-pressed', String(next))
+    frToast(next ? 'Watching thread' : 'Stopped watching')
+    return
+  }
+
+  if (target.closest('#fr-copy-link')) {
+    void navigator.clipboard
+      .writeText(`${location.origin}${location.pathname}#${state.activeThreadId}`)
+      .catch(() => undefined)
+    frToast('Thread link copied')
+    return
+  }
+
+  if (target.closest('#fr-toggle-unread')) {
+    const thread = frGetActiveThread(state)
+    const next = !frIsThreadUnread(state, thread)
+    state.unreadMap[thread.id] = next
+    frSavePersisted(state)
+    frSyncHeaderStatus(els, state)
+    frRenderQueue(els, state)
+    frToast(next ? 'Marked as unread' : 'Marked as read')
+    return
+  }
+
+  if (target.closest('#fr-collapse-all')) {
+    state.allCollapsed = !state.allCollapsed
+    for (const node of els.repliesContainer?.querySelectorAll<HTMLElement>(
+      '.fr-node.has-children'
+    ) ?? []) {
+      node.dataset.collapsed = String(state.allCollapsed)
+    }
+    if (els.collapseAllBtn) {
+      els.collapseAllBtn.textContent = state.allCollapsed
+        ? 'Expand all'
+        : 'Collapse all'
+    }
+    return
+  }
+
+  const replySortChip = target.closest<HTMLElement>('[data-reply-sort]')
+  if (replySortChip) {
+    const next = replySortChip.dataset.replySort
+    if (next === 'oldest' || next === 'newest' || next === 'top') {
+      state.replySort = next
+      frRenderActiveThread(els, state)
+    }
+    return
+  }
+
+  const compModeBtn = target.closest<HTMLElement>('[data-comp-mode]')
+  if (compModeBtn) {
+    frSetComposerMode(
+      els,
+      state,
+      compModeBtn.dataset.compMode === 'preview' ? 'preview' : 'write'
+    )
+    return
+  }
+
+  const mdWrapBtn = target.closest<HTMLElement>('[data-md-wrap]')
+  if (mdWrapBtn) {
+    frApplyMdTool(els, mdWrapBtn.dataset.mdWrap)
+    return
+  }
+
+  const mdPrefixBtn = target.closest<HTMLElement>('[data-md-prefix]')
+  if (mdPrefixBtn) {
+    frApplyMdTool(els, undefined, mdPrefixBtn.dataset.mdPrefix)
+    return
+  }
+
+  if (target.closest('#fr-quote-dismiss')) {
+    frSetQuote(els, state, null)
+    return
+  }
+
+  if (target.closest('#fr-post-reply')) {
+    frPostTopReply(els, state)
+    return
+  }
+
+  if (target.closest('#fr-alt-close')) {
+    if (els.altPopover) {
+      els.altPopover.hidden = true
+    }
+    return
+  }
+
+  if (target.closest('[data-action="new-thread"]')) {
+    frOpenNewThread(els)
+    return
+  }
+
+  if (
+    target.closest('[data-action="close-new-thread"]') ||
+    (target === els.ntModal && els.ntModal)
+  ) {
+    if (els.ntModal) {
+      els.ntModal.hidden = true
+    }
+    return
+  }
+
+  if (target.closest('#fr-nt-add-code')) {
+    if (els.ntCodeFields) {
+      els.ntCodeFields.hidden = !els.ntCodeFields.hidden
+    }
+    return
+  }
+
+  if (target === els.palette && els.palette) {
+    els.palette.hidden = true
+  }
+}
+
+export function onForumInput(event: Event): void {
+  const rt = activeForum
+  if (!rt) {
+    return
+  }
+  const { els, state } = rt
+  const target = event.target
+
+  if (target === els.filterInput) {
+    state.searchTerm = els.filterInput?.value || ''
+    frRenderQueue(els, state)
+  } else if (target === els.replyInput) {
+    frUpdateAc(els, state)
+  } else if (target === els.palInput) {
+    state.palIdx = 0
+    frRenderPalette(els, state)
+  }
+}
+
+export function onForumKeydown(event: Event): void {
+  const rt = activeForum
+  if (!rt) {
+    return
+  }
+  const { els, state } = rt
+  const keyEvent = event as KeyboardEvent
+  const target = event.target
+
+  if (target instanceof HTMLTextAreaElement) {
+    const inlineBox = target.closest<HTMLElement>('.fr-inline-composer')
+    if (inlineBox) {
+      const parentId = inlineBox.dataset.parentId
+      if ((keyEvent.metaKey || keyEvent.ctrlKey) && keyEvent.key === 'Enter') {
+        keyEvent.preventDefault()
+        if (parentId) {
+          frSubmitInlineReply(els, state, parentId, target)
+        }
+      } else if (keyEvent.key === 'Escape') {
+        keyEvent.stopPropagation()
+        inlineBox.remove()
+        state.activeInlineComposer = null
+      }
+      return
+    }
+  }
+
+  if (target === els.replyInput) {
+    if (state.acMatches.length && els.replyAc && !els.replyAc.hidden) {
+      if (keyEvent.key === 'ArrowDown') {
+        keyEvent.preventDefault()
+        state.acIndex = (state.acIndex + 1) % state.acMatches.length
+        for (const [i, item] of [
+          ...els.replyAc.querySelectorAll('.fr-ac-item')
+        ].entries()) {
+          item.classList.toggle('is-active', i === state.acIndex)
+        }
+        return
+      }
+      if (keyEvent.key === 'ArrowUp') {
+        keyEvent.preventDefault()
+        state.acIndex =
+          (state.acIndex - 1 + state.acMatches.length) %
+          state.acMatches.length
+        for (const [i, item] of [
+          ...els.replyAc.querySelectorAll('.fr-ac-item')
+        ].entries()) {
+          item.classList.toggle('is-active', i === state.acIndex)
+        }
+        return
+      }
+      if (keyEvent.key === 'Enter' || keyEvent.key === 'Tab') {
+        keyEvent.preventDefault()
+        frApplyAc(els, state, state.acIndex)
+        return
+      }
+      if (keyEvent.key === 'Escape') {
+        frHideAc(els, state)
+        return
+      }
+    }
+    if ((keyEvent.metaKey || keyEvent.ctrlKey) && keyEvent.key === 'Enter') {
+      keyEvent.preventDefault()
+      frPostTopReply(els, state)
+    }
+    return
+  }
+
+  if (target === els.palInput) {
+    const items = [
+      ...(els.palList?.querySelectorAll<HTMLElement>('.fr-pal-item') ?? [])
+    ]
+    if (keyEvent.key === 'ArrowDown') {
+      keyEvent.preventDefault()
+      state.palIdx = (state.palIdx + 1) % Math.max(1, items.length)
+      frRenderPalette(els, state)
+    } else if (keyEvent.key === 'ArrowUp') {
+      keyEvent.preventDefault()
+      state.palIdx =
+        (state.palIdx - 1 + items.length) % Math.max(1, items.length)
+      frRenderPalette(els, state)
+    } else if (keyEvent.key === 'Enter' && items[state.palIdx]) {
+      keyEvent.preventDefault()
+      items[state.palIdx].click()
+    }
+  }
+}
+
+export function onForumSubmit(event: Event): void {
+  const rt = activeForum
+  if (!rt) {
+    return
+  }
+  const { els, state } = rt
+  if (event.target !== els.ntForm) {
+    return
+  }
+  event.preventDefault()
+  const title = els.ntTitle?.value.trim() || ''
+  const body = els.ntBody?.value.trim() || ''
+  if (!title || !body) {
+    return
+  }
+  const id = `t-${state.threadSeq}`
+  const num = `#${state.threadSeq}`
+  state.threadSeq += 1
+  const codeBody = els.ntCodeBody?.value.trim() || ''
+  const codeFile = els.ntCodeFile?.value.trim() || 'snippet.css'
+  const newThread: FrThread = {
+    id,
+    num,
+    channel: els.ntChannel?.value || 'design',
+    kind: els.ntKind?.value || 'discussion',
+    title,
+    preview: body.slice(0, 96),
+    authorId: state.payload.currentUserId,
+    time: 'now',
+    updatedLabel: 'Updated just now',
+    createdLabel: 'Just now',
+    createdAt: Date.now() / 1000,
+    views: '1',
+    readTime: '1 min',
+    unread: false,
+    saved: false,
+    votes: 1,
+    upvoted: true,
+    tags: [els.ntChannel?.value || 'design'],
+    relatedIds: ['t-1496'],
+    opParagraphs: body.split(FR_PARA_RE).filter(Boolean),
+    code: codeBody
+      ? { filename: codeFile, language: 'css', code: codeBody }
+      : undefined,
+    reactions: [],
+    replies: []
+  }
+  state.extraThreads.unshift(newThread)
+  state.threads.unshift(newThread)
+  state.channelFilter = 'all'
+  state.statusFilter = 'all'
+  state.authorFilter = null
+  state.tagFilter = null
+  if (els.ntModal) {
+    els.ntModal.hidden = true
+  }
+  frSavePersisted(state)
+  frOpenThread(els, state, id)
+  frToast(`Published ${num}`)
+}
+
+export function onThreadScroll(): void {
+  const rt = activeForum
+  if (!rt) {
+    return
+  }
+  const { els, state } = rt
+  if (state.scrollRaf) {
+    return
+  }
+  state.scrollRaf = requestAnimationFrame(() => {
+    state.scrollRaf = 0
+    frUpdateScrollUI(els, state)
+  })
 }
 
 function bootForum(): void {

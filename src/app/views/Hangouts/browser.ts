@@ -297,6 +297,11 @@ const HG_CHAT_ICON_SVG =
 
 let hangoutsActiveController: AbortController | null = null
 let hangoutsNavBound = false
+let activeHangouts: {
+  root: HTMLElement
+  els: HgElements
+  state: HgState
+} | null = null
 
 function hgEscape(value: string | number | null | undefined): string {
   return String(value ?? '').replace(
@@ -1467,6 +1472,7 @@ function initHangouts(): void {
   }
 
   const els = hgQueryElements(root)
+  activeHangouts = { root, els, state }
   const resizeObserver = new ResizeObserver(() => hgMoveLayoutGlider(els))
   if (els.layoutTabsEl) {
     resizeObserver.observe(els.layoutTabsEl)
@@ -1475,6 +1481,9 @@ function initHangouts(): void {
   signal.addEventListener('abort', () => {
     hgClearTimers(state)
     resizeObserver.disconnect()
+    if (activeHangouts?.root === root) {
+      activeHangouts = null
+    }
   })
 
   state.clockTimer = setInterval(() => {
@@ -1502,363 +1511,370 @@ function initHangouts(): void {
     }
   }, 1000)
 
-  els.roomSearchInput?.addEventListener(
-    'input',
-    () => {
-      state.roomQuery = els.roomSearchInput?.value ?? ''
-      hgRenderRooms(els, state)
-    },
-    { signal }
-  )
-
-  els.myMoodSelect?.addEventListener(
-    'change',
-    () => {
-      const next = els.myMoodSelect?.value as PresenceMood
-      if (state.payload.moods.includes(next)) {
-        state.prefs.myMood = next
-        hgPersist(state)
-        hgRenderPeople(els, state)
-        hgToast(`Status set to ${next}`)
-      }
-    },
-    { signal }
-  )
-
-  els.adminSlowSelect?.addEventListener(
-    'change',
-    () => {
-      const r = hgGetRoom(state)
-      r.slowMode = Number(els.adminSlowSelect?.value ?? 0)
-      hgPersist(state)
-      hgRenderChat(els, state, false)
-    },
-    { signal }
-  )
-
-  els.prefShowCard?.addEventListener(
-    'change',
-    () => {
-      state.prefs.showCard = Boolean(els.prefShowCard?.checked)
-      hgPersist(state)
-      hgAllPresenceSync(els, state)
-    },
-    { signal }
-  )
-
-  els.roomVisToggle?.addEventListener(
-    'change',
-    () => {
-      state.prefs.showCard = Boolean(els.roomVisToggle?.checked)
-      hgPersist(state)
-      hgAllPresenceSync(els, state)
-    },
-    { signal }
-  )
-
-  els.prefBursts?.addEventListener(
-    'change',
-    () => {
-      state.prefs.bursts = Boolean(els.prefBursts?.checked)
-      hgPersist(state)
-      hgSyncPrefs(els, state)
-    },
-    { signal }
-  )
-
-  els.prefCompactChat?.addEventListener(
-    'change',
-    () => {
-      state.prefs.compact = Boolean(els.prefCompactChat?.checked)
-      hgPersist(state)
-      hgSyncPrefs(els, state)
-    },
-    { signal }
-  )
-
-  els.prefSpoilers?.addEventListener(
-    'change',
-    () => {
-      state.prefs.autoSpoiler = Boolean(els.prefSpoilers?.checked)
-      hgPersist(state)
-      hgRenderChat(els, state, false)
-    },
-    { signal }
-  )
-
-  els.tlRail?.addEventListener(
+  document.addEventListener(
     'click',
     (ev) => {
-      const target = ev.target as HTMLElement
-      if (target.closest('[data-jump-sec]')) {
-        return
+      const target = ev.target as HTMLElement | null
+      if (
+        target &&
+        !target.closest('.hg-popover') &&
+        !target.closest('#hg-emoji-picker-btn') &&
+        !target.closest('#hg-prefs-trigger')
+      ) {
+        hgClosePopovers(els)
       }
-      const rect = els.tlRail?.getBoundingClientRect()
-      if (!rect || rect.width <= 0) {
-        return
-      }
-      const ratio = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width))
-      const r = hgGetRoom(state)
-      hgJumpToSec(els, state, ratio * r.durationSec)
     },
     { signal }
   )
 
-  els.tlRail?.addEventListener(
+  document.addEventListener(
     'keydown',
     (ev) => {
-      const r = hgGetRoom(state)
-      if (ev.key === 'ArrowRight') {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') {
         ev.preventDefault()
-        hgJumpToSec(els, state, r.elapsedSec + 15)
-      } else if (ev.key === 'ArrowLeft') {
-        ev.preventDefault()
-        hgJumpToSec(els, state, r.elapsedSec - 15)
+        hgOpenPalette(els, state)
+        return
+      }
+
+      if (ev.key === 'Escape') {
+        if (els.palette && !els.palette.hidden) {
+          els.palette.hidden = true
+          return
+        }
+        if (els.ytLinkModal && !els.ytLinkModal.hidden) {
+          els.ytLinkModal.hidden = true
+          return
+        }
+        if (els.createRoomModal && !els.createRoomModal.hidden) {
+          els.createRoomModal.hidden = true
+          return
+        }
+        if (els.pollModal && !els.pollModal.hidden) {
+          els.pollModal.hidden = true
+          return
+        }
+        hgClosePopovers(els)
+        hgCloseDrawers(els)
+        return
+      }
+
+      const active = document.activeElement as HTMLElement | null
+      const typing =
+        active &&
+        (active.tagName === 'INPUT' ||
+          active.tagName === 'TEXTAREA' ||
+          active.tagName === 'SELECT')
+      if (typing) {
+        return
+      }
+
+      const key = ev.key.toLowerCase()
+      if (key === 'l') {
+        hgToggleLights(els, state)
+      } else if (key === 'f') {
+        hgToggleZen(els, state)
+      } else if (key === 'm') {
+        hgMarkMoment(els, state)
+      } else if (key === 'c') {
+        els.chatInput?.focus()
       }
     },
     { signal }
   )
 
-  els.chatForm?.addEventListener(
-    'submit',
-    (ev) => {
-      ev.preventDefault()
-      if (state.slowRemaining > 0) {
-        return
-      }
-      const text = (els.chatInput?.value ?? '').trim()
-      if (!text) {
-        return
-      }
-      const r = hgGetRoom(state)
-      if (r.emojiOnly && !hgIsEmojiOnly(text)) {
-        hgToast('This room is in emoji-only mode')
-        return
-      }
-      r.messages.push({
-        id: `m-${Date.now()}`,
-        authorId: state.payload.currentUserId,
-        time: hgNowClock(),
-        text,
-        spoiler: state.spoilerMode || undefined,
-        replyTo: state.replyToId,
-        reactions: {}
-      })
-      if (els.chatInput) {
-        els.chatInput.value = ''
-      }
-      state.replyToId = null
-      if (els.replyPreview) {
-        els.replyPreview.hidden = true
-      }
-      hgPersist(state)
-      hgRenderChat(els, state, true)
-      if (r.slowMode > 0) {
-        hgStartSlowCooldown(els, state, r.slowMode)
-      }
-    },
-    { signal }
-  )
-
-  els.queueAddForm?.addEventListener(
-    'submit',
-    (ev) => {
-      ev.preventDefault()
-      const urlVal = els.queueUrlInput?.value ?? ''
-      const ytId = hgParseYouTubeId(urlVal)
-      if (!ytId) {
-        hgToast('Paste a valid YouTube URL or 11-character ID')
-        return
-      }
-      const r = hgGetRoom(state)
-      const me = hgGetMember(state, state.payload.currentUserId)
-      const title = (els.queueTitleInput?.value ?? '').trim() || `Video ${ytId}`
-      r.queue.push({
-        id: `q-${Date.now()}`,
-        title,
-        ytId,
-        by: me.name,
-        duration: 'Queued',
-        thumb: r.thumb,
-        votes: 1
-      })
-      if (els.queueUrlInput) {
-        els.queueUrlInput.value = ''
-      }
-      if (els.queueTitleInput) {
-        els.queueTitleInput.value = ''
-      }
-      hgPersist(state)
-      hgRenderQueue(els, state)
-      hgToast('Added to Up Next')
-    },
-    { signal }
-  )
-
-  els.stageNoteForm?.addEventListener(
-    'submit',
-    (ev) => {
-      ev.preventDefault()
-      const val = (els.stageNoteInput?.value ?? '').trim()
-      if (!val) {
-        return
-      }
-      hgMarkMoment(els, state, val)
-      if (els.stageNoteInput) {
-        els.stageNoteInput.value = ''
-      }
-    },
-    { signal }
-  )
-
-  els.ytUrlInput?.addEventListener(
-    'input',
+  window.addEventListener(
+    'resize',
     () => {
-      const id = hgParseYouTubeId(els.ytUrlInput?.value ?? '')
-      if (els.ytParsePreview) {
-        els.ytParsePreview.textContent = id
-          ? `Ready to load YouTube ID: ${id}`
-          : 'Paste any YouTube watch, live, embed, or share URL.'
+      hgMoveLayoutGlider(els)
+      if (window.innerWidth > 1120 && els.chatPane?.dataset.drawer === 'true') {
+        hgCloseDrawers(els)
+      }
+      if (window.innerWidth > 860 && els.roomsPane?.dataset.drawer === 'true') {
+        hgCloseDrawers(els)
       }
     },
-    { signal }
+    { passive: true, signal }
   )
 
-  els.ytLinkForm?.addEventListener(
-    'submit',
-    (ev) => {
-      ev.preventDefault()
-      const ytId = hgParseYouTubeId(els.ytUrlInput?.value ?? '')
-      if (!ytId) {
-        hgToast('Invalid YouTube URL')
-        return
-      }
+  hgRenderPresets(els, state)
+  hgAllPresenceSync(els, state)
+  hgRenderRooms(els, state)
+  hgRenderTheater(els, state)
+  hgRenderOverview(els, state)
+  hgRenderQueue(els, state)
+  hgRenderPolls(els, state)
+  hgRenderMoments(els, state)
+  hgRenderChat(els, state, true)
+  hgMoveLayoutGlider(els)
+  requestAnimationFrame(() => hgMoveLayoutGlider(els))
+}
+
+export function onHangoutsInput(ev: Event): void {
+  const rt = activeHangouts
+  const target = ev.target as HTMLInputElement | null
+  if (!rt || !target) return
+  const { els, state } = rt
+  if (target === els.roomSearchInput) {
+    state.roomQuery = target.value
+    hgRenderRooms(els, state)
+  } else if (target === els.ytUrlInput) {
+    const id = hgParseYouTubeId(target.value)
+    if (els.ytParsePreview) {
+      els.ytParsePreview.textContent = id
+        ? `Ready to load YouTube ID: ${id}`
+        : 'Paste any YouTube watch, live, embed, or share URL.'
+    }
+  } else if (target === els.palInput) {
+    state.palIdx = 0
+    hgRenderPalette(els, state)
+  }
+}
+
+export function onHangoutsChange(ev: Event): void {
+  const rt = activeHangouts
+  const target = ev.target as HTMLInputElement | HTMLSelectElement | null
+  if (!rt || !target) return
+  const { els, state } = rt
+  if (target === els.myMoodSelect) {
+    const next = target.value as PresenceMood
+    if (state.payload.moods.includes(next)) {
+      state.prefs.myMood = next
+      hgPersist(state)
+      hgRenderPeople(els, state)
+      hgToast(`Status set to ${next}`)
+    }
+  } else if (target === els.adminSlowSelect) {
+    const r = hgGetRoom(state)
+    r.slowMode = Number(target.value)
+    hgPersist(state)
+    hgRenderChat(els, state, false)
+  } else if (target === els.prefShowCard || target === els.roomVisToggle) {
+    state.prefs.showCard = Boolean((target as HTMLInputElement).checked)
+    hgPersist(state)
+    hgAllPresenceSync(els, state)
+  } else if (target === els.prefBursts) {
+    state.prefs.bursts = Boolean((target as HTMLInputElement).checked)
+    hgPersist(state)
+    hgSyncPrefs(els, state)
+  } else if (target === els.prefCompactChat) {
+    state.prefs.compact = Boolean((target as HTMLInputElement).checked)
+    hgPersist(state)
+    hgSyncPrefs(els, state)
+  } else if (target === els.prefSpoilers) {
+    state.prefs.autoSpoiler = Boolean((target as HTMLInputElement).checked)
+    hgPersist(state)
+    hgRenderChat(els, state, false)
+  }
+}
+
+export function onTimelineKeydown(ev: Event): void {
+  const rt = activeHangouts
+  if (!rt) return
+  const kev = ev as KeyboardEvent
+  const { els, state } = rt
+  const r = hgGetRoom(state)
+  if (kev.key === 'ArrowRight') {
+    kev.preventDefault()
+    hgJumpToSec(els, state, r.elapsedSec + 15)
+  } else if (kev.key === 'ArrowLeft') {
+    kev.preventDefault()
+    hgJumpToSec(els, state, r.elapsedSec - 15)
+  }
+}
+
+export function onHangoutsSubmit(ev: Event): void {
+  const rt = activeHangouts
+  const form = ev.target as HTMLFormElement | null
+  if (!rt || !form) return
+  const { els, state } = rt
+
+  if (form === els.chatForm) {
+    ev.preventDefault()
+    if (state.slowRemaining > 0) return
+    const text = (els.chatInput?.value ?? '').trim()
+    if (!text) return
+    const r = hgGetRoom(state)
+    if (r.emojiOnly && !hgIsEmojiOnly(text)) {
+      hgToast('This room is in emoji-only mode')
+      return
+    }
+    r.messages.push({
+      id: `m-${Date.now()}`,
+      authorId: state.payload.currentUserId,
+      time: hgNowClock(),
+      text,
+      spoiler: state.spoilerMode || undefined,
+      replyTo: state.replyToId,
+      reactions: {}
+    })
+    if (els.chatInput) els.chatInput.value = ''
+    state.replyToId = null
+    if (els.replyPreview) els.replyPreview.hidden = true
+    hgPersist(state)
+    hgRenderChat(els, state, true)
+    if (r.slowMode > 0) hgStartSlowCooldown(els, state, r.slowMode)
+    return
+  }
+
+  if (form === els.queueAddForm) {
+    ev.preventDefault()
+    const ytId = hgParseYouTubeId(els.queueUrlInput?.value ?? '')
+    if (!ytId) {
+      hgToast('Paste a valid YouTube URL or 11-character ID')
+      return
+    }
+    const r = hgGetRoom(state)
+    const me = hgGetMember(state, state.payload.currentUserId)
+    const title = (els.queueTitleInput?.value ?? '').trim() || `Video ${ytId}`
+    r.queue.push({
+      id: `q-${Date.now()}`,
+      title,
+      ytId,
+      by: me.name,
+      duration: 'Queued',
+      thumb: r.thumb,
+      votes: 1
+    })
+    if (els.queueUrlInput) els.queueUrlInput.value = ''
+    if (els.queueTitleInput) els.queueTitleInput.value = ''
+    hgPersist(state)
+    hgRenderQueue(els, state)
+    hgToast('Added to Up Next')
+    return
+  }
+
+  if (form === els.stageNoteForm) {
+    ev.preventDefault()
+    const val = (els.stageNoteInput?.value ?? '').trim()
+    if (!val) return
+    hgMarkMoment(els, state, val)
+    if (els.stageNoteInput) els.stageNoteInput.value = ''
+    return
+  }
+
+  if (form === els.ytLinkForm) {
+    ev.preventDefault()
+    const ytId = hgParseYouTubeId(els.ytUrlInput?.value ?? '')
+    if (!ytId) {
+      hgToast('Invalid YouTube URL')
+      return
+    }
+    const r = hgGetRoom(state)
+    r.ytId = ytId
+    r.nocookie = Boolean(els.ytNocookieChk?.checked)
+    if (els.ytNoteInput?.value.trim()) {
+      r.intermissionNote = els.ytNoteInput.value.trim()
+    }
+    if (els.ytLinkModal) els.ytLinkModal.hidden = true
+    hgStopEmbed(els, state)
+    hgPersist(state)
+    hgRenderAll(els, state, false)
+    hgToast('Screening stream updated')
+    return
+  }
+
+  if (form === els.createRoomForm) {
+    ev.preventDefault()
+    const name = (els.crName?.value ?? '').trim()
+    const ytId = hgParseYouTubeId(els.crYtUrl?.value ?? '')
+    if (!name || !ytId) {
+      hgToast('Enter a room name and valid YouTube URL')
+      return
+    }
+    const vibe = (els.crVibe?.value ?? 'Music') as RoomVibe
+    const slowMode = Number(els.crSlow?.value ?? 0)
+    const id = `rm-${Date.now()}`
+    const presetMatch = state.payload.presets.find((p) => p.id === ytId)
+    state.rooms.unshift({
+      id,
+      name,
+      vibe,
+      status: 'live',
+      hostId: state.payload.currentUserId,
+      ytId,
+      nocookie: true,
+      thumb:
+        presetMatch?.thumb ??
+        'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=900&q=80',
+      nowPlaying: presetMatch?.label ?? `Live screening · ${ytId}`,
+      durationSec: 3600,
+      elapsedSec: 0,
+      startedLabel: 'Just started',
+      desc:
+        (els.crDesc?.value ?? '').trim() ||
+        'Open screening room started by you.',
+      pinned: 'Welcome in! Suggest what to queue next.',
+      intermission: false,
+      intermissionNote: 'Back in a moment.',
+      slowMode,
+      emojiOnly: false,
+      viewers: [state.payload.currentUserId],
+      quietCount: 0,
+      topics: [vibe.toLowerCase(), 'community'],
+      queue: [],
+      polls: [],
+      moments: [],
+      messages: [
+        {
+          id: `sys-${Date.now()}`,
+          text: `${name} is now open`,
+          system: true
+        }
+      ]
+    })
+    state.savedRooms.add(id)
+    if (els.createRoomModal) els.createRoomModal.hidden = true
+    els.createRoomForm?.reset()
+    hgPersist(state)
+    hgOpenRoom(els, state, id)
+    hgToast('Room opened')
+    return
+  }
+
+  if (form === els.pollForm) {
+    ev.preventDefault()
+    const q = (els.pollQ?.value ?? '').trim()
+    const lines = (els.pollOpts?.value ?? '')
+      .split(HG_NEWLINE_RE)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 4)
+    if (!q || lines.length < 2) {
+      hgToast('Provide a question and at least 2 options')
+      return
+    }
+    const r = hgGetRoom(state)
+    r.polls.unshift({
+      id: `pl-${Date.now()}`,
+      question: q,
+      options: lines.map((label) => ({ label, votes: 0 }))
+    })
+    if (els.pollModal) els.pollModal.hidden = true
+    els.pollForm?.reset()
+    hgPersist(state)
+    hgRenderPolls(els, state)
+    hgToast('Poll posted')
+  }
+}
+
+export function onHangoutsClick(ev: Event): void {
+  const rt = activeHangouts
+  if (!rt) return
+  const { root, els, state } = rt
+  const target = ev.target as HTMLElement
+  if (target.closest('#hg-tl-rail') && !target.closest('[data-jump-sec]')) {
+    const rect = els.tlRail?.getBoundingClientRect()
+    if (rect && rect.width > 0) {
+      const ratio = Math.min(
+        1,
+        Math.max(0, ((ev as MouseEvent).clientX - rect.left) / rect.width)
+      )
       const r = hgGetRoom(state)
-      r.ytId = ytId
-      r.nocookie = Boolean(els.ytNocookieChk?.checked)
-      if (els.ytNoteInput?.value.trim()) {
-        r.intermissionNote = els.ytNoteInput.value.trim()
-      }
-      if (els.ytLinkModal) {
-        els.ytLinkModal.hidden = true
-      }
-      hgStopEmbed(els, state)
-      hgPersist(state)
-      hgRenderAll(els, state, false)
-      hgToast('Screening stream updated')
-    },
-    { signal }
-  )
-
-  els.createRoomForm?.addEventListener(
-    'submit',
-    (ev) => {
-      ev.preventDefault()
-      const name = (els.crName?.value ?? '').trim()
-      const ytId = hgParseYouTubeId(els.crYtUrl?.value ?? '')
-      if (!name || !ytId) {
-        hgToast('Enter a room name and valid YouTube URL')
-        return
-      }
-      const vibe = (els.crVibe?.value ?? 'Music') as RoomVibe
-      const slowMode = Number(els.crSlow?.value ?? 0)
-      const id = `rm-${Date.now()}`
-      const presetMatch = state.payload.presets.find((p) => p.id === ytId)
-      state.rooms.unshift({
-        id,
-        name,
-        vibe,
-        status: 'live',
-        hostId: state.payload.currentUserId,
-        ytId,
-        nocookie: true,
-        thumb:
-          presetMatch?.thumb ??
-          'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=900&q=80',
-        nowPlaying: presetMatch?.label ?? `Live screening · ${ytId}`,
-        durationSec: 3600,
-        elapsedSec: 0,
-        startedLabel: 'Just started',
-        desc:
-          (els.crDesc?.value ?? '').trim() ||
-          'Open screening room started by you.',
-        pinned: 'Welcome in! Suggest what to queue next.',
-        intermission: false,
-        intermissionNote: 'Back in a moment.',
-        slowMode,
-        emojiOnly: false,
-        viewers: [state.payload.currentUserId],
-        quietCount: 0,
-        topics: [vibe.toLowerCase(), 'community'],
-        queue: [],
-        polls: [],
-        moments: [],
-        messages: [
-          {
-            id: `sys-${Date.now()}`,
-            text: `${name} is now open`,
-            system: true
-          }
-        ]
-      })
-      state.savedRooms.add(id)
-      if (els.createRoomModal) {
-        els.createRoomModal.hidden = true
-      }
-      els.createRoomForm?.reset()
-      hgPersist(state)
-      hgOpenRoom(els, state, id)
-      hgToast('Room opened')
-    },
-    { signal }
-  )
-
-  els.pollForm?.addEventListener(
-    'submit',
-    (ev) => {
-      ev.preventDefault()
-      const q = (els.pollQ?.value ?? '').trim()
-      const lines = (els.pollOpts?.value ?? '')
-        .split(HG_NEWLINE_RE)
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .slice(0, 4)
-      if (!q || lines.length < 2) {
-        hgToast('Provide a question and at least 2 options')
-        return
-      }
-      const r = hgGetRoom(state)
-      r.polls.unshift({
-        id: `pl-${Date.now()}`,
-        question: q,
-        options: lines.map((label) => ({ label, votes: 0 }))
-      })
-      if (els.pollModal) {
-        els.pollModal.hidden = true
-      }
-      els.pollForm?.reset()
-      hgPersist(state)
-      hgRenderPolls(els, state)
-      hgToast('Poll posted')
-    },
-    { signal }
-  )
-
-  els.palInput?.addEventListener(
-    'input',
-    () => {
-      state.palIdx = 0
-      hgRenderPalette(els, state)
-    },
-    { signal }
-  )
-
-  root.addEventListener(
-    'click',
-    (ev) => {
-      const target = ev.target as HTMLElement
-
-      const openRoom = target.closest<HTMLElement>('[data-open-room]')
+      hgJumpToSec(els, state, ratio * r.durationSec)
+    }
+    return
+  }
+  const openRoom = target.closest<HTMLElement>('[data-open-room]')
       if (openRoom?.dataset.openRoom) {
         hgOpenRoom(els, state, openRoom.dataset.openRoom)
         return
@@ -2355,97 +2371,7 @@ function initHangouts(): void {
         return
       }
 
-      if (
-        !target.closest('.hg-popover') &&
-        !target.closest('#hg-emoji-picker-btn') &&
-        !target.closest('#hg-prefs-trigger')
-      ) {
-        hgClosePopovers(els)
-      }
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'keydown',
-    (ev) => {
-      if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') {
-        ev.preventDefault()
-        hgOpenPalette(els, state)
-        return
-      }
-
-      if (ev.key === 'Escape') {
-        if (els.palette && !els.palette.hidden) {
-          els.palette.hidden = true
-          return
-        }
-        if (els.ytLinkModal && !els.ytLinkModal.hidden) {
-          els.ytLinkModal.hidden = true
-          return
-        }
-        if (els.createRoomModal && !els.createRoomModal.hidden) {
-          els.createRoomModal.hidden = true
-          return
-        }
-        if (els.pollModal && !els.pollModal.hidden) {
-          els.pollModal.hidden = true
-          return
-        }
-        hgClosePopovers(els)
-        hgCloseDrawers(els)
-        return
-      }
-
-      const active = document.activeElement as HTMLElement | null
-      const typing =
-        active &&
-        (active.tagName === 'INPUT' ||
-          active.tagName === 'TEXTAREA' ||
-          active.tagName === 'SELECT')
-      if (typing) {
-        return
-      }
-
-      const key = ev.key.toLowerCase()
-      if (key === 'l') {
-        hgToggleLights(els, state)
-      } else if (key === 'f') {
-        hgToggleZen(els, state)
-      } else if (key === 'm') {
-        hgMarkMoment(els, state)
-      } else if (key === 'c') {
-        els.chatInput?.focus()
-      }
-    },
-    { signal }
-  )
-
-  window.addEventListener(
-    'resize',
-    () => {
-      hgMoveLayoutGlider(els)
-      if (window.innerWidth > 1120 && els.chatPane?.dataset.drawer === 'true') {
-        hgCloseDrawers(els)
-      }
-      if (window.innerWidth > 860 && els.roomsPane?.dataset.drawer === 'true') {
-        hgCloseDrawers(els)
-      }
-    },
-    { passive: true, signal }
-  )
-
-  hgRenderPresets(els, state)
-  hgAllPresenceSync(els, state)
-  hgRenderRooms(els, state)
-  hgRenderTheater(els, state)
-  hgRenderOverview(els, state)
-  hgRenderQueue(els, state)
-  hgRenderPolls(els, state)
-  hgRenderMoments(els, state)
-  hgRenderChat(els, state, true)
-  hgMoveLayoutGlider(els)
-  requestAnimationFrame(() => hgMoveLayoutGlider(els))
+    hgClosePopovers(els)
 }
 
 function hgAllPresenceSync(els: HgElements, state: HgState): void {
