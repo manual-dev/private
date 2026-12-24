@@ -81,9 +81,7 @@ test('renders routed views with document and view assets', async () => {
   expect(html).toContain('href="/static/Home/style.css"')
   expect(html).toContain('src="/static/Home/browser.js"')
   expect(html).toContain('<h1>welcome</h1>')
-  expect(response.headers.get('link')).toBe(
-    '</static/@Root/style.css>; rel=preload; as=style; crossorigin=anonymous, </static/Home/style.css>; rel=preload; as=style; crossorigin=anonymous, </static/client.js>; rel=modulepreload; crossorigin=anonymous, </static/Home/browser.js>; rel=modulepreload; crossorigin=anonymous'
-  )
+  expect(response.headers.get('link')).toBeNull()
   expect(routes['/items/']).toBe(routes['/items'])
 })
 

@@ -39,24 +39,6 @@ function injectDocumentParts(
   return output
 }
 
-function buildPreloadHeader(view: ViewEntry): string {
-  const stylesheets = new Set([
-    ...document.stylesheets,
-    ...view.stylesheets
-  ])
-  const scripts = new Set([...document.scripts, ...view.scripts])
-
-  return [
-    ...[...stylesheets].map(
-      (href) =>
-        `<${href}>; rel=preload; as=style; crossorigin=anonymous`
-    ),
-    ...[...scripts].map(
-      (src) => `<${src}>; rel=modulepreload; crossorigin=anonymous`
-    )
-  ].join(', ')
-}
-
 export function viewHandler(view: ViewEntry): Response {
   const context = getContext()
   const rendered = renderToString(
@@ -73,28 +55,24 @@ export function viewHandler(view: ViewEntry): Response {
         <link
           rel='stylesheet'
           href={href}
-          crossorigin='anonymous'
         />
       ))}
       {view.stylesheets.map((href) => (
         <link
           rel='stylesheet'
           href={href}
-          crossorigin='anonymous'
         />
       ))}
       {document.scripts.map((src) => (
         <script
           type='module'
           src={src}
-          crossorigin='anonymous'
         />
       ))}
       {view.scripts.map((src) => (
         <script
           type='module'
           src={src}
-          crossorigin='anonymous'
         />
       ))}
       <meta
@@ -113,11 +91,6 @@ export function viewHandler(view: ViewEntry): Response {
     headEnd,
     sprite
   )
-  const linkHeader = buildPreloadHeader(view)
-
-  if (linkHeader) {
-    context.headers.set('Link', linkHeader)
-  }
 
   context.headers.set('Vary', 'Cookie')
   context.headers.set('Content-Type', 'text/html; charset=utf-8')
