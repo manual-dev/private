@@ -66,7 +66,7 @@ export const TOP_NAV: NavItem[] = [
   {
     id: 'events',
     label: 'Events',
-    href: '/translations',
+    href: '/events',
     group: 'gather',
     shortcut: '5'
   },
