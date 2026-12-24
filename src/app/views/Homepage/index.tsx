@@ -188,8 +188,8 @@ const PULSE_ITEMS: PulseItem[] = [
   },
   {
     id: 'p-store-1',
-    app: 'Store',
-    appHref: '/store',
+    app: 'Marketplace',
+    appHref: '/marketplace',
     group: 'editions',
     title:
       'Ashes of Neon hit an all-time low with DRM-free offline installer',
@@ -199,7 +199,7 @@ const PULSE_ITEMS: PulseItem[] = [
     authorId: 'daniel',
     avatar: MEMBERS[1].avatar,
     time: '7h ago',
-    href: '/store',
+    href: '/marketplace',
     meta: 'Score 94 · -35%',
     image:
       'https://images.unsplash.com/photo-1672872476232-da16b45c9001?auto=format&fit=crop&w=900&q=80',
@@ -275,7 +275,7 @@ const SPACES: SpaceTile[] = [
   },
   { label: 'Wiki', href: '/wiki', note: '10 docs · 1 stale' },
   { label: 'News', href: '/news', note: 'Morning edition' },
-  { label: 'Store', href: '/store', note: 'Deals live' }
+  { label: 'Marketplace', href: '/marketplace', note: 'Fair deals & trades' }
 ]
 
 export function HomeView() {

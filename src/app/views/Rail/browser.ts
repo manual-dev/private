@@ -8,7 +8,7 @@ const SHORTCUT_ROUTES: Record<string, string> = {
   '6': '/hangouts',
   '7': '/wiki',
   '8': '/news',
-  '9': '/store'
+  '9': '/marketplace'
 }
 
 console.log('rail loads')
@@ -16,6 +16,8 @@ console.log('rail loads')
 function resolveActive(pathname: string): string {
   const clean = pathname.replace(/\/+$/, '') || '/'
   if (clean === '/') return 'home'
+  if (clean === '/marketplace' || clean.startsWith('/marketplace/'))
+    return 'store'
   for (const [key, href] of Object.entries(SHORTCUT_ROUTES)) {
     if (key === '0') continue
     if (clean === href || clean.startsWith(`${href}/`))

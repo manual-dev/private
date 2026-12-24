@@ -93,8 +93,8 @@ export const TOP_NAV: NavItem[] = [
   },
   {
     id: 'store',
-    label: 'Store',
-    href: '/store',
+    label: 'Marketplace',
+    href: '/marketplace',
     group: 'editions',
     shortcut: '9'
   }
