@@ -87,6 +87,10 @@ export function buildCaddyfile(config: CaddyConfig): string {
   return `{
 	admin off
 	persist_config off
+	auto_https off
+	servers {
+		protocols h1
+	}
 }
 
 :${config.port} {
