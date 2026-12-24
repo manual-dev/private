@@ -1,10 +1,10 @@
+import { appConfig } from './config.ts'
+
 import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { constants } from 'node:http2'
 import path from 'node:path'
 
-export const UPLOADS_DIR = path.resolve(
-  Bun.env.UPLOADS_DIR ?? 'data/uploads'
-)
+export const UPLOADS_DIR = path.resolve(appConfig.uploadsDir)
 const CACHE_DIR = path.join(UPLOADS_DIR, 'cache')
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024

@@ -1,3 +1,4 @@
+import { appConfig } from './config.ts'
 import {
   getRequestHost,
   parseUiCookie,
@@ -32,8 +33,7 @@ export interface CreateRoutesOptions {
 type RouteHandler = (request: Request) => Promise<Response>
 type RouteTable = Record<string, RouteHandler>
 
-const cspHeader =
-  Bun.env.CSP_HEADER_VALUE || "frame-ancestors 'self'"
+const cspHeader = appConfig.csp
 
 function withCsp(response: Response): Response {
   if (!response.headers.has('Content-Security-Policy')) {

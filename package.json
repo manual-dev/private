@@ -12,8 +12,8 @@
     "#ui": "./src/framework/ui/index.ts"
   },
   "scripts": {
-    "dev": "sh -c 'BUN=\"$HOME/.bun/bin/bun\"; [ -x \"$BUN\" ] || BUN=$(command -v bun); PORT=\"${APP_PORT:-${DEFAULT_APP_PORT:-3000}}\" exec \"$BUN\" --env-file=app.env --watch --check src/framework/start.ts' --",
-    "start": "bun --env-file=app.env --watch --check src/framework/start.ts"
+    "dev": "sh -c 'BUN=\"$HOME/.bun/bin/bun\"; [ -x \"$BUN\" ] || BUN=$(command -v bun); PORT=\"${APP_PORT:-${DEFAULT_APP_PORT:-3000}}\" exec \"$BUN\" --watch --check src/framework/start.ts' --",
+    "start": "bun --watch --check src/framework/start.ts"
   },
   "dependencies": {
     "@phosphor-icons/core": "^2.1.1",

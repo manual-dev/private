@@ -1,30 +1,19 @@
 import { startCaddy } from './caddy.ts'
+import { appConfig } from './config.ts'
 import { closeDatabase, openDatabase } from './database.ts'
 import { startHttpServer } from './http.ts'
 
 import { resolve } from 'node:path'
 
-function requireEnv(name: string): string {
-  const value = Bun.env[name]
-
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${name}`)
-  }
-
-  return value
-}
-
 const srcDir = resolve(import.meta.dir, '..')
 const rootDir = resolve(srcDir, '..')
-const port = Number(requireEnv('PORT'))
-const host = requireEnv('HOST')
-const staticDir = resolve(rootDir, requireEnv('STATIC_DIR'))
-const publicDir = resolve(rootDir, requireEnv('PUBLIC_DIR'))
-const uploadsDir = resolve(rootDir, requireEnv('UPLOADS_DIR'))
-const csp = requireEnv('CSP_HEADER_VALUE')
+const { port, host, csp } = appConfig
+const staticDir = resolve(rootDir, appConfig.staticDir)
+const publicDir = resolve(rootDir, appConfig.publicDir)
+const uploadsDir = resolve(rootDir, appConfig.uploadsDir)
 
 if (!Number.isInteger(port) || port <= 0 || port >= 65_536) {
-  throw new Error(`Invalid PORT value: ${Bun.env.PORT}`)
+  throw new Error(`Invalid PORT value: ${port}`)
 }
 
 openDatabase()
