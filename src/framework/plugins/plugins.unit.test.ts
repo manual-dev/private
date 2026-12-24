@@ -96,17 +96,16 @@ test('builds virtual:views with static assets, trailing-slash aliases, and dupli
       'export const document = { render: Document, stylesheets: ["/static/@Root/style.css"], scripts: ["/static/client.js"] }'
     )
     expect(code).toContain(
-      '"/items": { render: V0, stylesheets: ["/static/Items/style.css","/static/Button/style.css"], scripts: ["/static/Items/browser.js"] }'
+      '"/items": { render: V0, stylesheets: ["/static/Items/style.css"], scripts: ["/static/Items/browser.js"] }'
     )
     expect(code).toContain(
-      '"/items/": { render: V0, stylesheets: ["/static/Items/style.css","/static/Button/style.css"], scripts: ["/static/Items/browser.js"] }'
+      '"/items/": { render: V0, stylesheets: ["/static/Items/style.css"], scripts: ["/static/Items/browser.js"] }'
     )
 
     const hashedCode = await buildViewsModule(root, {
       '/static/@Root/style.css': '/static/@Root/style-aaa11111.css',
       '/static/client.js': '/static/client-bbb22222.js',
       '/static/Items/style.css': '/static/Items/style-ccc33333.css',
-      '/static/Button/style.css': '/static/Button/style-ddd44444.css',
       '/static/Items/browser.js': '/static/Items/browser-eee55555.js'
     })
 
@@ -114,7 +113,7 @@ test('builds virtual:views with static assets, trailing-slash aliases, and dupli
       'export const document = { render: Document, stylesheets: ["/static/@Root/style-aaa11111.css"], scripts: ["/static/client-bbb22222.js"] }'
     )
     expect(hashedCode).toContain(
-      '"/items": { render: V0, stylesheets: ["/static/Items/style-ccc33333.css","/static/Button/style-ddd44444.css"], scripts: ["/static/Items/browser-eee55555.js"] }'
+      '"/items": { render: V0, stylesheets: ["/static/Items/style-ccc33333.css"], scripts: ["/static/Items/browser-eee55555.js"] }'
     )
 
     mkdirSync(path.join(root, 'Dup'), { recursive: true })

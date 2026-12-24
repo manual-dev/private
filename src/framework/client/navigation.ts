@@ -9,61 +9,6 @@ const serverPaths = new Set([
 ])
 const clientScriptField = '_dforum_client'
 
-function isPageScript(node) {
-  return (
-    node instanceof HTMLScriptElement &&
-    node.type === 'module' &&
-    node.src &&
-    node.closest('main')
-  )
-}
-
-function getNodeKey(node) {
-  if (
-    node instanceof HTMLScriptElement &&
-    node.type === 'module' &&
-    node.src
-  ) {
-    return node.src
-  }
-
-  return node instanceof Element ? node.id || undefined : undefined
-}
-
-function runPageScript(source, main, signal) {
-  const script = document.createElement('script')
-
-  script.async = false
-
-  for (const { name, value } of source.attributes) {
-    script.setAttribute(name, value)
-  }
-
-  return new Promise<void>((resolve, reject) => {
-    script.addEventListener('load', () => resolve(), {
-      once: true,
-      signal
-    })
-
-    script.addEventListener(
-      'error',
-      () => reject(new Error(`Could not load ${script.src}`)),
-      { once: true, signal }
-    )
-
-    signal.addEventListener(
-      'abort',
-      () => {
-        script.remove()
-        reject(signal.reason)
-      },
-      { once: true }
-    )
-
-    main.append(script)
-  })
-}
-
 async function morphDocument({ response, signal, preservePosition }) {
   signal.throwIfAborted()
 
@@ -72,36 +17,30 @@ async function morphDocument({ response, signal, preservePosition }) {
   signal.throwIfAborted()
 
   const next = new DOMParser().parseFromString(html, 'text/html')
-  const pageScripts = [
-    ...next.querySelectorAll<HTMLScriptElement>(
-      'main script[type="module"][src]'
-    )
-  ]
   const currentScripts = new Set(
     [
-      ...document.querySelectorAll<HTMLScriptElement>(
-        'main script[type="module"][src]'
+      ...document.head.querySelectorAll<HTMLScriptElement>(
+        'script[type="module"][src]'
       )
     ].map((script) => script.src)
   )
-  const scriptsToRun = pageScripts.filter(
-    (script) => !currentScripts.has(script.src)
-  )
+  const scriptsToLoad = [
+    ...next.head.querySelectorAll<HTMLScriptElement>(
+      'script[type="module"][src]'
+    )
+  ]
+    .map((script) => script.src)
+    .filter((src) => !currentScripts.has(src))
 
   patchDocument(document, next, {
-    getKey: getNodeKey,
-    skipAdd: (node) => Boolean(isPageScript(node)),
-    skipUpdate: (current) => Boolean(isPageScript(current)),
+    getKey: (node) =>
+      node instanceof Element ? node.id || undefined : undefined,
     preserveFormState: preservePosition
   })
 
-  const main = document.querySelector('main')
-
-  if (main) {
-    for (const script of scriptsToRun) {
-      signal.throwIfAborted()
-      await runPageScript(script, main, signal)
-    }
+  if (scriptsToLoad.length > 0) {
+    signal.throwIfAborted()
+    await Promise.all(scriptsToLoad.map((src) => import(src)))
   }
 
   if (!preservePosition) {

@@ -368,48 +368,6 @@ function getHeadKey(element: Element): string | undefined {
   return element.id ? `id:${element.id}` : undefined
 }
 
-function isStylesheet(element: Element): element is HTMLLinkElement {
-  return (
-    element.localName === 'link' &&
-    element.getAttribute('rel')?.toLowerCase() === 'stylesheet'
-  )
-}
-
-function waitForStylesheet(link: HTMLLinkElement): Promise<void> {
-  return new Promise((resolve) => {
-    link.addEventListener('load', () => resolve(), { once: true })
-    link.addEventListener('error', () => resolve(), { once: true })
-  })
-}
-
-function waitMs(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms)
-  })
-}
-
-function removeStylesheetsAfterLoad(
-  stale: HTMLLinkElement[],
-  pending: HTMLLinkElement[]
-): void {
-  if (pending.length === 0) {
-    for (const link of stale) {
-      link.remove()
-    }
-
-    return
-  }
-
-  void Promise.race([
-    Promise.all(pending.map(waitForStylesheet)),
-    waitMs(1000)
-  ]).then(() => {
-    for (const link of stale) {
-      link.remove()
-    }
-  })
-}
-
 function syncHead(
   current: HTMLHeadElement,
   next: HTMLHeadElement
@@ -418,8 +376,6 @@ function syncHead(
   const existingUnkeyed = new Set<string>()
   const nextKeys = new Set<string>()
   const nextUnkeyed = new Set<string>()
-  const addedStylesheets: HTMLLinkElement[] = []
-  const staleStylesheets: HTMLLinkElement[] = []
 
   for (const child of current.children) {
     const key = getHeadKey(child)
@@ -441,11 +397,6 @@ function syncHead(
 
       if (!match) {
         current.append(child)
-
-        if (isStylesheet(child)) {
-          addedStylesheets.push(child)
-        }
-
         continue
       }
 
@@ -469,32 +420,18 @@ function syncHead(
 
     if (!existingUnkeyed.has(html)) {
       current.append(child)
-
-      if (isStylesheet(child)) {
-        addedStylesheets.push(child)
-      }
     }
   }
 
   for (const child of Array.from(current.children)) {
     const key = getHeadKey(child)
     const shouldRemove = key
-      ? !nextKeys.has(key) && child.localName !== 'script'
+      ? !nextKeys.has(key)
       : !nextUnkeyed.has(child.outerHTML)
 
-    if (!shouldRemove) {
-      continue
-    }
-
-    if (isStylesheet(child)) {
-      staleStylesheets.push(child)
-    } else {
+    if (shouldRemove) {
       child.remove()
     }
-  }
-
-  if (staleStylesheets.length > 0) {
-    removeStylesheetsAfterLoad(staleStylesheets, addedStylesheets)
   }
 }
 

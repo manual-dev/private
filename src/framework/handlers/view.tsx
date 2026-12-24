@@ -52,7 +52,7 @@ function buildPreloadHeader(view: ViewEntry): string {
         `<${href}>; rel=preload; as=style; crossorigin=anonymous`
     ),
     ...[...scripts].map(
-      (src) => `<${src}>; rel=script; crossorigin=anonymous`
+      (src) => `<${src}>; rel=modulepreload; crossorigin=anonymous`
     )
   ].join(', ')
 }
@@ -63,27 +63,7 @@ export function viewHandler(view: ViewEntry): Response {
     document.render({
       locale: context.locale,
       locales,
-      children: (
-        <>
-          {document.scripts.map((src) => (
-            <script
-              type='module'
-              src={src}
-              crossorigin='anonymous'
-            />
-          ))}
-
-          {view.render()}
-
-          {view.scripts.map((src) => (
-            <script
-              type='module'
-              src={src}
-              crossorigin='anonymous'
-            />
-          ))}
-        </>
-      )
+      children: view.render()
     })
   )
   const headStart = renderToString(
@@ -100,6 +80,20 @@ export function viewHandler(view: ViewEntry): Response {
         <link
           rel='stylesheet'
           href={href}
+          crossorigin='anonymous'
+        />
+      ))}
+      {document.scripts.map((src) => (
+        <script
+          type='module'
+          src={src}
+          crossorigin='anonymous'
+        />
+      ))}
+      {view.scripts.map((src) => (
+        <script
+          type='module'
+          src={src}
           crossorigin='anonymous'
         />
       ))}

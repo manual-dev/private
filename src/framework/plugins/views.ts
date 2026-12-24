@@ -53,13 +53,33 @@ function resolveAssetUrl(
   return manifest[logicalUrl] ?? logicalUrl
 }
 
-async function collectViewAssets(
+export interface ViewAssetFiles {
+  stylesheets: string[]
+  scripts: string[]
+}
+
+export interface RouteAssetEntry extends ViewAssetFiles {
+  rel: string
+  file: string
+  route: string
+}
+
+export interface ViewAssetGraph {
+  rootFile: string
+  root: ViewAssetFiles
+  routes: RouteAssetEntry[]
+}
+
+export async function collectViewAssetFiles(
   entryFile: string,
   root: string,
-  manifest: AssetManifest,
-  excludeStylesheets: ReadonlySet<string> = new Set(),
-  excludeScripts: ReadonlySet<string> = new Set()
-): Promise<{ stylesheets: string[]; scripts: string[] }> {
+  exclude: {
+    stylesheets?: ReadonlySet<string>
+    scripts?: ReadonlySet<string>
+  } = {}
+): Promise<ViewAssetFiles> {
+  const excludeStylesheets = exclude.stylesheets ?? new Set<string>()
+  const excludeScripts = exclude.scripts ?? new Set<string>()
   const stylesheets = new Set<string>()
   const scripts = new Set<string>()
   const visited = new Set<string>()
@@ -81,32 +101,20 @@ async function collectViewAssets(
       continue
     }
 
+    const cssFile = path.join(dir, 'style.css')
+    const jsFile = path.join(dir, 'browser.ts')
     const [hasCss, hasJs, source] = await Promise.all([
-      Bun.file(path.join(dir, 'style.css')).exists(),
-      Bun.file(path.join(dir, 'browser.ts')).exists(),
+      Bun.file(cssFile).exists(),
+      Bun.file(jsFile).exists(),
       Bun.file(file).text()
     ])
 
-    if (hasCss) {
-      const href = resolveAssetUrl(
-        `/static/${rel}/style.css`,
-        manifest
-      )
-
-      if (!excludeStylesheets.has(href)) {
-        stylesheets.add(href)
-      }
+    if (hasCss && !excludeStylesheets.has(cssFile)) {
+      stylesheets.add(cssFile)
     }
 
-    if (hasJs) {
-      const src = resolveAssetUrl(
-        `/static/${rel}/browser.js`,
-        manifest
-      )
-
-      if (!excludeScripts.has(src)) {
-        scripts.add(src)
-      }
+    if (hasJs && !excludeScripts.has(jsFile)) {
+      scripts.add(jsFile)
     }
 
     const scanner = file.endsWith('.tsx')
@@ -129,66 +137,94 @@ async function collectViewAssets(
   return { stylesheets: [...stylesheets], scripts: [...scripts] }
 }
 
-export async function buildViewsModule(
-  viewsDir = defaultViewsDir,
-  manifest: AssetManifest = {}
-): Promise<string> {
+export async function discoverViewAssetGraph(
+  viewsDir = defaultViewsDir
+): Promise<ViewAssetGraph> {
   const root = path.resolve(viewsDir)
   const rootFile = path.join(root, '@Root/index.tsx')
   const rootAssets = (await Bun.file(rootFile).exists())
-    ? await collectViewAssets(rootFile, root, manifest)
+    ? await collectViewAssetFiles(rootFile, root)
     : { stylesheets: [], scripts: [] }
-  const rootCssSet = new Set(rootAssets.stylesheets)
-  const rootJsSet = new Set(rootAssets.scripts)
+  const exclude = {
+    stylesheets: new Set(rootAssets.stylesheets),
+    scripts: new Set(rootAssets.scripts)
+  }
   const files = [
     ...new Bun.Glob('**/index.tsx').scanSync(root)
   ].sort()
-  const imports = [`import Document from ${JSON.stringify(rootFile)}`]
-  const entries: string[] = []
-  const seen = new Map<string, string>()
-  let count = 0
+  const routes: RouteAssetEntry[] = []
 
-  for (const rel of files) {
-    const file = path.join(root, rel)
+  for (const relFile of files) {
+    const file = path.join(root, relFile)
     const route = await readViewRoute(file)
 
     if (!route) {
       continue
     }
 
-    const alias = `V${count++}`
-    const assets = await collectViewAssets(
+    const rel = relativeViewDir(root, path.dirname(file))
+
+    if (!rel) {
+      continue
+    }
+
+    const assets = await collectViewAssetFiles(file, root, exclude)
+
+    routes.push({
+      rel,
       file,
-      root,
-      manifest,
-      rootCssSet,
-      rootJsSet
-    )
-    const entryLiteral = `{ render: ${alias}, stylesheets: ${JSON.stringify(assets.stylesheets)}, scripts: ${JSON.stringify(assets.scripts)} }`
+      route,
+      stylesheets: assets.stylesheets,
+      scripts: assets.scripts
+    })
+  }
 
-    imports.push(`import ${alias} from ${JSON.stringify(file)}`)
+  return { rootFile, root: rootAssets, routes }
+}
 
-    for (const key of routeKeys(route)) {
+export async function buildViewsModule(
+  viewsDir = defaultViewsDir,
+  manifest: AssetManifest = {}
+): Promise<string> {
+  const graph = await discoverViewAssetGraph(viewsDir)
+  const imports = [
+    `import Document from ${JSON.stringify(graph.rootFile)}`
+  ]
+  const entries: string[] = []
+  const seen = new Map<string, string>()
+  let count = 0
+
+  for (const entry of graph.routes) {
+    const alias = `V${count++}`
+    const stylesheets = entry.stylesheets.length
+      ? [resolveAssetUrl(`/static/${entry.rel}/style.css`, manifest)]
+      : []
+    const scripts = entry.scripts.length
+      ? [resolveAssetUrl(`/static/${entry.rel}/browser.js`, manifest)]
+      : []
+    const entryLiteral = `{ render: ${alias}, stylesheets: ${JSON.stringify(stylesheets)}, scripts: ${JSON.stringify(scripts)} }`
+
+    imports.push(`import ${alias} from ${JSON.stringify(entry.file)}`)
+
+    for (const key of routeKeys(entry.route)) {
       const existing = seen.get(key)
 
       if (existing) {
         throw new Error(
-          `Duplicate route "${key}" in ${existing} and ${file}.`
+          `Duplicate route "${key}" in ${existing} and ${entry.file}.`
         )
       }
 
-      seen.set(key, file)
+      seen.set(key, entry.file)
       entries.push(`  ${JSON.stringify(key)}: ${entryLiteral}`)
     }
   }
 
-  const clientScripts = [
-    ...new Set([
-      ...rootAssets.scripts,
-      resolveAssetUrl('/static/client.js', manifest)
-    ])
-  ]
-  const documentLiteral = `{ render: Document, stylesheets: ${JSON.stringify(rootAssets.stylesheets)}, scripts: ${JSON.stringify(clientScripts)} }`
+  const rootStylesheets = graph.root.stylesheets.length
+    ? [resolveAssetUrl('/static/@Root/style.css', manifest)]
+    : []
+  const rootScripts = [resolveAssetUrl('/static/client.js', manifest)]
+  const documentLiteral = `{ render: Document, stylesheets: ${JSON.stringify(rootStylesheets)}, scripts: ${JSON.stringify(rootScripts)} }`
 
   return `${imports.join('\n')}\n\nexport const document = ${documentLiteral}\nexport const views = {\n${entries.join(',\n')}\n}\n`
 }
