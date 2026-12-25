@@ -1,7 +1,7 @@
 import { rawHtml } from '../jsx.ts'
 
 export interface DocumentProps {
-  locale: string
+  locale?: string
   stylesheets: readonly string[]
   inlineStyles?: string
   scripts: readonly string[]
@@ -19,7 +19,7 @@ const BASE_STYLE =
   'svg[hidden]{display:none}.icon{display:inline-block;flex-shrink:0;vertical-align:-0.125em;pointer-events:none}html.is-loading,html.is-loading *{cursor:progress !important}'
 
 export function Document({
-  locale,
+  locale = 'en',
   stylesheets,
   inlineStyles,
   scripts,

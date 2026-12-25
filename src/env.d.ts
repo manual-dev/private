@@ -67,10 +67,6 @@ declare module 'virtual:actions' {
   export default actions
 }
 
-declare module 'virtual:i18n' {
-  export const locales: readonly string[]
-}
-
 interface FormData {
   toJSON(): Record<string, FormDataEntryValue | FormDataEntryValue[]>
 }

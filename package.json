@@ -5,7 +5,6 @@
   "type": "module",
   "imports": {
     "#context": "./src/framework/context.ts",
-    "#i18n": "./src/framework/i18n.ts",
     "#jsx/jsx-runtime": "./src/framework/jsx.ts",
     "#database": "./src/framework/database.ts",
     "#uploads": "./src/framework/uploads.ts",

@@ -1,5 +1,5 @@
 import * as browser from './browser.ts'
-import m from './messages.ts'
+import copy from './copy.ts'
 import * as css from './style.css'
 
 export const route = '/home'
@@ -7,28 +7,25 @@ export const route = '/home'
 export default () => {
   return (
     <>
-      <h1 class={css.title}>{m.title}</h1>
-      <p>{m.description}</p>
+      <h1 class={css.title}>{copy.title}</h1>
+      <p>{copy.description}</p>
       <p>
-        <a href='/api-demo'>{m.api}</a>
+        <a href='/api-demo'>{copy.api}</a>
       </p>
       <p>
-        <a href='/live'>{m.live}</a>
+        <a href='/live'>{copy.live}</a>
       </p>
       <p>
-        <a href='/database'>{m.database}</a>
+        <a href='/database'>{copy.database}</a>
       </p>
       <p>
-        <a href='/assets'>{m.assets}</a>
+        <a href='/assets'>{copy.assets}</a>
       </p>
       <p>
         <a href='/uploads-demo'>try uploads</a>
       </p>
-      <p>
-        <a href='/translations'>{m.translations}</a>
-      </p>
-      <button onclick={browser.party}>{m.party}</button>
-      {m.markdown}
+      <button onclick={browser.party}>{copy.party}</button>
+      {copy.markdown}
       <textarea oninput={browser.renderPreview} />
       <div />
     </>

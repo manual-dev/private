@@ -8,7 +8,6 @@ import {
 import { actionHandler } from './handlers/action.ts'
 import { viewHandler } from './handlers/view.tsx'
 import { websocketHandler } from './handlers/websocket.ts'
-import { getLanguage } from './i18n.ts'
 import {
   MAX_REQUEST_BODY_SIZE,
   serveUploadVariant
@@ -81,14 +80,12 @@ export async function runRequest(
 
   try {
     const cookie = request.headers.get('cookie') ?? ''
-    const language = getLanguage(cookie)
     const context: RequestContext = {
       request,
       params,
       statusCode: 0,
-      headers: new Headers({ 'Content-Language': language.locale }),
-      ui: parseUiCookie(cookie),
-      ...language
+      headers: new Headers({ 'Content-Language': 'en' }),
+      ui: parseUiCookie(cookie)
     }
 
     return await requests.run(context, handler)

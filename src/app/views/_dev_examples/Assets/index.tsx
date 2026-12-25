@@ -1,5 +1,5 @@
 import { Image } from '#ui'
-import m from './messages.ts'
+import copy from './copy.ts'
 import * as css from './style.css'
 
 import poster from '/public/poster.svg'
@@ -8,16 +8,16 @@ export const route = '/assets'
 
 export default () => (
   <article class={css.root}>
-    <h1>{m.title}</h1>
-    <p>{m.description}</p>
+    <h1>{copy.title}</h1>
+    <p>{copy.description}</p>
     <Image
       class={css.poster}
       src={poster}
-      alt={m.imageAlt}
+      alt={copy.imageAlt}
     />
     <section class={css.pattern}>
-      <h2>{m.backgroundTitle}</h2>
-      <p>{m.backgroundDescription}</p>
+      <h2>{copy.backgroundTitle}</h2>
+      <p>{copy.backgroundDescription}</p>
     </section>
   </article>
 )

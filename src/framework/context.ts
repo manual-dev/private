@@ -12,7 +12,6 @@ export interface RequestContext {
   params: Record<string, string | undefined>
   statusCode: number
   headers: Headers
-  locale: string
   ui: UiCookieState
   csrfToken?: string
   headString?: string

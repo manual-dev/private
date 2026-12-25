@@ -170,7 +170,6 @@ export async function viewHandler(
         : undefined))
   const html = renderToString(
     <Document
-      locale={context.locale}
       stylesheets={stylesheets}
       inlineStyles={inlineStyles}
       scripts={resolvedScripts.scripts}
