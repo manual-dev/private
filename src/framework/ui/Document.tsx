@@ -14,7 +14,7 @@ export interface DocumentProps {
 const DEFAULT_TITLE = 'dforum'
 const DEFAULT_FAVICON = '/public/favicon.svg'
 const BASE_STYLE =
-  'svg[hidden]{display:none}.icon{display:inline-block;flex-shrink:0;vertical-align:-0.125em}'
+  'svg[hidden]{display:none}.icon{display:inline-block;flex-shrink:0;vertical-align:-0.125em}html.is-loading,html.is-loading *{cursor:progress !important}'
 
 const titleTagPattern = /<title\b[^>]*>[\s\S]*?<\/title>/i
 const iconLinkPattern =

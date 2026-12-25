@@ -93,6 +93,9 @@ test('renders routed views with document and view assets', async () => {
   expect(head).toContain(
     '<link rel="icon" type="image/svg+xml" href="/public/favicon.svg">'
   )
+  expect(head).toContain(
+    'html.is-loading,html.is-loading *{cursor:progress !important}'
+  )
   expect(head).toContain('href="/static/Home/style.css"')
   expect(head).toContain('src="/static/client.js"')
   expect(head).not.toContain('browser.js')

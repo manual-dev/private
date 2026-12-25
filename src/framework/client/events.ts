@@ -42,9 +42,37 @@ const captureEvents = [
   'pointerleave'
 ]
 
+const LOADING_CLASS = 'is-loading'
 const exactTargetEvents = new Set(['pointerenter', 'pointerleave'])
+const loadedChunks = new Set<string>()
 
 let initialized = false
+let pendingImports = 0
+
+async function loadHandlerModule(
+  chunkUrl: string
+): Promise<Record<string, unknown>> {
+  if (loadedChunks.has(chunkUrl)) {
+    return (await import(chunkUrl)) as Record<string, unknown>
+  }
+
+  pendingImports += 1
+  document.documentElement.classList.add(LOADING_CLASS)
+
+  try {
+    const mod = (await import(chunkUrl)) as Record<string, unknown>
+
+    loadedChunks.add(chunkUrl)
+
+    return mod
+  } finally {
+    pendingImports -= 1
+    document.documentElement.classList.toggle(
+      LOADING_CLASS,
+      pendingImports > 0
+    )
+  }
+}
 
 function parseHandlerRef(
   value: string
@@ -94,7 +122,7 @@ async function dispatchDelegatedEvent(
     return
   }
 
-  const mod = (await import(ref.chunkUrl)) as Record<string, unknown>
+  const mod = await loadHandlerModule(ref.chunkUrl)
   const handler = mod[ref.exportName]
 
   if (typeof handler !== 'function') {
