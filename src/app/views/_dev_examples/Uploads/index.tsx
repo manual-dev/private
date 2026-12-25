@@ -1,3 +1,4 @@
+import { subscribe } from '#context'
 import { getDb } from '#database'
 import { Form, Head, Icon, Image } from '#ui'
 import { uploadUrl, uploadWidths } from '#uploads'
@@ -31,6 +32,7 @@ function formatBytes(bytes: number): string {
 }
 
 export default () => {
+  subscribe('uploads')
   const items = getDb()
     .query(
       'SELECT id, key, filename, size, width, height FROM uploads ORDER BY id DESC'
@@ -38,10 +40,7 @@ export default () => {
     .all() as UploadRow[]
 
   return (
-    <section
-      class={css.root}
-      data-live='uploads'
-    >
+    <section class={css.root}>
       <Head>
         <meta
           name='description'

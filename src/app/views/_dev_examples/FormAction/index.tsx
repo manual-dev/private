@@ -1,3 +1,4 @@
+import { subscribe } from '#context'
 import {
   getPosts,
   toggleBookmark,
@@ -9,6 +10,7 @@ import * as css from './style.css'
 export const route = '/formaction-demo'
 
 export default () => {
+  subscribe('formaction-demo')
   const posts = getPosts()
 
   return (

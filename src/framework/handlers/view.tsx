@@ -176,7 +176,11 @@ export async function viewHandler(
       inlineScript={resolvedScripts.inlineScript}
       headString={headString}
       sprite={sprite}
-      hasGhostForm={context.hasGhostForm}
+      subscriptions={
+        context.subscriptions?.size
+          ? [...context.subscriptions]
+          : undefined
+      }
     >
       {rawHtml(body)}
     </Document>

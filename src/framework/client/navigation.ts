@@ -205,8 +205,6 @@ async function submitForm(
         signal: controller.signal,
         preservePosition: true
       })
-    } else if (response.status === 204) {
-      await refresh()
     }
   } catch (error) {
     if (controller.signal.aborted) {

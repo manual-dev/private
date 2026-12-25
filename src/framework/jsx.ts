@@ -155,10 +155,7 @@ export function jsx(
       )
     }
 
-    const context = getContext()
-
-    context.hasGhostForm = true
-    setCsrfCookie(context)
+    setCsrfCookie(getContext())
 
     attributes += ` type="submit" form="__ghost" formaction="${Bun.escapeHTML(registered)}"`
 

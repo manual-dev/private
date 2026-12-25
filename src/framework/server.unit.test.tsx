@@ -2,7 +2,8 @@ import { ensureCaddy } from './caddy.ts'
 import {
   getContext,
   getRefererPath,
-  getRequestHost
+  getRequestHost,
+  subscribe
 } from './context.ts'
 
 import { expect, mock, test } from 'bun:test'
@@ -243,31 +244,43 @@ test('renders icon sprite below main body content on initial SSR and omits it on
   expect(navHtml).not.toContain('id="icon-sprite"')
 })
 
-test('emits a single hidden #__ghost form before </body> only when a standalone action button renders', async () => {
-  const ghostView: ViewEntry = {
-    render: () => {
-      getContext().hasGhostForm = true
+test('always emits a single hidden #__ghost form before </body>', async () => {
+  const html = await (
+    await routes['/'](new Request('http://localhost/'))
+  ).text()
 
-      return <main>ghost host</main>
+  expect(html).toContain(
+    '<form id="__ghost" method="post" hidden></form>'
+  )
+  expect(html.indexOf('id="__ghost"')).toBeLessThan(
+    html.indexOf('</body>')
+  )
+})
+
+test('emits x-subscriptions meta tag when views call subscribe()', async () => {
+  const subView: ViewEntry = {
+    render: () => {
+      subscribe('alpha')
+      subscribe('beta')
+      subscribe('alpha')
+
+      return <main>live</main>
     },
     stylesheets: [],
     scripts: []
   }
-  const ghostRoutes = createRoutes({ views: { '/ghost': ghostView } })
-  const withGhost = await (
-    await ghostRoutes['/ghost'](new Request('http://localhost/ghost'))
+  const subRoutes = createRoutes({ views: { '/sub': subView } })
+  const withSubs = await (
+    await subRoutes['/sub'](new Request('http://localhost/sub'))
   ).text()
-  const withoutGhost = await (
+  const withoutSubs = await (
     await routes['/'](new Request('http://localhost/'))
   ).text()
 
-  expect(withGhost).toContain(
-    '<form id="__ghost" method="post" hidden></form>'
+  expect(withSubs).toContain(
+    '<meta name="x-subscriptions" content="alpha beta">'
   )
-  expect(withGhost.indexOf('id="__ghost"')).toBeLessThan(
-    withGhost.indexOf('</body>')
-  )
-  expect(withoutGhost).not.toContain('id="__ghost"')
+  expect(withoutSubs).not.toContain('name="x-subscriptions"')
 })
 
 test('overrides default Document title/favicon and hoists Head stylesheets before view CSS', async () => {

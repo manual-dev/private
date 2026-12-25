@@ -166,7 +166,6 @@ test('compiles standalone <button action={fn} data={...}> to #__ghost sink and f
   expect(html).toContain(
     `value="${Bun.escapeHTML(JSON.stringify({ id: 'p1', count: 2 }))}"`
   )
-  expect(context.hasGhostForm).toBe(true)
   expect(context.headers.getSetCookie()).toHaveLength(1)
 
   expect(() =>

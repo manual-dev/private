@@ -14,9 +14,9 @@ export interface RequestContext {
   headers: Headers
   ui: UiCookieState
   csrfToken?: string
-  hasGhostForm?: boolean
   headString?: string
   icons?: Map<string, string>
+  subscriptions?: Set<string>
 }
 
 export function parseUiCookie(cookieHeader = ''): UiCookieState {
@@ -86,6 +86,18 @@ export function getRefererPath(request: Request): string {
   const url = URL.parse(request.headers.get('referer') ?? '')
 
   return url ? `${url.pathname}${url.search}` : '/'
+}
+
+export function subscribe(topic: string): void {
+  const trimmed = topic.trim()
+
+  if (!trimmed) {
+    return
+  }
+
+  const context = getContext()
+
+  ;(context.subscriptions ??= new Set()).add(trimmed)
 }
 
 export function publish(topic: string): void {

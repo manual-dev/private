@@ -1,11 +1,14 @@
+import { subscribe } from '#context'
 import { Form } from '#ui'
 import { refresh } from './api.ts'
 
 export const route = '/live'
 
 export default () => {
+  subscribe('live-demo')
+
   return (
-    <section data-live='live-demo'>
+    <section>
       <h1>live updates</h1>
       <p>
         open this page in two tabs, then send a refresh from either

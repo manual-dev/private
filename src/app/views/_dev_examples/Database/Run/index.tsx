@@ -1,3 +1,4 @@
+import { subscribe } from '#context'
 import { db } from '#database'
 import { Form } from '#ui'
 import { addRow } from './api.ts'
@@ -18,10 +19,11 @@ function getRows() {
 }
 
 export default () => {
+  subscribe('database')
   const rows = getRows()
 
   return (
-    <section data-live='database'>
+    <section>
       <p>
         <a href='/database'>← database</a>
 

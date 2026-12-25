@@ -58,6 +58,7 @@ export function toggleLike({ data }: ActionContext): void {
 
   post.liked = !post.liked
   post.likes += post.liked ? 1 : -1
+  publish('formaction-demo')
 }
 
 export function toggleRepost({ data }: ActionContext): void {
@@ -69,6 +70,7 @@ export function toggleRepost({ data }: ActionContext): void {
 
   post.reposted = !post.reposted
   post.reposts += post.reposted ? 1 : -1
+  publish('formaction-demo')
 }
 
 export function toggleBookmark({ data }: ActionContext): void {
@@ -79,4 +81,5 @@ export function toggleBookmark({ data }: ActionContext): void {
   }
 
   post.bookmarked = !post.bookmarked
+  publish('formaction-demo')
 }

@@ -8,7 +8,7 @@ export interface DocumentProps {
   inlineScript?: string
   headString?: string
   sprite?: string
-  hasGhostForm?: boolean
+  subscriptions?: readonly string[]
   title?: string
   favicon?: string
   children: unknown
@@ -27,7 +27,7 @@ export function Document({
   inlineScript,
   headString,
   sprite,
-  hasGhostForm,
+  subscriptions,
   title = DEFAULT_TITLE,
   favicon = DEFAULT_FAVICON,
   children
@@ -42,6 +42,12 @@ export function Document({
             name='viewport'
             content='width=device-width, initial-scale=1'
           />
+          {subscriptions?.length ? (
+            <meta
+              name='x-subscriptions'
+              content={subscriptions.join(' ')}
+            />
+          ) : null}
           <style>{rawHtml(BASE_STYLE)}</style>
           {headString ? (
             rawHtml(headString)
@@ -74,13 +80,6 @@ export function Document({
         <body>
           {children}
           {sprite ? rawHtml(sprite) : null}
-          {hasGhostForm ? (
-            <form
-              id='__ghost'
-              method='post'
-              hidden
-            />
-          ) : null}
           {inlineScript ? (
             <script
               id='client-script'
@@ -90,6 +89,11 @@ export function Document({
               {rawHtml(inlineScript)}
             </script>
           ) : null}
+          <form
+            id='__ghost'
+            method='post'
+            hidden
+          />
         </body>
       </html>
     </>

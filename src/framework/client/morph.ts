@@ -42,6 +42,15 @@ function isDirtyControl(
     return false
   }
 
+  const isEditable =
+    element instanceof HTMLInputElement ||
+    element instanceof HTMLTextAreaElement ||
+    element instanceof HTMLSelectElement
+
+  if (!isEditable) {
+    return false
+  }
+
   if (element === element.ownerDocument.activeElement) {
     return true
   }
@@ -57,13 +66,9 @@ function isDirtyControl(
     return element.value !== element.defaultValue
   }
 
-  if (element instanceof HTMLSelectElement) {
-    return [...element.options].some(
-      (option) => option.selected !== option.defaultSelected
-    )
-  }
-
-  return false
+  return [...element.options].some(
+    (option) => option.selected !== option.defaultSelected
+  )
 }
 
 function syncAttributes(

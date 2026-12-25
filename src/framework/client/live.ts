@@ -14,13 +14,12 @@ function syncSubscriptions() {
     return
   }
 
-  const topics = [
-    ...document.querySelectorAll<HTMLElement>('[data-live]')
-  ]
-    .flatMap((element) => (element.dataset.live ?? '').split(' '))
-    .filter(Boolean)
+  const content =
+    document.head.querySelector<HTMLMetaElement>(
+      'meta[name="x-subscriptions"]'
+    )?.content ?? ''
 
-  socket.send(topics.join(' '))
+  socket.send(content)
 }
 
 function connect() {
