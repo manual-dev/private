@@ -4,14 +4,6 @@
   --bar-h: 54px;
   --ok-color: var(--done, #5ec98c);
   --warn-color: var(--warn, #e4a948);
-  --row-tint: color-mix(in srgb, var(--ink) 2.8%, transparent);
-  --row-active: color-mix(in srgb, var(--accent) 8.5%, transparent);
-  --line-hair: color-mix(in srgb, var(--ink) 9%, transparent);
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --spring: cubic-bezier(0.28, 1.15, 0.42, 1);
-  --r-inner: 6px;
-  --r-ctrl: 8px;
-  --r-card: 11px;
 
   position: relative;
   width: 100%;

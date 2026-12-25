@@ -6,7 +6,7 @@ import {
 } from './context.ts'
 
 import { expect, mock, test } from 'bun:test'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Head } from './ui/Head.tsx'
@@ -107,19 +107,108 @@ test('renders routed views with document and view assets', async () => {
   expect(routes['/items/']).toBe(routes['/items'])
 })
 
-test('emits X-Preload JSON header with route stylesheets on App-Navigation requests', async () => {
+test('emits X-Preload JSON header and omits view stylesheet links on App-Navigation requests', async () => {
   const response = await routes['/'](
     new Request('http://localhost/', {
       headers: { 'App-Navigation': '1' }
     })
   )
+  const html = await response.text()
 
   expect(response.headers.get('x-preload')).toBe(
     JSON.stringify(['/static/Home/style.css'])
   )
+  expect(html).not.toContain('href="/static/Home/style.css"')
+  expect(html).not.toContain('id="view-styles"')
 })
 
-test('renders icon sprite below main body content', async () => {
+test('inlines built CSS bundle into initial SSR response and omits it on App-Navigation', async () => {
+  const rootDir = path.resolve(import.meta.dir, '../..')
+  const testDir = path.join(rootDir, 'dist', 'static', '__ssr_inline_test')
+  const cssFile = path.join(testDir, 'bundle-abc12345.css')
+  const cssHref = '/static/__ssr_inline_test/bundle-abc12345.css'
+  const view: ViewEntry = {
+    render: () => <p>styled</p>,
+    stylesheets: [cssHref],
+    scripts: []
+  }
+
+  try {
+    mkdirSync(testDir, { recursive: true })
+    writeFileSync(cssFile, '.ssr_inline{color:rebeccapurple}')
+
+    const testRoutes = createRoutes({ views: { '/inline': view } })
+    const initial = await testRoutes['/inline'](
+      new Request('http://localhost/inline')
+    )
+    const initialHtml = await initial.text()
+
+    expect(initialHtml).toContain(
+      '<style id="view-styles">.ssr_inline{color:rebeccapurple}</style>'
+    )
+    expect(initialHtml).not.toContain(`href="${cssHref}"`)
+
+    const nav = await testRoutes['/inline'](
+      new Request('http://localhost/inline', {
+        headers: { 'App-Navigation': '1' }
+      })
+    )
+    const navHtml = await nav.text()
+
+    expect(nav.headers.get('x-preload')).toBe(
+      JSON.stringify([cssHref])
+    )
+    expect(navHtml).not.toContain('id="view-styles"')
+    expect(navHtml).not.toContain(`href="${cssHref}"`)
+  } finally {
+    rmSync(testDir, { recursive: true, force: true })
+  }
+})
+
+test('inlines built client script below body content on initial SSR and omits it on App-Navigation', async () => {
+  const rootDir = path.resolve(import.meta.dir, '../..')
+  const testDir = path.join(rootDir, 'dist', 'static', '__ssr_js_test')
+  const jsFile = path.join(testDir, 'client-abc12345.js')
+  const jsHref = '/static/__ssr_js_test/client-abc12345.js'
+  const view: ViewEntry = {
+    render: () => <main>app body</main>,
+    stylesheets: [],
+    scripts: [jsHref]
+  }
+
+  try {
+    mkdirSync(testDir, { recursive: true })
+    writeFileSync(jsFile, 'window.__ok=true;')
+
+    const testRoutes = createRoutes({ views: { '/inline-js': view } })
+    const initial = await testRoutes['/inline-js'](
+      new Request('http://localhost/inline-js')
+    )
+    const initialHtml = await initial.text()
+    const bodyIndex = initialHtml.indexOf('<main>app body</main>')
+    const scriptIndex = initialHtml.indexOf('id="client-script"')
+
+    expect(bodyIndex).toBeGreaterThan(-1)
+    expect(scriptIndex).toBeGreaterThan(bodyIndex)
+    expect(initialHtml).toContain('data-morph-ignore')
+    expect(initialHtml).toContain('window.__ok=true;')
+    expect(initialHtml).not.toContain(`src="${jsHref}"`)
+
+    const nav = await testRoutes['/inline-js'](
+      new Request('http://localhost/inline-js', {
+        headers: { 'App-Navigation': '1' }
+      })
+    )
+    const navHtml = await nav.text()
+
+    expect(navHtml).not.toContain('id="client-script"')
+    expect(navHtml).not.toContain(`src="${jsHref}"`)
+  } finally {
+    rmSync(testDir, { recursive: true, force: true })
+  }
+})
+
+test('renders icon sprite below main body content on initial SSR and omits it on App-Navigation', async () => {
   const spriteView: ViewEntry = {
     render: () => {
       ;(getContext().icons ??= new Map()).set(
@@ -142,6 +231,16 @@ test('renders icon sprite below main body content', async () => {
 
   expect(contentIndex).toBeGreaterThan(-1)
   expect(spriteIndex).toBeGreaterThan(contentIndex)
+  expect(html).toContain('data-morph-ignore')
+
+  const navResponse = await spriteRoutes['/sprite'](
+    new Request('http://localhost/sprite', {
+      headers: { 'App-Navigation': '1' }
+    })
+  )
+  const navHtml = await navResponse.text()
+
+  expect(navHtml).not.toContain('id="icon-sprite"')
 })
 
 test('overrides default Document title/favicon and hoists Head stylesheets before view CSS', async () => {
@@ -162,11 +261,14 @@ test('overrides default Document title/favicon and hoists Head stylesheets befor
     '<meta name="description" content="custom description">'
   )
 
-  const themeIndex = head.indexOf('href="/public/themes/espresso.css"')
+  const themeIndex = head.indexOf(
+    '<style id="theme-stylesheet" data-href="/public/themes/espresso.css">'
+  )
   const viewCssIndex = head.indexOf('href="/static/Custom/style.css"')
 
   expect(themeIndex).toBeGreaterThan(-1)
   expect(viewCssIndex).toBeGreaterThan(themeIndex)
+  expect(head).toContain('--bg:')
 })
 
 test('renders the catch-all view with status set through context', async () => {

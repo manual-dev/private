@@ -1,10 +1,16 @@
-import { getContext, getRefererPath } from '../context.ts'
+import {
+  getContext,
+  getRefererPath,
+  readCsrfCookie,
+  setCsrfCookie
+} from '../context.ts'
 
 import { constants } from 'node:http2'
 import actions from 'virtual:actions'
 
 export async function actionHandler(): Promise<Response> {
-  const { request, headers } = getContext()
+  const context = getContext()
+  const { request, headers } = context
   const fn = new URL(request.url).searchParams.get('fn')
   const action = fn ? actions[fn] : undefined
 
@@ -17,24 +23,29 @@ export async function actionHandler(): Promise<Response> {
     })
   }
 
-  const form = await request.formData()
-  const csrfToken = form.get('_dforum_csrf')
+  const csrfToken = readCsrfCookie(request)
 
-  if (typeof csrfToken !== 'string' || !Bun.CSRF.verify(csrfToken)) {
+  if (!csrfToken || !Bun.CSRF.verify(csrfToken)) {
     return new Response(null, {
       status: constants.HTTP_STATUS_FORBIDDEN,
       headers
     })
   }
 
+  setCsrfCookie(context)
+
+  const form = await request.formData()
   const hasClientScript = form.has('_dforum_client')
 
   form.delete('_dforum_client')
-  form.delete('_dforum_csrf')
 
   const result = await action({ data: form.toJSON() })
 
   if (result instanceof Response) {
+    for (const cookie of headers.getSetCookie()) {
+      result.headers.append('Set-Cookie', cookie)
+    }
+
     return result
   }
 

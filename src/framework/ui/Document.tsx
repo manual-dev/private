@@ -3,7 +3,9 @@ import { rawHtml } from '../jsx.ts'
 export interface DocumentProps {
   locale: string
   stylesheets: readonly string[]
+  inlineStyles?: string
   scripts: readonly string[]
+  inlineScript?: string
   headString?: string
   sprite?: string
   title?: string
@@ -19,7 +21,9 @@ const BASE_STYLE =
 export function Document({
   locale,
   stylesheets,
+  inlineStyles,
   scripts,
+  inlineScript,
   headString,
   sprite,
   title = DEFAULT_TITLE,
@@ -49,6 +53,9 @@ export function Document({
               />
             </>
           )}
+          {inlineStyles ? (
+            <style id='view-styles'>{rawHtml(inlineStyles)}</style>
+          ) : null}
           {stylesheets.map((href) => (
             <link
               rel='stylesheet'
@@ -65,6 +72,15 @@ export function Document({
         <body>
           {children}
           {sprite ? rawHtml(sprite) : null}
+          {inlineScript ? (
+            <script
+              id='client-script'
+              type='module'
+              data-morph-ignore
+            >
+              {rawHtml(inlineScript)}
+            </script>
+          ) : null}
         </body>
       </html>
     </>

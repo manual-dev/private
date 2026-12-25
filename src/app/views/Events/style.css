@@ -2,14 +2,8 @@
   --sidebar-w: 226px;
   --aside-w: 326px;
   --hour-h: 56px;
-  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
-  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  --line-hair: color-mix(in srgb, var(--ink) 10%, transparent);
-  --line-faint: color-mix(in srgb, var(--ink) 6%, transparent);
-  --row-tint: color-mix(in srgb, var(--ink) 3.5%, transparent);
   --row-hover: color-mix(in srgb, var(--ink) 5.5%, transparent);
-  --row-active: color-mix(in srgb, var(--accent) 11%, transparent);
 
   --virt: #3ea88c;
   --phys: #cf8438;
@@ -18,12 +12,6 @@
   --live: #d94c42;
   --qr-fg: #18120c;
   --qr-bg: #faf6f0;
-
-  --r-inner: 6px;
-  --r-ctrl: 8px;
-  --r-media: 10px;
-  --r-modal: 12px;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   position: relative;
   width: 100%;

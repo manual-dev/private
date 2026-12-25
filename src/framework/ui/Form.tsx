@@ -1,4 +1,4 @@
-import { getContext } from '../context.ts'
+import { getContext, setCsrfCookie } from '../context.ts'
 
 import type { ActionFunction, JsxProps } from '../jsx.ts'
 
@@ -33,8 +33,7 @@ export function Form({
     )
   }
 
-  const context = getContext()
-  const csrfToken = (context.csrfToken ??= Bun.CSRF.generate())
+  setCsrfCookie(getContext())
 
   return (
     <form
@@ -47,11 +46,6 @@ export function Form({
         name='_dforum_client'
         value='1'
         disabled
-      />
-      <input
-        type='hidden'
-        name='_dforum_csrf'
-        value={csrfToken}
       />
       {children}
     </form>

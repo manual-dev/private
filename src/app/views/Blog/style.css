@@ -1,17 +1,5 @@
 .root {
   --aside-w: 296px;
-  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
-  --font-mono:
-    ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  --line-hair: color-mix(in srgb, var(--ink) 10%, transparent);
-  --line-faint: color-mix(in srgb, var(--ink) 6%, transparent);
-  --row-tint: color-mix(in srgb, var(--ink) 2.8%, transparent);
-  --row-active: color-mix(in srgb, var(--accent) 9%, transparent);
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --r-inner: 6px;
-  --r-ctrl: 8px;
-  --r-media: 10px;
-  --r-modal: 12px;
 
   position: relative;
   width: 100%;

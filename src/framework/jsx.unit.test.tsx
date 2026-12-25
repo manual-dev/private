@@ -7,7 +7,6 @@ import { expect, test } from 'bun:test'
 import type { RequestContext } from './context.ts'
 import type { ActionFunction } from './jsx.ts'
 
-const csrfInputPattern = /name="_dforum_csrf" value="([^"]+)"/gu
 
 const submitItem: ActionFunction = () => {}
 submitItem.__actionUrl = '/api?fn=test/submitItem'
@@ -60,9 +59,9 @@ test('leaves regular HTML forms untouched', () => {
   ).toBe('<form method="get"><button>go</button></form>')
 })
 
-test('enhances Form with registered action functions and reuses one CSRF token per render', () => {
+test('enhances Form with registered action functions and sets one CSRF cookie per render', () => {
   const context = {
-    request: new Request('http://localhost/'),
+    request: new Request('https://localhost/'),
     headers: new Headers(),
     params: {}
   } as RequestContext
@@ -88,14 +87,17 @@ test('enhances Form with registered action functions and reuses one CSRF token p
   expect(html).toContain(
     '<input type="hidden" name="_dforum_client" value="1" disabled>'
   )
+  expect(html).not.toContain('_dforum_csrf')
 
-  const tokens = [...html.matchAll(csrfInputPattern)].map(
-    (match) => match[1]
+  const cookies = context.headers.getSetCookie()
+
+  expect(cookies).toHaveLength(1)
+  expect(cookies[0]).toContain(
+    `_dforum_csrf=${encodeURIComponent(context.csrfToken!)}`
   )
-
-  expect(tokens).toHaveLength(2)
-  expect(tokens[0]).toBe(context.csrfToken)
-  expect(tokens[1]).toBe(context.csrfToken)
+  expect(cookies[0]).toContain('SameSite=Strict')
+  expect(cookies[0]).toContain('HttpOnly')
+  expect(cookies[0]).toContain('Secure')
 })
 
 test('throws when a Form action function is not registered', () => {

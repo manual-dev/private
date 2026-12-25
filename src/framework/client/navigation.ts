@@ -9,6 +9,9 @@ const serverPaths = new Set([
 ])
 const clientScriptField = '_dforum_client'
 
+const sheetCache = new Map<string, CSSStyleSheet>()
+let activeSheets: CSSStyleSheet[] = []
+
 function parsePreloadHeader(response: Response): string[] {
   const raw = response.headers.get('x-preload')
 
@@ -27,51 +30,68 @@ function parsePreloadHeader(response: Response): string[] {
   }
 }
 
-async function preloadFromHeader(
+async function loadStyleSheet(
+  url: string,
+  signal: AbortSignal
+): Promise<CSSStyleSheet> {
+  const href = new URL(url, location.href).href
+  const cached = sheetCache.get(href)
+
+  if (cached) {
+    return cached
+  }
+
+  const response = await fetch(href, {
+    signal,
+    mode: 'same-origin',
+    credentials: 'same-origin',
+    headers: { Accept: 'text/css,*/*;q=0.1' }
+  })
+
+  if (!response.ok) {
+    throw new Error(`Could not load stylesheet ${url}`)
+  }
+
+  const css = await response.text()
+  const sheet = new CSSStyleSheet()
+
+  await sheet.replace(css)
+  sheetCache.set(href, sheet)
+
+  return sheet
+}
+
+async function loadSheetsFromHeader(
   response: Response,
   signal: AbortSignal
-): Promise<void> {
+): Promise<CSSStyleSheet[]> {
   const urls = parsePreloadHeader(response)
 
   if (urls.length === 0) {
-    return
+    return []
   }
 
-  const loaded = new Set(
-    [
-      ...document.head.querySelectorAll<HTMLLinkElement>(
-        'link[rel="stylesheet"][href]'
-      )
-    ].map((link) => link.href)
+  return await Promise.all(
+    urls.map((url) => loadStyleSheet(url, signal))
   )
-  const pending = urls
-    .map((url) => new URL(url, location.href).href)
-    .filter((href) => !loaded.has(href))
+}
 
-  if (pending.length === 0) {
-    return
-  }
-
-  await Promise.all(
-    pending.map(async (href) => {
-      const res = await fetch(href, {
-        signal,
-        mode: 'same-origin',
-        credentials: 'same-origin',
-        headers: { Accept: 'text/css,*/*;q=0.1' }
-      })
-
-      await res.text()
-    })
+function replaceAdoptedSheets(nextSheets: CSSStyleSheet[]): void {
+  const previous = new Set(activeSheets)
+  const kept = document.adoptedStyleSheets.filter(
+    (sheet) => !previous.has(sheet)
   )
+
+  document.adoptedStyleSheets = [...kept, ...nextSheets]
+  activeSheets = nextSheets
 }
 
 async function morphDocument({ response, signal, preservePosition }) {
   signal.throwIfAborted()
 
-  const [html] = await Promise.all([
+  const [html, nextSheets] = await Promise.all([
     response.text(),
-    preloadFromHeader(response, signal)
+    loadSheetsFromHeader(response, signal)
   ])
 
   signal.throwIfAborted()
@@ -92,11 +112,22 @@ async function morphDocument({ response, signal, preservePosition }) {
     .map((script) => script.src)
     .filter((src) => !currentScripts.has(src))
 
+  const previousSheets = activeSheets
+  const nextSet = new Set(nextSheets)
+  const toKeep = document.adoptedStyleSheets.filter(
+    (sheet) => !nextSet.has(sheet)
+  )
+
+  document.adoptedStyleSheets = [...toKeep, ...nextSheets]
   patchDocument(document, next, {
     getKey: (node) =>
       node instanceof Element ? node.id || undefined : undefined,
     preserveFormState: preservePosition
   })
+
+  if (previousSheets.length > 0 || nextSheets.length > 0) {
+    replaceAdoptedSheets(nextSheets)
+  }
 
   if (scriptsToLoad.length > 0) {
     signal.throwIfAborted()

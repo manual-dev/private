@@ -31,6 +31,38 @@ export function setServer(server: Server<undefined>): void {
   activeServer = server
 }
 
+const CSRF_COOKIE_NAME = '_dforum_csrf'
+
+export function setCsrfCookie(context: RequestContext): string {
+  if (context.csrfToken) {
+    return context.csrfToken
+  }
+
+  const token = Bun.CSRF.generate()
+  const isHttps =
+    context.request.headers.get('x-forwarded-proto') === 'https' ||
+    context.request.url.startsWith('https://')
+  const secure = isHttps ? '; Secure' : ''
+
+  context.csrfToken = token
+  context.headers.append(
+    'Set-Cookie',
+    `${CSRF_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; SameSite=Strict; HttpOnly${secure}`
+  )
+
+  return token
+}
+
+export function readCsrfCookie(request: Request): string | undefined {
+  const cookie = request.headers.get('cookie')
+
+  if (!cookie) {
+    return undefined
+  }
+
+  return new Bun.CookieMap(cookie).get(CSRF_COOKIE_NAME) ?? undefined
+}
+
 export function getContext(): RequestContext {
   const context = requests.getStore()
 

@@ -75,13 +75,10 @@ export async function collectViewAssetFiles(
   const stylesheets = new Set<string>()
   const scripts = new Set<string>()
   const visited = new Set<string>()
-  const queue = [entryFile]
 
-  while (queue.length) {
-    const file = queue.shift()!
-
+  async function visit(file: string): Promise<void> {
     if (visited.has(file)) {
-      continue
+      return
     }
 
     visited.add(file)
@@ -90,7 +87,7 @@ export async function collectViewAssetFiles(
     const rel = relativeViewDir(root, dir)
 
     if (!rel) {
-      continue
+      return
     }
 
     const cssFile = path.join(dir, 'style.css')
@@ -100,15 +97,6 @@ export async function collectViewAssetFiles(
       Bun.file(jsFile).exists(),
       Bun.file(file).text()
     ])
-
-    if (hasCss) {
-      stylesheets.add(cssFile)
-    }
-
-    if (hasJs) {
-      scripts.add(jsFile)
-    }
-
     const scanner = file.endsWith('.tsx')
       ? tsxTranspiler
       : tsTranspiler
@@ -121,10 +109,20 @@ export async function collectViewAssetFiles(
       const next = await resolveLocalImport(file, entry.path, root)
 
       if (next && !visited.has(next)) {
-        queue.push(next)
+        await visit(next)
       }
     }
+
+    if (hasCss) {
+      stylesheets.add(cssFile)
+    }
+
+    if (hasJs) {
+      scripts.add(jsFile)
+    }
   }
+
+  await visit(entryFile)
 
   return { stylesheets: [...stylesheets], scripts: [...scripts] }
 }

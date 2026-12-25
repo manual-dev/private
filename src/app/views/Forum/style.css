@@ -1,23 +1,13 @@
 .root {
   --list-w: 304px;
   --ctx-w: 272px;
-  --bar-h: 52px;
   --solved: var(--done, #5ec98c);
   --solved-soft: var(--done-soft, rgba(94, 201, 140, 0.13));
   --solved-ring: color-mix(in srgb, var(--solved) 38%, transparent);
-  --row-tint: color-mix(in srgb, var(--ink) 2.4%, transparent);
-  --row-active: color-mix(in srgb, var(--accent) 8%, transparent);
   --thread-line: color-mix(in srgb, var(--ink) 18%, transparent);
   --tok-prop: var(--accent, #f2be72);
   --tok-val: var(--done, #76d49c);
   --tok-at: var(--del, #e89276);
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --spring: cubic-bezier(0.32, 1.18, 0.45, 1);
-  --r-inner: 6px;
-  --r-ctrl: 8px;
-  --r-row: 10px;
-  --r-card: 12px;
-  --r-win: 14px;
 
   position: relative;
   width: 100%;

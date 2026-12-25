@@ -2,6 +2,7 @@
   --font-sans:
     'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     Helvetica, Arial, sans-serif;
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-mono:
     'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
     monospace;
@@ -13,10 +14,17 @@
 
   --r-win: 16px;
   --r-card: 12px;
+  --r-modal: 12px;
+  --r-media: 10px;
   --r-row: 10px;
   --r-ctrl: 9px;
   --r-inner: 7px;
   --r-art: 8px;
+
+  --line-hair: color-mix(in srgb, var(--ink) 10%, transparent);
+  --line-faint: color-mix(in srgb, var(--ink) 6%, transparent);
+  --row-tint: color-mix(in srgb, var(--ink) 2.8%, transparent);
+  --row-active: color-mix(in srgb, var(--accent) 9%, transparent);
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --spring: cubic-bezier(0.2, 1.08, 0.32, 1);

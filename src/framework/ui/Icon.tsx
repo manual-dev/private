@@ -23,7 +23,7 @@ const SVG_PATTERN = /<svg\b[^>]*>([\s\S]*?)<\/svg>/i
 const VIEWBOX_PATTERN = /viewBox="([^"]+)"/i
 const symbolCache = new Map<string, string>()
 
-function loadSymbol(
+export function loadSymbol(
   name: string,
   weight: IconWeight,
   symbolId: string

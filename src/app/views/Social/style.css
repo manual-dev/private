@@ -6,7 +6,6 @@
   min-height: 0;
   --aside-w: 318px;
   --spine-color: color-mix(in srgb, var(--ink) 15%, transparent);
-  --row-tint: color-mix(in srgb, var(--ink) 2%, transparent);
   --pad-y: 20px;
   --pad-x: 24px;
   font-size: 14.5px;

@@ -260,6 +260,12 @@ function morphNode(
   syncControlProps(from, to)
 }
 
+function isIgnoredNode(node: Node): boolean {
+  return (
+    node instanceof Element && node.hasAttribute('data-morph-ignore')
+  )
+}
+
 export function morphChildren(
   from: Node,
   to: Node,
@@ -272,6 +278,15 @@ export function morphChildren(
 
   while (next) {
     const afterNext = next.nextSibling
+
+    if (current && isIgnoredNode(current)) {
+      if (isSameNode(current, next, getKey)) {
+        next = afterNext
+      }
+
+      current = current.nextSibling
+      continue
+    }
 
     if (current && isSameNode(current, next, getKey)) {
       if (keyed && getKey) {
@@ -324,7 +339,10 @@ export function morphChildren(
   while (current) {
     const afterCurrent = current.nextSibling
 
-    current.remove()
+    if (!isIgnoredNode(current)) {
+      current.remove()
+    }
+
     current = afterCurrent
   }
 }
@@ -404,6 +422,12 @@ function syncHead(
         if (match.textContent !== child.textContent) {
           match.textContent = child.textContent
         }
+      } else if (child.localName === 'style') {
+        if (match.textContent !== child.textContent) {
+          match.textContent = child.textContent
+        }
+
+        syncAttributes(match, child)
       } else if (
         child.localName !== 'script' &&
         child.localName !== 'link'

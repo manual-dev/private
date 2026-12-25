@@ -1,5 +1,6 @@
 import { createCssPlugin } from './css.ts'
 import { eventHandlerNames } from './events.ts'
+import { writeIconSprite } from './icons.ts'
 import { publicPlugin } from './public.ts'
 import { relativeViewDir } from './shared.ts'
 import { discoverViewAssetGraph } from './views.ts'
@@ -146,6 +147,7 @@ export async function buildClientAssets(
 ): Promise<AssetManifest> {
   const viewsRoot = resolve(viewsDir)
   const manifestPath = resolve(staticDir, '..', 'manifest.json')
+  const spritePath = resolve(staticDir, '..', 'icon-sprite.svg')
   const graph = await discoverViewAssetGraph(viewsRoot)
   const virtualEntries: VirtualEntry[] = []
   const browserFiles = new Set<string>()
@@ -239,6 +241,7 @@ export async function buildClientAssets(
     manifestPath,
     `${JSON.stringify(manifest, null, 2)}\n`
   )
+  await writeIconSprite(viewsRoot, spritePath)
 
   for (const input of Object.keys(result.metafile?.inputs ?? {})) {
     const file = toWatchFile(input)
