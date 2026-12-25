@@ -15,7 +15,7 @@ export interface RequestContext {
   locale: string
   ui: UiCookieState
   csrfToken?: string
-  head?: string[]
+  headString?: string
   icons?: Map<string, string>
 }
 

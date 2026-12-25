@@ -18,7 +18,7 @@ export function viewHandler(view: ViewEntry): Response {
       locale={context.locale}
       stylesheets={view.stylesheets}
       scripts={[...clientScripts, ...view.scripts]}
-      head={context.head}
+      headString={context.headString}
       sprite={sprite}
     >
       {rawHtml(body)}
@@ -27,6 +27,13 @@ export function viewHandler(view: ViewEntry): Response {
 
   context.headers.set('Vary', 'Cookie')
   context.headers.set('Content-Type', 'text/html; charset=utf-8')
+
+  if (
+    context.request.headers.get('app-navigation') === '1' &&
+    view.stylesheets.length > 0
+  ) {
+    context.headers.set('X-Preload', JSON.stringify(view.stylesheets))
+  }
 
   return new Response(html, {
     status: context.statusCode || constants.HTTP_STATUS_OK,

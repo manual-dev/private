@@ -96,13 +96,52 @@ test('renders routed views with document and view assets', async () => {
   expect(head).toContain(
     'html.is-loading,html.is-loading *{cursor:progress !important}'
   )
+  expect(head).toContain('pointer-events:none')
   expect(head).toContain('href="/static/Home/style.css"')
   expect(head).toContain('src="/static/client.js"')
   expect(head).not.toContain('browser.js')
   expect(body).not.toContain('src="/static/client.js"')
   expect(body).toContain('<h1>welcome</h1>')
   expect(response.headers.get('link')).toBeNull()
+  expect(response.headers.get('x-preload')).toBeNull()
   expect(routes['/items/']).toBe(routes['/items'])
+})
+
+test('emits X-Preload JSON header with route stylesheets on App-Navigation requests', async () => {
+  const response = await routes['/'](
+    new Request('http://localhost/', {
+      headers: { 'App-Navigation': '1' }
+    })
+  )
+
+  expect(response.headers.get('x-preload')).toBe(
+    JSON.stringify(['/static/Home/style.css'])
+  )
+})
+
+test('renders icon sprite below main body content', async () => {
+  const spriteView: ViewEntry = {
+    render: () => {
+      ;(getContext().icons ??= new Map()).set(
+        'ph-test',
+        '<symbol id="ph-test"></symbol>'
+      )
+
+      return <main>body content</main>
+    },
+    stylesheets: [],
+    scripts: []
+  }
+  const spriteRoutes = createRoutes({ views: { '/sprite': spriteView } })
+  const response = await spriteRoutes['/sprite'](
+    new Request('http://localhost/sprite')
+  )
+  const html = await response.text()
+  const contentIndex = html.indexOf('<main>body content</main>')
+  const spriteIndex = html.indexOf('<svg id="icon-sprite"')
+
+  expect(contentIndex).toBeGreaterThan(-1)
+  expect(spriteIndex).toBeGreaterThan(contentIndex)
 })
 
 test('overrides default Document title/favicon and hoists Head stylesheets before view CSS', async () => {

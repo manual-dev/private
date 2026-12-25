@@ -9,10 +9,70 @@ const serverPaths = new Set([
 ])
 const clientScriptField = '_dforum_client'
 
+function parsePreloadHeader(response: Response): string[] {
+  const raw = response.headers.get('x-preload')
+
+  if (!raw) {
+    return []
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(raw)
+
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string')
+      : []
+  } catch {
+    return []
+  }
+}
+
+async function preloadFromHeader(
+  response: Response,
+  signal: AbortSignal
+): Promise<void> {
+  const urls = parsePreloadHeader(response)
+
+  if (urls.length === 0) {
+    return
+  }
+
+  const loaded = new Set(
+    [
+      ...document.head.querySelectorAll<HTMLLinkElement>(
+        'link[rel="stylesheet"][href]'
+      )
+    ].map((link) => link.href)
+  )
+  const pending = urls
+    .map((url) => new URL(url, location.href).href)
+    .filter((href) => !loaded.has(href))
+
+  if (pending.length === 0) {
+    return
+  }
+
+  await Promise.all(
+    pending.map(async (href) => {
+      const res = await fetch(href, {
+        signal,
+        mode: 'same-origin',
+        credentials: 'same-origin',
+        headers: { Accept: 'text/css,*/*;q=0.1' }
+      })
+
+      await res.text()
+    })
+  )
+}
+
 async function morphDocument({ response, signal, preservePosition }) {
   signal.throwIfAborted()
 
-  const html = await response.text()
+  const [html] = await Promise.all([
+    response.text(),
+    preloadFromHeader(response, signal)
+  ])
 
   signal.throwIfAborted()
 

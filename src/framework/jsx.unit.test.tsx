@@ -175,9 +175,9 @@ test('collects Head markup onto request context and renders nothing inline', () 
   )
 
   expect(body).toBe('<p>content</p>')
-  expect(context.head).toEqual([
-    '<meta name="description" content="hello">'
-  ])
+  expect(context.headString).toBe(
+    '<title>dforum</title><link rel="icon" type="image/svg+xml" href="/public/favicon.svg"><meta name="description" content="hello">'
+  )
 })
 
 test('renders Phosphor Icon references and deduplicates sprite symbols', () => {
