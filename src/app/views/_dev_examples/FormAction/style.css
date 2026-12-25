@@ -1,0 +1,76 @@
+.page {
+  max-width: 640px;
+  margin: 48px auto;
+  padding: 0 20px;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  color: #18181b;
+}
+
+.header {
+  margin-bottom: 24px;
+}
+
+.header h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+}
+
+.header p {
+  margin: 0;
+  color: #52525b;
+}
+
+.feed {
+  display: grid;
+  gap: 14px;
+}
+
+.card {
+  padding: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.meta {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.meta span {
+  color: #71717a;
+  font-size: 13px;
+}
+
+.body {
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.action {
+  padding: 6px 12px;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  background: #fafafa;
+  color: #27272a;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.action[aria-pressed='true'] {
+  border-color: #18181b;
+  background: #18181b;
+  color: #ffffff;
+}

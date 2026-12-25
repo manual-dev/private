@@ -1,3 +1,5 @@
+import { getContext, setCsrfCookie } from './context.ts'
+
 export interface ViewComponent<P = Record<string, unknown>> {
   (props?: P): unknown
 }
@@ -159,6 +161,31 @@ export function jsx(
 
     if (dataEventAttrPattern.test(name) && typeof value === 'string') {
       attributes += ` ${name.toLowerCase()}="${Bun.escapeHTML(resolveEventAttr(value))}"`
+      continue
+    }
+
+    if (
+      (name === 'formaction' || name === 'formAction') &&
+      typeof value === 'function'
+    ) {
+      const registered = (value as ActionFunction).__actionUrl
+
+      if (!registered) {
+        throw new TypeError(
+          `formaction "${value.name || '(anonymous)'}" must be exported from a colocated api.ts file.`
+        )
+      }
+
+      setCsrfCookie(getContext())
+      attributes += ` formaction="${Bun.escapeHTML(registered)}"`
+
+      if (
+        properties.formmethod == null &&
+        properties.formMethod == null
+      ) {
+        attributes += ' formmethod="post"'
+      }
+
       continue
     }
 

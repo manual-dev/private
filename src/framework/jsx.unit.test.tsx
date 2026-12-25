@@ -104,6 +104,43 @@ test('throws when a Form action function is not registered', () => {
   ).toThrow('api.ts')
 })
 
+test('serializes registered formaction functions on buttons and sets CSRF cookie', () => {
+  const context = {
+    request: new Request('https://localhost/'),
+    headers: new Headers(),
+    params: {}
+  } as RequestContext
+
+  const html = requests.run(context, () =>
+    renderToString(
+      <form method='post'>
+        <button
+          type='submit'
+          name='id'
+          value='p1'
+          formaction={submitItem}
+        >
+          like
+        </button>
+      </form>
+    )
+  )
+
+  expect(html).toContain('formaction="/api?fn=test/submitItem"')
+  expect(html).toContain('formmethod="post"')
+  expect(context.headers.getSetCookie()).toHaveLength(1)
+  expect(() =>
+    renderToString(
+      <button
+        type='submit'
+        formaction={unregistered}
+      >
+        bad
+      </button>
+    )
+  ).toThrow('api.ts')
+})
+
 test('serializes browser.ts event handlers to data-on* attributes and rejects others', () => {
   const handleClick = (() => {}) as (() => void) & {
     __eventHandler?: string
