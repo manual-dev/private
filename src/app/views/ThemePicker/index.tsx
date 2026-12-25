@@ -69,11 +69,10 @@ function Swatch({
 }
 
 export function ThemePicker() {
-  const { request, ui } = getContext()
+  const { request } = getContext()
   const cookie = request.headers.get('cookie') ?? ''
   const { active, favorites, glow } = readThemePreferences(cookie)
   const favIds = new Set(favorites.map((t) => t.id))
-  const pickerOpen = ui.themePickerOpen === true
 
   return (
     <div class={css.root}>
@@ -99,7 +98,6 @@ export function ThemePicker() {
         class={css.panel}
         id='tp-panel'
         popover='auto'
-        data-open={pickerOpen ? '' : undefined}
         role='dialog'
         aria-label='Themes'
         ontoggle={browser.syncPanelToggle}
@@ -156,11 +154,7 @@ export function ThemePicker() {
           </div>
         </div>
 
-        <div
-          class={css.scroll}
-          onscroll={browser.scheduleScrollSave}
-          onscrollend={browser.persistScrollNow}
-        >
+        <div class={css.scroll}>
           <section
             class={css.group}
             data-group='fav'

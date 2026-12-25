@@ -190,9 +190,65 @@ async function visit(event, url, preservePosition, background) {
   }
 }
 
+let activeFormSubmit: AbortController | undefined
+
+async function submitForm(
+  url: URL,
+  formData: FormData
+): Promise<void> {
+  activeFormSubmit?.abort()
+
+  const controller = new AbortController()
+
+  activeFormSubmit = controller
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      body: formData,
+      signal: controller.signal,
+      mode: 'same-origin',
+      credentials: 'same-origin',
+      headers: { 'Accept': 'text/html', 'App-Navigation': '1' }
+    })
+
+    if (isHtmlResponse(response)) {
+      await morphDocument({
+        response,
+        signal: controller.signal,
+        preservePosition: true
+      })
+    } else if (response.status === 204) {
+      await refresh()
+    }
+  } catch (error) {
+    if (controller.signal.aborted) {
+      return
+    }
+
+    location.reload()
+  } finally {
+    if (activeFormSubmit === controller) {
+      activeFormSubmit = undefined
+    }
+  }
+}
+
 function navigate(event) {
   const url = new URL(event.destination.url)
   const background = event.navigationType === 'reload'
+
+  if (
+    event.formData &&
+    event.cancelable &&
+    url.origin === location.origin &&
+    url.pathname === '/api'
+  ) {
+    event.preventDefault()
+    void submitForm(url, event.formData)
+
+    return
+  }
 
   if (
     !event.canIntercept ||

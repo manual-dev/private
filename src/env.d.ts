@@ -72,5 +72,5 @@ interface FormData {
 }
 
 interface Window {
-  UI_COOKIE: import('./framework/ui-cookie.ts').UiCookieApi
+  UI_COOKIE: import('./framework/client/ui-cookie.ts').UiCookieApi
 }

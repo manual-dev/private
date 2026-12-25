@@ -2,13 +2,6 @@ import * as css from './style.css'
 
 type ModeFilter = 'all' | 'dark' | 'light'
 
-const UI_OPEN_KEY = 'themePickerOpen'
-const UI_SCROLL_KEY = 'themePickerScroll'
-const SCROLL_SAVE_DELAY_MS = 100
-
-let restoring = false
-let scrollTimer: ReturnType<typeof setTimeout> | undefined
-
 function getPanel(): HTMLElement | null {
   return document.getElementById('tp-panel')
 }
@@ -89,42 +82,6 @@ function applyFilters(panel: HTMLElement): void {
   }
 }
 
-function readSavedScroll(): number {
-  const saved = window.UI_COOKIE.get(UI_SCROLL_KEY)
-
-  return typeof saved === 'number' &&
-    Number.isFinite(saved) &&
-    saved > 0
-    ? Math.round(saved)
-    : 0
-}
-
-function saveScrollPosition(scrollEl: HTMLElement | null): void {
-  if (!scrollEl) {
-    return
-  }
-
-  const top = Math.max(0, Math.round(scrollEl.scrollTop))
-
-  if (top > 0) {
-    window.UI_COOKIE.set(UI_SCROLL_KEY, top)
-  } else {
-    window.UI_COOKIE.remove(UI_SCROLL_KEY)
-  }
-}
-
-function restoreScrollPosition(scrollEl: HTMLElement | null): void {
-  if (!scrollEl) {
-    return
-  }
-
-  const top = readSavedScroll()
-
-  if (top > 0) {
-    scrollEl.scrollTo({ top, behavior: 'instant' })
-  }
-}
-
 export function syncPanelToggle(event: Event): void {
   const panel = event.currentTarget as HTMLElement
   const search = panel.querySelector<HTMLInputElement>(
@@ -133,29 +90,12 @@ export function syncPanelToggle(event: Event): void {
   const scrollEl = panel.querySelector<HTMLElement>(`.${css.scroll}`)
   const isOpen = (event as ToggleEvent).newState === 'open'
 
-  clearTimeout(scrollTimer)
-  scrollTimer = undefined
-
-  if (restoring) {
-    restoring = false
-
-    if (isOpen) {
-      panel.setAttribute('data-open', '')
-      applyFilters(panel)
-      restoreScrollPosition(scrollEl)
-    }
-
-    return
-  }
-
   if (isOpen) {
-    window.UI_COOKIE.set(UI_OPEN_KEY, true)
     panel.setAttribute('data-open', '')
     applyFilters(panel)
     scrollEl?.scrollTo({ top: 0, behavior: 'instant' })
     search?.focus()
   } else {
-    window.UI_COOKIE.remove(UI_OPEN_KEY, UI_SCROLL_KEY)
     panel.removeAttribute('data-open')
   }
 }
@@ -167,58 +107,6 @@ export function filterThemes(): void {
     applyFilters(panel)
   }
 }
-
-export function scheduleScrollSave(event: Event): void {
-  const panel = getPanel()
-  const scrollEl = event.currentTarget as HTMLElement
-
-  if (!panel?.matches(':popover-open')) {
-    return
-  }
-
-  clearTimeout(scrollTimer)
-  scrollTimer = setTimeout(() => {
-    scrollTimer = undefined
-
-    if (panel.matches(':popover-open')) {
-      saveScrollPosition(scrollEl)
-    }
-  }, SCROLL_SAVE_DELAY_MS)
-}
-
-export function persistScrollNow(event: Event): void {
-  const panel = getPanel()
-
-  if (!panel?.matches(':popover-open')) {
-    return
-  }
-
-  clearTimeout(scrollTimer)
-  scrollTimer = undefined
-  saveScrollPosition(event.currentTarget as HTMLElement)
-}
-
-const initialPanel = getPanel()
-
-if (
-  initialPanel?.hasAttribute('data-open') &&
-  !initialPanel.matches(':popover-open')
-) {
-  restoring = true
-  initialPanel.showPopover()
-}
-
-window.addEventListener('pagehide', () => {
-  const panel = getPanel()
-
-  if (panel?.matches(':popover-open')) {
-    clearTimeout(scrollTimer)
-    scrollTimer = undefined
-    saveScrollPosition(
-      panel.querySelector<HTMLElement>(`.${css.scroll}`)
-    )
-  }
-})
 
 window.navigation?.addEventListener('navigatesuccess', () => {
   const panel = getPanel()
