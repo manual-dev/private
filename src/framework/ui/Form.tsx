@@ -41,12 +41,6 @@ export function Form({
       action={registered}
       method={method ?? 'post'}
     >
-      <input
-        type='hidden'
-        name='_dforum_client'
-        value='1'
-        disabled
-      />
       {children}
     </form>
   )

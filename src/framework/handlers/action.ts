@@ -35,10 +35,7 @@ export async function actionHandler(): Promise<Response> {
   setCsrfCookie(context)
 
   const form = await request.formData()
-  const hasClientScript = form.has('_dforum_client')
-
-  form.delete('_dforum_client')
-
+  const isAppNav = request.headers.get('app-navigation') === '1'
   const result = await action({ data: form.toJSON() })
 
   if (result instanceof Response) {
@@ -56,12 +53,12 @@ export async function actionHandler(): Promise<Response> {
     })
   }
 
-  if (!hasClientScript) {
+  if (!isAppNav) {
     headers.set('Location', getRefererPath(request))
   }
 
   return new Response(null, {
-    status: hasClientScript
+    status: isAppNav
       ? constants.HTTP_STATUS_NO_CONTENT
       : constants.HTTP_STATUS_SEE_OTHER,
     headers

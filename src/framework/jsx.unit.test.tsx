@@ -84,9 +84,7 @@ test('enhances Form with registered action functions and sets one CSRF cookie pe
 
   expect(html).toContain('action="/api?fn=test/submitItem"')
   expect(html).toContain('method="post"')
-  expect(html).toContain(
-    '<input type="hidden" name="_dforum_client" value="1" disabled>'
-  )
+  expect(html).not.toContain('_dforum_client')
   expect(html).not.toContain('_dforum_csrf')
 
   const cookies = context.headers.getSetCookie()

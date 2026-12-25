@@ -7,7 +7,6 @@ const serverPaths = new Set([
   'public',
   'uploads'
 ])
-const clientScriptField = '_dforum_client'
 
 const sheetCache = new Map<string, CSSStyleSheet>()
 let activeSheets: CSSStyleSheet[] = []
@@ -139,18 +138,6 @@ async function morphDocument({ response, signal, preservePosition }) {
   }
 }
 
-function enableClientMarks() {
-  if (!window.navigation) {
-    return
-  }
-
-  for (const field of document.querySelectorAll<HTMLInputElement>(
-    `input[name="${clientScriptField}"]`
-  )) {
-    field.disabled = false
-  }
-}
-
 export function refresh() {
   return window.navigation?.reload().finished
 }
@@ -276,9 +263,3 @@ function navigate(event) {
 }
 
 window.navigation?.addEventListener('navigate', navigate)
-window.navigation?.addEventListener(
-  'navigatesuccess',
-  enableClientMarks
-)
-
-enableClientMarks()
