@@ -3,6 +3,5 @@ export const appConfig = {
   host: Bun.env.HOST || '127.0.0.1',
   staticDir: Bun.env.STATIC_DIR || 'dist/static',
   publicDir: Bun.env.PUBLIC_DIR || 'src/app/public',
-  uploadsDir: Bun.env.UPLOADS_DIR || 'data/uploads',
-  csp: Bun.env.CSP_HEADER_VALUE || "frame-ancestors 'self'"
+  uploadsDir: Bun.env.UPLOADS_DIR || 'data/uploads'
 }

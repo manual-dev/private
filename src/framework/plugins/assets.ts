@@ -237,6 +237,24 @@ export async function buildClientAssets(
     }
   }
 
+  const clientUrl = manifest['/static/client.js']
+
+  if (clientUrl) {
+    const clientFile = resolve(
+      staticDir,
+      clientUrl.slice('/static/'.length)
+    )
+    const clientJs = (await Bun.file(clientFile).text()).replaceAll(
+      '</script',
+      '<\\/script'
+    )
+    const clientHash = new Bun.CryptoHasher('sha256')
+      .update(clientJs)
+      .digest('base64')
+
+    manifest['csp:client-script'] = `sha256-${clientHash}`
+  }
+
   await Bun.write(
     manifestPath,
     `${JSON.stringify(manifest, null, 2)}\n`

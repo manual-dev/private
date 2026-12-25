@@ -76,7 +76,7 @@ test('renders routed views with document and view assets', async () => {
   const html = await response.text()
 
   expect(response.status).toBe(200)
-  expect(response.headers.get('content-security-policy')).toBeTruthy()
+  expect(response.headers.get('content-security-policy')).toBeNull()
   expect(response.headers.get('content-language')).toBe('en')
   const head = html.slice(
     html.indexOf('<head>'),
@@ -280,7 +280,7 @@ test('renders the catch-all view with status set through context', async () => {
   expect(await response.text()).toContain('page not found')
 })
 
-test('enforces HTTP methods and CSP on routes', async () => {
+test('enforces HTTP methods and delegates CSP to Caddy', async () => {
   const postHome = await routes['/'](
     new Request('http://localhost/', { method: 'POST' })
   )
@@ -290,10 +290,10 @@ test('enforces HTTP methods and CSP on routes', async () => {
 
   expect(postHome.status).toBe(405)
   expect(postHome.headers.get('allow')).toBe('GET')
-  expect(postHome.headers.get('content-security-policy')).toBeTruthy()
+  expect(postHome.headers.get('content-security-policy')).toBeNull()
   expect(getApi.status).toBe(405)
   expect(getApi.headers.get('allow')).toBe('POST')
-  expect(getApi.headers.get('content-security-policy')).toBeTruthy()
+  expect(getApi.headers.get('content-security-policy')).toBeNull()
 })
 
 test('extracts pathname and search from referer with / fallback', () => {

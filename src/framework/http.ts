@@ -33,22 +33,10 @@ export interface CreateRoutesOptions {
 type RouteHandler = (request: Request) => Promise<Response>
 type RouteTable = Record<string, RouteHandler>
 
-const cspHeader = appConfig.csp
-
-function withCsp(response: Response): Response {
-  if (!response.headers.has('Content-Security-Policy')) {
-    response.headers.set('Content-Security-Policy', cspHeader)
-  }
-
-  return response
-}
-
 function forbidden(): Response {
-  return withCsp(
-    new Response('Forbidden', {
-      status: constants.HTTP_STATUS_FORBIDDEN
-    })
-  )
+  return new Response('Forbidden', {
+    status: constants.HTTP_STATUS_FORBIDDEN
+  })
 }
 
 function isAllowedRequest(request: Request): boolean {
@@ -85,12 +73,10 @@ export async function runRequest(
   }
 
   if (request.method !== method) {
-    return withCsp(
-      new Response('Method not allowed', {
-        status: constants.HTTP_STATUS_METHOD_NOT_ALLOWED,
-        headers: { Allow: method }
-      })
-    )
+    return new Response('Method not allowed', {
+      status: constants.HTTP_STATUS_METHOD_NOT_ALLOWED,
+      headers: { Allow: method }
+    })
   }
 
   try {
@@ -105,15 +91,13 @@ export async function runRequest(
       ...language
     }
 
-    return withCsp(await requests.run(context, handler))
+    return await requests.run(context, handler)
   } catch (error) {
     console.error(error)
 
-    return withCsp(
-      new Response('Internal server error', {
-        status: constants.HTTP_STATUS_INTERNAL_SERVER_ERROR
-      })
-    )
+    return new Response('Internal server error', {
+      status: constants.HTTP_STATUS_INTERNAL_SERVER_ERROR
+    })
   }
 }
 
@@ -157,9 +141,7 @@ function upgradeLiveSocket(
 
 function guardRoute(handler: RouteHandler): RouteHandler {
   return async (request: Request) =>
-    isAllowedRequest(request)
-      ? withCsp(await handler(request))
-      : forbidden()
+    isAllowedRequest(request) ? await handler(request) : forbidden()
 }
 
 export function startHttpServer({
@@ -176,11 +158,9 @@ export function startHttpServer({
       ...createRoutes()
     },
     fetch() {
-      return withCsp(
-        new Response('Not found', {
-          status: constants.HTTP_STATUS_NOT_FOUND
-        })
-      )
+      return new Response('Not found', {
+        status: constants.HTTP_STATUS_NOT_FOUND
+      })
     },
     websocket: websocketHandler
   })

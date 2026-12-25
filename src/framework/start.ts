@@ -2,15 +2,23 @@ import { startCaddy } from './caddy.ts'
 import { appConfig } from './config.ts'
 import { closeDatabase, openDatabase } from './database.ts'
 import { startHttpServer } from './http.ts'
+import { readAssetManifest } from './plugins/assets.ts'
 
 import { resolve } from 'node:path'
 
 const srcDir = resolve(import.meta.dir, '..')
 const rootDir = resolve(srcDir, '..')
-const { port, host, csp } = appConfig
+const { port, host } = appConfig
 const staticDir = resolve(rootDir, appConfig.staticDir)
 const publicDir = resolve(rootDir, appConfig.publicDir)
 const uploadsDir = resolve(rootDir, appConfig.uploadsDir)
+const manifest = await readAssetManifest(
+  resolve(rootDir, 'dist/manifest.json')
+)
+const clientScriptHash = manifest['csp:client-script']
+const csp = clientScriptHash
+  ? `frame-ancestors 'self'; script-src 'self' '${clientScriptHash}'`
+  : "frame-ancestors 'self'; script-src 'self'"
 
 if (!Number.isInteger(port) || port <= 0 || port >= 65_536) {
   throw new Error(`Invalid PORT value: ${port}`)

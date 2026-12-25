@@ -6,7 +6,7 @@
 :{$PORT} {
 	encode zstd gzip
 
-	header ?Content-Security-Policy "{$CSP_HEADER_VALUE}"
+	header Content-Security-Policy "{$CSP_HEADER_VALUE}"
 	header ?X-Content-Type-Options "nosniff"
 
 	handle_path /static/* {
