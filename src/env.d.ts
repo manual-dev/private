@@ -53,9 +53,9 @@ declare module '/public/*' {
 }
 
 declare module 'virtual:views' {
-  import type { DocumentEntry, ViewEntry } from './framework/jsx.ts'
+  import type { ViewEntry } from './framework/jsx.ts'
 
-  export const document: DocumentEntry
+  export const clientScripts: readonly string[]
   export const views: Record<string, ViewEntry>
 }
 

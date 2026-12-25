@@ -1,5 +1,6 @@
 import * as css from './style.css'
 import { Icon } from '#ui'
+import Shell from '../Shell/index.tsx'
 import { Window } from '../Window/index.tsx'
 import * as browser from './browser.ts'
 import {
@@ -414,6 +415,7 @@ export function ChatView() {
   const threadAuthor = MEMBERS[activeThreadMsg.authorId] ?? MEMBERS.maya
 
   return (
+    <Shell>
     <Window>
       <div
         class={css.root}
@@ -1244,6 +1246,7 @@ export function ChatView() {
         />
       </div>
     </Window>
+    </Shell>
   )
 }
 

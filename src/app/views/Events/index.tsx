@@ -1,5 +1,6 @@
 import * as css from './style.css'
 import { Icon } from '#ui'
+import Shell from '../Shell/index.tsx'
 import * as windowBrowser from '../Window/browser.ts'
 import { Window } from '../Window/index.tsx'
 import * as browser from './browser.ts'
@@ -717,6 +718,7 @@ export function EventsView() {
   )
 
   return (
+    <Shell>
     <div
       class={css.root}
       id='events-root'
@@ -1699,6 +1701,7 @@ export function EventsView() {
         ))}
       </div>
     </div>
+    </Shell>
   )
 }
 

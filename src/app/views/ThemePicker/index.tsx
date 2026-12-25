@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { Form, Head, Icon } from '#ui'
+import { Form, Icon } from '#ui'
 import { setGlow, setTheme, toggleFavorite } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
@@ -7,8 +7,7 @@ import {
   DARK_THEMES,
   LIGHT_THEMES,
   THEMES,
-  readThemePreferences,
-  themeStylesheetHref
+  readThemePreferences
 } from './themes.ts'
 import * as railBrowser from '../Rail/browser.ts'
 
@@ -78,14 +77,6 @@ export function ThemePicker() {
 
   return (
     <div class={css.root}>
-      <Head>
-        <link
-          id='theme-stylesheet'
-          rel='stylesheet'
-          href={themeStylesheetHref(active.id)}
-        />
-      </Head>
-
       <button
         type='button'
         class={css.trigger}

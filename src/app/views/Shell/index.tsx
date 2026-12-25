@@ -1,6 +1,11 @@
 import { getContext } from '#context'
+import { Head } from '#ui'
 import { Player } from '../Player/index.tsx'
 import Rail from '../Rail/index.tsx'
+import {
+  readThemePreferences,
+  themeStylesheetHref
+} from '../ThemePicker/themes.ts'
 import * as css from './style.css'
 
 export interface ShellProps {
@@ -15,17 +20,16 @@ export interface ShellProps {
 export function Shell({
   rail = <Rail />,
   dock = <Player />,
-  preset = 'espresso',
-  mode = 'dark',
+  preset,
+  mode,
   glow,
   children
 }: ShellProps) {
   const cookie = getContext().request.headers.get('cookie') ?? ''
-  const glowEnabled =
-    glow ??
-    (cookie
-      ? new Bun.CookieMap(cookie).get('dforum-glow') !== 'false'
-      : true)
+  const prefs = readThemePreferences(cookie)
+  const themePreset = preset ?? prefs.active.id
+  const themeMode = mode ?? prefs.active.mode
+  const glowEnabled = glow ?? prefs.glow
   const hasRail =
     rail !== undefined && rail !== null && rail !== false
   const hasDock =
@@ -35,12 +39,20 @@ export function Shell({
     <div
       class={css.root}
       id='shell'
-      data-theme={mode}
-      data-preset={preset}
+      data-theme={themeMode}
+      data-preset={themePreset}
       data-glow={glowEnabled ? 'true' : 'false'}
       data-has-rail={hasRail ? 'true' : 'false'}
       data-has-dock={hasDock ? 'true' : 'false'}
     >
+      <Head>
+        <link
+          id='theme-stylesheet'
+          rel='stylesheet'
+          href={themeStylesheetHref(themePreset)}
+        />
+      </Head>
+
       <div class={css.frame}>
         <div
           class={css.atmosphere}

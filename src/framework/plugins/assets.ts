@@ -22,7 +22,6 @@ const cssModuleSuffix = '.module.css'
 interface VirtualEntry {
   path: string
   logicalUrl: string
-  cssBundleUrl?: string
   contents: string
 }
 
@@ -50,27 +49,6 @@ function buildCssEntrySource(
     .join('\n')
 }
 
-function buildRootEntrySource(
-  entryPath: string,
-  scripts: string[],
-  stylesheets: string[]
-): string {
-  const lines: string[] = []
-
-  for (const file of stylesheets) {
-    lines.push(
-      `import ${JSON.stringify(toImportSpecifier(entryPath, file))}`
-    )
-  }
-
-  for (const file of scripts) {
-    lines.push(
-      `import ${JSON.stringify(toImportSpecifier(entryPath, file))}`
-    )
-  }
-
-  return lines.join('\n')
-}
 
 async function collectHandlerEntries(
   browserFiles: ReadonlySet<string>,
@@ -131,9 +109,8 @@ function toWatchFile(input: string): string {
 }
 
 function collectManifest(
-  outputs: Record<string, { entryPoint?: string; cssBundle?: string }>,
-  logicalUrls: ReadonlyMap<string, string>,
-  cssBundleUrls: ReadonlyMap<string, string>
+  outputs: Record<string, { entryPoint?: string }>,
+  logicalUrls: ReadonlyMap<string, string>
 ): AssetManifest {
   const manifest: AssetManifest = {}
 
@@ -150,12 +127,6 @@ function collectManifest(
 
     if (logicalUrl && matchesOutput) {
       manifest[logicalUrl] = toStaticUrl(outputPath)
-    }
-
-    const cssLogicalUrl = cssBundleUrls.get(entryPath)
-
-    if (cssLogicalUrl && meta.cssBundle) {
-      manifest[cssLogicalUrl] = toStaticUrl(meta.cssBundle)
     }
   }
 
@@ -178,20 +149,13 @@ export async function buildClientAssets(
   const manifestPath = resolve(staticDir, '..', 'manifest.json')
   const graph = await discoverViewAssetGraph(viewsRoot)
   const virtualEntries: VirtualEntry[] = []
-  const browserFiles = new Set<string>(graph.root.scripts)
+  const browserFiles = new Set<string>()
   const rootJsEntry = resolve(viewsRoot, 'client.js')
 
   virtualEntries.push({
     path: rootJsEntry,
     logicalUrl: '/static/client.js',
-    cssBundleUrl: graph.root.stylesheets.length
-      ? '/static/@Root/style.css'
-      : undefined,
-    contents: buildRootEntrySource(
-      rootJsEntry,
-      [defaultClientEntry],
-      graph.root.stylesheets
-    )
+    contents: `import ${JSON.stringify(toImportSpecifier(rootJsEntry, defaultClientEntry))}\n`
   })
 
   for (const route of graph.routes) {
@@ -220,11 +184,6 @@ export async function buildClientAssets(
   )
   const logicalUrls = new Map(
     virtualEntries.map((entry) => [entry.path, entry.logicalUrl])
-  )
-  const cssBundleUrls = new Map(
-    virtualEntries
-      .filter((entry) => entry.cssBundleUrl)
-      .map((entry) => [entry.path, entry.cssBundleUrl!])
   )
 
   rmSync(staticDir, { recursive: true, force: true })
@@ -259,8 +218,7 @@ export async function buildClientAssets(
 
   const manifest = collectManifest(
     result.metafile?.outputs ?? {},
-    logicalUrls,
-    cssBundleUrls
+    logicalUrls
   )
   const manifestValues = new Set(Object.values(manifest))
 

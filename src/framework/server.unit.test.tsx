@@ -9,27 +9,40 @@ import { expect, mock, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 
-import type { DocumentEntry, ViewEntry } from './jsx.ts'
+import { Head } from './ui/Head.tsx'
 
-const testDocument: DocumentEntry = {
-  render: ({ children, locale }) => (
-    <html lang={locale}>
-      <head>
-        <title>test</title>
-      </head>
-      <body>
-        <main id='main'>{children}</main>
-      </body>
-    </html>
-  ),
-  stylesheets: ['/static/@Root/style.css'],
-  scripts: ['/static/client.js']
-}
+import type { ViewEntry } from './jsx.ts'
 
 const homeView: ViewEntry = {
   render: () => <h1>welcome</h1>,
   stylesheets: ['/static/Home/style.css'],
-  scripts: ['/static/Home/browser.js']
+  scripts: []
+}
+
+const customHeadView: ViewEntry = {
+  render: () => (
+    <>
+      <Head>
+        <title>custom page</title>
+        <link
+          rel='icon'
+          href='/public/custom.svg'
+        />
+        <link
+          id='theme-stylesheet'
+          rel='stylesheet'
+          href='/public/themes/espresso.css'
+        />
+        <meta
+          name='description'
+          content='custom description'
+        />
+      </Head>
+      <h1>custom</h1>
+    </>
+  ),
+  stylesheets: ['/static/Custom/style.css'],
+  scripts: []
 }
 
 const notFoundView: ViewEntry = {
@@ -44,13 +57,14 @@ const notFoundView: ViewEntry = {
 
 const mockViews = {
   '/': homeView,
+  '/custom': customHeadView,
   '/items': homeView,
   '/items/': homeView,
   '/*': notFoundView
 }
 
 await mock.module('virtual:views', () => ({
-  document: testDocument,
+  clientScripts: ['/static/client.js'],
   views: mockViews
 }))
 
@@ -70,19 +84,47 @@ test('renders routed views with document and view assets', async () => {
   )
   const body = html.slice(html.indexOf('<body>'))
 
+  expect(html.startsWith('<!doctype html>')).toBe(true)
   expect(head).toContain('<meta charSet="utf-8">')
   expect(head).toContain(
     '<meta name="viewport" content="width=device-width, initial-scale=1">'
   )
-  expect(head).toContain('href="/static/@Root/style.css"')
+  expect(head).toContain('<title>dforum</title>')
+  expect(head).toContain(
+    '<link rel="icon" type="image/svg+xml" href="/public/favicon.svg">'
+  )
+  expect(head).toContain('href="/static/Home/style.css"')
   expect(head).toContain('src="/static/client.js"')
-  expect(body).not.toContain('href="/static/@Root/style.css"')
+  expect(head).not.toContain('browser.js')
   expect(body).not.toContain('src="/static/client.js"')
-  expect(html).toContain('href="/static/Home/style.css"')
-  expect(html).toContain('src="/static/Home/browser.js"')
-  expect(html).toContain('<h1>welcome</h1>')
+  expect(body).toContain('<h1>welcome</h1>')
   expect(response.headers.get('link')).toBeNull()
   expect(routes['/items/']).toBe(routes['/items'])
+})
+
+test('overrides default Document title/favicon and hoists Head stylesheets before view CSS', async () => {
+  const response = await routes['/custom'](
+    new Request('http://localhost/custom')
+  )
+  const html = await response.text()
+  const head = html.slice(
+    html.indexOf('<head>'),
+    html.indexOf('</head>')
+  )
+
+  expect(head).toContain('<title>custom page</title>')
+  expect(head).not.toContain('<title>dforum</title>')
+  expect(head).toContain('href="/public/custom.svg"')
+  expect(head).not.toContain('href="/public/favicon.svg"')
+  expect(head).toContain(
+    '<meta name="description" content="custom description">'
+  )
+
+  const themeIndex = head.indexOf('href="/public/themes/espresso.css"')
+  const viewCssIndex = head.indexOf('href="/static/Custom/style.css"')
+
+  expect(themeIndex).toBeGreaterThan(-1)
+  expect(viewCssIndex).toBeGreaterThan(themeIndex)
 })
 
 test('renders the catch-all view with status set through context', async () => {

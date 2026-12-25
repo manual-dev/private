@@ -65,21 +65,13 @@ export interface RouteAssetEntry extends ViewAssetFiles {
 }
 
 export interface ViewAssetGraph {
-  rootFile: string
-  root: ViewAssetFiles
   routes: RouteAssetEntry[]
 }
 
 export async function collectViewAssetFiles(
   entryFile: string,
-  root: string,
-  exclude: {
-    stylesheets?: ReadonlySet<string>
-    scripts?: ReadonlySet<string>
-  } = {}
+  root: string
 ): Promise<ViewAssetFiles> {
-  const excludeStylesheets = exclude.stylesheets ?? new Set<string>()
-  const excludeScripts = exclude.scripts ?? new Set<string>()
   const stylesheets = new Set<string>()
   const scripts = new Set<string>()
   const visited = new Set<string>()
@@ -109,11 +101,11 @@ export async function collectViewAssetFiles(
       Bun.file(file).text()
     ])
 
-    if (hasCss && !excludeStylesheets.has(cssFile)) {
+    if (hasCss) {
       stylesheets.add(cssFile)
     }
 
-    if (hasJs && !excludeScripts.has(jsFile)) {
+    if (hasJs) {
       scripts.add(jsFile)
     }
 
@@ -141,14 +133,6 @@ export async function discoverViewAssetGraph(
   viewsDir = defaultViewsDir
 ): Promise<ViewAssetGraph> {
   const root = path.resolve(viewsDir)
-  const rootFile = path.join(root, '@Root/index.tsx')
-  const rootAssets = (await Bun.file(rootFile).exists())
-    ? await collectViewAssetFiles(rootFile, root)
-    : { stylesheets: [], scripts: [] }
-  const exclude = {
-    stylesheets: new Set(rootAssets.stylesheets),
-    scripts: new Set(rootAssets.scripts)
-  }
   const files = [
     ...new Bun.Glob('**/index.tsx').scanSync(root)
   ].sort()
@@ -168,7 +152,7 @@ export async function discoverViewAssetGraph(
       continue
     }
 
-    const assets = await collectViewAssetFiles(file, root, exclude)
+    const assets = await collectViewAssetFiles(file, root)
 
     routes.push({
       rel,
@@ -179,7 +163,7 @@ export async function discoverViewAssetGraph(
     })
   }
 
-  return { rootFile, root: rootAssets, routes }
+  return { routes }
 }
 
 export async function buildViewsModule(
@@ -187,9 +171,7 @@ export async function buildViewsModule(
   manifest: AssetManifest = {}
 ): Promise<string> {
   const graph = await discoverViewAssetGraph(viewsDir)
-  const imports = [
-    `import Document from ${JSON.stringify(graph.rootFile)}`
-  ]
+  const imports: string[] = []
   const entries: string[] = []
   const seen = new Map<string, string>()
   let count = 0
@@ -218,13 +200,10 @@ export async function buildViewsModule(
     }
   }
 
-  const rootStylesheets = graph.root.stylesheets.length
-    ? [resolveAssetUrl('/static/@Root/style.css', manifest)]
-    : []
-  const rootScripts = [resolveAssetUrl('/static/client.js', manifest)]
-  const documentLiteral = `{ render: Document, stylesheets: ${JSON.stringify(rootStylesheets)}, scripts: ${JSON.stringify(rootScripts)} }`
+  const clientScripts = [resolveAssetUrl('/static/client.js', manifest)]
+  const importBlock = imports.length ? `${imports.join('\n')}\n\n` : ''
 
-  return `${imports.join('\n')}\n\nexport const document = ${documentLiteral}\nexport const views = {\n${entries.join(',\n')}\n}\n`
+  return `${importBlock}export const clientScripts = ${JSON.stringify(clientScripts)}\nexport const views = {\n${entries.join(',\n')}\n}\n`
 }
 
 export const viewsPlugin: Bun.BunPlugin = {

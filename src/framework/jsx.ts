@@ -2,24 +2,8 @@ export interface ViewComponent<P = Record<string, unknown>> {
   (props?: P): unknown
 }
 
-export interface DocumentProps {
-  children: unknown
-  locale: string
-  locales: string[]
-}
-
-export interface DocumentComponent {
-  (props: DocumentProps): unknown
-}
-
 export interface ViewEntry {
   render: ViewComponent
-  stylesheets: readonly string[]
-  scripts: readonly string[]
-}
-
-export interface DocumentEntry {
-  render: DocumentComponent
   stylesheets: readonly string[]
   scripts: readonly string[]
 }

@@ -1,5 +1,6 @@
 import * as css from './style.css'
 import { Icon } from '#ui'
+import Shell from '../Shell/index.tsx'
 import { Window } from '../Window/index.tsx'
 import * as browser from './browser.ts'
 import {
@@ -559,6 +560,7 @@ export function ForumView() {
   const unreadTotal = INITIAL_THREADS.filter((t) => t.unread).length
 
   return (
+    <Shell>
     <Window>
       <div
         class={css.root}
@@ -1694,6 +1696,7 @@ export function ForumView() {
         />
       </div>
     </Window>
+    </Shell>
   )
 }
 

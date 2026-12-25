@@ -1,95 +1,28 @@
 import { getContext } from '../context.ts'
-import { locales } from '../i18n.ts'
-import { renderToString } from '../jsx.ts'
+import { rawHtml, renderToString } from '../jsx.ts'
+import { Document } from '../ui/Document.tsx'
 
 import { constants } from 'node:http2'
-import { document } from 'virtual:views'
+import { clientScripts } from 'virtual:views'
 
 import type { ViewEntry } from '../jsx.ts'
 
-const headOpenPattern = /<head(?:\s[^>]*)?>/i
-const headClosePattern = /<\/head>/i
-const bodyOpenPattern = /<body(?:\s[^>]*)?>/i
-
-function injectDocumentParts(
-  html: string,
-  headStart: string,
-  headEnd: string,
-  sprite: string
-): string {
-  let output = html.replace(
-    headOpenPattern,
-    (match) => `${match}${headStart}`
-  )
-
-  if (headEnd) {
-    output = output.replace(
-      headClosePattern,
-      (match) => `${headEnd}${match}`
-    )
-  }
-
-  if (sprite) {
-    output = output.replace(
-      bodyOpenPattern,
-      (match) => `${match}${sprite}`
-    )
-  }
-
-  return output
-}
-
 export function viewHandler(view: ViewEntry): Response {
   const context = getContext()
-  const rendered = renderToString(
-    document.render({
-      locale: context.locale,
-      locales,
-      children: view.render()
-    })
-  )
-  const headStart = renderToString(
-    <>
-      <meta charSet='utf-8' />
-      {document.stylesheets.map((href) => (
-        <link
-          rel='stylesheet'
-          href={href}
-        />
-      ))}
-      {view.stylesheets.map((href) => (
-        <link
-          rel='stylesheet'
-          href={href}
-        />
-      ))}
-      {document.scripts.map((src) => (
-        <script
-          type='module'
-          src={src}
-        />
-      ))}
-      {view.scripts.map((src) => (
-        <script
-          type='module'
-          src={src}
-        />
-      ))}
-      <meta
-        name='viewport'
-        content='width=device-width, initial-scale=1'
-      />
-    </>
-  )
-  const headEnd = context.head?.join('') ?? ''
+  const body = renderToString(view.render())
   const sprite = context.icons?.size
     ? `<svg id="icon-sprite" hidden aria-hidden="true">${[...context.icons.values()].join('')}</svg>`
     : ''
-  const html = injectDocumentParts(
-    rendered,
-    headStart,
-    headEnd,
-    sprite
+  const html = renderToString(
+    <Document
+      locale={context.locale}
+      stylesheets={view.stylesheets}
+      scripts={[...clientScripts, ...view.scripts]}
+      head={context.head}
+      sprite={sprite}
+    >
+      {rawHtml(body)}
+    </Document>
   )
 
   context.headers.set('Vary', 'Cookie')

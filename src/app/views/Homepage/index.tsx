@@ -1,5 +1,6 @@
 export const route = '/'
 
+import Shell from '../Shell/index.tsx'
 import * as windowBrowser from '../Window/browser.ts'
 import { Window } from '../Window/index.tsx'
 import * as browser from './browser.ts'
@@ -519,7 +520,8 @@ export function HomeView() {
   )
 
   return (
-    <Window
+    <Shell>
+      <Window
       topbar={topbar}
       asideHead={asideHead}
       aside={aside}
@@ -846,7 +848,8 @@ export function HomeView() {
         onclick={browser.handleMemberCard}
         hidden
       />
-    </Window>
+      </Window>
+    </Shell>
   )
 }
 

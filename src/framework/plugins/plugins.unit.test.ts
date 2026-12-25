@@ -85,14 +85,8 @@ test('builds virtual:views with static assets, trailing-slash aliases, and dupli
   const root = mkdtempSync(path.join(tmpdir(), 'views-test-'))
 
   try {
-    mkdirSync(path.join(root, '@Root'), { recursive: true })
     mkdirSync(path.join(root, 'Items'), { recursive: true })
     mkdirSync(path.join(root, 'Button'), { recursive: true })
-    writeFileSync(
-      path.join(root, '@Root', 'index.tsx'),
-      'export default ({ children }) => children\n'
-    )
-    writeFileSync(path.join(root, '@Root', 'style.css'), 'body {}')
     writeFileSync(
       path.join(root, 'Button', 'index.tsx'),
       'export default () => <button />\n'
@@ -111,7 +105,7 @@ test('builds virtual:views with static assets, trailing-slash aliases, and dupli
     const code = await buildViewsModule(root)
 
     expect(code).toContain(
-      'export const document = { render: Document, stylesheets: ["/static/@Root/style.css"], scripts: ["/static/client.js"] }'
+      'export const clientScripts = ["/static/client.js"]'
     )
     expect(code).toContain(
       '"/items": { render: V0, stylesheets: ["/static/Items/style.css"], scripts: [] }'
@@ -121,13 +115,12 @@ test('builds virtual:views with static assets, trailing-slash aliases, and dupli
     )
 
     const hashedCode = await buildViewsModule(root, {
-      '/static/@Root/style.css': '/static/@Root/style-aaa11111.css',
       '/static/client.js': '/static/client-bbb22222.js',
       '/static/Items/style.css': '/static/Items/style-ccc33333.css'
     })
 
     expect(hashedCode).toContain(
-      'export const document = { render: Document, stylesheets: ["/static/@Root/style-aaa11111.css"], scripts: ["/static/client-bbb22222.js"] }'
+      'export const clientScripts = ["/static/client-bbb22222.js"]'
     )
     expect(hashedCode).toContain(
       '"/items": { render: V0, stylesheets: ["/static/Items/style-ccc33333.css"], scripts: [] }'
@@ -199,17 +192,8 @@ test('scopes view CSS as modules with matching hashes and single stylesheet emis
   const staticDir = path.join(root, 'dist', 'static')
 
   try {
-    mkdirSync(path.join(viewsDir, '@Root'), { recursive: true })
     mkdirSync(path.join(viewsDir, 'Card'), { recursive: true })
     mkdirSync(path.join(root, 'outside'), { recursive: true })
-    writeFileSync(
-      path.join(viewsDir, '@Root', 'index.tsx'),
-      'export default ({ children }) => children\n'
-    )
-    writeFileSync(
-      path.join(viewsDir, '@Root', 'style.css'),
-      ':root { color-scheme: light; }\n'
-    )
     writeFileSync(
       path.join(viewsDir, 'Card', 'index.tsx'),
       "export const route = '/card'\nexport default () => null\n"

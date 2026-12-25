@@ -1,5 +1,6 @@
 import * as css from './style.css'
 import { Icon } from '#ui'
+import Shell from '../Shell/index.tsx'
 import * as windowBrowser from '../Window/browser.ts'
 import * as browser from './browser.ts'
 import { Window } from '../Window/index.tsx'
@@ -573,6 +574,7 @@ export function WikiView() {
   )
 
   return (
+    <Shell>
     <div
       class={css.root}
       id='wiki'
@@ -1293,6 +1295,7 @@ export function WikiView() {
         hidden
       />
     </div>
+    </Shell>
   )
 }
 
