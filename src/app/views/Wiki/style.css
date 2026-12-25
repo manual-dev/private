@@ -905,7 +905,8 @@
 .reviewBox {
   padding: 14px 16px;
   border-radius: var(--r-ctrl);
-  border: 1px solid color-mix(in srgb, var(--warn) 32%, var(--line-hair));
+  border: 1px solid
+    color-mix(in srgb, var(--warn) 32%, var(--line-hair));
   background: var(--warn-soft);
   display: flex;
   flex-direction: column;
@@ -942,7 +943,8 @@
   gap: 12px;
   flex-wrap: wrap;
   padding-top: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--warn) 18%, transparent);
+  border-top: 1px solid
+    color-mix(in srgb, var(--warn) 18%, transparent);
 }
 
 .reviewTitle {
@@ -1115,7 +1117,8 @@
   padding: 12px 15px;
   margin-bottom: 24px;
   border-radius: var(--r-ctrl);
-  border: 1px solid color-mix(in srgb, var(--warn) 32%, var(--line-hair));
+  border: 1px solid
+    color-mix(in srgb, var(--warn) 32%, var(--line-hair));
   background: var(--warn-soft);
   font-size: 13px;
 }
@@ -1286,7 +1289,11 @@
   color: var(--accent);
   font-weight: 500;
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--accent) 38%,
+    transparent
+  );
   text-underline-offset: 3px;
 }
 
@@ -1297,7 +1304,11 @@
 .link.missing {
   color: var(--warn);
   text-decoration-style: dashed;
-  text-decoration-color: color-mix(in srgb, var(--warn) 60%, transparent);
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--warn) 60%,
+    transparent
+  );
 }
 
 .callout {
@@ -1875,7 +1886,9 @@
   stroke: var(--line-strong);
   stroke-width: 1.5;
   opacity: 0.55;
-  transition: opacity 160ms ease, stroke 160ms ease;
+  transition:
+    opacity 160ms ease,
+    stroke 160ms ease;
 }
 
 .gEdge.dim {
@@ -2041,7 +2054,11 @@
 }
 
 .palInputRow:focus-within {
-  border-bottom-color: color-mix(in srgb, var(--accent) 55%, var(--line-hair));
+  border-bottom-color: color-mix(
+    in srgb,
+    var(--accent) 55%,
+    var(--line-hair)
+  );
 }
 
 .palInputRow input {

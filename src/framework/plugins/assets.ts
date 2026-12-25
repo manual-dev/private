@@ -49,7 +49,6 @@ function buildCssEntrySource(
     .join('\n')
 }
 
-
 async function collectHandlerEntries(
   browserFiles: ReadonlySet<string>,
   viewsRoot: string
@@ -222,7 +221,9 @@ export async function buildClientAssets(
   )
   const manifestValues = new Set(Object.values(manifest))
 
-  for (const outputPath of Object.keys(result.metafile?.outputs ?? {})) {
+  for (const outputPath of Object.keys(
+    result.metafile?.outputs ?? {}
+  )) {
     const normalized = outputPath.replaceAll('\\', '/')
 
     if (
@@ -250,9 +251,7 @@ export async function buildClientAssets(
     ) {
       await import(
         file,
-        file.endsWith('.css')
-          ? undefined
-          : { with: { type: 'text' } }
+        file.endsWith('.css') ? undefined : { with: { type: 'text' } }
       )
     }
   }

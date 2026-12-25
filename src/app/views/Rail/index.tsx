@@ -168,6 +168,8 @@ function Badge({ value }: { value?: number | 'live' | boolean }) {
   )
 }
 
+import logoUrl from '/public/logo.png'
+
 export function Rail({
   activeApp = 'home',
   badges = {},
@@ -195,9 +197,13 @@ export function Rail({
           onfocus={browser.showTooltip}
           onblur={browser.hideTooltip}
         >
-          <span
+          {/* <span
             class={css.orb}
             aria-hidden='true'
+          /> */}
+          <Icon
+            size={18}
+            name='house'
           />
         </a>
 
