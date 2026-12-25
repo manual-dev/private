@@ -189,7 +189,7 @@ export async function buildClientAssets(
       : undefined,
     contents: buildRootEntrySource(
       rootJsEntry,
-      [defaultClientEntry, ...graph.root.scripts],
+      [defaultClientEntry],
       graph.root.stylesheets
     )
   })
