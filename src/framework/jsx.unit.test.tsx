@@ -1,5 +1,5 @@
 import { requests } from './context.ts'
-import { renderToString } from './jsx.ts'
+import { renderToString, setEventManifest } from './jsx.ts'
 import { Form, Head, Icon, Image } from './ui/index.ts'
 
 import { expect, test } from 'bun:test'
@@ -110,6 +110,7 @@ test('serializes browser.ts event handlers to data-on* attributes and rejects ot
   }
   handleClick.__eventHandler = 'Blog/handleClick'
 
+  setEventManifest({})
   expect(
     renderToString(
       <button
@@ -120,6 +121,26 @@ test('serializes browser.ts event handlers to data-on* attributes and rejects ot
       </button>
     )
   ).toBe('<button data-onclick="Blog/handleClick">save</button>')
+
+  setEventManifest({
+    'Blog/handleClick': '/static/Blog/__ev_handleClick-abc123.js'
+  })
+  try {
+    expect(
+      renderToString(<button onclick={handleClick}>save</button>)
+    ).toBe(
+      '<button data-onclick="/static/Blog/__ev_handleClick-abc123.js#handleClick">save</button>'
+    )
+    expect(
+      renderToString(
+        <button data-onclick='Blog/handleClick'>save</button>
+      )
+    ).toBe(
+      '<button data-onclick="/static/Blog/__ev_handleClick-abc123.js#handleClick">save</button>'
+    )
+  } finally {
+    setEventManifest({})
+  }
 
   expect(() =>
     renderToString(<button onclick={unregistered}>bad</button>)

@@ -199,9 +199,7 @@ export async function buildViewsModule(
     const stylesheets = entry.stylesheets.length
       ? [resolveAssetUrl(`/static/${entry.rel}/style.css`, manifest)]
       : []
-    const scripts = entry.scripts.length
-      ? [resolveAssetUrl(`/static/${entry.rel}/browser.js`, manifest)]
-      : []
+    const scripts: string[] = []
     const entryLiteral = `{ render: ${alias}, stylesheets: ${JSON.stringify(stylesheets)}, scripts: ${JSON.stringify(scripts)} }`
 
     imports.push(`import ${alias} from ${JSON.stringify(entry.file)}`)
@@ -232,20 +230,12 @@ export async function buildViewsModule(
 export const viewsPlugin: Bun.BunPlugin = {
   name: 'views',
   setup(build) {
-    build.onResolve({ filter: virtualViewsPattern }, () => ({
-      path: 'virtual:views',
-      namespace: 'virtual-views'
+    build.module('virtual:views', async () => ({
+      contents: await buildViewsModule(
+        defaultViewsDir,
+        await readAssetManifest()
+      ),
+      loader: 'js'
     }))
-
-    build.onLoad(
-      { filter: anyPathPattern, namespace: 'virtual-views' },
-      async () => ({
-        contents: await buildViewsModule(
-          defaultViewsDir,
-          await readAssetManifest()
-        ),
-        loader: 'js'
-      })
-    )
   }
 }

@@ -3,7 +3,7 @@ import {
   onCdp,
   pageUrl,
   waitFor
-} from '../../../framework/e2e.ts'
+} from '../../../../framework/e2e.ts'
 
 import { expect, test } from 'bun:test'
 

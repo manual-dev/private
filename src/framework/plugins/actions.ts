@@ -3,8 +3,6 @@ import { readViewRoute, relativeViewDir } from './shared.ts'
 import path from 'node:path'
 
 const apiFilePattern = /[\\/]api\.ts$/
-const virtualActionsPattern = /^virtual:actions$/
-const anyPathPattern = /.*/
 const trailingSlashes = /\/+$/u
 const defaultViewsDir = path.resolve(
   import.meta.dir,
@@ -100,32 +98,23 @@ export async function buildActionsModule(
 export const actionsPlugin: Bun.BunPlugin = {
   name: 'actions',
   setup(build) {
-    build.onResolve({ filter: virtualActionsPattern }, () => ({
-      path: 'virtual:actions',
-      namespace: 'virtual-actions'
+    build.module('virtual:actions', async () => ({
+      contents: await buildActionsModule(defaultViewsDir),
+      loader: 'js'
     }))
-
-    build.onLoad(
-      { filter: anyPathPattern, namespace: 'virtual-actions' },
-      async () => ({
-        contents: await buildActionsModule(defaultViewsDir),
-        loader: 'js'
-      })
-    )
 
     build.onLoad(
       { filter: apiFilePattern },
       async ({ path: file }) => {
         const dir = path.dirname(file)
 
+        const source = await Bun.file(file).text()
+
         if (!relativeViewDir(defaultViewsDir, dir)) {
-          return undefined
+          return { contents: source, loader: 'ts' }
         }
 
-        const [source, route] = await Promise.all([
-          Bun.file(file).text(),
-          readViewRoute(path.join(dir, 'index.tsx'))
-        ])
+        const route = await readViewRoute(path.join(dir, 'index.tsx'))
 
         return {
           contents: attachActionUrls(source, scopeFor(dir, route)),

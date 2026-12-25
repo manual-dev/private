@@ -40,6 +40,29 @@ export interface EventHandlerFunction<E = Event> {
 
 const html = Symbol.for('dforum.html')
 const eventAttrPattern = /^on[a-z]+$/i
+const dataEventAttrPattern = /^data-on[a-z]+$/i
+let eventManifest: Readonly<Record<string, string>> = {}
+
+export function setEventManifest(
+  manifest: Readonly<Record<string, string>>
+): void {
+  eventManifest = manifest
+}
+
+function resolveEventAttr(handler: string): string {
+  const chunkUrl = eventManifest[handler]
+
+  if (!chunkUrl) {
+    return handler
+  }
+
+  const slashIndex = handler.lastIndexOf('/')
+  const exportName =
+    slashIndex === -1 ? handler : handler.slice(slashIndex + 1)
+
+  return `${chunkUrl}#${exportName}`
+}
+
 const voidElements = new Set([
   'area',
   'base',
@@ -146,7 +169,12 @@ export function jsx(
         )
       }
 
-      attributes += ` data-${name.toLowerCase()}="${Bun.escapeHTML(handler)}"`
+      attributes += ` data-${name.toLowerCase()}="${Bun.escapeHTML(resolveEventAttr(handler))}"`
+      continue
+    }
+
+    if (dataEventAttrPattern.test(name) && typeof value === 'string') {
+      attributes += ` ${name.toLowerCase()}="${Bun.escapeHTML(resolveEventAttr(value))}"`
       continue
     }
 

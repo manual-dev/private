@@ -5,7 +5,7 @@ export const publicPlugin: Bun.BunPlugin = {
   name: 'public',
   setup(build) {
     build.onResolve({ filter: publicPathPattern }, (args) =>
-      args.kind === 'url-token'
+      args.kind === 'url-token' || args.importer.endsWith('.css')
         ? { path: args.path, external: true }
         : { path: args.path, namespace: 'public' }
     )

@@ -114,24 +114,23 @@ test('builds virtual:views with static assets, trailing-slash aliases, and dupli
       'export const document = { render: Document, stylesheets: ["/static/@Root/style.css"], scripts: ["/static/client.js"] }'
     )
     expect(code).toContain(
-      '"/items": { render: V0, stylesheets: ["/static/Items/style.css"], scripts: ["/static/Items/browser.js"] }'
+      '"/items": { render: V0, stylesheets: ["/static/Items/style.css"], scripts: [] }'
     )
     expect(code).toContain(
-      '"/items/": { render: V0, stylesheets: ["/static/Items/style.css"], scripts: ["/static/Items/browser.js"] }'
+      '"/items/": { render: V0, stylesheets: ["/static/Items/style.css"], scripts: [] }'
     )
 
     const hashedCode = await buildViewsModule(root, {
       '/static/@Root/style.css': '/static/@Root/style-aaa11111.css',
       '/static/client.js': '/static/client-bbb22222.js',
-      '/static/Items/style.css': '/static/Items/style-ccc33333.css',
-      '/static/Items/browser.js': '/static/Items/browser-eee55555.js'
+      '/static/Items/style.css': '/static/Items/style-ccc33333.css'
     })
 
     expect(hashedCode).toContain(
       'export const document = { render: Document, stylesheets: ["/static/@Root/style-aaa11111.css"], scripts: ["/static/client-bbb22222.js"] }'
     )
     expect(hashedCode).toContain(
-      '"/items": { render: V0, stylesheets: ["/static/Items/style-ccc33333.css"], scripts: ["/static/Items/browser-eee55555.js"] }'
+      '"/items": { render: V0, stylesheets: ["/static/Items/style-ccc33333.css"], scripts: [] }'
     )
 
     mkdirSync(path.join(root, 'Dup'), { recursive: true })
@@ -234,10 +233,13 @@ test('scopes view CSS as modules with matching hashes and single stylesheet emis
     )
     const manifest = await buildClientAssets(viewsDir, staticDir)
     const cssUrl = manifest['/static/Card/style.css']
-    const jsUrl = manifest['/static/Card/browser.js']
+    const jsUrl = manifest['Card/getClass']
 
     expect(cssUrl).toMatch(/^\/static\/Card\/bundle-[a-z0-9]+\.css$/)
-    expect(jsUrl).toMatch(/^\/static\/Card\/bundle-[a-z0-9]+\.js$/)
+    expect(jsUrl).toMatch(
+      /^\/static\/Card\/__ev_getClass-[a-z0-9]+\.js$/
+    )
+    expect(manifest['/static/Card/browser.js']).toBeUndefined()
 
     const cssOut = await Bun.file(
       path.join(root, 'dist', cssUrl)

@@ -1,4 +1,5 @@
 import { createCssPlugin } from './css.ts'
+import { eventHandlerNames } from './events.ts'
 import { publicPlugin } from './public.ts'
 import { relativeViewDir } from './shared.ts'
 import { discoverViewAssetGraph } from './views.ts'
@@ -14,10 +15,16 @@ const defaultViewsDir = resolve(rootDir, 'src/app/views')
 const defaultStaticDir = resolve(rootDir, 'dist/static')
 const defaultManifestPath = resolve(rootDir, 'dist/manifest.json')
 const defaultClientEntry = resolve(frameworkDir, 'client/client.ts')
-const defaultEventsClient = resolve(frameworkDir, 'client/events.ts')
 const watchFilePattern = /\.(?:css|ts|tsx|js|jsx|mjs)$/
 const cssModulePrefix = 'css-module:'
 const cssModuleSuffix = '.module.css'
+
+interface VirtualEntry {
+  path: string
+  logicalUrl: string
+  cssBundleUrl?: string
+  contents: string
+}
 
 function toImportSpecifier(
   fromFile: string,
@@ -43,14 +50,12 @@ function buildCssEntrySource(
     .join('\n')
 }
 
-function buildJsEntrySource(
+function buildRootEntrySource(
   entryPath: string,
   scripts: string[],
-  stylesheets: string[],
-  viewsRoot: string
+  stylesheets: string[]
 ): string {
   const lines: string[] = []
-  let hasBrowserModules = false
 
   for (const file of stylesheets) {
     lines.push(
@@ -58,30 +63,50 @@ function buildJsEntrySource(
     )
   }
 
-  for (const [index, file] of scripts.entries()) {
-    const scope = relativeViewDir(viewsRoot, dirname(file))
-    const specifier = JSON.stringify(
-      toImportSpecifier(entryPath, file)
-    )
-
-    if (scope && file.endsWith('browser.ts')) {
-      hasBrowserModules = true
-      lines.push(`import * as m${index} from ${specifier}`)
-      lines.push(
-        `registerHandlers(${JSON.stringify(scope)}, m${index})`
-      )
-    } else {
-      lines.push(`import ${specifier}`)
-    }
-  }
-
-  if (hasBrowserModules) {
-    lines.unshift(
-      `import { registerHandlers } from ${JSON.stringify(toImportSpecifier(entryPath, defaultEventsClient))}`
+  for (const file of scripts) {
+    lines.push(
+      `import ${JSON.stringify(toImportSpecifier(entryPath, file))}`
     )
   }
 
   return lines.join('\n')
+}
+
+async function collectHandlerEntries(
+  browserFiles: ReadonlySet<string>,
+  viewsRoot: string
+): Promise<VirtualEntry[]> {
+  const entries: VirtualEntry[] = []
+
+  for (const file of browserFiles) {
+    if (!file.endsWith('browser.ts')) {
+      continue
+    }
+
+    const scope = relativeViewDir(viewsRoot, dirname(file))
+
+    if (!scope) {
+      continue
+    }
+
+    const source = await Bun.file(file).text()
+    const names = eventHandlerNames(source)
+
+    for (const name of names) {
+      const entryPath = resolve(viewsRoot, scope, `__ev_${name}.ts`)
+      const specifier = JSON.stringify(
+        toImportSpecifier(entryPath, file)
+      )
+
+      entries.push({
+        path: entryPath,
+        logicalUrl: `${scope}/${name}`,
+        contents: `export { ${name} } from ${specifier}\n`
+      })
+    }
+  }
+
+  return entries
 }
 
 function toStaticUrl(outputPath: string): string {
@@ -119,12 +144,11 @@ function collectManifest(
 
     const entryPath = resolve(meta.entryPoint)
     const logicalUrl = logicalUrls.get(entryPath)
+    const matchesOutput = logicalUrl?.endsWith('.css')
+      ? outputPath.endsWith('.css')
+      : outputPath.endsWith('.js')
 
-    if (
-      logicalUrl &&
-      ((logicalUrl.endsWith('.js') && outputPath.endsWith('.js')) ||
-        (logicalUrl.endsWith('.css') && outputPath.endsWith('.css')))
-    ) {
+    if (logicalUrl && matchesOutput) {
       manifest[logicalUrl] = toStaticUrl(outputPath)
     }
 
@@ -153,13 +177,8 @@ export async function buildClientAssets(
   const viewsRoot = resolve(viewsDir)
   const manifestPath = resolve(staticDir, '..', 'manifest.json')
   const graph = await discoverViewAssetGraph(viewsRoot)
-  const virtualEntries: Array<{
-    path: string
-    logicalUrl: string
-    cssBundleUrl?: string
-    contents: string
-  }> = []
-
+  const virtualEntries: VirtualEntry[] = []
+  const browserFiles = new Set<string>(graph.root.scripts)
   const rootJsEntry = resolve(viewsRoot, 'client.js')
 
   virtualEntries.push({
@@ -168,32 +187,19 @@ export async function buildClientAssets(
     cssBundleUrl: graph.root.stylesheets.length
       ? '/static/@Root/style.css'
       : undefined,
-    contents: buildJsEntrySource(
+    contents: buildRootEntrySource(
       rootJsEntry,
       [defaultClientEntry, ...graph.root.scripts],
-      graph.root.stylesheets,
-      viewsRoot
+      graph.root.stylesheets
     )
   })
 
   for (const route of graph.routes) {
-    if (route.scripts.length) {
-      const entry = resolve(viewsRoot, route.rel, 'bundle.js')
+    for (const script of route.scripts) {
+      browserFiles.add(script)
+    }
 
-      virtualEntries.push({
-        path: entry,
-        logicalUrl: `/static/${route.rel}/browser.js`,
-        cssBundleUrl: route.stylesheets.length
-          ? `/static/${route.rel}/style.css`
-          : undefined,
-        contents: buildJsEntrySource(
-          entry,
-          route.scripts,
-          route.stylesheets,
-          viewsRoot
-        )
-      })
-    } else if (route.stylesheets.length) {
+    if (route.stylesheets.length) {
       const entry = resolve(viewsRoot, route.rel, 'bundle.css')
 
       virtualEntries.push({
@@ -203,6 +209,10 @@ export async function buildClientAssets(
       })
     }
   }
+
+  virtualEntries.push(
+    ...(await collectHandlerEntries(browserFiles, viewsRoot))
+  )
 
   const entrypoints = virtualEntries.map((entry) => entry.path)
   const files = Object.fromEntries(
@@ -252,6 +262,19 @@ export async function buildClientAssets(
     logicalUrls,
     cssBundleUrls
   )
+  const manifestValues = new Set(Object.values(manifest))
+
+  for (const outputPath of Object.keys(result.metafile?.outputs ?? {})) {
+    const normalized = outputPath.replaceAll('\\', '/')
+
+    if (
+      normalized.endsWith('.css') &&
+      normalized.includes('/__ev_') &&
+      !manifestValues.has(toStaticUrl(outputPath))
+    ) {
+      rmSync(resolve(staticDir, outputPath), { force: true })
+    }
+  }
 
   await Bun.write(
     manifestPath,

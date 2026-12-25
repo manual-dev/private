@@ -1,80 +1,143 @@
 type EventHandler = (event: Event) => unknown
 
-const eventNames = [
-  'onclick',
-  'ondblclick',
-  'oninput',
-  'onchange',
-  'onsubmit',
-  'onkeydown',
-  'onkeyup',
-  'onkeypress',
-  'onfocus',
-  'onblur',
-  'onpointerdown',
-  'onpointerup',
-  'onpointermove',
-  'onpointerover',
-  'onpointerout',
-  'onpointerenter',
-  'onpointerleave',
-  'onmousedown',
-  'onmouseup',
-  'onmousemove',
-  'onmouseover',
-  'onmouseout',
-  'onmouseenter',
-  'onmouseleave',
-  'ontoggle',
-  'onscroll',
-  'onscrollend',
-  'onwheel',
-  'oncontextmenu',
-  'ondragstart',
-  'ondragover',
-  'ondragleave',
-  'ondrop',
-  'ondragend',
-  'onanimationend',
-  'ontransitionend',
-  'onerror',
-  'onload'
+const bubblingEvents = [
+  'click',
+  'dblclick',
+  'input',
+  'change',
+  'submit',
+  'keydown',
+  'keyup',
+  'keypress',
+  'pointerdown',
+  'pointerup',
+  'pointermove',
+  'pointerover',
+  'pointerout',
+  'mousedown',
+  'mouseup',
+  'mousemove',
+  'mouseover',
+  'mouseout',
+  'wheel',
+  'contextmenu',
+  'dragstart',
+  'dragover',
+  'dragleave',
+  'drop',
+  'dragend',
+  'animationend',
+  'transitionend'
 ]
 
-const wiredSelector = eventNames
-  .map((name) => `[data-${name}]`)
-  .join(',')
-const handlers = new Map<string, EventHandler>()
+const captureEvents = [
+  'focus',
+  'blur',
+  'load',
+  'error',
+  'scroll',
+  'scrollend',
+  'toggle',
+  'pointerenter',
+  'pointerleave'
+]
 
-export function wireEvents(root: ParentNode = document): void {
-  for (const element of root.querySelectorAll<HTMLElement>(
-    wiredSelector
-  )) {
-    for (const attr of element.attributes) {
-      if (!attr.name.startsWith('data-on')) {
-        continue
-      }
+const exactTargetEvents = new Set(['pointerenter', 'pointerleave'])
 
-      const handler = handlers.get(attr.value)
+let initialized = false
 
-      if (handler) {
-        ;(element as unknown as Record<string, unknown>)[
-          attr.name.slice(5)
-        ] = handler
-      }
-    }
+function parseHandlerRef(
+  value: string
+): { chunkUrl: string; exportName: string } | undefined {
+  const hashIndex = value.lastIndexOf('#')
+
+  if (hashIndex <= 0 || hashIndex === value.length - 1) {
+    return undefined
+  }
+
+  return {
+    chunkUrl: value.slice(0, hashIndex),
+    exportName: value.slice(hashIndex + 1)
   }
 }
 
-export function registerHandlers(
-  scope: string,
-  exports: Record<string, unknown>
-): void {
-  for (const [name, value] of Object.entries(exports)) {
-    if (name !== 'default' && typeof value === 'function') {
-      handlers.set(`${scope}/${name}`, value as EventHandler)
-    }
+async function dispatchDelegatedEvent(
+  eventName: string,
+  event: Event
+): Promise<void> {
+  const rawTarget = event.target
+
+  if (!(rawTarget instanceof Element)) {
+    return
   }
 
-  wireEvents(document)
+  const attr = `data-on${eventName}`
+  const matched = rawTarget.closest(`[${attr}]`)
+
+  if (!matched) {
+    return
+  }
+
+  if (exactTargetEvents.has(eventName) && rawTarget !== matched) {
+    return
+  }
+
+  const value = matched.getAttribute(attr)
+
+  if (!value) {
+    return
+  }
+
+  const ref = parseHandlerRef(value)
+
+  if (!ref) {
+    return
+  }
+
+  const mod = (await import(ref.chunkUrl)) as Record<string, unknown>
+  const handler = mod[ref.exportName]
+
+  if (typeof handler !== 'function') {
+    return
+  }
+
+  // WHY: Native event.currentTarget resets to null after the synchronous dispatch phase ends.
+  Object.defineProperty(event, 'currentTarget', {
+    value: matched,
+    configurable: true
+  })
+
+  try {
+    await (handler as EventHandler)(event)
+  } finally {
+    Reflect.deleteProperty(event, 'currentTarget')
+  }
 }
+
+function attachListener(eventName: string, capture: boolean): void {
+  document.addEventListener(
+    eventName,
+    (event) => {
+      void dispatchDelegatedEvent(eventName, event)
+    },
+    capture ? { capture: true } : undefined
+  )
+}
+
+export function initEventDelegation(): void {
+  if (initialized || typeof document === 'undefined') {
+    return
+  }
+
+  initialized = true
+
+  for (const eventName of bubblingEvents) {
+    attachListener(eventName, false)
+  }
+
+  for (const eventName of captureEvents) {
+    attachListener(eventName, true)
+  }
+}
+
+initEventDelegation()

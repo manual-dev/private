@@ -1,4 +1,4 @@
-import { createView, pageUrl } from '../../../../framework/e2e.ts'
+import { createView, pageUrl } from '../../../../../framework/e2e.ts'
 
 import { expect, test } from 'bun:test'
 

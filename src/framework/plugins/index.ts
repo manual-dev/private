@@ -1,11 +1,12 @@
 import { actionsPlugin } from './actions.ts'
-import { buildClientAssets } from './assets.ts'
+import { buildClientAssets, readAssetManifest } from './assets.ts'
 import { cssPlugin } from './css.ts'
 import { eventsPlugin } from './events.ts'
 import { i18nPlugin } from './i18n.ts'
 import { runMigrations } from './migrations.ts'
 import { publicPlugin } from './public.ts'
 import { viewsPlugin } from './views.ts'
+import { setEventManifest } from '../jsx.ts'
 
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -42,5 +43,11 @@ if (
   !existsSync(staticDir) ||
   !existsSync(manifestPath)
 ) {
-  await buildClientAssets(viewsDir, staticDir)
+  const manifest = await buildClientAssets(viewsDir, staticDir)
+
+  if (isServerEntry) {
+    setEventManifest(manifest)
+  }
+} else if (isServerEntry) {
+  setEventManifest(await readAssetManifest(manifestPath))
 }
