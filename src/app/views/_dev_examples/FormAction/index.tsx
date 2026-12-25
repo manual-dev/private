@@ -14,17 +14,14 @@ export default () => {
   return (
     <main class={css.page}>
       <header class={css.header}>
-        <h1>formaction demo</h1>
+        <h1>button action demo</h1>
         <p>
-          One <code>&lt;form method="post"&gt;</code> drives every action button
-          via native <code>formaction</code>.
+          Standalone <code>&lt;button action=&#123;fn&#125; data=&#123;...&#125;&gt;</code> elements
+          backed by a single hidden <code>#__ghost</code> form.
         </p>
       </header>
 
-      <form
-        method='post'
-        class={css.feed}
-      >
+      <div class={css.feed}>
         {posts.map((post) => (
           <article
             id={`post-${post.id}`}
@@ -37,30 +34,24 @@ export default () => {
             <p class={css.body}>{post.body}</p>
             <div class={css.actions}>
               <button
-                type='submit'
-                name='id'
-                value={post.id}
-                formaction={toggleLike}
+                action={toggleLike}
+                data={{ id: post.id }}
                 class={css.action}
                 aria-pressed={post.liked ? 'true' : 'false'}
               >
                 {post.liked ? 'Liked' : 'Like'} ({post.likes})
               </button>
               <button
-                type='submit'
-                name='id'
-                value={post.id}
-                formaction={toggleRepost}
+                action={toggleRepost}
+                data={{ id: post.id }}
                 class={css.action}
                 aria-pressed={post.reposted ? 'true' : 'false'}
               >
                 {post.reposted ? 'Reposted' : 'Repost'} ({post.reposts})
               </button>
               <button
-                type='submit'
-                name='id'
-                value={post.id}
-                formaction={toggleBookmark}
+                action={toggleBookmark}
+                data={{ id: post.id }}
                 class={css.action}
                 aria-pressed={post.bookmarked ? 'true' : 'false'}
               >
@@ -69,7 +60,7 @@ export default () => {
             </div>
           </article>
         ))}
-      </form>
+      </div>
     </main>
   )
 }

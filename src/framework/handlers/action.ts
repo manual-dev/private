@@ -35,8 +35,37 @@ export async function actionHandler(): Promise<Response> {
   setCsrfCookie(context)
 
   const form = await request.formData()
+  const rawData = form.get('__data')
+  let data: Record<string, unknown>
+
+  if (typeof rawData === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(rawData)
+
+      if (
+        parsed === null ||
+        typeof parsed !== 'object' ||
+        Array.isArray(parsed)
+      ) {
+        return new Response(null, {
+          status: constants.HTTP_STATUS_BAD_REQUEST,
+          headers
+        })
+      }
+
+      data = parsed as Record<string, unknown>
+    } catch {
+      return new Response(null, {
+        status: constants.HTTP_STATUS_BAD_REQUEST,
+        headers
+      })
+    }
+  } else {
+    data = form.toJSON()
+  }
+
   const isAppNav = request.headers.get('app-navigation') === '1'
-  const result = await action({ data: form.toJSON() })
+  const result = await action({ data })
 
   if (result instanceof Response) {
     for (const cookie of headers.getSetCookie()) {

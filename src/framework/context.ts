@@ -14,6 +14,7 @@ export interface RequestContext {
   headers: Headers
   ui: UiCookieState
   csrfToken?: string
+  hasGhostForm?: boolean
   headString?: string
   icons?: Map<string, string>
 }

@@ -11,7 +11,7 @@ export interface ViewEntry {
 }
 
 export interface ActionContext {
-  data: Record<string, FormDataEntryValue | FormDataEntryValue[]>
+  data: Record<string, unknown>
 }
 
 export interface ActionFunction {
@@ -27,6 +27,7 @@ export interface EventHandlerFunction<E = Event> {
 const html = Symbol.for('dforum.html')
 const eventAttrPattern = /^on[a-z]+$/i
 const dataEventAttrPattern = /^data-on[a-z]+$/i
+const ghostButtonPattern = /<button\b[^>]*\bform="__ghost"/i
 let eventManifest: Readonly<Record<string, string>> = {}
 
 export function setEventManifest(
@@ -131,9 +132,66 @@ export function jsx(
   }
 
   let attributes = ''
+  const isGhostActionButton =
+    type === 'button' &&
+    properties.action != null &&
+    properties.action !== false
+
+  if (isGhostActionButton) {
+    const actionFn = properties.action
+    const registered =
+      typeof actionFn === 'function'
+        ? (actionFn as ActionFunction).__actionUrl
+        : undefined
+
+    if (typeof actionFn !== 'function' || !registered) {
+      const label =
+        typeof actionFn === 'function'
+          ? actionFn.name || '(anonymous)'
+          : String(actionFn)
+
+      throw new TypeError(
+        `<button action={${label}}> must be a function exported from a colocated api.ts file.`
+      )
+    }
+
+    const context = getContext()
+
+    context.hasGhostForm = true
+    setCsrfCookie(context)
+
+    attributes += ` type="submit" form="__ghost" formaction="${Bun.escapeHTML(registered)}"`
+
+    if (properties.data !== undefined && properties.data !== null) {
+      if (
+        typeof properties.data !== 'object' ||
+        Array.isArray(properties.data)
+      ) {
+        throw new TypeError(
+          '<button data={...}> must be a plain object.'
+        )
+      }
+
+      attributes += ` name="__data" value="${Bun.escapeHTML(JSON.stringify(properties.data))}"`
+    }
+  }
 
   for (const name in properties) {
     if (name === 'children' || name === 'key' || name === 'ref') {
+      continue
+    }
+
+    if (
+      isGhostActionButton &&
+      (name === 'action' ||
+        name === 'data' ||
+        name === 'type' ||
+        name === 'form' ||
+        name === 'formaction' ||
+        name === 'formAction' ||
+        (properties.data != null &&
+          (name === 'name' || name === 'value')))
+    ) {
       continue
     }
 
@@ -197,11 +255,19 @@ export function jsx(
 
   const openingTag = `<${type}${attributes}>`
 
-  return {
-    [html]: voidElements.has(type)
-      ? openingTag
-      : `${openingTag}${renderChildren(properties.children)}</${type}>`
+  if (voidElements.has(type)) {
+    return { [html]: openingTag }
   }
+
+  const childrenHtml = renderChildren(properties.children)
+
+  if (type === 'form' && ghostButtonPattern.test(childrenHtml)) {
+    throw new Error(
+      '<button action={...}> cannot be rendered inside a <form>.'
+    )
+  }
+
+  return { [html]: `${openingTag}${childrenHtml}</${type}>` }
 }
 
 export { jsx as jsxs }

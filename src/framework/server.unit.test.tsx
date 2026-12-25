@@ -243,6 +243,33 @@ test('renders icon sprite below main body content on initial SSR and omits it on
   expect(navHtml).not.toContain('id="icon-sprite"')
 })
 
+test('emits a single hidden #__ghost form before </body> only when a standalone action button renders', async () => {
+  const ghostView: ViewEntry = {
+    render: () => {
+      getContext().hasGhostForm = true
+
+      return <main>ghost host</main>
+    },
+    stylesheets: [],
+    scripts: []
+  }
+  const ghostRoutes = createRoutes({ views: { '/ghost': ghostView } })
+  const withGhost = await (
+    await ghostRoutes['/ghost'](new Request('http://localhost/ghost'))
+  ).text()
+  const withoutGhost = await (
+    await routes['/'](new Request('http://localhost/'))
+  ).text()
+
+  expect(withGhost).toContain(
+    '<form id="__ghost" method="post" hidden></form>'
+  )
+  expect(withGhost.indexOf('id="__ghost"')).toBeLessThan(
+    withGhost.indexOf('</body>')
+  )
+  expect(withoutGhost).not.toContain('id="__ghost"')
+})
+
 test('overrides default Document title/favicon and hoists Head stylesheets before view CSS', async () => {
   const response = await routes['/custom'](
     new Request('http://localhost/custom')

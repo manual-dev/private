@@ -141,6 +141,51 @@ test('serializes registered formaction functions on buttons and sets CSRF cookie
   ).toThrow('api.ts')
 })
 
+test('compiles standalone <button action={fn} data={...}> to #__ghost sink and forbids nesting in <form>', () => {
+  const context = {
+    request: new Request('https://localhost/'),
+    headers: new Headers(),
+    params: {}
+  } as RequestContext
+
+  const html = requests.run(context, () =>
+    renderToString(
+      <button
+        action={submitItem}
+        data={{ id: 'p1', count: 2 }}
+      >
+        like
+      </button>
+    )
+  )
+
+  expect(html).toContain('type="submit"')
+  expect(html).toContain('form="__ghost"')
+  expect(html).toContain('formaction="/api?fn=test/submitItem"')
+  expect(html).toContain('name="__data"')
+  expect(html).toContain(
+    `value="${Bun.escapeHTML(JSON.stringify({ id: 'p1', count: 2 }))}"`
+  )
+  expect(context.hasGhostForm).toBe(true)
+  expect(context.headers.getSetCookie()).toHaveLength(1)
+
+  expect(() =>
+    requests.run(context, () =>
+      renderToString(<button action={unregistered}>bad</button>)
+    )
+  ).toThrow('api.ts')
+
+  expect(() =>
+    requests.run(context, () =>
+      renderToString(
+        <form method='post'>
+          <button action={submitItem}>nested</button>
+        </form>
+      )
+    )
+  ).toThrow('cannot be rendered inside a <form>')
+})
+
 test('serializes browser.ts event handlers to data-on* attributes and rejects others', () => {
   const handleClick = (() => {}) as (() => void) & {
     __eventHandler?: string
