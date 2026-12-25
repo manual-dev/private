@@ -89,6 +89,51 @@ export function collectIconsFromSource(
   }
 }
 
+export function buildIconSpriteForFiles(files: readonly string[]): {
+  sprite: string
+  count: number
+} {
+  const icons = new Map<string, string>()
+
+  for (const file of files) {
+    if (!existsSync(file)) {
+      continue
+    }
+
+    collectIconsFromSource(readFileSync(file, 'utf8'), icons)
+  }
+
+  const sprite = icons.size
+    ? `<svg id="icon-sprite" hidden aria-hidden="true" data-morph-ignore>${[...icons.values()].join('')}</svg>`
+    : ''
+
+  return { sprite, count: icons.size }
+}
+
+export async function writeRouteIconSprite(
+  rel: string,
+  files: readonly string[],
+  staticDir: string
+): Promise<string | undefined> {
+  const result = buildIconSpriteForFiles(files)
+
+  if (!result.sprite) {
+    return undefined
+  }
+
+  const hash = new Bun.CryptoHasher('sha256')
+    .update(result.sprite)
+    .digest('hex')
+    .slice(0, 8)
+  const relPath = `${rel}/sprite-${hash}.svg`
+  const outputPath = path.join(staticDir, relPath)
+
+  mkdirSync(path.dirname(outputPath), { recursive: true })
+  await Bun.write(outputPath, result.sprite)
+
+  return `/static/${relPath}`
+}
+
 export function buildIconSprite(viewsDir: string): {
   sprite: string
   count: number

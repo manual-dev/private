@@ -14,27 +14,9 @@ const publicPrefix = '/public/'
 const rootDir = resolve(import.meta.dir, '../../..')
 const staticDir = resolve(rootDir, appConfig.staticDir)
 const publicDir = resolve(rootDir, appConfig.publicDir)
-const spritePath = resolve(staticDir, '..', 'icon-sprite.svg')
 const inlineStyleCache = new Map<string, string>()
-let cachedSprite: string | null = null
 const themeLinkPattern =
   /<link\b[^>]*\bid=["']theme-stylesheet["'][^>]*\bhref=["']([^"']+)["'][^>]*>/i
-
-async function readIconSprite(): Promise<string | undefined> {
-  if (cachedSprite !== null) {
-    return cachedSprite || undefined
-  }
-
-  const file = Bun.file(spritePath)
-
-  if (!(await file.exists())) {
-    return undefined
-  }
-
-  cachedSprite = await file.text()
-
-  return cachedSprite || undefined
-}
 
 async function readCachedCss(
   href: string,
@@ -162,9 +144,13 @@ export async function viewHandler(
     isAppNav || inlineStyles !== undefined ? [] : view.stylesheets
   const body = renderToString(view.render())
   const headString = await inlineThemeStylesheet(context.headString)
+  const routeSprite =
+    !isAppNav && view.sprite
+      ? await readCachedCss(view.sprite, staticPrefix, staticDir)
+      : undefined
   const sprite = isAppNav
     ? undefined
-    : ((await readIconSprite()) ??
+    : (routeSprite ??
       (context.icons?.size
         ? `<svg id="icon-sprite" hidden aria-hidden="true" data-morph-ignore>${[...context.icons.values()].join('')}</svg>`
         : undefined))
@@ -191,6 +177,10 @@ export async function viewHandler(
 
   if (isAppNav && view.stylesheets.length > 0) {
     context.headers.set('X-Preload', JSON.stringify(view.stylesheets))
+  }
+
+  if (isAppNav && view.sprite) {
+    context.headers.set('X-Icons', view.sprite)
   }
 
   return new Response(html, {

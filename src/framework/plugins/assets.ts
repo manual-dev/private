@@ -1,6 +1,6 @@
 import { createCssPlugin } from './css.ts'
 import { eventHandlerNames } from './events.ts'
-import { writeIconSprite } from './icons.ts'
+import { writeRouteIconSprite } from './icons.ts'
 import { publicPlugin } from './public.ts'
 import { relativeViewDir } from './shared.ts'
 import { discoverViewAssetGraph } from './views.ts'
@@ -16,6 +16,7 @@ const defaultViewsDir = resolve(rootDir, 'src/app/views')
 const defaultStaticDir = resolve(rootDir, 'dist/static')
 const defaultManifestPath = resolve(rootDir, 'dist/manifest.json')
 const defaultClientEntry = resolve(frameworkDir, 'client/client.ts')
+const defaultNavEntry = resolve(frameworkDir, 'client/navigation.ts')
 const watchFilePattern = /\.(?:css|ts|tsx|js|jsx|mjs)$/
 const cssModulePrefix = 'css-module:'
 const cssModuleSuffix = '.module.css'
@@ -147,17 +148,9 @@ export async function buildClientAssets(
 ): Promise<AssetManifest> {
   const viewsRoot = resolve(viewsDir)
   const manifestPath = resolve(staticDir, '..', 'manifest.json')
-  const spritePath = resolve(staticDir, '..', 'icon-sprite.svg')
   const graph = await discoverViewAssetGraph(viewsRoot)
   const virtualEntries: VirtualEntry[] = []
   const browserFiles = new Set<string>()
-  const rootJsEntry = resolve(viewsRoot, 'client.js')
-
-  virtualEntries.push({
-    path: rootJsEntry,
-    logicalUrl: '/static/client.js',
-    contents: `import ${JSON.stringify(toImportSpecifier(rootJsEntry, defaultClientEntry))}\n`
-  })
 
   for (const route of graph.routes) {
     for (const script of route.scripts) {
@@ -190,6 +183,76 @@ export async function buildClientAssets(
   rmSync(staticDir, { recursive: true, force: true })
   mkdirSync(staticDir, { recursive: true })
 
+  const navResult = await Bun.build({
+    entrypoints: [defaultNavEntry],
+    outdir: staticDir,
+    target: 'browser',
+    format: 'esm',
+    splitting: false,
+    minify: true,
+    sourcemap: 'external',
+    publicPath: '/static/',
+    naming: { entry: '[name]-[hash].[ext]' },
+    metafile: true
+  })
+
+  if (!navResult.success) {
+    throw new AggregateError(
+      navResult.logs,
+      'Navigation asset build failed'
+    )
+  }
+
+  const navOutput = Object.keys(navResult.metafile?.outputs ?? {}).find(
+    (outputPath) => outputPath.endsWith('.js')
+  )
+
+  if (!navOutput) {
+    throw new Error('Navigation asset build produced no JS output')
+  }
+
+  const navUrl = toStaticUrl(navOutput)
+  const clientResult = await Bun.build({
+    entrypoints: [defaultClientEntry],
+    outdir: staticDir,
+    target: 'browser',
+    format: 'esm',
+    splitting: false,
+    minify: true,
+    sourcemap: 'external',
+    publicPath: '/static/',
+    naming: { entry: '[name]-[hash].[ext]' },
+    plugins: [
+      {
+        name: 'external-navigation',
+        setup(build) {
+          build.onResolve({ filter: /^\.\/navigation\.ts$/ }, () => ({
+            path: navUrl,
+            external: true
+          }))
+        }
+      }
+    ],
+    metafile: true
+  })
+
+  if (!clientResult.success) {
+    throw new AggregateError(
+      clientResult.logs,
+      'Client bootstrap build failed'
+    )
+  }
+
+  const clientOutput = Object.keys(
+    clientResult.metafile?.outputs ?? {}
+  ).find((outputPath) => outputPath.endsWith('.js'))
+
+  if (!clientOutput) {
+    throw new Error('Client bootstrap build produced no JS output')
+  }
+
+  const clientUrl = toStaticUrl(clientOutput)
+
   const result = await Bun.build({
     entrypoints,
     files,
@@ -221,6 +284,10 @@ export async function buildClientAssets(
     result.metafile?.outputs ?? {},
     logicalUrls
   )
+
+  manifest['/static/client.js'] = clientUrl
+  manifest['/static/navigation.js'] = navUrl
+
   const manifestValues = new Set(Object.values(manifest))
 
   for (const outputPath of Object.keys(
@@ -237,29 +304,36 @@ export async function buildClientAssets(
     }
   }
 
-  const clientUrl = manifest['/static/client.js']
+  const clientFile = resolve(
+    staticDir,
+    clientUrl.slice('/static/'.length)
+  )
+  const clientJs = (await Bun.file(clientFile).text()).replaceAll(
+    '</script',
+    '<\\/script'
+  )
+  const clientHash = new Bun.CryptoHasher('sha256')
+    .update(clientJs)
+    .digest('base64')
 
-  if (clientUrl) {
-    const clientFile = resolve(
-      staticDir,
-      clientUrl.slice('/static/'.length)
-    )
-    const clientJs = (await Bun.file(clientFile).text()).replaceAll(
-      '</script',
-      '<\\/script'
-    )
-    const clientHash = new Bun.CryptoHasher('sha256')
-      .update(clientJs)
-      .digest('base64')
+  manifest['csp:client-script'] = `sha256-${clientHash}`
 
-    manifest['csp:client-script'] = `sha256-${clientHash}`
+  for (const route of graph.routes) {
+    const spriteUrl = await writeRouteIconSprite(
+      route.rel,
+      route.files,
+      staticDir
+    )
+
+    if (spriteUrl) {
+      manifest[`/static/${route.rel}/sprite.svg`] = spriteUrl
+    }
   }
 
   await Bun.write(
     manifestPath,
     `${JSON.stringify(manifest, null, 2)}\n`
   )
-  await writeIconSprite(viewsRoot, spritePath)
 
   for (const input of Object.keys(result.metafile?.inputs ?? {})) {
     const file = toWatchFile(input)

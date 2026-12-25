@@ -19,7 +19,7 @@ export interface ShellProps {
 
 export function Shell({
   rail = <Rail />,
-  dock = <Player />,
+  dock, // <Player />,
   preset,
   mode,
   glow,

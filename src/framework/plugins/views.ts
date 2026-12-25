@@ -56,6 +56,7 @@ function resolveAssetUrl(
 export interface ViewAssetFiles {
   stylesheets: string[]
   scripts: string[]
+  files: string[]
 }
 
 export interface RouteAssetEntry extends ViewAssetFiles {
@@ -124,7 +125,11 @@ export async function collectViewAssetFiles(
 
   await visit(entryFile)
 
-  return { stylesheets: [...stylesheets], scripts: [...scripts] }
+  return {
+    stylesheets: [...stylesheets],
+    scripts: [...scripts],
+    files: [...visited]
+  }
 }
 
 export async function discoverViewAssetGraph(
@@ -157,7 +162,8 @@ export async function discoverViewAssetGraph(
       file,
       route,
       stylesheets: assets.stylesheets,
-      scripts: assets.scripts
+      scripts: assets.scripts,
+      files: assets.files
     })
   }
 
@@ -180,7 +186,11 @@ export async function buildViewsModule(
       ? [resolveAssetUrl(`/static/${entry.rel}/style.css`, manifest)]
       : []
     const scripts: string[] = []
-    const entryLiteral = `{ render: ${alias}, stylesheets: ${JSON.stringify(stylesheets)}, scripts: ${JSON.stringify(scripts)} }`
+    const spriteUrl = manifest[`/static/${entry.rel}/sprite.svg`]
+    const spriteField = spriteUrl
+      ? `, sprite: ${JSON.stringify(spriteUrl)}`
+      : ''
+    const entryLiteral = `{ render: ${alias}, stylesheets: ${JSON.stringify(stylesheets)}, scripts: ${JSON.stringify(scripts)}${spriteField} }`
 
     imports.push(`import ${alias} from ${JSON.stringify(entry.file)}`)
 

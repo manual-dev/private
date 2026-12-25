@@ -1,5 +1,3 @@
-import { refresh } from './navigation.ts'
-
 const bootPrefix = '__boot:'
 const socketUrl = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/_ws`
 
@@ -52,7 +50,9 @@ function connect() {
     clearTimeout(reloadTimer)
 
     reloadTimer = setTimeout(() => {
-      Promise.resolve(refresh()).catch(() => {})
+      import('./navigation.ts')
+        .then((nav) => nav.refresh())
+        .catch(() => {})
     }, Math.random() * 150)
   })
 

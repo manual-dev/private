@@ -1,26 +1,16 @@
-import { UI_COOKIE_NAME, parseUiCookieHeader } from './ui-cookie.ts'
-
 import { AsyncLocalStorage } from 'node:async_hooks'
 
-import type { UiCookieState } from './ui-cookie.ts'
 import type { Server } from 'bun'
-
-export const UI_COOKIE = UI_COOKIE_NAME
 
 export interface RequestContext {
   request: Request
   params: Record<string, string | undefined>
   statusCode: number
   headers: Headers
-  ui: UiCookieState
   csrfToken?: string
   headString?: string
   icons?: Map<string, string>
   subscriptions?: Set<string>
-}
-
-export function parseUiCookie(cookieHeader = ''): UiCookieState {
-  return parseUiCookieHeader(cookieHeader)
 }
 
 export const requests = new AsyncLocalStorage<RequestContext>()

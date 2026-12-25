@@ -8,6 +8,7 @@ export interface ViewEntry {
   render: ViewComponent
   stylesheets: readonly string[]
   scripts: readonly string[]
+  sprite?: string
 }
 
 export interface ActionContext {

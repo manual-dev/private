@@ -71,6 +71,3 @@ interface FormData {
   toJSON(): Record<string, FormDataEntryValue | FormDataEntryValue[]>
 }
 
-interface Window {
-  UI_COOKIE: import('./framework/client/ui-cookie.ts').UiCookieApi
-}

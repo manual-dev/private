@@ -70,12 +70,13 @@ export function Icon({
 
   ;(context.icons ??= new Map()).set(symbolId, symbol)
 
+  const hasCustomSize = size !== 20 && size !== '20' && size !== '20px'
+
   return (
     <svg
       class={className ? `icon ${className}` : 'icon'}
-      width={size}
-      height={size}
-      fill='currentColor'
+      width={hasCustomSize ? size : undefined}
+      height={hasCustomSize ? size : undefined}
       aria-hidden={label ? undefined : 'true'}
       role={label ? 'img' : undefined}
       aria-label={label}

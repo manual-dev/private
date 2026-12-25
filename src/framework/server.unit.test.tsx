@@ -244,6 +244,46 @@ test('renders icon sprite below main body content on initial SSR and omits it on
   expect(navHtml).not.toContain('id="icon-sprite"')
 })
 
+test('emits X-Icons header on App-Navigation and inlines per-route sprite on initial SSR', async () => {
+  const rootDir = path.resolve(import.meta.dir, '../..')
+  const testDir = path.join(rootDir, 'dist', 'static', '__ssr_sprite_test')
+  const spriteFile = path.join(testDir, 'sprite-abc12345.svg')
+  const spriteHref = '/static/__ssr_sprite_test/sprite-abc12345.svg'
+  const view: ViewEntry = {
+    render: () => <main>icon page</main>,
+    stylesheets: [],
+    scripts: [],
+    sprite: spriteHref
+  }
+
+  try {
+    mkdirSync(testDir, { recursive: true })
+    writeFileSync(
+      spriteFile,
+      '<svg id="icon-sprite" hidden aria-hidden="true" data-morph-ignore><symbol id="ph-star"></symbol></svg>'
+    )
+
+    const testRoutes = createRoutes({ views: { '/icons': view } })
+    const initialHtml = await (
+      await testRoutes['/icons'](new Request('http://localhost/icons'))
+    ).text()
+
+    expect(initialHtml).toContain('<symbol id="ph-star"></symbol>')
+
+    const navRes = await testRoutes['/icons'](
+      new Request('http://localhost/icons', {
+        headers: { 'App-Navigation': '1' }
+      })
+    )
+    const navHtml = await navRes.text()
+
+    expect(navRes.headers.get('x-icons')).toBe(spriteHref)
+    expect(navHtml).not.toContain('id="icon-sprite"')
+  } finally {
+    rmSync(testDir, { recursive: true, force: true })
+  }
+})
+
 test('always emits a single hidden #__ghost form before </body>', async () => {
   const html = await (
     await routes['/'](new Request('http://localhost/'))

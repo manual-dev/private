@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { Form, Icon } from '#ui'
+import { Icon } from '#ui'
 import { setGlow, setTheme, toggleFavorite } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
@@ -29,41 +29,29 @@ function Swatch({
       class={css.item}
       data-mode={t.mode}
     >
-      <Form
+      <button
         action={setTheme}
-        class={css.pickForm}
+        data={{ theme: t.id }}
+        class={css.swatch}
+        aria-pressed={active ? 'true' : 'false'}
       >
-        <button
-          type='submit'
-          name='theme'
-          value={t.id}
-          class={css.swatch}
-          aria-pressed={active ? 'true' : 'false'}
-        >
-          <span
-            class={css.dot}
-            style={`background:${bg}`}
-            aria-hidden='true'
-          />
-          <span class={css.name}>{t.label}</span>
-        </button>
-      </Form>
-      <Form
+        <span
+          class={css.dot}
+          style={`background:${bg}`}
+          aria-hidden='true'
+        />
+        <span class={css.name}>{t.label}</span>
+      </button>
+      <button
         action={toggleFavorite}
-        class={css.pinForm}
+        data={{ theme: t.id }}
+        class={css.pin}
+        aria-pressed={fav ? 'true' : 'false'}
+        aria-label={`${fav ? 'Unfavorite' : 'Favorite'} ${t.label}`}
+        title='Pin favorite'
       >
-        <button
-          type='submit'
-          name='theme'
-          value={t.id}
-          class={css.pin}
-          aria-pressed={fav ? 'true' : 'false'}
-          aria-label={`${fav ? 'Unfavorite' : 'Favorite'} ${t.label}`}
-          title='Pin favorite'
-        >
-          ★
-        </button>
-      </Form>
+        ★
+      </button>
     </div>
   )
 }
@@ -216,25 +204,19 @@ export function ThemePicker() {
         </div>
 
         <footer class={css.foot}>
-          <Form action={setGlow}>
-            <input
-              type='hidden'
-              name='glow'
-              value={glow ? 'false' : 'true'}
+          <button
+            action={setGlow}
+            data={{ glow: glow ? 'false' : 'true' }}
+            role='switch'
+            aria-checked={glow ? 'true' : 'false'}
+            class={css.glow}
+          >
+            <span>Soft backdrop glow</span>
+            <span
+              class={css.switch}
+              aria-hidden='true'
             />
-            <button
-              type='submit'
-              role='switch'
-              aria-checked={glow ? 'true' : 'false'}
-              class={css.glow}
-            >
-              <span>Soft backdrop glow</span>
-              <span
-                class={css.switch}
-                aria-hidden='true'
-              />
-            </button>
-          </Form>
+          </button>
         </footer>
       </div>
     </div>

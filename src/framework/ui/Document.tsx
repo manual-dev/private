@@ -17,7 +17,7 @@ export interface DocumentProps {
 const DEFAULT_TITLE = 'dforum'
 const DEFAULT_FAVICON = '/public/favicon.svg'
 const BASE_STYLE =
-  'svg[hidden]{display:none}.icon{display:inline-block;flex-shrink:0;vertical-align:-0.125em;pointer-events:none}html.is-loading,html.is-loading *{cursor:progress !important}'
+  'svg[hidden]{display:none}.icon{display:inline-block;flex-shrink:0;vertical-align:-0.125em;pointer-events:none;width:20px;height:20px;fill:currentColor}html.is-loading,html.is-loading *{cursor:progress !important}'
 
 export function Document({
   locale = 'en',

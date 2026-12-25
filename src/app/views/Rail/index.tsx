@@ -107,7 +107,7 @@ const GROUPS: NavGroup[] = ['talk', 'gather', 'editions']
 const DEFAULT_USER: RailUser = {
   name: 'Nina Alvarez',
   avatar:
-    'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=10'
+    'http://localhost:3333/uploads/b1b27aabf40ac4b7f9d154ac78f8357621040122c5e31adccd1f8834bc4f1b04.webp/128.webp'
 }
 
 const trailingSlashes = /\/+$/

@@ -1,7 +1,6 @@
 import { appConfig } from './config.ts'
 import {
   getRequestHost,
-  parseUiCookie,
   requests,
   setServer
 } from './context.ts'
@@ -79,13 +78,11 @@ export async function runRequest(
   }
 
   try {
-    const cookie = request.headers.get('cookie') ?? ''
     const context: RequestContext = {
       request,
       params,
       statusCode: 0,
-      headers: new Headers({ 'Content-Language': 'en' }),
-      ui: parseUiCookie(cookie)
+      headers: new Headers({ 'Content-Language': 'en' })
     }
 
     return await requests.run(context, handler)

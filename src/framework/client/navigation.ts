@@ -9,7 +9,75 @@ const serverPaths = new Set([
 ])
 
 const sheetCache = new Map<string, CSSStyleSheet>()
+const loadedIconSprites = new Set<string>()
 let activeSheets: CSSStyleSheet[] = []
+
+async function ensureIconSpriteLoaded(
+  response: Response,
+  signal: AbortSignal
+): Promise<void> {
+  const url = response.headers.get('x-icons')
+
+  if (!url) {
+    return
+  }
+
+  const href = new URL(url, location.href).href
+
+  if (loadedIconSprites.has(href)) {
+    return
+  }
+
+  const res = await fetch(href, {
+    signal,
+    mode: 'same-origin',
+    credentials: 'same-origin',
+    headers: { Accept: 'image/svg+xml,*/*;q=0.1' }
+  })
+
+  if (!res.ok) {
+    return
+  }
+
+  const markup = await res.text()
+  const doc = new DOMParser().parseFromString(markup, 'text/html')
+  const nextSprite = doc.getElementById('icon-sprite')
+
+  if (!nextSprite) {
+    loadedIconSprites.add(href)
+
+    return
+  }
+
+  let currentSprite = document.getElementById('icon-sprite')
+
+  if (!currentSprite) {
+    currentSprite = document.createElementNS(
+      'http://www.w3.org/2000/svg',
+      'svg'
+    )
+    currentSprite.id = 'icon-sprite'
+    currentSprite.setAttribute('hidden', '')
+    currentSprite.setAttribute('aria-hidden', 'true')
+    currentSprite.setAttribute('data-morph-ignore', '')
+    document.body.append(currentSprite)
+  }
+
+  const existingIds = new Set(
+    [...currentSprite.querySelectorAll('symbol[id]')].map(
+      (symbol) => symbol.id
+    )
+  )
+
+  for (const symbol of nextSprite.querySelectorAll('symbol[id]')) {
+    if (!existingIds.has(symbol.id)) {
+      currentSprite.append(document.importNode(symbol, true))
+      existingIds.add(symbol.id)
+    }
+  }
+
+  loadedIconSprites.add(href)
+}
 
 function parsePreloadHeader(response: Response): string[] {
   const raw = response.headers.get('x-preload')
@@ -90,7 +158,8 @@ async function morphDocument({ response, signal, preservePosition }) {
 
   const [html, nextSheets] = await Promise.all([
     response.text(),
-    loadSheetsFromHeader(response, signal)
+    loadSheetsFromHeader(response, signal),
+    ensureIconSpriteLoaded(response, signal)
   ])
 
   signal.throwIfAborted()
@@ -150,7 +219,12 @@ function isHtmlResponse(response: Response): boolean {
   )
 }
 
-async function visit(event, url, preservePosition, background) {
+export async function visit(
+  event,
+  url,
+  preservePosition,
+  background
+) {
   try {
     const response = await fetch(url, {
       signal: event.signal,
@@ -179,7 +253,7 @@ async function visit(event, url, preservePosition, background) {
 
 let activeFormSubmit: AbortController | undefined
 
-async function submitForm(
+export async function submitForm(
   url: URL,
   formData: FormData
 ): Promise<void> {
@@ -219,45 +293,4 @@ async function submitForm(
   }
 }
 
-function navigate(event) {
-  const url = new URL(event.destination.url)
-  const background = event.navigationType === 'reload'
 
-  if (
-    event.formData &&
-    event.cancelable &&
-    url.origin === location.origin &&
-    url.pathname === '/api'
-  ) {
-    event.preventDefault()
-    void submitForm(url, event.formData)
-
-    return
-  }
-
-  if (
-    !event.canIntercept ||
-    event.hashChange ||
-    event.downloadRequest !== null ||
-    event.formData ||
-    url.origin !== location.origin ||
-    serverPaths.has(url.pathname.split('/')[1])
-  ) {
-    return
-  }
-
-  const preservePosition =
-    background ||
-    (event.navigationType !== 'traverse' &&
-      url.pathname === location.pathname &&
-      !url.hash)
-  const reset = preservePosition ? 'manual' : 'after-transition'
-
-  event.intercept({
-    scroll: reset,
-    focusReset: reset,
-    handler: () => visit(event, url, preservePosition, background)
-  })
-}
-
-window.navigation?.addEventListener('navigate', navigate)
