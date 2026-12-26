@@ -1,8 +1,8 @@
 import { Icon } from '#ui'
 import { MEMBERS } from '../data.ts'
 import { countReplies, renderInlineText } from '../shared.tsx'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 import type { ForumReply } from '../data.ts'
 
 export function ReplyNode({
@@ -27,9 +27,9 @@ export function ReplyNode({
   return (
     <article
       class={[
-        css.node,
-        isChild ? css.child : '',
-        reply.isSolution ? css.solution : ''
+        parentCss.node,
+        isChild ? parentCss.child : '',
+        reply.isSolution ? parentCss.solution : ''
       ]
         .filter(Boolean)
         .join(' ')}
@@ -42,24 +42,24 @@ export function ReplyNode({
         <>
           <button
             type='button'
-            class={css.branchElbow}
+            class={parentCss.branchElbow}
             data-action='toggle-collapse'
             aria-label='Fold parent branch'
           />
           <button
             type='button'
-            class={css.siblingTrunk}
+            class={parentCss.siblingTrunk}
             data-action='toggle-collapse'
             aria-label='Fold parent branch'
           />
         </>
       ) : null}
 
-      <div class={css.nodeRow}>
-        <div class={css.nodeGutter}>
+      <div class={parentCss.nodeRow}>
+        <div class={parentCss.nodeGutter}>
           <button
             type='button'
-            class={css.avBtn}
+            class={parentCss.avBtn}
             data-open-member={author.id}
             aria-label={`View ${author.name}'s profile`}
           >
@@ -67,9 +67,9 @@ export function ReplyNode({
               src={author.avatar}
               alt={author.name}
               class={[
-                css.avatar,
-                isChild ? css.sm : '',
-                author.illustrated ? css.illus : ''
+                parentCss.avatar,
+                isChild ? parentCss.sm : '',
+                author.illustrated ? parentCss.illus : ''
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -77,7 +77,7 @@ export function ReplyNode({
             {author.online ? (
               <span
                 class={
-                  isChild ? `${css.dotOnline} ${css.sm}` : css.dotOnline
+                  isChild ? `${parentCss.dotOnline} ${parentCss.sm}` : parentCss.dotOnline
                 }
                 aria-hidden='true'
               />
@@ -87,45 +87,45 @@ export function ReplyNode({
           {hasChildren ? (
             <button
               type='button'
-              class={css.spineBtn}
+              class={parentCss.spineBtn}
               data-action='toggle-collapse'
               aria-label={`Toggle replies under ${author.name}`}
               title='Fold branch'
             >
               <span
-                class={css.spinePill}
+                class={parentCss.spinePill}
                 aria-hidden='true'
               >
-                <span class={css.icMinus}>−</span>
-                <span class={css.icPlus}>+</span>
+                <span class={parentCss.icMinus}>−</span>
+                <span class={parentCss.icPlus}>+</span>
               </span>
               <span
-                class={css.spineLine}
+                class={parentCss.spineLine}
                 aria-hidden='true'
               />
             </button>
           ) : null}
         </div>
 
-        <div class={css.nodeBody}>
-          <div class={css.byline}>
+        <div class={parentCss.nodeBody}>
+          <div class={parentCss.byline}>
             <button
               type='button'
-              class={css.authorName}
+              class={parentCss.authorName}
               data-open-member={author.id}
             >
               {author.name}
             </button>
             {reply.authorId === opAuthorId ? (
-              <span class={css.roleTag}>Author</span>
+              <span class={parentCss.roleTag}>Author</span>
             ) : author.role ? (
-              <span class={`${css.roleTag} ${css.subtle}`}>
+              <span class={`${parentCss.roleTag} ${parentCss.subtle}`}>
                 {author.role}
               </span>
             ) : null}
-            <span class={css.handle}>{author.handle}</span>
-            <span class={css.sep}>·</span>
-            <time class={css.time}>{reply.time}</time>
+            <span class={parentCss.handle}>{author.handle}</span>
+            <span class={parentCss.sep}>·</span>
+            <time class={parentCss.time}>{reply.time}</time>
             {reply.isSolution ? (
               <span class={css.acceptedFlag}>
                 <Icon
@@ -138,14 +138,14 @@ export function ReplyNode({
             ) : null}
           </div>
 
-          <div class={css.prose}>
+          <div class={parentCss.prose}>
             {reply.paragraphs.map((paragraph) => (
               <p>{renderInlineText(paragraph)}</p>
             ))}
             {reply.code ? (
-              <div class={css.codeWrap}>
-                <div class={css.codeTop}>
-                  <span class={css.codeFile}>
+              <div class={parentCss.codeWrap}>
+                <div class={parentCss.codeTop}>
+                  <span class={parentCss.codeFile}>
                     <Icon
                       name='code'
                       size={12}
@@ -154,7 +154,7 @@ export function ReplyNode({
                   </span>
                   <button
                     type='button'
-                    class={css.copyCode}
+                    class={parentCss.copyCode}
                     data-action='copy-code'
                   >
                     <Icon
@@ -173,10 +173,10 @@ export function ReplyNode({
             ) : null}
           </div>
 
-          <div class={css.actions}>
+          <div class={parentCss.actions}>
             <button
               type='button'
-              class={css.actVote}
+              class={parentCss.actVote}
               data-action='vote-reply'
               data-reply-id={reply.id}
               aria-pressed={reply.upvoted ? 'true' : 'false'}
@@ -191,7 +191,7 @@ export function ReplyNode({
             {(reply.reactions ?? []).map((react) => (
               <button
                 type='button'
-                class={css.actReact}
+                class={parentCss.actReact}
                 data-action='toggle-reaction'
                 data-reply-id={reply.id}
                 data-emoji={react.emoji}
@@ -202,7 +202,7 @@ export function ReplyNode({
             ))}
             <button
               type='button'
-              class={css.actIcon}
+              class={parentCss.actIcon}
               data-action='open-react-picker'
               data-reply-id={reply.id}
               aria-label='Add reaction'
@@ -215,7 +215,7 @@ export function ReplyNode({
             </button>
             <button
               type='button'
-              class={css.actPlain}
+              class={parentCss.actPlain}
               data-action='inline-reply'
               data-reply-id={reply.id}
             >
@@ -223,7 +223,7 @@ export function ReplyNode({
             </button>
             <button
               type='button'
-              class={css.actPlain}
+              class={parentCss.actPlain}
               data-action='quote-reply'
               data-reply-id={reply.id}
             >
@@ -233,8 +233,8 @@ export function ReplyNode({
               type='button'
               class={
                 reply.isSolution
-                  ? `${css.actPlain} ${css.solutionBtn}`
-                  : css.actPlain
+                  ? `${parentCss.actPlain} ${parentCss.solutionBtn}`
+                  : parentCss.actPlain
               }
               data-action='mark-solution'
               data-reply-id={reply.id}
@@ -244,7 +244,7 @@ export function ReplyNode({
             {hasChildren ? (
               <button
                 type='button'
-                class={`${css.actPlain} ${css.collapseInline}`}
+                class={`${parentCss.actPlain} ${parentCss.collapseInline}`}
                 data-action='toggle-collapse'
               >
                 Hide {descendantLabel}
@@ -255,7 +255,7 @@ export function ReplyNode({
           {hasChildren ? (
             <button
               type='button'
-              class={css.collapsedStub}
+              class={parentCss.collapsedStub}
               data-action='toggle-collapse'
             >
               <span
@@ -271,9 +271,9 @@ export function ReplyNode({
       </div>
 
       {hasChildren ? (
-        <div class={css.childrenCollapse}>
-          <div class={css.childrenClip}>
-            <div class={css.children}>
+        <div class={parentCss.childrenCollapse}>
+          <div class={parentCss.childrenClip}>
+            <div class={parentCss.children}>
               {(reply.children ?? []).map((child) => (
                 <ReplyNode
                   reply={child}

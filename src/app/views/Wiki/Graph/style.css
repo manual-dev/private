@@ -1,0 +1,62 @@
+.graphBar {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line-hair);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+.graphStat {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.graphLegend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-3);
+}
+
+.graphLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.graphLegend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.graphLegend i.isVerified {
+  background: var(--done);
+}
+
+.graphLegend i.stale {
+  background: var(--warn);
+}
+
+.graphLegend i.orphan {
+  border: 1.5px dashed var(--ink-3);
+}
+
+.graphStage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--pane-tint);
+}
+
+.graphSvg {
+  width: 100%;
+  height: 100%;
+  max-height: 620px;
+}

@@ -5,8 +5,8 @@ import {
   getKindLabel,
   renderInlineText
 } from '../shared.tsx'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 import type {
   ForumMember,
   ForumReply,
@@ -37,7 +37,7 @@ export function OP({
           id='fr-thread-eyebrow'
         >
           <span
-            class={`${css.kindBadge} ${css[thread.kind] ?? ''}`}
+            class={`${parentCss.kindBadge} ${parentCss[thread.kind] ?? ''}`}
           >
             <Icon
               name={getKindIcon(thread.kind)}
@@ -85,14 +85,14 @@ export function OP({
       </header>
 
       <article
-        class={css.node}
+        class={parentCss.node}
         id='fr-thread-op'
       >
-        <div class={css.nodeRow}>
-          <div class={css.nodeGutter}>
+        <div class={parentCss.nodeRow}>
+          <div class={parentCss.nodeGutter}>
             <button
               type='button'
-              class={css.avBtn}
+              class={parentCss.avBtn}
               data-open-member={author.id}
               aria-label={`View ${author.name}'s profile`}
             >
@@ -101,36 +101,36 @@ export function OP({
                 alt={author.name}
                 class={
                   author.illustrated
-                    ? `${css.avatar} ${css.illus}`
-                    : css.avatar
+                    ? `${parentCss.avatar} ${parentCss.illus}`
+                    : parentCss.avatar
                 }
               />
               {author.online ? (
                 <span
-                  class={css.dotOnline}
+                  class={parentCss.dotOnline}
                   aria-hidden='true'
                 />
               ) : null}
             </button>
           </div>
 
-          <div class={css.nodeBody}>
-            <div class={css.byline}>
+          <div class={parentCss.nodeBody}>
+            <div class={parentCss.byline}>
               <button
                 type='button'
-                class={css.authorName}
+                class={parentCss.authorName}
                 data-open-member={author.id}
               >
                 {author.name}
               </button>
-              <span class={css.roleTag}>Author</span>
-              <span class={css.handle}>{author.handle}</span>
-              <span class={css.sep}>·</span>
-              <time class={css.time}>{thread.createdLabel}</time>
+              <span class={parentCss.roleTag}>Author</span>
+              <span class={parentCss.handle}>{author.handle}</span>
+              <span class={parentCss.sep}>·</span>
+              <time class={parentCss.time}>{thread.createdLabel}</time>
             </div>
 
             <div
-              class={css.prose}
+              class={parentCss.prose}
               id='fr-op-prose'
             >
               {thread.opParagraphs.map((paragraph) => (
@@ -159,9 +159,9 @@ export function OP({
               ) : null}
 
               {thread.code ? (
-                <div class={css.codeWrap}>
-                  <div class={css.codeTop}>
-                    <span class={css.codeFile}>
+                <div class={parentCss.codeWrap}>
+                  <div class={parentCss.codeTop}>
+                    <span class={parentCss.codeFile}>
                       <Icon
                         name='code'
                         size={12}
@@ -170,7 +170,7 @@ export function OP({
                     </span>
                     <button
                       type='button'
-                      class={css.copyCode}
+                      class={parentCss.copyCode}
                       data-action='copy-code'
                     >
                       <Icon
@@ -190,12 +190,12 @@ export function OP({
             </div>
 
             <div
-              class={css.actions}
+              class={parentCss.actions}
               id='fr-op-actions'
             >
               <button
                 type='button'
-                class={css.actVote}
+                class={parentCss.actVote}
                 data-action='vote-op'
                 aria-pressed={thread.upvoted ? 'true' : 'false'}
               >
@@ -209,7 +209,7 @@ export function OP({
               {thread.reactions.map((react) => (
                 <button
                   type='button'
-                  class={css.actReact}
+                  class={parentCss.actReact}
                   data-action='toggle-op-reaction'
                   data-emoji={react.emoji}
                   aria-pressed={react.active ? 'true' : 'false'}
@@ -219,7 +219,7 @@ export function OP({
               ))}
               <button
                 type='button'
-                class={css.actIcon}
+                class={parentCss.actIcon}
                 data-action='open-react-picker'
                 data-target-op='true'
                 aria-label='Add reaction'
@@ -232,7 +232,7 @@ export function OP({
               </button>
               <button
                 type='button'
-                class={css.actPlain}
+                class={parentCss.actPlain}
                 data-action='reply-top'
               >
                 Reply

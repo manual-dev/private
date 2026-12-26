@@ -1,0 +1,186 @@
+.modalScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: color-mix(in srgb, #000 58%, transparent);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.modal {
+  width: min(720px, 100%);
+  max-height: min(90vh, 840px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-modal);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.modalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line-hair);
+}
+
+.modalHead h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.modeTabs {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--r-inner);
+  background: var(--input-well);
+  border: 1px solid var(--line-hair);
+}
+
+.modeTabs button {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.modeTabs button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--panel-solid);
+}
+
+.modalForm {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.modalScroll {
+  padding: 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--line-hair);
+  background: var(--input-well);
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.field textarea {
+  min-height: 210px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.fieldRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.coverPicks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.coverPick {
+  position: relative;
+  border-radius: var(--r-inner);
+  overflow: hidden;
+  border: 2px solid transparent;
+  aspect-ratio: 16 / 10;
+  background: var(--surface);
+}
+
+.coverPick img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coverPick[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+.previewPane {
+  padding: 8px 4px;
+}
+
+.modalFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line-hair);
+}
+
+.composerStats {
+  font-size: 12px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.modalActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 90;
+  padding: 8px 14px;
+  border-radius: var(--r-ctrl);
+  background: var(--panel-solid);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+@media (max-width: 780px) {
+  .fieldRow {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+  .coverPicks {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

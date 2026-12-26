@@ -1,10 +1,11 @@
 import { Icon } from '#ui'
 import * as windowBrowser from '../../Window/browser.ts'
 import * as browser from '../browser.ts'
+import * as asideBrowser from './browser.ts'
 import { MEMBERS, formatShortDate } from '../data.ts'
 import type { WikiPage } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function AsideHead() {
   return (
     <div class={css.asideHead}>
@@ -19,7 +20,7 @@ export function AsideHead() {
           class={css.asideTab}
           data-aside-tab='outline'
           aria-pressed='true'
-          onclick={browser.selectAsideTab}
+          onclick={asideBrowser.selectAsideTab}
         >
           Outline
         </button>
@@ -28,7 +29,7 @@ export function AsideHead() {
           class={css.asideTab}
           data-aside-tab='links'
           aria-pressed='false'
-          onclick={browser.selectAsideTab}
+          onclick={asideBrowser.selectAsideTab}
         >
           Links
           <span class={css.asideTabNum} id='wk-links-badge'>
@@ -41,7 +42,7 @@ export function AsideHead() {
       </span>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
+        class={`${parentCss.iconBtn} ${parentCss.sm} ${parentCss.mobileOnly}`}
         onclick={windowBrowser.closeWindowDrawers}
         aria-label='Close inspector'
       >
@@ -89,7 +90,7 @@ export function Aside({ recentPages }: { recentPages: WikiPage[] }) {
                   src={m.avatar}
                   alt=''
                   referrerPolicy='no-referrer'
-                  class={`${css.avatar} ${css.xs} ${m.illus ? css.illus : ''}`.trim()}
+                  class={`${css.avatar} ${css.xs} ${m.illus ? parentCss.illus : ''}`.trim()}
                 />
                 <div class={css.contribMeta}>
                   <strong>{m.name}</strong>
@@ -122,36 +123,36 @@ export function Aside({ recentPages }: { recentPages: WikiPage[] }) {
           <section class={`${css.asideSec} ${css.asideActions}`}>
             <button
               type='button'
-              class={`${css.ghostBtn} ${css.full}`}
+              class={`${parentCss.ghostBtn} ${parentCss.full}`}
               id='wk-verify-btn'
-              onclick={browser.verifyPage}
+              onclick={asideBrowser.verifyPage}
             >
               <Icon name='check-circle' size={14} />
               <span>Mark verified today</span>
             </button>
             <button
               type='button'
-              class={`${css.ghostBtn} ${css.full}`}
+              class={`${parentCss.ghostBtn} ${parentCss.full}`}
               id='wk-duplicate-btn'
-              onclick={browser.duplicatePage}
+              onclick={asideBrowser.duplicatePage}
             >
               <Icon name='copy' size={14} />
               <span>Duplicate page</span>
             </button>
             <button
               type='button'
-              class={`${css.ghostBtn} ${css.full}`}
+              class={`${parentCss.ghostBtn} ${parentCss.full}`}
               id='wk-print-btn'
-              onclick={browser.printPage}
+              onclick={asideBrowser.printPage}
             >
               <Icon name='printer' size={14} />
               <span>Print clean copy</span>
             </button>
             <button
               type='button'
-              class={`${css.ghostBtn} ${css.full} ${css.dangerBtn}`}
+              class={`${parentCss.ghostBtn} ${parentCss.full} ${css.dangerBtn}`}
               id='wk-delete-btn'
-              onclick={browser.deletePage}
+              onclick={asideBrowser.deletePage}
               hidden
             >
               <Icon name='trash' size={14} />
@@ -159,9 +160,9 @@ export function Aside({ recentPages }: { recentPages: WikiPage[] }) {
             </button>
             <button
               type='button'
-              class={`${css.ghostBtn} ${css.full}`}
+              class={`${parentCss.ghostBtn} ${parentCss.full}`}
               id='wk-reset-vault-btn'
-              onclick={browser.resetVault}
+              onclick={asideBrowser.resetVault}
             >
               <Icon name='arrow-counter-clockwise' size={14} />
               <span>Reset local edits</span>

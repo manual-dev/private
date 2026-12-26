@@ -1,10 +1,11 @@
 import { Icon } from '#ui'
 import * as windowBrowser from '../../Window/browser.ts'
 import * as browser from '../browser.ts'
+import * as sidebarBrowser from './browser.ts'
 import { FOLDERS, SEED_PAGES } from '../data.ts'
 import { STATUS_LABELS } from '../shared.tsx'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function SidebarHead() {
   return (
     <div class={css.sideHead}>
@@ -14,7 +15,7 @@ export function SidebarHead() {
       </span>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
+        class={`${parentCss.iconBtn} ${parentCss.sm} ${parentCss.mobileOnly}`}
         onclick={windowBrowser.closeWindowDrawers}
         aria-label='Close wiki sidebar'
       >
@@ -31,7 +32,7 @@ export function Sidebar() {
         type='button'
         class={css.searchTrigger}
         id='wk-open-palette-btn'
-        onclick={browser.showPalette}
+        onclick={sidebarBrowser.showPalette}
       >
         <Icon name='magnifying-glass' size={14} />
         <span>Search wiki…</span>
@@ -68,7 +69,7 @@ export function Sidebar() {
           placeholder='Filter pages…'
           aria-label='Filter wiki pages'
           autoComplete='off'
-          oninput={browser.searchTree}
+          oninput={sidebarBrowser.searchTree}
         />
       </div>
 
@@ -111,7 +112,7 @@ export function Sidebar() {
                     <span class={css.pageName}>{page.title}</span>
                     {page.status !== 'verified' ? (
                       <span
-                        class={`${css.flag} ${css[page.status] ?? css.isVerified}`}
+                        class={`${parentCss.flag} ${parentCss[page.status] ?? parentCss.isVerified}`}
                         title={STATUS_LABELS[page.status]}
                       />
                     ) : null}
@@ -126,10 +127,10 @@ export function Sidebar() {
       <div class={css.sideFoot}>
         <button
           type='button'
-          class={`${css.ghostBtn} ${css.full}`}
+          class={`${parentCss.ghostBtn} ${parentCss.full}`}
           id='wk-export-vault-btn'
           title='Export backup JSON'
-          onclick={browser.exportVault}
+          onclick={sidebarBrowser.exportVault}
         >
           <Icon name='download-simple' size={14} />
           <span>Export backup JSON</span>

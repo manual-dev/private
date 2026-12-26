@@ -1,6 +1,5 @@
 import type { HangoutRoom } from './data.ts'
 import * as css from './style.css'
-
 const TIMESTAMP_RE = /(\b\d{1,2}:\d{2}\b)/g
 
 export function renderChatText(text: string) {

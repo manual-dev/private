@@ -1,0 +1,112 @@
+.sbLeft {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sbRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.stageHeading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.22;
+}
+
+.shEyebrow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+
+  @media (max-width: 600px) {
+    display: none;
+  }
+}
+
+.shStatus {
+  font-weight: 650;
+
+  &[data-kind='live'] {
+    color: var(--live-color);
+  }
+
+  &[data-kind='intermission'] {
+    color: var(--warn-color);
+  }
+
+  &[data-kind='replay'] {
+    color: var(--ink-2);
+  }
+}
+
+.shTitle {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 660;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.layoutTabs {
+  position: relative;
+  padding: 3px;
+  border-radius: var(--r-ctrl);
+  background: var(--input-well);
+  border: 1px solid var(--line-hair);
+  display: inline-grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 2px;
+
+  @media (max-width: 1120px) {
+    display: none;
+  }
+}
+
+.tabGlider {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: 50px;
+  border-radius: var(--r-inner);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  transition: transform 220ms var(--spring), width 200ms var(--ease);
+}
+
+.ltBtn {
+  position: relative;
+  z-index: 1;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--r-inner);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-3);
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &[data-active='true'] {
+    color: var(--ink);
+    font-weight: 620;
+  }
+}

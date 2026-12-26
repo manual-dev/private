@@ -6,12 +6,12 @@ import {
   WORLD_LANDMASS_PATHS,
   projectGeoPoint
 } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function MapView() {
   return (
     <section
-      class={css.stage}
+      class={parentCss.stage}
       id='ev-view-map'
       aria-label='Venue map'
       hidden
@@ -27,7 +27,7 @@ export function MapView() {
           <div class={css.mapCities} id='ev-map-cities'>
             <button
               type='button'
-              class={`${css.topicBtn} ${css.active}`}
+              class={`${parentCss.topicBtn} ${parentCss.active}`}
               data-city='all'
               onclick={browser.selectCity}
             >
@@ -36,7 +36,7 @@ export function MapView() {
             {CITY_NAMES.map((city) => (
               <button
                 type='button'
-                class={css.topicBtn}
+                class={parentCss.topicBtn}
                 data-city={city}
                 onclick={browser.selectCity}
               >

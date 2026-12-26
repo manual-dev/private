@@ -1,10 +1,12 @@
+import * as documentCss from '../Document/style.css'
 import * as browser from '../browser.ts'
-import * as css from '../style.css'
-
+import * as editorBrowser from './browser.ts'
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function Editor() {
   return (
     <div
-      class={`${css.stage} ${css.stageEditor}`}
+      class={`${parentCss.stage} ${parentCss.stageEditor}`}
       id='wk-view-edit'
       hidden
     >
@@ -15,7 +17,7 @@ export function Editor() {
             class={css.toolBtn}
             data-md-wrap='**'
             title='Bold'
-            onclick={browser.wrapMarkdown}
+            onclick={editorBrowser.wrapMarkdown}
           >
             <strong>B</strong>
           </button>
@@ -24,7 +26,7 @@ export function Editor() {
             class={css.toolBtn}
             data-md-wrap='*'
             title='Italic'
-            onclick={browser.wrapMarkdown}
+            onclick={editorBrowser.wrapMarkdown}
           >
             <em>I</em>
           </button>
@@ -33,7 +35,7 @@ export function Editor() {
             class={css.toolBtn}
             data-md-line='## '
             title='Heading 2'
-            onclick={browser.prefixMarkdownLine}
+            onclick={editorBrowser.prefixMarkdownLine}
           >
             H2
           </button>
@@ -42,7 +44,7 @@ export function Editor() {
             class={css.toolBtn}
             data-md-wrap='`'
             title='Inline code'
-            onclick={browser.wrapMarkdown}
+            onclick={editorBrowser.wrapMarkdown}
           >
             Code
           </button>
@@ -51,7 +53,7 @@ export function Editor() {
             class={css.toolBtn}
             data-md-insert='callout'
             title='Insert callout'
-            onclick={browser.insertMarkdownSnippet}
+            onclick={editorBrowser.insertMarkdownSnippet}
           >
             Callout
           </button>
@@ -60,7 +62,7 @@ export function Editor() {
             class={css.toolBtn}
             data-md-insert='check'
             title='Insert checklist'
-            onclick={browser.insertMarkdownSnippet}
+            onclick={editorBrowser.insertMarkdownSnippet}
           >
             Checklist
           </button>
@@ -69,7 +71,7 @@ export function Editor() {
             class={css.toolBtn}
             data-md-insert='table'
             title='Insert table'
-            onclick={browser.insertMarkdownSnippet}
+            onclick={editorBrowser.insertMarkdownSnippet}
           >
             Table
           </button>
@@ -78,18 +80,18 @@ export function Editor() {
             class={`${css.toolBtn} ${css.accent}`}
             id='wk-insert-link-btn'
             title='Insert [[Wiki Link]]'
-            onclick={browser.insertWikiLink}
+            onclick={editorBrowser.insertWikiLink}
           >
             [[Link]]
           </button>
         </div>
 
-        <div class={css.seg} role='group' aria-label='Editor layout'>
+        <div class={parentCss.seg} role='group' aria-label='Editor layout'>
           <button
             type='button'
             data-editor-pane='source'
             aria-pressed='false'
-            onclick={browser.selectEditorPane}
+            onclick={editorBrowser.selectEditorPane}
           >
             Write
           </button>
@@ -97,7 +99,7 @@ export function Editor() {
             type='button'
             data-editor-pane='split'
             aria-pressed='true'
-            onclick={browser.selectEditorPane}
+            onclick={editorBrowser.selectEditorPane}
           >
             Split
           </button>
@@ -105,7 +107,7 @@ export function Editor() {
             type='button'
             data-editor-pane='preview'
             aria-pressed='false'
-            onclick={browser.selectEditorPane}
+            onclick={editorBrowser.selectEditorPane}
           >
             Preview
           </button>
@@ -120,14 +122,14 @@ export function Editor() {
             type='text'
             placeholder='Page title…'
             aria-label='Page title'
-            oninput={browser.updateDraftTitle}
+            oninput={editorBrowser.updateDraftTitle}
           />
           <textarea
             id='wk-ed-body'
             class={css.edTextarea}
             placeholder='Write Markdown here… type [[ to link another page'
             aria-label='Markdown content'
-            oninput={browser.updateDraftBody}
+            oninput={editorBrowser.updateDraftBody}
           />
           <div
             class={css.suggest}
@@ -143,7 +145,7 @@ export function Editor() {
           <div class={css.edPrevLabel}>Preview</div>
           <div class={css.edPrevScroll}>
             <h1 class={css.docTitle} id='wk-ed-prev-title' />
-            <div class={css.prose} id='wk-ed-prev-body' />
+            <div class={documentCss.prose} id='wk-ed-prev-body' />
           </div>
         </div>
       </div>
@@ -155,20 +157,20 @@ export function Editor() {
         <span class={css.edStats} id='wk-ed-stats'>
           0 words
         </span>
-        <span class={css.grow} />
+        <span class={parentCss.grow} />
         <button
           type='button'
-          class={css.ghostBtn}
+          class={parentCss.ghostBtn}
           id='wk-ed-revert-btn'
-          onclick={browser.revertDraft}
+          onclick={editorBrowser.revertDraft}
         >
           Revert
         </button>
         <button
           type='button'
-          class={css.primaryBtn}
+          class={parentCss.primaryBtn}
           id='wk-ed-save-rev-btn'
-          onclick={browser.showCommitModal}
+          onclick={editorBrowser.showCommitModal}
         >
           Save revision
         </button>

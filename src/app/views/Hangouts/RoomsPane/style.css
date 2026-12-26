@@ -1,0 +1,247 @@
+.textBtn {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--r-inner);
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--ink-3);
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease;
+
+  &:hover {
+    background: var(--row-tint);
+    color: var(--ink);
+  }
+
+  &[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--warn-color) 16%, transparent);
+    color: var(--warn-color);
+  }
+}
+
+.paneHead {
+  height: var(--bar-h);
+  flex-shrink: 0;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--line-hair);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.phTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+
+  h2 {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 660;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+}
+
+.count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.roomsControls {
+  padding: 10px 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-bottom: 1px solid var(--line-hair);
+  flex-shrink: 0;
+}
+
+.search {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-ctrl);
+  background: var(--input-well);
+  border: 1px solid var(--line-hair);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-3);
+
+  &:focus-within {
+    border-color: var(--accent-ring);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    font-size: 12.5px;
+    color: var(--ink);
+
+    &::placeholder {
+      color: var(--ink-3);
+    }
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+.filterTabs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.ftab {
+  position: relative;
+  height: 30px;
+  padding: 0 0 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 140ms ease;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transition: transform 180ms var(--ease);
+  }
+
+  &[data-active='true'] {
+    color: var(--ink);
+    font-weight: 600;
+
+    &::after {
+      transform: scaleX(1);
+    }
+  }
+}
+
+.roomRow {
+  position: relative;
+  width: 100%;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line-hair);
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  transition: background 140ms ease;
+
+  &:hover {
+    background: var(--row-tint);
+  }
+
+  &[data-active='true'] {
+    background: var(--row-active);
+  }
+}
+
+.rThumb {
+  width: 64px;
+  height: 44px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--chip);
+  flex-shrink: 0;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.rBody {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rMeta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.rSpacer {
+  flex: 1;
+}
+
+.rCount {
+  color: var(--ink-2);
+}
+
+.rTitle {
+  font-size: 12.5px;
+  font-weight: 620;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rFoot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.rTrack {
+  min-width: 0;
+  font-size: 11px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.roomsFoot {
+  padding: 10px 14px;
+  border-top: 1px solid var(--line-hair);
+  flex-shrink: 0;
+}
+
+.roomEmpty {
+  padding: 28px 16px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  text-align: center;
+}

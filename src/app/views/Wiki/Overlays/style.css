@@ -1,0 +1,201 @@
+.modalScrim,
+.paletteScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: color-mix(in srgb, #000 58%, transparent);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.paletteScrim {
+  align-items: start;
+  padding-top: min(12vh, 100px);
+}
+
+.modal {
+  width: min(480px, 100%);
+  border-radius: var(--r-modal);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.modalSm {
+  width: min(420px, 100%);
+}
+
+.modalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line-hair);
+}
+
+.modalHead h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.modalBody {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.field input,
+.field select {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--line-hair);
+  background: var(--input-well);
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.field2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.modalFoot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line-hair);
+}
+
+.palette {
+  width: min(560px, 100%);
+  border-radius: var(--r-modal);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.palInputRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line-hair);
+  color: var(--ink-3);
+  transition: border-color 120ms ease;
+}
+
+.palInputRow:focus-within {
+  border-bottom-color: color-mix(
+    in srgb,
+    var(--accent) 55%,
+    var(--line-hair)
+  );
+}
+
+.palInputRow input {
+  flex: 1 1 auto;
+  border: none;
+  background: none;
+  outline: none;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
+.palInputRow input:focus-visible {
+  outline: none;
+}
+
+.palInputRow kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--line-hair);
+  color: var(--ink-3);
+}
+
+.palList {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 95;
+  padding: 8px 14px;
+  border-radius: var(--r-ctrl);
+  background: var(--panel-solid);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.palItem {
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: var(--r-inner);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.palItem:hover,
+.palItem[aria-selected='true'] {
+  background: var(--accent-soft);
+}
+
+.palItemHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.palItem strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.palItem small {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.palItem span {
+  font-size: 12px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

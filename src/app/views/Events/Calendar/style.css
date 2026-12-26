@@ -1,0 +1,345 @@
+.monthWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px 40px;
+  width: 100%;
+  min-width: 0;
+}
+
+.monthMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.monthWeekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line-hair);
+}
+
+.monthGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-left: 1px solid var(--line-faint);
+}
+
+.dayStrip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-hair);
+}
+
+.dayStrip h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.weekWrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  padding: 12px 18px 18px;
+}
+
+.weekHead {
+  display: grid;
+  grid-template-columns: 54px repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line-hair);
+  padding-bottom: 8px;
+}
+
+.weekScroll {
+  overflow: auto;
+  flex: 1 1 auto;
+  min-height: 480px;
+  max-height: calc(100vh - 140px);
+}
+
+.weekBody {
+  position: relative;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  height: calc(24 * var(--hour-h));
+}
+
+.weekHours {
+  display: flex;
+  flex-direction: column;
+}
+
+.weekCols {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-left: 1px solid var(--line-faint);
+}
+
+.weekNow {
+  position: absolute;
+  left: 54px;
+  right: 0;
+  height: 2px;
+  background: var(--live);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.weekNow::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--live);
+}
+
+@media (max-width: 780px) {
+  .monthWrap {
+      padding: 12px 10px 40px;
+    }
+}
+
+.monthWd {
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+.dayCell {
+  min-height: 112px;
+  padding: 6px;
+  border-right: 1px solid var(--line-faint);
+  border-bottom: 1px solid var(--line-faint);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  cursor: pointer;
+  transition: background 120ms var(--ease);
+}
+
+.dayCell:hover {
+  background: var(--row-tint);
+}
+
+.dayCell.outside {
+  opacity: 0.42;
+}
+
+.dayCell.selected {
+  background: var(--row-active);
+}
+
+.dayCellHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dayNum {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.dayCell.today .dayNum {
+  background: var(--accent);
+  color: var(--accent-ink, #fff);
+  font-weight: 600;
+}
+
+.dayAdd {
+  opacity: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-3);
+}
+
+.dayCell:hover .dayAdd {
+  opacity: 1;
+}
+
+.dayAdd:hover {
+  background: var(--row-hover);
+  color: var(--ink);
+}
+
+.calEv {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 3px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: left;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.calEv:hover {
+  background: var(--row-hover);
+}
+
+.calEv.active {
+  background: var(--row-active);
+  font-weight: 560;
+}
+
+.calEv span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calMore {
+  font-size: 11px;
+  color: var(--accent);
+  padding: 0 5px;
+  text-align: left;
+}
+
+.weekDh {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.weekDh b {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 13.5px;
+  font-weight: 560;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.weekDh.today b {
+  background: var(--accent);
+  color: var(--accent-ink, #fff);
+}
+
+.weekHourLbl {
+  height: var(--hour-h);
+  padding-right: 8px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-6px);
+}
+
+.weekCol {
+  position: relative;
+  border-right: 1px solid var(--line-faint);
+  background-image: linear-gradient(
+    to bottom,
+    var(--line-faint) 1px,
+    transparent 1px
+  );
+  background-size: 100% var(--hour-h);
+  cursor: crosshair;
+}
+
+.wkBlock {
+  position: absolute;
+  padding: 4px 6px;
+  border-radius: 5px;
+  overflow: hidden;
+  text-align: left;
+  font-size: 11.5px;
+  line-height: 1.25;
+  border: 1px solid var(--line-hair);
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.wkBlock.virtual {
+  background: color-mix(in srgb, var(--virt) 16%, var(--bg));
+  border-color: color-mix(in srgb, var(--virt) 38%, transparent);
+}
+
+.wkBlock.physical {
+  background: color-mix(in srgb, var(--phys) 16%, var(--bg));
+  border-color: color-mix(in srgb, var(--phys) 38%, transparent);
+}
+
+.wkBlock.hybrid {
+  background: color-mix(in srgb, var(--hyb) 16%, var(--bg));
+  border-color: color-mix(in srgb, var(--hyb) 38%, transparent);
+}
+
+.wkBlock.active {
+  box-shadow: 0 0 0 2px var(--accent);
+  z-index: 4;
+}
+
+.wkBlock strong {
+  display: block;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wkBlock small {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 780px) {
+  .dayCell {
+        min-height: 70px;
+        padding: 4px;
+      }
+
+  .calEv time {
+        display: none;
+      }
+}

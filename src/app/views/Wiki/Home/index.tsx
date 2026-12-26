@@ -8,8 +8,8 @@ import {
 } from '../data.ts'
 import type { WikiPage } from '../data.ts'
 import { STATUS_LABELS } from '../shared.tsx'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 interface HomeProps {
   health: {
     total: number
@@ -24,7 +24,7 @@ interface HomeProps {
 
 export function Home({ health, pinnedPages, stalePages }: HomeProps) {
   return (
-    <div class={css.stage} id='wk-view-home'>
+    <div class={parentCss.stage} id='wk-view-home'>
       <div class={css.homeInner}>
         <header class={css.homeHead}>
           <h1>Handbook &amp; Wiki</h1>
@@ -47,7 +47,7 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
             <span aria-hidden='true'>·</span>
             <button
               type='button'
-              class={`${css.healthBtn} ${css.stale}`}
+              class={`${css.healthBtn} ${parentCss.stale}`}
               data-filter-status='stale'
             >
               <strong>{health.stale}</strong> needs review
@@ -55,7 +55,7 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
             <span aria-hidden='true'>·</span>
             <button
               type='button'
-              class={`${css.healthBtn} ${css.draft}`}
+              class={`${css.healthBtn} ${parentCss.draft}`}
               data-filter-status='draft'
             >
               <strong>{health.draft}</strong> draft
@@ -158,7 +158,7 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
                           >
                             <span>{p.title}</span>
                             <small
-                              class={`${css.statusTxt} ${css[p.status] ?? css.isVerified}`}
+                              class={`${parentCss.statusTxt} ${parentCss[p.status] ?? parentCss.isVerified}`}
                             >
                               {p.status === 'verified'
                                 ? formatShortDate(p.updatedAt)

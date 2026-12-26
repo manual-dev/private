@@ -13,6 +13,7 @@ import { History } from './History/index.tsx'
 import { Home } from './Home/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
 import { Sidebar, SidebarHead } from './Sidebar/index.tsx'
+import * as documentCss from './Document/style.css'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
@@ -55,7 +56,7 @@ export function WikiView() {
             hidden
           >
             <article
-              class={css.docWrap}
+              class={documentCss.docWrap}
               id='wk-doc-mount'
               onclick={browser.handleClick}
               onchange={browser.handleChange}

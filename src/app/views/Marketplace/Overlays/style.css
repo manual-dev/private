@@ -1,0 +1,278 @@
+.drawerScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(12, 10, 8, 0.48);
+  backdrop-filter: blur(3px);
+}
+
+.drawer {
+  width: min(390px, 100%);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line-hair);
+  background: var(--surface, var(--bg));
+  box-shadow: -20px 0 56px rgba(0, 0, 0, 0.28);
+}
+
+.drawerBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.modalScrim,
+.paletteScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(12, 10, 8, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+.modal {
+  width: min(580px, 100%);
+  max-height: min(88vh, 780px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-modal);
+  border: 1px solid var(--line-hair);
+  background: var(--surface, var(--bg));
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.34);
+  overflow: hidden;
+}
+
+.modal.narrow {
+  width: min(420px, 100%);
+}
+
+.modal.wide {
+  width: min(860px, 100%);
+}
+
+.modalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line-faint);
+}
+
+.modalHead h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 16px 18px;
+  overflow-y: auto;
+}
+
+.modalFoot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line-faint);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.field input,
+.field select,
+.field textarea {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-inner);
+  border: 1px solid var(--line-hair);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.field textarea {
+  height: auto;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.formGrid.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.modeSwitch {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.modeOpt {
+  height: 34px;
+  border-radius: var(--r-inner);
+  border: 1px solid var(--line-hair);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.modeOpt.active {
+  border-color: var(--accent);
+  background: var(--row-active);
+  color: var(--ink);
+  font-weight: 560;
+}
+
+.offerSub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.sellerPop {
+  position: fixed;
+  z-index: 70;
+  width: 274px;
+  padding: 14px;
+  border-radius: var(--r-modal);
+  border: 1px solid var(--line-hair);
+  background: var(--surface, var(--bg));
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sellerPop p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.sellerPop footer {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.paletteScrim {
+  align-items: flex-start;
+  padding-top: min(14vh, 110px);
+}
+
+.palette {
+  width: min(560px, 100%);
+  border-radius: var(--r-modal);
+  border: 1px solid var(--line-hair);
+  background: var(--surface, var(--bg));
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.34);
+  overflow: hidden;
+}
+
+.palInputRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  height: 48px;
+  border-bottom: 1px solid var(--line-faint);
+  color: var(--ink-3);
+}
+
+.palInputRow:focus-within {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.palInputRow input {
+  flex: 1 1 auto;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  outline: none;
+}
+
+.palInputRow kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.palList {
+  display: flex;
+  flex-direction: column;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  padding: 9px 14px;
+  border-radius: var(--r-ctrl);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+@media (max-width: 780px) {
+  .formGrid,
+    .formGrid.two,
+    .modeSwitch {
+      grid-template-columns: 1fr;
+    }
+}
+
+.palItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.palItem.active,
+.palItem:hover {
+  background: var(--row-active);
+  color: var(--ink);
+}
+
+.palItem small {
+  color: var(--ink-3);
+  font-size: 11.5px;
+  white-space: nowrap;
+}

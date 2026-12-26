@@ -1,0 +1,113 @@
+.diffBar {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line-hair);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.diffPickers,
+.diffRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.diffPickers label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+}
+
+.diffPickers select {
+  height: 28px;
+  max-width: 185px;
+  padding: 0 8px;
+  border-radius: var(--r-inner);
+  border: 1px solid var(--line-hair);
+  background: var(--input-well);
+  color: var(--ink);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.diffAdd {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--done);
+}
+
+.diffDel {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--del);
+}
+
+.diffBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 20px 48px;
+}
+
+.diffTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  border: 1px solid var(--line-hair);
+  border-radius: var(--r-ctrl);
+  overflow: hidden;
+}
+
+.diffTable td {
+  padding: 2px 10px;
+  vertical-align: top;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diffNum {
+  width: 42px;
+  text-align: right;
+  color: var(--ink-3);
+  user-select: none;
+  border-right: 1px solid var(--line-faint);
+}
+
+.diffRow.add td {
+  background: var(--done-soft);
+}
+
+.diffRow.del td {
+  background: var(--del-soft);
+}
+
+.diffSide {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.diffMetaRow {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: var(--r-ctrl);
+  background: var(--surface);
+  border: 1px solid var(--line-hair);
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 820px) {
+  .diffSide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,10 +1,10 @@
 import * as browser from '../browser.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function MonthView() {
   return (
     <section
-      class={css.stage}
+      class={parentCss.stage}
       id='ev-view-month'
       aria-label='Month calendar'
       hidden
@@ -14,13 +14,13 @@ export function MonthView() {
           <span id='ev-month-stat' />
           <div class={css.legend}>
             <span>
-              <i class={`${css.fmtDot} ${css.virtual}`} /> Virtual
+              <i class={`${parentCss.fmtDot} ${parentCss.virtual}`} /> Virtual
             </span>
             <span>
-              <i class={`${css.fmtDot} ${css.physical}`} /> In-person
+              <i class={`${parentCss.fmtDot} ${css.physical}`} /> In-person
             </span>
             <span>
-              <i class={`${css.fmtDot} ${css.hybrid}`} /> Hybrid
+              <i class={`${parentCss.fmtDot} ${parentCss.hybrid}`} /> Hybrid
             </span>
           </div>
         </div>
@@ -44,7 +44,7 @@ export function MonthView() {
 export function WeekView() {
   return (
     <section
-      class={css.stage}
+      class={parentCss.stage}
       id='ev-view-week'
       aria-label='Week calendar'
       hidden

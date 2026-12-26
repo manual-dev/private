@@ -1,8 +1,9 @@
 import { Icon } from '#ui'
 import * as browser from '../browser.ts'
+import * as overlaysBrowser from './browser.ts'
 import { COMPOSER_PHOTO_PRESETS } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function Overlays() {
   return (
     <>
@@ -10,20 +11,20 @@ export function Overlays() {
         class={css.composeDialog}
         id='soc-compose-dialog'
         aria-label='Compose note or thread'
-        onclick={browser.dismissComposeDialog}
+        onclick={overlaysBrowser.dismissComposeDialog}
       >
         <form
           class={css.modalForm}
           id='soc-modal-form'
           autocomplete='off'
-          onsubmit={browser.submitModalPost}
+          onsubmit={overlaysBrowser.submitModalPost}
         >
           <header class={css.modalBar}>
             <button
               type='button'
               class={css.modalCancel}
               id='soc-modal-close'
-              onclick={browser.closeComposeModal}
+              onclick={overlaysBrowser.closeComposeModal}
             >
               Cancel
             </button>
@@ -32,7 +33,7 @@ export function Overlays() {
             </strong>
             <button
               type='submit'
-              class={css.postSubmit}
+              class={parentCss.postSubmit}
               id='soc-modal-submit'
               disabled
             >
@@ -44,22 +45,22 @@ export function Overlays() {
             <div
               class={css.threadDrafts}
               id='soc-thread-drafts'
-              onclick={browser.handleDrafts}
-              oninput={browser.updateDrafts}
+              onclick={overlaysBrowser.handleDrafts}
+              oninput={overlaysBrowser.updateDrafts}
             />
 
             <div class={css.quoteDraft} id='soc-quote-draft' hidden>
               <div class={css.quoteDraftHead}>
                 <strong id='soc-qd-name' />
-                <span class={css.handle} id='soc-qd-handle' />
-                <span class={css.dot}>·</span>
-                <span class={css.time} id='soc-qd-time' />
+                <span class={parentCss.handle} id='soc-qd-handle' />
+                <span class={parentCss.dot}>·</span>
+                <span class={parentCss.time} id='soc-qd-time' />
                 <button
                   type='button'
                   class={css.qdRemove}
                   id='soc-qd-remove'
                   aria-label='Remove quote'
-                  onclick={browser.removeQuoteDraft}
+                  onclick={overlaysBrowser.removeQuoteDraft}
                 >
                   <Icon name='x' size={13} />
                 </button>
@@ -75,7 +76,7 @@ export function Overlays() {
                   class={css.previewRemove}
                   id='soc-pd-remove'
                   aria-label='Remove photo'
-                  onclick={browser.removeDraftPhoto}
+                  onclick={overlaysBrowser.removeDraftPhoto}
                 >
                   <Icon name='x' size={13} />
                 </button>
@@ -102,7 +103,7 @@ export function Overlays() {
                     data-modal-preset-src={preset.src}
                     data-modal-preset-alt={preset.alt}
                     data-modal-preset-caption={preset.caption}
-                    onclick={browser.addPresetPhoto}
+                    onclick={overlaysBrowser.addPresetPhoto}
                   >
                     <img
                       src={preset.src}
@@ -122,9 +123,9 @@ export function Overlays() {
                 />
                 <button
                   type='button'
-                  class={css.replySubmit}
+                  class={parentCss.replySubmit}
                   id='soc-photo-url-add'
-                  onclick={browser.addPhotoUrl}
+                  onclick={overlaysBrowser.addPhotoUrl}
                 >
                   Attach
                 </button>
@@ -135,15 +136,15 @@ export function Overlays() {
               class={css.pollBuilder}
               id='soc-poll-builder'
               hidden
-              oninput={browser.updatePollBuilder}
+              oninput={overlaysBrowser.updatePollBuilder}
             >
               <div class={css.pbHead}>
                 <span>Interactive poll</span>
                 <button
                   type='button'
-                  class={css.filterClear}
+                  class={parentCss.filterClear}
                   id='soc-poll-remove'
-                  onclick={browser.removePoll}
+                  onclick={overlaysBrowser.removePoll}
                 >
                   Remove
                 </button>
@@ -178,24 +179,24 @@ export function Overlays() {
           </div>
 
           <footer class={css.modalFoot}>
-            <div class={css.composerTools}>
+            <div class={parentCss.composerTools}>
               <button
                 type='button'
-                class={css.iconBtn}
+                class={parentCss.iconBtn}
                 id='soc-modal-photo-btn'
                 title='Attach photo'
                 aria-label='Attach photo'
-                onclick={browser.togglePhotoPanel}
+                onclick={overlaysBrowser.togglePhotoPanel}
               >
                 <Icon name='image' size={17} />
               </button>
               <button
                 type='button'
-                class={css.iconBtn}
+                class={parentCss.iconBtn}
                 id='soc-modal-poll-btn'
                 title='Attach poll'
                 aria-label='Attach poll'
-                onclick={browser.togglePollPanel}
+                onclick={overlaysBrowser.togglePollPanel}
               >
                 <Icon name='chart-bar-horizontal' size={17} />
               </button>
@@ -205,7 +206,7 @@ export function Overlays() {
               type='button'
               class={css.addThreadBtn}
               id='soc-add-thread-btn'
-              onclick={browser.addThreadNote}
+              onclick={overlaysBrowser.addThreadNote}
             >
               <Icon name='plus' size={13} />
               <span>Add to thread</span>
@@ -225,10 +226,10 @@ export function Overlays() {
           <strong>Image description</strong>
           <button
             type='button'
-            class={css.iconBtn}
+            class={parentCss.iconBtn}
             id='soc-alt-pop-close'
             aria-label='Close description'
-            onclick={browser.closeAltPopover}
+            onclick={overlaysBrowser.closeAltPopover}
           >
             <Icon name='x' size={14} />
           </button>
@@ -240,7 +241,7 @@ export function Overlays() {
         class={css.lightbox}
         id='soc-lightbox'
         aria-label='Image preview'
-        onclick={browser.dismissLightbox}
+        onclick={overlaysBrowser.dismissLightbox}
       >
         <div class={css.lbInner}>
           <div class={css.lbBar}>
@@ -252,10 +253,10 @@ export function Overlays() {
               <span class={css.lbCounter} id='soc-lb-counter' />
               <button
                 type='button'
-                class={css.iconBtn}
+                class={parentCss.iconBtn}
                 id='soc-lb-close'
                 aria-label='Close image preview'
-                onclick={browser.closeLightbox}
+                onclick={overlaysBrowser.closeLightbox}
               >
                 <Icon name='x' size={18} />
               </button>
@@ -268,7 +269,7 @@ export function Overlays() {
               id='soc-lb-prev'
               aria-label='Previous photo'
               hidden
-              onclick={browser.prevLightboxSlide}
+              onclick={overlaysBrowser.prevLightboxSlide}
             >
               <Icon name='caret-left' size={18} />
             </button>
@@ -279,7 +280,7 @@ export function Overlays() {
               id='soc-lb-next'
               aria-label='Next photo'
               hidden
-              onclick={browser.nextLightboxSlide}
+              onclick={overlaysBrowser.nextLightboxSlide}
             >
               <Icon name='caret-right' size={18} />
             </button>

@@ -1,10 +1,11 @@
 import * as browser from '../browser.ts'
-import * as css from '../style.css'
-
+import * as historyBrowser from './browser.ts'
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function History() {
   return (
     <div
-      class={`${css.stage} ${css.stageDiff}`}
+      class={`${parentCss.stage} ${parentCss.stageDiff}`}
       id='wk-view-diff'
       hidden
     >
@@ -15,7 +16,7 @@ export function History() {
             <select
               id='wk-diff-from'
               aria-label='Compare from revision'
-              onchange={browser.selectDiffFrom}
+              onchange={historyBrowser.selectDiffFrom}
             />
           </label>
           <span aria-hidden='true'>→</span>
@@ -24,7 +25,7 @@ export function History() {
             <select
               id='wk-diff-to'
               aria-label='Compare to revision'
-              onchange={browser.selectDiffTo}
+              onchange={historyBrowser.selectDiffTo}
             />
           </label>
         </div>
@@ -36,12 +37,12 @@ export function History() {
           <span class={css.diffDel} id='wk-diff-del'>
             −0
           </span>
-          <div class={css.seg} role='group' aria-label='Diff layout'>
+          <div class={parentCss.seg} role='group' aria-label='Diff layout'>
             <button
               type='button'
               data-diff-mode='unified'
               aria-pressed='true'
-              onclick={browser.selectDiffMode}
+              onclick={historyBrowser.selectDiffMode}
             >
               Unified
             </button>
@@ -49,16 +50,16 @@ export function History() {
               type='button'
               data-diff-mode='side'
               aria-pressed='false'
-              onclick={browser.selectDiffMode}
+              onclick={historyBrowser.selectDiffMode}
             >
               Split
             </button>
           </div>
           <button
             type='button'
-            class={css.ghostBtn}
+            class={parentCss.ghostBtn}
             id='wk-diff-restore-btn'
-            onclick={browser.restoreRevision}
+            onclick={historyBrowser.restoreRevision}
           >
             Restore From
           </button>

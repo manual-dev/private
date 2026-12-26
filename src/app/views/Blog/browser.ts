@@ -1,3 +1,7 @@
+import * as articleCss from './Article/style.css'
+import * as asideCss from './Aside/style.css'
+import * as heroCss from './Hero/style.css'
+import * as postCardCss from './PostCard/style.css'
 import * as css from './style.css'
 import {
   countWords,
@@ -25,16 +29,16 @@ import type {
 } from './data.ts'
 
 const STORAGE_KEY = 'blog_state_v1'
-const DEFAULT_COVER =
+export const DEFAULT_COVER =
   'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=1400&q=84'
-const DEFAULT_COVER_ALT =
+export const DEFAULT_COVER_ALT =
   'Warm sunlit studio interior with timber shadows'
 const PARA_SPLIT_RE = /\n{2,}/
 const HEADING_PREFIX_RE = /^##\s+/
 const QUOTE_PREFIX_RE = /^>\s+/
 const LIST_LINE_RE = /^[-*]\s+/
 const CODE_FENCE_RE = /^```([a-z0-9_-]*)\n([\s\S]*?)\n?```$/i
-const TAG_SPLIT_RE = /[,\s#]+/
+export const TAG_SPLIT_RE = /[,\s#]+/
 
 interface BlogPersistedState {
   posts: BlogPost[]
@@ -121,13 +125,13 @@ function loadState(seedPosts: BlogPost[]): BlogPersistedState {
   }
 }
 
-function saveState(state: BlogPersistedState): void {
+export function saveState(state: BlogPersistedState): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   } catch {}
 }
 
-function parseDraftBlocks(raw: string): BlogBlock[] {
+export function parseDraftBlocks(raw: string): BlogBlock[] {
   const chunks = raw
     .trim()
     .split(PARA_SPLIT_RE)
@@ -188,10 +192,10 @@ function renderBlockHtml(block: BlogBlock): string {
     case 'ul':
       return `<ul>${block.items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`
     case 'callout':
-      return `<div class='${css.callout}'><strong>${esc(block.title)}</strong>${esc(block.text)}</div>`
+      return `<div class='${articleCss.callout}'><strong>${esc(block.title)}</strong>${esc(block.text)}</div>`
     case 'code': {
       const label = esc(block.filename || block.lang || 'code')
-      return `<div class='${css.codeBlock}'><div class='${css.codeHead}'><span>${label}</span><button type='button' class='${css.codeCopy}' data-copy-code='${esc(block.id)}'>Copy</button></div><pre><code id='code-${esc(block.id)}'>${esc(block.text)}</code></pre></div>`
+      return `<div class='${articleCss.codeBlock}'><div class='${articleCss.codeHead}'><span>${label}</span><button type='button' class='${articleCss.codeCopy}' data-copy-code='${esc(block.id)}'>Copy</button></div><pre><code id='code-${esc(block.id)}'>${esc(block.text)}</code></pre></div>`
     }
   }
 }
@@ -208,7 +212,7 @@ function iconCommentSvg(): string {
   return `<svg width='13' height='13' viewBox='0 0 256 256' fill='currentColor' aria-hidden='true'><path d='M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z'/></svg>`
 }
 
-function getActivePost(rt: BlogRuntime): BlogPost | null {
+export function getActivePost(rt: BlogRuntime): BlogPost | null {
   if (!rt.activePostId) return null
   return rt.state.posts.find((p) => p.id === rt.activePostId) ?? null
 }
@@ -221,7 +225,7 @@ function getAuthor(rt: BlogRuntime, authorId: string): BlogAuthor {
   )
 }
 
-function showToast(rt: BlogRuntime, message: string): void {
+export function showToast(rt: BlogRuntime, message: string): void {
   const el = document.getElementById('blog-toast')
   if (!el) return
   el.textContent = message
@@ -233,7 +237,7 @@ function showToast(rt: BlogRuntime, message: string): void {
   }, 2400)
 }
 
-function syncUrl(slug: string | null, replace = false): void {
+export function syncUrl(slug: string | null, replace = false): void {
   const url = new URL(location.href)
   if (slug) url.searchParams.set('post', slug)
   else url.searchParams.delete('post')
@@ -279,11 +283,11 @@ function renderPostRow(rt: BlogRuntime, post: BlogPost): string {
     ? `<span class='${css.metaSep}' aria-hidden='true'>·</span><span>${esc(series.title)} Pt ${post.seriesPart ?? 1}</span>`
     : ''
 
-  return `<article class='${css.row}' data-post-card='${esc(post.id)}'>
-    <button type='button' class='${css.rowThumb}' data-open-post='${esc(post.id)}' aria-label='Read ${esc(post.title)}'>
+  return `<article class='${postCardCss.row}' data-post-card='${esc(post.id)}'>
+    <button type='button' class='${postCardCss.rowThumb}' data-open-post='${esc(post.id)}' aria-label='Read ${esc(post.title)}'>
       <img src='${esc(post.image)}' alt='${esc(post.alt)}' referrerpolicy='no-referrer' loading='lazy' />
     </button>
-    <div class='${css.rowBody}'>
+    <div class='${postCardCss.rowBody}'>
       <div class='${css.meta}'>
         <span class='${css.metaCat}'>${esc(post.category)}</span>
         ${seriesPart}
@@ -292,10 +296,10 @@ function renderPostRow(rt: BlogRuntime, post: BlogPost): string {
         <span class='${css.metaSep}' aria-hidden='true'>·</span>
         <span>${post.readMin} min read</span>
       </div>
-      <h3 class='${css.rowTitle}'>
+      <h3 class='${postCardCss.rowTitle}'>
         <button type='button' data-open-post='${esc(post.id)}'>${esc(post.title)}</button>
       </h3>
-      <p class='${css.rowExcerpt}'>${esc(post.excerpt)}</p>
+      <p class='${postCardCss.rowExcerpt}'>${esc(post.excerpt)}</p>
       ${renderCardFoot(rt, post, true)}
     </div>
   </article>`
@@ -308,8 +312,8 @@ function renderHeroSlot(
 ): string {
   const secHtml = secondary
     .map(
-      (post) => `<article class='${css.secCard}'>
-        <button type='button' class='${css.secMedia}' data-open-post='${esc(post.id)}' aria-label='Read ${esc(post.title)}'>
+      (post) => `<article class='${heroCss.secCard}'>
+        <button type='button' class='${heroCss.secMedia}' data-open-post='${esc(post.id)}' aria-label='Read ${esc(post.title)}'>
           <img src='${esc(post.image)}' alt='${esc(post.alt)}' referrerpolicy='no-referrer' />
         </button>
         <div class='${css.meta}'>
@@ -319,20 +323,20 @@ function renderHeroSlot(
           <span class='${css.metaSep}' aria-hidden='true'>·</span>
           <span>${post.readMin} min read</span>
         </div>
-        <h2 class='${css.secTitle}'>
+        <h2 class='${heroCss.secTitle}'>
           <button type='button' data-open-post='${esc(post.id)}'>${esc(post.title)}</button>
         </h2>
-        <p class='${css.secExcerpt}'>${esc(post.excerpt)}</p>
+        <p class='${heroCss.secExcerpt}'>${esc(post.excerpt)}</p>
         ${renderCardFoot(rt, post, false)}
       </article>`
     )
     .join('')
 
-  return `<section class='${css.featured}' aria-label='Featured post'>
-    <button type='button' class='${css.leadMedia}' data-open-post='${esc(lead.id)}' aria-label='Read ${esc(lead.title)}'>
+  return `<section class='${heroCss.featured}' aria-label='Featured post'>
+    <button type='button' class='${heroCss.leadMedia}' data-open-post='${esc(lead.id)}' aria-label='Read ${esc(lead.title)}'>
       <img src='${esc(lead.image)}' alt='${esc(lead.alt)}' referrerpolicy='no-referrer' />
     </button>
-    <div class='${css.leadBody}'>
+    <div class='${heroCss.leadBody}'>
       <div class='${css.meta}'>
         <span class='${css.metaCat}'>Featured · ${esc(lead.category)}</span>
         <span class='${css.metaSep}' aria-hidden='true'>·</span>
@@ -340,14 +344,14 @@ function renderHeroSlot(
         <span class='${css.metaSep}' aria-hidden='true'>·</span>
         <span>${lead.readMin} min read</span>
       </div>
-      <h1 class='${css.leadTitle}'>
+      <h1 class='${heroCss.leadTitle}'>
         <button type='button' data-open-post='${esc(lead.id)}'>${esc(lead.title)}</button>
       </h1>
-      <p class='${css.leadExcerpt}'>${esc(lead.excerpt)}</p>
+      <p class='${heroCss.leadExcerpt}'>${esc(lead.excerpt)}</p>
       ${renderCardFoot(rt, lead, true)}
     </div>
   </section>
-  ${secondary.length > 0 ? `<section class='${css.secondary}' aria-label='Recent highlights'>${secHtml}</section>` : ''}`
+  ${secondary.length > 0 ? `<section class='${heroCss.secondary}' aria-label='Recent highlights'>${secHtml}</section>` : ''}`
 }
 
 function hasActiveFilter(rt: BlogRuntime): boolean {
@@ -361,7 +365,7 @@ function hasActiveFilter(rt: BlogRuntime): boolean {
   )
 }
 
-function renderIndex(rt: BlogRuntime): void {
+export function renderIndex(rt: BlogRuntime): void {
   const savedCount = rt.state.posts.filter((p) => p.saved).length
   const savedCountEl = document.getElementById('blog-saved-count')
   if (savedCountEl) savedCountEl.textContent = String(savedCount)
@@ -482,10 +486,10 @@ function renderAside(rt: BlogRuntime): void {
           ? headings
               .map(
                 (h, i) =>
-                  `<button type='button' class='${css.tocBtn}' data-jump-sec='${esc(h.id)}' data-active='${i === 0 ? 'true' : 'false'}'>${esc(h.text)}</button>`
+                  `<button type='button' class='${asideCss.tocBtn}' data-jump-sec='${esc(h.id)}' data-active='${i === 0 ? 'true' : 'false'}'>${esc(h.text)}</button>`
               )
               .join('')
-          : `<p class='${css.asideEmpty}'>Single-section post.</p>`
+          : `<p class='${asideCss.asideEmpty}'>Single-section post.</p>`
     }
     const details = document.getElementById('blog-art-details')
     if (details) {
@@ -517,11 +521,11 @@ function renderAside(rt: BlogRuntime): void {
   if (savedListEl) {
     savedListEl.innerHTML =
       savedPosts.length === 0
-        ? `<p class='${css.asideEmpty}'>Bookmark posts to keep them handy here.</p>`
+        ? `<p class='${asideCss.asideEmpty}'>Bookmark posts to keep them handy here.</p>`
         : savedPosts
             .map(
               (p) =>
-                `<button type='button' class='${css.savedItem}' data-open-post='${esc(p.id)}'><strong>${esc(p.title)}</strong><span>${esc(p.category)} · ${p.readMin} min read</span></button>`
+                `<button type='button' class='${asideCss.savedItem}' data-open-post='${esc(p.id)}'><strong>${esc(p.title)}</strong><span>${esc(p.category)} · ${p.readMin} min read</span></button>`
             )
             .join('')
   }
@@ -532,7 +536,7 @@ function renderAside(rt: BlogRuntime): void {
       .map((s) => {
         const stats = getSeriesStats(s, rt.state.posts)
         const pressed = rt.activeSeriesId === s.id ? 'true' : 'false'
-        return `<button type='button' class='${css.seriesBtn}' data-pick-series='${esc(s.id)}' aria-pressed='${pressed}'><strong>${esc(s.title)}</strong><span>${stats.count} ${stats.count === 1 ? 'post' : 'posts'} · ${stats.totalMin} min total</span></button>`
+        return `<button type='button' class='${asideCss.seriesBtn}' data-pick-series='${esc(s.id)}' aria-pressed='${pressed}'><strong>${esc(s.title)}</strong><span>${stats.count} ${stats.count === 1 ? 'post' : 'posts'} · ${stats.totalMin} min total</span></button>`
       })
       .join('')
   }
@@ -543,7 +547,7 @@ function renderAside(rt: BlogRuntime): void {
     topicsEl.innerHTML = tags
       .map(({ tag, count }) => {
         const pressed = rt.activeTag === tag ? 'true' : 'false'
-        return `<button type='button' class='${css.topicBtn}' data-pick-tag='${esc(tag)}' aria-pressed='${pressed}'><span>#${esc(tag)}</span><small>${count}</small></button>`
+        return `<button type='button' class='${asideCss.topicBtn}' data-pick-tag='${esc(tag)}' aria-pressed='${pressed}'><span>#${esc(tag)}</span><small>${count}</small></button>`
       })
       .join('')
   }
@@ -560,7 +564,7 @@ function renderAside(rt: BlogRuntime): void {
         ).length
         const pressed = rt.activeAuthorId === a.id ? 'true' : 'false'
         const cls = `${css.avatar} ${css.xs} ${a.illustrated ? css.illus : ''}`.trim()
-        return `<button type='button' class='${css.writerBtn}' data-pick-author='${esc(a.id)}' aria-pressed='${pressed}'><img src='${esc(a.avatar)}' alt='' referrerpolicy='no-referrer' class='${cls}' /><div class='${css.writerInfo}'><strong>${esc(a.name)}</strong><span>${esc(a.role)} · ${count} ${count === 1 ? 'post' : 'posts'}</span></div></button>`
+        return `<button type='button' class='${asideCss.writerBtn}' data-pick-author='${esc(a.id)}' aria-pressed='${pressed}'><img src='${esc(a.avatar)}' alt='' referrerpolicy='no-referrer' class='${cls}' /><div class='${asideCss.writerInfo}'><strong>${esc(a.name)}</strong><span>${esc(a.role)} · ${count} ${count === 1 ? 'post' : 'posts'}</span></div></button>`
       })
       .join('')
   }
@@ -607,15 +611,15 @@ function renderArticle(rt: BlogRuntime): void {
   const tagsHtml = post.tags
     .map(
       (tag) =>
-        `<button type='button' class='${css.tagLink}' data-pick-tag='${esc(tag)}'>#${esc(tag)}</button>`
+        `<button type='button' class='${articleCss.tagLink}' data-pick-tag='${esc(tag)}'>#${esc(tag)}</button>`
     )
     .join('')
 
   const prevHtml = prev
-    ? `<button type='button' class='${css.adjBtn}' data-open-post='${esc(prev.id)}'><span>Newer post</span><strong>${esc(prev.title)}</strong></button>`
+    ? `<button type='button' class='${articleCss.adjBtn}' data-open-post='${esc(prev.id)}'><span>Newer post</span><strong>${esc(prev.title)}</strong></button>`
     : '<div></div>'
   const nextHtml = next
-    ? `<button type='button' class='${css.adjBtn} ${css.next}' data-open-post='${esc(next.id)}'><span>Older post</span><strong>${esc(next.title)}</strong></button>`
+    ? `<button type='button' class='${articleCss.adjBtn} ${articleCss.next}' data-open-post='${esc(next.id)}'><span>Older post</span><strong>${esc(next.title)}</strong></button>`
     : '<div></div>'
 
   const relatedHtml =
@@ -626,7 +630,7 @@ function renderArticle(rt: BlogRuntime): void {
             ${related
               .map(
                 (r) =>
-                  `<button type='button' class='${css.relCard}' data-open-post='${esc(r.id)}'><img src='${esc(r.image)}' alt='${esc(r.alt)}' referrerpolicy='no-referrer' loading='lazy' /><strong>${esc(r.title)}</strong><span>${esc(r.category)} · ${r.readMin} min read</span></button>`
+                  `<button type='button' class='${articleCss.relCard}' data-open-post='${esc(r.id)}'><img src='${esc(r.image)}' alt='${esc(r.alt)}' referrerpolicy='no-referrer' loading='lazy' /><strong>${esc(r.title)}</strong><span>${esc(r.category)} · ${r.readMin} min read</span></button>`
               )
               .join('')}
           </div>
@@ -661,7 +665,7 @@ function renderArticle(rt: BlogRuntime): void {
   const avatarCls = `${css.avatar} ${author.illustrated ? css.illus : ''}`.trim()
   const avatarLgCls = `${css.avatar} ${css.lg} ${author.illustrated ? css.illus : ''}`.trim()
 
-  mount.innerHTML = `<header class='${css.artHeader}'>
+  mount.innerHTML = `<header class='${articleCss.artHeader}'>
       <div class='${css.meta}'>
         <span class='${css.metaCat}'>${esc(post.category)}</span>
         ${seriesCrumb}
@@ -670,27 +674,27 @@ function renderArticle(rt: BlogRuntime): void {
         <span class='${css.metaSep}' aria-hidden='true'>·</span>
         <span>${post.readMin} min read</span>
       </div>
-      <h1 class='${css.artTitle}'>${esc(post.title)}</h1>
-      <p class='${css.artSub}'>${esc(post.excerpt)}</p>
-      <div class='${css.artByline}'>
+      <h1 class='${articleCss.artTitle}'>${esc(post.title)}</h1>
+      <p class='${articleCss.artSub}'>${esc(post.excerpt)}</p>
+      <div class='${articleCss.artByline}'>
         <img src='${esc(author.avatar)}' alt='' referrerpolicy='no-referrer' class='${avatarCls}' />
-        <div class='${css.artBylineText}'>
+        <div class='${articleCss.artBylineText}'>
           <strong><button type='button' data-pick-author='${esc(author.id)}'>${esc(author.name)}</button></strong>
           <span>${esc(author.role)} · ${esc(author.handle)}</span>
         </div>
       </div>
     </header>
 
-    <figure class='${css.artFigure}'>
+    <figure class='${articleCss.artFigure}'>
       <img src='${esc(post.image)}' alt='${esc(post.alt)}' referrerpolicy='no-referrer' />
       ${caption}
     </figure>
 
-    <div class='${css.prose}'>${bodyHtml}</div>
+    <div class='${articleCss.prose}'>${bodyHtml}</div>
 
-    ${tagsHtml ? `<div class='${css.artTags}'>${tagsHtml}</div>` : ''}
+    ${tagsHtml ? `<div class='${articleCss.artTags}'>${tagsHtml}</div>` : ''}
 
-    <div class='${css.artActions}'>
+    <div class='${articleCss.artActions}'>
       <button type='button' class='${css.ghostBtn}' id='blog-art-like-btn' aria-pressed='${liked ? 'true' : 'false'}'>
         ${iconHeartSvg()}
         <span>${liked ? 'Liked' : 'Like'} · ${post.likes}</span>
@@ -726,12 +730,12 @@ function renderArticle(rt: BlogRuntime): void {
         </div>
       </form>
       <div class='${css.commentList}'>
-        ${commentsHtml || `<p class='${css.asideEmpty}'>No comments yet. Start the discussion above.</p>`}
+        ${commentsHtml || `<p class='${asideCss.asideEmpty}'>No comments yet. Start the discussion above.</p>`}
       </div>
     </section>`
 }
 
-function syncView(rt: BlogRuntime): void {
+export function syncView(rt: BlogRuntime): void {
   const isArt = rt.view === 'article' && getActivePost(rt) !== null
   rt.root.dataset.view = isArt ? 'article' : 'index'
 
@@ -754,7 +758,7 @@ function syncView(rt: BlogRuntime): void {
   renderAside(rt)
 }
 
-function openPost(
+export function openPost(
   rt: BlogRuntime,
   postId: string,
   pushUrl = true
@@ -769,7 +773,7 @@ function openPost(
   if (scrollEl) scrollEl.scrollTop = 0
 }
 
-function backToIndex(rt: BlogRuntime, pushUrl = true): void {
+export function backToIndex(rt: BlogRuntime, pushUrl = true): void {
   rt.view = 'index'
   rt.activePostId = null
   if (pushUrl) syncUrl(null)
@@ -794,7 +798,7 @@ function clearFilters(rt: BlogRuntime): void {
   syncView(rt)
 }
 
-function copyCurrentPostLink(rt: BlogRuntime): void {
+export function copyCurrentPostLink(rt: BlogRuntime): void {
   const post = getActivePost(rt)
   if (!post) return
   const url = new URL(location.href)
@@ -803,7 +807,7 @@ function copyCurrentPostLink(rt: BlogRuntime): void {
   showToast(rt, 'Link copied to clipboard')
 }
 
-function updateComposerStats(): void {
+export function updateComposerStats(): void {
   const title =
     (
       document.getElementById(
@@ -823,7 +827,7 @@ function updateComposerStats(): void {
   el.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${mins} min read`
 }
 
-function setComposerMode(mode: 'edit' | 'preview'): void {
+export function setComposerMode(mode: 'edit' | 'preview'): void {
   const editEl = document.getElementById('blog-composer-edit')
   const prevEl = document.getElementById('blog-composer-preview')
   for (const btn of document.querySelectorAll<HTMLButtonElement>(
@@ -859,12 +863,12 @@ function setComposerMode(mode: 'edit' | 'preview'): void {
     const bodyHtml =
       blocks.length > 0
         ? blocks.map(renderBlockHtml).join('')
-        : `<p class='${css.asideEmpty}'>Write a paragraph to preview your post.</p>`
-    prevEl.innerHTML = `<div class='${css.artHeader}'><h1 class='${css.artTitle}'>${esc(title)}</h1>${excerpt ? `<p class='${css.artSub}'>${esc(excerpt)}</p>` : ''}</div><div class='${css.prose}'>${bodyHtml}</div>`
+        : `<p class='${asideCss.asideEmpty}'>Write a paragraph to preview your post.</p>`
+    prevEl.innerHTML = `<div class='${articleCss.artHeader}'><h1 class='${articleCss.artTitle}'>${esc(title)}</h1>${excerpt ? `<p class='${articleCss.artSub}'>${esc(excerpt)}</p>` : ''}</div><div class='${articleCss.prose}'>${bodyHtml}</div>`
   }
 }
 
-function openComposer(): void {
+export function openComposer(): void {
   const modal = document.getElementById('blog-composer-modal')
   if (!modal) return
   modal.hidden = false
@@ -875,7 +879,7 @@ function openComposer(): void {
   )
 }
 
-function closeComposer(): void {
+export function closeComposer(): void {
   const modal = document.getElementById('blog-composer-modal')
   if (modal) modal.hidden = true
 }
@@ -905,7 +909,7 @@ function updateActiveHeading(rt: BlogRuntime): void {
   }
 }
 
-function formatToday(): string {
+export function formatToday(): string {
   return new Date().toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -913,7 +917,7 @@ function formatToday(): string {
   })
 }
 
-function getBlogRt(): BlogRuntime | null {
+export function getBlogRt(): BlogRuntime | null {
   return activeRt
 }
 
@@ -946,20 +950,6 @@ export function togglePostSave(ev: Event): void {
   }
 }
 
-export function toggleCurrentSave(): void {
-  const rt = getBlogRt()
-  const post = rt ? getActivePost(rt) : null
-
-  if (!rt || !post) {
-    return
-  }
-
-  post.saved = !post.saved
-  saveState(rt.state)
-  syncView(rt)
-  showToast(rt, post.saved ? 'Post bookmarked' : 'Bookmark removed')
-}
-
 function onArtLikeClick(): void {
   const rt = getBlogRt()
   const post = rt ? getActivePost(rt) : null
@@ -980,50 +970,6 @@ function onArtLikeClick(): void {
 
   saveState(rt.state)
   renderArticle(rt)
-}
-
-export function copyPostLink(): void {
-  const rt = getBlogRt()
-
-  if (rt) {
-    copyCurrentPostLink(rt)
-  }
-}
-
-export function deleteCurrentPost(): void {
-  const rt = getBlogRt()
-  const post = rt ? getActivePost(rt) : null
-
-  if (rt && post?.userCreated) {
-    rt.state.posts = rt.state.posts.filter((p) => p.id !== post.id)
-    saveState(rt.state)
-    backToIndex(rt)
-    showToast(rt, 'Post deleted')
-  }
-}
-
-export function showIndex(): void {
-  const rt = getBlogRt()
-
-  if (rt) {
-    backToIndex(rt)
-  }
-}
-
-export function selectFilter(ev: Event): void {
-  const rt = getBlogRt()
-  const btn = ev.currentTarget as HTMLElement | null
-  const filter = btn?.dataset.filter
-
-  if (!rt || !filter) {
-    return
-  }
-
-  rt.filter = filter as BlogFilter
-  rt.view = 'index'
-  rt.activePostId = null
-  syncUrl(null)
-  syncView(rt)
 }
 
 export function toggleSeries(ev: Event): void {
@@ -1097,61 +1043,6 @@ export function setLayout(ev: Event): void {
   renderIndex(rt)
 }
 
-export function showComposer(): void {
-  openComposer()
-}
-
-export function hideComposer(): void {
-  closeComposer()
-}
-
-export function dismissComposer(ev: Event): void {
-  if (ev.target === ev.currentTarget) {
-    closeComposer()
-  }
-}
-
-export function switchComposerMode(ev: Event): void {
-  const btn = ev.currentTarget as HTMLElement | null
-  const mode = btn?.dataset.composerMode
-
-  if (mode) {
-    setComposerMode(mode === 'preview' ? 'preview' : 'edit')
-  }
-}
-
-export function chooseCover(ev: Event): void {
-  const rt = getBlogRt()
-  const coverBtn = ev.currentTarget as HTMLElement | null
-
-  if (!rt || !coverBtn?.dataset.coverUrl) {
-    return
-  }
-
-  rt.selectedCoverUrl = coverBtn.dataset.coverUrl
-  rt.selectedCoverAlt = coverBtn.dataset.coverAlt || DEFAULT_COVER_ALT
-
-  for (const el of rt.root.querySelectorAll<HTMLButtonElement>(
-    '[data-cover-url]'
-  )) {
-    el.setAttribute('aria-pressed', el === coverBtn ? 'true' : 'false')
-  }
-}
-
-export function searchPosts(ev: Event): void {
-  const rt = getBlogRt()
-  const input = ev.currentTarget as HTMLInputElement | null
-
-  if (rt && input) {
-    rt.query = input.value
-    renderIndex(rt)
-  }
-}
-
-export function refreshComposerStats(): void {
-  updateComposerStats()
-}
-
 export function changeSort(ev: Event): void {
   const rt = getBlogRt()
   const select = ev.currentTarget as HTMLSelectElement | null
@@ -1192,106 +1083,6 @@ function onCommentSubmit(ev: Event): void {
   saveState(rt.state)
   renderArticle(rt)
   showToast(rt, 'Comment posted')
-}
-
-export function publishPost(ev: Event): void {
-  ev.preventDefault()
-  const rt = getBlogRt()
-  const form = ev.currentTarget as HTMLFormElement | null
-
-  if (!rt || !form) {
-    return
-  }
-
-  const title =
-    (
-      document.getElementById(
-        'blog-in-title'
-      ) as HTMLInputElement | null
-    )?.value.trim() ?? ''
-  const excerpt =
-    (
-      document.getElementById(
-        'blog-in-excerpt'
-      ) as HTMLInputElement | null
-    )?.value.trim() ?? ''
-  const category = ((
-    document.getElementById(
-      'blog-in-category'
-    ) as HTMLSelectElement | null
-  )?.value ?? 'Engineering') as BlogCategory
-  const seriesId =
-    (
-      document.getElementById(
-        'blog-in-series'
-      ) as HTMLSelectElement | null
-    )?.value || undefined
-  const tagsRaw =
-    (
-      document.getElementById(
-        'blog-in-tags'
-      ) as HTMLInputElement | null
-    )?.value ?? ''
-  const bodyRaw =
-    (
-      document.getElementById(
-        'blog-in-body'
-      ) as HTMLTextAreaElement | null
-    )?.value ?? ''
-
-  if (!title || !excerpt || !bodyRaw.trim()) {
-    return
-  }
-
-  const tags = Array.from(
-    new Set(
-      tagsRaw
-        .toLowerCase()
-        .split(TAG_SPLIT_RE)
-        .map((t) => t.trim())
-        .filter(Boolean)
-    )
-  )
-  const blocks = parseDraftBlocks(bodyRaw)
-  const newId = `b-${Date.now()}`
-  const series = seriesId
-    ? rt.series.find((s) => s.id === seriesId)
-    : undefined
-  const newPost: BlogPost = {
-    id: newId,
-    slug: `${slugify(title)}-${String(Date.now()).slice(-4)}`,
-    title,
-    excerpt,
-    category,
-    authorId: rt.currentUserId,
-    date: formatToday(),
-    publishedAt: Math.floor(Date.now() / 1000),
-    readMin: estimateReadMin(`${title} ${excerpt} ${bodyRaw}`),
-    seriesId,
-    seriesPart: series ? series.postIds.length + 1 : undefined,
-    image: rt.selectedCoverUrl || DEFAULT_COVER,
-    alt: rt.selectedCoverAlt || DEFAULT_COVER_ALT,
-    tags,
-    saved: false,
-    likes: 0,
-    blocks:
-      blocks.length > 0
-        ? blocks
-        : [{ id: 'blk-0', type: 'p', text: bodyRaw.trim() }],
-    comments: [],
-    userCreated: true
-  }
-
-  if (series) {
-    series.postIds.push(newId)
-  }
-
-  rt.state.posts.unshift(newPost)
-  saveState(rt.state)
-  form.reset()
-  closeComposer()
-  openPost(rt, newId)
-  showToast(rt, 'Post published')
 }
 
 export function syncArticleProgress(): void {
@@ -1419,7 +1210,8 @@ export function handleClick(ev: Event): void {
   }
 
   if (target.closest('#blog-art-copy-btn')) {
-    copyPostLink()
+    const rt = getBlogRt()
+    if (rt) copyCurrentPostLink(rt)
   }
 }
 

@@ -1,3 +1,8 @@
+import * as composerCss from './Composer/style.css'
+import * as contextPaneCss from './ContextPane/style.css'
+import * as oPCss from './OP/style.css'
+import * as replyCss from './Reply/style.css'
+import * as threadListCss from './ThreadList/style.css'
 import * as css from './style.css'
 const FORUM_STORE_KEY = 'forum_state_v2'
 const SWAP_MS = 120
@@ -482,10 +487,10 @@ function frBuildPollHtml(state: FrState, thread: FrThread): string {
       const votes = opt.votes + (picked === opt.id ? 1 : 0)
       const pct = total > 0 ? Math.round((votes / total) * 100) : 0
       const selected = picked === opt.id
-      return `<button type="button" class="${css.pollOpt} ${selected ? css.selected : ''}" data-action="vote-poll" data-option-id="${frEscape(opt.id)}" style="--poll-pct:${pct}%"><span class="${css.pollFill}" aria-hidden="true"></span><span class="${css.pollLabel}">${frEscape(opt.label)}</span><span class="${css.pollPct}">${pct}%</span></button>`
+      return `<button type="button" class="${oPCss.pollOpt} ${selected ? oPCss.selected : ''}" data-action="vote-poll" data-option-id="${frEscape(opt.id)}" style="--poll-pct:${pct}%"><span class="${oPCss.pollFill}" aria-hidden="true"></span><span class="${oPCss.pollLabel}">${frEscape(opt.label)}</span><span class="${oPCss.pollPct}">${pct}%</span></button>`
     })
     .join('')
-  return `<div class="${css.poll}" data-has-vote="${picked ? 'true' : 'false'}"><div class="${css.pollHead}"><span class="${css.pollQ}">${frEscape(thread.poll.question)}</span><span class="${css.pollMeta}">${frEscape(thread.poll.statusLabel)} · ${total} votes · ${frEscape(thread.poll.closesIn)}</span></div><div class="${css.pollOpts}">${optionsHtml}</div></div>`
+  return `<div class="${oPCss.poll}" data-has-vote="${picked ? 'true' : 'false'}"><div class="${oPCss.pollHead}"><span class="${oPCss.pollQ}">${frEscape(thread.poll.question)}</span><span class="${oPCss.pollMeta}">${frEscape(thread.poll.statusLabel)} · ${total} votes · ${frEscape(thread.poll.closesIn)}</span></div><div class="${oPCss.pollOpts}">${optionsHtml}</div></div>`
 }
 
 function frBuildReactionButtons(
@@ -522,7 +527,7 @@ function frBuildReplyHtml(
         ? `<span class="${css.roleTag} ${css.subtle}">${frEscape(author.role)}</span>`
         : ''
   const acceptedFlag = reply.isSolution
-    ? `<span class="${css.acceptedFlag}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm4.7 8.3-5.3 5.3a1 1 0 0 1-1.4 0l-2.7-2.7a1 1 0 1 1 1.4-1.4l2 2 4.6-4.6a1 1 0 0 1 1.4 1.4Z"/></svg>Accepted answer</span>`
+    ? `<span class="${replyCss.acceptedFlag}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm4.7 8.3-5.3 5.3a1 1 0 0 1-1.4 0l-2.7-2.7a1 1 0 1 1 1.4-1.4l2 2 4.6-4.6a1 1 0 0 1 1.4 1.4Z"/></svg>Accepted answer</span>`
     : ''
   const paragraphsHtml = reply.paragraphs
     .map((p) => {
@@ -546,7 +551,7 @@ function frBuildReplyHtml(
     ? `<button type="button" class="${css.actPlain} ${css.collapseInline}" data-action="toggle-collapse">Hide ${descLabel}</button>`
     : ''
   const stubBtn = hasChildren
-    ? `<button type="button" class="${css.collapsedStub}" data-action="toggle-collapse"><span class="${css.stubIcon}" aria-hidden="true">+</span><span >Show ${descLabel}</span></button>`
+    ? `<button type="button" class="${css.collapsedStub}" data-action="toggle-collapse"><span class="${replyCss.stubIcon}" aria-hidden="true">+</span><span >Show ${descLabel}</span></button>`
     : ''
   const reactions = frBuildReactionButtons(
     reply.reactions ?? [],
@@ -612,7 +617,7 @@ function frGetElements(root: HTMLElement): FrElements {
     pollMount: root.querySelector('#fr-poll-mount'),
     solSummary: root.querySelector('#fr-solution-summary'),
     solExcerpt: root.querySelector('#fr-sol-excerpt'),
-    solLabel: root.querySelector(`.${css.solLabel}`),
+    solLabel: root.querySelector(`.${oPCss.solLabel}`),
     repliesLabel: root.querySelector('#fr-replies-label'),
     repliesContainer: root.querySelector('#fr-replies-container'),
     collapseAllBtn: root.querySelector('#fr-collapse-all'),
@@ -664,7 +669,7 @@ function frMoveTabGlider(els: FrElements): void {
     return
   }
   const active = els.statusTabs.querySelector<HTMLElement>(
-    `.${css.stBtn}[data-active="true"]`
+    `.${threadListCss.stBtn}[data-active="true"]`
   )
   if (!active || active.offsetWidth === 0) {
     return
@@ -752,13 +757,13 @@ function frRenderQueue(els: FrElements, state: FrState): void {
         )
         .join('')
       const pin = t.pinned
-        ? `<span class="${css.qPin}" title="Pinned"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3v2h-1l1 6 3 2v2h-6v6l-1 1-1-1v-6H5v-2l3-2 1-6H8V3h8Z"/></svg></span>`
+        ? `<span class="${threadListCss.qPin}" title="Pinned"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3v2h-1l1 6 3 2v2h-6v6l-1 1-1-1v-6H5v-2l3-2 1-6H8V3h8Z"/></svg></span>`
         : ''
       const dot = unread
-        ? `<span class="${css.qUnreadDot}" title="Unread"></span>`
+        ? `<span class="${threadListCss.qUnreadDot}" title="Unread"></span>`
         : ''
       const solved = t.solved
-        ? `<span class="${css.qSolved}" title="Solved"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm4.7 8.3-5.3 5.3a1 1 0 0 1-1.4 0l-2.7-2.7a1 1 0 1 1 1.4-1.4l2 2 4.6-4.6a1 1 0 0 1 1.4 1.4Z"/></svg></span>`
+        ? `<span class="${threadListCss.qSolved}" title="Solved"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm4.7 8.3-5.3 5.3a1 1 0 0 1-1.4 0l-2.7-2.7a1 1 0 1 1 1.4-1.4l2 2 4.6-4.6a1 1 0 0 1 1.4 1.4Z"/></svg></span>`
         : ''
 
       return `<button type="button" class="${css.qRow}" data-thread-id="${frEscape(t.id)}" data-unread="${unread ? 'true' : 'false'}" data-active="${active ? 'true' : 'false'}"><div class="${css.qTop}"><span class="${css.qKind} ${css[t.kind] ?? ''}">${frGetKindSvg(t.kind, 12)}<span>${frEscape(t.num)}</span></span>${pin}${dot}<time class="${css.qTime}">${frEscape(t.time)}</time></div><strong class="${css.qTitle}">${frEscape(t.title)}</strong><p class="${css.qPreview}">${frEscape(t.preview)}</p><div class="${css.qFoot}"><div class="${css.qStack}" aria-hidden="true">${avatars}</div><span class="${css.qChannel}">${frEscape(frGetChannelLabel(state, t.channel))}</span><span class="${css.qSpacer}"></span>${solved}<span class="${css.qStat}" title="Votes"><svg width="11" height="11" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,165.66a8,8,0,0,1-11.32,0L128,91.31,53.66,165.66a8,8,0,0,1-11.32-11.32l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,213.66,165.66Z"/></svg>${t.votes}</span><span class="${css.qStat}" title="Replies"><svg width="11" height="11" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z"/></svg>${replies}</span></div></button>`
@@ -847,7 +852,7 @@ function frRenderContextOverview(els: FrElements, state: FrState): void {
     els.participantsEl.innerHTML = participants
       .map(
         ({ member, count }) =>
-          `<button type="button" class="${css.participantRow}" data-open-member="${frEscape(member.id)}"><img src="${frEscape(member.avatar)}" alt="${frEscape(member.name)}" class="${css.avatar} ${css.sm} ${member.illustrated ? css.illus : ''}" /><span class="${css.pCopy}"><strong>${frEscape(member.name)}</strong><span>${frEscape(member.role ?? member.handle)}</span></span><span class="${css.pCount}">${count}</span></button>`
+          `<button type="button" class="${contextPaneCss.participantRow}" data-open-member="${frEscape(member.id)}"><img src="${frEscape(member.avatar)}" alt="${frEscape(member.name)}" class="${css.avatar} ${css.sm} ${member.illustrated ? css.illus : ''}" /><span class="${contextPaneCss.pCopy}"><strong>${frEscape(member.name)}</strong><span>${frEscape(member.role ?? member.handle)}</span></span><span class="${contextPaneCss.pCount}">${count}</span></button>`
       )
       .join('')
   }
@@ -858,7 +863,7 @@ function frRenderContextOverview(els: FrElements, state: FrState): void {
       .filter((t): t is FrThread => Boolean(t))
       .map(
         (t) =>
-          `<button type="button" class="${css.relatedRow}" data-open-thread="${frEscape(t.id)}"><span class="${css.relNum}">${frEscape(t.num)}</span><span class="${css.relTitle}">${frEscape(t.title)}</span></button>`
+          `<button type="button" class="${contextPaneCss.relatedRow}" data-open-thread="${frEscape(t.id)}"><span class="${contextPaneCss.relNum}">${frEscape(t.num)}</span><span class="${contextPaneCss.relTitle}">${frEscape(t.title)}</span></button>`
       )
       .join('')
     els.relatedEl.innerHTML =
@@ -869,7 +874,7 @@ function frRenderContextOverview(els: FrElements, state: FrState): void {
     els.tagsEl.innerHTML = thread.tags
       .map(
         (tag) =>
-          `<button type="button" class="${css.tagChip}" data-filter-tag="${frEscape(tag)}">#${frEscape(tag)}</button>`
+          `<button type="button" class="${contextPaneCss.tagChip}" data-filter-tag="${frEscape(tag)}">#${frEscape(tag)}</button>`
       )
       .join('')
   }
@@ -958,7 +963,7 @@ function frRenderActiveThread(els: FrElements, state: FrState): void {
 
   if (els.threadEyebrow) {
     const pin = thread.pinned
-      ? `<span class="${css.eyebrowPin}">Pinned</span>`
+      ? `<span class="${oPCss.eyebrowPin}">Pinned</span>`
       : ''
     els.threadEyebrow.innerHTML = `<span class="${css.kindBadge} ${css[thread.kind] ?? ''}">${frGetKindSvg(thread.kind, 12)}${frEscape(frGetKindLabel(thread.kind))}</span><span >${frEscape(frGetChannelLabel(state, thread.channel))}</span><span >${frEscape(thread.num)}</span>${pin}`
   }
@@ -986,7 +991,7 @@ function frRenderActiveThread(els: FrElements, state: FrState): void {
       .map((p) => `<p>${frRenderInline(state, p)}</p>`)
       .join('')
     const fig = thread.figure
-      ? `<figure class="${css.figure}"><div class="${css.figureFrame}"><img src="${frEscape(thread.figure.src)}" alt="${frEscape(thread.figure.alt)}" /><button type="button" class="${css.altBadge}" data-action="open-alt" data-alt="${frEscape(thread.figure.alt)}" aria-label="Read image description">ALT</button></div><figcaption>${frEscape(thread.figure.caption)}</figcaption></figure>`
+      ? `<figure class="${oPCss.figure}"><div class="${oPCss.figureFrame}"><img src="${frEscape(thread.figure.src)}" alt="${frEscape(thread.figure.alt)}" /><button type="button" class="${oPCss.altBadge}" data-action="open-alt" data-alt="${frEscape(thread.figure.alt)}" aria-label="Read image description">ALT</button></div><figcaption>${frEscape(thread.figure.caption)}</figcaption></figure>`
       : ''
     const code = thread.code ? frBuildCodeHtml(thread.code) : ''
     const reacts = frBuildReactionButtons(
@@ -1270,9 +1275,9 @@ function frOpenInlineReply(
   const authorName =
     body.querySelector(`.${css.authorName}`)?.textContent || 'reply'
   const box = document.createElement('div')
-  box.className = css.inlineComposer
+  box.className = composerCss.inlineComposer
   box.dataset.parentId = parentId
-  box.innerHTML = `<textarea placeholder="Reply to ${frEscape(authorName)}…" aria-label="Inline reply"></textarea><div class="${css.icFoot}"><span class="${css.icHint}">Ctrl/Cmd + Enter · Esc</span><div class="${css.icBtns}"><button type="button" class="${css.icCancel}">Cancel</button><button type="button" class="${css.submitBtn}">Reply</button></div></div>`
+  box.innerHTML = `<textarea placeholder="Reply to ${frEscape(authorName)}…" aria-label="Inline reply"></textarea><div class="${composerCss.icFoot}"><span class="${composerCss.icHint}">Ctrl/Cmd + Enter · Esc</span><div class="${css.icBtns}"><button type="button" class="${css.icCancel}">Cancel</button><button type="button" class="${css.submitBtn}">Reply</button></div></div>`
   const actions = body.querySelector(`:scope > .${css.actions}`)
   if (actions) {
     actions.after(box)
@@ -2125,7 +2130,7 @@ export function handleClick(event: Event): void {
     return
   }
 
-  const inlineBox = target.closest<HTMLElement>(`.${css.inlineComposer}`)
+  const inlineBox = target.closest<HTMLElement>(`.${composerCss.inlineComposer}`)
   if (inlineBox) {
     if (target.closest(`.${css.icCancel}`)) {
       inlineBox.remove()
@@ -2395,7 +2400,7 @@ export function handleKeydown(event: Event): void {
   const target = event.target
 
   if (target instanceof HTMLTextAreaElement) {
-    const inlineBox = target.closest<HTMLElement>(`.${css.inlineComposer}`)
+    const inlineBox = target.closest<HTMLElement>(`.${composerCss.inlineComposer}`)
     if (inlineBox) {
       const parentId = inlineBox.dataset.parentId
       if ((keyEvent.metaKey || keyEvent.ctrlKey) && keyEvent.key === 'Enter') {

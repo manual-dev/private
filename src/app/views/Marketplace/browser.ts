@@ -1,3 +1,7 @@
+import * as detailCss from './Detail/style.css'
+import * as catalogCss from './Catalog/style.css'
+import * as overlaysCss from './Overlays/style.css'
+import * as sidebarCss from './Sidebar/style.css'
 import * as css from './style.css'
 import {
   CATEGORY_META,
@@ -86,7 +90,7 @@ function ic(name: string, size: number = 14): string {
   return `<svg class='${css.icon}' width='${size}' height='${size}' fill='currentColor' aria-hidden='true'><use href='#ph-${name}' /></svg>`
 }
 
-function el<T extends HTMLElement = HTMLElement>(
+export function el<T extends HTMLElement = HTMLElement>(
   root: HTMLElement,
   id: string
 ): T | null {
@@ -112,7 +116,7 @@ function loadPersisted(): PersistedMarket {
   }
 }
 
-function savePersisted(state: MarketState): void {
+export function savePersisted(state: MarketState): void {
   try {
     const payload: PersistedMarket = {
       currency: state.currency,
@@ -128,7 +132,7 @@ function savePersisted(state: MarketState): void {
   }
 }
 
-function showToast(
+export function showToast(
   root: HTMLElement,
   state: MarketState,
   msg: string
@@ -169,7 +173,7 @@ function syncUrl(state: MarketState): void {
   }
 }
 
-function mergeListings(
+export function mergeListings(
   seed: Listing[],
   custom: Listing[],
   qaOverrides: Record<string, QaNote[]>
@@ -215,27 +219,27 @@ function renderCardMarkup(item: Listing, state: MarketState): string {
   const saved = state.savedIds.has(item.id)
   const comparing = state.compareIds.includes(item.id)
   return `
-    <article class='${css.card}' data-select-item='${escapeHtml(item.id)}'>
-      <div class='${css.cardMedia}'>
+    <article class='${catalogCss.card}' data-select-item='${escapeHtml(item.id)}'>
+      <div class='${catalogCss.cardMedia}'>
         <img src='${escapeHtml(item.images[0] ?? LISTING_IMAGES.deskBox)}' alt='${escapeHtml(item.title)}' loading='lazy' referrerpolicy='no-referrer' />
       </div>
-      <div class='${css.cardBody}'>
-        <div class='${css.cardEyebrow}'>
+      <div class='${catalogCss.cardBody}'>
+        <div class='${catalogCss.cardEyebrow}'>
           <span class='${css.modeDot} ${css[item.mode] ?? ""}'></span>
           <span>${MODE_META[item.mode].short}</span>
           <span aria-hidden='true'>·</span>
           <span>${escapeHtml(secondaryMetaLabel(item))}</span>
           ${item.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(item.city)}</span>` : ''}
         </div>
-        <h2 class='${css.cardTitle}'>${escapeHtml(item.title)}</h2>
-        <p class='${css.cardFlaw}'>${escapeHtml(item.flaws)}</p>
-        <div class='${css.cardFoot}'>
-          <strong class='${css.cardPrice}'>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
-          ${assess.tone === 'good' ? `<span class='${css.cardVerdict} ${css.good}'>Below typical</span>` : item.obo ? `<span class='${css.cardVerdict}'>OBO</span>` : ''}
+        <h2 class='${catalogCss.cardTitle}'>${escapeHtml(item.title)}</h2>
+        <p class='${catalogCss.cardFlaw}'>${escapeHtml(item.flaws)}</p>
+        <div class='${catalogCss.cardFoot}'>
+          <strong class='${catalogCss.cardPrice}'>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
+          ${assess.tone === 'good' ? `<span class='${catalogCss.cardVerdict} ${css.good}'>Below typical</span>` : item.obo ? `<span class='${catalogCss.cardVerdict}'>OBO</span>` : ''}
         </div>
-        <div class='${css.cardActions}'>
-          <button type='button' class='${css.cardAct}${saved ? ' is-active' : ''}' data-toggle-save='${escapeHtml(item.id)}'>${ic('bookmark-simple', 12)}<span>${saved ? 'Saved' : 'Save'}</span></button>
-          <button type='button' class='${css.cardAct}${comparing ? ' is-active' : ''}' data-toggle-compare='${escapeHtml(item.id)}'>${ic('scales', 12)}<span>${comparing ? 'Added' : 'Compare'}</span></button>
+        <div class='${catalogCss.cardActions}'>
+          <button type='button' class='${catalogCss.cardAct}${saved ? ' is-active' : ''}' data-toggle-save='${escapeHtml(item.id)}'>${ic('bookmark-simple', 12)}<span>${saved ? 'Saved' : 'Save'}</span></button>
+          <button type='button' class='${catalogCss.cardAct}${comparing ? ' is-active' : ''}' data-toggle-compare='${escapeHtml(item.id)}'>${ic('scales', 12)}<span>${comparing ? 'Added' : 'Compare'}</span></button>
         </div>
       </div>
     </article>
@@ -393,26 +397,26 @@ function renderBrowseStage(
       state.savedIds.has(l.id)
     )
     savedEl.innerHTML = `
-      <section class='${css.savedSec}'>
-        <div class='${css.secHead}'><span>Saved listings (${savedItems.length})</span></div>
+      <section class='${sidebarCss.savedSec}'>
+        <div class='${sidebarCss.secHead}'><span>Saved listings (${savedItems.length})</span></div>
         ${
           savedItems.length > 0
-            ? `<div class='${css.grid}'>${savedItems.map((item) => renderCardMarkup(item, state)).join('')}</div>`
+            ? `<div class='${catalogCss.grid}'>${savedItems.map((item) => renderCardMarkup(item, state)).join('')}</div>`
             : `<p class='${css.hint}'>Bookmark listings while browsing to compare or revisit them here.</p>`
         }
       </section>
-      <section class='${css.savedSec}'>
-        <div class='${css.secHead}'><span>Offers &amp; replies (${state.offers.length})</span></div>
+      <section class='${sidebarCss.savedSec}'>
+        <div class='${sidebarCss.secHead}'><span>Offers &amp; replies (${state.offers.length})</span></div>
         ${
           state.offers.length > 0
-            ? `<div class='${css.offersList}'>
+            ? `<div class='${detailCss.offersList}'>
                 ${state.offers
                   .slice()
                   .reverse()
                   .map((o) => {
                     const target = findItem(state, o.listingId)
                     return `
-                      <button type='button' class='${css.offerRow}' data-select-item='${escapeHtml(o.listingId)}'>
+                      <button type='button' class='${detailCss.offerRow}' data-select-item='${escapeHtml(o.listingId)}'>
                         <div>
                           <strong>${escapeHtml(target?.title ?? 'Listing')}</strong>
                           <p>${escapeHtml(o.text)}</p>
@@ -470,12 +474,12 @@ function renderBrowseStage(
       .map((item) => {
         const assess = assessPrice(item, state.currency)
         return `
-          <article class='${css.ledgerRow}' data-select-item='${escapeHtml(item.id)}'>
-            <div class='${css.ledgerThumb}'>
+          <article class='${catalogCss.ledgerRow}' data-select-item='${escapeHtml(item.id)}'>
+            <div class='${catalogCss.ledgerThumb}'>
               <img src='${escapeHtml(item.images[0] ?? LISTING_IMAGES.deskBox)}' alt='' loading='lazy' referrerpolicy='no-referrer' />
             </div>
-            <div class='${css.ledgerMain}'>
-              <div class='${css.cardEyebrow}'>
+            <div class='${catalogCss.ledgerMain}'>
+              <div class='${catalogCss.cardEyebrow}'>
                 <span class='${css.modeDot} ${css[item.mode] ?? ""}'></span>
                 <span>${MODE_META[item.mode].short}</span>
                 <span aria-hidden='true'>·</span>
@@ -487,7 +491,7 @@ function renderBrowseStage(
               <h3>${escapeHtml(item.title)}</h3>
               <p>${escapeHtml(item.flaws)}</p>
             </div>
-            <div class='${css.ledgerPrice}'>
+            <div class='${catalogCss.ledgerPrice}'>
               <strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
               <small class='${assess.tone === 'good' ? css.good : ''}'>${assess.tone === 'good' ? 'Below typical' : item.obo ? 'OBO' : item.fulfillment.includes('digital') ? 'Instant download' : 'Fixed'}</small>
             </div>
@@ -500,9 +504,9 @@ function renderBrowseStage(
       .map((item) => {
         const seller = state.sellers[item.sellerId]
         return `
-          <article class='${css.isoCard}' data-select-item='${escapeHtml(item.id)}'>
+          <article class='${catalogCss.isoCard}' data-select-item='${escapeHtml(item.id)}'>
             <div>
-              <div class='${css.cardEyebrow}'>
+              <div class='${catalogCss.cardEyebrow}'>
                 <span class='${css.modeDot} ${css.iso}'></span>
                 <span>${escapeHtml(CATEGORY_META[item.category].label)}</span>
                 ${item.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(item.city)}</span>` : ''}
@@ -514,7 +518,7 @@ function renderBrowseStage(
               <h3>${escapeHtml(item.title)}</h3>
               <p>${escapeHtml(item.description)}</p>
             </div>
-            <div class='${css.isoSide}'>
+            <div class='${catalogCss.isoSide}'>
               <strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
               <button type='button' class='${css.ghostBtn} ${css.sm}' data-open-offer='iso-reply:${escapeHtml(item.id)}'>${ic('handshake', 13)}<span>I have this</span></button>
             </div>
@@ -576,12 +580,12 @@ function renderDetailView(
 
   wrap.hidden = false
   wrap.innerHTML = `
-    <div class='${css.detTopbar}'>
-      <button type='button' class='${css.backBtn}' id='mk-back-btn'>
+    <div class='${detailCss.detTopbar}'>
+      <button type='button' class='${detailCss.backBtn}' id='mk-back-btn'>
         ${ic('arrow-left', 15)}
         <span>${backLabel}</span>
       </button>
-      <div class='${css.detCrumbs}'>
+      <div class='${detailCss.detCrumbs}'>
         <span>${escapeHtml(CATEGORY_META[item.category].label)}</span>
         ${item.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(item.city)}</span>` : ''}
       </div>
@@ -607,7 +611,7 @@ function renderDetailView(
       </div>
     </div>
 
-    <div class='${css.detGrid}'>
+    <div class='${detailCss.detGrid}'>
       <div class='${css.detMediaCol}'>
         <div class='${css.detHero}'>
           <img src='${escapeHtml(item.images[imgIdx] ?? LISTING_IMAGES.deskBox)}' alt='${escapeHtml(item.title)}' referrerpolicy='no-referrer' />
@@ -619,7 +623,7 @@ function renderDetailView(
                 ${item.images
                   .map(
                     (src, i) => `
-                  <button type='button' class='${css.thumbBtn}${i === imgIdx ? ' is-active' : ''}' data-img-idx='${i}' aria-label='Photo ${i + 1}'>
+                  <button type='button' class='${detailCss.thumbBtn}${i === imgIdx ? ' is-active' : ''}' data-img-idx='${i}' aria-label='Photo ${i + 1}'>
                     <img src='${escapeHtml(src)}' alt='' referrerpolicy='no-referrer' />
                   </button>
                 `
@@ -644,7 +648,7 @@ function renderDetailView(
         }
 
         <section class='${css.detBlock}'>
-          <div class='${css.secHead}'><span>Included &amp; provenance</span></div>
+          <div class='${sidebarCss.secHead}'><span>Included &amp; provenance</span></div>
           <ul class='${css.checkList}'>
             ${item.included.map((inc) => `<li>${ic('check', 14)}<span>${escapeHtml(inc)}</span></li>`).join('')}
           </ul>
@@ -657,7 +661,7 @@ function renderDetailView(
 
       <div class='${css.detInfoCol}'>
         <div class='${css.detBuyCard}'>
-          <div class='${css.detEyebrow}'>
+          <div class='${catalogCss.detEyebrow}'>
             <span class='${css.modeDot} ${css[item.mode] ?? ""}'></span>
             <span>${MODE_META[item.mode].label}</span>
             <span aria-hidden='true'>·</span>
@@ -666,10 +670,10 @@ function renderDetailView(
             <span>${escapeHtml(formatRelativeTime(item.postedAt, state.nowMs))}</span>
           </div>
 
-          <h1 class='${css.detTitle}'>${escapeHtml(item.title)}</h1>
+          <h1 class='${detailCss.detTitle}'>${escapeHtml(item.title)}</h1>
 
           <div class='${css.detPriceRow}'>
-            <strong class='${css.detPrice}'>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
+            <strong class='${detailCss.detPrice}'>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
             ${item.originalPriceUsd ? `<span class='${css.detOrig}'>${escapeHtml(formatMoney(item.originalPriceUsd, state.currency))}</span>` : ''}
             ${item.obo ? `<span class='${css.detSub}'>Open to offers</span>` : ''}
           </div>
@@ -720,8 +724,8 @@ function renderDetailView(
           ${
             seller
               ? `<div class='${css.detMember}'>
-                  <div class='${css.secHead}'><span>Listed by</span></div>
-                  <button type='button' class='${css.sellerBtn}' data-seller-id='${escapeHtml(seller.id)}'>
+                  <div class='${sidebarCss.secHead}'><span>Listed by</span></div>
+                  <button type='button' class='${detailCss.sellerBtn}' data-seller-id='${escapeHtml(seller.id)}'>
                     <img src='${escapeHtml(seller.avatar)}' alt='' class='${seller.illus ? css.illus : ""}' referrerpolicy='no-referrer' />
                     <div>
                       <strong>${escapeHtml(seller.name)}</strong>
@@ -736,14 +740,14 @@ function renderDetailView(
     </div>
 
     <section class='${css.detQa}'>
-      <div class='${css.secHead}'><span>Public Q&amp;A (${item.qa.length})</span></div>
+      <div class='${sidebarCss.secHead}'><span>Public Q&amp;A (${item.qa.length})</span></div>
       ${
         item.qa.length > 0
           ? `<div class='${css.qaList}'>
               ${item.qa
                 .map(
                   (q) => `
-                <div class='${css.qaItem}'>
+                <div class='${detailCss.qaItem}'>
                   <p>${escapeHtml(q.text)}</p>
                   <small>${escapeHtml(q.by)}${q.isSeller ? ' · Seller' : ''} · ${escapeHtml(q.time)}</small>
                 </div>
@@ -762,8 +766,8 @@ function renderDetailView(
     ${
       related.length > 0
         ? `<section class='${css.detRelated}'>
-            <div class='${css.secHead}'><span>More in the marketplace</span></div>
-            <div class='${css.grid}'>
+            <div class='${sidebarCss.secHead}'><span>More in the marketplace</span></div>
+            <div class='${catalogCss.grid}'>
               ${related.map((r) => renderCardMarkup(r, state)).join('')}
             </div>
           </section>`
@@ -772,7 +776,7 @@ function renderDetailView(
   `
 }
 
-function renderBagDrawer(
+export function renderBagDrawer(
   root: HTMLElement,
   state: MarketState
 ): void {
@@ -827,7 +831,7 @@ function renderBagDrawer(
   `
 }
 
-function renderAll(
+export function renderAll(
   root: HTMLElement,
   state: MarketState,
   shouldSyncUrl: boolean = true
@@ -868,7 +872,7 @@ function renderAll(
   }
 }
 
-function openPostModal(
+export function openPostModal(
   root: HTMLElement,
   state: MarketState,
   editItem?: Listing
@@ -921,7 +925,7 @@ function openPostModal(
   el<HTMLInputElement>(root, 'mk-f-title')?.focus()
 }
 
-function syncFormMode(root: HTMLElement, state: MarketState): void {
+export function syncFormMode(root: HTMLElement, state: MarketState): void {
   root
     .querySelectorAll<HTMLButtonElement>('[data-f-mode]')
     .forEach((btn) => {
@@ -999,7 +1003,7 @@ function openOfferModal(
   noteInput.focus()
 }
 
-function openCompareModal(
+export function openCompareModal(
   root: HTMLElement,
   state: MarketState
 ): void {
@@ -1020,7 +1024,7 @@ function openCompareModal(
           <div class='${css.cmpCol}'>
             <img src='${escapeHtml(item.images[0] ?? LISTING_IMAGES.deskBox)}' alt='${escapeHtml(item.title)}' referrerpolicy='no-referrer' />
             <h3>${escapeHtml(item.title)}</h3>
-            <div class='${css.cmpRow}'><small>Price</small><strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>${assess.label ? ` · <span class='${assess.tone === 'good' ? css.toneGood : ''}'>${escapeHtml(assess.label)}</span>` : ''}</div>
+            <div class='${css.cmpRow}'><small>Price</small><strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>${assess.label ? ` · <span class='${assess.tone === 'good' ? catalogCss.toneGood : ''}'>${escapeHtml(assess.label)}</span>` : ''}</div>
             <div class='${css.cmpRow}'><small>Condition</small>${escapeHtml(secondaryMetaLabel(item))}</div>
             <div class='${css.cmpRow}'><small>Honest flaws</small>${escapeHtml(item.flaws)}</div>
             <div class='${css.cmpRow}'><small>Included</small>${escapeHtml(item.included.join(', '))}</div>
@@ -1118,7 +1122,7 @@ function buildCommands(
   ]
 }
 
-function renderPalette(
+export function renderPalette(
   root: HTMLElement,
   state: MarketState
 ): CommandItem[] {
@@ -1137,7 +1141,7 @@ function renderPalette(
       ? filtered
           .map(
             (c, i) => `
-          <button type='button' class='${css.palItem}${i === state.palIdx ? ' is-active' : ''}' data-pal-idx='${i}'>
+          <button type='button' class='${overlaysCss.palItem}${i === state.palIdx ? ' is-active' : ''}' data-pal-idx='${i}'>
             <span>${escapeHtml(c.label)}</span>
             <small>${escapeHtml(c.meta)}</small>
           </button>
@@ -1154,7 +1158,7 @@ interface MarketRuntime {
   baseListings: Listing[]
 }
 
-let activeMarket: MarketRuntime | null = null
+export let activeMarket: MarketRuntime | null = null
 
 function closeSellerPop(root: HTMLElement): void {
   const pop = el(root, 'mk-seller-pop')
@@ -1187,38 +1191,6 @@ function resetMarketFilters(root: HTMLElement, state: MarketState): void {
   renderAll(root, state)
 }
 
-export function openPalette(): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  const pal = el(root, 'mk-palette')
-  const input = el<HTMLInputElement>(root, 'mk-pal-input')
-  if (pal && input) {
-    pal.hidden = false
-    input.value = ''
-    state.palIdx = 0
-    renderPalette(root, state)
-    input.focus()
-  }
-}
-
-export function openView(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  const btn = ev.currentTarget as HTMLElement | null
-  state.view = (btn?.dataset.openView as MarketView) ?? 'grid'
-  state.detailId = ''
-  renderAll(root, state)
-}
-
-export function selectViewTab(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  const btn = ev.currentTarget as HTMLElement | null
-  state.view = (btn?.dataset.view as MarketView) ?? 'grid'
-  state.detailId = ''
-  renderAll(root, state)
-}
-
 export function openBag(): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
@@ -1227,144 +1199,9 @@ export function openBag(): void {
   if (drawer) drawer.hidden = false
 }
 
-export function selectMode(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  const btn = ev.currentTarget as HTMLElement | null
-  state.mode = (btn?.dataset.mode as 'all' | ListingMode) ?? 'all'
-  state.detailId = ''
-  if (state.view === 'iso' || state.view === 'saved') {
-    state.view = 'grid'
-  }
-  renderAll(root, state)
-}
-
-export function selectCategory(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  const btn = ev.currentTarget as HTMLElement | null
-  state.category =
-    (btn?.dataset.category as 'all' | ListingCategory) ?? 'all'
-  state.detailId = ''
-  if (state.view === 'saved') state.view = 'grid'
-  renderAll(root, state)
-}
-
-export function selectCity(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  const btn = ev.currentTarget as HTMLElement | null
-  state.city = btn?.dataset.city ?? 'all'
-  state.detailId = ''
-  if (state.view === 'saved') state.view = 'grid'
-  renderAll(root, state)
-}
-
-export function selectFulfillment(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  const btn = ev.currentTarget as HTMLElement | null
-  state.fulfillment =
-    (btn?.dataset.fulfillment as 'all' | FulfillmentType) ?? 'all'
-  state.detailId = ''
-  if (state.view === 'saved') state.view = 'grid'
-  renderAll(root, state)
-}
-
-export function filterByValue(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  state.belowTypicalOnly = Boolean(
-    (ev.currentTarget as HTMLInputElement | null)?.checked
-  )
-  state.detailId = ''
-  renderAll(root, state)
-}
-
-export function toggleOboFilter(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  state.oboOnly = Boolean(
-    (ev.currentTarget as HTMLInputElement | null)?.checked
-  )
-  state.detailId = ''
-  renderAll(root, state)
-}
-
-export function openCompare(): void {
-  if (!activeMarket) return
-  openCompareModal(activeMarket.root, activeMarket.state)
-}
-
-export function clearCompare(): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  state.compareIds = []
-  const m = el(root, 'mk-compare-modal')
-  if (m) m.hidden = true
-  renderAll(root, state, false)
-}
-
 export function resetFilters(): void {
   if (!activeMarket) return
   resetMarketFilters(activeMarket.root, activeMarket.state)
-}
-
-export function sortListings(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  const target = ev.currentTarget as HTMLSelectElement | null
-  if (!target) return
-  state.sort = target.value as SortMode
-  renderAll(root, state, false)
-}
-
-export function changeCurrency(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  const target = ev.currentTarget as HTMLSelectElement | null
-  if (!target) return
-  state.currency = target.value as CurrencyCode
-  savePersisted(state)
-  renderAll(root, state, false)
-}
-
-export function showPostModal(): void {
-  if (!activeMarket) return
-  openPostModal(activeMarket.root, activeMarket.state)
-}
-
-export function dismissModal(ev: Event): void {
-  const target = ev.target as HTMLElement | null
-  if (
-    target &&
-    (target.classList.contains(css.modalScrim) ||
-      target.classList.contains(css.drawerScrim) ||
-      target.classList.contains(css.paletteScrim))
-  ) {
-    target.hidden = true
-  }
-}
-
-export function closeModal(ev: Event): void {
-  if (!activeMarket) return
-  const btn = ev.currentTarget as HTMLElement | null
-  const m = el(activeMarket.root, btn?.dataset.closeModal ?? '')
-  if (m) m.hidden = true
-}
-
-export function selectFormMode(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  const btn = ev.currentTarget as HTMLElement | null
-  state.formMode = (btn?.dataset.fMode as ListingMode) ?? 'sale'
-  syncFormMode(root, state)
-}
-
-export function filterPalette(): void {
-  if (!activeMarket) return
-  activeMarket.state.palIdx = 0
-  renderPalette(activeMarket.root, activeMarket.state)
 }
 
 export function selectItem(ev: Event): void {
@@ -1372,142 +1209,6 @@ export function selectItem(ev: Event): void {
   const elTarget = ev.currentTarget as HTMLElement | null
   const id = elTarget?.dataset.selectItem ?? ''
   if (id) openListingDetail(activeMarket.root, activeMarket.state, id)
-}
-
-export function submitListing(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state, baseListings } = activeMarket
-  ev.preventDefault()
-  const title =
-    el<HTMLInputElement>(root, 'mk-f-title')?.value.trim() ?? ''
-  const flaws =
-    el<HTMLInputElement>(root, 'mk-f-flaws')?.value.trim() ?? ''
-  if (!title || !flaws) return
-  const category =
-    (el<HTMLSelectElement>(root, 'mk-f-category')
-      ?.value as ListingCategory) ?? 'keyboards'
-  const priceUsd =
-    state.formMode === 'free' || state.formMode === 'trade'
-      ? 0
-      : Math.max(
-          0,
-          Number(el<HTMLInputElement>(root, 'mk-f-price')?.value ?? 0)
-        )
-  const condition =
-    (el<HTMLSelectElement>(root, 'mk-f-condition')
-      ?.value as ConditionGrade) ?? 'good'
-  const city =
-    state.formMode === 'digital'
-      ? undefined
-      : (el<HTMLSelectElement>(root, 'mk-f-city')?.value ?? 'Tbilisi')
-  const fulRaw =
-    el<HTMLSelectElement>(root, 'mk-f-fulfill')?.value ?? 'both'
-  const fulfillment: FulfillmentType[] =
-    state.formMode === 'digital' || fulRaw === 'digital'
-      ? ['digital']
-      : fulRaw === 'both'
-        ? ['pickup', 'shipping']
-        : [fulRaw as FulfillmentType]
-  const includedRaw =
-    el<HTMLInputElement>(root, 'mk-f-included')?.value ?? ''
-  const included = includedRaw
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-  const tradeFor =
-    el<HTMLInputElement>(root, 'mk-f-trade')?.value.trim() || undefined
-  const description =
-    el<HTMLTextAreaElement>(root, 'mk-f-desc')?.value.trim() ||
-    'Listed directly by a community member.'
-  const obo = Boolean(el<HTMLInputElement>(root, 'mk-f-obo')?.checked)
-
-  const id = state.editingId || `mk-custom-${Date.now()}`
-  const existing = state.customListings.find((l) => l.id === id)
-  const imgMap: Record<ListingCategory, string> = {
-    keyboards: LISTING_IMAGES.keyboard,
-    audio: LISTING_IMAGES.headphones,
-    cameras: LISTING_IMAGES.camera,
-    displays: LISTING_IMAGES.monitor,
-    desk: LISTING_IMAGES.lamp,
-    print: LISTING_IMAGES.zine,
-    software: LISTING_IMAGES.type
-  }
-  const record: Listing = {
-    id,
-    title,
-    mode: state.formMode,
-    category,
-    priceUsd,
-    obo: state.formMode === 'sale' ? obo : false,
-    condition: state.formMode === 'digital' ? 'drm-free' : condition,
-    fulfillment,
-    city,
-    pickupSpot: city ? SAFE_PICKUP_SPOTS[city] : undefined,
-    sellerId: 'nina',
-    postedAt: existing?.postedAt ?? new Date().toISOString(),
-    flaws,
-    included: included.length ? included : ['As pictured'],
-    provenance: 'Community member listing posted on Tempo.',
-    tradeFor,
-    images: existing?.images ?? [imgMap[category]],
-    description,
-    qa: existing?.qa ?? [],
-    custom: true
-  }
-
-  if (state.editingId) {
-    state.customListings = state.customListings.map((l) =>
-      l.id === id ? record : l
-    )
-  } else {
-    state.customListings.unshift(record)
-  }
-  state.listings = mergeListings(
-    baseListings,
-    state.customListings,
-    state.qaOverrides
-  )
-  state.view = record.mode === 'iso' ? 'iso' : 'grid'
-  state.detailId = id
-  savePersisted(state)
-  const m = el(root, 'mk-post-modal')
-  if (m) m.hidden = true
-  showToast(
-    root,
-    state,
-    state.editingId ? 'Listing updated' : 'Listing published'
-  )
-  renderAll(root, state)
-}
-
-export function submitOffer(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  ev.preventDefault()
-  const text =
-    el<HTMLTextAreaElement>(root, 'mk-offer-note')?.value.trim() ?? ''
-  const amtRaw = Number(
-    el<HTMLInputElement>(root, 'mk-offer-amount')?.value ?? 0
-  )
-  if (!text || !state.offerTargetId) return
-  state.offers.push({
-    id: `off-${Date.now()}`,
-    listingId: state.offerTargetId,
-    kind: state.offerKind,
-    amountUsd:
-      state.offerKind === 'offer' || state.offerKind === 'iso-reply'
-        ? amtRaw > 0
-          ? amtRaw
-          : undefined
-        : undefined,
-    text,
-    createdAt: new Date().toISOString()
-  })
-  savePersisted(state)
-  const m = el(root, 'mk-offer-modal')
-  if (m) m.hidden = true
-  showToast(root, state, 'Sent to member')
-  renderAll(root, state, false)
 }
 
 export function handleClick(ev: Event): void {
@@ -1537,7 +1238,7 @@ export function handleClick(ev: Event): void {
     const pop = el(root, 'mk-seller-pop')
     if (seller && pop) {
       pop.innerHTML = `
-        <div class='${css.sellerPopHead}'>
+        <div class='${detailCss.sellerPopHead}'>
           <img src='${escapeHtml(seller.avatar)}' alt='' class='${seller.illus ? css.illus : ""}' referrerpolicy='no-referrer' />
           <div><strong>${escapeHtml(seller.name)}</strong><small>${escapeHtml(seller.handle)} · ${escapeHtml(seller.role)}</small></div>
         </div>
@@ -1697,22 +1398,6 @@ export function handleClick(ev: Event): void {
   if (sel) {
     const id = sel.dataset.selectItem ?? ''
     openListingDetail(root, state, id)
-  }
-}
-
-export function handleChange(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
-  const target = ev.target as HTMLSelectElement | null
-  if (target?.dataset.bagFulfill) {
-    const id = target.dataset.bagFulfill
-    state.bag = state.bag.map((b) =>
-      b.listingId === id
-        ? { ...b, fulfillment: target.value as FulfillmentType }
-        : b
-    )
-    savePersisted(state)
-    renderBagDrawer(root, state)
   }
 }
 

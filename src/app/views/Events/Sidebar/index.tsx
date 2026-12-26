@@ -1,14 +1,15 @@
 import { Icon } from '#ui'
 import * as windowBrowser from '../../Window/browser.ts'
 import * as browser from '../browser.ts'
+import * as sidebarBrowser from './browser.ts'
 import {
   CITY_NAMES,
   DEFAULT_SAVED,
   SEED_EVENTS,
   TOPICS
 } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 const FORMAT_FILTERS = [
   { id: 'all', label: 'All formats' },
   { id: 'virtual', label: 'Virtual' },
@@ -29,7 +30,7 @@ export function SidebarHead({
       </span>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
+        class={`${parentCss.iconBtn} ${parentCss.sm} ${parentCss.mobileOnly}`}
         aria-label='Close events sidebar'
         onclick={windowBrowser.closeWindowDrawers}
       >
@@ -54,7 +55,7 @@ export function Sidebar({
         type='button'
         class={css.searchTrigger}
         id='ev-open-palette-btn'
-        onclick={browser.openPalette}
+        onclick={sidebarBrowser.openPalette}
       >
         <Icon name='magnifying-glass' size={14} />
         <span>Search events…</span>
@@ -64,9 +65,9 @@ export function Sidebar({
       <div class={css.sideSection}>
         <button
           type='button'
-          class={`${css.navRow} ${css.active}`}
+          class={`${css.navRow} ${parentCss.active}`}
           data-quick-filter='upcoming'
-          onclick={browser.selectQuickFilter}
+          onclick={sidebarBrowser.selectQuickFilter}
         >
           <Icon name='calendar-blank' size={15} />
           <span>Upcoming</span>
@@ -75,7 +76,7 @@ export function Sidebar({
         <button
           type='button'
           class={css.navRow}
-          onclick={browser.openGoingTab}
+          onclick={sidebarBrowser.openGoingTab}
         >
           <Icon name='calendar-check' size={15} />
           <span>Going</span>
@@ -85,7 +86,7 @@ export function Sidebar({
           type='button'
           class={css.navRow}
           data-quick-filter='saved'
-          onclick={browser.selectQuickFilter}
+          onclick={sidebarBrowser.selectQuickFilter}
         >
           <Icon name='bookmark-simple' size={15} />
           <span>Saved</span>
@@ -98,7 +99,7 @@ export function Sidebar({
             type='button'
             class={`${css.navRow} ${css.warn}`}
             id='ev-side-conflict-btn'
-            onclick={browser.openGoingTab}
+            onclick={sidebarBrowser.openGoingTab}
           >
             <Icon name='warning-circle' size={15} />
             <span>Overlaps</span>
@@ -109,7 +110,7 @@ export function Sidebar({
             type='button'
             class={`${css.navRow} ${css.warn}`}
             id='ev-side-conflict-btn'
-            onclick={browser.openGoingTab}
+            onclick={sidebarBrowser.openGoingTab}
             hidden
           >
             <Icon name='warning-circle' size={15} />
@@ -131,10 +132,10 @@ export function Sidebar({
             return (
               <button
                 type='button'
-                class={`${css.filterRow}${fmt.id === 'all' ? ` ${css.active}` : ''}`}
+                class={`${css.filterRow}${fmt.id === 'all' ? ` ${parentCss.active}` : ''}`}
                 data-format={fmt.id}
                 aria-pressed={fmt.id === 'all' ? 'true' : 'false'}
-                onclick={browser.selectFormat}
+                onclick={sidebarBrowser.selectFormat}
               >
                 {fmt.id === 'all' ? (
                   <Icon
@@ -144,7 +145,7 @@ export function Sidebar({
                   />
                 ) : (
                   <span
-                    class={`${css.fmtDot} ${css[fmt.id] ?? ''}`}
+                    class={`${parentCss.fmtDot} ${parentCss[fmt.id] ?? ''}`}
                     aria-hidden='true'
                   />
                 )}
@@ -161,7 +162,7 @@ export function Sidebar({
         <div class={css.sideList} id='ev-city-list'>
           <button
             type='button'
-            class={`${css.filterRow} ${css.active}`}
+            class={`${css.filterRow} ${parentCss.active}`}
             data-city='all'
             aria-pressed='true'
             onclick={browser.selectCity}
@@ -196,18 +197,18 @@ export function Sidebar({
         <div class={css.topicGrid} id='ev-topic-list'>
           <button
             type='button'
-            class={`${css.topicBtn} ${css.active}`}
+            class={`${parentCss.topicBtn} ${parentCss.active}`}
             data-topic='all'
-            onclick={browser.selectTopic}
+            onclick={sidebarBrowser.selectTopic}
           >
             All
           </button>
           {TOPICS.map((topic) => (
             <button
               type='button'
-              class={css.topicBtn}
+              class={parentCss.topicBtn}
               data-topic={topic}
-              onclick={browser.selectTopic}
+              onclick={sidebarBrowser.selectTopic}
             >
               {topic}
             </button>
@@ -221,7 +222,7 @@ export function Sidebar({
           <input
             type='checkbox'
             id='ev-flt-free'
-            onchange={browser.toggleFreeOnly}
+            onchange={sidebarBrowser.toggleFreeOnly}
           />
           <span>Free events only</span>
         </label>
@@ -229,7 +230,7 @@ export function Sidebar({
           <input
             type='checkbox'
             id='ev-flt-hide-past'
-            onchange={browser.toggleHidePast}
+            onchange={sidebarBrowser.toggleHidePast}
             checked
           />
           <span>Hide past events</span>
@@ -238,16 +239,16 @@ export function Sidebar({
           <input
             type='checkbox'
             id='ev-flt-hide-full'
-            onchange={browser.toggleHideFull}
+            onchange={sidebarBrowser.toggleHideFull}
           />
           <span>Open seats only</span>
         </label>
         <div class={css.prefPair}>
           <button
             type='button'
-            class={`${css.segMini} ${css.active}`}
+            class={`${css.segMini} ${parentCss.active}`}
             data-week-start='1'
-            onclick={browser.setWeekStart}
+            onclick={sidebarBrowser.setWeekStart}
           >
             Mon first
           </button>
@@ -255,7 +256,7 @@ export function Sidebar({
             type='button'
             class={css.segMini}
             data-week-start='0'
-            onclick={browser.setWeekStart}
+            onclick={sidebarBrowser.setWeekStart}
           >
             Sun first
           </button>
@@ -263,9 +264,9 @@ export function Sidebar({
         <div class={css.prefPair}>
           <button
             type='button'
-            class={`${css.segMini} ${css.active}`}
+            class={`${css.segMini} ${parentCss.active}`}
             data-hour-fmt='24'
-            onclick={browser.setHourFormat}
+            onclick={sidebarBrowser.setHourFormat}
           >
             24h
           </button>
@@ -273,7 +274,7 @@ export function Sidebar({
             type='button'
             class={css.segMini}
             data-hour-fmt='12'
-            onclick={browser.setHourFormat}
+            onclick={sidebarBrowser.setHourFormat}
           >
             12h
           </button>
@@ -286,7 +287,7 @@ export function Sidebar({
           <input
             type='checkbox'
             id='ev-pref-show-card'
-            onchange={browser.togglePrefShowCard}
+            onchange={sidebarBrowser.togglePrefShowCard}
             checked
           />
           <span>List my attendee card</span>
@@ -295,7 +296,7 @@ export function Sidebar({
           <input
             type='checkbox'
             id='ev-pref-show-city'
-            onchange={browser.togglePrefShowCity}
+            onchange={sidebarBrowser.togglePrefShowCity}
           />
           <span>Share city on card</span>
         </label>
@@ -303,7 +304,7 @@ export function Sidebar({
           <input
             type='checkbox'
             id='ev-pref-anon-qa'
-            onchange={browser.togglePrefAnonQa}
+            onchange={sidebarBrowser.togglePrefAnonQa}
             checked
           />
           <span>Anonymous Q&amp;A default</span>
@@ -315,7 +316,7 @@ export function Sidebar({
           type='button'
           class={css.footBtn}
           id='ev-export-all-btn'
-          onclick={browser.exportAllEvents}
+          onclick={sidebarBrowser.exportAllEvents}
         >
           <Icon name='download-simple' size={14} />
           <span>Export schedule .ics</span>

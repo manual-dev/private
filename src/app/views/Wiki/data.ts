@@ -1,3 +1,4 @@
+import * as documentCss from './Document/style.css'
 import * as css from './style.css'
 export type WikiStatus = 'verified' | 'stale' | 'draft'
 export type WikiViewMode = 'home' | 'read' | 'edit' | 'diff' | 'graph'
@@ -806,9 +807,9 @@ function renderInlineHtml(
         }
         const match = resolvePageByTitle(targetTitle, pages)
         if (match) {
-          return `<button type='button' class='${css.link}' data-open-page='${escapeHtml(match.id)}'>${escapeHtml(display)}</button>`
+          return `<button type='button' class='${documentCss.link}' data-open-page='${escapeHtml(match.id)}'>${escapeHtml(display)}</button>`
         }
-        return `<button type='button' class='${css.link} ${css.missing}' data-create-missing='${escapeHtml(targetTitle)}' title='Create "${escapeHtml(targetTitle)}"'>${escapeHtml(display)}</button>`
+        return `<button type='button' class='${documentCss.link} ${documentCss.missing}' data-create-missing='${escapeHtml(targetTitle)}' title='Create "${escapeHtml(targetTitle)}"'>${escapeHtml(display)}</button>`
       }
       if (
         part.startsWith('`') &&
@@ -877,7 +878,7 @@ export function renderMarkdownHtml(
       const id = `c-${codeIndex}`
       codeIndex += 1
       html.push(
-        `<div class='${css.code}'><div class='${css.codeHead}'><span>${escapeHtml(lang)}</span><button type='button' class='${css.codeCopy}' data-copy-code='${id}'>Copy</button></div><pre><code id='wk-code-${id}'>${escapeHtml(codeLines.join('\n'))}</code></pre></div>`
+        `<div class='${documentCss.code}'><div class='${documentCss.codeHead}'><span>${escapeHtml(lang)}</span><button type='button' class='${documentCss.codeCopy}' data-copy-code='${id}'>Copy</button></div><pre><code id='wk-code-${id}'>${escapeHtml(codeLines.join('\n'))}</code></pre></div>`
       )
       continue
     }
@@ -918,7 +919,7 @@ export function renderMarkdownHtml(
           .filter(Boolean)
           .join(' ')
         html.push(
-          `<div class='${css.callout} ${kind === "warning" ? css.warning : kind === "tip" ? css.tip : ""}'<strong>${label}</strong><p>${renderInlineHtml(rest, pages, 'button')}</p></div>`
+          `<div class='${documentCss.callout} ${kind === 'warning' ? documentCss.warning : kind === 'tip' ? documentCss.tip : ''}'><strong>${label}</strong><p>${renderInlineHtml(rest, pages, 'button')}</p></div>`
         )
       } else {
         html.push(
@@ -956,7 +957,7 @@ export function renderMarkdownHtml(
         )
         .join('')
       html.push(
-        `<div class='${css.tableWrap}'><table><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table></div>`
+        `<div class='${documentCss.tableWrap}'><table><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table></div>`
       )
       continue
     }
@@ -970,11 +971,11 @@ export function renderMarkdownHtml(
         const idx = taskIndex
         taskIndex += 1
         items.push(
-          `<li class='${css.task}${checked ? ` ${css.done}` : ""}'><label><input type='checkbox' data-toggle-task='${idx}'${checked ? ' checked' : ''} /><span>${renderInlineHtml(tm[2], pages, 'button')}</span></label></li>`
+          `<li class='${documentCss.task}${checked ? ` ${documentCss.done}` : ''}'><label><input type='checkbox' data-toggle-task='${idx}'${checked ? ' checked' : ''} /><span>${renderInlineHtml(tm[2], pages, 'button')}</span></label></li>`
         )
         i += 1
       }
-      html.push(`<ul class='${css.taskList}'>${items.join('')}</ul>`)
+      html.push(`<ul class='${documentCss.taskList}'>${items.join('')}</ul>`)
       continue
     }
 

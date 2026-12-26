@@ -7,8 +7,8 @@ import {
   formatListingPrice
 } from '../data.ts'
 import type { Listing } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function Catalog({
   activeListings,
   isoCount
@@ -17,7 +17,7 @@ export function Catalog({
   isoCount: number
 }) {
   return (
-    <div class={css.wrap} id='mk-browse-wrap'>
+    <div class={parentCss.wrap} id='mk-browse-wrap'>
       <header class={css.intro}>
         <div>
           <h1 class={css.introTitle} id='mk-intro-title'>
@@ -57,7 +57,7 @@ export function Catalog({
               <div class={css.cardBody}>
                 <div class={css.cardEyebrow}>
                   <span
-                    class={`${css.modeDot} ${css[item.mode] ?? ''}`}
+                    class={`${parentCss.modeDot} ${parentCss[item.mode] ?? ''}`}
                   />
                   <span>{MODE_META[item.mode].short}</span>
                   <span aria-hidden='true'>·</span>
@@ -76,7 +76,7 @@ export function Catalog({
                     {formatListingPrice(item, 'USD')}
                   </strong>
                   {priceInfo.tone === 'good' ? (
-                    <span class={`${css.cardVerdict} ${css.good}`}>
+                    <span class={`${css.cardVerdict} ${parentCss.good}`}>
                       Below typical
                     </span>
                   ) : item.obo ? (
@@ -116,7 +116,7 @@ export function Catalog({
         <p>Try widening your category, city, or search text.</p>
         <button
           type='button'
-          class={css.ghostBtn}
+          class={parentCss.ghostBtn}
           onclick={browser.resetFilters}
         >
           Reset filters

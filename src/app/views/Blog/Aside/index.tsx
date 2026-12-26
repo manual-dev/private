@@ -3,15 +3,15 @@ import * as windowBrowser from '../../Window/browser.ts'
 import * as browser from '../browser.ts'
 import { INITIAL_SERIES, getSeriesStats } from '../data.ts'
 import type { BlogAuthor, BlogPost } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function AsideHead() {
   return (
     <div class={css.asideHead}>
       <span id='blog-aside-title'>Browse</span>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.sm} ${css.mobileAsideBtn}`}
+        class={`${parentCss.iconBtn} ${parentCss.sm} ${parentCss.mobileAsideBtn}`}
         aria-label='Close sidebar'
         onclick={windowBrowser.closeWindowDrawers}
       >
@@ -143,7 +143,7 @@ export function Aside({
                     src={author.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
-                    class={`${css.avatar} ${css.xs} ${author.illustrated ? css.illus : ''}`.trim()}
+                    class={`${parentCss.avatar} ${parentCss.xs} ${author.illustrated ? parentCss.illus : ''}`.trim()}
                   />
                   <div class={css.writerInfo}>
                     <strong>{author.name}</strong>

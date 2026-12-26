@@ -1,6 +1,5 @@
 import { tokenizeMessageText } from './data.ts'
 import * as css from './style.css'
-
 export function getPresenceClass(presence: string): string {
   if (presence === 'Active') return 'is-active'
   if (presence === 'Deep focus') return 'is-focus'

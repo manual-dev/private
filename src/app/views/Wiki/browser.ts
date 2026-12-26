@@ -1,3 +1,11 @@
+import * as overlaysCss from './Overlays/style.css'
+import * as historyCss from './History/style.css'
+import * as documentCss from './Document/style.css'
+import * as asideCss from './Aside/style.css'
+import * as editorCss from './Editor/style.css'
+import * as graphCss from './Graph/style.css'
+import * as homeCss from './Home/style.css'
+import * as sidebarCss from './Sidebar/style.css'
 import * as css from './style.css'
 import {
   PAGE_TEMPLATES,
@@ -31,7 +39,7 @@ import type {
   WikiViewMode
 } from './data.ts'
 
-const STORAGE_KEY = 'wiki_vault_v2'
+export const STORAGE_KEY = 'wiki_vault_v2'
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const CODE_BLOCK_RE = /```[\s\S]*?```/g
 
@@ -93,7 +101,7 @@ interface WikiRuntime {
 }
 
 let activeController: AbortController | null = null
-let activeWiki: WikiRuntime | null = null
+export let activeWiki: WikiRuntime | null = null
 let navBound = false
 
 function esc(value: string): string {
@@ -105,7 +113,7 @@ function esc(value: string): string {
     .replaceAll("'", '&#39;')
 }
 
-function todayIso(): string {
+export function todayIso(): string {
   const now = new Date()
   const y = now.getFullYear()
   const m = String(now.getMonth() + 1).padStart(2, '0')
@@ -113,7 +121,7 @@ function todayIso(): string {
   return `${y}-${m}-${d}`
 }
 
-function clonePages(pages: WikiPage[]): WikiPage[] {
+export function clonePages(pages: WikiPage[]): WikiPage[] {
   return pages.map((p) => ({
     ...p,
     revisions: p.revisions.map((r) => ({ ...r }))
@@ -160,7 +168,7 @@ function loadState(seedPages: WikiPage[]): WikiPersistedState {
   }
 }
 
-function saveState(rt: WikiRuntime): void {
+export function saveState(rt: WikiRuntime): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(rt.state))
   } catch {
@@ -168,7 +176,7 @@ function saveState(rt: WikiRuntime): void {
   }
 }
 
-function getActivePage(rt: WikiRuntime): WikiPage | null {
+export function getActivePage(rt: WikiRuntime): WikiPage | null {
   if (!rt.activePageId) return null
   return rt.state.pages.find((p) => p.id === rt.activePageId) ?? null
 }
@@ -181,14 +189,14 @@ function getMember(rt: WikiRuntime, id: string): WikiMember {
   )
 }
 
-function el<T extends HTMLElement = HTMLElement>(
+export function el<T extends HTMLElement = HTMLElement>(
   rt: WikiRuntime,
   id: string
 ): T | null {
   return rt.root.querySelector<T>(`#${id}`)
 }
 
-function showToast(rt: WikiRuntime, message: string): void {
+export function showToast(rt: WikiRuntime, message: string): void {
   const toast = el(rt, 'wk-toast')
   if (!toast) return
   toast.textContent = message
@@ -200,7 +208,7 @@ function showToast(rt: WikiRuntime, message: string): void {
   }, 2400)
 }
 
-function downloadFile(
+export function downloadFile(
   filename: string,
   content: string,
   mime: string
@@ -297,25 +305,25 @@ function getAllFolders(rt: WikiRuntime): string[] {
   return [...rt.folders, ...extra]
 }
 
-function renderSidebar(rt: WikiRuntime): void {
+export function renderSidebar(rt: WikiRuntime): void {
   const countEl = el(rt, 'wk-tree-count')
   if (countEl) countEl.textContent = String(rt.state.pages.length)
 
   const homeBtn = rt.root.querySelector<HTMLButtonElement>(
-    `.${css.sideTopLinks} [data-open-home]`
+    `.${sidebarCss.sideTopLinks} [data-open-home]`
   )
   const graphBtn = rt.root.querySelector<HTMLButtonElement>(
-    `.${css.sideTopLinks} [data-set-view="graph"]`
+    `.${sidebarCss.sideTopLinks} [data-set-view="graph"]`
   )
   if (homeBtn) {
     const active = rt.view === 'home'
-    homeBtn.classList.toggle(css.active, active)
+    homeBtn.classList.toggle(sidebarCss.active, active)
     if (active) homeBtn.setAttribute('aria-current', 'page')
     else homeBtn.removeAttribute('aria-current')
   }
   if (graphBtn) {
     const active = rt.view === 'graph'
-    graphBtn.classList.toggle(css.active, active)
+    graphBtn.classList.toggle(sidebarCss.active, active)
     if (active) graphBtn.setAttribute('aria-current', 'page')
     else graphBtn.removeAttribute('aria-current')
   }
@@ -353,26 +361,26 @@ function renderSidebar(rt: WikiRuntime): void {
           page.status !== 'verified'
             ? `<span class='${css.flag} ${css[page.status] ?? css.isVerified}' title='${esc(STATUS_LABELS[page.status])}'></span>`
             : ''
-        return `<button type='button' class='${css.pageRow}${isActive ? ` ${css.active}` : ""}' data-open-page='${esc(page.id)}'${isActive ? " aria-current='page'" : ''}><svg class='icon ${css.pageIc}' width='14' height='14' fill='currentColor' aria-hidden='true'><use href='#ph-file-text'></use></svg><span class='${css.pageName}'>${esc(page.title)}</span>${flag}</button>`
+        return `<button type='button' class='${sidebarCss.pageRow}${isActive ? ` ${sidebarCss.active}` : ""}' data-open-page='${esc(page.id)}'${isActive ? " aria-current='page'" : ''}><svg class='icon ${sidebarCss.pageIc}' width='14' height='14' fill='currentColor' aria-hidden='true'><use href='#ph-file-text'></use></svg><span class='${sidebarCss.pageName}'>${esc(page.title)}</span>${flag}</button>`
       })
       .join('')
 
     parts.push(
-      `<div class='${css.folder}' data-folder='${esc(folder)}' data-collapsed='${collapsed ? 'true' : 'false'}'>` +
-        `<button type='button' class='${css.folderBtn}' data-toggle-folder='${esc(folder)}' aria-expanded='${collapsed ? 'false' : 'true'}'>` +
-        `<svg class='icon ${css.caret}' width='12' height='12' fill='currentColor' aria-hidden='true'><use href='#ph-caret-down'></use></svg>` +
+      `<div class='${sidebarCss.folder}' data-folder='${esc(folder)}' data-collapsed='${collapsed ? 'true' : 'false'}'>` +
+        `<button type='button' class='${sidebarCss.folderBtn}' data-toggle-folder='${esc(folder)}' aria-expanded='${collapsed ? 'false' : 'true'}'>` +
+        `<svg class='icon ${sidebarCss.caret}' width='12' height='12' fill='currentColor' aria-hidden='true'><use href='#ph-caret-down'></use></svg>` +
         `<span>${esc(folder)}</span><small>${pages.length}</small></button>` +
-        `<div class='${css.folderItems}'>${rowsHtml}</div></div>`
+        `<div class='${sidebarCss.folderItems}'>${rowsHtml}</div></div>`
     )
   }
 
   treeEl.innerHTML =
     parts.length > 0
       ? parts.join('')
-      : `<p class='${css.emptyNote}' style='padding:8px'>No matching pages.</p>`
+      : `<p class='${asideCss.emptyNote}' style='padding:8px'>No matching pages.</p>`
 }
 
-function renderTopbar(rt: WikiRuntime): void {
+export function renderTopbar(rt: WikiRuntime): void {
   const page = getActivePage(rt)
   const sep1 = el(rt, 'wk-crumb-sep-1')
   const folderEl = el(rt, 'wk-crumb-folder')
@@ -460,13 +468,13 @@ function renderHome(rt: WikiRuntime): void {
     stripEl.innerHTML =
       `<span><strong>${health.total}</strong> docs</span>` +
       `<span aria-hidden='true'>·</span>` +
-      `<span class='${css.verified}'><strong>${health.verified}</strong> verified</span>` +
+      `<span class='${homeCss.verified}'><strong>${health.verified}</strong> verified</span>` +
       `<span aria-hidden='true'>·</span>` +
-      `<button type='button' class='${css.healthBtn} ${css.stale}' data-filter-status='stale'><strong>${health.stale}</strong> needs review</button>` +
+      `<button type='button' class='${homeCss.healthBtn} ${css.stale}' data-filter-status='stale'><strong>${health.stale}</strong> needs review</button>` +
       `<span aria-hidden='true'>·</span>` +
-      `<button type='button' class='${css.healthBtn} ${css.draft}' data-filter-status='draft'><strong>${health.draft}</strong> draft</button>` +
+      `<button type='button' class='${homeCss.healthBtn} ${css.draft}' data-filter-status='draft'><strong>${health.draft}</strong> draft</button>` +
       `<span aria-hidden='true'>·</span>` +
-      `<button type='button' class='${css.healthBtn}' data-set-view='graph'><strong>${health.orphans}</strong> unlinked</button>`
+      `<button type='button' class='${homeCss.healthBtn}' data-set-view='graph'><strong>${health.orphans}</strong> unlinked</button>`
   }
 
   const contentEl = el(rt, 'wk-home-content')
@@ -483,27 +491,27 @@ function renderHome(rt: WikiRuntime): void {
             .map((p) => {
               const author = getMember(rt, p.authorId)
               return (
-                `<div class='${css.reviewRow}'>` +
-                `<button type='button' class='${css.reviewTitle}' data-open-page='${esc(p.id)}'>${esc(p.title)}</button>` +
-                `<span class='${css.reviewMeta}'>${esc(p.folder)} · ${esc(author.name)} · Updated ${esc(formatShortDate(p.updatedAt))}</span>` +
+                `<div class='${homeCss.reviewRow}'>` +
+                `<button type='button' class='${homeCss.reviewTitle}' data-open-page='${esc(p.id)}'>${esc(p.title)}</button>` +
+                `<span class='${homeCss.reviewMeta}'>${esc(p.folder)} · ${esc(author.name)} · Updated ${esc(formatShortDate(p.updatedAt))}</span>` +
                 (p.status !== 'verified'
-                  ? `<button type='button' class='${css.textAction}' data-quick-verify='${esc(p.id)}'>Mark verified</button>`
+                  ? `<button type='button' class='${homeCss.textAction}' data-quick-verify='${esc(p.id)}'>Mark verified</button>`
                   : '') +
                 `</div>`
               )
             })
             .join('')
-        : `<p class='${css.emptyNote}'>No ${esc(label.toLowerCase())} pages right now.</p>`
+        : `<p class='${asideCss.emptyNote}'>No ${esc(label.toLowerCase())} pages right now.</p>`
 
     contentEl.innerHTML =
-      `<section class='${css.reviewBox}' aria-label='${esc(label)} pages'>` +
-      `<div class='${css.reviewHead}'>` +
+      `<section class='${homeCss.reviewBox}' aria-label='${esc(label)} pages'>` +
+      `<div class='${homeCss.reviewHead}'>` +
       `<svg class='icon' width='16' height='16' fill='currentColor' aria-hidden='true'><use href='#ph-magnifying-glass'></use></svg>` +
       `<strong>${esc(label)} (${filtered.length})</strong>` +
       `<span class='${css.grow}'></span>` +
-      `<button type='button' class='${css.textAction}' data-clear-home-filter=''>Show all</button>` +
+      `<button type='button' class='${homeCss.textAction}' data-clear-home-filter=''>Show all</button>` +
       `</div>` +
-      `<div class='${css.reviewList}'>${rows}</div>` +
+      `<div class='${homeCss.reviewList}'>${rows}</div>` +
       `</section>`
     return
   }
@@ -516,19 +524,19 @@ function renderHome(rt: WikiRuntime): void {
 
   const staleHtml =
     stalePages.length > 0
-      ? `<section class='${css.reviewBox}' aria-label='Docs needing review'>` +
-        `<div class='${css.reviewHead}'>` +
+      ? `<section class='${homeCss.reviewBox}' aria-label='Docs needing review'>` +
+        `<div class='${homeCss.reviewHead}'>` +
         `<svg class='icon' width='16' height='16' fill='currentColor' aria-hidden='true'><use href='#ph-warning-circle'></use></svg>` +
         `<strong>Needs review</strong>` +
         `<span>Check accuracy or update before sharing</span></div>` +
-        `<div class='${css.reviewList}'>` +
+        `<div class='${homeCss.reviewList}'>` +
         stalePages
           .map(
             (p) =>
-              `<div class='${css.reviewRow}'>` +
-              `<button type='button' class='${css.reviewTitle}' data-open-page='${esc(p.id)}'>${esc(p.title)}</button>` +
-              `<span class='${css.reviewMeta}'>${esc(p.folder)} · Updated ${esc(formatShortDate(p.updatedAt))}</span>` +
-              `<button type='button' class='${css.textAction}' data-quick-verify='${esc(p.id)}'>Mark verified</button>` +
+              `<div class='${homeCss.reviewRow}'>` +
+              `<button type='button' class='${homeCss.reviewTitle}' data-open-page='${esc(p.id)}'>${esc(p.title)}</button>` +
+              `<span class='${homeCss.reviewMeta}'>${esc(p.folder)} · Updated ${esc(formatShortDate(p.updatedAt))}</span>` +
+              `<button type='button' class='${homeCss.textAction}' data-quick-verify='${esc(p.id)}'>Mark verified</button>` +
               `</div>`
           )
           .join('') +
@@ -537,17 +545,17 @@ function renderHome(rt: WikiRuntime): void {
 
   const pinnedHtml =
     pinnedPages.length > 0
-      ? `<section class='${css.homeSec}'>` +
-        `<h2 class='${css.homeSecTitle}'>Pinned guides</h2>` +
-        `<div class='${css.pinGrid}'>` +
+      ? `<section class='${homeCss.homeSec}'>` +
+        `<h2 class='${homeCss.homeSecTitle}'>Pinned guides</h2>` +
+        `<div class='${homeCss.pinGrid}'>` +
         pinnedPages
           .map(
             (p) =>
-              `<button type='button' class='${css.pinCard}' data-open-page='${esc(p.id)}'>` +
-              `<span class='${css.pinSpace}'>${esc(p.folder)}</span>` +
+              `<button type='button' class='${homeCss.pinCard}' data-open-page='${esc(p.id)}'>` +
+              `<span class='${homeCss.pinSpace}'>${esc(p.folder)}</span>` +
               `<strong>${esc(p.title)}</strong>` +
               `<p>${esc(extractExcerpt(p.body, 110))}</p>` +
-              `<span class='${css.pinMeta}'>${esc(STATUS_LABELS[p.status])} · ${esc(formatShortDate(p.updatedAt))}</span>` +
+              `<span class='${homeCss.pinMeta}'>${esc(STATUS_LABELS[p.status])} · ${esc(formatShortDate(p.updatedAt))}</span>` +
               `</button>`
           )
           .join('') +
@@ -555,21 +563,21 @@ function renderHome(rt: WikiRuntime): void {
       : ''
 
   const spacesHtml =
-    `<section class='${css.homeSec}'>` +
-    `<h2 class='${css.homeSecTitle}'>Spaces</h2>` +
-    `<div class='${css.spacesGrid}'>` +
+    `<section class='${homeCss.homeSec}'>` +
+    `<h2 class='${homeCss.homeSecTitle}'>Spaces</h2>` +
+    `<div class='${homeCss.spacesGrid}'>` +
     folders
       .map((folder) => {
         const docs = rt.state.pages.filter((p) => p.folder === folder)
         if (docs.length === 0) return ''
         return (
-          `<div class='${css.spaceCol}'>` +
+          `<div class='${homeCss.spaceCol}'>` +
           `<h3>${esc(folder)} <small>${docs.length}</small></h3>` +
           `<ul>` +
           docs
             .map(
               (p) =>
-                `<li><button type='button' class='${css.spaceLink}' data-open-page='${esc(p.id)}'>` +
+                `<li><button type='button' class='${homeCss.spaceLink}' data-open-page='${esc(p.id)}'>` +
                 `<span>${esc(p.title)}</span>` +
                 `<small class='${css.statusTxt} ${css[p.status] ?? css.isVerified}'>${esc(p.status === 'verified' ? formatShortDate(p.updatedAt) : STATUS_LABELS[p.status])}</small>` +
                 `</button></li>`
@@ -584,7 +592,7 @@ function renderHome(rt: WikiRuntime): void {
   contentEl.innerHTML = `${staleHtml}${pinnedHtml}${spacesHtml}`
 }
 
-function renderAside(rt: WikiRuntime): void {
+export function renderAside(rt: WikiRuntime): void {
   const asideTabs = el(rt, 'wk-aside-tabs')
   const staticTitle = el(rt, 'wk-aside-static-title')
   const asideHome = el(rt, 'wk-aside-home')
@@ -602,7 +610,7 @@ function renderAside(rt: WikiRuntime): void {
       .map((p) => {
         const author = getMember(rt, p.authorId)
         return (
-          `<button type='button' class='${css.recentRow}' data-open-page='${esc(p.id)}'>` +
+          `<button type='button' class='${asideCss.recentRow}' data-open-page='${esc(p.id)}'>` +
           `<strong>${esc(p.title)}</strong>` +
           `<span>${esc(author.name)} · ${esc(formatShortDate(p.updatedAt))}</span>` +
           `</button>`
@@ -665,10 +673,10 @@ function renderAside(rt: WikiRuntime): void {
         ? headings
             .map(
               (h) =>
-                `<button type='button' class='${css.tocBtn}${h.level === 3 ? ` ${css.h3}` : ""}' data-jump-heading='sec-${esc(h.id)}'>${esc(h.text)}</button>`
+                `<button type='button' class='${asideCss.tocBtn}${h.level === 3 ? ` ${asideCss.h3}` : ""}' data-jump-heading='sec-${esc(h.id)}'>${esc(h.text)}</button>`
             )
             .join('')
-        : `<p class='${css.emptyNote}'>No section headings yet.</p>`
+        : `<p class='${asideCss.emptyNote}'>No section headings yet.</p>`
   }
 
   const infoEl = el(rt, 'wk-doc-info')
@@ -682,13 +690,13 @@ function renderAside(rt: WikiRuntime): void {
       )
       .join('')
     infoEl.innerHTML =
-      `<div class='${css.infoGrid}'>` +
-      `<div class='${css.infoRow}'><span>Owner</span><strong>${esc(author.name)}</strong></div>` +
-      `<div class='${css.infoRow}'><span>Updated</span><strong>${esc(formatShortDate(page.updatedAt))}</strong></div>` +
-      `<div class='${css.infoRow}'><span>Revisions</span><strong>${page.revisions.length}</strong></div>` +
-      `<div class='${css.infoRow}'><span>Length</span><strong>${countWords(page.body)} words · ${estimateReadMin(page.body)} min</strong></div>` +
-      `<div class='${css.infoRow}'><span>Space</span><select class='${css.infoSelect}' id='wk-meta-folder' aria-label='Page space'>${folderOptions}</select></div>` +
-      `<div class='${css.infoRow}'><span>Status</span><select class='${css.infoSelect}' id='wk-meta-status' aria-label='Page status'>` +
+      `<div class='${asideCss.infoGrid}'>` +
+      `<div class='${asideCss.infoRow}'><span>Owner</span><strong>${esc(author.name)}</strong></div>` +
+      `<div class='${asideCss.infoRow}'><span>Updated</span><strong>${esc(formatShortDate(page.updatedAt))}</strong></div>` +
+      `<div class='${asideCss.infoRow}'><span>Revisions</span><strong>${page.revisions.length}</strong></div>` +
+      `<div class='${asideCss.infoRow}'><span>Length</span><strong>${countWords(page.body)} words · ${estimateReadMin(page.body)} min</strong></div>` +
+      `<div class='${asideCss.infoRow}'><span>Space</span><select class='${asideCss.infoSelect}' id='wk-meta-folder' aria-label='Page space'>${folderOptions}</select></div>` +
+      `<div class='${asideCss.infoRow}'><span>Status</span><select class='${asideCss.infoSelect}' id='wk-meta-status' aria-label='Page status'>` +
       `<option value='verified'${page.status === 'verified' ? ' selected' : ''}>Verified</option>` +
       `<option value='stale'${page.status === 'stale' ? ' selected' : ''}>Needs review</option>` +
       `<option value='draft'${page.status === 'draft' ? ' selected' : ''}>Draft</option>` +
@@ -726,68 +734,68 @@ function renderAside(rt: WikiRuntime): void {
   // Links tab
   if (asideLinks) {
     const incomingHtml =
-      `<section class='${css.asideSec}'>` +
-      `<h3 class='${css.asideLabel}'>Incoming backlinks (${backlinks.length})</h3>` +
+      `<section class='${asideCss.asideSec}'>` +
+      `<h3 class='${asideCss.asideLabel}'>Incoming backlinks (${backlinks.length})</h3>` +
       (backlinks.length > 0
-        ? `<div class='${css.asideList}'>` +
+        ? `<div class='${asideCss.asideList}'>` +
           backlinks
             .map(
               (bl) =>
-                `<button type='button' class='${css.linkItem}' data-open-page='${esc(bl.pageId)}'>` +
-                `<div class='${css.linkItemHead}'><strong>${esc(bl.title)}</strong></div>` +
+                `<button type='button' class='${asideCss.linkItem}' data-open-page='${esc(bl.pageId)}'>` +
+                `<div class='${asideCss.linkItemHead}'><strong>${esc(bl.title)}</strong></div>` +
                 `<p>${esc(bl.snippet)}</p></button>`
             )
             .join('') +
           `</div>`
-        : `<p class='${css.emptyNote}'>No other pages link here yet.</p>`) +
+        : `<p class='${asideCss.emptyNote}'>No other pages link here yet.</p>`) +
       `</section>`
 
     const outgoingHtml =
-      `<section class='${css.asideSec}'>` +
-      `<h3 class='${css.asideLabel}'>Outgoing links (${outgoingLabels.length})</h3>` +
+      `<section class='${asideCss.asideSec}'>` +
+      `<h3 class='${asideCss.asideLabel}'>Outgoing links (${outgoingLabels.length})</h3>` +
       (outgoingLabels.length > 0
-        ? `<div class='${css.asideList}'>` +
+        ? `<div class='${asideCss.asideList}'>` +
           outgoingLabels
             .map((label) => {
               const target = resolvePageByTitle(label, rt.state.pages)
               if (target) {
                 return (
-                  `<button type='button' class='${css.linkItem}' data-open-page='${esc(target.id)}'>` +
+                  `<button type='button' class='${asideCss.linkItem}' data-open-page='${esc(target.id)}'>` +
                   `<strong>${esc(target.title)}</strong>` +
                   `<p>${esc(target.folder)} · ${esc(STATUS_LABELS[target.status])}</p>` +
                   `</button>`
                 )
               }
               return (
-                `<div class='${css.linkItem}'>` +
-                `<div class='${css.linkItemHead}'><strong>${esc(label)}</strong>` +
-                `<button type='button' class='${css.textAction}' data-create-missing='${esc(label)}'>+ Create</button></div>` +
+                `<div class='${asideCss.linkItem}'>` +
+                `<div class='${asideCss.linkItemHead}'><strong>${esc(label)}</strong>` +
+                `<button type='button' class='${homeCss.textAction}' data-create-missing='${esc(label)}'>+ Create</button></div>` +
                 `<p>Missing page — click Create to draft it.</p></div>`
               )
             })
             .join('') +
           `</div>`
-        : `<p class='${css.emptyNote}'>Add [[Page Title]] in the editor to connect docs.</p>`) +
+        : `<p class='${asideCss.emptyNote}'>Add [[Page Title]] in the editor to connect docs.</p>`) +
       `</section>`
 
     const mentionsHtml =
-      `<section class='${css.asideSec}'>` +
-      `<h3 class='${css.asideLabel}'>Unlinked mentions (${mentions.length})</h3>` +
+      `<section class='${asideCss.asideSec}'>` +
+      `<h3 class='${asideCss.asideLabel}'>Unlinked mentions (${mentions.length})</h3>` +
       (mentions.length > 0
-        ? `<div class='${css.asideList}'>` +
+        ? `<div class='${asideCss.asideList}'>` +
           mentions
             .map(
               (m) =>
-                `<div class='${css.linkItem}'>` +
-                `<div class='${css.linkItemHead}'>` +
-                `<button type='button' class='${css.link}' data-open-page='${esc(m.pageId)}'>${esc(m.title)}</button>` +
-                `<button type='button' class='${css.textAction}' data-link-mention='${esc(m.pageId)}'>Link it</button>` +
+                `<div class='${asideCss.linkItem}'>` +
+                `<div class='${asideCss.linkItemHead}'>` +
+                `<button type='button' class='${documentCss.link}' data-open-page='${esc(m.pageId)}'>${esc(m.title)}</button>` +
+                `<button type='button' class='${homeCss.textAction}' data-link-mention='${esc(m.pageId)}'>Link it</button>` +
                 `</div>` +
                 `<p>${esc(m.snippet)}</p></div>`
             )
             .join('') +
           `</div>`
-        : `<p class='${css.emptyNote}'>No plain-text mentions found.</p>`) +
+        : `<p class='${asideCss.emptyNote}'>No plain-text mentions found.</p>`) +
       `</section>`
 
     asideLinks.innerHTML = `${incomingHtml}${outgoingHtml}${mentionsHtml}`
@@ -806,16 +814,16 @@ function renderReader(rt: WikiRuntime): void {
 
   const staleBanner =
     page.status === 'stale'
-      ? `<div class='${css.staleBanner}'>` +
+      ? `<div class='${documentCss.staleBanner}'>` +
         `<div><strong>Needs review</strong><span>Last updated ${esc(formatShortDate(page.updatedAt))}. Verify accuracy before sharing.</span></div>` +
-        `<div class='${css.staleActions}'>` +
+        `<div class='${documentCss.staleActions}'>` +
         `<button type='button' class='${css.ghostBtn}' data-set-view='edit'>Edit</button>` +
         `<button type='button' class='${css.primaryBtn}' data-quick-verify='${esc(page.id)}'>Verify today</button>` +
         `</div></div>`
       : ''
 
   const bannerHtml = page.banner
-    ? `<figure class='${css.docBanner}'><img src='${esc(page.banner)}' alt='' /></figure>`
+    ? `<figure class='${documentCss.docBanner}'><img src='${esc(page.banner)}' alt='' /></figure>`
     : ''
 
   const statusText =
@@ -824,33 +832,33 @@ function renderReader(rt: WikiRuntime): void {
       : `${STATUS_LABELS[page.status]} · ${formatShortDate(page.updatedAt)}`
 
   const headerHtml =
-    `<header class='${css.docHeader}'>` +
-    `<div class='${css.docKicker}'>` +
-    `<span class='${css.docSpace}'>${esc(page.folder)}</span>` +
+    `<header class='${documentCss.docHeader}'>` +
+    `<div class='${documentCss.docKicker}'>` +
+    `<span class='${documentCss.docSpace}'>${esc(page.folder)}</span>` +
     `<span aria-hidden='true'>·</span>` +
     `<span class='${css.statusTxt} ${css[page.status] ?? css.isVerified}'>${esc(statusText)}</span>` +
     `<span aria-hidden='true'>·</span>` +
     `<span>${readMin} min read</span>` +
     `</div>` +
-    `<h1 class='${css.docTitle}'>${esc(page.title)}</h1>` +
-    `<div class='${css.docByline}'>` +
-    `<img src='${esc(author.avatar)}' alt='' referrerPolicy='no-referrer' class='${css.avatar} ${css.xs}${author.illus ? ` ${css.illus}` : ""}' />` +
+    `<h1 class='${editorCss.docTitle}'>${esc(page.title)}</h1>` +
+    `<div class='${documentCss.docByline}'>` +
+    `<img src='${esc(author.avatar)}' alt='' referrerPolicy='no-referrer' class='${asideCss.avatar} ${asideCss.xs}${author.illus ? ` ${css.illus}` : ""}' />` +
     `<strong>${esc(author.name)}</strong>` +
     `<span aria-hidden='true'>·</span>` +
     `<span>${esc(author.role)}</span>` +
     `</div></header>`
 
-  const proseHtml = `<div class='${css.prose}'>${renderMarkdownHtml(page.body, rt.state.pages)}</div>`
+  const proseHtml = `<div class='${documentCss.prose}'>${renderMarkdownHtml(page.body, rt.state.pages)}</div>`
 
   const backlinksHtml =
     backlinks.length > 0
-      ? `<section class='${css.backlinksFoot}'>` +
+      ? `<section class='${documentCss.backlinksFoot}'>` +
         `<h3>Referenced by ${backlinks.length} ${backlinks.length === 1 ? 'page' : 'pages'}</h3>` +
-        `<div class='${css.blGrid}'>` +
+        `<div class='${documentCss.blGrid}'>` +
         backlinks
           .map(
             (bl) =>
-              `<button type='button' class='${css.blCard}' data-open-page='${esc(bl.pageId)}'>` +
+              `<button type='button' class='${documentCss.blCard}' data-open-page='${esc(bl.pageId)}'>` +
               `<strong>${esc(bl.title)}</strong>` +
               `<span>${esc(bl.snippet)}</span></button>`
           )
@@ -860,12 +868,12 @@ function renderReader(rt: WikiRuntime): void {
 
   const pagerHtml =
     prev || next
-      ? `<nav class='${css.pager}' aria-label='Adjacent pages'>` +
+      ? `<nav class='${documentCss.pager}' aria-label='Adjacent pages'>` +
         (prev
-          ? `<button type='button' class='${css.pagerBtn}' data-open-page='${esc(prev.id)}'><span>← Previous</span><strong>${esc(prev.title)}</strong></button>`
+          ? `<button type='button' class='${documentCss.pagerBtn}' data-open-page='${esc(prev.id)}'><span>← Previous</span><strong>${esc(prev.title)}</strong></button>`
           : `<span></span>`) +
         (next
-          ? `<button type='button' class='${css.pagerBtn} ${css.next}' data-open-page='${esc(next.id)}'><span>Next →</span><strong>${esc(next.title)}</strong></button>`
+          ? `<button type='button' class='${documentCss.pagerBtn} ${documentCss.next}' data-open-page='${esc(next.id)}'><span>Next →</span><strong>${esc(next.title)}</strong></button>`
           : `<span></span>`) +
         `</nav>`
       : ''
@@ -882,7 +890,7 @@ function updateScrollSpy(rt: WikiRuntime): void {
 
   const headings = Array.from(
     scroller.querySelectorAll<HTMLElement>(
-      `.${css.prose} h2, .${css.prose} h3`
+      `.${documentCss.prose} h2, .${documentCss.prose} h3`
     )
   )
   if (headings.length === 0) return
@@ -906,7 +914,7 @@ function updateScrollSpy(rt: WikiRuntime): void {
   }
 }
 
-function updateEditorPreview(rt: WikiRuntime): void {
+export function updateEditorPreview(rt: WikiRuntime): void {
   const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
   const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
   const prevTitle = el(rt, 'wk-ed-prev-title')
@@ -956,7 +964,7 @@ function renderEditor(rt: WikiRuntime): void {
   updateEditorPreview(rt)
 }
 
-function scheduleEditorAutosave(rt: WikiRuntime): void {
+export function scheduleEditorAutosave(rt: WikiRuntime): void {
   const page = getActivePage(rt)
   const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
   const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
@@ -983,7 +991,7 @@ function scheduleEditorAutosave(rt: WikiRuntime): void {
   }, 260)
 }
 
-function insertAtSelection(
+export function insertAtSelection(
   textarea: HTMLTextAreaElement,
   before: string,
   after = '',
@@ -1006,7 +1014,7 @@ function hideSuggest(rt: WikiRuntime): void {
   rt.suggestStart = -1
 }
 
-function updateSuggest(rt: WikiRuntime): void {
+export function updateSuggest(rt: WikiRuntime): void {
   const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
   const box = el(rt, 'wk-suggest')
   if (!bodyIn || !box) return
@@ -1046,7 +1054,7 @@ function updateSuggest(rt: WikiRuntime): void {
   box.innerHTML = items
     .map(
       (p, i) =>
-        `<button type='button' class='${css.suggestItem}' role='option' aria-selected='${i === rt.suggestIndex ? 'true' : 'false'}' data-suggest-pick='${i}'>` +
+        `<button type='button' class='${editorCss.suggestItem}' role='option' aria-selected='${i === rt.suggestIndex ? 'true' : 'false'}' data-suggest-pick='${i}'>` +
         `<strong>${esc(p.title)}</strong><small>${esc(p.folder)}</small></button>`
     )
     .join('')
@@ -1065,7 +1073,7 @@ function pickSuggest(rt: WikiRuntime, index: number): void {
   bodyIn.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
-function renderDiff(rt: WikiRuntime): void {
+export function renderDiff(rt: WikiRuntime): void {
   const page = getActivePage(rt)
   const fromSel = el<HTMLSelectElement>(rt, 'wk-diff-from')
   const toSel = el<HTMLSelectElement>(rt, 'wk-diff-to')
@@ -1076,7 +1084,7 @@ function renderDiff(rt: WikiRuntime): void {
 
   const revs = page.revisions
   if (revs.length === 0) {
-    mount.innerHTML = `<p class='${css.emptyNote}'>No revisions saved yet.</p>`
+    mount.innerHTML = `<p class='${asideCss.emptyNote}'>No revisions saved yet.</p>`
     return
   }
 
@@ -1122,12 +1130,12 @@ function renderDiff(rt: WikiRuntime): void {
 
   const toAuthor = getMember(rt, toRev.authorId)
   const metaHtml =
-    `<div class='${css.diffMetaRow}'>` +
+    `<div class='${historyCss.diffMetaRow}'>` +
     `<strong>${esc(toRev.id)}</strong> · ${esc(toAuthor.name)} on ${esc(formatShortDate(toRev.date))} — ${esc(toRev.note)}` +
     `</div>`
 
   if (diff.added === 0 && diff.removed === 0) {
-    mount.innerHTML = `${metaHtml}<p class='${css.emptyNote}'>No differences between the selected revisions. Save a new revision from the Edit view to compare changes.</p>`
+    mount.innerHTML = `${metaHtml}<p class='${asideCss.emptyNote}'>No differences between the selected revisions. Save a new revision from the Edit view to compare changes.</p>`
     return
   }
 
@@ -1137,14 +1145,14 @@ function renderDiff(rt: WikiRuntime): void {
         const prefix =
           row.kind === 'add' ? '+' : row.kind === 'del' ? '−' : ' '
         return (
-          `<tr class='${css.diffRow} ${row.kind === "add" ? css.add : row.kind === "del" ? css.del : ""}'>` +
-          `<td class='${css.diffNum}'>${row.a}</td>` +
-          `<td class='${css.diffNum}'>${row.b}</td>` +
+          `<tr class='${historyCss.diffRow} ${row.kind === "add" ? historyCss.add : row.kind === "del" ? historyCss.del : ""}'>` +
+          `<td class='${historyCss.diffNum}'>${row.a}</td>` +
+          `<td class='${historyCss.diffNum}'>${row.b}</td>` +
           `<td>${prefix} ${esc(row.txt)}</td></tr>`
         )
       })
       .join('')
-    mount.innerHTML = `${metaHtml}<table class='${css.diffTable}'><tbody>${rowsHtml}</tbody></table>`
+    mount.innerHTML = `${metaHtml}<table class='${historyCss.diffTable}'><tbody>${rowsHtml}</tbody></table>`
     return
   }
 
@@ -1153,36 +1161,36 @@ function renderDiff(rt: WikiRuntime): void {
   for (const row of diff.rows) {
     if (row.kind === 'ctx') {
       leftRows.push(
-        `<tr class='${css.diffRow}'><td class='${css.diffNum}'>${row.a}</td><td>${esc(row.txt)}</td></tr>`
+        `<tr class='${historyCss.diffRow}'><td class='${historyCss.diffNum}'>${row.a}</td><td>${esc(row.txt)}</td></tr>`
       )
       rightRows.push(
-        `<tr class='${css.diffRow}'><td class='${css.diffNum}'>${row.b}</td><td>${esc(row.txt)}</td></tr>`
+        `<tr class='${historyCss.diffRow}'><td class='${historyCss.diffNum}'>${row.b}</td><td>${esc(row.txt)}</td></tr>`
       )
     } else if (row.kind === 'del') {
       leftRows.push(
-        `<tr class='${css.diffRow} ${css.del}'><td class='${css.diffNum}'>${row.a}</td><td>− ${esc(row.txt)}</td></tr>`
+        `<tr class='${historyCss.diffRow} ${historyCss.del}'><td class='${historyCss.diffNum}'>${row.a}</td><td>− ${esc(row.txt)}</td></tr>`
       )
       rightRows.push(
-        `<tr class='${css.diffRow}'><td class='${css.diffNum}'></td><td> </td></tr>`
+        `<tr class='${historyCss.diffRow}'><td class='${historyCss.diffNum}'></td><td> </td></tr>`
       )
     } else {
       leftRows.push(
-        `<tr class='${css.diffRow}'><td class='${css.diffNum}'></td><td> </td></tr>`
+        `<tr class='${historyCss.diffRow}'><td class='${historyCss.diffNum}'></td><td> </td></tr>`
       )
       rightRows.push(
-        `<tr class='${css.diffRow} ${css.add}'><td class='${css.diffNum}'>${row.b}</td><td>+ ${esc(row.txt)}</td></tr>`
+        `<tr class='${historyCss.diffRow} ${historyCss.add}'><td class='${historyCss.diffNum}'>${row.b}</td><td>+ ${esc(row.txt)}</td></tr>`
       )
     }
   }
 
   mount.innerHTML =
-    `${metaHtml}<div class='${css.diffSide}'>` +
-    `<table class='${css.diffTable}'><tbody>${leftRows.join('')}</tbody></table>` +
-    `<table class='${css.diffTable}'><tbody>${rightRows.join('')}</tbody></table>` +
+    `${metaHtml}<div class='${historyCss.diffSide}'>` +
+    `<table class='${historyCss.diffTable}'><tbody>${leftRows.join('')}</tbody></table>` +
+    `<table class='${historyCss.diffTable}'><tbody>${rightRows.join('')}</tbody></table>` +
     `</div>`
 }
 
-function renderGraph(rt: WikiRuntime): void {
+export function renderGraph(rt: WikiRuntime): void {
   const svg = el(rt, 'wk-graph-svg')
   const statEl = el(rt, 'wk-graph-stat')
   if (!svg) return
@@ -1242,7 +1250,7 @@ function renderGraph(rt: WikiRuntime): void {
   for (const n of nodes) {
     const g = document.createElementNS(SVG_NS, 'g')
     const classes = [css.gNode, css[n.status] ?? css.isVerified]
-    if (n.orphan) classes.push(css.orphan)
+    if (n.orphan) classes.push(graphCss.orphan)
     if (n.id === rt.activePageId) classes.push(css.focus)
     g.setAttribute('class', classes.join(' '))
     g.setAttribute('transform', `translate(${n.x}, ${n.y})`)
@@ -1272,7 +1280,7 @@ function renderGraph(rt: WikiRuntime): void {
   svg.append(nodeGroup)
 }
 
-function setGraphHighlight(svg: Element, focusId: string | null): void {
+export function setGraphHighlight(svg: Element, focusId: string | null): void {
   const edgeEls = svg.querySelectorAll<SVGLineElement>(`.${css.gEdge}`)
   const nodeEls = svg.querySelectorAll<SVGGElement>(`.${css.gNode}`)
   if (!focusId) {
@@ -1299,48 +1307,7 @@ function setGraphHighlight(svg: Element, focusId: string | null): void {
   }
 }
 
-export function highlightGraphNode(ev: Event): void {
-  const svg = ev.currentTarget as Element | null
-  const node = (ev.target as Element | null)?.closest<SVGGElement>(
-    `.${css.gNode}`
-  )
-  if (svg && node?.dataset.nodeId) {
-    setGraphHighlight(svg, node.dataset.nodeId)
-  }
-}
-
-export function clearGraphHighlight(ev: Event): void {
-  const svg = ev.currentTarget as Element | null
-  const related = (ev as MouseEvent).relatedTarget as Element | null
-  if (svg && !related?.closest(`.${css.gNode}`)) {
-    setGraphHighlight(svg, null)
-  }
-}
-
-export function openGraphNode(ev: Event): void {
-  const rt = activeWiki
-  const node = (ev.target as Element | null)?.closest<SVGGElement>(
-    `.${css.gNode}`
-  )
-  if (rt && node?.dataset.nodeId) {
-    openPage(rt, node.dataset.nodeId, 'read')
-  }
-}
-
-export function activateGraphNode(ev: Event): void {
-  const kev = ev as KeyboardEvent
-  if (kev.key !== 'Enter' && kev.key !== ' ') return
-  const rt = activeWiki
-  const node = (ev.target as Element | null)?.closest<SVGGElement>(
-    `.${css.gNode}`
-  )
-  if (rt && node?.dataset.nodeId) {
-    kev.preventDefault()
-    openPage(rt, node.dataset.nodeId, 'read')
-  }
-}
-
-function syncView(rt: WikiRuntime, skipUrl = false): void {
+export function syncView(rt: WikiRuntime, skipUrl = false): void {
   rt.root.dataset.view = rt.view
   rt.root.dataset.readerFont = rt.state.readerFont
 
@@ -1376,7 +1343,7 @@ function syncView(rt: WikiRuntime, skipUrl = false): void {
   if (!skipUrl) syncUrl(rt)
 }
 
-function openHome(rt: WikiRuntime): void {
+export function openHome(rt: WikiRuntime): void {
   rt.view = 'home'
   rt.activePageId = null
   rt.homeStatusFilter = null
@@ -1384,7 +1351,7 @@ function openHome(rt: WikiRuntime): void {
   syncView(rt)
 }
 
-function openPage(
+export function openPage(
   rt: WikiRuntime,
   pageId: string,
   mode: WikiViewMode = 'read'
@@ -1402,7 +1369,7 @@ function openPage(
   syncView(rt)
 }
 
-function openNewPageModal(rt: WikiRuntime, prefillTitle = ''): void {
+export function openNewPageModal(rt: WikiRuntime, prefillTitle = ''): void {
   const modal = el(rt, 'wk-new-modal')
   const titleIn = el<HTMLInputElement>(rt, 'wk-np-title')
   const folderSel = el<HTMLSelectElement>(rt, 'wk-np-folder')
@@ -1422,12 +1389,12 @@ function openNewPageModal(rt: WikiRuntime, prefillTitle = ''): void {
   window.setTimeout(() => titleIn?.focus(), 20)
 }
 
-function closeNewPageModal(rt: WikiRuntime): void {
+export function closeNewPageModal(rt: WikiRuntime): void {
   const modal = el(rt, 'wk-new-modal')
   if (modal) modal.hidden = true
 }
 
-function openCommitModal(rt: WikiRuntime): void {
+export function openCommitModal(rt: WikiRuntime): void {
   const modal = el(rt, 'wk-commit-modal')
   const noteIn = el<HTMLInputElement>(rt, 'wk-cm-note')
   if (!modal) return
@@ -1436,12 +1403,12 @@ function openCommitModal(rt: WikiRuntime): void {
   window.setTimeout(() => noteIn?.focus(), 20)
 }
 
-function closeCommitModal(rt: WikiRuntime): void {
+export function closeCommitModal(rt: WikiRuntime): void {
   const modal = el(rt, 'wk-commit-modal')
   if (modal) modal.hidden = true
 }
 
-function renderPaletteList(rt: WikiRuntime, query: string): void {
+export function renderPaletteList(rt: WikiRuntime, query: string): void {
   const listEl = el(rt, 'wk-pal-list')
   if (!listEl) return
 
@@ -1528,21 +1495,21 @@ function renderPaletteList(rt: WikiRuntime, query: string): void {
   )
 
   if (rt.paletteEntries.length === 0) {
-    listEl.innerHTML = `<p class='${css.emptyNote}' style='padding:14px'>No matching pages or commands.</p>`
+    listEl.innerHTML = `<p class='${asideCss.emptyNote}' style='padding:14px'>No matching pages or commands.</p>`
     return
   }
 
   listEl.innerHTML = rt.paletteEntries
     .map(
       (entry, idx) =>
-        `<button type='button' class='${css.palItem}' aria-selected='${idx === rt.paletteIndex ? 'true' : 'false'}' data-pal-pick='${idx}'>` +
-        `<div class='${css.palItemHead}'><strong>${esc(entry.title)}</strong><small>${esc(entry.meta)}</small></div>` +
+        `<button type='button' class='${overlaysCss.palItem}' aria-selected='${idx === rt.paletteIndex ? 'true' : 'false'}' data-pal-pick='${idx}'>` +
+        `<div class='${overlaysCss.palItemHead}'><strong>${esc(entry.title)}</strong><small>${esc(entry.meta)}</small></div>` +
         `<span>${esc(entry.snippet)}</span></button>`
     )
     .join('')
 }
 
-function openPalette(rt: WikiRuntime): void {
+export function openPalette(rt: WikiRuntime): void {
   const modal = el(rt, 'wk-palette')
   const input = el<HTMLInputElement>(rt, 'wk-pal-input')
   if (!modal || !input) return
@@ -1553,7 +1520,7 @@ function openPalette(rt: WikiRuntime): void {
   window.setTimeout(() => input.focus(), 20)
 }
 
-function closePalette(rt: WikiRuntime): void {
+export function closePalette(rt: WikiRuntime): void {
   const modal = el(rt, 'wk-palette')
   if (modal) modal.hidden = true
 }
@@ -1569,7 +1536,7 @@ function runPaletteEntry(rt: WikiRuntime, idx: number): void {
   }
 }
 
-function exportVaultJson(rt: WikiRuntime): void {
+export function exportVaultJson(rt: WikiRuntime): void {
   const bundle = {
     schema: 'wiki-vault-v2',
     exportedAt: new Date().toISOString(),
@@ -1581,12 +1548,6 @@ function exportVaultJson(rt: WikiRuntime): void {
     'application/json'
   )
   showToast(rt, 'Backup JSON downloaded')
-}
-
-export function showPalette(): void {
-  if (activeWiki) {
-    openPalette(activeWiki)
-  }
 }
 
 export function showHome(): void {
@@ -1669,571 +1630,6 @@ export function quickVerify(ev: Event): void {
     syncView(rt, true)
     showToast(rt, `Marked "${page.title}" verified`)
   }
-}
-
-export function selectAsideTab(ev: Event): void {
-  const rt = activeWiki
-  const tab = (ev.currentTarget as HTMLElement | null)?.dataset
-    .asideTab as 'outline' | 'links' | undefined
-  if (!rt || !tab) {
-    return
-  }
-  rt.asideTab = tab
-  renderAside(rt)
-}
-
-export function selectEditorPane(ev: Event): void {
-  const rt = activeWiki
-  const pane = (ev.currentTarget as HTMLElement | null)?.dataset
-    .editorPane as 'source' | 'split' | 'preview' | undefined
-  if (!rt || !pane) {
-    return
-  }
-  rt.editorPane = pane
-  const grid = el(rt, 'wk-ed-grid')
-  if (grid) {
-    grid.dataset.pane = rt.editorPane
-  }
-  for (const b of rt.root.querySelectorAll<HTMLButtonElement>(
-    '[data-editor-pane]'
-  )) {
-    b.setAttribute(
-      'aria-pressed',
-      b.dataset.editorPane === rt.editorPane ? 'true' : 'false'
-    )
-  }
-}
-
-export function wrapMarkdown(ev: Event): void {
-  const rt = activeWiki
-  const tok = (ev.currentTarget as HTMLElement | null)?.dataset.mdWrap
-  if (!rt || !tok) {
-    return
-  }
-  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
-  if (bodyIn) {
-    insertAtSelection(bodyIn, tok, tok, 'text')
-  }
-}
-
-export function prefixMarkdownLine(ev: Event): void {
-  const rt = activeWiki
-  const line = (ev.currentTarget as HTMLElement | null)?.dataset.mdLine
-  if (!rt || !line) {
-    return
-  }
-  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
-  if (bodyIn) {
-    insertAtSelection(bodyIn, `\n${line}`, '', 'Heading')
-  }
-}
-
-export function insertMarkdownSnippet(ev: Event): void {
-  const rt = activeWiki
-  const kind = (ev.currentTarget as HTMLElement | null)?.dataset
-    .mdInsert
-  if (!rt || !kind) {
-    return
-  }
-  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
-  if (!bodyIn) {
-    return
-  }
-  if (kind === 'callout') {
-    insertAtSelection(
-      bodyIn,
-      '\n> [!NOTE]\n> ',
-      '\n',
-      'Callout text'
-    )
-  } else if (kind === 'check') {
-    insertAtSelection(bodyIn, '\n- [ ] ', '\n', 'Action item')
-  } else if (kind === 'table') {
-    insertAtSelection(
-      bodyIn,
-      '\n| Column A | Column B |\n| --- | --- |\n| Value 1 | Value 2 |\n'
-    )
-  }
-}
-
-export function insertWikiLink(): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
-  if (bodyIn) {
-    insertAtSelection(bodyIn, '[[', '', '')
-    updateSuggest(rt)
-  }
-}
-
-export function selectDiffMode(ev: Event): void {
-  const rt = activeWiki
-  const mode = (ev.currentTarget as HTMLElement | null)?.dataset
-    .diffMode as 'unified' | 'side' | undefined
-  if (!rt || !mode) {
-    return
-  }
-  rt.diffMode = mode
-  renderDiff(rt)
-}
-
-export function selectGraphScope(ev: Event): void {
-  const rt = activeWiki
-  const scope = (ev.currentTarget as HTMLElement | null)?.dataset
-    .graphScope as 'global' | 'local' | undefined
-  if (!rt || !scope) {
-    return
-  }
-  rt.graphScope = scope
-  renderGraph(rt)
-}
-
-export function showNewPageModal(): void {
-  if (activeWiki) {
-    openNewPageModal(activeWiki)
-  }
-}
-
-export function hideNewPageModal(): void {
-  if (activeWiki) {
-    closeNewPageModal(activeWiki)
-  }
-}
-
-export function hideCommitModal(): void {
-  if (activeWiki) {
-    closeCommitModal(activeWiki)
-  }
-}
-
-export function exportVault(): void {
-  if (activeWiki) {
-    exportVaultJson(activeWiki)
-  }
-}
-
-export function copyPageLink(): void {
-  if (!activeWiki) {
-    return
-  }
-  void navigator.clipboard
-    ?.writeText(window.location.href)
-    .catch(() => undefined)
-  showToast(activeWiki, 'Link copied to clipboard')
-}
-
-export function togglePin(): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  const page = getActivePage(rt)
-  if (page) {
-    page.pinned = !page.pinned
-    saveState(rt)
-    renderTopbar(rt)
-    showToast(
-      rt,
-      page.pinned
-        ? 'Pinned to Overview'
-        : 'Removed from pinned guides'
-    )
-  }
-}
-
-export function toggleFont(): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  rt.state.readerFont =
-    rt.state.readerFont === 'serif' ? 'sans' : 'serif'
-  saveState(rt)
-  rt.root.dataset.readerFont = rt.state.readerFont
-  renderTopbar(rt)
-  showToast(
-    rt,
-    rt.state.readerFont === 'serif'
-      ? 'Serif reading font enabled'
-      : 'Sans-serif reading font enabled'
-  )
-}
-
-export function exportMarkdown(): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  const page = getActivePage(rt)
-  if (page) {
-    downloadFile(
-      `${slugify(page.title)}.md`,
-      `# ${page.title}\n\n${page.body}\n`,
-      'text/markdown'
-    )
-    showToast(rt, 'Markdown downloaded')
-  }
-}
-
-export function verifyPage(): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  const page = getActivePage(rt)
-  if (page) {
-    page.status = 'verified'
-    page.updatedAt = todayIso()
-    saveState(rt)
-    syncView(rt, true)
-    showToast(rt, 'Marked verified today')
-  }
-}
-
-export function duplicatePage(): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  const page = getActivePage(rt)
-  if (!page) {
-    return
-  }
-  const baseId = slugify(`${page.title} copy`)
-  let id = baseId
-  let n = 2
-  while (rt.state.pages.some((p) => p.id === id)) {
-    id = `${baseId}-${n}`
-    n += 1
-  }
-  const copy: WikiPage = {
-    ...page,
-    id,
-    title: `${page.title} (Copy)`,
-    status: 'draft',
-    pinned: false,
-    updatedAt: todayIso(),
-    isCustom: true,
-    revisions: [
-      {
-        id: 'r1',
-        date: todayIso(),
-        authorId: rt.currentUserId,
-        note: `Duplicated from "${page.title}"`,
-        body: page.body
-      }
-    ]
-  }
-  rt.state.pages.push(copy)
-  saveState(rt)
-  openPage(rt, copy.id, 'edit')
-  showToast(rt, 'Page duplicated')
-}
-
-export function printPage(): void {
-  window.print()
-}
-
-export function deletePage(): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  const page = getActivePage(rt)
-  if (!page || rt.state.pages.length <= 1) {
-    return
-  }
-  if (rt.confirmDeleteId !== page.id) {
-    rt.confirmDeleteId = page.id
-    if (rt.confirmDeleteTimer !== null) {
-      window.clearTimeout(rt.confirmDeleteTimer)
-    }
-    rt.confirmDeleteTimer = window.setTimeout(() => {
-      rt.confirmDeleteId = null
-      renderAside(rt)
-    }, 3500)
-    renderAside(rt)
-    return
-  }
-  rt.state.pages = rt.state.pages.filter((p) => p.id !== page.id)
-  rt.confirmDeleteId = null
-  saveState(rt)
-  openHome(rt)
-  showToast(rt, `Deleted "${page.title}"`)
-}
-
-export function resetVault(): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  if (!rt.confirmReset) {
-    rt.confirmReset = true
-    if (rt.confirmResetTimer !== null) {
-      window.clearTimeout(rt.confirmResetTimer)
-    }
-    rt.confirmResetTimer = window.setTimeout(() => {
-      rt.confirmReset = false
-      renderAside(rt)
-    }, 3500)
-    renderAside(rt)
-    return
-  }
-  rt.confirmReset = false
-  rt.state = {
-    pages: clonePages(rt.seedPages),
-    collapsedFolders: [],
-    readerFont: 'sans'
-  }
-  try {
-    window.localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // WHY: Storage may be blocked in restricted browsing contexts.
-  }
-  openHome(rt)
-  showToast(rt, 'Local edits reset to defaults')
-}
-
-export function revertDraft(): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  const page = getActivePage(rt)
-  const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
-  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
-  if (page && titleIn && bodyIn) {
-    titleIn.value = rt.editorBaselineTitle
-    bodyIn.value = rt.editorBaselineBody
-    page.title = rt.editorBaselineTitle
-    page.body = rt.editorBaselineBody
-    rt.editorDirty = false
-    saveState(rt)
-    updateEditorPreview(rt)
-    renderSidebar(rt)
-    renderTopbar(rt)
-    const stateEl = el(rt, 'wk-ed-state')
-    if (stateEl) {
-      stateEl.textContent = 'Reverted'
-    }
-    showToast(rt, 'Reverted unsaved changes')
-  }
-}
-
-export function showCommitModal(): void {
-  if (activeWiki) {
-    openCommitModal(activeWiki)
-  }
-}
-
-export function restoreRevision(): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  const page = getActivePage(rt)
-  if (!page || !rt.diffFromId) {
-    return
-  }
-  const restoredBody = getRevisionBody(page, rt.diffFromId)
-  const lastRev = page.revisions[page.revisions.length - 1]
-  if (lastRev && !lastRev.body) {
-    lastRev.body = page.body
-  }
-  const nextNum = page.revisions.length + 1
-  page.body = restoredBody
-  page.updatedAt = todayIso()
-  page.revisions.push({
-    id: `r${nextNum}`,
-    date: todayIso(),
-    authorId: rt.currentUserId,
-    note: `Restored from ${rt.diffFromId}`,
-    body: restoredBody
-  })
-  rt.diffToId = `r${nextNum}`
-  saveState(rt)
-  syncView(rt, true)
-  showToast(rt, `Restored snapshot ${rt.diffFromId}`)
-}
-
-export function dismissNewPageModal(ev: Event): void {
-  if (activeWiki && ev.target === ev.currentTarget) {
-    closeNewPageModal(activeWiki)
-  }
-}
-
-export function dismissCommitModal(ev: Event): void {
-  if (activeWiki && ev.target === ev.currentTarget) {
-    closeCommitModal(activeWiki)
-  }
-}
-
-export function dismissPalette(ev: Event): void {
-  if (activeWiki && ev.target === ev.currentTarget) {
-    closePalette(activeWiki)
-  }
-}
-
-export function searchTree(ev: Event): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  rt.treeQuery = (ev.currentTarget as HTMLInputElement).value
-  renderSidebar(rt)
-}
-
-export function updateDraftTitle(): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  updateEditorPreview(rt)
-  scheduleEditorAutosave(rt)
-}
-
-export function updateDraftBody(): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  updateEditorPreview(rt)
-  scheduleEditorAutosave(rt)
-  updateSuggest(rt)
-}
-
-export function filterPalette(ev: Event): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  rt.paletteIndex = 0
-  renderPaletteList(rt, (ev.currentTarget as HTMLInputElement).value)
-}
-
-export function selectDiffFrom(ev: Event): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  rt.diffFromId = (ev.currentTarget as HTMLSelectElement).value
-  renderDiff(rt)
-}
-
-export function selectDiffTo(ev: Event): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  rt.diffToId = (ev.currentTarget as HTMLSelectElement).value
-  renderDiff(rt)
-}
-
-export function createPage(ev: Event): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  ev.preventDefault()
-  const titleIn = el<HTMLInputElement>(rt, 'wk-np-title')
-  const folderSel = el<HTMLSelectElement>(rt, 'wk-np-folder')
-  const statusSel = el<HTMLSelectElement>(rt, 'wk-np-status')
-  const tplSel = el<HTMLSelectElement>(rt, 'wk-np-template')
-  const title = titleIn?.value.trim() ?? ''
-  if (!title) {
-    titleIn?.focus()
-    return
-  }
-  const tplId = (tplSel?.value ?? 'blank') as WikiTemplateId
-  const template = PAGE_TEMPLATES[tplId] ?? PAGE_TEMPLATES.blank
-  const baseId = slugify(title)
-  let id = baseId
-  let n = 2
-  while (rt.state.pages.some((p) => p.id === id)) {
-    id = `${baseId}-${n}`
-    n += 1
-  }
-  const newPage: WikiPage = {
-    id,
-    title,
-    folder: folderSel?.value ?? rt.folders[0] ?? 'Start Here',
-    authorId: rt.currentUserId,
-    status: (statusSel?.value ?? 'draft') as WikiStatus,
-    pinned: false,
-    banner: '',
-    updatedAt: todayIso(),
-    isCustom: true,
-    body: template.body,
-    revisions: [
-      {
-        id: 'r1',
-        date: todayIso(),
-        authorId: rt.currentUserId,
-        note: `Created from ${template.label}`,
-        body: template.body
-      }
-    ]
-  }
-  rt.state.pages.push(newPage)
-  saveState(rt)
-  closeNewPageModal(rt)
-  openPage(rt, newPage.id, 'edit')
-  showToast(rt, `Created "${title}"`)
-}
-
-export function saveRevision(ev: Event): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  ev.preventDefault()
-  const page = getActivePage(rt)
-  const noteIn = el<HTMLInputElement>(rt, 'wk-cm-note')
-  const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
-  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
-  const note = noteIn?.value.trim() ?? ''
-  if (!page || !note) {
-    noteIn?.focus()
-    return
-  }
-  if (rt.autosaveTimer !== null) {
-    window.clearTimeout(rt.autosaveTimer)
-    rt.autosaveTimer = null
-  }
-  const nextTitle = titleIn?.value.trim() || page.title
-  const nextBody = bodyIn?.value ?? page.body
-  const lastRev = page.revisions[page.revisions.length - 1]
-  if (lastRev && !lastRev.body) {
-    lastRev.body = rt.editorBaselineBody
-  }
-  const nextRevId = `r${page.revisions.length + 1}`
-  page.title = nextTitle
-  page.body = nextBody
-  page.updatedAt = todayIso()
-  page.revisions.push({
-    id: nextRevId,
-    date: todayIso(),
-    authorId: rt.currentUserId,
-    note,
-    body: nextBody
-  })
-  rt.editorBaselineTitle = nextTitle
-  rt.editorBaselineBody = nextBody
-  rt.editorDirty = false
-  rt.diffFromId = lastRev?.id ?? nextRevId
-  rt.diffToId = nextRevId
-  saveState(rt)
-  closeCommitModal(rt)
-  renderSidebar(rt)
-  renderTopbar(rt)
-  renderAside(rt)
-  const stateEl = el(rt, 'wk-ed-state')
-  if (stateEl) {
-    stateEl.textContent = `Saved ${nextRevId}`
-  }
-  showToast(rt, `Saved revision ${nextRevId}`)
 }
 
 export function syncReaderProgress(): void {

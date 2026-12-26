@@ -1,6 +1,7 @@
 import { Icon } from '#ui'
 import * as windowBrowser from '../../Window/browser.ts'
 import * as browser from '../browser.ts'
+import * as asideBrowser from './browser.ts'
 import {
   MEMBERS,
   ONLINE_MEMBER_IDS,
@@ -8,8 +9,8 @@ import {
   TRENDING_TOPICS
 } from '../data.ts'
 import { MemberAvatar } from '../shared.tsx'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function AsideHead() {
   return (
     <div class={css.asideHead}>
@@ -20,7 +21,7 @@ export function AsideHead() {
           id='soc-aside-back'
           aria-label='Back to Discover'
           hidden
-          onclick={browser.closeProfile}
+          onclick={asideBrowser.closeProfile}
         >
           <Icon name='arrow-left' size={15} />
         </button>
@@ -30,7 +31,7 @@ export function AsideHead() {
       </div>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.asideClose}`}
+        class={`${parentCss.iconBtn} ${css.asideClose}`}
         aria-label='Close panel'
         onclick={windowBrowser.closeWindowDrawers}
       >
@@ -56,7 +57,7 @@ export function Aside() {
             id='soc-search'
             placeholder='Search notes, @people, #topics'
             aria-label='Search social feed'
-            oninput={browser.searchFeed}
+            oninput={asideBrowser.searchFeed}
           />
           <kbd class={css.searchKbd}>/</kbd>
         </div>
@@ -75,7 +76,7 @@ export function Aside() {
               return (
                 <button
                   type='button'
-                  class={css.onlineBtn}
+                  class={parentCss.onlineBtn}
                   data-open-profile={id}
                   title={`${member.name} (${member.handle})`}
                   aria-label={`View ${member.name}'s profile`}
@@ -104,12 +105,12 @@ export function Aside() {
             {TRENDING_TOPICS.map((topic) => (
               <button
                 type='button'
-                class={css.topicRow}
+                class={parentCss.topicRow}
                 data-filter-tag={topic.tag}
-                onclick={browser.filterByTag}
+                onclick={asideBrowser.filterByTag}
               >
                 <span class={css.topicMain}>
-                  <strong class={css.topicName}>#{topic.tag}</strong>
+                  <strong class={parentCss.topicName}>#{topic.tag}</strong>
                   <span class={css.topicCat}>{topic.category}</span>
                 </span>
                 <span class={css.topicRight}>
@@ -158,7 +159,7 @@ export function Aside() {
                     }
                     data-follow-btn={id}
                     aria-pressed={member.following ? 'true' : 'false'}
-                    onclick={browser.toggleFollow}
+                    onclick={asideBrowser.toggleFollow}
                   >
                     {member.following ? 'Following' : 'Follow'}
                   </button>
@@ -188,7 +189,7 @@ export function Aside() {
               type='button'
               class={css.followBtn}
               id='soc-prof-follow'
-              onclick={browser.toggleFollow}
+              onclick={asideBrowser.toggleFollow}
             >
               Follow
             </button>
@@ -196,7 +197,7 @@ export function Aside() {
 
           <div class={css.profIdentity}>
             <strong id='soc-prof-name' />
-            <span class={css.handle} id='soc-prof-handle' />
+            <span class={parentCss.handle} id='soc-prof-handle' />
           </div>
 
           <p class={css.profBio} id='soc-prof-bio' />
@@ -215,17 +216,17 @@ export function Aside() {
           <div class={css.profActions}>
             <button
               type='button'
-              class={css.profFilter}
+              class={parentCss.profFilter}
               id='soc-prof-show-posts'
-              onclick={browser.filterProfilePosts}
+              onclick={asideBrowser.filterProfilePosts}
             >
               Filter stream
             </button>
             <button
               type='button'
-              class={`${css.profFilter} ${css.active}`}
+              class={`${parentCss.profFilter} ${parentCss.active}`}
               id='soc-prof-clear'
-              onclick={browser.clearProfileFilter}
+              onclick={asideBrowser.clearProfileFilter}
             >
               All posts
             </button>

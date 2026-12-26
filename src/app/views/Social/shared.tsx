@@ -1,7 +1,6 @@
 import { MEMBER_LIST } from './data.ts'
 import type { SocialMember, SocialPost } from './data.ts'
 import * as css from './style.css'
-
 const TOKEN_SPLIT_RE = /([#@][a-zA-Z0-9_-]+)/g
 const TAG_EXTRACT_RE = /#([a-zA-Z0-9_-]+)/g
 

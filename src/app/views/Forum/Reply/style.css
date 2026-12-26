@@ -1,0 +1,74 @@
+.stubIcon {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+}
+
+.acceptedFlag {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--solved-soft);
+  color: var(--solved);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 580;
+}
+
+.repliesBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.repliesLine {
+  flex: 1;
+  height: 1px;
+  background: var(--line-soft);
+}
+
+.replySorts {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.sortChip {
+  height: 25px;
+  padding: 0 8px;
+  border-radius: var(--r-inner);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  color: var(--ink-3);
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &[data-active='true'] {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 0 0 1px var(--line-soft);
+  }
+}
+
+.repliesContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}

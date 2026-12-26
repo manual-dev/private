@@ -16,8 +16,8 @@ import {
   tzShortLabel
 } from '../data.ts'
 import type { TempoEvent } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 interface AgendaProps {
   featured: TempoEvent
   groupedAgenda: { key: string; items: TempoEvent[] }[]
@@ -36,7 +36,7 @@ export function Agenda({
 
   return (
     <section
-      class={css.stage}
+      class={parentCss.stage}
       id='ev-view-agenda'
       aria-label='Event agenda'
     >
@@ -56,9 +56,9 @@ export function Agenda({
             />
           </div>
           <div class={css.heroCopy}>
-            <div class={css.eyebrow}>
+            <div class={parentCss.eyebrow}>
               <span
-                class={`${css.fmtDot} ${css[featured.format] ?? ''}`}
+                class={`${parentCss.fmtDot} ${parentCss[featured.format] ?? ''}`}
               />
               <span>{FORMAT_META[featured.format].label}</span>
               <span aria-hidden='true'>·</span>
@@ -92,7 +92,7 @@ export function Agenda({
             <div class={css.heroActions}>
               <button
                 type='button'
-                class={css.primaryBtn}
+                class={parentCss.primaryBtn}
                 data-quick-rsvp={featured.id}
               >
                 <Icon name='check' size={14} />
@@ -100,7 +100,7 @@ export function Agenda({
               </button>
               <button
                 type='button'
-                class={css.ghostBtn}
+                class={parentCss.ghostBtn}
                 data-select-event={featured.id}
               >
                 View details
@@ -139,9 +139,9 @@ export function Agenda({
                         </small>
                       </div>
                       <div class={css.rowMain}>
-                        <div class={css.rowEyebrow}>
+                        <div class={parentCss.rowEyebrow}>
                           <span
-                            class={`${css.fmtDot} ${css[ev.format] ?? ''}`.trim()}
+                            class={`${parentCss.fmtDot} ${parentCss[ev.format] ?? ''}`.trim()}
                           />
                           <span>{FORMAT_META[ev.format].label}</span>
                           <span aria-hidden='true'>·</span>
@@ -199,7 +199,7 @@ export function Agenda({
           <p>Try widening your format, city, or search query.</p>
           <button
             type='button'
-            class={css.ghostBtn}
+            class={parentCss.ghostBtn}
             onclick={browser.resetFilters}
           >
             Reset filters

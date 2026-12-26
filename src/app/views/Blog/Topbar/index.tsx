@@ -1,8 +1,8 @@
 import { Icon } from '#ui'
 import * as windowBrowser from '../../Window/browser.ts'
-import * as browser from '../browser.ts'
-import * as css from '../style.css'
-
+import * as topbarBrowser from './browser.ts'
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function Topbar({ savedCount }: { savedCount: number }) {
   return (
     <div class={css.topbar}>
@@ -14,7 +14,7 @@ export function Topbar({ savedCount }: { savedCount: number }) {
             class={css.tab}
             data-filter='all'
             aria-pressed='true'
-            onclick={browser.selectFilter}
+            onclick={topbarBrowser.selectFilter}
           >
             All
           </button>
@@ -23,7 +23,7 @@ export function Topbar({ savedCount }: { savedCount: number }) {
             class={css.tab}
             data-filter='Engineering'
             aria-pressed='false'
-            onclick={browser.selectFilter}
+            onclick={topbarBrowser.selectFilter}
           >
             Engineering
           </button>
@@ -32,7 +32,7 @@ export function Topbar({ savedCount }: { savedCount: number }) {
             class={css.tab}
             data-filter='Design'
             aria-pressed='false'
-            onclick={browser.selectFilter}
+            onclick={topbarBrowser.selectFilter}
           >
             Design
           </button>
@@ -41,7 +41,7 @@ export function Topbar({ savedCount }: { savedCount: number }) {
             class={css.tab}
             data-filter='Product'
             aria-pressed='false'
-            onclick={browser.selectFilter}
+            onclick={topbarBrowser.selectFilter}
           >
             Product
           </button>
@@ -50,7 +50,7 @@ export function Topbar({ savedCount }: { savedCount: number }) {
             class={css.tab}
             data-filter='Saved'
             aria-pressed='false'
-            onclick={browser.selectFilter}
+            onclick={topbarBrowser.selectFilter}
           >
             Saved
             <span class={css.tabCount} id='blog-saved-count'>
@@ -65,7 +65,7 @@ export function Topbar({ savedCount }: { savedCount: number }) {
           type='button'
           class={css.backBtn}
           id='blog-back-btn'
-          onclick={browser.showIndex}
+          onclick={topbarBrowser.showIndex}
         >
           <Icon name='arrow-left' size={15} />
           <span>All posts</span>
@@ -86,7 +86,7 @@ export function Topbar({ savedCount }: { savedCount: number }) {
             class={css.searchInput}
             placeholder='Search posts…'
             autoComplete='off'
-            oninput={browser.searchPosts}
+            oninput={topbarBrowser.searchPosts}
           />
         </label>
 
@@ -97,32 +97,32 @@ export function Topbar({ savedCount }: { savedCount: number }) {
         >
           <button
             type='button'
-            class={css.iconBtn}
+            class={parentCss.iconBtn}
             id='blog-top-copy-btn'
             aria-label='Copy link to post'
             title='Copy link'
-            onclick={browser.copyPostLink}
+            onclick={topbarBrowser.copyPostLink}
           >
             <Icon name='link' size={16} />
           </button>
           <button
             type='button'
-            class={css.iconBtn}
+            class={parentCss.iconBtn}
             id='blog-top-save-btn'
             aria-pressed='false'
             aria-label='Bookmark post'
             title='Bookmark post'
-            onclick={browser.toggleCurrentSave}
+            onclick={topbarBrowser.toggleCurrentSave}
           >
             <Icon name='bookmark-simple' size={16} />
           </button>
           <button
             type='button'
-            class={`${css.iconBtn} ${css.dangerBtn}`}
+            class={`${parentCss.iconBtn} ${css.dangerBtn}`}
             id='blog-top-delete-btn'
             aria-label='Delete post'
             title='Delete post'
-            onclick={browser.deleteCurrentPost}
+            onclick={topbarBrowser.deleteCurrentPost}
             hidden
           >
             <Icon name='trash' size={16} />
@@ -131,7 +131,7 @@ export function Topbar({ savedCount }: { savedCount: number }) {
 
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mobileAsideBtn}`}
+          class={`${parentCss.iconBtn} ${parentCss.mobileAsideBtn}`}
           aria-label='Toggle blog sidebar'
           onclick={windowBrowser.toggleWindowAside}
         >
@@ -140,9 +140,9 @@ export function Topbar({ savedCount }: { savedCount: number }) {
 
         <button
           type='button'
-          class={css.primaryBtn}
+          class={parentCss.primaryBtn}
           id='blog-open-composer'
-          onclick={browser.showComposer}
+          onclick={topbarBrowser.showComposer}
         >
           <Icon name='pencil-simple' size={14} />
           <span class={css.primaryLabel}>Write post</span>

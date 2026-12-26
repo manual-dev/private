@@ -1,7 +1,7 @@
 import { Icon } from '#ui'
 import { CHANNELS, REACTION_CHOICES } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function Overlays() {
   return (
     <>
@@ -151,7 +151,7 @@ export function Overlays() {
             </button>
             <button
               type='submit'
-              class={css.submitBtn}
+              class={parentCss.submitBtn}
             >
               Publish thread
             </button>
@@ -188,7 +188,7 @@ export function Overlays() {
             <kbd>ESC</kbd>
           </div>
           <div
-            class={css.palList}
+            class={parentCss.palList}
             id='fr-palette-list'
           />
         </div>

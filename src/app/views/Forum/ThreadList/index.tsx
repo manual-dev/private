@@ -6,8 +6,8 @@ import {
   getChannelLabel,
   getKindIcon
 } from '../shared.tsx'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 import type { ForumThread } from '../data.ts'
 
 function ThreadQueueRow({
@@ -28,7 +28,7 @@ function ThreadQueueRow({
   return (
     <button
       type='button'
-      class={css.qRow}
+      class={parentCss.qRow}
       data-thread-id={thread.id}
       data-channel={thread.channel}
       data-kind={thread.kind}
@@ -37,8 +37,8 @@ function ThreadQueueRow({
       data-saved={thread.saved ? 'true' : 'false'}
       data-active={active ? 'true' : 'false'}
     >
-      <div class={css.qTop}>
-        <span class={`${css.qKind} ${css[thread.kind] ?? ''}`}>
+      <div class={parentCss.qTop}>
+        <span class={`${parentCss.qKind} ${parentCss[thread.kind] ?? ''}`}>
           <Icon
             name={getKindIcon(thread.kind)}
             size={12}
@@ -63,29 +63,29 @@ function ThreadQueueRow({
             title='Unread'
           />
         ) : null}
-        <time class={css.qTime}>{thread.time}</time>
+        <time class={parentCss.qTime}>{thread.time}</time>
       </div>
 
-      <strong class={css.qTitle}>{thread.title}</strong>
-      <p class={css.qPreview}>{thread.preview}</p>
+      <strong class={parentCss.qTitle}>{thread.title}</strong>
+      <p class={parentCss.qPreview}>{thread.preview}</p>
 
-      <div class={css.qFoot}>
+      <div class={parentCss.qFoot}>
         <div
-          class={css.qStack}
+          class={parentCss.qStack}
           aria-hidden='true'
         >
           {participants.slice(0, 3).map(({ member }) => (
             <img
               src={member.avatar}
               alt=''
-              class={member.illustrated ? css.illus : undefined}
+              class={member.illustrated ? parentCss.illus : undefined}
             />
           ))}
         </div>
-        <span class={css.qChannel}>
+        <span class={parentCss.qChannel}>
           {getChannelLabel(thread.channel)}
         </span>
-        <span class={css.qSpacer} />
+        <span class={parentCss.qSpacer} />
         {thread.solved ? (
           <span
             class={css.qSolved}
@@ -99,7 +99,7 @@ function ThreadQueueRow({
           </span>
         ) : null}
         <span
-          class={css.qStat}
+          class={parentCss.qStat}
           title='Votes'
         >
           <Icon
@@ -110,7 +110,7 @@ function ThreadQueueRow({
           {thread.votes}
         </span>
         <span
-          class={css.qStat}
+          class={parentCss.qStat}
           title='Replies'
           data-reply-count={thread.id}
         >
@@ -134,7 +134,7 @@ export function ThreadList({
 }) {
   return (
     <aside
-      class={css.listPane}
+      class={parentCss.listPane}
       id='fr-list-pane'
       aria-label='Threads queue'
     >
@@ -164,7 +164,7 @@ export function ThreadList({
           </button>
           <button
             type='button'
-            class={css.drawerClose}
+            class={parentCss.drawerClose}
             data-action='close-list'
             aria-label='Close threads drawer'
           >
@@ -215,7 +215,7 @@ export function ThreadList({
           aria-label='Status filter'
         >
           <span
-            class={css.tabGlider}
+            class={parentCss.tabGlider}
             id='fr-tab-glider'
             aria-hidden='true'
           />
@@ -252,7 +252,7 @@ export function ThreadList({
       </div>
 
       <div
-        class={css.queue}
+        class={parentCss.queue}
         id='fr-queue'
       >
         {threads.map((thread, idx) => (

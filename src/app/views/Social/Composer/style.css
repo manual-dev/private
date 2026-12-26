@@ -1,0 +1,84 @@
+.composer {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 14px var(--pad-x) 10px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 38%, transparent);
+}
+
+.composerMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.composerField {
+  position: relative;
+}
+
+.composerInput {
+  width: 100%;
+  min-height: 36px;
+  max-height: 220px;
+  resize: none;
+  border: none;
+  background: transparent;
+  padding: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.48;
+  color: var(--ink);
+  outline: none;
+
+  &::placeholder {
+    color: var(--ink-3);
+  }
+}
+
+.autocomplete {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 30;
+  min-width: 220px;
+  max-width: 300px;
+  margin-top: 4px;
+  padding: 4px;
+  border-radius: var(--r-row);
+  background: var(--panel-solid);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.composerFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.composerSubmitRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.charWrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.acSub {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}

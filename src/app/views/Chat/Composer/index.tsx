@@ -1,7 +1,6 @@
 import { Icon } from '#ui'
 import type { ChatConversation } from '../data.ts'
-import * as css from '../style.css'
-
+import * as css from './style.css'
 interface ComposerProps {
   activeConv: ChatConversation
 }

@@ -1,6 +1,7 @@
 import { Icon } from '#ui'
 import * as windowBrowser from '../../Window/browser.ts'
 import * as browser from '../browser.ts'
+import * as asideBrowser from './browser.ts'
 import {
   FORMAT_META,
   MEMBERS,
@@ -11,8 +12,8 @@ import {
   seatsRemaining
 } from '../data.ts'
 import type { TempoEvent } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function AsideHead({ goingCount }: { goingCount: number }) {
   return (
     <div class={css.asideHead}>
@@ -24,10 +25,10 @@ export function AsideHead({ goingCount }: { goingCount: number }) {
         <button
           type='button'
           role='tab'
-          class={`${css.asideTab} ${css.active}`}
+          class={`${css.asideTab} ${parentCss.active}`}
           data-aside-tab='event'
           aria-selected='true'
-          onclick={browser.selectAsideTab}
+          onclick={asideBrowser.selectAsideTab}
         >
           Details
         </button>
@@ -37,7 +38,7 @@ export function AsideHead({ goingCount }: { goingCount: number }) {
           class={css.asideTab}
           data-aside-tab='going'
           aria-selected='false'
-          onclick={browser.selectAsideTab}
+          onclick={asideBrowser.selectAsideTab}
         >
           <span>Going</span>
           <span class={css.tabCount} id='ev-going-badge'>
@@ -47,7 +48,7 @@ export function AsideHead({ goingCount }: { goingCount: number }) {
       </div>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
+        class={`${parentCss.iconBtn} ${parentCss.sm} ${parentCss.mobileOnly}`}
         aria-label='Close inspector'
         onclick={windowBrowser.closeWindowDrawers}
       >
@@ -75,9 +76,9 @@ export function Aside({
         id='ev-panel-event'
         class={css.asidePanel}
         onclick={browser.handleClick}
-        onchange={browser.handleChange}
-        oninput={browser.handleInput}
-        onsubmit={browser.handleSubmit}
+        onchange={asideBrowser.handleChange}
+        oninput={asideBrowser.handleInput}
+        onsubmit={asideBrowser.handleSubmit}
       >
         <div class={css.detCover}>
           <img
@@ -92,16 +93,16 @@ export function Aside({
             data-lightbox-src={featured.image}
             data-lightbox-cap={featured.title}
             aria-label='Expand cover image'
-            onclick={browser.openLightbox}
+            onclick={asideBrowser.openLightbox}
           >
             <Icon name='corners-out' size={14} />
           </button>
         </div>
 
         <div class={css.detBody}>
-          <div class={css.detEyebrow}>
+          <div class={parentCss.detEyebrow}>
             <span
-              class={`${css.fmtDot} ${css[featured.format] ?? ''}`}
+              class={`${parentCss.fmtDot} ${parentCss[featured.format] ?? ''}`}
             />
             <span>{FORMAT_META[featured.format].label}</span>
             <span aria-hidden='true'>·</span>

@@ -1,3 +1,10 @@
+import * as detailCss from './Detail/style.css'
+import * as calendarCss from './Calendar/style.css'
+import * as agendaCss from './Agenda/style.css'
+import * as asideCss from './Aside/style.css'
+import * as mapCss from './Map/style.css'
+import * as overlaysCss from './Overlays/style.css'
+import * as sidebarCss from './Sidebar/style.css'
 import * as css from './style.css'
 import {
   ACCESS_META,
@@ -111,10 +118,10 @@ interface CommandItem {
 }
 
 function ic(name: string, size: number = 14): string {
-  return `<svg class='${css.icon}' width='${size}' height='${size}' fill='currentColor' aria-hidden='true'><use href='#ph-${name}' /></svg>`
+  return `<svg class='${asideCss.icon}' width='${size}' height='${size}' fill='currentColor' aria-hidden='true'><use href='#ph-${name}' /></svg>`
 }
 
-function el<T extends HTMLElement = HTMLElement>(
+export function el<T extends HTMLElement = HTMLElement>(
   root: HTMLElement,
   id: string
 ): T | null {
@@ -134,7 +141,7 @@ function loadPersisted(): PersistedState {
   }
 }
 
-function savePersisted(state: EventsState): void {
+export function savePersisted(state: EventsState): void {
   try {
     const payload: PersistedState = {
       prefs: state.prefs,
@@ -150,7 +157,7 @@ function savePersisted(state: EventsState): void {
   }
 }
 
-function showToast(
+export function showToast(
   root: HTMLElement,
   state: EventsState,
   msg: string
@@ -165,7 +172,7 @@ function showToast(
   }, 2400)
 }
 
-function downloadText(
+export function downloadText(
   filename: string,
   content: string,
   mime: string
@@ -203,7 +210,7 @@ function syncUrl(state: EventsState): void {
   }
 }
 
-function mergeEvents(
+export function mergeEvents(
   seed: TempoEvent[],
   custom: TempoEvent[],
   qaOverrides: Record<string, TempoEvent['qa']>
@@ -218,7 +225,7 @@ function mergeEvents(
   )
 }
 
-function activeRsvp(state: EventsState, evId: string): RsvpRecord {
+export function activeRsvp(state: EventsState, evId: string): RsvpRecord {
   return (
     state.rsvps[evId] ?? {
       status: 'none',
@@ -239,7 +246,7 @@ function goingTotalCount(state: EventsState): number {
   ).length
 }
 
-function visibleEvents(state: EventsState): TempoEvent[] {
+export function visibleEvents(state: EventsState): TempoEvent[] {
   let list = filterAndSortEvents(
     state.events,
     {
@@ -296,7 +303,7 @@ function renderPeriodLabel(
   )
 }
 
-function renderSidebarState(
+export function renderSidebarState(
   root: HTMLElement,
   state: EventsState
 ): void {
@@ -445,27 +452,27 @@ function renderAgenda(root: HTMLElement, state: EventsState): void {
   const fFull = isEventFull(featured)
 
   hero.innerHTML = `
-    <div class='${css.heroMedia}'>
+    <div class='${agendaCss.heroMedia}'>
       <img src='${escapeHtml(featured.image)}' alt='${escapeHtml(featured.title)}' loading='eager' referrerpolicy='no-referrer' />
     </div>
-    <div class='${css.heroCopy}'>
+    <div class='${agendaCss.heroCopy}'>
       <div class='${css.eyebrow}'>
         <span class='${css.fmtDot} ${css[featured.format] ?? ""}'></span>
         <span>${FORMAT_META[featured.format].label}</span>
         <span aria-hidden='true'>·</span>
         <span>${escapeHtml(featured.topic)}</span>
         <span aria-hidden='true'>·</span>
-        <span class='${css.heroCountdown}${fCd.state === 'live' ? ' ${css.live}' : ''}'>${escapeHtml(fCd.label)}</span>
+        <span class='${agendaCss.heroCountdown}${fCd.state === 'live' ? ` ${agendaCss.live}` : ''}'>${escapeHtml(fCd.label)}</span>
       </div>
-      <h1 class='${css.heroTitle}'>${escapeHtml(featured.title)}</h1>
-      <p class='${css.heroExcerpt}'>${escapeHtml(extractSummary(featured.desc, 155))}</p>
-      <div class='${css.heroMeta}'>
+      <h1 class='${agendaCss.heroTitle}'>${escapeHtml(featured.title)}</h1>
+      <p class='${agendaCss.heroExcerpt}'>${escapeHtml(extractSummary(featured.desc, 155))}</p>
+      <div class='${agendaCss.heroMeta}'>
         <span>${escapeHtml(formatShortDate(fStart, tz))} · ${escapeHtml(formatTimeOnly(fStart, tz, state.prefs.hourFmt))} ${escapeHtml(tzShortLabel(tz, fStart))}</span>
         ${featured.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(featured.venue ?? '')}, ${escapeHtml(featured.city)}</span>` : ''}
         <span aria-hidden='true'>·</span>
         <span>${escapeHtml(featured.price)}</span>
       </div>
-      <div class='${css.heroActions}'>
+      <div class='${agendaCss.heroActions}'>
         <button type='button' class='${css.primaryBtn}${fGoing || fWait ? ` ${css.active}` : ''}' data-quick-rsvp='${escapeHtml(featured.id)}'>
           ${ic(fGoing ? 'check' : fWait ? 'clock' : 'plus', 14)}
           <span>${fGoing ? 'Going' : fWait ? 'Waitlisted' : fFull ? 'Join waitlist' : 'RSVP going'}</span>
@@ -513,22 +520,22 @@ function renderAgenda(root: HTMLElement, state: EventsState): void {
               ? ` (${formatTimeOnly(dt, ev.venueTz, state.prefs.hourFmt)} ${tzShortLabel(ev.venueTz, dt)} local)`
               : ''
           return `
-            <article class='${css.row}${ev.id === state.activeEventId ? ` ${css.selected}` : ''}${past ? ' ${css.past}' : ''}' data-select-event='${escapeHtml(ev.id)}'>
-              <div class='${css.rowTime}'>
+            <article class='${agendaCss.row}${ev.id === state.activeEventId ? ` ${agendaCss.selected}` : ''}${past ? ` ${agendaCss.past}` : ''}' data-select-event='${escapeHtml(ev.id)}'>
+              <div class='${agendaCss.rowTime}'>
                 <time datetime='${escapeHtml(ev.start)}'>${escapeHtml(formatTimeOnly(dt, tz, state.prefs.hourFmt))}</time>
                 <small>${escapeHtml(formatDuration(ev.durationMin))}</small>
               </div>
-              <div class='${css.rowMain}'>
+              <div class='${agendaCss.rowMain}'>
                 <div class='${css.rowEyebrow}'>
                   <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
                   <span>${FORMAT_META[ev.format].label}</span>
                   <span aria-hidden='true'>·</span>
                   <span>${escapeHtml(ev.topic)}</span>
-                  ${full ? `<span aria-hidden='true'>·</span><span class='${css.warnText}'>Waitlist</span>` : ''}
+                  ${full ? `<span aria-hidden='true'>·</span><span class='${agendaCss.warnText}'>Waitlist</span>` : ''}
                   ${state.savedIds.has(ev.id) ? `<span aria-hidden='true'>·</span><span>Saved</span>` : ''}
                 </div>
-                <h3 class='${css.rowTitle}'>${escapeHtml(ev.title)}</h3>
-                <p class='${css.rowMeta}'>${escapeHtml(
+                <h3 class='${agendaCss.rowTitle}'>${escapeHtml(ev.title)}</h3>
+                <p class='${agendaCss.rowMeta}'>${escapeHtml(
                   [
                     ev.city
                       ? `${ev.venue ?? ''} · ${ev.city}`
@@ -540,18 +547,18 @@ function renderAgenda(root: HTMLElement, state: EventsState): void {
                     .join(' · ')
                 )}${escapeHtml(localVenueDiff)}</p>
               </div>
-              <div class='${css.rowSide}'>
-                <span class='${css.rowCap}'>${ev.goingCount + (rec.status === 'going' ? 1 + rec.plusOne : 0)}${ev.capacity > 0 ? `/${ev.capacity}` : ''}</span>
-                <small class='${full ? css.warnText : ''}'>${escapeHtml(statusNote)}</small>
+              <div class='${agendaCss.rowSide}'>
+                <span class='${agendaCss.rowCap}'>${ev.goingCount + (rec.status === 'going' ? 1 + rec.plusOne : 0)}${ev.capacity > 0 ? `/${ev.capacity}` : ''}</span>
+                <small class='${full ? agendaCss.warnText : ''}'>${escapeHtml(statusNote)}</small>
               </div>
             </article>
           `
         })
         .join('')
       return `
-        <section class='${css.dayGroup}'>
-          <h2 class='${css.dayHeading}'>${escapeHtml(formatDayHeading(group.key, state.todayKey))}</h2>
-          <div class='${css.dayList}'>${rows}</div>
+        <section class='${agendaCss.dayGroup}'>
+          <h2 class='${agendaCss.dayHeading}'>${escapeHtml(formatDayHeading(group.key, state.todayKey))}</h2>
+          <div class='${agendaCss.dayList}'>${rows}</div>
         </section>
       `
     })
@@ -572,7 +579,7 @@ function renderMonth(root: HTMLElement, state: EventsState): void {
       ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
       : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
   wdEl.innerHTML = days
-    .map((d) => `<div class='${css.monthWd}'>${d}</div>`)
+    .map((d) => `<div class='${calendarCss.monthWd}'>${d}</div>`)
     .join('')
 
   const byDay = new Map<string, TempoEvent[]>()
@@ -603,24 +610,24 @@ function renderMonth(root: HTMLElement, state: EventsState): void {
       const shown = items.slice(0, 3)
       const overflow = items.length - shown.length
       return `
-        <div class='${css.dayCell}${cell.inMonth ? '' : ' ${css.outside}'}${cell.isToday ? ' ${css.today}' : ''}${cell.key === state.selectedDayKey ? ` ${css.selected}` : ''}' data-select-day='${cell.key}'>
-          <div class='${css.dayCellHead}'>
-            <span class='${css.dayNum}'>${cell.day}</span>
-            <button type='button' class='${css.dayAdd}' data-host-date='${cell.key}' aria-label='Host event on ${cell.key}'>${ic('plus', 12)}</button>
+        <div class='${calendarCss.dayCell}${cell.inMonth ? '' : ` ${calendarCss.outside}`}${cell.isToday ? ` ${calendarCss.today}` : ''}${cell.key === state.selectedDayKey ? ` ${agendaCss.selected}` : ''}' data-select-day='${cell.key}'>
+          <div class='${calendarCss.dayCellHead}'>
+            <span class='${calendarCss.dayNum}'>${cell.day}</span>
+            <button type='button' class='${calendarCss.dayAdd}' data-host-date='${cell.key}' aria-label='Host event on ${cell.key}'>${ic('plus', 12)}</button>
           </div>
           ${shown
             .map((ev) => {
               const dt = new Date(ev.start)
               const tip = `${formatTimeOnly(dt, tz, state.prefs.hourFmt)} · ${ev.title}`
               return `
-            <button type='button' class='${css.calEv}${ev.id === state.activeEventId ? ` ${css.active}` : ''}' data-select-event='${escapeHtml(ev.id)}' title='${escapeHtml(tip)}'>
+            <button type='button' class='${calendarCss.calEv}${ev.id === state.activeEventId ? ` ${css.active}` : ''}' data-select-event='${escapeHtml(ev.id)}' title='${escapeHtml(tip)}'>
               <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
               <span>${escapeHtml(ev.title)}</span>
             </button>
           `
             })
             .join('')}
-          ${overflow > 0 ? `<button type='button' class='${css.calMore}' data-select-day='${cell.key}'>+${overflow} more</button>` : ''}
+          ${overflow > 0 ? `<button type='button' class='${calendarCss.calMore}' data-select-day='${cell.key}'>+${overflow} more</button>` : ''}
         </div>
       `
     })
@@ -632,26 +639,26 @@ function renderMonth(root: HTMLElement, state: EventsState): void {
       stripEl.hidden = false
       stripEl.innerHTML = `
         <h3>${escapeHtml(formatDayHeading(state.selectedDayKey, state.todayKey))}</h3>
-        <div class='${css.dayList}'>
+        <div class='${agendaCss.dayList}'>
           ${selectedItems
             .map(
               (ev) => `
-            <article class='${css.row}${ev.id === state.activeEventId ? ` ${css.selected}` : ''}' data-select-event='${escapeHtml(ev.id)}'>
-              <div class='${css.rowTime}'>
+            <article class='${agendaCss.row}${ev.id === state.activeEventId ? ` ${agendaCss.selected}` : ''}' data-select-event='${escapeHtml(ev.id)}'>
+              <div class='${agendaCss.rowTime}'>
                 <time>${escapeHtml(formatTimeOnly(new Date(ev.start), tz, state.prefs.hourFmt))}</time>
                 <small>${escapeHtml(formatDuration(ev.durationMin))}</small>
               </div>
-              <div class='${css.rowMain}'>
+              <div class='${agendaCss.rowMain}'>
                 <div class='${css.rowEyebrow}'>
                   <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
                   <span>${FORMAT_META[ev.format].label}</span>
                   <span aria-hidden='true'>·</span>
                   <span>${escapeHtml(ev.topic)}</span>
                 </div>
-                <h3 class='${css.rowTitle}'>${escapeHtml(ev.title)}</h3>
+                <h3 class='${agendaCss.rowTitle}'>${escapeHtml(ev.title)}</h3>
               </div>
-              <div class='${css.rowSide}'>
-                <span class='${css.rowCap}'>${ev.goingCount}${ev.capacity > 0 ? `/${ev.capacity}` : ''}</span>
+              <div class='${agendaCss.rowSide}'>
+                <span class='${agendaCss.rowCap}'>${ev.goingCount}${ev.capacity > 0 ? `/${ev.capacity}` : ''}</span>
               </div>
             </article>
           `
@@ -689,12 +696,12 @@ function renderWeek(root: HTMLElement, state: EventsState): void {
   })
 
   headEl.innerHTML =
-    `<div class='${css.weekDh}'><span>${escapeHtml(tzShortLabel(tz))}</span></div>` +
+    `<div class='${calendarCss.weekDh}'><span>${escapeHtml(tzShortLabel(tz))}</span></div>` +
     weekKeys
       .map((k) => {
         const [y = 2026, m = 12, d = 1] = k.split('-').map(Number)
         const lbl = wdFmt.format(new Date(Date.UTC(y, m - 1, d, 12)))
-        return `<div class='${css.weekDh}${k === state.todayKey ? ' ${css.today}' : ''}'><span>${lbl}</span><b>${d}</b></div>`
+        return `<div class='${calendarCss.weekDh}${k === state.todayKey ? ` ${calendarCss.today}` : ''}'><span>${lbl}</span><b>${d}</b></div>`
       })
       .join('')
 
@@ -709,7 +716,7 @@ function renderWeek(root: HTMLElement, state: EventsState): void {
               ? '12 PM'
               : `${h - 12} PM`
         : `${String(h).padStart(2, '0')}:00`
-    return `<div class='${css.weekHourLbl}'>${label}</div>`
+    return `<div class='${calendarCss.weekHourLbl}'>${label}</div>`
   }).join('')
 
   colsEl.innerHTML = weekKeys
@@ -736,14 +743,14 @@ function renderWeek(root: HTMLElement, state: EventsState): void {
           const widthPct = 100 / item.cols
           const leftPct = widthPct * item.col
           return `
-            <button type='button' class='${css.wkBlock} ${css[item.ev.format] ?? ""}${item.ev.id === state.activeEventId ? ` ${css.active}` : ''}' data-select-event='${escapeHtml(item.ev.id)}' style='top:${top}px;height:${height}px;left:calc(${leftPct}% + 2px);width:calc(${widthPct}% - 4px)'>
+            <button type='button' class='${calendarCss.wkBlock} ${css[item.ev.format] ?? ""}${item.ev.id === state.activeEventId ? ` ${css.active}` : ''}' data-select-event='${escapeHtml(item.ev.id)}' style='top:${top}px;height:${height}px;left:calc(${leftPct}% + 2px);width:calc(${widthPct}% - 4px)'>
               <strong>${escapeHtml(item.ev.title)}</strong>
               <small>${escapeHtml(formatTimeOnly(new Date(item.ev.start), tz, state.prefs.hourFmt))}</small>
             </button>
           `
         })
         .join('')
-      return `<div class='${css.weekCol}' data-week-col='${key}'>${blocks}</div>`
+      return `<div class='${calendarCss.weekCol}' data-week-col='${key}'>${blocks}</div>`
     })
     .join('')
 
@@ -807,10 +814,10 @@ function renderMap(root: HTMLElement, state: EventsState): void {
         anchor: 'middle'
       }
       return `
-        <g class='${css.pin}${dimmed ? ' ${css.dimmed}' : ''}${selected ? ` ${css.selected}` : ''}' data-map-city='${escapeHtml(city)}' transform='translate(${pt.x}, ${pt.y})'>
-          <circle class='${css.pinHalo}' r='${count > 0 ? 14 : 9}' />
-          <circle class='${css.pinDot}' r='${count > 0 ? 6 : 4}' />
-          <text class='${css.pinLabel}' x='${off.x}' y='${off.y}' text-anchor='${off.anchor}'>${escapeHtml(city)}${count > 0 ? ` (${count})` : ''}</text>
+        <g class='${mapCss.pin}${dimmed ? ` ${mapCss.dimmed}` : ''}${selected ? ` ${agendaCss.selected}` : ''}' data-map-city='${escapeHtml(city)}' transform='translate(${pt.x}, ${pt.y})'>
+          <circle class='${mapCss.pinHalo}' r='${count > 0 ? 14 : 9}' />
+          <circle class='${mapCss.pinDot}' r='${count > 0 ? 6 : 4}' />
+          <text class='${mapCss.pinLabel}' x='${off.x}' y='${off.y}' text-anchor='${off.anchor}'>${escapeHtml(city)}${count > 0 ? ` (${count})` : ''}</text>
         </g>
       `
     })
@@ -826,7 +833,7 @@ function renderMap(root: HTMLElement, state: EventsState): void {
     })
 
   if (list.length === 0) {
-    stripEl.innerHTML = `<div class='${css.fieldHint}'>No physical or hybrid venues match the current filters.</div>`
+    stripEl.innerHTML = `<div class='${overlaysCss.fieldHint}'>No physical or hybrid venues match the current filters.</div>`
     return
   }
 
@@ -834,7 +841,7 @@ function renderMap(root: HTMLElement, state: EventsState): void {
     .map((ev) => {
       const dt = new Date(ev.start)
       return `
-        <button type='button' class='${css.venueCard}${ev.id === state.activeEventId ? ` ${css.selected}` : ''}' data-select-event='${escapeHtml(ev.id)}'>
+        <button type='button' class='${detailCss.venueCard}${ev.id === state.activeEventId ? ` ${agendaCss.selected}` : ''}' data-select-event='${escapeHtml(ev.id)}'>
           <div class='${css.rowEyebrow}'>
             <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
             <span>${escapeHtml(ev.city ?? '')}</span>
@@ -849,7 +856,7 @@ function renderMap(root: HTMLElement, state: EventsState): void {
     .join('')
 }
 
-function renderInspector(
+export function renderInspector(
   root: HTMLElement,
   state: EventsState
 ): void {
@@ -896,24 +903,24 @@ function renderInspector(
       )
 
     eventPanel.innerHTML = `
-      <div class='${css.detCover}'>
+      <div class='${asideCss.detCover}'>
         <img src='${escapeHtml(ev.image)}' alt='${escapeHtml(ev.title)}' referrerpolicy='no-referrer' />
-        <button type='button' class='${css.coverZoom}' data-lightbox-src='${escapeHtml(ev.image)}' data-lightbox-cap='${escapeHtml(ev.title)}' aria-label='Expand cover image'>${ic('corners-out', 14)}</button>
+        <button type='button' class='${asideCss.coverZoom}' data-lightbox-src='${escapeHtml(ev.image)}' data-lightbox-cap='${escapeHtml(ev.title)}' aria-label='Expand cover image'>${ic('corners-out', 14)}</button>
       </div>
-      <div class='${css.detBody}'>
+      <div class='${asideCss.detBody}'>
         <div class='${css.detEyebrow}'>
           <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
           <span>${FORMAT_META[ev.format].label}</span>
           <span aria-hidden='true'>·</span>
           <span>${escapeHtml(ev.topic)}</span>
           <span aria-hidden='true'>·</span>
-          <span class='${cd.state === 'live' ? css.warnText : ''}'>${escapeHtml(cd.label)}</span>
+          <span class='${cd.state === 'live' ? agendaCss.warnText : ''}'>${escapeHtml(cd.label)}</span>
         </div>
-        <h2 class='${css.detTitle}'>${escapeHtml(ev.title)}</h2>
-        <p class='${css.detDesc}'>${escapeHtml(ev.desc)}</p>
+        <h2 class='${asideCss.detTitle}'>${escapeHtml(ev.title)}</h2>
+        <p class='${asideCss.detDesc}'>${escapeHtml(ev.desc)}</p>
 
-        <div class='${css.rsvpBox}'>
-          <div class='${css.rsvpBtns}'>
+        <div class='${detailCss.rsvpBox}'>
+          <div class='${detailCss.rsvpBtns}'>
             <button type='button' class='${css.primaryBtn}${rec.status === 'going' || rec.status === 'waitlist' ? ` ${css.active}` : ''}' data-set-rsvp='${rec.status === 'going' || rec.status === 'waitlist' ? 'none' : full ? 'waitlist' : 'going'}'>
               ${ic(rec.status === 'going' ? 'check' : rec.status === 'waitlist' ? 'clock' : 'calendar-plus', 14)}
               <span>${rec.status === 'going' ? 'Going' : rec.status === 'waitlist' ? 'Waitlisted' : full ? 'Waitlist' : 'Going'}</span>
@@ -925,8 +932,8 @@ function renderInspector(
             rec.status !== 'none'
               ? `<div class='${css.rsvpExtra}'>
                 <div class='${css.rsvpInline}'>
-                  <label class='${css.checkItem}'><input type='checkbox' id='ev-rsvp-showcard' ${rec.showCard ? 'checked' : ''} /><span>Show my card</span></label>
-                  <label class='${css.checkItem}'><input type='checkbox' id='ev-rsvp-plusone' ${rec.plusOne > 0 ? 'checked' : ''} /><span>+1 guest</span></label>
+                  <label class='${overlaysCss.checkItem}'><input type='checkbox' id='ev-rsvp-showcard' ${rec.showCard ? 'checked' : ''} /><span>Show my card</span></label>
+                  <label class='${overlaysCss.checkItem}'><input type='checkbox' id='ev-rsvp-plusone' ${rec.plusOne > 0 ? 'checked' : ''} /><span>+1 guest</span></label>
                 </div>
                 <textarea class='${css.noteInput}' id='ev-rsvp-note' rows='2' placeholder='Personal note or prep reminder…'>${escapeHtml(rec.note)}</textarea>
               </div>`
@@ -947,8 +954,8 @@ function renderInspector(
           }
         </div>
 
-        <div class='${css.detMetaBlock}'>
-          <div class='${css.detMetaRow}'>
+        <div class='${detailCss.detMetaBlock}'>
+          <div class='${asideCss.detMetaRow}'>
             ${ic('clock', 14)}
             <div>
               <span>${escapeHtml(formatShortDate(start, tz))} · ${escapeHtml(formatTimeOnly(start, tz, state.prefs.hourFmt))} ${escapeHtml(tzShortLabel(tz, start))} (${escapeHtml(formatDuration(ev.durationMin))})</span>
@@ -957,7 +964,7 @@ function renderInspector(
           </div>
           ${
             ev.venue
-              ? `<div class='${css.detMetaRow}'>
+              ? `<div class='${asideCss.detMetaRow}'>
                 ${ic('map-pin', 14)}
                 <div>
                   <span>${escapeHtml(ev.venue)}, ${escapeHtml(ev.city ?? '')}</span>
@@ -969,7 +976,7 @@ function renderInspector(
           }
           ${
             ev.platform
-              ? `<div class='${css.detMetaRow}'>
+              ? `<div class='${asideCss.detMetaRow}'>
                 ${ic('globe', 14)}
                 <div>
                   <span>${escapeHtml(ev.platform)}</span>
@@ -978,7 +985,7 @@ function renderInspector(
               </div>`
               : ''
           }
-          <div class='${css.detMetaRow}'>
+          <div class='${asideCss.detMetaRow}'>
             ${ic('ticket', 14)}
             <span>${escapeHtml(ev.price)}</span>
           </div>
@@ -1078,12 +1085,12 @@ function renderInspector(
                   })
                   .join('')}
               </div>`
-              : `<p class='${css.fieldHint}'>No questions yet. Ask something before it starts.</p>`
+              : `<p class='${overlaysCss.fieldHint}'>No questions yet. Ask something before it starts.</p>`
           }
           <form class='${css.qaForm}' id='ev-qa-form'>
             <textarea id='ev-qa-input' rows='2' maxlength='280' placeholder='Ask the host a question…'></textarea>
             <div class='${css.qaFormFoot}'>
-              <label class='${css.checkItem}'><input type='checkbox' id='ev-qa-anon' ${state.prefs.anonQa ? 'checked' : ''} /><span>Post anonymously</span></label>
+              <label class='${overlaysCss.checkItem}'><input type='checkbox' id='ev-qa-anon' ${state.prefs.anonQa ? 'checked' : ''} /><span>Post anonymously</span></label>
               <button type='submit' class='${css.ghostBtn} ${css.sm}'>Ask</button>
             </div>
           </form>
@@ -1126,14 +1133,14 @@ function renderInspector(
                 const dt = new Date(item.start)
                 const status = state.rsvps[item.id]?.status
                 return `
-              <button type='button' class='${css.goingItem}' data-select-event='${escapeHtml(item.id)}'>
+              <button type='button' class='${asideCss.goingItem}' data-select-event='${escapeHtml(item.id)}'>
                 <strong>${escapeHtml(item.title)}</strong>
                 <small>${escapeHtml(formatShortDate(dt, tz))} · ${escapeHtml(formatTimeOnly(dt, tz, state.prefs.hourFmt))}${status && status !== 'none' ? ` · ${status}` : ''}</small>
               </button>
             `
               })
               .join('')
-          : `<p class='${css.fieldHint}'>${emptyMsg}</p>`
+          : `<p class='${overlaysCss.fieldHint}'>${emptyMsg}</p>`
       }
     </section>
   `
@@ -1160,12 +1167,12 @@ function renderInspector(
       ${goingSection('Upcoming RSVPs', rsvpedUpcoming, 'No RSVPs yet. Pick an event to add it to your schedule.')}
       ${goingSection('Saved', savedList, 'Bookmark events to keep an eye on them here.')}
       ${goingSection('Past', pastList, 'Past gatherings appear here for reference.')}
-      <button type='button' class='${css.footBtn}' id='ev-going-export-btn'>${ic('download-simple', 14)}<span>Export all RSVPs (.ics)</span></button>
+      <button type='button' class='${sidebarCss.footBtn}' id='ev-going-export-btn'>${ic('download-simple', 14)}<span>Export all RSVPs (.ics)</span></button>
     </div>
   `
 }
 
-function renderAll(
+export function renderAll(
   root: HTMLElement,
   state: EventsState,
   shouldSyncUrl: boolean = true
@@ -1197,7 +1204,7 @@ function renderAll(
   }
 }
 
-function openHostModal(
+export function openHostModal(
   root: HTMLElement,
   state: EventsState,
   prefillDate?: string,
@@ -1273,7 +1280,7 @@ function openHostModal(
   nameInput?.focus()
 }
 
-function syncNeFormat(root: HTMLElement, state: EventsState): void {
+export function syncNeFormat(root: HTMLElement, state: EventsState): void {
   root
     .querySelectorAll<HTMLButtonElement>('[data-ne-format]')
     .forEach((btn) => {
@@ -1330,7 +1337,7 @@ function openRoomModal(
   modal.hidden = false
 }
 
-function syncRoomControls(
+export function syncRoomControls(
   root: HTMLElement,
   state: EventsState
 ): void {
@@ -1343,7 +1350,7 @@ function syncRoomControls(
 
   if (stage)
     stage.classList.toggle(
-      css.camOn,
+      overlaysCss.camOn,
       state.roomCam && !state.roomAudioOnly
     )
   if (status) {
@@ -1450,7 +1457,7 @@ function buildCommands(
   return cmds
 }
 
-function renderPalette(
+export function renderPalette(
   root: HTMLElement,
   state: EventsState
 ): CommandItem[] {
@@ -1469,14 +1476,14 @@ function renderPalette(
       ? filtered
           .map(
             (c, i) => `
-          <button type='button' class='${css.palItem}${i === state.palIdx ? ` ${css.active}` : ''}' data-pal-idx='${i}'>
+          <button type='button' class='${overlaysCss.palItem}${i === state.palIdx ? ` ${css.active}` : ''}' data-pal-idx='${i}'>
             <span>${escapeHtml(c.label)}</span>
             <small>${escapeHtml(c.meta)}</small>
           </button>
         `
           )
           .join('')
-      : `<div class='${css.fieldHint}' style='padding:12px'>No matching events or commands.</div>`
+      : `<div class='${overlaysCss.fieldHint}' style='padding:12px'>No matching events or commands.</div>`
   return filtered
 }
 
@@ -1488,7 +1495,7 @@ interface EventsRuntime {
 
 let activeEvents: EventsRuntime | null = null
 
-function getEvents(): EventsRuntime | null {
+export function getEvents(): EventsRuntime | null {
   return activeEvents
 }
 
@@ -1536,124 +1543,6 @@ function toggleRsvpFor(
   renderAll(root, state)
 }
 
-export function closeModal(ev: Event): void {
-  const cur = getEvents()
-  const btn = ev.currentTarget as HTMLElement | null
-  const id = btn?.dataset.closeModal
-  if (!cur || !id) {
-    return
-  }
-  const m = el(cur.root, id)
-  if (m) {
-    m.hidden = true
-  }
-}
-
-export function dismissModal(ev: Event): void {
-  if (ev.target === ev.currentTarget) {
-    ;(ev.currentTarget as HTMLElement).hidden = true
-  }
-}
-
-export function openPalette(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  const pal = el(cur.root, 'ev-palette')
-  const input = el<HTMLInputElement>(cur.root, 'ev-pal-input')
-  if (pal && input) {
-    pal.hidden = false
-    input.value = ''
-    cur.state.palIdx = 0
-    renderPalette(cur.root, cur.state)
-    input.focus()
-  }
-}
-
-export function openLightbox(ev: Event): void {
-  const cur = getEvents()
-  const lbBtn = ev.currentTarget as HTMLElement | null
-  if (!cur || !lbBtn) {
-    return
-  }
-  const lb = el(cur.root, 'ev-lightbox')
-  const img = el<HTMLImageElement>(cur.root, 'ev-lb-img')
-  const cap = el(cur.root, 'ev-lb-cap')
-  if (lb && img) {
-    img.src = lbBtn.dataset.lightboxSrc ?? ''
-    img.alt = lbBtn.dataset.lightboxCap ?? ''
-    if (cap) {
-      cap.textContent = lbBtn.dataset.lightboxCap ?? ''
-    }
-    lb.hidden = false
-  }
-}
-
-export function showHostModal(): void {
-  const cur = getEvents()
-  if (cur) {
-    openHostModal(cur.root, cur.state)
-  }
-}
-
-export function selectView(ev: Event): void {
-  const cur = getEvents()
-  const btn = ev.currentTarget as HTMLButtonElement | null
-  const v = btn?.dataset.view as CalendarView | undefined
-  if (cur && v) {
-    cur.state.view = v
-    renderAll(cur.root, cur.state)
-  }
-}
-
-export function selectAsideTab(ev: Event): void {
-  const cur = getEvents()
-  const btn = ev.currentTarget as HTMLButtonElement | null
-  if (!cur || !btn) {
-    return
-  }
-  cur.state.asideTab =
-    btn.dataset.asideTab === 'going' ? 'going' : 'event'
-  renderInspector(cur.root, cur.state)
-  renderSidebarState(cur.root, cur.state)
-}
-
-export function openGoingTab(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  cur.state.asideTab = 'going'
-  renderInspector(cur.root, cur.state)
-  renderSidebarState(cur.root, cur.state)
-  const win = document.getElementById('window')
-  if (win && window.innerWidth <= 1080) {
-    win.dataset.asideOpen = 'true'
-  }
-}
-
-export function selectQuickFilter(ev: Event): void {
-  const cur = getEvents()
-  const btn = ev.currentTarget as HTMLElement | null
-  if (!cur || !btn) {
-    return
-  }
-  cur.state.savedOnly = btn.dataset.quickFilter === 'saved'
-  cur.state.asideTab = 'event'
-  renderAll(cur.root, cur.state)
-}
-
-export function selectFormat(ev: Event): void {
-  const cur = getEvents()
-  const btn = ev.currentTarget as HTMLElement | null
-  if (!cur || !btn) {
-    return
-  }
-  cur.state.format = (btn.dataset.format as 'all' | EventFormat) ?? 'all'
-  renderAll(cur.root, cur.state)
-}
-
 export function selectCity(ev: Event): void {
   const cur = getEvents()
   const btn = ev.currentTarget as HTMLElement | null
@@ -1680,38 +1569,6 @@ export function focusMapCity(ev: Event): void {
   renderAll(cur.root, cur.state)
 }
 
-export function selectTopic(ev: Event): void {
-  const cur = getEvents()
-  const btn = ev.currentTarget as HTMLElement | null
-  if (!cur || !btn) {
-    return
-  }
-  cur.state.topic = btn.dataset.topic ?? 'all'
-  renderAll(cur.root, cur.state)
-}
-
-export function setWeekStart(ev: Event): void {
-  const cur = getEvents()
-  const btn = ev.currentTarget as HTMLElement | null
-  if (!cur || !btn) {
-    return
-  }
-  cur.state.prefs.weekStart = Number(btn.dataset.weekStart)
-  savePersisted(cur.state)
-  renderAll(cur.root, cur.state)
-}
-
-export function setHourFormat(ev: Event): void {
-  const cur = getEvents()
-  const btn = ev.currentTarget as HTMLElement | null
-  if (!cur || !btn) {
-    return
-  }
-  cur.state.prefs.hourFmt = btn.dataset.hourFmt === '12' ? '12' : '24'
-  savePersisted(cur.state)
-  renderAll(cur.root, cur.state)
-}
-
 export function resetFilters(): void {
   const cur = getEvents()
   if (!cur) {
@@ -1727,77 +1584,6 @@ export function resetFilters(): void {
   state.hideFull = false
   state.savedOnly = false
   renderAll(root, state)
-}
-
-export function prevPeriod(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  const { root, state } = cur
-  if (state.view === 'week') {
-    state.weekAnchorKey = addDaysKey(state.weekAnchorKey, -7)
-  } else {
-    state.cursorMonth -= 1
-    if (state.cursorMonth < 1) {
-      state.cursorMonth = 12
-      state.cursorYear -= 1
-    }
-  }
-  renderAll(root, state)
-}
-
-export function nextPeriod(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  const { root, state } = cur
-  if (state.view === 'week') {
-    state.weekAnchorKey = addDaysKey(state.weekAnchorKey, 7)
-  } else {
-    state.cursorMonth += 1
-    if (state.cursorMonth > 12) {
-      state.cursorMonth = 1
-      state.cursorYear += 1
-    }
-  }
-  renderAll(root, state)
-}
-
-export function jumpToToday(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  const { root, state } = cur
-  const [y = 2026, m = 12] = state.todayKey.split('-').map(Number)
-  state.cursorYear = y
-  state.cursorMonth = m
-  state.weekAnchorKey = state.todayKey
-  state.selectedDayKey = state.todayKey
-  renderAll(root, state)
-}
-
-export function toggleZen(): void {
-  const win = document.getElementById('window')
-  if (win) {
-    win.dataset.asideCollapsed =
-      win.dataset.asideCollapsed === 'true' ? 'false' : 'true'
-  }
-}
-
-export function exportAllEvents(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  downloadText(
-    'tempo-events.ics',
-    buildIcs(visibleEvents(cur.state)),
-    'text/calendar'
-  )
-  showToast(cur.root, cur.state, 'Downloaded tempo-events.ics')
 }
 
 function onGoingExportClick(): void {
@@ -1890,29 +1676,6 @@ function onOpenPassClick(): void {
   }
 }
 
-export function copyPassCode(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  const code = passCodeFor(cur.state.passEventId)
-  navigator.clipboard?.writeText(code).catch(() => {})
-  showToast(cur.root, cur.state, 'Pass code copied')
-}
-
-export function downloadPass(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  const code = passCodeFor(cur.state.passEventId)
-  const svg = buildQrSvg(code, `Pass ${code}`)
-    .replace(/var\(--qr-bg, #faf6f0\)/g, '#faf6f0')
-    .replace(/var\(--qr-fg, #18120c\)/g, '#18120c')
-  downloadText(`${code}.svg`, svg, 'image/svg+xml')
-  showToast(cur.root, cur.state, 'Downloaded pass SVG')
-}
-
 function onOpenRoomClick(): void {
   const cur = getEvents()
   if (!cur) {
@@ -1922,64 +1685,6 @@ function onOpenRoomClick(): void {
   if (item) {
     openRoomModal(cur.root, cur.state, item)
   }
-}
-
-export function toggleRoomMic(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  cur.state.roomMic = !cur.state.roomMic
-  syncRoomControls(cur.root, cur.state)
-}
-
-export function toggleRoomCam(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  cur.state.roomCam = !cur.state.roomCam
-  if (cur.state.roomCam) {
-    cur.state.roomAudioOnly = false
-  }
-  syncRoomControls(cur.root, cur.state)
-}
-
-export function toggleRoomAudio(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  cur.state.roomAudioOnly = !cur.state.roomAudioOnly
-  if (cur.state.roomAudioOnly) {
-    cur.state.roomCam = false
-  }
-  syncRoomControls(cur.root, cur.state)
-}
-
-export function toggleRoomCaptions(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  cur.state.roomCaptions = !cur.state.roomCaptions
-  syncRoomControls(cur.root, cur.state)
-}
-
-export function enterRoom(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  const modal = el(cur.root, 'ev-room-modal')
-  if (modal) {
-    modal.hidden = true
-  }
-  showToast(
-    cur.root,
-    cur.state,
-    `Joined room (${cur.state.roomMic ? 'mic on' : 'mic muted'}, ${cur.state.roomCaptions ? 'captions on' : 'captions off'})`
-  )
 }
 
 function onDetEditClick(): void {
@@ -2030,17 +1735,6 @@ function onQaSortClick(): void {
   renderInspector(cur.root, cur.state)
 }
 
-export function selectNewEventFormat(ev: Event): void {
-  const cur = getEvents()
-  const btn = ev.currentTarget as HTMLElement | null
-  if (!cur || !btn) {
-    return
-  }
-  cur.state.neFormat =
-    (btn.dataset.neFormat as EventFormat) ?? 'virtual'
-  syncNeFormat(cur.root, cur.state)
-}
-
 export function selectEvent(ev: Event): void {
   const cur = getEvents()
   const selEv = ev.currentTarget as HTMLElement | null
@@ -2056,87 +1750,7 @@ export function selectEvent(ev: Event): void {
   }
 }
 
-export function changeTimezone(ev: Event): void {
-  const cur = getEvents()
-  const target = ev.currentTarget as HTMLSelectElement | null
-  if (!cur || !target) {
-    return
-  }
-  cur.state.prefs.tz = target.value
-  savePersisted(cur.state)
-  renderAll(cur.root, cur.state)
-}
-
-export function toggleFreeOnly(ev: Event): void {
-  const cur = getEvents()
-  const target = ev.currentTarget as HTMLInputElement | null
-  if (!cur || !target) {
-    return
-  }
-  cur.state.freeOnly = target.checked
-  renderAll(cur.root, cur.state)
-}
-
-export function toggleHidePast(ev: Event): void {
-  const cur = getEvents()
-  const target = ev.currentTarget as HTMLInputElement | null
-  if (!cur || !target) {
-    return
-  }
-  cur.state.hidePast = target.checked
-  renderAll(cur.root, cur.state)
-}
-
-export function toggleHideFull(ev: Event): void {
-  const cur = getEvents()
-  const target = ev.currentTarget as HTMLInputElement | null
-  if (!cur || !target) {
-    return
-  }
-  cur.state.hideFull = target.checked
-  renderAll(cur.root, cur.state)
-}
-
-export function togglePrefShowCard(ev: Event): void {
-  const cur = getEvents()
-  const target = ev.currentTarget as HTMLInputElement | null
-  if (!cur || !target) {
-    return
-  }
-  cur.state.prefs.showCard = target.checked
-  savePersisted(cur.state)
-}
-
-export function togglePrefShowCity(ev: Event): void {
-  const cur = getEvents()
-  const target = ev.currentTarget as HTMLInputElement | null
-  if (!cur || !target) {
-    return
-  }
-  cur.state.prefs.showCity = target.checked
-  savePersisted(cur.state)
-}
-
-export function togglePrefAnonQa(ev: Event): void {
-  const cur = getEvents()
-  const target = ev.currentTarget as HTMLInputElement | null
-  if (!cur || !target) {
-    return
-  }
-  cur.state.prefs.anonQa = target.checked
-  savePersisted(cur.state)
-}
-
-export function filterPalette(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  cur.state.palIdx = 0
-  renderPalette(cur.root, cur.state)
-}
-
-function onQaSubmit(ev: Event): void {
+export function onQaSubmit(ev: Event): void {
   ev.preventDefault()
   const cur = getEvents()
   if (!cur) {
@@ -2163,129 +1777,6 @@ function onQaSubmit(ev: Event): void {
   savePersisted(state)
   showToast(root, state, 'Question posted')
   renderInspector(root, state)
-}
-
-export function submitEventForm(ev: Event): void {
-  ev.preventDefault()
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  const { root, state, payload } = cur
-  const title =
-    el<HTMLInputElement>(root, 'ev-ne-title')?.value.trim() ?? ''
-  const dateStr =
-    el<HTMLInputElement>(root, 'ev-ne-date')?.value ?? '2026-12-26'
-  const timeStr =
-    el<HTMLInputElement>(root, 'ev-ne-time')?.value ?? '18:00'
-  const durationMin = Number(
-    el<HTMLSelectElement>(root, 'ev-ne-duration')?.value ?? 90
-  )
-  const topic =
-    el<HTMLSelectElement>(root, 'ev-ne-topic')?.value ?? 'design'
-  const capacity = Math.max(
-    0,
-    Number(el<HTMLInputElement>(root, 'ev-ne-capacity')?.value ?? 0)
-  )
-  const price =
-    el<HTMLInputElement>(root, 'ev-ne-price')?.value.trim() || 'Free'
-  const desc =
-    el<HTMLTextAreaElement>(root, 'ev-ne-desc')?.value.trim() ||
-    'Community gathering hosted on Tempo.'
-  const platform =
-    el<HTMLSelectElement>(root, 'ev-ne-platform')?.value ??
-    'Tempo Live Room'
-  const streamUrl =
-    el<HTMLInputElement>(root, 'ev-ne-stream')?.value.trim() || ''
-  const city =
-    el<HTMLSelectElement>(root, 'ev-ne-city')?.value ?? 'Tbilisi'
-  const venue =
-    el<HTMLInputElement>(root, 'ev-ne-venue')?.value.trim() || ''
-  const access = Array.from(
-    root.querySelectorAll<HTMLInputElement>(
-      'input[name="ev-ne-access"]:checked'
-    )
-  ).map((c) => c.value)
-  if (!title) {
-    return
-  }
-
-  const tz = resolveTz(state.prefs.tz)
-  const startIso = dateFromLocalInput(dateStr, timeStr, tz).toISOString()
-  const cityInfo = state.cities[city]
-
-  const evId = state.editingId || `ev-custom-${Date.now()}`
-  const existing = state.customEvents.find((e) => e.id === evId)
-  const record: TempoEvent = {
-    id: evId,
-    title,
-    format: state.neFormat,
-    topic,
-    start: startIso,
-    durationMin,
-    hostId: 'nina',
-    city: state.neFormat === 'virtual' ? undefined : city,
-    venue:
-      state.neFormat === 'virtual'
-        ? undefined
-        : venue || `${city} Studio`,
-    lat:
-      state.neFormat === 'virtual' ? null : (cityInfo?.lat ?? null),
-    lng:
-      state.neFormat === 'virtual' ? null : (cityInfo?.lng ?? null),
-    venueTz: state.neFormat === 'virtual' ? undefined : cityInfo?.tz,
-    platform: state.neFormat === 'physical' ? undefined : platform,
-    streamUrl: state.neFormat === 'physical' ? undefined : streamUrl,
-    capacity,
-    goingCount: existing?.goingCount ?? 1,
-    privateCount: existing?.privateCount ?? 0,
-    listedGuests: existing?.listedGuests ?? ['nina'],
-    price,
-    access,
-    image:
-      existing?.image ??
-      'https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&w=1200&q=82',
-    desc,
-    runOfShow: existing?.runOfShow ?? [
-      { offsetMin: 0, label: 'Welcome & intro' }
-    ],
-    qa: existing?.qa ?? [],
-    custom: true
-  }
-
-  if (state.editingId) {
-    state.customEvents = state.customEvents.map((e) =>
-      e.id === evId ? record : e
-    )
-  } else {
-    state.customEvents.push(record)
-    state.rsvps[evId] = {
-      status: 'going',
-      plusOne: 0,
-      showCard: state.prefs.showCard,
-      note: '',
-      reminder: true
-    }
-  }
-  state.events = mergeEvents(
-    payload.events,
-    state.customEvents,
-    state.qaOverrides
-  )
-  state.activeEventId = evId
-  state.asideTab = 'event'
-  state.hidePast = false
-  savePersisted(state)
-  const modal = el(root, 'ev-event-modal')
-  if (modal) {
-    modal.hidden = true
-  }
-  showToast(
-    root,
-    state,
-    state.editingId ? 'Event updated' : 'Event published'
-  )
-  renderAll(root, state)
 }
 
 export function handleClick(ev: Event): void {
@@ -2323,7 +1814,7 @@ export function handleClick(ev: Event): void {
     const pop = el(cur.root, 'ev-member-pop')
     if (member && pop) {
       pop.innerHTML = `
-        <div class='${css.memberPopHead}'>
+        <div class='${detailCss.memberPopHead}'>
           <img src='${escapeHtml(member.avatar)}' alt='' class='${member.illus ? css.illus : ''}' referrerpolicy='no-referrer' />
           <div><strong>${escapeHtml(member.name)}</strong><small>${escapeHtml(member.handle)} · ${escapeHtml(member.role)}</small></div>
         </div>
@@ -2478,49 +1969,6 @@ export function handleClick(ev: Event): void {
   }
   if (target.closest('#ev-qa-sort-btn')) {
     onQaSortClick()
-  }
-}
-
-export function handleChange(ev: Event): void {
-  const cur = getEvents()
-  const target = ev.target as HTMLInputElement | null
-  if (!cur || !target) return
-  if (target.id === 'ev-rsvp-showcard') {
-    const rsvp = activeRsvp(cur.state, cur.state.activeEventId)
-    cur.state.rsvps[cur.state.activeEventId] = {
-      ...rsvp,
-      showCard: target.checked
-    }
-    savePersisted(cur.state)
-  } else if (target.id === 'ev-rsvp-plusone') {
-    const rsvp = activeRsvp(cur.state, cur.state.activeEventId)
-    cur.state.rsvps[cur.state.activeEventId] = {
-      ...rsvp,
-      plusOne: target.checked ? 1 : 0
-    }
-    savePersisted(cur.state)
-    renderAll(cur.root, cur.state)
-  }
-}
-
-export function handleInput(ev: Event): void {
-  const cur = getEvents()
-  const target = ev.target as HTMLTextAreaElement | null
-  if (!cur || target?.id !== 'ev-rsvp-note') return
-  const rsvp = activeRsvp(cur.state, cur.state.activeEventId)
-  cur.state.rsvps[cur.state.activeEventId] = {
-    ...rsvp,
-    note: target.value
-  }
-  savePersisted(cur.state)
-}
-
-export function handleSubmit(ev: Event): void {
-  const form = (ev.target as Element | null)?.closest<HTMLFormElement>(
-    '#ev-qa-form'
-  )
-  if (form) {
-    onQaSubmit(ev)
   }
 }
 
@@ -2684,7 +2132,7 @@ function initEventsView(): (() => void) | undefined {
       const hero = el(root, 'ev-next-hero')
       const item = findEvent(state, hero?.dataset.selectEvent ?? '')
       if (item) {
-        const cdEl = hero?.querySelector(`.${css.heroCountdown}`)
+        const cdEl = hero?.querySelector(`.${agendaCss.heroCountdown}`)
         if (cdEl) {
           cdEl.textContent = formatCountdown(item, state.nowMs).label
         }

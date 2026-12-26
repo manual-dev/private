@@ -1,9 +1,10 @@
 import { Icon } from '#ui'
 import * as windowBrowser from '../../Window/browser.ts'
 import * as browser from '../browser.ts'
+import * as topbarBrowser from './browser.ts'
 import { CURRENCY_META, DEFAULT_BAG } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 const VIEW_TABS = [
   { id: 'grid', label: 'Browse', icon: 'grid-four' },
   { id: 'list', label: 'Ledger', icon: 'list' },
@@ -15,7 +16,7 @@ export function Topbar() {
     <div class={css.topbar}>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.mobileOnly}`}
+        class={`${parentCss.iconBtn} ${parentCss.mobileOnly}`}
         aria-label='Toggle marketplace sidebar'
         onclick={windowBrowser.toggleWindowSidebar}
       >
@@ -31,10 +32,10 @@ export function Topbar() {
           <button
             type='button'
             role='tab'
-            class={`${css.viewTab}${tab.id === 'grid' ? ` ${css.active}` : ''}`}
+            class={`${css.viewTab}${tab.id === 'grid' ? ` ${parentCss.active}` : ''}`}
             data-view={tab.id}
             aria-selected={tab.id === 'grid' ? 'true' : 'false'}
-            onclick={browser.selectViewTab}
+            onclick={topbarBrowser.selectViewTab}
           >
             <Icon name={tab.icon} size={14} />
             <span>{tab.label}</span>
@@ -49,7 +50,7 @@ export function Topbar() {
           id='mk-sort-select'
           class={css.select}
           aria-label='Sort listings'
-          onchange={browser.sortListings}
+          onchange={topbarBrowser.sortListings}
         >
           <option value='newest'>Newest</option>
           <option value='value'>Best value</option>
@@ -66,7 +67,7 @@ export function Topbar() {
           id='mk-currency-select'
           class={css.select}
           aria-label='Currency'
-          onchange={browser.changeCurrency}
+          onchange={topbarBrowser.changeCurrency}
         >
           {Object.entries(CURRENCY_META).map(([code, meta]) => (
             <option value={code}>{meta.label}</option>
@@ -76,7 +77,7 @@ export function Topbar() {
 
       <button
         type='button'
-        class={`${css.ghostBtn} ${css.sm} ${css.bagBtn}`}
+        class={`${parentCss.ghostBtn} ${parentCss.sm} ${css.bagBtn}`}
         id='mk-open-bag-btn'
         aria-label='Open bag'
         onclick={browser.openBag}
@@ -90,9 +91,9 @@ export function Topbar() {
 
       <button
         type='button'
-        class={css.primaryBtn}
+        class={parentCss.primaryBtn}
         id='mk-post-btn'
-        onclick={browser.showPostModal}
+        onclick={topbarBrowser.showPostModal}
       >
         <Icon name='plus' size={14} />
         <span>Post</span>

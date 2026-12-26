@@ -1,9 +1,10 @@
 import { Icon } from '#ui'
 import * as browser from '../browser.ts'
+import * as composerBrowser from './browser.ts'
 import type { SocialMember } from '../data.ts'
 import { MemberAvatar } from '../shared.tsx'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 const MAX_POST_LENGTH = 280
 const RING_RADIUS = 8.5
 const RING_CIRCUMFERENCE = Number(
@@ -20,9 +21,9 @@ export function Composer({
       class={css.composer}
       id='soc-inline-composer'
       autocomplete='off'
-      onsubmit={browser.submitInlinePost}
+      onsubmit={composerBrowser.submitInlinePost}
     >
-      <div class={css.spine}>
+      <div class={parentCss.spine}>
         <MemberAvatar member={currentUser} size='md' showOnline />
       </div>
 
@@ -35,23 +36,23 @@ export function Composer({
             maxlength={MAX_POST_LENGTH}
             placeholder='What’s unfolding? Type #topic or @mention naturally…'
             aria-label='Write a note'
-            oninput={browser.updateInlineComposer}
-            onkeydown={browser.handleInlineKeydown}
+            oninput={composerBrowser.updateInlineComposer}
+            onkeydown={composerBrowser.handleInlineKeydown}
           />
           <div
             class={css.autocomplete}
             id='soc-inline-ac'
             role='listbox'
             hidden
-            onclick={browser.handleAcList}
+            onclick={composerBrowser.handleAcList}
           />
         </div>
 
         <div class={css.composerFoot}>
-          <div class={css.composerTools}>
+          <div class={parentCss.composerTools}>
             <button
               type='button'
-              class={css.iconBtn}
+              class={parentCss.iconBtn}
               data-open-composer='photo'
               title='Add photo with alt text'
               aria-label='Add photo with alt text'
@@ -61,7 +62,7 @@ export function Composer({
             </button>
             <button
               type='button'
-              class={css.iconBtn}
+              class={parentCss.iconBtn}
               data-open-composer='poll'
               title='Create poll'
               aria-label='Create poll'
@@ -71,7 +72,7 @@ export function Composer({
             </button>
             <button
               type='button'
-              class={css.iconBtn}
+              class={parentCss.iconBtn}
               data-open-composer='thread'
               title='Start a multi-post thread'
               aria-label='Start a multi-post thread'
@@ -115,7 +116,7 @@ export function Composer({
 
             <button
               type='submit'
-              class={css.postSubmit}
+              class={parentCss.postSubmit}
               id='soc-inline-submit'
               disabled
             >

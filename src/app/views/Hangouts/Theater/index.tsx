@@ -1,13 +1,14 @@
 import { Icon } from '#ui'
 import * as browser from '../browser.ts'
+import * as theaterBrowser from './browser.ts'
 import {
   PRESENCE_MOODS,
   QUICK_REACTIONS,
   formatTimestamp
 } from '../data.ts'
 import type { HangoutMember, HangoutRoom } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 interface TheaterProps {
   initialRoom: HangoutRoom
   host: HangoutMember
@@ -26,12 +27,12 @@ export function Theater({
   return (
     <>
       <section
-        class={css.theaterFrame}
+        class={parentCss.theaterFrame}
         id='hg-theater-frame'
         aria-label='Screening player'
       >
-        <div class={css.theaterGlow} aria-hidden='true' />
-        <div class={css.screenBox} id='hg-screen-box'>
+        <div class={parentCss.theaterGlow} aria-hidden='true' />
+        <div class={parentCss.screenBox} id='hg-screen-box'>
           <div class={css.screenCurtain} id='hg-screen-curtain'>
             <img
               id='hg-curtain-img'
@@ -53,7 +54,7 @@ export function Theater({
               <div class={css.curtainActions}>
                 <button
                   type='button'
-                  class={`${css.primaryBtn} ${css.lg}`}
+                  class={`${parentCss.primaryBtn} ${parentCss.lg}`}
                   id='hg-tune-in-btn'
                 >
                   <Icon name='play' size={15} weight='fill' />
@@ -83,7 +84,7 @@ export function Theater({
             </p>
             <button
               type='button'
-              class={`${css.primaryBtn} ${css.adminOnly}`}
+              class={`${parentCss.primaryBtn} ${parentCss.adminOnly}`}
               id='hg-end-intermission-btn'
             >
               Resume screening
@@ -101,7 +102,7 @@ export function Theater({
       </section>
 
       <section
-        class={css.timelineBar}
+        class={parentCss.timelineBar}
         aria-label='Screening timeline and moments'
       >
         <div class={css.tlHead}>
@@ -167,7 +168,7 @@ export function Theater({
           aria-valuemin={0}
           aria-valuemax={initialRoom.durationSec}
           aria-valuenow={initialRoom.elapsedSec}
-          onkeydown={browser.seekWithKeyboard}
+          onkeydown={theaterBrowser.seekWithKeyboard}
         >
           <div
             class={css.tlFill}
@@ -199,7 +200,7 @@ export function Theater({
       </section>
 
       <section
-        class={css.presenceDeck}
+        class={parentCss.presenceDeck}
         aria-label='Room presence and reactions'
       >
         <div class={css.pdLeft}>
@@ -210,7 +211,7 @@ export function Theater({
             title='See who is in the room'
           >
             <div
-              class={`${css.avatarStack} ${css.md}`}
+              class={`${parentCss.avatarStack} ${parentCss.md}`}
               aria-hidden='true'
             >
               {seatAvatars.map((m) => (
@@ -219,7 +220,7 @@ export function Theater({
                   src={m.avatar}
                   alt=''
                   referrerPolicy='no-referrer'
-                  class={m.illus ? css.illus : undefined}
+                  class={m.illus ? parentCss.illus : undefined}
                 />
               ))}
             </div>
@@ -268,7 +269,7 @@ export function Theater({
         <div class={css.pdRight}>
           <button
             type='button'
-            class={css.iconBtn}
+            class={parentCss.iconBtn}
             id='hg-toggle-bursts-btn'
             aria-pressed='true'
             title='Toggle floating reactions'
@@ -278,7 +279,7 @@ export function Theater({
           </button>
           <button
             type='button'
-            class={css.iconBtn}
+            class={parentCss.iconBtn}
             id='hg-save-room-btn'
             aria-pressed='true'
             title='Save room'
@@ -288,7 +289,7 @@ export function Theater({
           </button>
           <button
             type='button'
-            class={css.iconBtn}
+            class={parentCss.iconBtn}
             id='hg-copy-invite-btn'
             title='Copy invite link'
             aria-label='Copy invite link'
@@ -298,7 +299,7 @@ export function Theater({
         </div>
       </section>
 
-      <div class={css.hostStrip} id='hg-admin-strip'>
+      <div class={parentCss.hostStrip} id='hg-admin-strip'>
         <div class={css.hsLeft}>
           <span class={css.hsLabel}>Host controls</span>
           <button

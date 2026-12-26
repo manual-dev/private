@@ -1,8 +1,8 @@
 import { Icon } from '#ui'
 import { MEMBERS } from '../data.ts'
 import type { ChatMember, ChatMessage } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 interface ContextPaneProps {
   activeThreadMsg: ChatMessage
   threadAuthor: ChatMember
@@ -16,7 +16,7 @@ export function ContextPane({
 }: ContextPaneProps) {
   return (
     <aside
-      class={css.ctxPane}
+      class={parentCss.ctxPane}
       id='ch-ctx-pane'
       aria-label='Thread, decisions, files, and people'
     >
@@ -41,7 +41,7 @@ export function ContextPane({
             aria-selected='false'
           >
             Decisions{' '}
-            <span class={css.tabNum} id='ch-decisions-count'>
+            <span class={parentCss.tabNum} id='ch-decisions-count'>
               {pinnedCount}
             </span>
           </button>
@@ -68,7 +68,7 @@ export function ContextPane({
         </div>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.sm}`}
+          class={`${parentCss.iconBtn} ${parentCss.sm}`}
           id='ch-close-ctx-btn'
           aria-label='Close inspector panel'
         >
@@ -77,14 +77,14 @@ export function ContextPane({
       </header>
 
       <div class={css.ctxView} id='ch-ctx-thread'>
-        <div class={css.ctxScroll} id='ch-thread-scroll'>
+        <div class={parentCss.ctxScroll} id='ch-thread-scroll'>
           <div class={css.threadRoot} id='ch-thread-root'>
             <div class={css.trHead}>
               <img
                 src={threadAuthor.avatar}
                 alt=''
                 referrerPolicy='no-referrer'
-                class={`${css.avatar} ${css.xs} ${threadAuthor.illustrated ? css.illus : ''}`.trim()}
+                class={`${parentCss.avatar} ${parentCss.xs} ${threadAuthor.illustrated ? parentCss.illus : ''}`.trim()}
               />
               <div>
                 <strong>{threadAuthor.name}</strong>
@@ -109,7 +109,7 @@ export function ContextPane({
                     src={rm.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
-                    class={`${css.avatar} ${css.xs} ${rm.illustrated ? css.illus : ''}`.trim()}
+                    class={`${parentCss.avatar} ${parentCss.xs} ${rm.illustrated ? parentCss.illus : ''}`.trim()}
                   />
                   <div class={css.trBody}>
                     <div class={css.trMeta}>
@@ -149,7 +149,7 @@ export function ContextPane({
             <span>Enter to reply</span>
             <button
               type='button'
-              class={`${css.primaryBtn} ${css.sm}`}
+              class={`${parentCss.primaryBtn} ${parentCss.sm}`}
               id='ch-thread-send-btn'
             >
               Reply
@@ -159,15 +159,15 @@ export function ContextPane({
       </div>
 
       <div class={css.ctxView} id='ch-ctx-decisions' hidden>
-        <div class={css.ctxScroll} id='ch-decisions-list' />
+        <div class={parentCss.ctxScroll} id='ch-decisions-list' />
       </div>
 
       <div class={css.ctxView} id='ch-ctx-files' hidden>
-        <div class={css.ctxScroll} id='ch-files-list' />
+        <div class={parentCss.ctxScroll} id='ch-files-list' />
       </div>
 
       <div class={css.ctxView} id='ch-ctx-people' hidden>
-        <div class={css.ctxScroll} id='ch-people-list' />
+        <div class={parentCss.ctxScroll} id='ch-people-list' />
       </div>
     </aside>
   )

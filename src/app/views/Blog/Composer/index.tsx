@@ -1,15 +1,16 @@
 import { Icon } from '#ui'
 import * as browser from '../browser.ts'
+import * as composerBrowser from './browser.ts'
 import { COVER_PRESETS, INITIAL_SERIES } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function Composer() {
   return (
     <>
       <div
         class={css.modalScrim}
         id='blog-composer-modal'
-        onclick={browser.dismissComposer}
+        onclick={composerBrowser.dismissComposer}
         hidden
       >
         <div
@@ -29,7 +30,7 @@ export function Composer() {
                 type='button'
                 data-composer-mode='edit'
                 aria-pressed='true'
-                onclick={browser.switchComposerMode}
+                onclick={composerBrowser.switchComposerMode}
               >
                 Write
               </button>
@@ -37,16 +38,16 @@ export function Composer() {
                 type='button'
                 data-composer-mode='preview'
                 aria-pressed='false'
-                onclick={browser.switchComposerMode}
+                onclick={composerBrowser.switchComposerMode}
               >
                 Preview
               </button>
             </div>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={`${parentCss.iconBtn} ${parentCss.sm}`}
               aria-label='Close composer'
-              onclick={browser.hideComposer}
+              onclick={composerBrowser.hideComposer}
             >
               <Icon name='x' size={15} />
             </button>
@@ -55,7 +56,7 @@ export function Composer() {
           <form
             id='blog-composer-form'
             class={css.modalForm}
-            onsubmit={browser.publishPost}
+            onsubmit={composerBrowser.publishPost}
           >
             <div class={css.modalScroll}>
               <div id='blog-composer-edit' style='display:contents'>
@@ -66,7 +67,7 @@ export function Composer() {
                     type='text'
                     required
                     placeholder='Give your post a clear headline'
-                    oninput={browser.refreshComposerStats}
+                    oninput={composerBrowser.refreshComposerStats}
                   />
                 </div>
 
@@ -127,7 +128,7 @@ export function Composer() {
                         aria-pressed={idx === 0 ? 'true' : 'false'}
                         aria-label={preset.label}
                         title={preset.label}
-                        onclick={browser.chooseCover}
+                        onclick={composerBrowser.chooseCover}
                       >
                         <img
                           src={preset.url}
@@ -148,7 +149,7 @@ export function Composer() {
                     id='blog-in-body'
                     required
                     placeholder='Start writing your post…'
-                    oninput={browser.refreshComposerStats}
+                    oninput={composerBrowser.refreshComposerStats}
                   />
                 </div>
               </div>
@@ -168,12 +169,12 @@ export function Composer() {
               <div class={css.modalActions}>
                 <button
                   type='button'
-                  class={css.ghostBtn}
-                  onclick={browser.hideComposer}
+                  class={parentCss.ghostBtn}
+                  onclick={composerBrowser.hideComposer}
                 >
                   Cancel
                 </button>
-                <button type='submit' class={css.primaryBtn}>
+                <button type='submit' class={parentCss.primaryBtn}>
                   Publish post
                 </button>
               </div>

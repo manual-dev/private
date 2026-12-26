@@ -14,7 +14,6 @@ import { NavPane } from './NavPane/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
 import { StageBar } from './StageBar/index.tsx'
 import * as css from './style.css'
-
 export const route = '/chat'
 
 export function ChatView() {

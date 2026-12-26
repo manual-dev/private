@@ -1,18 +1,18 @@
 import { Icon } from '#ui'
 import type { HangoutRoom } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function StageBar({
   initialRoom
 }: {
   initialRoom: HangoutRoom
 }) {
   return (
-    <header class={css.stageBar}>
+    <header class={parentCss.stageBar}>
       <div class={css.sbLeft}>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mobileRoomsBtn}`}
+          class={`${parentCss.iconBtn} ${parentCss.mobileRoomsBtn}`}
           data-action='open-rooms'
           aria-label='Open hangout rooms'
         >
@@ -21,7 +21,7 @@ export function StageBar({
 
         <button
           type='button'
-          class={`${css.iconBtn} ${css.zenDesktop}`}
+          class={`${parentCss.iconBtn} ${parentCss.zenDesktop}`}
           id='hg-zen-btn'
           aria-pressed='false'
           title='Focus stage (F)'
@@ -33,7 +33,7 @@ export function StageBar({
         <div class={css.stageHeading}>
           <div class={css.shEyebrow}>
             <span
-              class={`${css.shStatus} ${css.live}`}
+              class={`${css.shStatus} ${parentCss.live}`}
               id='hg-stage-status-text'
               data-kind='live'
             >
@@ -98,7 +98,7 @@ export function StageBar({
 
         <button
           type='button'
-          class={`${css.ghostBtn} ${css.adminCta}`}
+          class={`${parentCss.ghostBtn} ${parentCss.adminCta}`}
           id='hg-open-yt-modal-btn'
           title='Change stream link'
         >
@@ -108,7 +108,7 @@ export function StageBar({
 
         <button
           type='button'
-          class={css.iconBtn}
+          class={parentCss.iconBtn}
           id='hg-lights-btn'
           aria-pressed='false'
           title='Dim lights (L)'
@@ -119,7 +119,7 @@ export function StageBar({
 
         <button
           type='button'
-          class={css.iconBtn}
+          class={parentCss.iconBtn}
           id='hg-prefs-trigger'
           aria-expanded='false'
           aria-controls='hg-prefs-popover'
@@ -131,7 +131,7 @@ export function StageBar({
 
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mobileChatBtn}`}
+          class={`${parentCss.iconBtn} ${parentCss.mobileChatBtn}`}
           data-action='open-chat'
           aria-label='Open lounge chat'
         >

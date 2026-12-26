@@ -1,15 +1,16 @@
 import { Icon } from '#ui'
 import * as windowBrowser from '../../Window/browser.ts'
 import * as browser from '../browser.ts'
-import * as css from '../style.css'
-
+import * as topbarBrowser from './browser.ts'
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function Topbar() {
   return (
     <div class={css.topbar}>
       <div class={css.topbarLeft}>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mobileSidebarBtn}`}
+          class={`${parentCss.iconBtn} ${parentCss.mobileSidebarBtn}`}
           onclick={windowBrowser.toggleWindowSidebar}
           aria-label='Open wiki navigation'
         >
@@ -99,11 +100,11 @@ export function Topbar() {
 
         <button
           type='button'
-          class={css.iconBtn}
+          class={parentCss.iconBtn}
           id='wk-copy-link-btn'
           title='Copy link'
           aria-label='Copy link to page'
-          onclick={browser.copyPageLink}
+          onclick={topbarBrowser.copyPageLink}
           hidden
         >
           <Icon name='link' size={15} />
@@ -111,12 +112,12 @@ export function Topbar() {
 
         <button
           type='button'
-          class={css.iconBtn}
+          class={parentCss.iconBtn}
           id='wk-pin-btn'
           aria-pressed='false'
           title='Pin page'
           aria-label='Pin page'
-          onclick={browser.togglePin}
+          onclick={topbarBrowser.togglePin}
           hidden
         >
           <Icon name='push-pin' size={15} />
@@ -124,11 +125,11 @@ export function Topbar() {
 
         <button
           type='button'
-          class={css.iconBtn}
+          class={parentCss.iconBtn}
           id='wk-font-toggle-btn'
           title='Toggle serif / sans reading font'
           aria-label='Toggle reading typeface'
-          onclick={browser.toggleFont}
+          onclick={topbarBrowser.toggleFont}
           hidden
         >
           <Icon name='text-aa' size={15} />
@@ -136,11 +137,11 @@ export function Topbar() {
 
         <button
           type='button'
-          class={css.iconBtn}
+          class={parentCss.iconBtn}
           id='wk-export-md-btn'
           title='Download Markdown'
           aria-label='Download Markdown'
-          onclick={browser.exportMarkdown}
+          onclick={topbarBrowser.exportMarkdown}
           hidden
         >
           <Icon name='download-simple' size={15} />
@@ -148,7 +149,7 @@ export function Topbar() {
 
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mobileAsideBtn}`}
+          class={`${parentCss.iconBtn} ${parentCss.mobileAsideBtn}`}
           onclick={windowBrowser.toggleWindowAside}
           aria-label='Toggle page details'
         >
@@ -157,10 +158,10 @@ export function Topbar() {
 
         <button
           type='button'
-          class={css.primaryBtn}
+          class={parentCss.primaryBtn}
           id='wk-top-new-btn'
           data-open-new-page=''
-          onclick={browser.showNewPageModal}
+          onclick={topbarBrowser.showNewPageModal}
         >
           <Icon name='plus' size={14} />
           <span class={css.btnLabel}>New page</span>

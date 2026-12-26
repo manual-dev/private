@@ -1,9 +1,10 @@
 import { Icon } from '#ui'
 import * as windowBrowser from '../../Window/browser.ts'
 import * as browser from '../browser.ts'
+import * as topbarBrowser from './browser.ts'
 import { TIMEZONES, formatMonthShort } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 const VIEW_TABS = [
   { id: 'agenda', label: 'Agenda', icon: 'list' },
   { id: 'month', label: 'Month', icon: 'calendar-dots' },
@@ -16,7 +17,7 @@ export function Topbar() {
     <div class={css.topbar}>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.mobileOnly}`}
+        class={`${parentCss.iconBtn} ${parentCss.mobileOnly}`}
         aria-label='Toggle events sidebar'
         onclick={windowBrowser.toggleWindowSidebar}
       >
@@ -33,10 +34,10 @@ export function Topbar() {
           <button
             type='button'
             role='tab'
-            class={`${css.viewTab}${tab.id === 'agenda' ? ` ${css.active}` : ''}`}
+            class={`${css.viewTab}${tab.id === 'agenda' ? ` ${parentCss.active}` : ''}`}
             data-view={tab.id}
             aria-selected={tab.id === 'agenda' ? 'true' : 'false'}
-            onclick={browser.selectView}
+            onclick={topbarBrowser.selectView}
           >
             <Icon name={tab.icon} size={14} />
             <span>{tab.label}</span>
@@ -47,10 +48,10 @@ export function Topbar() {
       <div class={css.periodNav}>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.sm}`}
+          class={`${parentCss.iconBtn} ${parentCss.sm}`}
           id='ev-prev-btn'
           aria-label='Previous period'
-          onclick={browser.prevPeriod}
+          onclick={topbarBrowser.prevPeriod}
         >
           <Icon name='caret-left' size={14} />
         </button>
@@ -58,16 +59,16 @@ export function Topbar() {
           type='button'
           class={css.todayBtn}
           id='ev-today-btn'
-          onclick={browser.jumpToToday}
+          onclick={topbarBrowser.jumpToToday}
         >
           Today
         </button>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.sm}`}
+          class={`${parentCss.iconBtn} ${parentCss.sm}`}
           id='ev-next-btn'
           aria-label='Next period'
-          onclick={browser.nextPeriod}
+          onclick={topbarBrowser.nextPeriod}
         >
           <Icon name='caret-right' size={14} />
         </button>
@@ -84,7 +85,7 @@ export function Topbar() {
           id='ev-tz-select'
           class={css.tzSelect}
           aria-label='Timezone'
-          onchange={browser.changeTimezone}
+          onchange={topbarBrowser.changeTimezone}
         >
           {TIMEZONES.map((tz) => (
             <option value={tz.id}>{tz.label}</option>
@@ -94,18 +95,18 @@ export function Topbar() {
 
       <button
         type='button'
-        class={`${css.iconBtn} ${css.desktopOnly}`}
+        class={`${parentCss.iconBtn} ${css.desktopOnly}`}
         id='ev-zen-btn'
         aria-label='Toggle inspector pane'
         title='Toggle inspector pane'
-        onclick={browser.toggleZen}
+        onclick={topbarBrowser.toggleZen}
       >
         <Icon name='corners-out' size={15} />
       </button>
 
       <button
         type='button'
-        class={`${css.iconBtn} ${css.mobileOnly}`}
+        class={`${parentCss.iconBtn} ${parentCss.mobileOnly}`}
         aria-label='Open event details'
         onclick={windowBrowser.openWindowAside}
       >
@@ -114,9 +115,9 @@ export function Topbar() {
 
       <button
         type='button'
-        class={css.primaryBtn}
+        class={parentCss.primaryBtn}
         id='ev-host-btn'
-        onclick={browser.showHostModal}
+        onclick={topbarBrowser.showHostModal}
       >
         <Icon name='plus' size={14} />
         <span>Host</span>

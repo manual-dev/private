@@ -1,6 +1,7 @@
 import { Icon } from '#ui'
 import * as windowBrowser from '../../Window/browser.ts'
 import * as browser from '../browser.ts'
+import * as sidebarBrowser from './browser.ts'
 import {
   CATEGORY_META,
   CITIES,
@@ -8,8 +9,8 @@ import {
   DEFAULT_SAVED
 } from '../data.ts'
 import type { Listing } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 const MODE_FILTERS = [
   { id: 'all', label: 'All listings' },
   { id: 'sale', label: 'For sale' },
@@ -31,7 +32,7 @@ export function SidebarHead({
       </span>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
+        class={`${parentCss.iconBtn} ${parentCss.sm} ${parentCss.mobileOnly}`}
         aria-label='Close marketplace sidebar'
         onclick={windowBrowser.closeWindowDrawers}
       >
@@ -54,7 +55,7 @@ export function Sidebar({
         type='button'
         class={css.searchTrigger}
         id='mk-open-palette-btn'
-        onclick={browser.openPalette}
+        onclick={sidebarBrowser.openPalette}
       >
         <Icon name='magnifying-glass' size={14} />
         <span>Search listings…</span>
@@ -64,9 +65,9 @@ export function Sidebar({
       <div class={css.sideSection}>
         <button
           type='button'
-          class={`${css.navRow} ${css.active}`}
+          class={`${css.navRow} ${parentCss.active}`}
           data-open-view='grid'
-          onclick={browser.openView}
+          onclick={sidebarBrowser.openView}
         >
           <Icon name='storefront' size={15} />
           <span>All active</span>
@@ -76,7 +77,7 @@ export function Sidebar({
           type='button'
           class={css.navRow}
           data-open-view='iso'
-          onclick={browser.openView}
+          onclick={sidebarBrowser.openView}
         >
           <Icon name='magnifying-glass' size={15} />
           <span>Wanted (ISO)</span>
@@ -86,7 +87,7 @@ export function Sidebar({
           type='button'
           class={css.navRow}
           data-open-view='saved'
-          onclick={browser.openView}
+          onclick={sidebarBrowser.openView}
         >
           <Icon name='bookmark-simple' size={15} />
           <span>Saved</span>
@@ -117,12 +118,12 @@ export function Sidebar({
             return (
               <button
                 type='button'
-                class={`${css.filterRow}${m.id === 'all' ? ` ${css.active}` : ''}`}
+                class={`${css.filterRow}${m.id === 'all' ? ` ${parentCss.active}` : ''}`}
                 data-mode={m.id}
                 aria-pressed={m.id === 'all' ? 'true' : 'false'}
-                onclick={browser.selectMode}
+                onclick={sidebarBrowser.selectMode}
               >
-                <span class={`${css.modeDot} ${css[m.id] ?? ''}`} />
+                <span class={`${parentCss.modeDot} ${parentCss[m.id] ?? ''}`} />
                 <span>{m.label}</span>
                 <small>{count}</small>
               </button>
@@ -136,9 +137,9 @@ export function Sidebar({
         <div class={css.catGrid}>
           <button
             type='button'
-            class={`${css.catBtn} ${css.active}`}
+            class={`${css.catBtn} ${parentCss.active}`}
             data-category='all'
-            onclick={browser.selectCategory}
+            onclick={sidebarBrowser.selectCategory}
           >
             All
           </button>
@@ -147,7 +148,7 @@ export function Sidebar({
               type='button'
               class={css.catBtn}
               data-category={key}
-              onclick={browser.selectCategory}
+              onclick={sidebarBrowser.selectCategory}
             >
               {meta.label}
             </button>
@@ -160,10 +161,10 @@ export function Sidebar({
         <div class={css.sideList}>
           <button
             type='button'
-            class={`${css.filterRow} ${css.active}`}
+            class={`${css.filterRow} ${parentCss.active}`}
             data-city='all'
             aria-pressed='true'
-            onclick={browser.selectCity}
+            onclick={sidebarBrowser.selectCity}
           >
             <Icon name='truck' size={13} class={css.rowIc} />
             <span>Everywhere</span>
@@ -179,7 +180,7 @@ export function Sidebar({
                 class={css.filterRow}
                 data-city={city}
                 aria-pressed='false'
-                onclick={browser.selectCity}
+                onclick={sidebarBrowser.selectCity}
               >
                 <Icon name='map-pin' size={13} class={css.rowIc} />
                 <span>{city}</span>
@@ -192,28 +193,28 @@ export function Sidebar({
 
       <div class={css.sideGroup}>
         <div class={css.sideLabel}>Refinements</div>
-        <label class={css.toggleRow}>
+        <label class={parentCss.toggleRow}>
           <input
             type='checkbox'
             id='mk-flt-value'
-            onchange={browser.filterByValue}
+            onchange={sidebarBrowser.filterByValue}
           />
           <span>Below typical price</span>
         </label>
-        <label class={css.toggleRow}>
+        <label class={parentCss.toggleRow}>
           <input
             type='checkbox'
             id='mk-flt-obo'
-            onchange={browser.toggleOboFilter}
+            onchange={sidebarBrowser.toggleOboFilter}
           />
           <span>Open to offers / OBO</span>
         </label>
         <div class={css.prefPair}>
           <button
             type='button'
-            class={`${css.segMini} ${css.active}`}
+            class={`${css.segMini} ${parentCss.active}`}
             data-fulfillment='all'
-            onclick={browser.selectFulfillment}
+            onclick={sidebarBrowser.selectFulfillment}
           >
             Any
           </button>
@@ -221,7 +222,7 @@ export function Sidebar({
             type='button'
             class={css.segMini}
             data-fulfillment='pickup'
-            onclick={browser.selectFulfillment}
+            onclick={sidebarBrowser.selectFulfillment}
           >
             Pickup
           </button>
@@ -229,7 +230,7 @@ export function Sidebar({
             type='button'
             class={css.segMini}
             data-fulfillment='digital'
-            onclick={browser.selectFulfillment}
+            onclick={sidebarBrowser.selectFulfillment}
           >
             Digital
           </button>
@@ -241,7 +242,7 @@ export function Sidebar({
           type='button'
           class={css.footBtn}
           id='mk-open-compare-btn'
-          onclick={browser.openCompare}
+          onclick={sidebarBrowser.openCompare}
           disabled
         >
           <Icon name='scales' size={14} />

@@ -1,7 +1,7 @@
 import { Icon } from '#ui'
 import { CURRENT_USER_ID, MEMBERS } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function Composer() {
   const currentUser = MEMBERS[CURRENT_USER_ID]
 
@@ -39,7 +39,7 @@ export function Composer() {
           <img
             src={currentUser.avatar}
             alt={currentUser.name}
-            class={`${css.avatar} ${css.xs}`}
+            class={`${parentCss.avatar} ${parentCss.xs}`}
           />
           <span>
             Reply as <strong>{currentUser.name}</strong>
@@ -128,7 +128,7 @@ export function Composer() {
       </div>
 
       <div
-        class={`${css.replyPreview} ${css.prose}`}
+        class={`${css.replyPreview} ${parentCss.prose}`}
         id='fr-reply-preview'
         hidden
       />
@@ -139,7 +139,7 @@ export function Composer() {
         </span>
         <button
           type='button'
-          class={css.submitBtn}
+          class={parentCss.submitBtn}
           id='fr-post-reply'
         >
           Post reply

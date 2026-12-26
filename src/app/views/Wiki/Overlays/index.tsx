@@ -1,16 +1,17 @@
 import { Icon } from '#ui'
 import * as browser from '../browser.ts'
+import * as overlaysBrowser from './browser.ts'
 import { FOLDERS, PAGE_TEMPLATES } from '../data.ts'
 import type { WikiTemplateId } from '../data.ts'
-import * as css from '../style.css'
-
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 export function Overlays() {
   return (
     <>
       <div
         class={css.modalScrim}
         id='wk-new-modal'
-        onclick={browser.dismissNewPageModal}
+        onclick={overlaysBrowser.dismissNewPageModal}
         hidden
       >
         <form
@@ -19,16 +20,16 @@ export function Overlays() {
           role='dialog'
           aria-modal='true'
           aria-labelledby='wk-new-heading'
-          onsubmit={browser.createPage}
+          onsubmit={overlaysBrowser.createPage}
         >
           <header class={css.modalHead}>
             <h2 id='wk-new-heading'>New wiki page</h2>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={`${parentCss.iconBtn} ${parentCss.sm}`}
               data-close-new=''
               aria-label='Close dialog'
-              onclick={browser.hideNewPageModal}
+              onclick={overlaysBrowser.hideNewPageModal}
             >
               <Icon name='x' size={15} />
             </button>
@@ -76,13 +77,13 @@ export function Overlays() {
           <footer class={css.modalFoot}>
             <button
               type='button'
-              class={css.ghostBtn}
+              class={parentCss.ghostBtn}
               data-close-new=''
-              onclick={browser.hideNewPageModal}
+              onclick={overlaysBrowser.hideNewPageModal}
             >
               Cancel
             </button>
-            <button type='submit' class={css.primaryBtn}>
+            <button type='submit' class={parentCss.primaryBtn}>
               Create &amp; edit
             </button>
           </footer>
@@ -92,7 +93,7 @@ export function Overlays() {
       <div
         class={css.modalScrim}
         id='wk-commit-modal'
-        onclick={browser.dismissCommitModal}
+        onclick={overlaysBrowser.dismissCommitModal}
         hidden
       >
         <form
@@ -101,16 +102,16 @@ export function Overlays() {
           role='dialog'
           aria-modal='true'
           aria-labelledby='wk-commit-heading'
-          onsubmit={browser.saveRevision}
+          onsubmit={overlaysBrowser.saveRevision}
         >
           <header class={css.modalHead}>
             <h2 id='wk-commit-heading'>Save revision</h2>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={`${parentCss.iconBtn} ${parentCss.sm}`}
               data-close-commit=''
               aria-label='Close dialog'
-              onclick={browser.hideCommitModal}
+              onclick={overlaysBrowser.hideCommitModal}
             >
               <Icon name='x' size={15} />
             </button>
@@ -129,13 +130,13 @@ export function Overlays() {
           <footer class={css.modalFoot}>
             <button
               type='button'
-              class={css.ghostBtn}
+              class={parentCss.ghostBtn}
               data-close-commit=''
-              onclick={browser.hideCommitModal}
+              onclick={overlaysBrowser.hideCommitModal}
             >
               Cancel
             </button>
-            <button type='submit' class={css.primaryBtn}>
+            <button type='submit' class={parentCss.primaryBtn}>
               Save snapshot
             </button>
           </footer>
@@ -145,7 +146,7 @@ export function Overlays() {
       <div
         class={css.paletteScrim}
         id='wk-palette'
-        onclick={browser.dismissPalette}
+        onclick={overlaysBrowser.dismissPalette}
         hidden
       >
         <div
@@ -162,7 +163,7 @@ export function Overlays() {
               placeholder='Search pages, headings, or body text…'
               aria-label='Search wiki'
               autoComplete='off'
-              oninput={browser.filterPalette}
+              oninput={overlaysBrowser.filterPalette}
             />
             <kbd>ESC</kbd>
           </div>

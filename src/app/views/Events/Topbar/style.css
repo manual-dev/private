@@ -1,0 +1,153 @@
+.grow {
+  flex: 1 1 auto;
+}
+
+.desktopOnly {
+  display: inline-grid;
+}
+
+@media (max-width: 1080px) {
+  .desktopOnly {
+      display: none !important;
+    }
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.viewTabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-ctrl);
+  background: var(--row-tint);
+  border: 1px solid var(--line-faint);
+  flex-shrink: 0;
+}
+
+.viewTab {
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  transition:
+    color 120ms var(--ease),
+    background 120ms var(--ease);
+}
+
+.viewTab:hover {
+  color: var(--ink);
+}
+
+.viewTab.active {
+  background: var(--surface, var(--bg));
+  color: var(--ink);
+  font-weight: 560;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.periodNav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  flex-shrink: 1;
+  overflow: hidden;
+}
+
+.todayBtn {
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 5px;
+  font-size: 12px;
+  color: var(--ink-2);
+  flex-shrink: 0;
+}
+
+.todayBtn:hover {
+  background: var(--row-hover);
+  color: var(--ink);
+}
+
+.periodLabel {
+  margin-left: 4px;
+  font-size: 12.5px;
+  font-weight: 560;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.tzWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--line-hair);
+  color: var(--ink-2);
+  max-width: 112px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.tzSelect {
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: inherit;
+  min-width: 0;
+  max-width: 82px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.tzSelect:focus-visible {
+  outline: none;
+}
+
+@media (max-width: 780px) {
+  .topbar {
+      gap: 6px;
+      padding: 0 10px;
+    }
+
+  .periodNav {
+      display: none;
+    }
+
+  .tzWrap {
+      max-width: 98px;
+    }
+
+  .viewTab span {
+      display: none;
+    }
+
+  .viewTab {
+      padding: 0 7px;
+    }
+}
+
+@media (max-width: 640px) {
+  .tzWrap {
+    display: none;
+  }
+}
