@@ -67,7 +67,7 @@ function roundScreen(value: number): number {
 }
 
 function syncScreenCookie(): void {
-  const { width, height } = window.screen
+  const { innerWidth: width, innerHeight: height } = window
 
   if (!width || !height) {
     return
@@ -89,5 +89,11 @@ function syncScreenCookie(): void {
   document.cookie = `_dforum_screen=${value}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
 }
 
+let resizeTimer: number | undefined
+
 syncScreenCookie()
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer)
+  resizeTimer = window.setTimeout(syncScreenCookie, 250)
+})
 window.navigation?.addEventListener('navigate', navigate)

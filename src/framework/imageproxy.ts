@@ -1,6 +1,14 @@
 import { appConfig } from './config.ts'
 
-import { existsSync, mkdirSync, rmSync } from 'node:fs'
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readSync,
+  rmSync,
+  statSync
+} from 'node:fs'
 import { join, resolve } from 'node:path'
 
 export const IMAGE_SIZE_STEP = 100
@@ -104,6 +112,43 @@ export function purgeImageproxyCache(
   }
 
   return removed
+}
+
+export function getCachedImageSize(
+  cacheDir: string,
+  baseUrl: string,
+  key: string,
+  opts?: string
+): number | undefined {
+  const sourceUrl = `${baseUrl}${key}`
+  const cacheKey = opts ? `${sourceUrl}#${opts}` : sourceUrl
+  const filePath = join(cacheDir, cacheEntryPath(md5(cacheKey)))
+
+  let fd: number | undefined
+
+  try {
+    const fileSize = statSync(filePath).size
+
+    fd = openSync(filePath, 'r')
+    const buf = Buffer.alloc(Math.min(fileSize, 2048))
+    const read = readSync(fd, buf, 0, buf.length, 0)
+    const head = buf.subarray(0, read).toString('latin1')
+    const contentLength = /^Content-Length:\s*(\d+)/im.exec(head)
+
+    if (contentLength) {
+      return Number(contentLength[1])
+    }
+
+    const headerEnd = head.indexOf('\r\n\r\n')
+
+    return headerEnd >= 0 ? fileSize - (headerEnd + 4) : undefined
+  } catch {
+    return undefined
+  } finally {
+    if (fd !== undefined) {
+      closeSync(fd)
+    }
+  }
 }
 
 function reservePort(host: string): number {

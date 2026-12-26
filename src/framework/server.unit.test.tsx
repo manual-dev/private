@@ -1,6 +1,7 @@
 import { ensureCaddy } from './caddy.ts'
 import {
   ensureImageproxy,
+  getCachedImageSize,
   purgeImageproxyCache,
   roundImageSize
 } from './imageproxy.ts'
@@ -504,7 +505,7 @@ test('rounds dynamic image sizes to nearest 100 and purges cached imageproxy var
   const baseUrl = 'http://127.0.0.1:3000/uploads/'
   const key = `${'a'.repeat(64)}.jpg`
   const otherKey = `${'b'.repeat(64)}.jpg`
-  const writeEntry = (cacheKey: string): string => {
+  const writeEntry = (cacheKey: string, body = cacheKey): string => {
     const hash = new Bun.CryptoHasher('md5').update(cacheKey).digest('hex')
     const filePath = path.join(
       cacheDir,
@@ -512,19 +513,26 @@ test('rounds dynamic image sizes to nearest 100 and purges cached imageproxy var
       hash.slice(2, 4),
       hash
     )
+    const raw = `HTTP/1.1 200 OK\r\nContent-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`
 
     mkdirSync(path.dirname(filePath), { recursive: true })
-    writeFileSync(filePath, cacheKey)
+    writeFileSync(filePath, raw)
 
     return filePath
   }
 
   try {
     const original = writeEntry(`${baseUrl}${key}`)
-    const resized = writeEntry(`${baseUrl}${key}#400x0,jpeg,q80`)
+    const resized = writeEntry(`${baseUrl}${key}#400x0,jpeg,q80`, 'x'.repeat(512))
     const fitted = writeEntry(`${baseUrl}${key}#400x300,fit,jpeg,q60`)
     const unrelated = writeEntry(`${baseUrl}${otherKey}#400x0,jpeg,q80`)
 
+    expect(
+      getCachedImageSize(cacheDir, baseUrl, key, '400x0,jpeg,q80')
+    ).toBe(512)
+    expect(
+      getCachedImageSize(cacheDir, baseUrl, key, '800x0,jpeg,q80')
+    ).toBeUndefined()
     expect(purgeImageproxyCache(cacheDir, baseUrl, key)).toBe(3)
     expect(existsSync(original)).toBe(false)
     expect(existsSync(resized)).toBe(false)

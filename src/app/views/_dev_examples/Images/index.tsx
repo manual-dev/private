@@ -1,7 +1,15 @@
 import { readScreenSize, subscribe } from '#context'
 import { getDb } from '#database'
 import { Form, Head, Icon, Image } from '#ui'
-import { RESIZABLE_KEY_PATTERN, uploadUrl } from '#uploads'
+import {
+  RESIZABLE_KEY_PATTERN,
+  UPLOADS_DIR,
+  uploadUrl
+} from '#uploads'
+import {
+  getCachedImageSize,
+  getImageproxyConfig
+} from '../../../../framework/imageproxy.ts'
 import { seedSample } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
@@ -32,6 +40,36 @@ function formatBytes(bytes: number): string {
   return `${(bytes / 1024).toFixed(1)} KB`
 }
 
+function formatSavings(bytes: number, originalBytes: number): string {
+  if (originalBytes <= 0 || bytes >= originalBytes) {
+    return formatBytes(bytes)
+  }
+
+  const pct = Math.round((1 - bytes / originalBytes) * 100)
+
+  return `${formatBytes(bytes)} (${pct}% smaller)`
+}
+
+function measureSrcBytes(
+  src: string,
+  key: string,
+  originalSize: number
+): number | undefined {
+  if (src === `/uploads/${key}`) {
+    return originalSize
+  }
+
+  const match = /^\/([^/]+)\/[a-f0-9]{64}\./.exec(src)
+
+  if (!match) {
+    return undefined
+  }
+
+  const { cacheDir, baseUrl } = getImageproxyConfig(UPLOADS_DIR)
+
+  return getCachedImageSize(cacheDir, baseUrl, key, match[1])
+}
+
 export default () => {
   subscribe('uploads')
 
@@ -49,7 +87,10 @@ export default () => {
     ? Math.max(1, Math.round((fixedWidth * item.height) / item.width))
     : 0
   const threadSrc = item
-    ? uploadUrl(item.key, screen ? Math.min(item.width, screen.width) : item.width)
+    ? uploadUrl(
+        item.key,
+        screen ? Math.min(item.width, screen.width) : item.width
+      )
     : ''
   const inlineSrc = item
     ? screen
@@ -57,9 +98,22 @@ export default () => {
       : uploadUrl(item.key)
     : ''
   const fixedSrc = item
-    ? uploadUrl(item.key, screen ? Math.min(fixedWidth, screen.width) : fixedWidth)
+    ? uploadUrl(
+        item.key,
+        screen ? Math.min(fixedWidth, screen.width) : fixedWidth
+      )
     : ''
   const originalSrc = item ? uploadUrl(item.key) : ''
+
+  const threadBytes = item
+    ? measureSrcBytes(threadSrc, item.key, item.size)
+    : undefined
+  const inlineBytes = item
+    ? measureSrcBytes(inlineSrc, item.key, item.size)
+    : undefined
+  const fixedBytes = item
+    ? measureSrcBytes(fixedSrc, item.key, item.size)
+    : undefined
 
   return (
     <section class={css.root}>
@@ -84,8 +138,8 @@ export default () => {
           screen-aware images
         </h1>
         <p class={css.subtitle}>
-          Switch the simulated device cookie below to watch the server
-          rewrite every inline <code>&lt;Image&gt;</code> to a single
+          Resize your browser window or switch a preset below to watch the
+          server rewrite every inline <code>&lt;Image&gt;</code> to a single
           rounded JPEG URL without <code>srcset</code> or layout shift.
         </p>
       </header>
@@ -140,7 +194,9 @@ export default () => {
 
       {!item ? (
         <div class={css.empty}>
-          <p>No image uploaded yet. Load the sample photo to try the demo.</p>
+          <p>
+            No image uploaded yet. Load the sample photo to try the demo.
+          </p>
           <Form action={seedSample}>
             <button
               type='submit'
@@ -176,8 +232,12 @@ export default () => {
               <p
                 class={css.stats}
                 data-image-stats
+                data-original-bytes={item.size}
+                data-bytes={threadBytes}
               >
-                Measuring…
+                {threadBytes !== undefined
+                  ? `Size: ${formatSavings(threadBytes, item.size)}`
+                  : 'Measuring…'}
               </p>
               <p class={css.meta}>
                 HTML attrs: width=&quot;{item.width}&quot; height=&quot;
@@ -208,8 +268,12 @@ export default () => {
               <p
                 class={css.stats}
                 data-image-stats
+                data-original-bytes={item.size}
+                data-bytes={inlineBytes}
               >
-                Measuring…
+                {inlineBytes !== undefined
+                  ? `Size: ${formatSavings(inlineBytes, item.size)}`
+                  : 'Measuring…'}
               </p>
               <p class={css.meta}>HTML attrs: none</p>
             </div>
@@ -239,8 +303,12 @@ export default () => {
               <p
                 class={css.stats}
                 data-image-stats
+                data-original-bytes={item.size}
+                data-bytes={fixedBytes}
               >
-                Measuring…
+                {fixedBytes !== undefined
+                  ? `Size: ${formatSavings(fixedBytes, item.size)}`
+                  : 'Measuring…'}
               </p>
               <p class={css.meta}>
                 HTML attrs: width=&quot;{fixedWidth}&quot; height=&quot;
@@ -250,17 +318,19 @@ export default () => {
           </article>
 
           <article class={css.card}>
-            <div class={css.frame}>
-              <img
-                class={css.preview}
-                src={originalSrc}
-                width={item.width}
-                height={item.height}
-                alt={`Original untouched file ${item.filename}`}
-                loading='lazy'
-                decoding='async'
-                onload={browser.measureImage}
-              />
+            <div class={`${css.frame} ${css.framePlaceholder}`}>
+              <button
+                type='button'
+                class={css.loadButton}
+                data-src={originalSrc}
+                data-width={item.width}
+                data-height={item.height}
+                data-alt={`Original untouched file ${item.filename}`}
+                data-img-class={css.preview}
+                onclick={browser.loadOriginal}
+              >
+                Load original ({formatBytes(item.size)})
+              </button>
             </div>
             <div class={css.body}>
               <div class={css.titleRow}>
@@ -275,12 +345,14 @@ export default () => {
               <p
                 class={css.stats}
                 data-image-stats
+                data-original-bytes={item.size}
+                data-bytes={item.size}
               >
-                Measuring…
+                Size: {formatBytes(item.size)} (original)
               </p>
               <p class={css.meta}>
                 <a href={`${originalSrc}?download=1`}>download original</a>{' '}
-                · {formatBytes(item.size)} on disk
+                · exact file size on disk
               </p>
             </div>
           </article>
