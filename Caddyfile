@@ -40,25 +40,26 @@
 				file_server
 			}
 
-			@upload_var path_regexp upload_var ^/uploads/([a-f0-9]{64}\.(?:jpg|png|webp))/(128|256|480|768|1280|1920)\.webp$
-			handle @upload_var {
-				@var_cached file {
-					root "{$UPLOADS_DIR}/cache"
-					try_files /{re.upload_var.1}-{re.upload_var.2}.webp
-				}
-				handle @var_cached {
-					root * "{$UPLOADS_DIR}/cache"
-					header Cache-Control "public, max-age=31536000, immutable"
-					header Content-Type "image/webp"
-					header X-Content-Type-Options "nosniff"
-					rewrite * /{re.upload_var.1}-{re.upload_var.2}.webp
-					file_server
-				}
-				handle {
-					reverse_proxy {$APP_UPSTREAM}
-				}
+			handle {
+				respond 404
 			}
+		}
+	}
 
+	@imageproxy path_regexp imageproxy ^/(128|256|480|768|1280|1920)x,q80,jpeg/([a-f0-9]{64}\.(?:jpg|png|webp))$
+	handle @imageproxy {
+		route {
+			@img_bad_method not method GET HEAD
+			header @img_bad_method Allow "GET, HEAD"
+			respond @img_bad_method 405
+
+			@orig_exists file {
+				root "{$UPLOADS_DIR}"
+				try_files /{re.imageproxy.2}
+			}
+			handle @orig_exists {
+				reverse_proxy {$IMAGEPROXY_UPSTREAM}
+			}
 			handle {
 				respond 404
 			}

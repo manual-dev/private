@@ -1,14 +1,16 @@
 import { subscribe } from '#context'
 import { getDb } from '#database'
 import { Form, Head, Icon, Image } from '#ui'
-import { uploadUrl, uploadWidths } from '#uploads'
+import {
+  RESIZABLE_KEY_PATTERN,
+  uploadUrl,
+  uploadWidths
+} from '#uploads'
 import { removeUpload, uploadFile } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export const route = '/uploads-demo'
-
-const RESIZABLE_KEY_PATTERN = /\.(?:jpg|png|webp)$/
 
 interface UploadRow {
   id: number
@@ -44,7 +46,7 @@ export default () => {
       <Head>
         <meta
           name='description'
-          content='Upload files and resize images on demand with Bun.Image.'
+          content='Upload files and resize images on demand with imageproxy.'
         />
       </Head>
       <header class={css.header}>
@@ -61,8 +63,8 @@ export default () => {
         <p class={css.subtitle}>
           Upload any file (up to 10 MB). Files are deduplicated by
           SHA-256 and served from /uploads; JPEG, PNG, and WebP images
-          can also be resized to cached WebP variants on demand with
-          Bun.Image.
+          can also be resized to cached JPEG variants on demand with
+          imageproxy.
         </p>
       </header>
 
@@ -131,7 +133,7 @@ export default () => {
 
                   {widths.length > 0 && (
                     <p class={css.meta}>
-                      On-demand WebP sizes:{' '}
+                      On-demand JPEG sizes:{' '}
                       {widths.map((width, index) => (
                         <>
                           {index > 0 ? ' · ' : ''}

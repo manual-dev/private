@@ -7,10 +7,7 @@ import {
 import { actionHandler } from './handlers/action.ts'
 import { viewHandler } from './handlers/view.tsx'
 import { websocketHandler } from './handlers/websocket.ts'
-import {
-  MAX_REQUEST_BODY_SIZE,
-  serveUploadVariant
-} from './uploads.ts'
+import { MAX_REQUEST_BODY_SIZE } from './uploads.ts'
 
 import { constants } from 'node:http2'
 import { views as defaultViews } from 'virtual:views'
@@ -133,11 +130,6 @@ function upgradeLiveSocket(
       })
 }
 
-function guardRoute(handler: RouteHandler): RouteHandler {
-  return async (request: Request) =>
-    isAllowedRequest(request) ? await handler(request) : forbidden()
-}
-
 export function startHttpServer({
   port,
   host = '127.0.0.1'
@@ -147,7 +139,6 @@ export function startHttpServer({
     ...(port !== undefined ? { port } : {}),
     maxRequestBodySize: MAX_REQUEST_BODY_SIZE,
     routes: {
-      '/uploads/:key/:file': guardRoute(serveUploadVariant),
       '/_ws': upgradeLiveSocket,
       ...createRoutes()
     },

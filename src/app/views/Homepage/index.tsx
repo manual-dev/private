@@ -508,7 +508,9 @@ export function HomeView() {
               <img
                 src={m.avatar}
                 alt=''
-                class={m.illus ? `${css.hpAvatar} ${css.illus}` : css.hpAvatar}
+                class={
+                  m.illus ? `${css.hpAvatar} ${css.illus}` : css.hpAvatar
+                }
               />
               <span>{m.name.split(' ')[0]}</span>
             </button>

@@ -51,9 +51,9 @@ run with `bun run start`.
 - [x] database setup, wal, foreign keys and close on shutdown
 - [x] migrations, ordered sql files run in a transaction and track `user_version`
 - [x] database demo, query rows and insert through a form
-- [x] media uploads, hash originals, make responsive webp variants and save them on disk
+- [x] media uploads, hash originals, serve responsive jpeg variants through imageproxy
 - [x] media library demo, list, upload and delete files, download the original
-- [x] bun file routes, serve hashed media variants with bun's mime and cache validators
+- [x] caddy and imageproxy routes, serve originals directly and resize cached jpeg variants on demand
 - [ ] action validation, useful field errors and values kept in the form
 - [ ] database seed data, fixtures only when a fresh database is created
 - [ ] user sessions, account ownership and authorization inside each action

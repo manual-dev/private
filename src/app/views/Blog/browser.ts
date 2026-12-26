@@ -253,7 +253,7 @@ function renderCardFoot(
   showComments = true
 ): string {
   const author = getAuthor(rt, post.authorId)
-  const avatarCls = `${css.avatar} ${css.xs} ${author.illustrated ? css.illus : ''}`
+  const avatarCls = `${css.avatar} ${css.xs} ${author.illustrated ? css.illus : ''}`.trim()
   const commentStat = showComments
     ? `<span class='${css.stat}'>${iconCommentSvg()}${post.comments.length}</span>`
     : ''
@@ -559,7 +559,7 @@ function renderAside(rt: BlogRuntime): void {
           (p) => p.authorId === a.id
         ).length
         const pressed = rt.activeAuthorId === a.id ? 'true' : 'false'
-        const cls = `${css.avatar} ${css.xs} ${a.illustrated ? css.illus : ''}`
+        const cls = `${css.avatar} ${css.xs} ${a.illustrated ? css.illus : ''}`.trim()
         return `<button type='button' class='${css.writerBtn}' data-pick-author='${esc(a.id)}' aria-pressed='${pressed}'><img src='${esc(a.avatar)}' alt='' referrerpolicy='no-referrer' class='${cls}' /><div class='${css.writerInfo}'><strong>${esc(a.name)}</strong><span>${esc(a.role)} · ${count} ${count === 1 ? 'post' : 'posts'}</span></div></button>`
       })
       .join('')
@@ -637,7 +637,7 @@ function renderArticle(rt: BlogRuntime): void {
     .map((c) => {
       const ca = getAuthor(rt, c.authorId)
       const cLiked = rt.state.likedCommentIds.includes(c.id)
-      const cls = `${css.avatar} ${css.xs} ${ca.illustrated ? css.illus : ''}`
+      const cls = `${css.avatar} ${css.xs} ${ca.illustrated ? css.illus : ''}`.trim()
       return `<div class='${css.commentRow}'>
         <img src='${esc(ca.avatar)}' alt='' referrerpolicy='no-referrer' class='${cls}' />
         <div class='${css.commentBody}'>
@@ -658,8 +658,8 @@ function renderArticle(rt: BlogRuntime): void {
   const caption = post.imageCaption
     ? `<figcaption>${esc(post.imageCaption)}</figcaption>`
     : ''
-  const avatarCls = `${css.avatar} ${author.illustrated ? css.illus : ''}`
-  const avatarLgCls = `${css.avatar} ${css.lg} ${author.illustrated ? css.illus : ''}`
+  const avatarCls = `${css.avatar} ${author.illustrated ? css.illus : ''}`.trim()
+  const avatarLgCls = `${css.avatar} ${css.lg} ${author.illustrated ? css.illus : ''}`.trim()
 
   mount.innerHTML = `<header class='${css.artHeader}'>
       <div class='${css.meta}'>

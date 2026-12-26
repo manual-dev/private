@@ -1,4 +1,5 @@
 import { ensureCaddy } from './caddy.ts'
+import { ensureImageproxy } from './imageproxy.ts'
 import {
   getContext,
   getRefererPath,
@@ -449,12 +450,15 @@ test('delegates response compression to Caddy and varies views on Cookie', async
   expect(response.headers.get('content-type')).toContain('text/html')
 })
 
-test('returns the local pinned Caddy binary path', () => {
+test('returns the local pinned Caddy and imageproxy binary paths', () => {
   const rootDir = path.resolve(import.meta.dir, '../..')
-  const binary = ensureCaddy(rootDir)
+  const caddy = ensureCaddy(rootDir)
+  const imageproxy = ensureImageproxy(rootDir)
 
-  expect(binary).toBe(path.resolve(rootDir, 'bin/caddy'))
-  expect(existsSync(binary)).toBe(true)
+  expect(caddy).toBe(path.resolve(rootDir, 'bin/caddy'))
+  expect(existsSync(caddy)).toBe(true)
+  expect(imageproxy).toBe(path.resolve(rootDir, 'bin/imageproxy'))
+  expect(existsSync(imageproxy)).toBe(true)
 })
 
 test('uses a standalone Caddyfile backed by shared env vars with no fallback ports', async () => {
@@ -466,6 +470,11 @@ test('uses a standalone Caddyfile backed by shared env vars with no fallback por
   expect(caddyfile).toContain('persist_config off')
   expect(caddyfile).toContain(':{$PORT} {')
   expect(caddyfile).toContain('reverse_proxy {$APP_UPSTREAM}')
+  expect(caddyfile).toContain('reverse_proxy {$IMAGEPROXY_UPSTREAM}')
+  expect(caddyfile).toContain(
+    '@imageproxy path_regexp imageproxy ^/(128|256|480|768|1280|1920)x,q80,jpeg/'
+  )
+  expect(caddyfile).not.toContain('rewrite * /{re.upload_var')
   expect(caddyfile).toContain('root * "{$STATIC_DIR}"')
   expect(caddyfile).toContain('root * "{$PUBLIC_DIR}"')
   expect(caddyfile).toContain('root * "{$UPLOADS_DIR}"')

@@ -1,4 +1,8 @@
-import { uploadUrl, uploadWidths } from '../uploads.ts'
+import {
+  RESIZABLE_KEY_PATTERN,
+  uploadUrl,
+  uploadWidths
+} from '../uploads.ts'
 
 import type { JsxProps } from '../jsx.ts'
 
@@ -12,8 +16,6 @@ export interface ImageProps extends JsxProps {
   loading?: 'lazy' | 'eager'
   decoding?: 'async' | 'sync' | 'auto'
 }
-
-const RESIZABLE_KEY_PATTERN = /\.(?:jpg|png|webp)$/
 
 export function Image({
   src,
