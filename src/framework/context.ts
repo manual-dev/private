@@ -1,6 +1,13 @@
+import { roundImageSize } from './imageproxy.ts'
+
 import { AsyncLocalStorage } from 'node:async_hooks'
 
 import type { Server } from 'bun'
+
+export interface ScreenSize {
+  width: number
+  height: number
+}
 
 export interface RequestContext {
   request: Request
@@ -22,6 +29,8 @@ export function setServer(server: Server<undefined>): void {
 }
 
 const CSRF_COOKIE_NAME = '_dforum_csrf'
+export const SCREEN_COOKIE_NAME = '_dforum_screen'
+const SCREEN_COOKIE_PATTERN = /^(\d{1,5})x(\d{1,5})$/
 
 export function setCsrfCookie(context: RequestContext): string {
   if (context.csrfToken) {
@@ -51,6 +60,26 @@ export function readCsrfCookie(request: Request): string | undefined {
   }
 
   return new Bun.CookieMap(cookie).get(CSRF_COOKIE_NAME) ?? undefined
+}
+
+export function readScreenSize(): ScreenSize | undefined {
+  const cookie = requests.getStore()?.request.headers.get('cookie')
+
+  if (!cookie) {
+    return undefined
+  }
+
+  const raw = new Bun.CookieMap(cookie).get(SCREEN_COOKIE_NAME)
+  const match = raw ? SCREEN_COOKIE_PATTERN.exec(raw) : null
+
+  if (!match) {
+    return undefined
+  }
+
+  const width = roundImageSize(Number(match[1]))
+  const height = roundImageSize(Number(match[2]))
+
+  return width > 0 && height > 0 ? { width, height } : undefined
 }
 
 export function getContext(): RequestContext {

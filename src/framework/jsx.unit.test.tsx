@@ -1,4 +1,4 @@
-import { requests } from './context.ts'
+import { requests, SCREEN_COOKIE_NAME } from './context.ts'
 import { renderToString, setEventManifest } from './jsx.ts'
 import { Form, Head, Icon, Image } from './ui/index.ts'
 
@@ -291,16 +291,87 @@ test('renders Phosphor Icon references and deduplicates sprite symbols', () => {
   expect(context.icons?.size).toBe(2)
 })
 
-test('renders responsive srcset for Image upload keys and plain img for static src', () => {
+test('resolves a single Image src capped by the device screen cookie and leaves static src plain', () => {
   const key = `${'a'.repeat(64)}.png`
-  const uploaded = renderToString(
+  const renderWithCookie = (
+    cookie: string | undefined,
+    render: () => unknown
+  ): string =>
+    requests.run(
+      {
+        request: new Request('http://localhost/', {
+          headers: cookie ? { cookie } : {}
+        }),
+        params: {},
+        statusCode: 0,
+        headers: new Headers()
+      },
+      () => renderToString(render())
+    )
+
+  const noCookie = renderWithCookie(undefined, () => (
     <Image
       upload={key}
-      width={600}
-      height={400}
+      width={1200}
+      height={800}
       alt='photo'
-      sizes='50vw'
     />
+  ))
+  const smallPhone = renderWithCookie(`${SCREEN_COOKIE_NAME}=400x900`, () => (
+    <Image
+      upload={key}
+      width={1200}
+      height={800}
+      alt='photo'
+    />
+  ))
+  const largeDesktop = renderWithCookie(
+    `${SCREEN_COOKIE_NAME}=2000x1200`,
+    () => (
+      <Image
+        upload={key}
+        width={600}
+        height={400}
+        alt='photo'
+      />
+    )
+  )
+  const noDimensions = renderWithCookie(
+    `${SCREEN_COOKIE_NAME}=800x1400`,
+    () => (
+      <Image
+        upload={key}
+        alt='banner'
+      />
+    )
+  )
+  const heightOnly = renderWithCookie(`${SCREEN_COOKIE_NAME}=1200x600`, () => (
+    <Image
+      upload={key}
+      height={1200}
+      alt='tall'
+    />
+  ))
+  const malformed = renderWithCookie(`${SCREEN_COOKIE_NAME}=bogus`, () => (
+    <Image
+      upload={key}
+      alt='raw-fallback'
+    />
+  ))
+  const clamped = renderWithCookie(`${SCREEN_COOKIE_NAME}=9999x9999`, () => (
+    <Image
+      upload={key}
+      alt='capped'
+    />
+  ))
+  const nonResizable = renderWithCookie(
+    `${SCREEN_COOKIE_NAME}=400x800`,
+    () => (
+      <Image
+        upload={`${'b'.repeat(64)}.gif`}
+        alt='anim'
+      />
+    )
   )
   const staticImg = renderToString(
     <Image
@@ -309,10 +380,30 @@ test('renders responsive srcset for Image upload keys and plain img for static s
     />
   )
 
-  expect(uploaded).toContain(`/100x0,jpeg,q80/${key} 100w`)
-  expect(uploaded).toContain(`/400x0,jpeg,q80/${key} 400w`)
-  expect(uploaded).toContain('sizes="50vw"')
-  expect(uploaded).toContain('loading="lazy"')
+  expect(noCookie).toBe(
+    `<img src="/1200x0,jpeg,q80/${key}" width="1200" height="800" alt="photo" loading="lazy" decoding="async">`
+  )
+  expect(smallPhone).toBe(
+    `<img src="/400x0,jpeg,q80/${key}" width="1200" height="800" alt="photo" loading="lazy" decoding="async">`
+  )
+  expect(largeDesktop).toBe(
+    `<img src="/600x0,jpeg,q80/${key}" width="600" height="400" alt="photo" loading="lazy" decoding="async">`
+  )
+  expect(noDimensions).toBe(
+    `<img src="/800x0,jpeg,q80/${key}" alt="banner" loading="lazy" decoding="async">`
+  )
+  expect(heightOnly).toBe(
+    `<img src="/0x600,jpeg,q80/${key}" height="1200" alt="tall" loading="lazy" decoding="async">`
+  )
+  expect(malformed).toBe(
+    `<img src="/uploads/${key}" alt="raw-fallback" loading="lazy" decoding="async">`
+  )
+  expect(clamped).toBe(
+    `<img src="/2000x0,jpeg,q80/${key}" alt="capped" loading="lazy" decoding="async">`
+  )
+  expect(nonResizable).toBe(
+    `<img src="/uploads/${'b'.repeat(64)}.gif" alt="anim" loading="lazy" decoding="async">`
+  )
   expect(staticImg).toBe(
     '<img src="/public/poster.svg" alt="poster" loading="lazy" decoding="async">'
   )

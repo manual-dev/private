@@ -113,7 +113,6 @@ export default () => {
                     <Image
                       class={css.preview}
                       upload={item.key}
-                      sizes='(max-width: 720px) 100vw, 480px'
                       width={item.width}
                       height={item.height}
                       alt={item.filename}

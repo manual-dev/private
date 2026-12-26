@@ -62,4 +62,32 @@ function navigate(event) {
   })
 }
 
+function roundScreen(value: number): number {
+  return Math.min(2000, Math.max(100, Math.round(value / 100) * 100))
+}
+
+function syncScreenCookie(): void {
+  const { width, height } = window.screen
+
+  if (!width || !height) {
+    return
+  }
+
+  const dpr = window.devicePixelRatio || 1
+  const value = `${roundScreen(width * dpr)}x${roundScreen(height * dpr)}`
+  const current = document.cookie
+    .split('; ')
+    .find((entry) => entry.startsWith('_dforum_screen='))
+    ?.slice('_dforum_screen='.length)
+
+  if (current === value) {
+    return
+  }
+
+  const secure = location.protocol === 'https:' ? '; Secure' : ''
+
+  document.cookie = `_dforum_screen=${value}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
+}
+
+syncScreenCookie()
 window.navigation?.addEventListener('navigate', navigate)

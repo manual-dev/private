@@ -97,10 +97,16 @@ async function writeFileAtomic(
   }
 }
 
-export function uploadUrl(key: string, width?: number): string {
-  return width === undefined
-    ? `/uploads/${key}`
-    : `/${roundImageSize(width)}x0,jpeg,q${IMAGE_DEFAULT_QUALITY}/${key}`
+export function uploadUrl(
+  key: string,
+  width?: number,
+  height?: number
+): string {
+  if (width === undefined && height === undefined) {
+    return `/uploads/${key}`
+  }
+
+  return `/${roundImageSize(width ?? 0)}x${roundImageSize(height ?? 0)},jpeg,q${IMAGE_DEFAULT_QUALITY}/${key}`
 }
 
 export function uploadWidths(sourceWidth: number): number[] {

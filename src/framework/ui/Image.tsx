@@ -1,8 +1,6 @@
-import {
-  RESIZABLE_KEY_PATTERN,
-  uploadUrl,
-  uploadWidths
-} from '../uploads.ts'
+import { readScreenSize } from '../context.ts'
+import { roundImageSize } from '../imageproxy.ts'
+import { RESIZABLE_KEY_PATTERN, uploadUrl } from '../uploads.ts'
 
 import type { JsxProps } from '../jsx.ts'
 
@@ -12,9 +10,38 @@ export interface ImageProps extends JsxProps {
   width?: number
   height?: number
   alt: string
-  sizes?: string
   loading?: 'lazy' | 'eager'
   decoding?: 'async' | 'sync' | 'auto'
+}
+
+function resolveUploadSrc(
+  upload: string,
+  width?: number,
+  height?: number
+): string {
+  if (!RESIZABLE_KEY_PATTERN.test(upload)) {
+    return uploadUrl(upload)
+  }
+
+  const screen = readScreenSize()
+
+  if (width !== undefined && width > 0) {
+    const targetWidth = screen
+      ? Math.min(roundImageSize(width), screen.width)
+      : roundImageSize(width)
+
+    return uploadUrl(upload, targetWidth)
+  }
+
+  if (height !== undefined && height > 0) {
+    const targetHeight = screen
+      ? Math.min(roundImageSize(height), screen.height)
+      : roundImageSize(height)
+
+    return uploadUrl(upload, 0, targetHeight)
+  }
+
+  return screen ? uploadUrl(upload, screen.width) : uploadUrl(upload)
 }
 
 export function Image({
@@ -23,37 +50,14 @@ export function Image({
   width,
   height,
   alt,
-  sizes,
   loading = 'lazy',
   decoding = 'async',
   ...rest
 }: ImageProps): unknown {
-  if (upload && width && RESIZABLE_KEY_PATTERN.test(upload)) {
-    const widths = uploadWidths(width)
-    const srcset = widths
-      .map((w) => `${uploadUrl(upload, w)} ${w}w`)
-      .join(', ')
-    const largest = widths[widths.length - 1]
-
-    return (
-      <img
-        {...rest}
-        src={uploadUrl(upload, largest)}
-        srcset={srcset}
-        sizes={sizes ?? '100vw'}
-        width={width}
-        height={height}
-        alt={alt}
-        loading={loading}
-        decoding={decoding}
-      />
-    )
-  }
-
   return (
     <img
       {...rest}
-      src={upload ? uploadUrl(upload) : src}
+      src={upload ? resolveUploadSrc(upload, width, height) : src}
       width={width}
       height={height}
       alt={alt}
