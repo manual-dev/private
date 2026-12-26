@@ -98,8 +98,9 @@
   height: 32px;
   padding: 0 12px;
   border-radius: var(--r-ctrl);
-  background: var(--accent);
-  color: var(--accent-ink, #fff);
+  border: 1px solid var(--accent-ring);
+  background: var(--accent-soft);
+  color: color-mix(in srgb, var(--accent) 80%, var(--ink));
   font-size: 13px;
   font-weight: 560;
   display: inline-flex;
@@ -107,10 +108,11 @@
   gap: 6px;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: filter 140ms var(--ease);
+  transition: background 140ms var(--ease), border-color 140ms var(--ease);
 
   &:hover {
-    filter: brightness(1.06);
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 56%, transparent);
   }
 
   &.active {

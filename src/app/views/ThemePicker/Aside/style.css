@@ -161,8 +161,9 @@
 }
 
 .specBtnPrimary {
-  background: var(--btn-bg);
-  color: var(--btn-fg);
+  border: 1px solid var(--accent-ring);
+  background: var(--accent-soft);
+  color: color-mix(in srgb, var(--accent) 80%, var(--ink));
 }
 
 .specBtnGhost {

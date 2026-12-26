@@ -86,20 +86,22 @@
   height: 30px;
   padding: 0 13px;
   border-radius: 999px;
-  background: var(--btn-bg);
-  color: var(--btn-fg);
-  box-shadow: var(--btn-rim);
+  border: 1px solid var(--accent-ring);
+  background: var(--accent-soft);
+  color: color-mix(in srgb, var(--accent) 80%, var(--ink));
   font-size: 12px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   transition:
-    filter 120ms ease,
+    background 140ms ease,
+    border-color 140ms ease,
     transform 140ms var(--spring, ease);
 
   &:hover {
-    filter: brightness(1.06);
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 56%, transparent);
     transform: translateY(-1px);
   }
   &[aria-pressed='true'] {
