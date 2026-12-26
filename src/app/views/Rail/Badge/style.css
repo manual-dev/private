@@ -11,6 +11,12 @@
     background: var(--live, #f05a5a);
     animation: railPulse 1.8s ease-in-out infinite;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    &.live {
+      animation: none !important;
+    }
+  }
 }
 
 .badge {
@@ -41,11 +47,5 @@
   50% {
     opacity: 0.4;
     transform: scale(0.84);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pip.live {
-    animation: none !important;
   }
 }

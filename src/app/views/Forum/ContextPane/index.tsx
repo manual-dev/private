@@ -50,7 +50,6 @@ export function ContextPane({
             <h3>Outline</h3>
           </div>
           <nav
-            class={css.outline}
             id='fr-outline'
             aria-label='Thread sections'
           >

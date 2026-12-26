@@ -5,15 +5,15 @@
   justify-content: space-between;
   gap: 12px;
   min-width: 0;
-}
 
-.topbar :where(button) {
-  border: none;
-  background: none;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
+  :where(button) {
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
 }
 
 .htLeft {
@@ -23,6 +23,7 @@
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+
   &::-webkit-scrollbar {
     display: none;
   }
@@ -62,6 +63,10 @@
   transition:
     transform 240ms var(--spring, cubic-bezier(0.2, 1.08, 0.32, 1)),
     width 200ms var(--ease, ease);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .htTab {
@@ -78,14 +83,14 @@
   &:hover {
     color: var(--ink);
   }
+
   &[data-active='true'] {
     color: var(--ink);
     font-weight: 600;
   }
 
   @media (max-width: 560px) {
-    padding: 0 8px;
-    font-size: 11px;
+
   }
 }
 
@@ -113,8 +118,9 @@
   &:hover {
     filter: brightness(1.08);
   }
+
   @media (max-width: 640px) {
-    display: none;
+
   }
 }
 
@@ -130,13 +136,8 @@
     background: var(--chip);
     color: var(--ink);
   }
-  @media (max-width: 1080px) {
-    display: grid;
-  }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .tabGlider {
-    transition-duration: 0.01ms !important;
+  @media (max-width: 1080px) {
+
   }
 }

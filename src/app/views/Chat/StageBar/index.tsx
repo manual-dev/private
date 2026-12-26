@@ -35,14 +35,10 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
 
           <div class={css.stageHeading}>
             <div class={css.shTitleRow}>
-              <span class={css.shSigil} id='ch-stage-sigil'>
-                #
-              </span>
+              <span id='ch-stage-sigil'>#</span>
               <h1 id='ch-stage-title'>{activeConv.name}</h1>
             </div>
-            <p class={css.shTopic} id='ch-stage-topic'>
-              {activeConv.topic}
-            </p>
+            <p id='ch-stage-topic'>{activeConv.topic}</p>
           </div>
         </div>
 

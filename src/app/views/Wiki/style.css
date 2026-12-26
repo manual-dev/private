@@ -2,7 +2,6 @@
   --sidebar-w: 248px;
   --aside-w: 288px;
   --doc-font: var(--font-sans, system-ui, sans-serif);
-
   position: relative;
   width: 100%;
   height: 100%;
@@ -11,40 +10,40 @@
   color: var(--ink);
   font-size: 14px;
   line-height: 1.5;
-}
 
-.root[data-reader-font='serif'] {
-  --doc-font: var(--font-serif);
-}
+  &[data-reader-font='serif'] {
+    --doc-font: var(--font-serif);
+  }
 
-.root :where(*, *::before, *::after) {
-  box-sizing: border-box;
-}
+  :where(*, *::before, *::after) {
+    box-sizing: border-box;
+  }
 
-.root :where(button, input, textarea, select) {
-  font: inherit;
-  color: inherit;
-}
+  :where(button, input, textarea, select) {
+    font: inherit;
+    color: inherit;
+  }
 
-.root :where(button) {
-  border: none;
-  background: none;
-  padding: 0;
-  cursor: pointer;
-}
+  :where(button) {
+    border: none;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+  }
 
-.root :where(img) {
-  display: block;
-  max-width: 100%;
-}
+  :where(img) {
+    display: block;
+    max-width: 100%;
+  }
 
-.root :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 
-.root :where([hidden]) {
-  display: none !important;
+  :where([hidden]) {
+    display: none !important;
+  }
 }
 
 :global([data-theme='dark']) .root .illus {
@@ -66,21 +65,21 @@
   transition:
     color 140ms var(--ease),
     background 140ms var(--ease);
-}
 
-.iconBtn:hover {
-  color: var(--ink);
-  background: var(--row-tint);
-}
+  &:hover {
+    color: var(--ink);
+    background: var(--row-tint);
+  }
 
-.iconBtn[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--accent-soft);
-}
+  &[aria-pressed='true'] {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
 
-.iconBtn.sm {
-  width: 26px;
-  height: 26px;
+  &.sm {
+    width: 26px;
+    height: 26px;
+  }
 }
 
 .primaryBtn {
@@ -99,10 +98,10 @@
   white-space: nowrap;
   flex-shrink: 0;
   transition: opacity 140ms var(--ease);
-}
 
-.primaryBtn:hover {
-  opacity: 0.92;
+  &:hover {
+    opacity: 0.92;
+  }
 }
 
 .ghostBtn {
@@ -121,17 +120,17 @@
     color 140ms var(--ease),
     background 140ms var(--ease),
     border-color 140ms var(--ease);
-}
 
-.ghostBtn:hover {
-  color: var(--ink);
-  background: var(--row-tint);
-  border-color: var(--line-strong);
-}
+  &:hover {
+    color: var(--ink);
+    background: var(--row-tint);
+    border-color: var(--line-strong);
+  }
 
-.ghostBtn.full {
-  width: 100%;
-  justify-content: flex-start;
+  &.full {
+    width: 100%;
+    justify-content: flex-start;
+  }
 }
 
 .seg {
@@ -142,34 +141,32 @@
   background: var(--input-well);
   border: 1px solid var(--line-hair);
   flex-shrink: 0;
-}
 
-.seg button {
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-3);
-  white-space: nowrap;
-  transition:
+  button {
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-3);
+    white-space: nowrap;
+    transition:
     color 120ms ease,
     background 120ms ease;
+
+    &:hover {
+      color: var(--ink);
+    }
+
+    &[aria-pressed='true'] {
+      color: var(--ink);
+      background: var(--panel-solid);
+      box-shadow: 0 1px 2px color-mix(in srgb, #000 12%, transparent);
+    }
+  }
 }
 
-.seg button:hover {
-  color: var(--ink);
-}
-
-.seg button[aria-pressed='true'] {
-  color: var(--ink);
-  background: var(--panel-solid);
-  box-shadow: 0 1px 2px color-mix(in srgb, #000 12%, transparent);
-}
-
-.mobileOnly,
-.mobileSidebarBtn,
-.mobileAsideBtn {
+.mobileOnly, .mobileSidebarBtn, .mobileAsideBtn {
   display: none;
 }
 
@@ -178,14 +175,14 @@
   height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
-}
 
-.flag.stale {
-  background: var(--warn);
-}
+  &.stale {
+    background: var(--warn);
+  }
 
-.flag.draft {
-  background: var(--ink-3);
+  &.draft {
+    background: var(--ink-3);
+  }
 }
 
 .stage {
@@ -196,9 +193,7 @@
   scrollbar-gutter: stable;
 }
 
-.stageEditor,
-.stageDiff,
-.stageGraph {
+.stageEditor, .stageDiff, .stageGraph {
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -225,49 +220,49 @@
   transition:
     opacity 160ms ease,
     stroke 160ms ease;
-}
 
-.gEdge.dim {
-  opacity: 0.12;
-}
+  &.dim {
+    opacity: 0.12;
+  }
 
-.gEdge.hi {
-  stroke: var(--accent);
-  stroke-width: 2;
-  opacity: 1;
+  &.hi {
+    stroke: var(--accent);
+    stroke-width: 2;
+    opacity: 1;
+  }
 }
 
 .gNode {
   cursor: pointer;
   transition: opacity 160ms ease;
-}
 
-.gNode.dim {
-  opacity: 0.28;
+  &.dim {
+    opacity: 0.28;
+  }
+
+  &.stale .gCircle {
+    stroke: var(--warn);
+  }
+
+  &.draft .gCircle {
+    stroke: var(--ink-3);
+  }
+
+  &.orphan .gCircle {
+    stroke-dasharray: 4 3;
+  }
+
+  &.focus .gCircle {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+    stroke-width: 2.5;
+  }
 }
 
 .gCircle {
   fill: var(--panel-solid);
   stroke: var(--done);
   stroke-width: 2;
-}
-
-.gNode.stale .gCircle {
-  stroke: var(--warn);
-}
-
-.gNode.draft .gCircle {
-  stroke: var(--ink-3);
-}
-
-.gNode.orphan .gCircle {
-  stroke-dasharray: 4 3;
-}
-
-.gNode.focus .gCircle {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
-  stroke-width: 2.5;
 }
 
 .gLabel {
@@ -282,10 +277,9 @@
 }
 
 @media (max-width: 1080px) {
-  .mobileAsideBtn,
-    .mobileOnly {
-      display: inline-grid;
-    }
+  .mobileAsideBtn, .mobileOnly {
+    display: inline-grid;
+  }
 }
 
 @media (max-width: 820px) {

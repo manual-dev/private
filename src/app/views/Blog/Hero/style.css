@@ -6,6 +6,15 @@
   padding-bottom: 28px;
   margin-bottom: 28px;
   border-bottom: 1px solid var(--line-hair);
+
+  &:hover .leadMedia img {
+    transform: scale(1.02);
+  }
+
+  @media (max-width: 1080px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
 }
 
 .leadMedia {
@@ -15,17 +24,13 @@
   overflow: hidden;
   border-radius: var(--r-media);
   background: var(--surface);
-}
 
-.leadMedia img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 320ms var(--ease);
-}
-
-.featured:hover .leadMedia img {
-  transform: scale(1.02);
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 320ms var(--ease);
+  }
 }
 
 .leadBody {
@@ -43,15 +48,15 @@
   line-height: 1.14;
   letter-spacing: -0.02em;
   text-wrap: balance;
-}
 
-.leadTitle button {
-  text-align: left;
-  transition: color 140ms var(--ease);
-}
+  button {
+    text-align: left;
+    transition: color 140ms var(--ease);
 
-.leadTitle button:hover {
-  color: var(--accent);
+    &:hover {
+      color: var(--accent);
+    }
+  }
 }
 
 .leadExcerpt {
@@ -68,6 +73,11 @@
   padding-bottom: 28px;
   margin-bottom: 28px;
   border-bottom: 1px solid var(--line-hair);
+
+  @media (max-width: 780px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
 }
 
 .secCard {
@@ -75,6 +85,10 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+
+  &:hover .secMedia img {
+    transform: scale(1.02);
+  }
 }
 
 .secMedia {
@@ -84,17 +98,13 @@
   border-radius: var(--r-media);
   overflow: hidden;
   background: var(--surface);
-}
 
-.secMedia img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 320ms var(--ease);
-}
-
-.secCard:hover .secMedia img {
-  transform: scale(1.02);
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 320ms var(--ease);
+  }
 }
 
 .secTitle {
@@ -105,15 +115,15 @@
   line-height: 1.24;
   letter-spacing: -0.015em;
   text-wrap: balance;
-}
 
-.secTitle button {
-  text-align: left;
-  transition: color 140ms var(--ease);
-}
+  button {
+    text-align: left;
+    transition: color 140ms var(--ease);
 
-.secTitle button:hover {
-  color: var(--accent);
+    &:hover {
+      color: var(--accent);
+    }
+  }
 }
 
 .secExcerpt {
@@ -125,18 +135,4 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-@media (max-width: 1080px) {
-  .featured {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 18px;
-    }
-}
-
-@media (max-width: 780px) {
-  .secondary {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 20px;
-    }
 }

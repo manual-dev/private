@@ -7,29 +7,31 @@
   gap: 26px;
 
   @media (max-width: 600px) {
-    padding: 18px 14px 52px;
-    gap: 20px;
-  }
-}
 
-.wrap :where(*, *::before, *::after) {
-  box-sizing: border-box;
-}
-.wrap :where(a) {
-  color: inherit;
-  text-decoration: none;
-}
-.wrap :where(button) {
-  border: none;
-  background: none;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-.wrap :where(img) {
-  display: block;
-  max-width: 100%;
+  }
+
+  :where(*, *::before, *::after) {
+    box-sizing: border-box;
+  }
+
+  :where(a) {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :where(button) {
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  :where(img) {
+    display: block;
+    max-width: 100%;
+  }
 }
 
 .hero {
@@ -95,16 +97,18 @@
     background: transparent;
     color: var(--ink);
     font-size: 12.5px;
+
     &::placeholder {
       color: var(--ink-3);
     }
+
     &:focus {
       outline: none;
     }
   }
 
   @media (max-width: 600px) {
-    width: 100%;
+
   }
 }
 
@@ -126,15 +130,18 @@
     color: var(--live);
     border: 1px solid color-mix(in srgb, var(--live) 36%, transparent);
   }
+
   &.accent {
     background: var(--accent-soft);
     color: var(--accent);
     border: 1px solid var(--accent-ring);
   }
+
   &.done {
     background: var(--done-soft);
     color: var(--done);
   }
+
   &.warn {
     background: var(--warn-soft);
     color: var(--warn);
@@ -148,6 +155,10 @@
   background: var(--live);
   display: inline-block;
   animation: homePulse 1.8s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none !important;
+  }
 }
 
 .hsGrid {
@@ -156,10 +167,11 @@
   gap: 8px;
 
   @media (max-width: 720px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+
   }
+
   @media (max-width: 440px) {
-    grid-template-columns: 1fr;
+
   }
 }
 
@@ -180,6 +192,7 @@
     border-color: var(--accent-ring);
     background: var(--surface-foot);
   }
+
   .scName {
     font-size: 12.5px;
     font-weight: 600;
@@ -188,10 +201,12 @@
     align-items: center;
     gap: 6px;
   }
+
   .scNote {
     font-family: var(--font-mono);
     font-size: 10px;
     color: var(--ink-3);
+
     &.accent {
       color: var(--accent);
     }
@@ -225,6 +240,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+
   &[hidden] {
     display: none;
   }
@@ -233,6 +249,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
+
     img {
       width: 34px;
       height: 34px;
@@ -241,12 +258,15 @@
       object-position: center top;
       border: 1px solid var(--line-strong);
     }
+
     div {
       line-height: 1.25;
+
       strong {
         display: block;
         font-size: 13px;
       }
+
       span {
         font-family: var(--font-mono);
         font-size: 10px;
@@ -254,12 +274,14 @@
       }
     }
   }
+
   p {
     margin: 0;
     font-size: 12px;
     color: var(--ink-2);
     line-height: 1.45;
   }
+
   .hmpFoot {
     padding-top: 8px;
     border-top: 1px solid var(--line-soft);
@@ -268,6 +290,7 @@
     justify-content: space-between;
     font-size: 10.5px;
     color: var(--ink-3);
+
     button {
       height: 23px;
       padding: 0 9px;
@@ -292,11 +315,5 @@
   50% {
     opacity: 0.42;
     transform: scale(0.84);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .liveDot {
-    animation: none !important;
   }
 }

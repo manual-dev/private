@@ -1,5 +1,4 @@
-.modalScrim,
-.paletteScrim {
+.modalScrim, .paletteScrim {
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -22,10 +21,10 @@
   color: var(--ink);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.32);
   overflow: hidden;
-}
 
-.modal.narrow {
-  width: min(400px, 100%);
+  &.narrow {
+    width: min(400px, 100%);
+  }
 }
 
 .modalHead {
@@ -34,13 +33,13 @@
   justify-content: space-between;
   padding: 14px 18px;
   border-bottom: 1px solid var(--line-faint);
-}
 
-.modalHead h2 {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: 20px;
-  font-weight: 500;
+  h2 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 500;
+  }
 }
 
 .modalBody {
@@ -66,24 +65,22 @@
   gap: 5px;
   font-size: 12.5px;
   color: var(--ink-2);
-}
 
-.field input,
-.field select,
-.field textarea {
-  height: 36px;
-  padding: 0 10px;
-  border-radius: var(--r-inner);
-  border: 1px solid var(--line-hair);
-  background: var(--bg);
-  color: var(--ink);
-  font-size: 13.5px;
-}
+  input, select, textarea {
+    height: 36px;
+    padding: 0 10px;
+    border-radius: var(--r-inner);
+    border: 1px solid var(--line-hair);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13.5px;
+  }
 
-.field textarea {
-  height: auto;
-  padding: 8px 10px;
-  resize: vertical;
+  textarea {
+    height: auto;
+    padding: 8px 10px;
+    resize: vertical;
+  }
 }
 
 .fieldHint {
@@ -96,10 +93,10 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-}
 
-.formGrid.two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  &.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .formatSwitch {
@@ -118,13 +115,13 @@
   gap: 6px;
   font-size: 12.5px;
   color: var(--ink-2);
-}
 
-.formatOpt.active {
-  border-color: var(--accent);
-  background: var(--row-active);
-  color: var(--ink);
-  font-weight: 560;
+  &.active {
+    border-color: var(--accent);
+    background: var(--row-active);
+    color: var(--ink);
+    font-weight: 560;
+  }
 }
 
 .checkGrid {
@@ -138,12 +135,12 @@
   align-items: center;
   gap: 7px;
   font-size: 12.5px;
-}
 
-.checkItem input {
-  width: 14px;
-  height: 14px;
-  accent-color: var(--accent);
+  input {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--accent);
+  }
 }
 
 .passBody {
@@ -166,26 +163,26 @@
   border: 1px solid var(--line-hair);
   display: grid;
   place-items: center;
-}
 
-.qrShell svg {
-  width: 100%;
-  height: 100%;
+  svg {
+    width: 100%;
+    height: 100%;
+  }
 }
 
 .passCodeRow {
   display: flex;
   align-items: center;
   gap: 8px;
-}
 
-.passCodeRow code {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  padding: 5px 10px;
-  border-radius: 6px;
-  background: var(--row-tint);
-  border: 1px solid var(--line-faint);
+  code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: var(--row-tint);
+    border: 1px solid var(--line-faint);
+  }
 }
 
 .roomStage {
@@ -200,6 +197,14 @@
   border: 1px solid var(--line-hair);
   color: var(--ink-2);
   font-size: 13px;
+
+  &.camOn {
+    background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 24%, var(--bg)),
+    color-mix(in srgb, var(--hyb) 20%, var(--bg))
+  );
+  }
 }
 
 .roomAvatar {
@@ -212,14 +217,6 @@
   color: var(--ink);
   font-family: var(--font-serif);
   font-size: 20px;
-}
-
-.roomStage.camOn {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--accent) 24%, var(--bg)),
-    color-mix(in srgb, var(--hyb) 20%, var(--bg))
-  );
 }
 
 .roomControls {
@@ -239,13 +236,13 @@
   gap: 6px;
   font-size: 12px;
   color: var(--ink-2);
-}
 
-.ctrlBtn.active {
-  border-color: var(--accent);
-  background: var(--row-active);
-  color: var(--ink);
-  font-weight: 560;
+  &.active {
+    border-color: var(--accent);
+    background: var(--row-active);
+    color: var(--ink);
+    font-weight: 560;
+  }
 }
 
 .memberPop {
@@ -260,17 +257,17 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
 
-.memberPop p {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--ink-2);
-}
+  p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
 
-.memberPop footer {
-  font-size: 11.5px;
-  color: var(--ink-3);
+  footer {
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
 }
 
 .lightboxInner {
@@ -280,17 +277,17 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-}
 
-.lightboxInner img {
-  max-height: 78vh;
-  border-radius: var(--r-ctrl);
-}
+  img {
+    max-height: 78vh;
+    border-radius: var(--r-ctrl);
+  }
 
-.lightboxInner p {
-  margin: 0;
-  color: #f4eee8;
-  font-size: 13px;
+  p {
+    margin: 0;
+    color: #f4eee8;
+    font-size: 13px;
+  }
 }
 
 .lbClose {
@@ -322,24 +319,24 @@
   height: 48px;
   border-bottom: 1px solid var(--line-faint);
   color: var(--ink-3);
-}
 
-.palInputRow:focus-within {
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
+  &:focus-within {
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
 
-.palInputRow input {
-  flex: 1 1 auto;
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  font-size: 14px;
-  outline: none;
-}
+  input {
+    flex: 1 1 auto;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-size: 14px;
+    outline: none;
+  }
 
-.palInputRow kbd {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
 }
 
 .palList {
@@ -365,11 +362,9 @@
 }
 
 @media (max-width: 780px) {
-  .formGrid,
-    .formGrid.two,
-    .roomControls {
-      grid-template-columns: 1fr;
-    }
+  .formGrid, .formGrid.two, .roomControls {
+    grid-template-columns: 1fr;
+  }
 }
 
 .palItem {
@@ -383,16 +378,15 @@
   text-align: left;
   font-size: 13px;
   color: var(--ink-2);
-}
 
-.palItem.active,
-.palItem:hover {
-  background: var(--row-active);
-  color: var(--ink);
-}
+  &.active, &:hover {
+    background: var(--row-active);
+    color: var(--ink);
+  }
 
-.palItem small {
-  color: var(--ink-3);
-  font-size: 11.5px;
-  white-space: nowrap;
+  small {
+    color: var(--ink-3);
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
 }

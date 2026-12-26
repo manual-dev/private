@@ -19,31 +19,31 @@
   align-items: center;
   gap: 12px;
   color: var(--ink-3);
-}
 
-.graphLegend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
 
-.graphLegend i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
-}
+  i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
 
-.graphLegend i.isVerified {
-  background: var(--done);
-}
+    &.isVerified {
+      background: var(--done);
+    }
 
-.graphLegend i.stale {
-  background: var(--warn);
-}
+    &.stale {
+      background: var(--warn);
+    }
 
-.graphLegend i.orphan {
-  border: 1.5px dashed var(--ink-3);
+    &.orphan {
+      border: 1.5px dashed var(--ink-3);
+    }
+  }
 }
 
 .graphStage {

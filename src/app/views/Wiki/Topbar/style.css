@@ -7,8 +7,7 @@
   gap: 10px;
 }
 
-.topbarLeft,
-.topbarRight {
+.topbarLeft, .topbarRight {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -31,10 +30,10 @@
 .crumbBtn {
   color: var(--ink-3);
   font-weight: 500;
-}
 
-.crumbBtn:hover {
-  color: var(--ink);
+  &:hover {
+    color: var(--ink);
+  }
 }
 
 .crumbSep {
@@ -71,43 +70,42 @@
   transition:
     color 120ms ease,
     background 120ms ease;
-}
 
-.modeTab:hover {
-  color: var(--ink);
-  background: var(--row-tint);
-}
+  &:hover {
+    color: var(--ink);
+    background: var(--row-tint);
+  }
 
-.modeTab[aria-pressed='true'] {
-  color: var(--ink);
-  background: var(--row-tint);
-}
+  &[aria-pressed='true'] {
+    color: var(--ink);
+    background: var(--row-tint);
+  }
 
-.modeTab[aria-pressed='true']::after {
-  content: '';
-  position: absolute;
-  left: 9px;
-  right: 9px;
-  bottom: 1px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--accent);
+  &[aria-pressed='true']::after {
+    content: '';
+    position: absolute;
+    left: 9px;
+    right: 9px;
+    bottom: 1px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+
+  @media (max-width: 560px) {
+    padding: 0 6px;
+    font-size: 12px;
+  }
 }
 
 @media (max-width: 820px) {
-  .crumbFolder,
-    .crumbSep {
-      display: none !important;
-    }
+  .crumbFolder, .crumbSep {
+    display: none !important;
+  }
 }
 
 @media (max-width: 560px) {
   .btnLabel {
     display: none;
-  }
-
-  .modeTab {
-    padding: 0 6px;
-    font-size: 12px;
   }
 }

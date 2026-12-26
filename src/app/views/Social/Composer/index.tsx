@@ -31,7 +31,6 @@ export function Composer({
         <div class={css.composerField}>
           <textarea
             id='soc-inline-input'
-            class={css.composerInput}
             rows={2}
             maxlength={MAX_POST_LENGTH}
             placeholder='What’s unfolding? Type #topic or @mention naturally…'

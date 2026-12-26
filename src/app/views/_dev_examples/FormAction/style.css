@@ -11,16 +11,16 @@
 
 .header {
   margin-bottom: 24px;
-}
 
-.header h1 {
-  margin: 0 0 6px;
-  font-size: 24px;
-}
+  h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+  }
 
-.header p {
-  margin: 0;
-  color: #52525b;
+  p {
+    margin: 0;
+    color: #52525b;
+  }
 }
 
 .feed {
@@ -40,11 +40,11 @@
   gap: 8px;
   align-items: baseline;
   margin-bottom: 8px;
-}
 
-.meta span {
-  color: #71717a;
-  font-size: 13px;
+  span {
+    color: #71717a;
+    font-size: 13px;
+  }
 }
 
 .body {
@@ -67,10 +67,10 @@
   font: inherit;
   font-size: 13px;
   cursor: pointer;
-}
 
-.action[aria-pressed='true'] {
-  border-color: #18181b;
-  background: #18181b;
-  color: #ffffff;
+  &[aria-pressed='true'] {
+    border-color: #18181b;
+    background: #18181b;
+    color: #ffffff;
+  }
 }

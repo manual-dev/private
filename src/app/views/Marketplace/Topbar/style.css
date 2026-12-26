@@ -9,6 +9,11 @@
   width: 100%;
   min-width: 0;
   padding: 0 14px;
+
+  @media (max-width: 640px) {
+    gap: 6px;
+    padding: 0 10px;
+  }
 }
 
 .viewTabs {
@@ -32,17 +37,17 @@
   font-size: 12.5px;
   color: var(--ink-3);
   white-space: nowrap;
-}
 
-.viewTab:hover {
-  color: var(--ink);
-}
+  &:hover {
+    color: var(--ink);
+  }
 
-.viewTab.active {
-  background: var(--surface, var(--bg));
-  color: var(--ink);
-  font-weight: 560;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  &.active {
+    background: var(--surface, var(--bg));
+    color: var(--ink);
+    font-weight: 560;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
 }
 
 .selectWrap {
@@ -56,6 +61,10 @@
   max-width: 152px;
   min-width: 0;
   flex-shrink: 0;
+
+  @media (max-width: 640px) {
+    display: none;
+  }
 }
 
 .currWrap {
@@ -73,10 +82,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
-}
 
-.select:focus-visible {
-  outline: none;
+  &:focus-visible {
+    outline: none;
+  }
 }
 
 .bagBtn {
@@ -98,17 +107,7 @@
 }
 
 @media (max-width: 640px) {
-  .topbar {
-      gap: 6px;
-      padding: 0 10px;
-    }
-
-  .viewTab span,
-    .bagBtnLabel {
-      display: none;
-    }
-
-  .selectWrap {
-      display: none;
-    }
+  .viewTab span, .bagBtnLabel {
+    display: none;
+  }
 }

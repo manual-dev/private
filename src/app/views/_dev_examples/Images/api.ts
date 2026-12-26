@@ -6,7 +6,7 @@ import path from 'node:path'
 
 const SAMPLE_PATH = path.resolve(
   import.meta.dir,
-  '../../../../assets/images/demo_coastal_sunset_1798255573306.jpg'
+  '../../../public/demo_coastal_sunset_1798255573306.jpg'
 )
 const SAMPLE_NAME = 'coastal-sunset.jpg'
 

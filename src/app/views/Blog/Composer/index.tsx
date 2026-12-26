@@ -19,7 +19,7 @@ export function Composer() {
           aria-modal='true'
           aria-labelledby='blog-composer-title'
         >
-          <header class={css.modalHead}>
+          <header>
             <h2 id='blog-composer-title'>Write a post</h2>
             <div
               class={css.modeTabs}
@@ -55,7 +55,6 @@ export function Composer() {
 
           <form
             id='blog-composer-form'
-            class={css.modalForm}
             onsubmit={composerBrowser.publishPost}
           >
             <div class={css.modalScroll}>
@@ -162,7 +161,7 @@ export function Composer() {
               />
             </div>
 
-            <footer class={css.modalFoot}>
+            <footer>
               <span class={css.composerStats} id='blog-composer-stats'>
                 0 words · 1 min read
               </span>

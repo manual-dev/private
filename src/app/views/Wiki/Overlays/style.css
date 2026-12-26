@@ -1,5 +1,4 @@
-.modalScrim,
-.paletteScrim {
+.modalScrim, .paletteScrim {
   position: fixed;
   inset: 0;
   z-index: 80;
@@ -33,12 +32,12 @@
   justify-content: space-between;
   padding: 14px 18px;
   border-bottom: 1px solid var(--line-hair);
-}
 
-.modalHead h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
 }
 
 .modalBody {
@@ -52,24 +51,23 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
-}
 
-.field span {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-2);
-}
+  span {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
 
-.field input,
-.field select {
-  width: 100%;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: var(--r-ctrl);
-  border: 1px solid var(--line-hair);
-  background: var(--input-well);
-  color: var(--ink);
-  font-size: 13.5px;
+  input, select {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: var(--r-ctrl);
+    border: 1px solid var(--line-hair);
+    background: var(--input-well);
+    color: var(--ink);
+    font-size: 13.5px;
+  }
 }
 
 .field2 {
@@ -103,36 +101,36 @@
   border-bottom: 1px solid var(--line-hair);
   color: var(--ink-3);
   transition: border-color 120ms ease;
-}
 
-.palInputRow:focus-within {
-  border-bottom-color: color-mix(
+  &:focus-within {
+    border-bottom-color: color-mix(
     in srgb,
     var(--accent) 55%,
     var(--line-hair)
   );
-}
+  }
 
-.palInputRow input {
-  flex: 1 1 auto;
-  border: none;
-  background: none;
-  outline: none;
-  font-size: 14.5px;
-  color: var(--ink);
-}
+  input {
+    flex: 1 1 auto;
+    border: none;
+    background: none;
+    outline: none;
+    font-size: 14.5px;
+    color: var(--ink);
 
-.palInputRow input:focus-visible {
-  outline: none;
-}
+    &:focus-visible {
+      outline: none;
+    }
+  }
 
-.palInputRow kbd {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  border: 1px solid var(--line-hair);
-  color: var(--ink-3);
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--line-hair);
+    color: var(--ink-3);
+  }
 }
 
 .palList {
@@ -168,11 +166,28 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
 
-.palItem:hover,
-.palItem[aria-selected='true'] {
-  background: var(--accent-soft);
+  &:hover, &[aria-selected='true'] {
+    background: var(--accent-soft);
+  }
+
+  strong {
+    font-size: 13px;
+    color: var(--ink);
+  }
+
+  small {
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+
+  span {
+    font-size: 12px;
+    color: var(--ink-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 .palItemHead {
@@ -180,22 +195,4 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-}
-
-.palItem strong {
-  font-size: 13px;
-  color: var(--ink);
-}
-
-.palItem small {
-  font-size: 11px;
-  color: var(--ink-3);
-}
-
-.palItem span {
-  font-size: 12px;
-  color: var(--ink-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

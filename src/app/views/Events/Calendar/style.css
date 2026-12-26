@@ -5,6 +5,10 @@
   padding: 20px 24px 40px;
   width: 100%;
   min-width: 0;
+
+  @media (max-width: 780px) {
+    padding: 12px 10px 40px;
+  }
 }
 
 .monthMeta {
@@ -20,12 +24,12 @@
   display: inline-flex;
   align-items: center;
   gap: 14px;
-}
 
-.legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
 }
 
 .monthWeekdays {
@@ -46,13 +50,13 @@
   gap: 8px;
   padding-top: 14px;
   border-top: 1px solid var(--line-hair);
-}
 
-.dayStrip h3 {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-2);
+  h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
 }
 
 .weekWrap {
@@ -105,23 +109,17 @@
   background: var(--live);
   pointer-events: none;
   z-index: 5;
-}
 
-.weekNow::before {
-  content: '';
-  position: absolute;
-  left: -4px;
-  top: -3px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--live);
-}
-
-@media (max-width: 780px) {
-  .monthWrap {
-      padding: 12px 10px 40px;
-    }
+  &::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--live);
+  }
 }
 
 .monthWd {
@@ -144,18 +142,33 @@
   min-width: 0;
   cursor: pointer;
   transition: background 120ms var(--ease);
-}
 
-.dayCell:hover {
-  background: var(--row-tint);
-}
+  &:hover {
+    background: var(--row-tint);
+  }
 
-.dayCell.outside {
-  opacity: 0.42;
-}
+  &.outside {
+    opacity: 0.42;
+  }
 
-.dayCell.selected {
-  background: var(--row-active);
+  &.selected {
+    background: var(--row-active);
+  }
+
+  &.today .dayNum {
+    background: var(--accent);
+    color: var(--accent-ink, #fff);
+    font-weight: 600;
+  }
+
+  &:hover .dayAdd {
+    opacity: 1;
+  }
+
+  @media (max-width: 780px) {
+    min-height: 70px;
+    padding: 4px;
+  }
 }
 
 .dayCellHead {
@@ -175,12 +188,6 @@
   color: var(--ink-2);
 }
 
-.dayCell.today .dayNum {
-  background: var(--accent);
-  color: var(--accent-ink, #fff);
-  font-weight: 600;
-}
-
 .dayAdd {
   opacity: 0;
   width: 20px;
@@ -189,15 +196,11 @@
   display: inline-grid;
   place-items: center;
   color: var(--ink-3);
-}
 
-.dayCell:hover .dayAdd {
-  opacity: 1;
-}
-
-.dayAdd:hover {
-  background: var(--row-hover);
-  color: var(--ink);
+  &:hover {
+    background: var(--row-hover);
+    color: var(--ink);
+  }
 }
 
 .calEv {
@@ -212,21 +215,27 @@
   text-align: left;
   color: var(--ink);
   min-width: 0;
-}
 
-.calEv:hover {
-  background: var(--row-hover);
-}
+  &:hover {
+    background: var(--row-hover);
+  }
 
-.calEv.active {
-  background: var(--row-active);
-  font-weight: 560;
-}
+  &.active {
+    background: var(--row-active);
+    font-weight: 560;
+  }
 
-.calEv span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 780px) {
+    time {
+      display: none;
+    }
+  }
 }
 
 .calMore {
@@ -245,23 +254,23 @@
   color: var(--ink-3);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-}
 
-.weekDh b {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  display: inline-grid;
-  place-items: center;
-  font-size: 13.5px;
-  font-weight: 560;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
+  b {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    font-size: 13.5px;
+    font-weight: 560;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
 
-.weekDh.today b {
-  background: var(--accent);
-  color: var(--accent-ink, #fff);
+  &.today b {
+    background: var(--accent);
+    color: var(--accent-ink, #fff);
+  }
 }
 
 .weekHourLbl {
@@ -298,48 +307,37 @@
   background: color-mix(in srgb, var(--accent) 14%, var(--bg));
   color: var(--ink);
   cursor: pointer;
-}
 
-.wkBlock.virtual {
-  background: color-mix(in srgb, var(--virt) 16%, var(--bg));
-  border-color: color-mix(in srgb, var(--virt) 38%, transparent);
-}
+  &.virtual {
+    background: color-mix(in srgb, var(--virt) 16%, var(--bg));
+    border-color: color-mix(in srgb, var(--virt) 38%, transparent);
+  }
 
-.wkBlock.physical {
-  background: color-mix(in srgb, var(--phys) 16%, var(--bg));
-  border-color: color-mix(in srgb, var(--phys) 38%, transparent);
-}
+  &.physical {
+    background: color-mix(in srgb, var(--phys) 16%, var(--bg));
+    border-color: color-mix(in srgb, var(--phys) 38%, transparent);
+  }
 
-.wkBlock.hybrid {
-  background: color-mix(in srgb, var(--hyb) 16%, var(--bg));
-  border-color: color-mix(in srgb, var(--hyb) 38%, transparent);
-}
+  &.hybrid {
+    background: color-mix(in srgb, var(--hyb) 16%, var(--bg));
+    border-color: color-mix(in srgb, var(--hyb) 38%, transparent);
+  }
 
-.wkBlock.active {
-  box-shadow: 0 0 0 2px var(--accent);
-  z-index: 4;
-}
+  &.active {
+    box-shadow: 0 0 0 2px var(--accent);
+    z-index: 4;
+  }
 
-.wkBlock strong {
-  display: block;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+  strong {
+    display: block;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
-.wkBlock small {
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-
-@media (max-width: 780px) {
-  .dayCell {
-        min-height: 70px;
-        padding: 4px;
-      }
-
-  .calEv time {
-        display: none;
-      }
+  small {
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
 }

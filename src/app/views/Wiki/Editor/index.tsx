@@ -118,7 +118,6 @@ export function Editor() {
         <div class={css.edSrc}>
           <input
             id='wk-ed-title'
-            class={css.edTitle}
             type='text'
             placeholder='Page title…'
             aria-label='Page title'
@@ -126,7 +125,6 @@ export function Editor() {
           />
           <textarea
             id='wk-ed-body'
-            class={css.edTextarea}
             placeholder='Write Markdown here… type [[ to link another page'
             aria-label='Markdown content'
             oninput={editorBrowser.updateDraftBody}

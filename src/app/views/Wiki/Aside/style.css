@@ -1,11 +1,11 @@
 .dangerBtn {
   color: var(--del);
-}
 
-.dangerBtn:hover {
-  color: var(--del);
-  background: var(--del-soft);
-  border-color: color-mix(in srgb, var(--del) 35%, transparent);
+  &:hover {
+    color: var(--del);
+    background: var(--del-soft);
+    border-color: color-mix(in srgb, var(--del) 35%, transparent);
+  }
 }
 
 .avatar {
@@ -17,11 +17,11 @@
   background: var(--chip);
   box-shadow: 0 0 0 1px var(--line-hair);
   flex-shrink: 0;
-}
 
-.avatar.xs {
-  width: 22px;
-  height: 22px;
+  &.xs {
+    width: 22px;
+    height: 22px;
+  }
 }
 
 .asideHead {
@@ -55,25 +55,25 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-}
 
-.asideTab:hover {
-  color: var(--ink);
-}
+  &:hover {
+    color: var(--ink);
+  }
 
-.asideTab[aria-pressed='true'] {
-  color: var(--ink);
-}
+  &[aria-pressed='true'] {
+    color: var(--ink);
+  }
 
-.asideTab[aria-pressed='true']::after {
-  content: '';
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--accent);
+  &[aria-pressed='true']::after {
+    content: '';
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
 }
 
 .asideTabNum {
@@ -93,10 +93,10 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
 
-.asideSec + .asideSec {
-  margin-top: 18px;
+  + .asideSec {
+    margin-top: 18px;
+  }
 }
 
 .asideLabel {
@@ -122,22 +122,22 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
 
-.recentRow:hover {
-  background: var(--row-tint);
-}
+  &:hover {
+    background: var(--row-tint);
+  }
 
-.recentRow strong {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ink);
-  line-height: 1.3;
-}
+  strong {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.3;
+  }
 
-.recentRow span {
-  font-size: 11.5px;
-  color: var(--ink-3);
+  span {
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
 }
 
 .contribRow {
@@ -151,17 +151,17 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
 
-.contribMeta strong {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ink);
-}
+  strong {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink);
+  }
 
-.contribMeta span {
-  font-size: 11.5px;
-  color: var(--ink-3);
+  span {
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
 }
 
 .toc {
@@ -184,22 +184,22 @@
   font-size: 12.5px;
   color: var(--ink-2);
   line-height: 1.32;
-}
 
-.tocBtn.h3 {
-  padding-left: 18px;
-  font-size: 12px;
-}
+  &.h3 {
+    padding-left: 18px;
+    font-size: 12px;
+  }
 
-.tocBtn:hover {
-  color: var(--ink);
-  background: var(--row-tint);
-}
+  &:hover {
+    color: var(--ink);
+    background: var(--row-tint);
+  }
 
-.tocBtn[data-active='true'] {
-  color: var(--accent);
-  background: var(--accent-soft);
-  font-weight: 500;
+  &[data-active='true'] {
+    color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 500;
+  }
 }
 
 .infoGrid {
@@ -216,16 +216,16 @@
   justify-content: space-between;
   gap: 10px;
   font-size: 12.5px;
-}
 
-.infoRow > span {
-  color: var(--ink-3);
-}
+  > span {
+    color: var(--ink-3);
+  }
 
-.infoRow strong {
-  font-weight: 500;
-  color: var(--ink);
-  text-align: right;
+  strong {
+    font-weight: 500;
+    color: var(--ink);
+    text-align: right;
+  }
 }
 
 .infoSelect {
@@ -246,10 +246,23 @@
   flex-direction: column;
   gap: 4px;
   transition: background 120ms ease;
-}
 
-.linkItem:hover {
-  background: var(--row-tint);
+  &:hover {
+    background: var(--row-tint);
+  }
+
+  strong {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  p {
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--ink-3);
+    line-height: 1.4;
+  }
 }
 
 .linkItemHead {
@@ -257,19 +270,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-}
-
-.linkItem strong {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.linkItem p {
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--ink-3);
-  line-height: 1.4;
 }
 
 .emptyNote {

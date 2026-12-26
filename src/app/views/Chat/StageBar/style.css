@@ -46,6 +46,19 @@
   display: flex;
   flex-direction: column;
   line-height: 1.2;
+
+  p {
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    @media (max-width: 600px) {
+      display: none;
+    }
+  }
 }
 
 .shTitleRow {
@@ -53,6 +66,13 @@
   align-items: baseline;
   gap: 4px;
   min-width: 0;
+
+  span {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--accent);
+    font-weight: 600;
+  }
 
   h1 {
     margin: 0;
@@ -63,26 +83,6 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-}
-
-.shSigil {
-  font-family: var(--font-mono);
-  font-size: 14px;
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.shTopic {
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-
-  @media (max-width: 600px) {
-    display: none;
   }
 }
 
@@ -124,13 +124,15 @@
   flex-shrink: 0;
 }
 
-.hbLeft strong {
-  font-size: 12px;
-  font-weight: 620;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.hbLeft {
+  strong {
+    font-size: 12px;
+    font-weight: 620;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .hbTimer {

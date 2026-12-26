@@ -41,23 +41,22 @@
   font-size: 13px;
   text-align: left;
   transition: border-color 140ms var(--ease);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--ink) 20%, transparent);
+    color: var(--ink-2);
+  }
+
+  kbd {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-3);
+    opacity: 0.85;
+  }
 }
 
-.searchTrigger:hover {
-  border-color: color-mix(in srgb, var(--ink) 20%, transparent);
-  color: var(--ink-2);
-}
-
-.searchTrigger kbd {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--ink-3);
-  opacity: 0.85;
-}
-
-.sideSection,
-.sideList {
+.sideSection, .sideList {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -78,8 +77,7 @@
   color: var(--ink-3);
 }
 
-.navRow,
-.filterRow {
+.navRow, .filterRow {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -93,31 +91,28 @@
   transition:
     background 120ms var(--ease),
     color 120ms var(--ease);
-}
 
-.navRow:hover,
-.filterRow:hover {
-  background: var(--row-hover);
-  color: var(--ink);
-}
+  &:hover {
+    background: var(--row-hover);
+    color: var(--ink);
+  }
 
-.navRow.active,
-.filterRow.active {
-  background: var(--row-active);
-  color: var(--ink);
-  font-weight: 560;
+  &.active {
+    background: var(--row-active);
+    color: var(--ink);
+    font-weight: 560;
+  }
+
+  small {
+    margin-left: auto;
+    font-size: 11.5px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .navRow.warn {
   color: var(--warn);
-}
-
-.navRow small,
-.filterRow small {
-  margin-left: auto;
-  font-size: 11.5px;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
 }
 
 .rowIc {
@@ -140,13 +135,13 @@
   font-size: 12.5px;
   color: var(--ink-2);
   cursor: pointer;
-}
 
-.toggleRow input {
-  accent-color: var(--accent);
-  width: 14px;
-  height: 14px;
-  margin: 0;
+  input {
+    accent-color: var(--accent);
+    width: 14px;
+    height: 14px;
+    margin: 0;
+  }
 }
 
 .prefPair {
@@ -165,13 +160,13 @@
   border-radius: 4px;
   font-size: 11.5px;
   color: var(--ink-3);
-}
 
-.segMini.active {
-  background: var(--surface, var(--bg));
-  color: var(--ink);
-  font-weight: 560;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  &.active {
+    background: var(--surface, var(--bg));
+    color: var(--ink);
+    font-weight: 560;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
 }
 
 .sideFoot {
@@ -192,11 +187,11 @@
   border: 1px solid var(--line-hair);
   font-size: 12.5px;
   color: var(--ink-2);
-}
 
-.footBtn:hover {
-  color: var(--ink);
-  background: var(--row-hover);
+  &:hover {
+    color: var(--ink);
+    background: var(--row-hover);
+  }
 }
 
 .footLink {

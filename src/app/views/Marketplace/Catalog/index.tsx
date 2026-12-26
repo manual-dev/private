@@ -20,15 +20,15 @@ export function Catalog({
     <div class={parentCss.wrap} id='mk-browse-wrap'>
       <header class={css.intro}>
         <div>
-          <h1 class={css.introTitle} id='mk-intro-title'>
+          <h1 id='mk-intro-title'>
             Community Marketplace
           </h1>
-          <p class={css.introSub} id='mk-intro-sub'>
+          <p id='mk-intro-sub'>
             Honest condition notes, fair-price checks, trades, and
             DRM-free digital work.
           </p>
         </div>
-        <div class={css.introStat} id='mk-intro-stat'>
+        <div id='mk-intro-stat'>
           {activeListings.length} active · {isoCount} wanted
         </div>
       </header>

@@ -19,8 +19,8 @@ export function MapView() {
       <div class={css.mapWrap}>
         <div class={css.mapBar}>
           <div>
-            <h2 class={css.mapTitle}>Gatherings around the world</h2>
-            <p class={css.mapSub} id='ev-map-count'>
+            <h2>Gatherings around the world</h2>
+            <p id='ev-map-count'>
               {CITY_NAMES.length} cities · offline vector map
             </p>
           </div>

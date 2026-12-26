@@ -27,8 +27,7 @@
   flex: 1 1 auto;
 }
 
-.modalScrim,
-.paletteScrim {
+.modalScrim, .paletteScrim {
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -50,14 +49,14 @@
   background: var(--surface, var(--bg));
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.34);
   overflow: hidden;
-}
 
-.modal.narrow {
-  width: min(420px, 100%);
-}
+  &.narrow {
+    width: min(420px, 100%);
+  }
 
-.modal.wide {
-  width: min(860px, 100%);
+  &.wide {
+    width: min(860px, 100%);
+  }
 }
 
 .modalHead {
@@ -66,13 +65,13 @@
   justify-content: space-between;
   padding: 14px 18px;
   border-bottom: 1px solid var(--line-faint);
-}
 
-.modalHead h2 {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: 20px;
-  font-weight: 500;
+  h2 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 500;
+  }
 }
 
 .modalBody {
@@ -98,34 +97,32 @@
   gap: 5px;
   font-size: 12.5px;
   color: var(--ink-2);
-}
 
-.field input,
-.field select,
-.field textarea {
-  height: 36px;
-  padding: 0 10px;
-  border-radius: var(--r-inner);
-  border: 1px solid var(--line-hair);
-  background: var(--bg);
-  color: var(--ink);
-  font-size: 13.5px;
-}
+  input, select, textarea {
+    height: 36px;
+    padding: 0 10px;
+    border-radius: var(--r-inner);
+    border: 1px solid var(--line-hair);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13.5px;
+  }
 
-.field textarea {
-  height: auto;
-  padding: 8px 10px;
-  resize: vertical;
+  textarea {
+    height: auto;
+    padding: 8px 10px;
+    resize: vertical;
+  }
 }
 
 .formGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-}
 
-.formGrid.two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  &.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .modeSwitch {
@@ -140,13 +137,13 @@
   border: 1px solid var(--line-hair);
   font-size: 12px;
   color: var(--ink-2);
-}
 
-.modeOpt.active {
-  border-color: var(--accent);
-  background: var(--row-active);
-  color: var(--ink);
-  font-weight: 560;
+  &.active {
+    border-color: var(--accent);
+    background: var(--row-active);
+    color: var(--ink);
+    font-weight: 560;
+  }
 }
 
 .offerSub {
@@ -167,17 +164,17 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
 
-.sellerPop p {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--ink-2);
-}
+  p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
 
-.sellerPop footer {
-  font-size: 11.5px;
-  color: var(--ink-3);
+  footer {
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
 }
 
 .paletteScrim {
@@ -202,24 +199,24 @@
   height: 48px;
   border-bottom: 1px solid var(--line-faint);
   color: var(--ink-3);
-}
 
-.palInputRow:focus-within {
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
+  &:focus-within {
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
 
-.palInputRow input {
-  flex: 1 1 auto;
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  font-size: 14px;
-  outline: none;
-}
+  input {
+    flex: 1 1 auto;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-size: 14px;
+    outline: none;
+  }
 
-.palInputRow kbd {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
 }
 
 .palList {
@@ -245,11 +242,9 @@
 }
 
 @media (max-width: 780px) {
-  .formGrid,
-    .formGrid.two,
-    .modeSwitch {
-      grid-template-columns: 1fr;
-    }
+  .formGrid, .formGrid.two, .modeSwitch {
+    grid-template-columns: 1fr;
+  }
 }
 
 .palItem {
@@ -263,16 +258,15 @@
   text-align: left;
   font-size: 13px;
   color: var(--ink-2);
-}
 
-.palItem.active,
-.palItem:hover {
-  background: var(--row-active);
-  color: var(--ink);
-}
+  &.active, &:hover {
+    background: var(--row-active);
+    color: var(--ink);
+  }
 
-.palItem small {
-  color: var(--ink-3);
-  font-size: 11.5px;
-  white-space: nowrap;
+  small {
+    color: var(--ink-3);
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
 }
