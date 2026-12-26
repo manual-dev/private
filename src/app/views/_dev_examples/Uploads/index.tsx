@@ -51,7 +51,8 @@ export default () => {
       </Head>
       <header class={css.header}>
         <p>
-          <a href='/'>← home</a>
+          <a href='/'>← home</a> ·{' '}
+          <a href='/images-demo'>screen-aware images demo →</a>
         </p>
         <h1>
           <Icon

@@ -24,6 +24,9 @@ export default () => {
       <p>
         <a href='/uploads-demo'>try uploads</a>
       </p>
+      <p>
+        <a href='/images-demo'>try screen-aware images</a>
+      </p>
       <button onclick={browser.party}>{copy.party}</button>
       {copy.markdown}
       <textarea oninput={browser.renderPreview} />
