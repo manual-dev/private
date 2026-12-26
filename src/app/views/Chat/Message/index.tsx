@@ -1,0 +1,361 @@
+import { Icon } from '#ui'
+import { CURRENT_USER_ID, MEMBERS } from '../data.ts'
+import type { ChatConversation, ChatMessage } from '../data.ts'
+import { getPresenceClass, renderRichText } from '../shared.tsx'
+import * as css from '../style.css'
+
+interface MessageItemProps {
+  msg: ChatMessage
+  grouped: boolean
+}
+
+function MessageItem({ msg, grouped }: MessageItemProps) {
+  const author = MEMBERS[msg.authorId] ?? MEMBERS.nina
+  const isMe = msg.authorId === CURRENT_USER_ID
+  const reactions = Object.entries(msg.reactions).filter(
+    ([, count]) => count > 0
+  )
+  const replyCount = msg.replies.length
+  const replyAvatars = msg.replies
+    .map((r) => MEMBERS[r.authorId])
+    .filter(
+      (m, idx, arr) =>
+        Boolean(m) && arr.findIndex((x) => x?.id === m?.id) === idx
+    )
+    .slice(0, 3)
+
+  return (
+    <article
+      key={msg.id}
+      class={`${css.msg} ${grouped ? css.grouped : ''} ${msg.kind === 'decision' ? css.decision : ''}`.trim()}
+      data-msg-id={msg.id}
+      data-author-id={msg.authorId}
+    >
+      <div class={css.msgGutter}>
+        {grouped ? (
+          <time class={css.groupTime}>
+            {msg.time.replace(' AM', '').replace(' PM', '')}
+          </time>
+        ) : (
+          <div class={css.avWrap}>
+            <img
+              src={author.avatar}
+              alt={author.name}
+              referrerPolicy='no-referrer'
+              class={`${css.avatar} ${author.illustrated ? css.illus : ''}`.trim()}
+            />
+            <span
+              class={`${css.dot} ${css.sm} ${css[getPresenceClass(author.presence)] ?? ''}`.trim()}
+              aria-hidden='true'
+            />
+          </div>
+        )}
+      </div>
+
+      <div class={css.msgBody}>
+        {msg.quote && (
+          <div class={css.quoteRef}>
+            <span class={css.quoteAuthor}>
+              {MEMBERS[msg.quote.authorId]?.name ?? 'Member'}
+            </span>
+            <span class={css.quoteSnippet}>
+              {msg.quote.snippet}
+            </span>
+          </div>
+        )}
+
+        {!grouped && (
+          <header class={css.msgHead}>
+            <strong class={css.msgAuthor}>{author.name}</strong>
+            <span class={css.msgRole}>{author.role}</span>
+            <span aria-hidden='true'>·</span>
+            <time class={css.msgTime}>{msg.time}</time>
+            {msg.edited && (
+              <span class={css.msgEdited}>edited</span>
+            )}
+            {msg.pinned && (
+              <span class={css.msgPinFlag}>Pinned</span>
+            )}
+          </header>
+        )}
+
+        {msg.kind === 'decision' && (
+          <div class={css.decisionMeta}>
+            <Icon name='check-circle' size={13} />
+            <span>Decision · {msg.decisionStatus ?? 'Agreed'}</span>
+            <button
+              type='button'
+              class={css.decisionJump}
+              data-action='open-decisions'
+            >
+              View ledger
+            </button>
+          </div>
+        )}
+
+        <p class={css.msgText}>{renderRichText(msg.text)}</p>
+
+        {msg.media && msg.media.length > 0 && (
+          <div
+            class={`${css.mediaGrid} ${msg.media.length === 1 ? css.single : ''}`.trim()}
+          >
+            {msg.media.map((item) => (
+              <button
+                key={item.url}
+                type='button'
+                class={css.mediaTile}
+                data-lightbox={item.url}
+                data-caption={item.caption}
+              >
+                <img
+                  src={item.url}
+                  alt={item.alt}
+                  referrerPolicy='no-referrer'
+                />
+              </button>
+            ))}
+          </div>
+        )}
+
+        {msg.code && (
+          <div class={css.codeWrap}>
+            <div class={css.codeTop}>
+              <span>{msg.code.filename}</span>
+              <button
+                type='button'
+                class={css.copyCode}
+                data-copy-code={msg.id}
+              >
+                Copy
+              </button>
+            </div>
+            <pre>
+              <code>{msg.code.code}</code>
+            </pre>
+          </div>
+        )}
+
+        {msg.file && (
+          <button
+            type='button'
+            class={css.fileCard}
+            data-copy-file={msg.file.summary}
+          >
+            <span class={css.fcExt}>{msg.file.ext}</span>
+            <div class={css.fcCopy}>
+              <strong>{msg.file.name}</strong>
+              <span>{msg.file.meta}</span>
+            </div>
+            <Icon name='download' size={14} />
+          </button>
+        )}
+
+        {msg.poll && (
+          <div class={css.pollCard} data-poll-id={msg.poll.id}>
+            <div class={css.pollHead}>
+              <strong>{msg.poll.question}</strong>
+              <span>
+                {msg.poll.options.reduce(
+                  (sum, opt) => sum + opt.votes,
+                  0
+                )}{' '}
+                votes
+              </span>
+            </div>
+            <div class={css.pollOpts}>
+              {msg.poll.options.map((opt, idx) => {
+                const total = msg.poll!.options.reduce(
+                  (sum, o) => sum + o.votes,
+                  0
+                )
+                const pct =
+                  total > 0
+                    ? Math.round((opt.votes / total) * 100)
+                    : 0
+                return (
+                  <button
+                    key={opt.label}
+                    type='button'
+                    class={css.pollOpt}
+                    data-vote-poll={`${msg.id}|${idx}`}
+                    aria-pressed='false'
+                  >
+                    <span
+                      class={css.poFill}
+                      style={{ transform: `scaleX(${pct / 100})` }}
+                      aria-hidden='true'
+                    />
+                    <span class={css.poLbl}>{opt.label}</span>
+                    <span class={css.poPct}>{pct}%</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {(reactions.length > 0 || msg.bookmarked) && (
+          <div class={css.msgRx}>
+            {reactions.map(([emoji, count]) => (
+              <button
+                key={emoji}
+                type='button'
+                class={css.rxChip}
+                data-react-msg={`${msg.id}|${emoji}`}
+                aria-pressed='false'
+              >
+                <span>{emoji}</span>
+                <span class={css.rxN}>{count}</span>
+              </button>
+            ))}
+            <button
+              type='button'
+              class={css.rxAdd}
+              data-open-emoji-for={msg.id}
+              aria-label='Add reaction'
+            >
+              +
+            </button>
+            {msg.bookmarked && (
+              <span
+                class={css.savedNote}
+                title='Saved to your bookmarks'
+              >
+                Saved
+              </span>
+            )}
+          </div>
+        )}
+
+        {replyCount > 0 && (
+          <button
+            type='button'
+            class={css.threadLink}
+            data-open-thread={msg.id}
+          >
+            <span class={css.threadAvs} aria-hidden='true'>
+              {replyAvatars.map((m) => (
+                <img
+                  key={m.id}
+                  src={m.avatar}
+                  alt=''
+                  referrerPolicy='no-referrer'
+                  class={m.illustrated ? css.illus : undefined}
+                />
+              ))}
+            </span>
+            <span class={css.threadCount}>
+              {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
+            </span>
+            <span class={css.threadOpen}>Open thread</span>
+          </button>
+        )}
+      </div>
+
+      <div class={css.msgToolbar} aria-label='Message actions'>
+        <button
+          type='button'
+          data-open-emoji-for={msg.id}
+          title='React'
+          aria-label='Add reaction'
+        >
+          <Icon name='smiley' size={14} />
+        </button>
+        <button
+          type='button'
+          data-open-thread={msg.id}
+          title='Reply in thread'
+          aria-label='Reply in thread'
+        >
+          <Icon name='chat-circle' size={14} />
+        </button>
+        <button
+          type='button'
+          data-reply-quote={msg.id}
+          title='Quote reply'
+          aria-label='Quote reply'
+        >
+          <Icon name='quotes' size={14} />
+        </button>
+        <button
+          type='button'
+          data-toggle-pin={msg.id}
+          title={msg.pinned ? 'Unpin' : 'Pin as decision'}
+          aria-label={
+            msg.pinned ? 'Unpin message' : 'Pin message as decision'
+          }
+          aria-pressed={msg.pinned ? 'true' : 'false'}
+        >
+          <Icon name='push-pin-simple' size={14} />
+        </button>
+        <button
+          type='button'
+          data-toggle-save={msg.id}
+          title={msg.bookmarked ? 'Remove bookmark' : 'Save message'}
+          aria-label={
+            msg.bookmarked ? 'Remove bookmark' : 'Save message'
+          }
+          aria-pressed={msg.bookmarked ? 'true' : 'false'}
+        >
+          <Icon name='bookmark-simple' size={14} />
+        </button>
+        {isMe && (
+          <button
+            type='button'
+            data-delete-msg={msg.id}
+            title='Delete'
+            aria-label='Delete message'
+          >
+            <Icon name='trash' size={14} />
+          </button>
+        )}
+      </div>
+    </article>
+  )
+}
+
+interface MessageStreamProps {
+  activeConv: ChatConversation
+}
+
+export function MessageStream({ activeConv }: MessageStreamProps) {
+  return (
+    <div class={css.streamScroll} id='ch-stream-scroll'>
+      <div class={css.stream} id='ch-stream'>
+        <div class={css.intro} id='ch-intro'>
+          <span class={css.introSigil} id='ch-intro-sigil'>
+            #
+          </span>
+          <div class={css.introCopy}>
+            <h2 id='ch-intro-title'>{activeConv.name}</h2>
+            <p id='ch-intro-desc'>{activeConv.topic}</p>
+          </div>
+        </div>
+
+        <div class={css.dateRule} id='ch-date-rule'>
+          <span>{activeConv.dateLabel}</span>
+        </div>
+
+        <div class={css.messages} id='ch-messages'>
+          {activeConv.messages.map((msg, idx) => {
+            const prev =
+              idx > 0 ? activeConv.messages[idx - 1] : undefined
+            const grouped = Boolean(
+              prev &&
+                !msg.quote &&
+                !msg.kind &&
+                !prev.kind &&
+                prev.authorId === msg.authorId
+            )
+            return (
+              <MessageItem
+                msg={msg}
+                grouped={grouped}
+              />
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}

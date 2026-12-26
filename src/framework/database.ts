@@ -49,7 +49,15 @@ function normalizeParam(value: unknown): SqlParam {
     return null
   }
 
-  if (typeof value === 'string' || typeof value === 'number') {
+  if (typeof value === 'string') {
+    return value
+  }
+
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      throw new TypeError(`Unsupported non-finite SQL number: ${value}`)
+    }
+
     return value
   }
 
@@ -90,7 +98,8 @@ async function postStatements<T>(
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(statements)
+      body: JSON.stringify(statements),
+      signal: AbortSignal.timeout(15_000)
     })
 
     if (!response.ok) {
@@ -156,6 +165,18 @@ export async function sql<T = Record<string, unknown>>(
 export async function transaction<T = Record<string, unknown>>(
   callback: () => unknown
 ): Promise<DbTuple<T[][]>> {
+  const outer = txStorage.getStore()
+
+  if (outer) {
+    try {
+      await callback()
+
+      return [[], null]
+    } catch (cause) {
+      return [null, toError(cause)]
+    }
+  }
+
   const buffer: SqlStatement[] = []
 
   try {

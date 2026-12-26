@@ -18,8 +18,45 @@ const defaultManifestPath = resolve(rootDir, 'dist/manifest.json')
 const defaultClientEntry = resolve(frameworkDir, 'client/client.ts')
 const defaultNavEntry = resolve(frameworkDir, 'client/navigation.ts')
 const watchFilePattern = /\.(?:css|ts|tsx|js|jsx|mjs)$/
+const scriptClosePattern = /<\/script/gi
+const navImportPattern = /^\.\/navigation\.ts$/
 const cssModulePrefix = 'css-module:'
 const cssModuleSuffix = '.module.css'
+
+async function buildSingleScript(
+  entrypoint: string,
+  staticDir: string,
+  label: string,
+  plugins?: Bun.BunPlugin[]
+): Promise<string> {
+  const result = await Bun.build({
+    entrypoints: [entrypoint],
+    outdir: staticDir,
+    target: 'browser',
+    format: 'esm',
+    splitting: false,
+    minify: true,
+    sourcemap: 'external',
+    publicPath: '/static/',
+    naming: { entry: '[name]-[hash].[ext]' },
+    ...(plugins ? { plugins } : {}),
+    metafile: true
+  })
+
+  if (!result.success) {
+    throw new AggregateError(result.logs, `${label} build failed`)
+  }
+
+  const output = Object.keys(result.metafile?.outputs ?? {}).find(
+    (outputPath) => outputPath.endsWith('.js')
+  )
+
+  if (!output) {
+    throw new Error(`${label} build produced no JS output`)
+  }
+
+  return toStaticUrl(output)
+}
 
 interface VirtualEntry {
   path: string
@@ -183,75 +220,27 @@ export async function buildClientAssets(
   rmSync(staticDir, { recursive: true, force: true })
   mkdirSync(staticDir, { recursive: true })
 
-  const navResult = await Bun.build({
-    entrypoints: [defaultNavEntry],
-    outdir: staticDir,
-    target: 'browser',
-    format: 'esm',
-    splitting: false,
-    minify: true,
-    sourcemap: 'external',
-    publicPath: '/static/',
-    naming: { entry: '[name]-[hash].[ext]' },
-    metafile: true
-  })
-
-  if (!navResult.success) {
-    throw new AggregateError(
-      navResult.logs,
-      'Navigation asset build failed'
-    )
-  }
-
-  const navOutput = Object.keys(navResult.metafile?.outputs ?? {}).find(
-    (outputPath) => outputPath.endsWith('.js')
+  const navUrl = await buildSingleScript(
+    defaultNavEntry,
+    staticDir,
+    'Navigation asset'
   )
-
-  if (!navOutput) {
-    throw new Error('Navigation asset build produced no JS output')
-  }
-
-  const navUrl = toStaticUrl(navOutput)
-  const clientResult = await Bun.build({
-    entrypoints: [defaultClientEntry],
-    outdir: staticDir,
-    target: 'browser',
-    format: 'esm',
-    splitting: false,
-    minify: true,
-    sourcemap: 'external',
-    publicPath: '/static/',
-    naming: { entry: '[name]-[hash].[ext]' },
-    plugins: [
+  const clientUrl = await buildSingleScript(
+    defaultClientEntry,
+    staticDir,
+    'Client bootstrap',
+    [
       {
         name: 'external-navigation',
         setup(build) {
-          build.onResolve({ filter: /^\.\/navigation\.ts$/ }, () => ({
+          build.onResolve({ filter: navImportPattern }, () => ({
             path: navUrl,
             external: true
           }))
         }
       }
-    ],
-    metafile: true
-  })
-
-  if (!clientResult.success) {
-    throw new AggregateError(
-      clientResult.logs,
-      'Client bootstrap build failed'
-    )
-  }
-
-  const clientOutput = Object.keys(
-    clientResult.metafile?.outputs ?? {}
-  ).find((outputPath) => outputPath.endsWith('.js'))
-
-  if (!clientOutput) {
-    throw new Error('Client bootstrap build produced no JS output')
-  }
-
-  const clientUrl = toStaticUrl(clientOutput)
+    ]
+  )
 
   const result = await Bun.build({
     entrypoints,
@@ -309,7 +298,7 @@ export async function buildClientAssets(
     clientUrl.slice('/static/'.length)
   )
   const clientJs = (await Bun.file(clientFile).text()).replaceAll(
-    '</script',
+    scriptClosePattern,
     '<\\/script'
   )
   const clientHash = new Bun.CryptoHasher('sha256')

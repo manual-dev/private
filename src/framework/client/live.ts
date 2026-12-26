@@ -20,7 +20,13 @@ function syncSubscriptions() {
   socket.send(content)
 }
 
+let closing = false
+
 function connect() {
+  if (closing) {
+    return
+  }
+
   const current = new WebSocket(socketUrl)
   socket = current
 
@@ -57,11 +63,40 @@ function connect() {
   })
 
   current.addEventListener('close', () => {
+    clearTimeout(reloadTimer)
     clearTimeout(reconnectTimer)
+
+    if (closing) {
+      return
+    }
+
     reconnectTimer = setTimeout(connect, reconnectDelay)
     reconnectDelay = Math.min(reconnectDelay * 2, 1000)
   })
 }
+
+window.addEventListener('pagehide', () => {
+  closing = true
+  clearTimeout(reloadTimer)
+  clearTimeout(reconnectTimer)
+  socket?.close()
+})
+
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) {
+    return
+  }
+
+  closing = false
+
+  if (
+    !socket ||
+    socket.readyState === WebSocket.CLOSED ||
+    socket.readyState === WebSocket.CLOSING
+  ) {
+    connect()
+  }
+})
 
 window.navigation?.addEventListener(
   'navigatesuccess',

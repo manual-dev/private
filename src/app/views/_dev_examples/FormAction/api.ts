@@ -1,4 +1,4 @@
-import type { ActionContext } from '../../../framework/jsx.ts'
+import type { ActionContext } from '../../../../framework/jsx.ts'
 
 import { publish } from '#context'
 

@@ -1,13 +1,5 @@
 import { morphDocument as patchDocument } from './morph.ts'
 
-const serverPaths = new Set([
-  '_ws',
-  'api',
-  'static',
-  'public',
-  'uploads'
-])
-
 const sheetCache = new Map<string, CSSStyleSheet>()
 const loadedIconSprites = new Set<string>()
 let activeSheets: CSSStyleSheet[] = []
@@ -49,7 +41,7 @@ async function ensureIconSpriteLoaded(
     return
   }
 
-  let currentSprite = document.getElementById('icon-sprite')
+  let currentSprite: Element | null = document.getElementById('icon-sprite')
 
   if (!currentSprite) {
     currentSprite = document.createElementNS(
@@ -214,7 +206,7 @@ export function refresh() {
 function isHtmlResponse(response: Response): boolean {
   return (
     (response.status === 200 || response.status === 404) &&
-    response.headers.get('content-type')?.split(';')[0] ===
+    response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ===
       'text/html'
   )
 }
@@ -292,5 +284,3 @@ export async function submitForm(
     }
   }
 }
-
-

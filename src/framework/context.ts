@@ -104,7 +104,17 @@ export function getRequestHost(request: Request): string | null {
 export function getRefererPath(request: Request): string {
   const url = URL.parse(request.headers.get('referer') ?? '')
 
-  return url ? `${url.pathname}${url.search}` : '/'
+  if (!url || url.pathname.startsWith('//')) {
+    return '/'
+  }
+
+  const expectedHost = getRequestHost(request)
+
+  if (expectedHost && url.host !== expectedHost) {
+    return '/'
+  }
+
+  return `${url.pathname}${url.search}`
 }
 
 export function subscribe(topic: string): void {
@@ -120,5 +130,11 @@ export function subscribe(topic: string): void {
 }
 
 export function publish(topic: string): void {
-  activeServer?.publish(topic, topic)
+  const trimmed = topic.trim()
+
+  if (!trimmed) {
+    return
+  }
+
+  activeServer?.publish(trimmed, trimmed)
 }

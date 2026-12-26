@@ -23,6 +23,22 @@ const SVG_PATTERN = /<svg\b[^>]*>([\s\S]*?)<\/svg>/i
 const VIEWBOX_PATTERN = /viewBox="([^"]+)"/i
 const symbolCache = new Map<string, string>()
 
+export const VALID_ICON_WEIGHTS = new Set<IconWeight>([
+  'regular',
+  'bold',
+  'fill',
+  'light',
+  'thin',
+  'duotone'
+])
+
+export function iconSymbolId(
+  name: string,
+  weight: IconWeight = 'regular'
+): string {
+  return weight === 'regular' ? `ph-${name}` : `ph-${name}-${weight}`
+}
+
 export function loadSymbol(
   name: string,
   weight: IconWeight,
@@ -32,6 +48,10 @@ export function loadSymbol(
 
   if (cached) {
     return cached
+  }
+
+  if (!VALID_ICON_WEIGHTS.has(weight)) {
+    throw new RangeError(`Invalid icon weight "${String(weight)}".`)
   }
 
   if (!ICON_NAME_PATTERN.test(name)) {
@@ -63,8 +83,7 @@ export function Icon({
   class: className,
   label
 }: IconProps): unknown {
-  const symbolId =
-    weight === 'regular' ? `ph-${name}` : `ph-${name}-${weight}`
+  const symbolId = iconSymbolId(name, weight)
   const symbol = loadSymbol(name, weight, symbolId)
   const context = getContext()
 

@@ -34,7 +34,17 @@ export async function actionHandler(): Promise<Response> {
 
   setCsrfCookie(context)
 
-  const form = await request.formData()
+  let form: FormData
+
+  try {
+    form = await request.formData()
+  } catch {
+    return new Response(null, {
+      status: constants.HTTP_STATUS_BAD_REQUEST,
+      headers
+    })
+  }
+
   const rawData = form.get('__data')
   let data: Record<string, unknown>
 
@@ -68,6 +78,10 @@ export async function actionHandler(): Promise<Response> {
   const result = await action({ data })
 
   if (result instanceof Response) {
+    if (!result.headers.has('cache-control')) {
+      result.headers.set('Cache-Control', 'no-store')
+    }
+
     for (const cookie of headers.getSetCookie()) {
       result.headers.append('Set-Cookie', cookie)
     }

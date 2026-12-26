@@ -174,6 +174,10 @@ function moveNodeBefore(
   node: Node,
   before: Node | null
 ): void {
+  if (node === before) {
+    return
+  }
+
   const target = parent as ParentWithMoveBefore
 
   if (

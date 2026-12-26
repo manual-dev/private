@@ -4,7 +4,7 @@ import { rawHtml, renderToString } from '../jsx.ts'
 import { Document } from '../ui/Document.tsx'
 
 import { constants } from 'node:http2'
-import { resolve } from 'node:path'
+import { resolve, sep } from 'node:path'
 import { clientScripts } from 'virtual:views'
 
 import type { ViewEntry } from '../jsx.ts'
@@ -14,28 +14,34 @@ const publicPrefix = '/public/'
 const rootDir = resolve(import.meta.dir, '../../..')
 const staticDir = resolve(rootDir, appConfig.staticDir)
 const publicDir = resolve(rootDir, appConfig.publicDir)
-const inlineStyleCache = new Map<string, string>()
+const staticAssetCache = new Map<string, string>()
 const themeLinkPattern =
   /<link\b[^>]*\bid=["']theme-stylesheet["'][^>]*\bhref=["']([^"']+)["'][^>]*>/i
 
-async function readCachedCss(
+const queryOrHashPattern = /[?#]/
+const styleClosePattern = /<\/style/gi
+const scriptClosePattern = /<\/script/gi
+
+async function readCachedStatic(
   href: string,
   prefix: string,
   baseDir: string
 ): Promise<string | undefined> {
-  const cached = inlineStyleCache.get(href)
+  if (!href.startsWith(prefix)) {
+    return undefined
+  }
+
+  const cleanHref = href.split(queryOrHashPattern, 1)[0]
+  const cacheKey = `${baseDir}\0${cleanHref}`
+  const cached = staticAssetCache.get(cacheKey)
 
   if (cached !== undefined) {
     return cached
   }
 
-  if (!href.startsWith(prefix)) {
-    return undefined
-  }
+  const filePath = resolve(baseDir, cleanHref.slice(prefix.length))
 
-  const filePath = resolve(baseDir, href.slice(prefix.length))
-
-  if (!filePath.startsWith(`${baseDir}/`)) {
+  if (!filePath.startsWith(`${baseDir}${sep}`)) {
     return undefined
   }
 
@@ -45,11 +51,11 @@ async function readCachedCss(
     return undefined
   }
 
-  const css = await file.text()
+  const content = await file.text()
 
-  inlineStyleCache.set(href, css)
+  staticAssetCache.set(cacheKey, content)
 
-  return css
+  return content
 }
 
 async function readInlineStyles(
@@ -62,7 +68,7 @@ async function readInlineStyles(
   const parts: string[] = []
 
   for (const href of stylesheets) {
-    const css = await readCachedCss(href, staticPrefix, staticDir)
+    const css = await readCachedStatic(href, staticPrefix, staticDir)
 
     if (css === undefined) {
       return undefined
@@ -88,7 +94,7 @@ async function inlineThemeStylesheet(
   }
 
   const href = match[1]
-  const css = await readCachedCss(href, publicPrefix, publicDir)
+  const css = await readCachedStatic(href, publicPrefix, publicDir)
 
   if (css === undefined) {
     return headString
@@ -96,7 +102,7 @@ async function inlineThemeStylesheet(
 
   return headString.replace(
     match[0],
-    `<style id="theme-stylesheet" data-href="${href}">${css}</style>`
+    `<style id="theme-stylesheet" data-href="${Bun.escapeHTML(href)}">${css.replaceAll(styleClosePattern, '\\3c /style')}</style>`
   )
 }
 
@@ -111,14 +117,14 @@ async function readInlineScripts(
   const remaining: string[] = []
 
   for (const src of scripts) {
-    const js = await readCachedCss(src, staticPrefix, staticDir)
+    const js = await readCachedStatic(src, staticPrefix, staticDir)
 
     if (js === undefined) {
       remaining.push(src)
       continue
     }
 
-    parts.push(js.replaceAll('</script', '<\\/script'))
+    parts.push(js.replaceAll(scriptClosePattern, '<\\/script'))
   }
 
   return {
@@ -146,7 +152,7 @@ export async function viewHandler(
   const headString = await inlineThemeStylesheet(context.headString)
   const routeSprite =
     !isAppNav && view.sprite
-      ? await readCachedCss(view.sprite, staticPrefix, staticDir)
+      ? await readCachedStatic(view.sprite, staticPrefix, staticDir)
       : undefined
   const sprite = isAppNav
     ? undefined

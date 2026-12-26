@@ -7,8 +7,8 @@ export interface HeadProps {
   children?: unknown
 }
 
-const DEFAULT_TITLE = 'dforum'
-const DEFAULT_FAVICON = '/public/favicon.svg'
+export const DEFAULT_TITLE = 'dforum'
+export const DEFAULT_FAVICON = '/public/favicon.svg'
 
 const titleTagPattern = /<title\b[^>]*>[\s\S]*?<\/title>/i
 const iconLinkPattern =

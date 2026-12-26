@@ -10,7 +10,6 @@ const defaultViewsDir = path.resolve(
   '../../app/views'
 )
 const virtualViewsPattern = /^virtual:views$/
-const anyPathPattern = /.*/
 const tsxTranspiler = new Bun.Transpiler({ loader: 'tsx' })
 const tsTranspiler = new Bun.Transpiler({ loader: 'ts' })
 const localExtensions = ['', '.tsx', '.ts', '/index.tsx', '/index.ts']

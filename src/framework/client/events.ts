@@ -83,8 +83,14 @@ function parseHandlerRef(
     return undefined
   }
 
+  const chunkUrl = value.slice(0, hashIndex)
+
+  if (!chunkUrl.startsWith('/') || chunkUrl.startsWith('//')) {
+    return undefined
+  }
+
   return {
-    chunkUrl: value.slice(0, hashIndex),
+    chunkUrl,
     exportName: value.slice(hashIndex + 1)
   }
 }
@@ -146,7 +152,9 @@ function attachListener(eventName: string, capture: boolean): void {
   document.addEventListener(
     eventName,
     (event) => {
-      void dispatchDelegatedEvent(eventName, event)
+      void dispatchDelegatedEvent(eventName, event).catch((error) => {
+        console.error(error)
+      })
     },
     capture ? { capture: true } : undefined
   )

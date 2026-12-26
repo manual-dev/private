@@ -26,32 +26,49 @@ if (!Number.isInteger(port) || port <= 0 || port >= 65_536) {
   throw new Error(`Invalid PORT value: ${port}`)
 }
 
-const rqlite = await startRqlite(rootDir)
-await runMigrations({ watch: true })
+let rqlite: Bun.Subprocess | undefined
+let server: ReturnType<typeof startHttpServer> | undefined
+let imageproxy: Awaited<ReturnType<typeof startImageproxy>> | undefined
+let caddy: Bun.Subprocess | undefined
 
-const server = startHttpServer({
-  host,
-  port: 0
-})
-
-if (!server.port) {
-  throw new Error('Failed to bind internal HTTP server port')
+function stopServices(): void {
+  caddy?.kill()
+  imageproxy?.process.kill()
+  rqlite?.kill()
 }
 
-const imageproxy = await startImageproxy(
-  rootDir,
-  getImageproxyConfig(uploadsDir)
-)
+try {
+  rqlite = await startRqlite(rootDir)
+  await runMigrations({ watch: true })
 
-const caddy = await startCaddy(rootDir, {
-  PORT: String(port),
-  APP_UPSTREAM: `${host}:${server.port}`,
-  IMAGEPROXY_UPSTREAM: imageproxy.addr,
-  STATIC_DIR: staticDir,
-  PUBLIC_DIR: publicDir,
-  UPLOADS_DIR: uploadsDir,
-  CSP_HEADER_VALUE: csp
-})
+  server = startHttpServer({
+    host,
+    port: 0
+  })
+
+  if (!server.port) {
+    throw new Error('Failed to bind internal HTTP server port')
+  }
+
+  imageproxy = await startImageproxy(
+    rootDir,
+    getImageproxyConfig(uploadsDir)
+  )
+
+  caddy = await startCaddy(rootDir, {
+    PORT: String(port),
+    APP_UPSTREAM: `${host}:${server.port}`,
+    IMAGEPROXY_UPSTREAM: imageproxy.addr,
+    STATIC_DIR: staticDir,
+    PUBLIC_DIR: publicDir,
+    UPLOADS_DIR: uploadsDir,
+    CSP_HEADER_VALUE: csp
+  })
+} catch (error) {
+  stopServices()
+  void server?.stop(true)
+  throw error
+}
 
 process.stdout.write(`App is ready on http://localhost:${port}\n`)
 
@@ -91,17 +108,13 @@ const tests = testFiles.length
 
 function shutdown(): void {
   tests?.kill()
-  caddy.kill()
-  imageproxy.process.kill()
-  rqlite?.kill()
-  void server.stop(true)
+  stopServices()
+  void server?.stop(true)
 }
 
 process.once('SIGINT', shutdown)
 process.once('SIGTERM', shutdown)
 process.once('exit', () => {
   tests?.kill()
-  caddy.kill()
-  imageproxy.process.kill()
-  rqlite?.kill()
+  stopServices()
 })

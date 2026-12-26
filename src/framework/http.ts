@@ -1,4 +1,3 @@
-import { appConfig } from './config.ts'
 import {
   getRequestHost,
   requests,
@@ -139,8 +138,8 @@ export function startHttpServer({
     ...(port !== undefined ? { port } : {}),
     maxRequestBodySize: MAX_REQUEST_BODY_SIZE,
     routes: {
-      '/_ws': upgradeLiveSocket,
-      ...createRoutes()
+      ...createRoutes(),
+      '/_ws': upgradeLiveSocket
     },
     fetch() {
       return new Response('Not found', {

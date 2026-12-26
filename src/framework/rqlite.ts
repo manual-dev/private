@@ -9,7 +9,7 @@ export interface RqliteOptions {
 }
 
 const trailingSlashPattern = /\/+$/
-const loopbackHosts = new Set(['127.0.0.1', 'localhost', '::1'])
+const loopbackHosts = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
 
 function reservePort(host: string): number {
   const probe = Bun.serve({
@@ -30,7 +30,9 @@ function reservePort(host: string): number {
 
 async function isReady(baseUrl: string): Promise<boolean> {
   try {
-    const response = await fetch(`${baseUrl}/readyz`)
+    const response = await fetch(`${baseUrl}/readyz`, {
+      signal: AbortSignal.timeout(2000)
+    })
 
     return response.ok
   } catch {
@@ -102,9 +104,15 @@ export async function startRqlite(
   }
 
   const binary = await ensureRqlite(rootDir)
-  const host = parsed.hostname === 'localhost' ? '127.0.0.1' : parsed.hostname
+  const rawHost =
+    parsed.hostname === 'localhost' ? '127.0.0.1' : parsed.hostname
+  const bindHost =
+    rawHost.startsWith('[') && rawHost.endsWith(']')
+      ? rawHost.slice(1, -1)
+      : rawHost
   const httpPort = parsed.port || '4001'
-  const raftPort = reservePort(host)
+  const raftPort = reservePort(bindHost)
+  const host = bindHost.includes(':') ? `[${bindHost}]` : bindHost
 
   mkdirSync(dataDir, { recursive: true })
 

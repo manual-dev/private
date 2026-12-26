@@ -64,7 +64,8 @@ export async function loadMigrations(
 
 async function readUserVersion(baseUrl: string): Promise<number> {
   const response = await fetch(
-    `${baseUrl}/db/query?q=PRAGMA+user_version`
+    `${baseUrl}/db/query?q=PRAGMA+user_version`,
+    { signal: AbortSignal.timeout(15_000) }
   )
 
   if (!response.ok) {
@@ -129,7 +130,8 @@ export async function runMigrations({
   const response = await fetch(`${baseUrl}/db/execute?transaction`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(statements)
+    body: JSON.stringify(statements),
+    signal: AbortSignal.timeout(15_000)
   })
 
   if (!response.ok) {

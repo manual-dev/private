@@ -1,0 +1,496 @@
+import { Icon } from '#ui'
+import * as browser from '../browser.ts'
+import {
+  ACCESS_META,
+  CITY_NAMES,
+  FORMAT_META,
+  TOPICS
+} from '../data.ts'
+import * as css from '../style.css'
+
+const SPRITE_ICONS = [
+  'qr-code',
+  'ticket',
+  'calendar-plus',
+  'arrow-up',
+  'pencil-simple',
+  'trash',
+  'info',
+  'wheelchair',
+  'video-camera',
+  'video-camera-slash',
+  'microphone',
+  'microphone-slash',
+  'closed-captioning',
+  'speaker-high',
+  'copy',
+  'bookmark-simple',
+  'download-simple',
+  'warning-circle',
+  'corners-out',
+  'plus',
+  'check',
+  'clock',
+  'map-pin',
+  'globe'
+] as const
+
+export function Overlays() {
+  return (
+    <>
+      <div
+        class={css.modalScrim}
+        id='ev-event-modal'
+        onclick={browser.dismissModal}
+        hidden
+      >
+        <form
+          class={css.modal}
+          id='ev-event-form'
+          role='dialog'
+          aria-modal='true'
+          aria-labelledby='ev-modal-title'
+          onsubmit={browser.submitEventForm}
+        >
+          <header class={css.modalHead}>
+            <h2 id='ev-modal-title'>Host an event</h2>
+            <button
+              type='button'
+              class={`${css.iconBtn} ${css.sm}`}
+              data-close-modal='ev-event-modal'
+              aria-label='Close'
+              onclick={browser.closeModal}
+            >
+              <Icon name='x' size={15} />
+            </button>
+          </header>
+          <div class={css.modalBody}>
+            <input type='hidden' id='ev-ne-id' />
+            <label class={css.field}>
+              <span>Title</span>
+              <input
+                id='ev-ne-title'
+                type='text'
+                required
+                maxLength={120}
+                placeholder='Quiet CSS Workshop'
+              />
+            </label>
+
+            <div class={css.field}>
+              <span>Format</span>
+              <div
+                class={css.formatSwitch}
+                role='radiogroup'
+                aria-label='Event format'
+              >
+                {(['virtual', 'physical', 'hybrid'] as const).map(
+                  (fmt) => (
+                    <button
+                      type='button'
+                      class={`${css.formatOpt}${fmt === 'virtual' ? ` ${css.active}` : ''}`}
+                      data-ne-format={fmt}
+                      onclick={browser.selectNewEventFormat}
+                    >
+                      <Icon name={FORMAT_META[fmt].icon} size={14} />
+                      <span>{FORMAT_META[fmt].label}</span>
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+
+            <div class={css.formGrid}>
+              <label class={css.field}>
+                <span>Date</span>
+                <input id='ev-ne-date' type='date' required />
+              </label>
+              <label class={css.field}>
+                <span>Start time</span>
+                <input id='ev-ne-time' type='time' required />
+              </label>
+              <label class={css.field}>
+                <span>Duration</span>
+                <select id='ev-ne-duration'>
+                  <option value='45'>45 min</option>
+                  <option value='60'>1 hour</option>
+                  <option value='90' selected>
+                    90 min
+                  </option>
+                  <option value='120'>2 hours</option>
+                  <option value='150'>2h 30m</option>
+                </select>
+              </label>
+            </div>
+            <p class={css.fieldHint} id='ev-ne-tz-note'>
+              Times interpreted in your active timezone.
+            </p>
+
+            <div
+              class={`${css.formGrid} ${css.two}`}
+              id='ev-ne-virtual-fields'
+            >
+              <label class={css.field}>
+                <span>Room platform</span>
+                <select id='ev-ne-platform'>
+                  <option>Tempo Live Room</option>
+                  <option>Tempo Audio Room</option>
+                  <option>Jitsi Meet</option>
+                  <option>External link</option>
+                </select>
+              </label>
+              <label class={css.field}>
+                <span>Stream URL</span>
+                <input
+                  id='ev-ne-stream'
+                  type='url'
+                  placeholder='https://meet.tempo.local/room'
+                />
+              </label>
+            </div>
+
+            <div
+              class={`${css.formGrid} ${css.two}`}
+              id='ev-ne-physical-fields'
+              hidden
+            >
+              <label class={css.field}>
+                <span>City</span>
+                <select id='ev-ne-city'>
+                  {CITY_NAMES.map((city) => (
+                    <option value={city}>{city}</option>
+                  ))}
+                </select>
+              </label>
+              <label class={css.field}>
+                <span>Venue name</span>
+                <input
+                  id='ev-ne-venue'
+                  type='text'
+                  placeholder='Reading Loft'
+                />
+              </label>
+            </div>
+
+            <div class={css.formGrid}>
+              <label class={css.field}>
+                <span>Topic</span>
+                <select id='ev-ne-topic'>
+                  {TOPICS.map((topic) => (
+                    <option value={topic}>{topic}</option>
+                  ))}
+                </select>
+              </label>
+              <label class={css.field}>
+                <span>Capacity (0 = open)</span>
+                <input
+                  id='ev-ne-capacity'
+                  type='number'
+                  min='0'
+                  max='2000'
+                  value='40'
+                />
+              </label>
+              <label class={css.field}>
+                <span>Admission</span>
+                <input
+                  id='ev-ne-price'
+                  type='text'
+                  value='Free'
+                  maxLength={40}
+                />
+              </label>
+            </div>
+
+            <div class={css.field}>
+              <span>Accessibility</span>
+              <div class={css.checkGrid}>
+                {Object.entries(ACCESS_META).map(([key, meta]) => (
+                  <label class={css.checkItem}>
+                    <input
+                      type='checkbox'
+                      name='ev-ne-access'
+                      value={key}
+                      checked={key === 'captions'}
+                    />
+                    <span>{meta.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <label class={css.field}>
+              <span>Description</span>
+              <textarea
+                id='ev-ne-desc'
+                rows={3}
+                maxLength={600}
+                placeholder='What will people learn, build, or share?'
+              />
+            </label>
+          </div>
+          <footer class={css.modalFoot}>
+            <button
+              type='button'
+              class={css.ghostBtn}
+              data-close-modal='ev-event-modal'
+              onclick={browser.closeModal}
+            >
+              Cancel
+            </button>
+            <button
+              type='submit'
+              class={css.primaryBtn}
+              id='ev-ne-submit-btn'
+            >
+              Publish event
+            </button>
+          </footer>
+        </form>
+      </div>
+
+      <div
+        class={css.modalScrim}
+        id='ev-pass-modal'
+        onclick={browser.dismissModal}
+        hidden
+      >
+        <div
+          class={`${css.modal} ${css.narrow}`}
+          role='dialog'
+          aria-modal='true'
+          aria-labelledby='ev-pass-heading'
+        >
+          <header class={css.modalHead}>
+            <h2 id='ev-pass-heading'>Check-in pass</h2>
+            <button
+              type='button'
+              class={`${css.iconBtn} ${css.sm}`}
+              data-close-modal='ev-pass-modal'
+              aria-label='Close'
+              onclick={browser.closeModal}
+            >
+              <Icon name='x' size={15} />
+            </button>
+          </header>
+          <div class={`${css.modalBody} ${css.passBody}`}>
+            <p class={css.passMeta} id='ev-pass-meta' />
+            <div class={css.qrShell} id='ev-qr-shell' />
+            <div class={css.passCodeRow}>
+              <code id='ev-pass-code' />
+              <button
+                type='button'
+                class={`${css.ghostBtn} ${css.sm}`}
+                id='ev-pass-copy-btn'
+                onclick={browser.copyPassCode}
+              >
+                <Icon name='copy' size={13} />
+                <span>Copy</span>
+              </button>
+            </div>
+            <p class={css.fieldHint}>
+              Generated locally in your browser — works offline with
+              no external QR service.
+            </p>
+          </div>
+          <footer class={css.modalFoot}>
+            <button
+              type='button'
+              class={css.ghostBtn}
+              id='ev-pass-dl-btn'
+              onclick={browser.downloadPass}
+            >
+              <Icon name='download-simple' size={14} />
+              <span>Download SVG</span>
+            </button>
+            <button
+              type='button'
+              class={css.primaryBtn}
+              data-close-modal='ev-pass-modal'
+              onclick={browser.closeModal}
+            >
+              Done
+            </button>
+          </footer>
+        </div>
+      </div>
+
+      <div
+        class={css.modalScrim}
+        id='ev-room-modal'
+        onclick={browser.dismissModal}
+        hidden
+      >
+        <div
+          class={css.modal}
+          role='dialog'
+          aria-modal='true'
+          aria-labelledby='ev-room-heading'
+        >
+          <header class={css.modalHead}>
+            <h2 id='ev-room-heading'>Join room</h2>
+            <button
+              type='button'
+              class={`${css.iconBtn} ${css.sm}`}
+              data-close-modal='ev-room-modal'
+              aria-label='Close'
+              onclick={browser.closeModal}
+            >
+              <Icon name='x' size={15} />
+            </button>
+          </header>
+          <div class={css.modalBody}>
+            <div class={css.roomStage} id='ev-room-stage'>
+              <div class={css.roomAvatar} id='ev-room-avatar'>
+                You
+              </div>
+              <p id='ev-room-status'>
+                Mic and camera start off by default.
+              </p>
+            </div>
+            <div class={css.roomControls}>
+              <button
+                type='button'
+                class={css.ctrlBtn}
+                id='ev-room-mic-btn'
+                aria-pressed='false'
+                onclick={browser.toggleRoomMic}
+              >
+                <Icon name='microphone-slash' size={15} />
+                <span>Mic off</span>
+              </button>
+              <button
+                type='button'
+                class={css.ctrlBtn}
+                id='ev-room-cam-btn'
+                aria-pressed='false'
+                onclick={browser.toggleRoomCam}
+              >
+                <Icon name='video-camera-slash' size={15} />
+                <span>Cam off</span>
+              </button>
+              <button
+                type='button'
+                class={`${css.ctrlBtn} ${css.active}`}
+                id='ev-room-audio-btn'
+                aria-pressed='true'
+                onclick={browser.toggleRoomAudio}
+              >
+                <Icon name='speaker-high' size={15} />
+                <span>Audio-only</span>
+              </button>
+              <button
+                type='button'
+                class={`${css.ctrlBtn} ${css.active}`}
+                id='ev-room-cap-btn'
+                aria-pressed='true'
+                onclick={browser.toggleRoomCaptions}
+              >
+                <Icon name='closed-captioning' size={15} />
+                <span>Captions on</span>
+              </button>
+            </div>
+          </div>
+          <footer class={css.modalFoot}>
+            <button
+              type='button'
+              class={css.ghostBtn}
+              data-close-modal='ev-room-modal'
+              onclick={browser.closeModal}
+            >
+              Cancel
+            </button>
+            <button
+              type='button'
+              class={css.primaryBtn}
+              id='ev-room-enter-btn'
+              onclick={browser.enterRoom}
+            >
+              Enter room
+            </button>
+          </footer>
+        </div>
+      </div>
+
+      <div
+        class={css.memberPop}
+        id='ev-member-pop'
+        role='dialog'
+        aria-label='Member card'
+        hidden
+      />
+
+      <div
+        class={css.modalScrim}
+        id='ev-lightbox'
+        onclick={browser.dismissModal}
+        hidden
+      >
+        <div class={css.lightboxInner}>
+          <button
+            type='button'
+            class={`${css.iconBtn} ${css.lbClose}`}
+            data-close-modal='ev-lightbox'
+            aria-label='Close preview'
+            onclick={browser.closeModal}
+          >
+            <Icon name='x' size={18} />
+          </button>
+          <img
+            id='ev-lb-img'
+            src=''
+            alt=''
+            referrerPolicy='no-referrer'
+          />
+          <p id='ev-lb-cap' />
+        </div>
+      </div>
+
+      <div
+        class={css.paletteScrim}
+        id='ev-palette'
+        onclick={browser.dismissModal}
+        hidden
+      >
+        <div
+          class={css.palette}
+          role='dialog'
+          aria-modal='true'
+          aria-label='Search events and commands'
+        >
+          <div class={css.palInputRow}>
+            <Icon name='magnifying-glass' size={16} />
+            <input
+              id='ev-pal-input'
+              type='text'
+              placeholder='Jump to events, cities, views, or timezones…'
+              aria-label='Search events'
+              autoComplete='off'
+              oninput={browser.filterPalette}
+            />
+            <kbd>ESC</kbd>
+          </div>
+          <div
+            class={css.palList}
+            id='ev-pal-list'
+            onclick={browser.handleClick}
+          />
+        </div>
+      </div>
+
+      <div
+        class={css.toast}
+        id='ev-toast'
+        role='status'
+        aria-live='polite'
+        hidden
+      />
+
+      <div hidden aria-hidden='true'>
+        {SPRITE_ICONS.map((name) => (
+          <Icon name={name} size={14} />
+        ))}
+      </div>
+    </>
+  )
+}

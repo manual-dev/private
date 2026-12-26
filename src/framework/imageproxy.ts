@@ -183,11 +183,17 @@ export async function ensureImageproxy(
   }
 
   const arch = process.arch === 'arm64' ? 'arm64' : 'amd64'
-  const { token } = (await (
-    await fetch(
-      `https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGEPROXY_IMAGE}:pull`
+  const tokenRes = await fetch(
+    `https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGEPROXY_IMAGE}:pull`
+  )
+
+  if (!tokenRes.ok) {
+    throw new Error(
+      `Failed to fetch imageproxy registry token (${tokenRes.status})`
     )
-  ).json()) as { token: string }
+  }
+
+  const { token } = (await tokenRes.json()) as { token: string }
   const headers = { Authorization: `Bearer ${token}` }
   const indexRes = await fetch(
     `https://ghcr.io/v2/${IMAGEPROXY_IMAGE}/manifests/${IMAGEPROXY_VERSION}`,
@@ -223,18 +229,32 @@ export async function ensureImageproxy(
     )
   }
 
-  const manifest = (await (
-    await fetch(
-      `https://ghcr.io/v2/${IMAGEPROXY_IMAGE}/manifests/${entry.digest}`,
-      {
-        headers: {
-          ...headers,
-          Accept: 'application/vnd.oci.image.manifest.v1+json'
-        }
+  const manifestRes = await fetch(
+    `https://ghcr.io/v2/${IMAGEPROXY_IMAGE}/manifests/${entry.digest}`,
+    {
+      headers: {
+        ...headers,
+        Accept: 'application/vnd.oci.image.manifest.v1+json'
       }
+    }
+  )
+
+  if (!manifestRes.ok) {
+    throw new Error(
+      `Failed to fetch imageproxy layer manifest (${manifestRes.status})`
     )
-  ).json()) as { layers: { digest: string }[] }
-  const layer = manifest.layers.at(-1)!
+  }
+
+  const manifest = (await manifestRes.json()) as {
+    layers: { digest: string }[]
+  }
+  const layer = manifest.layers.at(-1)
+
+  if (!layer) {
+    throw new Error(
+      `Imageproxy ${IMAGEPROXY_VERSION} manifest contains no layers`
+    )
+  }
   const url = `https://ghcr.io/v2/${IMAGEPROXY_IMAGE}/blobs/${layer.digest}`
   const response = await fetch(url, { headers })
 
