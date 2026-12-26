@@ -28,6 +28,9 @@ export default async () => {
       <p>
         <a href='/database/run'>try a query with a form</a>
       </p>
+      <p>
+        <a href='/rqlite-demo'>open rqlite playground</a>
+      </p>
     </>
   )
 }

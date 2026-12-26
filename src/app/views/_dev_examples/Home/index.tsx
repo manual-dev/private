@@ -27,6 +27,9 @@ export default () => {
       <p>
         <a href='/images-demo'>try screen-aware images</a>
       </p>
+      <p>
+        <a href='/rqlite-demo'>try rqlite playground</a>
+      </p>
       <button onclick={browser.party}>{copy.party}</button>
       {copy.markdown}
       <textarea oninput={browser.renderPreview} />
