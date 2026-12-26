@@ -1,5 +1,12 @@
 import { startCaddy } from './caddy.ts'
+import {
+  BOOT_CHANNEL,
+  createCentrifugoPublisher,
+  publishToCentrifugo,
+  startCentrifugo
+} from './centrifugo.ts'
 import { appConfig } from './config.ts'
+import { setBootId, setPublisher } from './context.ts'
 import { startHttpServer } from './http.ts'
 import { getImageproxyConfig, startImageproxy } from './imageproxy.ts'
 import { readAssetManifest } from './plugins/assets.ts'
@@ -14,6 +21,7 @@ const { port, host } = appConfig
 const staticDir = resolve(rootDir, appConfig.staticDir)
 const publicDir = resolve(rootDir, appConfig.publicDir)
 const uploadsDir = resolve(rootDir, appConfig.uploadsDir)
+const bootId = crypto.randomUUID()
 const manifest = await readAssetManifest(
   resolve(rootDir, 'dist/manifest.json')
 )
@@ -29,10 +37,14 @@ if (!Number.isInteger(port) || port <= 0 || port >= 65_536) {
 let rqlite: Bun.Subprocess | undefined
 let server: ReturnType<typeof startHttpServer> | undefined
 let imageproxy: Awaited<ReturnType<typeof startImageproxy>> | undefined
+let centrifugo: Awaited<ReturnType<typeof startCentrifugo>> | undefined
 let caddy: Bun.Subprocess | undefined
 
 function stopServices(): void {
+  setPublisher(undefined)
+  setBootId(undefined)
   caddy?.kill()
+  centrifugo?.process?.kill()
   imageproxy?.process.kill()
   rqlite?.kill()
 }
@@ -40,6 +52,10 @@ function stopServices(): void {
 try {
   rqlite = await startRqlite(rootDir)
   await runMigrations({ watch: true })
+
+  centrifugo = await startCentrifugo(rootDir, { host })
+  setPublisher(createCentrifugoPublisher(centrifugo))
+  setBootId(bootId)
 
   server = startHttpServer({
     host,
@@ -59,11 +75,18 @@ try {
     PORT: String(port),
     APP_UPSTREAM: `${host}:${server.port}`,
     IMAGEPROXY_UPSTREAM: imageproxy.addr,
+    CENTRIFUGO_UPSTREAM: centrifugo.addr,
     STATIC_DIR: staticDir,
     PUBLIC_DIR: publicDir,
     UPLOADS_DIR: uploadsDir,
     CSP_HEADER_VALUE: csp
   })
+
+  void publishToCentrifugo(centrifugo, BOOT_CHANNEL, { bootId }).catch(
+    (error) => {
+      console.error(error)
+    }
+  )
 } catch (error) {
   stopServices()
   void server?.stop(true)

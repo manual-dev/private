@@ -118,6 +118,24 @@
 		}
 	}
 
+	handle /_ws {
+		route {
+			@ws_cross_site header Sec-Fetch-Site cross-site
+			respond @ws_cross_site "Forbidden" 403
+
+			@ws_missing_origin not header Origin *
+			respond @ws_missing_origin "Forbidden" 403
+
+			@ws_bad_origin expression `!({http.request.header.Origin} == "http://" + {http.request.hostport} || {http.request.header.Origin} == "https://" + {http.request.hostport} || ({http.request.header.X-Forwarded-Host} != "" && ({http.request.header.Origin} == "http://" + {http.request.header.X-Forwarded-Host} || {http.request.header.Origin} == "https://" + {http.request.header.X-Forwarded-Host})))`
+			respond @ws_bad_origin "Forbidden" 403
+
+			rewrite * /connection/websocket
+			reverse_proxy {$CENTRIFUGO_UPSTREAM} {
+				header_up -Origin
+			}
+		}
+	}
+
 	handle {
 		reverse_proxy {$APP_UPSTREAM}
 	}

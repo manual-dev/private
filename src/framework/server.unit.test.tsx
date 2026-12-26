@@ -1,4 +1,5 @@
 import { ensureCaddy } from './caddy.ts'
+import { ensureCentrifugo } from './centrifugo.ts'
 import {
   ensureImageproxy,
   getCachedImageSize,
@@ -9,6 +10,9 @@ import {
   getContext,
   getRefererPath,
   getRequestHost,
+  publish,
+  setBootId,
+  setPublisher,
   subscribe
 } from './context.ts'
 
@@ -307,7 +311,7 @@ test('emits x-subscriptions meta tag when views call subscribe()', async () => {
   const subView: ViewEntry = {
     render: () => {
       subscribe('alpha')
-      subscribe('beta')
+      subscribe('forum/topic/42')
       subscribe('alpha')
 
       return <main>live</main>
@@ -324,9 +328,36 @@ test('emits x-subscriptions meta tag when views call subscribe()', async () => {
   ).text()
 
   expect(withSubs).toContain(
-    '<meta name="x-subscriptions" content="alpha beta">'
+    '<meta name="x-subscriptions" content="alpha forum/topic/42">'
   )
   expect(withoutSubs).not.toContain('name="x-subscriptions"')
+  expect(() => subscribe('has space')).toThrow()
+  expect(() => publish('has space')).toThrow()
+})
+
+test('emits x-boot meta tag when boot ID is configured and delegates publish()', async () => {
+  const published: Array<{ channel: string; data: unknown }> = []
+
+  setBootId('boot-test-123')
+  setPublisher((channel, data) => {
+    published.push({ channel, data })
+  })
+
+  try {
+    const html = await (
+      await routes['/'](new Request('http://localhost/'))
+    ).text()
+
+    expect(html).toContain('<meta name="x-boot" content="boot-test-123">')
+    publish('  chat/thread/9  ')
+    publish('   ')
+    expect(published).toEqual([
+      { channel: 'chat/thread/9', data: undefined }
+    ])
+  } finally {
+    setBootId(undefined)
+    setPublisher(undefined)
+  }
 })
 
 test('overrides default Document title/favicon and hoists Head stylesheets before view CSS', async () => {
@@ -455,15 +486,18 @@ test('delegates response compression to Caddy and varies views on Cookie', async
   expect(response.headers.get('content-type')).toContain('text/html')
 })
 
-test('returns the local pinned Caddy and imageproxy binary paths', async () => {
+test('returns the local pinned Caddy, imageproxy, and Centrifugo binary paths', async () => {
   const rootDir = path.resolve(import.meta.dir, '../..')
   const caddy = await ensureCaddy(rootDir)
   const imageproxy = await ensureImageproxy(rootDir)
+  const centrifugo = await ensureCentrifugo(rootDir)
 
   expect(caddy).toBe(path.resolve(rootDir, 'bin/caddy'))
   expect(existsSync(caddy)).toBe(true)
   expect(imageproxy).toBe(path.resolve(rootDir, 'bin/imageproxy'))
   expect(existsSync(imageproxy)).toBe(true)
+  expect(centrifugo).toBe(path.resolve(rootDir, 'bin/centrifugo'))
+  expect(existsSync(centrifugo)).toBe(true)
 })
 
 test('uses a standalone Caddyfile backed by shared env vars with no fallback ports', async () => {
@@ -476,6 +510,10 @@ test('uses a standalone Caddyfile backed by shared env vars with no fallback por
   expect(caddyfile).toContain(':{$PORT} {')
   expect(caddyfile).toContain('reverse_proxy {$APP_UPSTREAM}')
   expect(caddyfile).toContain('reverse_proxy {$IMAGEPROXY_UPSTREAM}')
+  expect(caddyfile).toContain('handle /_ws {')
+  expect(caddyfile).toContain('rewrite * /connection/websocket')
+  expect(caddyfile).toContain('reverse_proxy {$CENTRIFUGO_UPSTREAM}')
+  expect(caddyfile).not.toContain('/api/publish')
   expect(caddyfile).toContain('(round_dim)')
   expect(caddyfile).toContain('@imageproxy {')
   expect(caddyfile).toContain(

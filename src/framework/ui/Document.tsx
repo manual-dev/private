@@ -10,6 +10,7 @@ export interface DocumentProps {
   headString?: string
   sprite?: string
   subscriptions?: readonly string[]
+  bootId?: string
   title?: string
   favicon?: string
   children: unknown
@@ -27,6 +28,7 @@ export function Document({
   headString,
   sprite,
   subscriptions,
+  bootId,
   title = DEFAULT_TITLE,
   favicon = DEFAULT_FAVICON,
   children
@@ -41,6 +43,12 @@ export function Document({
             name='viewport'
             content='width=device-width, initial-scale=1'
           />
+          {bootId ? (
+            <meta
+              name='x-boot'
+              content={bootId}
+            />
+          ) : null}
           {subscriptions?.length ? (
             <meta
               name='x-subscriptions'

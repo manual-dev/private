@@ -1,11 +1,6 @@
-import {
-  getRequestHost,
-  requests,
-  setServer
-} from './context.ts'
+import { getRequestHost, requests } from './context.ts'
 import { actionHandler } from './handlers/action.ts'
 import { viewHandler } from './handlers/view.tsx'
-import { websocketHandler } from './handlers/websocket.ts'
 import { MAX_REQUEST_BODY_SIZE } from './uploads.ts'
 
 import { constants } from 'node:http2'
@@ -114,21 +109,6 @@ export function createRoutes({
   return table
 }
 
-function upgradeLiveSocket(
-  request: Request,
-  server: Server<undefined>
-): Response | undefined {
-  if (!request.headers.get('origin') || !isAllowedRequest(request)) {
-    return forbidden()
-  }
-
-  return server.upgrade(request)
-    ? undefined
-    : new Response('WebSocket upgrade failed', {
-        status: constants.HTTP_STATUS_BAD_REQUEST
-      })
-}
-
 export function startHttpServer({
   port,
   host = '127.0.0.1'
@@ -137,19 +117,14 @@ export function startHttpServer({
     hostname: host,
     ...(port !== undefined ? { port } : {}),
     maxRequestBodySize: MAX_REQUEST_BODY_SIZE,
-    routes: {
-      ...createRoutes(),
-      '/_ws': upgradeLiveSocket
-    },
+    routes: createRoutes(),
     fetch() {
       return new Response('Not found', {
         status: constants.HTTP_STATUS_NOT_FOUND
       })
-    },
-    websocket: websocketHandler
+    }
   })
 
-  setServer(server)
   process.stdout.write(
     `Bun app is listening on http://${host}:${server.port}\n`
   )

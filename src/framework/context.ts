@@ -2,8 +2,6 @@ import { roundImageSize } from './imageproxy.ts'
 
 import { AsyncLocalStorage } from 'node:async_hooks'
 
-import type { Server } from 'bun'
-
 export interface ScreenSize {
   width: number
   height: number
@@ -20,12 +18,42 @@ export interface RequestContext {
   subscriptions?: Set<string>
 }
 
+export type ChannelPublisher = (channel: string, data?: unknown) => void
+
 export const requests = new AsyncLocalStorage<RequestContext>()
 
-let activeServer: Server<undefined> | undefined
+const whitespacePattern = /\s/
+let activePublisher: ChannelPublisher | undefined
+let activeBootId: string | undefined
 
-export function setServer(server: Server<undefined>): void {
-  activeServer = server
+export function setPublisher(
+  publisher: ChannelPublisher | undefined
+): void {
+  activePublisher = publisher
+}
+
+export function setBootId(bootId: string | undefined): void {
+  activeBootId = bootId
+}
+
+export function getBootId(): string | undefined {
+  return activeBootId
+}
+
+function normalizeChannel(topic: string): string | undefined {
+  const trimmed = topic.trim()
+
+  if (!trimmed) {
+    return undefined
+  }
+
+  if (whitespacePattern.test(trimmed)) {
+    throw new Error(
+      `Invalid channel name (whitespace is not allowed): "${trimmed}"`
+    )
+  }
+
+  return trimmed
 }
 
 const CSRF_COOKIE_NAME = '_dforum_csrf'
@@ -118,23 +146,23 @@ export function getRefererPath(request: Request): string {
 }
 
 export function subscribe(topic: string): void {
-  const trimmed = topic.trim()
+  const normalized = normalizeChannel(topic)
 
-  if (!trimmed) {
+  if (!normalized) {
     return
   }
 
   const context = getContext()
 
-  ;(context.subscriptions ??= new Set()).add(trimmed)
+  ;(context.subscriptions ??= new Set()).add(normalized)
 }
 
-export function publish(topic: string): void {
-  const trimmed = topic.trim()
+export function publish(topic: string, data?: unknown): void {
+  const normalized = normalizeChannel(topic)
 
-  if (!trimmed) {
+  if (!normalized) {
     return
   }
 
-  activeServer?.publish(trimmed, trimmed)
+  activePublisher?.(normalized, data)
 }

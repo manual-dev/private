@@ -1,5 +1,5 @@
 import { appConfig } from '../config.ts'
-import { getContext } from '../context.ts'
+import { getBootId, getContext } from '../context.ts'
 import { rawHtml, renderToString } from '../jsx.ts'
 import { Document } from '../ui/Document.tsx'
 
@@ -173,6 +173,7 @@ export async function viewHandler(
           ? [...context.subscriptions]
           : undefined
       }
+      bootId={getBootId()}
     >
       {rawHtml(body)}
     </Document>
