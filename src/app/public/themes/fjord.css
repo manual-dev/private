@@ -20,9 +20,9 @@
   --accent: #f0a83e;
   --accent-soft: rgba(240, 168, 62, 0.15);
   --accent-ring: rgba(240, 168, 62, 0.42);
-  --btn-bg: linear-gradient(180deg, rgb(243, 185, 101) 0%, #f0a83e 100%);
+  --btn-bg: #f0a83e;
   --btn-fg: #12100c;
-  --btn-rim: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --btn-rim: none;
   --done: #5ec98c;
   --done-soft: rgba(94, 201, 140, 0.14);
   --warn: #f0a84c;

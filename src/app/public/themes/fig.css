@@ -22,7 +22,7 @@
   --accent-ring: rgba(118, 44, 110, 0.36);
   --btn-bg: #762c6e;
   --btn-fg: #ffffff;
-  --btn-rim: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --btn-rim: none;
   --done: #0f7054;
   --done-soft: rgba(15, 112, 84, 0.11);
   --warn: #b45309;

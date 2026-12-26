@@ -82,11 +82,8 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(
-    --btn-bg,
-    linear-gradient(180deg, #efb56a 0%, #dc8f3c 100%)
-  );
-  box-shadow: var(--btn-rim, inset 0 1px 0 rgba(255, 255, 255, 0.34));
+  background: var(--btn-bg, #e59c4c);
+  box-shadow: var(--btn-rim, none);
   transition: transform 180ms cubic-bezier(0.2, 1.08, 0.32, 1);
 }
 

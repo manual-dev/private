@@ -33,12 +33,9 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(
-    --btn-bg,
-    linear-gradient(180deg, #efb56a 0%, #dc8f3c 100%)
-  );
+  background: var(--btn-bg, #e59c4c);
   color: var(--btn-fg, #181008);
-  box-shadow: var(--btn-rim, inset 0 1px 0 rgba(255, 255, 255, 0.34));
+  box-shadow: var(--btn-rim, none);
   display: grid;
   place-items: center;
   transition: transform 160ms
