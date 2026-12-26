@@ -1,0 +1,98 @@
+version: "0.5"
+
+processes:
+  rqlite:
+    command: >
+      ./bin/rqlited -fk -node-id 1
+      -http-addr ${HOST}:${RQLITE_PORT}
+      -raft-addr ${HOST}:${RQLITE_RAFT_PORT}
+      ${RQLITE_DIR}
+    readiness_probe:
+      http_get:
+        host: ${HOST}
+        port: ${RQLITE_PORT}
+        path: /readyz
+      initial_delay_seconds: 1
+      period_seconds: 1
+      timeout_seconds: 2
+      failure_threshold: 30
+    availability:
+      restart: on_failure
+      backoff_seconds: 1
+
+  migrate:
+    command: sh scripts/migrate.sh
+    depends_on:
+      rqlite:
+        condition: process_healthy
+    availability:
+      restart: "no"
+
+  centrifugo:
+    command: ./bin/centrifugo
+    environment:
+      - CENTRIFUGO_HTTP_SERVER_ADDRESS=${HOST}
+      - CENTRIFUGO_HTTP_SERVER_PORT=${CENTRIFUGO_PORT}
+      - CENTRIFUGO_HEALTH_ENABLED=true
+      - CENTRIFUGO_ADMIN_ENABLED=false
+      - CENTRIFUGO_HTTP_API_DISABLED=false
+      - CENTRIFUGO_HTTP_API_KEY=${CENTRIFUGO_API_KEY}
+      - CENTRIFUGO_CLIENT_ALLOW_ANONYMOUS_CONNECT_WITHOUT_TOKEN=true
+      - CENTRIFUGO_CHANNEL_WITHOUT_NAMESPACE_ALLOW_SUBSCRIBE_FOR_CLIENT=true
+      - CENTRIFUGO_CHANNEL_WITHOUT_NAMESPACE_ALLOW_SUBSCRIBE_FOR_ANONYMOUS=true
+    readiness_probe:
+      http_get:
+        host: ${HOST}
+        port: ${CENTRIFUGO_PORT}
+        path: /health
+      initial_delay_seconds: 1
+      period_seconds: 1
+      timeout_seconds: 2
+      failure_threshold: 30
+    availability:
+      restart: on_failure
+      backoff_seconds: 1
+
+  tusd:
+    command: >
+      ./bin/tusd
+      -host ${HOST}
+      -port ${TUSD_PORT}
+      -base-path /tusd/
+      -upload-dir ${UPLOADS_DIR}/tusd
+      -behind-proxy
+      -max-size 104857600
+    availability:
+      restart: on_failure
+      backoff_seconds: 1
+
+  imageproxy:
+    command: >
+      ./bin/imageproxy
+      -addr ${HOST}:${IMAGEPROXY_PORT}
+      -baseURL http://${HOST}:${PORT}/uploads/
+      -allowHosts ${HOST}
+      -contentTypes image/jpeg,image/png,image/webp
+      -followRedirects=false
+      -cache ${UPLOADS_DIR}/cache
+      -timeout 15s
+    availability:
+      restart: on_failure
+      backoff_seconds: 1
+
+  caddy:
+    command: ./bin/caddy run --config Caddyfile --adapter caddyfile
+    availability:
+      restart: on_failure
+      backoff_seconds: 1
+
+  app:
+    command: ${BUN} --watch --check src/framework/start.ts
+    depends_on:
+      migrate:
+        condition: process_completed_successfully
+      centrifugo:
+        condition: process_healthy
+    availability:
+      restart: always
+      backoff_seconds: 1

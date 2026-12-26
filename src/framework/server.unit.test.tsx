@@ -510,6 +510,8 @@ test('uses a standalone Caddyfile backed by shared env vars with no fallback por
   expect(caddyfile).toContain(':{$PORT} {')
   expect(caddyfile).toContain('reverse_proxy {$APP_UPSTREAM}')
   expect(caddyfile).toContain('reverse_proxy {$IMAGEPROXY_UPSTREAM}')
+  expect(caddyfile).toContain('handle /tusd* {')
+  expect(caddyfile).toContain('reverse_proxy {$TUSD_UPSTREAM}')
   expect(caddyfile).toContain('handle /_ws {')
   expect(caddyfile).toContain('rewrite * /connection/websocket')
   expect(caddyfile).toContain('reverse_proxy {$CENTRIFUGO_UPSTREAM}')

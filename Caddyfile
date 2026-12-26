@@ -118,6 +118,22 @@
 		}
 	}
 
+	handle /tusd* {
+		route {
+			@tusd_cross_site header Sec-Fetch-Site cross-site
+			respond @tusd_cross_site "Forbidden" 403
+
+			@tusd_mutate {
+				method POST PATCH DELETE
+				header Origin *
+				expression `!({http.request.header.Origin} == "http://" + {http.request.hostport} || {http.request.header.Origin} == "https://" + {http.request.hostport} || ({http.request.header.X-Forwarded-Host} != "" && ({http.request.header.Origin} == "http://" + {http.request.header.X-Forwarded-Host} || {http.request.header.Origin} == "https://" + {http.request.header.X-Forwarded-Host})))`
+			}
+			respond @tusd_mutate "Forbidden" 403
+
+			reverse_proxy {$TUSD_UPSTREAM}
+		}
+	}
+
 	handle /_ws {
 		route {
 			@ws_cross_site header Sec-Fetch-Site cross-site

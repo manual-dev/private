@@ -6,7 +6,8 @@ const serverPaths = new Set([
   'api',
   'static',
   'public',
-  'uploads'
+  'uploads',
+  'tusd'
 ])
 
 let navPromise: Promise<typeof import('./navigation.ts')> | undefined
