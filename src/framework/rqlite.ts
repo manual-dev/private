@@ -1,0 +1,120 @@
+import { existsSync, mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+export interface RqliteOptions {
+  url?: string
+  dataDir?: string
+}
+
+const trailingSlashPattern = /\/+$/
+const loopbackHosts = new Set(['127.0.0.1', 'localhost', '::1'])
+
+function reservePort(host: string): number {
+  const probe = Bun.serve({
+    hostname: host,
+    port: 0,
+    fetch: () => new Response()
+  })
+  const port = probe.port
+
+  void probe.stop(true)
+
+  if (!port) {
+    throw new Error('Failed to bind internal rqlite raft port')
+  }
+
+  return port
+}
+
+async function isReady(baseUrl: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${baseUrl}/readyz`)
+
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
+export function ensureRqlite(rootDir: string): string {
+  const binary = resolve(rootDir, 'bin/rqlited')
+
+  if (!existsSync(binary)) {
+    const script = resolve(rootDir, 'scripts/get-rqlite.ts')
+    const result = Bun.spawnSync(
+      [process.execPath, '--config=/dev/null', script],
+      {
+        cwd: rootDir,
+        stdout: 'inherit',
+        stderr: 'inherit'
+      }
+    )
+
+    if (!result.success) {
+      throw new Error('Failed to install rqlited binary')
+    }
+  }
+
+  return binary
+}
+
+export async function startRqlite(
+  rootDir: string,
+  {
+    url = Bun.env.RQLITE_URL || 'http://127.0.0.1:4001',
+    dataDir = resolve(rootDir, 'data/rqlite')
+  }: RqliteOptions = {}
+): Promise<Bun.Subprocess | undefined> {
+  const baseUrl = url.replace(trailingSlashPattern, '')
+
+  if (await isReady(baseUrl)) {
+    return undefined
+  }
+
+  const parsed = new URL(baseUrl)
+
+  if (!loopbackHosts.has(parsed.hostname)) {
+    throw new Error(`rqlite is not reachable at ${baseUrl}`)
+  }
+
+  const binary = ensureRqlite(rootDir)
+  const host = parsed.hostname === 'localhost' ? '127.0.0.1' : parsed.hostname
+  const httpPort = parsed.port || '4001'
+  const raftPort = reservePort(host)
+
+  mkdirSync(dataDir, { recursive: true })
+
+  const child = Bun.spawn(
+    [
+      binary,
+      '-fk',
+      '-node-id',
+      '1',
+      '-http-addr',
+      `${host}:${httpPort}`,
+      '-raft-addr',
+      `${host}:${raftPort}`,
+      dataDir
+    ],
+    {
+      cwd: rootDir,
+      stdout: 'inherit',
+      stderr: 'inherit'
+    }
+  )
+
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (await isReady(baseUrl)) {
+      return child
+    }
+
+    if (child.exitCode !== null) {
+      throw new Error(`rqlited exited early with code ${child.exitCode}`)
+    }
+
+    await Bun.sleep(100)
+  }
+
+  child.kill()
+  throw new Error(`Timed out waiting for rqlite at ${baseUrl}`)
+}

@@ -1,14 +1,18 @@
-import { db } from '#database'
+import { sql } from '#database'
 
-export function echo({ data }) {
-  const { version } = db!
-    .query('SELECT sqlite_version() AS version')
-    .get() as {
-    version: string
+export async function echo({ data }) {
+  const [rows, err] = await sql<{ version: string }>`
+    SELECT sqlite_version() AS version
+  `
+
+  if (err) {
+    return Response.json({ error: err.message }, { status: 500 })
   }
+
+  const [row] = rows
 
   return Response.json({
     message: data.message,
-    sqliteVersion: version
+    sqliteVersion: row?.version ?? ''
   })
 }

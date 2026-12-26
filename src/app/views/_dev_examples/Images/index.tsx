@@ -1,5 +1,5 @@
 import { readScreenSize, subscribe } from '#context'
-import { getDb } from '#database'
+import { sql } from '#database'
 import { Form, Head, Icon, Image } from '#ui'
 import {
   RESIZABLE_KEY_PATTERN,
@@ -70,16 +70,18 @@ function measureSrcBytes(
   return getCachedImageSize(cacheDir, baseUrl, key, match[1])
 }
 
-export default () => {
+export default async () => {
   subscribe('uploads')
 
   const screen = readScreenSize()
   const activeValue = screen ? `${screen.width}x${screen.height}` : ''
-  const rows = getDb()
-    .query(
-      'SELECT id, key, filename, size, width, height FROM uploads WHERE width IS NOT NULL AND height IS NOT NULL ORDER BY id DESC'
-    )
-    .all() as UploadRow[]
+  const [result] = await sql<UploadRow>`
+    SELECT id, key, filename, size, width, height
+    FROM uploads
+    WHERE width IS NOT NULL AND height IS NOT NULL
+    ORDER BY id DESC
+  `
+  const rows = result ?? []
   const item = rows.find((row) => RESIZABLE_KEY_PATTERN.test(row.key))
 
   const fixedWidth = 400

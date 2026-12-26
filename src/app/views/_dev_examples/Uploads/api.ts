@@ -1,5 +1,5 @@
 import { publish } from '#context'
-import { getDb } from '#database'
+import { sql, transaction } from '#database'
 import { deleteUpload, upload } from '#uploads'
 
 import path from 'node:path'
@@ -18,30 +18,42 @@ export async function uploadFile({
     return
   }
 
-  const insert = getDb().prepare(
-    `INSERT INTO uploads (key, filename, mime_type, size, width, height)
-     VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT(key) DO NOTHING`
+  const savedFiles = (
+    await Promise.all(
+      files.map(async (file) => ({
+        file,
+        saved: await upload(file)
+      }))
+    )
+  ).filter(
+    (entry): entry is { file: File; saved: NonNullable<typeof entry.saved> } =>
+      entry.saved !== undefined
   )
 
-  await Promise.all(
-    files.map(async (file) => {
-      const saved = await upload(file)
+  if (!savedFiles.length) {
+    return
+  }
 
-      if (!saved) {
-        return
-      }
+  const [, err] = await transaction(async () => {
+    for (const { file, saved } of savedFiles) {
+      await sql`
+        INSERT INTO uploads (key, filename, mime_type, size, width, height)
+        VALUES (
+          ${saved.key},
+          ${path.basename(file.name || 'upload')},
+          ${saved.mimeType},
+          ${saved.size},
+          ${saved.width ?? null},
+          ${saved.height ?? null}
+        )
+        ON CONFLICT(key) DO NOTHING
+      `
+    }
+  })
 
-      insert.run(
-        saved.key,
-        path.basename(file.name || 'upload'),
-        saved.mimeType,
-        saved.size,
-        saved.width ?? null,
-        saved.height ?? null
-      )
-    })
-  )
+  if (err) {
+    return
+  }
 
   publish('uploads')
 }
@@ -57,12 +69,26 @@ export async function removeUpload({
     return
   }
 
-  const deleted = getDb()
-    .query('DELETE FROM uploads WHERE id = ? RETURNING key')
-    .get(id) as { key: string } | undefined
+  const [rows, readErr] = await sql<{ key: string }>`
+    SELECT key FROM uploads WHERE id = ${id}
+  `
 
-  if (deleted) {
-    await deleteUpload(deleted.key)
+  if (readErr) {
+    return
+  }
+
+  const [row] = rows
+
+  if (row) {
+    const [, deleteErr] = await sql`
+      DELETE FROM uploads WHERE id = ${id}
+    `
+
+    if (deleteErr) {
+      return
+    }
+
+    await deleteUpload(row.key)
   }
 
   publish('uploads')

@@ -142,7 +142,7 @@ export async function viewHandler(
       ])
   const stylesheets =
     isAppNav || inlineStyles !== undefined ? [] : view.stylesheets
-  const body = renderToString(view.render())
+  const body = renderToString(await view.render())
   const headString = await inlineThemeStylesheet(context.headString)
   const routeSprite =
     !isAppNav && view.sprite

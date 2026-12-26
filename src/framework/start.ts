@@ -1,9 +1,10 @@
 import { startCaddy } from './caddy.ts'
 import { appConfig } from './config.ts'
-import { closeDatabase, openDatabase } from './database.ts'
 import { startHttpServer } from './http.ts'
 import { getImageproxyConfig, startImageproxy } from './imageproxy.ts'
 import { readAssetManifest } from './plugins/assets.ts'
+import { runMigrations } from './plugins/migrations.ts'
+import { startRqlite } from './rqlite.ts'
 
 import { resolve } from 'node:path'
 
@@ -25,7 +26,8 @@ if (!Number.isInteger(port) || port <= 0 || port >= 65_536) {
   throw new Error(`Invalid PORT value: ${port}`)
 }
 
-openDatabase()
+const rqlite = await startRqlite(rootDir)
+await runMigrations({ watch: true })
 
 const server = startHttpServer({
   host,
@@ -91,8 +93,8 @@ function shutdown(): void {
   tests?.kill()
   caddy.kill()
   imageproxy.process.kill()
+  rqlite?.kill()
   void server.stop(true)
-  closeDatabase()
 }
 
 process.once('SIGINT', shutdown)
@@ -101,4 +103,5 @@ process.once('exit', () => {
   tests?.kill()
   caddy.kill()
   imageproxy.process.kill()
+  rqlite?.kill()
 })

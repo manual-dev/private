@@ -1,15 +1,15 @@
 import { publish } from '#context'
-import { db } from '#database'
+import { sql } from '#database'
 
-export function addRow({ data }) {
-  db!
-    .query(
-      `
+export async function addRow({ data }) {
+  const [, err] = await sql`
     INSERT INTO database_examples (message)
-    VALUES (?)
+    VALUES (${data.message})
   `
-    )
-    .run(data.message)
+
+  if (err) {
+    return
+  }
 
   publish('database')
 }

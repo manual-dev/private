@@ -1,19 +1,22 @@
-import { db } from '#database'
+import { sql } from '#database'
 
 export const route = '/database'
 
-export default () => {
-  const { version } = db!
-    .query('SELECT sqlite_version() AS version')
-    .get() as {
-    version: string
-  }
+export default async () => {
+  const [rows, err] = await sql<{ version: string }>`
+    SELECT sqlite_version() AS version
+  `
+  const [row] = rows ?? []
 
   return (
     <>
       <h1>database</h1>
       <button>outside</button>
-      <p>sqlite version: {version}</p>
+      <p>
+        {err
+          ? `database error: ${err.message}`
+          : `sqlite version: ${row?.version ?? ''}`}
+      </p>
 
       <p>
         <a href='/'>show home</a>

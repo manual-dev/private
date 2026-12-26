@@ -2,7 +2,6 @@ import { actionsPlugin } from './actions.ts'
 import { buildClientAssets, readAssetManifest } from './assets.ts'
 import { cssPlugin } from './css.ts'
 import { eventsPlugin } from './events.ts'
-import { runMigrations } from './migrations.ts'
 import { publicPlugin } from './public.ts'
 import { viewsPlugin } from './views.ts'
 import { setEventManifest } from '../jsx.ts'
@@ -28,10 +27,6 @@ const isServerEntry = Bun.main
 
 for (const plugin of frameworkPlugins) {
   await Bun.plugin(plugin)
-}
-
-if (isServerEntry) {
-  await runMigrations({ watch: true })
 }
 
 const manifestPath = resolve(rootDir, 'dist/manifest.json')

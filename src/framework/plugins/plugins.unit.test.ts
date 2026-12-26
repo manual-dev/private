@@ -4,8 +4,9 @@ import { createCssPlugin } from './css.ts'
 import { buildEventStubs } from './events.ts'
 import { loadMigrations, runMigrations } from './migrations.ts'
 import { buildViewsModule } from './views.ts'
+import * as database from '../database.ts'
+import { startRqlite } from '../rqlite.ts'
 
-import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 import {
   mkdtempSync,
@@ -140,9 +141,43 @@ test('builds virtual:views with static assets, trailing-slash aliases, and dupli
   }
 })
 
-test('runs sequential SQL migrations during preload and rejects gaps', async () => {
+async function withTempRqlite(
+  run: (url: string) => Promise<void>
+): Promise<void> {
+  const probe = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: () => new Response()
+  })
+  const port = probe.port
+
+  void probe.stop(true)
+
+  const url = `http://127.0.0.1:${port}`
+  const dataDir = mkdtempSync(path.join(tmpdir(), 'rqlite-test-'))
+  const rootDir = path.resolve(import.meta.dir, '../../..')
+  const prevUrl = Bun.env.RQLITE_URL
+  const proc = await startRqlite(rootDir, { url, dataDir })
+
+  Bun.env.RQLITE_URL = url
+
+  try {
+    await run(url)
+  } finally {
+    if (prevUrl === undefined) {
+      delete Bun.env.RQLITE_URL
+    } else {
+      Bun.env.RQLITE_URL = prevUrl
+    }
+
+    proc?.kill()
+    await proc?.exited
+    rmSync(dataDir, { recursive: true, force: true })
+  }
+}
+
+test('runs sequential SQL migrations against rqlite and rejects gaps', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'migrations-test-'))
-  const dbFile = path.join(root, 'app.sqlite')
 
   try {
     expect(await loadMigrations(path.join(root, 'missing'))).toEqual(
@@ -151,38 +186,171 @@ test('runs sequential SQL migrations during preload and rejects gaps', async () 
 
     writeFileSync(
       path.join(root, '001-init.sql'),
-      'CREATE TABLE items (id INTEGER PRIMARY KEY);'
+      'CREATE TABLE items (id INTEGER PRIMARY KEY, active INTEGER NOT NULL) STRICT;'
     )
     writeFileSync(
-      path.join(root, '002-users.sql'),
-      'INSERT INTO items (id) VALUES (1);'
+      path.join(root, '002-seed.sql'),
+      'INSERT INTO items (id, active) VALUES (1, 1);'
     )
 
-    await runMigrations({ file: dbFile, migrationsDir: root })
-    await runMigrations({ file: dbFile, migrationsDir: root })
+    await withTempRqlite(async (url) => {
+      await runMigrations({ url, migrationsDir: root })
+      await runMigrations({ url, migrationsDir: root })
 
-    const db = new Database(dbFile, { readonly: true })
+      const [countRows, countErr] = await database.sql<{ count: number }>`
+        SELECT COUNT(*) AS count FROM items
+      `
 
-    try {
-      expect(
-        db.query('SELECT COUNT(*) AS count FROM items').get()
-      ).toEqual({ count: 1 })
-      expect(db.query('PRAGMA user_version').get()).toEqual({
-        user_version: 2
-      })
-    } finally {
-      db.close()
-    }
+      expect(countErr).toBeNull()
+      expect(countRows).toEqual([{ count: 1 }])
 
-    writeFileSync(path.join(root, '004-gap.sql'), 'SELECT 4;')
+      const [versionRows, versionErr] = await database.sql<{
+        user_version: number
+      }>`PRAGMA user_version`
 
-    await expect(
-      runMigrations({ file: dbFile, migrationsDir: root })
-    ).rejects.toThrow(
-      'Expected migration 003-*.sql, found 004-gap.sql.'
-    )
+      expect(versionErr).toBeNull()
+      expect(versionRows).toEqual([{ user_version: 2 }])
+
+      writeFileSync(
+        path.join(root, '003-broken.sql'),
+        'INVALID SQL STATEMENT;'
+      )
+
+      await expect(
+        runMigrations({ url, migrationsDir: root })
+      ).rejects.toThrow('Migration 003-broken.sql failed')
+
+      rmSync(path.join(root, '003-broken.sql'))
+      writeFileSync(path.join(root, '004-gap.sql'), 'SELECT 4;')
+
+      await expect(
+        runMigrations({ url, migrationsDir: root })
+      ).rejects.toThrow(
+        'Expected migration 003-*.sql, found 004-gap.sql.'
+      )
+    })
   } finally {
     rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('exports only sql and transaction and handles params, foreign keys, errors, and rollbacks', async () => {
+  expect(Object.keys(database).sort()).toEqual(['sql', 'transaction'])
+
+  await withTempRqlite(async () => {
+    const { sql, transaction } = database
+
+    const [, schemaErr] = await transaction(async () => {
+      await sql`
+        CREATE TABLE parents (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL,
+          active INTEGER NOT NULL
+        ) STRICT
+      `
+      await sql`
+        CREATE TABLE children (
+          id INTEGER PRIMARY KEY,
+          parent_id INTEGER NOT NULL REFERENCES parents(id)
+        ) STRICT
+      `
+    })
+
+    expect(schemaErr).toBeNull()
+
+    const [inserted, insertErr] = await sql`
+      INSERT INTO parents (id, name, active)
+      VALUES (${1}, ${'alpha'}, ${true})
+    `
+
+    expect(insertErr).toBeNull()
+    expect(inserted).toEqual([])
+
+    const [rows, readErr] = await sql<{
+      id: number
+      name: string
+      active: number
+    }>`
+      SELECT id, name, active FROM parents WHERE active = ${true}
+    `
+
+    expect(readErr).toBeNull()
+    expect(rows).toEqual([{ id: 1, name: 'alpha', active: 1 }])
+
+    const [missing, missingErr] = await sql`
+      SELECT id FROM parents WHERE active = ${false}
+    `
+
+    expect(missingErr).toBeNull()
+    expect(missing).toEqual([])
+
+    const [fkData, fkErr] = await sql`
+      INSERT INTO children (parent_id) VALUES (${999})
+    `
+
+    expect(fkData).toBeNull()
+    expect(fkErr?.message).toContain('FOREIGN KEY')
+
+    const [txFail, txFailErr] = await transaction(async () => {
+      const [buffered, bufErr] = await sql`
+        INSERT INTO parents (id, name, active)
+        VALUES (${2}, ${'rolled-back'}, ${false})
+      `
+
+      expect(bufErr).toBeNull()
+      expect(buffered).toEqual([])
+
+      await sql`INSERT INTO children (parent_id) VALUES (${999})`
+    })
+
+    expect(txFail).toBeNull()
+    expect(txFailErr?.message).toContain('FOREIGN KEY')
+
+    const [throwData, throwErr] = await transaction(async () => {
+      await sql`
+        INSERT INTO parents (id, name, active)
+        VALUES (${3}, ${'thrown'}, ${true})
+      `
+      throw new Error('boom')
+    })
+
+    expect(throwData).toBeNull()
+    expect(throwErr?.message).toBe('boom')
+
+    const [after, afterErr] = await sql<{ id: number }>`
+      SELECT id FROM parents ORDER BY id
+    `
+
+    expect(afterErr).toBeNull()
+    expect(after).toEqual([{ id: 1 }])
+
+    const [txOk, txOkErr] = await transaction(async () => {
+      await sql`
+        INSERT INTO parents (id, name, active)
+        VALUES (${2}, ${'beta'}, ${false})
+      `
+      await sql`SELECT id FROM parents ORDER BY id`
+    })
+
+    expect(txOkErr).toBeNull()
+    expect(txOk).toEqual([[], [{ id: 1 }, { id: 2 }]])
+  })
+
+  const prevUrl = Bun.env.RQLITE_URL
+
+  Bun.env.RQLITE_URL = 'http://127.0.0.1:1'
+
+  try {
+    const [data, err] = await database.sql`SELECT 1`
+
+    expect(data).toBeNull()
+    expect(err).toBeInstanceOf(Error)
+  } finally {
+    if (prevUrl === undefined) {
+      delete Bun.env.RQLITE_URL
+    } else {
+      Bun.env.RQLITE_URL = prevUrl
+    }
   }
 })
 

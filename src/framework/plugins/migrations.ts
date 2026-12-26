@@ -1,7 +1,5 @@
 import { scanFiles } from './shared.ts'
 
-import { Database } from 'bun:sqlite'
-import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 
 export interface Migration {
@@ -10,16 +8,35 @@ export interface Migration {
 }
 
 export interface RunMigrationsOptions {
-  file?: string
+  url?: string
   migrationsDir?: string
   watch?: boolean
 }
 
-const defaultDbFile = path.resolve('data/app.sqlite')
+interface RqliteErrorV2 {
+  message?: string
+}
+
+interface RqliteQueryResult {
+  values?: unknown[][]
+  error?: string
+  error_v2?: RqliteErrorV2
+}
+
+interface RqliteExecuteResult {
+  error?: string
+  error_v2?: RqliteErrorV2
+}
+
+const trailingSlashPattern = /\/+$/
 const defaultMigrationsDir = path.resolve(
   import.meta.dir,
   '../../app/migrations'
 )
+
+function normalizeUrl(url: string): string {
+  return url.replace(trailingSlashPattern, '')
+}
 
 export async function loadMigrations(
   migrationsDir: string
@@ -45,8 +62,37 @@ export async function loadMigrations(
   )
 }
 
+async function readUserVersion(baseUrl: string): Promise<number> {
+  const response = await fetch(
+    `${baseUrl}/db/query?q=PRAGMA+user_version`
+  )
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to read PRAGMA user_version (HTTP ${response.status})`
+    )
+  }
+
+  const body = (await response.json()) as {
+    results?: RqliteQueryResult[]
+    error?: string
+    error_v2?: RqliteErrorV2
+  }
+  const errorMessage =
+    body.error_v2?.message ||
+    body.error ||
+    body.results?.[0]?.error_v2?.message ||
+    body.results?.[0]?.error
+
+  if (errorMessage) {
+    throw new Error(`Failed to read PRAGMA user_version: ${errorMessage}`)
+  }
+
+  return Number(body.results?.[0]?.values?.[0]?.[0] ?? 0)
+}
+
 export async function runMigrations({
-  file = defaultDbFile,
+  url = Bun.env.RQLITE_URL || 'http://127.0.0.1:4001',
   migrationsDir = defaultMigrationsDir,
   watch = false
 }: RunMigrationsOptions = {}): Promise<void> {
@@ -61,49 +107,59 @@ export async function runMigrations({
     }
   }
 
-  if (file !== ':memory:') {
-    mkdirSync(path.dirname(file), { recursive: true })
+  const baseUrl = normalizeUrl(url)
+  const version = await readUserVersion(baseUrl)
+
+  if (version > migrations.length) {
+    throw new Error(
+      `Database version ${version} is ahead of the available migrations.`
+    )
   }
 
-  const database = new Database(file, { create: true })
+  const pending = migrations.slice(version)
 
-  try {
-    database.run('PRAGMA journal_mode = WAL')
-    database.run('PRAGMA foreign_keys = ON')
+  if (!pending.length) {
+    return
+  }
 
-    const row = database.query('PRAGMA user_version').get() as {
-      user_version: number
+  const statements = [
+    ...pending.map((migration) => migration.sql),
+    `PRAGMA user_version = ${migrations.length}`
+  ]
+  const response = await fetch(`${baseUrl}/db/execute?transaction`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(statements)
+  })
+
+  if (!response.ok) {
+    throw new Error(`Migrations request failed (HTTP ${response.status})`)
+  }
+
+  const body = (await response.json()) as {
+    results?: RqliteExecuteResult[]
+    error?: string
+    error_v2?: RqliteErrorV2
+  }
+  const topError = body.error_v2?.message || body.error
+
+  if (topError) {
+    throw new Error(`Migrations failed: ${topError}`)
+  }
+
+  for (const [index, entry] of (body.results ?? []).entries()) {
+    const errorMessage = entry.error_v2?.message || entry.error
+
+    if (!errorMessage) {
+      continue
     }
-    const version = Number(row.user_version)
 
-    if (version > migrations.length) {
-      throw new Error(
-        `Database version ${version} is ahead of the available migrations.`
-      )
-    }
+    const migration = pending[index]
 
-    const pending = migrations.slice(version)
-
-    if (!pending.length) {
-      return
-    }
-
-    const apply = database.transaction(() => {
-      for (const migration of pending) {
-        try {
-          database.run(migration.sql)
-        } catch (cause) {
-          throw new Error(`Migration ${migration.file} failed`, {
-            cause
-          })
-        }
-      }
-
-      database.run(`PRAGMA user_version = ${migrations.length}`)
-    })
-
-    apply.immediate()
-  } finally {
-    database.close()
+    throw new Error(
+      migration
+        ? `Migration ${migration.file} failed: ${errorMessage}`
+        : `Failed to update PRAGMA user_version: ${errorMessage}`
+    )
   }
 }

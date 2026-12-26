@@ -1,5 +1,5 @@
 import { subscribe } from '#context'
-import { getDb } from '#database'
+import { sql } from '#database'
 import { Form, Head, Icon, Image } from '#ui'
 import {
   RESIZABLE_KEY_PATTERN,
@@ -33,13 +33,14 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
-export default () => {
+export default async () => {
   subscribe('uploads')
-  const items = getDb()
-    .query(
-      'SELECT id, key, filename, size, width, height FROM uploads ORDER BY id DESC'
-    )
-    .all() as UploadRow[]
+  const [rows] = await sql<UploadRow>`
+    SELECT id, key, filename, size, width, height
+    FROM uploads
+    ORDER BY id DESC
+  `
+  const items = rows ?? []
 
   return (
     <section class={css.root}>

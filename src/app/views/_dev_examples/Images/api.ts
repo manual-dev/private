@@ -1,5 +1,5 @@
 import { publish } from '#context'
-import { getDb } from '#database'
+import { sql } from '#database'
 import { upload } from '#uploads'
 
 import path from 'node:path'
@@ -19,20 +19,22 @@ export async function seedSample(): Promise<void> {
     return
   }
 
-  getDb()
-    .query(
-      `INSERT INTO uploads (key, filename, mime_type, size, width, height)
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT(key) DO NOTHING`
+  const [, err] = await sql`
+    INSERT INTO uploads (key, filename, mime_type, size, width, height)
+    VALUES (
+      ${saved.key},
+      ${SAMPLE_NAME},
+      ${saved.mimeType},
+      ${saved.size},
+      ${saved.width ?? null},
+      ${saved.height ?? null}
     )
-    .run(
-      saved.key,
-      SAMPLE_NAME,
-      saved.mimeType,
-      saved.size,
-      saved.width ?? null,
-      saved.height ?? null
-    )
+    ON CONFLICT(key) DO NOTHING
+  `
+
+  if (err) {
+    return
+  }
 
   publish('uploads')
 }

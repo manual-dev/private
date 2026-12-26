@@ -1,18 +1,18 @@
-import { db } from '#database'
+import { sql } from '#database'
 
 export const route = '/database/rows'
 
-export default () => {
-  const rows = db!
-    .query(
-      `
+export default async () => {
+  const [rows, err] = await sql<{
+    name: string
+    type: string
+    ncol: number
+  }>`
     SELECT name, type, ncol
     FROM pragma_table_list
-    WHERE schema = 'main'
+    WHERE schema = ${'main'}
     ORDER BY name
   `
-    )
-    .all() as { name: string; type: string; ncol: number }[]
 
   return (
     <>
@@ -20,25 +20,29 @@ export default () => {
         <a href='/database'>← database</a>
       </p>
       <h1>database rows</h1>
-      <p>table names and column counts from sqlite.</p>
-      <table>
-        <thead>
-          <tr>
-            <th>name</th>
-            <th>type</th>
-            <th>columns</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.name}>
-              <td>{row.name}</td>
-              <td>{row.type}</td>
-              <td>{row.ncol}</td>
+      <p>table names and column counts from rqlite.</p>
+      {err ? (
+        <p>database error: {err.message}</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>name</th>
+              <th>type</th>
+              <th>columns</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.name}>
+                <td>{row.name}</td>
+                <td>{row.type}</td>
+                <td>{row.ncol}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </>
   )
 }
