@@ -25,19 +25,22 @@ export interface RailProps {
 }
 
 export function Rail({
-  activeApp = 'home',
+  activeApp,
   badges = {},
   user = DEFAULT_USER
 }: RailProps) {
+  const pathname = new URL(getContext().request.url).pathname
+  const cleanPath = pathname.replace(/\/+$/, '') || '/'
+  const resolvedActive = activeApp ?? resolveActiveApp(cleanPath)
   const isThemesActive =
-    new URL(getContext().request.url).pathname === '/themes'
+    cleanPath === '/themes' || cleanPath.startsWith('/themes/')
 
   return (
     <>
       <aside
         class={css.root}
         id='rail'
-        data-active-app={activeApp}
+        data-active-app={resolvedActive}
         aria-label='Applications'
       >
         <a
@@ -46,8 +49,8 @@ export function Rail({
           data-app-link='home'
           data-rail-label='Home'
           data-rail-key='Alt+0'
-          data-active={activeApp === 'home' ? 'true' : undefined}
-          aria-current={activeApp === 'home' ? 'page' : undefined}
+          data-active={resolvedActive === 'home' ? 'true' : undefined}
+          aria-current={resolvedActive === 'home' ? 'page' : undefined}
           aria-label='Home'
           onpointerover={tooltipBrowser.showTooltip}
           onpointerout={tooltipBrowser.hideTooltip}
@@ -78,7 +81,7 @@ export function Rail({
                   />
                 ) : null}
                 {items.map((item) => {
-                  const isActive = activeApp === item.id
+                  const isActive = resolvedActive === item.id
 
                   return (
                     <a

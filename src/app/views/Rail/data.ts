@@ -113,7 +113,7 @@ export const APP_ICONS: Record<NavItem['id'], string> = {
 
 const trailingSlashes = /\/+$/
 
-export function resolveActiveApp(pathname: string): AppId {
+export function resolveActiveApp(pathname: string): AppId | undefined {
   const clean = pathname.replace(trailingSlashes, '') || '/'
 
   if (clean === '/') {
@@ -124,5 +124,5 @@ export function resolveActiveApp(pathname: string): AppId {
     (item) => clean === item.href || clean.startsWith(`${item.href}/`)
   )
 
-  return hit ? hit.id : 'home'
+  return hit?.id
 }

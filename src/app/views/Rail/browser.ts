@@ -22,6 +22,10 @@ function resolveActive(pathname: string): string {
     return 'home'
   }
 
+  if (clean === '/themes' || clean.startsWith('/themes/')) {
+    return 'themes'
+  }
+
   if (clean === '/marketplace' || clean.startsWith('/marketplace/')) {
     return 'store'
   }
@@ -36,7 +40,7 @@ function resolveActive(pathname: string): string {
     }
   }
 
-  return 'home'
+  return ''
 }
 
 function navigateTo(href: string): void {
@@ -80,11 +84,17 @@ export function syncRailActive(pathname = location.pathname): void {
 
   const active = resolveActive(pathname)
 
-  rail.dataset.activeApp = active
+  if (active && active !== 'themes') {
+    rail.dataset.activeApp = active
+  } else {
+    delete rail.dataset.activeApp
+  }
+
   for (const el of rail.querySelectorAll<HTMLAnchorElement>(
-    '[data-app-link]'
+    '[data-app-link], a[href="/themes"]'
   )) {
-    const match = el.dataset.appLink === active
+    const key = el.dataset.appLink ?? 'themes'
+    const match = key === active
 
     if (match) {
       el.dataset.active = 'true'
