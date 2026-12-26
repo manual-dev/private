@@ -1,5 +1,9 @@
 import { ensureCaddy } from './caddy.ts'
-import { ensureImageproxy } from './imageproxy.ts'
+import {
+  ensureImageproxy,
+  purgeImageproxyCache,
+  roundImageSize
+} from './imageproxy.ts'
 import {
   getContext,
   getRefererPath,
@@ -471,8 +475,10 @@ test('uses a standalone Caddyfile backed by shared env vars with no fallback por
   expect(caddyfile).toContain(':{$PORT} {')
   expect(caddyfile).toContain('reverse_proxy {$APP_UPSTREAM}')
   expect(caddyfile).toContain('reverse_proxy {$IMAGEPROXY_UPSTREAM}')
+  expect(caddyfile).toContain('(round_dim)')
+  expect(caddyfile).toContain('@imageproxy {')
   expect(caddyfile).toContain(
-    '@imageproxy path_regexp imageproxy ^/(128|256|480|768|1280|1920)x,q80,jpeg/'
+    'rewrite * /{img_w}x{img_h}{img_fit},jpeg,q{img_q}/{re.imageproxy.4}'
   )
   expect(caddyfile).not.toContain('rewrite * /{re.upload_var')
   expect(caddyfile).toContain('root * "{$STATIC_DIR}"')
@@ -480,4 +486,51 @@ test('uses a standalone Caddyfile backed by shared env vars with no fallback por
   expect(caddyfile).toContain('root * "{$UPLOADS_DIR}"')
   expect(caddyfile).not.toContain('3001')
   expect(caddyfile).not.toContain(':3000')
+})
+
+test('rounds dynamic image sizes to nearest 100 and purges cached imageproxy variants', () => {
+  expect(roundImageSize(0)).toBe(0)
+  expect(roundImageSize(-50)).toBe(0)
+  expect(roundImageSize(Number.NaN)).toBe(0)
+  expect(roundImageSize(1)).toBe(100)
+  expect(roundImageSize(149)).toBe(100)
+  expect(roundImageSize(150)).toBe(200)
+  expect(roundImageSize(430)).toBe(400)
+  expect(roundImageSize(1950)).toBe(2000)
+  expect(roundImageSize(3500)).toBe(2000)
+
+  const rootDir = path.resolve(import.meta.dir, '../..')
+  const cacheDir = path.join(rootDir, 'data', '__imageproxy_purge_test')
+  const baseUrl = 'http://127.0.0.1:3000/uploads/'
+  const key = `${'a'.repeat(64)}.jpg`
+  const otherKey = `${'b'.repeat(64)}.jpg`
+  const writeEntry = (cacheKey: string): string => {
+    const hash = new Bun.CryptoHasher('md5').update(cacheKey).digest('hex')
+    const filePath = path.join(
+      cacheDir,
+      hash.slice(0, 2),
+      hash.slice(2, 4),
+      hash
+    )
+
+    mkdirSync(path.dirname(filePath), { recursive: true })
+    writeFileSync(filePath, cacheKey)
+
+    return filePath
+  }
+
+  try {
+    const original = writeEntry(`${baseUrl}${key}`)
+    const resized = writeEntry(`${baseUrl}${key}#400x0,jpeg,q80`)
+    const fitted = writeEntry(`${baseUrl}${key}#400x300,fit,jpeg,q60`)
+    const unrelated = writeEntry(`${baseUrl}${otherKey}#400x0,jpeg,q80`)
+
+    expect(purgeImageproxyCache(cacheDir, baseUrl, key)).toBe(3)
+    expect(existsSync(original)).toBe(false)
+    expect(existsSync(resized)).toBe(false)
+    expect(existsSync(fitted)).toBe(false)
+    expect(existsSync(unrelated)).toBe(true)
+  } finally {
+    rmSync(cacheDir, { recursive: true, force: true })
+  }
 })

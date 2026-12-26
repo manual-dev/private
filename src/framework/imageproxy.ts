@@ -1,5 +1,18 @@
-import { existsSync, mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { appConfig } from './config.ts'
+
+import { existsSync, mkdirSync, rmSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+
+export const IMAGE_SIZE_STEP = 100
+export const IMAGE_MAX_SIZE = 2000
+export const IMAGE_QUALITY_LEVELS = [20, 40, 60, 80, 100] as const
+export const IMAGE_DEFAULT_QUALITY = 80
+
+const IMAGE_DIMENSIONS = Array.from(
+  { length: IMAGE_MAX_SIZE / IMAGE_SIZE_STEP + 1 },
+  (_, index) => index * IMAGE_SIZE_STEP
+)
+const IMAGE_FIT_MODES = ['', ',fit'] as const
 
 export interface ImageproxyOptions {
   host: string
@@ -10,6 +23,87 @@ export interface ImageproxyOptions {
 export interface ImageproxyHandle {
   addr: string
   process: Bun.Subprocess
+}
+
+function md5(value: string): string {
+  return new Bun.CryptoHasher('md5').update(value).digest('hex')
+}
+
+function cacheEntryPath(hash: string): string {
+  return `${hash.slice(0, 2)}/${hash.slice(2, 4)}/${hash}`
+}
+
+export function roundImageSize(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) {
+    return 0
+  }
+
+  return Math.min(
+    IMAGE_MAX_SIZE,
+    Math.max(
+      IMAGE_SIZE_STEP,
+      Math.round(value / IMAGE_SIZE_STEP) * IMAGE_SIZE_STEP
+    )
+  )
+}
+
+export function getImageproxyConfig(
+  uploadsDir = resolve(appConfig.uploadsDir)
+): ImageproxyOptions {
+  const { host, port } = appConfig
+  const loopbackHost =
+    host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host
+
+  return {
+    host: loopbackHost,
+    cacheDir: resolve(uploadsDir, 'cache'),
+    baseUrl: `http://${loopbackHost}:${port}/uploads/`
+  }
+}
+
+export function purgeImageproxyCache(
+  cacheDir: string,
+  baseUrl: string,
+  key: string
+): number {
+  if (!existsSync(cacheDir)) {
+    return 0
+  }
+
+  const existing = new Set(new Bun.Glob('*/*/*').scanSync(cacheDir))
+
+  if (!existing.size) {
+    return 0
+  }
+
+  const sourceUrl = `${baseUrl}${key}`
+  const deleteIfCached = (cacheKey: string): number => {
+    const rel = cacheEntryPath(md5(cacheKey))
+
+    if (!existing.has(rel)) {
+      return 0
+    }
+
+    rmSync(join(cacheDir, rel), { force: true })
+
+    return 1
+  }
+
+  let removed = deleteIfCached(sourceUrl)
+
+  for (const width of IMAGE_DIMENSIONS) {
+    for (const height of IMAGE_DIMENSIONS) {
+      for (const fit of IMAGE_FIT_MODES) {
+        for (const quality of IMAGE_QUALITY_LEVELS) {
+          removed += deleteIfCached(
+            `${sourceUrl}#${width}x${height}${fit},jpeg,q${quality}`
+          )
+        }
+      }
+    }
+  }
+
+  return removed
 }
 
 function reservePort(host: string): number {

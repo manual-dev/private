@@ -1,4 +1,10 @@
 import { appConfig } from './config.ts'
+import {
+  getImageproxyConfig,
+  IMAGE_DEFAULT_QUALITY,
+  purgeImageproxyCache,
+  roundImageSize
+} from './imageproxy.ts'
 
 import { mkdirSync, renameSync, rmSync } from 'node:fs'
 import path from 'node:path'
@@ -6,7 +12,7 @@ import path from 'node:path'
 export const UPLOADS_DIR = path.resolve(appConfig.uploadsDir)
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 export const MAX_REQUEST_BODY_SIZE = MAX_UPLOAD_BYTES * 10 + 65_536
-export const UPLOAD_WIDTHS = [128, 256, 480, 768, 1280, 1920] as const
+export const UPLOAD_WIDTHS = [100, 200, 400, 800, 1200, 1600, 2000] as const
 export const RESIZABLE_KEY_PATTERN = /^[a-f0-9]{64}\.(?:jpg|png|webp)$/
 
 const MAX_INPUT_PIXELS = 40_000_000
@@ -94,7 +100,7 @@ async function writeFileAtomic(
 export function uploadUrl(key: string, width?: number): string {
   return width === undefined
     ? `/uploads/${key}`
-    : `/${width}x,q80,jpeg/${key}`
+    : `/${roundImageSize(width)}x0,jpeg,q${IMAGE_DEFAULT_QUALITY}/${key}`
 }
 
 export function uploadWidths(sourceWidth: number): number[] {
@@ -139,16 +145,21 @@ export async function deleteUpload(key: string): Promise<boolean> {
   }
 
   const target = originalPath(key)
+  const { cacheDir, baseUrl } = getImageproxyConfig(UPLOADS_DIR)
+  let deleted = false
 
   try {
     await Bun.file(target).delete()
-
-    return true
+    deleted = true
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return false
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error
     }
-
-    throw error
   }
+
+  const purged = RESIZABLE_KEY_PATTERN.test(key)
+    ? purgeImageproxyCache(cacheDir, baseUrl, key)
+    : 0
+
+  return deleted || purged > 0
 }

@@ -309,8 +309,8 @@ test('renders responsive srcset for Image upload keys and plain img for static s
     />
   )
 
-  expect(uploaded).toContain(`/128x,q80,jpeg/${key} 128w`)
-  expect(uploaded).toContain(`/480x,q80,jpeg/${key} 480w`)
+  expect(uploaded).toContain(`/100x0,jpeg,q80/${key} 100w`)
+  expect(uploaded).toContain(`/400x0,jpeg,q80/${key} 400w`)
   expect(uploaded).toContain('sizes="50vw"')
   expect(uploaded).toContain('loading="lazy"')
   expect(staticImg).toBe(

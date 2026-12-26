@@ -2,7 +2,7 @@ import { startCaddy } from './caddy.ts'
 import { appConfig } from './config.ts'
 import { closeDatabase, openDatabase } from './database.ts'
 import { startHttpServer } from './http.ts'
-import { startImageproxy } from './imageproxy.ts'
+import { getImageproxyConfig, startImageproxy } from './imageproxy.ts'
 import { readAssetManifest } from './plugins/assets.ts'
 
 import { resolve } from 'node:path'
@@ -36,13 +36,10 @@ if (!server.port) {
   throw new Error('Failed to bind internal HTTP server port')
 }
 
-const loopbackHost =
-  host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host
-const imageproxy = startImageproxy(rootDir, {
-  host: loopbackHost,
-  cacheDir: resolve(uploadsDir, 'cache'),
-  baseUrl: `http://${loopbackHost}:${port}/uploads/`
-})
+const imageproxy = startImageproxy(
+  rootDir,
+  getImageproxyConfig(uploadsDir)
+)
 
 const caddy = startCaddy(rootDir, {
   PORT: String(port),
