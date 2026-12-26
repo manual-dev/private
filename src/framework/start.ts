@@ -38,12 +38,12 @@ if (!server.port) {
   throw new Error('Failed to bind internal HTTP server port')
 }
 
-const imageproxy = startImageproxy(
+const imageproxy = await startImageproxy(
   rootDir,
   getImageproxyConfig(uploadsDir)
 )
 
-const caddy = startCaddy(rootDir, {
+const caddy = await startCaddy(rootDir, {
   PORT: String(port),
   APP_UPSTREAM: `${host}:${server.port}`,
   IMAGEPROXY_UPSTREAM: imageproxy.addr,

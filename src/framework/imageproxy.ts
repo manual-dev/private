@@ -1,6 +1,7 @@
 import { appConfig } from './config.ts'
 
 import {
+  chmodSync,
   closeSync,
   existsSync,
   mkdirSync,
@@ -10,6 +11,13 @@ import {
   statSync
 } from 'node:fs'
 import { join, resolve } from 'node:path'
+
+const IMAGEPROXY_IMAGE = 'willnorris/imageproxy'
+const IMAGEPROXY_DIGESTS: Record<string, string> = {
+  x64: '15bbed9ae800aba7f94cc5232492737cd1a4818ceb8906fa93b9bd694437b116',
+  arm64:
+    '63160b44d379b42fda5d29c69124a5a3a517b75146c985744b3b4bbfae165d82'
+}
 
 export const IMAGE_SIZE_STEP = 100
 export const IMAGE_MAX_SIZE = 2000
@@ -168,33 +176,88 @@ function reservePort(host: string): number {
   return port
 }
 
-export function ensureImageproxy(rootDir: string): string {
-  const binary = resolve(rootDir, 'bin/imageproxy')
+export async function ensureImageproxy(
+  rootDir: string
+): Promise<string> {
+  const binDir = resolve(rootDir, 'bin')
+  const binary = resolve(binDir, 'imageproxy')
 
-  if (!existsSync(binary)) {
-    const script = resolve(rootDir, 'scripts/get-imageproxy.ts')
-    const result = Bun.spawnSync(
-      [process.execPath, '--config=/dev/null', script],
-      {
-        cwd: rootDir,
-        stdout: 'inherit',
-        stderr: 'inherit'
-      }
-    )
-
-    if (!result.success) {
-      throw new Error('Failed to install imageproxy binary')
-    }
+  if (existsSync(binary)) {
+    return binary
   }
+
+  const expected = IMAGEPROXY_DIGESTS[process.arch]
+
+  if (!expected) {
+    throw new Error(`Unsupported architecture: ${process.arch}`)
+  }
+
+  const tokenRes = await fetch(
+    `https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGEPROXY_IMAGE}:pull`
+  )
+
+  if (!tokenRes.ok) {
+    throw new Error(
+      `Failed to acquire GHCR token for ${IMAGEPROXY_IMAGE} (${tokenRes.status})`
+    )
+  }
+
+  const { token } = (await tokenRes.json()) as { token?: string }
+
+  if (!token) {
+    throw new Error(`Missing GHCR pull token for ${IMAGEPROXY_IMAGE}`)
+  }
+
+  const url = `https://ghcr.io/v2/${IMAGEPROXY_IMAGE}/blobs/sha256:${expected}`
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` }
+  })
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to download imageproxy (${response.status}): ${url}`
+    )
+  }
+
+  const bytes = new Uint8Array(await response.arrayBuffer())
+  const actual = new Bun.CryptoHasher('sha256')
+    .update(bytes)
+    .digest('hex')
+
+  if (actual !== expected) {
+    throw new Error(
+      `imageproxy checksum mismatch for sha256:${expected}`
+    )
+  }
+
+  mkdirSync(binDir, { recursive: true })
+  const result = Bun.spawnSync(
+    [
+      'tar',
+      '-xzf',
+      '-',
+      '-C',
+      binDir,
+      '--strip-components=1',
+      'app/imageproxy'
+    ],
+    { stdin: bytes }
+  )
+
+  if (!result.success) {
+    throw new Error('Failed to extract imageproxy binary')
+  }
+
+  chmodSync(binary, 0o755)
 
   return binary
 }
 
-export function startImageproxy(
+export async function startImageproxy(
   rootDir: string,
   { host, cacheDir, baseUrl }: ImageproxyOptions
-): ImageproxyHandle {
-  const binary = ensureImageproxy(rootDir)
+): Promise<ImageproxyHandle> {
+  const binary = await ensureImageproxy(rootDir)
   const port = reservePort(host)
   const addr = `${host}:${port}`
   const allowHost = new URL(baseUrl).hostname

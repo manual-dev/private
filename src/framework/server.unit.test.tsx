@@ -455,10 +455,10 @@ test('delegates response compression to Caddy and varies views on Cookie', async
   expect(response.headers.get('content-type')).toContain('text/html')
 })
 
-test('returns the local pinned Caddy and imageproxy binary paths', () => {
+test('returns the local pinned Caddy and imageproxy binary paths', async () => {
   const rootDir = path.resolve(import.meta.dir, '../..')
-  const caddy = ensureCaddy(rootDir)
-  const imageproxy = ensureImageproxy(rootDir)
+  const caddy = await ensureCaddy(rootDir)
+  const imageproxy = await ensureImageproxy(rootDir)
 
   expect(caddy).toBe(path.resolve(rootDir, 'bin/caddy'))
   expect(existsSync(caddy)).toBe(true)
