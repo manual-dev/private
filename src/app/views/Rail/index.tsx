@@ -1,5 +1,5 @@
+import { getContext } from '#context'
 import { Icon } from '#ui'
-import { ThemePicker } from '../ThemePicker'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -275,7 +275,31 @@ export function Rail({
             />
           </button>
 
-          <ThemePicker />
+          <a
+            href='/themes'
+            class={css.btn}
+            data-rail-label='Themes'
+            data-active={
+              new URL(getContext().request.url).pathname === '/themes'
+                ? 'true'
+                : undefined
+            }
+            aria-current={
+              new URL(getContext().request.url).pathname === '/themes'
+                ? 'page'
+                : undefined
+            }
+            aria-label='Themes'
+            onpointerover={browser.showTooltip}
+            onpointerout={browser.hideTooltip}
+            onfocus={browser.showTooltip}
+            onblur={browser.hideTooltip}
+          >
+            <Icon
+              name='palette'
+              size={18}
+            />
+          </a>
 
           <button
             type='button'

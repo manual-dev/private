@@ -2,21 +2,21 @@ import * as css from './style.css'
 
 type ModeFilter = 'all' | 'dark' | 'light'
 
-function getPanel(): HTMLElement | null {
-  return document.getElementById('tp-panel')
+function getGallery(): HTMLElement | null {
+  return document.getElementById('themes-gallery')
 }
 
-function getSearchQuery(panel: HTMLElement): string {
-  const search = panel.querySelector<HTMLInputElement>(
-    `.${css.search}`
-  )
+function getSearchQuery(): string {
+  const input = document.getElementById(
+    'themes-search'
+  ) as HTMLInputElement | null
 
-  return (search?.value || '').trim().toLowerCase()
+  return (input?.value || '').trim().toLowerCase()
 }
 
-function getModeFilter(panel: HTMLElement): ModeFilter {
-  const checked = panel.querySelector<HTMLInputElement>(
-    'input[name="tp-mode"]:checked'
+function getModeFilter(): ModeFilter {
+  const checked = document.querySelector<HTMLInputElement>(
+    'input[name="themes-mode"]:checked'
   )
 
   return (checked?.value as ModeFilter | undefined) ?? 'all'
@@ -33,18 +33,18 @@ function filterGroup(
 
   let visible = 0
 
-  for (const item of group.querySelectorAll<HTMLElement>(
-    `.${css.item}`
+  for (const card of group.querySelectorAll<HTMLElement>(
+    `.${css.card}`
   )) {
     const modeOk =
-      modeFilter === 'all' || item.dataset.mode === modeFilter
-    const name = item.textContent?.toLowerCase() ?? ''
-    const match = modeOk && (!query || name.includes(query))
+      modeFilter === 'all' || card.dataset.mode === modeFilter
+    const haystack = card.dataset.search ?? ''
+    const match = modeOk && (!query || haystack.includes(query))
 
-    item.hidden = !match
+    card.hidden = !match
 
     if (match) {
-      visible++
+      visible += 1
     }
   }
 
@@ -53,27 +53,33 @@ function filterGroup(
   return visible
 }
 
-function applyFilters(panel: HTMLElement): void {
-  const modeFilter = getModeFilter(panel)
-  const query = getSearchQuery(panel)
+export function filterThemes(): void {
+  const gallery = getGallery()
+
+  if (!gallery) {
+    return
+  }
+
+  const modeFilter = getModeFilter()
+  const query = getSearchQuery()
 
   filterGroup(
-    panel.querySelector<HTMLElement>('[data-group="fav"]'),
+    gallery.querySelector<HTMLElement>('[data-group="fav"]'),
     modeFilter,
     query
   )
 
   const darkCount = filterGroup(
-    panel.querySelector<HTMLElement>('[data-group="dark"]'),
+    gallery.querySelector<HTMLElement>('[data-group="dark"]'),
     modeFilter,
     query
   )
   const lightCount = filterGroup(
-    panel.querySelector<HTMLElement>('[data-group="light"]'),
+    gallery.querySelector<HTMLElement>('[data-group="light"]'),
     modeFilter,
     query
   )
-  const emptyEl = panel.querySelector<HTMLElement>(
+  const emptyEl = gallery.querySelector<HTMLElement>(
     '[data-empty="true"]'
   )
 
@@ -81,40 +87,6 @@ function applyFilters(panel: HTMLElement): void {
     emptyEl.hidden = darkCount + lightCount > 0
   }
 }
-
-export function syncPanelToggle(event: Event): void {
-  const panel = event.currentTarget as HTMLElement
-  const search = panel.querySelector<HTMLInputElement>(
-    `.${css.search}`
-  )
-  const scrollEl = panel.querySelector<HTMLElement>(`.${css.scroll}`)
-  const isOpen = (event as ToggleEvent).newState === 'open'
-
-  if (isOpen) {
-    panel.setAttribute('data-open', '')
-    applyFilters(panel)
-    scrollEl?.scrollTo({ top: 0, behavior: 'instant' })
-    search?.focus()
-  } else {
-    panel.removeAttribute('data-open')
-  }
-}
-
-export function filterThemes(): void {
-  const panel = getPanel()
-
-  if (panel) {
-    applyFilters(panel)
-  }
-}
-
-window.navigation?.addEventListener('navigatesuccess', () => {
-  const panel = getPanel()
-
-  if (panel?.matches(':popover-open')) {
-    applyFilters(panel)
-  }
-})
 
 document.addEventListener('keydown', (event) => {
   const tag = (event.target as HTMLElement | null)?.tagName || ''
@@ -126,9 +98,15 @@ document.addEventListener('keydown', (event) => {
     !event.metaKey &&
     !event.ctrlKey &&
     !event.altKey &&
-    event.key.toLowerCase() === 't'
+    event.key === '/'
   ) {
-    event.preventDefault()
-    getPanel()?.togglePopover()
+    const input = document.getElementById(
+      'themes-search'
+    ) as HTMLInputElement | null
+
+    if (input) {
+      event.preventDefault()
+      input.focus()
+    }
   }
 })
