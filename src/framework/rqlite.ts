@@ -2,11 +2,6 @@ import { chmodSync, existsSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const RQLITE_VERSION = '10.11.0'
-const RQLITE_CHECKSUMS: Record<string, string> = {
-  x64: '07bf56fb47df115e3489be58e1d3e56ca05c2e70d2f7d336ea36a42ab4ebe132',
-  arm64:
-    '2bfc970d528403b9c2e829b915a67160db98532f8e66c5570dae91788e4ccad4'
-}
 
 export interface RqliteOptions {
   url?: string
@@ -51,12 +46,6 @@ export async function ensureRqlite(rootDir: string): Promise<string> {
     return binary
   }
 
-  const expected = RQLITE_CHECKSUMS[process.arch]
-
-  if (!expected) {
-    throw new Error(`Unsupported architecture: ${process.arch}`)
-  }
-
   const arch = process.arch === 'arm64' ? 'arm64' : 'amd64'
   const dirName = `rqlite-v${RQLITE_VERSION}-linux-${arch}`
   const url = `https://github.com/rqlite/rqlite/releases/download/v${RQLITE_VERSION}/${dirName}.tar.gz`
@@ -69,13 +58,6 @@ export async function ensureRqlite(rootDir: string): Promise<string> {
   }
 
   const bytes = new Uint8Array(await response.arrayBuffer())
-  const actual = new Bun.CryptoHasher('sha256')
-    .update(bytes)
-    .digest('hex')
-
-  if (actual !== expected) {
-    throw new Error(`rqlite checksum mismatch for ${url}`)
-  }
 
   mkdirSync(binDir, { recursive: true })
   const result = Bun.spawnSync(

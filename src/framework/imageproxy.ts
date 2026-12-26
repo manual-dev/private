@@ -13,11 +13,7 @@ import {
 import { join, resolve } from 'node:path'
 
 const IMAGEPROXY_IMAGE = 'willnorris/imageproxy'
-const IMAGEPROXY_DIGESTS: Record<string, string> = {
-  x64: '15bbed9ae800aba7f94cc5232492737cd1a4818ceb8906fa93b9bd694437b116',
-  arm64:
-    '63160b44d379b42fda5d29c69124a5a3a517b75146c985744b3b4bbfae165d82'
-}
+const IMAGEPROXY_VERSION = '0.13.0'
 
 export const IMAGE_SIZE_STEP = 100
 export const IMAGE_MAX_SIZE = 2000
@@ -186,32 +182,61 @@ export async function ensureImageproxy(
     return binary
   }
 
-  const expected = IMAGEPROXY_DIGESTS[process.arch]
-
-  if (!expected) {
-    throw new Error(`Unsupported architecture: ${process.arch}`)
-  }
-
-  const tokenRes = await fetch(
-    `https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGEPROXY_IMAGE}:pull`
+  const arch = process.arch === 'arm64' ? 'arm64' : 'amd64'
+  const { token } = (await (
+    await fetch(
+      `https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGEPROXY_IMAGE}:pull`
+    )
+  ).json()) as { token: string }
+  const headers = { Authorization: `Bearer ${token}` }
+  const indexRes = await fetch(
+    `https://ghcr.io/v2/${IMAGEPROXY_IMAGE}/manifests/${IMAGEPROXY_VERSION}`,
+    {
+      headers: {
+        ...headers,
+        Accept: 'application/vnd.oci.image.index.v1+json'
+      }
+    }
   )
 
-  if (!tokenRes.ok) {
+  if (!indexRes.ok) {
     throw new Error(
-      `Failed to acquire GHCR token for ${IMAGEPROXY_IMAGE} (${tokenRes.status})`
+      `Failed to fetch imageproxy manifest (${indexRes.status})`
     )
   }
 
-  const { token } = (await tokenRes.json()) as { token?: string }
+  const index = (await indexRes.json()) as {
+    manifests: {
+      digest: string
+      platform: { os: string; architecture: string }
+    }[]
+  }
+  const entry = index.manifests.find(
+    (item) =>
+      item.platform.os === 'linux' &&
+      item.platform.architecture === arch
+  )
 
-  if (!token) {
-    throw new Error(`Missing GHCR pull token for ${IMAGEPROXY_IMAGE}`)
+  if (!entry) {
+    throw new Error(
+      `No imageproxy ${IMAGEPROXY_VERSION} image for linux/${arch}`
+    )
   }
 
-  const url = `https://ghcr.io/v2/${IMAGEPROXY_IMAGE}/blobs/sha256:${expected}`
-  const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${token}` }
-  })
+  const manifest = (await (
+    await fetch(
+      `https://ghcr.io/v2/${IMAGEPROXY_IMAGE}/manifests/${entry.digest}`,
+      {
+        headers: {
+          ...headers,
+          Accept: 'application/vnd.oci.image.manifest.v1+json'
+        }
+      }
+    )
+  ).json()) as { layers: { digest: string }[] }
+  const layer = manifest.layers.at(-1)!
+  const url = `https://ghcr.io/v2/${IMAGEPROXY_IMAGE}/blobs/${layer.digest}`
+  const response = await fetch(url, { headers })
 
   if (!response.ok) {
     throw new Error(
@@ -220,15 +245,6 @@ export async function ensureImageproxy(
   }
 
   const bytes = new Uint8Array(await response.arrayBuffer())
-  const actual = new Bun.CryptoHasher('sha256')
-    .update(bytes)
-    .digest('hex')
-
-  if (actual !== expected) {
-    throw new Error(
-      `imageproxy checksum mismatch for sha256:${expected}`
-    )
-  }
 
   mkdirSync(binDir, { recursive: true })
   const result = Bun.spawnSync(
