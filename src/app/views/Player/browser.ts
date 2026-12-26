@@ -1,5 +1,5 @@
 import { showShellToast } from '../Shell/browser.ts'
-import * as css from './style.css'
+import * as popoverCss from './TrackPopover/style.css'
 
 export interface PlayerTrack {
   title: string
@@ -243,7 +243,7 @@ function renderTrackList(rt: PlayerRuntime): void {
     const btn = document.createElement('button')
 
     btn.type = 'button'
-    btn.className = css.popItem
+    btn.className = popoverCss.popItem
 
     if (rt.currentMeta.url === t.url) {
       btn.dataset.active = 'true'
@@ -477,14 +477,6 @@ export function previewSeek(event: Event): void {
   seekTip.style.left = `${r.left + pct * r.width}px`
   seekTip.style.top = `${r.top - 6}px`
   seekTip.textContent = fmtSec(pct * rt.audio.duration)
-}
-
-export function hideSeekPreview(): void {
-  const seekTip = document.getElementById('player-seek-tip')
-
-  if (seekTip) {
-    seekTip.hidden = true
-  }
 }
 
 const rt = getRuntime()

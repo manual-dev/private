@@ -1,7 +1,8 @@
 import { Form, Icon } from '#ui'
 import { addRow, deleteRow } from '../api.ts'
-import * as browser from '../browser.ts'
-import * as css from '../style.css'
+import * as parentCss from '../style.css'
+import * as browser from './browser.ts'
+import * as css from './style.css'
 
 import type { PlaygroundRow } from '../api.ts'
 
@@ -12,8 +13,8 @@ interface LiveTableProps {
 
 export function LiveTable({ rows, rowsErr }: LiveTableProps) {
   return (
-    <article class={css.card}>
-      <div class={css.cardHeader}>
+    <article class={parentCss.card}>
+      <div class={parentCss.cardHeader}>
         <h2>
           <Icon
             name='table'
@@ -21,12 +22,12 @@ export function LiveTable({ rows, rowsErr }: LiveTableProps) {
           />
           Live table · database_examples
         </h2>
-        <span class={css.cardTag}>
+        <span class={parentCss.cardTag}>
           {rows ? `${rows.length} rows` : 'error'}
         </span>
       </div>
 
-      <p class={css.desc}>
+      <p class={parentCss.desc}>
         Submit a row using <code>&lt;Form action=&#123;addRow&#125;&gt;</code>.
         Values are bound as positional SQL parameters — never
         interpolated.
@@ -46,7 +47,7 @@ export function LiveTable({ rows, rowsErr }: LiveTableProps) {
         />
         <button
           type='submit'
-          class={css.primaryButton}
+          class={parentCss.primaryButton}
         >
           Insert row
         </button>
@@ -72,9 +73,9 @@ export function LiveTable({ rows, rowsErr }: LiveTableProps) {
       </div>
 
       {rowsErr ? (
-        <div class={css.errorBanner}>{rowsErr.message}</div>
+        <div class={parentCss.errorBanner}>{rowsErr.message}</div>
       ) : !rows || rows.length === 0 ? (
-        <p class={css.emptyRows}>
+        <p class={parentCss.emptyRows}>
           Table is empty. Insert a row or reset the sample seed rows.
         </p>
       ) : (

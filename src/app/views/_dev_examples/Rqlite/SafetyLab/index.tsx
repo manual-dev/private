@@ -5,12 +5,13 @@ import {
   runConstraintError,
   runRollbackDemo
 } from '../api.ts'
-import * as css from '../style.css'
+import * as parentCss from '../style.css'
+import * as css from './style.css'
 
 export function SafetyLab() {
   return (
-    <article class={css.card}>
-      <div class={css.cardHeader}>
+    <article class={parentCss.card}>
+      <div class={parentCss.cardHeader}>
         <h2>
           <Icon
             name='git-commit'
@@ -18,10 +19,10 @@ export function SafetyLab() {
           />
           Transactions &amp; safety lab
         </h2>
-        <span class={css.cardTag}>?transaction</span>
+        <span class={parentCss.cardTag}>?transaction</span>
       </div>
 
-      <p class={css.desc}>
+      <p class={parentCss.desc}>
         Every <code>sql</code> call inside <code>transaction()</code> is
         buffered in <code>AsyncLocalStorage</code> and sent in one
         atomic HTTP batch. Watch the Raft commit index above when you

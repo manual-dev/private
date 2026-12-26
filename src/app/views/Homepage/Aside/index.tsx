@@ -1,7 +1,9 @@
 import * as windowBrowser from '../../Window/browser.ts'
 import * as browser from '../browser.ts'
-import { CATCHUP_ITEMS, MEMBERS } from '../data.ts'
-import * as css from '../style.css'
+import * as parentCss from '../style.css'
+import * as asideBrowser from './browser.ts'
+import { CATCHUP_ITEMS, MEMBERS } from './data.ts'
+import * as css from './style.css'
 
 export function AsideHead() {
   return (
@@ -12,7 +14,7 @@ export function AsideHead() {
           class={css.haTab}
           data-aside-tab='catchup'
           data-active='true'
-          onclick={browser.selectAsideTab}
+          onclick={asideBrowser.selectAsideTab}
         >
           Catch up{' '}
           <span class={css.haBadge} id='home-catchup-badge'>
@@ -23,7 +25,7 @@ export function AsideHead() {
           type='button'
           class={css.haTab}
           data-aside-tab='saved'
-          onclick={browser.selectAsideTab}
+          onclick={asideBrowser.selectAsideTab}
         >
           Saved{' '}
           <span
@@ -51,11 +53,11 @@ export function Aside() {
     <div class={css.asideBody}>
       <div class={css.haPanel} id='ha-panel-catchup'>
         <div class={css.haRowHead}>
-          <span class={css.label}>Private to you</span>
+          <span class={parentCss.label}>Private to you</span>
           <button
             type='button'
             class={css.haLinkBtn}
-            onclick={browser.clearCatchup}
+            onclick={asideBrowser.clearCatchup}
           >
             Mark all done
           </button>
@@ -74,7 +76,7 @@ export function Aside() {
                 data-done-catchup={item.id}
                 title='Mark done'
                 aria-label={`Mark done: ${item.text}`}
-                onclick={browser.markCatchupDone}
+                onclick={asideBrowser.markCatchupDone}
               >
                 ✓
               </button>
@@ -88,7 +90,7 @@ export function Aside() {
 
       <div class={css.haPanel} id='ha-panel-saved' hidden>
         <div class={css.haRowHead}>
-          <span class={css.label}>Bookmarks</span>
+          <span class={parentCss.label}>Bookmarks</span>
         </div>
         <div
           class={css.savedMiniList}
@@ -99,7 +101,7 @@ export function Aside() {
 
       <section class={css.peopleBox}>
         <div class={css.haRowHead}>
-          <span class={css.label}>Around today</span>
+          <span class={parentCss.label}>Around today</span>
           <span class={css.hpOptout}>Opt-out</span>
         </div>
         <div class={css.hpList}>
@@ -115,7 +117,7 @@ export function Aside() {
                 alt=''
                 class={
                   m.illus
-                    ? `${css.hpAvatar} ${css.illus}`
+                    ? `${css.hpAvatar} ${parentCss.illus}`
                     : css.hpAvatar
                 }
               />

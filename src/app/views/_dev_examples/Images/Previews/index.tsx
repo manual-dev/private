@@ -1,8 +1,8 @@
 import { Form, Image } from '#ui'
 import { seedSample } from '../api.ts'
-import * as browser from '../browser.ts'
 import { formatBytes } from '../Presets/index.tsx'
-import * as css from '../style.css'
+import * as browser from './browser.ts'
+import * as css from './style.css'
 
 import type { ImageUploadRow } from '../Presets/index.tsx'
 

@@ -1,4 +1,4 @@
-import * as css from './style.css'
+import * as cardCss from '../ThemeCard/style.css'
 
 type ModeFilter = 'all' | 'dark' | 'light'
 
@@ -34,7 +34,7 @@ function filterGroup(
   let visible = 0
 
   for (const card of group.querySelectorAll<HTMLElement>(
-    `.${css.card}`
+    `.${cardCss.card}`
   )) {
     const modeOk =
       modeFilter === 'all' || card.dataset.mode === modeFilter

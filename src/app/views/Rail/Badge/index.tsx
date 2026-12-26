@@ -1,4 +1,4 @@
-import * as css from '../style.css'
+import * as css from './style.css'
 
 export function Badge({ value }: { value?: number | 'live' | boolean }) {
   if (!value) {

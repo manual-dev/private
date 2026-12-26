@@ -1,15 +1,13 @@
 import { playPlayer } from '../Player/browser.ts'
 import { showShellToast } from '../Shell/browser.ts'
+import * as asideCss from './Aside/style.css'
+import * as pulseCss from './Pulse/style.css'
 import * as css from './style.css'
 
 const SAVED_KEY = 'tempo_home_saved_v1'
-const DONE_KEY = 'tempo_home_done_v1'
-const RSVP_KEY = 'tempo_home_rsvp_v1'
 
 let activeFilter = 'all'
 let savedIds = new Set<string>(['p-news-1', 'p-blog-1'])
-let doneIds = new Set<string>()
-let rsvped = false
 
 function loadArray(key: string, fallback: string[]): Set<string> {
   try {
@@ -92,7 +90,7 @@ function applyFilters(): void {
   let visible = 0
 
   for (const row of pulseList.querySelectorAll<HTMLElement>(
-    `.${css.pulseRow}`
+    `.${pulseCss.pulseRow}`
   )) {
     const groupOk =
       activeFilter === 'all' || row.dataset.pulseGroup === activeFilter
@@ -144,13 +142,13 @@ function syncSavedUI(): void {
 
   savedList.innerHTML = ''
   const rows = [
-    ...pulseList.querySelectorAll<HTMLElement>(`.${css.pulseRow}`)
+    ...pulseList.querySelectorAll<HTMLElement>(`.${pulseCss.pulseRow}`)
   ].filter((r) => savedIds.has(r.dataset.pulseId || ''))
 
   if (!rows.length) {
     const empty = document.createElement('p')
 
-    empty.className = css.haEmpty
+    empty.className = asideCss.haEmpty
     empty.textContent =
       'Bookmark updates from the stream to keep them here.'
     savedList.appendChild(empty)
@@ -162,7 +160,7 @@ function syncSavedUI(): void {
     const id = r.dataset.pulseId || ''
     const card = document.createElement('div')
 
-    card.className = css.savedMiniRow
+    card.className = asideCss.savedMiniRow
 
     const link = document.createElement('a')
 
@@ -204,44 +202,6 @@ export function handleSavedList(event: Event): void {
   showShellToast('Removed bookmark')
 }
 
-function syncCatchupUI(): void {
-  const catchupBadge = document.getElementById('home-catchup-badge')
-  const catchupEmpty = document.getElementById('home-catchup-empty')
-  let remaining = 0
-
-  for (const el of document.querySelectorAll<HTMLElement>(
-    `.${css.catchupItem}`
-  )) {
-    const isDone = doneIds.has(el.dataset.catchupId || '')
-
-    el.hidden = isDone
-
-    if (!isDone) {
-      remaining++
-    }
-  }
-
-  if (catchupBadge) {
-    catchupBadge.textContent = String(remaining)
-    catchupBadge.classList.toggle(css.muted, remaining === 0)
-  }
-
-  if (catchupEmpty) {
-    catchupEmpty.hidden = remaining > 0
-  }
-}
-
-function syncRsvp(): void {
-  const rsvpBtn = document.getElementById('home-rsvp-btn')
-
-  if (!rsvpBtn) {
-    return
-  }
-
-  rsvpBtn.setAttribute('aria-pressed', String(rsvped))
-  rsvpBtn.textContent = rsvped ? 'Going ✓' : 'RSVP going'
-}
-
 function hideMemberPop(): void {
   const memberPop = document.getElementById('home-member-pop')
 
@@ -276,63 +236,6 @@ export function filterFeed(): void {
   applyFilters()
 }
 
-export function toggleBrief(): void {
-  playPlayer({ track: 0 })
-  showShellToast('Playing morning briefing')
-}
-
-export function toggleRsvp(): void {
-  rsvped = !rsvped
-
-  try {
-    localStorage.setItem(RSVP_KEY, String(rsvped))
-  } catch {}
-
-  syncRsvp()
-  showShellToast(
-    rsvped ? 'RSVP saved — Winter Tape Loops' : 'RSVP cleared'
-  )
-}
-
-export function selectAsideTab(event: Event): void {
-  const btn = event.currentTarget as HTMLButtonElement
-  const tab = btn.dataset.asideTab
-  const catchupPanel = document.getElementById('ha-panel-catchup')
-  const savedPanel = document.getElementById('ha-panel-saved')
-
-  for (const b of document.querySelectorAll<HTMLButtonElement>(
-    '[data-aside-tab]'
-  )) {
-    if (b === btn) {
-      b.dataset.active = 'true'
-    } else {
-      delete b.dataset.active
-    }
-  }
-
-  if (catchupPanel) {
-    catchupPanel.hidden = tab !== 'catchup'
-  }
-
-  if (savedPanel) {
-    savedPanel.hidden = tab !== 'saved'
-  }
-}
-
-export function clearCatchup(): void {
-  for (const el of document.querySelectorAll<HTMLElement>(
-    `.${css.catchupItem}`
-  )) {
-    if (el.dataset.catchupId) {
-      doneIds.add(el.dataset.catchupId)
-    }
-  }
-
-  saveArray(DONE_KEY, doneIds)
-  syncCatchupUI()
-  showShellToast('All caught up')
-}
-
 export function playTrack(event: Event): void {
   const btn = event.currentTarget as HTMLElement
 
@@ -358,20 +261,6 @@ export function toggleSaved(event: Event): void {
 
   saveArray(SAVED_KEY, savedIds)
   syncSavedUI()
-}
-
-export function markCatchupDone(event: Event): void {
-  const btn = event.currentTarget as HTMLElement
-  const id = btn.dataset.doneCatchup
-
-  if (!id) {
-    return
-  }
-
-  doneIds.add(id)
-  saveArray(DONE_KEY, doneIds)
-  syncCatchupUI()
-  showShellToast('Marked done')
 }
 
 export function openMemberCard(event: Event): void {
@@ -460,11 +349,6 @@ export async function handleMemberCard(event: Event): Promise<void> {
 }
 
 savedIds = loadArray(SAVED_KEY, ['p-news-1', 'p-blog-1'])
-doneIds = loadArray(DONE_KEY, [])
-
-try {
-  rsvped = localStorage.getItem(RSVP_KEY) === 'true'
-} catch {}
 
 document.addEventListener('click', (e) => {
   const memberPop = document.getElementById('home-member-pop')
@@ -487,7 +371,5 @@ document.addEventListener('keydown', (e) => {
 window.addEventListener('resize', moveGlider, { passive: true })
 
 updateGreeting()
-syncRsvp()
 syncSavedUI()
-syncCatchupUI()
 requestAnimationFrame(() => requestAnimationFrame(moveGlider))

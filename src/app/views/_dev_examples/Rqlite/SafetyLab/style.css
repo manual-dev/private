@@ -1,0 +1,70 @@
+.labActions {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.labAction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.labCopy {
+  display: grid;
+  gap: 0.15rem;
+
+  strong {
+    font-size: 0.9rem;
+    color: #0f172a;
+  }
+
+  span {
+    font-size: 0.78rem;
+    color: #475569;
+  }
+}
+
+.actionBtn {
+  flex-shrink: 0;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #94a3b8;
+    background: #e2e8f0;
+  }
+}
+
+.actionBtnWarn {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+
+  &:hover {
+    background: #fef3c7;
+    border-color: #d97706;
+  }
+}
+
+.actionBtnDanger {
+  border-color: #f87171;
+  background: #fef2f2;
+  color: #991b1b;
+
+  &:hover {
+    background: #fee2e2;
+    border-color: #dc2626;
+  }
+}

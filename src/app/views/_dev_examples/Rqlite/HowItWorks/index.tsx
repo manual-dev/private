@@ -1,6 +1,7 @@
 import { Icon } from '#ui'
-import * as browser from '../browser.ts'
-import * as css from '../style.css'
+import * as parentCss from '../style.css'
+import * as browser from './browser.ts'
+import * as css from './style.css'
 
 import type { RqliteStatusSummary } from '../api.ts'
 
@@ -40,8 +41,8 @@ publish('rqlite-demo')`
 
 export function HowItWorks({ status }: HowItWorksProps) {
   return (
-    <article class={css.card}>
-      <div class={css.cardHeader}>
+    <article class={parentCss.card}>
+      <div class={parentCss.cardHeader}>
         <h2>
           <Icon
             name='flow-arrow'
@@ -49,7 +50,7 @@ export function HowItWorks({ status }: HowItWorksProps) {
           />
           How the integration works
         </h2>
-        <span class={css.cardTag}>src/framework/database.ts</span>
+        <span class={parentCss.cardTag}>src/framework/database.ts</span>
       </div>
 
       <div class={css.pipeline}>
@@ -149,13 +150,13 @@ export function HowItWorks({ status }: HowItWorksProps) {
       </div>
 
       <div class={css.inspectorGrid}>
-        <details class={css.details}>
+        <details class={parentCss.details}>
           <summary>Live /nodes JSON</summary>
-          <pre class={css.jsonBlock}>{status.nodesJson}</pre>
+          <pre class={parentCss.jsonBlock}>{status.nodesJson}</pre>
         </details>
-        <details class={css.details}>
+        <details class={parentCss.details}>
           <summary>Live /status summary JSON</summary>
-          <pre class={css.jsonBlock}>{status.statusJson}</pre>
+          <pre class={parentCss.jsonBlock}>{status.statusJson}</pre>
         </details>
       </div>
     </article>

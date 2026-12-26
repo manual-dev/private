@@ -1,6 +1,6 @@
 import { Icon } from '#ui'
 import { setTheme, toggleFavorite } from '../api.ts'
-import * as css from '../style.css'
+import * as css from './style.css'
 
 import type { ThemeDef } from '../themes.ts'
 

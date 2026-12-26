@@ -1,0 +1,116 @@
+.explorerCard {
+  margin-block-end: 1.25rem;
+}
+
+.presetRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.presetBtn {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #1e293b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #60a5fa;
+    background: #eff6ff;
+    color: #1d4ed8;
+  }
+}
+
+.presetBtnActive {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #fff;
+
+  &:hover {
+    border-color: #1e40af;
+    background: #1e40af;
+    color: #fff;
+  }
+}
+
+.queryForm {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.textarea {
+  inline-size: 100%;
+  box-sizing: border-box;
+  min-block-size: 4.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  resize: vertical;
+
+  &:focus {
+    outline: 2px solid #60a5fa;
+    outline-offset: 1px;
+  }
+}
+
+.queryFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.queryMeta {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+
+  th {
+    padding: 0.5rem 0.7rem;
+    text-align: start;
+    background: #f8fafc;
+    border-block-end: 1px solid #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.74rem;
+    color: #475569;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 0.48rem 0.7rem;
+    border-block-end: 1px solid #f1f5f9;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.76rem;
+    color: #0f172a;
+    vertical-align: top;
+    max-inline-size: 28rem;
+    overflow-wrap: anywhere;
+  }
+
+  tr:last-child td {
+    border-block-end: 0;
+  }
+}

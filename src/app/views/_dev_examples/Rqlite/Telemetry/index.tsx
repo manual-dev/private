@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import * as css from '../style.css'
+import * as css from './style.css'
 
 import type { OperationReceipt, RqliteStatusSummary } from '../api.ts'
 

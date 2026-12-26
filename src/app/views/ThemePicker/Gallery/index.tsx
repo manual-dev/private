@@ -1,6 +1,6 @@
-import * as css from '../style.css'
 import { ThemeCard } from '../ThemeCard/index.tsx'
 import { DARK_THEMES, LIGHT_THEMES } from '../themes.ts'
+import * as css from './style.css'
 
 import type { ThemeDef } from '../themes.ts'
 

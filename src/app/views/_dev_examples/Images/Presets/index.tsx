@@ -1,5 +1,5 @@
-import * as browser from '../browser.ts'
-import * as css from '../style.css'
+import * as browser from './browser.ts'
+import * as css from './style.css'
 
 const PRESETS = [
   { label: 'Phone (400×900)', value: '400x900' },

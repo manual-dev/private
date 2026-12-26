@@ -1,7 +1,7 @@
 import { Icon } from '#ui'
-import * as browser from '../browser.ts'
-import * as css from '../style.css'
 import { DARK_THEMES, LIGHT_THEMES, THEMES } from '../themes.ts'
+import * as browser from './browser.ts'
+import * as css from './style.css'
 
 export function Topbar() {
   return (

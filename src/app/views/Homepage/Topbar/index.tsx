@@ -1,6 +1,7 @@
 import * as windowBrowser from '../../Window/browser.ts'
 import * as browser from '../browser.ts'
-import * as css from '../style.css'
+import * as topbarBrowser from './browser.ts'
+import * as css from './style.css'
 
 export function Topbar() {
   return (
@@ -67,7 +68,7 @@ export function Topbar() {
           type='button'
           class={css.htBriefBtn}
           title='Play morning audio briefing'
-          onclick={browser.toggleBrief}
+          onclick={topbarBrowser.toggleBrief}
         >
           <span aria-hidden='true'>▶</span>
           <span>Briefing</span>

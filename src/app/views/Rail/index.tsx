@@ -10,6 +10,7 @@ import {
   TOP_NAV
 } from './data.ts'
 import * as css from './style.css'
+import * as tooltipBrowser from './Tooltip/browser.ts'
 import { Tooltip } from './Tooltip/index.tsx'
 
 import type { AppId, RailUser } from './data.ts'
@@ -48,10 +49,10 @@ export function Rail({
           data-active={activeApp === 'home' ? 'true' : undefined}
           aria-current={activeApp === 'home' ? 'page' : undefined}
           aria-label='Home'
-          onpointerover={browser.showTooltip}
-          onpointerout={browser.hideTooltip}
-          onfocus={browser.showTooltip}
-          onblur={browser.hideTooltip}
+          onpointerover={tooltipBrowser.showTooltip}
+          onpointerout={tooltipBrowser.hideTooltip}
+          onfocus={tooltipBrowser.showTooltip}
+          onblur={tooltipBrowser.hideTooltip}
         >
           <Icon
             size={18}
@@ -89,10 +90,10 @@ export function Rail({
                       data-active={isActive ? 'true' : undefined}
                       aria-current={isActive ? 'page' : undefined}
                       aria-label={item.label}
-                      onpointerover={browser.showTooltip}
-                      onpointerout={browser.hideTooltip}
-                      onfocus={browser.showTooltip}
-                      onblur={browser.hideTooltip}
+                      onpointerover={tooltipBrowser.showTooltip}
+                      onpointerout={tooltipBrowser.hideTooltip}
+                      onfocus={tooltipBrowser.showTooltip}
+                      onblur={tooltipBrowser.hideTooltip}
                     >
                       <Icon
                         name={APP_ICONS[item.id]}
@@ -115,10 +116,10 @@ export function Rail({
             data-rail-label='Search'
             data-rail-key='⌘K'
             aria-label='Search'
-            onpointerover={browser.showTooltip}
-            onpointerout={browser.hideTooltip}
-            onfocus={browser.showTooltip}
-            onblur={browser.hideTooltip}
+            onpointerover={tooltipBrowser.showTooltip}
+            onpointerout={tooltipBrowser.hideTooltip}
+            onfocus={tooltipBrowser.showTooltip}
+            onblur={tooltipBrowser.hideTooltip}
             onclick={browser.emitRailAction}
           >
             <Icon
@@ -134,10 +135,10 @@ export function Rail({
             data-active={isThemesActive ? 'true' : undefined}
             aria-current={isThemesActive ? 'page' : undefined}
             aria-label='Themes'
-            onpointerover={browser.showTooltip}
-            onpointerout={browser.hideTooltip}
-            onfocus={browser.showTooltip}
-            onblur={browser.hideTooltip}
+            onpointerover={tooltipBrowser.showTooltip}
+            onpointerout={tooltipBrowser.hideTooltip}
+            onfocus={tooltipBrowser.showTooltip}
+            onblur={tooltipBrowser.hideTooltip}
           >
             <Icon
               name='palette'
@@ -152,10 +153,10 @@ export function Rail({
             data-rail-label={user.name}
             aria-expanded='false'
             aria-label={user.name}
-            onpointerover={browser.showTooltip}
-            onpointerout={browser.hideTooltip}
-            onfocus={browser.showTooltip}
-            onblur={browser.hideTooltip}
+            onpointerover={tooltipBrowser.showTooltip}
+            onpointerout={tooltipBrowser.hideTooltip}
+            onfocus={tooltipBrowser.showTooltip}
+            onblur={tooltipBrowser.hideTooltip}
             onclick={browser.emitRailAction}
           >
             <img

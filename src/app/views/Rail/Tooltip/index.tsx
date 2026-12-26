@@ -1,4 +1,4 @@
-import * as css from '../style.css'
+import * as css from './style.css'
 
 export function Tooltip() {
   return (

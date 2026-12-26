@@ -1,12 +1,13 @@
 import * as browser from '../browser.ts'
-import { PULSE_ITEMS } from '../data.ts'
-import * as css from '../style.css'
+import * as parentCss from '../style.css'
+import { PULSE_ITEMS } from './data.ts'
+import * as css from './style.css'
 
 export function Pulse() {
   return (
     <section class={css.streamSection} aria-label='Recent updates'>
       <div class={css.hssHead}>
-        <span class={css.label}>Chronological pulse</span>
+        <span class={parentCss.label}>Chronological pulse</span>
         <span class={css.hssCount} id='home-pulse-count'>
           {PULSE_ITEMS.length} updates
         </span>
@@ -37,7 +38,7 @@ export function Pulse() {
                 <span>{item.meta}</span>
                 {item.statusTag ? (
                   <span
-                    class={`${css.statusPill} ${css[item.statusTag.tone] ?? ''}`}
+                    class={`${parentCss.statusPill} ${parentCss[item.statusTag.tone] ?? ''}`}
                   >
                     {item.statusTag.label}
                   </span>
@@ -67,7 +68,7 @@ export function Pulse() {
                     alt=''
                     class={
                       item.illus
-                        ? `${css.prAvatar} ${css.illus}`
+                        ? `${css.prAvatar} ${parentCss.illus}`
                         : css.prAvatar
                     }
                   />
