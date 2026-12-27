@@ -54,6 +54,8 @@ interface PlayerRuntime {
   seeking: boolean
 }
 
+type PlayerRoot = HTMLElement & { __playerRt?: PlayerRuntime }
+
 function fmtSec(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) {
     return '--:--'
@@ -64,13 +66,14 @@ function fmtSec(sec: number): string {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
 }
 
-function getRuntime(): PlayerRuntime {
-  const w = window as unknown as { __tempoPlayer?: PlayerRuntime }
+function getRuntime(): PlayerRuntime | null {
+  return (
+    (document.getElementById('player') as PlayerRoot | null)
+      ?.__playerRt ?? null
+  )
+}
 
-  if (w.__tempoPlayer) {
-    return w.__tempoPlayer
-  }
-
+function createRuntime(): PlayerRuntime {
   let trackIdx = 0
   let volume = 0.8
   let muted = false
@@ -95,7 +98,9 @@ function getRuntime(): PlayerRuntime {
         muted = saved.muted
       }
     }
-  } catch {}
+  } catch {
+    // WHY: localStorage can be unavailable or contain invalid JSON in restricted contexts.
+  }
 
   const audio = new Audio()
 
@@ -103,14 +108,12 @@ function getRuntime(): PlayerRuntime {
   audio.volume = volume
   audio.muted = muted
 
-  w.__tempoPlayer = {
+  return {
     audio,
     trackIdx,
     currentMeta: DEFAULT_TRACKS[trackIdx],
     seeking: false
   }
-
-  return w.__tempoPlayer
 }
 
 function persist(rt: PlayerRuntime): void {
@@ -123,7 +126,9 @@ function persist(rt: PlayerRuntime): void {
         muted: rt.audio.muted
       })
     )
-  } catch {}
+  } catch {
+    // WHY: localStorage writes can throw when storage is disabled or full.
+  }
 }
 
 function syncUI(rt: PlayerRuntime): void {
@@ -273,15 +278,11 @@ function renderTrackList(rt: PlayerRuntime): void {
 }
 
 function loadCustom(
-  _rt: PlayerRuntime,
+  runtime: PlayerRuntime,
   meta: PlayerTrack,
   autoPlay: boolean
 ): void {
-  const cur = getRuntime()
-
-  if (!cur) {
-    return
-  }
+  const cur = getRuntime() ?? runtime
 
   cur.currentMeta = meta
   cur.audio.src = meta.url
@@ -297,15 +298,11 @@ function loadCustom(
 }
 
 function loadTrack(
-  _rt: PlayerRuntime,
+  runtime: PlayerRuntime,
   idx: number,
   autoPlay: boolean
 ): void {
-  const cur = getRuntime()
-
-  if (!cur) {
-    return
-  }
+  const cur = getRuntime() ?? runtime
 
   cur.trackIdx =
     ((idx % DEFAULT_TRACKS.length) + DEFAULT_TRACKS.length) %
@@ -331,9 +328,10 @@ function togglePlayState(rt: PlayerRuntime): void {
   }
 }
 
-function playPlayer(detail: PlayerPlayDetail = {}): void {
-  const rt = getRuntime()
-
+function playPlayer(
+  rt: PlayerRuntime,
+  detail: PlayerPlayDetail = {}
+): void {
   if (detail.url) {
     loadCustom(
       rt,
@@ -359,7 +357,7 @@ export function toggleTrackPopover(event: Event): void {
   const trigger = event.currentTarget as HTMLElement
   const pop = document.getElementById('player-popover')
 
-  if (!pop) {
+  if (!rt || !pop) {
     return
   }
 
@@ -374,18 +372,21 @@ export function toggleTrackPopover(event: Event): void {
   }
 }
 
-function toggleMute(): void {
-  const rt = getRuntime()
+function toggleMute(runtime: PlayerRuntime): void {
+  const cur = getRuntime() ?? runtime
 
-  rt.audio.muted = !rt.audio.muted
-  persist(rt)
-  syncUI(rt)
+  cur.audio.muted = !cur.audio.muted
+  persist(cur)
+  syncUI(cur)
 }
 
-export function setupPlayer(_event: Event): () => void {
-  const rt = getRuntime()
+export function setupPlayer(event: Event): () => void {
+  const root = event.target as PlayerRoot
+  const rt = createRuntime()
   const controller = new AbortController()
   const { signal } = controller
+
+  root.__playerRt = rt
 
   rt.audio.addEventListener('playing', () => syncUI(rt), { signal })
   rt.audio.addEventListener('pause', () => syncUI(rt), { signal })
@@ -462,7 +463,7 @@ export function setupPlayer(_event: Event): () => void {
       }
 
       if (e.key.toLowerCase() === 'm') {
-        toggleMute()
+        toggleMute(rt)
       } else if (
         e.code === 'Space' &&
         tag !== 'BUTTON' &&
@@ -479,7 +480,7 @@ export function setupPlayer(_event: Event): () => void {
     'player:play',
     (e) => {
       const detail = (e as CustomEvent<PlayerPlayDetail>).detail
-      playPlayer(detail ?? {})
+      playPlayer(rt, detail ?? {})
     },
     { signal }
   )
@@ -515,7 +516,7 @@ export function setupPlayer(_event: Event): () => void {
   document.addEventListener(
     'player:mute',
     () => {
-      toggleMute()
+      toggleMute(rt)
     },
     { signal }
   )
@@ -636,5 +637,13 @@ export function setupPlayer(_event: Event): () => void {
   renderTrackList(rt)
   syncUI(rt)
 
-  return () => controller.abort()
+  return () => {
+    controller.abort()
+    rt.audio.pause()
+    rt.audio.removeAttribute('src')
+    rt.audio.load()
+    if (root.__playerRt === rt) {
+      delete root.__playerRt
+    }
+  }
 }

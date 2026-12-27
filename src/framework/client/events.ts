@@ -140,6 +140,37 @@ function parseHandlerRef(
   }
 }
 
+function clearLoadRecord(el: Element, token: number): void {
+  const active = mountedLoads.get(el)
+
+  if (active?.token === token) {
+    mountedLoads.delete(el)
+  }
+}
+
+function runCleanup(cleanup: CleanupFn): void {
+  try {
+    cleanup()
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+function isLoadActive(
+  el: Element,
+  value: string,
+  token: number
+): boolean {
+  const active = mountedLoads.get(el)
+
+  return (
+    active !== undefined &&
+    active.token === token &&
+    el.isConnected &&
+    el.getAttribute(LOAD_ATTR) === value
+  )
+}
+
 function unmountLoadElement(el: Element): void {
   const record = mountedLoads.get(el)
 
@@ -150,11 +181,7 @@ function unmountLoadElement(el: Element): void {
   mountedLoads.delete(el)
 
   if (record.cleanup) {
-    try {
-      record.cleanup()
-    } catch (error) {
-      console.error(error)
-    }
+    runCleanup(record.cleanup)
   }
 }
 
@@ -191,50 +218,51 @@ async function mountLoadElement(el: Element): Promise<void> {
 
   mountedLoads.set(el, { ref: value, token })
 
-  const mod = await loadHandlerModule(ref.chunkUrl)
-  const active = mountedLoads.get(el)
+  let result: unknown
 
-  if (
-    !active ||
-    active.token !== token ||
-    !el.isConnected ||
-    el.getAttribute(LOAD_ATTR) !== value
-  ) {
-    return
+  try {
+    const mod = await loadHandlerModule(ref.chunkUrl)
+
+    if (!isLoadActive(el, value, token)) {
+      clearLoadRecord(el, token)
+
+      return
+    }
+
+    const handler = mod[ref.exportName]
+
+    if (typeof handler !== 'function') {
+      clearLoadRecord(el, token)
+
+      return
+    }
+
+    result = await (handler as EventHandler)(createLoadEvent(el))
+  } catch (error) {
+    clearLoadRecord(el, token)
+    throw error
   }
 
-  const handler = mod[ref.exportName]
-
-  if (typeof handler !== 'function') {
-    return
-  }
-
-  const result = await (handler as EventHandler)(createLoadEvent(el))
   const cleanup =
     typeof result === 'function' ? (result as CleanupFn) : undefined
 
-  if (!cleanup) {
-    return
-  }
+  if (!isLoadActive(el, value, token)) {
+    clearLoadRecord(el, token)
 
-  const latest = mountedLoads.get(el)
-
-  if (
-    !latest ||
-    latest.token !== token ||
-    !el.isConnected ||
-    el.getAttribute(LOAD_ATTR) !== value
-  ) {
-    try {
-      cleanup()
-    } catch (error) {
-      console.error(error)
+    if (cleanup) {
+      runCleanup(cleanup)
     }
 
     return
   }
 
-  latest.cleanup = cleanup
+  if (cleanup) {
+    const latest = mountedLoads.get(el)
+
+    if (latest && latest.token === token) {
+      latest.cleanup = cleanup
+    }
+  }
 }
 
 function collectLoadElements(node: Node, target: Set<Element>): void {
@@ -253,12 +281,58 @@ function collectLoadElements(node: Node, target: Set<Element>): void {
   }
 }
 
+function collectMountedElements(
+  node: Node,
+  target: Set<Element>
+): void {
+  if (!(node instanceof Element)) {
+    return
+  }
+
+  for (const mounted of mountedLoads.keys()) {
+    if (mounted === node || node.contains(mounted)) {
+      target.add(mounted)
+    }
+  }
+}
+
+function sortDocumentOrder(
+  elements: Iterable<Element>,
+  reverse = false
+): Element[] {
+  const list = [...elements]
+
+  if (list.length < 2) {
+    return list
+  }
+
+  list.sort((a, b) => {
+    if (a === b || typeof a.compareDocumentPosition !== 'function') {
+      return 0
+    }
+
+    const position = a.compareDocumentPosition(b)
+
+    if (position & Node.DOCUMENT_POSITION_FOLLOWING) {
+      return reverse ? 1 : -1
+    }
+
+    if (position & Node.DOCUMENT_POSITION_PRECEDING) {
+      return reverse ? -1 : 1
+    }
+
+    return 0
+  })
+
+  return list
+}
+
 export function mountLoad(node: Node): void {
   const elements = new Set<Element>()
 
   collectLoadElements(node, elements)
 
-  for (const el of elements) {
+  for (const el of sortDocumentOrder(elements)) {
     void mountLoadElement(el).catch((error) => {
       console.error(error)
     })
@@ -269,14 +343,16 @@ export function unmountLoad(node: Node): void {
   const elements = new Set<Element>()
 
   collectLoadElements(node, elements)
+  collectMountedElements(node, elements)
 
-  for (const el of elements) {
+  // WHY: Tear down children before parents so child cleanups see live parent state.
+  for (const el of sortDocumentOrder(elements, true)) {
     unmountLoadElement(el)
   }
 }
 
 export function syncLoadAttribute(el: Element, name: string): void {
-  if (name !== LOAD_ATTR) {
+  if (name !== LOAD_ATTR || isResourceLoadElement(el)) {
     return
   }
 
@@ -305,7 +381,8 @@ function initLoadObserver(): void {
       if (mutation.type === 'attributes') {
         if (
           mutation.attributeName === LOAD_ATTR &&
-          mutation.target instanceof Element
+          mutation.target instanceof Element &&
+          !isResourceLoadElement(mutation.target)
         ) {
           attrChanged.add(mutation.target)
         }
@@ -315,14 +392,7 @@ function initLoadObserver(): void {
 
       for (const node of mutation.removedNodes) {
         collectLoadElements(node, removed)
-
-        if (node instanceof Element) {
-          for (const mounted of mountedLoads.keys()) {
-            if (mounted === node || node.contains(mounted)) {
-              removed.add(mounted)
-            }
-          }
-        }
+        collectMountedElements(node, removed)
       }
 
       for (const node of mutation.addedNodes) {
@@ -330,7 +400,7 @@ function initLoadObserver(): void {
       }
     }
 
-    for (const el of removed) {
+    for (const el of sortDocumentOrder(removed, true)) {
       // WHY: Skip elements moved within the document via insertBefore during morph/reorder.
       if (!el.isConnected) {
         unmountLoadElement(el)
@@ -341,7 +411,7 @@ function initLoadObserver(): void {
       syncLoadAttribute(el, LOAD_ATTR)
     }
 
-    for (const el of added) {
+    for (const el of sortDocumentOrder(added)) {
       if (el.isConnected) {
         void mountLoadElement(el).catch((error) => {
           console.error(error)
