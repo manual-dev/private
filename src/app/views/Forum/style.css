@@ -360,6 +360,16 @@
   }
 }
 
+.stageColumn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .threadScroll {
   height: 100%;
   min-height: 0;

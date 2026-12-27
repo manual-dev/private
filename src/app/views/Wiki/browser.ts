@@ -8,7 +8,11 @@ import * as homeCss from './Home/style.css'
 import * as sidebarCss from './Sidebar/style.css'
 import * as css from './style.css'
 import {
+  CURRENT_USER_ID,
+  FOLDERS,
+  MEMBERS,
   PAGE_TEMPLATES,
+  SEED_PAGES,
   computeGraphLayout,
   computeLineDiff,
   countWords,
@@ -129,16 +133,6 @@ function clonePages(pages: WikiPage[]): WikiPage[] {
     ...p,
     revisions: p.revisions.map((r) => ({ ...r }))
   }))
-}
-
-function loadPayload(root: HTMLElement): WikiInitialPayload | null {
-  const raw = root.dataset.init
-  if (!raw) return null
-  try {
-    return JSON.parse(raw) as WikiInitialPayload
-  } catch {
-    return null
-  }
 }
 
 function loadState(seedPages: WikiPage[]): WikiPersistedState {
@@ -2485,9 +2479,11 @@ function bindGlobalSideEffects(rt: WikiRuntime): void {
 
 export function setupWiki(event: Event): (() => void) | void {
   const root = event.target as WikiRoot
-  const payload = loadPayload(root)
-  if (!payload) {
-    return
+  const payload: WikiInitialPayload = {
+    currentUserId: CURRENT_USER_ID,
+    folders: FOLDERS,
+    members: MEMBERS,
+    pages: SEED_PAGES
   }
 
   const controller = new AbortController()

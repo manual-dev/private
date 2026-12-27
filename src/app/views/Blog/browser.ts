@@ -4,6 +4,10 @@ import * as heroCss from './Hero/style.css'
 import * as postCardCss from './PostCard/style.css'
 import * as css from './style.css'
 import {
+  AUTHORS,
+  CURRENT_USER_ID,
+  INITIAL_POSTS,
+  INITIAL_SERIES,
   countWords,
   estimateReadMin,
   filterPosts,
@@ -71,16 +75,6 @@ function esc(value: string): string {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;')
-}
-
-function loadPayload(root: HTMLElement): BlogInitialPayload | null {
-  const raw = root.dataset.init
-  if (!raw) return null
-  try {
-    return JSON.parse(raw) as BlogInitialPayload
-  } catch {
-    return null
-  }
 }
 
 function loadState(seedPosts: BlogPost[]): BlogPersistedState {
@@ -1482,10 +1476,11 @@ function bindGlobalSideEffects(rt: BlogRuntime): void {
 
 export function setupBlog(event: Event): (() => void) | void {
   const root = event.target as BlogRoot
-  const payload = loadPayload(root)
-
-  if (!payload) {
-    return
+  const payload: BlogInitialPayload = {
+    currentUserId: CURRENT_USER_ID,
+    authors: AUTHORS,
+    series: INITIAL_SERIES,
+    posts: INITIAL_POSTS
   }
 
   const controller = new AbortController()
@@ -1522,17 +1517,6 @@ export function setupBlog(event: Event): (() => void) | void {
   }
 
   root.__blogRt = rt
-
-  let hasStoredBlogState = false
-  try {
-    hasStoredBlogState = Boolean(window.localStorage.getItem(STORAGE_KEY))
-  } catch {
-    // WHY: localStorage may be inaccessible in restricted browsing modes.
-  }
-
-  if ((!isRouteArticle && matchedPost) || hasStoredBlogState) {
-    syncView(rt)
-  }
 
   bindGlobalSideEffects(rt)
 

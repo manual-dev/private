@@ -96,7 +96,7 @@ export const GROUPS: NavGroup[] = ['talk', 'gather', 'editions']
 export const DEFAULT_USER: RailUser = {
   name: 'Nina Alvarez',
   avatar:
-    'http://localhost:3333/uploads/b1b27aabf40ac4b7f9d154ac78f8357621040122c5e31adccd1f8834bc4f1b04.webp/128.webp'
+    '/uploads/b1b27aabf40ac4b7f9d154ac78f8357621040122c5e31adccd1f8834bc4f1b04.webp/128.webp'
 }
 
 export const APP_ICONS: Record<NavItem['id'], string> = {

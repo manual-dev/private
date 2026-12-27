@@ -10,7 +10,6 @@ import {
   INITIAL_POSTS,
   filterPosts,
   getTagCounts,
-  serializeInitialData,
   sortPosts
 } from './data.ts'
 import { Hero } from './Hero/index.tsx'
@@ -59,7 +58,6 @@ export function BlogView() {
         class={css.root}
         id='blog'
         data-view='index'
-        data-init={serializeInitialData()}
         onload={browser.setupBlog}
       >
         <Window

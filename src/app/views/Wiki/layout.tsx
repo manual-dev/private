@@ -6,7 +6,7 @@ import {
 } from '../Window/index.tsx'
 import { Aside, AsideTabs } from './Aside/index.tsx'
 import * as browser from './browser.ts'
-import { SEED_PAGES, serializeInitialData } from './data.ts'
+import { SEED_PAGES } from './data.ts'
 import { Overlays } from './Overlays/index.tsx'
 import { Sidebar } from './Sidebar/index.tsx'
 import * as css from './style.css'
@@ -45,7 +45,6 @@ export function WikiLayout({
         data-page-id={page?.id ?? ''}
         data-route-mode={routeMode ? 'true' : undefined}
         data-reader-font='sans'
-        data-init={serializeInitialData()}
         onload={browser.setupWiki}
       >
         <Window

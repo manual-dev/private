@@ -1,5 +1,5 @@
 import * as browser from './browser.ts'
-import { SEED_LISTINGS, serializeInitialData } from './data.ts'
+import { SEED_LISTINGS } from './data.ts'
 import Shell from '../Shell/index.tsx'
 import { Window, WindowSidebar } from '../Window/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
@@ -47,7 +47,6 @@ export function MarketLayout({
       <div
         class={css.root}
         id='marketplace-root'
-        data-init={serializeInitialData()}
         data-view={activeView}
         data-base-path={filterBasePath}
         data-mode={query.mode}

@@ -13,8 +13,7 @@ import {
   TODAY_REF_ISO,
   detectConflicts,
   getNextFeaturedEvent,
-  isEventPast,
-  serializeInitialData
+  isEventPast
 } from './data.ts'
 import { Overlays } from './Overlays/index.tsx'
 import { eventsViewBasePath } from './query.ts'
@@ -111,7 +110,6 @@ export function EventsLayout({
         data-topic={query.topic}
         data-saved={query.saved ? '1' : '0'}
         data-route-mode={routeMode ? 'true' : undefined}
-        data-init={serializeInitialData()}
         onload={browser.setupEvents}
       >
         <Window

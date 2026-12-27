@@ -214,6 +214,20 @@
   gap: 16px;
 }
 
+.stageColumn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.stageStrips {
+  min-width: 0;
+}
+
 .streamScroll {
   min-height: 0;
   overflow-y: auto;

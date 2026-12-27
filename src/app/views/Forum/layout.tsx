@@ -4,11 +4,8 @@ import * as browser from './browser.ts'
 import { Composer } from './Composer/index.tsx'
 import { ContextPane } from './ContextPane/index.tsx'
 import {
-  CHANNELS,
-  CURRENT_USER_ID,
   INITIAL_THREADS,
-  MEMBERS,
-  REACTION_CHOICES
+  MEMBERS
 } from './data.ts'
 import type { ForumThread } from './data.ts'
 import { OP } from './OP/index.tsx'
@@ -23,16 +20,6 @@ import {
 } from './shared.tsx'
 import * as css from './style.css'
 import { ThreadList } from './ThreadList/index.tsx'
-
-function serializeInitialData(): string {
-  return JSON.stringify({
-    currentUserId: CURRENT_USER_ID,
-    channels: CHANNELS,
-    members: MEMBERS,
-    threads: INITIAL_THREADS,
-    reactions: REACTION_CHOICES
-  }).replaceAll('</', '<\\/')
-}
 
 export function filterForumThreads(
   threads: ForumThread[],
@@ -143,47 +130,44 @@ export function ForumLayout({
             />
           }
         >
-          <ReadingProgress />
+          <div class={css.stageColumn}>
+            <ReadingProgress />
 
-          <div
-            class={css.threadScroll}
-            id='fr-thread-scroll'
-            onscroll={browser.syncThreadScroll}
-          >
             <div
-              class={css.readingColumn}
-              id='fr-reading-column'
+              class={css.threadScroll}
+              id={`fr-thread-scroll-${activeThread.id}`}
+              data-thread-scroll=''
+              onscroll={browser.syncThreadScroll}
             >
-              <OP
-                thread={activeThread}
-                author={opAuthor}
-                totalReplies={totalReplies}
-                solution={solution}
-                solutionAuthor={solutionAuthor}
-                query={query}
-                basePath={threadBasePath}
-              />
+              <div
+                class={css.readingColumn}
+                id='fr-reading-column'
+              >
+                <OP
+                  thread={activeThread}
+                  author={opAuthor}
+                  totalReplies={totalReplies}
+                  solution={solution}
+                  solutionAuthor={solutionAuthor}
+                  query={query}
+                  basePath={threadBasePath}
+                />
 
-              <ReplyList
-                replies={activeThread.replies}
-                opAuthorId={activeThread.authorId}
-                totalReplies={totalReplies}
-                query={query}
-                basePath={threadBasePath}
-              />
+                <ReplyList
+                  replies={activeThread.replies}
+                  opAuthorId={activeThread.authorId}
+                  totalReplies={totalReplies}
+                  query={query}
+                  basePath={threadBasePath}
+                />
 
-              <Composer />
+                <Composer />
+              </div>
             </div>
           </div>
         </Window>
 
         <Overlays />
-
-        <div
-          id='forum-payload'
-          hidden
-          data-json={serializeInitialData()}
-        />
       </div>
     </Shell>
   )

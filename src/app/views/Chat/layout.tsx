@@ -6,8 +6,7 @@ import { ContextPane } from './ContextPane/index.tsx'
 import {
   CURRENT_USER_ID,
   INITIAL_CONVERSATIONS,
-  MEMBERS,
-  serializeInitialData
+  MEMBERS
 } from './data.ts'
 import { MessageStream } from './Message/index.tsx'
 import { NavPane } from './NavPane/index.tsx'
@@ -79,12 +78,6 @@ export function ChatLayout({
         onsubmit={browser.handleSubmit}
         onload={browser.setupChat}
       >
-        <div
-          id='chat-payload'
-          hidden
-          data-json={serializeInitialData()}
-        />
-
         <Window
           scroll='none'
           sidebar={
@@ -110,15 +103,19 @@ export function ChatLayout({
             />
           }
         >
-          <StageBarStrips
-            pinnedMsgs={pinnedMsgs}
-            convId={activeConv.id}
-            query={query}
-          />
+          <div class={css.stageColumn}>
+            <div class={css.stageStrips}>
+              <StageBarStrips
+                pinnedMsgs={pinnedMsgs}
+                convId={activeConv.id}
+                query={query}
+              />
+            </div>
 
-          <MessageStream activeConv={activeConv} query={query} />
+            <MessageStream activeConv={activeConv} query={query} />
 
-          <Composer activeConv={activeConv} />
+            <Composer activeConv={activeConv} />
+          </div>
         </Window>
 
         <Overlays />

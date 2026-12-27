@@ -1,3 +1,10 @@
+import {
+  CHANNELS as FR_CHANNELS,
+  CURRENT_USER_ID as FR_CURRENT_USER_ID,
+  INITIAL_THREADS as FR_INITIAL_THREADS,
+  MEMBERS as FR_MEMBERS,
+  REACTION_CHOICES as FR_REACTION_CHOICES
+} from './data.ts'
 import * as composerCss from './Composer/style.css'
 import * as contextPaneCss from './ContextPane/style.css'
 import * as oPCss from './OP/style.css'
@@ -587,7 +594,7 @@ function frGetElements(root: HTMLElement): FrElements {
     bookmarkBtn: root.querySelector('#fr-bookmark-btn'),
     watchBtn: root.querySelector('#fr-watch-btn'),
     readProgress: root.querySelector('#fr-read-progress'),
-    threadScroll: root.querySelector('#fr-thread-scroll'),
+    threadScroll: root.querySelector('[data-thread-scroll]'),
     readingCol: root.querySelector('#fr-reading-column'),
     threadHead: root.querySelector('#fr-thread-head'),
     threadEyebrow: root.querySelector('#fr-thread-eyebrow'),
@@ -1943,15 +1950,12 @@ function frHandleRootClick(
 
 export function setupForum(event: Event): (() => void) | void {
   const root = event.target as ForumRoot
-  const payloadEl = root.querySelector<HTMLElement>('#forum-payload')
-  if (!payloadEl?.dataset.json) {
-    return
-  }
-  let payload: FrPayload
-  try {
-    payload = JSON.parse(payloadEl.dataset.json) as FrPayload
-  } catch {
-    return
+  const payload: FrPayload = {
+    currentUserId: FR_CURRENT_USER_ID,
+    channels: FR_CHANNELS,
+    members: FR_MEMBERS,
+    threads: FR_INITIAL_THREADS,
+    reactions: FR_REACTION_CHOICES
   }
 
   const controller = new AbortController()
@@ -2106,33 +2110,6 @@ export function setupForum(event: Event): (() => void) | void {
     passive: true,
     signal
   })
-
-  let hasStoredForumState = false
-  try {
-    hasStoredForumState = Boolean(
-      localStorage.getItem(FORUM_STORE_KEY)
-    )
-  } catch {
-    // WHY: localStorage may be inaccessible in restricted browsing modes.
-  }
-
-  const ssrThreadId = routeThreadId || payload.threads[0]?.id
-  const hasFilterQuery =
-    state.channelFilter !== 'all' ||
-    state.statusFilter !== 'all' ||
-    state.queueSort !== 'active' ||
-    Boolean(state.tagFilter) ||
-    Boolean(state.authorFilter) ||
-    Boolean(state.searchTerm)
-  const needsForumSync =
-    !isRouteThread &&
-    !hasFilterQuery &&
-    (hasStoredForumState || state.activeThreadId !== ssrThreadId)
-
-  if (needsForumSync) {
-    frRenderQueue(els, state)
-    frRenderActiveThread(els, state)
-  }
 
   const gliderRaf = requestAnimationFrame(() => frMoveTabGlider(els))
 
@@ -2540,12 +2517,19 @@ export function handleSubmit(event: Event): void {
   frToast(`Published ${num}`)
 }
 
-export function syncThreadScroll(): void {
+export function syncThreadScroll(event?: Event): void {
   const rt = getForumRt()
   if (!rt) {
     return
   }
-  const { els, state } = rt
+  const { root, els, state } = rt
+  const liveScroller =
+    event?.currentTarget instanceof HTMLElement
+      ? event.currentTarget
+      : root.querySelector<HTMLElement>('[data-thread-scroll]')
+  if (liveScroller) {
+    els.threadScroll = liveScroller
+  }
   if (state.scrollRaf) {
     return
   }

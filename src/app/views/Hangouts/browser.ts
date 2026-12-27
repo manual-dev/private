@@ -1,4 +1,13 @@
 import confetti from 'canvas-confetti'
+import {
+  CURRENT_USER_ID as HG_CURRENT_USER_ID,
+  EMOJI_CATS as HG_EMOJI_CATS,
+  INITIAL_ROOMS as HG_INITIAL_ROOMS,
+  MEMBERS as HG_MEMBERS,
+  PRESENCE_MOODS as HG_PRESENCE_MOODS,
+  QUICK_REACTIONS as HG_QUICK_REACTIONS,
+  YT_PRESETS as HG_YT_PRESETS
+} from './data.ts'
 import * as detailsCss from './Details/style.css'
 import * as loungePaneCss from './LoungePane/style.css'
 import * as overlaysCss from './Overlays/style.css'
@@ -413,16 +422,15 @@ function hgFireConfetti(prefs: HgPrefs): void {
   }
 }
 
-function hgReadPayload(): HgPayload | null {
-  const el = document.querySelector<HTMLElement>('#hangouts-payload')
-  const raw = el?.dataset.json
-  if (!raw) {
-    return null
-  }
-  try {
-    return JSON.parse(raw) as HgPayload
-  } catch {
-    return null
+function hgReadPayload(): HgPayload {
+  return {
+    currentUserId: HG_CURRENT_USER_ID,
+    members: HG_MEMBERS,
+    presets: HG_YT_PRESETS,
+    quickReactions: HG_QUICK_REACTIONS,
+    emojiCats: HG_EMOJI_CATS,
+    moods: HG_PRESENCE_MOODS,
+    rooms: HG_INITIAL_ROOMS
   }
 }
 
@@ -1435,9 +1443,6 @@ function hgClearTimers(state: HgState): void {
 export function setupHangouts(event: Event): (() => void) | void {
   const root = event.target as HangoutsRoot
   const payload = hgReadPayload()
-  if (!payload) {
-    return
-  }
 
   const controller = new AbortController()
   const { signal } = controller

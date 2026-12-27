@@ -4,8 +4,7 @@ import * as browser from './browser.ts'
 import {
   CURRENT_USER_ID,
   INITIAL_ROOMS,
-  MEMBERS,
-  serializeInitialData
+  MEMBERS
 } from './data.ts'
 import type { HangoutRoom } from './data.ts'
 import { Details } from './Details/index.tsx'
@@ -79,12 +78,6 @@ export function HangoutsLayout({
         onload={browser.setupHangouts}
       >
         <div
-          id='hangouts-payload'
-          hidden
-          data-json={serializeInitialData()}
-        />
-
-        <div
           class={css.lightsScrim}
           id='hg-lights-scrim'
           aria-hidden='true'
@@ -110,7 +103,11 @@ export function HangoutsLayout({
             />
           }
         >
-          <div class={css.stageScroll} id='hg-stage-scroll'>
+          <div
+            class={css.stageScroll}
+            id={`hg-stage-scroll-${activeRoom.id}`}
+            data-stage-scroll=''
+          >
             <div class={css.theaterWrap}>
               <Theater
                 initialRoom={activeRoom}

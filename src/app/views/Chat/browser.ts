@@ -1,3 +1,13 @@
+import {
+  CURRENT_USER_ID as CHAT_CURRENT_USER_ID,
+  EMOJI_CATS as CHAT_EMOJI_CATS,
+  INITIAL_CONVERSATIONS as CHAT_INITIAL_CONVERSATIONS,
+  MEMBERS as CHAT_MEMBERS,
+  PRESENCE_OPTIONS as CHAT_PRESENCE_OPTIONS,
+  QUICK_EMOJIS as CHAT_QUICK_EMOJIS,
+  SAMPLE_PHOTOS as CHAT_SAMPLE_PHOTOS,
+  SLASH_COMMANDS as CHAT_SLASH_COMMANDS
+} from './data.ts'
 import * as composerCss from './Composer/style.css'
 import * as contextPaneCss from './ContextPane/style.css'
 import * as messageCss from './Message/style.css'
@@ -364,14 +374,16 @@ function chRenderRichText(text: string, convId?: string, state?: ChatState): str
   return out.join('')
 }
 
-function chGetPayload(root: HTMLElement): ChatPayload | null {
-  const el = root.querySelector('#chat-payload')
-  const raw = el?.getAttribute('data-json')
-  if (!raw) return null
-  try {
-    return JSON.parse(raw) as ChatPayload
-  } catch {
-    return null
+function chGetPayload(): ChatPayload {
+  return {
+    currentUserId: CHAT_CURRENT_USER_ID,
+    members: CHAT_MEMBERS,
+    conversations: CHAT_INITIAL_CONVERSATIONS,
+    quickEmojis: CHAT_QUICK_EMOJIS,
+    emojiCats: CHAT_EMOJI_CATS,
+    samplePhotos: CHAT_SAMPLE_PHOTOS,
+    slashCommands: CHAT_SLASH_COMMANDS,
+    presenceOptions: CHAT_PRESENCE_OPTIONS
   }
 }
 
@@ -449,7 +461,7 @@ function chQueryEls(root: HTMLElement): ChatElements {
     catchupBar: root.querySelector('#ch-catchup-bar'),
     cuTitle: root.querySelector('#ch-cu-title'),
     cuText: root.querySelector('#ch-cu-text'),
-    streamScroll: root.querySelector('#ch-stream-scroll'),
+    streamScroll: root.querySelector('[data-stream-scroll]'),
     introSigil: root.querySelector('#ch-intro-sigil'),
     introTitle: root.querySelector('#ch-intro-title'),
     introDesc: root.querySelector('#ch-intro-desc'),
@@ -1070,6 +1082,10 @@ export function handleClick(ev: Event): void {
   const target = ev.target as HTMLElement | null
   if (!target) return
 
+  if (target.closest('a[href]')) {
+    return
+  }
+
   const slashBtn = target.closest<HTMLElement>('[data-slash-pick]')
   if (slashBtn) {
     chApplySlashPick(els, state, Number(slashBtn.getAttribute('data-slash-pick')))
@@ -1077,7 +1093,7 @@ export function handleClick(ev: Event): void {
   }
 
   const convBtn = target.closest<HTMLElement>('[data-conv-id]')
-  if (convBtn && !(convBtn instanceof HTMLAnchorElement)) {
+  if (convBtn && convBtn !== root && !(convBtn instanceof HTMLAnchorElement)) {
     const id = convBtn.getAttribute('data-conv-id')
     if (id) chSwitchConversation(els, state, id)
     return
@@ -1095,12 +1111,6 @@ export function handleClick(ev: Event): void {
       chRenderAll(els, state)
       chShowToast(els, state, 'All conversations marked read')
     }
-    return
-  }
-
-  if (
-    target.closest('[data-nav-filter], [data-ctx-tab], [data-jump-channel], [data-mention-handle], [data-open-thread]')
-  ) {
     return
   }
 
@@ -1582,8 +1592,7 @@ function bindChatGlobalEvents(els: ChatElements, signal: AbortSignal): void {
 
 export function setupChat(event: Event): (() => void) | void {
   const root = event.target as ChatRoot
-  const payload = chGetPayload(root)
-  if (!payload) return
+  const payload = chGetPayload()
 
   const saved = chLoadPersisted()
   const conversations = payload.conversations

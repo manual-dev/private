@@ -12,7 +12,6 @@ import {
   getAdjacentPosts,
   getRelatedPosts,
   getTagCounts,
-  serializeInitialData,
   sortPosts
 } from '../data.ts'
 import { blogPostHref, parseBlogQuery } from '../query.ts'
@@ -104,7 +103,6 @@ export function BlogArticleView() {
           class={css.root}
           id='blog'
           data-view='article'
-          data-init={serializeInitialData()}
         >
           <Window
             header={
@@ -157,7 +155,6 @@ export function BlogArticleView() {
         id='blog'
         data-view='article'
         data-slug={post.slug}
-        data-init={serializeInitialData()}
         onload={browser.setupBlog}
       >
         <Window

@@ -11,10 +11,15 @@ import {
   CITY_COORDS,
   CITY_NAMES,
   DEFAULT_PREFS,
+  DEFAULT_RSVPS,
+  DEFAULT_SAVED,
   FORMAT_META,
   HOUR_PX,
+  MEMBERS,
+  SEED_EVENTS,
   STORAGE_KEY,
   TIMEZONES,
+  TODAY_REF_ISO,
   addDaysKey,
   buildIcs,
   buildQrSvg,
@@ -1950,12 +1955,14 @@ export function handleClick(ev: Event): void {
 
 export function setupEvents(event: Event): (() => void) | undefined {
   const root = event.target as EventsRoot
-
-  const rawInit = root.dataset.init
-  if (!rawInit) {
-    return undefined
+  const payload: EventsInitialPayload = {
+    members: MEMBERS,
+    events: SEED_EVENTS,
+    cities: CITY_COORDS,
+    defaultRsvps: DEFAULT_RSVPS,
+    defaultSaved: DEFAULT_SAVED,
+    todayRefIso: TODAY_REF_ISO
   }
-  const payload = JSON.parse(rawInit) as EventsInitialPayload
   const persisted = loadPersisted()
 
   const nowMs = new Date(payload.todayRefIso).getTime()

@@ -343,7 +343,11 @@ export function MessageStream({
   query
 }: MessageStreamProps) {
   return (
-    <div class={css.streamScroll} id='ch-stream-scroll'>
+    <div
+      class={css.streamScroll}
+      id={`ch-stream-scroll-${activeConv.id}`}
+      data-stream-scroll=''
+    >
       <div class={css.stream} id='ch-stream'>
         <div class={css.intro} id='ch-intro'>
           <span class={css.introSigil} id='ch-intro-sigil'>

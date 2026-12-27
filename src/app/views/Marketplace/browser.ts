@@ -8,7 +8,10 @@ import {
   LISTING_IMAGES,
   MODE_META,
   SAFE_PICKUP_SPOTS,
+  SEED_LISTINGS,
+  SELLERS,
   STORAGE_KEY,
+  TODAY_REF_ISO,
   assessPrice,
   computeBagSummary,
   escapeHtml,
@@ -17,7 +20,7 @@ import {
 } from './data.ts'
 import * as detailCss from './Detail/style.css'
 import * as overlaysCss from './Overlays/style.css'
-import { buildMarketHref, listingHref } from './query.ts'
+import { buildMarketHref, listingHref } from './href.ts'
 import * as css from './style.css'
 
 import type {
@@ -35,7 +38,7 @@ import type {
   Seller,
   SortMode
 } from './data.ts'
-import type { MarketQueryState } from './query.ts'
+import type { MarketQueryState } from './href.ts'
 
 interface PersistedMarket {
   currency?: CurrencyCode
@@ -996,12 +999,12 @@ function parseQueryFromRoot(root: HTMLElement): MarketQueryState {
 
 export function setupMarketplace(event: Event): (() => void) | undefined {
   const root = event.target as MarketRoot
-  const rawInit = root.dataset.init
-  if (!rawInit) {
-    return undefined
+  const payload: MarketInitialPayload = {
+    sellers: SELLERS,
+    listings: SEED_LISTINGS,
+    cities: [...CITIES],
+    todayRefIso: TODAY_REF_ISO
   }
-
-  const payload = JSON.parse(rawInit) as MarketInitialPayload
   const persisted = loadPersisted()
   const query = parseQueryFromRoot(root)
   const activeView =
