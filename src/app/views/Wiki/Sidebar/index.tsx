@@ -4,27 +4,6 @@ import { STATUS_LABELS } from '../shared.tsx'
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
 
-export function SidebarHead() {
-  return (
-    <div class={css.sideHead}>
-      <span class={css.sideTitle}>Wiki</span>
-      <span class={css.sideCount} id='wk-tree-count'>
-        {wikiData.SEED_PAGES.length}
-      </span>
-      <button
-        type='button'
-        class={css.iconBtn}
-        data-size='sm'
-        data-mobile-only='true'
-        onclick={sidebarBrowser.closeDrawers}
-        aria-label='Close wiki sidebar'
-      >
-        <Icon name='x' size={14} />
-      </button>
-    </div>
-  )
-}
-
 export function Sidebar() {
   return (
     <div class={css.sideBody}>

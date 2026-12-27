@@ -39,64 +39,58 @@ export function HangoutsView() {
 
   return (
     <Shell>
-      <Window>
+      <div
+        class={css.root}
+        id='hangouts'
+        data-layout='side'
+        data-lights='on'
+        data-admin='false'
+        data-compact='false'
+        onclick={browser.handleClick}
+        oninput={browser.handleInput}
+        onchange={browser.handleChange}
+        onsubmit={browser.handleSubmit}
+      >
         <div
-          class={css.root}
-          id='hangouts'
-          data-layout='side'
-          data-lights='on'
-          data-admin='false'
-          data-zen='false'
-          data-compact='false'
-          onclick={browser.handleClick}
-          oninput={browser.handleInput}
-          onchange={browser.handleChange}
-          onsubmit={browser.handleSubmit}
+          id='hangouts-payload'
+          hidden
+          data-json={serializeInitialData()}
+        />
+
+        <div
+          class={css.lightsScrim}
+          id='hg-lights-scrim'
+          aria-hidden='true'
+        />
+
+        <Window
+          scroll='none'
+          sidebar={<RoomsPane />}
+          header={<StageBar initialRoom={initialRoom} />}
+          context={
+            <LoungePane
+              initialRoom={initialRoom}
+              totalViewers={totalViewers}
+            />
+          }
         >
-          <div
-            id='hangouts-payload'
-            hidden
-            data-json={serializeInitialData()}
-          />
+          <div class={css.stageScroll} id='hg-stage-scroll'>
+            <div class={css.theaterWrap}>
+              <Theater
+                initialRoom={initialRoom}
+                host={host}
+                totalViewers={totalViewers}
+                pct={pct}
+                seatAvatars={seatAvatars}
+              />
 
-          <div
-            class={css.lightsScrim}
-            id='hg-lights-scrim'
-            aria-hidden='true'
-          />
-
-          <RoomsPane />
-
-          <section
-            class={css.stagePane}
-            id='hg-main-stage'
-            aria-label='Screening room stage'
-          >
-            <StageBar initialRoom={initialRoom} />
-
-            <div class={css.stageScroll} id='hg-stage-scroll'>
-              <div class={css.theaterWrap}>
-                <Theater
-                  initialRoom={initialRoom}
-                  host={host}
-                  totalViewers={totalViewers}
-                  pct={pct}
-                  seatAvatars={seatAvatars}
-                />
-
-                <Details initialRoom={initialRoom} />
-              </div>
+              <Details initialRoom={initialRoom} />
             </div>
-          </section>
+          </div>
+        </Window>
 
-          <LoungePane
-            initialRoom={initialRoom}
-            totalViewers={totalViewers}
-          />
-
-          <Overlays me={me} />
-        </div>
-      </Window>
+        <Overlays me={me} />
+      </div>
     </Shell>
   )
 }

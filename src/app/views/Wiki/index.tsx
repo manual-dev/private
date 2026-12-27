@@ -1,6 +1,10 @@
 import Shell from '../Shell/index.tsx'
-import { Window } from '../Window/index.tsx'
-import { Aside, AsideHead } from './Aside/index.tsx'
+import {
+  Window,
+  WindowContext,
+  WindowSidebar
+} from '../Window/index.tsx'
+import { Aside, AsideTabs } from './Aside/index.tsx'
 import * as browser from './browser.ts'
 import {
   SEED_PAGES,
@@ -12,7 +16,7 @@ import { Graph } from './Graph/index.tsx'
 import { History } from './History/index.tsx'
 import { Home } from './Home/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
-import { Sidebar, SidebarHead } from './Sidebar/index.tsx'
+import { Sidebar } from './Sidebar/index.tsx'
 import * as documentCss from './Document/style.css'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
@@ -37,11 +41,25 @@ export function WikiView() {
         data-init={serializeInitialData()}
       >
         <Window
-          sidebarHead={<SidebarHead />}
-          sidebar={<Sidebar />}
-          topbar={<Topbar />}
-          asideHead={<AsideHead />}
-          aside={<Aside recentPages={recentPages} />}
+          sidebar={
+            <WindowSidebar
+              label='Wiki sidebar'
+              title='Wiki'
+              count={SEED_PAGES.length}
+              countId='wk-tree-count'
+            >
+              <Sidebar />
+            </WindowSidebar>
+          }
+          header={<Topbar />}
+          context={
+            <WindowContext
+              label='Page inspector'
+              head={<AsideTabs />}
+            >
+              <Aside recentPages={recentPages} />
+            </WindowContext>
+          }
         >
           <Home
             health={health}

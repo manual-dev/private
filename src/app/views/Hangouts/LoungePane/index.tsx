@@ -1,4 +1,5 @@
 import { Icon } from '#ui'
+import { WindowContext } from '../../Window/index.tsx'
 import * as hangoutsData from '../data.ts'
 import type { ChatMessage, HangoutRoom } from '../data.ts'
 import { renderChatText } from '../shared.tsx'
@@ -175,53 +176,45 @@ export function LoungePane({
     ? initialPoll.options.reduce((sum, o) => sum + o.votes, 0)
     : 0
 
+  const tabs = (
+    <div class={css.chatTabs} role='tablist'>
+      <button
+        type='button'
+        class={css.ctab}
+        role='tab'
+        data-chat-tab='chat'
+        data-active='true'
+      >
+        Lounge
+      </button>
+      <button
+        type='button'
+        class={css.ctab}
+        role='tab'
+        data-chat-tab='people'
+      >
+        People
+        <span class={css.tabCount} id='hg-people-count-badge'>
+          {totalViewers}
+        </span>
+      </button>
+      <button
+        type='button'
+        class={css.ctab}
+        role='tab'
+        data-chat-tab='queue'
+      >
+        Queue
+      </button>
+    </div>
+  )
+
   return (
-    <aside
-      class={css.chatPane}
-      id='hg-chat-pane'
-      aria-label='Lounge chat and participants'
+    <WindowContext
+      label='Lounge chat and participants'
+      head={tabs}
+      flush
     >
-      <header class={css.chatHead}>
-        <div class={css.chatTabs} role='tablist'>
-          <button
-            type='button'
-            class={css.ctab}
-            role='tab'
-            data-chat-tab='chat'
-            data-active='true'
-          >
-            Lounge
-          </button>
-          <button
-            type='button'
-            class={css.ctab}
-            role='tab'
-            data-chat-tab='people'
-          >
-            People
-            <span class={css.tabCount} id='hg-people-count-badge'>
-              {totalViewers}
-            </span>
-          </button>
-          <button
-            type='button'
-            class={css.ctab}
-            role='tab'
-            data-chat-tab='queue'
-          >
-            Queue
-          </button>
-        </div>
-        <button
-          type='button'
-          class={css.iconBtn}
-          data-variant='mobile-close'
-          id='hg-close-chat-btn'
-          aria-label='Close chat drawer'
-        >
-          <Icon name='x' size={16} />
-        </button>
-      </header>
 
       <div class={css.chatView} id='hg-chat-panel-chat'>
         <div class={css.pinnedBar} id='hg-pinned-msg-bar'>
@@ -371,6 +364,6 @@ export function LoungePane({
       <div class={css.chatView} id='hg-chat-panel-queue' hidden>
         <div class={css.sideQueue} id='hg-side-queue-list' />
       </div>
-    </aside>
+    </WindowContext>
   )
 }

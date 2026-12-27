@@ -1,7 +1,7 @@
 import { Icon } from '#ui'
 import Shell from '../Shell/index.tsx'
-import { Window } from '../Window/index.tsx'
-import { Aside, AsideHead } from './Aside/index.tsx'
+import { Window, WindowContext } from '../Window/index.tsx'
+import { Aside } from './Aside/index.tsx'
 import * as browser from './browser.ts'
 import { Composer } from './Composer/index.tsx'
 import {
@@ -39,15 +39,20 @@ export function BlogView() {
         data-init={serializeInitialData()}
       >
         <Window
-          topbar={<Topbar savedCount={savedPosts.length} />}
-          asideHead={<AsideHead />}
-          aside={
-            <Aside
-              ordered={ordered}
-              savedPosts={savedPosts}
-              tagCounts={tagCounts}
-              writers={writers}
-            />
+          header={<Topbar savedCount={savedPosts.length} />}
+          context={
+            <WindowContext
+              label='Browse sidebar'
+              title='Browse'
+              titleId='blog-aside-title'
+            >
+              <Aside
+                ordered={ordered}
+                savedPosts={savedPosts}
+                tagCounts={tagCounts}
+                writers={writers}
+              />
+            </WindowContext>
           }
         >
           <div class={css.stage} id='blog-view-index'>

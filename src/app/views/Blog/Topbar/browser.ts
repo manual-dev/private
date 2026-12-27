@@ -40,7 +40,3 @@ export function searchPosts(ev: Event): void {
     )
   }
 }
-
-export function toggleAside(): void {
-  document.dispatchEvent(new CustomEvent('window:toggle-aside'))
-}

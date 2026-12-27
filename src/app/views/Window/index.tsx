@@ -1,34 +1,229 @@
+import { Icon } from '#ui'
 import * as browser from './browser.ts'
 import * as css from './style.css'
-
-export interface WindowProps {
-  title?: string
-  topbar?: unknown
-  sidebarHead?: unknown
-  sidebar?: unknown
-  asideHead?: unknown
-  aside?: unknown
-  padded?: boolean
-  children?: unknown
-}
 
 function isPresent(node: unknown): boolean {
   return node !== undefined && node !== null && node !== false
 }
 
+export interface WindowHeaderProps {
+  title?: string
+  titleId?: string
+  leading?: unknown
+  actions?: unknown
+  children?: unknown
+}
+
+export function WindowHeader({
+  title,
+  titleId,
+  leading,
+  actions,
+  children
+}: WindowHeaderProps) {
+  return (
+    <div class={css.headerInner}>
+      {isPresent(leading) ? (
+        <div class={css.headerLead}>{leading}</div>
+      ) : null}
+      {isPresent(title) ? (
+        <span class={css.title} id={titleId}>
+          {title}
+        </span>
+      ) : null}
+      {isPresent(children) ? (
+        <div class={css.headerMain}>{children}</div>
+      ) : null}
+      {isPresent(actions) ? (
+        <div class={css.headerActions}>{actions}</div>
+      ) : null}
+    </div>
+  )
+}
+
+export interface WindowSidebarProps {
+  label?: string
+  title?: string
+  titleId?: string
+  count?: unknown
+  countId?: string
+  head?: unknown
+  headActions?: unknown
+  controls?: unknown
+  footer?: unknown
+  flush?: boolean
+  children?: unknown
+}
+
+export function WindowSidebar({
+  label = 'Sidebar',
+  title,
+  titleId,
+  count,
+  countId,
+  head,
+  headActions,
+  controls,
+  footer,
+  flush = false,
+  children
+}: WindowSidebarProps) {
+  const hasHead =
+    isPresent(head) ||
+    isPresent(title) ||
+    isPresent(count) ||
+    isPresent(headActions)
+
+  return (
+    <aside
+      class={css.sidebar}
+      id='window-sidebar'
+      aria-label={label}
+    >
+      <header class={css.paneHead}>
+        <div class={css.paneHeadMain}>
+          {isPresent(head) ? (
+            head
+          ) : hasHead ? (
+            <>
+              {isPresent(title) ? (
+                <span class={css.paneTitle} id={titleId}>
+                  {title}
+                </span>
+              ) : null}
+              {isPresent(count) ? (
+                <span class={css.paneCount} id={countId}>
+                  {count}
+                </span>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+        <div class={css.paneHeadActions}>
+          {headActions}
+          <button
+            type='button'
+            class={css.paneClose}
+            data-pane-close='sidebar'
+            aria-label={`Close ${label.toLowerCase()}`}
+            onclick={browser.closeWindowDrawers}
+          >
+            <Icon name='x' size={15} />
+          </button>
+        </div>
+      </header>
+
+      {isPresent(controls) ? (
+        <div class={css.paneControls}>{controls}</div>
+      ) : null}
+
+      <div class={flush ? css.paneBodyFlush : css.paneScroll}>
+        {children}
+      </div>
+
+      {isPresent(footer) ? (
+        <footer class={css.paneFoot}>{footer}</footer>
+      ) : null}
+    </aside>
+  )
+}
+
+export interface WindowContextProps {
+  label?: string
+  title?: string
+  titleId?: string
+  head?: unknown
+  headActions?: unknown
+  footer?: unknown
+  flush?: boolean
+  children?: unknown
+}
+
+export function WindowContext({
+  label = 'Context',
+  title,
+  titleId,
+  head,
+  headActions,
+  footer,
+  flush = false,
+  children
+}: WindowContextProps) {
+  return (
+    <aside
+      class={css.aside}
+      id='window-aside'
+      aria-label={label}
+    >
+      <div
+        class={css.sheetHandle}
+        data-sheet-handle='aside'
+        role='button'
+        tabIndex={-1}
+        aria-label='Dismiss panel'
+        onclick={browser.closeWindowDrawers}
+      >
+        <span class={css.sheetGrip} aria-hidden='true' />
+      </div>
+
+      <header class={css.paneHead}>
+        <div class={css.paneHeadMain}>
+          {isPresent(head) ? (
+            head
+          ) : isPresent(title) ? (
+            <span class={css.paneTitle} id={titleId}>
+              {title}
+            </span>
+          ) : null}
+        </div>
+        <div class={css.paneHeadActions}>
+          {headActions}
+          <button
+            type='button'
+            class={css.paneClose}
+            data-pane-close='aside'
+            aria-label={`Close ${label.toLowerCase()}`}
+            onclick={browser.closeWindowDrawers}
+          >
+            <Icon name='x' size={15} />
+          </button>
+        </div>
+      </header>
+
+      <div class={flush ? css.paneBodyFlush : css.paneScroll}>
+        {children}
+      </div>
+
+      {isPresent(footer) ? (
+        <footer class={css.paneFoot}>{footer}</footer>
+      ) : null}
+    </aside>
+  )
+}
+
+export interface WindowProps {
+  title?: string
+  header?: unknown
+  sidebar?: unknown
+  context?: unknown
+  padded?: boolean
+  scroll?: 'auto' | 'none'
+  children?: unknown
+}
+
 export function Window({
   title,
-  topbar,
-  sidebarHead,
+  header,
   sidebar,
-  asideHead,
-  aside,
+  context,
   padded = false,
+  scroll = 'auto',
   children
 }: WindowProps) {
-  const hasSidebar = isPresent(sidebar) || isPresent(sidebarHead)
-  const hasAside = isPresent(aside) || isPresent(asideHead)
-  const hasTopbar = isPresent(topbar) || isPresent(title)
+  const hasSidebar = isPresent(sidebar)
+  const hasContext = isPresent(context)
+  const hasHeader =
+    isPresent(header) || isPresent(title) || hasSidebar || hasContext
 
   return (
     <>
@@ -36,33 +231,62 @@ export function Window({
         class={css.root}
         id='window'
         data-has-sidebar={hasSidebar ? 'true' : 'false'}
-        data-has-aside={hasAside ? 'true' : 'false'}
+        data-has-aside={hasContext ? 'true' : 'false'}
         data-padded={padded ? 'true' : 'false'}
+        data-scroll={scroll}
         data-sidebar-collapsed='false'
         data-aside-collapsed='false'
+        data-aside-layout='side'
         data-zen='false'
       >
-        {hasSidebar ? (
-          <aside
-            class={css.sidebar}
-            id='window-sidebar'
-            aria-label='Sidebar'
-          >
-            {isPresent(sidebarHead) ? (
-              <header class={css.paneHead}>{sidebarHead}</header>
-            ) : null}
-            <div class={css.paneScroll}>{sidebar}</div>
-          </aside>
-        ) : null}
+        {hasSidebar ? sidebar : null}
 
         <main class={css.main}>
-          {hasTopbar ? (
-            <header class={css.bar}>
-              {isPresent(topbar) ? (
-                topbar
-              ) : (
-                <span class={css.title}>{title}</span>
-              )}
+          {hasHeader ? (
+            <header class={css.bar} id='window-header'>
+              {hasSidebar ? (
+                <button
+                  type='button'
+                  class={css.paneToggle}
+                  id='window-sidebar-toggle'
+                  data-pane-toggle='sidebar'
+                  aria-controls='window-sidebar'
+                  aria-expanded='true'
+                  aria-label='Toggle sidebar'
+                  title='Toggle sidebar'
+                  onclick={browser.toggleWindowSidebar}
+                >
+                  <Icon name='sidebar-simple' size={16} />
+                </button>
+              ) : null}
+
+              <div class={css.barSlot}>
+                {isPresent(header) ? (
+                  header
+                ) : isPresent(title) ? (
+                  <WindowHeader title={title} />
+                ) : null}
+              </div>
+
+              {hasContext ? (
+                <button
+                  type='button'
+                  class={css.paneToggle}
+                  id='window-aside-toggle'
+                  data-pane-toggle='aside'
+                  aria-controls='window-aside'
+                  aria-expanded='true'
+                  aria-label='Toggle context sidebar'
+                  title='Toggle context sidebar'
+                  onclick={browser.toggleWindowAside}
+                >
+                  <Icon
+                    name='sidebar-simple'
+                    size={16}
+                    class={css.flipIcon}
+                  />
+                </button>
+              ) : null}
             </header>
           ) : null}
 
@@ -74,18 +298,7 @@ export function Window({
           </div>
         </main>
 
-        {hasAside ? (
-          <aside
-            class={css.aside}
-            id='window-aside'
-            aria-label='Inspector'
-          >
-            {isPresent(asideHead) ? (
-              <header class={css.paneHead}>{asideHead}</header>
-            ) : null}
-            <div class={css.paneScroll}>{aside}</div>
-          </aside>
-        ) : null}
+        {hasContext ? context : null}
       </section>
 
       <div

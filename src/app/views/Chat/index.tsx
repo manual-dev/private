@@ -12,7 +12,7 @@ import {
 import { MessageStream } from './Message/index.tsx'
 import { NavPane } from './NavPane/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
-import { StageBar } from './StageBar/index.tsx'
+import { StageBarHeader, StageBarStrips } from './StageBar/index.tsx'
 import * as css from './style.css'
 export const route = '/chat'
 
@@ -39,58 +39,52 @@ export function ChatView() {
 
   return (
     <Shell>
-      <Window>
+      <div
+        class={css.root}
+        id='chat'
+        data-huddle='false'
+        data-density='balanced'
+        onclick={browser.handleClick}
+        oninput={browser.handleInput}
+        onchange={browser.handleChange}
+        onkeydown={browser.handleKeydown}
+        onsubmit={browser.handleSubmit}
+      >
         <div
-          class={css.root}
-          id='chat'
-          data-zen='false'
-          data-panel='open'
-          data-huddle='false'
-          data-density='balanced'
-          onclick={browser.handleClick}
-          oninput={browser.handleInput}
-          onchange={browser.handleChange}
-          onkeydown={browser.handleKeydown}
-          onsubmit={browser.handleSubmit}
-        >
-          <div
-            id='chat-payload'
-            hidden
-            data-json={serializeInitialData()}
-          />
+          id='chat-payload'
+          hidden
+          data-json={serializeInitialData()}
+        />
 
-          <NavPane
-            channels={channels}
-            dms={dms}
-            me={me}
-            activeCount={activeCount}
-            totalUnread={totalUnread}
-          />
-
-          <section
-            class={css.stagePane}
-            id='ch-stage-pane'
-            aria-label='Conversation stream'
-          >
-            <StageBar
-              activeConv={activeConv}
-              pinnedMsgs={pinnedMsgs}
+        <Window
+          scroll='none'
+          sidebar={
+            <NavPane
+              channels={channels}
+              dms={dms}
+              me={me}
+              activeCount={activeCount}
+              totalUnread={totalUnread}
             />
+          }
+          header={<StageBarHeader activeConv={activeConv} />}
+          context={
+            <ContextPane
+              activeThreadMsg={activeThreadMsg}
+              threadAuthor={threadAuthor}
+              pinnedCount={pinnedMsgs.length}
+            />
+          }
+        >
+          <StageBarStrips pinnedMsgs={pinnedMsgs} />
 
-            <MessageStream activeConv={activeConv} />
+          <MessageStream activeConv={activeConv} />
 
-            <Composer activeConv={activeConv} />
-          </section>
+          <Composer activeConv={activeConv} />
+        </Window>
 
-          <ContextPane
-            activeThreadMsg={activeThreadMsg}
-            threadAuthor={threadAuthor}
-            pinnedCount={pinnedMsgs.length}
-          />
-
-          <Overlays />
-        </div>
-      </Window>
+        <Overlays />
+      </div>
     </Shell>
   )
 }

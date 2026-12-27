@@ -1,4 +1,5 @@
 import { Icon } from '#ui'
+import { WindowHeader } from '../../Window/index.tsx'
 import * as eventsData from '../data.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
@@ -12,17 +13,35 @@ const VIEW_TABS = [
 
 export function Topbar() {
   return (
-    <div class={css.topbar}>
-      <button
-        type='button'
-        class={css.iconBtn}
-        data-mobile-only='true'
-        aria-label='Toggle events sidebar'
-        onclick={topbarBrowser.toggleSidebar}
-      >
-        <Icon name='sidebar' size={16} />
-      </button>
+    <WindowHeader
+      actions={
+        <>
+          <label class={css.tzWrap} title='Display timezone'>
+            <Icon name='clock' size={13} />
+            <select
+              id='ev-tz-select'
+              class={css.tzSelect}
+              aria-label='Timezone'
+              onchange={topbarBrowser.changeTimezone}
+            >
+              {eventsData.TIMEZONES.map((tz) => (
+                <option value={tz.id}>{tz.label}</option>
+              ))}
+            </select>
+          </label>
 
+          <button
+            type='button'
+            class={css.primaryBtn}
+            id='ev-host-btn'
+            onclick={topbarBrowser.showHostModal}
+          >
+            <Icon name='plus' size={14} />
+            <span>Host</span>
+          </button>
+        </>
+      }
+    >
       <div
         class={css.viewTabs}
         id='ev-view-tabs'
@@ -78,54 +97,6 @@ export function Topbar() {
           {eventsData.formatMonthShort(2026, 12)}
         </span>
       </div>
-
-      <span class={css.grow} />
-
-      <label class={css.tzWrap} title='Display timezone'>
-        <Icon name='clock' size={13} />
-        <select
-          id='ev-tz-select'
-          class={css.tzSelect}
-          aria-label='Timezone'
-          onchange={topbarBrowser.changeTimezone}
-        >
-          {eventsData.TIMEZONES.map((tz) => (
-            <option value={tz.id}>{tz.label}</option>
-          ))}
-        </select>
-      </label>
-
-      <button
-        type='button'
-        class={css.iconBtn}
-        data-desktop-only='true'
-        id='ev-zen-btn'
-        aria-label='Toggle inspector pane'
-        title='Toggle inspector pane'
-        onclick={topbarBrowser.toggleZen}
-      >
-        <Icon name='corners-out' size={15} />
-      </button>
-
-      <button
-        type='button'
-        class={css.iconBtn}
-        data-mobile-only='true'
-        aria-label='Open event details'
-        onclick={topbarBrowser.openAside}
-      >
-        <Icon name='sliders-horizontal' size={16} />
-      </button>
-
-      <button
-        type='button'
-        class={css.primaryBtn}
-        id='ev-host-btn'
-        onclick={topbarBrowser.showHostModal}
-      >
-        <Icon name='plus' size={14} />
-        <span>Host</span>
-      </button>
-    </div>
+    </WindowHeader>
   )
 }

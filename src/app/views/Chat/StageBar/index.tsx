@@ -1,96 +1,71 @@
 import { Icon } from '#ui'
+import { WindowHeader } from '../../Window/index.tsx'
 import * as chatData from '../data.ts'
 import type { ChatConversation, ChatMessage } from '../data.ts'
 import * as css from './style.css'
 
-interface StageBarProps {
+export function StageBarHeader({
+  activeConv
+}: {
   activeConv: ChatConversation
-  pinnedMsgs: ChatMessage[]
+}) {
+  const actions = (
+    <>
+      <button
+        type='button'
+        class={css.ghostBtn}
+        id='ch-huddle-btn'
+        aria-pressed='false'
+        title='Start or join desk huddle'
+      >
+        <Icon name='headphones' size={14} />
+        <span>Huddle</span>
+      </button>
+
+      <button
+        type='button'
+        class={css.iconBtn}
+        id='ch-search-toggle-btn'
+        aria-pressed='false'
+        title='Search in conversation'
+        aria-label='Search in conversation'
+      >
+        <Icon name='magnifying-glass' size={15} />
+      </button>
+
+      <button
+        type='button'
+        class={css.iconBtn}
+        id='ch-density-btn'
+        aria-pressed='false'
+        title='Toggle compact density'
+        aria-label='Toggle compact density'
+      >
+        <Icon name='sliders' size={15} />
+      </button>
+    </>
+  )
+
+  return (
+    <WindowHeader actions={actions}>
+      <div class={css.stageHeading}>
+        <div class={css.shTitleRow}>
+          <span id='ch-stage-sigil'>#</span>
+          <h1 id='ch-stage-title'>{activeConv.name}</h1>
+        </div>
+        <p id='ch-stage-topic'>{activeConv.topic}</p>
+      </div>
+    </WindowHeader>
+  )
 }
 
-export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
+export function StageBarStrips({
+  pinnedMsgs
+}: {
+  pinnedMsgs: ChatMessage[]
+}) {
   return (
     <>
-      <header class={css.stageBar}>
-        <div class={css.sbLeft}>
-          <button
-            type='button'
-            class={css.iconBtn}
-            data-variant='mobile-rooms'
-            data-action='open-nav'
-            aria-label='Open conversations'
-          >
-            <Icon name='list-bullets' size={17} />
-          </button>
-
-          <button
-            type='button'
-            class={css.iconBtn}
-            data-variant='zen-desktop'
-            id='ch-zen-btn'
-            aria-pressed='false'
-            title='Focus stream (F)'
-            aria-label='Toggle focus mode'
-          >
-            <Icon name='sidebar-simple' size={16} />
-          </button>
-
-          <div class={css.stageHeading}>
-            <div class={css.shTitleRow}>
-              <span id='ch-stage-sigil'>#</span>
-              <h1 id='ch-stage-title'>{activeConv.name}</h1>
-            </div>
-            <p id='ch-stage-topic'>{activeConv.topic}</p>
-          </div>
-        </div>
-
-        <div class={css.sbRight}>
-          <button
-            type='button'
-            class={css.ghostBtn}
-            id='ch-huddle-btn'
-            aria-pressed='false'
-            title='Start or join desk huddle'
-          >
-            <Icon name='headphones' size={14} />
-            <span>Huddle</span>
-          </button>
-
-          <button
-            type='button'
-            class={css.iconBtn}
-            id='ch-search-toggle-btn'
-            aria-pressed='false'
-            title='Search in conversation'
-            aria-label='Search in conversation'
-          >
-            <Icon name='magnifying-glass' size={15} />
-          </button>
-
-          <button
-            type='button'
-            class={css.iconBtn}
-            id='ch-density-btn'
-            aria-pressed='false'
-            title='Toggle compact density'
-            aria-label='Toggle compact density'
-          >
-            <Icon name='sliders' size={15} />
-          </button>
-
-          <button
-            type='button'
-            class={css.iconBtn}
-            id='ch-panel-toggle-btn'
-            aria-pressed='true'
-            title='Toggle details panel'
-            aria-label='Toggle details panel'
-          >
-            <Icon name='sidebar' size={16} />
-          </button>
-        </div>
-      </header>
-
       <div class={css.huddleBar} id='ch-huddle-bar' hidden>
         <div class={css.hbLeft}>
           <span class={css.hbDot} aria-hidden='true' />

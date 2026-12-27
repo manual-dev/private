@@ -1,7 +1,11 @@
 import Shell from '../Shell/index.tsx'
-import { Window } from '../Window/index.tsx'
+import {
+  Window,
+  WindowContext,
+  WindowSidebar
+} from '../Window/index.tsx'
 import { Agenda } from './Agenda/index.tsx'
-import { Aside, AsideHead } from './Aside/index.tsx'
+import { Aside, AsideTabs } from './Aside/index.tsx'
 import * as browser from './browser.ts'
 import { MonthView, WeekView } from './Calendar/index.tsx'
 import {
@@ -17,7 +21,7 @@ import {
 import type { TempoEvent } from './data.ts'
 import { MapView } from './Map/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
-import { Sidebar, SidebarHead } from './Sidebar/index.tsx'
+import { Sidebar } from './Sidebar/index.tsx'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
@@ -61,19 +65,29 @@ export function EventsView() {
         data-init={serializeInitialData()}
       >
         <Window
-          sidebarHead={
-            <SidebarHead upcomingCount={upcomingSorted.length} />
-          }
           sidebar={
-            <Sidebar
-              upcomingCount={upcomingSorted.length}
-              goingCount={goingCount}
-              conflictCount={conflicts.length}
-            />
+            <WindowSidebar
+              label='Events sidebar'
+              title='Events'
+              count={upcomingSorted.length}
+              countId='ev-side-count'
+            >
+              <Sidebar
+                upcomingCount={upcomingSorted.length}
+                goingCount={goingCount}
+                conflictCount={conflicts.length}
+              />
+            </WindowSidebar>
           }
-          topbar={<Topbar />}
-          asideHead={<AsideHead goingCount={goingCount} />}
-          aside={<Aside featured={featured} nowMs={nowMs} />}
+          header={<Topbar />}
+          context={
+            <WindowContext
+              label='Event inspector'
+              head={<AsideTabs goingCount={goingCount} />}
+            >
+              <Aside featured={featured} nowMs={nowMs} />
+            </WindowContext>
+          }
         >
           <div
             class={css.filterRibbon}

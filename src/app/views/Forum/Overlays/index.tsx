@@ -159,12 +159,6 @@ export function Overlays() {
       </div>
 
       <div
-        class={css.drawerScrim}
-        id='fr-drawer-scrim'
-        hidden
-      />
-
-      <div
         class={css.paletteBackdrop}
         id='fr-palette'
         hidden

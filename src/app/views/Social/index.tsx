@@ -1,7 +1,7 @@
 import { Icon } from '#ui'
 import Shell from '../Shell/index.tsx'
-import { Window } from '../Window/index.tsx'
-import { Aside, AsideHead } from './Aside/index.tsx'
+import { Window, WindowContext } from '../Window/index.tsx'
+import { Aside, AsideTitle } from './Aside/index.tsx'
 import * as browser from './browser.ts'
 import { Composer } from './Composer/index.tsx'
 import {
@@ -51,9 +51,16 @@ export function SocialView() {
         data-topics={JSON.stringify(topicsPayload)}
       >
         <Window
-          topbar={<Topbar />}
-          asideHead={<AsideHead />}
-          aside={<Aside />}
+          header={<Topbar />}
+          context={
+            <WindowContext
+              label='Discover panel'
+              head={<AsideTitle />}
+              flush
+            >
+              <Aside />
+            </WindowContext>
+          }
         >
           <div class={css.streamWrap}>
             <div class={css.column}>

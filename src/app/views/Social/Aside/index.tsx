@@ -5,33 +5,22 @@ import * as asideBrowser from './browser.ts'
 import { SUGGESTED_FOLLOW_IDS } from './data.ts'
 import * as css from './style.css'
 
-export function AsideHead() {
+export function AsideTitle() {
   return (
-    <div class={css.asideHead}>
-      <div class={css.asideTitleGroup}>
-        <button
-          type='button'
-          class={css.asideBack}
-          id='soc-aside-back'
-          aria-label='Back to Discover'
-          hidden
-          onclick={asideBrowser.closeProfile}
-        >
-          <Icon name='arrow-left' size={15} />
-        </button>
-        <span class={css.asideTitle} id='soc-aside-title'>
-          Discover
-        </span>
-      </div>
+    <div class={css.asideTitleGroup}>
       <button
         type='button'
-        class={css.iconBtn}
-        data-variant='aside-close'
-        aria-label='Close panel'
-        onclick={asideBrowser.closeDrawers}
+        class={css.asideBack}
+        id='soc-aside-back'
+        aria-label='Back to Discover'
+        hidden
+        onclick={asideBrowser.closeProfile}
       >
-        <Icon name='x' size={15} />
+        <Icon name='arrow-left' size={15} />
       </button>
+      <span class={css.asideTitle} id='soc-aside-title'>
+        Discover
+      </span>
     </div>
   )
 }

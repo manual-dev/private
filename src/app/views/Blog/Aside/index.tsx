@@ -1,26 +1,7 @@
-import { Icon } from '#ui'
 import * as blogData from '../data.ts'
 import type { BlogAuthor, BlogPost } from '../data.ts'
 import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
-
-export function AsideHead() {
-  return (
-    <div class={css.asideHead}>
-      <span id='blog-aside-title'>Browse</span>
-      <button
-        type='button'
-        class={css.iconBtn}
-        data-size='sm'
-        data-mobile-aside='true'
-        aria-label='Close sidebar'
-        onclick={asideBrowser.closeDrawers}
-      >
-        <Icon name='x' size={14} />
-      </button>
-    </div>
-  )
-}
 
 interface AsideProps {
   ordered: BlogPost[]

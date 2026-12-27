@@ -10,31 +10,6 @@ const FORMAT_FILTERS = [
   { id: 'hybrid', label: 'Hybrid' }
 ] as const
 
-export function SidebarHead({
-  upcomingCount
-}: {
-  upcomingCount: number
-}) {
-  return (
-    <div class={css.sideHead}>
-      <span class={css.sideTitle}>Events</span>
-      <span class={css.sideCount} id='ev-side-count'>
-        {upcomingCount}
-      </span>
-      <button
-        type='button'
-        class={css.iconBtn}
-        data-size='sm'
-        data-mobile-only='true'
-        aria-label='Close events sidebar'
-        onclick={sidebarBrowser.closeDrawers}
-      >
-        <Icon name='x' size={14} />
-      </button>
-    </div>
-  )
-}
-
 export function Sidebar({
   upcomingCount,
   goingCount,

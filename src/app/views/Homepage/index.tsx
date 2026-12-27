@@ -1,8 +1,8 @@
 export const route = '/'
 
 import Shell from '../Shell/index.tsx'
-import { Window } from '../Window/index.tsx'
-import { Aside, AsideHead } from './Aside/index.tsx'
+import { Window, WindowContext } from '../Window/index.tsx'
+import { Aside, AsideTabs } from './Aside/index.tsx'
 import * as browser from './browser.ts'
 import { SPACES } from './data.ts'
 import { LiveDuo } from './LiveDuo/index.tsx'
@@ -14,9 +14,12 @@ export function HomeView() {
   return (
     <Shell>
       <Window
-        topbar={<Topbar />}
-        asideHead={<AsideHead />}
-        aside={<Aside />}
+        header={<Topbar />}
+        context={
+          <WindowContext label='Catch up panel' head={<AsideTabs />}>
+            <Aside />
+          </WindowContext>
+        }
       >
         <div class={css.wrap}>
           <section class={css.hero}>

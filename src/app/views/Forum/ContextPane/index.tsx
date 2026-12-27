@@ -1,4 +1,4 @@
-import { Icon } from '#ui'
+import { WindowContext } from '../../Window/index.tsx'
 import * as css from './style.css'
 import type {
   ForumMember,
@@ -20,25 +20,12 @@ export function ContextPane({
   solution?: ForumReply
 }) {
   return (
-    <aside
-      class={css.contextPane}
-      id='fr-context-pane'
-      aria-label='Thread context'
+    <WindowContext
+      label='Thread context'
+      title='Thread context'
+      titleId='fr-ctx-title'
+      flush
     >
-      <header class={css.ctxHead}>
-        <span id='fr-ctx-title'>Thread context</span>
-        <button
-          type='button'
-          class={css.drawerClose}
-          data-action='close-context'
-          aria-label='Close context panel'
-        >
-          <Icon
-            name='x'
-            size={16}
-          />
-        </button>
-      </header>
 
       <div
         class={css.ctxBody}
@@ -179,6 +166,6 @@ export function ContextPane({
         id='fr-ctx-profile'
         hidden
       />
-    </aside>
+    </WindowContext>
   )
 }

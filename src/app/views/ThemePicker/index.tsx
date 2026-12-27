@@ -1,10 +1,9 @@
 import { getContext } from '#context'
 import { Head } from '#ui'
 import Shell from '../Shell/index.tsx'
-import { Window } from '../Window/index.tsx'
+import { Window, WindowContext } from '../Window/index.tsx'
 import { StudioAside } from './Aside/index.tsx'
 import { Gallery } from './Gallery/index.tsx'
-import * as css from './style.css'
 import { readThemePreferences } from './themes.ts'
 import { Topbar } from './Topbar/index.tsx'
 
@@ -22,13 +21,14 @@ export default function ThemesView() {
         <title>Themes · dforum</title>
       </Head>
       <Window
-        topbar={<Topbar />}
-        asideHead={<span class={css.asideTitle}>Inspector</span>}
-        aside={
-          <StudioAside
-            active={active}
-            glow={glow}
-          />
+        header={<Topbar />}
+        context={
+          <WindowContext label='Theme inspector' title='Inspector'>
+            <StudioAside
+              active={active}
+              glow={glow}
+            />
+          </WindowContext>
         }
       >
         <Gallery

@@ -2,45 +2,35 @@ import * as asideBrowser from './browser.ts'
 import { CATCHUP_ITEMS, MEMBERS } from './data.ts'
 import * as css from './style.css'
 
-export function AsideHead() {
+export function AsideTabs() {
   return (
-    <div class={css.asideHead}>
-      <div class={css.haTabs} role='tablist'>
-        <button
-          type='button'
-          class={css.haTab}
-          data-aside-tab='catchup'
-          data-active='true'
-          onclick={asideBrowser.selectAsideTab}
-        >
-          Catch up{' '}
-          <span class={css.haBadge} id='home-catchup-badge'>
-            {CATCHUP_ITEMS.length}
-          </span>
-        </button>
-        <button
-          type='button'
-          class={css.haTab}
-          data-aside-tab='saved'
-          onclick={asideBrowser.selectAsideTab}
-        >
-          Saved{' '}
-          <span
-            class={css.haBadge}
-            data-muted='true'
-            id='home-saved-badge'
-          >
-            2
-          </span>
-        </button>
-      </div>
+    <div class={css.haTabs} role='tablist'>
       <button
         type='button'
-        class={css.haClose}
-        aria-label='Close panel'
-        onclick={asideBrowser.closeDrawers}
+        class={css.haTab}
+        data-aside-tab='catchup'
+        data-active='true'
+        onclick={asideBrowser.selectAsideTab}
       >
-        ×
+        Catch up{' '}
+        <span class={css.haBadge} id='home-catchup-badge'>
+          {CATCHUP_ITEMS.length}
+        </span>
+      </button>
+      <button
+        type='button'
+        class={css.haTab}
+        data-aside-tab='saved'
+        onclick={asideBrowser.selectAsideTab}
+      >
+        Saved{' '}
+        <span
+          class={css.haBadge}
+          data-muted='true'
+          id='home-saved-badge'
+        >
+          2
+        </span>
       </button>
     </div>
   )

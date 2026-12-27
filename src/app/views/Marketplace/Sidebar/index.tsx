@@ -12,31 +12,6 @@ const MODE_FILTERS = [
   { id: 'free', label: 'Free shelf' }
 ] as const
 
-export function SidebarHead({
-  activeCount
-}: {
-  activeCount: number
-}) {
-  return (
-    <div class={css.sideHead}>
-      <span class={css.sideTitle}>Marketplace</span>
-      <span class={css.sideCount} id='mk-side-count'>
-        {activeCount}
-      </span>
-      <button
-        type='button'
-        class={css.iconBtn}
-        data-size='sm'
-        data-mobile-only='true'
-        aria-label='Close marketplace sidebar'
-        onclick={sidebarBrowser.closeDrawers}
-      >
-        <Icon name='x' size={14} />
-      </button>
-    </div>
-  )
-}
-
 export function Sidebar({
   activeListings,
   isoCount

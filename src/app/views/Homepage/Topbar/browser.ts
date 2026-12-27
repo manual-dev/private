@@ -31,9 +31,3 @@ export function selectFilterTab(event: Event): void {
     })
   )
 }
-
-export function openAside(): void {
-  document.dispatchEvent(
-    new CustomEvent('window:toggle-aside', { detail: { open: true } })
-  )
-}

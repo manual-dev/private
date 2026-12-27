@@ -1,4 +1,5 @@
 import { Icon } from '#ui'
+import { WindowSidebar } from '../../Window/index.tsx'
 import * as hangoutsData from '../data.ts'
 import type { HangoutRoom } from '../data.ts'
 import { getRoomTotal } from '../shared.tsx'
@@ -84,89 +85,83 @@ function RoomRow({
 }
 
 export function RoomsPane() {
-  return (
-    <aside
-      class={css.roomsPane}
-      id='hg-rooms-pane'
-      aria-label='Hangout rooms'
+  const headActions = (
+    <button
+      type='button'
+      class={css.textBtn}
+      id='hg-admin-mode-btn'
+      aria-pressed='false'
+      title='Toggle host moderation controls'
     >
-      <header class={css.paneHead}>
-        <div class={css.phTitle}>
-          <h2>Hangouts</h2>
-          <span class={css.count} id='hg-rooms-count'>
-            {hangoutsData.INITIAL_ROOMS.length}
-          </span>
-        </div>
-        <button
-          type='button'
-          class={css.textBtn}
-          id='hg-admin-mode-btn'
-          aria-pressed='false'
-          title='Toggle host moderation controls'
-        >
-          Host mode
-        </button>
-        <button
-          type='button'
-          class={css.iconBtn}
-          data-variant='mobile-close'
-          id='hg-close-rooms-btn'
-          aria-label='Close rooms drawer'
-        >
-          <Icon name='x' size={16} />
-        </button>
-      </header>
+      Host mode
+    </button>
+  )
 
-      <div class={css.roomsControls}>
-        <div class={css.search}>
-          <Icon name='magnifying-glass' size={14} />
-          <input
-            id='hg-room-search'
-            type='search'
-            placeholder='Search rooms, tracks, topics…'
-            aria-label='Filter hangout rooms'
-          />
-        </div>
-
-        <div
-          class={css.filterTabs}
-          id='hg-vibe-filter'
-          role='tablist'
-          aria-label='Filter rooms by vibe'
-        >
-          {VIBE_FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type='button'
-              class={css.ftab}
-              role='tab'
-              data-vibe-filter={f.id}
-              aria-selected={f.id === 'all' ? 'true' : 'false'}
-              data-active={f.id === 'all' ? 'true' : 'false'}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+  const controls = (
+    <div class={css.roomsControls}>
+      <div class={css.search}>
+        <Icon name='magnifying-glass' size={14} />
+        <input
+          id='hg-room-search'
+          type='search'
+          placeholder='Search rooms, tracks, topics…'
+          aria-label='Filter hangout rooms'
+        />
       </div>
 
+      <div
+        class={css.filterTabs}
+        id='hg-vibe-filter'
+        role='tablist'
+        aria-label='Filter rooms by vibe'
+      >
+        {VIBE_FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type='button'
+            class={css.ftab}
+            role='tab'
+            data-vibe-filter={f.id}
+            aria-selected={f.id === 'all' ? 'true' : 'false'}
+            data-active={f.id === 'all' ? 'true' : 'false'}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+
+  const footer = (
+    <div class={css.roomsFoot}>
+      <button
+        type='button'
+        class={css.primaryBtn}
+        data-full='true'
+        data-action='create-room'
+      >
+        <Icon name='plus' size={14} />
+        <span>Start a room</span>
+      </button>
+    </div>
+  )
+
+  return (
+    <WindowSidebar
+      label='Hangout rooms'
+      title='Hangouts'
+      count={hangoutsData.INITIAL_ROOMS.length}
+      countId='hg-rooms-count'
+      headActions={headActions}
+      controls={controls}
+      footer={footer}
+      flush
+    >
       <div class={css.roomsScroll} id='hg-rooms-list'>
         {hangoutsData.INITIAL_ROOMS.map((room, idx) => (
           <RoomRow room={room} isActive={idx === 0} />
         ))}
       </div>
-
-      <footer class={css.roomsFoot}>
-        <button
-          type='button'
-          class={css.primaryBtn}
-          data-full='true'
-          data-action='create-room'
-        >
-          <Icon name='plus' size={14} />
-          <span>Start a room</span>
-        </button>
-      </footer>
-    </aside>
+    </WindowSidebar>
   )
 }

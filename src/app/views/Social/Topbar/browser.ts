@@ -17,13 +17,3 @@ export function openComposer(ev: Event): void {
     new CustomEvent('social:open-composer', { detail: { mode } })
   )
 }
-
-export function openAside(): void {
-  document.dispatchEvent(
-    new CustomEvent('window:toggle-aside', { detail: { open: true } })
-  )
-}
-
-export function toggleAside(): void {
-  document.dispatchEvent(new CustomEvent('window:toggle-aside'))
-}

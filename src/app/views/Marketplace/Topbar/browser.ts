@@ -29,10 +29,6 @@ export function showPostModal(): void {
   document.dispatchEvent(new CustomEvent('market:open-post-modal'))
 }
 
-export function toggleSidebar(): void {
-  document.dispatchEvent(new CustomEvent('window:toggle-sidebar'))
-}
-
 export function openBag(): void {
   document.dispatchEvent(new CustomEvent('market:open-bag'))
 }

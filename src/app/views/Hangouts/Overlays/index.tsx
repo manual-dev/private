@@ -281,8 +281,6 @@ export function Overlays({ me }: { me: HangoutMember }) {
         </form>
       </div>
 
-      <div class={css.drawerScrim} id='hg-scrim' hidden />
-
       <div
         class={css.paletteBackdrop}
         id='hg-palette'

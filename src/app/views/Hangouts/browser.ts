@@ -160,7 +160,6 @@ interface HgState {
 
 interface HgElements {
   root: HTMLElement
-  roomsPane: HTMLElement | null
   roomsList: HTMLElement | null
   roomsCount: HTMLElement | null
   roomSearchInput: HTMLInputElement | null
@@ -172,7 +171,6 @@ interface HgElements {
   stageStarted: HTMLElement | null
   stageRoomTitle: HTMLElement | null
   lightsBtn: HTMLButtonElement | null
-  zenBtn: HTMLButtonElement | null
   screenCurtain: HTMLElement | null
   curtainImg: HTMLImageElement | null
   curtainKicker: HTMLElement | null
@@ -214,7 +212,6 @@ interface HgElements {
   stageNoteForm: HTMLFormElement | null
   stageNoteInput: HTMLInputElement | null
   stageMomentsList: HTMLElement | null
-  chatPane: HTMLElement | null
   peopleCountBadge: HTMLElement | null
   chatPanelChat: HTMLElement | null
   chatPanelPeople: HTMLElement | null
@@ -245,7 +242,6 @@ interface HgElements {
   prefBursts: HTMLInputElement | null
   prefCompactChat: HTMLInputElement | null
   prefSpoilers: HTMLInputElement | null
-  drawerScrim: HTMLElement | null
   ytLinkModal: HTMLElement | null
   ytLinkForm: HTMLFormElement | null
   ytUrlInput: HTMLInputElement | null
@@ -467,7 +463,6 @@ function hgGetMember(state: HgState, id?: string): HgMember {
 function hgQueryElements(root: HTMLElement): HgElements {
   return {
     root,
-    roomsPane: root.querySelector('#hg-rooms-pane'),
     roomsList: root.querySelector('#hg-rooms-list'),
     roomsCount: root.querySelector('#hg-rooms-count'),
     roomSearchInput: root.querySelector('#hg-room-search'),
@@ -479,7 +474,6 @@ function hgQueryElements(root: HTMLElement): HgElements {
     stageStarted: root.querySelector('#hg-stage-started'),
     stageRoomTitle: root.querySelector('#hg-stage-room-title'),
     lightsBtn: root.querySelector('#hg-lights-btn'),
-    zenBtn: root.querySelector('#hg-zen-btn'),
     screenCurtain: root.querySelector('#hg-screen-curtain'),
     curtainImg: root.querySelector('#hg-curtain-img'),
     curtainKicker: root.querySelector('#hg-curtain-kicker'),
@@ -521,7 +515,6 @@ function hgQueryElements(root: HTMLElement): HgElements {
     stageNoteForm: root.querySelector('#hg-stage-note-form'),
     stageNoteInput: root.querySelector('#hg-stage-note-input'),
     stageMomentsList: root.querySelector('#hg-stage-moments-list'),
-    chatPane: root.querySelector('#hg-chat-pane'),
     peopleCountBadge: root.querySelector('#hg-people-count-badge'),
     chatPanelChat: root.querySelector('#hg-chat-panel-chat'),
     chatPanelPeople: root.querySelector('#hg-chat-panel-people'),
@@ -552,7 +545,6 @@ function hgQueryElements(root: HTMLElement): HgElements {
     prefBursts: root.querySelector('#hg-pref-bursts'),
     prefCompactChat: root.querySelector('#hg-pref-compact-chat'),
     prefSpoilers: root.querySelector('#hg-pref-spoilers'),
-    drawerScrim: root.querySelector('#hg-scrim'),
     ytLinkModal: root.querySelector('#hg-yt-link-modal'),
     ytLinkForm: root.querySelector('#hg-yt-link-form'),
     ytUrlInput: root.querySelector('#hg-yt-url-input'),
@@ -605,6 +597,28 @@ function hgSwitchLayout(
       delete btn.dataset.active
     }
   }
+  if (layout === 'below') {
+    document.dispatchEvent(
+      new CustomEvent('window:set-aside-layout', { detail: { layout: 'below' } })
+    )
+    document.dispatchEvent(
+      new CustomEvent('window:toggle-aside', { detail: { open: true } })
+    )
+  } else if (layout === 'cinema') {
+    document.dispatchEvent(
+      new CustomEvent('window:set-aside-layout', { detail: { layout: 'side' } })
+    )
+    document.dispatchEvent(
+      new CustomEvent('window:toggle-aside', { detail: { open: false } })
+    )
+  } else {
+    document.dispatchEvent(
+      new CustomEvent('window:set-aside-layout', { detail: { layout: 'side' } })
+    )
+    document.dispatchEvent(
+      new CustomEvent('window:toggle-aside', { detail: { open: true } })
+    )
+  }
   hgMoveLayoutGlider(els)
   requestAnimationFrame(() => hgMoveLayoutGlider(els))
 }
@@ -647,16 +661,8 @@ function hgClosePopovers(els: HgElements): void {
   els.prefsTrigger?.setAttribute('aria-expanded', 'false')
 }
 
-function hgCloseDrawers(els: HgElements): void {
-  if (els.roomsPane) {
-    delete els.roomsPane.dataset.drawer
-  }
-  if (els.chatPane) {
-    delete els.chatPane.dataset.drawer
-  }
-  if (els.drawerScrim) {
-    els.drawerScrim.hidden = true
-  }
+function hgCloseDrawers(_els?: HgElements): void {
+  document.dispatchEvent(new Event('window:close-drawers'))
 }
 
 function hgRenderRooms(els: HgElements, state: HgState): void {
@@ -1190,10 +1196,12 @@ function hgToggleZen(
   state: HgState,
   force?: boolean
 ): void {
+  const winEl = document.getElementById('window')
   const next =
-    typeof force === 'boolean' ? force : els.root.dataset.zen !== 'true'
-  els.root.dataset.zen = String(next)
-  els.zenBtn?.setAttribute('aria-pressed', String(next))
+    typeof force === 'boolean' ? force : winEl?.dataset.zen !== 'true'
+  document.dispatchEvent(
+    new CustomEvent('window:toggle-zen', { detail: { zen: next } })
+  )
   if (state.gliderTimer !== null) {
     clearTimeout(state.gliderTimer)
   }
@@ -1591,12 +1599,6 @@ function initHangouts(): void {
     'resize',
     () => {
       hgMoveLayoutGlider(els)
-      if (window.innerWidth > 1120 && els.chatPane?.dataset.drawer === 'true') {
-        hgCloseDrawers(els)
-      }
-      if (window.innerWidth > 860 && els.roomsPane?.dataset.drawer === 'true') {
-        hgCloseDrawers(els)
-      }
     },
     { passive: true, signal }
   )
@@ -2165,20 +2167,14 @@ export function handleClick(ev: Event): void {
 
       if (target.closest('#hg-stage-viewers-btn')) {
         hgSwitchChatTab(els, state, 'people')
-        if (window.innerWidth <= 1120 && els.chatPane && els.drawerScrim) {
-          els.chatPane.dataset.drawer = 'true'
-          els.drawerScrim.hidden = false
-        }
+        document.dispatchEvent(
+          new CustomEvent('window:toggle-aside', { detail: { open: true } })
+        )
         return
       }
 
       if (target.closest('#hg-lights-btn')) {
         hgToggleLights(els, state)
-        return
-      }
-
-      if (target.closest('#hg-zen-btn')) {
-        hgToggleZen(els, state)
         return
       }
 
@@ -2245,31 +2241,6 @@ export function handleClick(ev: Event): void {
           els.prefsPopover.hidden = false
           els.prefsTrigger.setAttribute('aria-expanded', 'true')
         }
-        return
-      }
-
-      if (target.closest('[data-action="open-rooms"]')) {
-        if (els.roomsPane && els.drawerScrim) {
-          els.roomsPane.dataset.drawer = 'true'
-          els.drawerScrim.hidden = false
-        }
-        return
-      }
-
-      if (target.closest('[data-action="open-chat"]')) {
-        if (els.chatPane && els.drawerScrim) {
-          els.chatPane.dataset.drawer = 'true'
-          els.drawerScrim.hidden = false
-        }
-        return
-      }
-
-      if (
-        target.closest('#hg-close-rooms-btn') ||
-        target.closest('#hg-close-chat-btn') ||
-        target.closest('#hg-scrim')
-      ) {
-        hgCloseDrawers(els)
         return
       }
 

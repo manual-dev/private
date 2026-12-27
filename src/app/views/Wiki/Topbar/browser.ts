@@ -1,11 +1,3 @@
-export function toggleSidebar(): void {
-  document.dispatchEvent(new CustomEvent('window:toggle-sidebar'))
-}
-
-export function toggleAside(): void {
-  document.dispatchEvent(new CustomEvent('window:toggle-aside'))
-}
-
 export function showHome(): void {
   document.dispatchEvent(new CustomEvent('wiki:show-home'))
 }

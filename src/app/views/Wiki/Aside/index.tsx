@@ -5,9 +5,9 @@ import * as css from './style.css'
 
 import type { WikiPage } from '../data.ts'
 
-export function AsideHead() {
+export function AsideTabs() {
   return (
-    <div class={css.asideHead}>
+    <>
       <div
         class={css.asideTabs}
         id='wk-aside-tabs'
@@ -39,17 +39,7 @@ export function AsideHead() {
       <span class={css.asideStaticTitle} id='wk-aside-static-title'>
         Activity
       </span>
-      <button
-        type='button'
-        class={css.iconBtn}
-        data-size='sm'
-        data-mobile-only='true'
-        onclick={asideBrowser.closeDrawers}
-        aria-label='Close inspector'
-      >
-        <Icon name='x' size={14} />
-      </button>
-    </div>
+    </>
   )
 }
 

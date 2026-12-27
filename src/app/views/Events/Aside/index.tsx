@@ -5,49 +5,37 @@ import * as css from './style.css'
 
 import type { TempoEvent } from '../data.ts'
 
-export function AsideHead({ goingCount }: { goingCount: number }) {
+export function AsideTabs({ goingCount }: { goingCount: number }) {
   return (
-    <div class={css.asideHead}>
-      <div
-        class={css.asideTabs}
-        role='tablist'
-        aria-label='Inspector'
-      >
-        <button
-          type='button'
-          role='tab'
-          class={css.asideTab}
-          data-aside-tab='event'
-          data-active='true'
-          aria-selected='true'
-          onclick={asideBrowser.selectAsideTab}
-        >
-          Details
-        </button>
-        <button
-          type='button'
-          role='tab'
-          class={css.asideTab}
-          data-aside-tab='going'
-          data-active='false'
-          aria-selected='false'
-          onclick={asideBrowser.selectAsideTab}
-        >
-          <span>Going</span>
-          <span class={css.tabCount} id='ev-going-badge'>
-            {goingCount}
-          </span>
-        </button>
-      </div>
+    <div
+      class={css.asideTabs}
+      role='tablist'
+      aria-label='Inspector'
+    >
       <button
         type='button'
-        class={css.iconBtn}
-        data-size='sm'
-        data-mobile-only='true'
-        aria-label='Close inspector'
-        onclick={asideBrowser.closeDrawers}
+        role='tab'
+        class={css.asideTab}
+        data-aside-tab='event'
+        data-active='true'
+        aria-selected='true'
+        onclick={asideBrowser.selectAsideTab}
       >
-        <Icon name='x' size={14} />
+        Details
+      </button>
+      <button
+        type='button'
+        role='tab'
+        class={css.asideTab}
+        data-aside-tab='going'
+        data-active='false'
+        aria-selected='false'
+        onclick={asideBrowser.selectAsideTab}
+      >
+        <span>Going</span>
+        <span class={css.tabCount} id='ev-going-badge'>
+          {goingCount}
+        </span>
       </button>
     </div>
   )

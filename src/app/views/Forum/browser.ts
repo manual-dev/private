@@ -177,9 +177,6 @@ interface FrState {
 
 interface FrElements {
   root: HTMLElement
-  listPane: HTMLElement | null
-  contextPane: HTMLElement | null
-  drawerScrim: HTMLElement | null
   queueEl: HTMLElement | null
   listCount: HTMLElement | null
   listHeading: HTMLElement | null
@@ -195,8 +192,6 @@ interface FrElements {
   jumpSolBtn: HTMLElement | null
   bookmarkBtn: HTMLElement | null
   watchBtn: HTMLElement | null
-  contextBtn: HTMLElement | null
-  zenBtn: HTMLElement | null
   readProgress: HTMLElement | null
   threadScroll: HTMLElement | null
   readingCol: HTMLElement | null
@@ -571,9 +566,6 @@ function frBuildReplyHtml(
 function frGetElements(root: HTMLElement): FrElements {
   return {
     root,
-    listPane: root.querySelector('#fr-list-pane'),
-    contextPane: root.querySelector('#fr-context-pane'),
-    drawerScrim: root.querySelector('#fr-drawer-scrim'),
     queueEl: root.querySelector('#fr-queue'),
     listCount: root.querySelector('#fr-list-count'),
     listHeading: root.querySelector('#fr-list-heading'),
@@ -589,8 +581,6 @@ function frGetElements(root: HTMLElement): FrElements {
     jumpSolBtn: root.querySelector('#fr-jump-solution'),
     bookmarkBtn: root.querySelector('#fr-bookmark-btn'),
     watchBtn: root.querySelector('#fr-watch-btn'),
-    contextBtn: root.querySelector('#fr-context-btn'),
-    zenBtn: root.querySelector('#fr-zen-btn'),
     readProgress: root.querySelector('#fr-read-progress'),
     threadScroll: root.querySelector('#fr-thread-scroll'),
     readingCol: root.querySelector('#fr-reading-column'),
@@ -884,11 +874,10 @@ function frShowMemberProfile(
   els.ctxProfile.hidden = false
   const filteringThis = state.authorFilter === memberId
   els.ctxProfile.innerHTML = `<button type="button" class="${css.profileBack}" data-action="back-to-context">← Back to Context</button><div class="${css.profCard}"><div class="${css.profBanner}"><img src="${frEscape(member.banner)}" alt="" /></div><img src="${frEscape(member.avatar)}" alt="${frEscape(member.name)}" class="${css.profAvatar}" data-illus="${Boolean(member.illustrated)}" /><div><h3 class="${css.profName}">${frEscape(member.name)}</h3><div class="${css.profMeta}">${frEscape(member.handle)} · ${frEscape(member.location)} · Joined ${frEscape(member.joined)}</div></div><p class="${css.profBio}">${frEscape(member.bio)}</p><div class="${css.profStats}"><div class="${css.profStat}"><strong>${member.threadsCount}</strong><span>Threads</span></div><div class="${css.profStat}"><strong>${member.repliesCount}</strong><span>Replies</span></div><div class="${css.profStat}"><strong>${member.solutionsCount}</strong><span>Answers</span></div></div><button type="button" class="${css.profFilter}" data-filter-author="${frEscape(member.id)}">${filteringThis ? 'Show all authors' : `Filter threads by ${frEscape(member.name.split(' ')[0])}`}</button></div>`
-  if (window.innerWidth <= CONTEXT_BP && els.contextPane) {
-    els.contextPane.dataset.open = 'true'
-    if (els.drawerScrim) {
-      els.drawerScrim.hidden = false
-    }
+  if (window.innerWidth <= CONTEXT_BP) {
+    document.dispatchEvent(
+      new CustomEvent('window:toggle-aside', { detail: { open: true } })
+    )
   }
 }
 
@@ -1084,16 +1073,8 @@ function frOpenThread(
   }, SWAP_MS)
 }
 
-function frCloseDrawers(els: FrElements): void {
-  if (els.listPane) {
-    delete els.listPane.dataset.open
-  }
-  if (els.contextPane) {
-    delete els.contextPane.dataset.open
-  }
-  if (els.drawerScrim) {
-    els.drawerScrim.hidden = true
-  }
+function frCloseDrawers(_els?: FrElements): void {
+  document.dispatchEvent(new Event('window:close-drawers'))
 }
 
 function frClosePopovers(els: FrElements, state: FrState): void {
@@ -1490,12 +1471,15 @@ function frBuildCommands(
     },
     {
       label:
-        els.root.dataset.zen === 'true' ? 'Exit focus mode' : 'Focus mode',
+        document.getElementById('window')?.dataset.zen === 'true'
+          ? 'Exit focus mode'
+          : 'Focus mode',
       meta: 'F',
       run: () => {
-        const next = els.root.dataset.zen !== 'true'
-        els.root.dataset.zen = String(next)
-        els.zenBtn?.setAttribute('aria-pressed', String(next))
+        const next = document.getElementById('window')?.dataset.zen !== 'true'
+        document.dispatchEvent(
+          new CustomEvent('window:toggle-zen', { detail: { zen: next } })
+        )
         frToast(next ? 'Focus mode on (F to exit)' : 'Focus mode off')
       }
     },
@@ -1756,11 +1740,10 @@ function frHandleRootClick(
     const tag = filterTagBtn.dataset.filterTag
     state.tagFilter = state.tagFilter === tag ? null : tag
     frRenderQueue(els, state)
-    if (window.innerWidth <= LIST_BP && els.listPane) {
-      els.listPane.dataset.open = 'true'
-      if (els.drawerScrim) {
-        els.drawerScrim.hidden = false
-      }
+    if (window.innerWidth <= LIST_BP) {
+      document.dispatchEvent(
+        new CustomEvent('window:toggle-sidebar', { detail: { open: true } })
+      )
     }
     frToast(state.tagFilter ? `Filtered by #${tag}` : 'Tag filter cleared')
     return
@@ -2041,16 +2024,11 @@ export function initForum(): void {
           frClosePopovers(els, state)
           return
         }
-        if (
-          els.listPane?.dataset.open === 'true' ||
-          els.contextPane?.dataset.open === 'true'
-        ) {
-          frCloseDrawers(els)
-          return
-        }
-        if (root.dataset.zen === 'true') {
-          root.dataset.zen = 'false'
-          els.zenBtn?.setAttribute('aria-pressed', 'false')
+        const winEl = document.getElementById('window')
+        if (winEl?.dataset.zen === 'true') {
+          document.dispatchEvent(
+            new CustomEvent('window:toggle-zen', { detail: { zen: false } })
+          )
         }
         return
       }
@@ -2073,9 +2051,10 @@ export function initForum(): void {
         frStepThread(els, state, -1)
       } else if (key === 'f') {
         event.preventDefault()
-        const next = root.dataset.zen !== 'true'
-        root.dataset.zen = String(next)
-        els.zenBtn?.setAttribute('aria-pressed', String(next))
+        const next = document.getElementById('window')?.dataset.zen !== 'true'
+        document.dispatchEvent(
+          new CustomEvent('window:toggle-zen', { detail: { zen: next } })
+        )
         frToast(next ? 'Focus mode on (F to exit)' : 'Focus mode off')
       } else if (key === 'n') {
         event.preventDefault()
@@ -2179,50 +2158,6 @@ export function handleClick(event: Event): void {
       els.filterInput.value = ''
     }
     frRenderQueue(els, state)
-    return
-  }
-
-  if (target.closest('#fr-zen-btn')) {
-    const next = root.dataset.zen !== 'true'
-    root.dataset.zen = String(next)
-    els.zenBtn?.setAttribute('aria-pressed', String(next))
-    frToast(next ? 'Focus mode on (F to exit)' : 'Focus mode off')
-    return
-  }
-
-  if (target.closest('#fr-context-btn')) {
-    if (window.innerWidth <= CONTEXT_BP) {
-      const nextOpen = els.contextPane?.dataset.open !== 'true'
-      if (els.contextPane) {
-        els.contextPane.dataset.open = String(nextOpen)
-      }
-      if (els.drawerScrim) {
-        els.drawerScrim.hidden = !nextOpen
-      }
-    } else {
-      const next = root.dataset.contextOpen !== 'false' ? 'false' : 'true'
-      root.dataset.contextOpen = next
-      els.contextBtn?.setAttribute('aria-pressed', String(next === 'true'))
-    }
-    return
-  }
-
-  if (target.closest('[data-action="open-list"]')) {
-    if (els.listPane) {
-      els.listPane.dataset.open = 'true'
-    }
-    if (els.drawerScrim) {
-      els.drawerScrim.hidden = false
-    }
-    return
-  }
-
-  if (
-    target.closest('[data-action="close-list"]') ||
-    target.closest('[data-action="close-context"]') ||
-    target.closest('#fr-drawer-scrim')
-  ) {
-    frCloseDrawers(els)
     return
   }
 

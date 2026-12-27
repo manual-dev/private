@@ -12,7 +12,7 @@ import {
 } from './data.ts'
 import { OP } from './OP/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
-import { ReadingBar } from './ReadingBar/index.tsx'
+import { ReadingBarHeader, ReadingProgress } from './ReadingBar/index.tsx'
 import { ReplyList } from './Reply/index.tsx'
 import {
   collectParticipants,
@@ -47,73 +47,71 @@ export function ForumView() {
 
   return (
     <Shell>
-      <Window>
-        <div
-          class={css.root}
-          id='forum'
-          data-zen='false'
-          data-context-open='true'
-          onclick={browser.handleClick}
-          oninput={browser.handleInput}
-          onkeydown={browser.handleKeydown}
-          onsubmit={browser.handleSubmit}
+      <div
+        class={css.root}
+        id='forum'
+        onclick={browser.handleClick}
+        oninput={browser.handleInput}
+        onkeydown={browser.handleKeydown}
+        onsubmit={browser.handleSubmit}
+      >
+        <Window
+          scroll='none'
+          sidebar={
+            <ThreadList
+              threads={INITIAL_THREADS}
+              unreadTotal={unreadTotal}
+            />
+          }
+          header={<ReadingBarHeader thread={initialThread} />}
+          context={
+            <ContextPane
+              thread={initialThread}
+              threads={INITIAL_THREADS}
+              participants={participants}
+              totalReplies={totalReplies}
+              solution={solution}
+            />
+          }
         >
-          <ThreadList
-            threads={INITIAL_THREADS}
-            unreadTotal={unreadTotal}
-          />
-
-          <main
-            class={css.readingPane}
-            id='fr-reading-pane'
-          >
-            <ReadingBar thread={initialThread} />
-
-            <div
-              class={css.threadScroll}
-              id='fr-thread-scroll'
-              onscroll={browser.syncThreadScroll}
-            >
-              <div
-                class={css.readingColumn}
-                id='fr-reading-column'
-              >
-                <OP
-                  thread={initialThread}
-                  author={opAuthor}
-                  totalReplies={totalReplies}
-                  solution={solution}
-                  solutionAuthor={solutionAuthor}
-                />
-
-                <ReplyList
-                  replies={initialThread.replies}
-                  opAuthorId={initialThread.authorId}
-                  totalReplies={totalReplies}
-                />
-
-                <Composer />
-              </div>
-            </div>
-          </main>
-
-          <ContextPane
-            thread={initialThread}
-            threads={INITIAL_THREADS}
-            participants={participants}
-            totalReplies={totalReplies}
-            solution={solution}
-          />
-
-          <Overlays />
+          <ReadingProgress />
 
           <div
-            id='forum-payload'
-            hidden
-            data-json={serializeInitialData()}
-          />
-        </div>
-      </Window>
+            class={css.threadScroll}
+            id='fr-thread-scroll'
+            onscroll={browser.syncThreadScroll}
+          >
+            <div
+              class={css.readingColumn}
+              id='fr-reading-column'
+            >
+              <OP
+                thread={initialThread}
+                author={opAuthor}
+                totalReplies={totalReplies}
+                solution={solution}
+                solutionAuthor={solutionAuthor}
+              />
+
+              <ReplyList
+                replies={initialThread.replies}
+                opAuthorId={initialThread.authorId}
+                totalReplies={totalReplies}
+              />
+
+              <Composer />
+            </div>
+          </div>
+        </Window>
+
+        <Overlays />
+
+        <div
+          id='forum-payload'
+          hidden
+          data-json={serializeInitialData()}
+        />
+      </div>
     </Shell>
   )
 }

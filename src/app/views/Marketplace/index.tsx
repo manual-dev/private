@@ -1,10 +1,10 @@
 import Shell from '../Shell/index.tsx'
-import { Window } from '../Window/index.tsx'
+import { Window, WindowSidebar } from '../Window/index.tsx'
 import * as browser from './browser.ts'
 import { Catalog } from './Catalog/index.tsx'
 import { SEED_LISTINGS, serializeInitialData } from './data.ts'
 import { Overlays } from './Overlays/index.tsx'
-import { Sidebar, SidebarHead } from './Sidebar/index.tsx'
+import { Sidebar } from './Sidebar/index.tsx'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
@@ -22,16 +22,20 @@ export function MarketplaceView() {
         data-init={serializeInitialData()}
       >
         <Window
-          sidebarHead={
-            <SidebarHead activeCount={activeListings.length} />
-          }
           sidebar={
-            <Sidebar
-              activeListings={activeListings}
-              isoCount={isoListings.length}
-            />
+            <WindowSidebar
+              label='Marketplace sidebar'
+              title='Marketplace'
+              count={activeListings.length}
+              countId='mk-side-count'
+            >
+              <Sidebar
+                activeListings={activeListings}
+                isoCount={isoListings.length}
+              />
+            </WindowSidebar>
           }
-          topbar={<Topbar />}
+          header={<Topbar />}
         >
           <div
             class={css.filterRibbon}

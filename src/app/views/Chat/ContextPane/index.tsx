@@ -1,4 +1,4 @@
-import { Icon } from '#ui'
+import { WindowContext } from '../../Window/index.tsx'
 import * as chatData from '../data.ts'
 import type { ChatMember, ChatMessage } from '../data.ts'
 import * as css from './style.css'
@@ -14,68 +14,60 @@ export function ContextPane({
   threadAuthor,
   pinnedCount
 }: ContextPaneProps) {
+  const tabs = (
+    <div class={css.ctxTabs} role='tablist'>
+      <button
+        type='button'
+        class={css.ctab}
+        role='tab'
+        data-ctx-tab='thread'
+        data-active='true'
+        aria-selected='true'
+      >
+        Thread
+      </button>
+      <button
+        type='button'
+        class={css.ctab}
+        role='tab'
+        data-ctx-tab='decisions'
+        data-active='false'
+        aria-selected='false'
+      >
+        Decisions{' '}
+        <span class={css.tabNum} id='ch-decisions-count'>
+          {pinnedCount}
+        </span>
+      </button>
+      <button
+        type='button'
+        class={css.ctab}
+        role='tab'
+        data-ctx-tab='files'
+        data-active='false'
+        aria-selected='false'
+      >
+        Files
+      </button>
+      <button
+        type='button'
+        class={css.ctab}
+        role='tab'
+        data-ctx-tab='people'
+        data-active='false'
+        aria-selected='false'
+      >
+        People
+      </button>
+    </div>
+  )
+
   return (
-    <aside
-      class={css.ctxPane}
-      id='ch-ctx-pane'
-      aria-label='Thread, decisions, files, and people'
+    <WindowContext
+      label='Thread, decisions, files, and people'
+      head={tabs}
+      flush
     >
-      <header class={css.ctxHead}>
-        <div class={css.ctxTabs} role='tablist'>
-          <button
-            type='button'
-            class={css.ctab}
-            role='tab'
-            data-ctx-tab='thread'
-            data-active='true'
-            aria-selected='true'
-          >
-            Thread
-          </button>
-          <button
-            type='button'
-            class={css.ctab}
-            role='tab'
-            data-ctx-tab='decisions'
-            data-active='false'
-            aria-selected='false'
-          >
-            Decisions{' '}
-            <span class={css.tabNum} id='ch-decisions-count'>
-              {pinnedCount}
-            </span>
-          </button>
-          <button
-            type='button'
-            class={css.ctab}
-            role='tab'
-            data-ctx-tab='files'
-            data-active='false'
-            aria-selected='false'
-          >
-            Files
-          </button>
-          <button
-            type='button'
-            class={css.ctab}
-            role='tab'
-            data-ctx-tab='people'
-            data-active='false'
-            aria-selected='false'
-          >
-            People
-          </button>
-        </div>
-        <button
-          type='button'
-          class={css.iconBtn}
-          data-size='sm'
-          id='ch-close-ctx-btn'
-          aria-label='Close inspector panel'
-        >
-          <Icon name='x' size={14} />
-        </button>
-      </header>
 
       <div class={css.ctxView} id='ch-ctx-thread'>
         <div class={css.ctxScroll} id='ch-thread-scroll'>
@@ -175,6 +167,6 @@ export function ContextPane({
       <div class={css.ctxView} id='ch-ctx-people' hidden>
         <div class={css.ctxScroll} id='ch-people-list' />
       </div>
-    </aside>
+    </WindowContext>
   )
 }

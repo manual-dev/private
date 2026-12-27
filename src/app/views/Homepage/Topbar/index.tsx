@@ -1,9 +1,22 @@
+import { WindowHeader } from '../../Window/index.tsx'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
 export function Topbar() {
   return (
-    <div class={css.topbar}>
+    <WindowHeader
+      actions={
+        <button
+          type='button'
+          class={css.htBriefBtn}
+          title='Play morning audio briefing'
+          onclick={topbarBrowser.toggleBrief}
+        >
+          <span aria-hidden='true'>▶</span>
+          <span>Briefing</span>
+        </button>
+      }
+    >
       <div class={css.htLeft}>
         <span class={css.htHeading}>Home</span>
         <div
@@ -60,37 +73,6 @@ export function Topbar() {
           </button>
         </div>
       </div>
-
-      <div class={css.htRight}>
-        <button
-          type='button'
-          class={css.htBriefBtn}
-          title='Play morning audio briefing'
-          onclick={topbarBrowser.toggleBrief}
-        >
-          <span aria-hidden='true'>▶</span>
-          <span>Briefing</span>
-        </button>
-        <button
-          type='button'
-          class={css.htDrawerBtn}
-          aria-label='Open catch up panel'
-          onclick={topbarBrowser.openAside}
-        >
-          <svg
-            width='16'
-            height='16'
-            viewBox='0 0 24 24'
-            fill='none'
-            stroke='currentColor'
-            stroke-width='1.8'
-            stroke-linecap='round'
-            aria-hidden='true'
-          >
-            <path d='M4 6h16M4 12h10M4 18h14' />
-          </svg>
-        </button>
-      </div>
-    </div>
+    </WindowHeader>
   )
 }

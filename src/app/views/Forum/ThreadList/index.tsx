@@ -1,4 +1,5 @@
 import { Icon } from '#ui'
+import { WindowSidebar } from '../../Window/index.tsx'
 import * as forumData from '../data.ts'
 import {
   collectParticipants,
@@ -131,50 +132,24 @@ export function ThreadList({
   threads: ForumThread[]
   unreadTotal: number
 }) {
-  return (
-    <aside
-      class={css.listPane}
-      id='fr-list-pane'
-      aria-label='Threads queue'
+  const headActions = (
+    <button
+      type='button'
+      class={css.sortCycle}
+      id='fr-queue-sort'
+      title='Sort queue'
+      aria-label='Sort threads'
     >
-      <header class={css.listHead}>
-        <div class={css.lhCopy}>
-          <h2 id='fr-list-heading'>Discussions</h2>
-          <span
-            class={css.listCount}
-            id='fr-list-count'
-          >
-            {threads.length}
-          </span>
-        </div>
-        <div class={css.lhActions}>
-          <button
-            type='button'
-            class={css.sortCycle}
-            id='fr-queue-sort'
-            title='Sort queue'
-            aria-label='Sort threads'
-          >
-            <Icon
-              name='sliders-horizontal'
-              size={14}
-            />
-            <span id='fr-queue-sort-label'>Active</span>
-          </button>
-          <button
-            type='button'
-            class={css.drawerClose}
-            data-action='close-list'
-            aria-label='Close threads drawer'
-          >
-            <Icon
-              name='x'
-              size={16}
-            />
-          </button>
-        </div>
-      </header>
+      <Icon
+        name='sliders-horizontal'
+        size={14}
+      />
+      <span id='fr-queue-sort-label'>Active</span>
+    </button>
+  )
 
+  const controls = (
+    <>
       <div
         class={css.channels}
         role='tablist'
@@ -249,7 +224,20 @@ export function ThreadList({
           </button>
         </div>
       </div>
+    </>
+  )
 
+  return (
+    <WindowSidebar
+      label='Threads queue'
+      title='Discussions'
+      titleId='fr-list-heading'
+      count={threads.length}
+      countId='fr-list-count'
+      headActions={headActions}
+      controls={controls}
+      flush
+    >
       <div
         class={css.queue}
         id='fr-queue'
@@ -280,6 +268,6 @@ export function ThreadList({
           Reset filters
         </button>
       </div>
-    </aside>
+    </WindowSidebar>
   )
 }

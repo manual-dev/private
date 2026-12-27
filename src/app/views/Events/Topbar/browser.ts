@@ -1,13 +1,3 @@
-export function toggleSidebar(): void {
-  document.dispatchEvent(new CustomEvent('window:toggle-sidebar'))
-}
-
-export function openAside(): void {
-  document.dispatchEvent(
-    new CustomEvent('window:toggle-aside', { detail: { open: true } })
-  )
-}
-
 export function showHostModal(): void {
   document.dispatchEvent(new CustomEvent('events:open-host-modal'))
 }
@@ -31,14 +21,6 @@ export function nextPeriod(): void {
 
 export function jumpToToday(): void {
   document.dispatchEvent(new CustomEvent('events:jump-today'))
-}
-
-export function toggleZen(): void {
-  const win = document.getElementById('window')
-  if (win) {
-    win.dataset.asideCollapsed =
-      win.dataset.asideCollapsed === 'true' ? 'false' : 'true'
-  }
 }
 
 export function changeTimezone(ev: Event): void {

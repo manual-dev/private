@@ -5,8 +5,6 @@ import * as css from './style.css'
 export function Overlays() {
   return (
     <>
-      <div class={css.drawerScrim} id='ch-drawer-scrim' hidden />
-
       <div class={css.emojiPop} id='ch-emoji-pop' hidden>
         <div class={css.epQuick}>
           {chatData.QUICK_EMOJIS.map((em) => (

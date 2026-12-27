@@ -1,4 +1,5 @@
 import { Icon } from '#ui'
+import { WindowSidebar } from '../../Window/index.tsx'
 import * as chatData from '../data.ts'
 import type { ChatConversation, ChatMember } from '../data.ts'
 import { getPresenceClass } from '../shared.tsx'
@@ -104,52 +105,32 @@ export function NavPane({
   activeCount,
   totalUnread
 }: NavPaneProps) {
-  return (
-    <aside
-      class={css.navPane}
-      id='ch-nav-pane'
-      aria-label='Conversations'
-    >
-      <header class={css.paneHead}>
-        <div class={css.phTitle}>
-          <h2>Chat</h2>
-          <span class={css.count} id='ch-online-count'>
-            {activeCount} active
-          </span>
-        </div>
-        <div class={css.phActions}>
-          <button
-            type='button'
-            class={css.iconBtn}
-            data-action='mark-all-read'
-            title='Mark all read'
-            aria-label='Mark all conversations read'
-          >
-            <Icon name='check' size={15} />
-          </button>
-          <button
-            type='button'
-            class={css.iconBtn}
-            data-action='new-channel'
-            title='New channel'
-            aria-label='Create channel'
-          >
-            <Icon name='note-pencil' size={15} />
-          </button>
-          <button
-            type='button'
-            class={css.iconBtn}
-            data-variant='mobile-close'
-            data-action='close-nav'
-            aria-label='Close conversations drawer'
-          >
-            <Icon name='x' size={15} />
-          </button>
-        </div>
-      </header>
+  const headActions = (
+    <>
+      <button
+        type='button'
+        class={css.iconBtn}
+        data-action='mark-all-read'
+        title='Mark all read'
+        aria-label='Mark all conversations read'
+      >
+        <Icon name='check' size={15} />
+      </button>
+      <button
+        type='button'
+        class={css.iconBtn}
+        data-action='new-channel'
+        title='New channel'
+        aria-label='Create channel'
+      >
+        <Icon name='note-pencil' size={15} />
+      </button>
+    </>
+  )
 
-      <div class={css.navControls}>
-        <div class={css.search}>
+  const controls = (
+    <div class={css.navControls}>
+      <div class={css.search}>
           <Icon name='magnifying-glass' size={14} />
           <input
             id='ch-nav-search'
@@ -159,11 +140,7 @@ export function NavPane({
           />
         </div>
 
-        <div
-          class={css.filterTabs}
-          role='tablist'
-          aria-label='Filter inbox'
-        >
+      <div class={css.filterTabs} role='tablist' aria-label='Filter inbox'>
           <button
             type='button'
             class={css.ftab}
@@ -208,8 +185,57 @@ export function NavPane({
             Saved
           </button>
         </div>
-      </div>
+    </div>
+  )
 
+  const footer = (
+    <div class={css.navFoot}>
+      <div class={css.meRow}>
+      <span class={css.avWrap}>
+        <img
+          src={me.avatar}
+          alt={me.name}
+          referrerPolicy='no-referrer'
+          class={css.avatar}
+          data-size='sm'
+        />
+        <span
+          class={css.dot}
+          data-size='xs'
+          data-presence={getPresenceClass(me.presence)}
+          id='ch-me-dot'
+          aria-hidden='true'
+        />
+      </span>
+      <div class={css.meCopy}>
+        <strong>{me.name}</strong>
+        <select
+          id='ch-my-presence'
+          aria-label='Your chat status'
+          defaultValue={me.presence}
+        >
+          {chatData.PRESENCE_OPTIONS.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+    </div>
+  )
+
+  return (
+    <WindowSidebar
+      label='Conversations'
+      title='Chat'
+      count={`${activeCount} active`}
+      countId='ch-online-count'
+      headActions={headActions}
+      controls={controls}
+      footer={footer}
+      flush
+    >
       <div class={css.navScroll} id='ch-nav-scroll'>
         <div class={css.navSection} id='ch-channels-section'>
           <div class={css.sectionHead}>
@@ -248,41 +274,6 @@ export function NavPane({
           No conversations match this filter.
         </p>
       </div>
-
-      <footer class={css.navFoot}>
-        <div class={css.meRow}>
-          <span class={css.avWrap}>
-            <img
-              src={me.avatar}
-              alt={me.name}
-              referrerPolicy='no-referrer'
-              class={css.avatar}
-              data-size='sm'
-            />
-            <span
-              class={css.dot}
-              data-size='xs'
-              data-presence={getPresenceClass(me.presence)}
-              id='ch-me-dot'
-              aria-hidden='true'
-            />
-          </span>
-          <div class={css.meCopy}>
-            <strong>{me.name}</strong>
-            <select
-              id='ch-my-presence'
-              aria-label='Your chat status'
-              defaultValue={me.presence}
-            >
-              {chatData.PRESENCE_OPTIONS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </footer>
-    </aside>
+    </WindowSidebar>
   )
 }

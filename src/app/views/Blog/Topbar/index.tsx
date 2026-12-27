@@ -1,10 +1,81 @@
 import { Icon } from '#ui'
+import { WindowHeader } from '../../Window/index.tsx'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
 export function Topbar({ savedCount }: { savedCount: number }) {
   return (
-    <div class={css.topbar}>
+    <WindowHeader
+      actions={
+        <div class={css.topbarRight}>
+          <label
+            class={css.searchWrap}
+            id='blog-search-wrap'
+            aria-label='Search blog posts'
+          >
+            <Icon name='magnifying-glass' size={14} />
+            <input
+              type='search'
+              id='blog-search-input'
+              class={css.searchInput}
+              placeholder='Search posts…'
+              autoComplete='off'
+              oninput={topbarBrowser.searchPosts}
+            />
+          </label>
+
+          <div
+            id='blog-art-top-actions'
+            style='display:contents'
+            hidden
+          >
+            <button
+              type='button'
+              class={css.iconBtn}
+              id='blog-top-copy-btn'
+              aria-label='Copy link to post'
+              title='Copy link'
+              onclick={topbarBrowser.copyPostLink}
+            >
+              <Icon name='link' size={16} />
+            </button>
+            <button
+              type='button'
+              class={css.iconBtn}
+              id='blog-top-save-btn'
+              aria-pressed='false'
+              aria-label='Bookmark post'
+              title='Bookmark post'
+              onclick={topbarBrowser.toggleCurrentSave}
+            >
+              <Icon name='bookmark-simple' size={16} />
+            </button>
+            <button
+              type='button'
+              class={css.iconBtn}
+              data-tone='danger'
+              id='blog-top-delete-btn'
+              aria-label='Delete post'
+              title='Delete post'
+              onclick={topbarBrowser.deleteCurrentPost}
+              hidden
+            >
+              <Icon name='trash' size={16} />
+            </button>
+          </div>
+
+          <button
+            type='button'
+            class={css.primaryBtn}
+            id='blog-open-composer'
+            onclick={topbarBrowser.showComposer}
+          >
+            <Icon name='pencil-simple' size={14} />
+            <span class={css.primaryLabel}>Write post</span>
+          </button>
+        </div>
+      }
+    >
       <div class={css.topbarLeft} id='blog-bar-index'>
         <span class={css.brand}>Blog</span>
         <nav class={css.tabs} aria-label='Blog categories'>
@@ -71,84 +142,6 @@ export function Topbar({ savedCount }: { savedCount: number }) {
         </button>
         <span class={css.crumb} id='blog-art-crumb' />
       </div>
-
-      <div class={css.topbarRight}>
-        <label
-          class={css.searchWrap}
-          id='blog-search-wrap'
-          aria-label='Search blog posts'
-        >
-          <Icon name='magnifying-glass' size={14} />
-          <input
-            type='search'
-            id='blog-search-input'
-            class={css.searchInput}
-            placeholder='Search posts…'
-            autoComplete='off'
-            oninput={topbarBrowser.searchPosts}
-          />
-        </label>
-
-        <div
-          id='blog-art-top-actions'
-          style='display:contents'
-          hidden
-        >
-          <button
-            type='button'
-            class={css.iconBtn}
-            id='blog-top-copy-btn'
-            aria-label='Copy link to post'
-            title='Copy link'
-            onclick={topbarBrowser.copyPostLink}
-          >
-            <Icon name='link' size={16} />
-          </button>
-          <button
-            type='button'
-            class={css.iconBtn}
-            id='blog-top-save-btn'
-            aria-pressed='false'
-            aria-label='Bookmark post'
-            title='Bookmark post'
-            onclick={topbarBrowser.toggleCurrentSave}
-          >
-            <Icon name='bookmark-simple' size={16} />
-          </button>
-          <button
-            type='button'
-            class={css.iconBtn}
-            data-tone='danger'
-            id='blog-top-delete-btn'
-            aria-label='Delete post'
-            title='Delete post'
-            onclick={topbarBrowser.deleteCurrentPost}
-            hidden
-          >
-            <Icon name='trash' size={16} />
-          </button>
-        </div>
-
-        <button
-          type='button'
-          class={css.iconBtn}
-          data-mobile-aside='true'
-          aria-label='Toggle blog sidebar'
-          onclick={topbarBrowser.toggleAside}
-        >
-          <Icon name='list' size={16} />
-        </button>
-
-        <button
-          type='button'
-          class={css.primaryBtn}
-          id='blog-open-composer'
-          onclick={topbarBrowser.showComposer}
-        >
-          <Icon name='pencil-simple' size={14} />
-          <span class={css.primaryLabel}>Write post</span>
-        </button>
-      </div>
-    </div>
+    </WindowHeader>
   )
 }

@@ -141,9 +141,6 @@ interface ChatState {
 
 interface ChatElements {
   root: HTMLElement
-  navPane: HTMLElement | null
-  ctxPane: HTMLElement | null
-  drawerScrim: HTMLElement | null
   channelList: HTMLElement | null
   dmList: HTMLElement | null
   channelsSection: HTMLElement | null
@@ -169,8 +166,6 @@ interface ChatElements {
   inSearchCount: HTMLElement | null
   searchToggleBtn: HTMLButtonElement | null
   densityBtn: HTMLButtonElement | null
-  panelToggleBtn: HTMLButtonElement | null
-  zenBtn: HTMLButtonElement | null
   catchupBar: HTMLElement | null
   cuTitle: HTMLElement | null
   cuText: HTMLElement | null
@@ -390,9 +385,6 @@ function chShowToast(els: ChatElements, state: ChatState, text: string): void {
 function chQueryEls(root: HTMLElement): ChatElements {
   return {
     root,
-    navPane: root.querySelector('#ch-nav-pane'),
-    ctxPane: root.querySelector('#ch-ctx-pane'),
-    drawerScrim: root.querySelector('#ch-drawer-scrim'),
     channelList: root.querySelector('#ch-channel-list'),
     dmList: root.querySelector('#ch-dm-list'),
     channelsSection: root.querySelector('#ch-channels-section'),
@@ -418,8 +410,6 @@ function chQueryEls(root: HTMLElement): ChatElements {
     inSearchCount: root.querySelector('#ch-insearch-count'),
     searchToggleBtn: root.querySelector('#ch-search-toggle-btn'),
     densityBtn: root.querySelector('#ch-density-btn'),
-    panelToggleBtn: root.querySelector('#ch-panel-toggle-btn'),
-    zenBtn: root.querySelector('#ch-zen-btn'),
     catchupBar: root.querySelector('#ch-catchup-bar'),
     cuTitle: root.querySelector('#ch-cu-title'),
     cuText: root.querySelector('#ch-cu-text'),
@@ -954,10 +944,14 @@ function chSendThreadReply(els: ChatElements, state: ChatState): void {
   chRenderInspector(els, state)
 }
 
-function chCloseDrawers(els: ChatElements): void {
-  if (els.navPane) els.navPane.removeAttribute('data-drawer')
-  if (els.ctxPane) els.ctxPane.removeAttribute('data-drawer')
-  if (els.drawerScrim) els.drawerScrim.hidden = true
+function chCloseDrawers(): void {
+  document.dispatchEvent(new Event('window:close-drawers'))
+}
+
+function chOpenAside(): void {
+  document.dispatchEvent(
+    new CustomEvent('window:toggle-aside', { detail: { open: true } })
+  )
 }
 
 function chToggleHuddle(els: ChatElements, state: ChatState, forceLeave = false): void {
@@ -993,7 +987,7 @@ function chSwitchConversation(els: ChatElements, state: ChatState, convId: strin
   state.activeThreadMsgId = conv.messages[0]?.id ?? ''
   state.inSearch = ''
   if (els.inSearchInput) els.inSearchInput.value = ''
-  chCloseDrawers(els)
+  chCloseDrawers()
   chRenderAll(els, state)
 }
 
@@ -1052,8 +1046,7 @@ export function handleClick(ev: Event): void {
   const mentionBtn = target.closest<HTMLElement>('[data-mention-handle]')
   if (mentionBtn) {
     state.activeCtxTab = 'people'
-    root.dataset.panel = 'open'
-    if (els.panelToggleBtn) els.panelToggleBtn.setAttribute('aria-pressed', 'true')
+    chOpenAside()
     chRenderInspector(els, state)
     return
   }
@@ -1061,12 +1054,7 @@ export function handleClick(ev: Event): void {
   const actionBtn = target.closest<HTMLElement>('[data-action]')
   if (actionBtn) {
     const act = actionBtn.getAttribute('data-action')
-    if (act === 'open-nav') {
-      if (els.navPane) els.navPane.setAttribute('data-drawer', 'true')
-      if (els.drawerScrim) els.drawerScrim.hidden = false
-    } else if (act === 'close-nav') {
-      chCloseDrawers(els)
-    } else if (act === 'new-channel') {
+    if (act === 'new-channel') {
       if (els.ncModal) els.ncModal.hidden = false
       els.ncName?.focus()
     } else if (act === 'mark-all-read') {
@@ -1076,12 +1064,7 @@ export function handleClick(ev: Event): void {
       chShowToast(els, state, 'All conversations marked read')
     } else if (act === 'open-decisions') {
       state.activeCtxTab = 'decisions'
-      root.dataset.panel = 'open'
-      if (els.panelToggleBtn) els.panelToggleBtn.setAttribute('aria-pressed', 'true')
-      if (window.innerWidth <= 1120 && els.ctxPane) {
-        els.ctxPane.setAttribute('data-drawer', 'true')
-        if (els.drawerScrim) els.drawerScrim.hidden = false
-      }
+      chOpenAside()
       chRenderInspector(els, state)
     }
     return
@@ -1093,12 +1076,7 @@ export function handleClick(ev: Event): void {
     if (id) {
       state.activeThreadMsgId = id
       state.activeCtxTab = 'thread'
-      root.dataset.panel = 'open'
-      if (els.panelToggleBtn) els.panelToggleBtn.setAttribute('aria-pressed', 'true')
-      if (window.innerWidth <= 1120 && els.ctxPane) {
-        els.ctxPane.setAttribute('data-drawer', 'true')
-        if (els.drawerScrim) els.drawerScrim.hidden = false
-      }
+      chOpenAside()
       chRenderInspector(els, state)
       els.threadInput?.focus()
     }
@@ -1286,45 +1264,6 @@ export function handleClick(ev: Event): void {
   if (closeModalBtn) {
     const modal = root.querySelector<HTMLElement>(`#${closeModalBtn.getAttribute('data-close-modal')}`)
     if (modal) modal.hidden = true
-    return
-  }
-
-  if (target.closest('#ch-drawer-scrim')) {
-    chCloseDrawers(els)
-    return
-  }
-
-  if (target.closest('#ch-zen-btn')) {
-    const next = root.dataset.zen !== 'true'
-    root.dataset.zen = String(next)
-    els.zenBtn?.setAttribute('aria-pressed', String(next))
-    return
-  }
-
-  if (target.closest('#ch-panel-toggle-btn')) {
-    if (window.innerWidth <= 1120) {
-      const open = els.ctxPane?.getAttribute('data-drawer') === 'true'
-      if (open) {
-        chCloseDrawers(els)
-      } else {
-        els.ctxPane?.setAttribute('data-drawer', 'true')
-        if (els.drawerScrim) els.drawerScrim.hidden = false
-      }
-      return
-    }
-    const nextOpen = root.dataset.panel !== 'open'
-    root.dataset.panel = nextOpen ? 'open' : 'closed'
-    els.panelToggleBtn?.setAttribute('aria-pressed', String(nextOpen))
-    return
-  }
-
-  if (target.closest('#ch-close-ctx-btn')) {
-    if (window.innerWidth <= 1120) {
-      chCloseDrawers(els)
-    } else {
-      root.dataset.panel = 'closed'
-      els.panelToggleBtn?.setAttribute('aria-pressed', 'false')
-    }
     return
   }
 
@@ -1605,13 +1544,13 @@ function bindChatGlobalEvents(els: ChatElements, signal: AbortSignal): void {
         if (els.pollModal && !els.pollModal.hidden) els.pollModal.hidden = true
         if (els.emojiPop && !els.emojiPop.hidden) els.emojiPop.hidden = true
         if (els.slashPop && !els.slashPop.hidden) els.slashPop.hidden = true
-        chCloseDrawers(els)
+        chCloseDrawers()
         return
       }
       const tag = (document.activeElement?.tagName ?? '').toLowerCase()
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return
       if (ev.key.toLowerCase() === 'f') {
-        els.zenBtn?.click()
+        document.dispatchEvent(new Event('window:toggle-zen'))
       }
     },
     { signal }
