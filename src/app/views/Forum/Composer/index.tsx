@@ -1,8 +1,8 @@
 import { Icon } from '#ui'
-import { CURRENT_USER_ID, MEMBERS } from '../data.ts'
+import * as forumData from '../data.ts'
 import * as css from './style.css'
 export function Composer() {
-  const currentUser = MEMBERS[CURRENT_USER_ID]
+  const currentUser = forumData.MEMBERS[forumData.CURRENT_USER_ID]
 
   return (
     <section

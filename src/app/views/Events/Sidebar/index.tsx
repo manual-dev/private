@@ -1,10 +1,5 @@
 import { Icon } from '#ui'
-import {
-  CITY_NAMES,
-  DEFAULT_SAVED,
-  SEED_EVENTS,
-  TOPICS
-} from '../data.ts'
+import * as eventsData from '../data.ts'
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -90,7 +85,7 @@ export function Sidebar({
           <Icon name='bookmark-simple' size={15} />
           <span>Saved</span>
           <small id='ev-side-saved-count'>
-            {DEFAULT_SAVED.length}
+            {eventsData.DEFAULT_SAVED.length}
           </small>
         </button>
         {conflictCount > 0 ? (
@@ -125,8 +120,8 @@ export function Sidebar({
           {FORMAT_FILTERS.map((fmt) => {
             const count =
               fmt.id === 'all'
-                ? SEED_EVENTS.length
-                : SEED_EVENTS.filter((e) => e.format === fmt.id)
+                ? eventsData.SEED_EVENTS.length
+                : eventsData.SEED_EVENTS.filter((e) => e.format === fmt.id)
                     .length
             return (
               <button
@@ -170,10 +165,10 @@ export function Sidebar({
           >
             <Icon name='globe' size={13} class={css.rowIc} />
             <span>Everywhere</span>
-            <small>{SEED_EVENTS.length}</small>
+            <small>{eventsData.SEED_EVENTS.length}</small>
           </button>
-          {CITY_NAMES.map((city) => {
-            const count = SEED_EVENTS.filter(
+          {eventsData.CITY_NAMES.map((city) => {
+            const count = eventsData.SEED_EVENTS.filter(
               (e) => e.city === city
             ).length
             return (
@@ -206,7 +201,7 @@ export function Sidebar({
           >
             All
           </button>
-          {TOPICS.map((topic) => (
+          {eventsData.TOPICS.map((topic) => (
             <button
               type='button'
               class={css.topicBtn}

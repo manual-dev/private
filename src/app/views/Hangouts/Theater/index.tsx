@@ -1,9 +1,5 @@
 import { Icon } from '#ui'
-import {
-  PRESENCE_MOODS,
-  QUICK_REACTIONS,
-  formatTimestamp
-} from '../data.ts'
+import * as hangoutsData from '../data.ts'
 import * as theaterBrowser from './browser.ts'
 import * as css from './style.css'
 import type { HangoutMember, HangoutRoom } from '../data.ts'
@@ -115,11 +111,11 @@ export function Theater({
               <Icon name='pause' size={13} weight='fill' />
             </button>
             <span class={css.tlTime} id='hg-tl-time'>
-              {formatTimestamp(initialRoom.elapsedSec)}
+              {hangoutsData.formatTimestamp(initialRoom.elapsedSec)}
             </span>
             <span>/</span>
             <span id='hg-tl-dur'>
-              {formatTimestamp(initialRoom.durationSec)}
+              {hangoutsData.formatTimestamp(initialRoom.durationSec)}
             </span>
             <span aria-hidden='true'>·</span>
             <span class={css.tlTrack} id='hg-tl-track'>
@@ -188,8 +184,8 @@ export function Theater({
                   }
                   style={{ left: `${pos}%` }}
                   data-jump-sec={String(mo.atSec)}
-                  title={`${formatTimestamp(mo.atSec)} — ${mo.label}`}
-                  aria-label={`Jump to ${formatTimestamp(mo.atSec)}: ${mo.label}`}
+                  title={`${hangoutsData.formatTimestamp(mo.atSec)} — ${mo.label}`}
+                  aria-label={`Jump to ${hangoutsData.formatTimestamp(mo.atSec)}: ${mo.label}`}
                 />
               )
             })}
@@ -237,7 +233,7 @@ export function Theater({
               id='hg-my-mood-select'
               aria-label='Your room status'
             >
-              {PRESENCE_MOODS.map((mood) => (
+              {hangoutsData.PRESENCE_MOODS.map((mood) => (
                 <option key={mood} value={mood}>
                   {mood}
                 </option>
@@ -251,7 +247,7 @@ export function Theater({
           role='group'
           aria-label='Send floating reaction'
         >
-          {QUICK_REACTIONS.map((emoji) => (
+          {hangoutsData.QUICK_REACTIONS.map((emoji) => (
             <button
               key={emoji}
               type='button'

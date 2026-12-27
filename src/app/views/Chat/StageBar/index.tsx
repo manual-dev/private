@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { MEMBERS } from '../data.ts'
+import * as chatData from '../data.ts'
 import type { ChatConversation, ChatMessage } from '../data.ts'
 import * as css from './style.css'
 
@@ -105,17 +105,17 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
             aria-hidden='true'
           >
             <img
-              src={MEMBERS.nina.avatar}
+              src={chatData.MEMBERS.nina.avatar}
               alt=''
               referrerPolicy='no-referrer'
             />
             <img
-              src={MEMBERS.claire.avatar}
+              src={chatData.MEMBERS.claire.avatar}
               alt=''
               referrerPolicy='no-referrer'
             />
             <img
-              src={MEMBERS.maya.avatar}
+              src={chatData.MEMBERS.maya.avatar}
               alt=''
               referrerPolicy='no-referrer'
             />

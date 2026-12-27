@@ -1,10 +1,5 @@
 import { Icon } from '#ui'
-import {
-  CATEGORY_META,
-  CITIES,
-  CONDITION_META,
-  MODE_META
-} from '../data.ts'
+import * as marketplaceData from '../data.ts'
 import * as overlaysBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -130,7 +125,7 @@ export function Overlays() {
                     data-active={m === 'sale' ? 'true' : 'false'}
                     onclick={overlaysBrowser.selectFormMode}
                   >
-                    {MODE_META[m].short}
+                    {marketplaceData.MODE_META[m].short}
                   </button>
                 ))}
               </div>
@@ -140,7 +135,7 @@ export function Overlays() {
               <label class={css.field}>
                 <span>Category</span>
                 <select id='mk-f-category'>
-                  {Object.entries(CATEGORY_META).map(
+                  {Object.entries(marketplaceData.CATEGORY_META).map(
                     ([key, meta]) => (
                       <option value={key}>{meta.label}</option>
                     )
@@ -160,7 +155,7 @@ export function Overlays() {
               <label class={css.field}>
                 <span>Condition</span>
                 <select id='mk-f-condition'>
-                  {Object.entries(CONDITION_META).map(
+                  {Object.entries(marketplaceData.CONDITION_META).map(
                     ([key, meta]) => (
                       <option value={key}>{meta.label}</option>
                     )
@@ -176,7 +171,7 @@ export function Overlays() {
               <label class={css.field}>
                 <span>Pickup city</span>
                 <select id='mk-f-city'>
-                  {CITIES.map((city) => (
+                  {marketplaceData.CITIES.map((city) => (
                     <option value={city}>{city}</option>
                   ))}
                 </select>

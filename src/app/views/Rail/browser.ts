@@ -1,4 +1,4 @@
-import { hideTooltip } from './Tooltip/browser.ts'
+import * as tooltipBrowser from './Tooltip/browser.ts'
 
 const SHORTCUT_ROUTES: Record<string, string> = {
   '0': '/',
@@ -61,7 +61,7 @@ export function emitRailAction(event: Event): void {
   const btn = event.currentTarget as HTMLElement
   const name = btn.dataset.railEmit
 
-  hideTooltip()
+  tooltipBrowser.hideTooltip()
 
   if (!name) {
     return

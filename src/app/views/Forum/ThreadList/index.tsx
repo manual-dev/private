@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { CHANNELS } from '../data.ts'
+import * as forumData from '../data.ts'
 import {
   collectParticipants,
   countReplies,
@@ -180,7 +180,7 @@ export function ThreadList({
         role='tablist'
         aria-label='Channels'
       >
-        {CHANNELS.map((ch) => (
+        {forumData.CHANNELS.map((ch) => (
           <button
             type='button'
             class={css.chBtn}

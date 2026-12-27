@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { MEMBERS, formatShortDate } from '../data.ts'
+import * as wikiData from '../data.ts'
 import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -63,7 +63,7 @@ export function Aside({ recentPages }: { recentPages: WikiPage[] }) {
             onclick={asideBrowser.handleClick}
           >
             {recentPages.map((p) => {
-              const author = MEMBERS[p.authorId] ?? MEMBERS.nina
+              const author = wikiData.MEMBERS[p.authorId] ?? wikiData.MEMBERS.nina
               return (
                 <button
                   type='button'
@@ -72,7 +72,7 @@ export function Aside({ recentPages }: { recentPages: WikiPage[] }) {
                 >
                   <strong>{p.title}</strong>
                   <span>
-                    {author.name} · {formatShortDate(p.updatedAt)}
+                    {author.name} · {wikiData.formatShortDate(p.updatedAt)}
                   </span>
                 </button>
               )
@@ -83,7 +83,7 @@ export function Aside({ recentPages }: { recentPages: WikiPage[] }) {
         <section class={css.asideSec}>
           <h3 class={css.asideLabel}>Contributors</h3>
           <div class={css.asideList}>
-            {Object.values(MEMBERS).map((m) => (
+            {Object.values(wikiData.MEMBERS).map((m) => (
               <div class={css.contribRow}>
                 <img
                   src={m.avatar}

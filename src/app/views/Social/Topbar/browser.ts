@@ -1,45 +1,21 @@
-import {
-  activeSocial,
-  openComposer as parentOpenComposer,
-  positionGlider,
-  saveState,
-  showToast
-} from '../browser.ts'
-
-import type { FeedTab } from '../browser.ts'
-
 export function selectTab(ev: Event): void {
-  const rt = activeSocial
   const tabBtn = ev.currentTarget as HTMLButtonElement | null
-  if (!rt || !tabBtn?.dataset.tab) {
-    return
-  }
-  rt.activeTab = tabBtn.dataset.tab as FeedTab
-  for (const btn of rt.root.querySelectorAll<HTMLButtonElement>('[data-tab]')) {
-    const isActive = btn === tabBtn
-    btn.setAttribute('aria-selected', isActive ? 'true' : 'false')
-  }
-  positionGlider(rt.tabsWrap, rt.glider)
-  rt.applyFilters()
+  const tab = tabBtn?.dataset.tab
+  if (!tabBtn || !tab) return
+  document.dispatchEvent(
+    new CustomEvent('social:select-tab', { detail: { tab, btn: tabBtn } })
+  )
 }
 
 export function toggleDensity(): void {
-  const rt = activeSocial
-  if (!rt) {
-    return
-  }
-  const next = rt.state.density === 'compact' ? 'comfortable' : 'compact'
-  rt.state.density = next
-  saveState(rt.state)
-  rt.root.dataset.density = next
-  rt.root
-    .querySelector('#soc-density-toggle')
-    ?.setAttribute('aria-pressed', next === 'compact' ? 'true' : 'false')
-  showToast(next === 'compact' ? 'Compact view' : 'Comfortable view')
+  document.dispatchEvent(new CustomEvent('social:toggle-density'))
 }
 
 export function openComposer(ev: Event): void {
-  parentOpenComposer(ev)
+  const mode = (ev.currentTarget as HTMLElement | null)?.dataset.openComposer
+  document.dispatchEvent(
+    new CustomEvent('social:open-composer', { detail: { mode } })
+  )
 }
 
 export function openAside(): void {

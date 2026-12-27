@@ -1,21 +1,13 @@
-import {
-  getRuntime,
-  persist,
-  syncUI,
-  toggleMute as togglePlayerMute
-} from '../browser.ts'
-
 export function toggleMute(): void {
-  togglePlayerMute()
+  document.dispatchEvent(new CustomEvent('player:mute'))
 }
 
 export function setVolume(event: Event): void {
-  const rt = getRuntime()
   const volEl = event.currentTarget as HTMLInputElement
-  const v = Number(volEl.value) / 100
 
-  rt.audio.volume = v
-  rt.audio.muted = v === 0
-  persist(rt)
-  syncUI(rt)
+  document.dispatchEvent(
+    new CustomEvent('player:set-volume', {
+      detail: { volume: Number(volEl.value) / 100 }
+    })
+  )
 }

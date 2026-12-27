@@ -1,10 +1,5 @@
 import { Icon } from '#ui'
-import {
-  ACCESS_META,
-  CITY_NAMES,
-  FORMAT_META,
-  TOPICS
-} from '../data.ts'
+import * as eventsData from '../data.ts'
 import * as overlaysBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -93,8 +88,8 @@ export function Overlays() {
                       data-active={fmt === 'virtual' ? 'true' : 'false'}
                       onclick={overlaysBrowser.selectNewEventFormat}
                     >
-                      <Icon name={FORMAT_META[fmt].icon} size={14} />
-                      <span>{FORMAT_META[fmt].label}</span>
+                      <Icon name={eventsData.FORMAT_META[fmt].icon} size={14} />
+                      <span>{eventsData.FORMAT_META[fmt].label}</span>
                     </button>
                   )
                 )}
@@ -158,7 +153,7 @@ export function Overlays() {
               <label class={css.field}>
                 <span>City</span>
                 <select id='ev-ne-city'>
-                  {CITY_NAMES.map((city) => (
+                  {eventsData.CITY_NAMES.map((city) => (
                     <option value={city}>{city}</option>
                   ))}
                 </select>
@@ -177,7 +172,7 @@ export function Overlays() {
               <label class={css.field}>
                 <span>Topic</span>
                 <select id='ev-ne-topic'>
-                  {TOPICS.map((topic) => (
+                  {eventsData.TOPICS.map((topic) => (
                     <option value={topic}>{topic}</option>
                   ))}
                 </select>
@@ -206,7 +201,7 @@ export function Overlays() {
             <div class={css.field}>
               <span>Accessibility</span>
               <div class={css.checkGrid}>
-                {Object.entries(ACCESS_META).map(([key, meta]) => (
+                {Object.entries(eventsData.ACCESS_META).map(([key, meta]) => (
                   <label class={css.checkItem}>
                     <input
                       type='checkbox'

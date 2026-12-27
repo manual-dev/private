@@ -1,5 +1,3 @@
-import { showShellToast } from '../../Shell/browser.ts'
-import { removeSavedId } from '../browser.ts'
 import * as homeCss from '../style.css'
 import * as css from './style.css'
 
@@ -88,7 +86,11 @@ export function clearCatchup(): void {
 
   saveArray(DONE_KEY, doneIds)
   syncCatchupUI()
-  showShellToast('All caught up')
+  document.dispatchEvent(
+    new CustomEvent('shell:toast', {
+      detail: { message: 'All caught up' }
+    })
+  )
 }
 
 export function markCatchupDone(event: Event): void {
@@ -102,7 +104,11 @@ export function markCatchupDone(event: Event): void {
   doneIds.add(id)
   saveArray(DONE_KEY, doneIds)
   syncCatchupUI()
-  showShellToast('Marked done')
+  document.dispatchEvent(
+    new CustomEvent('shell:toast', {
+      detail: { message: 'Marked done' }
+    })
+  )
 }
 
 export function closeDrawers(): void {
@@ -119,8 +125,9 @@ export function handleSavedList(event: Event): void {
     return
   }
 
-  removeSavedId(id)
-  showShellToast('Removed bookmark')
+  document.dispatchEvent(
+    new CustomEvent('homepage:remove-saved', { detail: { id } })
+  )
 }
 
 export function openMemberCard(event: Event): void {

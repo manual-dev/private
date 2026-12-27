@@ -1,12 +1,12 @@
 import { Icon } from '#ui'
-import { AUTHORS, INITIAL_SERIES } from '../data.ts'
+import * as blogData from '../data.ts'
 import type { BlogPost } from '../data.ts'
 import * as css from './style.css'
 
 export function PostRowCard({ post }: { post: BlogPost }) {
-  const author = AUTHORS[post.authorId] ?? AUTHORS.maya
+  const author = blogData.AUTHORS[post.authorId] ?? blogData.AUTHORS.maya
   const series = post.seriesId
-    ? INITIAL_SERIES.find((s) => s.id === post.seriesId)
+    ? blogData.INITIAL_SERIES.find((s) => s.id === post.seriesId)
     : undefined
 
   return (

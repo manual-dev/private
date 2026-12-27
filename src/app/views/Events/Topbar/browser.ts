@@ -1,88 +1,36 @@
-import {
-  getEvents,
-  openHostModal,
-  renderAll,
-  savePersisted
-} from '../browser.ts'
-import { addDaysKey } from '../data.ts'
-
-import type { CalendarView } from '../data.ts'
-
 export function toggleSidebar(): void {
-  window.dispatchEvent(new CustomEvent('window:toggle-sidebar'))
+  document.dispatchEvent(new CustomEvent('window:toggle-sidebar'))
 }
 
 export function openAside(): void {
-  window.dispatchEvent(
+  document.dispatchEvent(
     new CustomEvent('window:toggle-aside', { detail: { open: true } })
   )
 }
 
 export function showHostModal(): void {
-  const cur = getEvents()
-  if (cur) {
-    openHostModal(cur.root, cur.state)
-  }
+  document.dispatchEvent(new CustomEvent('events:open-host-modal'))
 }
 
 export function selectView(ev: Event): void {
-  const cur = getEvents()
   const btn = ev.currentTarget as HTMLButtonElement | null
-  const v = btn?.dataset.view as CalendarView | undefined
-  if (cur && v) {
-    cur.state.view = v
-    renderAll(cur.root, cur.state)
-  }
+  const view = btn?.dataset.view
+  if (!view) return
+  document.dispatchEvent(
+    new CustomEvent('events:select-view', { detail: { view } })
+  )
 }
 
 export function prevPeriod(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  const { root, state } = cur
-  if (state.view === 'week') {
-    state.weekAnchorKey = addDaysKey(state.weekAnchorKey, -7)
-  } else {
-    state.cursorMonth -= 1
-    if (state.cursorMonth < 1) {
-      state.cursorMonth = 12
-      state.cursorYear -= 1
-    }
-  }
-  renderAll(root, state)
+  document.dispatchEvent(new CustomEvent('events:prev-period'))
 }
 
 export function nextPeriod(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  const { root, state } = cur
-  if (state.view === 'week') {
-    state.weekAnchorKey = addDaysKey(state.weekAnchorKey, 7)
-  } else {
-    state.cursorMonth += 1
-    if (state.cursorMonth > 12) {
-      state.cursorMonth = 1
-      state.cursorYear += 1
-    }
-  }
-  renderAll(root, state)
+  document.dispatchEvent(new CustomEvent('events:next-period'))
 }
 
 export function jumpToToday(): void {
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  const { root, state } = cur
-  const [y = 2026, m = 12] = state.todayKey.split('-').map(Number)
-  state.cursorYear = y
-  state.cursorMonth = m
-  state.weekAnchorKey = state.todayKey
-  state.selectedDayKey = state.todayKey
-  renderAll(root, state)
+  document.dispatchEvent(new CustomEvent('events:jump-today'))
 }
 
 export function toggleZen(): void {
@@ -94,12 +42,11 @@ export function toggleZen(): void {
 }
 
 export function changeTimezone(ev: Event): void {
-  const cur = getEvents()
   const target = ev.currentTarget as HTMLSelectElement | null
-  if (!cur || !target) {
-    return
-  }
-  cur.state.prefs.tz = target.value
-  savePersisted(cur.state)
-  renderAll(cur.root, cur.state)
+  if (!target) return
+  document.dispatchEvent(
+    new CustomEvent('events:change-timezone', {
+      detail: { tz: target.value }
+    })
+  )
 }

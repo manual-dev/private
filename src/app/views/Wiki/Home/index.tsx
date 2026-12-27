@@ -1,10 +1,5 @@
 import { Icon } from '#ui'
-import {
-  FOLDERS,
-  SEED_PAGES,
-  extractExcerpt,
-  formatShortDate
-} from '../data.ts'
+import * as wikiData from '../data.ts'
 import { STATUS_LABELS } from '../shared.tsx'
 import * as homeBrowser from './browser.ts'
 import * as css from './style.css'
@@ -101,7 +96,7 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
                     </button>
                     <span class={css.reviewMeta}>
                       {p.folder} · Updated{' '}
-                      {formatShortDate(p.updatedAt)}
+                      {wikiData.formatShortDate(p.updatedAt)}
                     </span>
                     <button
                       type='button'
@@ -127,10 +122,10 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
                 >
                   <span class={css.pinSpace}>{p.folder}</span>
                   <strong>{p.title}</strong>
-                  <p>{extractExcerpt(p.body, 110)}</p>
+                  <p>{wikiData.extractExcerpt(p.body, 110)}</p>
                   <span class={css.pinMeta}>
                     {STATUS_LABELS[p.status]} ·{' '}
-                    {formatShortDate(p.updatedAt)}
+                    {wikiData.formatShortDate(p.updatedAt)}
                   </span>
                 </button>
               ))}
@@ -140,8 +135,8 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
           <section class={css.homeSec}>
             <h2 class={css.homeSecTitle}>Spaces</h2>
             <div class={css.spacesGrid}>
-              {FOLDERS.map((folder) => {
-                const docs = SEED_PAGES.filter(
+              {wikiData.FOLDERS.map((folder) => {
+                const docs = wikiData.SEED_PAGES.filter(
                   (p) => p.folder === folder
                 )
                 return (
@@ -162,7 +157,7 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
                               class={`${css.statusTxt} ${css[p.status] ?? css.isVerified}`}
                             >
                               {p.status === 'verified'
-                                ? formatShortDate(p.updatedAt)
+                                ? wikiData.formatShortDate(p.updatedAt)
                                 : STATUS_LABELS[p.status]}
                             </small>
                           </button>

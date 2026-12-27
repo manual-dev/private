@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { MEMBERS, PRESENCE_OPTIONS } from '../data.ts'
+import * as chatData from '../data.ts'
 import type { ChatConversation, ChatMember } from '../data.ts'
 import { getPresenceClass } from '../shared.tsx'
 import * as css from './style.css'
@@ -40,8 +40,8 @@ function ChannelRow({ conv, isActive }: RowProps) {
 
 function DmRow({ conv, isActive }: RowProps) {
   const m =
-    (conv.memberId ? MEMBERS[conv.memberId] : undefined) ??
-    MEMBERS.maya
+    (conv.memberId ? chatData.MEMBERS[conv.memberId] : undefined) ??
+    chatData.MEMBERS.maya
   const lastMsg = conv.messages[conv.messages.length - 1]
   const preview = conv.typingText
     ? 'typing…'
@@ -262,7 +262,7 @@ export function NavPane({
               aria-label='Your chat status'
               defaultValue={me.presence}
             >
-              {PRESENCE_OPTIONS.map((p) => (
+              {chatData.PRESENCE_OPTIONS.map((p) => (
                 <option key={p} value={p}>
                   {p}
                 </option>

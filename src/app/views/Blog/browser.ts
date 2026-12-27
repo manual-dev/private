@@ -4,17 +4,21 @@ import * as heroCss from './Hero/style.css'
 import * as postCardCss from './PostCard/style.css'
 import * as css from './style.css'
 import {
+  countWords,
+  estimateReadMin,
   filterPosts,
   getAdjacentPosts,
   getRelatedPosts,
   getSeriesStats,
   getTagCounts,
+  slugify,
   sortPosts
 } from './data.ts'
 
 import type {
   BlogAuthor,
   BlogBlock,
+  BlogCategory,
   BlogComment,
   BlogFilter,
   BlogInitialPayload,
@@ -25,9 +29,9 @@ import type {
 } from './data.ts'
 
 const STORAGE_KEY = 'blog_state_v1'
-export const DEFAULT_COVER =
+const DEFAULT_COVER =
   'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=1400&q=84'
-export const DEFAULT_COVER_ALT =
+const DEFAULT_COVER_ALT =
   'Warm sunlit studio interior with timber shadows'
 
 interface BlogPersistedState {
@@ -62,7 +66,7 @@ let activeController: AbortController | null = null
 let activeRt: BlogRuntime | null = null
 let navBound = false
 
-export function esc(value: string): string {
+function esc(value: string): string {
   return value
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
@@ -115,13 +119,13 @@ function loadState(seedPosts: BlogPost[]): BlogPersistedState {
   }
 }
 
-export function saveState(state: BlogPersistedState): void {
+function saveState(state: BlogPersistedState): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   } catch {}
 }
 
-export function renderBlockHtml(block: BlogBlock): string {
+function renderBlockHtml(block: BlogBlock): string {
   switch (block.type) {
     case 'p':
       return `<p>${esc(block.text)}</p>`
@@ -154,7 +158,7 @@ function iconCommentSvg(): string {
   return `<svg width='13' height='13' viewBox='0 0 256 256' fill='currentColor' aria-hidden='true'><path d='M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z'/></svg>`
 }
 
-export function getActivePost(rt: BlogRuntime): BlogPost | null {
+function getActivePost(rt: BlogRuntime): BlogPost | null {
   if (!rt.activePostId) return null
   return rt.state.posts.find((p) => p.id === rt.activePostId) ?? null
 }
@@ -167,7 +171,7 @@ function getAuthor(rt: BlogRuntime, authorId: string): BlogAuthor {
   )
 }
 
-export function showToast(rt: BlogRuntime, message: string): void {
+function showToast(rt: BlogRuntime, message: string): void {
   const el = document.getElementById('blog-toast')
   if (!el) return
   el.textContent = message
@@ -179,7 +183,7 @@ export function showToast(rt: BlogRuntime, message: string): void {
   }, 2400)
 }
 
-export function syncUrl(slug: string | null, replace = false): void {
+function syncUrl(slug: string | null, replace = false): void {
   const url = new URL(location.href)
   if (slug) url.searchParams.set('post', slug)
   else url.searchParams.delete('post')
@@ -307,7 +311,7 @@ function hasActiveFilter(rt: BlogRuntime): boolean {
   )
 }
 
-export function renderIndex(rt: BlogRuntime): void {
+function renderIndex(rt: BlogRuntime): void {
   const savedCount = rt.state.posts.filter((p) => p.saved).length
   const savedCountEl = document.getElementById('blog-saved-count')
   if (savedCountEl) savedCountEl.textContent = String(savedCount)
@@ -677,7 +681,7 @@ function renderArticle(rt: BlogRuntime): void {
     </section>`
 }
 
-export function syncView(rt: BlogRuntime): void {
+function syncView(rt: BlogRuntime): void {
   const isArt = rt.view === 'article' && getActivePost(rt) !== null
   rt.root.dataset.view = isArt ? 'article' : 'index'
 
@@ -700,7 +704,7 @@ export function syncView(rt: BlogRuntime): void {
   renderAside(rt)
 }
 
-export function openPost(
+function openPost(
   rt: BlogRuntime,
   postId: string,
   pushUrl = true
@@ -715,7 +719,7 @@ export function openPost(
   if (scrollEl) scrollEl.scrollTop = 0
 }
 
-export function backToIndex(rt: BlogRuntime, pushUrl = true): void {
+function backToIndex(rt: BlogRuntime, pushUrl = true): void {
   rt.view = 'index'
   rt.activePostId = null
   if (pushUrl) syncUrl(null)
@@ -740,7 +744,7 @@ function clearFilters(rt: BlogRuntime): void {
   syncView(rt)
 }
 
-export function copyCurrentPostLink(rt: BlogRuntime): void {
+function copyCurrentPostLink(rt: BlogRuntime): void {
   const post = getActivePost(rt)
   if (!post) return
   const url = new URL(location.href)
@@ -749,9 +753,237 @@ export function copyCurrentPostLink(rt: BlogRuntime): void {
   showToast(rt, 'Link copied to clipboard')
 }
 
-export function closeComposer(): void {
+function closeComposer(): void {
   const modal = document.getElementById('blog-composer-modal')
   if (modal) modal.hidden = true
+}
+
+const PARA_SPLIT_RE = /\n{2,}/
+const HEADING_PREFIX_RE = /^##\s+/
+const QUOTE_PREFIX_RE = /^>\s+/
+const LIST_LINE_RE = /^[-*]\s+/
+const CODE_FENCE_RE = /^```([a-z0-9_-]*)\n([\s\S]*?)\n?```$/i
+const TAG_SPLIT_RE = /[,\s#]+/
+
+function parseDraftBlocks(raw: string): BlogBlock[] {
+  const chunks = raw
+    .trim()
+    .split(PARA_SPLIT_RE)
+    .map((c) => c.trim())
+    .filter(Boolean)
+
+  return chunks.map((chunk, i) => {
+    const id = `blk-${i}`
+    const fence = CODE_FENCE_RE.exec(chunk)
+    if (fence) {
+      return {
+        id,
+        type: 'code',
+        lang: fence[1] || 'text',
+        filename: fence[1] ? `snippet.${fence[1]}` : 'snippet',
+        text: fence[2].trimEnd()
+      }
+    }
+    if (HEADING_PREFIX_RE.test(chunk)) {
+      return {
+        id,
+        type: 'h2',
+        text: chunk.replace(HEADING_PREFIX_RE, '').trim()
+      }
+    }
+    if (QUOTE_PREFIX_RE.test(chunk)) {
+      return {
+        id,
+        type: 'quote',
+        text: chunk.replace(QUOTE_PREFIX_RE, '').trim()
+      }
+    }
+    const lines = chunk.split('\n').map((l) => l.trim())
+    if (
+      lines.length > 0 &&
+      lines.every((l) => LIST_LINE_RE.test(l))
+    ) {
+      return {
+        id,
+        type: 'ul',
+        items: lines.map((l) => l.replace(LIST_LINE_RE, '').trim())
+      }
+    }
+    return { id, type: 'p', text: chunk }
+  })
+}
+
+function formatToday(): string {
+  return new Date().toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  })
+}
+
+function updateComposerStats(): void {
+  const title =
+    (
+      document.getElementById(
+        'blog-in-title'
+      ) as HTMLInputElement | null
+    )?.value ?? ''
+  const body =
+    (
+      document.getElementById(
+        'blog-in-body'
+      ) as HTMLTextAreaElement | null
+    )?.value ?? ''
+  const el = document.getElementById('blog-composer-stats')
+  if (!el) return
+  const words = countWords(body)
+  const mins = estimateReadMin(`${title} ${body}`)
+  el.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${mins} min read`
+}
+
+function setComposerMode(mode: 'edit' | 'preview'): void {
+  const editEl = document.getElementById('blog-composer-edit')
+  const prevEl = document.getElementById('blog-composer-preview')
+  for (const btn of document.querySelectorAll<HTMLButtonElement>(
+    '[data-composer-mode]'
+  )) {
+    btn.setAttribute(
+      'aria-pressed',
+      btn.dataset.composerMode === mode ? 'true' : 'false'
+    )
+  }
+  if (editEl) editEl.hidden = mode !== 'edit'
+  if (prevEl) prevEl.hidden = mode !== 'preview'
+  if (mode === 'preview' && prevEl) {
+    const title =
+      (
+        document.getElementById(
+          'blog-in-title'
+        ) as HTMLInputElement | null
+      )?.value.trim() || 'Untitled post'
+    const excerpt =
+      (
+        document.getElementById(
+          'blog-in-excerpt'
+        ) as HTMLInputElement | null
+      )?.value.trim() ?? ''
+    const raw =
+      (
+        document.getElementById(
+          'blog-in-body'
+        ) as HTMLTextAreaElement | null
+      )?.value ?? ''
+    const blocks = parseDraftBlocks(raw)
+    const bodyHtml =
+      blocks.length > 0
+        ? blocks.map(renderBlockHtml).join('')
+        : `<p class='${asideCss.asideEmpty}'>Write a paragraph to preview your post.</p>`
+    prevEl.innerHTML = `<div class='${articleCss.artHeader}'><h1 class='${articleCss.artTitle}'>${esc(title)}</h1>${excerpt ? `<p class='${articleCss.artSub}'>${esc(excerpt)}</p>` : ''}</div><div class='${articleCss.prose}'>${bodyHtml}</div>`
+  }
+}
+
+function openComposer(): void {
+  const modal = document.getElementById('blog-composer-modal')
+  if (!modal) return
+  modal.hidden = false
+  setComposerMode('edit')
+  updateComposerStats()
+  window.requestAnimationFrame(() =>
+    document.getElementById('blog-in-title')?.focus()
+  )
+}
+
+function publishComposerPost(rt: BlogRuntime, form: HTMLFormElement | null): void {
+  if (!form) return
+  const title =
+    (
+      document.getElementById(
+        'blog-in-title'
+      ) as HTMLInputElement | null
+    )?.value.trim() ?? ''
+  const excerpt =
+    (
+      document.getElementById(
+        'blog-in-excerpt'
+      ) as HTMLInputElement | null
+    )?.value.trim() ?? ''
+  const category = ((
+    document.getElementById(
+      'blog-in-category'
+    ) as HTMLSelectElement | null
+  )?.value ?? 'Engineering') as BlogCategory
+  const seriesId =
+    (
+      document.getElementById(
+        'blog-in-series'
+      ) as HTMLSelectElement | null
+    )?.value || undefined
+  const tagsRaw =
+    (
+      document.getElementById(
+        'blog-in-tags'
+      ) as HTMLInputElement | null
+    )?.value ?? ''
+  const bodyRaw =
+    (
+      document.getElementById(
+        'blog-in-body'
+      ) as HTMLTextAreaElement | null
+    )?.value ?? ''
+
+  if (!title || !excerpt || !bodyRaw.trim()) {
+    return
+  }
+
+  const tags = Array.from(
+    new Set(
+      tagsRaw
+        .toLowerCase()
+        .split(TAG_SPLIT_RE)
+        .map((t) => t.trim())
+        .filter(Boolean)
+    )
+  )
+  const blocks = parseDraftBlocks(bodyRaw)
+  const newId = `b-${Date.now()}`
+  const series = seriesId
+    ? rt.series.find((s) => s.id === seriesId)
+    : undefined
+  const newPost: BlogPost = {
+    id: newId,
+    slug: `${slugify(title)}-${String(Date.now()).slice(-4)}`,
+    title,
+    excerpt,
+    category,
+    authorId: rt.currentUserId,
+    date: formatToday(),
+    publishedAt: Math.floor(Date.now() / 1000),
+    readMin: estimateReadMin(`${title} ${excerpt} ${bodyRaw}`),
+    seriesId,
+    seriesPart: series ? series.postIds.length + 1 : undefined,
+    image: rt.selectedCoverUrl || DEFAULT_COVER,
+    alt: rt.selectedCoverAlt || DEFAULT_COVER_ALT,
+    tags,
+    saved: false,
+    likes: 0,
+    blocks:
+      blocks.length > 0
+        ? blocks
+        : [{ id: 'blk-0', type: 'p', text: bodyRaw.trim() }],
+    comments: [],
+    userCreated: true
+  }
+
+  if (series) {
+    series.postIds.push(newId)
+  }
+
+  rt.state.posts.unshift(newPost)
+  saveState(rt.state)
+  form.reset()
+  closeComposer()
+  openPost(rt, newId)
+  showToast(rt, 'Post published')
 }
 
 function updateActiveHeading(rt: BlogRuntime): void {
@@ -779,7 +1011,7 @@ function updateActiveHeading(rt: BlogRuntime): void {
   }
 }
 
-export function getBlogRt(): BlogRuntime | null {
+function getBlogRt(): BlogRuntime | null {
   return activeRt
 }
 
@@ -1119,6 +1351,114 @@ function bindGlobalSideEffects(rt: BlogRuntime): void {
       if (match) {
         openPost(rt, match.id, false)
       }
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'blog:click',
+    (ev) => {
+      const orig = (ev as CustomEvent<Event>).detail
+      if (orig) handleClick(orig)
+    },
+    { signal }
+  )
+
+  document.addEventListener('blog:open-composer', () => openComposer(), {
+    signal
+  })
+  document.addEventListener('blog:close-composer', () => closeComposer(), {
+    signal
+  })
+  document.addEventListener(
+    'blog:composer-mode',
+    (ev) => {
+      const mode = (ev as CustomEvent<{ mode?: string }>).detail?.mode
+      if (mode) setComposerMode(mode === 'preview' ? 'preview' : 'edit')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'blog:choose-cover',
+    (ev) => {
+      const detail = (
+        ev as CustomEvent<{ url?: string; alt?: string; el?: HTMLElement | null }>
+      ).detail
+      if (!detail?.url) return
+      rt.selectedCoverUrl = detail.url
+      rt.selectedCoverAlt = detail.alt || DEFAULT_COVER_ALT
+      for (const el of rt.root.querySelectorAll<HTMLButtonElement>(
+        '[data-cover-url]'
+      )) {
+        el.setAttribute('aria-pressed', el === detail.el ? 'true' : 'false')
+      }
+    },
+    { signal }
+  )
+  document.addEventListener('blog:composer-stats', () => updateComposerStats(), {
+    signal
+  })
+  document.addEventListener(
+    'blog:publish-post',
+    (ev) => {
+      const form = (ev as CustomEvent<{ form?: HTMLFormElement | null }>).detail
+        ?.form ?? null
+      publishComposerPost(rt, form)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'blog:toggle-current-save',
+    () => {
+      const post = getActivePost(rt)
+      if (!post) return
+      post.saved = !post.saved
+      saveState(rt.state)
+      syncView(rt)
+      showToast(rt, post.saved ? 'Post bookmarked' : 'Bookmark removed')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'blog:copy-post-link',
+    () => copyCurrentPostLink(rt),
+    { signal }
+  )
+  document.addEventListener(
+    'blog:delete-current-post',
+    () => {
+      const post = getActivePost(rt)
+      if (!post?.userCreated) return
+      rt.state.posts = rt.state.posts.filter((p) => p.id !== post.id)
+      saveState(rt.state)
+      backToIndex(rt)
+      showToast(rt, 'Post deleted')
+    },
+    { signal }
+  )
+  document.addEventListener('blog:show-index', () => backToIndex(rt), {
+    signal
+  })
+  document.addEventListener(
+    'blog:select-filter',
+    (ev) => {
+      const filter = (ev as CustomEvent<{ filter?: string }>).detail?.filter
+      if (!filter) return
+      rt.filter = filter as BlogFilter
+      rt.view = 'index'
+      rt.activePostId = null
+      syncUrl(null)
+      syncView(rt)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'blog:search-posts',
+    (ev) => {
+      const query = (ev as CustomEvent<{ query?: string }>).detail?.query
+      if (typeof query !== 'string') return
+      rt.query = query
+      renderIndex(rt)
     },
     { signal }
   )

@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { MEMBERS } from '../data.ts'
+import * as hangoutsData from '../data.ts'
 import type { ChatMessage, HangoutRoom } from '../data.ts'
 import { renderChatText } from '../shared.tsx'
 import * as css from './style.css'
@@ -24,8 +24,8 @@ function InitialMessages({ room }: { room: HangoutRoom }) {
           prev?.authorId === msg.authorId
 
         const author =
-          (msg.authorId ? MEMBERS[msg.authorId] : undefined) ??
-          MEMBERS.nina
+          (msg.authorId ? hangoutsData.MEMBERS[msg.authorId] : undefined) ??
+          hangoutsData.MEMBERS.nina
         const isHost = msg.authorId === room.hostId
         const replyTarget = msg.replyTo
           ? items.find(
@@ -33,7 +33,7 @@ function InitialMessages({ room }: { room: HangoutRoom }) {
             )
           : undefined
         const replyAuthor = replyTarget?.authorId
-          ? (MEMBERS[replyTarget.authorId]?.name ?? 'Member')
+          ? (hangoutsData.MEMBERS[replyTarget.authorId]?.name ?? 'Member')
           : ''
         const reactions = Object.entries(msg.reactions ?? {}).filter(
           ([, count]) => count > 0

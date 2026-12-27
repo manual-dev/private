@@ -39,7 +39,7 @@ import type {
   WikiViewMode
 } from './data.ts'
 
-export const STORAGE_KEY = 'wiki_vault_v2'
+const STORAGE_KEY = 'wiki_vault_v2'
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const CODE_BLOCK_RE = /```[\s\S]*?```/g
 
@@ -101,7 +101,7 @@ interface WikiRuntime {
 }
 
 let activeController: AbortController | null = null
-export let activeWiki: WikiRuntime | null = null
+let activeWiki: WikiRuntime | null = null
 let navBound = false
 
 function esc(value: string): string {
@@ -113,7 +113,7 @@ function esc(value: string): string {
     .replaceAll("'", '&#39;')
 }
 
-export function todayIso(): string {
+function todayIso(): string {
   const now = new Date()
   const y = now.getFullYear()
   const m = String(now.getMonth() + 1).padStart(2, '0')
@@ -121,7 +121,7 @@ export function todayIso(): string {
   return `${y}-${m}-${d}`
 }
 
-export function clonePages(pages: WikiPage[]): WikiPage[] {
+function clonePages(pages: WikiPage[]): WikiPage[] {
   return pages.map((p) => ({
     ...p,
     revisions: p.revisions.map((r) => ({ ...r }))
@@ -168,7 +168,7 @@ function loadState(seedPages: WikiPage[]): WikiPersistedState {
   }
 }
 
-export function saveState(rt: WikiRuntime): void {
+function saveState(rt: WikiRuntime): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(rt.state))
   } catch {
@@ -176,7 +176,7 @@ export function saveState(rt: WikiRuntime): void {
   }
 }
 
-export function getActivePage(rt: WikiRuntime): WikiPage | null {
+function getActivePage(rt: WikiRuntime): WikiPage | null {
   if (!rt.activePageId) return null
   return rt.state.pages.find((p) => p.id === rt.activePageId) ?? null
 }
@@ -189,14 +189,14 @@ function getMember(rt: WikiRuntime, id: string): WikiMember {
   )
 }
 
-export function el<T extends HTMLElement = HTMLElement>(
+function el<T extends HTMLElement = HTMLElement>(
   rt: WikiRuntime,
   id: string
 ): T | null {
   return rt.root.querySelector<T>(`#${id}`)
 }
 
-export function showToast(rt: WikiRuntime, message: string): void {
+function showToast(rt: WikiRuntime, message: string): void {
   const toast = el(rt, 'wk-toast')
   if (!toast) return
   toast.textContent = message
@@ -208,7 +208,7 @@ export function showToast(rt: WikiRuntime, message: string): void {
   }, 2400)
 }
 
-export function downloadFile(
+function downloadFile(
   filename: string,
   content: string,
   mime: string
@@ -305,7 +305,7 @@ function getAllFolders(rt: WikiRuntime): string[] {
   return [...rt.folders, ...extra]
 }
 
-export function renderSidebar(rt: WikiRuntime): void {
+function renderSidebar(rt: WikiRuntime): void {
   const countEl = el(rt, 'wk-tree-count')
   if (countEl) countEl.textContent = String(rt.state.pages.length)
 
@@ -380,7 +380,7 @@ export function renderSidebar(rt: WikiRuntime): void {
       : `<p class='${asideCss.emptyNote}' style='padding:8px'>No matching pages.</p>`
 }
 
-export function renderTopbar(rt: WikiRuntime): void {
+function renderTopbar(rt: WikiRuntime): void {
   const page = getActivePage(rt)
   const sep1 = el(rt, 'wk-crumb-sep-1')
   const folderEl = el(rt, 'wk-crumb-folder')
@@ -592,7 +592,7 @@ function renderHome(rt: WikiRuntime): void {
   contentEl.innerHTML = `${staleHtml}${pinnedHtml}${spacesHtml}`
 }
 
-export function renderAside(rt: WikiRuntime): void {
+function renderAside(rt: WikiRuntime): void {
   const asideTabs = el(rt, 'wk-aside-tabs')
   const staticTitle = el(rt, 'wk-aside-static-title')
   const asideHome = el(rt, 'wk-aside-home')
@@ -914,7 +914,7 @@ function updateScrollSpy(rt: WikiRuntime): void {
   }
 }
 
-export function updateEditorPreview(rt: WikiRuntime): void {
+function updateEditorPreview(rt: WikiRuntime): void {
   const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
   const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
   const prevTitle = el(rt, 'wk-ed-prev-title')
@@ -972,7 +972,7 @@ function hideSuggest(rt: WikiRuntime): void {
   rt.suggestStart = -1
 }
 
-export function updateSuggest(rt: WikiRuntime): void {
+function updateSuggest(rt: WikiRuntime): void {
   const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
   const box = el(rt, 'wk-suggest')
   if (!bodyIn || !box) return
@@ -1031,7 +1031,7 @@ function pickSuggest(rt: WikiRuntime, index: number): void {
   bodyIn.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
-export function renderDiff(rt: WikiRuntime): void {
+function renderDiff(rt: WikiRuntime): void {
   const page = getActivePage(rt)
   const fromSel = el<HTMLSelectElement>(rt, 'wk-diff-from')
   const toSel = el<HTMLSelectElement>(rt, 'wk-diff-to')
@@ -1148,7 +1148,7 @@ export function renderDiff(rt: WikiRuntime): void {
     `</div>`
 }
 
-export function renderGraph(rt: WikiRuntime): void {
+function renderGraph(rt: WikiRuntime): void {
   const svg = el(rt, 'wk-graph-svg')
   const statEl = el(rt, 'wk-graph-stat')
   if (!svg) return
@@ -1238,7 +1238,7 @@ export function renderGraph(rt: WikiRuntime): void {
   svg.append(nodeGroup)
 }
 
-export function syncView(rt: WikiRuntime, skipUrl = false): void {
+function syncView(rt: WikiRuntime, skipUrl = false): void {
   rt.root.dataset.view = rt.view
   rt.root.dataset.readerFont = rt.state.readerFont
 
@@ -1274,7 +1274,7 @@ export function syncView(rt: WikiRuntime, skipUrl = false): void {
   if (!skipUrl) syncUrl(rt)
 }
 
-export function openHome(rt: WikiRuntime): void {
+function openHome(rt: WikiRuntime): void {
   rt.view = 'home'
   rt.activePageId = null
   rt.homeStatusFilter = null
@@ -1282,7 +1282,7 @@ export function openHome(rt: WikiRuntime): void {
   syncView(rt)
 }
 
-export function openPage(
+function openPage(
   rt: WikiRuntime,
   pageId: string,
   mode: WikiViewMode = 'read'
@@ -1300,7 +1300,7 @@ export function openPage(
   syncView(rt)
 }
 
-export function openNewPageModal(rt: WikiRuntime, prefillTitle = ''): void {
+function openNewPageModal(rt: WikiRuntime, prefillTitle = ''): void {
   const modal = el(rt, 'wk-new-modal')
   const titleIn = el<HTMLInputElement>(rt, 'wk-np-title')
   const folderSel = el<HTMLSelectElement>(rt, 'wk-np-folder')
@@ -1320,17 +1320,17 @@ export function openNewPageModal(rt: WikiRuntime, prefillTitle = ''): void {
   window.setTimeout(() => titleIn?.focus(), 20)
 }
 
-export function closeNewPageModal(rt: WikiRuntime): void {
+function closeNewPageModal(rt: WikiRuntime): void {
   const modal = el(rt, 'wk-new-modal')
   if (modal) modal.hidden = true
 }
 
-export function closeCommitModal(rt: WikiRuntime): void {
+function closeCommitModal(rt: WikiRuntime): void {
   const modal = el(rt, 'wk-commit-modal')
   if (modal) modal.hidden = true
 }
 
-export function renderPaletteList(rt: WikiRuntime, query: string): void {
+function renderPaletteList(rt: WikiRuntime, query: string): void {
   const listEl = el(rt, 'wk-pal-list')
   if (!listEl) return
 
@@ -1431,7 +1431,7 @@ export function renderPaletteList(rt: WikiRuntime, query: string): void {
     .join('')
 }
 
-export function openPalette(rt: WikiRuntime): void {
+function openPalette(rt: WikiRuntime): void {
   const modal = el(rt, 'wk-palette')
   const input = el<HTMLInputElement>(rt, 'wk-pal-input')
   if (!modal || !input) return
@@ -1442,7 +1442,7 @@ export function openPalette(rt: WikiRuntime): void {
   window.setTimeout(() => input.focus(), 20)
 }
 
-export function closePalette(rt: WikiRuntime): void {
+function closePalette(rt: WikiRuntime): void {
   const modal = el(rt, 'wk-palette')
   if (modal) modal.hidden = true
 }
@@ -1821,6 +1821,612 @@ function bindGlobalSideEffects(rt: WikiRuntime): void {
         rt.view = 'home'
       }
       syncView(rt, true)
+    },
+    { signal }
+  )
+
+  const scheduleEditorAutosave = (): void => {
+    const page = getActivePage(rt)
+    const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
+    const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+    const stateEl = el(rt, 'wk-ed-state')
+    if (!page || !titleIn || !bodyIn) return
+
+    rt.editorDirty = true
+    if (stateEl) stateEl.textContent = 'Saving…'
+    if (rt.autosaveTimer !== null) window.clearTimeout(rt.autosaveTimer)
+
+    rt.autosaveTimer = window.setTimeout(() => {
+      const target = getActivePage(rt)
+      if (!target) return
+      const nextTitle = titleIn.value.trim() || 'Untitled page'
+      target.title = nextTitle
+      target.body = bodyIn.value
+      target.updatedAt = todayIso()
+      saveState(rt)
+      renderSidebar(rt)
+      renderTopbar(rt)
+      renderAside(rt)
+      if (stateEl) stateEl.textContent = 'Saved locally'
+      rt.autosaveTimer = null
+    }, 260)
+  }
+
+  const insertAtSelection = (
+    textarea: HTMLTextAreaElement,
+    before: string,
+    after = '',
+    placeholder = ''
+  ): void => {
+    const start = textarea.selectionStart
+    const end = textarea.selectionEnd
+    const selected = textarea.value.slice(start, end) || placeholder
+    const replacement = `${before}${selected}${after}`
+    textarea.setRangeText(replacement, start, end, 'end')
+    textarea.focus()
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+
+  document.addEventListener(
+    'wiki:click',
+    (ev) => {
+      const orig = (ev as CustomEvent<Event>).detail
+      if (orig) handleClick(orig)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:change',
+    (ev) => {
+      const orig = (ev as CustomEvent<Event>).detail
+      if (orig) handleChange(orig)
+    },
+    { signal }
+  )
+  document.addEventListener('wiki:show-home', () => showHome(), { signal })
+  document.addEventListener(
+    'wiki:select-view',
+    (ev) => {
+      const orig = (ev as CustomEvent<Event>).detail
+      if (orig) selectView(orig)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:open-page',
+    (ev) => {
+      const detail = (
+        ev as CustomEvent<{ pageId?: string; view?: WikiViewMode }>
+      ).detail
+      if (detail?.pageId) openPage(rt, detail.pageId, detail.view ?? 'read')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:select-aside-tab',
+    (ev) => {
+      const tab = (ev as CustomEvent<{ tab?: string }>).detail?.tab as
+        | 'outline'
+        | 'links'
+        | undefined
+      if (!tab) return
+      rt.asideTab = tab
+      renderAside(rt)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:verify-page',
+    () => {
+      const page = getActivePage(rt)
+      if (!page) return
+      page.status = 'verified'
+      page.updatedAt = todayIso()
+      saveState(rt)
+      syncView(rt, true)
+      showToast(rt, 'Marked verified today')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:duplicate-page',
+    () => {
+      const page = getActivePage(rt)
+      if (!page) return
+      const baseId = slugify(`${page.title} copy`)
+      let id = baseId
+      let n = 2
+      while (rt.state.pages.some((p) => p.id === id)) {
+        id = `${baseId}-${n}`
+        n += 1
+      }
+      const copy: WikiPage = {
+        ...page,
+        id,
+        title: `${page.title} (Copy)`,
+        status: 'draft',
+        pinned: false,
+        updatedAt: todayIso(),
+        isCustom: true,
+        revisions: [
+          {
+            id: 'r1',
+            date: todayIso(),
+            authorId: rt.currentUserId,
+            note: `Duplicated from "${page.title}"`,
+            body: page.body
+          }
+        ]
+      }
+      rt.state.pages.push(copy)
+      saveState(rt)
+      openPage(rt, copy.id, 'edit')
+      showToast(rt, 'Page duplicated')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:delete-page',
+    () => {
+      const page = getActivePage(rt)
+      if (!page || rt.state.pages.length <= 1) return
+      if (rt.confirmDeleteId !== page.id) {
+        rt.confirmDeleteId = page.id
+        if (rt.confirmDeleteTimer !== null) {
+          window.clearTimeout(rt.confirmDeleteTimer)
+        }
+        rt.confirmDeleteTimer = window.setTimeout(() => {
+          rt.confirmDeleteId = null
+          renderAside(rt)
+        }, 3500)
+        renderAside(rt)
+        return
+      }
+      rt.state.pages = rt.state.pages.filter((p) => p.id !== page.id)
+      rt.confirmDeleteId = null
+      saveState(rt)
+      openHome(rt)
+      showToast(rt, `Deleted "${page.title}"`)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:reset-vault',
+    () => {
+      if (!rt.confirmReset) {
+        rt.confirmReset = true
+        if (rt.confirmResetTimer !== null) {
+          window.clearTimeout(rt.confirmResetTimer)
+        }
+        rt.confirmResetTimer = window.setTimeout(() => {
+          rt.confirmReset = false
+          renderAside(rt)
+        }, 3500)
+        renderAside(rt)
+        return
+      }
+      rt.confirmReset = false
+      rt.state = {
+        pages: clonePages(rt.seedPages),
+        collapsedFolders: [],
+        readerFont: 'sans'
+      }
+      try {
+        window.localStorage.removeItem(STORAGE_KEY)
+      } catch {
+        // WHY: Storage may be blocked in restricted browsing contexts.
+      }
+      openHome(rt)
+      showToast(rt, 'Local edits reset to defaults')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:select-editor-pane',
+    (ev) => {
+      const pane = (ev as CustomEvent<{ pane?: string }>).detail?.pane as
+        | 'source'
+        | 'split'
+        | 'preview'
+        | undefined
+      if (!pane) return
+      rt.editorPane = pane
+      const grid = el(rt, 'wk-ed-grid')
+      if (grid) grid.dataset.pane = rt.editorPane
+      for (const b of rt.root.querySelectorAll<HTMLButtonElement>(
+        '[data-editor-pane]'
+      )) {
+        b.setAttribute(
+          'aria-pressed',
+          b.dataset.editorPane === rt.editorPane ? 'true' : 'false'
+        )
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:wrap-markdown',
+    (ev) => {
+      const tok = (ev as CustomEvent<{ tok?: string }>).detail?.tok
+      if (!tok) return
+      const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+      if (bodyIn) insertAtSelection(bodyIn, tok, tok, 'text')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:prefix-markdown-line',
+    (ev) => {
+      const line = (ev as CustomEvent<{ line?: string }>).detail?.line
+      if (!line) return
+      const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+      if (bodyIn) insertAtSelection(bodyIn, `\n${line}`, '', 'Heading')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:insert-markdown-snippet',
+    (ev) => {
+      const kind = (ev as CustomEvent<{ kind?: string }>).detail?.kind
+      const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+      if (!kind || !bodyIn) return
+      if (kind === 'callout') {
+        insertAtSelection(bodyIn, '\n> [!NOTE]\n> ', '\n', 'Callout text')
+      } else if (kind === 'check') {
+        insertAtSelection(bodyIn, '\n- [ ] ', '\n', 'Action item')
+      } else if (kind === 'table') {
+        insertAtSelection(
+          bodyIn,
+          '\n| Column A | Column B |\n| --- | --- |\n| Value 1 | Value 2 |\n'
+        )
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:insert-wiki-link',
+    () => {
+      const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+      if (bodyIn) {
+        insertAtSelection(bodyIn, '[[', '', '')
+        updateSuggest(rt)
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:revert-draft',
+    () => {
+      const page = getActivePage(rt)
+      const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
+      const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+      if (!page || !titleIn || !bodyIn) return
+      titleIn.value = rt.editorBaselineTitle
+      bodyIn.value = rt.editorBaselineBody
+      page.title = rt.editorBaselineTitle
+      page.body = rt.editorBaselineBody
+      rt.editorDirty = false
+      saveState(rt)
+      updateEditorPreview(rt)
+      renderSidebar(rt)
+      renderTopbar(rt)
+      const stateEl = el(rt, 'wk-ed-state')
+      if (stateEl) stateEl.textContent = 'Reverted'
+      showToast(rt, 'Reverted unsaved changes')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:open-commit-modal',
+    () => {
+      const modal = el(rt, 'wk-commit-modal')
+      const noteIn = el<HTMLInputElement>(rt, 'wk-cm-note')
+      if (!modal) return
+      if (noteIn) noteIn.value = ''
+      modal.hidden = false
+      window.setTimeout(() => noteIn?.focus(), 20)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:close-commit-modal',
+    () => closeCommitModal(rt),
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:update-draft-title',
+    () => {
+      updateEditorPreview(rt)
+      scheduleEditorAutosave()
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:update-draft-body',
+    () => {
+      updateEditorPreview(rt)
+      scheduleEditorAutosave()
+      updateSuggest(rt)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:select-graph-scope',
+    (ev) => {
+      const scope = (ev as CustomEvent<{ scope?: string }>).detail?.scope as
+        | 'global'
+        | 'local'
+        | undefined
+      if (!scope) return
+      rt.graphScope = scope
+      renderGraph(rt)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:select-diff-mode',
+    (ev) => {
+      const mode = (ev as CustomEvent<{ mode?: string }>).detail?.mode as
+        | 'unified'
+        | 'side'
+        | undefined
+      if (!mode) return
+      rt.diffMode = mode
+      renderDiff(rt)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:restore-revision',
+    () => {
+      const page = getActivePage(rt)
+      if (!page || !rt.diffFromId) return
+      const restoredBody = getRevisionBody(page, rt.diffFromId)
+      const lastRev = page.revisions[page.revisions.length - 1]
+      if (lastRev && !lastRev.body) lastRev.body = page.body
+      const nextNum = page.revisions.length + 1
+      page.body = restoredBody
+      page.updatedAt = todayIso()
+      page.revisions.push({
+        id: `r${nextNum}`,
+        date: todayIso(),
+        authorId: rt.currentUserId,
+        note: `Restored from ${rt.diffFromId}`,
+        body: restoredBody
+      })
+      rt.diffToId = `r${nextNum}`
+      saveState(rt)
+      syncView(rt, true)
+      showToast(rt, `Restored snapshot ${rt.diffFromId}`)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:select-diff-from',
+    (ev) => {
+      const id = (ev as CustomEvent<{ id?: string }>).detail?.id
+      if (typeof id !== 'string') return
+      rt.diffFromId = id
+      renderDiff(rt)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:select-diff-to',
+    (ev) => {
+      const id = (ev as CustomEvent<{ id?: string }>).detail?.id
+      if (typeof id !== 'string') return
+      rt.diffToId = id
+      renderDiff(rt)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:open-new-page-modal',
+    () => openNewPageModal(rt),
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:close-new-page-modal',
+    () => closeNewPageModal(rt),
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:open-palette',
+    () => openPalette(rt),
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:close-palette',
+    () => closePalette(rt),
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:filter-palette',
+    (ev) => {
+      const query = (ev as CustomEvent<{ query?: string }>).detail?.query ?? ''
+      rt.paletteIndex = 0
+      renderPaletteList(rt, query)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:create-page',
+    () => {
+      const titleIn = el<HTMLInputElement>(rt, 'wk-np-title')
+      const folderSel = el<HTMLSelectElement>(rt, 'wk-np-folder')
+      const statusSel = el<HTMLSelectElement>(rt, 'wk-np-status')
+      const tplSel = el<HTMLSelectElement>(rt, 'wk-np-template')
+      const title = titleIn?.value.trim() ?? ''
+      if (!title) {
+        titleIn?.focus()
+        return
+      }
+      const tplId = (tplSel?.value ?? 'blank') as WikiTemplateId
+      const template = PAGE_TEMPLATES[tplId] ?? PAGE_TEMPLATES.blank
+      const baseId = slugify(title)
+      let id = baseId
+      let n = 2
+      while (rt.state.pages.some((p) => p.id === id)) {
+        id = `${baseId}-${n}`
+        n += 1
+      }
+      const newPage: WikiPage = {
+        id,
+        title,
+        folder: folderSel?.value ?? rt.folders[0] ?? 'Start Here',
+        authorId: rt.currentUserId,
+        status: (statusSel?.value ?? 'draft') as WikiStatus,
+        pinned: false,
+        banner: '',
+        updatedAt: todayIso(),
+        isCustom: true,
+        body: template.body,
+        revisions: [
+          {
+            id: 'r1',
+            date: todayIso(),
+            authorId: rt.currentUserId,
+            note: `Created from ${template.label}`,
+            body: template.body
+          }
+        ]
+      }
+      rt.state.pages.push(newPage)
+      saveState(rt)
+      closeNewPageModal(rt)
+      openPage(rt, newPage.id, 'edit')
+      showToast(rt, `Created "${title}"`)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:save-revision',
+    () => {
+      const page = getActivePage(rt)
+      const noteIn = el<HTMLInputElement>(rt, 'wk-cm-note')
+      const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
+      const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+      const note = noteIn?.value.trim() ?? ''
+      if (!page || !note) {
+        noteIn?.focus()
+        return
+      }
+      if (rt.autosaveTimer !== null) {
+        window.clearTimeout(rt.autosaveTimer)
+        rt.autosaveTimer = null
+      }
+      const nextTitle = titleIn?.value.trim() || page.title
+      const nextBody = bodyIn?.value ?? page.body
+      const lastRev = page.revisions[page.revisions.length - 1]
+      if (lastRev && !lastRev.body) {
+        lastRev.body = rt.editorBaselineBody
+      }
+      const nextRevId = `r${page.revisions.length + 1}`
+      page.title = nextTitle
+      page.body = nextBody
+      page.updatedAt = todayIso()
+      page.revisions.push({
+        id: nextRevId,
+        date: todayIso(),
+        authorId: rt.currentUserId,
+        note,
+        body: nextBody
+      })
+      rt.editorBaselineTitle = nextTitle
+      rt.editorBaselineBody = nextBody
+      rt.editorDirty = false
+      rt.diffFromId = lastRev?.id ?? nextRevId
+      rt.diffToId = nextRevId
+      saveState(rt)
+      closeCommitModal(rt)
+      renderSidebar(rt)
+      renderTopbar(rt)
+      renderAside(rt)
+      const stateEl = el(rt, 'wk-ed-state')
+      if (stateEl) stateEl.textContent = `Saved ${nextRevId}`
+      showToast(rt, `Saved revision ${nextRevId}`)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:export-vault',
+    () => {
+      const bundle = {
+        schema: 'wiki-vault-v2',
+        exportedAt: new Date().toISOString(),
+        pages: rt.state.pages
+      }
+      downloadFile(
+        `wiki-backup-${todayIso()}.json`,
+        JSON.stringify(bundle, null, 2),
+        'application/json'
+      )
+      showToast(rt, 'Backup JSON downloaded')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:search-tree',
+    (ev) => {
+      const query = (ev as CustomEvent<{ query?: string }>).detail?.query ?? ''
+      rt.treeQuery = query
+      renderSidebar(rt)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:copy-page-link',
+    () => {
+      void navigator.clipboard
+        ?.writeText(window.location.href)
+        .catch(() => undefined)
+      showToast(rt, 'Link copied to clipboard')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:toggle-pin',
+    () => {
+      const page = getActivePage(rt)
+      if (!page) return
+      page.pinned = !page.pinned
+      saveState(rt)
+      renderTopbar(rt)
+      showToast(
+        rt,
+        page.pinned ? 'Pinned to Overview' : 'Removed from pinned guides'
+      )
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:toggle-font',
+    () => {
+      rt.state.readerFont = rt.state.readerFont === 'serif' ? 'sans' : 'serif'
+      saveState(rt)
+      rt.root.dataset.readerFont = rt.state.readerFont
+      renderTopbar(rt)
+      showToast(
+        rt,
+        rt.state.readerFont === 'serif'
+          ? 'Serif reading font enabled'
+          : 'Sans-serif reading font enabled'
+      )
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'wiki:export-markdown',
+    () => {
+      const page = getActivePage(rt)
+      if (!page) return
+      downloadFile(
+        `${slugify(page.title)}.md`,
+        `# ${page.title}\n\n${page.body}\n`,
+        'text/markdown'
+      )
+      showToast(rt, 'Markdown downloaded')
     },
     { signal }
   )

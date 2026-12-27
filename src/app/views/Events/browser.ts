@@ -121,7 +121,7 @@ function ic(name: string, size: number = 14): string {
   return `<svg class='${asideCss.icon}' width='${size}' height='${size}' fill='currentColor' aria-hidden='true'><use href='#ph-${name}' /></svg>`
 }
 
-export function el<T extends HTMLElement = HTMLElement>(
+function el<T extends HTMLElement = HTMLElement>(
   root: HTMLElement,
   id: string
 ): T | null {
@@ -141,7 +141,7 @@ function loadPersisted(): PersistedState {
   }
 }
 
-export function savePersisted(state: EventsState): void {
+function savePersisted(state: EventsState): void {
   try {
     const payload: PersistedState = {
       prefs: state.prefs,
@@ -157,7 +157,7 @@ export function savePersisted(state: EventsState): void {
   }
 }
 
-export function showToast(
+function showToast(
   root: HTMLElement,
   state: EventsState,
   msg: string
@@ -172,7 +172,7 @@ export function showToast(
   }, 2400)
 }
 
-export function downloadText(
+function downloadText(
   filename: string,
   content: string,
   mime: string
@@ -210,7 +210,7 @@ function syncUrl(state: EventsState): void {
   }
 }
 
-export function mergeEvents(
+function mergeEvents(
   seed: TempoEvent[],
   custom: TempoEvent[],
   qaOverrides: Record<string, TempoEvent['qa']>
@@ -225,7 +225,7 @@ export function mergeEvents(
   )
 }
 
-export function activeRsvp(state: EventsState, evId: string): RsvpRecord {
+function activeRsvp(state: EventsState, evId: string): RsvpRecord {
   return (
     state.rsvps[evId] ?? {
       status: 'none',
@@ -246,7 +246,7 @@ function goingTotalCount(state: EventsState): number {
   ).length
 }
 
-export function visibleEvents(state: EventsState): TempoEvent[] {
+function visibleEvents(state: EventsState): TempoEvent[] {
   let list = filterAndSortEvents(
     state.events,
     {
@@ -266,7 +266,7 @@ export function visibleEvents(state: EventsState): TempoEvent[] {
   return list
 }
 
-export function findEvent(
+function findEvent(
   state: EventsState,
   id: string
 ): TempoEvent | undefined {
@@ -303,7 +303,7 @@ function renderPeriodLabel(
   )
 }
 
-export function renderSidebarState(
+function renderSidebarState(
   root: HTMLElement,
   state: EventsState
 ): void {
@@ -855,7 +855,7 @@ function renderMap(root: HTMLElement, state: EventsState): void {
     .join('')
 }
 
-export function renderInspector(
+function renderInspector(
   root: HTMLElement,
   state: EventsState
 ): void {
@@ -1172,7 +1172,7 @@ export function renderInspector(
   `
 }
 
-export function renderAll(
+function renderAll(
   root: HTMLElement,
   state: EventsState,
   shouldSyncUrl: boolean = true
@@ -1205,7 +1205,7 @@ export function renderAll(
   }
 }
 
-export function openHostModal(
+function openHostModal(
   root: HTMLElement,
   state: EventsState,
   prefillDate?: string,
@@ -1281,7 +1281,7 @@ export function openHostModal(
   nameInput?.focus()
 }
 
-export function syncNeFormat(root: HTMLElement, state: EventsState): void {
+function syncNeFormat(root: HTMLElement, state: EventsState): void {
   root
     .querySelectorAll<HTMLButtonElement>('[data-ne-format]')
     .forEach((btn) => {
@@ -1337,7 +1337,7 @@ function openRoomModal(
   modal.hidden = false
 }
 
-export function syncRoomControls(
+function syncRoomControls(
   root: HTMLElement,
   state: EventsState
 ): void {
@@ -1459,7 +1459,7 @@ function buildCommands(
   return cmds
 }
 
-export function renderPalette(
+function renderPalette(
   root: HTMLElement,
   state: EventsState
 ): CommandItem[] {
@@ -1497,7 +1497,7 @@ interface EventsRuntime {
 
 let activeEvents: EventsRuntime | null = null
 
-export function getEvents(): EventsRuntime | null {
+function getEvents(): EventsRuntime | null {
   return activeEvents
 }
 
@@ -2096,6 +2096,544 @@ function initEventsView(): (() => void) | undefined {
           chosen?.run()
         }
       }
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'events:click',
+    (ev) => {
+      const orig = (ev as CustomEvent<Event>).detail
+      if (orig) handleClick(orig)
+    },
+    { signal }
+  )
+  document.addEventListener('events:reset-filters', () => resetFilters(), {
+    signal
+  })
+  document.addEventListener(
+    'events:select-city',
+    (ev) => {
+      const city = (ev as CustomEvent<{ city?: string }>).detail?.city ?? 'all'
+      state.city = city
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:open-lightbox',
+    (ev) => {
+      const detail = (ev as CustomEvent<{ src?: string; cap?: string }>).detail
+      const lb = el(root, 'ev-lightbox')
+      const img = el<HTMLImageElement>(root, 'ev-lb-img')
+      const cap = el(root, 'ev-lb-cap')
+      if (lb && img) {
+        img.src = detail?.src ?? ''
+        img.alt = detail?.cap ?? ''
+        if (cap) cap.textContent = detail?.cap ?? ''
+        lb.hidden = false
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:select-aside-tab',
+    (ev) => {
+      const tab = (ev as CustomEvent<{ tab?: string }>).detail?.tab
+      state.asideTab = tab === 'going' ? 'going' : 'event'
+      renderInspector(root, state)
+      renderSidebarState(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:rsvp-showcard',
+    (ev) => {
+      const checked = Boolean(
+        (ev as CustomEvent<{ checked?: boolean }>).detail?.checked
+      )
+      const rsvp = activeRsvp(state, state.activeEventId)
+      state.rsvps[state.activeEventId] = { ...rsvp, showCard: checked }
+      savePersisted(state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:rsvp-plusone',
+    (ev) => {
+      const checked = Boolean(
+        (ev as CustomEvent<{ checked?: boolean }>).detail?.checked
+      )
+      const rsvp = activeRsvp(state, state.activeEventId)
+      state.rsvps[state.activeEventId] = { ...rsvp, plusOne: checked ? 1 : 0 }
+      savePersisted(state)
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:rsvp-note',
+    (ev) => {
+      const note = (ev as CustomEvent<{ note?: string }>).detail?.note ?? ''
+      const rsvp = activeRsvp(state, state.activeEventId)
+      state.rsvps[state.activeEventId] = { ...rsvp, note }
+      savePersisted(state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:submit-qa',
+    () => {
+      const input = el<HTMLTextAreaElement>(root, 'ev-qa-input')
+      const anonChk = el<HTMLInputElement>(root, 'ev-qa-anon')
+      const text = input?.value.trim() ?? ''
+      const item = findEvent(state, state.activeEventId)
+      if (!text || !item) return
+      const anon = anonChk?.checked ?? state.prefs.anonQa
+      item.qa.push({
+        id: `q-${Date.now()}`,
+        by: anon ? 'Anonymous attendee' : 'You',
+        text,
+        votes: 1,
+        anon,
+        createdAt: new Date().toISOString()
+      })
+      state.qaOverrides[item.id] = item.qa.slice()
+      savePersisted(state)
+      showToast(root, state, 'Question posted')
+      renderInspector(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:close-modal',
+    (ev) => {
+      const id = (ev as CustomEvent<{ id?: string }>).detail?.id
+      if (!id) return
+      const m = el(root, id)
+      if (m) m.hidden = true
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:copy-pass-code',
+    () => {
+      const code = passCodeFor(state.passEventId)
+      navigator.clipboard?.writeText(code).catch(() => {})
+      showToast(root, state, 'Pass code copied')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:download-pass',
+    () => {
+      const code = passCodeFor(state.passEventId)
+      const svg = buildQrSvg(code, `Pass ${code}`)
+        .replaceAll('var(--qr-bg, #faf6f0)', '#faf6f0')
+        .replaceAll('var(--qr-fg, #18120c)', '#18120c')
+      downloadText(`${code}.svg`, svg, 'image/svg+xml')
+      showToast(root, state, 'Downloaded pass SVG')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:toggle-room-mic',
+    () => {
+      state.roomMic = !state.roomMic
+      syncRoomControls(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:toggle-room-cam',
+    () => {
+      state.roomCam = !state.roomCam
+      if (state.roomCam) state.roomAudioOnly = false
+      syncRoomControls(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:toggle-room-audio',
+    () => {
+      state.roomAudioOnly = !state.roomAudioOnly
+      if (state.roomAudioOnly) state.roomCam = false
+      syncRoomControls(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:toggle-room-captions',
+    () => {
+      state.roomCaptions = !state.roomCaptions
+      syncRoomControls(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:enter-room',
+    () => {
+      const modal = el(root, 'ev-room-modal')
+      if (modal) modal.hidden = true
+      showToast(
+        root,
+        state,
+        `Joined room (${state.roomMic ? 'mic on' : 'mic muted'}, ${state.roomCaptions ? 'captions on' : 'captions off'})`
+      )
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:select-ne-format',
+    (ev) => {
+      const format = (ev as CustomEvent<{ format?: string }>).detail?.format
+      state.neFormat = (format as EventFormat) ?? 'virtual'
+      syncNeFormat(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:filter-palette',
+    () => {
+      state.palIdx = 0
+      renderPalette(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:submit-event-form',
+    () => {
+      const title =
+        el<HTMLInputElement>(root, 'ev-ne-title')?.value.trim() ?? ''
+      const dateStr =
+        el<HTMLInputElement>(root, 'ev-ne-date')?.value ?? '2026-12-26'
+      const timeStr =
+        el<HTMLInputElement>(root, 'ev-ne-time')?.value ?? '18:00'
+      const durationMin = Number(
+        el<HTMLSelectElement>(root, 'ev-ne-duration')?.value ?? 90
+      )
+      const topic =
+        el<HTMLSelectElement>(root, 'ev-ne-topic')?.value ?? 'design'
+      const capacity = Math.max(
+        0,
+        Number(el<HTMLInputElement>(root, 'ev-ne-capacity')?.value ?? 0)
+      )
+      const price =
+        el<HTMLInputElement>(root, 'ev-ne-price')?.value.trim() || 'Free'
+      const desc =
+        el<HTMLTextAreaElement>(root, 'ev-ne-desc')?.value.trim() ||
+        'Community gathering hosted on Tempo.'
+      const platform =
+        el<HTMLSelectElement>(root, 'ev-ne-platform')?.value ??
+        'Tempo Live Room'
+      const streamUrl =
+        el<HTMLInputElement>(root, 'ev-ne-stream')?.value.trim() || ''
+      const city =
+        el<HTMLSelectElement>(root, 'ev-ne-city')?.value ?? 'Tbilisi'
+      const venue =
+        el<HTMLInputElement>(root, 'ev-ne-venue')?.value.trim() || ''
+      const access = Array.from(
+        root.querySelectorAll<HTMLInputElement>(
+          'input[name="ev-ne-access"]:checked'
+        )
+      ).map((c) => c.value)
+      if (!title) return
+
+      const tz = resolveTz(state.prefs.tz)
+      const startIso = dateFromLocalInput(dateStr, timeStr, tz).toISOString()
+      const cityInfo = state.cities[city]
+
+      const evId = state.editingId || `ev-custom-${Date.now()}`
+      const existing = state.customEvents.find((e) => e.id === evId)
+      const record: TempoEvent = {
+        id: evId,
+        title,
+        format: state.neFormat,
+        topic,
+        start: startIso,
+        durationMin,
+        hostId: 'nina',
+        city: state.neFormat === 'virtual' ? undefined : city,
+        venue:
+          state.neFormat === 'virtual'
+            ? undefined
+            : venue || `${city} Studio`,
+        lat: state.neFormat === 'virtual' ? null : (cityInfo?.lat ?? null),
+        lng: state.neFormat === 'virtual' ? null : (cityInfo?.lng ?? null),
+        venueTz: state.neFormat === 'virtual' ? undefined : cityInfo?.tz,
+        platform: state.neFormat === 'physical' ? undefined : platform,
+        streamUrl: state.neFormat === 'physical' ? undefined : streamUrl,
+        capacity,
+        goingCount: existing?.goingCount ?? 1,
+        privateCount: existing?.privateCount ?? 0,
+        listedGuests: existing?.listedGuests ?? ['nina'],
+        price,
+        access,
+        image:
+          existing?.image ??
+          'https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&w=1200&q=82',
+        desc,
+        runOfShow: existing?.runOfShow ?? [
+          { offsetMin: 0, label: 'Welcome & intro' }
+        ],
+        qa: existing?.qa ?? [],
+        custom: true
+      }
+
+      if (state.editingId) {
+        state.customEvents = state.customEvents.map((e) =>
+          e.id === evId ? record : e
+        )
+      } else {
+        state.customEvents.push(record)
+        state.rsvps[evId] = {
+          status: 'going',
+          plusOne: 0,
+          showCard: state.prefs.showCard,
+          note: '',
+          reminder: true
+        }
+      }
+      state.events = mergeEvents(
+        payload.events,
+        state.customEvents,
+        state.qaOverrides
+      )
+      state.activeEventId = evId
+      state.asideTab = 'event'
+      state.hidePast = false
+      savePersisted(state)
+      const modal = el(root, 'ev-event-modal')
+      if (modal) modal.hidden = true
+      showToast(
+        root,
+        state,
+        state.editingId ? 'Event updated' : 'Event published'
+      )
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:open-palette',
+    () => {
+      const pal = el(root, 'ev-palette')
+      const input = el<HTMLInputElement>(root, 'ev-pal-input')
+      if (pal && input) {
+        pal.hidden = false
+        input.value = ''
+        state.palIdx = 0
+        renderPalette(root, state)
+        input.focus()
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:open-going-tab',
+    () => {
+      state.asideTab = 'going'
+      renderInspector(root, state)
+      renderSidebarState(root, state)
+      const win = document.getElementById('window')
+      if (win && window.innerWidth <= 1080) {
+        win.dataset.asideOpen = 'true'
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:select-quick-filter',
+    (ev) => {
+      state.savedOnly = Boolean(
+        (ev as CustomEvent<{ savedOnly?: boolean }>).detail?.savedOnly
+      )
+      state.asideTab = 'event'
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:select-format',
+    (ev) => {
+      const format = (ev as CustomEvent<{ format?: string }>).detail?.format
+      state.format = (format as 'all' | EventFormat) ?? 'all'
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:select-topic',
+    (ev) => {
+      state.topic =
+        (ev as CustomEvent<{ topic?: string }>).detail?.topic ?? 'all'
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:set-week-start',
+    (ev) => {
+      const weekStart = (ev as CustomEvent<{ weekStart?: number }>).detail
+        ?.weekStart
+      if (typeof weekStart !== 'number' || Number.isNaN(weekStart)) return
+      state.prefs.weekStart = weekStart
+      savePersisted(state)
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:set-hour-format',
+    (ev) => {
+      const hourFmt = (ev as CustomEvent<{ hourFmt?: string }>).detail?.hourFmt
+      state.prefs.hourFmt = hourFmt === '12' ? '12' : '24'
+      savePersisted(state)
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:export-all',
+    () => {
+      downloadText(
+        'tempo-events.ics',
+        buildIcs(visibleEvents(state)),
+        'text/calendar'
+      )
+      showToast(root, state, 'Downloaded tempo-events.ics')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:toggle-free-only',
+    (ev) => {
+      state.freeOnly = Boolean(
+        (ev as CustomEvent<{ checked?: boolean }>).detail?.checked
+      )
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:toggle-hide-past',
+    (ev) => {
+      state.hidePast = Boolean(
+        (ev as CustomEvent<{ checked?: boolean }>).detail?.checked
+      )
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:toggle-hide-full',
+    (ev) => {
+      state.hideFull = Boolean(
+        (ev as CustomEvent<{ checked?: boolean }>).detail?.checked
+      )
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:pref-show-card',
+    (ev) => {
+      state.prefs.showCard = Boolean(
+        (ev as CustomEvent<{ checked?: boolean }>).detail?.checked
+      )
+      savePersisted(state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:pref-show-city',
+    (ev) => {
+      state.prefs.showCity = Boolean(
+        (ev as CustomEvent<{ checked?: boolean }>).detail?.checked
+      )
+      savePersisted(state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:pref-anon-qa',
+    (ev) => {
+      state.prefs.anonQa = Boolean(
+        (ev as CustomEvent<{ checked?: boolean }>).detail?.checked
+      )
+      savePersisted(state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:open-host-modal',
+    () => openHostModal(root, state),
+    { signal }
+  )
+  document.addEventListener(
+    'events:select-view',
+    (ev) => {
+      const view = (ev as CustomEvent<{ view?: string }>).detail?.view as
+        | CalendarView
+        | undefined
+      if (!view) return
+      state.view = view
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:prev-period',
+    () => {
+      if (state.view === 'week') {
+        state.weekAnchorKey = addDaysKey(state.weekAnchorKey, -7)
+      } else {
+        state.cursorMonth -= 1
+        if (state.cursorMonth < 1) {
+          state.cursorMonth = 12
+          state.cursorYear -= 1
+        }
+      }
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:next-period',
+    () => {
+      if (state.view === 'week') {
+        state.weekAnchorKey = addDaysKey(state.weekAnchorKey, 7)
+      } else {
+        state.cursorMonth += 1
+        if (state.cursorMonth > 12) {
+          state.cursorMonth = 1
+          state.cursorYear += 1
+        }
+      }
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:jump-today',
+    () => {
+      const [y = 2026, m = 12] = state.todayKey.split('-').map(Number)
+      state.cursorYear = y
+      state.cursorMonth = m
+      state.weekAnchorKey = state.todayKey
+      state.selectedDayKey = state.todayKey
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'events:change-timezone',
+    (ev) => {
+      const tz = (ev as CustomEvent<{ tz?: string }>).detail?.tz
+      if (!tz) return
+      state.prefs.tz = tz
+      savePersisted(state)
+      renderAll(root, state)
     },
     { signal }
   )

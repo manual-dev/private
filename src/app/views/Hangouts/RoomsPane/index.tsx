@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { INITIAL_ROOMS, MEMBERS } from '../data.ts'
+import * as hangoutsData from '../data.ts'
 import type { HangoutRoom } from '../data.ts'
 import { getRoomTotal } from '../shared.tsx'
 import { VIBE_FILTERS } from './data.ts'
@@ -19,7 +19,7 @@ function RoomRow({
       : 'Live'
   const avatars = room.viewers
     .slice(0, 3)
-    .map((id) => MEMBERS[id])
+    .map((id) => hangoutsData.MEMBERS[id])
     .filter(Boolean)
 
   return (
@@ -88,7 +88,7 @@ export function RoomsPane() {
         <div class={css.phTitle}>
           <h2>Hangouts</h2>
           <span class={css.count} id='hg-rooms-count'>
-            {INITIAL_ROOMS.length}
+            {hangoutsData.INITIAL_ROOMS.length}
           </span>
         </div>
         <button
@@ -144,7 +144,7 @@ export function RoomsPane() {
       </div>
 
       <div class={css.roomsScroll} id='hg-rooms-list'>
-        {INITIAL_ROOMS.map((room, idx) => (
+        {hangoutsData.INITIAL_ROOMS.map((room, idx) => (
           <RoomRow room={room} isActive={idx === 0} />
         ))}
       </div>

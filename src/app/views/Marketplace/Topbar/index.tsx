@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { CURRENCY_META, DEFAULT_BAG } from '../data.ts'
+import * as marketplaceData from '../data.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -68,7 +68,7 @@ export function Topbar() {
           aria-label='Currency'
           onchange={topbarBrowser.changeCurrency}
         >
-          {Object.entries(CURRENCY_META).map(([code, meta]) => (
+          {Object.entries(marketplaceData.CURRENCY_META).map(([code, meta]) => (
             <option value={code}>{meta.label}</option>
           ))}
         </select>
@@ -84,7 +84,7 @@ export function Topbar() {
         <Icon name='shopping-bag' size={14} />
         <span class={css.bagBtnLabel}>Bag</span>
         <span class={css.bagBtnCount} id='mk-bag-badge'>
-          {DEFAULT_BAG.length}
+          {marketplaceData.DEFAULT_BAG.length}
         </span>
       </button>
 

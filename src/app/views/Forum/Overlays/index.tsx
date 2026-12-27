@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { CHANNELS, REACTION_CHOICES } from '../data.ts'
+import * as forumData from '../data.ts'
 import * as css from './style.css'
 export function Overlays() {
   return (
@@ -11,7 +11,7 @@ export function Overlays() {
         role='menu'
         aria-label='Pick a reaction'
       >
-        {REACTION_CHOICES.map((emoji) => (
+        {forumData.REACTION_CHOICES.map((emoji) => (
           <button
             type='button'
             class={css.emojiOpt}
@@ -78,7 +78,7 @@ export function Overlays() {
               <label class={css.ntField}>
                 <span>Channel</span>
                 <select id='fr-nt-channel'>
-                  {CHANNELS.filter((c) => c.id !== 'all').map((c) => (
+                  {forumData.CHANNELS.filter((c) => c.id !== 'all').map((c) => (
                     <option value={c.id}>{c.label}</option>
                   ))}
                 </select>

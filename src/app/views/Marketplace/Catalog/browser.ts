@@ -1,12 +1,7 @@
-import {
-  handleClick as parentHandleClick,
-  resetFilters as parentResetFilters
-} from '../browser.ts'
-
 export function handleClick(ev: Event): void {
-  parentHandleClick(ev)
+  document.dispatchEvent(new CustomEvent('market:click', { detail: ev }))
 }
 
 export function resetFilters(): void {
-  parentResetFilters()
+  document.dispatchEvent(new CustomEvent('market:reset-filters'))
 }

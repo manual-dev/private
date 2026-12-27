@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { TIMEZONES, formatMonthShort } from '../data.ts'
+import * as eventsData from '../data.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -72,7 +72,7 @@ export function Topbar() {
           <Icon name='caret-right' size={14} />
         </button>
         <span class={css.periodLabel} id='ev-period-label'>
-          {formatMonthShort(2026, 12)}
+          {eventsData.formatMonthShort(2026, 12)}
         </span>
       </div>
 
@@ -86,7 +86,7 @@ export function Topbar() {
           aria-label='Timezone'
           onchange={topbarBrowser.changeTimezone}
         >
-          {TIMEZONES.map((tz) => (
+          {eventsData.TIMEZONES.map((tz) => (
             <option value={tz.id}>{tz.label}</option>
           ))}
         </select>

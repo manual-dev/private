@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { CURRENT_USER_ID, MEMBERS } from '../data.ts'
+import * as chatData from '../data.ts'
 import type { ChatConversation, ChatMessage } from '../data.ts'
 import { getPresenceClass, renderRichText } from '../shared.tsx'
 import * as css from './style.css'
@@ -10,14 +10,14 @@ interface MessageItemProps {
 }
 
 function MessageItem({ msg, grouped }: MessageItemProps) {
-  const author = MEMBERS[msg.authorId] ?? MEMBERS.nina
-  const isMe = msg.authorId === CURRENT_USER_ID
+  const author = chatData.MEMBERS[msg.authorId] ?? chatData.MEMBERS.nina
+  const isMe = msg.authorId === chatData.CURRENT_USER_ID
   const reactions = Object.entries(msg.reactions).filter(
     ([, count]) => count > 0
   )
   const replyCount = msg.replies.length
   const replyAvatars = msg.replies
-    .map((r) => MEMBERS[r.authorId])
+    .map((r) => chatData.MEMBERS[r.authorId])
     .filter(
       (m, idx, arr) =>
         Boolean(m) && arr.findIndex((x) => x?.id === m?.id) === idx
@@ -56,7 +56,7 @@ function MessageItem({ msg, grouped }: MessageItemProps) {
         {msg.quote && (
           <div class={css.quoteRef}>
             <span class={css.quoteAuthor}>
-              {MEMBERS[msg.quote.authorId]?.name ?? 'Member'}
+              {chatData.MEMBERS[msg.quote.authorId]?.name ?? 'Member'}
             </span>
             <span class={css.quoteSnippet}>
               {msg.quote.snippet}

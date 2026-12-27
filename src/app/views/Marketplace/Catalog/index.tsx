@@ -1,10 +1,5 @@
 import { Icon } from '#ui'
-import {
-  CONDITION_META,
-  MODE_META,
-  assessPrice,
-  formatListingPrice
-} from '../data.ts'
+import * as marketplaceData from '../data.ts'
 import type { Listing } from '../data.ts'
 import * as catalogBrowser from './browser.ts'
 import * as css from './style.css'
@@ -39,11 +34,11 @@ export function Catalog({
         onclick={catalogBrowser.handleClick}
       >
         {activeListings.map((item) => {
-          const priceInfo = assessPrice(item, 'USD')
+          const priceInfo = marketplaceData.assessPrice(item, 'USD')
           const secondaryMeta =
             item.mode === 'digital'
               ? 'Offline edition'
-              : CONDITION_META[item.condition].label
+              : marketplaceData.CONDITION_META[item.condition].label
           return (
             <article class={css.card} data-select-item={item.id}>
               <div class={css.cardMedia}>
@@ -59,7 +54,7 @@ export function Catalog({
                   <span
                     class={`${css.modeDot} ${css[item.mode] ?? ''}`}
                   />
-                  <span>{MODE_META[item.mode].short}</span>
+                  <span>{marketplaceData.MODE_META[item.mode].short}</span>
                   <span aria-hidden='true'>·</span>
                   <span>{secondaryMeta}</span>
                   {item.city ? (
@@ -73,7 +68,7 @@ export function Catalog({
                 <p class={css.cardFlaw}>{item.flaws}</p>
                 <div class={css.cardFoot}>
                   <strong class={css.cardPrice}>
-                    {formatListingPrice(item, 'USD')}
+                    {marketplaceData.formatListingPrice(item, 'USD')}
                   </strong>
                   {priceInfo.tone === 'good' ? (
                     <span class={`${css.cardVerdict} ${css.good}`}>

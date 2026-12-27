@@ -1,4 +1,3 @@
-import { showShellToast } from '../Shell/browser.ts'
 import * as asideCss from './Aside/style.css'
 import * as pulseCss from './Pulse/style.css'
 
@@ -184,13 +183,18 @@ function syncSavedUI(): void {
   }
 }
 
-export function removeSavedId(id: string): void {
+function removeSavedId(id: string): void {
   savedIds.delete(id)
   saveArray(SAVED_KEY, savedIds)
   syncSavedUI()
+  document.dispatchEvent(
+    new CustomEvent('shell:toast', {
+      detail: { message: 'Removed bookmark' }
+    })
+  )
 }
 
-export function toggleSavedId(id: string): boolean {
+function toggleSavedId(id: string): void {
   let added = false
 
   if (savedIds.has(id)) {
@@ -202,8 +206,13 @@ export function toggleSavedId(id: string): boolean {
 
   saveArray(SAVED_KEY, savedIds)
   syncSavedUI()
-
-  return added
+  document.dispatchEvent(
+    new CustomEvent('shell:toast', {
+      detail: {
+        message: added ? 'Saved to reading list' : 'Removed bookmark'
+      }
+    })
+  )
 }
 
 function hideMemberPop(): void {
@@ -214,7 +223,7 @@ function hideMemberPop(): void {
   }
 }
 
-export function setActiveFilter(filter: string): void {
+function setActiveFilter(filter: string): void {
   activeFilter = filter
   applyFilters()
   requestAnimationFrame(moveGlider)
@@ -239,10 +248,35 @@ export async function handleMemberCard(event: Event): Promise<void> {
     await navigator.clipboard.writeText(handle)
   } catch {}
 
-  showShellToast(`Copied ${handle}`)
+  document.dispatchEvent(
+    new CustomEvent('shell:toast', {
+      detail: { message: `Copied ${handle}` }
+    })
+  )
 }
 
 savedIds = loadArray(SAVED_KEY, ['p-news-1', 'p-blog-1'])
+
+document.addEventListener('homepage:set-filter', (e) => {
+  const filter = (e as CustomEvent<{ filter?: string }>).detail?.filter
+  if (filter) {
+    setActiveFilter(filter)
+  }
+})
+
+document.addEventListener('homepage:remove-saved', (e) => {
+  const id = (e as CustomEvent<{ id?: string }>).detail?.id
+  if (id) {
+    removeSavedId(id)
+  }
+})
+
+document.addEventListener('homepage:toggle-saved', (e) => {
+  const id = (e as CustomEvent<{ id?: string }>).detail?.id
+  if (id) {
+    toggleSavedId(id)
+  }
+})
 
 document.addEventListener('click', (e) => {
   const memberPop = document.getElementById('home-member-pop')

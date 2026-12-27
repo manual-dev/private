@@ -1,4 +1,4 @@
-import { MEMBERS } from '../Aside/data.ts'
+import * as asideData from '../Aside/data.ts'
 
 export interface PulseItem {
   id: string
@@ -53,7 +53,7 @@ export const PULSE_ITEMS: PulseItem[] = [
       'Consensus is leaning toward opt-in city visibility so new arrivals never have to hunt through privacy settings on day one.',
     author: 'Claire Moreau',
     authorId: 'claire',
-    avatar: MEMBERS[2].avatar,
+    avatar: asideData.MEMBERS[2].avatar,
     time: '42m ago',
     href: '/forum',
     meta: '19 replies · Q&A'
@@ -69,7 +69,7 @@ export const PULSE_ITEMS: PulseItem[] = [
       'Lowering surface contrast, retiring static noise overlays, and choosing warm highlights cuts late-night eye fatigue dramatically.',
     author: 'Maya Lin',
     authorId: 'maya',
-    avatar: MEMBERS[0].avatar,
+    avatar: asideData.MEMBERS[0].avatar,
     time: '2h ago',
     href: '/blog',
     meta: '6 min read · Blog',
@@ -86,7 +86,7 @@ export const PULSE_ITEMS: PulseItem[] = [
       'Finished pulling all 59 themes into one isolated picker with zero duplicated CSS. Switching between Broadsheet and Vapor in one click feels unreal.',
     author: 'Tomas Lind',
     authorId: 'tomas',
-    avatar: MEMBERS[4].avatar,
+    avatar: asideData.MEMBERS[4].avatar,
     illus: true,
     time: '3h ago',
     href: '/social',
@@ -103,7 +103,7 @@ export const PULSE_ITEMS: PulseItem[] = [
       'Last reviewed in August 2026. Stewards flagged anonymous Q&A handling steps for quick review before the January townhall.',
     author: 'Claire Moreau',
     authorId: 'claire',
-    avatar: MEMBERS[2].avatar,
+    avatar: asideData.MEMBERS[2].avatar,
     time: '5h ago',
     href: '/wiki',
     meta: 'Handbook · v1',
@@ -120,7 +120,7 @@ export const PULSE_ITEMS: PulseItem[] = [
       '35% off through the end of the week. Verified 45fps on handhelds with zero third-party launcher.',
     author: 'Kurogane Interactive',
     authorId: 'daniel',
-    avatar: MEMBERS[1].avatar,
+    avatar: asideData.MEMBERS[1].avatar,
     time: '7h ago',
     href: '/marketplace',
     meta: 'Score 94 · -35%',
@@ -138,7 +138,7 @@ export const PULSE_ITEMS: PulseItem[] = [
       'Cameras off, low-bitrate friendly audio room tomorrow evening with felted piano, rain recordings, and quiet text chat.',
     author: 'Daniel Okafor',
     authorId: 'daniel',
-    avatar: MEMBERS[1].avatar,
+    avatar: asideData.MEMBERS[1].avatar,
     time: 'Tomorrow',
     href: '/events',
     meta: 'Virtual · Free',

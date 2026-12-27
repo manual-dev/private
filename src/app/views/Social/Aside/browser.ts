@@ -1,77 +1,38 @@
-import {
-  activeSocial,
-  applyFollowState,
-  handleFilterTag,
-  openProfile as parentOpenProfile,
-  saveState,
-  showToast
-} from '../browser.ts'
-import * as asideCss from './style.css'
-
 export function closeProfile(): void {
-  activeSocial?.showDiscover()
+  document.dispatchEvent(new CustomEvent('social:close-profile'))
 }
 
 export function filterProfilePosts(): void {
-  const rt = activeSocial
-  if (!rt || !rt.openProfileId) {
-    return
-  }
-  rt.activeAuthor = rt.openProfileId
-  rt.activeTag = null
-  rt.root.querySelector('#soc-prof-show-posts')?.setAttribute('aria-pressed', 'true')
-  rt.root.querySelector('#soc-prof-clear')?.setAttribute('aria-pressed', 'false')
-  rt.applyFilters()
+  document.dispatchEvent(new CustomEvent('social:filter-profile-posts'))
 }
 
 export function clearProfileFilter(): void {
-  const rt = activeSocial
-  if (!rt) {
-    return
-  }
-  rt.activeAuthor = null
-  rt.root.querySelector('#soc-prof-show-posts')?.setAttribute('aria-pressed', 'false')
-  rt.root.querySelector('#soc-prof-clear')?.setAttribute('aria-pressed', 'true')
-  rt.applyFilters()
+  document.dispatchEvent(new CustomEvent('social:clear-profile-filter'))
 }
 
 export function filterByTag(ev: Event): void {
   const tag = (ev.currentTarget as HTMLElement | null)?.dataset.filterTag
-  if (tag) {
-    handleFilterTag(tag)
-  }
+  if (!tag) return
+  document.dispatchEvent(
+    new CustomEvent('social:filter-tag', { detail: { tag } })
+  )
 }
 
 export function searchFeed(ev: Event): void {
-  const rt = activeSocial
-  if (!rt) {
-    return
-  }
-  rt.query = (ev.currentTarget as HTMLInputElement).value
-  rt.applyFilters()
+  const input = ev.currentTarget as HTMLInputElement | null
+  if (!input) return
+  document.dispatchEvent(
+    new CustomEvent('social:search-feed', { detail: { query: input.value } })
+  )
 }
 
 export function toggleFollow(ev: Event): void {
-  const rt = activeSocial
   const btn = ev.currentTarget as HTMLButtonElement | null
   const memberId = btn?.dataset.followBtn
-  if (!rt || !btn || !memberId) {
-    return
-  }
-  const nextFollowing = !btn.classList.contains(asideCss.following)
-  rt.state.follows[memberId] = nextFollowing
-  saveState(rt.state)
-  applyFollowState(rt.root, memberId, nextFollowing, rt.members)
-  if (rt.openProfileId === memberId && rt.profFollowers) {
-    const m = rt.members.get(memberId)
-    if (m) {
-      rt.profFollowers.textContent = String(
-        m.followers + (nextFollowing ? 1 : 0)
-      )
-    }
-  }
-  rt.applyFilters()
-  showToast(nextFollowing ? 'Following member' : 'Unfollowed member')
+  if (!btn || !memberId) return
+  document.dispatchEvent(
+    new CustomEvent('social:toggle-follow', { detail: { btn, memberId } })
+  )
 }
 
 export function closeDrawers(): void {
@@ -79,5 +40,7 @@ export function closeDrawers(): void {
 }
 
 export function openProfile(ev: Event): void {
-  parentOpenProfile(ev)
+  document.dispatchEvent(
+    new CustomEvent('social:open-profile', { detail: ev })
+  )
 }

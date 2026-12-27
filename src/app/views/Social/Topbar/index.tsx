@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { ONLINE_MEMBER_IDS } from '../data.ts'
+import * as socialData from '../data.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -10,7 +10,7 @@ export function Topbar() {
         <h1 class={css.title}>Social</h1>
         <span class={css.liveMeta}>
           <span class={css.liveDot} aria-hidden='true' />
-          <span>{String(ONLINE_MEMBER_IDS.length)} online</span>
+          <span>{String(socialData.ONLINE_MEMBER_IDS.length)} online</span>
         </span>
       </div>
 

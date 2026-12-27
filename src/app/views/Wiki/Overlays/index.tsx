@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { FOLDERS, PAGE_TEMPLATES } from '../data.ts'
+import * as wikiData from '../data.ts'
 import * as overlaysBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -48,7 +48,7 @@ export function Overlays() {
               <label class={css.field}>
                 <span>Space</span>
                 <select id='wk-np-folder'>
-                  {FOLDERS.map((f) => (
+                  {wikiData.FOLDERS.map((f) => (
                     <option value={f}>{f}</option>
                   ))}
                 </select>
@@ -65,10 +65,10 @@ export function Overlays() {
               <span>Template</span>
               <select id='wk-np-template'>
                 {(
-                  Object.keys(PAGE_TEMPLATES) as WikiTemplateId[]
+                  Object.keys(wikiData.PAGE_TEMPLATES) as WikiTemplateId[]
                 ).map((id) => (
                   <option value={id}>
-                    {PAGE_TEMPLATES[id].label}
+                    {wikiData.PAGE_TEMPLATES[id].label}
                   </option>
                 ))}
               </select>

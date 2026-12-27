@@ -1,10 +1,7 @@
 import * as wikiCss from '../style.css'
-import { activeWiki, openPage, renderGraph } from '../browser.ts'
 
 function setGraphHighlight(svg: Element, focusId: string | null): void {
-  const edgeEls = svg.querySelectorAll<SVGLineElement>(
-    `.${wikiCss.gEdge}`
-  )
+  const edgeEls = svg.querySelectorAll<SVGLineElement>(`.${wikiCss.gEdge}`)
   const nodeEls = svg.querySelectorAll<SVGGElement>(`.${wikiCss.gNode}`)
   if (!focusId) {
     for (const l of edgeEls) {
@@ -15,8 +12,7 @@ function setGraphHighlight(svg: Element, focusId: string | null): void {
   }
   const connected = new Set([focusId])
   for (const l of edgeEls) {
-    const hit =
-      l.dataset.source === focusId || l.dataset.target === focusId
+    const hit = l.dataset.source === focusId || l.dataset.target === focusId
     l.classList.toggle(wikiCss.hi, hit)
     l.classList.toggle(wikiCss.dim, !hit)
     if (hit) {
@@ -25,10 +21,7 @@ function setGraphHighlight(svg: Element, focusId: string | null): void {
     }
   }
   for (const g of nodeEls) {
-    g.classList.toggle(
-      wikiCss.dim,
-      !connected.has(g.dataset.nodeId ?? '')
-    )
+    g.classList.toggle(wikiCss.dim, !connected.has(g.dataset.nodeId ?? ''))
   }
 }
 
@@ -51,37 +44,38 @@ export function clearGraphHighlight(ev: Event): void {
 }
 
 export function openGraphNode(ev: Event): void {
-  const rt = activeWiki
   const node = (ev.target as Element | null)?.closest<SVGGElement>(
     '[data-node-id]'
   )
-  if (rt && node?.dataset.nodeId) {
-    openPage(rt, node.dataset.nodeId, 'read')
+  if (node?.dataset.nodeId) {
+    document.dispatchEvent(
+      new CustomEvent('wiki:open-page', {
+        detail: { pageId: node.dataset.nodeId, view: 'read' }
+      })
+    )
   }
 }
 
 export function activateGraphNode(ev: Event): void {
   const kev = ev as KeyboardEvent
-  if (kev.key !== 'Enter' && kev.key !== ' ') {
-    return
-  }
-  const rt = activeWiki
+  if (kev.key !== 'Enter' && kev.key !== ' ') return
   const node = (ev.target as Element | null)?.closest<SVGGElement>(
     '[data-node-id]'
   )
-  if (rt && node?.dataset.nodeId) {
+  if (node?.dataset.nodeId) {
     kev.preventDefault()
-    openPage(rt, node.dataset.nodeId, 'read')
+    document.dispatchEvent(
+      new CustomEvent('wiki:open-page', {
+        detail: { pageId: node.dataset.nodeId, view: 'read' }
+      })
+    )
   }
 }
 
 export function selectGraphScope(ev: Event): void {
-  const rt = activeWiki
-  const scope = (ev.currentTarget as HTMLElement | null)?.dataset
-    .graphScope as 'global' | 'local' | undefined
-  if (!rt || !scope) {
-    return
-  }
-  rt.graphScope = scope
-  renderGraph(rt)
+  const scope = (ev.currentTarget as HTMLElement | null)?.dataset.graphScope
+  if (!scope) return
+  document.dispatchEvent(
+    new CustomEvent('wiki:select-graph-scope', { detail: { scope } })
+  )
 }

@@ -1,10 +1,5 @@
 import { Icon } from '#ui'
-import {
-  CATEGORY_META,
-  CITIES,
-  DEFAULT_BAG,
-  DEFAULT_SAVED
-} from '../data.ts'
+import * as marketplaceData from '../data.ts'
 import type { Listing } from '../data.ts'
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
@@ -91,7 +86,7 @@ export function Sidebar({
           <Icon name='bookmark-simple' size={15} />
           <span>Saved</span>
           <small id='mk-side-saved-count'>
-            {DEFAULT_SAVED.length}
+            {marketplaceData.DEFAULT_SAVED.length}
           </small>
         </button>
         <button
@@ -102,7 +97,7 @@ export function Sidebar({
         >
           <Icon name='shopping-bag' size={15} />
           <span>Bag</span>
-          <small id='mk-side-bag-count'>{DEFAULT_BAG.length}</small>
+          <small id='mk-side-bag-count'>{marketplaceData.DEFAULT_BAG.length}</small>
         </button>
       </div>
 
@@ -144,7 +139,7 @@ export function Sidebar({
           >
             All
           </button>
-          {Object.entries(CATEGORY_META).map(([key, meta]) => (
+          {Object.entries(marketplaceData.CATEGORY_META).map(([key, meta]) => (
             <button
               type='button'
               class={css.catBtn}
@@ -172,7 +167,7 @@ export function Sidebar({
             <span>Everywhere</span>
             <small>{activeListings.length}</small>
           </button>
-          {CITIES.map((city) => {
+          {marketplaceData.CITIES.map((city) => {
             const count = activeListings.filter(
               (l) => l.city === city
             ).length

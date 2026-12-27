@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { INITIAL_SERIES } from '../data.ts'
+import * as blogData from '../data.ts'
 import * as composerBrowser from './browser.ts'
 import { COVER_PRESETS } from './data.ts'
 import * as css from './style.css'
@@ -96,7 +96,7 @@ export function Composer() {
                     </label>
                     <select id='blog-in-series'>
                       <option value=''>Standalone post</option>
-                      {INITIAL_SERIES.map((s) => (
+                      {blogData.INITIAL_SERIES.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.title}
                         </option>

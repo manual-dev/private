@@ -1,9 +1,5 @@
 import { Icon } from '#ui'
-import {
-  MEMBERS,
-  ONLINE_MEMBER_IDS,
-  TRENDING_TOPICS
-} from '../data.ts'
+import * as socialData from '../data.ts'
 import { MemberAvatar } from '../shared.tsx'
 import * as asideBrowser from './browser.ts'
 import { SUGGESTED_FOLLOW_IDS } from './data.ts'
@@ -66,8 +62,8 @@ export function Aside() {
             <span class={css.panelMeta}>Now</span>
           </div>
           <div class={css.onlineRow}>
-            {ONLINE_MEMBER_IDS.map((id) => {
-              const member = MEMBERS[id]
+            {socialData.ONLINE_MEMBER_IDS.map((id) => {
+              const member = socialData.MEMBERS[id]
               if (!member) {
                 return null
               }
@@ -100,7 +96,7 @@ export function Aside() {
             <span class={css.panelMeta}>24h</span>
           </div>
           <div class={css.topics}>
-            {TRENDING_TOPICS.map((topic) => (
+            {socialData.TRENDING_TOPICS.map((topic) => (
               <button
                 type='button'
                 class={css.topicRow}
@@ -131,7 +127,7 @@ export function Aside() {
           </div>
           <div class={css.followList}>
             {SUGGESTED_FOLLOW_IDS.map((id) => {
-              const member = MEMBERS[id]
+              const member = socialData.MEMBERS[id]
               if (!member) {
                 return null
               }

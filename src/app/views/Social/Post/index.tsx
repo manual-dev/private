@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { CURRENT_USER_ID, MEMBERS } from '../data.ts'
+import * as socialData from '../data.ts'
 import type { SocialMember, SocialPost } from '../data.ts'
 import {
   extractInlineTags,
@@ -184,7 +184,7 @@ function PostQuote({ post }: { post: SocialPost }) {
     return null
   }
 
-  const quotedAuthor = MEMBERS[post.quote.authorId]
+  const quotedAuthor = socialData.MEMBERS[post.quote.authorId]
   if (!quotedAuthor) {
     return null
   }
@@ -349,7 +349,7 @@ export function PostEntry({
   post: SocialPost
   isArrival?: boolean
 }) {
-  const author = MEMBERS[post.authorId]
+  const author = socialData.MEMBERS[post.authorId]
   if (!author) {
     return null
   }
@@ -499,7 +499,7 @@ export function PostEntry({
       <section class={css.replies} data-replies-drawer='' hidden>
         <div class={css.replyList} data-reply-list=''>
           {post.replies.map((reply) => {
-            const replyAuthor = MEMBERS[reply.authorId]
+            const replyAuthor = socialData.MEMBERS[reply.authorId]
             if (!replyAuthor) {
               return null
             }
@@ -542,7 +542,7 @@ export function PostEntry({
         </div>
 
         <form class={css.replyForm} data-reply-form=''>
-          <MemberAvatar member={MEMBERS[CURRENT_USER_ID]} size='sm' />
+          <MemberAvatar member={socialData.MEMBERS[socialData.CURRENT_USER_ID]} size='sm' />
           <input
             type='text'
             class={css.replyInput}

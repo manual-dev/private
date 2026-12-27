@@ -1,4 +1,4 @@
-import { formatTimestamp } from '../data.ts'
+import * as hangoutsData from '../data.ts'
 import type { HangoutRoom } from '../data.ts'
 import * as css from './style.css'
 export function Details({
@@ -75,7 +75,7 @@ export function Details({
                   data-jump-sec={String(mo.atSec)}
                 >
                   <span class={css.moTs}>
-                    {formatTimestamp(mo.atSec)}
+                    {hangoutsData.formatTimestamp(mo.atSec)}
                   </span>
                   <span class={css.moLbl}>{mo.label}</span>
                 </button>

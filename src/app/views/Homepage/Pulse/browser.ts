@@ -1,12 +1,16 @@
-import { playPlayer } from '../../Player/browser.ts'
-import { showShellToast } from '../../Shell/browser.ts'
-import { toggleSavedId } from '../browser.ts'
-
 export function playTrack(event: Event): void {
   const btn = event.currentTarget as HTMLElement
 
-  playPlayer({ track: Number(btn.dataset.homePlay) || 0 })
-  showShellToast('Playing in dock')
+  document.dispatchEvent(
+    new CustomEvent('player:play', {
+      detail: { track: Number(btn.dataset.homePlay) || 0 }
+    })
+  )
+  document.dispatchEvent(
+    new CustomEvent('shell:toast', {
+      detail: { message: 'Playing in dock' }
+    })
+  )
 }
 
 export function toggleSaved(event: Event): void {
@@ -17,7 +21,7 @@ export function toggleSaved(event: Event): void {
     return
   }
 
-  const added = toggleSavedId(id)
-
-  showShellToast(added ? 'Saved to reading list' : 'Removed bookmark')
+  document.dispatchEvent(
+    new CustomEvent('homepage:toggle-saved', { detail: { id } })
+  )
 }

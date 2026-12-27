@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { EMOJI_CATS, QUICK_EMOJIS } from '../data.ts'
+import * as chatData from '../data.ts'
 import * as css from './style.css'
 
 export function Overlays() {
@@ -9,13 +9,13 @@ export function Overlays() {
 
       <div class={css.emojiPop} id='ch-emoji-pop' hidden>
         <div class={css.epQuick}>
-          {QUICK_EMOJIS.map((em) => (
+          {chatData.QUICK_EMOJIS.map((em) => (
             <button key={em} type='button' data-pick-emoji={em}>
               {em}
             </button>
           ))}
         </div>
-        {Object.entries(EMOJI_CATS).map(([cat, list]) => (
+        {Object.entries(chatData.EMOJI_CATS).map(([cat, list]) => (
           <div key={cat} class={css.epCat}>
             <span>{cat}</span>
             <div class={css.epGrid}>

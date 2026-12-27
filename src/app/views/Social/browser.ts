@@ -1,7 +1,5 @@
 import * as overlaysCss from './Overlays/style.css'
 import * as composerCss from './Composer/style.css'
-import { applyShellTheme, showShellToast } from '../Shell/browser.ts'
-import { openWindowAside } from '../Window/browser.ts'
 import * as asideCss from './Aside/style.css'
 import * as postCss from './Post/style.css'
 import * as css from './style.css'
@@ -131,7 +129,7 @@ function loadState(): SocialState {
   }
 }
 
-export function saveState(state: SocialState): void {
+function saveState(state: SocialState): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   } catch {
@@ -139,8 +137,10 @@ export function saveState(state: SocialState): void {
   }
 }
 
-export function showToast(message: string): void {
-  showShellToast(message)
+function showToast(message: string): void {
+  document.dispatchEvent(
+    new CustomEvent('shell:toast', { detail: { message } })
+  )
 }
 
 function createEl<K extends keyof HTMLElementTagNameMap>(
@@ -243,7 +243,7 @@ function appendRichText(
   }
 }
 
-export function positionGlider(
+function positionGlider(
   tabsWrap: HTMLElement | null,
   glider: HTMLElement | null
 ): void {
@@ -359,7 +359,7 @@ function updatePollDisplay(
   }
 }
 
-export function applyFollowState(
+function applyFollowState(
   root: HTMLElement,
   memberId: string,
   following: boolean,
@@ -502,7 +502,7 @@ function buildActionsNode(
   return actions
 }
 
-export function buildUserPostNode(
+function buildUserPostNode(
   post: StoredPost,
   members: Map<string, MemberInfo>
 ): HTMLElement {
@@ -852,7 +852,9 @@ function copyText(value: string): void {
 }
 
 function switchWorkspaceTheme(themeId: string): boolean {
-  applyShellTheme(themeId)
+  document.dispatchEvent(
+    new CustomEvent('shell:set-theme', { detail: { preset: themeId } })
+  )
   return true
 }
 
@@ -1000,7 +1002,7 @@ interface SocialRuntime {
 }
 
 let socialActiveController: AbortController | null = null
-export let activeSocial: SocialRuntime | null = null
+let activeSocial: SocialRuntime | null = null
 let socialNavBound = false
 
 export function handleFeed(ev: Event): void {
@@ -1664,7 +1666,9 @@ function initSocial(): void {
     )
     profFollowBtn.textContent = member.following ? 'Following' : 'Follow'
 
-    openWindowAside()
+    document.dispatchEvent(
+      new CustomEvent('window:toggle-aside', { detail: { open: true } })
+    )
   }
 
   const showDiscover = (): void => {
@@ -2097,6 +2101,446 @@ function initSocial(): void {
         event.preventDefault()
         openComposerModal()
       }
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'social:close-profile',
+    () => showDiscover(),
+    { signal }
+  )
+  document.addEventListener(
+    'social:filter-profile-posts',
+    () => {
+      if (!openProfileId) return
+      activeAuthor = openProfileId
+      activeTag = null
+      root
+        .querySelector('#soc-prof-show-posts')
+        ?.setAttribute('aria-pressed', 'true')
+      root
+        .querySelector('#soc-prof-clear')
+        ?.setAttribute('aria-pressed', 'false')
+      applyFilters()
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:clear-profile-filter',
+    () => {
+      activeAuthor = null
+      root
+        .querySelector('#soc-prof-show-posts')
+        ?.setAttribute('aria-pressed', 'false')
+      root
+        .querySelector('#soc-prof-clear')
+        ?.setAttribute('aria-pressed', 'true')
+      applyFilters()
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:filter-tag',
+    (ev) => {
+      const tag = (ev as CustomEvent<{ tag?: string }>).detail?.tag
+      if (tag) handleFilterTag(tag)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:search-feed',
+    (ev) => {
+      const next = (ev as CustomEvent<{ query?: string }>).detail?.query
+      if (typeof next !== 'string') return
+      query = next
+      applyFilters()
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:toggle-follow',
+    (ev) => {
+      const detail = (
+        ev as CustomEvent<{ btn?: HTMLButtonElement; memberId?: string }>
+      ).detail
+      if (!detail?.btn || !detail.memberId) return
+      const nextFollowing = !detail.btn.classList.contains(asideCss.following)
+      state.follows[detail.memberId] = nextFollowing
+      saveState(state)
+      applyFollowState(root, detail.memberId, nextFollowing, members)
+      if (openProfileId === detail.memberId && profFollowers) {
+        const m = members.get(detail.memberId)
+        if (m) {
+          profFollowers.textContent = String(
+            m.followers + (nextFollowing ? 1 : 0)
+          )
+        }
+      }
+      applyFilters()
+      showToast(nextFollowing ? 'Following member' : 'Unfollowed member')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:open-profile',
+    (ev) => {
+      const orig = (ev as CustomEvent<Event>).detail
+      if (orig) openProfile(orig)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:open-composer',
+    (ev) => {
+      const mode = (ev as CustomEvent<{ mode?: string }>).detail?.mode
+      openComposerModal(mode || undefined)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:apply-ac-value',
+    (ev) => {
+      const value = (ev as CustomEvent<{ value?: string }>).detail?.value
+      if (value) applyAcValue(value)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:update-inline-composer',
+    () => {
+      updateInlineUI()
+      renderAc()
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:inline-keydown',
+    (ev) => {
+      const event = (ev as CustomEvent<KeyboardEvent>).detail
+      if (!event) return
+      if (acState && inlineAc && !inlineAc.hidden) {
+        const items = Array.from(
+          inlineAc.querySelectorAll<HTMLButtonElement>('[data-ac-value]')
+        )
+        if (event.key === 'ArrowDown') {
+          event.preventDefault()
+          acState.index = (acState.index + 1) % items.length
+          for (let i = 0; i < items.length; i += 1) {
+            items[i].setAttribute(
+              'aria-selected',
+              i === acState.index ? 'true' : 'false'
+            )
+          }
+          return
+        }
+        if (event.key === 'ArrowUp') {
+          event.preventDefault()
+          acState.index = (acState.index - 1 + items.length) % items.length
+          for (let i = 0; i < items.length; i += 1) {
+            items[i].setAttribute(
+              'aria-selected',
+              i === acState.index ? 'true' : 'false'
+            )
+          }
+          return
+        }
+        if (event.key === 'Enter' || event.key === 'Tab') {
+          event.preventDefault()
+          const picked = acState.options[acState.index]
+          if (picked) applyAcValue(picked.value)
+          return
+        }
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          hideAc()
+          return
+        }
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+        event.preventDefault()
+        inlineForm?.requestSubmit()
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:submit-inline-post',
+    () => {
+      if (!inlineInput || !feedEl) return
+      const text = inlineInput.value.trim()
+      if (!text) return
+      const newPost: StoredPost = {
+        id: `p-user-${Date.now()}`,
+        text,
+        time: 'Just now'
+      }
+      state.posts.unshift(newPost)
+      saveState(state)
+      const node = buildUserPostNode(newPost, members)
+      feedEl.prepend(node)
+      inlineInput.value = ''
+      hideAc()
+      updateInlineUI()
+      resetAllFilters()
+      showToast('Note published')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:remove-draft',
+    (ev) => {
+      const idx = (ev as CustomEvent<{ index?: number }>).detail?.index
+      if (typeof idx !== 'number') return
+      modalDrafts.splice(idx, 1)
+      renderModalDrafts()
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:update-draft',
+    (ev) => {
+      const detail = (
+        ev as CustomEvent<{ index?: number; value?: string }>
+      ).detail
+      if (
+        typeof detail?.index !== 'number' ||
+        typeof detail.value !== 'string'
+      ) {
+        return
+      }
+      modalDrafts[detail.index] = detail.value
+      updateModalSubmit()
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:close-compose-modal',
+    () => composeDialog?.close(),
+    { signal }
+  )
+  document.addEventListener(
+    'social:add-thread-note',
+    () => {
+      modalDrafts.push('')
+      renderModalDrafts()
+      const all = threadDraftsEl?.querySelectorAll<HTMLTextAreaElement>(
+        'textarea'
+      )
+      all?.[all.length - 1]?.focus()
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:remove-quote-draft',
+    () => {
+      modalQuote = null
+      if (quoteDraft) quoteDraft.hidden = true
+      renderModalDrafts()
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:toggle-photo-panel',
+    () => {
+      if (photoDrawer) photoDrawer.hidden = !photoDrawer.hidden
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:toggle-poll-panel',
+    () => {
+      if (!pollBuilder) return
+      modalPollOpen = !modalPollOpen
+      pollBuilder.hidden = !modalPollOpen
+      updateModalSubmit()
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:remove-poll',
+    () => {
+      if (!pollBuilder) return
+      modalPollOpen = false
+      pollBuilder.hidden = true
+      updateModalSubmit()
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:update-poll-builder',
+    () => updateModalSubmit(),
+    { signal }
+  )
+  document.addEventListener(
+    'social:add-preset-photo',
+    (ev) => {
+      const detail = (
+        ev as CustomEvent<{ src?: string; alt?: string; caption?: string }>
+      ).detail
+      if (!detail || !photoDraft || !pdImg) return
+      modalPhoto = {
+        src: detail.src ?? '',
+        alt: detail.alt ?? '',
+        caption: detail.caption ?? ''
+      }
+      pdImg.src = modalPhoto.src
+      pdImg.alt = modalPhoto.alt
+      if (pdAlt) pdAlt.value = modalPhoto.alt
+      photoDraft.hidden = false
+      if (photoDrawer) photoDrawer.hidden = true
+      updateModalSubmit()
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:add-photo-url',
+    () => {
+      if (!photoUrlInput || !photoDraft || !pdImg) return
+      const url = photoUrlInput.value.trim()
+      if (url.startsWith('https://') || url.startsWith('http://')) {
+        modalPhoto = { src: url, alt: '', caption: '' }
+        pdImg.src = url
+        pdImg.alt = ''
+        if (pdAlt) pdAlt.value = ''
+        photoUrlInput.value = ''
+        photoDraft.hidden = false
+        if (photoDrawer) photoDrawer.hidden = true
+        updateModalSubmit()
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:remove-draft-photo',
+    () => {
+      if (!photoDraft) return
+      modalPhoto = null
+      photoDraft.hidden = true
+      updateModalSubmit()
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:close-alt-popover',
+    () => {
+      if (altPop) altPop.hidden = true
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:close-lightbox',
+    () => lightbox?.close(),
+    { signal }
+  )
+  document.addEventListener(
+    'social:prev-lightbox',
+    () => {
+      if (lightboxItems.length > 1) {
+        lightboxIndex =
+          (lightboxIndex - 1 + lightboxItems.length) % lightboxItems.length
+        renderLightbox()
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:next-lightbox',
+    () => {
+      if (lightboxItems.length > 1) {
+        lightboxIndex = (lightboxIndex + 1) % lightboxItems.length
+        renderLightbox()
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:submit-modal-post',
+    () => {
+      if (!feedEl) return
+      const cleanDrafts = modalDrafts
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0)
+      const primary = cleanDrafts[0] ?? ''
+      const rest = cleanDrafts.slice(1)
+
+      let poll: StoredPoll | undefined
+      if (modalPollOpen && pollQInput?.value.trim()) {
+        const optionLabels = Array.from(
+          root.querySelectorAll<HTMLInputElement>('[data-pb-opt]')
+        )
+          .map((i) => i.value.trim())
+          .filter(Boolean)
+        if (optionLabels.length >= 2) {
+          poll = {
+            question: pollQInput.value.trim(),
+            options: optionLabels.map((label, idx) => ({
+              id: `opt-${idx}`,
+              label,
+              votes: 0
+            }))
+          }
+        }
+      }
+
+      if (!primary && !modalPhoto && !poll && !modalQuote) return
+
+      const photo: StoredPhoto | undefined = modalPhoto
+        ? {
+            src: modalPhoto.src,
+            caption: modalPhoto.caption,
+            alt: pdAlt?.value.trim() || modalPhoto.alt
+          }
+        : undefined
+
+      const newPost: StoredPost = {
+        id: `p-user-${Date.now()}`,
+        text: primary,
+        threadTexts: rest.length > 0 ? rest : undefined,
+        time: 'Just now',
+        photo,
+        poll,
+        quote: modalQuote ?? undefined
+      }
+
+      state.posts.unshift(newPost)
+      saveState(state)
+      const node = buildUserPostNode(newPost, members)
+      feedEl.prepend(node)
+      composeDialog?.close()
+      resetAllFilters()
+      showToast(rest.length > 0 ? 'Thread published' : 'Note published')
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:select-tab',
+    (ev) => {
+      const detail = (
+        ev as CustomEvent<{ tab?: string; btn?: HTMLButtonElement }>
+      ).detail
+      if (!detail?.tab) return
+      activeTab = detail.tab as FeedTab
+      for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-tab]')) {
+        const isActive = btn === detail.btn
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false')
+      }
+      positionGlider(tabsWrap, glider)
+      applyFilters()
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'social:toggle-density',
+    () => {
+      const next = state.density === 'compact' ? 'comfortable' : 'compact'
+      state.density = next
+      saveState(state)
+      root.dataset.density = next
+      root
+        .querySelector('#soc-density-toggle')
+        ?.setAttribute('aria-pressed', next === 'compact' ? 'true' : 'false')
+      showToast(next === 'compact' ? 'Compact view' : 'Comfortable view')
     },
     { signal }
   )

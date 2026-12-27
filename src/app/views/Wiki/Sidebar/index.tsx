@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { FOLDERS, SEED_PAGES } from '../data.ts'
+import * as wikiData from '../data.ts'
 import { STATUS_LABELS } from '../shared.tsx'
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
@@ -9,7 +9,7 @@ export function SidebarHead() {
     <div class={css.sideHead}>
       <span class={css.sideTitle}>Wiki</span>
       <span class={css.sideCount} id='wk-tree-count'>
-        {SEED_PAGES.length}
+        {wikiData.SEED_PAGES.length}
       </span>
       <button
         type='button'
@@ -77,8 +77,8 @@ export function Sidebar() {
         aria-label='Wiki spaces'
         onclick={sidebarBrowser.handleClick}
       >
-        {FOLDERS.map((folder) => {
-          const pages = SEED_PAGES.filter((p) => p.folder === folder)
+        {wikiData.FOLDERS.map((folder) => {
+          const pages = wikiData.SEED_PAGES.filter((p) => p.folder === folder)
           return (
             <div class={css.folder} data-folder={folder}>
               <button

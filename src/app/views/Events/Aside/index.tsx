@@ -1,13 +1,5 @@
 import { Icon } from '#ui'
-import {
-  FORMAT_META,
-  MEMBERS,
-  formatCountdown,
-  formatDuration,
-  formatShortDate,
-  formatTimeOnly,
-  seatsRemaining
-} from '../data.ts'
+import * as eventsData from '../data.ts'
 import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -66,10 +58,10 @@ export function Aside({
   featured: TempoEvent
   nowMs: number
 }) {
-  const featuredHost = MEMBERS[featured.hostId]
-  const featuredCountdown = formatCountdown(featured, nowMs)
+  const featuredHost = eventsData.MEMBERS[featured.hostId]
+  const featuredCountdown = eventsData.formatCountdown(featured, nowMs)
   const featuredStart = new Date(featured.start)
-  const featuredLeft = seatsRemaining(featured)
+  const featuredLeft = eventsData.seatsRemaining(featured)
 
   return (
     <div class={css.asideBody}>
@@ -105,7 +97,7 @@ export function Aside({
             <span
               class={`${css.fmtDot} ${css[featured.format] ?? ''}`}
             />
-            <span>{FORMAT_META[featured.format].label}</span>
+            <span>{eventsData.FORMAT_META[featured.format].label}</span>
             <span aria-hidden='true'>·</span>
             <span>{featured.topic}</span>
             <span aria-hidden='true'>·</span>
@@ -116,9 +108,9 @@ export function Aside({
           <div class={css.detMetaRow}>
             <Icon name='clock' size={14} />
             <span>
-              {formatShortDate(featuredStart, 'UTC')} ·{' '}
-              {formatTimeOnly(featuredStart, 'UTC', '24')} UTC (
-              {formatDuration(featured.durationMin)})
+              {eventsData.formatShortDate(featuredStart, 'UTC')} ·{' '}
+              {eventsData.formatTimeOnly(featuredStart, 'UTC', '24')} UTC (
+              {eventsData.formatDuration(featured.durationMin)})
             </span>
           </div>
           {featured.venue ? (

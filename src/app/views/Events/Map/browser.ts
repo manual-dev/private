@@ -1,12 +1,13 @@
-import {
-  handleClick as handleEventsClick,
-  selectCity as selectEventsCity
-} from '../browser.ts'
-
 export function handleClick(ev: Event): void {
-  handleEventsClick(ev)
+  document.dispatchEvent(new CustomEvent('events:click', { detail: ev }))
 }
 
 export function selectCity(ev: Event): void {
-  selectEventsCity(ev)
+  const btn = ev.currentTarget as HTMLElement | null
+  if (!btn) return
+  document.dispatchEvent(
+    new CustomEvent('events:select-city', {
+      detail: { city: btn.dataset.city ?? 'all' }
+    })
+  )
 }

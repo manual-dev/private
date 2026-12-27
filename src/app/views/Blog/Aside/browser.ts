@@ -1,9 +1,7 @@
-import { handleClick as parentHandleClick } from '../browser.ts'
-
 export function closeDrawers(): void {
   document.dispatchEvent(new CustomEvent('window:close-drawers'))
 }
 
 export function handleClick(ev: Event): void {
-  parentHandleClick(ev)
+  document.dispatchEvent(new CustomEvent('blog:click', { detail: ev }))
 }

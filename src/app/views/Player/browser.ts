@@ -1,5 +1,10 @@
-import { showShellToast } from '../Shell/browser.ts'
 import * as popoverCss from './TrackPopover/style.css'
+
+function emitToast(message: string): void {
+  document.dispatchEvent(
+    new CustomEvent('shell:toast', { detail: { message } })
+  )
+}
 
 export interface PlayerTrack {
   title: string
@@ -50,7 +55,7 @@ interface PlayerRuntime {
   globalBound: boolean
 }
 
-export function fmtSec(sec: number): string {
+function fmtSec(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) {
     return '--:--'
   }
@@ -60,7 +65,7 @@ export function fmtSec(sec: number): string {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
 }
 
-export function getRuntime(): PlayerRuntime {
+function getRuntime(): PlayerRuntime {
   const w = window as unknown as { __tempoPlayer?: PlayerRuntime }
 
   if (w.__tempoPlayer) {
@@ -110,7 +115,7 @@ export function getRuntime(): PlayerRuntime {
   return w.__tempoPlayer
 }
 
-export function persist(rt: PlayerRuntime): void {
+function persist(rt: PlayerRuntime): void {
   try {
     localStorage.setItem(
       STORAGE_KEY,
@@ -123,7 +128,7 @@ export function persist(rt: PlayerRuntime): void {
   } catch {}
 }
 
-export function syncUI(rt: PlayerRuntime): void {
+function syncUI(rt: PlayerRuntime): void {
   const root = document.getElementById('player')
 
   if (!root) {
@@ -201,7 +206,7 @@ export function syncUI(rt: PlayerRuntime): void {
   }
 }
 
-export function closePopover(): void {
+function closePopover(): void {
   const pop = document.getElementById('player-popover')
   const trigger = document.getElementById('player-track-trigger')
 
@@ -288,12 +293,12 @@ function loadCustom(
   if (autoPlay) {
     cur.audio.play().catch(() => {
       syncUI(cur)
-      showShellToast('Stream blocked — check network')
+      emitToast('Stream blocked — check network')
     })
   }
 }
 
-export function loadTrack(
+function loadTrack(
   _rt: PlayerRuntime,
   idx: number,
   autoPlay: boolean
@@ -311,7 +316,7 @@ export function loadTrack(
   loadCustom(cur, DEFAULT_TRACKS[cur.trackIdx], autoPlay)
 }
 
-export function togglePlayState(rt: PlayerRuntime): void {
+function togglePlayState(rt: PlayerRuntime): void {
   if (!rt.audio.src) {
     loadCustom(rt, rt.currentMeta, true)
 
@@ -321,14 +326,14 @@ export function togglePlayState(rt: PlayerRuntime): void {
   if (rt.audio.paused) {
     rt.audio.play().catch(() => {
       syncUI(rt)
-      showShellToast('Stream blocked — check network')
+      emitToast('Stream blocked — check network')
     })
   } else {
     rt.audio.pause()
   }
 }
 
-export function playPlayer(detail: PlayerPlayDetail = {}): void {
+function playPlayer(detail: PlayerPlayDetail = {}): void {
   const rt = getRuntime()
 
   if (detail.url) {
@@ -371,7 +376,7 @@ export function toggleTrackPopover(event: Event): void {
   }
 }
 
-export function toggleMute(): void {
+function toggleMute(): void {
   const rt = getRuntime()
 
   rt.audio.muted = !rt.audio.muted
@@ -393,7 +398,7 @@ if (!rt.globalBound) {
   )
   rt.audio.addEventListener('error', () => {
     syncUI(rt)
-    showShellToast('Audio stream failed to load')
+    emitToast('Audio stream failed to load')
   })
 
   document.addEventListener('click', (e) => {
@@ -450,6 +455,108 @@ if (!rt.globalBound) {
     ) {
       e.preventDefault()
       togglePlayState(rt)
+    }
+  })
+
+  document.addEventListener('player:play', (e) => {
+    const detail = (e as CustomEvent<PlayerPlayDetail>).detail
+    playPlayer(detail ?? {})
+  })
+
+  document.addEventListener('player:toggle', () => {
+    togglePlayState(rt)
+  })
+
+  document.addEventListener('player:prev', () => {
+    if (rt.audio.currentTime > 3) {
+      rt.audio.currentTime = 0
+    } else {
+      loadTrack(rt, rt.trackIdx - 1, true)
+    }
+  })
+
+  document.addEventListener('player:next', () => {
+    loadTrack(rt, rt.trackIdx + 1, true)
+  })
+
+  document.addEventListener('player:mute', () => {
+    toggleMute()
+  })
+
+  document.addEventListener('player:set-volume', (e) => {
+    const volume = (e as CustomEvent<{ volume?: number }>).detail?.volume
+    if (typeof volume !== 'number') {
+      return
+    }
+    const v = Math.max(0, Math.min(1, volume))
+    rt.audio.volume = v
+    rt.audio.muted = v === 0
+    persist(rt)
+    syncUI(rt)
+  })
+
+  document.addEventListener('player:scrub-seek', (e) => {
+    const pct = (e as CustomEvent<{ pct?: number }>).detail?.pct
+    if (typeof pct !== 'number') {
+      return
+    }
+    const seekFill = document.getElementById('player-seek-fill')
+    const curEl = document.getElementById('player-cur')
+    rt.seeking = true
+    if (seekFill) {
+      seekFill.style.width = `${pct * 100}%`
+    }
+    if (curEl && Number.isFinite(rt.audio.duration)) {
+      curEl.textContent = fmtSec(pct * rt.audio.duration)
+    }
+  })
+
+  document.addEventListener('player:commit-seek', (e) => {
+    const pct = (e as CustomEvent<{ pct?: number }>).detail?.pct
+    if (typeof pct === 'number' && Number.isFinite(rt.audio.duration)) {
+      rt.audio.currentTime = pct * rt.audio.duration
+    }
+    rt.seeking = false
+  })
+
+  document.addEventListener('player:preview-seek', (e) => {
+    const detail = (
+      e as CustomEvent<{
+        clientX?: number
+        left?: number
+        top?: number
+        width?: number
+      }>
+    ).detail
+    const seekTip = document.getElementById('player-seek-tip')
+    if (
+      !detail ||
+      typeof detail.clientX !== 'number' ||
+      typeof detail.left !== 'number' ||
+      typeof detail.top !== 'number' ||
+      typeof detail.width !== 'number' ||
+      detail.width <= 0 ||
+      !seekTip ||
+      !Number.isFinite(rt.audio.duration) ||
+      rt.audio.duration <= 0
+    ) {
+      return
+    }
+    const pct = Math.max(
+      0,
+      Math.min(1, (detail.clientX - detail.left) / detail.width)
+    )
+    seekTip.hidden = false
+    seekTip.style.left = `${detail.left + pct * detail.width}px`
+    seekTip.style.top = `${detail.top - 6}px`
+    seekTip.textContent = fmtSec(pct * rt.audio.duration)
+  })
+
+  document.addEventListener('player:pick-track', (e) => {
+    const idx = (e as CustomEvent<{ idx?: number }>).detail?.idx
+    if (typeof idx === 'number' && Number.isFinite(idx)) {
+      loadTrack(rt, idx, true)
+      closePopover()
     }
   })
 

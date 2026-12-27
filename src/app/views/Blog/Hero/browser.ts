@@ -1,5 +1,3 @@
-import { handleClick as parentHandleClick } from '../browser.ts'
-
 export function handleClick(ev: Event): void {
-  parentHandleClick(ev)
+  document.dispatchEvent(new CustomEvent('blog:click', { detail: ev }))
 }

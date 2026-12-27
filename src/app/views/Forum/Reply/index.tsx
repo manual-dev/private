@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { MEMBERS } from '../data.ts'
+import * as forumData from '../data.ts'
 import { countReplies, renderInlineText } from '../shared.tsx'
 import * as css from './style.css'
 import type { ForumReply } from '../data.ts'
@@ -13,7 +13,7 @@ export function ReplyNode({
   opAuthorId: string
   isChild: boolean
 }) {
-  const author = MEMBERS[reply.authorId]
+  const author = forumData.MEMBERS[reply.authorId]
 
   if (!author) {
     return null

@@ -1,59 +1,31 @@
-import {
-  activeWiki,
-  downloadFile,
-  handleClick as handleWikiClick,
-  openPalette,
-  renderSidebar,
-  selectView as selectWikiView,
-  showHome as showWikiHome,
-  showToast,
-  todayIso
-} from '../browser.ts'
-
 export function closeDrawers(): void {
-  window.dispatchEvent(new CustomEvent('window:close-drawers'))
+  document.dispatchEvent(new CustomEvent('window:close-drawers'))
 }
 
 export function showHome(): void {
-  showWikiHome()
+  document.dispatchEvent(new CustomEvent('wiki:show-home'))
 }
 
 export function selectView(ev: Event): void {
-  selectWikiView(ev)
+  document.dispatchEvent(new CustomEvent('wiki:select-view', { detail: ev }))
 }
 
 export function handleClick(ev: Event): void {
-  handleWikiClick(ev)
+  document.dispatchEvent(new CustomEvent('wiki:click', { detail: ev }))
 }
 
 export function showPalette(): void {
-  if (activeWiki) {
-    openPalette(activeWiki)
-  }
+  document.dispatchEvent(new CustomEvent('wiki:open-palette'))
 }
 
 export function exportVault(): void {
-  if (!activeWiki) {
-    return
-  }
-  const bundle = {
-    schema: 'wiki-vault-v2',
-    exportedAt: new Date().toISOString(),
-    pages: activeWiki.state.pages
-  }
-  downloadFile(
-    `wiki-backup-${todayIso()}.json`,
-    JSON.stringify(bundle, null, 2),
-    'application/json'
-  )
-  showToast(activeWiki, 'Backup JSON downloaded')
+  document.dispatchEvent(new CustomEvent('wiki:export-vault'))
 }
 
 export function searchTree(ev: Event): void {
-  const rt = activeWiki
-  if (!rt) {
-    return
-  }
-  rt.treeQuery = (ev.currentTarget as HTMLInputElement).value
-  renderSidebar(rt)
+  document.dispatchEvent(
+    new CustomEvent('wiki:search-tree', {
+      detail: { query: (ev.currentTarget as HTMLInputElement).value }
+    })
+  )
 }

@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { MEMBERS } from '../data.ts'
+import * as chatData from '../data.ts'
 import type { ChatMember, ChatMessage } from '../data.ts'
 import * as css from './style.css'
 
@@ -102,7 +102,7 @@ export function ContextPane({
 
           <div class={css.threadReplies} id='ch-thread-replies'>
             {activeThreadMsg.replies.map((rep) => {
-              const rm = MEMBERS[rep.authorId] ?? MEMBERS.nina
+              const rm = chatData.MEMBERS[rep.authorId] ?? chatData.MEMBERS.nina
               return (
                 <div key={rep.id} class={css.tReply}>
                   <img

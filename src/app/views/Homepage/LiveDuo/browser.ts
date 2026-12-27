@@ -1,6 +1,3 @@
-import { playPlayer } from '../../Player/browser.ts'
-import { showShellToast } from '../../Shell/browser.ts'
-
 const RSVP_KEY = 'tempo_home_rsvp_v1'
 
 let rsvped = false
@@ -24,16 +21,30 @@ export function toggleRsvp(): void {
   } catch {}
 
   syncRsvp()
-  showShellToast(
-    rsvped ? 'RSVP saved — Winter Tape Loops' : 'RSVP cleared'
+  document.dispatchEvent(
+    new CustomEvent('shell:toast', {
+      detail: {
+        message: rsvped
+          ? 'RSVP saved — Winter Tape Loops'
+          : 'RSVP cleared'
+      }
+    })
   )
 }
 
 export function playTrack(event: Event): void {
   const btn = event.currentTarget as HTMLElement
 
-  playPlayer({ track: Number(btn.dataset.homePlay) || 0 })
-  showShellToast('Playing in dock')
+  document.dispatchEvent(
+    new CustomEvent('player:play', {
+      detail: { track: Number(btn.dataset.homePlay) || 0 }
+    })
+  )
+  document.dispatchEvent(
+    new CustomEvent('shell:toast', {
+      detail: { message: 'Playing in dock' }
+    })
+  )
 }
 
 try {

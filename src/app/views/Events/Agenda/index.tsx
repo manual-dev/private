@@ -1,19 +1,5 @@
 import { Icon } from '#ui'
-import {
-  ACCESS_META,
-  FORMAT_META,
-  MEMBERS,
-  extractSummary,
-  formatCountdown,
-  formatDayHeading,
-  formatDuration,
-  formatShortDate,
-  formatTimeOnly,
-  isEventFree,
-  isEventFull,
-  seatsRemaining,
-  tzShortLabel
-} from '../data.ts'
+import * as eventsData from '../data.ts'
 import * as agendaBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -32,7 +18,7 @@ export function Agenda({
   nowMs,
   todayKey
 }: AgendaProps) {
-  const featuredCountdown = formatCountdown(featured, nowMs)
+  const featuredCountdown = eventsData.formatCountdown(featured, nowMs)
   const featuredStart = new Date(featured.start)
 
   return (
@@ -61,7 +47,7 @@ export function Agenda({
               <span
                 class={`${css.fmtDot} ${css[featured.format] ?? ''}`}
               />
-              <span>{FORMAT_META[featured.format].label}</span>
+              <span>{eventsData.FORMAT_META[featured.format].label}</span>
               <span aria-hidden='true'>·</span>
               <span>{featured.topic}</span>
               <span aria-hidden='true'>·</span>
@@ -71,13 +57,13 @@ export function Agenda({
             </div>
             <h1 class={css.heroTitle}>{featured.title}</h1>
             <p class={css.heroExcerpt}>
-              {extractSummary(featured.desc, 155)}
+              {eventsData.extractSummary(featured.desc, 155)}
             </p>
             <div class={css.heroMeta}>
               <span>
-                {formatShortDate(featuredStart, 'UTC')} ·{' '}
-                {formatTimeOnly(featuredStart, 'UTC', '24')}{' '}
-                {tzShortLabel('UTC', featuredStart)}
+                {eventsData.formatShortDate(featuredStart, 'UTC')} ·{' '}
+                {eventsData.formatTimeOnly(featuredStart, 'UTC', '24')}{' '}
+                {eventsData.tzShortLabel('UTC', featuredStart)}
               </span>
               {featured.city ? (
                 <>
@@ -118,14 +104,14 @@ export function Agenda({
           {groupedAgenda.map((group) => (
             <section class={css.dayGroup}>
               <h2 class={css.dayHeading}>
-                {formatDayHeading(group.key, todayKey)}
+                {eventsData.formatDayHeading(group.key, todayKey)}
               </h2>
               <div class={css.dayList}>
                 {group.items.map((ev) => {
                   const dt = new Date(ev.start)
-                  const full = isEventFull(ev)
-                  const left = seatsRemaining(ev)
-                  const host = MEMBERS[ev.hostId]
+                  const full = eventsData.isEventFull(ev)
+                  const left = eventsData.seatsRemaining(ev)
+                  const host = eventsData.MEMBERS[ev.hostId]
                   return (
                     <article
                       class={`${css.row}${ev.id === featured.id ? ` ${css.selected}` : ''}`}
@@ -133,10 +119,10 @@ export function Agenda({
                     >
                       <div class={css.rowTime}>
                         <time dateTime={ev.start}>
-                          {formatTimeOnly(dt, 'UTC', '24')}
+                          {eventsData.formatTimeOnly(dt, 'UTC', '24')}
                         </time>
                         <small>
-                          {formatDuration(ev.durationMin)}
+                          {eventsData.formatDuration(ev.durationMin)}
                         </small>
                       </div>
                       <div class={css.rowMain}>
@@ -144,7 +130,7 @@ export function Agenda({
                           <span
                             class={`${css.fmtDot} ${css[ev.format] ?? ''}`.trim()}
                           />
-                          <span>{FORMAT_META[ev.format].label}</span>
+                          <span>{eventsData.FORMAT_META[ev.format].label}</span>
                           <span aria-hidden='true'>·</span>
                           <span>{ev.topic}</span>
                           {full ? (
@@ -162,12 +148,12 @@ export function Agenda({
                             ? `${ev.venue ?? ''} · ${ev.city}`
                             : (ev.platform ?? 'Online')}
                           {host ? ` · ${host.name}` : ''}
-                          {!isEventFree(ev) ? ` · ${ev.price}` : ''}
+                          {!eventsData.isEventFree(ev) ? ` · ${ev.price}` : ''}
                           {ev.access.length > 0
                             ? ` · ${ev.access
                                 .slice(0, 2)
                                 .map(
-                                  (a) => ACCESS_META[a]?.label ?? a
+                                  (a) => eventsData.ACCESS_META[a]?.label ?? a
                                 )
                                 .join(' · ')}`
                             : ''}

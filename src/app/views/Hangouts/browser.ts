@@ -303,7 +303,7 @@ const HG_CHAT_ICON_SVG =
 
 let hangoutsActiveController: AbortController | null = null
 let hangoutsNavBound = false
-export let activeHangouts: {
+let activeHangouts: {
   root: HTMLElement
   els: HgElements
   state: HgState
@@ -451,7 +451,7 @@ function hgLoadPersisted(): HgPersisted {
   }
 }
 
-export function hgGetRoom(state: HgState): HgRoom {
+function hgGetRoom(state: HgState): HgRoom {
   return (
     state.rooms.find((r) => r.id === state.activeRoomId) ?? state.rooms[0]
   )
@@ -1115,7 +1115,7 @@ function hgOpenRoom(els: HgElements, state: HgState, roomId: string): void {
   }
 }
 
-export function hgJumpToSec(els: HgElements, state: HgState, sec: number): void {
+function hgJumpToSec(els: HgElements, state: HgState, sec: number): void {
   const r = hgGetRoom(state)
   const clamped = Math.max(0, Math.min(r.durationSec, sec))
   state.syncedElapsedOffset += clamped - r.elapsedSec
@@ -1600,6 +1600,18 @@ function initHangouts(): void {
       }
     },
     { passive: true, signal }
+  )
+
+  document.addEventListener(
+    'hangouts:seek-delta',
+    (ev) => {
+      const deltaSec = (ev as CustomEvent<{ deltaSec?: number }>).detail
+        ?.deltaSec
+      if (typeof deltaSec !== 'number') return
+      const r = hgGetRoom(state)
+      hgJumpToSec(els, state, r.elapsedSec + deltaSec)
+    },
+    { signal }
   )
 
   hgRenderPresets(els, state)

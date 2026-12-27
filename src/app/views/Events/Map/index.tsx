@@ -1,9 +1,4 @@
-import {
-  CITY_COORDS,
-  CITY_NAMES,
-  SEED_EVENTS,
-  projectGeoPoint
-} from '../data.ts'
+import * as eventsData from '../data.ts'
 import * as mapBrowser from './browser.ts'
 import { WORLD_LANDMASS_PATHS } from './data.ts'
 import * as css from './style.css'
@@ -21,7 +16,7 @@ export function MapView() {
           <div>
             <h2>Gatherings around the world</h2>
             <p id='ev-map-count'>
-              {CITY_NAMES.length} cities · offline vector map
+              {eventsData.CITY_NAMES.length} cities · offline vector map
             </p>
           </div>
           <div class={css.mapCities} id='ev-map-cities'>
@@ -34,7 +29,7 @@ export function MapView() {
             >
               All
             </button>
-            {CITY_NAMES.map((city) => (
+            {eventsData.CITY_NAMES.map((city) => (
               <button
                 type='button'
                 class={css.topicBtn}
@@ -70,15 +65,15 @@ export function MapView() {
               ))}
             </g>
             <g id='ev-map-pins' onclick={mapBrowser.handleClick}>
-              {CITY_NAMES.map((city) => {
-                const info = CITY_COORDS[city]!
-                const pt = projectGeoPoint(
+              {eventsData.CITY_NAMES.map((city) => {
+                const info = eventsData.CITY_COORDS[city]!
+                const pt = eventsData.projectGeoPoint(
                   info.lat,
                   info.lng,
                   960,
                   480
                 )
-                const count = SEED_EVENTS.filter(
+                const count = eventsData.SEED_EVENTS.filter(
                   (e) => e.city === city
                 ).length
                 return (

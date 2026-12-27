@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { AUTHORS } from '../data.ts'
+import * as blogData from '../data.ts'
 import type { BlogAuthor, BlogPost } from '../data.ts'
 import * as heroBrowser from './browser.ts'
 import * as css from './style.css'
@@ -92,7 +92,7 @@ export function Hero({
 
       <section class={css.secondary} aria-label='Recent highlights'>
         {secondary.map((post) => {
-          const author = AUTHORS[post.authorId] ?? AUTHORS.maya
+          const author = blogData.AUTHORS[post.authorId] ?? blogData.AUTHORS.maya
           return (
             <article key={post.id} class={css.secCard}>
               <button

@@ -90,14 +90,14 @@ function ic(name: string, size: number = 14): string {
   return `<svg class='${css.icon}' width='${size}' height='${size}' fill='currentColor' aria-hidden='true'><use href='#ph-${name}' /></svg>`
 }
 
-export function el<T extends HTMLElement = HTMLElement>(
+function el<T extends HTMLElement = HTMLElement>(
   root: HTMLElement,
   id: string
 ): T | null {
   return root.querySelector<T>(`#${id}`)
 }
 
-export function secondaryMetaLabel(item: Listing): string {
+function secondaryMetaLabel(item: Listing): string {
   if (item.mode === 'digital') return 'Offline edition'
   if (item.mode === 'iso') return CATEGORY_META[item.category].label
   return CONDITION_META[item.condition].label
@@ -116,7 +116,7 @@ function loadPersisted(): PersistedMarket {
   }
 }
 
-export function savePersisted(state: MarketState): void {
+function savePersisted(state: MarketState): void {
   try {
     const payload: PersistedMarket = {
       currency: state.currency,
@@ -132,7 +132,7 @@ export function savePersisted(state: MarketState): void {
   }
 }
 
-export function showToast(
+function showToast(
   root: HTMLElement,
   state: MarketState,
   msg: string
@@ -173,7 +173,7 @@ function syncUrl(state: MarketState): void {
   }
 }
 
-export function mergeListings(
+function mergeListings(
   seed: Listing[],
   custom: Listing[],
   qaOverrides: Record<string, QaNote[]>
@@ -186,7 +186,7 @@ export function mergeListings(
     .sort((a, b) => b.postedAt.localeCompare(a.postedAt))
 }
 
-export function findItem(
+function findItem(
   state: MarketState,
   id: string
 ): Listing | undefined {
@@ -778,7 +778,7 @@ function renderDetailView(
   `
 }
 
-export function renderBagDrawer(
+function renderBagDrawer(
   root: HTMLElement,
   state: MarketState
 ): void {
@@ -833,7 +833,7 @@ export function renderBagDrawer(
   `
 }
 
-export function renderAll(
+function renderAll(
   root: HTMLElement,
   state: MarketState,
   shouldSyncUrl: boolean = true
@@ -875,7 +875,7 @@ export function renderAll(
   }
 }
 
-export function openPostModal(
+function openPostModal(
   root: HTMLElement,
   state: MarketState,
   editItem?: Listing
@@ -928,7 +928,7 @@ export function openPostModal(
   el<HTMLInputElement>(root, 'mk-f-title')?.focus()
 }
 
-export function syncFormMode(root: HTMLElement, state: MarketState): void {
+function syncFormMode(root: HTMLElement, state: MarketState): void {
   root
     .querySelectorAll<HTMLButtonElement>('[data-f-mode]')
     .forEach((btn) => {
@@ -1089,7 +1089,7 @@ function buildCommands(
   ]
 }
 
-export function renderPalette(
+function renderPalette(
   root: HTMLElement,
   state: MarketState
 ): CommandItem[] {
@@ -1125,7 +1125,7 @@ interface MarketRuntime {
   baseListings: Listing[]
 }
 
-export let activeMarket: MarketRuntime | null = null
+let activeMarket: MarketRuntime | null = null
 
 function closeSellerPop(root: HTMLElement): void {
   const pop = el(root, 'mk-seller-pop')
@@ -1158,7 +1158,7 @@ function resetMarketFilters(root: HTMLElement, state: MarketState): void {
   renderAll(root, state)
 }
 
-export function openBag(): void {
+function openBag(): void {
   if (!activeMarket) return
   const { root, state } = activeMarket
   renderBagDrawer(root, state)
@@ -1518,6 +1518,373 @@ function initMarketplace(): (() => void) | undefined {
           chosen?.run()
         }
       }
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'market:click',
+    (ev) => {
+      const orig = (ev as CustomEvent<Event>).detail
+      if (orig) handleClick(orig)
+    },
+    { signal }
+  )
+  document.addEventListener('market:reset-filters', () => resetFilters(), {
+    signal
+  })
+  document.addEventListener('market:open-bag', () => openBag(), { signal })
+  document.addEventListener(
+    'market:open-post-modal',
+    () => openPostModal(root, state),
+    { signal }
+  )
+  document.addEventListener(
+    'market:open-palette',
+    () => {
+      const pal = el(root, 'mk-palette')
+      const input = el<HTMLInputElement>(root, 'mk-pal-input')
+      if (pal && input) {
+        pal.hidden = false
+        input.value = ''
+        state.palIdx = 0
+        renderPalette(root, state)
+        input.focus()
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:filter-palette',
+    () => {
+      state.palIdx = 0
+      renderPalette(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:close-modal',
+    (ev) => {
+      const id = (ev as CustomEvent<{ id?: string }>).detail?.id ?? ''
+      const m = el(root, id)
+      if (m) m.hidden = true
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:select-form-mode',
+    (ev) => {
+      const mode = (ev as CustomEvent<{ mode?: string }>).detail?.mode
+      state.formMode = (mode as ListingMode) ?? 'sale'
+      syncFormMode(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:clear-compare',
+    () => {
+      state.compareIds = []
+      const m = el(root, 'mk-compare-modal')
+      if (m) m.hidden = true
+      renderAll(root, state, false)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:open-compare',
+    () => {
+      const modal = el(root, 'mk-compare-modal')
+      const body = el(root, 'mk-compare-body')
+      if (!modal || !body) return
+      const items = state.compareIds
+        .map((id) => findItem(state, id))
+        .filter((x): x is Listing => Boolean(x))
+      if (items.length < 2) return
+
+      body.innerHTML = `
+        <div class='${css.compareGrid}'>
+          ${items
+            .map((item) => {
+              const assess = assessPrice(item, state.currency)
+              return `
+              <div class='${css.cmpCol}'>
+                <img src='${escapeHtml(item.images[0] ?? LISTING_IMAGES.deskBox)}' alt='${escapeHtml(item.title)}' referrerpolicy='no-referrer' />
+                <h3>${escapeHtml(item.title)}</h3>
+                <div class='${css.cmpRow}'><small>Price</small><strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>${assess.label ? ` · <span class='${assess.tone === 'good' ? catalogCss.toneGood : ''}'>${escapeHtml(assess.label)}</span>` : ''}</div>
+                <div class='${css.cmpRow}'><small>Condition</small>${escapeHtml(secondaryMetaLabel(item))}</div>
+                <div class='${css.cmpRow}'><small>Honest flaws</small>${escapeHtml(item.flaws)}</div>
+                <div class='${css.cmpRow}'><small>Included</small>${escapeHtml(item.included.join(', '))}</div>
+                <div class='${css.cmpRow}'><small>Fulfillment</small>${escapeHtml(item.city ? `${item.city} · ${item.fulfillment.join(' / ')}` : 'Instant digital')}</div>
+              </div>
+            `
+            })
+            .join('')}
+        </div>
+      `
+      modal.hidden = false
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:open-view',
+    (ev) => {
+      const view = (ev as CustomEvent<{ view?: string }>).detail?.view
+      state.view = (view as MarketView) ?? 'grid'
+      state.detailId = ''
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:select-view-tab',
+    (ev) => {
+      const view = (ev as CustomEvent<{ view?: string }>).detail?.view
+      state.view = (view as MarketView) ?? 'grid'
+      state.detailId = ''
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:select-mode',
+    (ev) => {
+      const mode = (ev as CustomEvent<{ mode?: string }>).detail?.mode
+      state.mode = (mode as 'all' | ListingMode) ?? 'all'
+      state.detailId = ''
+      if (state.view === 'iso' || state.view === 'saved') state.view = 'grid'
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:select-category',
+    (ev) => {
+      const category = (ev as CustomEvent<{ category?: string }>).detail
+        ?.category
+      state.category = (category as 'all' | ListingCategory) ?? 'all'
+      state.detailId = ''
+      if (state.view === 'saved') state.view = 'grid'
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:select-city',
+    (ev) => {
+      const city = (ev as CustomEvent<{ city?: string }>).detail?.city
+      state.city = city ?? 'all'
+      state.detailId = ''
+      if (state.view === 'saved') state.view = 'grid'
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:select-fulfillment',
+    (ev) => {
+      const fulfillment = (ev as CustomEvent<{ fulfillment?: string }>).detail
+        ?.fulfillment
+      state.fulfillment = (fulfillment as 'all' | FulfillmentType) ?? 'all'
+      state.detailId = ''
+      if (state.view === 'saved') state.view = 'grid'
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:filter-by-value',
+    (ev) => {
+      state.belowTypicalOnly = Boolean(
+        (ev as CustomEvent<{ checked?: boolean }>).detail?.checked
+      )
+      state.detailId = ''
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:toggle-obo',
+    (ev) => {
+      state.oboOnly = Boolean(
+        (ev as CustomEvent<{ checked?: boolean }>).detail?.checked
+      )
+      state.detailId = ''
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:sort',
+    (ev) => {
+      const sort = (ev as CustomEvent<{ sort?: string }>).detail?.sort
+      if (!sort) return
+      state.sort = sort as SortMode
+      renderAll(root, state, false)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:change-currency',
+    (ev) => {
+      const currency = (ev as CustomEvent<{ currency?: string }>).detail
+        ?.currency
+      if (!currency) return
+      state.currency = currency as CurrencyCode
+      savePersisted(state)
+      renderAll(root, state, false)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:bag-fulfill',
+    (ev) => {
+      const detail = (
+        ev as CustomEvent<{ id?: string; fulfillment?: string }>
+      ).detail
+      if (!detail?.id || !detail.fulfillment) return
+      state.bag = state.bag.map((b) =>
+        b.listingId === detail.id
+          ? { ...b, fulfillment: detail.fulfillment as FulfillmentType }
+          : b
+      )
+      savePersisted(state)
+      renderBagDrawer(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:submit-listing',
+    () => {
+      const title =
+        el<HTMLInputElement>(root, 'mk-f-title')?.value.trim() ?? ''
+      const flaws =
+        el<HTMLInputElement>(root, 'mk-f-flaws')?.value.trim() ?? ''
+      if (!title || !flaws) return
+      const category =
+        (el<HTMLSelectElement>(root, 'mk-f-category')
+          ?.value as ListingCategory) ?? 'keyboards'
+      const priceUsd =
+        state.formMode === 'free' || state.formMode === 'trade'
+          ? 0
+          : Math.max(
+              0,
+              Number(el<HTMLInputElement>(root, 'mk-f-price')?.value ?? 0)
+            )
+      const condition =
+        (el<HTMLSelectElement>(root, 'mk-f-condition')
+          ?.value as ConditionGrade) ?? 'good'
+      const city =
+        state.formMode === 'digital'
+          ? undefined
+          : (el<HTMLSelectElement>(root, 'mk-f-city')?.value ?? 'Tbilisi')
+      const fulRaw =
+        el<HTMLSelectElement>(root, 'mk-f-fulfill')?.value ?? 'both'
+      const fulfillment: FulfillmentType[] =
+        state.formMode === 'digital' || fulRaw === 'digital'
+          ? ['digital']
+          : fulRaw === 'both'
+            ? ['pickup', 'shipping']
+            : [fulRaw as FulfillmentType]
+      const includedRaw =
+        el<HTMLInputElement>(root, 'mk-f-included')?.value ?? ''
+      const included = includedRaw
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+      const tradeFor =
+        el<HTMLInputElement>(root, 'mk-f-trade')?.value.trim() || undefined
+      const description =
+        el<HTMLTextAreaElement>(root, 'mk-f-desc')?.value.trim() ||
+        'Listed directly by a community member.'
+      const obo = Boolean(el<HTMLInputElement>(root, 'mk-f-obo')?.checked)
+
+      const id = state.editingId || `mk-custom-${Date.now()}`
+      const existing = state.customListings.find((l) => l.id === id)
+      const imgMap: Record<ListingCategory, string> = {
+        keyboards: LISTING_IMAGES.keyboard,
+        audio: LISTING_IMAGES.headphones,
+        cameras: LISTING_IMAGES.camera,
+        displays: LISTING_IMAGES.monitor,
+        desk: LISTING_IMAGES.lamp,
+        print: LISTING_IMAGES.zine,
+        software: LISTING_IMAGES.type
+      }
+      const record: Listing = {
+        id,
+        title,
+        mode: state.formMode,
+        category,
+        priceUsd,
+        obo: state.formMode === 'sale' ? obo : false,
+        condition: state.formMode === 'digital' ? 'drm-free' : condition,
+        fulfillment,
+        city,
+        pickupSpot: city ? SAFE_PICKUP_SPOTS[city] : undefined,
+        sellerId: 'nina',
+        postedAt: existing?.postedAt ?? new Date().toISOString(),
+        flaws,
+        included: included.length ? included : ['As pictured'],
+        provenance: 'Community member listing posted on Tempo.',
+        tradeFor,
+        images: existing?.images ?? [imgMap[category]],
+        description,
+        qa: existing?.qa ?? [],
+        custom: true
+      }
+
+      if (state.editingId) {
+        state.customListings = state.customListings.map((l) =>
+          l.id === id ? record : l
+        )
+      } else {
+        state.customListings.unshift(record)
+      }
+      state.listings = mergeListings(
+        payload.listings,
+        state.customListings,
+        state.qaOverrides
+      )
+      state.view = record.mode === 'iso' ? 'iso' : 'grid'
+      state.detailId = id
+      savePersisted(state)
+      const m = el(root, 'mk-post-modal')
+      if (m) m.hidden = true
+      showToast(
+        root,
+        state,
+        state.editingId ? 'Listing updated' : 'Listing published'
+      )
+      renderAll(root, state)
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'market:submit-offer',
+    () => {
+      const text =
+        el<HTMLTextAreaElement>(root, 'mk-offer-note')?.value.trim() ?? ''
+      const amtRaw = Number(
+        el<HTMLInputElement>(root, 'mk-offer-amount')?.value ?? 0
+      )
+      if (!text || !state.offerTargetId) return
+      state.offers.push({
+        id: `off-${Date.now()}`,
+        listingId: state.offerTargetId,
+        kind: state.offerKind,
+        amountUsd:
+          state.offerKind === 'offer' || state.offerKind === 'iso-reply'
+            ? amtRaw > 0
+              ? amtRaw
+              : undefined
+            : undefined,
+        text,
+        createdAt: new Date().toISOString()
+      })
+      savePersisted(state)
+      const m = el(root, 'mk-offer-modal')
+      if (m) m.hidden = true
+      showToast(root, state, 'Sent to member')
+      renderAll(root, state, false)
     },
     { signal }
   )

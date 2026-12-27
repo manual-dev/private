@@ -1,12 +1,7 @@
-import {
-  handleClick as handleEventsClick,
-  resetFilters as resetEventsFilters
-} from '../browser.ts'
-
 export function handleClick(ev: Event): void {
-  handleEventsClick(ev)
+  document.dispatchEvent(new CustomEvent('events:click', { detail: ev }))
 }
 
 export function resetFilters(): void {
-  resetEventsFilters()
+  document.dispatchEvent(new CustomEvent('events:reset-filters'))
 }

@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { INITIAL_SERIES, getSeriesStats } from '../data.ts'
+import * as blogData from '../data.ts'
 import type { BlogAuthor, BlogPost } from '../data.ts'
 import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
@@ -77,8 +77,8 @@ export function Aside({
             id='blog-aside-series'
             onclick={asideBrowser.handleClick}
           >
-            {INITIAL_SERIES.map((series) => {
-              const stats = getSeriesStats(series, ordered)
+            {blogData.INITIAL_SERIES.map((series) => {
+              const stats = blogData.getSeriesStats(series, ordered)
               return (
                 <button
                   key={series.id}
