@@ -1,17 +1,15 @@
 import { Icon } from '#ui'
-import * as windowBrowser from '../../Window/browser.ts'
-import * as browser from '../browser.ts'
 import * as topbarBrowser from './browser.ts'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
+
 export function Topbar() {
   return (
     <div class={css.topbar}>
       <div class={css.topbarLeft}>
         <button
           type='button'
-          class={`${parentCss.iconBtn} ${parentCss.mobileSidebarBtn}`}
-          onclick={windowBrowser.toggleWindowSidebar}
+          class={`${css.iconBtn} ${css.mobileSidebarBtn}`}
+          onclick={topbarBrowser.toggleSidebar}
           aria-label='Open wiki navigation'
         >
           <Icon name='sidebar-simple' size={16} />
@@ -22,7 +20,7 @@ export function Topbar() {
             type='button'
             class={css.crumbBtn}
             data-open-home=''
-            onclick={browser.showHome}
+            onclick={topbarBrowser.showHome}
           >
             Wiki
           </button>
@@ -65,7 +63,7 @@ export function Topbar() {
             class={css.modeTab}
             data-set-view='read'
             aria-pressed='true'
-            onclick={browser.selectView}
+            onclick={topbarBrowser.selectView}
           >
             Read
           </button>
@@ -74,7 +72,7 @@ export function Topbar() {
             class={css.modeTab}
             data-set-view='edit'
             aria-pressed='false'
-            onclick={browser.selectView}
+            onclick={topbarBrowser.selectView}
           >
             Edit
           </button>
@@ -83,7 +81,7 @@ export function Topbar() {
             class={css.modeTab}
             data-set-view='diff'
             aria-pressed='false'
-            onclick={browser.selectView}
+            onclick={topbarBrowser.selectView}
           >
             History
           </button>
@@ -92,7 +90,7 @@ export function Topbar() {
             class={css.modeTab}
             data-set-view='graph'
             aria-pressed='false'
-            onclick={browser.selectView}
+            onclick={topbarBrowser.selectView}
           >
             Graph
           </button>
@@ -100,7 +98,7 @@ export function Topbar() {
 
         <button
           type='button'
-          class={parentCss.iconBtn}
+          class={css.iconBtn}
           id='wk-copy-link-btn'
           title='Copy link'
           aria-label='Copy link to page'
@@ -112,7 +110,7 @@ export function Topbar() {
 
         <button
           type='button'
-          class={parentCss.iconBtn}
+          class={css.iconBtn}
           id='wk-pin-btn'
           aria-pressed='false'
           title='Pin page'
@@ -125,7 +123,7 @@ export function Topbar() {
 
         <button
           type='button'
-          class={parentCss.iconBtn}
+          class={css.iconBtn}
           id='wk-font-toggle-btn'
           title='Toggle serif / sans reading font'
           aria-label='Toggle reading typeface'
@@ -137,7 +135,7 @@ export function Topbar() {
 
         <button
           type='button'
-          class={parentCss.iconBtn}
+          class={css.iconBtn}
           id='wk-export-md-btn'
           title='Download Markdown'
           aria-label='Download Markdown'
@@ -149,8 +147,8 @@ export function Topbar() {
 
         <button
           type='button'
-          class={`${parentCss.iconBtn} ${parentCss.mobileAsideBtn}`}
-          onclick={windowBrowser.toggleWindowAside}
+          class={`${css.iconBtn} ${css.mobileAsideBtn}`}
+          onclick={topbarBrowser.toggleAside}
           aria-label='Toggle page details'
         >
           <Icon name='list' size={16} />
@@ -158,7 +156,7 @@ export function Topbar() {
 
         <button
           type='button'
-          class={parentCss.primaryBtn}
+          class={css.primaryBtn}
           id='wk-top-new-btn'
           data-open-new-page=''
           onclick={topbarBrowser.showNewPageModal}

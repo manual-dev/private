@@ -1,5 +1,3 @@
-import * as browser from '../browser.ts'
-import * as parentCss from '../style.css'
 import * as liveDuoBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -15,8 +13,8 @@ export function LiveDuo() {
         </div>
         <div class={css.lcBody}>
           <div class={css.lcTop}>
-            <span class={`${parentCss.statusPill} ${parentCss.live}`}>
-              <i class={parentCss.liveDot} aria-hidden='true' />
+            <span class={`${css.statusPill} ${css.live}`}>
+              <i class={css.liveDot} aria-hidden='true' />
               WATCH PARTY
             </span>
             <span class={css.lcMeta}>18 here</span>
@@ -34,7 +32,7 @@ export function LiveDuo() {
               type='button'
               class={css.btnGhost}
               data-home-play='0'
-              onclick={browser.playTrack}
+              onclick={liveDuoBrowser.playTrack}
             >
               ▶ Listen
             </button>
@@ -51,7 +49,7 @@ export function LiveDuo() {
         </div>
         <div class={css.lcBody}>
           <div class={css.lcTop}>
-            <span class={`${parentCss.statusPill} ${parentCss.accent}`}>
+            <span class={`${css.statusPill} ${css.accent}`}>
               NEXT EVENT
             </span>
             <span class={css.lcMeta} id='home-event-eta'>

@@ -1,14 +1,13 @@
 import { Icon } from '#ui'
-import * as browser from '../browser.ts'
-import * as overlaysBrowser from './browser.ts'
 import {
   CATEGORY_META,
   CITIES,
   CONDITION_META,
   MODE_META
 } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as overlaysBrowser from './browser.ts'
 import * as css from './style.css'
+
 const SPRITE_ICONS = [
   'storefront',
   'shopping-bag',
@@ -62,7 +61,7 @@ export function Overlays() {
             <h2>Bag</h2>
             <button
               type='button'
-              class={`${parentCss.iconBtn} ${parentCss.sm}`}
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-modal='mk-bag-drawer'
               aria-label='Close bag'
               onclick={overlaysBrowser.closeModal}
@@ -73,7 +72,7 @@ export function Overlays() {
           <div
             class={css.drawerBody}
             id='mk-bag-body'
-            onclick={browser.handleClick}
+            onclick={overlaysBrowser.handleClick}
             onchange={overlaysBrowser.handleChange}
           />
         </aside>
@@ -97,7 +96,7 @@ export function Overlays() {
             <h2 id='mk-post-title'>Post a listing</h2>
             <button
               type='button'
-              class={`${parentCss.iconBtn} ${parentCss.sm}`}
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-modal='mk-post-modal'
               aria-label='Close'
               onclick={overlaysBrowser.closeModal}
@@ -126,8 +125,9 @@ export function Overlays() {
                 ).map((m) => (
                   <button
                     type='button'
-                    class={`${css.modeOpt}${m === 'sale' ? ` ${parentCss.active}` : ''}`}
+                    class={css.modeOpt}
                     data-f-mode={m}
+                    data-active={m === 'sale' ? 'true' : 'false'}
                     onclick={overlaysBrowser.selectFormMode}
                   >
                     {MODE_META[m].short}
@@ -235,7 +235,7 @@ export function Overlays() {
               />
             </label>
 
-            <label class={parentCss.toggleRow}>
+            <label class={css.toggleRow}>
               <input type='checkbox' id='mk-f-obo' />
               <span>Open to reasonable offers (OBO)</span>
             </label>
@@ -243,7 +243,7 @@ export function Overlays() {
           <footer class={css.modalFoot}>
             <button
               type='button'
-              class={parentCss.ghostBtn}
+              class={css.ghostBtn}
               data-close-modal='mk-post-modal'
               onclick={overlaysBrowser.closeModal}
             >
@@ -251,7 +251,7 @@ export function Overlays() {
             </button>
             <button
               type='submit'
-              class={parentCss.primaryBtn}
+              class={css.primaryBtn}
               id='mk-f-submit'
             >
               Publish listing
@@ -278,7 +278,7 @@ export function Overlays() {
             <h2 id='mk-offer-title'>Make an offer</h2>
             <button
               type='button'
-              class={`${parentCss.iconBtn} ${parentCss.sm}`}
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-modal='mk-offer-modal'
               aria-label='Close'
               onclick={overlaysBrowser.closeModal}
@@ -311,13 +311,13 @@ export function Overlays() {
           <footer class={css.modalFoot}>
             <button
               type='button'
-              class={parentCss.ghostBtn}
+              class={css.ghostBtn}
               data-close-modal='mk-offer-modal'
               onclick={overlaysBrowser.closeModal}
             >
               Cancel
             </button>
-            <button type='submit' class={parentCss.primaryBtn}>
+            <button type='submit' class={css.primaryBtn}>
               Send
             </button>
           </footer>
@@ -340,7 +340,7 @@ export function Overlays() {
             <h2 id='mk-compare-heading'>Compare listings</h2>
             <button
               type='button'
-              class={`${parentCss.iconBtn} ${parentCss.sm}`}
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-modal='mk-compare-modal'
               aria-label='Close'
               onclick={overlaysBrowser.closeModal}
@@ -351,12 +351,12 @@ export function Overlays() {
           <div
             class={css.modalBody}
             id='mk-compare-body'
-            onclick={browser.handleClick}
+            onclick={overlaysBrowser.handleClick}
           />
           <footer class={css.modalFoot}>
             <button
               type='button'
-              class={parentCss.ghostBtn}
+              class={css.ghostBtn}
               id='mk-clear-compare-btn'
               onclick={overlaysBrowser.clearCompare}
             >
@@ -364,7 +364,7 @@ export function Overlays() {
             </button>
             <button
               type='button'
-              class={parentCss.primaryBtn}
+              class={css.primaryBtn}
               data-close-modal='mk-compare-modal'
               onclick={overlaysBrowser.closeModal}
             >
@@ -409,7 +409,7 @@ export function Overlays() {
           <div
             class={css.palList}
             id='mk-pal-list'
-            onclick={browser.handleClick}
+            onclick={overlaysBrowser.handleClick}
           />
         </div>
       </div>

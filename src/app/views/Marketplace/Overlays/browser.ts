@@ -1,6 +1,7 @@
 import {
   activeMarket,
   el,
+  handleClick as parentHandleClick,
   mergeListings,
   renderAll,
   renderBagDrawer,
@@ -18,6 +19,10 @@ import type {
   ListingMode
 } from '../data.ts'
 import * as overlaysCss from './style.css'
+
+export function handleClick(ev: Event): void {
+  parentHandleClick(ev)
+}
 
 export function clearCompare(): void {
   if (!activeMarket) return

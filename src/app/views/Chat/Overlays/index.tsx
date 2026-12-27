@@ -1,7 +1,7 @@
 import { Icon } from '#ui'
 import { EMOJI_CATS, QUICK_EMOJIS } from '../data.ts'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
+
 export function Overlays() {
   return (
     <>
@@ -40,7 +40,7 @@ export function Overlays() {
             <h3 id='ch-nc-title'>Create channel</h3>
             <button
               type='button'
-              class={`${parentCss.iconBtn} ${parentCss.sm}`}
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-modal='ch-new-channel-modal'
               aria-label='Close dialog'
             >
@@ -68,12 +68,12 @@ export function Overlays() {
             <div class={css.modalActions}>
               <button
                 type='button'
-                class={parentCss.ghostBtn}
+                class={css.ghostBtn}
                 data-close-modal='ch-new-channel-modal'
               >
                 Cancel
               </button>
-              <button type='submit' class={parentCss.primaryBtn}>
+              <button type='submit' class={css.primaryBtn}>
                 Create channel
               </button>
             </div>
@@ -92,7 +92,7 @@ export function Overlays() {
             <h3 id='ch-pm-title'>New team poll</h3>
             <button
               type='button'
-              class={`${parentCss.iconBtn} ${parentCss.sm}`}
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-modal='ch-poll-modal'
               aria-label='Close dialog'
             >
@@ -121,12 +121,12 @@ export function Overlays() {
             <div class={css.modalActions}>
               <button
                 type='button'
-                class={parentCss.ghostBtn}
+                class={css.ghostBtn}
                 data-close-modal='ch-poll-modal'
               >
                 Cancel
               </button>
-              <button type='submit' class={parentCss.primaryBtn}>
+              <button type='submit' class={css.primaryBtn}>
                 Post poll
               </button>
             </div>

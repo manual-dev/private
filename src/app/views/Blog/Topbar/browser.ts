@@ -83,3 +83,7 @@ export function searchPosts(ev: Event): void {
     renderIndex(rt)
   }
 }
+
+export function toggleAside(): void {
+  document.dispatchEvent(new CustomEvent('window:toggle-aside'))
+}

@@ -1,4 +1,8 @@
 import { showShellToast } from '../../Shell/browser.ts'
+import {
+  handleSavedList as parentHandleSavedList,
+  openMemberCard as parentOpenMemberCard
+} from '../browser.ts'
 import * as css from './style.css'
 
 const DONE_KEY = 'tempo_home_done_v1'
@@ -101,6 +105,18 @@ export function markCatchupDone(event: Event): void {
   saveArray(DONE_KEY, doneIds)
   syncCatchupUI()
   showShellToast('Marked done')
+}
+
+export function closeDrawers(): void {
+  document.dispatchEvent(new CustomEvent('window:close-drawers'))
+}
+
+export function handleSavedList(event: Event): void {
+  parentHandleSavedList(event)
+}
+
+export function openMemberCard(event: Event): void {
+  parentOpenMemberCard(event)
 }
 
 doneIds = loadArray(DONE_KEY, [])

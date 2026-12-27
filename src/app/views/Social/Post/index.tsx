@@ -6,8 +6,8 @@ import {
   MemberAvatar,
   renderRichText
 } from '../shared.tsx'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
+
 function PostMedia({
   post,
   authorName
@@ -33,7 +33,7 @@ function PostMedia({
         <div class={css.photoFrame}>
           <button
             type='button'
-            class={parentCss.photoBtn}
+            class={css.photoBtn}
             data-lightbox-open=''
             data-post-id={post.id}
             data-photo-index={String(index)}
@@ -143,7 +143,7 @@ function PostPoll({ post }: { post: SocialPost }) {
   )
 
   return (
-    <div class={parentCss.poll} data-poll={post.id} data-has-vote='false'>
+    <div class={css.poll} data-poll={post.id} data-has-vote='false'>
       <div class={css.pollHead}>
         <span class={css.pollQ}>{post.poll.question}</span>
         <span class={css.pollMeta}>
@@ -161,14 +161,14 @@ function PostPoll({ post }: { post: SocialPost }) {
           return (
             <button
               type='button'
-              class={parentCss.pollOpt}
+              class={css.pollOpt}
               data-poll-opt={option.id}
               data-base-votes={String(option.votes)}
               style={`--poll-pct:${pct}%`}
             >
-              <span class={parentCss.pollFill} aria-hidden='true' />
+              <span class={css.pollFill} aria-hidden='true' />
               <span class={css.pollLabel}>{option.label}</span>
-              <span class={parentCss.pollPct} data-poll-pct=''>
+              <span class={css.pollPct} data-poll-pct=''>
                 {pct}%
               </span>
             </button>
@@ -201,7 +201,7 @@ function PostQuote({ post }: { post: SocialPost }) {
           <strong class={css.quoteName}>{quotedAuthor.name}</strong>
           <span class={css.quoteHandle}>{quotedAuthor.handle}</span>
         </button>
-        <span class={parentCss.dot}>·</span>
+        <span class={css.dot}>·</span>
         <span class={css.quoteTime}>{post.quote.time}</span>
       </div>
       <p class={css.quoteText}>{renderRichText(post.quote.text)}</p>
@@ -247,7 +247,7 @@ function PostActions({
     <footer class={css.actions}>
       <button
         type='button'
-        class={parentCss.act}
+        class={css.act}
         data-action='reply-toggle'
         aria-expanded='false'
         aria-label={`Replies (${post.replies.length})`}
@@ -261,8 +261,8 @@ function PostActions({
           type='button'
           class={
             post.defaultReposted
-              ? `${parentCss.act} ${parentCss.reposted}`
-              : parentCss.act
+              ? `${css.act} ${css.reposted}`
+              : css.act
           }
           data-action='repost-menu'
           aria-expanded='false'
@@ -308,7 +308,7 @@ function PostActions({
       <button
         type='button'
         class={
-          post.defaultLiked ? `${parentCss.act} ${parentCss.liked}` : parentCss.act
+          post.defaultLiked ? `${css.act} ${css.liked}` : css.act
         }
         data-action='like'
         aria-pressed={post.defaultLiked ? 'true' : 'false'}
@@ -321,7 +321,7 @@ function PostActions({
       <button
         type='button'
         class={
-          post.defaultSaved ? `${parentCss.act} ${parentCss.saved}` : parentCss.act
+          post.defaultSaved ? `${css.act} ${css.saved}` : css.act
         }
         data-action='save'
         aria-pressed={post.defaultSaved ? 'true' : 'false'}
@@ -332,7 +332,7 @@ function PostActions({
 
       <button
         type='button'
-        class={`${parentCss.act} ${css.actShare}`}
+        class={`${css.act} ${css.actShare}`}
         data-action='share'
         aria-label='Copy link to post'
       >
@@ -373,7 +373,8 @@ export function PostEntry({
 
   return (
     <article
-      class={parentCss.post}
+      class={css.post}
+      data-soc-post=''
       data-post-id={post.id}
       data-author-id={post.authorId}
       data-tags={tags.join(',')}
@@ -401,7 +402,7 @@ export function PostEntry({
       ) : null}
 
       <div class={css.postRow}>
-        <div class={parentCss.spine}>
+        <div class={css.spine}>
           <button
             type='button'
             class={css.authorAv}
@@ -411,7 +412,7 @@ export function PostEntry({
             <MemberAvatar member={author} size='md' showOnline />
           </button>
           {hasThread ? (
-            <span class={parentCss.spineLine} aria-hidden='true' />
+            <span class={css.spineLine} aria-hidden='true' />
           ) : null}
         </div>
 
@@ -424,9 +425,9 @@ export function PostEntry({
             >
               {author.name}
             </button>
-            <span class={parentCss.handle}>{author.handle}</span>
-            <span class={parentCss.dot}>·</span>
-            <span class={parentCss.time}>{post.time}</span>
+            <span class={css.handle}>{author.handle}</span>
+            <span class={css.dot}>·</span>
+            <span class={css.time}>{post.time}</span>
           </header>
 
           <p class={css.postText}>{renderRichText(post.text)}</p>
@@ -453,7 +454,7 @@ export function PostEntry({
                 class={`${css.postRow} ${css.threadPart}`}
                 data-thread-note={note.id}
               >
-                <div class={parentCss.spine}>
+                <div class={css.spine}>
                   <button
                     type='button'
                     class={css.authorAv}
@@ -463,7 +464,7 @@ export function PostEntry({
                     <MemberAvatar member={author} size='sm' />
                   </button>
                   {!isLast ? (
-                    <span class={parentCss.spineLine} aria-hidden='true' />
+                    <span class={css.spineLine} aria-hidden='true' />
                   ) : null}
                 </div>
                 <div class={css.postMain}>
@@ -479,8 +480,8 @@ export function PostEntry({
                       {String(idx + 2)}/
                       {String(post.threadNotes!.length + 1)}
                     </span>
-                    <span class={parentCss.dot}>·</span>
-                    <span class={parentCss.time}>{note.time}</span>
+                    <span class={css.dot}>·</span>
+                    <span class={css.time}>{note.time}</span>
                   </header>
                   <p class={css.postText}>
                     {renderRichText(note.text)}
@@ -504,8 +505,8 @@ export function PostEntry({
             }
 
             return (
-              <div class={parentCss.reply} data-reply-id={reply.id}>
-                <div class={parentCss.replySpine}>
+              <div class={css.reply} data-reply-id={reply.id}>
+                <div class={css.replySpine}>
                   <button
                     type='button'
                     class={css.authorAv}
@@ -514,7 +515,7 @@ export function PostEntry({
                   >
                     <MemberAvatar member={replyAuthor} size='sm' />
                   </button>
-                  <span class={parentCss.spineLine} aria-hidden='true' />
+                  <span class={css.spineLine} aria-hidden='true' />
                 </div>
                 <div class={css.replyBody}>
                   <div class={css.replyHead}>
@@ -525,11 +526,11 @@ export function PostEntry({
                     >
                       {replyAuthor.name}
                     </button>
-                    <span class={parentCss.handle}>
+                    <span class={css.handle}>
                       {replyAuthor.handle}
                     </span>
-                    <span class={parentCss.dot}>·</span>
-                    <span class={parentCss.time}>{reply.time}</span>
+                    <span class={css.dot}>·</span>
+                    <span class={css.time}>{reply.time}</span>
                   </div>
                   <p class={css.replyText}>
                     {renderRichText(reply.text)}
@@ -549,7 +550,7 @@ export function PostEntry({
             aria-label={`Reply to ${author.name}`}
             maxlength={240}
           />
-          <button type='submit' class={parentCss.replySubmit}>
+          <button type='submit' class={css.replySubmit}>
             Reply
           </button>
         </form>
@@ -570,7 +571,7 @@ export function MediaGridTile({
   return (
     <button
       type='button'
-      class={parentCss.gridTile}
+      class={css.gridTile}
       data-lightbox-open=''
       data-post-id={post.id}
       data-photo-index='0'
@@ -582,7 +583,7 @@ export function MediaGridTile({
       aria-label={`${authorName}: ${photo.caption}`}
     >
       <img src={photo.src} alt={photo.alt} loading='lazy' />
-      <span class={parentCss.gridOverlay}>
+      <span class={css.gridOverlay}>
         <strong>{authorName}</strong>
         {photo.meta ? <span>{photo.meta}</span> : null}
       </span>

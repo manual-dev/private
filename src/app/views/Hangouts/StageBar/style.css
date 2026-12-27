@@ -110,3 +110,77 @@
     font-weight: 620;
   }
 }
+
+.stageBar {
+  height: var(--bar-h);
+  flex-shrink: 0;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line-hair);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--panel-bg);
+}
+
+:global(#hangouts[data-lights='dim']) .stageBar {
+  position: relative;
+  z-index: 43;
+}
+
+.iconBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-inner);
+  color: var(--ink-3);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background 140ms ease, color 140ms ease;
+
+  &:hover {
+    background: var(--row-tint);
+    color: var(--ink);
+  }
+
+  &[aria-pressed='true'], &[aria-expanded='true'] {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  &.mobileRoomsBtn,
+  &.mobileChatBtn {
+    display: none;
+  }
+}
+
+.ghostBtn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 560;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+
+  &:hover {
+    background: var(--row-tint);
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+}
+
+.adminCta {
+  display: none;
+}
+
+:global(#hangouts[data-admin='true']) .adminCta {
+  display: inline-flex;
+}

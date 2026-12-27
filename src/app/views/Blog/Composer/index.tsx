@@ -1,9 +1,8 @@
 import { Icon } from '#ui'
-import * as browser from '../browser.ts'
-import * as composerBrowser from './browser.ts'
 import { COVER_PRESETS, INITIAL_SERIES } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as composerBrowser from './browser.ts'
 import * as css from './style.css'
+
 export function Composer() {
   return (
     <>
@@ -45,7 +44,7 @@ export function Composer() {
             </div>
             <button
               type='button'
-              class={`${parentCss.iconBtn} ${parentCss.sm}`}
+              class={`${css.iconBtn} ${css.sm}`}
               aria-label='Close composer'
               onclick={composerBrowser.hideComposer}
             >
@@ -156,7 +155,7 @@ export function Composer() {
               <div
                 id='blog-composer-preview'
                 class={css.previewPane}
-                onclick={browser.handleClick}
+                onclick={composerBrowser.handleClick}
                 hidden
               />
             </div>
@@ -168,12 +167,12 @@ export function Composer() {
               <div class={css.modalActions}>
                 <button
                   type='button'
-                  class={parentCss.ghostBtn}
+                  class={css.ghostBtn}
                   onclick={composerBrowser.hideComposer}
                 >
                   Cancel
                 </button>
-                <button type='submit' class={parentCss.primaryBtn}>
+                <button type='submit' class={css.primaryBtn}>
                   Publish post
                 </button>
               </div>

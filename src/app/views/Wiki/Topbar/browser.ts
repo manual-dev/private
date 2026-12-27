@@ -1,4 +1,3 @@
-import { slugify } from '../data.ts'
 import {
   activeWiki,
   downloadFile,
@@ -6,8 +5,27 @@ import {
   openNewPageModal,
   renderTopbar,
   saveState,
+  selectView as selectWikiView,
+  showHome as showWikiHome,
   showToast
 } from '../browser.ts'
+import { slugify } from '../data.ts'
+
+export function toggleSidebar(): void {
+  window.dispatchEvent(new CustomEvent('window:toggle-sidebar'))
+}
+
+export function toggleAside(): void {
+  window.dispatchEvent(new CustomEvent('window:toggle-aside'))
+}
+
+export function showHome(): void {
+  showWikiHome()
+}
+
+export function selectView(ev: Event): void {
+  selectWikiView(ev)
+}
 
 export function showNewPageModal(): void {
   if (activeWiki) {

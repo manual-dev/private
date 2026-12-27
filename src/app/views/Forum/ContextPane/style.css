@@ -182,3 +182,115 @@
     color: var(--ink-2);
   }
 }
+
+.contextPane {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--ctx-w);
+  z-index: 14;
+  background: var(--pane-tint);
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  user-select: none;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 260ms var(--ease),
+    opacity 200ms var(--ease);
+
+  @media (min-width: 1241px) {
+    :global(#forum[data-zen='true']) &, :global(#forum[data-context-open='false']) & {
+      transform: translate3d(100%, 0, 0);
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  @media (max-width: 1240px) {
+    &[data-open='true'] {
+      transform: translate3d(0, 0, 0);
+    }
+
+    .drawerClose {
+      display: grid;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.drawerClose {
+  display: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-inner);
+  color: var(--ink-2);
+  place-items: center;
+
+  &:hover {
+    background: var(--row-tint);
+    color: var(--ink);
+  }
+}
+
+.ctxBody {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.outlineBtn {
+  padding: 4px 6px;
+  border-radius: 5px;
+  text-align: left;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  transition: background 140ms ease, color 140ms ease;
+
+  &:hover {
+    background: var(--row-tint);
+    color: var(--ink);
+  }
+
+  &.solved {
+    color: var(--solved);
+    font-weight: 560;
+  }
+}
+
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  background: var(--chip);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  flex-shrink: 0;
+
+  &.sm {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+:global([data-theme='dark']) .illus {
+  filter: brightness(0.9) saturate(0.82);
+}
+
+:global([data-preset='oled']) .illus {
+  filter: brightness(0.88) grayscale(0.35);
+}

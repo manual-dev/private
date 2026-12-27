@@ -1,9 +1,8 @@
-import { buildQrSvg, dateFromLocalInput, passCodeFor, resolveTz } from '../data.ts'
-import type { EventFormat, TempoEvent } from '../data.ts'
 import {
   downloadText,
   el,
   getEvents,
+  handleClick as handleEventsClick,
   mergeEvents,
   renderAll,
   renderPalette,
@@ -12,6 +11,13 @@ import {
   syncNeFormat,
   syncRoomControls
 } from '../browser.ts'
+import { buildQrSvg, dateFromLocalInput, passCodeFor, resolveTz } from '../data.ts'
+
+import type { EventFormat, TempoEvent } from '../data.ts'
+
+export function handleClick(ev: Event): void {
+  handleEventsClick(ev)
+}
 
 export function closeModal(ev: Event): void {
   const cur = getEvents()
@@ -49,8 +55,8 @@ export function downloadPass(): void {
   }
   const code = passCodeFor(cur.state.passEventId)
   const svg = buildQrSvg(code, `Pass ${code}`)
-    .replace(/var\(--qr-bg, #faf6f0\)/g, '#faf6f0')
-    .replace(/var\(--qr-fg, #18120c\)/g, '#18120c')
+    .replaceAll('var(--qr-bg, #faf6f0)', '#faf6f0')
+    .replaceAll('var(--qr-fg, #18120c)', '#18120c')
   downloadText(`${code}.svg`, svg, 'image/svg+xml')
   showToast(cur.root, cur.state, 'Downloaded pass SVG')
 }

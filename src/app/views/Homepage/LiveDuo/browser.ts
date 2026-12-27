@@ -1,3 +1,4 @@
+import { playPlayer } from '../../Player/browser.ts'
 import { showShellToast } from '../../Shell/browser.ts'
 
 const RSVP_KEY = 'tempo_home_rsvp_v1'
@@ -26,6 +27,13 @@ export function toggleRsvp(): void {
   showShellToast(
     rsvped ? 'RSVP saved — Winter Tape Loops' : 'RSVP cleared'
   )
+}
+
+export function playTrack(event: Event): void {
+  const btn = event.currentTarget as HTMLElement
+
+  playPlayer({ track: Number(btn.dataset.homePlay) || 0 })
+  showShellToast('Playing in dock')
 }
 
 try {

@@ -1,15 +1,16 @@
 import { Icon } from '#ui'
-import * as browser from '../browser.ts'
 import {
   FOLDERS,
   SEED_PAGES,
   extractExcerpt,
   formatShortDate
 } from '../data.ts'
-import type { WikiPage } from '../data.ts'
 import { STATUS_LABELS } from '../shared.tsx'
-import * as parentCss from '../style.css'
+import * as homeBrowser from './browser.ts'
 import * as css from './style.css'
+
+import type { WikiPage } from '../data.ts'
+
 interface HomeProps {
   health: {
     total: number
@@ -24,7 +25,7 @@ interface HomeProps {
 
 export function Home({ health, pinnedPages, stalePages }: HomeProps) {
   return (
-    <div class={parentCss.stage} id='wk-view-home'>
+    <div class={css.stage} id='wk-view-home'>
       <div class={css.homeInner}>
         <header class={css.homeHead}>
           <h1>Handbook &amp; Wiki</h1>
@@ -35,7 +36,7 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
           <div
             class={css.healthStrip}
             id='wk-health-strip'
-            onclick={browser.handleClick}
+            onclick={homeBrowser.handleClick}
           >
             <span>
               <strong>{health.total}</strong> docs
@@ -47,7 +48,7 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
             <span aria-hidden='true'>·</span>
             <button
               type='button'
-              class={`${css.healthBtn} ${parentCss.stale}`}
+              class={`${css.healthBtn} ${css.stale}`}
               data-filter-status='stale'
             >
               <strong>{health.stale}</strong> needs review
@@ -55,7 +56,7 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
             <span aria-hidden='true'>·</span>
             <button
               type='button'
-              class={`${css.healthBtn} ${parentCss.draft}`}
+              class={`${css.healthBtn} ${css.draft}`}
               data-filter-status='draft'
             >
               <strong>{health.draft}</strong> draft
@@ -74,7 +75,7 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
         <div
           id='wk-home-content'
           class={css.homeContent}
-          onclick={browser.handleClick}
+          onclick={homeBrowser.handleClick}
         >
           {stalePages.length > 0 ? (
             <section
@@ -158,7 +159,7 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
                           >
                             <span>{p.title}</span>
                             <small
-                              class={`${parentCss.statusTxt} ${parentCss[p.status] ?? parentCss.isVerified}`}
+                              class={`${css.statusTxt} ${css[p.status] ?? css.isVerified}`}
                             >
                               {p.status === 'verified'
                                 ? formatShortDate(p.updatedAt)

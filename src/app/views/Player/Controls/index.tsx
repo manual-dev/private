@@ -1,7 +1,5 @@
 import { Icon } from '#ui'
-import * as browser from '../browser.ts'
-import * as parentCss from '../style.css'
-import * as controlsBrowser from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export function Controls() {
@@ -10,7 +8,7 @@ export function Controls() {
       <div class={css.transport}>
         <button
           type='button'
-          class={parentCss.iconBtn}
+          class={css.iconBtn}
           aria-label='Previous track'
           onclick={browser.prevTrack}
         >
@@ -31,19 +29,19 @@ export function Controls() {
             name='play'
             weight='fill'
             size={14}
-            class={parentCss.icPlay}
+            class={css.icPlay}
           />
           <Icon
             name='pause'
             weight='fill'
             size={14}
-            class={parentCss.icPause}
+            class={css.icPause}
           />
         </button>
 
         <button
           type='button'
-          class={parentCss.iconBtn}
+          class={css.iconBtn}
           aria-label='Next track'
           onclick={browser.nextTrack}
         >
@@ -58,12 +56,12 @@ export function Controls() {
       <div class={css.seek}>
         <span id='player-cur'>0:00</span>
         <div
-          class={parentCss.range}
+          class={css.range}
           onpointermove={browser.previewSeek}
-          onpointerleave={controlsBrowser.hideSeekPreview}
+          onpointerleave={browser.hideSeekPreview}
         >
           <span
-            class={parentCss.fill}
+            class={css.fill}
             id='player-seek-fill'
             aria-hidden='true'
           />

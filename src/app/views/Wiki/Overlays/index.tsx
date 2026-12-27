@@ -1,10 +1,10 @@
 import { Icon } from '#ui'
-import * as browser from '../browser.ts'
-import * as overlaysBrowser from './browser.ts'
 import { FOLDERS, PAGE_TEMPLATES } from '../data.ts'
-import type { WikiTemplateId } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as overlaysBrowser from './browser.ts'
 import * as css from './style.css'
+
+import type { WikiTemplateId } from '../data.ts'
+
 export function Overlays() {
   return (
     <>
@@ -26,7 +26,7 @@ export function Overlays() {
             <h2 id='wk-new-heading'>New wiki page</h2>
             <button
               type='button'
-              class={`${parentCss.iconBtn} ${parentCss.sm}`}
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-new=''
               aria-label='Close dialog'
               onclick={overlaysBrowser.hideNewPageModal}
@@ -77,13 +77,13 @@ export function Overlays() {
           <footer class={css.modalFoot}>
             <button
               type='button'
-              class={parentCss.ghostBtn}
+              class={css.ghostBtn}
               data-close-new=''
               onclick={overlaysBrowser.hideNewPageModal}
             >
               Cancel
             </button>
-            <button type='submit' class={parentCss.primaryBtn}>
+            <button type='submit' class={css.primaryBtn}>
               Create &amp; edit
             </button>
           </footer>
@@ -108,7 +108,7 @@ export function Overlays() {
             <h2 id='wk-commit-heading'>Save revision</h2>
             <button
               type='button'
-              class={`${parentCss.iconBtn} ${parentCss.sm}`}
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-commit=''
               aria-label='Close dialog'
               onclick={overlaysBrowser.hideCommitModal}
@@ -130,13 +130,13 @@ export function Overlays() {
           <footer class={css.modalFoot}>
             <button
               type='button'
-              class={parentCss.ghostBtn}
+              class={css.ghostBtn}
               data-close-commit=''
               onclick={overlaysBrowser.hideCommitModal}
             >
               Cancel
             </button>
-            <button type='submit' class={parentCss.primaryBtn}>
+            <button type='submit' class={css.primaryBtn}>
               Save snapshot
             </button>
           </footer>
@@ -170,7 +170,7 @@ export function Overlays() {
           <div
             class={css.palList}
             id='wk-pal-list'
-            onclick={browser.handleClick}
+            onclick={overlaysBrowser.handleClick}
           />
         </div>
       </div>

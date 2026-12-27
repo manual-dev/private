@@ -5,6 +5,7 @@ import {
   closeComposer,
   formatToday,
   getBlogRt,
+  handleClick as parentHandleClick,
   openPost,
   parseDraftBlocks,
   saveState,
@@ -17,6 +18,10 @@ import type { BlogCategory, BlogPost } from '../data.ts'
 
 export function hideComposer(): void {
   closeComposer()
+}
+
+export function handleClick(ev: Event): void {
+  parentHandleClick(ev)
 }
 
 export function dismissComposer(ev: Event): void {

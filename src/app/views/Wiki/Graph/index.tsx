@@ -1,16 +1,15 @@
-import * as browser from '../browser.ts'
 import * as graphBrowser from './browser.ts'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
+
 export function Graph() {
   return (
     <div
-      class={`${parentCss.stage} ${parentCss.stageGraph}`}
+      class={`${css.stage} ${css.stageGraph}`}
       id='wk-view-graph'
       hidden
     >
       <div class={css.graphBar}>
-        <div class={parentCss.seg} role='group' aria-label='Graph scope'>
+        <div class={css.seg} role='group' aria-label='Graph scope'>
           <button
             type='button'
             data-graph-scope='global'
@@ -30,14 +29,14 @@ export function Graph() {
         </div>
 
         <span class={css.graphStat} id='wk-graph-stat' />
-        <span class={parentCss.grow} />
+        <span class={css.grow} />
         <div class={css.graphLegend}>
           <span>
             <i class={css.isVerified} />
             Verified
           </span>
           <span>
-            <i class={parentCss.stale} />
+            <i class={css.stale} />
             Needs review
           </span>
           <span>

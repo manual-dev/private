@@ -1,9 +1,28 @@
 import {
   activeWiki,
   exportVaultJson,
+  handleClick as handleWikiClick,
   openPalette,
-  renderSidebar
+  renderSidebar,
+  selectView as selectWikiView,
+  showHome as showWikiHome
 } from '../browser.ts'
+
+export function closeDrawers(): void {
+  window.dispatchEvent(new CustomEvent('window:close-drawers'))
+}
+
+export function showHome(): void {
+  showWikiHome()
+}
+
+export function selectView(ev: Event): void {
+  selectWikiView(ev)
+}
+
+export function handleClick(ev: Event): void {
+  handleWikiClick(ev)
+}
 
 export function showPalette(): void {
   if (activeWiki) {

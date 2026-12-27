@@ -350,3 +350,130 @@
   border-top: 1px solid var(--line-hair);
   padding-top: 8px;
 }
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  background: var(--chip);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  flex-shrink: 0;
+}
+
+.toggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+
+  input[type='checkbox'] {
+    accent-color: var(--accent);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+}
+
+.iconBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-inner);
+  color: var(--ink-3);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background 140ms ease, color 140ms ease;
+
+  &:hover {
+    background: var(--row-tint);
+    color: var(--ink);
+  }
+}
+
+.ghostBtn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 560;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+
+  &:hover {
+    background: var(--row-tint);
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+}
+
+.primaryBtn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--accent-ring);
+  background: var(--accent-soft);
+  color: color-mix(in srgb, var(--accent) 80%, var(--ink));
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 140ms var(--spring), background 140ms ease, border-color 140ms ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 56%, transparent);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.palList {
+  max-height: 300px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  button {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: var(--r-inner);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-align: left;
+    font-size: 13px;
+    color: var(--ink-2);
+
+    span:last-child {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+    }
+
+    &:hover, &[data-active='true'] {
+      background: var(--row-active);
+      color: var(--ink);
+    }
+  }
+}

@@ -336,6 +336,7 @@ export function renderSidebarState(
     .forEach((btn) => {
       const active = btn.dataset.format === state.format
       btn.classList.toggle(css.active, active)
+      btn.dataset.active = active ? 'true' : 'false'
       btn.setAttribute('aria-pressed', active ? 'true' : 'false')
     })
 
@@ -344,34 +345,32 @@ export function renderSidebarState(
     .forEach((btn) => {
       const active = btn.dataset.city === state.city
       btn.classList.toggle(css.active, active)
+      btn.dataset.active = active ? 'true' : 'false'
       btn.setAttribute('aria-pressed', active ? 'true' : 'false')
     })
 
   root
     .querySelectorAll<HTMLButtonElement>('[data-topic]')
     .forEach((btn) => {
-      btn.classList.toggle(
-        css.active,
-        btn.dataset.topic === state.topic
-      )
+      const active = btn.dataset.topic === state.topic
+      btn.classList.toggle(css.active, active)
+      btn.dataset.active = active ? 'true' : 'false'
     })
 
   root
     .querySelectorAll<HTMLButtonElement>('[data-week-start]')
     .forEach((btn) => {
-      btn.classList.toggle(
-        css.active,
-        Number(btn.dataset.weekStart) === state.prefs.weekStart
-      )
+      const active = Number(btn.dataset.weekStart) === state.prefs.weekStart
+      btn.classList.toggle(css.active, active)
+      btn.dataset.active = active ? 'true' : 'false'
     })
 
   root
     .querySelectorAll<HTMLButtonElement>('[data-hour-fmt]')
     .forEach((btn) => {
-      btn.classList.toggle(
-        css.active,
-        btn.dataset.hourFmt === state.prefs.hourFmt
-      )
+      const active = btn.dataset.hourFmt === state.prefs.hourFmt
+      btn.classList.toggle(css.active, active)
+      btn.dataset.active = active ? 'true' : 'false'
     })
 
   root
@@ -384,6 +383,7 @@ export function renderSidebarState(
           !state.savedOnly &&
           state.asideTab === 'event')
       btn.classList.toggle(css.active, active)
+      btn.dataset.active = active ? 'true' : 'false'
     })
 
   const fltFree = el<HTMLInputElement>(root, 'ev-flt-free')
@@ -826,10 +826,9 @@ function renderMap(root: HTMLElement, state: EventsState): void {
   root
     .querySelectorAll<HTMLButtonElement>('#ev-map-cities [data-city]')
     .forEach((btn) => {
-      btn.classList.toggle(
-        css.active,
-        btn.dataset.city === state.city
-      )
+      const active = btn.dataset.city === state.city
+      btn.classList.toggle(css.active, active)
+      btn.dataset.active = active ? 'true' : 'false'
     })
 
   if (list.length === 0) {
@@ -869,6 +868,7 @@ export function renderInspector(
     .forEach((tab) => {
       const active = tab.dataset.asideTab === state.asideTab
       tab.classList.toggle(css.active, active)
+      tab.dataset.active = active ? 'true' : 'false'
       tab.setAttribute('aria-selected', active ? 'true' : 'false')
     })
   eventPanel.hidden = state.asideTab !== 'event'
@@ -1182,6 +1182,7 @@ export function renderAll(
     .forEach((tab) => {
       const active = tab.dataset.view === state.view
       tab.classList.toggle(css.active, active)
+      tab.dataset.active = active ? 'true' : 'false'
       tab.setAttribute('aria-selected', active ? 'true' : 'false')
     })
 
@@ -1284,10 +1285,9 @@ export function syncNeFormat(root: HTMLElement, state: EventsState): void {
   root
     .querySelectorAll<HTMLButtonElement>('[data-ne-format]')
     .forEach((btn) => {
-      btn.classList.toggle(
-        css.active,
-        btn.dataset.neFormat === state.neFormat
-      )
+      const active = btn.dataset.neFormat === state.neFormat
+      btn.classList.toggle(css.active, active)
+      btn.dataset.active = active ? 'true' : 'false'
     })
   const vf = el(root, 'ev-ne-virtual-fields')
   const pf = el(root, 'ev-ne-physical-fields')
@@ -1362,6 +1362,7 @@ export function syncRoomControls(
   }
   if (micBtn) {
     micBtn.classList.toggle(css.active, state.roomMic)
+    micBtn.dataset.active = state.roomMic ? 'true' : 'false'
     micBtn.setAttribute(
       'aria-pressed',
       state.roomMic ? 'true' : 'false'
@@ -1369,18 +1370,18 @@ export function syncRoomControls(
     micBtn.innerHTML = `${ic(state.roomMic ? 'microphone' : 'microphone-slash', 15)}<span>${state.roomMic ? 'Mic on' : 'Mic off'}</span>`
   }
   if (camBtn) {
-    camBtn.classList.toggle(
-      css.active,
-      state.roomCam && !state.roomAudioOnly
-    )
+    const camActive = state.roomCam && !state.roomAudioOnly
+    camBtn.classList.toggle(css.active, camActive)
+    camBtn.dataset.active = camActive ? 'true' : 'false'
     camBtn.setAttribute(
       'aria-pressed',
       state.roomCam ? 'true' : 'false'
     )
-    camBtn.innerHTML = `${ic(state.roomCam && !state.roomAudioOnly ? 'video-camera' : 'video-camera-slash', 15)}<span>${state.roomCam && !state.roomAudioOnly ? 'Cam on' : 'Cam off'}</span>`
+    camBtn.innerHTML = `${ic(camActive ? 'video-camera' : 'video-camera-slash', 15)}<span>${camActive ? 'Cam on' : 'Cam off'}</span>`
   }
   if (audBtn) {
     audBtn.classList.toggle(css.active, state.roomAudioOnly)
+    audBtn.dataset.active = state.roomAudioOnly ? 'true' : 'false'
     audBtn.setAttribute(
       'aria-pressed',
       state.roomAudioOnly ? 'true' : 'false'
@@ -1388,6 +1389,7 @@ export function syncRoomControls(
   }
   if (capBtn) {
     capBtn.classList.toggle(css.active, state.roomCaptions)
+    capBtn.dataset.active = state.roomCaptions ? 'true' : 'false'
     capBtn.setAttribute(
       'aria-pressed',
       state.roomCaptions ? 'true' : 'false'

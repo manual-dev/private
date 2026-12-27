@@ -1,10 +1,8 @@
 import { Icon } from '#ui'
-import * as windowBrowser from '../../Window/browser.ts'
-import * as browser from '../browser.ts'
-import * as topbarBrowser from './browser.ts'
 import { ONLINE_MEMBER_IDS } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
+
 export function Topbar() {
   return (
     <div class={css.topbar}>
@@ -23,14 +21,14 @@ export function Topbar() {
         data-soc-tabs=''
       >
         <span
-          class={parentCss.tabGlider}
+          class={css.tabGlider}
           data-soc-glider=''
           aria-hidden='true'
         />
         <button
           type='button'
           role='tab'
-          class={`${parentCss.tab} ${parentCss.active}`}
+          class={css.tab}
           aria-selected='true'
           data-tab='for-you'
           onclick={topbarBrowser.selectTab}
@@ -40,7 +38,7 @@ export function Topbar() {
         <button
           type='button'
           role='tab'
-          class={parentCss.tab}
+          class={css.tab}
           aria-selected='false'
           data-tab='following'
           onclick={topbarBrowser.selectTab}
@@ -50,7 +48,7 @@ export function Topbar() {
         <button
           type='button'
           role='tab'
-          class={parentCss.tab}
+          class={css.tab}
           aria-selected='false'
           data-tab='media'
           onclick={topbarBrowser.selectTab}
@@ -60,7 +58,7 @@ export function Topbar() {
         <button
           type='button'
           role='tab'
-          class={parentCss.tab}
+          class={css.tab}
           aria-selected='false'
           data-tab='saved'
           onclick={topbarBrowser.selectTab}
@@ -72,7 +70,7 @@ export function Topbar() {
       <div class={css.topbarRight}>
         <button
           type='button'
-          class={`${parentCss.iconBtn} ${css.densityBtn}`}
+          class={`${css.iconBtn} ${css.densityBtn}`}
           id='soc-density-toggle'
           title='Toggle compact density'
           aria-label='Toggle compact density'
@@ -86,7 +84,7 @@ export function Topbar() {
           type='button'
           class={css.composeBtn}
           data-open-composer=''
-          onclick={browser.openComposer}
+          onclick={topbarBrowser.openComposer}
         >
           <Icon name='pencil-simple-line' size={14} />
           <span>New post</span>
@@ -94,20 +92,20 @@ export function Topbar() {
 
         <button
           type='button'
-          class={`${parentCss.iconBtn} ${css.mobileDiscover}`}
+          class={`${css.iconBtn} ${css.mobileDiscover}`}
           aria-label='Open discover panel'
           title='Discover'
-          onclick={windowBrowser.openWindowAside}
+          onclick={topbarBrowser.openAside}
         >
           <Icon name='compass' size={17} />
         </button>
 
         <button
           type='button'
-          class={`${parentCss.iconBtn} ${css.desktopAside}`}
+          class={`${css.iconBtn} ${css.desktopAside}`}
           aria-label='Toggle inspector panel'
           title='Toggle inspector'
-          onclick={windowBrowser.toggleWindowAside}
+          onclick={topbarBrowser.toggleAside}
         >
           <Icon name='sidebar-simple' size={17} />
         </button>

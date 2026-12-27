@@ -1,4 +1,3 @@
-import { getRevisionBody } from '../data.ts'
 import {
   activeWiki,
   getActivePage,
@@ -8,6 +7,7 @@ import {
   syncView,
   todayIso
 } from '../browser.ts'
+import { getRevisionBody } from '../data.ts'
 
 export function selectDiffMode(ev: Event): void {
   const rt = activeWiki

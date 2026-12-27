@@ -2,6 +2,7 @@ import {
   activeWiki,
   el,
   getActivePage,
+  handleClick,
   insertAtSelection,
   openCommitModal,
   renderSidebar,
@@ -12,6 +13,10 @@ import {
   updateEditorPreview,
   updateSuggest
 } from '../browser.ts'
+
+export function handleSuggestClick(ev: Event): void {
+  handleClick(ev)
+}
 
 export function selectEditorPane(ev: Event): void {
   const rt = activeWiki

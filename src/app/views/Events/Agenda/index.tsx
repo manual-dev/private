@@ -1,5 +1,4 @@
 import { Icon } from '#ui'
-import * as browser from '../browser.ts'
 import {
   ACCESS_META,
   FORMAT_META,
@@ -15,9 +14,11 @@ import {
   seatsRemaining,
   tzShortLabel
 } from '../data.ts'
-import type { TempoEvent } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as agendaBrowser from './browser.ts'
 import * as css from './style.css'
+
+import type { TempoEvent } from '../data.ts'
+
 interface AgendaProps {
   featured: TempoEvent
   groupedAgenda: { key: string; items: TempoEvent[] }[]
@@ -36,7 +37,7 @@ export function Agenda({
 
   return (
     <section
-      class={parentCss.stage}
+      class={css.stage}
       id='ev-view-agenda'
       aria-label='Event agenda'
     >
@@ -45,7 +46,7 @@ export function Agenda({
           class={css.hero}
           id='ev-next-hero'
           data-select-event={featured.id}
-          onclick={browser.handleClick}
+          onclick={agendaBrowser.handleClick}
         >
           <div class={css.heroMedia}>
             <img
@@ -56,9 +57,9 @@ export function Agenda({
             />
           </div>
           <div class={css.heroCopy}>
-            <div class={parentCss.eyebrow}>
+            <div class={css.eyebrow}>
               <span
-                class={`${parentCss.fmtDot} ${parentCss[featured.format] ?? ''}`}
+                class={`${css.fmtDot} ${css[featured.format] ?? ''}`}
               />
               <span>{FORMAT_META[featured.format].label}</span>
               <span aria-hidden='true'>·</span>
@@ -92,7 +93,7 @@ export function Agenda({
             <div class={css.heroActions}>
               <button
                 type='button'
-                class={parentCss.primaryBtn}
+                class={css.primaryBtn}
                 data-quick-rsvp={featured.id}
               >
                 <Icon name='check' size={14} />
@@ -100,7 +101,7 @@ export function Agenda({
               </button>
               <button
                 type='button'
-                class={parentCss.ghostBtn}
+                class={css.ghostBtn}
                 data-select-event={featured.id}
               >
                 View details
@@ -112,7 +113,7 @@ export function Agenda({
         <div
           class={css.agendaGroups}
           id='ev-agenda-groups'
-          onclick={browser.handleClick}
+          onclick={agendaBrowser.handleClick}
         >
           {groupedAgenda.map((group) => (
             <section class={css.dayGroup}>
@@ -139,9 +140,9 @@ export function Agenda({
                         </small>
                       </div>
                       <div class={css.rowMain}>
-                        <div class={parentCss.rowEyebrow}>
+                        <div class={css.rowEyebrow}>
                           <span
-                            class={`${parentCss.fmtDot} ${parentCss[ev.format] ?? ''}`.trim()}
+                            class={`${css.fmtDot} ${css[ev.format] ?? ''}`.trim()}
                           />
                           <span>{FORMAT_META[ev.format].label}</span>
                           <span aria-hidden='true'>·</span>
@@ -199,8 +200,8 @@ export function Agenda({
           <p>Try widening your format, city, or search query.</p>
           <button
             type='button'
-            class={parentCss.ghostBtn}
-            onclick={browser.resetFilters}
+            class={css.ghostBtn}
+            onclick={agendaBrowser.resetFilters}
           >
             Reset filters
           </button>

@@ -1,6 +1,5 @@
 import { formatTimestamp } from '../data.ts'
 import type { HangoutRoom } from '../data.ts'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
 export function Details({
   initialRoom
@@ -26,7 +25,7 @@ export function Details({
           data-stage-tab='queue'
         >
           Up Next
-          <span class={parentCss.tabCount} id='hg-queue-count-badge'>
+          <span class={css.tabCount} id='hg-queue-count-badge'>
             {initialRoom.queue.length}
           </span>
         </button>
@@ -45,7 +44,7 @@ export function Details({
           data-stage-tab='moments'
         >
           Moments
-          <span class={parentCss.tabCount} id='hg-moments-count-badge'>
+          <span class={css.tabCount} id='hg-moments-count-badge'>
             {initialRoom.moments.length}
           </span>
         </button>
@@ -101,7 +100,7 @@ export function Details({
             placeholder='Short title (optional)'
             aria-label='Video title'
           />
-          <button type='submit' class={parentCss.primaryBtn}>
+          <button type='submit' class={css.primaryBtn}>
             Add to queue
           </button>
         </form>
@@ -123,7 +122,7 @@ export function Details({
             placeholder='Save a thought at the current timestamp…'
             aria-label='Moment note'
           />
-          <button type='submit' class={parentCss.primaryBtn}>
+          <button type='submit' class={css.primaryBtn}>
             Save moment
           </button>
         </form>

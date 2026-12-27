@@ -1,9 +1,8 @@
 import { Icon } from '#ui'
-import * as browser from '../browser.ts'
-import * as overlaysBrowser from './browser.ts'
 import { COMPOSER_PHOTO_PRESETS } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as overlaysBrowser from './browser.ts'
 import * as css from './style.css'
+
 export function Overlays() {
   return (
     <>
@@ -33,7 +32,7 @@ export function Overlays() {
             </strong>
             <button
               type='submit'
-              class={parentCss.postSubmit}
+              class={css.postSubmit}
               id='soc-modal-submit'
               disabled
             >
@@ -52,9 +51,9 @@ export function Overlays() {
             <div class={css.quoteDraft} id='soc-quote-draft' hidden>
               <div class={css.quoteDraftHead}>
                 <strong id='soc-qd-name' />
-                <span class={parentCss.handle} id='soc-qd-handle' />
-                <span class={parentCss.dot}>·</span>
-                <span class={parentCss.time} id='soc-qd-time' />
+                <span class={css.handle} id='soc-qd-handle' />
+                <span class={css.dot}>·</span>
+                <span class={css.time} id='soc-qd-time' />
                 <button
                   type='button'
                   class={css.qdRemove}
@@ -123,7 +122,7 @@ export function Overlays() {
                 />
                 <button
                   type='button'
-                  class={parentCss.replySubmit}
+                  class={css.replySubmit}
                   id='soc-photo-url-add'
                   onclick={overlaysBrowser.addPhotoUrl}
                 >
@@ -142,7 +141,7 @@ export function Overlays() {
                 <span>Interactive poll</span>
                 <button
                   type='button'
-                  class={parentCss.filterClear}
+                  class={css.filterClear}
                   id='soc-poll-remove'
                   onclick={overlaysBrowser.removePoll}
                 >
@@ -179,10 +178,10 @@ export function Overlays() {
           </div>
 
           <footer class={css.modalFoot}>
-            <div class={parentCss.composerTools}>
+            <div class={css.composerTools}>
               <button
                 type='button'
-                class={parentCss.iconBtn}
+                class={css.iconBtn}
                 id='soc-modal-photo-btn'
                 title='Attach photo'
                 aria-label='Attach photo'
@@ -192,7 +191,7 @@ export function Overlays() {
               </button>
               <button
                 type='button'
-                class={parentCss.iconBtn}
+                class={css.iconBtn}
                 id='soc-modal-poll-btn'
                 title='Attach poll'
                 aria-label='Attach poll'
@@ -226,7 +225,7 @@ export function Overlays() {
           <strong>Image description</strong>
           <button
             type='button'
-            class={parentCss.iconBtn}
+            class={css.iconBtn}
             id='soc-alt-pop-close'
             aria-label='Close description'
             onclick={overlaysBrowser.closeAltPopover}
@@ -253,7 +252,7 @@ export function Overlays() {
               <span class={css.lbCounter} id='soc-lb-counter' />
               <button
                 type='button'
-                class={parentCss.iconBtn}
+                class={css.iconBtn}
                 id='soc-lb-close'
                 aria-label='Close image preview'
                 onclick={overlaysBrowser.closeLightbox}

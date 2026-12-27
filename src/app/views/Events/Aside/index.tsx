@@ -1,7 +1,4 @@
 import { Icon } from '#ui'
-import * as windowBrowser from '../../Window/browser.ts'
-import * as browser from '../browser.ts'
-import * as asideBrowser from './browser.ts'
 import {
   FORMAT_META,
   MEMBERS,
@@ -11,9 +8,11 @@ import {
   formatTimeOnly,
   seatsRemaining
 } from '../data.ts'
-import type { TempoEvent } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
+
+import type { TempoEvent } from '../data.ts'
+
 export function AsideHead({ goingCount }: { goingCount: number }) {
   return (
     <div class={css.asideHead}>
@@ -25,8 +24,9 @@ export function AsideHead({ goingCount }: { goingCount: number }) {
         <button
           type='button'
           role='tab'
-          class={`${css.asideTab} ${parentCss.active}`}
+          class={`${css.asideTab} ${css.active}`}
           data-aside-tab='event'
+          data-active='true'
           aria-selected='true'
           onclick={asideBrowser.selectAsideTab}
         >
@@ -37,6 +37,7 @@ export function AsideHead({ goingCount }: { goingCount: number }) {
           role='tab'
           class={css.asideTab}
           data-aside-tab='going'
+          data-active='false'
           aria-selected='false'
           onclick={asideBrowser.selectAsideTab}
         >
@@ -48,9 +49,9 @@ export function AsideHead({ goingCount }: { goingCount: number }) {
       </div>
       <button
         type='button'
-        class={`${parentCss.iconBtn} ${parentCss.sm} ${parentCss.mobileOnly}`}
+        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
         aria-label='Close inspector'
-        onclick={windowBrowser.closeWindowDrawers}
+        onclick={asideBrowser.closeDrawers}
       >
         <Icon name='x' size={14} />
       </button>
@@ -75,7 +76,7 @@ export function Aside({
       <div
         id='ev-panel-event'
         class={css.asidePanel}
-        onclick={browser.handleClick}
+        onclick={asideBrowser.handleClick}
         onchange={asideBrowser.handleChange}
         oninput={asideBrowser.handleInput}
         onsubmit={asideBrowser.handleSubmit}
@@ -100,9 +101,9 @@ export function Aside({
         </div>
 
         <div class={css.detBody}>
-          <div class={parentCss.detEyebrow}>
+          <div class={css.detEyebrow}>
             <span
-              class={`${parentCss.fmtDot} ${parentCss[featured.format] ?? ''}`}
+              class={`${css.fmtDot} ${css[featured.format] ?? ''}`}
             />
             <span>{FORMAT_META[featured.format].label}</span>
             <span aria-hidden='true'>·</span>
@@ -146,7 +147,7 @@ export function Aside({
       <div
         id='ev-panel-going'
         class={css.asidePanel}
-        onclick={browser.handleClick}
+        onclick={asideBrowser.handleClick}
         hidden
       />
     </div>

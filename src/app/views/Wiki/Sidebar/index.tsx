@@ -1,11 +1,9 @@
 import { Icon } from '#ui'
-import * as windowBrowser from '../../Window/browser.ts'
-import * as browser from '../browser.ts'
-import * as sidebarBrowser from './browser.ts'
 import { FOLDERS, SEED_PAGES } from '../data.ts'
 import { STATUS_LABELS } from '../shared.tsx'
-import * as parentCss from '../style.css'
+import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
+
 export function SidebarHead() {
   return (
     <div class={css.sideHead}>
@@ -15,8 +13,8 @@ export function SidebarHead() {
       </span>
       <button
         type='button'
-        class={`${parentCss.iconBtn} ${parentCss.sm} ${parentCss.mobileOnly}`}
-        onclick={windowBrowser.closeWindowDrawers}
+        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
+        onclick={sidebarBrowser.closeDrawers}
         aria-label='Close wiki sidebar'
       >
         <Icon name='x' size={14} />
@@ -45,7 +43,7 @@ export function Sidebar() {
           class={`${css.navRow} ${css.active}`}
           data-open-home=''
           aria-current='page'
-          onclick={browser.showHome}
+          onclick={sidebarBrowser.showHome}
         >
           <Icon name='house' size={15} />
           <span>Overview</span>
@@ -54,7 +52,7 @@ export function Sidebar() {
           type='button'
           class={css.navRow}
           data-set-view='graph'
-          onclick={browser.selectView}
+          onclick={sidebarBrowser.selectView}
         >
           <Icon name='graph' size={15} />
           <span>Knowledge graph</span>
@@ -77,7 +75,7 @@ export function Sidebar() {
         class={css.tree}
         id='wk-tree-list'
         aria-label='Wiki spaces'
-        onclick={browser.handleClick}
+        onclick={sidebarBrowser.handleClick}
       >
         {FOLDERS.map((folder) => {
           const pages = SEED_PAGES.filter((p) => p.folder === folder)
@@ -112,7 +110,7 @@ export function Sidebar() {
                     <span class={css.pageName}>{page.title}</span>
                     {page.status !== 'verified' ? (
                       <span
-                        class={`${parentCss.flag} ${parentCss[page.status] ?? parentCss.isVerified}`}
+                        class={`${css.flag} ${css[page.status] ?? css.isVerified}`}
                         title={STATUS_LABELS[page.status]}
                       />
                     ) : null}
@@ -127,7 +125,7 @@ export function Sidebar() {
       <div class={css.sideFoot}>
         <button
           type='button'
-          class={`${parentCss.ghostBtn} ${parentCss.full}`}
+          class={`${css.ghostBtn} ${css.full}`}
           id='wk-export-vault-btn'
           title='Export backup JSON'
           onclick={sidebarBrowser.exportVault}

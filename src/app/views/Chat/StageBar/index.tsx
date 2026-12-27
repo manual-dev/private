@@ -1,8 +1,8 @@
 import { Icon } from '#ui'
 import { MEMBERS } from '../data.ts'
 import type { ChatConversation, ChatMessage } from '../data.ts'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
+
 interface StageBarProps {
   activeConv: ChatConversation
   pinnedMsgs: ChatMessage[]
@@ -15,7 +15,7 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
         <div class={css.sbLeft}>
           <button
             type='button'
-            class={`${parentCss.iconBtn} ${parentCss.mobileRoomsBtn}`}
+            class={`${css.iconBtn} ${css.mobileRoomsBtn}`}
             data-action='open-nav'
             aria-label='Open conversations'
           >
@@ -24,7 +24,7 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
 
           <button
             type='button'
-            class={`${parentCss.iconBtn} ${parentCss.zenDesktop}`}
+            class={`${css.iconBtn} ${css.zenDesktop}`}
             id='ch-zen-btn'
             aria-pressed='false'
             title='Focus stream (F)'
@@ -45,7 +45,7 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
         <div class={css.sbRight}>
           <button
             type='button'
-            class={parentCss.ghostBtn}
+            class={css.ghostBtn}
             id='ch-huddle-btn'
             aria-pressed='false'
             title='Start or join desk huddle'
@@ -56,7 +56,7 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
 
           <button
             type='button'
-            class={parentCss.iconBtn}
+            class={css.iconBtn}
             id='ch-search-toggle-btn'
             aria-pressed='false'
             title='Search in conversation'
@@ -67,7 +67,7 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
 
           <button
             type='button'
-            class={parentCss.iconBtn}
+            class={css.iconBtn}
             id='ch-density-btn'
             aria-pressed='false'
             title='Toggle compact density'
@@ -78,7 +78,7 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
 
           <button
             type='button'
-            class={`${parentCss.iconBtn}`}
+            class={css.iconBtn}
             id='ch-panel-toggle-btn'
             aria-pressed='true'
             title='Toggle details panel'
@@ -101,7 +101,7 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
         </div>
         <div class={css.hbRight}>
           <div
-            class={`${css.avStack} ${parentCss.sm}`}
+            class={css.avStack}
             aria-hidden='true'
           >
             <img
@@ -170,7 +170,7 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
         <span class={css.insearchCount} id='ch-insearch-count' />
         <button
           type='button'
-          class={`${parentCss.iconBtn} ${parentCss.sm}`}
+          class={`${css.iconBtn} ${css.sm}`}
           id='ch-insearch-close'
           aria-label='Close search'
         >
@@ -185,7 +185,7 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
         </div>
         <button
           type='button'
-          class={`${parentCss.ghostBtn} ${parentCss.sm}`}
+          class={`${css.ghostBtn} ${css.sm}`}
           id='ch-cu-dismiss'
         >
           Mark read

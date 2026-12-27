@@ -1,15 +1,13 @@
 import { Icon } from '#ui'
-import * as windowBrowser from '../../Window/browser.ts'
-import * as browser from '../browser.ts'
-import * as sidebarBrowser from './browser.ts'
 import {
   CITY_NAMES,
   DEFAULT_SAVED,
   SEED_EVENTS,
   TOPICS
 } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
+
 const FORMAT_FILTERS = [
   { id: 'all', label: 'All formats' },
   { id: 'virtual', label: 'Virtual' },
@@ -30,9 +28,9 @@ export function SidebarHead({
       </span>
       <button
         type='button'
-        class={`${parentCss.iconBtn} ${parentCss.sm} ${parentCss.mobileOnly}`}
+        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
         aria-label='Close events sidebar'
-        onclick={windowBrowser.closeWindowDrawers}
+        onclick={sidebarBrowser.closeDrawers}
       >
         <Icon name='x' size={14} />
       </button>
@@ -65,8 +63,9 @@ export function Sidebar({
       <div class={css.sideSection}>
         <button
           type='button'
-          class={`${css.navRow} ${parentCss.active}`}
+          class={`${css.navRow} ${css.active}`}
           data-quick-filter='upcoming'
+          data-active='true'
           onclick={sidebarBrowser.selectQuickFilter}
         >
           <Icon name='calendar-blank' size={15} />
@@ -132,8 +131,9 @@ export function Sidebar({
             return (
               <button
                 type='button'
-                class={`${css.filterRow}${fmt.id === 'all' ? ` ${parentCss.active}` : ''}`}
+                class={`${css.filterRow}${fmt.id === 'all' ? ` ${css.active}` : ''}`}
                 data-format={fmt.id}
+                data-active={fmt.id === 'all' ? 'true' : 'false'}
                 aria-pressed={fmt.id === 'all' ? 'true' : 'false'}
                 onclick={sidebarBrowser.selectFormat}
               >
@@ -145,7 +145,7 @@ export function Sidebar({
                   />
                 ) : (
                   <span
-                    class={`${parentCss.fmtDot} ${parentCss[fmt.id] ?? ''}`}
+                    class={`${css.fmtDot} ${css[fmt.id] ?? ''}`}
                     aria-hidden='true'
                   />
                 )}
@@ -162,10 +162,11 @@ export function Sidebar({
         <div class={css.sideList} id='ev-city-list'>
           <button
             type='button'
-            class={`${css.filterRow} ${parentCss.active}`}
+            class={`${css.filterRow} ${css.active}`}
             data-city='all'
+            data-active='true'
             aria-pressed='true'
-            onclick={browser.selectCity}
+            onclick={sidebarBrowser.selectCity}
           >
             <Icon name='globe' size={13} class={css.rowIc} />
             <span>Everywhere</span>
@@ -180,8 +181,9 @@ export function Sidebar({
                 type='button'
                 class={css.filterRow}
                 data-city={city}
+                data-active='false'
                 aria-pressed='false'
-                onclick={browser.selectCity}
+                onclick={sidebarBrowser.selectCity}
               >
                 <Icon name='map-pin' size={13} class={css.rowIc} />
                 <span>{city}</span>
@@ -197,8 +199,9 @@ export function Sidebar({
         <div class={css.topicGrid} id='ev-topic-list'>
           <button
             type='button'
-            class={`${parentCss.topicBtn} ${parentCss.active}`}
+            class={`${css.topicBtn} ${css.active}`}
             data-topic='all'
+            data-active='true'
             onclick={sidebarBrowser.selectTopic}
           >
             All
@@ -206,8 +209,9 @@ export function Sidebar({
           {TOPICS.map((topic) => (
             <button
               type='button'
-              class={parentCss.topicBtn}
+              class={css.topicBtn}
               data-topic={topic}
+              data-active='false'
               onclick={sidebarBrowser.selectTopic}
             >
               {topic}
@@ -246,8 +250,9 @@ export function Sidebar({
         <div class={css.prefPair}>
           <button
             type='button'
-            class={`${css.segMini} ${parentCss.active}`}
+            class={`${css.segMini} ${css.active}`}
             data-week-start='1'
+            data-active='true'
             onclick={sidebarBrowser.setWeekStart}
           >
             Mon first
@@ -256,6 +261,7 @@ export function Sidebar({
             type='button'
             class={css.segMini}
             data-week-start='0'
+            data-active='false'
             onclick={sidebarBrowser.setWeekStart}
           >
             Sun first
@@ -264,8 +270,9 @@ export function Sidebar({
         <div class={css.prefPair}>
           <button
             type='button'
-            class={`${css.segMini} ${parentCss.active}`}
+            class={`${css.segMini} ${css.active}`}
             data-hour-fmt='24'
+            data-active='true'
             onclick={sidebarBrowser.setHourFormat}
           >
             24h
@@ -274,6 +281,7 @@ export function Sidebar({
             type='button'
             class={css.segMini}
             data-hour-fmt='12'
+            data-active='false'
             onclick={sidebarBrowser.setHourFormat}
           >
             12h
@@ -325,7 +333,7 @@ export function Sidebar({
           type='button'
           class={css.footLink}
           id='ev-reset-filters-btn'
-          onclick={browser.resetFilters}
+          onclick={sidebarBrowser.resetFilters}
           hidden
         >
           Reset filters

@@ -1,10 +1,10 @@
-import * as browser from '../browser.ts'
-import * as parentCss from '../style.css'
+import * as calendarBrowser from './browser.ts'
 import * as css from './style.css'
+
 export function MonthView() {
   return (
     <section
-      class={parentCss.stage}
+      class={css.stage}
       id='ev-view-month'
       aria-label='Month calendar'
       hidden
@@ -14,13 +14,13 @@ export function MonthView() {
           <span id='ev-month-stat' />
           <div class={css.legend}>
             <span>
-              <i class={`${parentCss.fmtDot} ${parentCss.virtual}`} /> Virtual
+              <i class={`${css.fmtDot} ${css.virtual}`} /> Virtual
             </span>
             <span>
-              <i class={`${parentCss.fmtDot} ${css.physical}`} /> In-person
+              <i class={`${css.fmtDot} ${css.physical}`} /> In-person
             </span>
             <span>
-              <i class={`${parentCss.fmtDot} ${parentCss.hybrid}`} /> Hybrid
+              <i class={`${css.fmtDot} ${css.hybrid}`} /> Hybrid
             </span>
           </div>
         </div>
@@ -28,12 +28,12 @@ export function MonthView() {
         <div
           class={css.monthGrid}
           id='ev-month-grid'
-          onclick={browser.handleClick}
+          onclick={calendarBrowser.handleClick}
         />
         <div
           class={css.dayStrip}
           id='ev-day-strip'
-          onclick={browser.handleClick}
+          onclick={calendarBrowser.handleClick}
           hidden
         />
       </div>
@@ -44,7 +44,7 @@ export function MonthView() {
 export function WeekView() {
   return (
     <section
-      class={parentCss.stage}
+      class={css.stage}
       id='ev-view-week'
       aria-label='Week calendar'
       hidden
@@ -57,7 +57,7 @@ export function WeekView() {
             <div
               class={css.weekCols}
               id='ev-week-cols'
-              onclick={browser.handleClick}
+              onclick={calendarBrowser.handleClick}
             />
             <div class={css.weekNow} id='ev-week-now' hidden />
           </div>

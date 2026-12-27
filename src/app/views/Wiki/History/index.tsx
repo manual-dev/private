@@ -1,11 +1,10 @@
-import * as browser from '../browser.ts'
 import * as historyBrowser from './browser.ts'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
+
 export function History() {
   return (
     <div
-      class={`${parentCss.stage} ${parentCss.stageDiff}`}
+      class={`${css.stage} ${css.stageDiff}`}
       id='wk-view-diff'
       hidden
     >
@@ -37,7 +36,7 @@ export function History() {
           <span class={css.diffDel} id='wk-diff-del'>
             −0
           </span>
-          <div class={parentCss.seg} role='group' aria-label='Diff layout'>
+          <div class={css.seg} role='group' aria-label='Diff layout'>
             <button
               type='button'
               data-diff-mode='unified'
@@ -57,7 +56,7 @@ export function History() {
           </div>
           <button
             type='button'
-            class={parentCss.ghostBtn}
+            class={css.ghostBtn}
             id='wk-diff-restore-btn'
             onclick={historyBrowser.restoreRevision}
           >

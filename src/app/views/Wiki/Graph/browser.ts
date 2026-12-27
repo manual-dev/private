@@ -1,4 +1,3 @@
-import * as css from '../style.css'
 import {
   activeWiki,
   openPage,
@@ -9,7 +8,7 @@ import {
 export function highlightGraphNode(ev: Event): void {
   const svg = ev.currentTarget as Element | null
   const node = (ev.target as Element | null)?.closest<SVGGElement>(
-    `.${css.gNode}`
+    '[data-node-id]'
   )
   if (svg && node?.dataset.nodeId) {
     setGraphHighlight(svg, node.dataset.nodeId)
@@ -19,7 +18,7 @@ export function highlightGraphNode(ev: Event): void {
 export function clearGraphHighlight(ev: Event): void {
   const svg = ev.currentTarget as Element | null
   const related = (ev as MouseEvent).relatedTarget as Element | null
-  if (svg && !related?.closest(`.${css.gNode}`)) {
+  if (svg && !related?.closest('[data-node-id]')) {
     setGraphHighlight(svg, null)
   }
 }
@@ -27,7 +26,7 @@ export function clearGraphHighlight(ev: Event): void {
 export function openGraphNode(ev: Event): void {
   const rt = activeWiki
   const node = (ev.target as Element | null)?.closest<SVGGElement>(
-    `.${css.gNode}`
+    '[data-node-id]'
   )
   if (rt && node?.dataset.nodeId) {
     openPage(rt, node.dataset.nodeId, 'read')
@@ -36,10 +35,12 @@ export function openGraphNode(ev: Event): void {
 
 export function activateGraphNode(ev: Event): void {
   const kev = ev as KeyboardEvent
-  if (kev.key !== 'Enter' && kev.key !== ' ') return
+  if (kev.key !== 'Enter' && kev.key !== ' ') {
+    return
+  }
   const rt = activeWiki
   const node = (ev.target as Element | null)?.closest<SVGGElement>(
-    `.${css.gNode}`
+    '[data-node-id]'
   )
   if (rt && node?.dataset.nodeId) {
     kev.preventDefault()

@@ -2,8 +2,8 @@ import { Icon } from '#ui'
 import { CURRENT_USER_ID, MEMBERS } from '../data.ts'
 import type { ChatConversation, ChatMessage } from '../data.ts'
 import { getPresenceClass, renderRichText } from '../shared.tsx'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
+
 interface MessageItemProps {
   msg: ChatMessage
   grouped: boolean
@@ -37,15 +37,15 @@ function MessageItem({ msg, grouped }: MessageItemProps) {
             {msg.time.replace(' AM', '').replace(' PM', '')}
           </time>
         ) : (
-          <div class={parentCss.avWrap}>
+          <div class={css.avWrap}>
             <img
               src={author.avatar}
               alt={author.name}
               referrerPolicy='no-referrer'
-              class={`${parentCss.avatar} ${author.illustrated ? parentCss.illus : ''}`.trim()}
+              class={`${css.avatar} ${author.illustrated ? css.illus : ''}`.trim()}
             />
             <span
-              class={`${parentCss.dot} ${parentCss.sm} ${parentCss[getPresenceClass(author.presence)] ?? ''}`.trim()}
+              class={`${css.dot} ${css.sm} ${css[getPresenceClass(author.presence)] ?? ''}`.trim()}
               aria-hidden='true'
             />
           </div>
@@ -240,7 +240,7 @@ function MessageItem({ msg, grouped }: MessageItemProps) {
                   src={m.avatar}
                   alt=''
                   referrerPolicy='no-referrer'
-                  class={m.illustrated ? parentCss.illus : undefined}
+                  class={m.illustrated ? css.illus : undefined}
                 />
               ))}
             </span>
@@ -320,7 +320,7 @@ interface MessageStreamProps {
 
 export function MessageStream({ activeConv }: MessageStreamProps) {
   return (
-    <div class={parentCss.streamScroll} id='ch-stream-scroll'>
+    <div class={css.streamScroll} id='ch-stream-scroll'>
       <div class={css.stream} id='ch-stream'>
         <div class={css.intro} id='ch-intro'>
           <span class={css.introSigil} id='ch-intro-sigil'>
@@ -336,7 +336,7 @@ export function MessageStream({ activeConv }: MessageStreamProps) {
           <span>{activeConv.dateLabel}</span>
         </div>
 
-        <div class={parentCss.messages} id='ch-messages'>
+        <div class={css.messages} id='ch-messages'>
           {activeConv.messages.map((msg, idx) => {
             const prev =
               idx > 0 ? activeConv.messages[idx - 1] : undefined

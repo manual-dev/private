@@ -1,3 +1,25 @@
+.stage {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+.statusTxt.stale {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.statusTxt.draft {
+  color: var(--ink-3);
+  font-style: italic;
+}
+
+.statusTxt.isVerified {
+  color: var(--done);
+}
+
 .textAction {
   font-size: 12px;
   font-weight: 600;

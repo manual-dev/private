@@ -1,8 +1,7 @@
 import { Icon } from '#ui'
-import * as windowBrowser from '../../Window/browser.ts'
 import * as topbarBrowser from './browser.ts'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
+
 export function Topbar({ savedCount }: { savedCount: number }) {
   return (
     <div class={css.topbar}>
@@ -97,7 +96,7 @@ export function Topbar({ savedCount }: { savedCount: number }) {
         >
           <button
             type='button'
-            class={parentCss.iconBtn}
+            class={css.iconBtn}
             id='blog-top-copy-btn'
             aria-label='Copy link to post'
             title='Copy link'
@@ -107,7 +106,7 @@ export function Topbar({ savedCount }: { savedCount: number }) {
           </button>
           <button
             type='button'
-            class={parentCss.iconBtn}
+            class={css.iconBtn}
             id='blog-top-save-btn'
             aria-pressed='false'
             aria-label='Bookmark post'
@@ -118,7 +117,7 @@ export function Topbar({ savedCount }: { savedCount: number }) {
           </button>
           <button
             type='button'
-            class={`${parentCss.iconBtn} ${css.dangerBtn}`}
+            class={`${css.iconBtn} ${css.dangerBtn}`}
             id='blog-top-delete-btn'
             aria-label='Delete post'
             title='Delete post'
@@ -131,16 +130,16 @@ export function Topbar({ savedCount }: { savedCount: number }) {
 
         <button
           type='button'
-          class={`${parentCss.iconBtn} ${parentCss.mobileAsideBtn}`}
+          class={`${css.iconBtn} ${css.mobileAsideBtn}`}
           aria-label='Toggle blog sidebar'
-          onclick={windowBrowser.toggleWindowAside}
+          onclick={topbarBrowser.toggleAside}
         >
           <Icon name='list' size={16} />
         </button>
 
         <button
           type='button'
-          class={parentCss.primaryBtn}
+          class={css.primaryBtn}
           id='blog-open-composer'
           onclick={topbarBrowser.showComposer}
         >

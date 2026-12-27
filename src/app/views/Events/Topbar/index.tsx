@@ -1,10 +1,8 @@
 import { Icon } from '#ui'
-import * as windowBrowser from '../../Window/browser.ts'
-import * as browser from '../browser.ts'
-import * as topbarBrowser from './browser.ts'
 import { TIMEZONES, formatMonthShort } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
+
 const VIEW_TABS = [
   { id: 'agenda', label: 'Agenda', icon: 'list' },
   { id: 'month', label: 'Month', icon: 'calendar-dots' },
@@ -17,9 +15,9 @@ export function Topbar() {
     <div class={css.topbar}>
       <button
         type='button'
-        class={`${parentCss.iconBtn} ${parentCss.mobileOnly}`}
+        class={`${css.iconBtn} ${css.mobileOnly}`}
         aria-label='Toggle events sidebar'
-        onclick={windowBrowser.toggleWindowSidebar}
+        onclick={topbarBrowser.toggleSidebar}
       >
         <Icon name='sidebar' size={16} />
       </button>
@@ -34,8 +32,9 @@ export function Topbar() {
           <button
             type='button'
             role='tab'
-            class={`${css.viewTab}${tab.id === 'agenda' ? ` ${parentCss.active}` : ''}`}
+            class={`${css.viewTab}${tab.id === 'agenda' ? ` ${css.active}` : ''}`}
             data-view={tab.id}
+            data-active={tab.id === 'agenda' ? 'true' : 'false'}
             aria-selected={tab.id === 'agenda' ? 'true' : 'false'}
             onclick={topbarBrowser.selectView}
           >
@@ -48,7 +47,7 @@ export function Topbar() {
       <div class={css.periodNav}>
         <button
           type='button'
-          class={`${parentCss.iconBtn} ${parentCss.sm}`}
+          class={`${css.iconBtn} ${css.sm}`}
           id='ev-prev-btn'
           aria-label='Previous period'
           onclick={topbarBrowser.prevPeriod}
@@ -65,7 +64,7 @@ export function Topbar() {
         </button>
         <button
           type='button'
-          class={`${parentCss.iconBtn} ${parentCss.sm}`}
+          class={`${css.iconBtn} ${css.sm}`}
           id='ev-next-btn'
           aria-label='Next period'
           onclick={topbarBrowser.nextPeriod}
@@ -95,7 +94,7 @@ export function Topbar() {
 
       <button
         type='button'
-        class={`${parentCss.iconBtn} ${css.desktopOnly}`}
+        class={`${css.iconBtn} ${css.desktopOnly}`}
         id='ev-zen-btn'
         aria-label='Toggle inspector pane'
         title='Toggle inspector pane'
@@ -106,16 +105,16 @@ export function Topbar() {
 
       <button
         type='button'
-        class={`${parentCss.iconBtn} ${parentCss.mobileOnly}`}
+        class={`${css.iconBtn} ${css.mobileOnly}`}
         aria-label='Open event details'
-        onclick={windowBrowser.openWindowAside}
+        onclick={topbarBrowser.openAside}
       >
         <Icon name='sliders-horizontal' size={16} />
       </button>
 
       <button
         type='button'
-        class={parentCss.primaryBtn}
+        class={css.primaryBtn}
         id='ev-host-btn'
         onclick={topbarBrowser.showHostModal}
       >

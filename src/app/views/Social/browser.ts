@@ -251,7 +251,7 @@ export function positionGlider(
     return
   }
   const active = tabsWrap.querySelector<HTMLButtonElement>(
-    `.${css.tab}.${css.active}`
+    '[data-tab][aria-selected="true"]'
   )
   if (!active) {
     return
@@ -291,13 +291,16 @@ function applyToggleState(
   const btn = post.querySelector<HTMLButtonElement>(selector)
   if (btn) {
     btn.classList.toggle(className, nextActive)
+    btn.dataset[dataKey] = nextActive ? 'true' : 'false'
     if (kind !== 'repost') {
       btn.setAttribute('aria-pressed', nextActive ? 'true' : 'false')
     }
     if (kind === 'like' && nextActive) {
       btn.classList.remove(css.pop)
+      delete btn.dataset.pop
       void btn.offsetWidth
       btn.classList.add(css.pop)
+      btn.dataset.pop = 'true'
     }
   }
 
@@ -347,6 +350,7 @@ function updatePollDisplay(
       Number(opt.dataset.baseVotes ?? '0') + (isSelected ? 1 : 0)
     const pct = total > 0 ? Math.round((count / total) * 100) : 0
     opt.classList.toggle(css.selected, isSelected)
+    opt.dataset.selected = isSelected ? 'true' : 'false'
     opt.style.setProperty('--poll-pct', `${pct}%`)
     const pctEl = opt.querySelector<HTMLElement>('[data-poll-pct]')
     if (pctEl) {
@@ -374,7 +378,7 @@ export function applyFollowState(
     btn.textContent = following ? 'Following' : 'Follow'
   }
   const posts = root.querySelectorAll<HTMLElement>(
-    `.${css.post}[data-author-id="${memberId}"]`
+    `[data-soc-post][data-author-id="${memberId}"]`
   )
   for (const post of posts) {
     post.dataset.following = following ? 'true' : 'false'
@@ -528,6 +532,8 @@ export function buildUserPostNode(
     'article',
     `${css.post} ${css.entering}`
   )
+  article.dataset.socPost = ''
+  article.dataset.entering = 'true'
   article.dataset.postId = post.id
   article.dataset.authorId = CURRENT_USER_ID
   article.dataset.tags = tags.join(',')
@@ -762,7 +768,7 @@ function hydrateState(
 
   if (state.arrivalsShown) {
     for (const el of root.querySelectorAll<HTMLElement>(
-      `.${css.post}[data-arrival="true"]`
+      '[data-soc-post][data-arrival="true"]'
     )) {
       el.dataset.arrival = 'false'
       el.hidden = false
@@ -781,7 +787,7 @@ function hydrateState(
 
   for (const [id, liked] of Object.entries(state.likes)) {
     const post = root.querySelector<HTMLElement>(
-      `.${css.post}[data-post-id="${id}"]`
+      `[data-soc-post][data-post-id="${id}"]`
     )
     if (post) {
       applyToggleState(post, 'like', liked, true)
@@ -790,7 +796,7 @@ function hydrateState(
 
   for (const [id, reposted] of Object.entries(state.reposts)) {
     const post = root.querySelector<HTMLElement>(
-      `.${css.post}[data-post-id="${id}"]`
+      `[data-soc-post][data-post-id="${id}"]`
     )
     if (post) {
       applyToggleState(post, 'repost', reposted, true)
@@ -799,7 +805,7 @@ function hydrateState(
 
   for (const [id, saved] of Object.entries(state.saves)) {
     const post = root.querySelector<HTMLElement>(
-      `.${css.post}[data-post-id="${id}"]`
+      `[data-soc-post][data-post-id="${id}"]`
     )
     if (post) {
       applyToggleState(post, 'save', saved, false)
@@ -819,7 +825,7 @@ function hydrateState(
 
   for (const [postId, replyItems] of Object.entries(state.replies)) {
     const post = root.querySelector<HTMLElement>(
-      `.${css.post}[data-post-id="${postId}"]`
+      `[data-soc-post][data-post-id="${postId}"]`
     )
     const list = post?.querySelector<HTMLElement>('[data-reply-list]')
     const countEl = post?.querySelector<HTMLElement>('[data-count="reply"]')
@@ -833,7 +839,7 @@ function hydrateState(
     }
     if (countEl) {
       countEl.textContent = String(
-        list.querySelectorAll(`.${css.reply}`).length
+        list.querySelectorAll('[data-reply-id]').length
       )
     }
   }
@@ -1078,10 +1084,11 @@ export function showNewArrivals(): void {
     rt.arrivalPill.hidden = true
   }
   for (const el of rt.root.querySelectorAll<HTMLElement>(
-    `.${css.post}[data-arrival="true"]`
+    '[data-soc-post][data-arrival="true"]'
   )) {
     el.dataset.arrival = 'false'
     el.classList.add(css.entering)
+    el.dataset.entering = 'true'
     el.hidden = false
   }
   rt.applyFilters()
@@ -1242,7 +1249,7 @@ export function openLightbox(ev: Event): void {
 
 function handlePostAction(actionBtn: HTMLButtonElement, ev: Event): void {
   const rt = activeSocial
-  const post = actionBtn.closest<HTMLElement>(`.${css.post}`)
+  const post = actionBtn.closest<HTMLElement>('[data-soc-post]')
   const postId = post?.dataset.postId
   if (!rt || !post || !postId) {
     return
@@ -1315,7 +1322,7 @@ function handleReplyFormSubmit(target: HTMLFormElement, ev: Event): void {
     return
   }
   ev.preventDefault()
-  const post = target.closest<HTMLElement>(`.${css.post}`)
+  const post = target.closest<HTMLElement>('[data-soc-post]')
   const input = target.querySelector<HTMLInputElement>(`.${postCss.replyInput}`)
   const list = post?.querySelector<HTMLElement>('[data-reply-list]')
   const countEl = post?.querySelector<HTMLElement>('[data-count="reply"]')
@@ -1338,7 +1345,7 @@ function handleReplyFormSubmit(target: HTMLFormElement, ev: Event): void {
   list.append(node)
   input.value = ''
   if (countEl) {
-    countEl.textContent = String(list.querySelectorAll(`.${css.reply}`).length)
+    countEl.textContent = String(list.querySelectorAll('[data-reply-id]').length)
   }
   showToast('Reply posted')
 }
@@ -1464,7 +1471,7 @@ function initSocial(): void {
       feedEl.hidden = isMediaGrid
     }
 
-    const posts = Array.from(root.querySelectorAll<HTMLElement>(`.${css.post}`))
+    const posts = Array.from(root.querySelectorAll<HTMLElement>('[data-soc-post]'))
     const normalizedQuery = query.trim().toLowerCase()
     let visibleCount = 0
 
@@ -1504,11 +1511,10 @@ function initSocial(): void {
       }
     }
 
-    for (const row of root.querySelectorAll<HTMLButtonElement>(`.${css.topicRow}`)) {
-      row.classList.toggle(
-        css.selected,
-        Boolean(activeTag && row.dataset.filterTag === activeTag)
-      )
+    for (const row of root.querySelectorAll<HTMLButtonElement>('[data-soc-topic]')) {
+      const selected = Boolean(activeTag && row.dataset.filterTag === activeTag)
+      row.classList.toggle(css.selected, selected)
+      row.dataset.selected = selected ? 'true' : 'false'
     }
 
     const parts: string[] = []
@@ -1581,11 +1587,10 @@ function initSocial(): void {
     inlineAc.replaceChildren()
     for (let i = 0; i < found.options.length; i += 1) {
       const opt = found.options[i]
-      const btn = createEl(
-        'button',
-        i === 0 ? `${css.acItem} ${css.active}` : css.acItem
-      )
+      const btn = createEl('button', css.acItem)
       btn.type = 'button'
+      btn.setAttribute('role', 'option')
+      btn.setAttribute('aria-selected', i === 0 ? 'true' : 'false')
       btn.dataset.acValue = opt.value
       btn.append(
         createEl('span', undefined, opt.label),
@@ -1834,9 +1839,8 @@ function initSocial(): void {
     if (searchInput) {
       searchInput.value = ''
     }
-    for (const btn of root.querySelectorAll<HTMLButtonElement>(`.${css.tab}`)) {
+    for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-tab]')) {
       const isHome = btn.dataset.tab === 'for-you'
-      btn.classList.toggle(css.active, isHome)
       btn.setAttribute('aria-selected', isHome ? 'true' : 'false')
     }
     positionGlider(tabsWrap, glider)

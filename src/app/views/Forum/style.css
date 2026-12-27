@@ -435,7 +435,7 @@
   align-items: center;
   flex-shrink: 0;
 
-  &.solved {
+  &.solved, &[data-solved='true'] {
     background: var(--solved-soft);
     color: var(--solved);
   }
@@ -510,7 +510,7 @@
     }
   }
 
-  &.flash {
+  &.flash, &[data-flash='true'] {
     background: var(--solved-soft);
   }
 
@@ -933,7 +933,7 @@
     color: var(--accent);
   }
 
-  &.pop {
+  &.pop, &[data-pop='true'] {
     animation: fr-pop 260ms var(--spring);
   }
 }

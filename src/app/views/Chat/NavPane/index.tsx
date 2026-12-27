@@ -2,8 +2,8 @@ import { Icon } from '#ui'
 import { MEMBERS, PRESENCE_OPTIONS } from '../data.ts'
 import type { ChatConversation, ChatMember } from '../data.ts'
 import { getPresenceClass } from '../shared.tsx'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
+
 interface RowProps {
   conv: ChatConversation
   isActive: boolean
@@ -54,15 +54,15 @@ function DmRow({ conv, isActive }: RowProps) {
       data-conv-id={conv.id}
       data-active={isActive ? 'true' : 'false'}
     >
-      <span class={parentCss.avWrap}>
+      <span class={css.avWrap}>
         <img
           src={m.avatar}
           alt=''
           referrerPolicy='no-referrer'
-          class={`${parentCss.avatar} ${parentCss.xs} ${m.illustrated ? parentCss.illus : ''}`.trim()}
+          class={`${css.avatar} ${css.xs} ${m.illustrated ? css.illus : ''}`.trim()}
         />
         <span
-          class={`${parentCss.dot} ${parentCss.xs} ${parentCss[getPresenceClass(m.presence)] ?? ''}`.trim()}
+          class={`${css.dot} ${css.xs} ${css[getPresenceClass(m.presence)] ?? ''}`.trim()}
           aria-hidden='true'
         />
       </span>
@@ -98,7 +98,7 @@ export function NavPane({
 }: NavPaneProps) {
   return (
     <aside
-      class={parentCss.navPane}
+      class={css.navPane}
       id='ch-nav-pane'
       aria-label='Conversations'
     >
@@ -112,7 +112,7 @@ export function NavPane({
         <div class={css.phActions}>
           <button
             type='button'
-            class={parentCss.iconBtn}
+            class={css.iconBtn}
             data-action='mark-all-read'
             title='Mark all read'
             aria-label='Mark all conversations read'
@@ -121,7 +121,7 @@ export function NavPane({
           </button>
           <button
             type='button'
-            class={parentCss.iconBtn}
+            class={css.iconBtn}
             data-action='new-channel'
             title='New channel'
             aria-label='Create channel'
@@ -130,7 +130,7 @@ export function NavPane({
           </button>
           <button
             type='button'
-            class={`${parentCss.iconBtn} ${parentCss.mobileClose}`}
+            class={`${css.iconBtn} ${css.mobileClose}`}
             data-action='close-nav'
             aria-label='Close conversations drawer'
           >
@@ -174,7 +174,7 @@ export function NavPane({
             aria-selected='false'
           >
             Unread{' '}
-            <span class={parentCss.tabNum} id='ch-unread-total'>
+            <span class={css.tabNum} id='ch-unread-total'>
               {totalUnread}
             </span>
           </button>
@@ -201,7 +201,7 @@ export function NavPane({
         </div>
       </div>
 
-      <div class={parentCss.navScroll} id='ch-nav-scroll'>
+      <div class={css.navScroll} id='ch-nav-scroll'>
         <div class={css.navSection} id='ch-channels-section'>
           <div class={css.sectionHead}>
             <span>Channels</span>
@@ -242,15 +242,15 @@ export function NavPane({
 
       <footer class={css.navFoot}>
         <div class={css.meRow}>
-          <span class={parentCss.avWrap}>
+          <span class={css.avWrap}>
             <img
               src={me.avatar}
               alt={me.name}
               referrerPolicy='no-referrer'
-              class={`${parentCss.avatar} ${parentCss.sm}`}
+              class={`${css.avatar} ${css.sm}`}
             />
             <span
-              class={`${parentCss.dot} ${parentCss.xs} ${parentCss[getPresenceClass(me.presence)] ?? ''}`.trim()}
+              class={`${css.dot} ${css.xs} ${css[getPresenceClass(me.presence)] ?? ''}`.trim()}
               id='ch-me-dot'
               aria-hidden='true'
             />

@@ -472,7 +472,7 @@ function frHighlightCss(codeEl: Element): void {
 }
 
 function frBuildCodeHtml(code: FrCode): string {
-  return `<div class="${css.codeWrap}"><div class="${css.codeTop}"><span class="${css.codeFile}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>${frEscape(code.filename)}</span><button type="button" class="${css.copyCode}" data-action="copy-code">Copy</button></div><pre><code data-lang="${frEscape(code.language)}">${frEscape(code.code)}</code></pre></div>`
+  return `<div class="${css.codeWrap}" data-code-wrap="true"><div class="${css.codeTop}"><span class="${css.codeFile}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>${frEscape(code.filename)}</span><button type="button" class="${css.copyCode}" data-action="copy-code">Copy</button></div><pre><code data-lang="${frEscape(code.language)}">${frEscape(code.code)}</code></pre></div>`
 }
 
 function frBuildPollHtml(state: FrState, thread: FrThread): string {
@@ -539,10 +539,10 @@ function frBuildReplyHtml(
     .join('')
   const codeHtml = reply.code ? frBuildCodeHtml(reply.code) : ''
   const childrenHtml = hasChildren
-    ? `<div class="${css.childrenCollapse}"><div class="${css.childrenClip}"><div class="${css.children}">${(reply.children ?? []).map((c) => frBuildReplyHtml(state, c, opAuthorId, true)).join('')}</div></div></div>`
+    ? `<div class="${css.childrenCollapse}"><div class="${css.childrenClip}"><div class="${css.children}" data-children="true">${(reply.children ?? []).map((c) => frBuildReplyHtml(state, c, opAuthorId, true)).join('')}</div></div></div>`
     : ''
   const elbows = isChild
-    ? `<button type="button" class="${css.branchElbow}" data-action="toggle-collapse" aria-label="Fold parent branch"></button><button type="button" class="${css.siblingTrunk}" data-action="toggle-collapse" aria-label="Fold parent branch"></button>`
+    ? `<button type="button" class="${css.branchElbow}" data-action="toggle-collapse" data-elbow="true" aria-label="Fold parent branch"></button><button type="button" class="${css.siblingTrunk}" data-action="toggle-collapse" data-trunk="true" aria-label="Fold parent branch"></button>`
     : ''
   const spine = hasChildren
     ? `<button type="button" class="${css.spineBtn}" data-action="toggle-collapse" aria-label="Toggle replies under ${frEscape(author.name)}" title="Fold branch"><span class="${css.spinePill}" aria-hidden="true"><span class="${css.icMinus}">−</span><span class="${css.icPlus}">+</span></span><span class="${css.spineLine}" aria-hidden="true"></span></button>`
@@ -576,7 +576,7 @@ function frBuildReplyHtml(
     ? `${css.actPlain} ${css.solutionBtn}`
     : css.actPlain
 
-  return `<article class="${nodeCls}" id="${frEscape(nodeId)}" data-reply-id="${frEscape(reply.id)}"${hasChildren ? ' data-has-children="true"' : ''} data-collapsed="false">${elbows}<div class="${css.nodeRow}"><div class="${css.nodeGutter}"><button type="button" class="${css.avBtn}" data-open-member="${frEscape(author.id)}" aria-label="View ${frEscape(author.name)}'s profile"><img src="${frEscape(author.avatar)}" alt="${frEscape(author.name)}" class="${avatarCls}" />${onlineDot}</button>${spine}</div><div class="${css.nodeBody}"><div class="${css.byline}"><button type="button" class="${css.authorName}" data-open-member="${frEscape(author.id)}">${frEscape(author.name)}</button>${roleTag}<span class="${css.handle}">${frEscape(author.handle)}</span><span class="${css.sep}">·</span><time class="${css.time}">${frEscape(reply.time)}</time>${acceptedFlag}</div><div class="${css.prose}">${paragraphsHtml}${codeHtml}</div><div class="${css.actions}"><button type="button" class="${css.actVote}" data-action="vote-reply" data-reply-id="${frEscape(reply.id)}" aria-pressed="${reply.upvoted ? 'true' : 'false'}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 6 4 16h16L12 6Z"/></svg><span>${reply.votes}</span></button>${reactions}<button type="button" class="${css.actIcon}" data-action="open-react-picker" data-reply-id="${frEscape(reply.id)}" aria-label="Add reaction" title="Add reaction"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/></svg></button><button type="button" class="${css.actPlain}" data-action="inline-reply" data-reply-id="${frEscape(reply.id)}">Reply</button><button type="button" class="${css.actPlain}" data-action="quote-reply" data-reply-id="${frEscape(reply.id)}">Quote</button><button type="button" class="${solBtnCls}" data-action="mark-solution" data-reply-id="${frEscape(reply.id)}">${reply.isSolution ? 'Unmark answer' : 'Mark answer'}</button>${collapseBtn}</div>${stubBtn}</div></div>${childrenHtml}</article>`
+  return `<article class="${nodeCls}" id="${frEscape(nodeId)}" data-node="true" data-reply-id="${frEscape(reply.id)}"${hasChildren ? ' data-has-children="true"' : ''} data-collapsed="false">${elbows}<div class="${css.nodeRow}" data-node-row="true"><div class="${css.nodeGutter}"><button type="button" class="${css.avBtn}" data-open-member="${frEscape(author.id)}" aria-label="View ${frEscape(author.name)}'s profile"><img src="${frEscape(author.avatar)}" alt="${frEscape(author.name)}" class="${avatarCls}" />${onlineDot}</button>${spine}</div><div class="${css.nodeBody}" data-node-body="true"><div class="${css.byline}"><button type="button" class="${css.authorName}" data-open-member="${frEscape(author.id)}" data-author-name="true">${frEscape(author.name)}</button>${roleTag}<span class="${css.handle}">${frEscape(author.handle)}</span><span class="${css.sep}">·</span><time class="${css.time}">${frEscape(reply.time)}</time>${acceptedFlag}</div><div class="${css.prose}">${paragraphsHtml}${codeHtml}</div><div class="${css.actions}" data-actions="true"><button type="button" class="${css.actVote}" data-action="vote-reply" data-reply-id="${frEscape(reply.id)}" aria-pressed="${reply.upvoted ? 'true' : 'false'}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 6 4 16h16L12 6Z"/></svg><span>${reply.votes}</span></button>${reactions}<button type="button" class="${css.actIcon}" data-action="open-react-picker" data-reply-id="${frEscape(reply.id)}" aria-label="Add reaction" title="Add reaction"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/></svg></button><button type="button" class="${css.actPlain}" data-action="inline-reply" data-reply-id="${frEscape(reply.id)}">Reply</button><button type="button" class="${css.actPlain}" data-action="quote-reply" data-reply-id="${frEscape(reply.id)}">Quote</button><button type="button" class="${solBtnCls}" data-action="mark-solution" data-reply-id="${frEscape(reply.id)}">${reply.isSolution ? 'Unmark answer' : 'Mark answer'}</button>${collapseBtn}</div>${stubBtn}</div></div>${childrenHtml}</article>`
 }
 
 function frGetElements(root: HTMLElement): FrElements {
@@ -932,7 +932,7 @@ function frSyncHeaderStatus(els: FrElements, state: FrState): void {
       : thread.kind === 'rfc'
         ? 'RFC · Review'
         : 'Open'
-    els.paneStatus.classList.toggle(css.solved, solved)
+    els.paneStatus.dataset.solved = String(solved)
   }
   if (els.jumpSolBtn) {
     els.jumpSolBtn.hidden = !solved
@@ -1001,7 +1001,7 @@ function frRenderActiveThread(els: FrElements, state: FrState): void {
     const dot = opAuthor.online
       ? `<span class="${css.dotOnline}" aria-hidden="true"></span>`
       : ''
-    els.opEl.innerHTML = `<div class="${css.nodeRow}"><div class="${css.nodeGutter}"><button type="button" class="${css.avBtn}" data-open-member="${frEscape(opAuthor.id)}" aria-label="View ${frEscape(opAuthor.name)}'s profile"><img src="${frEscape(opAuthor.avatar)}" alt="${frEscape(opAuthor.name)}" class="${css.avatar} ${opAuthor.illustrated ? css.illus : ''}" />${dot}</button></div><div class="${css.nodeBody}"><div class="${css.byline}"><button type="button" class="${css.authorName}" data-open-member="${frEscape(opAuthor.id)}">${frEscape(opAuthor.name)}</button><span class="${css.roleTag}">Author</span><span class="${css.handle}">${frEscape(opAuthor.handle)}</span><span class="${css.sep}">·</span><time class="${css.time}">${frEscape(thread.createdLabel)}</time></div><div class="${css.prose}">${paras}${fig}${code}</div><div class="${css.actions}"><button type="button" class="${css.actVote}" data-action="vote-op" aria-pressed="${thread.upvoted ? 'true' : 'false'}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 6 4 16h16L12 6Z"/></svg><span>${thread.votes}</span></button>${reacts}<button type="button" class="${css.actIcon}" data-action="open-react-picker" data-target-op="true" aria-label="Add reaction" title="Add reaction"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/></svg></button><button type="button" class="${css.actPlain}" data-action="reply-top">Reply</button></div></div></div>`
+    els.opEl.innerHTML = `<div class="${css.nodeRow}" data-node-row="true"><div class="${css.nodeGutter}"><button type="button" class="${css.avBtn}" data-open-member="${frEscape(opAuthor.id)}" aria-label="View ${frEscape(opAuthor.name)}'s profile"><img src="${frEscape(opAuthor.avatar)}" alt="${frEscape(opAuthor.name)}" class="${css.avatar} ${opAuthor.illustrated ? css.illus : ''}" />${dot}</button></div><div class="${css.nodeBody}" data-node-body="true"><div class="${css.byline}"><button type="button" class="${css.authorName}" data-open-member="${frEscape(opAuthor.id)}" data-author-name="true">${frEscape(opAuthor.name)}</button><span class="${css.roleTag}">Author</span><span class="${css.handle}">${frEscape(opAuthor.handle)}</span><span class="${css.sep}">·</span><time class="${css.time}">${frEscape(thread.createdLabel)}</time></div><div class="${css.prose}">${paras}${fig}${code}</div><div class="${css.actions}" data-actions="true"><button type="button" class="${css.actVote}" data-action="vote-op" aria-pressed="${thread.upvoted ? 'true' : 'false'}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 6 4 16h16L12 6Z"/></svg><span>${thread.votes}</span></button>${reacts}<button type="button" class="${css.actIcon}" data-action="open-react-picker" data-target-op="true" aria-label="Add reaction" title="Add reaction"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/></svg></button><button type="button" class="${css.actPlain}" data-action="reply-top">Reply</button></div></div></div>`
   }
 
   if (els.pollMount) {
@@ -1118,21 +1118,25 @@ function frClosePopovers(els: FrElements, state: FrState): void {
 }
 
 function frPopElement(el: HTMLElement): void {
-  el.classList.remove(css.pop)
+  delete el.dataset.pop
   void el.offsetWidth
-  el.classList.add(css.pop)
-  window.setTimeout(() => el.classList.remove(css.pop), POP_MS)
+  el.dataset.pop = 'true'
+  window.setTimeout(() => {
+    delete el.dataset.pop
+  }, POP_MS)
 }
 
 function frJumpToSolution(els: FrElements): void {
-  const target = els.root.querySelector('#accepted-solution')
+  const target = els.root.querySelector<HTMLElement>('#accepted-solution')
   if (!target) {
     frToast('No accepted answer yet')
     return
   }
   target.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  target.classList.add(css.flash)
-  window.setTimeout(() => target.classList.remove(css.flash), FLASH_MS)
+  target.dataset.flash = 'true'
+  window.setTimeout(() => {
+    delete target.dataset.flash
+  }, FLASH_MS)
 }
 
 function frToggleReaction(
@@ -1266,19 +1270,21 @@ function frOpenInlineReply(
     state.activeInlineComposer = null
   }
   const node = els.root.querySelector<HTMLElement>(
-    `[data-reply-id="${parentId}"].${css.node}`
+    `[data-node="true"][data-reply-id="${parentId}"]`
   )
-  const body = node?.querySelector(`:scope > .${css.nodeRow} > .${css.nodeBody}`)
+  const body = node?.querySelector(
+    ':scope > [data-node-row="true"] > [data-node-body="true"]'
+  )
   if (!node || !body) {
     return
   }
   const authorName =
-    body.querySelector(`.${css.authorName}`)?.textContent || 'reply'
+    body.querySelector('[data-author-name="true"]')?.textContent || 'reply'
   const box = document.createElement('div')
   box.className = composerCss.inlineComposer
   box.dataset.parentId = parentId
   box.innerHTML = `<textarea placeholder="Reply to ${frEscape(authorName)}…" aria-label="Inline reply"></textarea><div class="${composerCss.icFoot}"><span class="${composerCss.icHint}">Ctrl/Cmd + Enter · Esc</span><div class="${css.icBtns}"><button type="button" class="${css.icCancel}">Cancel</button><button type="button" class="${css.submitBtn}">Reply</button></div></div>`
-  const actions = body.querySelector(`:scope > .${css.actions}`)
+  const actions = body.querySelector(':scope > [data-actions="true"]')
   if (actions) {
     actions.after(box)
   } else {
@@ -1553,7 +1559,7 @@ function frRenderPalette(els: FrElements, state: FrState): void {
 
 function frStepThread(els: FrElements, state: FrState, delta: number): void {
   const rows = Array.from(
-    els.root.querySelectorAll<HTMLElement>(`.${css.qRow}`)
+    els.root.querySelectorAll<HTMLElement>('[data-thread-id]')
   )
   if (!rows.length) {
     return
@@ -1729,7 +1735,7 @@ function frHandleRootClick(
     return
   }
 
-  const queueRow = target.closest<HTMLElement>(`.${css.qRow}`)
+  const queueRow = target.closest<HTMLElement>('[data-thread-id]')
   if (queueRow?.dataset.threadId) {
     frOpenThread(els, state, queueRow.dataset.threadId)
     return
@@ -1794,13 +1800,13 @@ function frHandleRootClick(
   )
   if (toggleCollapse) {
     const isRail =
-      toggleCollapse.classList.contains(css.branchElbow) ||
-      toggleCollapse.classList.contains(css.siblingTrunk)
+      toggleCollapse.dataset.elbow === 'true' ||
+      toggleCollapse.dataset.trunk === 'true'
     const node = isRail
       ? toggleCollapse
-          .closest(`.${css.children}`)
-          ?.closest<HTMLElement>(`.${css.node}`)
-      : toggleCollapse.closest<HTMLElement>(`.${css.node}`)
+          .closest('[data-children="true"]')
+          ?.closest<HTMLElement>('[data-node="true"]')
+      : toggleCollapse.closest<HTMLElement>('[data-node="true"]')
     if (node) {
       node.dataset.collapsed = String(node.dataset.collapsed !== 'true')
     }
@@ -1927,7 +1933,7 @@ function frHandleRootClick(
   const copyBtn = target.closest<HTMLElement>('[data-action="copy-code"]')
   if (copyBtn) {
     const code =
-      copyBtn.closest(`.${css.codeWrap}`)?.querySelector('code')?.textContent || ''
+      copyBtn.closest('[data-code-wrap="true"]')?.querySelector('code')?.textContent || ''
     void navigator.clipboard.writeText(code).catch(() => undefined)
     copyBtn.textContent = 'Copied'
     window.setTimeout(() => {
@@ -2283,7 +2289,7 @@ export function handleClick(event: Event): void {
   if (target.closest('#fr-collapse-all')) {
     state.allCollapsed = !state.allCollapsed
     for (const node of els.repliesContainer?.querySelectorAll<HTMLElement>(
-      `.${css.node}[data-has-children="true"]`
+      '[data-node="true"][data-has-children="true"]'
     ) ?? []) {
       node.dataset.collapsed = String(state.allCollapsed)
     }

@@ -1,6 +1,5 @@
 import { Icon } from '#ui'
-import * as browser from '../browser.ts'
-import * as parentCss from '../style.css'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export function Volume({ showHints = true }: { showHints?: boolean }) {
@@ -9,7 +8,7 @@ export function Volume({ showHints = true }: { showHints?: boolean }) {
       <div class={css.vol}>
         <button
           type='button'
-          class={`${parentCss.iconBtn} ${parentCss.mute}`}
+          class={`${css.iconBtn} ${css.mute}`}
           id='player-mute'
           aria-pressed='false'
           aria-label='Mute audio'
@@ -18,17 +17,17 @@ export function Volume({ showHints = true }: { showHints?: boolean }) {
           <Icon
             name='speaker-high'
             size={15}
-            class={parentCss.icVol}
+            class={css.icVol}
           />
           <Icon
             name='speaker-x'
             size={15}
-            class={parentCss.icMute}
+            class={css.icMute}
           />
         </button>
-        <div class={`${parentCss.range} ${parentCss.isVol}`}>
+        <div class={`${css.range} ${css.isVol}`}>
           <span
-            class={parentCss.fill}
+            class={css.fill}
             id='player-vol-fill'
             aria-hidden='true'
           />

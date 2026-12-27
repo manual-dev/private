@@ -1,5 +1,4 @@
 import { Icon } from '#ui'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
 import type {
   ForumMember,
@@ -22,7 +21,7 @@ export function ContextPane({
 }) {
   return (
     <aside
-      class={parentCss.contextPane}
+      class={css.contextPane}
       id='fr-context-pane'
       aria-label='Thread context'
     >
@@ -30,7 +29,7 @@ export function ContextPane({
         <span id='fr-ctx-title'>Thread context</span>
         <button
           type='button'
-          class={parentCss.drawerClose}
+          class={css.drawerClose}
           data-action='close-context'
           aria-label='Close context panel'
         >
@@ -42,7 +41,7 @@ export function ContextPane({
       </header>
 
       <div
-        class={parentCss.ctxBody}
+        class={css.ctxBody}
         id='fr-ctx-overview'
       >
         <section class={css.ctxSection}>
@@ -55,7 +54,7 @@ export function ContextPane({
           >
             <button
               type='button'
-              class={parentCss.outlineBtn}
+              class={css.outlineBtn}
               data-jump-anchor='fr-thread-head'
             >
               Original post
@@ -63,7 +62,7 @@ export function ContextPane({
             {solution ? (
               <button
                 type='button'
-                class={`${parentCss.outlineBtn} ${parentCss.solved}`}
+                class={`${css.outlineBtn} ${css.solved}`}
                 data-jump-anchor='accepted-solution'
               >
                 Accepted answer
@@ -71,14 +70,14 @@ export function ContextPane({
             ) : null}
             <button
               type='button'
-              class={parentCss.outlineBtn}
+              class={css.outlineBtn}
               data-jump-anchor='fr-replies-container'
             >
               Replies ({totalReplies})
             </button>
             <button
               type='button'
-              class={parentCss.outlineBtn}
+              class={css.outlineBtn}
               data-jump-anchor='fr-composer'
             >
               Write reply
@@ -106,8 +105,8 @@ export function ContextPane({
                   alt={member.name}
                   class={
                     member.illustrated
-                      ? `${parentCss.avatar} ${parentCss.sm} ${parentCss.illus}`
-                      : `${parentCss.avatar} ${parentCss.sm}`
+                      ? `${css.avatar} ${css.sm} ${css.illus}`
+                      : `${css.avatar} ${css.sm}`
                   }
                 />
                 <span class={css.pCopy}>
@@ -177,7 +176,7 @@ export function ContextPane({
       </div>
 
       <div
-        class={parentCss.ctxBody}
+        class={css.ctxBody}
         id='fr-ctx-profile'
         hidden
       />

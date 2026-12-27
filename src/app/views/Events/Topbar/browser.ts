@@ -1,11 +1,22 @@
-import { addDaysKey } from '../data.ts'
-import type { CalendarView } from '../data.ts'
 import {
   getEvents,
   openHostModal,
   renderAll,
   savePersisted
 } from '../browser.ts'
+import { addDaysKey } from '../data.ts'
+
+import type { CalendarView } from '../data.ts'
+
+export function toggleSidebar(): void {
+  window.dispatchEvent(new CustomEvent('window:toggle-sidebar'))
+}
+
+export function openAside(): void {
+  window.dispatchEvent(
+    new CustomEvent('window:toggle-aside', { detail: { open: true } })
+  )
+}
 
 export function showHostModal(): void {
   const cur = getEvents()

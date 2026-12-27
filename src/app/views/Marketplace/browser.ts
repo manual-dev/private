@@ -278,30 +278,30 @@ function renderSidebar(root: HTMLElement, state: MarketState): void {
     .forEach((btn) => {
       const active = btn.dataset.mode === state.mode
       btn.classList.toggle(css.active, active)
+      btn.dataset.active = active ? 'true' : 'false'
       btn.setAttribute('aria-pressed', active ? 'true' : 'false')
     })
   root
     .querySelectorAll<HTMLButtonElement>('[data-category]')
     .forEach((btn) => {
-      btn.classList.toggle(
-        css.active,
-        btn.dataset.category === state.category
-      )
+      const active = btn.dataset.category === state.category
+      btn.classList.toggle(css.active, active)
+      btn.dataset.active = active ? 'true' : 'false'
     })
   root
     .querySelectorAll<HTMLButtonElement>('[data-city]')
     .forEach((btn) => {
       const active = btn.dataset.city === state.city
       btn.classList.toggle(css.active, active)
+      btn.dataset.active = active ? 'true' : 'false'
       btn.setAttribute('aria-pressed', active ? 'true' : 'false')
     })
   root
     .querySelectorAll<HTMLButtonElement>('[data-fulfillment]')
     .forEach((btn) => {
-      btn.classList.toggle(
-        css.active,
-        btn.dataset.fulfillment === state.fulfillment
-      )
+      const active = btn.dataset.fulfillment === state.fulfillment
+      btn.classList.toggle(css.active, active)
+      btn.dataset.active = active ? 'true' : 'false'
     })
   root
     .querySelectorAll<HTMLButtonElement>('[data-open-view]')
@@ -313,6 +313,7 @@ function renderSidebar(root: HTMLElement, state: MarketState): void {
           (state.view === 'grid' || state.view === 'list')) ||
           targetView === state.view)
       btn.classList.toggle(css.active, active)
+      btn.dataset.active = active ? 'true' : 'false'
     })
 
   const valChk = el<HTMLInputElement>(root, 'mk-flt-value')
@@ -378,6 +379,7 @@ function renderBrowseStage(
       const active =
         !state.detailId && tab.dataset.view === state.view
       tab.classList.toggle(css.active, active)
+      tab.dataset.active = active ? 'true' : 'false'
       tab.setAttribute('aria-selected', active ? 'true' : 'false')
     })
 
@@ -853,6 +855,7 @@ export function renderAll(
       .querySelectorAll<HTMLButtonElement>('[data-view]')
       .forEach((tab) => {
         tab.classList.remove(css.active)
+        tab.dataset.active = 'false'
         tab.setAttribute('aria-selected', 'false')
       })
     renderDetailView(root, state)
@@ -929,10 +932,9 @@ export function syncFormMode(root: HTMLElement, state: MarketState): void {
   root
     .querySelectorAll<HTMLButtonElement>('[data-f-mode]')
     .forEach((btn) => {
-      btn.classList.toggle(
-        css.active,
-        btn.dataset.fMode === state.formMode
-      )
+      const active = btn.dataset.fMode === state.formMode
+      btn.classList.toggle(css.active, active)
+      btn.dataset.active = active ? 'true' : 'false'
     })
   const priceWrap = el(root, 'mk-f-price-wrap')
   const priceLbl = el(root, 'mk-f-price-label')

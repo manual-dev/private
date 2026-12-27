@@ -1,5 +1,4 @@
 import { Icon } from '#ui'
-import * as browser from '../browser.ts'
 import {
   CONDITION_META,
   MODE_META,
@@ -7,8 +6,9 @@ import {
   formatListingPrice
 } from '../data.ts'
 import type { Listing } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as catalogBrowser from './browser.ts'
 import * as css from './style.css'
+
 export function Catalog({
   activeListings,
   isoCount
@@ -17,7 +17,7 @@ export function Catalog({
   isoCount: number
 }) {
   return (
-    <div class={parentCss.wrap} id='mk-browse-wrap'>
+    <div class={css.wrap} id='mk-browse-wrap'>
       <header class={css.intro}>
         <div>
           <h1 id='mk-intro-title'>
@@ -36,7 +36,7 @@ export function Catalog({
       <div
         class={css.grid}
         id='mk-grid'
-        onclick={browser.handleClick}
+        onclick={catalogBrowser.handleClick}
       >
         {activeListings.map((item) => {
           const priceInfo = assessPrice(item, 'USD')
@@ -57,7 +57,7 @@ export function Catalog({
               <div class={css.cardBody}>
                 <div class={css.cardEyebrow}>
                   <span
-                    class={`${parentCss.modeDot} ${parentCss[item.mode] ?? ''}`}
+                    class={`${css.modeDot} ${css[item.mode] ?? ''}`}
                   />
                   <span>{MODE_META[item.mode].short}</span>
                   <span aria-hidden='true'>·</span>
@@ -76,7 +76,7 @@ export function Catalog({
                     {formatListingPrice(item, 'USD')}
                   </strong>
                   {priceInfo.tone === 'good' ? (
-                    <span class={`${css.cardVerdict} ${parentCss.good}`}>
+                    <span class={`${css.cardVerdict} ${css.good}`}>
                       Below typical
                     </span>
                   ) : item.obo ? (
@@ -92,21 +92,21 @@ export function Catalog({
       <div
         class={css.ledger}
         id='mk-ledger'
-        onclick={browser.handleClick}
+        onclick={catalogBrowser.handleClick}
         hidden
       />
 
       <div
         class={css.isoList}
         id='mk-iso-list'
-        onclick={browser.handleClick}
+        onclick={catalogBrowser.handleClick}
         hidden
       />
 
       <div
         class={css.savedView}
         id='mk-saved-view'
-        onclick={browser.handleClick}
+        onclick={catalogBrowser.handleClick}
         hidden
       />
 
@@ -116,8 +116,8 @@ export function Catalog({
         <p>Try widening your category, city, or search text.</p>
         <button
           type='button'
-          class={parentCss.ghostBtn}
-          onclick={browser.resetFilters}
+          class={css.ghostBtn}
+          onclick={catalogBrowser.resetFilters}
         >
           Reset filters
         </button>

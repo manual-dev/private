@@ -104,7 +104,8 @@
     color: var(--ink);
   }
 
-  &.active {
+  &.active,
+  &[data-active='true'] {
     background: var(--row-active);
     color: var(--ink);
     font-weight: 560;
@@ -141,7 +142,8 @@
     background: var(--row-hover);
   }
 
-  &.active {
+  &.active,
+  &[data-active='true'] {
     color: var(--accent);
     font-weight: 600;
     background: var(--row-active);
@@ -165,7 +167,8 @@
   font-size: 11.5px;
   color: var(--ink-3);
 
-  &.active {
+  &.active,
+  &[data-active='true'] {
     background: var(--surface, var(--bg));
     color: var(--ink);
     font-weight: 560;
@@ -214,4 +217,81 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.mobileOnly {
+  display: none !important;
+
+  @media (max-width: 1080px) {
+    display: inline-grid !important;
+  }
+}
+
+.iconBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-inner);
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-3);
+  flex-shrink: 0;
+  transition:
+    color 140ms var(--ease),
+    background 140ms var(--ease);
+
+  &:hover {
+    color: var(--ink);
+    background: var(--row-hover);
+  }
+
+  &.sm {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+.modeDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+  background: var(--ink-3);
+
+  &.sale {
+    background: var(--tone-sale);
+  }
+
+  &.digital {
+    background: var(--tone-digital);
+  }
+
+  &.trade {
+    background: var(--tone-trade);
+  }
+
+  &.free {
+    background: var(--tone-free);
+  }
+
+  &.iso {
+    background: var(--tone-iso);
+  }
+}
+
+.toggleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+
+  input {
+    accent-color: var(--accent);
+    width: 14px;
+    height: 14px;
+    margin: 0;
+  }
 }

@@ -231,3 +231,244 @@
     border-color: var(--line-strong);
   }
 }
+
+.listPane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--list-w);
+  z-index: 14;
+  background: var(--pane-tint);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  user-select: none;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 260ms var(--ease),
+    opacity 200ms var(--ease);
+
+  @media (min-width: 961px) {
+    :global(#forum[data-zen='true']) & {
+      transform: translate3d(-100%, 0, 0);
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  @media (max-width: 960px) {
+    &[data-open='true'] {
+      transform: translate3d(0, 0, 0);
+    }
+
+    .drawerClose {
+      display: grid;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.drawerClose {
+  display: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-inner);
+  color: var(--ink-2);
+  place-items: center;
+
+  &:hover {
+    background: var(--row-tint);
+    color: var(--ink);
+  }
+}
+
+.tabGlider {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  bottom: 2px;
+  width: 56px;
+  border-radius: 5px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  transition:
+    transform 220ms var(--spring),
+    width 200ms var(--ease);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.queue {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  display: flex;
+  flex-direction: column;
+}
+
+.qRow {
+  position: relative;
+  width: 100%;
+  padding: 13px 15px 12px 16px;
+  border-bottom: 1px solid var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  transition: background 140ms ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 2.5px;
+    border-radius: 0 2px 2px 0;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+
+  &:hover {
+    background: var(--row-tint);
+  }
+
+  &[data-active='true'] {
+    background: var(--row-active);
+
+    &::before {
+      opacity: 1;
+    }
+  }
+}
+
+.qTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.qKind {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-3);
+
+  &.rfc {
+    color: var(--accent);
+  }
+
+  &.question {
+    color: var(--ink-2);
+  }
+
+  &.release {
+    color: var(--solved);
+  }
+}
+
+.qTime {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.qTitle {
+  font-size: 13px;
+  font-weight: 560;
+  line-height: 1.34;
+  letter-spacing: -0.014em;
+  color: var(--ink-2);
+
+  .qRow[data-unread='true'] &, .qRow[data-active='true'] & {
+    color: var(--ink);
+    font-weight: 650;
+  }
+}
+
+.qPreview {
+  margin: 0;
+  font-size: 11.75px;
+  line-height: 1.38;
+  color: var(--ink-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.qFoot {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.qStack {
+  display: inline-flex;
+  align-items: center;
+
+  img {
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center top;
+    border: 1.5px solid var(--pane-tint);
+    margin-left: -5px;
+    background: var(--chip);
+
+    &:first-child {
+      margin-left: 0;
+    }
+  }
+}
+
+.qChannel {
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.qSpacer {
+  flex: 1;
+}
+
+.qStat {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+
+  svg {
+    flex-shrink: 0;
+    opacity: 0.78;
+  }
+}
+
+:global([data-theme='dark']) .illus {
+  filter: brightness(0.9) saturate(0.82);
+}
+
+:global([data-preset='oled']) .illus {
+  filter: brightness(0.88) grayscale(0.35);
+}

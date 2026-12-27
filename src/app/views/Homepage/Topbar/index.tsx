@@ -1,5 +1,3 @@
-import * as windowBrowser from '../../Window/browser.ts'
-import * as browser from '../browser.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -24,7 +22,7 @@ export function Topbar() {
             class={css.htTab}
             data-home-filter='all'
             data-active='true'
-            onclick={browser.selectFilterTab}
+            onclick={topbarBrowser.selectFilterTab}
           >
             All
           </button>
@@ -32,7 +30,7 @@ export function Topbar() {
             type='button'
             class={css.htTab}
             data-home-filter='talk'
-            onclick={browser.selectFilterTab}
+            onclick={topbarBrowser.selectFilterTab}
           >
             Talk
           </button>
@@ -40,7 +38,7 @@ export function Topbar() {
             type='button'
             class={css.htTab}
             data-home-filter='read'
-            onclick={browser.selectFilterTab}
+            onclick={topbarBrowser.selectFilterTab}
           >
             Read
           </button>
@@ -48,7 +46,7 @@ export function Topbar() {
             type='button'
             class={css.htTab}
             data-home-filter='gather'
-            onclick={browser.selectFilterTab}
+            onclick={topbarBrowser.selectFilterTab}
           >
             Gather
           </button>
@@ -56,7 +54,7 @@ export function Topbar() {
             type='button'
             class={css.htTab}
             data-home-filter='editions'
-            onclick={browser.selectFilterTab}
+            onclick={topbarBrowser.selectFilterTab}
           >
             Editions
           </button>
@@ -77,7 +75,7 @@ export function Topbar() {
           type='button'
           class={css.htDrawerBtn}
           aria-label='Open catch up panel'
-          onclick={windowBrowser.openWindowAside}
+          onclick={topbarBrowser.openAside}
         >
           <svg
             width='16'

@@ -1,6 +1,3 @@
-import * as windowBrowser from '../../Window/browser.ts'
-import * as browser from '../browser.ts'
-import * as parentCss from '../style.css'
 import * as asideBrowser from './browser.ts'
 import { CATCHUP_ITEMS, MEMBERS } from './data.ts'
 import * as css from './style.css'
@@ -40,7 +37,7 @@ export function AsideHead() {
         type='button'
         class={css.haClose}
         aria-label='Close panel'
-        onclick={windowBrowser.closeWindowDrawers}
+        onclick={asideBrowser.closeDrawers}
       >
         ×
       </button>
@@ -53,7 +50,7 @@ export function Aside() {
     <div class={css.asideBody}>
       <div class={css.haPanel} id='ha-panel-catchup'>
         <div class={css.haRowHead}>
-          <span class={parentCss.label}>Private to you</span>
+          <span class={css.label}>Private to you</span>
           <button
             type='button'
             class={css.haLinkBtn}
@@ -90,18 +87,18 @@ export function Aside() {
 
       <div class={css.haPanel} id='ha-panel-saved' hidden>
         <div class={css.haRowHead}>
-          <span class={parentCss.label}>Bookmarks</span>
+          <span class={css.label}>Bookmarks</span>
         </div>
         <div
           class={css.savedMiniList}
           id='home-saved-list'
-          onclick={browser.handleSavedList}
+          onclick={asideBrowser.handleSavedList}
         />
       </div>
 
       <section class={css.peopleBox}>
         <div class={css.haRowHead}>
-          <span class={parentCss.label}>Around today</span>
+          <span class={css.label}>Around today</span>
           <span class={css.hpOptout}>Opt-out</span>
         </div>
         <div class={css.hpList}>
@@ -110,14 +107,14 @@ export function Aside() {
               type='button'
               class={css.hpChip}
               data-member-card={JSON.stringify(m)}
-              onclick={browser.openMemberCard}
+              onclick={asideBrowser.openMemberCard}
             >
               <img
                 src={m.avatar}
                 alt=''
                 class={
                   m.illus
-                    ? `${css.hpAvatar} ${parentCss.illus}`
+                    ? `${css.hpAvatar} ${css.illus}`
                     : css.hpAvatar
                 }
               />

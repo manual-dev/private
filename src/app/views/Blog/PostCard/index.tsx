@@ -1,8 +1,8 @@
 import { Icon } from '#ui'
 import { AUTHORS, INITIAL_SERIES } from '../data.ts'
 import type { BlogPost } from '../data.ts'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
+
 export function PostRowCard({ post }: { post: BlogPost }) {
   const author = AUTHORS[post.authorId] ?? AUTHORS.maya
   const series = post.seriesId
@@ -26,11 +26,11 @@ export function PostRowCard({ post }: { post: BlogPost }) {
       </button>
 
       <div class={css.rowBody}>
-        <div class={parentCss.meta}>
-          <span class={parentCss.metaCat}>{post.category}</span>
+        <div class={css.meta}>
+          <span class={css.metaCat}>{post.category}</span>
           {series ? (
             <>
-              <span class={parentCss.metaSep} aria-hidden='true'>
+              <span class={css.metaSep} aria-hidden='true'>
                 ·
               </span>
               <span>
@@ -38,11 +38,11 @@ export function PostRowCard({ post }: { post: BlogPost }) {
               </span>
             </>
           ) : null}
-          <span class={parentCss.metaSep} aria-hidden='true'>
+          <span class={css.metaSep} aria-hidden='true'>
             ·
           </span>
           <time>{post.date}</time>
-          <span class={parentCss.metaSep} aria-hidden='true'>
+          <span class={css.metaSep} aria-hidden='true'>
             ·
           </span>
           <span>{post.readMin} min read</span>
@@ -56,32 +56,32 @@ export function PostRowCard({ post }: { post: BlogPost }) {
 
         <p class={css.rowExcerpt}>{post.excerpt}</p>
 
-        <div class={parentCss.cardFoot}>
+        <div class={css.cardFoot}>
           <button
             type='button'
-            class={parentCss.authorBtn}
+            class={css.authorBtn}
             data-pick-author={author.id}
           >
             <img
               src={author.avatar}
               alt=''
               referrerPolicy='no-referrer'
-              class={`${parentCss.avatar} ${parentCss.xs} ${author.illustrated ? parentCss.illus : ''}`.trim()}
+              class={`${css.avatar} ${css.xs} ${author.illustrated ? css.illus : ''}`.trim()}
             />
             <span>{author.name}</span>
           </button>
-          <span class={parentCss.footSpacer} />
-          <span class={parentCss.stat}>
+          <span class={css.footSpacer} />
+          <span class={css.stat}>
             <Icon name='heart' size={13} />
             {post.likes}
           </span>
-          <span class={parentCss.stat}>
+          <span class={css.stat}>
             <Icon name='chat-circle' size={13} />
             {post.comments.length}
           </span>
           <button
             type='button'
-            class={`${parentCss.iconBtn} ${parentCss.sm}`}
+            class={`${css.iconBtn} ${css.sm}`}
             data-toggle-save={post.id}
             aria-pressed={post.saved ? 'true' : 'false'}
             aria-label={

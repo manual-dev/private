@@ -1,7 +1,4 @@
 import { Icon } from '#ui'
-import * as windowBrowser from '../../Window/browser.ts'
-import * as browser from '../browser.ts'
-import * as asideBrowser from './browser.ts'
 import {
   MEMBERS,
   ONLINE_MEMBER_IDS,
@@ -9,8 +6,9 @@ import {
   TRENDING_TOPICS
 } from '../data.ts'
 import { MemberAvatar } from '../shared.tsx'
-import * as parentCss from '../style.css'
+import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
+
 export function AsideHead() {
   return (
     <div class={css.asideHead}>
@@ -31,9 +29,9 @@ export function AsideHead() {
       </div>
       <button
         type='button'
-        class={`${parentCss.iconBtn} ${css.asideClose}`}
+        class={`${css.iconBtn} ${css.asideClose}`}
         aria-label='Close panel'
-        onclick={windowBrowser.closeWindowDrawers}
+        onclick={asideBrowser.closeDrawers}
       >
         <Icon name='x' size={15} />
       </button>
@@ -76,11 +74,11 @@ export function Aside() {
               return (
                 <button
                   type='button'
-                  class={parentCss.onlineBtn}
+                  class={css.onlineBtn}
                   data-open-profile={id}
                   title={`${member.name} (${member.handle})`}
                   aria-label={`View ${member.name}'s profile`}
-                  onclick={browser.openProfile}
+                  onclick={asideBrowser.openProfile}
                 >
                   <MemberAvatar
                     member={member}
@@ -105,12 +103,13 @@ export function Aside() {
             {TRENDING_TOPICS.map((topic) => (
               <button
                 type='button'
-                class={parentCss.topicRow}
+                class={css.topicRow}
+                data-soc-topic=''
                 data-filter-tag={topic.tag}
                 onclick={asideBrowser.filterByTag}
               >
                 <span class={css.topicMain}>
-                  <strong class={parentCss.topicName}>#{topic.tag}</strong>
+                  <strong class={css.topicName}>#{topic.tag}</strong>
                   <span class={css.topicCat}>{topic.category}</span>
                 </span>
                 <span class={css.topicRight}>
@@ -142,7 +141,7 @@ export function Aside() {
                     type='button'
                     class={css.followInfo}
                     data-open-profile={id}
-                    onclick={browser.openProfile}
+                    onclick={asideBrowser.openProfile}
                   >
                     <MemberAvatar member={member} size='sm' />
                     <span class={css.followText}>
@@ -197,7 +196,7 @@ export function Aside() {
 
           <div class={css.profIdentity}>
             <strong id='soc-prof-name' />
-            <span class={parentCss.handle} id='soc-prof-handle' />
+            <span class={css.handle} id='soc-prof-handle' />
           </div>
 
           <p class={css.profBio} id='soc-prof-bio' />
@@ -216,16 +215,18 @@ export function Aside() {
           <div class={css.profActions}>
             <button
               type='button'
-              class={parentCss.profFilter}
+              class={css.profFilter}
               id='soc-prof-show-posts'
+              aria-pressed='false'
               onclick={asideBrowser.filterProfilePosts}
             >
               Filter stream
             </button>
             <button
               type='button'
-              class={`${parentCss.profFilter} ${parentCss.active}`}
+              class={css.profFilter}
               id='soc-prof-clear'
+              aria-pressed='true'
               onclick={asideBrowser.clearProfileFilter}
             >
               All posts

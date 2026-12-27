@@ -1,9 +1,11 @@
 import {
   activeMarket,
   el,
+  openBag as parentOpenBag,
   openCompareModal,
   renderAll,
-  renderPalette
+  renderPalette,
+  resetFilters as parentResetFilters
 } from '../browser.ts'
 import type {
   FulfillmentType,
@@ -102,4 +104,16 @@ export function toggleOboFilter(ev: Event): void {
 export function openCompare(): void {
   if (!activeMarket) return
   openCompareModal(activeMarket.root, activeMarket.state)
+}
+
+export function closeDrawers(): void {
+  document.dispatchEvent(new CustomEvent('window:close-drawers'))
+}
+
+export function openBag(): void {
+  parentOpenBag()
+}
+
+export function resetFilters(): void {
+  parentResetFilters()
 }

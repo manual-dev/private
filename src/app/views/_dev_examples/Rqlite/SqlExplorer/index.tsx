@@ -4,7 +4,6 @@ import {
   runCustomQuery,
   runPresetQuery
 } from '../api.ts'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
 
 import type { QueryResultState } from '../api.ts'
@@ -27,8 +26,8 @@ function formatCell(value: unknown): string {
 
 export function SqlExplorer({ initialQuery }: SqlExplorerProps) {
   return (
-    <article class={`${parentCss.card} ${css.explorerCard}`}>
-      <div class={parentCss.cardHeader}>
+    <article class={`${css.card} ${css.explorerCard}`}>
+      <div class={css.cardHeader}>
         <h2>
           <Icon
             name='terminal-window'
@@ -36,7 +35,7 @@ export function SqlExplorer({ initialQuery }: SqlExplorerProps) {
           />
           Read-only SQL explorer
         </h2>
-        <span class={parentCss.cardTag}>POST /db/query?associative</span>
+        <span class={css.cardTag}>POST /db/query?associative</span>
       </div>
 
       <div class={css.presetRow}>
@@ -76,7 +75,7 @@ export function SqlExplorer({ initialQuery }: SqlExplorerProps) {
           </span>
           <button
             type='submit'
-            class={parentCss.primaryButton}
+            class={css.primaryButton}
           >
             Run query
           </button>
@@ -84,9 +83,9 @@ export function SqlExplorer({ initialQuery }: SqlExplorerProps) {
       </Form>
 
       {initialQuery.error ? (
-        <div class={parentCss.errorBanner}>{initialQuery.error}</div>
+        <div class={css.errorBanner}>{initialQuery.error}</div>
       ) : initialQuery.rows.length === 0 ? (
-        <p class={parentCss.emptyRows}>Query returned 0 rows.</p>
+        <p class={css.emptyRows}>Query returned 0 rows.</p>
       ) : (
         <div class={css.tableWrap}>
           <table class={css.table}>
@@ -111,9 +110,9 @@ export function SqlExplorer({ initialQuery }: SqlExplorerProps) {
       )}
 
       {initialQuery.rawJson && (
-        <details class={parentCss.details}>
+        <details class={css.details}>
           <summary>Raw rqlite JSON response</summary>
-          <pre class={parentCss.jsonBlock}>{initialQuery.rawJson}</pre>
+          <pre class={css.jsonBlock}>{initialQuery.rawJson}</pre>
         </details>
       )}
     </article>

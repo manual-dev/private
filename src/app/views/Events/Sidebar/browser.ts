@@ -1,5 +1,3 @@
-import { buildIcs } from '../data.ts'
-import type { EventFormat } from '../data.ts'
 import {
   downloadText,
   el,
@@ -8,10 +6,27 @@ import {
   renderInspector,
   renderPalette,
   renderSidebarState,
+  resetFilters as resetEventsFilters,
   savePersisted,
+  selectCity as selectEventsCity,
   showToast,
   visibleEvents
 } from '../browser.ts'
+import { buildIcs } from '../data.ts'
+
+import type { EventFormat } from '../data.ts'
+
+export function closeDrawers(): void {
+  window.dispatchEvent(new CustomEvent('window:close-drawers'))
+}
+
+export function selectCity(ev: Event): void {
+  selectEventsCity(ev)
+}
+
+export function resetFilters(): void {
+  resetEventsFilters()
+}
 
 export function openPalette(): void {
   const cur = getEvents()

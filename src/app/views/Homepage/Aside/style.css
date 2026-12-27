@@ -272,3 +272,15 @@
   display: inline-flex;
   align-items: center;
 }
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+:global([data-theme='dark']) .illus {
+  filter: brightness(0.88) saturate(0.78);
+}

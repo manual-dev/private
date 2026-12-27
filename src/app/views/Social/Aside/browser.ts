@@ -1,12 +1,12 @@
-import * as asideCss from './style.css'
-import * as css from '../style.css'
 import {
   activeSocial,
   applyFollowState,
   handleFilterTag,
+  openProfile as parentOpenProfile,
   saveState,
   showToast
 } from '../browser.ts'
+import * as asideCss from './style.css'
 
 export function closeProfile(): void {
   activeSocial?.showDiscover()
@@ -19,8 +19,8 @@ export function filterProfilePosts(): void {
   }
   rt.activeAuthor = rt.openProfileId
   rt.activeTag = null
-  rt.root.querySelector('#soc-prof-show-posts')?.classList.add(css.active)
-  rt.root.querySelector('#soc-prof-clear')?.classList.remove(css.active)
+  rt.root.querySelector('#soc-prof-show-posts')?.setAttribute('aria-pressed', 'true')
+  rt.root.querySelector('#soc-prof-clear')?.setAttribute('aria-pressed', 'false')
   rt.applyFilters()
 }
 
@@ -30,8 +30,8 @@ export function clearProfileFilter(): void {
     return
   }
   rt.activeAuthor = null
-  rt.root.querySelector('#soc-prof-show-posts')?.classList.remove(css.active)
-  rt.root.querySelector('#soc-prof-clear')?.classList.add(css.active)
+  rt.root.querySelector('#soc-prof-show-posts')?.setAttribute('aria-pressed', 'false')
+  rt.root.querySelector('#soc-prof-clear')?.setAttribute('aria-pressed', 'true')
   rt.applyFilters()
 }
 
@@ -72,4 +72,12 @@ export function toggleFollow(ev: Event): void {
   }
   rt.applyFilters()
   showToast(nextFollowing ? 'Following member' : 'Unfollowed member')
+}
+
+export function closeDrawers(): void {
+  document.dispatchEvent(new CustomEvent('window:close-drawers'))
+}
+
+export function openProfile(ev: Event): void {
+  parentOpenProfile(ev)
 }

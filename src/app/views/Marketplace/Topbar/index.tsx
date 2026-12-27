@@ -1,10 +1,8 @@
 import { Icon } from '#ui'
-import * as windowBrowser from '../../Window/browser.ts'
-import * as browser from '../browser.ts'
-import * as topbarBrowser from './browser.ts'
 import { CURRENCY_META, DEFAULT_BAG } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
+
 const VIEW_TABS = [
   { id: 'grid', label: 'Browse', icon: 'grid-four' },
   { id: 'list', label: 'Ledger', icon: 'list' },
@@ -16,9 +14,9 @@ export function Topbar() {
     <div class={css.topbar}>
       <button
         type='button'
-        class={`${parentCss.iconBtn} ${parentCss.mobileOnly}`}
+        class={`${css.iconBtn} ${css.mobileOnly}`}
         aria-label='Toggle marketplace sidebar'
-        onclick={windowBrowser.toggleWindowSidebar}
+        onclick={topbarBrowser.toggleSidebar}
       >
         <Icon name='sidebar' size={16} />
       </button>
@@ -32,8 +30,9 @@ export function Topbar() {
           <button
             type='button'
             role='tab'
-            class={`${css.viewTab}${tab.id === 'grid' ? ` ${parentCss.active}` : ''}`}
+            class={css.viewTab}
             data-view={tab.id}
+            data-active={tab.id === 'grid' ? 'true' : 'false'}
             aria-selected={tab.id === 'grid' ? 'true' : 'false'}
             onclick={topbarBrowser.selectViewTab}
           >
@@ -77,10 +76,10 @@ export function Topbar() {
 
       <button
         type='button'
-        class={`${parentCss.ghostBtn} ${parentCss.sm} ${css.bagBtn}`}
+        class={`${css.ghostBtn} ${css.sm} ${css.bagBtn}`}
         id='mk-open-bag-btn'
         aria-label='Open bag'
-        onclick={browser.openBag}
+        onclick={topbarBrowser.openBag}
       >
         <Icon name='shopping-bag' size={14} />
         <span class={css.bagBtnLabel}>Bag</span>
@@ -91,7 +90,7 @@ export function Topbar() {
 
       <button
         type='button'
-        class={parentCss.primaryBtn}
+        class={css.primaryBtn}
         id='mk-post-btn'
         onclick={topbarBrowser.showPostModal}
       >

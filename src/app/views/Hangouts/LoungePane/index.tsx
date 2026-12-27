@@ -2,7 +2,6 @@ import { Icon } from '#ui'
 import { MEMBERS } from '../data.ts'
 import type { ChatMessage, HangoutRoom } from '../data.ts'
 import { renderChatText } from '../shared.tsx'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
 function InitialMessages({ room }: { room: HangoutRoom }) {
   const items = room.messages
@@ -60,7 +59,7 @@ function InitialMessages({ room }: { room: HangoutRoom }) {
                     src={author.avatar}
                     alt={author.name}
                     referrerPolicy='no-referrer'
-                    class={`${parentCss.avatar} ${parentCss.sm} ${author.illus ? parentCss.illus : ''}`.trim()}
+                    class={`${css.avatar} ${css.sm} ${author.illus ? css.illus : ''}`.trim()}
                   />
                 </button>
               )}
@@ -170,7 +169,7 @@ export function LoungePane({
 
   return (
     <aside
-      class={parentCss.chatPane}
+      class={css.chatPane}
       id='hg-chat-pane'
       aria-label='Lounge chat and participants'
     >
@@ -192,7 +191,7 @@ export function LoungePane({
             data-chat-tab='people'
           >
             People
-            <span class={parentCss.tabCount} id='hg-people-count-badge'>
+            <span class={css.tabCount} id='hg-people-count-badge'>
               {totalViewers}
             </span>
           </button>
@@ -207,7 +206,7 @@ export function LoungePane({
         </div>
         <button
           type='button'
-          class={`${parentCss.iconBtn} ${parentCss.mobileClose}`}
+          class={`${css.iconBtn} ${css.mobileClose}`}
           id='hg-close-chat-btn'
           aria-label='Close chat drawer'
         >
@@ -223,7 +222,7 @@ export function LoungePane({
           </div>
           <button
             type='button'
-            class={`${parentCss.iconBtn} ${parentCss.sm}`}
+            class={`${css.iconBtn} ${css.sm}`}
             data-dismiss-pin='true'
             aria-label='Dismiss host note'
           >
@@ -264,7 +263,7 @@ export function LoungePane({
         </div>
 
         <div
-          class={parentCss.messages}
+          class={css.messages}
           id='hg-chat-messages'
           role='log'
           aria-live='polite'
@@ -340,9 +339,9 @@ export function LoungePane({
       </div>
 
       <div class={css.chatView} id='hg-chat-panel-people' hidden>
-        <div class={parentCss.peopleScroll}>
+        <div class={css.peopleScroll}>
           <div class={css.visRow}>
-            <label class={parentCss.toggleRow}>
+            <label class={css.toggleRow}>
               <span>Show my presence in this room</span>
               <input
                 type='checkbox'
@@ -360,7 +359,7 @@ export function LoungePane({
       </div>
 
       <div class={css.chatView} id='hg-chat-panel-queue' hidden>
-        <div class={parentCss.sideQueue} id='hg-side-queue-list' />
+        <div class={css.sideQueue} id='hg-side-queue-list' />
       </div>
     </aside>
   )

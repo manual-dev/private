@@ -1,19 +1,18 @@
 import { Icon } from '#ui'
-import * as windowBrowser from '../../Window/browser.ts'
-import * as browser from '../browser.ts'
 import { INITIAL_SERIES, getSeriesStats } from '../data.ts'
 import type { BlogAuthor, BlogPost } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
+
 export function AsideHead() {
   return (
     <div class={css.asideHead}>
       <span id='blog-aside-title'>Browse</span>
       <button
         type='button'
-        class={`${parentCss.iconBtn} ${parentCss.sm} ${parentCss.mobileAsideBtn}`}
+        class={`${css.iconBtn} ${css.sm} ${css.mobileAsideBtn}`}
         aria-label='Close sidebar'
-        onclick={windowBrowser.closeWindowDrawers}
+        onclick={asideBrowser.closeDrawers}
       >
         <Icon name='x' size={14} />
       </button>
@@ -47,7 +46,7 @@ export function Aside({
           <div
             class={css.asideList}
             id='blog-aside-saved-list'
-            onclick={browser.handleClick}
+            onclick={asideBrowser.handleClick}
           >
             {savedPosts.length === 0 ? (
               <p class={css.asideEmpty}>
@@ -76,7 +75,7 @@ export function Aside({
           <div
             class={css.asideList}
             id='blog-aside-series'
-            onclick={browser.handleClick}
+            onclick={asideBrowser.handleClick}
           >
             {INITIAL_SERIES.map((series) => {
               const stats = getSeriesStats(series, ordered)
@@ -103,7 +102,7 @@ export function Aside({
           <div
             class={css.topicList}
             id='blog-aside-topics'
-            onclick={browser.handleClick}
+            onclick={asideBrowser.handleClick}
           >
             {tagCounts.map(({ tag, count }) => (
               <button
@@ -125,7 +124,7 @@ export function Aside({
           <div
             class={css.asideList}
             id='blog-aside-authors'
-            onclick={browser.handleClick}
+            onclick={asideBrowser.handleClick}
           >
             {writers.map((author) => {
               const count = ordered.filter(
@@ -143,7 +142,7 @@ export function Aside({
                     src={author.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
-                    class={`${parentCss.avatar} ${parentCss.xs} ${author.illustrated ? parentCss.illus : ''}`.trim()}
+                    class={`${css.avatar} ${css.xs} ${author.illustrated ? css.illus : ''}`.trim()}
                   />
                   <div class={css.writerInfo}>
                     <strong>{author.name}</strong>
@@ -166,7 +165,7 @@ export function Aside({
             class={css.asideList}
             id='blog-toc-list'
             aria-label='Article sections'
-            onclick={browser.handleClick}
+            onclick={asideBrowser.handleClick}
           />
         </section>
 

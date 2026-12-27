@@ -1,6 +1,5 @@
 import { Icon } from '#ui'
 import type { HangoutMember } from '../data.ts'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
 export function Overlays({ me }: { me: HangoutMember }) {
   return (
@@ -40,7 +39,7 @@ export function Overlays({ me }: { me: HangoutMember }) {
             src={me.avatar}
             alt={me.name}
             referrerPolicy='no-referrer'
-            class={parentCss.avatar}
+            class={css.avatar}
           />
           <div>
             <strong>{me.name}</strong>
@@ -49,19 +48,19 @@ export function Overlays({ me }: { me: HangoutMember }) {
             </span>
           </div>
         </div>
-        <label class={parentCss.toggleRow}>
+        <label class={css.toggleRow}>
           <span>Show my presence card</span>
           <input type='checkbox' id='hg-pref-show-card' checked />
         </label>
-        <label class={parentCss.toggleRow}>
+        <label class={css.toggleRow}>
           <span>Floating emoji bursts</span>
           <input type='checkbox' id='hg-pref-bursts' checked />
         </label>
-        <label class={parentCss.toggleRow}>
+        <label class={css.toggleRow}>
           <span>Compact chat spacing</span>
           <input type='checkbox' id='hg-pref-compact-chat' />
         </label>
-        <label class={parentCss.toggleRow}>
+        <label class={css.toggleRow}>
           <span>Auto-veil spoiler messages</span>
           <input type='checkbox' id='hg-pref-spoilers' checked />
         </label>
@@ -80,7 +79,7 @@ export function Overlays({ me }: { me: HangoutMember }) {
             <h3 id='hg-ytm-heading'>Set screening stream</h3>
             <button
               type='button'
-              class={parentCss.iconBtn}
+              class={css.iconBtn}
               data-action='close-yt-modal'
               aria-label='Close'
             >
@@ -112,7 +111,7 @@ export function Overlays({ me }: { me: HangoutMember }) {
                 placeholder='Short note shown when screening pauses'
               />
             </label>
-            <label class={parentCss.toggleRow}>
+            <label class={css.toggleRow}>
               <span>Use privacy-enhanced youtube-nocookie.com</span>
               <input
                 type='checkbox'
@@ -124,12 +123,12 @@ export function Overlays({ me }: { me: HangoutMember }) {
           <div class={css.modalFoot}>
             <button
               type='button'
-              class={parentCss.ghostBtn}
+              class={css.ghostBtn}
               data-action='close-yt-modal'
             >
               Cancel
             </button>
-            <button type='submit' class={parentCss.primaryBtn}>
+            <button type='submit' class={css.primaryBtn}>
               Update stream
             </button>
           </div>
@@ -149,7 +148,7 @@ export function Overlays({ me }: { me: HangoutMember }) {
             <h3 id='hg-crm-heading'>Start a hangout room</h3>
             <button
               type='button'
-              class={parentCss.iconBtn}
+              class={css.iconBtn}
               data-action='close-create-room'
               aria-label='Close'
             >
@@ -206,12 +205,12 @@ export function Overlays({ me }: { me: HangoutMember }) {
           <div class={css.modalFoot}>
             <button
               type='button'
-              class={parentCss.ghostBtn}
+              class={css.ghostBtn}
               data-action='close-create-room'
             >
               Cancel
             </button>
-            <button type='submit' class={parentCss.primaryBtn}>
+            <button type='submit' class={css.primaryBtn}>
               Open room
             </button>
           </div>
@@ -231,7 +230,7 @@ export function Overlays({ me }: { me: HangoutMember }) {
             <h3 id='hg-pm-heading'>New room poll</h3>
             <button
               type='button'
-              class={parentCss.iconBtn}
+              class={css.iconBtn}
               data-action='close-poll-modal'
               aria-label='Close'
             >
@@ -263,12 +262,12 @@ export function Overlays({ me }: { me: HangoutMember }) {
           <div class={css.modalFoot}>
             <button
               type='button'
-              class={parentCss.ghostBtn}
+              class={css.ghostBtn}
               data-action='close-poll-modal'
             >
               Cancel
             </button>
-            <button type='submit' class={parentCss.primaryBtn}>
+            <button type='submit' class={css.primaryBtn}>
               Post poll
             </button>
           </div>
@@ -296,7 +295,7 @@ export function Overlays({ me }: { me: HangoutMember }) {
             />
             <kbd>ESC</kbd>
           </div>
-          <div class={parentCss.palList} id='hg-palette-list' />
+          <div class={css.palList} id='hg-palette-list' />
         </div>
       </div>
     </>

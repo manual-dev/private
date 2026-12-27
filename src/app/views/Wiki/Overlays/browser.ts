@@ -1,5 +1,3 @@
-import { PAGE_TEMPLATES, slugify } from '../data.ts'
-import type { WikiPage, WikiStatus, WikiTemplateId } from '../data.ts'
 import {
   activeWiki,
   closeCommitModal,
@@ -7,6 +5,7 @@ import {
   closePalette,
   el,
   getActivePage,
+  handleClick as handleWikiClick,
   openPage,
   renderAside,
   renderPaletteList,
@@ -16,6 +15,13 @@ import {
   showToast,
   todayIso
 } from '../browser.ts'
+import { PAGE_TEMPLATES, slugify } from '../data.ts'
+
+import type { WikiPage, WikiStatus, WikiTemplateId } from '../data.ts'
+
+export function handleClick(ev: Event): void {
+  handleWikiClick(ev)
+}
 
 export function hideNewPageModal(): void {
   if (activeWiki) {

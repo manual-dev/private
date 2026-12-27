@@ -1,9 +1,9 @@
 import { Icon } from '#ui'
-import * as browser from '../browser.ts'
 import { AUTHORS } from '../data.ts'
 import type { BlogAuthor, BlogPost } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as heroBrowser from './browser.ts'
 import * as css from './style.css'
+
 export function Hero({
   lead,
   leadAuthor,
@@ -14,7 +14,7 @@ export function Hero({
   secondary: BlogPost[]
 }) {
   return (
-    <div id='blog-hero-slot' onclick={browser.handleClick}>
+    <div id='blog-hero-slot' onclick={heroBrowser.handleClick}>
       <section class={css.featured} aria-label='Featured post'>
         <button
           type='button'
@@ -30,15 +30,15 @@ export function Hero({
         </button>
 
         <div class={css.leadBody}>
-          <div class={parentCss.meta}>
-            <span class={parentCss.metaCat}>
+          <div class={css.meta}>
+            <span class={css.metaCat}>
               Featured · {lead.category}
             </span>
-            <span class={parentCss.metaSep} aria-hidden='true'>
+            <span class={css.metaSep} aria-hidden='true'>
               ·
             </span>
             <time>{lead.date}</time>
-            <span class={parentCss.metaSep} aria-hidden='true'>
+            <span class={css.metaSep} aria-hidden='true'>
               ·
             </span>
             <span>{lead.readMin} min read</span>
@@ -52,32 +52,32 @@ export function Hero({
 
           <p class={css.leadExcerpt}>{lead.excerpt}</p>
 
-          <div class={parentCss.cardFoot}>
+          <div class={css.cardFoot}>
             <button
               type='button'
-              class={parentCss.authorBtn}
+              class={css.authorBtn}
               data-pick-author={leadAuthor.id}
             >
               <img
                 src={leadAuthor.avatar}
                 alt=''
                 referrerPolicy='no-referrer'
-                class={`${parentCss.avatar} ${parentCss.xs} ${leadAuthor.illustrated ? parentCss.illus : ''}`.trim()}
+                class={`${css.avatar} ${css.xs} ${leadAuthor.illustrated ? css.illus : ''}`.trim()}
               />
               <span>{leadAuthor.name}</span>
             </button>
-            <span class={parentCss.footSpacer} />
-            <span class={parentCss.stat}>
+            <span class={css.footSpacer} />
+            <span class={css.stat}>
               <Icon name='heart' size={13} />
               {lead.likes}
             </span>
-            <span class={parentCss.stat}>
+            <span class={css.stat}>
               <Icon name='chat-circle' size={13} />
               {lead.comments.length}
             </span>
             <button
               type='button'
-              class={`${parentCss.iconBtn} ${parentCss.sm}`}
+              class={`${css.iconBtn} ${css.sm}`}
               data-toggle-save={lead.id}
               aria-pressed={lead.saved ? 'true' : 'false'}
               aria-label={
@@ -107,13 +107,13 @@ export function Hero({
                   referrerPolicy='no-referrer'
                 />
               </button>
-              <div class={parentCss.meta}>
-                <span class={parentCss.metaCat}>{post.category}</span>
-                <span class={parentCss.metaSep} aria-hidden='true'>
+              <div class={css.meta}>
+                <span class={css.metaCat}>{post.category}</span>
+                <span class={css.metaSep} aria-hidden='true'>
                   ·
                 </span>
                 <time>{post.date}</time>
-                <span class={parentCss.metaSep} aria-hidden='true'>
+                <span class={css.metaSep} aria-hidden='true'>
                   ·
                 </span>
                 <span>{post.readMin} min read</span>
@@ -124,28 +124,28 @@ export function Hero({
                 </button>
               </h2>
               <p class={css.secExcerpt}>{post.excerpt}</p>
-              <div class={parentCss.cardFoot}>
+              <div class={css.cardFoot}>
                 <button
                   type='button'
-                  class={parentCss.authorBtn}
+                  class={css.authorBtn}
                   data-pick-author={author.id}
                 >
                   <img
                     src={author.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
-                    class={`${parentCss.avatar} ${parentCss.xs} ${author.illustrated ? parentCss.illus : ''}`.trim()}
+                    class={`${css.avatar} ${css.xs} ${author.illustrated ? css.illus : ''}`.trim()}
                   />
                   <span>{author.name}</span>
                 </button>
-                <span class={parentCss.footSpacer} />
-                <span class={parentCss.stat}>
+                <span class={css.footSpacer} />
+                <span class={css.stat}>
                   <Icon name='heart' size={13} />
                   {post.likes}
                 </span>
                 <button
                   type='button'
-                  class={`${parentCss.iconBtn} ${parentCss.sm}`}
+                  class={`${css.iconBtn} ${css.sm}`}
                   data-toggle-save={post.id}
                   aria-pressed={post.saved ? 'true' : 'false'}
                   aria-label={

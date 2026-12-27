@@ -78,7 +78,7 @@
     color: var(--ink-2);
   }
 
-  &.active {
+  &.active, &[aria-selected='true'] {
     color: var(--ink);
   }
 
@@ -242,7 +242,7 @@
   text-align: left;
   color: var(--ink);
 
-  &:hover, &.active {
+  &:hover, &.active, &[aria-selected='true'] {
     background: var(--accent-soft);
     color: var(--accent);
   }
@@ -441,7 +441,7 @@
     display: none;
   }
 
-  &.entering {
+  &.entering, &[data-entering='true'] {
     animation: soc-slide-in 280ms var(--ease);
   }
 }
@@ -523,7 +523,7 @@
     border-color: var(--line-strong);
   }
 
-  &.selected {
+  &.selected, &[data-selected='true'] {
     border-color: var(--accent-ring);
 
     .pollFill {
@@ -574,19 +574,19 @@
     color: var(--ink);
   }
 
-  &.liked {
+  &.liked, &[data-liked='true'] {
     color: var(--del);
   }
 
-  &.pop svg {
+  &.pop svg, &[data-pop='true'] svg {
     animation: soc-heart-pop 280ms var(--spring);
   }
 
-  &.reposted {
+  &.reposted, &[data-reposted='true'] {
     color: var(--done);
   }
 
-  &.saved {
+  &.saved, &[data-saved='true'] {
     color: var(--accent);
   }
 
@@ -680,7 +680,7 @@
     background: var(--row-hover);
   }
 
-  &.selected {
+  &.selected, &[data-selected='true'] {
     background: var(--accent-soft);
   }
 }
@@ -700,7 +700,7 @@
     background: var(--row-hover);
   }
 
-  &.selected {
+  &.selected, &[data-selected='true'] {
     background: var(--accent-soft);
 
     .topicName {
@@ -729,7 +729,7 @@
     border-color: var(--line-strong);
   }
 
-  &.active {
+  &.active, &[aria-pressed='true'] {
     background: var(--accent-soft);
     border-color: var(--accent-ring);
     color: var(--accent);
@@ -747,7 +747,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .root .tabGlider, .root .pollFill, .root .photoBtn img, .root .post.entering, .root .arrivalPill, .root .act.pop svg {
+  .root .tabGlider, .root .pollFill, .root .photoBtn img, .root .post.entering, .root .post[data-entering='true'], .root .arrivalPill, .root .act.pop svg, .root .act[data-pop='true'] svg {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }

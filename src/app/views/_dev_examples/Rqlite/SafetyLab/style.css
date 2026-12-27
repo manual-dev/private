@@ -68,3 +68,42 @@
     border-color: #dc2626;
   }
 }
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.1rem;
+  border: 1px solid #d8e0eb;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+
+  h2 {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 1.05rem;
+  }
+}
+
+.cardTag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.desc {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #475569;
+}

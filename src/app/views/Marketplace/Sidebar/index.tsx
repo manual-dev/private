@@ -1,7 +1,4 @@
 import { Icon } from '#ui'
-import * as windowBrowser from '../../Window/browser.ts'
-import * as browser from '../browser.ts'
-import * as sidebarBrowser from './browser.ts'
 import {
   CATEGORY_META,
   CITIES,
@@ -9,8 +6,9 @@ import {
   DEFAULT_SAVED
 } from '../data.ts'
 import type { Listing } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
+
 const MODE_FILTERS = [
   { id: 'all', label: 'All listings' },
   { id: 'sale', label: 'For sale' },
@@ -32,9 +30,9 @@ export function SidebarHead({
       </span>
       <button
         type='button'
-        class={`${parentCss.iconBtn} ${parentCss.sm} ${parentCss.mobileOnly}`}
+        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
         aria-label='Close marketplace sidebar'
-        onclick={windowBrowser.closeWindowDrawers}
+        onclick={sidebarBrowser.closeDrawers}
       >
         <Icon name='x' size={14} />
       </button>
@@ -65,8 +63,9 @@ export function Sidebar({
       <div class={css.sideSection}>
         <button
           type='button'
-          class={`${css.navRow} ${parentCss.active}`}
+          class={css.navRow}
           data-open-view='grid'
+          data-active='true'
           onclick={sidebarBrowser.openView}
         >
           <Icon name='storefront' size={15} />
@@ -99,7 +98,7 @@ export function Sidebar({
           type='button'
           class={css.navRow}
           id='mk-open-bag-side'
-          onclick={browser.openBag}
+          onclick={sidebarBrowser.openBag}
         >
           <Icon name='shopping-bag' size={15} />
           <span>Bag</span>
@@ -118,12 +117,13 @@ export function Sidebar({
             return (
               <button
                 type='button'
-                class={`${css.filterRow}${m.id === 'all' ? ` ${parentCss.active}` : ''}`}
+                class={css.filterRow}
                 data-mode={m.id}
+                data-active={m.id === 'all' ? 'true' : 'false'}
                 aria-pressed={m.id === 'all' ? 'true' : 'false'}
                 onclick={sidebarBrowser.selectMode}
               >
-                <span class={`${parentCss.modeDot} ${parentCss[m.id] ?? ''}`} />
+                <span class={`${css.modeDot} ${css[m.id] ?? ''}`} />
                 <span>{m.label}</span>
                 <small>{count}</small>
               </button>
@@ -137,8 +137,9 @@ export function Sidebar({
         <div class={css.catGrid}>
           <button
             type='button'
-            class={`${css.catBtn} ${parentCss.active}`}
+            class={css.catBtn}
             data-category='all'
+            data-active='true'
             onclick={sidebarBrowser.selectCategory}
           >
             All
@@ -161,8 +162,9 @@ export function Sidebar({
         <div class={css.sideList}>
           <button
             type='button'
-            class={`${css.filterRow} ${parentCss.active}`}
+            class={css.filterRow}
             data-city='all'
+            data-active='true'
             aria-pressed='true'
             onclick={sidebarBrowser.selectCity}
           >
@@ -193,7 +195,7 @@ export function Sidebar({
 
       <div class={css.sideGroup}>
         <div class={css.sideLabel}>Refinements</div>
-        <label class={parentCss.toggleRow}>
+        <label class={css.toggleRow}>
           <input
             type='checkbox'
             id='mk-flt-value'
@@ -201,7 +203,7 @@ export function Sidebar({
           />
           <span>Below typical price</span>
         </label>
-        <label class={parentCss.toggleRow}>
+        <label class={css.toggleRow}>
           <input
             type='checkbox'
             id='mk-flt-obo'
@@ -212,8 +214,9 @@ export function Sidebar({
         <div class={css.prefPair}>
           <button
             type='button'
-            class={`${css.segMini} ${parentCss.active}`}
+            class={css.segMini}
             data-fulfillment='all'
+            data-active='true'
             onclick={sidebarBrowser.selectFulfillment}
           >
             Any
@@ -252,7 +255,7 @@ export function Sidebar({
           type='button'
           class={css.footLink}
           id='mk-reset-filters-btn'
-          onclick={browser.resetFilters}
+          onclick={sidebarBrowser.resetFilters}
           hidden
         >
           Reset filters

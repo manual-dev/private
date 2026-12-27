@@ -1,13 +1,12 @@
 import { Icon } from '#ui'
 import { getChannelLabel } from '../shared.tsx'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
 import type { ForumThread } from '../data.ts'
 
 export function ReadingBar({ thread }: { thread: ForumThread }) {
   return (
     <header
-      class={parentCss.paneBar}
+      class={css.paneBar}
       id='fr-pane-bar'
       data-scrolled='false'
     >
@@ -40,13 +39,13 @@ export function ReadingBar({ thread }: { thread: ForumThread }) {
 
         <div class={css.pbTitleStack}>
           <span
-            class={parentCss.pbCrumb}
+            class={css.pbCrumb}
             id='fr-pane-crumb'
           >
             {getChannelLabel(thread.channel)} · {thread.num}
           </span>
           <span
-            class={parentCss.pbLiveTitle}
+            class={css.pbLiveTitle}
             id='fr-pane-live-title'
           >
             {thread.title}
@@ -54,12 +53,9 @@ export function ReadingBar({ thread }: { thread: ForumThread }) {
         </div>
 
         <span
-          class={
-            thread.solved
-              ? `${parentCss.pbStatus} ${parentCss.solved}`
-              : parentCss.pbStatus
-          }
+          class={css.pbStatus}
           id='fr-pane-status'
+          data-solved={thread.solved ? 'true' : 'false'}
         >
           {thread.solved ? 'Solved' : 'Open'}
         </span>

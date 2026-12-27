@@ -1,4 +1,3 @@
-import * as browser from '../browser.ts'
 import {
   CITY_COORDS,
   CITY_NAMES,
@@ -6,12 +5,13 @@ import {
   WORLD_LANDMASS_PATHS,
   projectGeoPoint
 } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as mapBrowser from './browser.ts'
 import * as css from './style.css'
+
 export function MapView() {
   return (
     <section
-      class={parentCss.stage}
+      class={css.stage}
       id='ev-view-map'
       aria-label='Venue map'
       hidden
@@ -27,18 +27,20 @@ export function MapView() {
           <div class={css.mapCities} id='ev-map-cities'>
             <button
               type='button'
-              class={`${parentCss.topicBtn} ${parentCss.active}`}
+              class={`${css.topicBtn} ${css.active}`}
               data-city='all'
-              onclick={browser.selectCity}
+              data-active='true'
+              onclick={mapBrowser.selectCity}
             >
               All
             </button>
             {CITY_NAMES.map((city) => (
               <button
                 type='button'
-                class={parentCss.topicBtn}
+                class={css.topicBtn}
                 data-city={city}
-                onclick={browser.selectCity}
+                data-active='false'
+                onclick={mapBrowser.selectCity}
               >
                 {city}
               </button>
@@ -67,7 +69,7 @@ export function MapView() {
                 <path d={d} />
               ))}
             </g>
-            <g id='ev-map-pins' onclick={browser.handleClick}>
+            <g id='ev-map-pins' onclick={mapBrowser.handleClick}>
               {CITY_NAMES.map((city) => {
                 const info = CITY_COORDS[city]!
                 const pt = projectGeoPoint(
@@ -104,7 +106,7 @@ export function MapView() {
         <div
           class={css.venueStrip}
           id='ev-venue-strip'
-          onclick={browser.handleClick}
+          onclick={mapBrowser.handleClick}
         />
       </div>
     </section>

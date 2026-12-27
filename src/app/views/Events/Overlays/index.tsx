@@ -1,14 +1,13 @@
 import { Icon } from '#ui'
-import * as browser from '../browser.ts'
-import * as overlaysBrowser from './browser.ts'
 import {
   ACCESS_META,
   CITY_NAMES,
   FORMAT_META,
   TOPICS
 } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as overlaysBrowser from './browser.ts'
 import * as css from './style.css'
+
 const SPRITE_ICONS = [
   'qr-code',
   'ticket',
@@ -57,7 +56,7 @@ export function Overlays() {
             <h2 id='ev-modal-title'>Host an event</h2>
             <button
               type='button'
-              class={`${parentCss.iconBtn} ${parentCss.sm}`}
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-modal='ev-event-modal'
               aria-label='Close'
               onclick={overlaysBrowser.closeModal}
@@ -89,8 +88,9 @@ export function Overlays() {
                   (fmt) => (
                     <button
                       type='button'
-                      class={`${css.formatOpt}${fmt === 'virtual' ? ` ${parentCss.active}` : ''}`}
+                      class={`${css.formatOpt}${fmt === 'virtual' ? ` ${css.active}` : ''}`}
                       data-ne-format={fmt}
+                      data-active={fmt === 'virtual' ? 'true' : 'false'}
                       onclick={overlaysBrowser.selectNewEventFormat}
                     >
                       <Icon name={FORMAT_META[fmt].icon} size={14} />
@@ -233,7 +233,7 @@ export function Overlays() {
           <footer class={css.modalFoot}>
             <button
               type='button'
-              class={parentCss.ghostBtn}
+              class={css.ghostBtn}
               data-close-modal='ev-event-modal'
               onclick={overlaysBrowser.closeModal}
             >
@@ -241,7 +241,7 @@ export function Overlays() {
             </button>
             <button
               type='submit'
-              class={parentCss.primaryBtn}
+              class={css.primaryBtn}
               id='ev-ne-submit-btn'
             >
               Publish event
@@ -266,7 +266,7 @@ export function Overlays() {
             <h2 id='ev-pass-heading'>Check-in pass</h2>
             <button
               type='button'
-              class={`${parentCss.iconBtn} ${parentCss.sm}`}
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-modal='ev-pass-modal'
               aria-label='Close'
               onclick={overlaysBrowser.closeModal}
@@ -281,7 +281,7 @@ export function Overlays() {
               <code id='ev-pass-code' />
               <button
                 type='button'
-                class={`${parentCss.ghostBtn} ${parentCss.sm}`}
+                class={`${css.ghostBtn} ${css.sm}`}
                 id='ev-pass-copy-btn'
                 onclick={overlaysBrowser.copyPassCode}
               >
@@ -297,7 +297,7 @@ export function Overlays() {
           <footer class={css.modalFoot}>
             <button
               type='button'
-              class={parentCss.ghostBtn}
+              class={css.ghostBtn}
               id='ev-pass-dl-btn'
               onclick={overlaysBrowser.downloadPass}
             >
@@ -306,7 +306,7 @@ export function Overlays() {
             </button>
             <button
               type='button'
-              class={parentCss.primaryBtn}
+              class={css.primaryBtn}
               data-close-modal='ev-pass-modal'
               onclick={overlaysBrowser.closeModal}
             >
@@ -332,7 +332,7 @@ export function Overlays() {
             <h2 id='ev-room-heading'>Join room</h2>
             <button
               type='button'
-              class={`${parentCss.iconBtn} ${parentCss.sm}`}
+              class={`${css.iconBtn} ${css.sm}`}
               data-close-modal='ev-room-modal'
               aria-label='Close'
               onclick={overlaysBrowser.closeModal}
@@ -372,8 +372,9 @@ export function Overlays() {
               </button>
               <button
                 type='button'
-                class={`${css.ctrlBtn} ${parentCss.active}`}
+                class={`${css.ctrlBtn} ${css.active}`}
                 id='ev-room-audio-btn'
+                data-active='true'
                 aria-pressed='true'
                 onclick={overlaysBrowser.toggleRoomAudio}
               >
@@ -382,8 +383,9 @@ export function Overlays() {
               </button>
               <button
                 type='button'
-                class={`${css.ctrlBtn} ${parentCss.active}`}
+                class={`${css.ctrlBtn} ${css.active}`}
                 id='ev-room-cap-btn'
+                data-active='true'
                 aria-pressed='true'
                 onclick={overlaysBrowser.toggleRoomCaptions}
               >
@@ -395,7 +397,7 @@ export function Overlays() {
           <footer class={css.modalFoot}>
             <button
               type='button'
-              class={parentCss.ghostBtn}
+              class={css.ghostBtn}
               data-close-modal='ev-room-modal'
               onclick={overlaysBrowser.closeModal}
             >
@@ -403,7 +405,7 @@ export function Overlays() {
             </button>
             <button
               type='button'
-              class={parentCss.primaryBtn}
+              class={css.primaryBtn}
               id='ev-room-enter-btn'
               onclick={overlaysBrowser.enterRoom}
             >
@@ -430,7 +432,7 @@ export function Overlays() {
         <div class={css.lightboxInner}>
           <button
             type='button'
-            class={`${parentCss.iconBtn} ${css.lbClose}`}
+            class={`${css.iconBtn} ${css.lbClose}`}
             data-close-modal='ev-lightbox'
             aria-label='Close preview'
             onclick={overlaysBrowser.closeModal}
@@ -474,7 +476,7 @@ export function Overlays() {
           <div
             class={css.palList}
             id='ev-pal-list'
-            onclick={browser.handleClick}
+            onclick={overlaysBrowser.handleClick}
           />
         </div>
       </div>

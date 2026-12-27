@@ -2,12 +2,21 @@ import {
   activeRsvp,
   el,
   getEvents,
+  handleClick as handleEventsClick,
   onQaSubmit,
   renderAll,
   renderInspector,
   renderSidebarState,
   savePersisted
 } from '../browser.ts'
+
+export function handleClick(ev: Event): void {
+  handleEventsClick(ev)
+}
+
+export function closeDrawers(): void {
+  window.dispatchEvent(new CustomEvent('window:close-drawers'))
+}
 
 export function openLightbox(ev: Event): void {
   const cur = getEvents()
@@ -43,7 +52,7 @@ export function selectAsideTab(ev: Event): void {
 export function handleChange(ev: Event): void {
   const cur = getEvents()
   const target = ev.target as HTMLInputElement | null
-  if (!cur || !target) return
+  if (!cur || !target) {return}
   if (target.id === 'ev-rsvp-showcard') {
     const rsvp = activeRsvp(cur.state, cur.state.activeEventId)
     cur.state.rsvps[cur.state.activeEventId] = {
@@ -65,7 +74,7 @@ export function handleChange(ev: Event): void {
 export function handleInput(ev: Event): void {
   const cur = getEvents()
   const target = ev.target as HTMLTextAreaElement | null
-  if (!cur || target?.id !== 'ev-rsvp-note') return
+  if (!cur || target?.id !== 'ev-rsvp-note') {return}
   const rsvp = activeRsvp(cur.state, cur.state.activeEventId)
   cur.state.rsvps[cur.state.activeEventId] = {
     ...rsvp,

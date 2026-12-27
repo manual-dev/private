@@ -1,5 +1,3 @@
-import * as cardCss from '../ThemeCard/style.css'
-
 type ModeFilter = 'all' | 'dark' | 'light'
 
 function getGallery(): HTMLElement | null {
@@ -33,9 +31,7 @@ function filterGroup(
 
   let visible = 0
 
-  for (const card of group.querySelectorAll<HTMLElement>(
-    `.${cardCss.card}`
-  )) {
+  for (const card of group.querySelectorAll<HTMLElement>('[data-mode]')) {
     const modeOk =
       modeFilter === 'all' || card.dataset.mode === modeFilter
     const haystack = card.dataset.search ?? ''

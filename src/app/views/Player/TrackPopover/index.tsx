@@ -1,4 +1,4 @@
-import * as browser from '../browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export function TrackPopover() {

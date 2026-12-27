@@ -109,3 +109,70 @@
     display: none;
   }
 }
+
+.tabGlider {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  height: calc(100% - 6px);
+  width: 66px;
+  border-radius: var(--r-inner);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 240ms var(--spring),
+    width 220ms var(--ease);
+  pointer-events: none;
+}
+
+.tab {
+  position: relative;
+  z-index: 1;
+  height: 26px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  font-weight: 560;
+  color: var(--ink-3);
+  white-space: nowrap;
+  border-radius: var(--r-inner);
+  transition: color 140ms ease;
+
+  &:hover {
+    color: var(--ink-2);
+  }
+
+  &.active,
+  &[aria-selected='true'] {
+    color: var(--ink);
+  }
+}
+
+.iconBtn {
+  width: 29px;
+  height: 29px;
+  border-radius: var(--r-ctrl);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-2);
+  transition: background 140ms ease, color 140ms ease;
+
+  &:hover {
+    background: var(--row-hover);
+    color: var(--ink);
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabGlider {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

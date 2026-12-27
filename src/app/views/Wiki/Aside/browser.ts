@@ -1,10 +1,10 @@
-import { slugify } from '../data.ts'
-import type { WikiPage } from '../data.ts'
 import {
   STORAGE_KEY,
   activeWiki,
   clonePages,
   getActivePage,
+  handleChange as handleWikiChange,
+  handleClick as handleWikiClick,
   openHome,
   openPage,
   renderAside,
@@ -13,6 +13,21 @@ import {
   syncView,
   todayIso
 } from '../browser.ts'
+import { slugify } from '../data.ts'
+
+import type { WikiPage } from '../data.ts'
+
+export function closeDrawers(): void {
+  window.dispatchEvent(new CustomEvent('window:close-drawers'))
+}
+
+export function handleClick(ev: Event): void {
+  handleWikiClick(ev)
+}
+
+export function handleChange(ev: Event): void {
+  handleWikiChange(ev)
+}
 
 export function selectAsideTab(ev: Event): void {
   const rt = activeWiki

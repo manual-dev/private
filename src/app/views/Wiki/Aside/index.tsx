@@ -1,11 +1,10 @@
 import { Icon } from '#ui'
-import * as windowBrowser from '../../Window/browser.ts'
-import * as browser from '../browser.ts'
-import * as asideBrowser from './browser.ts'
 import { MEMBERS, formatShortDate } from '../data.ts'
-import type { WikiPage } from '../data.ts'
-import * as parentCss from '../style.css'
+import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
+
+import type { WikiPage } from '../data.ts'
+
 export function AsideHead() {
   return (
     <div class={css.asideHead}>
@@ -42,8 +41,8 @@ export function AsideHead() {
       </span>
       <button
         type='button'
-        class={`${parentCss.iconBtn} ${parentCss.sm} ${parentCss.mobileOnly}`}
-        onclick={windowBrowser.closeWindowDrawers}
+        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
+        onclick={asideBrowser.closeDrawers}
         aria-label='Close inspector'
       >
         <Icon name='x' size={14} />
@@ -61,7 +60,7 @@ export function Aside({ recentPages }: { recentPages: WikiPage[] }) {
           <div
             class={css.asideList}
             id='wk-aside-recent'
-            onclick={browser.handleClick}
+            onclick={asideBrowser.handleClick}
           >
             {recentPages.map((p) => {
               const author = MEMBERS[p.authorId] ?? MEMBERS.nina
@@ -90,7 +89,7 @@ export function Aside({ recentPages }: { recentPages: WikiPage[] }) {
                   src={m.avatar}
                   alt=''
                   referrerPolicy='no-referrer'
-                  class={`${css.avatar} ${css.xs} ${m.illus ? parentCss.illus : ''}`.trim()}
+                  class={`${css.avatar} ${css.xs} ${m.illus ? css.illus : ''}`.trim()}
                 />
                 <div class={css.contribMeta}>
                   <strong>{m.name}</strong>
@@ -110,20 +109,20 @@ export function Aside({ recentPages }: { recentPages: WikiPage[] }) {
               class={css.toc}
               id='wk-toc-list'
               aria-label='Table of contents'
-              onclick={browser.handleClick}
+              onclick={asideBrowser.handleClick}
             />
           </section>
 
           <section
             class={css.asideSec}
             id='wk-doc-info'
-            onchange={browser.handleChange}
+            onchange={asideBrowser.handleChange}
           />
 
           <section class={`${css.asideSec} ${css.asideActions}`}>
             <button
               type='button'
-              class={`${parentCss.ghostBtn} ${parentCss.full}`}
+              class={`${css.ghostBtn} ${css.full}`}
               id='wk-verify-btn'
               onclick={asideBrowser.verifyPage}
             >
@@ -132,7 +131,7 @@ export function Aside({ recentPages }: { recentPages: WikiPage[] }) {
             </button>
             <button
               type='button'
-              class={`${parentCss.ghostBtn} ${parentCss.full}`}
+              class={`${css.ghostBtn} ${css.full}`}
               id='wk-duplicate-btn'
               onclick={asideBrowser.duplicatePage}
             >
@@ -141,7 +140,7 @@ export function Aside({ recentPages }: { recentPages: WikiPage[] }) {
             </button>
             <button
               type='button'
-              class={`${parentCss.ghostBtn} ${parentCss.full}`}
+              class={`${css.ghostBtn} ${css.full}`}
               id='wk-print-btn'
               onclick={asideBrowser.printPage}
             >
@@ -150,7 +149,7 @@ export function Aside({ recentPages }: { recentPages: WikiPage[] }) {
             </button>
             <button
               type='button'
-              class={`${parentCss.ghostBtn} ${parentCss.full} ${css.dangerBtn}`}
+              class={`${css.ghostBtn} ${css.full} ${css.dangerBtn}`}
               id='wk-delete-btn'
               onclick={asideBrowser.deletePage}
               hidden
@@ -160,7 +159,7 @@ export function Aside({ recentPages }: { recentPages: WikiPage[] }) {
             </button>
             <button
               type='button'
-              class={`${parentCss.ghostBtn} ${parentCss.full}`}
+              class={`${css.ghostBtn} ${css.full}`}
               id='wk-reset-vault-btn'
               onclick={asideBrowser.resetVault}
             >
@@ -172,7 +171,7 @@ export function Aside({ recentPages }: { recentPages: WikiPage[] }) {
 
         <div
           id='wk-aside-links'
-          onclick={browser.handleClick}
+          onclick={asideBrowser.handleClick}
           hidden
         />
       </div>

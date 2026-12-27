@@ -1,13 +1,12 @@
-import * as css from '../style.css'
 import {
   activeSocial,
+  openComposer as parentOpenComposer,
   positionGlider,
   saveState,
   showToast
 } from '../browser.ts'
-import type {
-  FeedTab
-} from '../browser.ts'
+
+import type { FeedTab } from '../browser.ts'
 
 export function selectTab(ev: Event): void {
   const rt = activeSocial
@@ -16,9 +15,8 @@ export function selectTab(ev: Event): void {
     return
   }
   rt.activeTab = tabBtn.dataset.tab as FeedTab
-  for (const btn of rt.root.querySelectorAll<HTMLButtonElement>(`.${css.tab}`)) {
+  for (const btn of rt.root.querySelectorAll<HTMLButtonElement>('[data-tab]')) {
     const isActive = btn === tabBtn
-    btn.classList.toggle(css.active, isActive)
     btn.setAttribute('aria-selected', isActive ? 'true' : 'false')
   }
   positionGlider(rt.tabsWrap, rt.glider)
@@ -38,4 +36,18 @@ export function toggleDensity(): void {
     .querySelector('#soc-density-toggle')
     ?.setAttribute('aria-pressed', next === 'compact' ? 'true' : 'false')
   showToast(next === 'compact' ? 'Compact view' : 'Comfortable view')
+}
+
+export function openComposer(ev: Event): void {
+  parentOpenComposer(ev)
+}
+
+export function openAside(): void {
+  document.dispatchEvent(
+    new CustomEvent('window:toggle-aside', { detail: { open: true } })
+  )
+}
+
+export function toggleAside(): void {
+  document.dispatchEvent(new CustomEvent('window:toggle-aside'))
 }

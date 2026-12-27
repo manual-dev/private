@@ -372,3 +372,77 @@
     justify-content: space-between;
   }
 }
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 26px 30px 72px;
+
+  @media (min-width: 1580px) {
+    max-width: 1320px;
+  }
+
+  @media (max-width: 780px) {
+    padding: 18px 16px 56px;
+    gap: 18px;
+  }
+}
+
+.modeDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+  background: var(--ink-3);
+
+  &.sale {
+    background: var(--tone-sale);
+  }
+
+  &.digital {
+    background: var(--tone-digital);
+  }
+
+  &.trade {
+    background: var(--tone-trade);
+  }
+
+  &.free {
+    background: var(--tone-free);
+  }
+
+  &.iso {
+    background: var(--tone-iso);
+  }
+}
+
+.ghostBtn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--line-hair);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background 140ms var(--ease),
+    color 140ms var(--ease),
+    border-color 140ms var(--ease);
+
+  &:hover {
+    color: var(--ink);
+    background: var(--row-hover);
+    border-color: color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+}

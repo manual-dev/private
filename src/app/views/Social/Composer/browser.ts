@@ -1,13 +1,16 @@
-import * as css from '../style.css'
 import {
   activeSocial,
   buildUserPostNode,
   saveState,
   showToast
 } from '../browser.ts'
-import type {
-  StoredPost
-} from '../browser.ts'
+
+import type { StoredPost } from '../browser.ts'
+
+export function openComposer(ev: Event): void {
+  const mode = (ev.currentTarget as HTMLElement | null)?.dataset.openComposer
+  activeSocial?.openComposerModal(mode || undefined)
+}
 
 export function handleAcList(ev: Event): void {
   const btn = (ev.target as Element | null)?.closest<HTMLElement>(
@@ -34,13 +37,13 @@ export function handleInlineKeydown(ev: Event): void {
   }
   if (rt.acState && rt.inlineAc && !rt.inlineAc.hidden) {
     const items = Array.from(
-      rt.inlineAc.querySelectorAll<HTMLButtonElement>(`.${css.acItem}`)
+      rt.inlineAc.querySelectorAll<HTMLButtonElement>('[data-ac-value]')
     )
     if (event.key === 'ArrowDown') {
       event.preventDefault()
       rt.acState.index = (rt.acState.index + 1) % items.length
       for (let i = 0; i < items.length; i += 1) {
-        items[i].classList.toggle(css.active, i === rt.acState.index)
+        items[i].setAttribute('aria-selected', i === rt.acState.index ? 'true' : 'false')
       }
       return
     }
@@ -48,7 +51,7 @@ export function handleInlineKeydown(ev: Event): void {
       event.preventDefault()
       rt.acState.index = (rt.acState.index - 1 + items.length) % items.length
       for (let i = 0; i < items.length; i += 1) {
-        items[i].classList.toggle(css.active, i === rt.acState.index)
+        items[i].setAttribute('aria-selected', i === rt.acState.index ? 'true' : 'false')
       }
       return
     }

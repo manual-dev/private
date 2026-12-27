@@ -2,7 +2,6 @@ import { Icon } from '#ui'
 import { INITIAL_ROOMS, MEMBERS, VIBE_FILTERS } from '../data.ts'
 import type { HangoutRoom } from '../data.ts'
 import { getRoomTotal } from '../shared.tsx'
-import * as parentCss from '../style.css'
 import * as css from './style.css'
 function RoomRow({
   room,
@@ -41,7 +40,7 @@ function RoomRow({
       <div class={css.rBody}>
         <div class={css.rMeta}>
           <span
-            class={`${parentCss.rStatus} ${room.status === 'replay' || room.intermission ? parentCss.muted : parentCss.live}`}
+            class={`${css.rStatus} ${room.status === 'replay' || room.intermission ? css.muted : css.live}`}
           >
             {statusLabel}
           </span>
@@ -57,7 +56,7 @@ function RoomRow({
         <strong class={css.rTitle}>{room.name}</strong>
         <div class={css.rFoot}>
           <div
-            class={`${parentCss.avatarStack} ${parentCss.sm}`}
+            class={`${css.avatarStack} ${css.sm}`}
             aria-hidden='true'
           >
             {avatars.map((m) => (
@@ -66,7 +65,7 @@ function RoomRow({
                 src={m.avatar}
                 alt=''
                 referrerPolicy='no-referrer'
-                class={m.illus ? parentCss.illus : undefined}
+                class={m.illus ? css.illus : undefined}
               />
             ))}
           </div>
@@ -80,7 +79,7 @@ function RoomRow({
 export function RoomsPane() {
   return (
     <aside
-      class={parentCss.roomsPane}
+      class={css.roomsPane}
       id='hg-rooms-pane'
       aria-label='Hangout rooms'
     >
@@ -102,7 +101,7 @@ export function RoomsPane() {
         </button>
         <button
           type='button'
-          class={`${parentCss.iconBtn} ${parentCss.mobileClose}`}
+          class={`${css.iconBtn} ${css.mobileClose}`}
           id='hg-close-rooms-btn'
           aria-label='Close rooms drawer'
         >
@@ -143,7 +142,7 @@ export function RoomsPane() {
         </div>
       </div>
 
-      <div class={parentCss.roomsScroll} id='hg-rooms-list'>
+      <div class={css.roomsScroll} id='hg-rooms-list'>
         {INITIAL_ROOMS.map((room, idx) => (
           <RoomRow room={room} isActive={idx === 0} />
         ))}
@@ -152,7 +151,7 @@ export function RoomsPane() {
       <footer class={css.roomsFoot}>
         <button
           type='button'
-          class={`${parentCss.primaryBtn} ${parentCss.full}`}
+          class={`${css.primaryBtn} ${css.full}`}
           data-action='create-room'
         >
           <Icon name='plus' size={14} />

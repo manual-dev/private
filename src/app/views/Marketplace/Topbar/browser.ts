@@ -1,5 +1,6 @@
 import {
   activeMarket,
+  openBag as parentOpenBag,
   openPostModal,
   renderAll,
   savePersisted
@@ -37,4 +38,12 @@ export function changeCurrency(ev: Event): void {
 export function showPostModal(): void {
   if (!activeMarket) return
   openPostModal(activeMarket.root, activeMarket.state)
+}
+
+export function toggleSidebar(): void {
+  document.dispatchEvent(new CustomEvent('window:toggle-sidebar'))
+}
+
+export function openBag(): void {
+  parentOpenBag()
 }
