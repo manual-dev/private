@@ -83,19 +83,19 @@
     }
   }
 
-  &.grouped {
+  &[data-grouped='true'] {
     margin-top: -9px;
   }
 
-  &.decision {
+  &[data-kind='decision'] {
     background: color-mix(in srgb, var(--accent) 4.5%, transparent);
   }
 
-  &.searchHit {
+  &[data-search-hit='true'] {
     background: color-mix(in srgb, var(--accent) 12%, transparent);
   }
 
-  &.hidden {
+  &[data-hidden='true'] {
     display: none;
   }
 }
@@ -232,7 +232,7 @@
   max-width: 520px;
   padding-top: 2px;
 
-  &.single {
+  &[data-layout='single'] {
     grid-template-columns: minmax(0, 1fr);
     max-width: 420px;
   }
@@ -631,28 +631,29 @@
   border: 2px solid var(--panel-bg);
   background: var(--ink-3);
 
-  &.sm {
+  &[data-size='sm'] {
     width: 10px;
     height: 10px;
   }
 
-  &.active {
+  &[data-presence='active'] {
     background: var(--ok-color);
   }
 
-  &.focus {
+  &[data-presence='focus'] {
     background: var(--accent);
   }
 
-  &.huddle {
+  &[data-presence='huddle'] {
     background: var(--warn-color);
   }
 
-  &.away {
+  &[data-presence='away'] {
     background: var(--ink-3);
   }
 }
 
-:global([data-theme='dark']) .illus {
+:global([data-theme='dark']) .avatar[data-illus='true'],
+:global([data-theme='dark']) .threadAvs img[data-illus='true'] {
   filter: brightness(0.9) saturate(0.84);
 }

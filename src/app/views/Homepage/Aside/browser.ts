@@ -42,7 +42,7 @@ function syncCatchupUI(): void {
 
   if (catchupBadge) {
     catchupBadge.textContent = String(remaining)
-    catchupBadge.classList.toggle(css.muted, remaining === 0)
+    catchupBadge.dataset.muted = String(remaining === 0)
   }
 
   if (catchupEmpty) {
@@ -155,7 +155,7 @@ export function openMemberCard(event: Event): void {
     img.alt = ''
 
     if (m.illus) {
-      img.className = homeCss.illus
+      img.dataset.illus = 'true'
     }
 
     const meta = document.createElement('div')

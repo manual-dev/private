@@ -16,7 +16,7 @@ export function AsideHead({ goingCount }: { goingCount: number }) {
         <button
           type='button'
           role='tab'
-          class={`${css.asideTab} ${css.active}`}
+          class={css.asideTab}
           data-aside-tab='event'
           data-active='true'
           aria-selected='true'
@@ -41,7 +41,9 @@ export function AsideHead({ goingCount }: { goingCount: number }) {
       </div>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
+        class={css.iconBtn}
+        data-size='sm'
+        data-mobile-only='true'
         aria-label='Close inspector'
         onclick={asideBrowser.closeDrawers}
       >
@@ -95,7 +97,8 @@ export function Aside({
         <div class={css.detBody}>
           <div class={css.detEyebrow}>
             <span
-              class={`${css.fmtDot} ${css[featured.format] ?? ''}`}
+              class={css.fmtDot}
+              data-format={featured.format}
             />
             <span>{eventsData.FORMAT_META[featured.format].label}</span>
             <span aria-hidden='true'>·</span>

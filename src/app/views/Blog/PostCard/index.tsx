@@ -66,7 +66,9 @@ export function PostRowCard({ post }: { post: BlogPost }) {
               src={author.avatar}
               alt=''
               referrerPolicy='no-referrer'
-              class={`${css.avatar} ${css.xs} ${author.illustrated ? css.illus : ''}`.trim()}
+              class={css.avatar}
+              data-size='xs'
+              data-illus={author.illustrated ? 'true' : undefined}
             />
             <span>{author.name}</span>
           </button>
@@ -81,7 +83,8 @@ export function PostRowCard({ post }: { post: BlogPost }) {
           </span>
           <button
             type='button'
-            class={`${css.iconBtn} ${css.sm}`}
+            class={css.iconBtn}
+            data-size='sm'
             data-toggle-save={post.id}
             aria-pressed={post.saved ? 'true' : 'false'}
             aria-label={

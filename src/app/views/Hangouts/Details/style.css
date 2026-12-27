@@ -155,7 +155,7 @@
   grid-template-columns: 1.4fr 1fr auto;
   gap: 8px;
 
-  &.note {
+  &[data-variant='note'] {
     grid-template-columns: 1fr auto;
   }
 

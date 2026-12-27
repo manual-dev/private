@@ -158,7 +158,8 @@ export function renderInlineText(text: string): unknown[] {
       return (
         <button
           type='button'
-          class={`${css.inlineRef} ${css.mention}`}
+          class={css.inlineRef}
+          data-variant='mention'
           data-open-member={member?.id ?? ''}
         >
           {part}

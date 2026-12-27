@@ -40,7 +40,8 @@ export function Overlays() {
             <h3 id='ch-nc-title'>Create channel</h3>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={css.iconBtn}
+              data-size='sm'
               data-close-modal='ch-new-channel-modal'
               aria-label='Close dialog'
             >
@@ -92,7 +93,8 @@ export function Overlays() {
             <h3 id='ch-pm-title'>New team poll</h3>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={css.iconBtn}
+              data-size='sm'
               data-close-modal='ch-poll-modal'
               aria-label='Close dialog'
             >

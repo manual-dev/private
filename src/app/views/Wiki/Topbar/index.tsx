@@ -8,7 +8,8 @@ export function Topbar() {
       <div class={css.topbarLeft}>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mobileSidebarBtn}`}
+          class={css.iconBtn}
+          data-variant='mobile-sidebar'
           onclick={topbarBrowser.toggleSidebar}
           aria-label='Open wiki navigation'
         >
@@ -147,7 +148,8 @@ export function Topbar() {
 
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mobileAsideBtn}`}
+          class={css.iconBtn}
+          data-variant='mobile-aside'
           onclick={topbarBrowser.toggleAside}
           aria-label='Toggle page details'
         >

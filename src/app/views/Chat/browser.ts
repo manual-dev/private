@@ -241,10 +241,10 @@ function chEscape(val: string): string {
 }
 
 function chPresenceClass(presence: string): string {
-  if (presence === 'Active') return css.active
-  if (presence === 'Deep focus') return css.focus
-  if (presence === 'In a huddle') return css.huddle
-  return css.away
+  if (presence === 'Active') return 'active'
+  if (presence === 'Deep focus') return 'focus'
+  if (presence === 'In a huddle') return 'huddle'
+  return 'away'
 }
 
 function chFormatNow(): string {
@@ -485,7 +485,9 @@ function chRenderNav(els: ChatElements, state: ChatState): void {
   const me = state.payload.members[state.payload.currentUserId]
   if (me) me.presence = state.myPresence
   if (els.meDot) {
-    els.meDot.className = `${css.dot} ${css.xs} ${css[chPresenceClass(state.myPresence)] ?? ""}`
+    els.meDot.className = css.dot
+    els.meDot.dataset.size = 'xs'
+    els.meDot.dataset.presence = chPresenceClass(state.myPresence)
   }
   const activeCount = Object.values(state.payload.members).filter((m) => m.presence !== 'Away').length
   if (els.onlineCount) els.onlineCount.textContent = `${activeCount} active`
@@ -500,7 +502,7 @@ function chRenderNav(els: ChatElements, state: ChatState): void {
           ? `<span class="${navPaneCss.convHuddle}" title="${ch.liveHuddleCount} in huddle">${chIconSvg('headphones', 12)}${ch.liveHuddleCount}</span>`
           : ''
         const badge = ch.unread > 0 ? `<span class="${navPaneCss.unreadNum}">${ch.unread}</span>` : ''
-        return `<button type="button" class="${navPaneCss.convRow} ${ch.unread > 0 ? navPaneCss.hasUnread : ''}" data-conv-id="${chEscape(ch.id)}" data-active="${ch.id === state.activeConvId}"><span class="${navPaneCss.convSigil}" aria-hidden="true">#</span><span class="${navPaneCss.convName}">${chEscape(ch.name)}</span>${huddle}${badge}</button>`
+        return `<button type="button" class="${navPaneCss.convRow}" data-unread="${ch.unread > 0}" data-conv-id="${chEscape(ch.id)}" data-active="${ch.id === state.activeConvId}"><span class="${navPaneCss.convSigil}" aria-hidden="true">#</span><span class="${navPaneCss.convName}">${chEscape(ch.name)}</span>${huddle}${badge}</button>`
       })
       .join('')
   }
@@ -513,7 +515,7 @@ function chRenderNav(els: ChatElements, state: ChatState): void {
         const last = dm.messages[dm.messages.length - 1]
         const preview = dm.typingText ? 'typing…' : (last?.text ?? '')
         const badge = dm.unread > 0 ? `<span class="${navPaneCss.unreadNum}">${dm.unread}</span>` : ''
-        return `<button type="button" class="${navPaneCss.convRow} ${navPaneCss.dm} ${dm.unread > 0 ? navPaneCss.hasUnread : ''}" data-conv-id="${chEscape(dm.id)}" data-active="${dm.id === state.activeConvId}"><span class="${css.avWrap}"><img src="${chEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar} ${css.xs} ${m.illustrated ? css.illus : ''}" /><span class="${css.dot} ${css.xs} ${chPresenceClass(m.presence)}" aria-hidden="true"></span></span><span class="${navPaneCss.dmMeta}"><span class="${navPaneCss.convName}">${chEscape(m.name)}</span><span class="${navPaneCss.dmSub} ${dm.typingText ? navPaneCss.typing : ''}">${chEscape(preview)}</span></span>${badge}</button>`
+        return `<button type="button" class="${navPaneCss.convRow}" data-kind="dm" data-unread="${dm.unread > 0}" data-conv-id="${chEscape(dm.id)}" data-active="${dm.id === state.activeConvId}"><span class="${css.avWrap}"><img src="${chEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar}" data-size="xs" data-illus="${Boolean(m.illustrated)}" /><span class="${css.dot}" data-size="xs" data-presence="${chPresenceClass(m.presence)}" aria-hidden="true"></span></span><span class="${navPaneCss.dmMeta}"><span class="${navPaneCss.convName}">${chEscape(m.name)}</span><span class="${navPaneCss.dmSub}" data-typing="${Boolean(dm.typingText)}">${chEscape(preview)}</span></span>${badge}</button>`
       })
       .join('')
   }
@@ -533,7 +535,7 @@ function chRenderMessageHtml(msg: ChatMessage, grouped: boolean, state: ChatStat
   const shortTime = msg.time.replace(' AM', '').replace(' PM', '')
   const gutter = grouped
     ? `<time class="${messageCss.groupTime}">${chEscape(shortTime)}</time>`
-    : `<div class="${css.avWrap}"><img src="${chEscape(author.avatar)}" alt="${chEscape(author.name)}" referrerpolicy="no-referrer" class="${css.avatar} ${author.illustrated ? css.illus : ''}" /><span class="${css.dot} ${css.sm} ${chPresenceClass(author.presence)}" aria-hidden="true"></span></div>`
+    : `<div class="${css.avWrap}"><img src="${chEscape(author.avatar)}" alt="${chEscape(author.name)}" referrerpolicy="no-referrer" class="${css.avatar}" data-illus="${Boolean(author.illustrated)}" /><span class="${css.dot}" data-size="sm" data-presence="${chPresenceClass(author.presence)}" aria-hidden="true"></span></div>`
 
   const quote = msg.quote
     ? `<div class="${messageCss.quoteRef}"><span class="${messageCss.quoteAuthor}">${chEscape(state.payload.members[msg.quote.authorId]?.name ?? 'Member')}</span><span class="${messageCss.quoteSnippet}">${chEscape(msg.quote.snippet)}</span></div>`
@@ -550,7 +552,7 @@ function chRenderMessageHtml(msg: ChatMessage, grouped: boolean, state: ChatStat
 
   const media =
     msg.media && msg.media.length > 0
-      ? `<div class="${messageCss.mediaGrid} ${msg.media.length === 1 ? messageCss.single : ''}">${msg.media
+      ? `<div class="${messageCss.mediaGrid}" data-layout="${msg.media.length === 1 ? 'single' : 'grid'}">${msg.media
           .map(
             (item) =>
               `<button type="button" class="${messageCss.mediaTile}" data-lightbox="${chEscape(item.url)}" data-caption="${chEscape(item.caption)}"><img src="${chEscape(item.url)}" alt="${chEscape(item.alt)}" referrerpolicy="no-referrer" /></button>`
@@ -601,7 +603,7 @@ function chRenderMessageHtml(msg: ChatMessage, grouped: boolean, state: ChatStat
         return true
       })
       .slice(0, 3)
-      .map((m) => `<img src="${chEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${m.illustrated ? css.illus : ''}" />`)
+      .map((m) => `<img src="${chEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" data-illus="${Boolean(m.illustrated)}" />`)
       .join('')
     const label = msg.replies.length === 1 ? '1 reply' : `${msg.replies.length} replies`
     thread = `<button type="button" class="${messageCss.threadLink}" data-open-thread="${chEscape(msg.id)}"><span class="${messageCss.threadAvs}" aria-hidden="true">${avs}</span><span class="${messageCss.threadCount}">${label}</span><span class="${messageCss.threadOpen}">Open thread</span></button>`
@@ -613,10 +615,8 @@ function chRenderMessageHtml(msg: ChatMessage, grouped: boolean, state: ChatStat
 
   const q = state.inSearch.trim().toLowerCase()
   const hit = q ? `${author.name} ${msg.text}`.toLowerCase().includes(q) : false
-  const hide = q && !hit ? messageCss.hidden : ''
-  const hitCls = q && hit ? messageCss.searchHit : ''
 
-  return `<article class="${messageCss.msg} ${grouped ? messageCss.grouped : ''} ${msg.kind === 'decision' ? messageCss.decision : ''} ${hitCls} ${hide}" data-msg-id="${chEscape(msg.id)}" data-author-id="${chEscape(msg.authorId)}"><div class="${messageCss.msgGutter}">${gutter}</div><div class="${messageCss.msgBody}">${quote}${head}${decision}<p class="${messageCss.msgText}">${chRenderRichText(msg.text)}</p>${media}${code}${file}${poll}${rx}${thread}</div><div class="${messageCss.msgToolbar}" aria-label="Message actions"><button type="button" data-open-emoji-for="${chEscape(msg.id)}" title="React" aria-label="Add reaction">${chIconSvg('smiley', 14)}</button><button type="button" data-open-thread="${chEscape(msg.id)}" title="Reply in thread" aria-label="Reply in thread">${chIconSvg('thread', 14)}</button><button type="button" data-reply-quote="${chEscape(msg.id)}" title="Quote reply" aria-label="Quote reply">${chIconSvg('quote', 14)}</button><button type="button" data-toggle-pin="${chEscape(msg.id)}" title="${msg.pinned ? 'Unpin' : 'Pin as decision'}" aria-label="Toggle pin" aria-pressed="${Boolean(msg.pinned)}">${chIconSvg('pin', 14)}</button><button type="button" data-toggle-save="${chEscape(msg.id)}" title="${msg.bookmarked ? 'Remove bookmark' : 'Save message'}" aria-label="Toggle bookmark" aria-pressed="${Boolean(msg.bookmarked)}">${chIconSvg('save', 14)}</button>${delBtn}</div></article>`
+  return `<article class="${messageCss.msg}" data-grouped="${grouped}" data-kind="${msg.kind ?? 'text'}" data-search-hit="${Boolean(q && hit)}" data-hidden="${Boolean(q && !hit)}" data-msg-id="${chEscape(msg.id)}" data-author-id="${chEscape(msg.authorId)}"><div class="${messageCss.msgGutter}">${gutter}</div><div class="${messageCss.msgBody}">${quote}${head}${decision}<p class="${messageCss.msgText}">${chRenderRichText(msg.text)}</p>${media}${code}${file}${poll}${rx}${thread}</div><div class="${messageCss.msgToolbar}" aria-label="Message actions"><button type="button" data-open-emoji-for="${chEscape(msg.id)}" title="React" aria-label="Add reaction">${chIconSvg('smiley', 14)}</button><button type="button" data-open-thread="${chEscape(msg.id)}" title="Reply in thread" aria-label="Reply in thread">${chIconSvg('thread', 14)}</button><button type="button" data-reply-quote="${chEscape(msg.id)}" title="Quote reply" aria-label="Quote reply">${chIconSvg('quote', 14)}</button><button type="button" data-toggle-pin="${chEscape(msg.id)}" title="${msg.pinned ? 'Unpin' : 'Pin as decision'}" aria-label="Toggle pin" aria-pressed="${Boolean(msg.pinned)}">${chIconSvg('pin', 14)}</button><button type="button" data-toggle-save="${chEscape(msg.id)}" title="${msg.bookmarked ? 'Remove bookmark' : 'Save message'}" aria-label="Toggle bookmark" aria-pressed="${Boolean(msg.bookmarked)}">${chIconSvg('save', 14)}</button>${delBtn}</div></article>`
 }
 
 function chRenderStage(els: ChatElements, state: ChatState): void {
@@ -713,7 +713,7 @@ function chRenderInspector(els: ChatElements, state: ChatState): void {
   if (threadMsg && els.threadRoot && els.threadReplyLabel && els.threadReplies) {
     state.activeThreadMsgId = threadMsg.id
     const author = state.payload.members[threadMsg.authorId] ?? state.payload.members.nina
-    els.threadRoot.innerHTML = `<div class="${contextPaneCss.trHead}"><img src="${chEscape(author.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar} ${css.xs} ${author.illustrated ? css.illus : ''}" /><div><strong>${chEscape(author.name)}</strong><time>${chEscape(threadMsg.time)}</time></div></div><p>${chEscape(threadMsg.text)}</p>`
+    els.threadRoot.innerHTML = `<div class="${contextPaneCss.trHead}"><img src="${chEscape(author.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar}" data-size="xs" data-illus="${Boolean(author.illustrated)}" /><div><strong>${chEscape(author.name)}</strong><time>${chEscape(threadMsg.time)}</time></div></div><p>${chEscape(threadMsg.text)}</p>`
     const count = threadMsg.replies.length
     els.threadReplyLabel.textContent = count === 1 ? '1 reply' : `${count} replies`
     els.threadReplies.innerHTML =
@@ -724,7 +724,7 @@ function chRenderInspector(els: ChatElements, state: ChatState): void {
               const photo = rep.photo
                 ? `<button type="button" class="${contextPaneCss.miniPhoto}" data-lightbox="${chEscape(rep.photo.url)}" data-caption="${chEscape(rep.photo.caption)}"><img src="${chEscape(rep.photo.url)}" alt="${chEscape(rep.photo.alt)}" referrerpolicy="no-referrer" /></button>`
                 : ''
-              return `<div class="${contextPaneCss.tReply}"><img src="${chEscape(rm.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar} ${css.xs} ${rm.illustrated ? css.illus : ''}" /><div class="${contextPaneCss.trBody}"><div class="${contextPaneCss.trMeta}"><strong>${chEscape(rm.name)}</strong><time>${chEscape(rep.time)}</time></div><p>${chEscape(rep.text)}</p>${photo}</div></div>`
+              return `<div class="${contextPaneCss.tReply}"><img src="${chEscape(rm.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar}" data-size="xs" data-illus="${Boolean(rm.illustrated)}" /><div class="${contextPaneCss.trBody}"><div class="${contextPaneCss.trMeta}"><strong>${chEscape(rm.name)}</strong><time>${chEscape(rep.time)}</time></div><p>${chEscape(rep.text)}</p>${photo}</div></div>`
             })
             .join('')
         : `<p class="${contextPaneCss.ctxEmpty}">No replies yet — start a focused side thread below.</p>`
@@ -742,8 +742,8 @@ function chRenderInspector(els: ChatElements, state: ChatState): void {
             .map((m) => {
               const who = state.payload.members[m.authorId]?.name ?? 'Member'
               const status = m.decisionStatus ?? 'Agreed'
-              const cls = status === 'Agreed' ? css.agreed : ''
-              return `<div class="${contextPaneCss.decCard}"><div class="${contextPaneCss.decHead}"><strong>${chEscape(who)}</strong><span class="${css.decStatus} ${cls}">${chEscape(status)}</span></div><p>${chEscape(m.text)}</p><div class="${contextPaneCss.decActions}"><button type="button" data-jump-msg="${chEscape(m.id)}">Jump</button><span aria-hidden="true">·</span><button type="button" data-toggle-decision-status="${chEscape(m.id)}">${status === 'Agreed' ? 'Reopen' : 'Mark agreed'}</button><span aria-hidden="true">·</span><button type="button" data-toggle-pin="${chEscape(m.id)}">Unpin</button></div></div>`
+              const statusKey = status === 'Agreed' ? 'agreed' : 'open'
+              return `<div class="${contextPaneCss.decCard}"><div class="${contextPaneCss.decHead}"><strong>${chEscape(who)}</strong><span class="${css.decStatus}" data-status="${statusKey}">${chEscape(status)}</span></div><p>${chEscape(m.text)}</p><div class="${contextPaneCss.decActions}"><button type="button" data-jump-msg="${chEscape(m.id)}">Jump</button><span aria-hidden="true">·</span><button type="button" data-toggle-decision-status="${chEscape(m.id)}">${status === 'Agreed' ? 'Reopen' : 'Mark agreed'}</button><span aria-hidden="true">·</span><button type="button" data-toggle-pin="${chEscape(m.id)}">Unpin</button></div></div>`
             })
             .join('')
         : `<p class="${contextPaneCss.ctxEmpty}">No decisions or pinned notes in this stream yet. Hover any message and click Pin.</p>`
@@ -789,9 +789,9 @@ function chRenderInspector(els: ChatElements, state: ChatState): void {
         const dm = state.conversations.find((c) => c.kind === 'dm' && c.memberId === m.id)
         const action =
           m.id !== state.payload.currentUserId && dm
-            ? `<button type="button" class="${css.ghostBtn} ${css.sm}" data-conv-id="${chEscape(dm.id)}">Message</button>`
+            ? `<button type="button" class="${css.ghostBtn}" data-size="sm" data-conv-id="${chEscape(dm.id)}">Message</button>`
             : ''
-        return `<div class="${contextPaneCss.personRow}"><span class="${css.avWrap}"><img src="${chEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar} sm ${m.illustrated ? css.illus : ''}" /><span class="${css.dot} ${css.xs} ${chPresenceClass(m.presence)}" aria-hidden="true"></span></span><div class="${contextPaneCss.personInfo}"><strong>${chEscape(m.name)}</strong><span>${chEscape(m.presence)} · ${chEscape(m.role)}</span></div>${action}</div>`
+        return `<div class="${contextPaneCss.personRow}"><span class="${css.avWrap}"><img src="${chEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar}" data-size="sm" data-illus="${Boolean(m.illustrated)}" /><span class="${css.dot}" data-size="xs" data-presence="${chPresenceClass(m.presence)}" aria-hidden="true"></span></span><div class="${contextPaneCss.personInfo}"><strong>${chEscape(m.name)}</strong><span>${chEscape(m.presence)} · ${chEscape(m.role)}</span></div>${action}</div>`
       })
       .join('')
   }
@@ -1199,8 +1199,8 @@ export function handleClick(ev: Event): void {
     const el = root.querySelector<HTMLElement>(`.${messageCss.msg}[data-msg-id="${id}"]`)
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      el.classList.add(messageCss.searchHit)
-      window.setTimeout(() => el.classList.remove(messageCss.searchHit), 1400)
+      el.dataset.searchHit = 'true'
+      window.setTimeout(() => delete el.dataset.searchHit, 1400)
     }
     return
   }

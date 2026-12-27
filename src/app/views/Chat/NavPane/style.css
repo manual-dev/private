@@ -203,12 +203,12 @@
     }
   }
 
-  &.hasUnread .convName {
+  &[data-unread='true'] .convName {
     color: var(--ink);
     font-weight: 640;
   }
 
-  &.dm {
+  &[data-kind='dm'] {
     padding: 6px 8px;
     align-items: center;
   }
@@ -247,7 +247,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 
-  &.typing {
+  &[data-typing='true'] {
     color: var(--accent);
   }
 }
@@ -383,7 +383,7 @@
     color: var(--accent);
   }
 
-  &.mobileClose {
+  &[data-variant='mobile-close'] {
     display: none;
   }
 }
@@ -405,12 +405,12 @@
   box-shadow: 0 0 0 1px var(--line-strong);
   flex-shrink: 0;
 
-  &.sm {
+  &[data-size='sm'] {
     width: 30px;
     height: 30px;
   }
 
-  &.xs {
+  &[data-size='xs'] {
     width: 24px;
     height: 24px;
   }
@@ -424,28 +424,28 @@
   border: 2px solid var(--panel-bg);
   background: var(--ink-3);
 
-  &.xs {
+  &[data-size='xs'] {
     width: 9px;
     height: 9px;
   }
 
-  &.active {
+  &[data-presence='active'] {
     background: var(--ok-color);
   }
 
-  &.focus {
+  &[data-presence='focus'] {
     background: var(--accent);
   }
 
-  &.huddle {
+  &[data-presence='huddle'] {
     background: var(--warn-color);
   }
 
-  &.away {
+  &[data-presence='away'] {
     background: var(--ink-3);
   }
 }
 
-:global([data-theme='dark']) .illus {
+:global([data-theme='dark']) .avatar[data-illus='true'] {
   filter: brightness(0.9) saturate(0.84);
 }

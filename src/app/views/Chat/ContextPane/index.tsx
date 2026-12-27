@@ -68,7 +68,8 @@ export function ContextPane({
         </div>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.sm}`}
+          class={css.iconBtn}
+          data-size='sm'
           id='ch-close-ctx-btn'
           aria-label='Close inspector panel'
         >
@@ -84,7 +85,9 @@ export function ContextPane({
                 src={threadAuthor.avatar}
                 alt=''
                 referrerPolicy='no-referrer'
-                class={`${css.avatar} ${css.xs} ${threadAuthor.illustrated ? css.illus : ''}`.trim()}
+                class={css.avatar}
+                data-size='xs'
+                data-illus={threadAuthor.illustrated ? 'true' : 'false'}
               />
               <div>
                 <strong>{threadAuthor.name}</strong>
@@ -109,7 +112,9 @@ export function ContextPane({
                     src={rm.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
-                    class={`${css.avatar} ${css.xs} ${rm.illustrated ? css.illus : ''}`.trim()}
+                    class={css.avatar}
+                    data-size='xs'
+                    data-illus={rm.illustrated ? 'true' : 'false'}
                   />
                   <div class={css.trBody}>
                     <div class={css.trMeta}>
@@ -149,7 +154,8 @@ export function ContextPane({
             <span>Enter to reply</span>
             <button
               type='button'
-              class={`${css.primaryBtn} ${css.sm}`}
+              class={css.primaryBtn}
+              data-size='sm'
               id='ch-thread-send-btn'
             >
               Reply

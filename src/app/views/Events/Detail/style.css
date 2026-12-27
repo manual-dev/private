@@ -15,7 +15,7 @@
     background: var(--row-tint);
   }
 
-  &.selected {
+  &[data-selected='true'] {
     border-color: var(--accent);
     background: var(--row-active);
   }

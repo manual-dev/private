@@ -67,11 +67,11 @@
       display: flex;
     }
 
-    .adminCta {
+    [data-admin-cta='true'] {
       display: inline-flex;
     }
 
-    .adminOnly {
+    [data-admin-only='true'] {
       display: inline-flex;
     }
   }
@@ -163,7 +163,7 @@
   transition: opacity 240ms var(--ease);
 }
 
-.hostStrip, .adminCta, .adminOnly {
+.hostStrip, [data-admin-cta='true'], [data-admin-only='true'] {
   display: none;
 }
 
@@ -193,13 +193,13 @@
   box-shadow: 0 0 0 1px var(--line-strong);
   flex-shrink: 0;
 
-  &.sm {
+  &[data-size='sm'] {
     width: 28px;
     height: 28px;
   }
 }
 
-:global([data-theme='dark']) .root .illus {
+:global([data-theme='dark']) .root img[data-illus='true'] {
   filter: brightness(0.9) saturate(0.82);
 }
 
@@ -216,7 +216,7 @@
     background: var(--chip);
   }
 
-  &.sm img {
+  &[data-size='sm'] img {
     width: 18px;
     height: 18px;
     margin-left: -6px;
@@ -226,7 +226,7 @@
     }
   }
 
-  &.md img {
+  &[data-size='md'] img {
     width: 24px;
     height: 24px;
     margin-left: -8px;
@@ -257,12 +257,12 @@
     color: var(--accent);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     width: 24px;
     height: 24px;
   }
 
-  &.mobileRoomsBtn {
+  &[data-variant='mobile-rooms'] {
     display: none;
 
     @media (max-width: 860px) {
@@ -270,7 +270,7 @@
     }
   }
 
-  &.mobileChatBtn {
+  &[data-variant='mobile-chat'] {
     display: none;
 
     @media (max-width: 1120px) {
@@ -278,7 +278,7 @@
     }
   }
 
-  &.mobileClose {
+  &[data-variant='mobile-close'] {
     display: none;
 
     @media (max-width: 1120px) {
@@ -286,7 +286,7 @@
     }
   }
 
-  &.zenDesktop {
+  &[data-variant='zen-desktop'] {
     @media (max-width: 900px) {
 
     }
@@ -319,13 +319,13 @@
     transform: scale(0.98);
   }
 
-  &.lg {
+  &[data-size='lg'] {
     height: 38px;
     padding: 0 20px;
     font-size: 13.5px;
   }
 
-  &.full {
+  &[data-full='true'] {
     width: 100%;
   }
 }
@@ -381,11 +381,11 @@
 .rStatus {
   font-weight: 600;
 
-  &.live {
+  &[data-status='live'] {
     color: var(--accent);
   }
 
-  &.muted {
+  &[data-status='muted'] {
     color: var(--ink-3);
   }
 }

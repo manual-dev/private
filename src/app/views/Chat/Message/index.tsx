@@ -27,7 +27,9 @@ function MessageItem({ msg, grouped }: MessageItemProps) {
   return (
     <article
       key={msg.id}
-      class={`${css.msg} ${grouped ? css.grouped : ''} ${msg.kind === 'decision' ? css.decision : ''}`.trim()}
+      class={css.msg}
+      data-grouped={grouped ? 'true' : 'false'}
+      data-kind={msg.kind ?? 'text'}
       data-msg-id={msg.id}
       data-author-id={msg.authorId}
     >
@@ -42,10 +44,13 @@ function MessageItem({ msg, grouped }: MessageItemProps) {
               src={author.avatar}
               alt={author.name}
               referrerPolicy='no-referrer'
-              class={`${css.avatar} ${author.illustrated ? css.illus : ''}`.trim()}
+              class={css.avatar}
+              data-illus={author.illustrated ? 'true' : 'false'}
             />
             <span
-              class={`${css.dot} ${css.sm} ${css[getPresenceClass(author.presence)] ?? ''}`.trim()}
+              class={css.dot}
+              data-size='sm'
+              data-presence={getPresenceClass(author.presence)}
               aria-hidden='true'
             />
           </div>
@@ -97,7 +102,8 @@ function MessageItem({ msg, grouped }: MessageItemProps) {
 
         {msg.media && msg.media.length > 0 && (
           <div
-            class={`${css.mediaGrid} ${msg.media.length === 1 ? css.single : ''}`.trim()}
+            class={css.mediaGrid}
+            data-layout={msg.media.length === 1 ? 'single' : 'grid'}
           >
             {msg.media.map((item) => (
               <button
@@ -240,7 +246,7 @@ function MessageItem({ msg, grouped }: MessageItemProps) {
                   src={m.avatar}
                   alt=''
                   referrerPolicy='no-referrer'
-                  class={m.illustrated ? css.illus : undefined}
+                  data-illus={m.illustrated ? 'true' : 'false'}
                 />
               ))}
             </span>

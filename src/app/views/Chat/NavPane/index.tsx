@@ -14,7 +14,8 @@ function ChannelRow({ conv, isActive }: RowProps) {
     <button
       key={conv.id}
       type='button'
-      class={`${css.convRow} ${conv.unread > 0 ? css.hasUnread : ''}`.trim()}
+      class={css.convRow}
+      data-unread={conv.unread > 0 ? 'true' : 'false'}
       data-conv-id={conv.id}
       data-active={isActive ? 'true' : 'false'}
     >
@@ -50,7 +51,9 @@ function DmRow({ conv, isActive }: RowProps) {
     <button
       key={conv.id}
       type='button'
-      class={`${css.convRow} ${css.dm} ${conv.unread > 0 ? css.hasUnread : ''}`.trim()}
+      class={css.convRow}
+      data-kind='dm'
+      data-unread={conv.unread > 0 ? 'true' : 'false'}
       data-conv-id={conv.id}
       data-active={isActive ? 'true' : 'false'}
     >
@@ -59,17 +62,22 @@ function DmRow({ conv, isActive }: RowProps) {
           src={m.avatar}
           alt=''
           referrerPolicy='no-referrer'
-          class={`${css.avatar} ${css.xs} ${m.illustrated ? css.illus : ''}`.trim()}
+          class={css.avatar}
+          data-size='xs'
+          data-illus={m.illustrated ? 'true' : 'false'}
         />
         <span
-          class={`${css.dot} ${css.xs} ${css[getPresenceClass(m.presence)] ?? ''}`.trim()}
+          class={css.dot}
+          data-size='xs'
+          data-presence={getPresenceClass(m.presence)}
           aria-hidden='true'
         />
       </span>
       <span class={css.dmMeta}>
         <span class={css.convName}>{m.name}</span>
         <span
-          class={`${css.dmSub} ${conv.typingText ? css.typing : ''}`.trim()}
+          class={css.dmSub}
+          data-typing={conv.typingText ? 'true' : 'false'}
         >
           {preview}
         </span>
@@ -130,7 +138,8 @@ export function NavPane({
           </button>
           <button
             type='button'
-            class={`${css.iconBtn} ${css.mobileClose}`}
+            class={css.iconBtn}
+            data-variant='mobile-close'
             data-action='close-nav'
             aria-label='Close conversations drawer'
           >
@@ -247,10 +256,13 @@ export function NavPane({
               src={me.avatar}
               alt={me.name}
               referrerPolicy='no-referrer'
-              class={`${css.avatar} ${css.sm}`}
+              class={css.avatar}
+              data-size='sm'
             />
             <span
-              class={`${css.dot} ${css.xs} ${css[getPresenceClass(me.presence)] ?? ''}`.trim()}
+              class={css.dot}
+              data-size='xs'
+              data-presence={getPresenceClass(me.presence)}
               id='ch-me-dot'
               aria-hidden='true'
             />

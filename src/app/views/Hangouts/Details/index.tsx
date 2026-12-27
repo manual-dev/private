@@ -113,7 +113,8 @@ export function Details({
 
       <div class={css.dpanel} id='hg-stage-panel-moments' hidden>
         <form
-          class={`${css.inlineForm} ${css.note}`}
+          class={css.inlineForm}
+          data-variant='note'
           id='hg-stage-note-form'
         >
           <input

@@ -237,7 +237,7 @@
     border-color: var(--line-strong);
   }
 
-  &.next {
+  &[data-dir='next'] {
     text-align: right;
     align-items: flex-end;
   }

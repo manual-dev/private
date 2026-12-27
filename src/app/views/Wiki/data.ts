@@ -809,7 +809,7 @@ function renderInlineHtml(
         if (match) {
           return `<button type='button' class='${documentCss.link}' data-open-page='${escapeHtml(match.id)}'>${escapeHtml(display)}</button>`
         }
-        return `<button type='button' class='${documentCss.link} ${documentCss.missing}' data-create-missing='${escapeHtml(targetTitle)}' title='Create "${escapeHtml(targetTitle)}"'>${escapeHtml(display)}</button>`
+        return `<button type='button' class='${documentCss.link}' data-missing='true' data-create-missing='${escapeHtml(targetTitle)}' title='Create "${escapeHtml(targetTitle)}"'>${escapeHtml(display)}</button>`
       }
       if (
         part.startsWith('`') &&
@@ -919,7 +919,7 @@ export function renderMarkdownHtml(
           .filter(Boolean)
           .join(' ')
         html.push(
-          `<div class='${documentCss.callout} ${kind === 'warning' ? documentCss.warning : kind === 'tip' ? documentCss.tip : ''}'><strong>${label}</strong><p>${renderInlineHtml(rest, pages, 'button')}</p></div>`
+          `<div class='${documentCss.callout}' data-kind='${escapeHtml(kind)}'><strong>${label}</strong><p>${renderInlineHtml(rest, pages, 'button')}</p></div>`
         )
       } else {
         html.push(
@@ -971,7 +971,7 @@ export function renderMarkdownHtml(
         const idx = taskIndex
         taskIndex += 1
         items.push(
-          `<li class='${documentCss.task}${checked ? ` ${documentCss.done}` : ''}'><label><input type='checkbox' data-toggle-task='${idx}'${checked ? ' checked' : ''} /><span>${renderInlineHtml(tm[2], pages, 'button')}</span></label></li>`
+          `<li class='${documentCss.task}' data-done='${checked ? 'true' : 'false'}'><label><input type='checkbox' data-toggle-task='${idx}'${checked ? ' checked' : ''} /><span>${renderInlineHtml(tm[2], pages, 'button')}</span></label></li>`
         )
         i += 1
       }

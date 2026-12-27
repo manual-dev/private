@@ -25,7 +25,8 @@ export function AsideHead() {
       </div>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.asideClose}`}
+        class={css.iconBtn}
+        data-variant='aside-close'
         aria-label='Close panel'
         onclick={asideBrowser.closeDrawers}
       >
@@ -147,11 +148,8 @@ export function Aside() {
                   </button>
                   <button
                     type='button'
-                    class={
-                      member.following
-                        ? `${css.followBtn} ${css.following}`
-                        : css.followBtn
-                    }
+                    class={css.followBtn}
+                    data-following={member.following ? 'true' : 'false'}
                     data-follow-btn={id}
                     aria-pressed={member.following ? 'true' : 'false'}
                     onclick={asideBrowser.toggleFollow}

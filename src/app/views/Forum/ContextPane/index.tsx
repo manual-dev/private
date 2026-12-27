@@ -62,7 +62,8 @@ export function ContextPane({
             {solution ? (
               <button
                 type='button'
-                class={`${css.outlineBtn} ${css.solved}`}
+                class={css.outlineBtn}
+                data-variant='solved'
                 data-jump-anchor='accepted-solution'
               >
                 Accepted answer
@@ -103,11 +104,9 @@ export function ContextPane({
                 <img
                   src={member.avatar}
                   alt={member.name}
-                  class={
-                    member.illustrated
-                      ? `${css.avatar} ${css.sm} ${css.illus}`
-                      : `${css.avatar} ${css.sm}`
-                  }
+                  class={css.avatar}
+                  data-size='sm'
+                  data-illus={member.illustrated ? 'true' : 'false'}
                 />
                 <span class={css.pCopy}>
                   <strong>{member.name}</strong>

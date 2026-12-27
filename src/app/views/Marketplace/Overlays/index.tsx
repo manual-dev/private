@@ -56,7 +56,8 @@ export function Overlays() {
             <h2>Bag</h2>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={css.iconBtn}
+              data-size='sm'
               data-close-modal='mk-bag-drawer'
               aria-label='Close bag'
               onclick={overlaysBrowser.closeModal}
@@ -91,7 +92,8 @@ export function Overlays() {
             <h2 id='mk-post-title'>Post a listing</h2>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={css.iconBtn}
+              data-size='sm'
               data-close-modal='mk-post-modal'
               aria-label='Close'
               onclick={overlaysBrowser.closeModal}
@@ -165,7 +167,8 @@ export function Overlays() {
             </div>
 
             <div
-              class={`${css.formGrid} ${css.two}`}
+              class={css.formGrid}
+              data-cols='2'
               id='mk-f-loc-wrap'
             >
               <label class={css.field}>
@@ -262,7 +265,8 @@ export function Overlays() {
         hidden
       >
         <form
-          class={`${css.modal} ${css.narrow}`}
+          class={css.modal}
+          data-size='narrow'
           id='mk-offer-form'
           role='dialog'
           aria-modal='true'
@@ -273,7 +277,8 @@ export function Overlays() {
             <h2 id='mk-offer-title'>Make an offer</h2>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={css.iconBtn}
+              data-size='sm'
               data-close-modal='mk-offer-modal'
               aria-label='Close'
               onclick={overlaysBrowser.closeModal}
@@ -326,7 +331,8 @@ export function Overlays() {
         hidden
       >
         <div
-          class={`${css.modal} ${css.wide}`}
+          class={css.modal}
+          data-size='wide'
           role='dialog'
           aria-modal='true'
           aria-labelledby='mk-compare-heading'
@@ -335,7 +341,8 @@ export function Overlays() {
             <h2 id='mk-compare-heading'>Compare listings</h2>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={css.iconBtn}
+              data-size='sm'
               data-close-modal='mk-compare-modal'
               aria-label='Close'
               onclick={overlaysBrowser.closeModal}

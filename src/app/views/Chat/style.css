@@ -116,18 +116,18 @@
   box-shadow: 0 0 0 1px var(--line-strong);
   flex-shrink: 0;
 
-  &.sm {
+  &[data-size='sm'] {
     width: 30px;
     height: 30px;
   }
 
-  &.xs {
+  &[data-size='xs'] {
     width: 24px;
     height: 24px;
   }
 }
 
-:global([data-theme='dark']) .root .illus {
+:global([data-theme='dark']) .root img[data-illus='true'] {
   filter: brightness(0.9) saturate(0.84);
 }
 
@@ -139,29 +139,29 @@
   border: 2px solid var(--panel-bg);
   background: var(--ink-3);
 
-  &.sm {
+  &[data-size='sm'] {
     width: 10px;
     height: 10px;
   }
 
-  &.xs {
+  &[data-size='xs'] {
     width: 9px;
     height: 9px;
   }
 
-  &.active {
+  &[data-presence='active'] {
     background: var(--ok-color);
   }
 
-  &.focus {
+  &[data-presence='focus'] {
     background: var(--accent);
   }
 
-  &.huddle {
+  &[data-presence='huddle'] {
     background: var(--warn-color);
   }
 
-  &.away {
+  &[data-presence='away'] {
     background: var(--ink-3);
   }
 }
@@ -186,12 +186,12 @@
     color: var(--accent);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     width: 24px;
     height: 24px;
   }
 
-  &.mobileRoomsBtn {
+  &[data-variant='mobile-rooms'] {
     display: none;
 
     @media (max-width: 860px) {
@@ -199,7 +199,7 @@
     }
   }
 
-  &.mobileClose {
+  &[data-variant='mobile-close'] {
     display: none;
 
     @media (max-width: 860px) {
@@ -207,7 +207,7 @@
     }
   }
 
-  &.zenDesktop {
+  &[data-variant='zen-desktop'] {
     @media (max-width: 860px) {
 
     }
@@ -236,7 +236,7 @@
     border-color: color-mix(in srgb, var(--accent) 56%, transparent);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     height: 27px;
     padding: 0 11px;
     font-size: 12px;
@@ -271,7 +271,7 @@
     color: var(--accent);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     height: 25px;
     padding: 0 9px;
     font-size: 11.5px;
@@ -373,7 +373,7 @@
   font-weight: 600;
   color: var(--accent);
 
-  &.agreed {
+  &[data-status='agreed'] {
     color: var(--ok-color);
   }
 }

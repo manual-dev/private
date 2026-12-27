@@ -14,13 +14,13 @@ export function MonthView() {
           <span id='ev-month-stat' />
           <div class={css.legend}>
             <span>
-              <i class={`${css.fmtDot} ${css.virtual}`} /> Virtual
+              <i class={css.fmtDot} data-format='virtual' /> Virtual
             </span>
             <span>
-              <i class={`${css.fmtDot} ${css.physical}`} /> In-person
+              <i class={css.fmtDot} data-format='physical' /> In-person
             </span>
             <span>
-              <i class={`${css.fmtDot} ${css.hybrid}`} /> Hybrid
+              <i class={css.fmtDot} data-format='hybrid' /> Hybrid
             </span>
           </div>
         </div>

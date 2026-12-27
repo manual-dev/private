@@ -48,7 +48,8 @@ export function Theater({
               <div class={css.curtainActions}>
                 <button
                   type='button'
-                  class={`${css.primaryBtn} ${css.lg}`}
+                  class={css.primaryBtn}
+                  data-size='lg'
                   id='hg-tune-in-btn'
                 >
                   <Icon name='play' size={15} weight='fill' />
@@ -78,7 +79,8 @@ export function Theater({
             </p>
             <button
               type='button'
-              class={`${css.primaryBtn} ${css.adminOnly}`}
+              class={css.primaryBtn}
+              data-admin-only='true'
               id='hg-end-intermission-btn'
             >
               Resume screening
@@ -135,7 +137,8 @@ export function Theater({
             </button>
             <button
               type='button'
-              class={`${css.tlBtn} ${css.accent}`}
+              class={css.tlBtn}
+              data-variant='accent'
               id='hg-mark-moment-btn'
               title='Bookmark current moment (M)'
             >
@@ -179,9 +182,8 @@ export function Theater({
                 <button
                   key={mo.id}
                   type='button'
-                  class={
-                    mo.shared ? css.tlDot : `${css.tlDot} ${css.private}`
-                  }
+                  class={css.tlDot}
+                  data-shared={mo.shared ? 'true' : 'false'}
                   style={{ left: `${pos}%` }}
                   data-jump-sec={String(mo.atSec)}
                   title={`${hangoutsData.formatTimestamp(mo.atSec)} — ${mo.label}`}
@@ -205,7 +207,8 @@ export function Theater({
             title='See who is in the room'
           >
             <div
-              class={`${css.avatarStack} ${css.md}`}
+              class={css.avatarStack}
+              data-size='md'
               aria-hidden='true'
             >
               {seatAvatars.map((m) => (
@@ -214,7 +217,7 @@ export function Theater({
                   src={m.avatar}
                   alt=''
                   referrerPolicy='no-referrer'
-                  class={m.illus ? css.illus : undefined}
+                  data-illus={m.illus ? 'true' : 'false'}
                 />
               ))}
             </div>
@@ -298,7 +301,8 @@ export function Theater({
           <span class={css.hsLabel}>Host controls</span>
           <button
             type='button'
-            class={`${css.hsBtn} ${css.primary}`}
+            class={css.hsBtn}
+            data-variant='primary'
             data-action='open-yt-modal'
           >
             Change stream
@@ -341,7 +345,8 @@ export function Theater({
           </label>
           <button
             type='button'
-            class={`${css.hsBtn} ${css.danger}`}
+            class={css.hsBtn}
+            data-variant='danger'
             id='hg-admin-clear-chat-btn'
           >
             Clear chat

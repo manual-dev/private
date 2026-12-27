@@ -335,7 +335,6 @@ function renderSidebarState(
     .querySelectorAll<HTMLButtonElement>('[data-format]')
     .forEach((btn) => {
       const active = btn.dataset.format === state.format
-      btn.classList.toggle(css.active, active)
       btn.dataset.active = active ? 'true' : 'false'
       btn.setAttribute('aria-pressed', active ? 'true' : 'false')
     })
@@ -344,7 +343,6 @@ function renderSidebarState(
     .querySelectorAll<HTMLButtonElement>('[data-city]')
     .forEach((btn) => {
       const active = btn.dataset.city === state.city
-      btn.classList.toggle(css.active, active)
       btn.dataset.active = active ? 'true' : 'false'
       btn.setAttribute('aria-pressed', active ? 'true' : 'false')
     })
@@ -353,7 +351,6 @@ function renderSidebarState(
     .querySelectorAll<HTMLButtonElement>('[data-topic]')
     .forEach((btn) => {
       const active = btn.dataset.topic === state.topic
-      btn.classList.toggle(css.active, active)
       btn.dataset.active = active ? 'true' : 'false'
     })
 
@@ -361,7 +358,6 @@ function renderSidebarState(
     .querySelectorAll<HTMLButtonElement>('[data-week-start]')
     .forEach((btn) => {
       const active = Number(btn.dataset.weekStart) === state.prefs.weekStart
-      btn.classList.toggle(css.active, active)
       btn.dataset.active = active ? 'true' : 'false'
     })
 
@@ -369,7 +365,6 @@ function renderSidebarState(
     .querySelectorAll<HTMLButtonElement>('[data-hour-fmt]')
     .forEach((btn) => {
       const active = btn.dataset.hourFmt === state.prefs.hourFmt
-      btn.classList.toggle(css.active, active)
       btn.dataset.active = active ? 'true' : 'false'
     })
 
@@ -382,7 +377,6 @@ function renderSidebarState(
         (kind === 'upcoming' &&
           !state.savedOnly &&
           state.asideTab === 'event')
-      btn.classList.toggle(css.active, active)
       btn.dataset.active = active ? 'true' : 'false'
     })
 
@@ -457,12 +451,12 @@ function renderAgenda(root: HTMLElement, state: EventsState): void {
     </div>
     <div class='${agendaCss.heroCopy}'>
       <div class='${css.eyebrow}'>
-        <span class='${css.fmtDot} ${css[featured.format] ?? ""}'></span>
+        <span class='${css.fmtDot}' data-format='${featured.format}'></span>
         <span>${FORMAT_META[featured.format].label}</span>
         <span aria-hidden='true'>·</span>
         <span>${escapeHtml(featured.topic)}</span>
         <span aria-hidden='true'>·</span>
-        <span class='${agendaCss.heroCountdown}${fCd.state === 'live' ? ` ${agendaCss.live}` : ''}'>${escapeHtml(fCd.label)}</span>
+        <span class='${agendaCss.heroCountdown}' data-live='${fCd.state === 'live' ? 'true' : 'false'}'>${escapeHtml(fCd.label)}</span>
       </div>
       <h1 class='${agendaCss.heroTitle}'>${escapeHtml(featured.title)}</h1>
       <p class='${agendaCss.heroExcerpt}'>${escapeHtml(extractSummary(featured.desc, 155))}</p>
@@ -473,7 +467,7 @@ function renderAgenda(root: HTMLElement, state: EventsState): void {
         <span>${escapeHtml(featured.price)}</span>
       </div>
       <div class='${agendaCss.heroActions}'>
-        <button type='button' class='${css.primaryBtn}${fGoing || fWait ? ` ${css.active}` : ''}' data-quick-rsvp='${escapeHtml(featured.id)}'>
+        <button type='button' class='${css.primaryBtn}' data-active='${fGoing || fWait ? 'true' : 'false'}' data-quick-rsvp='${escapeHtml(featured.id)}'>
           ${ic(fGoing ? 'check' : fWait ? 'clock' : 'plus', 14)}
           <span>${fGoing ? 'Going' : fWait ? 'Waitlisted' : fFull ? 'Join waitlist' : 'RSVP going'}</span>
         </button>
@@ -520,14 +514,14 @@ function renderAgenda(root: HTMLElement, state: EventsState): void {
               ? ` (${formatTimeOnly(dt, ev.venueTz, state.prefs.hourFmt)} ${tzShortLabel(ev.venueTz, dt)} local)`
               : ''
           return `
-            <article class='${agendaCss.row}${ev.id === state.activeEventId ? ` ${agendaCss.selected}` : ''}${past ? ` ${agendaCss.past}` : ''}' data-select-event='${escapeHtml(ev.id)}'>
+            <article class='${agendaCss.row}' data-selected='${ev.id === state.activeEventId ? 'true' : 'false'}' data-past='${past ? 'true' : 'false'}' data-select-event='${escapeHtml(ev.id)}'>
               <div class='${agendaCss.rowTime}'>
                 <time datetime='${escapeHtml(ev.start)}'>${escapeHtml(formatTimeOnly(dt, tz, state.prefs.hourFmt))}</time>
                 <small>${escapeHtml(formatDuration(ev.durationMin))}</small>
               </div>
               <div class='${agendaCss.rowMain}'>
                 <div class='${css.rowEyebrow}'>
-                  <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
+                  <span class='${css.fmtDot}' data-format='${ev.format}'></span>
                   <span>${FORMAT_META[ev.format].label}</span>
                   <span aria-hidden='true'>·</span>
                   <span>${escapeHtml(ev.topic)}</span>
@@ -610,7 +604,7 @@ function renderMonth(root: HTMLElement, state: EventsState): void {
       const shown = items.slice(0, 3)
       const overflow = items.length - shown.length
       return `
-        <div class='${calendarCss.dayCell}${cell.inMonth ? '' : ` ${calendarCss.outside}`}${cell.isToday ? ` ${calendarCss.today}` : ''}${cell.key === state.selectedDayKey ? ` ${agendaCss.selected}` : ''}' data-select-day='${cell.key}'>
+        <div class='${calendarCss.dayCell}' data-outside='${cell.inMonth ? 'false' : 'true'}' data-today='${cell.isToday ? 'true' : 'false'}' data-selected='${cell.key === state.selectedDayKey ? 'true' : 'false'}' data-select-day='${cell.key}'>
           <div class='${calendarCss.dayCellHead}'>
             <span class='${calendarCss.dayNum}'>${cell.day}</span>
             <button type='button' class='${calendarCss.dayAdd}' data-host-date='${cell.key}' aria-label='Host event on ${cell.key}'>${ic('plus', 12)}</button>
@@ -620,8 +614,8 @@ function renderMonth(root: HTMLElement, state: EventsState): void {
               const dt = new Date(ev.start)
               const tip = `${formatTimeOnly(dt, tz, state.prefs.hourFmt)} · ${ev.title}`
               return `
-            <button type='button' class='${calendarCss.calEv}${ev.id === state.activeEventId ? ` ${css.active}` : ''}' data-select-event='${escapeHtml(ev.id)}' title='${escapeHtml(tip)}'>
-              <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
+            <button type='button' class='${calendarCss.calEv}' data-active='${ev.id === state.activeEventId ? 'true' : 'false'}' data-select-event='${escapeHtml(ev.id)}' title='${escapeHtml(tip)}'>
+              <span class='${css.fmtDot}' data-format='${ev.format}'></span>
               <span>${escapeHtml(ev.title)}</span>
             </button>
           `
@@ -643,14 +637,14 @@ function renderMonth(root: HTMLElement, state: EventsState): void {
           ${selectedItems
             .map(
               (ev) => `
-            <article class='${agendaCss.row}${ev.id === state.activeEventId ? ` ${agendaCss.selected}` : ''}' data-select-event='${escapeHtml(ev.id)}'>
+            <article class='${agendaCss.row}' data-selected='${ev.id === state.activeEventId ? 'true' : 'false'}' data-select-event='${escapeHtml(ev.id)}'>
               <div class='${agendaCss.rowTime}'>
                 <time>${escapeHtml(formatTimeOnly(new Date(ev.start), tz, state.prefs.hourFmt))}</time>
                 <small>${escapeHtml(formatDuration(ev.durationMin))}</small>
               </div>
               <div class='${agendaCss.rowMain}'>
                 <div class='${css.rowEyebrow}'>
-                  <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
+                  <span class='${css.fmtDot}' data-format='${ev.format}'></span>
                   <span>${FORMAT_META[ev.format].label}</span>
                   <span aria-hidden='true'>·</span>
                   <span>${escapeHtml(ev.topic)}</span>
@@ -701,7 +695,7 @@ function renderWeek(root: HTMLElement, state: EventsState): void {
       .map((k) => {
         const [y = 2026, m = 12, d = 1] = k.split('-').map(Number)
         const lbl = wdFmt.format(new Date(Date.UTC(y, m - 1, d, 12)))
-        return `<div class='${calendarCss.weekDh}${k === state.todayKey ? ` ${calendarCss.today}` : ''}'><span>${lbl}</span><b>${d}</b></div>`
+        return `<div class='${calendarCss.weekDh}' data-today='${k === state.todayKey ? 'true' : 'false'}'><span>${lbl}</span><b>${d}</b></div>`
       })
       .join('')
 
@@ -743,7 +737,7 @@ function renderWeek(root: HTMLElement, state: EventsState): void {
           const widthPct = 100 / item.cols
           const leftPct = widthPct * item.col
           return `
-            <button type='button' class='${calendarCss.wkBlock} ${css[item.ev.format] ?? ""}${item.ev.id === state.activeEventId ? ` ${css.active}` : ''}' data-select-event='${escapeHtml(item.ev.id)}' style='top:${top}px;height:${height}px;left:calc(${leftPct}% + 2px);width:calc(${widthPct}% - 4px)'>
+            <button type='button' class='${calendarCss.wkBlock}' data-format='${item.ev.format}' data-active='${item.ev.id === state.activeEventId ? 'true' : 'false'}' data-select-event='${escapeHtml(item.ev.id)}' style='top:${top}px;height:${height}px;left:calc(${leftPct}% + 2px);width:calc(${widthPct}% - 4px)'>
               <strong>${escapeHtml(item.ev.title)}</strong>
               <small>${escapeHtml(formatTimeOnly(new Date(item.ev.start), tz, state.prefs.hourFmt))}</small>
             </button>
@@ -814,7 +808,7 @@ function renderMap(root: HTMLElement, state: EventsState): void {
         anchor: 'middle'
       }
       return `
-        <g class='${mapCss.pin}${dimmed ? ` ${mapCss.dimmed}` : ''}${selected ? ` ${agendaCss.selected}` : ''}' data-map-city='${escapeHtml(city)}' transform='translate(${pt.x}, ${pt.y})'>
+        <g class='${mapCss.pin}' data-dimmed='${dimmed ? 'true' : 'false'}' data-selected='${selected ? 'true' : 'false'}' data-map-city='${escapeHtml(city)}' transform='translate(${pt.x}, ${pt.y})'>
           <circle class='${mapCss.pinHalo}' r='${count > 0 ? 14 : 9}' />
           <circle class='${mapCss.pinDot}' r='${count > 0 ? 6 : 4}' />
           <text class='${mapCss.pinLabel}' x='${off.x}' y='${off.y}' text-anchor='${off.anchor}'>${escapeHtml(city)}${count > 0 ? ` (${count})` : ''}</text>
@@ -827,7 +821,6 @@ function renderMap(root: HTMLElement, state: EventsState): void {
     .querySelectorAll<HTMLButtonElement>('#ev-map-cities [data-city]')
     .forEach((btn) => {
       const active = btn.dataset.city === state.city
-      btn.classList.toggle(css.active, active)
       btn.dataset.active = active ? 'true' : 'false'
     })
 
@@ -840,9 +833,9 @@ function renderMap(root: HTMLElement, state: EventsState): void {
     .map((ev) => {
       const dt = new Date(ev.start)
       return `
-        <button type='button' class='${detailCss.venueCard}${ev.id === state.activeEventId ? ` ${agendaCss.selected}` : ''}' data-select-event='${escapeHtml(ev.id)}'>
+        <button type='button' class='${detailCss.venueCard}' data-selected='${ev.id === state.activeEventId ? 'true' : 'false'}' data-select-event='${escapeHtml(ev.id)}'>
           <div class='${css.rowEyebrow}'>
-            <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
+            <span class='${css.fmtDot}' data-format='${ev.format}'></span>
             <span>${escapeHtml(ev.city ?? '')}</span>
             <span aria-hidden='true'>·</span>
             <span>${escapeHtml(formatShortDate(dt, tz))}</span>
@@ -867,7 +860,6 @@ function renderInspector(
     .querySelectorAll<HTMLButtonElement>('[data-aside-tab]')
     .forEach((tab) => {
       const active = tab.dataset.asideTab === state.asideTab
-      tab.classList.toggle(css.active, active)
       tab.dataset.active = active ? 'true' : 'false'
       tab.setAttribute('aria-selected', active ? 'true' : 'false')
     })
@@ -909,7 +901,7 @@ function renderInspector(
       </div>
       <div class='${asideCss.detBody}'>
         <div class='${css.detEyebrow}'>
-          <span class='${css.fmtDot} ${css[ev.format] ?? ""}'></span>
+          <span class='${css.fmtDot}' data-format='${ev.format}'></span>
           <span>${FORMAT_META[ev.format].label}</span>
           <span aria-hidden='true'>·</span>
           <span>${escapeHtml(ev.topic)}</span>
@@ -921,12 +913,12 @@ function renderInspector(
 
         <div class='${detailCss.rsvpBox}'>
           <div class='${detailCss.rsvpBtns}'>
-            <button type='button' class='${css.primaryBtn}${rec.status === 'going' || rec.status === 'waitlist' ? ` ${css.active}` : ''}' data-set-rsvp='${rec.status === 'going' || rec.status === 'waitlist' ? 'none' : full ? 'waitlist' : 'going'}'>
+            <button type='button' class='${css.primaryBtn}' data-active='${rec.status === 'going' || rec.status === 'waitlist' ? 'true' : 'false'}' data-set-rsvp='${rec.status === 'going' || rec.status === 'waitlist' ? 'none' : full ? 'waitlist' : 'going'}'>
               ${ic(rec.status === 'going' ? 'check' : rec.status === 'waitlist' ? 'clock' : 'calendar-plus', 14)}
               <span>${rec.status === 'going' ? 'Going' : rec.status === 'waitlist' ? 'Waitlisted' : full ? 'Waitlist' : 'Going'}</span>
             </button>
-            <button type='button' class='${css.ghostBtn}${rec.status === 'maybe' ? ` ${css.active}` : ''}' data-set-rsvp='${rec.status === 'maybe' ? 'none' : 'maybe'}'>Maybe</button>
-            <button type='button' class='${css.ghostBtn}${saved ? ` ${css.active}` : ''}' id='ev-det-save-btn' aria-label='${saved ? 'Remove bookmark' : 'Save event'}'>${ic('bookmark-simple', 14)}</button>
+            <button type='button' class='${css.ghostBtn}' data-active='${rec.status === 'maybe' ? 'true' : 'false'}' data-set-rsvp='${rec.status === 'maybe' ? 'none' : 'maybe'}'>Maybe</button>
+            <button type='button' class='${css.ghostBtn}' data-active='${saved ? 'true' : 'false'}' id='ev-det-save-btn' aria-label='${saved ? 'Remove bookmark' : 'Save event'}'>${ic('bookmark-simple', 14)}</button>
           </div>
           ${
             rec.status !== 'none'
@@ -942,14 +934,14 @@ function renderInspector(
         </div>
 
         <div class='${css.actionRow}'>
-          ${ev.format !== 'physical' ? `<button type='button' class='${css.ghostBtn} ${css.sm}' id='ev-open-room-btn'>${ic('video-camera', 13)}<span>Greenroom</span></button>` : ''}
-          ${ev.format !== 'virtual' ? `<button type='button' class='${css.ghostBtn} ${css.sm}' id='ev-open-pass-btn'>${ic('qr-code', 13)}<span>Check-in pass</span></button>` : ''}
-          <button type='button' class='${css.ghostBtn} ${css.sm}' id='ev-det-ics-btn'>${ic('download-simple', 13)}<span>.ics</span></button>
-          <button type='button' class='${css.ghostBtn} ${css.sm}' id='ev-det-copy-link'>${ic('copy', 13)}<span>Copy link</span></button>
+          ${ev.format !== 'physical' ? `<button type='button' class='${css.ghostBtn}' data-size='sm' id='ev-open-room-btn'>${ic('video-camera', 13)}<span>Greenroom</span></button>` : ''}
+          ${ev.format !== 'virtual' ? `<button type='button' class='${css.ghostBtn}' data-size='sm' id='ev-open-pass-btn'>${ic('qr-code', 13)}<span>Check-in pass</span></button>` : ''}
+          <button type='button' class='${css.ghostBtn}' data-size='sm' id='ev-det-ics-btn'>${ic('download-simple', 13)}<span>.ics</span></button>
+          <button type='button' class='${css.ghostBtn}' data-size='sm' id='ev-det-copy-link'>${ic('copy', 13)}<span>Copy link</span></button>
           ${
             ev.custom
-              ? `<button type='button' class='${css.ghostBtn} ${css.sm}' id='ev-det-edit-btn'>${ic('pencil-simple', 13)}<span>Edit</span></button>
-               <button type='button' class='${css.ghostBtn} ${css.sm} ${css.danger}' id='ev-det-delete-btn'>${ic('trash', 13)}<span>${state.pendingDeleteId === ev.id ? 'Confirm?' : 'Delete'}</span></button>`
+              ? `<button type='button' class='${css.ghostBtn}' data-size='sm' id='ev-det-edit-btn'>${ic('pencil-simple', 13)}<span>Edit</span></button>
+               <button type='button' class='${css.ghostBtn}' data-size='sm' data-tone='danger' id='ev-det-delete-btn'>${ic('trash', 13)}<span>${state.pendingDeleteId === ev.id ? 'Confirm?' : 'Delete'}</span></button>`
               : ''
           }
         </div>
@@ -996,7 +988,7 @@ function renderInspector(
             <span>${totalGoing}${ev.capacity > 0 ? ` / ${ev.capacity}` : ''} attending</span>
             <span>${ev.capacity > 0 ? (full ? 'Waitlist open' : `${left} seats left`) : 'Unlimited'}</span>
           </div>
-          ${ev.capacity > 0 ? `<div class='${css.capBar}'><i class='${full ? css.full : ''}' style='width:${pct}%'></i></div>` : ''}
+          ${ev.capacity > 0 ? `<div class='${css.capBar}'><i data-full='${full ? 'true' : 'false'}' style='width:${pct}%'></i></div>` : ''}
         </div>
 
         ${
@@ -1049,7 +1041,7 @@ function renderInspector(
               .map(
                 (m) => `
               <button type='button' class='${css.guestBtn}' data-member-id='${escapeHtml(m.id)}'>
-                <img src='${escapeHtml(m.avatar)}' alt='' class='${m.illus ? css.illus : ''}' referrerpolicy='no-referrer' />
+                <img src='${escapeHtml(m.avatar)}' alt='' data-illus='${m.illus ? 'true' : 'false'}' referrerpolicy='no-referrer' />
                 <span>${escapeHtml(m.name.split(' ')[0] ?? m.name)}${m.id === ev.hostId ? ' · Host' : ''}</span>
               </button>
             `
@@ -1072,7 +1064,7 @@ function renderInspector(
                     const voted = state.votedQa.has(key)
                     return `
                     <div class='${css.qaItem}'>
-                      <button type='button' class='${css.qaVote}${voted ? ` ${css.voted}` : ''}' data-vote-qa='${escapeHtml(q.id)}' aria-label='Upvote question'>
+                      <button type='button' class='${css.qaVote}' data-voted='${voted ? 'true' : 'false'}' data-vote-qa='${escapeHtml(q.id)}' aria-label='Upvote question'>
                         ${ic('arrow-up', 11)}
                         <span>${q.votes}</span>
                       </button>
@@ -1091,7 +1083,7 @@ function renderInspector(
             <textarea id='ev-qa-input' rows='2' maxlength='280' placeholder='Ask the host a question…'></textarea>
             <div class='${css.qaFormFoot}'>
               <label class='${overlaysCss.checkItem}'><input type='checkbox' id='ev-qa-anon' ${state.prefs.anonQa ? 'checked' : ''} /><span>Post anonymously</span></label>
-              <button type='submit' class='${css.ghostBtn} ${css.sm}'>Ask</button>
+              <button type='submit' class='${css.ghostBtn}' data-size='sm'>Ask</button>
             </div>
           </form>
         </section>
@@ -1181,7 +1173,6 @@ function renderAll(
     .querySelectorAll<HTMLButtonElement>('[data-view]')
     .forEach((tab) => {
       const active = tab.dataset.view === state.view
-      tab.classList.toggle(css.active, active)
       tab.dataset.active = active ? 'true' : 'false'
       tab.setAttribute('aria-selected', active ? 'true' : 'false')
     })
@@ -1286,7 +1277,6 @@ function syncNeFormat(root: HTMLElement, state: EventsState): void {
     .querySelectorAll<HTMLButtonElement>('[data-ne-format]')
     .forEach((btn) => {
       const active = btn.dataset.neFormat === state.neFormat
-      btn.classList.toggle(css.active, active)
       btn.dataset.active = active ? 'true' : 'false'
     })
   const vf = el(root, 'ev-ne-virtual-fields')
@@ -1349,10 +1339,8 @@ function syncRoomControls(
   const capBtn = el<HTMLButtonElement>(root, 'ev-room-cap-btn')
 
   if (stage)
-    stage.classList.toggle(
-      overlaysCss.camOn,
-      state.roomCam && !state.roomAudioOnly
-    )
+    stage.dataset.camOn =
+      state.roomCam && !state.roomAudioOnly ? 'true' : 'false'
   if (status) {
     status.textContent = state.roomAudioOnly
       ? 'Audio-only mode enabled — camera stays off.'
@@ -1361,7 +1349,6 @@ function syncRoomControls(
         : 'Camera off before entering.'
   }
   if (micBtn) {
-    micBtn.classList.toggle(css.active, state.roomMic)
     micBtn.dataset.active = state.roomMic ? 'true' : 'false'
     micBtn.setAttribute(
       'aria-pressed',
@@ -1371,7 +1358,6 @@ function syncRoomControls(
   }
   if (camBtn) {
     const camActive = state.roomCam && !state.roomAudioOnly
-    camBtn.classList.toggle(css.active, camActive)
     camBtn.dataset.active = camActive ? 'true' : 'false'
     camBtn.setAttribute(
       'aria-pressed',
@@ -1380,7 +1366,6 @@ function syncRoomControls(
     camBtn.innerHTML = `${ic(camActive ? 'video-camera' : 'video-camera-slash', 15)}<span>${camActive ? 'Cam on' : 'Cam off'}</span>`
   }
   if (audBtn) {
-    audBtn.classList.toggle(css.active, state.roomAudioOnly)
     audBtn.dataset.active = state.roomAudioOnly ? 'true' : 'false'
     audBtn.setAttribute(
       'aria-pressed',
@@ -1388,7 +1373,6 @@ function syncRoomControls(
     )
   }
   if (capBtn) {
-    capBtn.classList.toggle(css.active, state.roomCaptions)
     capBtn.dataset.active = state.roomCaptions ? 'true' : 'false'
     capBtn.setAttribute(
       'aria-pressed',
@@ -1478,7 +1462,7 @@ function renderPalette(
       ? filtered
           .map(
             (c, i) => `
-          <button type='button' class='${overlaysCss.palItem}${i === state.palIdx ? ` ${css.active}` : ''}' data-pal-idx='${i}'>
+          <button type='button' class='${overlaysCss.palItem}' data-active='${i === state.palIdx ? 'true' : 'false'}' data-pal-idx='${i}'>
             <span>${escapeHtml(c.label)}</span>
             <small>${escapeHtml(c.meta)}</small>
           </button>
@@ -1788,7 +1772,7 @@ export function handleClick(ev: Event): void {
     if (member && pop) {
       pop.innerHTML = `
         <div class='${detailCss.memberPopHead}'>
-          <img src='${escapeHtml(member.avatar)}' alt='' class='${member.illus ? css.illus : ''}' referrerpolicy='no-referrer' />
+          <img src='${escapeHtml(member.avatar)}' alt='' data-illus='${member.illus ? 'true' : 'false'}' referrerpolicy='no-referrer' />
           <div><strong>${escapeHtml(member.name)}</strong><small>${escapeHtml(member.handle)} · ${escapeHtml(member.role)}</small></div>
         </div>
         <p>${escapeHtml(member.bio)}</p>

@@ -4,7 +4,8 @@ import * as css from './style.css'
 export function Graph() {
   return (
     <div
-      class={`${css.stage} ${css.stageGraph}`}
+      class={css.stage}
+      data-mode='graph'
       id='wk-view-graph'
       hidden
     >

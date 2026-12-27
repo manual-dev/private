@@ -13,7 +13,9 @@ export function SidebarHead() {
       </span>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
+        class={css.iconBtn}
+        data-size='sm'
+        data-mobile-only='true'
         onclick={sidebarBrowser.closeDrawers}
         aria-label='Close wiki sidebar'
       >
@@ -40,7 +42,8 @@ export function Sidebar() {
       <div class={css.sideTopLinks}>
         <button
           type='button'
-          class={`${css.navRow} ${css.active}`}
+          class={css.navRow}
+          data-active='true'
           data-open-home=''
           aria-current='page'
           onclick={sidebarBrowser.showHome}
@@ -110,7 +113,8 @@ export function Sidebar() {
                     <span class={css.pageName}>{page.title}</span>
                     {page.status !== 'verified' ? (
                       <span
-                        class={`${css.flag} ${css[page.status] ?? css.isVerified}`}
+                        class={css.flag}
+                        data-status={page.status}
                         title={STATUS_LABELS[page.status]}
                       />
                     ) : null}
@@ -125,7 +129,8 @@ export function Sidebar() {
       <div class={css.sideFoot}>
         <button
           type='button'
-          class={`${css.ghostBtn} ${css.full}`}
+          class={css.ghostBtn}
+          data-full='true'
           id='wk-export-vault-btn'
           title='Export backup JSON'
           onclick={sidebarBrowser.exportVault}

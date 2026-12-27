@@ -69,11 +69,8 @@ export function HomeView() {
                     {space.label}
                   </span>
                   <span
-                    class={
-                      space.tone === 'accent'
-                        ? `${css.scNote} ${css.accent}`
-                        : css.scNote
-                    }
+                    class={css.scNote}
+                    data-tone={space.tone === 'accent' ? 'accent' : undefined}
                   >
                     {space.note}
                   </span>

@@ -12,15 +12,15 @@
   display: flex;
   align-items: stretch;
   gap: 13px;
+
+  &[data-part='thread'] {
+    padding-top: 2px;
+  }
 }
 
 .threadParts {
   display: flex;
   flex-direction: column;
-}
-
-.threadPart {
-  padding-top: 2px;
 }
 
 .threadIndex {
@@ -81,6 +81,38 @@
   border: 1px solid var(--line);
   background: var(--surface);
   margin-top: 2px;
+
+  &[data-layout='single'] .photoFrame {
+    aspect-ratio: 16 / 10;
+  }
+
+  &[data-layout='duo'] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+    background: var(--line);
+
+    .photoFrame {
+      aspect-ratio: 4 / 3;
+    }
+  }
+
+  &[data-layout='mosaic'] {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 2px;
+    height: 316px;
+    background: var(--line);
+
+    .photoFrame:first-child {
+      grid-row: 1 / 3;
+    }
+
+    @media (max-width: 560px) {
+      height: 230px;
+    }
+  }
 }
 
 .photoFrame {
@@ -88,38 +120,6 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-}
-
-.mediaSingle .photoFrame {
-  aspect-ratio: 16 / 10;
-}
-
-.mediaDuo {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px;
-  background: var(--line);
-
-  .photoFrame {
-    aspect-ratio: 4 / 3;
-  }
-}
-
-.mediaMosaic {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 2px;
-  height: 316px;
-  background: var(--line);
-
-  .photoFrame:first-child {
-    grid-row: 1 / 3;
-  }
-
-  @media (max-width: 560px) {
-    height: 230px;
-  }
 }
 
 .altBadge {
@@ -511,10 +511,6 @@
   }
 }
 
-.actShare {
-  margin-left: auto;
-}
-
 .replies {
   margin-top: 12px;
   margin-left: 53px;
@@ -600,7 +596,6 @@
     display: none;
   }
 
-  &.entering,
   &[data-entering='true'] {
     animation: soc-post-slide-in 280ms var(--ease);
   }
@@ -687,7 +682,6 @@
     border-color: var(--line-strong);
   }
 
-  &.selected,
   &[data-selected='true'] {
     border-color: var(--accent-ring);
 
@@ -739,24 +733,24 @@
     color: var(--ink);
   }
 
-  &.liked,
   &[data-liked='true'] {
     color: var(--del);
   }
 
-  &.pop svg,
   &[data-pop='true'] svg {
     animation: soc-post-heart-pop 280ms var(--spring);
   }
 
-  &.reposted,
   &[data-reposted='true'] {
     color: var(--done);
   }
 
-  &.saved,
   &[data-saved='true'] {
     color: var(--accent);
+  }
+
+  &[data-variant='share'] {
+    margin-left: auto;
   }
 
   &[aria-expanded='true'] {
@@ -849,9 +843,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pollFill,
   .photoBtn img,
-  .post.entering,
   .post[data-entering='true'],
-  .act.pop svg,
   .act[data-pop='true'] svg {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;

@@ -4,12 +4,12 @@
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: stable;
-}
 
-.stageGraph {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  &[data-mode='graph'] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
 }
 
 .grow {

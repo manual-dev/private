@@ -50,11 +50,8 @@ export function Presets({ activeValue, item }: PresetsProps) {
         {PRESETS.map((preset) => (
           <button
             type='button'
-            class={
-              activeValue === preset.value
-                ? `${css.preset} ${css.presetActive}`
-                : css.preset
-            }
+            class={css.preset}
+            data-active={activeValue === preset.value ? 'true' : undefined}
             data-screen={preset.value}
             onclick={browser.setScreenPreset}
           >

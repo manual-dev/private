@@ -264,7 +264,8 @@ export function Overlays() {
           <div class={css.lbStage}>
             <button
               type='button'
-              class={`${css.lbNav} ${css.lbPrev}`}
+              class={css.lbNav}
+              data-dir='prev'
               id='soc-lb-prev'
               aria-label='Previous photo'
               hidden
@@ -275,7 +276,8 @@ export function Overlays() {
             <img id='soc-lb-img' alt='' />
             <button
               type='button'
-              class={`${css.lbNav} ${css.lbNext}`}
+              class={css.lbNav}
+              data-dir='next'
               id='soc-lb-next'
               aria-label='Next photo'
               hidden

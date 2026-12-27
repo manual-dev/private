@@ -203,19 +203,19 @@ function renderCardFoot(
   showComments = true
 ): string {
   const author = getAuthor(rt, post.authorId)
-  const avatarCls = `${css.avatar} ${css.xs} ${author.illustrated ? css.illus : ''}`.trim()
+  const avatarIllus = author.illustrated ? " data-illus='true'" : ''
   const commentStat = showComments
     ? `<span class='${css.stat}'>${iconCommentSvg()}${post.comments.length}</span>`
     : ''
   return `<div class='${css.cardFoot}'>
     <button type='button' class='${css.authorBtn}' data-pick-author='${esc(author.id)}'>
-      <img src='${esc(author.avatar)}' alt='' referrerpolicy='no-referrer' class='${avatarCls}' />
+      <img src='${esc(author.avatar)}' alt='' referrerpolicy='no-referrer' class='${css.avatar}' data-size='xs'${avatarIllus} />
       <span>${esc(author.name)}</span>
     </button>
     <span class='${css.footSpacer}'></span>
     <span class='${css.stat}'>${iconHeartSvg()}${post.likes}</span>
     ${commentStat}
-    <button type='button' class='${css.iconBtn} ${css.sm}' data-toggle-save='${esc(post.id)}' aria-pressed='${post.saved ? 'true' : 'false'}' aria-label='${post.saved ? 'Remove bookmark' : 'Bookmark post'}'>
+    <button type='button' class='${css.iconBtn}' data-size='sm' data-toggle-save='${esc(post.id)}' aria-pressed='${post.saved ? 'true' : 'false'}' aria-label='${post.saved ? 'Remove bookmark' : 'Bookmark post'}'>
       ${iconBookmarkSvg()}
     </button>
   </div>`
@@ -509,8 +509,8 @@ function renderAside(rt: BlogRuntime): void {
           (p) => p.authorId === a.id
         ).length
         const pressed = rt.activeAuthorId === a.id ? 'true' : 'false'
-        const cls = `${css.avatar} ${css.xs} ${a.illustrated ? css.illus : ''}`.trim()
-        return `<button type='button' class='${asideCss.writerBtn}' data-pick-author='${esc(a.id)}' aria-pressed='${pressed}'><img src='${esc(a.avatar)}' alt='' referrerpolicy='no-referrer' class='${cls}' /><div class='${asideCss.writerInfo}'><strong>${esc(a.name)}</strong><span>${esc(a.role)} · ${count} ${count === 1 ? 'post' : 'posts'}</span></div></button>`
+        const illusAttr = a.illustrated ? " data-illus='true'" : ''
+        return `<button type='button' class='${asideCss.writerBtn}' data-pick-author='${esc(a.id)}' aria-pressed='${pressed}'><img src='${esc(a.avatar)}' alt='' referrerpolicy='no-referrer' class='${css.avatar}' data-size='xs'${illusAttr} /><div class='${asideCss.writerInfo}'><strong>${esc(a.name)}</strong><span>${esc(a.role)} · ${count} ${count === 1 ? 'post' : 'posts'}</span></div></button>`
       })
       .join('')
   }
@@ -565,7 +565,7 @@ function renderArticle(rt: BlogRuntime): void {
     ? `<button type='button' class='${articleCss.adjBtn}' data-open-post='${esc(prev.id)}'><span>Newer post</span><strong>${esc(prev.title)}</strong></button>`
     : '<div></div>'
   const nextHtml = next
-    ? `<button type='button' class='${articleCss.adjBtn} ${articleCss.next}' data-open-post='${esc(next.id)}'><span>Older post</span><strong>${esc(next.title)}</strong></button>`
+    ? `<button type='button' class='${articleCss.adjBtn}' data-dir='next' data-open-post='${esc(next.id)}'><span>Older post</span><strong>${esc(next.title)}</strong></button>`
     : '<div></div>'
 
   const relatedHtml =
@@ -587,9 +587,9 @@ function renderArticle(rt: BlogRuntime): void {
     .map((c) => {
       const ca = getAuthor(rt, c.authorId)
       const cLiked = rt.state.likedCommentIds.includes(c.id)
-      const cls = `${css.avatar} ${css.xs} ${ca.illustrated ? css.illus : ''}`.trim()
+      const illusAttr = ca.illustrated ? " data-illus='true'" : ''
       return `<div class='${css.commentRow}'>
-        <img src='${esc(ca.avatar)}' alt='' referrerpolicy='no-referrer' class='${cls}' />
+        <img src='${esc(ca.avatar)}' alt='' referrerpolicy='no-referrer' class='${css.avatar}' data-size='xs'${illusAttr} />
         <div class='${css.commentBody}'>
           <div class='${css.commentHead}'>
             <strong>${esc(ca.name)}</strong>
@@ -608,8 +608,7 @@ function renderArticle(rt: BlogRuntime): void {
   const caption = post.imageCaption
     ? `<figcaption>${esc(post.imageCaption)}</figcaption>`
     : ''
-  const avatarCls = `${css.avatar} ${author.illustrated ? css.illus : ''}`.trim()
-  const avatarLgCls = `${css.avatar} ${css.lg} ${author.illustrated ? css.illus : ''}`.trim()
+  const illusAttr = author.illustrated ? " data-illus='true'" : ''
 
   mount.innerHTML = `<header class='${articleCss.artHeader}'>
       <div class='${css.meta}'>
@@ -623,7 +622,7 @@ function renderArticle(rt: BlogRuntime): void {
       <h1 class='${articleCss.artTitle}'>${esc(post.title)}</h1>
       <p class='${articleCss.artSub}'>${esc(post.excerpt)}</p>
       <div class='${articleCss.artByline}'>
-        <img src='${esc(author.avatar)}' alt='' referrerpolicy='no-referrer' class='${avatarCls}' />
+        <img src='${esc(author.avatar)}' alt='' referrerpolicy='no-referrer' class='${css.avatar}'${illusAttr} />
         <div class='${articleCss.artBylineText}'>
           <strong><button type='button' data-pick-author='${esc(author.id)}'>${esc(author.name)}</button></strong>
           <span>${esc(author.role)} · ${esc(author.handle)}</span>
@@ -655,7 +654,7 @@ function renderArticle(rt: BlogRuntime): void {
     </div>
 
     <div class='${css.authorCard}'>
-      <img src='${esc(author.avatar)}' alt='' referrerpolicy='no-referrer' class='${avatarLgCls}' />
+      <img src='${esc(author.avatar)}' alt='' referrerpolicy='no-referrer' class='${css.avatar}' data-size='lg'${illusAttr} />
       <div class='${css.authorCardBody}'>
         <strong>${esc(author.name)}</strong>
         <p>${esc(author.bio)}</p>

@@ -317,13 +317,13 @@ function renderSidebar(rt: WikiRuntime): void {
   )
   if (homeBtn) {
     const active = rt.view === 'home'
-    homeBtn.classList.toggle(sidebarCss.active, active)
+    homeBtn.dataset.active = active ? 'true' : 'false'
     if (active) homeBtn.setAttribute('aria-current', 'page')
     else homeBtn.removeAttribute('aria-current')
   }
   if (graphBtn) {
     const active = rt.view === 'graph'
-    graphBtn.classList.toggle(sidebarCss.active, active)
+    graphBtn.dataset.active = active ? 'true' : 'false'
     if (active) graphBtn.setAttribute('aria-current', 'page')
     else graphBtn.removeAttribute('aria-current')
   }
@@ -359,16 +359,16 @@ function renderSidebar(rt: WikiRuntime): void {
           )
         const flag =
           page.status !== 'verified'
-            ? `<span class='${css.flag} ${css[page.status] ?? css.isVerified}' title='${esc(STATUS_LABELS[page.status])}'></span>`
+            ? `<span class='${css.flag}' data-status='${esc(page.status)}' title='${esc(STATUS_LABELS[page.status])}'></span>`
             : ''
-        return `<button type='button' class='${sidebarCss.pageRow}${isActive ? ` ${sidebarCss.active}` : ""}' data-open-page='${esc(page.id)}'${isActive ? " aria-current='page'" : ''}><svg class='icon ${sidebarCss.pageIc}' width='14' height='14' fill='currentColor' aria-hidden='true'><use href='#ph-file-text'></use></svg><span class='${sidebarCss.pageName}'>${esc(page.title)}</span>${flag}</button>`
+        return `<button type='button' class='${sidebarCss.pageRow}' data-active='${isActive ? 'true' : 'false'}' data-open-page='${esc(page.id)}'${isActive ? " aria-current='page'" : ''}><svg class='${sidebarCss.pageIc}' width='14' height='14' fill='currentColor' aria-hidden='true'><use href='#ph-file-text'></use></svg><span class='${sidebarCss.pageName}'>${esc(page.title)}</span>${flag}</button>`
       })
       .join('')
 
     parts.push(
       `<div class='${sidebarCss.folder}' data-folder='${esc(folder)}' data-collapsed='${collapsed ? 'true' : 'false'}'>` +
         `<button type='button' class='${sidebarCss.folderBtn}' data-toggle-folder='${esc(folder)}' aria-expanded='${collapsed ? 'false' : 'true'}'>` +
-        `<svg class='icon ${sidebarCss.caret}' width='12' height='12' fill='currentColor' aria-hidden='true'><use href='#ph-caret-down'></use></svg>` +
+        `<svg class='${sidebarCss.caret}' width='12' height='12' fill='currentColor' aria-hidden='true'><use href='#ph-caret-down'></use></svg>` +
         `<span>${esc(folder)}</span><small>${pages.length}</small></button>` +
         `<div class='${sidebarCss.folderItems}'>${rowsHtml}</div></div>`
     )
@@ -470,9 +470,9 @@ function renderHome(rt: WikiRuntime): void {
       `<span aria-hidden='true'>·</span>` +
       `<span class='${homeCss.verified}'><strong>${health.verified}</strong> verified</span>` +
       `<span aria-hidden='true'>·</span>` +
-      `<button type='button' class='${homeCss.healthBtn} ${css.stale}' data-filter-status='stale'><strong>${health.stale}</strong> needs review</button>` +
+      `<button type='button' class='${homeCss.healthBtn}' data-status='stale' data-filter-status='stale'><strong>${health.stale}</strong> needs review</button>` +
       `<span aria-hidden='true'>·</span>` +
-      `<button type='button' class='${homeCss.healthBtn} ${css.draft}' data-filter-status='draft'><strong>${health.draft}</strong> draft</button>` +
+      `<button type='button' class='${homeCss.healthBtn}' data-status='draft' data-filter-status='draft'><strong>${health.draft}</strong> draft</button>` +
       `<span aria-hidden='true'>·</span>` +
       `<button type='button' class='${homeCss.healthBtn}' data-set-view='graph'><strong>${health.orphans}</strong> unlinked</button>`
   }
@@ -579,7 +579,7 @@ function renderHome(rt: WikiRuntime): void {
               (p) =>
                 `<li><button type='button' class='${homeCss.spaceLink}' data-open-page='${esc(p.id)}'>` +
                 `<span>${esc(p.title)}</span>` +
-                `<small class='${css.statusTxt} ${css[p.status] ?? css.isVerified}'>${esc(p.status === 'verified' ? formatShortDate(p.updatedAt) : STATUS_LABELS[p.status])}</small>` +
+                `<small class='${css.statusTxt}' data-status='${esc(p.status)}'>${esc(p.status === 'verified' ? formatShortDate(p.updatedAt) : STATUS_LABELS[p.status])}</small>` +
                 `</button></li>`
             )
             .join('') +
@@ -673,7 +673,7 @@ function renderAside(rt: WikiRuntime): void {
         ? headings
             .map(
               (h) =>
-                `<button type='button' class='${asideCss.tocBtn}${h.level === 3 ? ` ${asideCss.h3}` : ""}' data-jump-heading='sec-${esc(h.id)}'>${esc(h.text)}</button>`
+                `<button type='button' class='${asideCss.tocBtn}' data-level='${h.level}' data-jump-heading='sec-${esc(h.id)}'>${esc(h.text)}</button>`
             )
             .join('')
         : `<p class='${asideCss.emptyNote}'>No section headings yet.</p>`
@@ -836,13 +836,13 @@ function renderReader(rt: WikiRuntime): void {
     `<div class='${documentCss.docKicker}'>` +
     `<span class='${documentCss.docSpace}'>${esc(page.folder)}</span>` +
     `<span aria-hidden='true'>·</span>` +
-    `<span class='${css.statusTxt} ${css[page.status] ?? css.isVerified}'>${esc(statusText)}</span>` +
+    `<span class='${css.statusTxt}' data-status='${esc(page.status)}'>${esc(statusText)}</span>` +
     `<span aria-hidden='true'>·</span>` +
     `<span>${readMin} min read</span>` +
     `</div>` +
     `<h1 class='${editorCss.docTitle}'>${esc(page.title)}</h1>` +
     `<div class='${documentCss.docByline}'>` +
-    `<img src='${esc(author.avatar)}' alt='' referrerPolicy='no-referrer' class='${asideCss.avatar} ${asideCss.xs}${author.illus ? ` ${css.illus}` : ""}' />` +
+    `<img src='${esc(author.avatar)}' alt='' referrerPolicy='no-referrer' class='${asideCss.avatar}' data-size='xs' data-illus='${author.illus ? 'true' : 'false'}' />` +
     `<strong>${esc(author.name)}</strong>` +
     `<span aria-hidden='true'>·</span>` +
     `<span>${esc(author.role)}</span>` +
@@ -873,7 +873,7 @@ function renderReader(rt: WikiRuntime): void {
           ? `<button type='button' class='${documentCss.pagerBtn}' data-open-page='${esc(prev.id)}'><span>← Previous</span><strong>${esc(prev.title)}</strong></button>`
           : `<span></span>`) +
         (next
-          ? `<button type='button' class='${documentCss.pagerBtn} ${documentCss.next}' data-open-page='${esc(next.id)}'><span>Next →</span><strong>${esc(next.title)}</strong></button>`
+          ? `<button type='button' class='${documentCss.pagerBtn}' data-dir='next' data-open-page='${esc(next.id)}'><span>Next →</span><strong>${esc(next.title)}</strong></button>`
           : `<span></span>`) +
         `</nav>`
       : ''
@@ -1103,7 +1103,7 @@ function renderDiff(rt: WikiRuntime): void {
         const prefix =
           row.kind === 'add' ? '+' : row.kind === 'del' ? '−' : ' '
         return (
-          `<tr class='${historyCss.diffRow} ${row.kind === "add" ? historyCss.add : row.kind === "del" ? historyCss.del : ""}'>` +
+          `<tr class='${historyCss.diffRow}' data-kind='${row.kind}'>` +
           `<td class='${historyCss.diffNum}'>${row.a}</td>` +
           `<td class='${historyCss.diffNum}'>${row.b}</td>` +
           `<td>${prefix} ${esc(row.txt)}</td></tr>`
@@ -1126,7 +1126,7 @@ function renderDiff(rt: WikiRuntime): void {
       )
     } else if (row.kind === 'del') {
       leftRows.push(
-        `<tr class='${historyCss.diffRow} ${historyCss.del}'><td class='${historyCss.diffNum}'>${row.a}</td><td>− ${esc(row.txt)}</td></tr>`
+        `<tr class='${historyCss.diffRow}' data-kind='del'><td class='${historyCss.diffNum}'>${row.a}</td><td>− ${esc(row.txt)}</td></tr>`
       )
       rightRows.push(
         `<tr class='${historyCss.diffRow}'><td class='${historyCss.diffNum}'></td><td> </td></tr>`
@@ -1136,7 +1136,7 @@ function renderDiff(rt: WikiRuntime): void {
         `<tr class='${historyCss.diffRow}'><td class='${historyCss.diffNum}'></td><td> </td></tr>`
       )
       rightRows.push(
-        `<tr class='${historyCss.diffRow} ${historyCss.add}'><td class='${historyCss.diffNum}'>${row.b}</td><td>+ ${esc(row.txt)}</td></tr>`
+        `<tr class='${historyCss.diffRow}' data-kind='add'><td class='${historyCss.diffNum}'>${row.b}</td><td>+ ${esc(row.txt)}</td></tr>`
       )
     }
   }
@@ -1207,10 +1207,10 @@ function renderGraph(rt: WikiRuntime): void {
   const nodeEls: SVGGElement[] = []
   for (const n of nodes) {
     const g = document.createElementNS(SVG_NS, 'g')
-    const classes = [css.gNode, css[n.status] ?? css.isVerified]
-    if (n.orphan) classes.push(graphCss.orphan)
-    if (n.id === rt.activePageId) classes.push(css.focus)
-    g.setAttribute('class', classes.join(' '))
+    g.setAttribute('class', css.gNode)
+    g.dataset.status = n.status
+    if (n.orphan) g.dataset.orphan = 'true'
+    if (n.id === rt.activePageId) g.dataset.focus = 'true'
     g.setAttribute('transform', `translate(${n.x}, ${n.y})`)
     g.setAttribute('role', 'button')
     g.setAttribute('tabindex', '0')

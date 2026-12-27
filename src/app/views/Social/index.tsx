@@ -64,8 +64,9 @@ export function SocialView() {
                 <div class={css.layoutToggle}>
                   <button
                     type='button'
-                    class={`${css.layoutBtn} ${css.active}`}
+                    class={css.layoutBtn}
                     data-media-view='stream'
+                    data-active='true'
                     aria-pressed='true'
                     onclick={browser.selectMediaView}
                   >
@@ -76,6 +77,7 @@ export function SocialView() {
                     type='button'
                     class={css.layoutBtn}
                     data-media-view='grid'
+                    data-active='false'
                     aria-pressed='false'
                     onclick={browser.selectMediaView}
                   >

@@ -225,7 +225,7 @@ function renderCardMarkup(item: Listing, state: MarketState): string {
       </div>
       <div class='${catalogCss.cardBody}'>
         <div class='${catalogCss.cardEyebrow}'>
-          <span class='${css.modeDot} ${css[item.mode] ?? ""}'></span>
+          <span class='${css.modeDot}' data-mode='${item.mode}'></span>
           <span>${MODE_META[item.mode].short}</span>
           <span aria-hidden='true'>·</span>
           <span>${escapeHtml(secondaryMetaLabel(item))}</span>
@@ -235,11 +235,11 @@ function renderCardMarkup(item: Listing, state: MarketState): string {
         <p class='${catalogCss.cardFlaw}'>${escapeHtml(item.flaws)}</p>
         <div class='${catalogCss.cardFoot}'>
           <strong class='${catalogCss.cardPrice}'>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
-          ${assess.tone === 'good' ? `<span class='${catalogCss.cardVerdict} ${css.good}'>Below typical</span>` : item.obo ? `<span class='${catalogCss.cardVerdict}'>OBO</span>` : ''}
+          ${assess.tone === 'good' ? `<span class='${catalogCss.cardVerdict}' data-tone='good'>Below typical</span>` : item.obo ? `<span class='${catalogCss.cardVerdict}'>OBO</span>` : ''}
         </div>
         <div class='${catalogCss.cardActions}'>
-          <button type='button' class='${catalogCss.cardAct}${saved ? ' is-active' : ''}' data-toggle-save='${escapeHtml(item.id)}'>${ic('bookmark-simple', 12)}<span>${saved ? 'Saved' : 'Save'}</span></button>
-          <button type='button' class='${catalogCss.cardAct}${comparing ? ' is-active' : ''}' data-toggle-compare='${escapeHtml(item.id)}'>${ic('scales', 12)}<span>${comparing ? 'Added' : 'Compare'}</span></button>
+          <button type='button' class='${catalogCss.cardAct}' data-active='${saved ? 'true' : 'false'}' data-toggle-save='${escapeHtml(item.id)}'>${ic('bookmark-simple', 12)}<span>${saved ? 'Saved' : 'Save'}</span></button>
+          <button type='button' class='${catalogCss.cardAct}' data-active='${comparing ? 'true' : 'false'}' data-toggle-compare='${escapeHtml(item.id)}'>${ic('scales', 12)}<span>${comparing ? 'Added' : 'Compare'}</span></button>
         </div>
       </div>
     </article>
@@ -277,7 +277,6 @@ function renderSidebar(root: HTMLElement, state: MarketState): void {
     .querySelectorAll<HTMLButtonElement>('[data-mode]')
     .forEach((btn) => {
       const active = btn.dataset.mode === state.mode
-      btn.classList.toggle(css.active, active)
       btn.dataset.active = active ? 'true' : 'false'
       btn.setAttribute('aria-pressed', active ? 'true' : 'false')
     })
@@ -285,14 +284,12 @@ function renderSidebar(root: HTMLElement, state: MarketState): void {
     .querySelectorAll<HTMLButtonElement>('[data-category]')
     .forEach((btn) => {
       const active = btn.dataset.category === state.category
-      btn.classList.toggle(css.active, active)
       btn.dataset.active = active ? 'true' : 'false'
     })
   root
     .querySelectorAll<HTMLButtonElement>('[data-city]')
     .forEach((btn) => {
       const active = btn.dataset.city === state.city
-      btn.classList.toggle(css.active, active)
       btn.dataset.active = active ? 'true' : 'false'
       btn.setAttribute('aria-pressed', active ? 'true' : 'false')
     })
@@ -300,7 +297,6 @@ function renderSidebar(root: HTMLElement, state: MarketState): void {
     .querySelectorAll<HTMLButtonElement>('[data-fulfillment]')
     .forEach((btn) => {
       const active = btn.dataset.fulfillment === state.fulfillment
-      btn.classList.toggle(css.active, active)
       btn.dataset.active = active ? 'true' : 'false'
     })
   root
@@ -312,7 +308,6 @@ function renderSidebar(root: HTMLElement, state: MarketState): void {
         ((targetView === 'grid' &&
           (state.view === 'grid' || state.view === 'list')) ||
           targetView === state.view)
-      btn.classList.toggle(css.active, active)
       btn.dataset.active = active ? 'true' : 'false'
     })
 
@@ -378,7 +373,6 @@ function renderBrowseStage(
     .forEach((tab) => {
       const active =
         !state.detailId && tab.dataset.view === state.view
-      tab.classList.toggle(css.active, active)
       tab.dataset.active = active ? 'true' : 'false'
       tab.setAttribute('aria-selected', active ? 'true' : 'false')
     })
@@ -482,7 +476,7 @@ function renderBrowseStage(
             </div>
             <div class='${catalogCss.ledgerMain}'>
               <div class='${catalogCss.cardEyebrow}'>
-                <span class='${css.modeDot} ${css[item.mode] ?? ""}'></span>
+                <span class='${css.modeDot}' data-mode='${item.mode}'></span>
                 <span>${MODE_META[item.mode].short}</span>
                 <span aria-hidden='true'>·</span>
                 <span>${escapeHtml(secondaryMetaLabel(item))}</span>
@@ -495,7 +489,7 @@ function renderBrowseStage(
             </div>
             <div class='${catalogCss.ledgerPrice}'>
               <strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
-              <small class='${assess.tone === 'good' ? css.good : ''}'>${assess.tone === 'good' ? 'Below typical' : item.obo ? 'OBO' : item.fulfillment.includes('digital') ? 'Instant download' : 'Fixed'}</small>
+              <small data-tone='${assess.tone}'>${assess.tone === 'good' ? 'Below typical' : item.obo ? 'OBO' : item.fulfillment.includes('digital') ? 'Instant download' : 'Fixed'}</small>
             </div>
           </article>
         `
@@ -509,7 +503,7 @@ function renderBrowseStage(
           <article class='${catalogCss.isoCard}' data-select-item='${escapeHtml(item.id)}'>
             <div>
               <div class='${catalogCss.cardEyebrow}'>
-                <span class='${css.modeDot} ${css.iso}'></span>
+                <span class='${css.modeDot}' data-mode='iso'></span>
                 <span>${escapeHtml(CATEGORY_META[item.category].label)}</span>
                 ${item.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(item.city)}</span>` : ''}
                 <span aria-hidden='true'>·</span>
@@ -522,7 +516,7 @@ function renderBrowseStage(
             </div>
             <div class='${catalogCss.isoSide}'>
               <strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
-              <button type='button' class='${css.ghostBtn} ${css.sm}' data-open-offer='iso-reply:${escapeHtml(item.id)}'>${ic('handshake', 13)}<span>I have this</span></button>
+              <button type='button' class='${css.ghostBtn}' data-size='sm' data-open-offer='iso-reply:${escapeHtml(item.id)}'>${ic('handshake', 13)}<span>I have this</span></button>
             </div>
           </article>
         `
@@ -592,22 +586,22 @@ function renderDetailView(
         ${item.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(item.city)}</span>` : ''}
       </div>
       <div class='${css.detTopActions}'>
-        <button type='button' class='${css.ghostBtn} ${css.sm}${saved ? ' is-active' : ''}' data-toggle-save='${escapeHtml(item.id)}'>
+        <button type='button' class='${css.ghostBtn}' data-size='sm' data-active='${saved ? 'true' : 'false'}' data-toggle-save='${escapeHtml(item.id)}'>
           ${ic('bookmark-simple', 13)}
           <span>${saved ? 'Saved' : 'Save'}</span>
         </button>
-        <button type='button' class='${css.ghostBtn} ${css.sm}${comparing ? ' is-active' : ''}' data-toggle-compare='${escapeHtml(item.id)}'>
+        <button type='button' class='${css.ghostBtn}' data-size='sm' data-active='${comparing ? 'true' : 'false'}' data-toggle-compare='${escapeHtml(item.id)}'>
           ${ic('scales', 13)}
           <span>${comparing ? 'Comparing' : 'Compare'}</span>
         </button>
-        <button type='button' class='${css.ghostBtn} ${css.sm}' id='mk-copy-link-btn'>
+        <button type='button' class='${css.ghostBtn}' data-size='sm' id='mk-copy-link-btn'>
           ${ic('copy', 13)}
           <span>Share</span>
         </button>
         ${
           item.custom
-            ? `<button type='button' class='${css.ghostBtn} ${css.sm}' id='mk-edit-btn'>${ic('pencil-simple', 13)}<span>Edit</span></button>
-               <button type='button' class='${css.ghostBtn} ${css.sm} ${css.danger}' id='mk-delete-btn'>${ic('trash', 13)}<span>${state.pendingDeleteId === item.id ? 'Confirm?' : 'Delete'}</span></button>`
+            ? `<button type='button' class='${css.ghostBtn}' data-size='sm' id='mk-edit-btn'>${ic('pencil-simple', 13)}<span>Edit</span></button>
+               <button type='button' class='${css.ghostBtn}' data-size='sm' data-tone='danger' id='mk-delete-btn'>${ic('trash', 13)}<span>${state.pendingDeleteId === item.id ? 'Confirm?' : 'Delete'}</span></button>`
             : ''
         }
       </div>
@@ -625,7 +619,7 @@ function renderDetailView(
                 ${item.images
                   .map(
                     (src, i) => `
-                  <button type='button' class='${detailCss.thumbBtn}${i === imgIdx ? ' is-active' : ''}' data-img-idx='${i}' aria-label='Photo ${i + 1}'>
+                  <button type='button' class='${detailCss.thumbBtn}' data-active='${i === imgIdx ? 'true' : 'false'}' data-img-idx='${i}' aria-label='Photo ${i + 1}'>
                     <img src='${escapeHtml(src)}' alt='' referrerpolicy='no-referrer' />
                   </button>
                 `
@@ -664,7 +658,7 @@ function renderDetailView(
       <div class='${css.detInfoCol}'>
         <div class='${css.detBuyCard}'>
           <div class='${catalogCss.detEyebrow}'>
-            <span class='${css.modeDot} ${css[item.mode] ?? ""}'></span>
+            <span class='${css.modeDot}' data-mode='${item.mode}'></span>
             <span>${MODE_META[item.mode].label}</span>
             <span aria-hidden='true'>·</span>
             <span>${escapeHtml(secondaryMetaLabel(item))}</span>
@@ -685,9 +679,9 @@ function renderDetailView(
               ? `<div class='${css.priceMeter}'>
                   <div class='${css.priceTrack}'>
                     <span class='${css.priceBand}' aria-hidden='true'></span>
-                    <i class='is-${assess.tone}' style='left:${assess.positionPct}%'></i>
+                    <i data-tone='${assess.tone}' style='left:${assess.positionPct}%'></i>
                   </div>
-                  <p class='${css.priceVerdict} ${css[assess.tone] ?? ""}'>${escapeHtml(assess.label)}</p>
+                  <p class='${css.priceVerdict}' data-tone='${assess.tone}'>${escapeHtml(assess.label)}</p>
                 </div>`
               : ''
           }
@@ -697,16 +691,16 @@ function renderDetailView(
           <div class='${css.detCtaStack}'>
             ${
               canBuy
-                ? `<button type='button' class='${css.primaryBtn} ${css.lg}${inBag ? ' is-active' : ''}' data-toggle-bag='${escapeHtml(item.id)}'>
+                ? `<button type='button' class='${css.primaryBtn}' data-size='lg' data-active='${inBag ? 'true' : 'false'}' data-toggle-bag='${escapeHtml(item.id)}'>
                     ${ic(inBag ? 'check' : 'shopping-bag', 15)}
                     <span>${inBag ? 'In bag' : item.mode === 'free' ? 'Claim item' : 'Add to bag'}</span>
                   </button>`
-                : `<button type='button' class='${css.primaryBtn} ${css.lg}' data-open-offer='${item.mode === 'iso' ? 'iso-reply' : 'trade'}:${escapeHtml(item.id)}'>
+                : `<button type='button' class='${css.primaryBtn}' data-size='lg' data-open-offer='${item.mode === 'iso' ? 'iso-reply' : 'trade'}:${escapeHtml(item.id)}'>
                     ${ic('handshake', 15)}
                     <span>${item.mode === 'iso' ? 'I have this' : 'Propose trade'}</span>
                   </button>`
             }
-            <button type='button' class='${css.ghostBtn} ${css.lg}' data-open-offer='${item.mode === 'sale' && item.obo ? 'offer' : 'message'}:${escapeHtml(item.id)}'>
+            <button type='button' class='${css.ghostBtn}' data-size='lg' data-open-offer='${item.mode === 'sale' && item.obo ? 'offer' : 'message'}:${escapeHtml(item.id)}'>
               ${ic(item.mode === 'sale' && item.obo ? 'tag' : 'chat-circle', 15)}
               <span>${item.mode === 'sale' && item.obo ? 'Make an offer' : 'Message member'}</span>
             </button>
@@ -728,7 +722,7 @@ function renderDetailView(
               ? `<div class='${css.detMember}'>
                   <div class='${sidebarCss.secHead}'><span>Listed by</span></div>
                   <button type='button' class='${detailCss.sellerBtn}' data-seller-id='${escapeHtml(seller.id)}'>
-                    <img src='${escapeHtml(seller.avatar)}' alt='' class='${seller.illus ? css.illus : ""}' referrerpolicy='no-referrer' />
+                    <img src='${escapeHtml(seller.avatar)}' alt='' data-illus='${seller.illus ? 'true' : 'false'}' referrerpolicy='no-referrer' />
                     <div>
                       <strong>${escapeHtml(seller.name)}</strong>
                       <small>${escapeHtml(seller.city)} · ${seller.completed} completed · ${escapeHtml(seller.responseTime)}</small>
@@ -800,7 +794,7 @@ function renderBagDrawer(
             <button type='button' class='${css.bagTitleBtn}' data-select-item='${escapeHtml(listing.id)}'>
               ${escapeHtml(listing.title)}
             </button>
-            <button type='button' class='${css.iconBtn} ${css.sm}' data-remove-bag='${escapeHtml(listing.id)}' aria-label='Remove'>${ic('x', 13)}</button>
+            <button type='button' class='${css.iconBtn}' data-size='sm' data-remove-bag='${escapeHtml(listing.id)}' aria-label='Remove'>${ic('x', 13)}</button>
           </div>
           <div class='${css.bagItemFoot}'>
             <span>${escapeHtml(formatListingPrice(listing, state.currency))}</span>
@@ -826,7 +820,7 @@ function renderBagDrawer(
           <div><span>Est. shipping</span><span>${escapeHtml(summary.formattedShipping)}</span></div>
           <div class='${css.total}'><span>Total</span><span>${escapeHtml(summary.formattedTotal)}</span></div>
         </div>
-        <button type='button' class='${css.primaryBtn} ${css.lg}' id='mk-checkout-btn'>Request reservation</button>
+        <button type='button' class='${css.primaryBtn}' data-size='lg' id='mk-checkout-btn'>Request reservation</button>
         <p class='${css.hint}'>Community handoff first — no payment card is charged here.</p>`
         : ''
     }
@@ -854,7 +848,6 @@ function renderAll(
     root
       .querySelectorAll<HTMLButtonElement>('[data-view]')
       .forEach((tab) => {
-        tab.classList.remove(css.active)
         tab.dataset.active = 'false'
         tab.setAttribute('aria-selected', 'false')
       })
@@ -933,7 +926,6 @@ function syncFormMode(root: HTMLElement, state: MarketState): void {
     .querySelectorAll<HTMLButtonElement>('[data-f-mode]')
     .forEach((btn) => {
       const active = btn.dataset.fMode === state.formMode
-      btn.classList.toggle(css.active, active)
       btn.dataset.active = active ? 'true' : 'false'
     })
   const priceWrap = el(root, 'mk-f-price-wrap')
@@ -1108,7 +1100,7 @@ function renderPalette(
       ? filtered
           .map(
             (c, i) => `
-          <button type='button' class='${overlaysCss.palItem}${i === state.palIdx ? ' is-active' : ''}' data-pal-idx='${i}'>
+          <button type='button' class='${overlaysCss.palItem}' data-active='${i === state.palIdx ? 'true' : 'false'}' data-pal-idx='${i}'>
             <span>${escapeHtml(c.label)}</span>
             <small>${escapeHtml(c.meta)}</small>
           </button>
@@ -1206,7 +1198,7 @@ export function handleClick(ev: Event): void {
     if (seller && pop) {
       pop.innerHTML = `
         <div class='${detailCss.sellerPopHead}'>
-          <img src='${escapeHtml(seller.avatar)}' alt='' class='${seller.illus ? css.illus : ""}' referrerpolicy='no-referrer' />
+          <img src='${escapeHtml(seller.avatar)}' alt='' data-illus='${seller.illus ? 'true' : 'false'}' referrerpolicy='no-referrer' />
           <div><strong>${escapeHtml(seller.name)}</strong><small>${escapeHtml(seller.handle)} · ${escapeHtml(seller.role)}</small></div>
         </div>
         <p>${escapeHtml(seller.bio)}</p>

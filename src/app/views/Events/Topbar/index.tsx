@@ -15,7 +15,8 @@ export function Topbar() {
     <div class={css.topbar}>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.mobileOnly}`}
+        class={css.iconBtn}
+        data-mobile-only='true'
         aria-label='Toggle events sidebar'
         onclick={topbarBrowser.toggleSidebar}
       >
@@ -32,7 +33,7 @@ export function Topbar() {
           <button
             type='button'
             role='tab'
-            class={`${css.viewTab}${tab.id === 'agenda' ? ` ${css.active}` : ''}`}
+            class={css.viewTab}
             data-view={tab.id}
             data-active={tab.id === 'agenda' ? 'true' : 'false'}
             aria-selected={tab.id === 'agenda' ? 'true' : 'false'}
@@ -47,7 +48,8 @@ export function Topbar() {
       <div class={css.periodNav}>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.sm}`}
+          class={css.iconBtn}
+          data-size='sm'
           id='ev-prev-btn'
           aria-label='Previous period'
           onclick={topbarBrowser.prevPeriod}
@@ -64,7 +66,8 @@ export function Topbar() {
         </button>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.sm}`}
+          class={css.iconBtn}
+          data-size='sm'
           id='ev-next-btn'
           aria-label='Next period'
           onclick={topbarBrowser.nextPeriod}
@@ -94,7 +97,8 @@ export function Topbar() {
 
       <button
         type='button'
-        class={`${css.iconBtn} ${css.desktopOnly}`}
+        class={css.iconBtn}
+        data-desktop-only='true'
         id='ev-zen-btn'
         aria-label='Toggle inspector pane'
         title='Toggle inspector pane'
@@ -105,7 +109,8 @@ export function Topbar() {
 
       <button
         type='button'
-        class={`${css.iconBtn} ${css.mobileOnly}`}
+        class={css.iconBtn}
+        data-mobile-only='true'
         aria-label='Open event details'
         onclick={topbarBrowser.openAside}
       >

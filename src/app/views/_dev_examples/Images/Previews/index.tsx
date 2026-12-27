@@ -171,7 +171,7 @@ export function Previews({
       </article>
 
       <article class={css.card}>
-        <div class={`${css.frame} ${css.framePlaceholder}`}>
+        <div class={css.frame} data-placeholder='true'>
           <button
             type='button'
             class={css.loadButton}

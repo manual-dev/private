@@ -14,7 +14,8 @@ export function Topbar() {
     <div class={css.topbar}>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.mobileOnly}`}
+        class={css.iconBtn}
+        data-mobile-only='true'
         aria-label='Toggle marketplace sidebar'
         onclick={topbarBrowser.toggleSidebar}
       >
@@ -59,7 +60,8 @@ export function Topbar() {
       </label>
 
       <label
-        class={`${css.selectWrap} ${css.currWrap}`}
+        class={css.selectWrap}
+        data-variant='currency'
         title='Display currency'
       >
         <select
@@ -76,7 +78,9 @@ export function Topbar() {
 
       <button
         type='button'
-        class={`${css.ghostBtn} ${css.sm} ${css.bagBtn}`}
+        class={css.ghostBtn}
+        data-size='sm'
+        data-variant='bag'
         id='mk-open-bag-btn'
         aria-label='Open bag'
         onclick={topbarBrowser.openBag}

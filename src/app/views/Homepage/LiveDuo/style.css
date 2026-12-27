@@ -143,13 +143,13 @@
   gap: 5px;
   white-space: nowrap;
 
-  &.live {
+  &[data-tone='live'] {
     background: color-mix(in srgb, var(--live) 15%, transparent);
     color: var(--live);
     border: 1px solid color-mix(in srgb, var(--live) 36%, transparent);
   }
 
-  &.accent {
+  &[data-tone='accent'] {
     background: var(--accent-soft);
     color: var(--accent);
     border: 1px solid var(--accent-ring);

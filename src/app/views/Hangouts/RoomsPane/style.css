@@ -275,11 +275,11 @@
 .rStatus {
   font-weight: 600;
 
-  &.live {
+  &[data-status='live'] {
     color: var(--accent);
   }
 
-  &.muted {
+  &[data-status='muted'] {
     color: var(--ink-3);
   }
 }
@@ -297,7 +297,7 @@
     background: var(--chip);
   }
 
-  &.sm img {
+  &[data-size='sm'] img {
     width: 18px;
     height: 18px;
     margin-left: -6px;
@@ -308,7 +308,7 @@
   }
 }
 
-:global([data-theme='dark']) .illus {
+:global([data-theme='dark']) .avatarStack img[data-illus='true'] {
   filter: brightness(0.9) saturate(0.82);
 }
 
@@ -327,7 +327,7 @@
     color: var(--ink);
   }
 
-  &.mobileClose {
+  &[data-variant='mobile-close'] {
     display: none;
   }
 }
@@ -358,7 +358,7 @@
     transform: scale(0.98);
   }
 
-  &.full {
+  &[data-full='true'] {
     width: 100%;
   }
 }

@@ -15,7 +15,7 @@
     background: var(--row-hover);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     width: 26px;
     height: 26px;
   }
@@ -72,7 +72,7 @@
     border-color: color-mix(in srgb, var(--ink) 18%, transparent);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     height: 28px;
     padding: 0 9px;
     font-size: 12px;
@@ -103,7 +103,7 @@
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.32);
   overflow: hidden;
 
-  &.narrow {
+  &[data-size='narrow'] {
     width: min(400px, 100%);
   }
 }
@@ -129,6 +129,11 @@
   gap: 14px;
   padding: 16px 18px;
   overflow-y: auto;
+
+  &[data-variant='pass'] {
+    align-items: center;
+    text-align: center;
+  }
 }
 
 .modalFoot {
@@ -175,7 +180,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 
-  &.two {
+  &[data-cols='2'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -197,7 +202,7 @@
   font-size: 12.5px;
   color: var(--ink-2);
 
-  &.active, &[data-active='true'] {
+  &[data-active='true'] {
     border-color: var(--accent);
     background: var(--row-active);
     color: var(--ink);
@@ -222,11 +227,6 @@
     height: 14px;
     accent-color: var(--accent);
   }
-}
-
-.passBody {
-  align-items: center;
-  text-align: center;
 }
 
 .passMeta {
@@ -279,12 +279,12 @@
   color: var(--ink-2);
   font-size: 13px;
 
-  &.camOn {
+  &[data-cam-on='true'] {
     background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--accent) 24%, var(--bg)),
-    color-mix(in srgb, var(--hyb) 20%, var(--bg))
-  );
+      135deg,
+      color-mix(in srgb, var(--accent) 24%, var(--bg)),
+      color-mix(in srgb, var(--hyb) 20%, var(--bg))
+    );
   }
 }
 
@@ -318,7 +318,7 @@
   font-size: 12px;
   color: var(--ink-2);
 
-  &.active, &[data-active='true'] {
+  &[data-active='true'] {
     border-color: var(--accent);
     background: var(--row-active);
     color: var(--ink);
@@ -371,7 +371,7 @@
   }
 }
 
-.lbClose {
+.iconBtn[data-variant='lb-close'] {
   position: absolute;
   top: -40px;
   right: 0;
@@ -443,7 +443,7 @@
 }
 
 @media (max-width: 780px) {
-  .formGrid, .formGrid.two, .roomControls {
+  .formGrid, .formGrid[data-cols='2'], .roomControls {
     grid-template-columns: 1fr;
   }
 }
@@ -460,7 +460,7 @@
   font-size: 13px;
   color: var(--ink-2);
 
-  &.active, &:hover {
+  &[data-active='true'], &:hover {
     background: var(--row-active);
     color: var(--ink);
   }

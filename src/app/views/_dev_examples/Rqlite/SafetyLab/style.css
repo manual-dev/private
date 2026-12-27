@@ -45,27 +45,27 @@
     border-color: #94a3b8;
     background: #e2e8f0;
   }
-}
 
-.actionBtnWarn {
-  border-color: #f59e0b;
-  background: #fffbeb;
-  color: #92400e;
+  &[data-tone='warn'] {
+    border-color: #f59e0b;
+    background: #fffbeb;
+    color: #92400e;
 
-  &:hover {
-    background: #fef3c7;
-    border-color: #d97706;
+    &:hover {
+      background: #fef3c7;
+      border-color: #d97706;
+    }
   }
-}
 
-.actionBtnDanger {
-  border-color: #f87171;
-  background: #fef2f2;
-  color: #991b1b;
+  &[data-tone='danger'] {
+    border-color: #f87171;
+    background: #fef2f2;
+    color: #991b1b;
 
-  &:hover {
-    background: #fee2e2;
-    border-color: #dc2626;
+    &:hover {
+      background: #fee2e2;
+      border-color: #dc2626;
+    }
   }
 }
 

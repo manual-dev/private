@@ -148,8 +148,8 @@
     color: var(--accent);
   }
 
-  &.mobileRoomsBtn,
-  &.mobileChatBtn {
+  &[data-variant='mobile-rooms'],
+  &[data-variant='mobile-chat'] {
     display: none;
   }
 }
@@ -177,10 +177,10 @@
   }
 }
 
-.adminCta {
+.ghostBtn[data-admin-cta='true'] {
   display: none;
 }
 
-:global(#hangouts[data-admin='true']) .adminCta {
+:global(#hangouts[data-admin='true']) .ghostBtn[data-admin-cta='true'] {
   display: inline-flex;
 }

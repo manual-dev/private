@@ -10,7 +10,9 @@ export function AsideHead() {
       <span id='blog-aside-title'>Browse</span>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.sm} ${css.mobileAsideBtn}`}
+        class={css.iconBtn}
+        data-size='sm'
+        data-mobile-aside='true'
         aria-label='Close sidebar'
         onclick={asideBrowser.closeDrawers}
       >
@@ -142,7 +144,9 @@ export function Aside({
                     src={author.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
-                    class={`${css.avatar} ${css.xs} ${author.illustrated ? css.illus : ''}`.trim()}
+                    class={css.avatar}
+                    data-size='xs'
+                    data-illus={author.illustrated ? 'true' : undefined}
                   />
                   <div class={css.writerInfo}>
                     <strong>{author.name}</strong>

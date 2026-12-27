@@ -696,7 +696,7 @@ function hgRenderRooms(els: HgElements, state: HgState): void {
               : r.status === 'replay'
                 ? 'Replay'
                 : 'Live'
-            const statusCls = r.intermission || r.status === 'replay' ? css.muted : css.live
+            const statusVal = r.intermission || r.status === 'replay' ? 'muted' : 'live'
             const vibeLabel = statusText === 'Live' && r.vibe === 'Live' ? 'Stream' : r.vibe
             const avatars = r.viewers
               .slice(0, 3)
@@ -704,10 +704,10 @@ function hgRenderRooms(els: HgElements, state: HgState): void {
               .filter(Boolean)
               .map(
                 (m) =>
-                  `<img src="${hgEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${m.illus ? css.illus : ''}" />`
+                  `<img src="${hgEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" data-illus="${m.illus ? 'true' : 'false'}" />`
               )
               .join('')
-            return `<button type="button" class="${roomsPaneCss.roomRow}" data-open-room="${hgEscape(r.id)}" data-active="${r.id === state.activeRoomId}"><div class="${roomsPaneCss.rThumb}"><img src="${hgEscape(r.thumb)}" alt="" referrerpolicy="no-referrer" loading="lazy" /></div><div class="${roomsPaneCss.rBody}"><div class="${roomsPaneCss.rMeta}"><span class="${css.rStatus} ${statusCls}">${statusText}</span><span aria-hidden="true">·</span><span>${hgEscape(vibeLabel)}</span><span class="${roomsPaneCss.rSpacer}"></span><span class="${roomsPaneCss.rCount}">${total}</span></div><strong class="${roomsPaneCss.rTitle}">${hgEscape(r.name)}</strong><div class="${roomsPaneCss.rFoot}"><div class="${css.avatarStack} ${css.sm}" aria-hidden="true">${avatars}</div><span class="${roomsPaneCss.rTrack}">${hgEscape(r.nowPlaying)}</span></div></div></button>`
+            return `<button type="button" class="${roomsPaneCss.roomRow}" data-open-room="${hgEscape(r.id)}" data-active="${r.id === state.activeRoomId}"><div class="${roomsPaneCss.rThumb}"><img src="${hgEscape(r.thumb)}" alt="" referrerpolicy="no-referrer" loading="lazy" /></div><div class="${roomsPaneCss.rBody}"><div class="${roomsPaneCss.rMeta}"><span class="${css.rStatus}" data-status="${statusVal}">${statusText}</span><span aria-hidden="true">·</span><span>${hgEscape(vibeLabel)}</span><span class="${roomsPaneCss.rSpacer}"></span><span class="${roomsPaneCss.rCount}">${total}</span></div><strong class="${roomsPaneCss.rTitle}">${hgEscape(r.name)}</strong><div class="${roomsPaneCss.rFoot}"><div class="${css.avatarStack}" data-size="sm" aria-hidden="true">${avatars}</div><span class="${roomsPaneCss.rTrack}">${hgEscape(r.nowPlaying)}</span></div></div></button>`
           })
           .join('')
       : `<p class="${roomsPaneCss.roomEmpty}">No rooms match this filter.</p>`
@@ -749,9 +749,8 @@ function hgRenderTimeline(els: HgElements, state: HgState): void {
           99,
           Math.max(1, r.durationSec > 0 ? (mo.atSec / r.durationSec) * 100 : 1)
         )
-        const cls = mo.shared ? 'hg-tl-dot is-shared' : 'hg-tl-dot is-private'
         const title = `${hgFormatTs(mo.atSec)} — ${mo.label}`
-        return `<button type="button" class="${cls}" style="left:${pos}%" data-jump-sec="${mo.atSec}" title="${hgEscape(title)}" aria-label="Jump to ${hgEscape(title)}"></button>`
+        return `<button type="button" class="${theaterCss.tlDot}" data-shared="${mo.shared ? 'true' : 'false'}" style="left:${pos}%" data-jump-sec="${mo.atSec}" title="${hgEscape(title)}" aria-label="Jump to ${hgEscape(title)}"></button>`
       })
       .join('')
   }
@@ -950,11 +949,11 @@ function hgRenderPeople(els: HgElements, state: HgState): void {
     .map((id) => {
       const m = state.payload.members[id]
       const hostTag = id === r.hostId ? 'Host · ' : ''
-      return `<button type="button" class="${loungePaneCss.personRow}" data-open-member="${hgEscape(m.id)}"><img src="${hgEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar} ${css.sm} ${m.illus ? css.illus : ''}" /><div><strong>${hgEscape(m.name)}</strong><span>${hostTag}${hgEscape(m.mood)}</span></div></button>`
+      return `<button type="button" class="${loungePaneCss.personRow}" data-open-member="${hgEscape(m.id)}"><img src="${hgEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar}" data-size="sm" data-illus="${m.illus ? 'true' : 'false'}" /><div><strong>${hgEscape(m.name)}</strong><span>${hostTag}${hgEscape(m.mood)}</span></div></button>`
     })
   if (state.prefs.showCard) {
     rows.unshift(
-      `<button type="button" class="${loungePaneCss.personRow}" data-open-member="${hgEscape(me.id)}"><img src="${hgEscape(me.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar} ${css.sm}" /><div><strong>${hgEscape(me.name)} (you)</strong><span>${hgEscape(state.prefs.myMood)}</span></div></button>`
+      `<button type="button" class="${loungePaneCss.personRow}" data-open-member="${hgEscape(me.id)}"><img src="${hgEscape(me.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar}" data-size="sm" /><div><strong>${hgEscape(me.name)} (you)</strong><span>${hgEscape(state.prefs.myMood)}</span></div></button>`
     )
   }
   const quiet = r.quietCount + (state.prefs.showCard ? 0 : 1)
@@ -971,7 +970,7 @@ function hgRenderChat(
     const showPin = Boolean(r.pinned) && !state.pinDismissed.has(r.id)
     els.pinnedMsgBar.hidden = !showPin
     if (showPin) {
-      els.pinnedMsgBar.innerHTML = `<div class="${loungePaneCss.pbCopy}"><span class="${loungePaneCss.pbKicker}">Host note</span><p>${hgEscape(r.pinned)}</p></div><button type="button" class="${css.iconBtn} ${css.sm}" data-dismiss-pin="true" aria-label="Dismiss host note">×</button>`
+      els.pinnedMsgBar.innerHTML = `<div class="${loungePaneCss.pbCopy}"><span class="${loungePaneCss.pbKicker}">Host note</span><p>${hgEscape(r.pinned)}</p></div><button type="button" class="${css.iconBtn}" data-size="sm" data-dismiss-pin="true" aria-label="Dismiss host note">×</button>`
     }
   }
 
@@ -996,7 +995,7 @@ function hgRenderChat(
       ? r.messages
           .map((m, idx) => {
             if (m.system) {
-              return `<div class="${loungePaneCss.msg} ${loungePaneCss.system}">${hgEscape(m.text)}</div>`
+              return `<div class="${loungePaneCss.msg}" data-variant="system">${hgEscape(m.text)}</div>`
             }
             const prev = idx > 0 ? r.messages[idx - 1] : undefined
             const grouped =
@@ -1016,7 +1015,7 @@ function hgRenderChat(
               !state.prefs.autoSpoiler || state.revealedSpoilers.has(m.id)
             const textHtml =
               m.spoiler && !revealed
-                ? `<button type="button" class="${loungePaneCss.msgText} ${loungePaneCss.spoiler}" data-reveal-spoiler="${hgEscape(m.id)}" aria-label="Reveal spoiler">${hgEscape(m.text)}</button>`
+                ? `<button type="button" class="${loungePaneCss.msgText}" data-spoiler="true" data-reveal-spoiler="${hgEscape(m.id)}" aria-label="Reveal spoiler">${hgEscape(m.text)}</button>`
                 : `<p class="${loungePaneCss.msgText}">${hgLinkTimestamps(hgEscape(m.text))}</p>`
             const rxEntries = Object.entries(m.reactions ?? {}).filter(
               ([, count]) => count > 0
@@ -1027,7 +1026,7 @@ function hgRenderChat(
                 : ''
             const gutter = grouped
               ? `<time class="${loungePaneCss.msgTimeHover}">${hgEscape(m.time ?? '')}</time>`
-              : `<button type="button" class="${loungePaneCss.avBtn}" data-open-member="${hgEscape(author.id)}" aria-label="View ${hgEscape(author.name)}"><img src="${hgEscape(author.avatar)}" alt="${hgEscape(author.name)}" referrerpolicy="no-referrer" class="${css.avatar} ${css.sm} ${author.illus ? css.illus : ''}" /></button>`
+              : `<button type="button" class="${loungePaneCss.avBtn}" data-open-member="${hgEscape(author.id)}" aria-label="View ${hgEscape(author.name)}"><img src="${hgEscape(author.avatar)}" alt="${hgEscape(author.name)}" referrerpolicy="no-referrer" class="${css.avatar}" data-size="sm" data-illus="${author.illus ? 'true' : 'false'}" /></button>`
             const roleTag = isHost ? `<span class="${loungePaneCss.msgRole}">Host</span>` : ''
             const head = grouped
               ? ''
@@ -1035,7 +1034,7 @@ function hgRenderChat(
             const adminBtns = state.admin
               ? `<button type="button" data-pin-msg="${hgEscape(m.id)}" title="Pin note">📌</button><button type="button" data-del-msg="${hgEscape(m.id)}" title="Delete">×</button>`
               : ''
-            return `<article class="${loungePaneCss.msg} ${grouped ? loungePaneCss.grouped : ''}" data-msg-id="${hgEscape(m.id)}"><div class="${loungePaneCss.msgGutter}">${gutter}</div><div class="${loungePaneCss.msgBody}">${head}${replyHtml}${textHtml}${rxHtml}</div><div class="${loungePaneCss.msgTools}"><button type="button" data-react-msg="${hgEscape(m.id)}|❤️" title="Heart">❤️</button><button type="button" data-react-msg="${hgEscape(m.id)}|👏" title="Clap">👏</button><button type="button" data-reply-msg="${hgEscape(m.id)}" title="Reply">${HG_CHAT_ICON_SVG}</button>${adminBtns}</div></article>`
+            return `<article class="${loungePaneCss.msg}" data-grouped="${grouped ? 'true' : 'false'}" data-msg-id="${hgEscape(m.id)}"><div class="${loungePaneCss.msgGutter}">${gutter}</div><div class="${loungePaneCss.msgBody}">${head}${replyHtml}${textHtml}${rxHtml}</div><div class="${loungePaneCss.msgTools}"><button type="button" data-react-msg="${hgEscape(m.id)}|❤️" title="Heart">❤️</button><button type="button" data-react-msg="${hgEscape(m.id)}|👏" title="Clap">👏</button><button type="button" data-reply-msg="${hgEscape(m.id)}" title="Reply">${HG_CHAT_ICON_SVG}</button>${adminBtns}</div></article>`
           })
           .join('')
       : `<p class="${css.empty}" style="text-align:center">Quiet room so far — say hello.</p>`
@@ -1285,7 +1284,7 @@ function hgOpenMemberCard(
   hgClosePopovers(els)
   const mood =
     memberId === state.payload.currentUserId ? state.prefs.myMood : member.mood
-  els.memberCardPop.innerHTML = `<div class="${overlaysCss.mcTop}"><img src="${hgEscape(member.avatar)}" alt="${hgEscape(member.name)}" referrerpolicy="no-referrer" class="${css.avatar} ${member.illus ? css.illus : ''}" /><div><strong>${hgEscape(member.name)}</strong><span>${hgEscape(member.handle)} · ${hgEscape(member.role)}</span></div></div><p class="${overlaysCss.mcBio}">${hgEscape(member.bio)}</p><div class="${overlaysCss.mcFoot}"><span>${hgEscape(mood)}</span><button type="button" class="${roomsPaneCss.textBtn}" data-copy-handle="${hgEscape(member.handle)}">Copy handle</button></div>`
+  els.memberCardPop.innerHTML = `<div class="${overlaysCss.mcTop}"><img src="${hgEscape(member.avatar)}" alt="${hgEscape(member.name)}" referrerpolicy="no-referrer" class="${css.avatar}" data-illus="${member.illus ? 'true' : 'false'}" /><div><strong>${hgEscape(member.name)}</strong><span>${hgEscape(member.handle)} · ${hgEscape(member.role)}</span></div></div><p class="${overlaysCss.mcBio}">${hgEscape(member.bio)}</p><div class="${overlaysCss.mcFoot}"><span>${hgEscape(mood)}</span><button type="button" class="${roomsPaneCss.textBtn}" data-copy-handle="${hgEscape(member.handle)}">Copy handle</button></div>`
   els.memberCardPop.hidden = false
   const rect = anchor.getBoundingClientRect()
   els.memberCardPop.style.left = `${Math.min(window.innerWidth - 280, Math.max(12, rect.left))}px`

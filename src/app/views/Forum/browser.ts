@@ -422,7 +422,7 @@ function frRenderInline(state: FrState, raw: string): string {
         const member = Object.values(state.payload.members).find(
           (m) => m.handle.toLowerCase() === lower
         )
-        return `<button type="button" class="${css.inlineRef} ${css.mention}" data-open-member="${frEscape(member?.id ?? '')}">${frEscape(part)}</button>`
+        return `<button type="button" class="${css.inlineRef}" data-variant="mention" data-open-member="${frEscape(member?.id ?? '')}">${frEscape(part)}</button>`
       }
       return frEscape(part)
     })
@@ -487,7 +487,7 @@ function frBuildPollHtml(state: FrState, thread: FrThread): string {
       const votes = opt.votes + (picked === opt.id ? 1 : 0)
       const pct = total > 0 ? Math.round((votes / total) * 100) : 0
       const selected = picked === opt.id
-      return `<button type="button" class="${oPCss.pollOpt} ${selected ? oPCss.selected : ''}" data-action="vote-poll" data-option-id="${frEscape(opt.id)}" style="--poll-pct:${pct}%"><span class="${oPCss.pollFill}" aria-hidden="true"></span><span class="${oPCss.pollLabel}">${frEscape(opt.label)}</span><span class="${oPCss.pollPct}">${pct}%</span></button>`
+      return `<button type="button" class="${oPCss.pollOpt}" data-selected="${selected}" data-action="vote-poll" data-option-id="${frEscape(opt.id)}" style="--poll-pct:${pct}%"><span class="${oPCss.pollFill}" aria-hidden="true"></span><span class="${oPCss.pollLabel}">${frEscape(opt.label)}</span><span class="${oPCss.pollPct}">${pct}%</span></button>`
     })
     .join('')
   return `<div class="${oPCss.poll}" data-has-vote="${picked ? 'true' : 'false'}"><div class="${oPCss.pollHead}"><span class="${oPCss.pollQ}">${frEscape(thread.poll.question)}</span><span class="${oPCss.pollMeta}">${frEscape(thread.poll.statusLabel)} · ${total} votes · ${frEscape(thread.poll.closesIn)}</span></div><div class="${oPCss.pollOpts}">${optionsHtml}</div></div>`
@@ -524,7 +524,7 @@ function frBuildReplyHtml(
     reply.authorId === opAuthorId
       ? `<span class="${css.roleTag}">Author</span>`
       : author.role
-        ? `<span class="${css.roleTag} ${css.subtle}">${frEscape(author.role)}</span>`
+        ? `<span class="${css.roleTag}" data-variant="subtle">${frEscape(author.role)}</span>`
         : ''
   const acceptedFlag = reply.isSolution
     ? `<span class="${replyCss.acceptedFlag}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm4.7 8.3-5.3 5.3a1 1 0 0 1-1.4 0l-2.7-2.7a1 1 0 1 1 1.4-1.4l2 2 4.6-4.6a1 1 0 0 1 1.4 1.4Z"/></svg>Accepted answer</span>`
@@ -548,7 +548,7 @@ function frBuildReplyHtml(
     ? `<button type="button" class="${css.spineBtn}" data-action="toggle-collapse" aria-label="Toggle replies under ${frEscape(author.name)}" title="Fold branch"><span class="${css.spinePill}" aria-hidden="true"><span class="${css.icMinus}">−</span><span class="${css.icPlus}">+</span></span><span class="${css.spineLine}" aria-hidden="true"></span></button>`
     : ''
   const collapseBtn = hasChildren
-    ? `<button type="button" class="${css.actPlain} ${css.collapseInline}" data-action="toggle-collapse">Hide ${descLabel}</button>`
+    ? `<button type="button" class="${css.actPlain}" data-variant="collapse-inline" data-action="toggle-collapse">Hide ${descLabel}</button>`
     : ''
   const stubBtn = hasChildren
     ? `<button type="button" class="${css.collapsedStub}" data-action="toggle-collapse"><span class="${replyCss.stubIcon}" aria-hidden="true">+</span><span >Show ${descLabel}</span></button>`
@@ -558,25 +558,14 @@ function frBuildReplyHtml(
     'toggle-reaction',
     reply.id
   )
-  const avatarCls = [css.avatar, isChild ? css.sm : '', author.illustrated ? css.illus : '']
-    .filter(Boolean)
-    .join(' ')
+  const avatarAttrs = `${isChild ? ' data-size="sm"' : ''} data-illus="${Boolean(author.illustrated)}"`
   const onlineDot = author.online
-    ? `<span class="${isChild ? `${css.dotOnline} ${css.sm}` : css.dotOnline}" aria-hidden="true"></span>`
+    ? `<span class="${css.dotOnline}"${isChild ? ' data-size="sm"' : ''} aria-hidden="true"></span>`
     : ''
-  const nodeCls = [
-    css.node,
-    isChild ? css.child : '',
-    reply.isSolution ? css.solution : ''
-  ]
-    .filter(Boolean)
-    .join(' ')
   const nodeId = reply.isSolution ? 'accepted-solution' : reply.id
-  const solBtnCls = reply.isSolution
-    ? `${css.actPlain} ${css.solutionBtn}`
-    : css.actPlain
+  const solBtnVariant = reply.isSolution ? ' data-variant="solution"' : ''
 
-  return `<article class="${nodeCls}" id="${frEscape(nodeId)}" data-node="true" data-reply-id="${frEscape(reply.id)}"${hasChildren ? ' data-has-children="true"' : ''} data-collapsed="false">${elbows}<div class="${css.nodeRow}" data-node-row="true"><div class="${css.nodeGutter}"><button type="button" class="${css.avBtn}" data-open-member="${frEscape(author.id)}" aria-label="View ${frEscape(author.name)}'s profile"><img src="${frEscape(author.avatar)}" alt="${frEscape(author.name)}" class="${avatarCls}" />${onlineDot}</button>${spine}</div><div class="${css.nodeBody}" data-node-body="true"><div class="${css.byline}"><button type="button" class="${css.authorName}" data-open-member="${frEscape(author.id)}" data-author-name="true">${frEscape(author.name)}</button>${roleTag}<span class="${css.handle}">${frEscape(author.handle)}</span><span class="${css.sep}">·</span><time class="${css.time}">${frEscape(reply.time)}</time>${acceptedFlag}</div><div class="${css.prose}">${paragraphsHtml}${codeHtml}</div><div class="${css.actions}" data-actions="true"><button type="button" class="${css.actVote}" data-action="vote-reply" data-reply-id="${frEscape(reply.id)}" aria-pressed="${reply.upvoted ? 'true' : 'false'}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 6 4 16h16L12 6Z"/></svg><span>${reply.votes}</span></button>${reactions}<button type="button" class="${css.actIcon}" data-action="open-react-picker" data-reply-id="${frEscape(reply.id)}" aria-label="Add reaction" title="Add reaction"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/></svg></button><button type="button" class="${css.actPlain}" data-action="inline-reply" data-reply-id="${frEscape(reply.id)}">Reply</button><button type="button" class="${css.actPlain}" data-action="quote-reply" data-reply-id="${frEscape(reply.id)}">Quote</button><button type="button" class="${solBtnCls}" data-action="mark-solution" data-reply-id="${frEscape(reply.id)}">${reply.isSolution ? 'Unmark answer' : 'Mark answer'}</button>${collapseBtn}</div>${stubBtn}</div></div>${childrenHtml}</article>`
+  return `<article class="${css.node}" data-child="${isChild}" data-solution="${Boolean(reply.isSolution)}" id="${frEscape(nodeId)}" data-node="true" data-reply-id="${frEscape(reply.id)}"${hasChildren ? ' data-has-children="true"' : ''} data-collapsed="false">${elbows}<div class="${css.nodeRow}" data-node-row="true"><div class="${css.nodeGutter}"><button type="button" class="${css.avBtn}" data-open-member="${frEscape(author.id)}" aria-label="View ${frEscape(author.name)}'s profile"><img src="${frEscape(author.avatar)}" alt="${frEscape(author.name)}" class="${css.avatar}"${avatarAttrs} />${onlineDot}</button>${spine}</div><div class="${css.nodeBody}" data-node-body="true"><div class="${css.byline}"><button type="button" class="${css.authorName}" data-open-member="${frEscape(author.id)}" data-author-name="true">${frEscape(author.name)}</button>${roleTag}<span class="${css.handle}">${frEscape(author.handle)}</span><span class="${css.sep}">·</span><time class="${css.time}">${frEscape(reply.time)}</time>${acceptedFlag}</div><div class="${css.prose}">${paragraphsHtml}${codeHtml}</div><div class="${css.actions}" data-actions="true"><button type="button" class="${css.actVote}" data-action="vote-reply" data-reply-id="${frEscape(reply.id)}" aria-pressed="${reply.upvoted ? 'true' : 'false'}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 6 4 16h16L12 6Z"/></svg><span>${reply.votes}</span></button>${reactions}<button type="button" class="${css.actIcon}" data-action="open-react-picker" data-reply-id="${frEscape(reply.id)}" aria-label="Add reaction" title="Add reaction"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/></svg></button><button type="button" class="${css.actPlain}" data-action="inline-reply" data-reply-id="${frEscape(reply.id)}">Reply</button><button type="button" class="${css.actPlain}" data-action="quote-reply" data-reply-id="${frEscape(reply.id)}">Quote</button><button type="button" class="${css.actPlain}"${solBtnVariant} data-action="mark-solution" data-reply-id="${frEscape(reply.id)}">${reply.isSolution ? 'Unmark answer' : 'Mark answer'}</button>${collapseBtn}</div>${stubBtn}</div></div>${childrenHtml}</article>`
 }
 
 function frGetElements(root: HTMLElement): FrElements {
@@ -753,7 +742,7 @@ function frRenderQueue(els: FrElements, state: FrState): void {
         .slice(0, 3)
         .map(
           ({ member }) =>
-            `<img src="${frEscape(member.avatar)}" alt="" class="${member.illustrated ? css.illus : ''}" />`
+            `<img src="${frEscape(member.avatar)}" alt="" data-illus="${Boolean(member.illustrated)}" />`
         )
         .join('')
       const pin = t.pinned
@@ -766,7 +755,7 @@ function frRenderQueue(els: FrElements, state: FrState): void {
         ? `<span class="${threadListCss.qSolved}" title="Solved"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm4.7 8.3-5.3 5.3a1 1 0 0 1-1.4 0l-2.7-2.7a1 1 0 1 1 1.4-1.4l2 2 4.6-4.6a1 1 0 0 1 1.4 1.4Z"/></svg></span>`
         : ''
 
-      return `<button type="button" class="${css.qRow}" data-thread-id="${frEscape(t.id)}" data-unread="${unread ? 'true' : 'false'}" data-active="${active ? 'true' : 'false'}"><div class="${css.qTop}"><span class="${css.qKind} ${css[t.kind] ?? ''}">${frGetKindSvg(t.kind, 12)}<span>${frEscape(t.num)}</span></span>${pin}${dot}<time class="${css.qTime}">${frEscape(t.time)}</time></div><strong class="${css.qTitle}">${frEscape(t.title)}</strong><p class="${css.qPreview}">${frEscape(t.preview)}</p><div class="${css.qFoot}"><div class="${css.qStack}" aria-hidden="true">${avatars}</div><span class="${css.qChannel}">${frEscape(frGetChannelLabel(state, t.channel))}</span><span class="${css.qSpacer}"></span>${solved}<span class="${css.qStat}" title="Votes"><svg width="11" height="11" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,165.66a8,8,0,0,1-11.32,0L128,91.31,53.66,165.66a8,8,0,0,1-11.32-11.32l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,213.66,165.66Z"/></svg>${t.votes}</span><span class="${css.qStat}" title="Replies"><svg width="11" height="11" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z"/></svg>${replies}</span></div></button>`
+      return `<button type="button" class="${css.qRow}" data-thread-id="${frEscape(t.id)}" data-unread="${unread ? 'true' : 'false'}" data-active="${active ? 'true' : 'false'}"><div class="${css.qTop}"><span class="${css.qKind}" data-kind="${frEscape(t.kind)}">${frGetKindSvg(t.kind, 12)}<span>${frEscape(t.num)}</span></span>${pin}${dot}<time class="${css.qTime}">${frEscape(t.time)}</time></div><strong class="${css.qTitle}">${frEscape(t.title)}</strong><p class="${css.qPreview}">${frEscape(t.preview)}</p><div class="${css.qFoot}"><div class="${css.qStack}" aria-hidden="true">${avatars}</div><span class="${css.qChannel}">${frEscape(frGetChannelLabel(state, t.channel))}</span><span class="${css.qSpacer}"></span>${solved}<span class="${css.qStat}" title="Votes"><svg width="11" height="11" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,165.66a8,8,0,0,1-11.32,0L128,91.31,53.66,165.66a8,8,0,0,1-11.32-11.32l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,213.66,165.66Z"/></svg>${t.votes}</span><span class="${css.qStat}" title="Replies"><svg width="11" height="11" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z"/></svg>${replies}</span></div></button>`
     })
     .join('')
 
@@ -836,7 +825,7 @@ function frRenderContextOverview(els: FrElements, state: FrState): void {
     }
     if (solution) {
       items.push(
-        `<button type="button" class="${css.outlineBtn} ${css.solved}" data-jump-anchor="accepted-solution">Accepted answer</button>`
+        `<button type="button" class="${css.outlineBtn}" data-variant="solved" data-jump-anchor="accepted-solution">Accepted answer</button>`
       )
     }
     items.push(
@@ -852,7 +841,7 @@ function frRenderContextOverview(els: FrElements, state: FrState): void {
     els.participantsEl.innerHTML = participants
       .map(
         ({ member, count }) =>
-          `<button type="button" class="${contextPaneCss.participantRow}" data-open-member="${frEscape(member.id)}"><img src="${frEscape(member.avatar)}" alt="${frEscape(member.name)}" class="${css.avatar} ${css.sm} ${member.illustrated ? css.illus : ''}" /><span class="${contextPaneCss.pCopy}"><strong>${frEscape(member.name)}</strong><span>${frEscape(member.role ?? member.handle)}</span></span><span class="${contextPaneCss.pCount}">${count}</span></button>`
+          `<button type="button" class="${contextPaneCss.participantRow}" data-open-member="${frEscape(member.id)}"><img src="${frEscape(member.avatar)}" alt="${frEscape(member.name)}" class="${css.avatar}" data-size="sm" data-illus="${Boolean(member.illustrated)}" /><span class="${contextPaneCss.pCopy}"><strong>${frEscape(member.name)}</strong><span>${frEscape(member.role ?? member.handle)}</span></span><span class="${contextPaneCss.pCount}">${count}</span></button>`
       )
       .join('')
   }
@@ -894,7 +883,7 @@ function frShowMemberProfile(
   els.ctxOverview.hidden = true
   els.ctxProfile.hidden = false
   const filteringThis = state.authorFilter === memberId
-  els.ctxProfile.innerHTML = `<button type="button" class="${css.profileBack}" data-action="back-to-context">← Back to Context</button><div class="${css.profCard}"><div class="${css.profBanner}"><img src="${frEscape(member.banner)}" alt="" /></div><img src="${frEscape(member.avatar)}" alt="${frEscape(member.name)}" class="${css.profAvatar} ${member.illustrated ? css.illus : ''}" /><div><h3 class="${css.profName}">${frEscape(member.name)}</h3><div class="${css.profMeta}">${frEscape(member.handle)} · ${frEscape(member.location)} · Joined ${frEscape(member.joined)}</div></div><p class="${css.profBio}">${frEscape(member.bio)}</p><div class="${css.profStats}"><div class="${css.profStat}"><strong>${member.threadsCount}</strong><span>Threads</span></div><div class="${css.profStat}"><strong>${member.repliesCount}</strong><span>Replies</span></div><div class="${css.profStat}"><strong>${member.solutionsCount}</strong><span>Answers</span></div></div><button type="button" class="${css.profFilter}" data-filter-author="${frEscape(member.id)}">${filteringThis ? 'Show all authors' : `Filter threads by ${frEscape(member.name.split(' ')[0])}`}</button></div>`
+  els.ctxProfile.innerHTML = `<button type="button" class="${css.profileBack}" data-action="back-to-context">← Back to Context</button><div class="${css.profCard}"><div class="${css.profBanner}"><img src="${frEscape(member.banner)}" alt="" /></div><img src="${frEscape(member.avatar)}" alt="${frEscape(member.name)}" class="${css.profAvatar}" data-illus="${Boolean(member.illustrated)}" /><div><h3 class="${css.profName}">${frEscape(member.name)}</h3><div class="${css.profMeta}">${frEscape(member.handle)} · ${frEscape(member.location)} · Joined ${frEscape(member.joined)}</div></div><p class="${css.profBio}">${frEscape(member.bio)}</p><div class="${css.profStats}"><div class="${css.profStat}"><strong>${member.threadsCount}</strong><span>Threads</span></div><div class="${css.profStat}"><strong>${member.repliesCount}</strong><span>Replies</span></div><div class="${css.profStat}"><strong>${member.solutionsCount}</strong><span>Answers</span></div></div><button type="button" class="${css.profFilter}" data-filter-author="${frEscape(member.id)}">${filteringThis ? 'Show all authors' : `Filter threads by ${frEscape(member.name.split(' ')[0])}`}</button></div>`
   if (window.innerWidth <= CONTEXT_BP && els.contextPane) {
     els.contextPane.dataset.open = 'true'
     if (els.drawerScrim) {
@@ -965,7 +954,7 @@ function frRenderActiveThread(els: FrElements, state: FrState): void {
     const pin = thread.pinned
       ? `<span class="${oPCss.eyebrowPin}">Pinned</span>`
       : ''
-    els.threadEyebrow.innerHTML = `<span class="${css.kindBadge} ${css[thread.kind] ?? ''}">${frGetKindSvg(thread.kind, 12)}${frEscape(frGetKindLabel(thread.kind))}</span><span >${frEscape(frGetChannelLabel(state, thread.channel))}</span><span >${frEscape(thread.num)}</span>${pin}`
+    els.threadEyebrow.innerHTML = `<span class="${css.kindBadge}" data-kind="${frEscape(thread.kind)}">${frGetKindSvg(thread.kind, 12)}${frEscape(frGetKindLabel(thread.kind))}</span><span >${frEscape(frGetChannelLabel(state, thread.channel))}</span><span >${frEscape(thread.num)}</span>${pin}`
   }
   if (els.threadTitle) {
     els.threadTitle.textContent = thread.title
@@ -1001,7 +990,7 @@ function frRenderActiveThread(els: FrElements, state: FrState): void {
     const dot = opAuthor.online
       ? `<span class="${css.dotOnline}" aria-hidden="true"></span>`
       : ''
-    els.opEl.innerHTML = `<div class="${css.nodeRow}" data-node-row="true"><div class="${css.nodeGutter}"><button type="button" class="${css.avBtn}" data-open-member="${frEscape(opAuthor.id)}" aria-label="View ${frEscape(opAuthor.name)}'s profile"><img src="${frEscape(opAuthor.avatar)}" alt="${frEscape(opAuthor.name)}" class="${css.avatar} ${opAuthor.illustrated ? css.illus : ''}" />${dot}</button></div><div class="${css.nodeBody}" data-node-body="true"><div class="${css.byline}"><button type="button" class="${css.authorName}" data-open-member="${frEscape(opAuthor.id)}" data-author-name="true">${frEscape(opAuthor.name)}</button><span class="${css.roleTag}">Author</span><span class="${css.handle}">${frEscape(opAuthor.handle)}</span><span class="${css.sep}">·</span><time class="${css.time}">${frEscape(thread.createdLabel)}</time></div><div class="${css.prose}">${paras}${fig}${code}</div><div class="${css.actions}" data-actions="true"><button type="button" class="${css.actVote}" data-action="vote-op" aria-pressed="${thread.upvoted ? 'true' : 'false'}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 6 4 16h16L12 6Z"/></svg><span>${thread.votes}</span></button>${reacts}<button type="button" class="${css.actIcon}" data-action="open-react-picker" data-target-op="true" aria-label="Add reaction" title="Add reaction"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/></svg></button><button type="button" class="${css.actPlain}" data-action="reply-top">Reply</button></div></div></div>`
+    els.opEl.innerHTML = `<div class="${css.nodeRow}" data-node-row="true"><div class="${css.nodeGutter}"><button type="button" class="${css.avBtn}" data-open-member="${frEscape(opAuthor.id)}" aria-label="View ${frEscape(opAuthor.name)}'s profile"><img src="${frEscape(opAuthor.avatar)}" alt="${frEscape(opAuthor.name)}" class="${css.avatar}" data-illus="${Boolean(opAuthor.illustrated)}" />${dot}</button></div><div class="${css.nodeBody}" data-node-body="true"><div class="${css.byline}"><button type="button" class="${css.authorName}" data-open-member="${frEscape(opAuthor.id)}" data-author-name="true">${frEscape(opAuthor.name)}</button><span class="${css.roleTag}">Author</span><span class="${css.handle}">${frEscape(opAuthor.handle)}</span><span class="${css.sep}">·</span><time class="${css.time}">${frEscape(thread.createdLabel)}</time></div><div class="${css.prose}">${paras}${fig}${code}</div><div class="${css.actions}" data-actions="true"><button type="button" class="${css.actVote}" data-action="vote-op" aria-pressed="${thread.upvoted ? 'true' : 'false'}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 6 4 16h16L12 6Z"/></svg><span>${thread.votes}</span></button>${reacts}<button type="button" class="${css.actIcon}" data-action="open-react-picker" data-target-op="true" aria-label="Add reaction" title="Add reaction"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/></svg></button><button type="button" class="${css.actPlain}" data-action="reply-top">Reply</button></div></div></div>`
   }
 
   if (els.pollMount) {
@@ -1405,7 +1394,7 @@ function frUpdateAc(els: FrElements, state: FrState): void {
   els.replyAc.innerHTML = state.acMatches
     .map(
       (item, idx) =>
-        `<button type="button" class="${css.acItem} ${idx === state.acIndex ? css.active : ''}" data-ac-idx="${idx}"><span>${frEscape(item.label)}</span><span class="${css.acSub}">${frEscape(item.sub)}</span></button>`
+        `<button type="button" class="${css.acItem}" data-active="${idx === state.acIndex}" data-ac-idx="${idx}"><span>${frEscape(item.label)}</span><span class="${css.acSub}">${frEscape(item.sub)}</span></button>`
     )
     .join('')
 }
@@ -2429,9 +2418,9 @@ export function handleKeydown(event: Event): void {
         keyEvent.preventDefault()
         state.acIndex = (state.acIndex + 1) % state.acMatches.length
         for (const [i, item] of [
-          ...els.replyAc.querySelectorAll(`.${css.acItem}`)
+          ...els.replyAc.querySelectorAll<HTMLElement>(`.${css.acItem}`)
         ].entries()) {
-          item.classList.toggle(css.active, i === state.acIndex)
+          item.dataset.active = String(i === state.acIndex)
         }
         return
       }
@@ -2441,9 +2430,9 @@ export function handleKeydown(event: Event): void {
           (state.acIndex - 1 + state.acMatches.length) %
           state.acMatches.length
         for (const [i, item] of [
-          ...els.replyAc.querySelectorAll(`.${css.acItem}`)
+          ...els.replyAc.querySelectorAll<HTMLElement>(`.${css.acItem}`)
         ].entries()) {
-          item.classList.toggle(css.active, i === state.acIndex)
+          item.dataset.active = String(i === state.acIndex)
         }
         return
       }

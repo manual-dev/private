@@ -20,15 +20,15 @@ function PostMedia({
     return null
   }
 
-  const layoutClass =
+  const layout =
     photos.length >= 3
-      ? `${css.media} ${css.mediaMosaic}`
+      ? 'mosaic'
       : photos.length === 2
-        ? `${css.media} ${css.mediaDuo}`
-        : `${css.media} ${css.mediaSingle}`
+        ? 'duo'
+        : 'single'
 
   return (
-    <div class={layoutClass} data-post-media={post.id}>
+    <div class={css.media} data-layout={layout} data-post-media={post.id}>
       {photos.map((photo, index) => (
         <div class={css.photoFrame}>
           <button
@@ -259,11 +259,8 @@ function PostActions({
       <div class={css.repostWrap}>
         <button
           type='button'
-          class={
-            post.defaultReposted
-              ? `${css.act} ${css.reposted}`
-              : css.act
-          }
+          class={css.act}
+          data-reposted={post.defaultReposted ? 'true' : 'false'}
           data-action='repost-menu'
           aria-expanded='false'
           aria-haspopup='menu'
@@ -307,9 +304,8 @@ function PostActions({
 
       <button
         type='button'
-        class={
-          post.defaultLiked ? `${css.act} ${css.liked}` : css.act
-        }
+        class={css.act}
+        data-liked={post.defaultLiked ? 'true' : 'false'}
         data-action='like'
         aria-pressed={post.defaultLiked ? 'true' : 'false'}
         aria-label='Like'
@@ -320,9 +316,8 @@ function PostActions({
 
       <button
         type='button'
-        class={
-          post.defaultSaved ? `${css.act} ${css.saved}` : css.act
-        }
+        class={css.act}
+        data-saved={post.defaultSaved ? 'true' : 'false'}
         data-action='save'
         aria-pressed={post.defaultSaved ? 'true' : 'false'}
         aria-label='Bookmark post'
@@ -332,7 +327,8 @@ function PostActions({
 
       <button
         type='button'
-        class={`${css.act} ${css.actShare}`}
+        class={css.act}
+        data-variant='share'
         data-action='share'
         aria-label='Copy link to post'
       >
@@ -451,7 +447,8 @@ export function PostEntry({
             const isLast = idx === post.threadNotes!.length - 1
             return (
               <div
-                class={`${css.postRow} ${css.threadPart}`}
+                class={css.postRow}
+                data-part='thread'
                 data-thread-note={note.id}
               >
                 <div class={css.spine}>

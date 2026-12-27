@@ -21,7 +21,7 @@
     background: var(--row-hover);
   }
 
-  &.active, &[data-active='true'] {
+  &[data-active='true'] {
     color: var(--accent);
     font-weight: 600;
     background: var(--row-active);
@@ -101,16 +101,16 @@
 .pin {
   cursor: pointer;
 
-  &.dimmed {
+  &[data-dimmed='true'] {
     opacity: 0.25;
   }
 
-  &.selected .pinHalo {
+  &[data-selected='true'] .pinHalo {
     fill: color-mix(in srgb, var(--accent) 34%, transparent);
     r: 20px;
   }
 
-  &.selected .pinDot {
+  &[data-selected='true'] .pinDot {
     fill: var(--ink);
   }
 }

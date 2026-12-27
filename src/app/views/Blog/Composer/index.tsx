@@ -45,7 +45,8 @@ export function Composer() {
             </div>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={css.iconBtn}
+              data-size='sm'
               aria-label='Close composer'
               onclick={composerBrowser.hideComposer}
             >

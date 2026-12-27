@@ -23,7 +23,9 @@ export function SidebarHead({
       </span>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
+        class={css.iconBtn}
+        data-size='sm'
+        data-mobile-only='true'
         aria-label='Close events sidebar'
         onclick={sidebarBrowser.closeDrawers}
       >
@@ -58,7 +60,7 @@ export function Sidebar({
       <div class={css.sideSection}>
         <button
           type='button'
-          class={`${css.navRow} ${css.active}`}
+          class={css.navRow}
           data-quick-filter='upcoming'
           data-active='true'
           onclick={sidebarBrowser.selectQuickFilter}
@@ -91,7 +93,8 @@ export function Sidebar({
         {conflictCount > 0 ? (
           <button
             type='button'
-            class={`${css.navRow} ${css.warn}`}
+            class={css.navRow}
+            data-tone='warn'
             id='ev-side-conflict-btn'
             onclick={sidebarBrowser.openGoingTab}
           >
@@ -102,7 +105,8 @@ export function Sidebar({
         ) : (
           <button
             type='button'
-            class={`${css.navRow} ${css.warn}`}
+            class={css.navRow}
+            data-tone='warn'
             id='ev-side-conflict-btn'
             onclick={sidebarBrowser.openGoingTab}
             hidden
@@ -126,7 +130,7 @@ export function Sidebar({
             return (
               <button
                 type='button'
-                class={`${css.filterRow}${fmt.id === 'all' ? ` ${css.active}` : ''}`}
+                class={css.filterRow}
                 data-format={fmt.id}
                 data-active={fmt.id === 'all' ? 'true' : 'false'}
                 aria-pressed={fmt.id === 'all' ? 'true' : 'false'}
@@ -140,7 +144,8 @@ export function Sidebar({
                   />
                 ) : (
                   <span
-                    class={`${css.fmtDot} ${css[fmt.id] ?? ''}`}
+                    class={css.fmtDot}
+                    data-format={fmt.id}
                     aria-hidden='true'
                   />
                 )}
@@ -157,7 +162,7 @@ export function Sidebar({
         <div class={css.sideList} id='ev-city-list'>
           <button
             type='button'
-            class={`${css.filterRow} ${css.active}`}
+            class={css.filterRow}
             data-city='all'
             data-active='true'
             aria-pressed='true'
@@ -194,7 +199,7 @@ export function Sidebar({
         <div class={css.topicGrid} id='ev-topic-list'>
           <button
             type='button'
-            class={`${css.topicBtn} ${css.active}`}
+            class={css.topicBtn}
             data-topic='all'
             data-active='true'
             onclick={sidebarBrowser.selectTopic}
@@ -245,7 +250,7 @@ export function Sidebar({
         <div class={css.prefPair}>
           <button
             type='button'
-            class={`${css.segMini} ${css.active}`}
+            class={css.segMini}
             data-week-start='1'
             data-active='true'
             onclick={sidebarBrowser.setWeekStart}
@@ -265,7 +270,7 @@ export function Sidebar({
         <div class={css.prefPair}>
           <button
             type='button'
-            class={`${css.segMini} ${css.active}`}
+            class={css.segMini}
             data-hour-fmt='24'
             data-active='true'
             onclick={sidebarBrowser.setHourFormat}

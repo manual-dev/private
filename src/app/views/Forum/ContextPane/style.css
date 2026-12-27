@@ -265,7 +265,7 @@
     color: var(--ink);
   }
 
-  &.solved {
+  &[data-variant='solved'] {
     color: var(--solved);
     font-weight: 560;
   }
@@ -281,16 +281,16 @@
   box-shadow: 0 0 0 1px var(--line-strong);
   flex-shrink: 0;
 
-  &.sm {
+  &[data-size='sm'] {
     width: 30px;
     height: 30px;
   }
 }
 
-:global([data-theme='dark']) .illus {
+:global([data-theme='dark']) .avatar[data-illus='true'] {
   filter: brightness(0.9) saturate(0.82);
 }
 
-:global([data-preset='oled']) .illus {
+:global([data-preset='oled']) .avatar[data-illus='true'] {
   filter: brightness(0.88) grayscale(0.35);
 }

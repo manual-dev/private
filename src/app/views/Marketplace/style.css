@@ -59,7 +59,7 @@
   --tone-warn: #f08660;
 }
 
-:global([data-theme='dark']) .root .illus {
+:global([data-theme='dark']) .root img[data-illus='true'] {
   filter: brightness(0.9) saturate(0.84);
 }
 
@@ -88,7 +88,7 @@
     background: var(--row-hover);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     width: 26px;
     height: 26px;
   }
@@ -116,7 +116,7 @@
     border-color: color-mix(in srgb, var(--accent) 56%, transparent);
   }
 
-  &.active {
+  &[data-active='true'] {
     background: var(--ink);
     color: var(--bg);
   }
@@ -127,7 +127,7 @@
   }
 }
 
-.primaryBtn.lg, .ghostBtn.lg {
+.primaryBtn[data-size='lg'], .ghostBtn[data-size='lg'] {
   height: 40px;
   font-size: 13.5px;
   width: 100%;
@@ -158,19 +158,19 @@
     border-color: color-mix(in srgb, var(--ink) 18%, transparent);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     height: 30px;
     padding: 0 10px;
     font-size: 12.5px;
   }
 
-  &.active {
+  &[data-active='true'] {
     color: var(--accent);
     border-color: color-mix(in srgb, var(--accent) 42%, transparent);
     background: var(--row-active);
   }
 
-  &.danger {
+  &[data-tone='danger'] {
     color: var(--tone-warn);
     border-color: color-mix(in srgb, var(--tone-warn) 38%, transparent);
   }
@@ -184,23 +184,23 @@
   display: inline-block;
   background: var(--ink-3);
 
-  &.sale {
+  &[data-mode='sale'] {
     background: var(--tone-sale);
   }
 
-  &.digital {
+  &[data-mode='digital'] {
     background: var(--tone-digital);
   }
 
-  &.trade {
+  &[data-mode='trade'] {
     background: var(--tone-trade);
   }
 
-  &.free {
+  &[data-mode='free'] {
     background: var(--tone-free);
   }
 
-  &.iso {
+  &[data-mode='iso'] {
     background: var(--tone-iso);
   }
 }
@@ -372,7 +372,7 @@
     background: var(--ink);
     border: 2px solid var(--bg);
 
-    &.good {
+    &[data-tone='good'] {
       background: var(--tone-good);
     }
   }
@@ -394,7 +394,7 @@
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 
-  &.good {
+  &[data-tone='good'] {
     color: var(--tone-good);
     font-weight: 560;
   }

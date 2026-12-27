@@ -15,7 +15,8 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
         <div class={css.sbLeft}>
           <button
             type='button'
-            class={`${css.iconBtn} ${css.mobileRoomsBtn}`}
+            class={css.iconBtn}
+            data-variant='mobile-rooms'
             data-action='open-nav'
             aria-label='Open conversations'
           >
@@ -24,7 +25,8 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
 
           <button
             type='button'
-            class={`${css.iconBtn} ${css.zenDesktop}`}
+            class={css.iconBtn}
+            data-variant='zen-desktop'
             id='ch-zen-btn'
             aria-pressed='false'
             title='Focus stream (F)'
@@ -131,7 +133,8 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
           </button>
           <button
             type='button'
-            class={`${css.hbBtn} ${css.leave}`}
+            class={css.hbBtn}
+            data-variant='leave'
             id='ch-huddle-leave'
           >
             Leave
@@ -170,7 +173,8 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
         <span class={css.insearchCount} id='ch-insearch-count' />
         <button
           type='button'
-          class={`${css.iconBtn} ${css.sm}`}
+          class={css.iconBtn}
+          data-size='sm'
           id='ch-insearch-close'
           aria-label='Close search'
         >
@@ -185,7 +189,8 @@ export function StageBar({ activeConv, pinnedMsgs }: StageBarProps) {
         </div>
         <button
           type='button'
-          class={`${css.ghostBtn} ${css.sm}`}
+          class={css.ghostBtn}
+          data-size='sm'
           id='ch-cu-dismiss'
         >
           Mark read

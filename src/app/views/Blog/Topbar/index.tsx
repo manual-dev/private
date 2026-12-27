@@ -117,7 +117,8 @@ export function Topbar({ savedCount }: { savedCount: number }) {
           </button>
           <button
             type='button'
-            class={`${css.iconBtn} ${css.dangerBtn}`}
+            class={css.iconBtn}
+            data-tone='danger'
             id='blog-top-delete-btn'
             aria-label='Delete post'
             title='Delete post'
@@ -130,7 +131,8 @@ export function Topbar({ savedCount }: { savedCount: number }) {
 
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mobileAsideBtn}`}
+          class={css.iconBtn}
+          data-mobile-aside='true'
           aria-label='Toggle blog sidebar'
           onclick={topbarBrowser.toggleAside}
         >

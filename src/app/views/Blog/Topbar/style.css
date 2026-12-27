@@ -174,16 +174,6 @@
   }
 }
 
-.dangerBtn {
-  color: var(--del);
-
-  &:hover {
-    color: var(--del);
-    background: var(--del-soft);
-    border-color: color-mix(in srgb, var(--del) 35%, transparent);
-  }
-}
-
 @media (max-width: 780px) {
   .primaryLabel {
     display: none;
@@ -211,13 +201,22 @@
     color: var(--accent);
     background: var(--accent-soft);
   }
-}
+  &[data-tone='danger'] {
+    color: var(--del);
 
-.mobileAsideBtn {
-  display: none;
+    &:hover {
+      color: var(--del);
+      background: var(--del-soft);
+      border-color: color-mix(in srgb, var(--del) 35%, transparent);
+    }
+  }
 
-  @media (max-width: 1080px) {
-    display: inline-grid;
+  &[data-mobile-aside='true'] {
+    display: none;
+
+    @media (max-width: 1080px) {
+      display: inline-grid;
+    }
   }
 }
 

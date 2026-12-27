@@ -22,7 +22,7 @@ export function MapView() {
           <div class={css.mapCities} id='ev-map-cities'>
             <button
               type='button'
-              class={`${css.topicBtn} ${css.active}`}
+              class={css.topicBtn}
               data-city='all'
               data-active='true'
               onclick={mapBrowser.selectCity}

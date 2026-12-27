@@ -9,18 +9,6 @@ interface TelemetryProps {
   receipt: OperationReceipt | null
 }
 
-function receiptClass(receipt: OperationReceipt): string {
-  if (receipt.kind === 'ok') {
-    return `${css.receipt} ${css.receiptOk}`
-  }
-
-  if (receipt.kind === 'rollback') {
-    return `${css.receipt} ${css.receiptRollback}`
-  }
-
-  return `${css.receipt} ${css.receiptError}`
-}
-
 function receiptLabel(receipt: OperationReceipt): string {
   if (receipt.kind === 'ok') {
     return 'COMMITTED'
@@ -43,18 +31,12 @@ export function Telemetry({
       <section class={css.telemetryPanel}>
         <div class={css.telemetryTop}>
           <span
-            class={
-              status.reachable
-                ? css.statusBadge
-                : `${css.statusBadge} ${css.statusBadgeOffline}`
-            }
+            class={css.statusBadge}
+            data-offline={!status.reachable ? 'true' : undefined}
           >
             <span
-              class={
-                status.reachable
-                  ? css.statusDot
-                  : `${css.statusDot} ${css.statusDotOffline}`
-              }
+              class={css.statusDot}
+              data-offline={!status.reachable ? 'true' : undefined}
             />
             {status.reachable
               ? `Node #${status.nodeId} · Raft ${status.raftState}`
@@ -113,7 +95,8 @@ export function Telemetry({
 
       {receipt && (
         <section
-          class={receiptClass(receipt)}
+          class={css.receipt}
+          data-kind={receipt.kind}
           aria-live='polite'
         >
           <div class={css.receiptHead}>

@@ -370,15 +370,15 @@
   gap: 4px;
   color: var(--ink-3);
 
-  &.rfc {
+  &[data-kind='rfc'] {
     color: var(--accent);
   }
 
-  &.question {
+  &[data-kind='question'] {
     color: var(--ink-2);
   }
 
-  &.release {
+  &[data-kind='release'] {
     color: var(--solved);
   }
 }
@@ -465,10 +465,10 @@
   }
 }
 
-:global([data-theme='dark']) .illus {
+:global([data-theme='dark']) .qStack img[data-illus='true'] {
   filter: brightness(0.9) saturate(0.82);
 }
 
-:global([data-preset='oled']) .illus {
+:global([data-preset='oled']) .qStack img[data-illus='true'] {
   filter: brightness(0.88) grayscale(0.35);
 }

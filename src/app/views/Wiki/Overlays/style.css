@@ -15,7 +15,7 @@
     background: var(--row-tint);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     width: 26px;
     height: 26px;
   }
@@ -90,10 +90,10 @@
   background: var(--panel-solid);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
   overflow: hidden;
-}
 
-.modalSm {
-  width: min(420px, 100%);
+  &[data-size='sm'] {
+    width: min(420px, 100%);
+  }
 }
 
 .modalHead {

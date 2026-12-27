@@ -6,18 +6,20 @@
   scrollbar-gutter: stable;
 }
 
-.statusTxt.stale {
-  color: var(--warn);
-  font-weight: 600;
-}
+.statusTxt {
+  &[data-status='stale'] {
+    color: var(--warn);
+    font-weight: 600;
+  }
 
-.statusTxt.draft {
-  color: var(--ink-3);
-  font-style: italic;
-}
+  &[data-status='draft'] {
+    color: var(--ink-3);
+    font-style: italic;
+  }
 
-.statusTxt.isVerified {
-  color: var(--done);
+  &[data-status='verified'] {
+    color: var(--done);
+  }
 }
 
 .textAction {
@@ -67,7 +69,7 @@
     text-underline-offset: 3px;
   }
 
-  &.stale strong {
+  &[data-status='stale'] strong {
     color: var(--warn);
   }
 }

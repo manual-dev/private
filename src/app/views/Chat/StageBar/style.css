@@ -161,7 +161,7 @@
     border-color: color-mix(in srgb, var(--warn-color) 45%, transparent);
   }
 
-  &.leave {
+  &[data-variant='leave'] {
     color: #e56a62;
     border-color: color-mix(in srgb, #e56a62 32%, transparent);
   }
@@ -296,13 +296,17 @@
     color: var(--accent);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     width: 24px;
     height: 24px;
   }
 
-  &.mobileRoomsBtn {
+  &[data-variant='mobile-rooms'] {
     display: none;
+  }
+
+  &[data-variant='zen-desktop'] {
+    display: grid;
   }
 }
 
@@ -334,13 +338,9 @@
     color: var(--accent);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     height: 25px;
     padding: 0 9px;
     font-size: 11.5px;
   }
-}
-
-.zenDesktop {
-  display: grid;
 }

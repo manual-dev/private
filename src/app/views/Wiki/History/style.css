@@ -4,12 +4,12 @@
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: stable;
-}
 
-.stageDiff {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  &[data-mode='diff'] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
 }
 
 .seg {
@@ -155,11 +155,11 @@
 }
 
 .diffRow {
-  &.add td {
+  &[data-kind='add'] td {
     background: var(--done-soft);
   }
 
-  &.del td {
+  &[data-kind='del'] td {
     background: var(--del-soft);
   }
 }

@@ -240,7 +240,7 @@
     color: var(--ink);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     width: 24px;
     height: 24px;
   }

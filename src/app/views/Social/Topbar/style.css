@@ -62,12 +62,6 @@
   flex-shrink: 0;
 }
 
-.densityBtn {
-  @media (max-width: 680px) {
-    display: none;
-  }
-}
-
 .composeBtn {
   display: inline-flex;
   align-items: center;
@@ -92,20 +86,6 @@
   }
 
   @media (max-width: 640px) {
-    display: none;
-  }
-}
-
-.mobileDiscover {
-  display: none;
-
-  @media (max-width: 1080px) {
-    display: inline-flex;
-  }
-}
-
-.desktopAside {
-  @media (max-width: 1080px) {
     display: none;
   }
 }
@@ -143,7 +123,6 @@
     color: var(--ink-2);
   }
 
-  &.active,
   &[aria-selected='true'] {
     color: var(--ink);
   }
@@ -167,6 +146,26 @@
   &[aria-pressed='true'] {
     color: var(--accent);
     background: var(--accent-soft);
+  }
+
+  &[data-variant='density'] {
+    @media (max-width: 680px) {
+      display: none;
+    }
+  }
+
+  &[data-variant='mobile-discover'] {
+    display: none;
+
+    @media (max-width: 1080px) {
+      display: inline-flex;
+    }
+  }
+
+  &[data-variant='desktop-aside'] {
+    @media (max-width: 1080px) {
+      display: none;
+    }
   }
 }
 

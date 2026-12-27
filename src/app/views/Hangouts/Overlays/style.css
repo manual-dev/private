@@ -6,17 +6,35 @@
   border: 1px solid var(--line-strong);
   box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.5);
 
+  &[data-kind='emoji'] {
+    width: 268px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &[data-kind='member'] {
+    width: 268px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  &[data-kind='prefs'] {
+    right: 16px;
+    top: 56px;
+    width: 268px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
   &[hidden] {
     display: none;
   }
-}
-
-.emojiPop {
-  width: 268px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 
 .epCats {
@@ -52,24 +70,6 @@
       background: var(--row-tint);
     }
   }
-}
-
-.memberPop {
-  width: 268px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.prefsPop {
-  right: 16px;
-  top: 56px;
-  width: 268px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
 .popHead {
@@ -136,7 +136,7 @@
   box-shadow: 0 28px 64px -20px rgba(0, 0, 0, 0.65);
   overflow: hidden;
 
-  &.small {
+  &[data-size='small'] {
     width: min(400px, 100%);
   }
 }

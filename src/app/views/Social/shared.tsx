@@ -49,7 +49,8 @@ export function renderRichText(text: string): unknown[] {
         return (
           <button
             type='button'
-            class={`${css.inlineToken} ${css.inlineMention}`}
+            class={css.inlineToken}
+            data-kind='mention'
             data-open-profile={member.id}
           >
             {part}
@@ -70,28 +71,14 @@ export function MemberAvatar({
   size?: 'xs' | 'sm' | 'md' | 'lg'
   showOnline?: boolean
 }) {
-  const sizeClass =
-    size === 'xs'
-      ? css.avatarXs
-      : size === 'sm'
-        ? css.avatarSm
-        : size === 'md'
-          ? css.avatarMd
-          : ''
-  const classes = [
-    css.avatar,
-    sizeClass,
-    member.illustrated ? css.illus : ''
-  ]
-    .filter(Boolean)
-    .join(' ')
-
   return (
     <span class={css.avWrap}>
       <img
         src={member.avatar}
         alt={member.name}
-        class={classes}
+        class={css.avatar}
+        data-size={size}
+        data-illus={member.illustrated ? 'true' : 'false'}
         loading='lazy'
       />
       {showOnline && member.online ? (

@@ -229,11 +229,9 @@ function appendRichText(
         (m) => m.handle.toLowerCase() === lower
       )
       if (hit) {
-        const btn = createEl(
-          'button', `${css.inlineToken} ${css.inlineMention}`,
-          part
-        )
+        const btn = createEl('button', css.inlineToken, part)
         btn.type = 'button'
+        btn.dataset.kind = 'mention'
         btn.dataset.openProfile = hit.id
         container.append(btn)
         continue
@@ -272,12 +270,6 @@ function applyToggleState(
       : kind === 'repost'
         ? 'reposted'
         : 'saved'
-  const className =
-    kind === 'like'
-      ? 'is-liked'
-      : kind === 'repost'
-        ? 'is-reposted'
-        : 'is-saved'
   const wasActive = post.dataset[dataKey] === 'true'
   if (wasActive === nextActive) {
     return
@@ -290,16 +282,13 @@ function applyToggleState(
       : `[data-action="${kind}"]`
   const btn = post.querySelector<HTMLButtonElement>(selector)
   if (btn) {
-    btn.classList.toggle(className, nextActive)
     btn.dataset[dataKey] = nextActive ? 'true' : 'false'
     if (kind !== 'repost') {
       btn.setAttribute('aria-pressed', nextActive ? 'true' : 'false')
     }
     if (kind === 'like' && nextActive) {
-      btn.classList.remove(css.pop)
       delete btn.dataset.pop
       void btn.offsetWidth
-      btn.classList.add(css.pop)
       btn.dataset.pop = 'true'
     }
   }
@@ -349,7 +338,6 @@ function updatePollDisplay(
     const count =
       Number(opt.dataset.baseVotes ?? '0') + (isSelected ? 1 : 0)
     const pct = total > 0 ? Math.round((count / total) * 100) : 0
-    opt.classList.toggle(css.selected, isSelected)
     opt.dataset.selected = isSelected ? 'true' : 'false'
     opt.style.setProperty('--poll-pct', `${pct}%`)
     const pctEl = opt.querySelector<HTMLElement>('[data-poll-pct]')
@@ -373,7 +361,7 @@ function applyFollowState(
     `[data-follow-btn="${memberId}"]`
   )
   for (const btn of buttons) {
-    btn.classList.toggle(asideCss.following, following)
+    btn.dataset.following = following ? 'true' : 'false'
     btn.setAttribute('aria-pressed', following ? 'true' : 'false')
     btn.textContent = following ? 'Following' : 'Follow'
   }
@@ -398,7 +386,9 @@ function buildReplyNode(
   avBtn.type = 'button'
   avBtn.dataset.openProfile = CURRENT_USER_ID
   const avWrap = createEl('span', css.avWrap)
-  const img = createEl('img', `${css.avatar} ${css.avatarSm}`)
+  const img = createEl('img', css.avatar)
+  img.dataset.size = 'sm'
+  img.dataset.illus = user?.illustrated ? 'true' : 'false'
   img.src = user?.avatar ?? ''
   img.alt = user?.name ?? 'You'
   avWrap.append(img)
@@ -492,7 +482,8 @@ function buildActionsNode(
   saveBtn.setAttribute('aria-pressed', 'false')
   saveBtn.append(createIconUse('ph-bookmark-simple', 16))
 
-  const shareBtn = createEl('button', `${css.act} ${postCss.actShare}`)
+  const shareBtn = createEl('button', css.act)
+  shareBtn.dataset.variant = 'share'
   shareBtn.type = 'button'
   shareBtn.dataset.action = 'share'
   shareBtn.dataset.postShare = postId
@@ -528,10 +519,7 @@ function buildUserPostNode(
   const hasThread = threadTexts.length > 0
   const tags = extractTagsFromTexts([post.text, ...threadTexts])
 
-  const article = createEl(
-    'article',
-    `${css.post} ${css.entering}`
-  )
+  const article = createEl('article', css.post)
   article.dataset.socPost = ''
   article.dataset.entering = 'true'
   article.dataset.postId = post.id
@@ -559,7 +547,9 @@ function buildUserPostNode(
   avBtn.type = 'button'
   avBtn.dataset.openProfile = CURRENT_USER_ID
   const avWrap = createEl('span', css.avWrap)
-  const avImg = createEl('img', `${css.avatar} ${css.avatarMd}`)
+  const avImg = createEl('img', css.avatar)
+  avImg.dataset.size = 'md'
+  avImg.dataset.illus = fallbackAuthor.illustrated ? 'true' : 'false'
   avImg.src = fallbackAuthor.avatar
   avImg.alt = fallbackAuthor.name
   avWrap.append(avImg, createEl('span', css.onlineDot))
@@ -589,7 +579,8 @@ function buildUserPostNode(
   main.append(head, bodyText)
 
   if (post.photo) {
-    const media = createEl('div', `${postCss.media} ${postCss.mediaSingle}`)
+    const media = createEl('div', postCss.media)
+    media.dataset.layout = 'single'
     media.dataset.postMedia = post.id
     const frame = createEl('div', postCss.photoFrame)
     const btn = createEl('button', css.photoBtn)
@@ -658,7 +649,9 @@ function buildUserPostNode(
       qBtn.type = 'button'
       qBtn.dataset.openProfile = qAuthor.id
       const qAvWrap = createEl('span', css.avWrap)
-      const qAv = createEl('img', `${css.avatar} ${css.avatarXs}`)
+      const qAv = createEl('img', css.avatar)
+      qAv.dataset.size = 'xs'
+      qAv.dataset.illus = qAuthor.illustrated ? 'true' : 'false'
       qAv.src = qAuthor.avatar
       qAv.alt = qAuthor.name
       qAvWrap.append(qAv)
@@ -692,10 +685,13 @@ function buildUserPostNode(
     const partsWrap = createEl('div', postCss.threadParts)
     for (let i = 0; i < threadTexts.length; i += 1) {
       const isLast = i === threadTexts.length - 1
-      const pRow = createEl('div', `${postCss.postRow} ${postCss.threadPart}`)
+      const pRow = createEl('div', postCss.postRow)
+      pRow.dataset.part = 'thread'
       const pSpine = createEl('div', css.spine)
       const pAvWrap = createEl('span', css.avWrap)
-      const pAv = createEl('img', `${css.avatar} ${css.avatarSm}`)
+      const pAv = createEl('img', css.avatar)
+      pAv.dataset.size = 'sm'
+      pAv.dataset.illus = fallbackAuthor.illustrated ? 'true' : 'false'
       pAv.src = fallbackAuthor.avatar
       pAv.alt = fallbackAuthor.name
       pAvWrap.append(pAv)
@@ -736,7 +732,9 @@ function buildUserPostNode(
   const replyForm = createEl('form', postCss.replyForm)
   replyForm.dataset.replyForm = ''
   const rAvWrap = createEl('span', css.avWrap)
-  const rAv = createEl('img', `${css.avatar} ${css.avatarSm}`)
+  const rAv = createEl('img', css.avatar)
+  rAv.dataset.size = 'sm'
+  rAv.dataset.illus = fallbackAuthor.illustrated ? 'true' : 'false'
   rAv.src = fallbackAuthor.avatar
   rAv.alt = fallbackAuthor.name
   rAvWrap.append(rAv)
@@ -1069,7 +1067,7 @@ export function selectMediaView(ev: Event): void {
   rt.mediaView = btn.dataset.mediaView as 'stream' | 'grid'
   for (const el of rt.root.querySelectorAll<HTMLButtonElement>('[data-media-view]')) {
     const active = el === btn
-    el.classList.toggle(css.active, active)
+    el.dataset.active = active ? 'true' : 'false'
     el.setAttribute('aria-pressed', active ? 'true' : 'false')
   }
   rt.applyFilters()
@@ -1089,7 +1087,6 @@ export function showNewArrivals(): void {
     '[data-soc-post][data-arrival="true"]'
   )) {
     el.dataset.arrival = 'false'
-    el.classList.add(css.entering)
     el.dataset.entering = 'true'
     el.hidden = false
   }
@@ -1515,7 +1512,6 @@ function initSocial(): void {
 
     for (const row of root.querySelectorAll<HTMLButtonElement>('[data-soc-topic]')) {
       const selected = Boolean(activeTag && row.dataset.filterTag === activeTag)
-      row.classList.toggle(css.selected, selected)
       row.dataset.selected = selected ? 'true' : 'false'
     }
 
@@ -1659,7 +1655,7 @@ function initSocial(): void {
 
     profFollowBtn.hidden = memberId === CURRENT_USER_ID
     profFollowBtn.dataset.followBtn = memberId
-    profFollowBtn.classList.toggle(asideCss.following, member.following)
+    profFollowBtn.dataset.following = member.following ? 'true' : 'false'
     profFollowBtn.setAttribute(
       'aria-pressed',
       member.following ? 'true' : 'false'
@@ -1711,10 +1707,9 @@ function initSocial(): void {
       const seg = createEl('div', css.draftSeg)
       const spine = createEl('div', css.spine)
       const avWrap = createEl('span', css.avWrap)
-      const av = createEl(
-        'img',
-        i === 0 ? `${css.avatar} ${css.avatarMd}` : `${css.avatar} ${css.avatarSm}`
-      )
+      const av = createEl('img', css.avatar)
+      av.dataset.size = i === 0 ? 'md' : 'sm'
+      av.dataset.illus = me?.illustrated ? 'true' : 'false'
       av.src = me?.avatar ?? ''
       av.alt = me?.name ?? 'You'
       avWrap.append(av)
@@ -2165,7 +2160,7 @@ function initSocial(): void {
         ev as CustomEvent<{ btn?: HTMLButtonElement; memberId?: string }>
       ).detail
       if (!detail?.btn || !detail.memberId) return
-      const nextFollowing = !detail.btn.classList.contains(asideCss.following)
+      const nextFollowing = detail.btn.dataset.following !== 'true'
       state.follows[detail.memberId] = nextFollowing
       saveState(state)
       applyFollowState(root, detail.memberId, nextFollowing, members)

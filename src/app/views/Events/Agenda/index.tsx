@@ -45,7 +45,8 @@ export function Agenda({
           <div class={css.heroCopy}>
             <div class={css.eyebrow}>
               <span
-                class={`${css.fmtDot} ${css[featured.format] ?? ''}`}
+                class={css.fmtDot}
+                data-format={featured.format}
               />
               <span>{eventsData.FORMAT_META[featured.format].label}</span>
               <span aria-hidden='true'>·</span>
@@ -114,7 +115,8 @@ export function Agenda({
                   const host = eventsData.MEMBERS[ev.hostId]
                   return (
                     <article
-                      class={`${css.row}${ev.id === featured.id ? ` ${css.selected}` : ''}`}
+                      class={css.row}
+                      data-selected={ev.id === featured.id ? 'true' : undefined}
                       data-select-event={ev.id}
                     >
                       <div class={css.rowTime}>
@@ -128,7 +130,8 @@ export function Agenda({
                       <div class={css.rowMain}>
                         <div class={css.rowEyebrow}>
                           <span
-                            class={`${css.fmtDot} ${css[ev.format] ?? ''}`.trim()}
+                            class={css.fmtDot}
+                            data-format={ev.format}
                           />
                           <span>{eventsData.FORMAT_META[ev.format].label}</span>
                           <span aria-hidden='true'>·</span>

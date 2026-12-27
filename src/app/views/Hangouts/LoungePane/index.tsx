@@ -10,7 +10,11 @@ function InitialMessages({ room }: { room: HangoutRoom }) {
       {items.map((msg: ChatMessage, idx: number) => {
         if (msg.system) {
           return (
-            <div key={msg.id} class={`${css.msg} ${css.system}`}>
+            <div
+              key={msg.id}
+              class={css.msg}
+              data-variant='system'
+            >
               {msg.text}
             </div>
           )
@@ -42,7 +46,8 @@ function InitialMessages({ room }: { room: HangoutRoom }) {
         return (
           <article
             key={msg.id}
-            class={`${css.msg} ${grouped ? css.grouped : ''}`.trim()}
+            class={css.msg}
+            data-grouped={grouped ? 'true' : 'false'}
             data-msg-id={msg.id}
           >
             <div class={css.msgGutter}>
@@ -59,7 +64,9 @@ function InitialMessages({ room }: { room: HangoutRoom }) {
                     src={author.avatar}
                     alt={author.name}
                     referrerPolicy='no-referrer'
-                    class={`${css.avatar} ${css.sm} ${author.illus ? css.illus : ''}`.trim()}
+                    class={css.avatar}
+                    data-size='sm'
+                    data-illus={author.illus ? 'true' : 'false'}
                   />
                 </button>
               )}
@@ -92,7 +99,8 @@ function InitialMessages({ room }: { room: HangoutRoom }) {
               {msg.spoiler ? (
                 <button
                   type='button'
-                  class={`${css.msgText} ${css.spoiler}`}
+                  class={css.msgText}
+                  data-spoiler='true'
                   data-reveal-spoiler={msg.id}
                   aria-label='Reveal spoiler message'
                 >
@@ -206,7 +214,8 @@ export function LoungePane({
         </div>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mobileClose}`}
+          class={css.iconBtn}
+          data-variant='mobile-close'
           id='hg-close-chat-btn'
           aria-label='Close chat drawer'
         >
@@ -222,7 +231,8 @@ export function LoungePane({
           </div>
           <button
             type='button'
-            class={`${css.iconBtn} ${css.sm}`}
+            class={css.iconBtn}
+            data-size='sm'
             data-dismiss-pin='true'
             aria-label='Dismiss host note'
           >

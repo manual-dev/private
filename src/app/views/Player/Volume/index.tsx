@@ -8,7 +8,8 @@ export function Volume({ showHints = true }: { showHints?: boolean }) {
       <div class={css.vol}>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mute}`}
+          class={css.iconBtn}
+          data-mute='true'
           id='player-mute'
           aria-pressed='false'
           aria-label='Mute audio'
@@ -25,7 +26,7 @@ export function Volume({ showHints = true }: { showHints?: boolean }) {
             class={css.icMute}
           />
         </button>
-        <div class={`${css.range} ${css.isVol}`}>
+        <div class={css.range} data-variant='vol'>
           <span
             class={css.fill}
             id='player-vol-fill'

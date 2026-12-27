@@ -15,11 +15,8 @@ export function Pulse() {
       <div class={css.pulseList} id='home-pulse-list'>
         {PULSE_ITEMS.map((item) => (
           <article
-            class={
-              item.image
-                ? `${css.pulseRow} ${css.hasMedia}`
-                : css.pulseRow
-            }
+            class={css.pulseRow}
+            data-has-media={item.image ? 'true' : undefined}
             data-pulse-id={item.id}
             data-pulse-group={item.group}
             data-pulse-title={item.title}
@@ -37,7 +34,8 @@ export function Pulse() {
                 <span>{item.meta}</span>
                 {item.statusTag ? (
                   <span
-                    class={`${css.statusPill} ${css[item.statusTag.tone] ?? ''}`}
+                    class={css.statusPill}
+                    data-tone={item.statusTag.tone}
                   >
                     {item.statusTag.label}
                   </span>
@@ -65,11 +63,8 @@ export function Pulse() {
                   <img
                     src={item.avatar}
                     alt=''
-                    class={
-                      item.illus
-                        ? `${css.prAvatar} ${css.illus}`
-                        : css.prAvatar
-                    }
+                    class={css.prAvatar}
+                    data-illus={item.illus ? 'true' : undefined}
                   />
                   <span>{item.author}</span>
                 </span>

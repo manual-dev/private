@@ -26,7 +26,8 @@ export function AsideHead() {
         >
           Saved{' '}
           <span
-            class={`${css.haBadge} ${css.muted}`}
+            class={css.haBadge}
+            data-muted='true'
             id='home-saved-badge'
           >
             2
@@ -112,11 +113,8 @@ export function Aside() {
               <img
                 src={m.avatar}
                 alt=''
-                class={
-                  m.illus
-                    ? `${css.hpAvatar} ${css.illus}`
-                    : css.hpAvatar
-                }
+                class={css.hpAvatar}
+                data-illus={m.illus ? 'true' : undefined}
               />
               <span>{m.name.split(' ')[0]}</span>
             </button>

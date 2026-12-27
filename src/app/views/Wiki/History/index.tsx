@@ -4,7 +4,8 @@ import * as css from './style.css'
 export function History() {
   return (
     <div
-      class={`${css.stage} ${css.stageDiff}`}
+      class={css.stage}
+      data-mode='diff'
       id='wk-view-diff'
       hidden
     >

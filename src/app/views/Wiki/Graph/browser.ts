@@ -5,23 +5,28 @@ function setGraphHighlight(svg: Element, focusId: string | null): void {
   const nodeEls = svg.querySelectorAll<SVGGElement>(`.${wikiCss.gNode}`)
   if (!focusId) {
     for (const l of edgeEls) {
-      l.classList.remove(wikiCss.dim, wikiCss.hi)
+      delete l.dataset.state
     }
-    for (const g of nodeEls) g.classList.remove(wikiCss.dim)
+    for (const g of nodeEls) {
+      delete g.dataset.dim
+    }
     return
   }
   const connected = new Set([focusId])
   for (const l of edgeEls) {
     const hit = l.dataset.source === focusId || l.dataset.target === focusId
-    l.classList.toggle(wikiCss.hi, hit)
-    l.classList.toggle(wikiCss.dim, !hit)
+    l.dataset.state = hit ? 'hi' : 'dim'
     if (hit) {
       if (l.dataset.source) connected.add(l.dataset.source)
       if (l.dataset.target) connected.add(l.dataset.target)
     }
   }
   for (const g of nodeEls) {
-    g.classList.toggle(wikiCss.dim, !connected.has(g.dataset.nodeId ?? ''))
+    if (connected.has(g.dataset.nodeId ?? '')) {
+      delete g.dataset.dim
+    } else {
+      g.dataset.dim = 'true'
+    }
   }
 }
 

@@ -5,7 +5,8 @@ export function Overlays({ me }: { me: HangoutMember }) {
   return (
     <>
       <div
-        class={`${css.popover} ${css.emojiPop}`}
+        class={css.popover}
+        data-kind='emoji'
         id='hg-emoji-popover'
         hidden
         role='dialog'
@@ -16,7 +17,8 @@ export function Overlays({ me }: { me: HangoutMember }) {
       </div>
 
       <div
-        class={`${css.popover} ${css.memberPop}`}
+        class={css.popover}
+        data-kind='member'
         id='hg-member-card-pop'
         hidden
         role='dialog'
@@ -24,7 +26,8 @@ export function Overlays({ me }: { me: HangoutMember }) {
       />
 
       <div
-        class={`${css.popover} ${css.prefsPop}`}
+        class={css.popover}
+        data-kind='prefs'
         id='hg-prefs-popover'
         hidden
         role='dialog'
@@ -225,7 +228,11 @@ export function Overlays({ me }: { me: HangoutMember }) {
         aria-modal='true'
         aria-labelledby='hg-pm-heading'
       >
-        <form class={`${css.modalBox} ${css.small}`} id='hg-poll-form'>
+        <form
+          class={css.modalBox}
+          data-size='small'
+          id='hg-poll-form'
+        >
           <div class={css.modalHead}>
             <h3 id='hg-pm-heading'>New room poll</h3>
             <button

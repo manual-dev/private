@@ -27,7 +27,7 @@
   flex-shrink: 0;
 }
 
-.iconBtn.mobileListBtn {
+.iconBtn[data-variant='mobile-list'] {
   display: none;
 
   @media (max-width: 960px) {
@@ -35,7 +35,7 @@
   }
 }
 
-.iconBtn.zenDesktop {
+.iconBtn[data-variant='zen-desktop'] {
   @media (max-width: 960px) {
     display: none;
   }

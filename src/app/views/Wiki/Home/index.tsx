@@ -43,7 +43,8 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
             <span aria-hidden='true'>·</span>
             <button
               type='button'
-              class={`${css.healthBtn} ${css.stale}`}
+              class={css.healthBtn}
+              data-status='stale'
               data-filter-status='stale'
             >
               <strong>{health.stale}</strong> needs review
@@ -51,7 +52,8 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
             <span aria-hidden='true'>·</span>
             <button
               type='button'
-              class={`${css.healthBtn} ${css.draft}`}
+              class={css.healthBtn}
+              data-status='draft'
               data-filter-status='draft'
             >
               <strong>{health.draft}</strong> draft
@@ -154,7 +156,8 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
                           >
                             <span>{p.title}</span>
                             <small
-                              class={`${css.statusTxt} ${css[p.status] ?? css.isVerified}`}
+                              class={css.statusTxt}
+                              data-status={p.status}
                             >
                               {p.status === 'verified'
                                 ? wikiData.formatShortDate(p.updatedAt)

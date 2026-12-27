@@ -26,7 +26,8 @@ export function Overlays() {
             <h2 id='wk-new-heading'>New wiki page</h2>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={css.iconBtn}
+              data-size='sm'
               data-close-new=''
               aria-label='Close dialog'
               onclick={overlaysBrowser.hideNewPageModal}
@@ -97,7 +98,8 @@ export function Overlays() {
         hidden
       >
         <form
-          class={`${css.modal} ${css.modalSm}`}
+          class={css.modal}
+          data-size='sm'
           id='wk-commit-form'
           role='dialog'
           aria-modal='true'
@@ -108,7 +110,8 @@ export function Overlays() {
             <h2 id='wk-commit-heading'>Save revision</h2>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={css.iconBtn}
+              data-size='sm'
               data-close-commit=''
               aria-label='Close dialog'
               onclick={overlaysBrowser.hideCommitModal}

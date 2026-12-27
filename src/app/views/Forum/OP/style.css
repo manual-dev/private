@@ -253,7 +253,7 @@
     border-color: var(--line-strong);
   }
 
-  &.selected {
+  &[data-selected='true'] {
     border-color: var(--accent-ring);
 
     .pollFill {
@@ -277,13 +277,13 @@
   color: var(--ink-2);
   font-weight: 560;
 
-  &.rfc {
+  &[data-kind='rfc'] {
     color: var(--accent);
     border-color: var(--accent-ring);
     background: var(--accent-soft);
   }
 
-  &.release {
+  &[data-kind='release'] {
     color: var(--solved);
     border-color: var(--solved-ring);
     background: var(--solved-soft);
@@ -333,11 +333,11 @@
   flex-shrink: 0;
 }
 
-:global([data-theme='dark']) .illus {
+:global([data-theme='dark']) .avatar[data-illus='true'] {
   filter: brightness(0.9) saturate(0.82);
 }
 
-:global([data-preset='oled']) .illus {
+:global([data-preset='oled']) .avatar[data-illus='true'] {
   filter: brightness(0.88) grayscale(0.35);
 }
 

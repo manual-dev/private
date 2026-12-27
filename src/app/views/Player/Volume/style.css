@@ -81,7 +81,11 @@
     color: var(--ink, #f4efe8);
   }
 
-  &.mute[aria-pressed='true'] {
+  &[data-mute='true'] {
+    flex-shrink: 0;
+  }
+
+  &[data-mute='true'][aria-pressed='true'] {
     color: var(--accent, #e59c4c);
 
     .icVol {
@@ -92,10 +96,6 @@
       display: block;
     }
   }
-}
-
-.mute {
-  flex-shrink: 0;
 }
 
 .range {
@@ -115,8 +115,13 @@
     background: var(--line-strong, rgba(245, 234, 220, 0.16));
   }
 
-  &.isVol .fill {
-    width: 80%;
+  &[data-variant='vol'] {
+    width: 72px;
+    flex: none;
+
+    .fill {
+      width: 80%;
+    }
   }
 
   input[type='range'] {
@@ -145,11 +150,6 @@
       background: var(--ink, #f4efe8);
     }
   }
-}
-
-.isVol {
-  width: 72px;
-  flex: none;
 }
 
 .fill {

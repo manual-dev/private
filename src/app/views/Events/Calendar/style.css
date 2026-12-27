@@ -14,15 +14,15 @@
   display: inline-block;
   background: var(--ink-3);
 
-  &.virtual {
+  &[data-format='virtual'] {
     background: var(--virt);
   }
 
-  &.physical {
+  &[data-format='physical'] {
     background: var(--phys);
   }
 
-  &.hybrid {
+  &[data-format='hybrid'] {
     background: var(--hyb);
   }
 }
@@ -176,15 +176,15 @@
     background: var(--row-tint);
   }
 
-  &.outside {
+  &[data-outside='true'] {
     opacity: 0.42;
   }
 
-  &.selected {
+  &[data-selected='true'] {
     background: var(--row-active);
   }
 
-  &.today .dayNum {
+  &[data-today='true'] .dayNum {
     background: var(--accent);
     color: var(--accent-ink, #fff);
     font-weight: 600;
@@ -249,7 +249,7 @@
     background: var(--row-hover);
   }
 
-  &.active {
+  &[data-active='true'] {
     background: var(--row-active);
     font-weight: 560;
   }
@@ -296,7 +296,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  &.today b {
+  &[data-today='true'] b {
     background: var(--accent);
     color: var(--accent-ink, #fff);
   }
@@ -337,22 +337,22 @@
   color: var(--ink);
   cursor: pointer;
 
-  &.virtual {
+  &[data-format='virtual'] {
     background: color-mix(in srgb, var(--virt) 16%, var(--bg));
     border-color: color-mix(in srgb, var(--virt) 38%, transparent);
   }
 
-  &.physical {
+  &[data-format='physical'] {
     background: color-mix(in srgb, var(--phys) 16%, var(--bg));
     border-color: color-mix(in srgb, var(--phys) 38%, transparent);
   }
 
-  &.hybrid {
+  &[data-format='hybrid'] {
     background: color-mix(in srgb, var(--hyb) 16%, var(--bg));
     border-color: color-mix(in srgb, var(--hyb) 38%, transparent);
   }
 
-  &.active {
+  &[data-active='true'] {
     box-shadow: 0 0 0 2px var(--accent);
     z-index: 4;
   }

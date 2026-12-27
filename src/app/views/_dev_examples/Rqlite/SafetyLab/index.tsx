@@ -55,7 +55,8 @@ export function SafetyLab() {
           </div>
           <button
             action={runRollbackDemo}
-            class={`${css.actionBtn} ${css.actionBtnWarn}`}
+            class={css.actionBtn}
+            data-tone='warn'
           >
             Test rollback
           </button>
@@ -71,7 +72,8 @@ export function SafetyLab() {
           </div>
           <button
             action={runConstraintError}
-            class={`${css.actionBtn} ${css.actionBtnDanger}`}
+            class={css.actionBtn}
+            data-tone='danger'
           >
             Trigger error
           </button>

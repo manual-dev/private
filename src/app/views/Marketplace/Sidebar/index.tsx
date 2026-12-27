@@ -25,7 +25,9 @@ export function SidebarHead({
       </span>
       <button
         type='button'
-        class={`${css.iconBtn} ${css.sm} ${css.mobileOnly}`}
+        class={css.iconBtn}
+        data-size='sm'
+        data-mobile-only='true'
         aria-label='Close marketplace sidebar'
         onclick={sidebarBrowser.closeDrawers}
       >
@@ -118,7 +120,7 @@ export function Sidebar({
                 aria-pressed={m.id === 'all' ? 'true' : 'false'}
                 onclick={sidebarBrowser.selectMode}
               >
-                <span class={`${css.modeDot} ${css[m.id] ?? ''}`} />
+                <span class={css.modeDot} data-mode={m.id} />
                 <span>{m.label}</span>
                 <small>{count}</small>
               </button>

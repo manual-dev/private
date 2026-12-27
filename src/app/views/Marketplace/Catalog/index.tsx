@@ -52,7 +52,8 @@ export function Catalog({
               <div class={css.cardBody}>
                 <div class={css.cardEyebrow}>
                   <span
-                    class={`${css.modeDot} ${css[item.mode] ?? ''}`}
+                    class={css.modeDot}
+                    data-mode={item.mode}
                   />
                   <span>{marketplaceData.MODE_META[item.mode].short}</span>
                   <span aria-hidden='true'>·</span>
@@ -71,7 +72,7 @@ export function Catalog({
                     {marketplaceData.formatListingPrice(item, 'USD')}
                   </strong>
                   {priceInfo.tone === 'good' ? (
-                    <span class={`${css.cardVerdict} ${css.good}`}>
+                    <span class={css.cardVerdict} data-tone='good'>
                       Below typical
                     </span>
                   ) : item.obo ? (

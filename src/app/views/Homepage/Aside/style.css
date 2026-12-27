@@ -51,7 +51,7 @@
   font-size: 9.5px;
   display: inline-grid;
   place-items: center;
-  &.muted {
+  &[data-muted='true'] {
     background: var(--input-well);
     color: var(--ink-3);
   }
@@ -281,6 +281,6 @@
   color: var(--ink-3);
 }
 
-:global([data-theme='dark']) .illus {
+:global([data-theme='dark']) .hpAvatar[data-illus='true'] {
   filter: brightness(0.88) saturate(0.78);
 }

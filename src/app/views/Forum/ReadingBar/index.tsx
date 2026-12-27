@@ -13,7 +13,8 @@ export function ReadingBar({ thread }: { thread: ForumThread }) {
       <div class={css.pbLeft}>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mobileListBtn}`}
+          class={css.iconBtn}
+          data-variant='mobile-list'
           data-action='open-list'
           aria-label='Open threads list'
         >
@@ -25,7 +26,8 @@ export function ReadingBar({ thread }: { thread: ForumThread }) {
 
         <button
           type='button'
-          class={`${css.iconBtn} ${css.zenDesktop}`}
+          class={css.iconBtn}
+          data-variant='zen-desktop'
           id='fr-zen-btn'
           aria-pressed='false'
           title='Focus mode (F)'

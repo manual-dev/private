@@ -38,7 +38,8 @@ export function Composer() {
           <img
             src={currentUser.avatar}
             alt={currentUser.name}
-            class={`${css.avatar} ${css.xs}`}
+            class={css.avatar}
+            data-size='xs'
           />
           <span>
             Reply as <strong>{currentUser.name}</strong>
@@ -57,7 +58,8 @@ export function Composer() {
           </button>
           <button
             type='button'
-            class={`${css.toolBtn} ${css.italic}`}
+            class={css.toolBtn}
+            data-variant='italic'
             data-md-wrap='*'
             title='Italic'
             aria-label='Italic'
@@ -127,7 +129,7 @@ export function Composer() {
       </div>
 
       <div
-        class={`${css.replyPreview} ${css.prose}`}
+        class={css.replyPreview}
         id='fr-reply-preview'
         hidden
       />

@@ -51,7 +51,8 @@ export function Overlays() {
             <h2 id='ev-modal-title'>Host an event</h2>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={css.iconBtn}
+              data-size='sm'
               data-close-modal='ev-event-modal'
               aria-label='Close'
               onclick={overlaysBrowser.closeModal}
@@ -83,7 +84,7 @@ export function Overlays() {
                   (fmt) => (
                     <button
                       type='button'
-                      class={`${css.formatOpt}${fmt === 'virtual' ? ` ${css.active}` : ''}`}
+                      class={css.formatOpt}
                       data-ne-format={fmt}
                       data-active={fmt === 'virtual' ? 'true' : 'false'}
                       onclick={overlaysBrowser.selectNewEventFormat}
@@ -123,7 +124,8 @@ export function Overlays() {
             </p>
 
             <div
-              class={`${css.formGrid} ${css.two}`}
+              class={css.formGrid}
+              data-cols='2'
               id='ev-ne-virtual-fields'
             >
               <label class={css.field}>
@@ -146,7 +148,8 @@ export function Overlays() {
             </div>
 
             <div
-              class={`${css.formGrid} ${css.two}`}
+              class={css.formGrid}
+              data-cols='2'
               id='ev-ne-physical-fields'
               hidden
             >
@@ -252,7 +255,8 @@ export function Overlays() {
         hidden
       >
         <div
-          class={`${css.modal} ${css.narrow}`}
+          class={css.modal}
+          data-size='narrow'
           role='dialog'
           aria-modal='true'
           aria-labelledby='ev-pass-heading'
@@ -261,7 +265,8 @@ export function Overlays() {
             <h2 id='ev-pass-heading'>Check-in pass</h2>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={css.iconBtn}
+              data-size='sm'
               data-close-modal='ev-pass-modal'
               aria-label='Close'
               onclick={overlaysBrowser.closeModal}
@@ -269,14 +274,15 @@ export function Overlays() {
               <Icon name='x' size={15} />
             </button>
           </header>
-          <div class={`${css.modalBody} ${css.passBody}`}>
+          <div class={css.modalBody} data-variant='pass'>
             <p class={css.passMeta} id='ev-pass-meta' />
             <div class={css.qrShell} id='ev-qr-shell' />
             <div class={css.passCodeRow}>
               <code id='ev-pass-code' />
               <button
                 type='button'
-                class={`${css.ghostBtn} ${css.sm}`}
+                class={css.ghostBtn}
+                data-size='sm'
                 id='ev-pass-copy-btn'
                 onclick={overlaysBrowser.copyPassCode}
               >
@@ -327,7 +333,8 @@ export function Overlays() {
             <h2 id='ev-room-heading'>Join room</h2>
             <button
               type='button'
-              class={`${css.iconBtn} ${css.sm}`}
+              class={css.iconBtn}
+              data-size='sm'
               data-close-modal='ev-room-modal'
               aria-label='Close'
               onclick={overlaysBrowser.closeModal}
@@ -367,7 +374,7 @@ export function Overlays() {
               </button>
               <button
                 type='button'
-                class={`${css.ctrlBtn} ${css.active}`}
+                class={css.ctrlBtn}
                 id='ev-room-audio-btn'
                 data-active='true'
                 aria-pressed='true'
@@ -378,7 +385,7 @@ export function Overlays() {
               </button>
               <button
                 type='button'
-                class={`${css.ctrlBtn} ${css.active}`}
+                class={css.ctrlBtn}
                 id='ev-room-cap-btn'
                 data-active='true'
                 aria-pressed='true'
@@ -427,7 +434,8 @@ export function Overlays() {
         <div class={css.lightboxInner}>
           <button
             type='button'
-            class={`${css.iconBtn} ${css.lbClose}`}
+            class={css.iconBtn}
+            data-variant='lb-close'
             data-close-modal='ev-lightbox'
             aria-label='Close preview'
             onclick={overlaysBrowser.closeModal}

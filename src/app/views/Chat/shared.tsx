@@ -1,10 +1,10 @@
 import { tokenizeMessageText } from './data.ts'
 import * as css from './style.css'
 export function getPresenceClass(presence: string): string {
-  if (presence === 'Active') return 'is-active'
-  if (presence === 'Deep focus') return 'is-focus'
-  if (presence === 'In a huddle') return 'is-huddle'
-  return 'is-away'
+  if (presence === 'Active') return 'active'
+  if (presence === 'Deep focus') return 'focus'
+  if (presence === 'In a huddle') return 'huddle'
+  return 'away'
 }
 
 export function renderRichText(text: string) {

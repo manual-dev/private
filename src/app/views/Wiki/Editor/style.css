@@ -39,7 +39,7 @@
     background: var(--row-tint);
   }
 
-  &.accent {
+  &[data-accent='true'] {
     color: var(--accent);
     font-weight: 600;
   }
@@ -199,12 +199,12 @@
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: stable;
-}
 
-.stageEditor {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  &[data-mode='editor'] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
 }
 
 .grow {

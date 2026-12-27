@@ -8,7 +8,8 @@ export function Badge({ value }: { value?: number | 'live' | boolean }) {
   if (value === 'live') {
     return (
       <span
-        class={`${css.pip} ${css.live}`}
+        class={css.pip}
+        data-live='true'
         aria-label='Live'
       />
     )

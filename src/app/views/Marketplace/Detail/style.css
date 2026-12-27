@@ -102,7 +102,7 @@
     opacity: 0.92;
   }
 
-  &.active {
+  &[data-active='true'] {
     border-color: var(--accent);
     opacity: 1;
   }

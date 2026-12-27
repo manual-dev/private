@@ -377,14 +377,14 @@
   &[hidden] {
     display: none;
   }
-}
 
-.lbPrev {
-  left: 12px;
-}
+  &[data-dir='prev'] {
+    left: 12px;
+  }
 
-.lbNext {
-  right: 12px;
+  &[data-dir='next'] {
+    right: 12px;
+  }
 }
 
 .lbFoot {

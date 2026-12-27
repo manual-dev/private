@@ -13,7 +13,7 @@ export function LiveDuo() {
         </div>
         <div class={css.lcBody}>
           <div class={css.lcTop}>
-            <span class={`${css.statusPill} ${css.live}`}>
+            <span class={css.statusPill} data-tone='live'>
               <i class={css.liveDot} aria-hidden='true' />
               WATCH PARTY
             </span>
@@ -49,7 +49,7 @@ export function LiveDuo() {
         </div>
         <div class={css.lcBody}>
           <div class={css.lcTop}>
-            <span class={`${css.statusPill} ${css.accent}`}>
+            <span class={css.statusPill} data-tone='accent'>
               NEXT EVENT
             </span>
             <span class={css.lcMeta} id='home-event-eta'>

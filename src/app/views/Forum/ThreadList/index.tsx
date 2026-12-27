@@ -37,7 +37,7 @@ function ThreadQueueRow({
       data-active={active ? 'true' : 'false'}
     >
       <div class={css.qTop}>
-        <span class={`${css.qKind} ${css[thread.kind] ?? ''}`}>
+        <span class={css.qKind} data-kind={thread.kind}>
           <Icon
             name={getKindIcon(thread.kind)}
             size={12}
@@ -77,7 +77,7 @@ function ThreadQueueRow({
             <img
               src={member.avatar}
               alt=''
-              class={member.illustrated ? css.illus : undefined}
+              data-illus={member.illustrated ? 'true' : 'false'}
             />
           ))}
         </div>

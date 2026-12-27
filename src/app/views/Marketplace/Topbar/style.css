@@ -42,7 +42,6 @@
     color: var(--ink);
   }
 
-  &.active,
   &[data-active='true'] {
     background: var(--surface, var(--bg));
     color: var(--ink);
@@ -66,10 +65,9 @@
   @media (max-width: 640px) {
     display: none;
   }
-}
-
-.currWrap {
-  max-width: 96px;
+  &[data-variant='currency'] {
+    max-width: 96px;
+  }
 }
 
 .select {
@@ -87,10 +85,6 @@
   &:focus-visible {
     outline: none;
   }
-}
-
-.bagBtn {
-  font-variant-numeric: tabular-nums;
 }
 
 .bagBtnCount {
@@ -113,14 +107,6 @@
   }
 }
 
-.mobileOnly {
-  display: none !important;
-
-  @media (max-width: 1080px) {
-    display: inline-grid !important;
-  }
-}
-
 .iconBtn {
   width: 30px;
   height: 30px;
@@ -136,6 +122,14 @@
   &:hover {
     color: var(--ink);
     background: var(--row-hover);
+  }
+
+  &[data-mobile-only='true'] {
+    display: none !important;
+
+    @media (max-width: 1080px) {
+      display: inline-grid !important;
+    }
   }
 }
 
@@ -192,9 +186,13 @@
     border-color: color-mix(in srgb, var(--ink) 18%, transparent);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     height: 30px;
     padding: 0 10px;
     font-size: 12.5px;
+  }
+
+  &[data-variant='bag'] {
+    font-variant-numeric: tabular-nums;
   }
 }

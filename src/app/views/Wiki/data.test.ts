@@ -70,7 +70,7 @@ describe('Wiki data helpers', () => {
       '```'
     ].join('\n')
     const html = renderMarkdownHtml(md, SEED_PAGES)
-    expect(html).toContain(`${documentCss.callout} ${documentCss.tip}`)
+    expect(html).toContain(`class='${documentCss.callout}' data-kind='tip'`)
     expect(html).toContain("id='sec-section-one'")
     expect(html).toContain("data-open-page='privacy-cards'")
     expect(html).toContain("data-create-missing='Missing Doc'")

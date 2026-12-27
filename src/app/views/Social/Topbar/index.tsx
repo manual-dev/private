@@ -70,7 +70,8 @@ export function Topbar() {
       <div class={css.topbarRight}>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.densityBtn}`}
+          class={css.iconBtn}
+          data-variant='density'
           id='soc-density-toggle'
           title='Toggle compact density'
           aria-label='Toggle compact density'
@@ -92,7 +93,8 @@ export function Topbar() {
 
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mobileDiscover}`}
+          class={css.iconBtn}
+          data-variant='mobile-discover'
           aria-label='Open discover panel'
           title='Discover'
           onclick={topbarBrowser.openAside}
@@ -102,7 +104,8 @@ export function Topbar() {
 
         <button
           type='button'
-          class={`${css.iconBtn} ${css.desktopAside}`}
+          class={css.iconBtn}
+          data-variant='desktop-aside'
           aria-label='Toggle inspector panel'
           title='Toggle inspector'
           onclick={topbarBrowser.toggleAside}

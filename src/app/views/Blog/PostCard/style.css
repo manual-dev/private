@@ -139,13 +139,13 @@
   box-shadow: 0 0 0 1px var(--line-hair);
   flex-shrink: 0;
 
-  &.xs {
+  &[data-size='xs'] {
     width: 22px;
     height: 22px;
   }
 }
 
-:global([data-theme='dark']) .illus {
+:global([data-theme='dark']) .avatar[data-illus='true'] {
   filter: brightness(0.9) saturate(0.84);
 }
 
@@ -184,7 +184,7 @@
     background: var(--accent-soft);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     width: 26px;
     height: 26px;
   }

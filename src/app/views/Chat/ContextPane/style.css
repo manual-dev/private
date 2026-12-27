@@ -405,7 +405,7 @@
     color: var(--accent);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     width: 24px;
     height: 24px;
   }
@@ -433,7 +433,7 @@
     border-color: color-mix(in srgb, var(--accent) 56%, transparent);
   }
 
-  &.sm {
+  &[data-size='sm'] {
     height: 27px;
     padding: 0 11px;
     font-size: 12px;
@@ -450,12 +450,12 @@
   box-shadow: 0 0 0 1px var(--line-strong);
   flex-shrink: 0;
 
-  &.xs {
+  &[data-size='xs'] {
     width: 24px;
     height: 24px;
   }
 }
 
-:global([data-theme='dark']) .illus {
+:global([data-theme='dark']) .avatar[data-illus='true'] {
   filter: brightness(0.9) saturate(0.84);
 }

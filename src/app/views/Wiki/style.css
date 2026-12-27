@@ -46,7 +46,7 @@
   }
 }
 
-:global([data-theme='dark']) .root .illus {
+:global([data-theme='dark']) .root img[data-illus='true'] {
   filter: brightness(0.9) saturate(0.84);
 }
 
@@ -177,11 +177,11 @@
   border-radius: 50%;
   flex-shrink: 0;
 
-  &.stale {
+  &[data-status='stale'] {
     background: var(--warn);
   }
 
-  &.draft {
+  &[data-status='draft'] {
     background: var(--ink-3);
   }
 }
@@ -200,18 +200,20 @@
   overflow: hidden;
 }
 
-.statusTxt.stale {
-  color: var(--warn);
-  font-weight: 600;
-}
+.statusTxt {
+  &[data-status='stale'] {
+    color: var(--warn);
+    font-weight: 600;
+  }
 
-.statusTxt.draft {
-  color: var(--ink-3);
-  font-style: italic;
-}
+  &[data-status='draft'] {
+    color: var(--ink-3);
+    font-style: italic;
+  }
 
-.statusTxt.isVerified {
-  color: var(--done);
+  &[data-status='verified'] {
+    color: var(--done);
+  }
 }
 
 .gEdge {
@@ -222,11 +224,11 @@
     opacity 160ms ease,
     stroke 160ms ease;
 
-  &.dim {
+  &[data-state='dim'] {
     opacity: 0.12;
   }
 
-  &.hi {
+  &[data-state='hi'] {
     stroke: var(--accent);
     stroke-width: 2;
     opacity: 1;
@@ -237,23 +239,23 @@
   cursor: pointer;
   transition: opacity 160ms ease;
 
-  &.dim {
+  &[data-dim='true'] {
     opacity: 0.28;
   }
 
-  &.stale .gCircle {
+  &[data-status='stale'] .gCircle {
     stroke: var(--warn);
   }
 
-  &.draft .gCircle {
+  &[data-status='draft'] .gCircle {
     stroke: var(--ink-3);
   }
 
-  &.orphan .gCircle {
+  &[data-orphan='true'] .gCircle {
     stroke-dasharray: 4 3;
   }
 
-  &.focus .gCircle {
+  &[data-focus='true'] .gCircle {
     fill: var(--accent-soft);
     stroke: var(--accent);
     stroke-width: 2.5;

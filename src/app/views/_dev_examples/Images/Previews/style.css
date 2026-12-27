@@ -41,13 +41,13 @@
 
 .frame {
   background: #0f172a;
-}
 
-.framePlaceholder {
-  display: grid;
-  place-items: center;
-  min-block-size: 14rem;
-  block-size: 100%;
+  &[data-placeholder='true'] {
+    display: grid;
+    place-items: center;
+    min-block-size: 14rem;
+    block-size: 100%;
+  }
 }
 
 .loadButton {

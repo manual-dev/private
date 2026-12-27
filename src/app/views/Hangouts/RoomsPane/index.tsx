@@ -41,7 +41,12 @@ function RoomRow({
       <div class={css.rBody}>
         <div class={css.rMeta}>
           <span
-            class={`${css.rStatus} ${room.status === 'replay' || room.intermission ? css.muted : css.live}`}
+            class={css.rStatus}
+            data-status={
+              room.status === 'replay' || room.intermission
+                ? 'muted'
+                : 'live'
+            }
           >
             {statusLabel}
           </span>
@@ -57,7 +62,8 @@ function RoomRow({
         <strong class={css.rTitle}>{room.name}</strong>
         <div class={css.rFoot}>
           <div
-            class={`${css.avatarStack} ${css.sm}`}
+            class={css.avatarStack}
+            data-size='sm'
             aria-hidden='true'
           >
             {avatars.map((m) => (
@@ -66,7 +72,7 @@ function RoomRow({
                 src={m.avatar}
                 alt=''
                 referrerPolicy='no-referrer'
-                class={m.illus ? css.illus : undefined}
+                data-illus={m.illus ? 'true' : 'false'}
               />
             ))}
           </div>
@@ -102,7 +108,8 @@ export function RoomsPane() {
         </button>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mobileClose}`}
+          class={css.iconBtn}
+          data-variant='mobile-close'
           id='hg-close-rooms-btn'
           aria-label='Close rooms drawer'
         >
@@ -152,7 +159,8 @@ export function RoomsPane() {
       <footer class={css.roomsFoot}>
         <button
           type='button'
-          class={`${css.primaryBtn} ${css.full}`}
+          class={css.primaryBtn}
+          data-full='true'
           data-action='create-room'
         >
           <Icon name='plus' size={14} />

@@ -1,7 +1,3 @@
-.explorerCard {
-  margin-block-end: 1.25rem;
-}
-
 .presetRow {
   display: flex;
   flex-wrap: wrap;
@@ -24,17 +20,17 @@
     background: #eff6ff;
     color: #1d4ed8;
   }
-}
 
-.presetBtnActive {
-  border-color: #1d4ed8;
-  background: #1d4ed8;
-  color: #fff;
-
-  &:hover {
-    border-color: #1e40af;
-    background: #1e40af;
+  &[data-active='true'] {
+    border-color: #1d4ed8;
+    background: #1d4ed8;
     color: #fff;
+
+    &:hover {
+      border-color: #1e40af;
+      background: #1e40af;
+      color: #fff;
+    }
   }
 }
 
@@ -123,6 +119,10 @@
   border: 1px solid #d8e0eb;
   border-radius: 12px;
   background: #fff;
+
+  &[data-variant='explorer'] {
+    margin-block-end: 1.25rem;
+  }
 }
 
 .cardHeader {

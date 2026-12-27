@@ -4,7 +4,8 @@ import * as css from './style.css'
 export function Editor() {
   return (
     <div
-      class={`${css.stage} ${css.stageEditor}`}
+      class={css.stage}
+      data-mode='editor'
       id='wk-view-edit'
       hidden
     >
@@ -75,7 +76,8 @@ export function Editor() {
           </button>
           <button
             type='button'
-            class={`${css.toolBtn} ${css.accent}`}
+            class={css.toolBtn}
+            data-accent='true'
             id='wk-insert-link-btn'
             title='Insert [[Wiki Link]]'
             onclick={browser.insertWikiLink}

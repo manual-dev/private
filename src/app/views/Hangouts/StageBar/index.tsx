@@ -11,7 +11,8 @@ export function StageBar({
       <div class={css.sbLeft}>
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mobileRoomsBtn}`}
+          class={css.iconBtn}
+          data-variant='mobile-rooms'
           data-action='open-rooms'
           aria-label='Open hangout rooms'
         >
@@ -20,7 +21,8 @@ export function StageBar({
 
         <button
           type='button'
-          class={`${css.iconBtn} ${css.zenDesktop}`}
+          class={css.iconBtn}
+          data-variant='zen-desktop'
           id='hg-zen-btn'
           aria-pressed='false'
           title='Focus stage (F)'
@@ -32,7 +34,7 @@ export function StageBar({
         <div class={css.stageHeading}>
           <div class={css.shEyebrow}>
             <span
-              class={`${css.shStatus} ${css.live}`}
+              class={css.shStatus}
               id='hg-stage-status-text'
               data-kind='live'
             >
@@ -97,7 +99,8 @@ export function StageBar({
 
         <button
           type='button'
-          class={`${css.ghostBtn} ${css.adminCta}`}
+          class={css.ghostBtn}
+          data-admin-cta='true'
           id='hg-open-yt-modal-btn'
           title='Change stream link'
         >
@@ -130,7 +133,8 @@ export function StageBar({
 
         <button
           type='button'
-          class={`${css.iconBtn} ${css.mobileChatBtn}`}
+          class={css.iconBtn}
+          data-variant='mobile-chat'
           data-action='open-chat'
           aria-label='Open lounge chat'
         >

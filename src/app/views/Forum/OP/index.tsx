@@ -36,7 +36,8 @@ export function OP({
           id='fr-thread-eyebrow'
         >
           <span
-            class={`${css.kindBadge} ${css[thread.kind] ?? ''}`}
+            class={css.kindBadge}
+            data-kind={thread.kind}
           >
             <Icon
               name={getKindIcon(thread.kind)}
@@ -102,11 +103,8 @@ export function OP({
               <img
                 src={author.avatar}
                 alt={author.name}
-                class={
-                  author.illustrated
-                    ? `${css.avatar} ${css.illus}`
-                    : css.avatar
-                }
+                class={css.avatar}
+                data-illus={author.illustrated ? 'true' : 'false'}
               />
               {author.online ? (
                 <span

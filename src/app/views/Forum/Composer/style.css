@@ -86,7 +86,7 @@
   font-weight: 660;
   color: var(--ink-3);
 
-  &.italic {
+  &[data-variant='italic'] {
     font-style: italic;
     font-family: Georgia, serif;
   }
@@ -243,12 +243,13 @@
   box-shadow: 0 0 0 1px var(--line-strong);
   flex-shrink: 0;
 
-  &.xs {
+  &[data-size='xs'] {
     width: 22px;
     height: 22px;
   }
 }
 
+.replyPreview,
 .prose {
   display: flex;
   flex-direction: column;

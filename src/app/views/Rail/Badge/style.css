@@ -7,13 +7,13 @@
   border-radius: 50%;
   background: var(--accent, #e59c4c);
 
-  &.live {
+  &[data-live='true'] {
     background: var(--live, #f05a5a);
     animation: railPulse 1.8s ease-in-out infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    &.live {
+    &[data-live='true'] {
       animation: none !important;
     }
   }
