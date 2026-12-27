@@ -1,6 +1,9 @@
+import { PULSE_ITEMS } from '../Pulse/data.ts'
 import * as asideBrowser from './browser.ts'
 import { CATCHUP_ITEMS, MEMBERS } from './data.ts'
 import * as css from './style.css'
+
+const DEFAULT_SAVED_IDS = new Set(['p-news-1', 'p-blog-1'])
 
 export function AsideTabs() {
   return (
@@ -13,7 +16,11 @@ export function AsideTabs() {
         onclick={asideBrowser.selectAsideTab}
       >
         Catch up{' '}
-        <span class={css.haBadge} id='home-catchup-badge'>
+        <span
+          class={css.haBadge}
+          id='home-catchup-badge'
+          data-muted={CATCHUP_ITEMS.length === 0 ? 'true' : 'false'}
+        >
           {CATCHUP_ITEMS.length}
         </span>
       </button>
@@ -84,7 +91,25 @@ export function Aside() {
           class={css.savedMiniList}
           id='home-saved-list'
           onclick={asideBrowser.handleSavedList}
-        />
+        >
+          {PULSE_ITEMS.filter((item) => DEFAULT_SAVED_IDS.has(item.id)).map(
+            (item) => (
+              <div class={css.savedMiniRow}>
+                <a href={item.href}>
+                  <strong>{item.title}</strong>
+                  <span>{item.app}</span>
+                </a>
+                <button
+                  type='button'
+                  data-remove-saved={item.id}
+                  aria-label='Remove bookmark'
+                >
+                  ×
+                </button>
+              </div>
+            )
+          )}
+        </div>
       </div>
 
       <section class={css.peopleBox}>

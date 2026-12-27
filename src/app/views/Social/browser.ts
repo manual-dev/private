@@ -251,23 +251,6 @@ function appendRichText(
   }
 }
 
-function positionGlider(
-  tabsWrap: HTMLElement | null,
-  glider: HTMLElement | null
-): void {
-  if (!tabsWrap || !glider) {
-    return
-  }
-  const active = tabsWrap.querySelector<HTMLElement>(
-    '[data-tab][aria-selected="true"]'
-  )
-  if (!active) {
-    return
-  }
-  glider.style.width = `${active.offsetWidth}px`
-  glider.style.transform = `translate3d(${active.offsetLeft - 3}px, 0, 0)`
-}
-
 function applyToggleState(
   post: HTMLElement,
   kind: 'like' | 'repost' | 'save',
@@ -780,13 +763,15 @@ function hydrateState(
   members: Map<string, MemberInfo>,
   routeKind: string
 ): void {
-  root.dataset.density = state.density
+  if (root.dataset.density !== state.density) {
+    root.dataset.density = state.density
+  }
   const densityBtn =
     root.querySelector<HTMLButtonElement>('#soc-density-toggle')
-  densityBtn?.setAttribute(
-    'aria-pressed',
-    state.density === 'compact' ? 'true' : 'false'
-  )
+  const densityPressed = state.density === 'compact' ? 'true' : 'false'
+  if (densityBtn && densityBtn.getAttribute('aria-pressed') !== densityPressed) {
+    densityBtn.setAttribute('aria-pressed', densityPressed)
+  }
 
   if (routeKind === 'feed' && state.arrivalsShown) {
     for (const el of root.querySelectorAll<HTMLElement>(
@@ -954,7 +939,6 @@ interface SocialRuntime {
   lightboxItems: LightboxItem[]
   lightboxIndex: number
   tabsWrap: HTMLElement | null
-  glider: HTMLElement | null
   searchInput: HTMLInputElement | null
   filterBanner: HTMLElement | null
   filterText: HTMLElement | null
@@ -1418,7 +1402,6 @@ export function setupSocial(event: Event): () => void {
   let lightboxIndex = 0
 
   const tabsWrap = root.querySelector<HTMLElement>('[data-soc-tabs]')
-  const glider = root.querySelector<HTMLElement>('[data-soc-glider]')
   const searchInput = root.querySelector<HTMLInputElement>('#soc-search')
   const filterBanner = root.querySelector<HTMLElement>('#soc-filter-banner')
   const filterText = root.querySelector<HTMLElement>('#soc-filter-text')
@@ -1480,17 +1463,17 @@ export function setupSocial(event: Event): () => void {
   const lbPrev = root.querySelector<HTMLButtonElement>('#soc-lb-prev')
   const lbNext = root.querySelector<HTMLButtonElement>('#soc-lb-next')
 
+  const setHidden = (el: HTMLElement | null, value: boolean): void => {
+    if (el && el.hidden !== value) {
+      el.hidden = value
+    }
+  }
+
   const applyFilters = (): void => {
     const isMediaGrid = activeTab === 'media' && mediaView === 'grid'
-    if (mediaBar) {
-      mediaBar.hidden = activeTab !== 'media'
-    }
-    if (mediaGrid) {
-      mediaGrid.hidden = !isMediaGrid
-    }
-    if (feedEl) {
-      feedEl.hidden = isMediaGrid
-    }
+    setHidden(mediaBar, activeTab !== 'media')
+    setHidden(mediaGrid, !isMediaGrid)
+    setHidden(feedEl, isMediaGrid)
 
     const posts = Array.from(root.querySelectorAll<HTMLElement>('[data-soc-post]'))
     const normalizedQuery = query.trim().toLowerCase()
@@ -1498,7 +1481,7 @@ export function setupSocial(event: Event): () => void {
 
     for (const post of posts) {
       if (post.dataset.arrival === 'true') {
-        post.hidden = true
+        setHidden(post, true)
         continue
       }
       let show = true
@@ -1526,15 +1509,18 @@ export function setupSocial(event: Event): () => void {
       ) {
         show = false
       }
-      post.hidden = !show
+      setHidden(post, !show)
       if (show) {
         visibleCount += 1
       }
     }
 
     for (const row of root.querySelectorAll<HTMLElement>('[data-soc-topic]')) {
-      const selected = Boolean(activeTag && row.dataset.filterTag === activeTag)
-      row.dataset.selected = selected ? 'true' : 'false'
+      const selected =
+        activeTag && row.dataset.filterTag === activeTag ? 'true' : 'false'
+      if (row.dataset.selected !== selected) {
+        row.dataset.selected = selected
+      }
     }
 
     const parts: string[] = []
@@ -1549,19 +1535,25 @@ export function setupSocial(event: Event): () => void {
     }
     if (filterBanner && filterText) {
       if (parts.length > 0 && !isMediaGrid) {
-        filterBanner.hidden = false
-        filterText.textContent = `${parts.join(' · ')} · ${visibleCount} ${visibleCount === 1 ? 'note' : 'notes'}`
+        setHidden(filterBanner, false)
+        const nextFilterText = `${parts.join(' · ')} · ${visibleCount} ${visibleCount === 1 ? 'note' : 'notes'}`
+        if (filterText.textContent !== nextFilterText) {
+          filterText.textContent = nextFilterText
+        }
       } else {
-        filterBanner.hidden = true
+        setHidden(filterBanner, true)
       }
     }
 
     if (emptyBox && emptyText) {
-      emptyBox.hidden = isMediaGrid || visibleCount > 0
-      emptyText.textContent =
+      setHidden(emptyBox, isMediaGrid || visibleCount > 0)
+      const nextEmptyText =
         activeTab === 'saved'
           ? 'No bookmarked notes yet.'
           : 'No notes match this view yet.'
+      if (emptyText.textContent !== nextEmptyText) {
+        emptyText.textContent = nextEmptyText
+      }
     }
   }
 
@@ -1569,21 +1561,31 @@ export function setupSocial(event: Event): () => void {
     if (!inlineInput) {
       return
     }
-    inlineInput.style.height = 'auto'
-    inlineInput.style.height = `${Math.min(220, Math.max(36, inlineInput.scrollHeight))}px`
+    if (inlineInput.value.length > 0) {
+      inlineInput.style.height = 'auto'
+      inlineInput.style.height = `${Math.min(220, Math.max(36, inlineInput.scrollHeight))}px`
+    } else if (inlineInput.style.height) {
+      inlineInput.style.height = ''
+    }
     const length = inlineInput.value.length
     if (inlineRing) {
       const ratio = Math.min(1, length / MAX_POST_LENGTH)
-      inlineRing.style.strokeDashoffset = String(
-        RING_CIRCUMFERENCE * (1 - ratio)
-      )
-      inlineRing.setAttribute(
-        'stroke',
+      const nextOffset = String(RING_CIRCUMFERENCE * (1 - ratio))
+      if (inlineRing.getAttribute('stroke-dashoffset') !== nextOffset) {
+        inlineRing.style.strokeDashoffset = nextOffset
+        inlineRing.setAttribute('stroke-dashoffset', nextOffset)
+      }
+      const nextStroke =
         MAX_POST_LENGTH - length <= 20 ? 'var(--del)' : 'var(--accent)'
-      )
+      if (inlineRing.getAttribute('stroke') !== nextStroke) {
+        inlineRing.setAttribute('stroke', nextStroke)
+      }
     }
     if (inlineSubmit) {
-      inlineSubmit.disabled = inlineInput.value.trim().length === 0
+      const nextDisabled = inlineInput.value.trim().length === 0
+      if (inlineSubmit.disabled !== nextDisabled) {
+        inlineSubmit.disabled = nextDisabled
+      }
     }
   }
 
@@ -1864,20 +1866,8 @@ export function setupSocial(event: Event): () => void {
       const isHome = btn.dataset.tab === 'for-you'
       btn.setAttribute('aria-selected', isHome ? 'true' : 'false')
     }
-    positionGlider(tabsWrap, glider)
     applyFilters()
   }
-
-  requestAnimationFrame(() => positionGlider(tabsWrap, glider))
-  const resizeObserver = tabsWrap
-    ? new ResizeObserver(() => positionGlider(tabsWrap, glider))
-    : null
-  if (tabsWrap && resizeObserver) {
-    resizeObserver.observe(tabsWrap)
-  }
-  signal.addEventListener('abort', () => resizeObserver?.disconnect(), {
-    once: true
-  })
 
   if (routeKind === 'feed' && !state.arrivalsShown && arrivalPill) {
     const arrivalTimer = window.setTimeout(() => {
@@ -1895,7 +1885,9 @@ export function setupSocial(event: Event): () => void {
   if (routeKind === 'feed' || routeKind === 'saved') {
     applyFilters()
   }
-  updateInlineUI()
+  if (inlineInput && inlineInput.value.length > 0) {
+    updateInlineUI()
+  }
 
   const rt: SocialRuntime = {
     root,
@@ -1981,7 +1973,6 @@ export function setupSocial(event: Event): () => void {
       lightboxIndex = v
     },
     tabsWrap,
-    glider,
     searchInput,
     filterBanner,
     filterText,
@@ -2544,7 +2535,6 @@ export function setupSocial(event: Event): () => void {
         const isActive = btn === detail.btn
         btn.setAttribute('aria-selected', isActive ? 'true' : 'false')
       }
-      positionGlider(tabsWrap, glider)
       applyFilters()
     },
     { signal }

@@ -84,19 +84,6 @@
   }
 }
 
-.tabGlider {
-  position: absolute;
-  left: 3px;
-  top: 3px;
-  bottom: 3px;
-  width: 50px;
-  border-radius: var(--r-inner);
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
-  pointer-events: none;
-  transition: transform 220ms var(--spring), width 200ms var(--ease);
-}
-
 .ltBtn {
   position: relative;
   z-index: 1;
@@ -116,6 +103,8 @@
   }
 
   &[data-active='true'] {
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
     color: var(--ink);
     font-weight: 620;
   }

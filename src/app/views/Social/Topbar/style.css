@@ -98,23 +98,6 @@
   }
 }
 
-.tabGlider {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  height: calc(100% - 6px);
-  width: 66px;
-  border-radius: var(--r-inner);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
-  transform: translate3d(0, 0, 0);
-  transition:
-    transform 240ms var(--spring),
-    width 220ms var(--ease);
-  pointer-events: none;
-}
-
 .tab {
   position: relative;
   z-index: 1;
@@ -135,6 +118,9 @@
   }
 
   &[aria-selected='true'] {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
     color: var(--ink);
   }
 }
@@ -179,9 +165,4 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tabGlider {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-  }
-}
+

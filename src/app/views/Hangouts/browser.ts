@@ -163,7 +163,6 @@ interface HgState {
   clockTimer: ReturnType<typeof setInterval> | null
   burstStreak: number
   burstStreakTimer: ReturnType<typeof setTimeout> | null
-  gliderTimer: ReturnType<typeof setTimeout> | null
   palIdx: number
 }
 
@@ -174,7 +173,6 @@ interface HgElements {
   roomSearchInput: HTMLInputElement | null
   adminModeBtn: HTMLButtonElement | null
   layoutTabsEl: HTMLElement | null
-  layoutGlider: HTMLElement | null
   stageStatusText: HTMLElement | null
   stageVibe: HTMLElement | null
   stageStarted: HTMLElement | null
@@ -482,7 +480,6 @@ function hgQueryElements(root: HTMLElement): HgElements {
     roomSearchInput: root.querySelector('#hg-room-search'),
     adminModeBtn: root.querySelector('#hg-admin-mode-btn'),
     layoutTabsEl: root.querySelector('#hg-layout-tabs'),
-    layoutGlider: root.querySelector('#hg-layout-glider'),
     stageStatusText: root.querySelector('#hg-stage-status-text'),
     stageVibe: root.querySelector('#hg-stage-vibe'),
     stageStarted: root.querySelector('#hg-stage-started'),
@@ -583,20 +580,6 @@ function hgQueryElements(root: HTMLElement): HgElements {
   }
 }
 
-function hgMoveLayoutGlider(els: HgElements): void {
-  if (!els.layoutGlider || !els.layoutTabsEl) {
-    return
-  }
-  const active = els.layoutTabsEl.querySelector<HTMLElement>(
-    `.${stageBarCss.ltBtn}[data-active="true"]`
-  )
-  if (!active || active.offsetWidth === 0) {
-    return
-  }
-  els.layoutGlider.style.width = `${active.offsetWidth}px`
-  els.layoutGlider.style.transform = `translate3d(${active.offsetLeft - 3}px, 0, 0)`
-}
-
 function hgSwitchLayout(
   els: HgElements,
   state: HgState,
@@ -633,8 +616,6 @@ function hgSwitchLayout(
       new CustomEvent('window:toggle-aside', { detail: { open: true } })
     )
   }
-  hgMoveLayoutGlider(els)
-  requestAnimationFrame(() => hgMoveLayoutGlider(els))
 }
 
 function hgSyncPrefs(els: HgElements, state: HgState): void {
@@ -1236,13 +1217,6 @@ function hgToggleZen(
   document.dispatchEvent(
     new CustomEvent('window:toggle-zen', { detail: { zen: next } })
   )
-  if (state.gliderTimer !== null) {
-    clearTimeout(state.gliderTimer)
-  }
-  state.gliderTimer = setTimeout(() => {
-    state.gliderTimer = null
-    hgMoveLayoutGlider(els)
-  }, 60)
 }
 
 function hgToggleAdmin(
@@ -1434,10 +1408,6 @@ function hgClearTimers(state: HgState): void {
     clearTimeout(state.burstStreakTimer)
     state.burstStreakTimer = null
   }
-  if (state.gliderTimer !== null) {
-    clearTimeout(state.gliderTimer)
-    state.gliderTimer = null
-  }
 }
 
 export function setupHangouts(event: Event): (() => void) | void {
@@ -1523,17 +1493,12 @@ export function setupHangouts(event: Event): (() => void) | void {
     clockTimer: null,
     burstStreak: 0,
     burstStreakTimer: null,
-    gliderTimer: null,
     palIdx: 0
   }
 
   const els = hgQueryElements(root)
   const rt: HangoutsRuntime = { root, els, state }
   root.__hangoutsRt = rt
-  const resizeObserver = new ResizeObserver(() => hgMoveLayoutGlider(els))
-  if (els.layoutTabsEl) {
-    resizeObserver.observe(els.layoutTabsEl)
-  }
 
   state.clockTimer = setInterval(() => {
     if (!root.isConnected) {
@@ -1631,14 +1596,6 @@ export function setupHangouts(event: Event): (() => void) | void {
     { signal }
   )
 
-  window.addEventListener(
-    'resize',
-    () => {
-      hgMoveLayoutGlider(els)
-    },
-    { passive: true, signal }
-  )
-
   document.addEventListener(
     'hangouts:seek-delta',
     (ev) => {
@@ -1651,14 +1608,9 @@ export function setupHangouts(event: Event): (() => void) | void {
     { signal }
   )
 
-  hgMoveLayoutGlider(els)
-  const gliderRaf = requestAnimationFrame(() => hgMoveLayoutGlider(els))
-
   return () => {
     controller.abort()
-    cancelAnimationFrame(gliderRaf)
     hgClearTimers(state)
-    resizeObserver.disconnect()
     if (root.__hangoutsRt === rt) {
       delete root.__hangoutsRt
     }

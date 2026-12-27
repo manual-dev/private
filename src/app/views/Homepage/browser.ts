@@ -26,26 +26,6 @@ function saveArray(key: string, set: Set<string>): void {
   } catch {}
 }
 
-function moveGlider(): void {
-  const tabsWrap = document.getElementById('home-tabs')
-  const glider = document.getElementById('home-tab-glider')
-
-  if (!tabsWrap || !glider) {
-    return
-  }
-
-  const active = tabsWrap.querySelector<HTMLButtonElement>(
-    '.ht-tab[data-active="true"]'
-  )
-
-  if (!active || active.offsetWidth === 0) {
-    return
-  }
-
-  glider.style.width = `${active.offsetWidth}px`
-  glider.style.transform = `translate3d(${active.offsetLeft - 3}px, 0, 0)`
-}
-
 function updateGreeting(): void {
   const greetEl = document.getElementById('home-greeting')
   const dateEl = document.getElementById('home-date')
@@ -59,17 +39,23 @@ function updateGreeting(): void {
         : h < 18
           ? 'Good afternoon'
           : 'Good evening'
+    const nextGreet = `${salutation}, Nina`
 
-    greetEl.textContent = `${salutation}, Nina`
+    if (greetEl.textContent?.trim() !== nextGreet) {
+      greetEl.textContent = nextGreet
+    }
   }
 
   if (dateEl) {
-    dateEl.textContent = new Intl.DateTimeFormat('en-US', {
+    const nextDate = new Intl.DateTimeFormat('en-US', {
       weekday: 'long',
       month: 'long',
       day: 'numeric',
       year: 'numeric'
     }).format(now)
+    if (dateEl.textContent?.trim() !== nextDate) {
+      dateEl.textContent = nextDate
+    }
   }
 }
 
@@ -126,24 +112,39 @@ function syncSavedUI(rt: HomepageRuntime): void {
   for (const btn of pulseList.querySelectorAll<HTMLButtonElement>(
     '[data-home-save]'
   )) {
-    btn.setAttribute(
-      'aria-pressed',
-      String(rt.savedIds.has(btn.dataset.homeSave || ''))
-    )
+    const nextPressed = String(rt.savedIds.has(btn.dataset.homeSave || ''))
+    if (btn.getAttribute('aria-pressed') !== nextPressed) {
+      btn.setAttribute('aria-pressed', nextPressed)
+    }
   }
 
   if (savedBadge) {
-    savedBadge.textContent = String(rt.savedIds.size)
+    const nextCount = String(rt.savedIds.size)
+    if (savedBadge.textContent?.trim() !== nextCount) {
+      savedBadge.textContent = nextCount
+    }
   }
 
   if (!savedList) {
     return
   }
 
-  savedList.innerHTML = ''
   const rows = [
     ...pulseList.querySelectorAll<HTMLElement>(`.${pulseCss.pulseRow}`)
   ].filter((r) => rt.savedIds.has(r.dataset.pulseId || ''))
+  const existingIds = [
+    ...savedList.querySelectorAll<HTMLElement>('[data-remove-saved]')
+  ].map((el) => el.dataset.removeSaved || '')
+  const nextIds = rows.map((r) => r.dataset.pulseId || '')
+  if (
+    existingIds.length === nextIds.length &&
+    existingIds.every((id, i) => id === nextIds[i]) &&
+    (nextIds.length > 0 || savedList.querySelector(`.${asideCss.haEmpty}`))
+  ) {
+    return
+  }
+
+  savedList.innerHTML = ''
 
   if (!rows.length) {
     const empty = document.createElement('p')
@@ -229,7 +230,6 @@ function hideMemberPop(): void {
 function setActiveFilter(rt: HomepageRuntime, filter: string): void {
   rt.activeFilter = filter
   applyFilters(rt)
-  requestAnimationFrame(moveGlider)
 }
 
 export function filterFeed(): void {
@@ -265,9 +265,6 @@ export function setupHomepage(_event: Event): () => void {
     activeFilter: 'all',
     savedIds: loadArray(SAVED_KEY, ['p-news-1', 'p-blog-1'])
   }
-
-  let rafOuter = 0
-  let rafInner = 0
 
   document.addEventListener(
     'homepage:filter',
@@ -335,20 +332,10 @@ export function setupHomepage(_event: Event): () => void {
     { signal }
   )
 
-  window.addEventListener('resize', moveGlider, {
-    passive: true,
-    signal
-  })
-
   updateGreeting()
   syncSavedUI(rt)
-  rafOuter = requestAnimationFrame(() => {
-    rafInner = requestAnimationFrame(moveGlider)
-  })
 
   return () => {
     controller.abort()
-    cancelAnimationFrame(rafOuter)
-    cancelAnimationFrame(rafInner)
   }
 }

@@ -263,6 +263,7 @@ export function Window({
                   data-pane-toggle='sidebar'
                   aria-controls='window-sidebar'
                   aria-expanded='true'
+                  data-open='true'
                   aria-label='Toggle sidebar'
                   title='Toggle sidebar'
                   onclick={browser.toggleWindowSidebar}
@@ -287,6 +288,7 @@ export function Window({
                   data-pane-toggle='aside'
                   aria-controls='window-aside'
                   aria-expanded='true'
+                  data-open='true'
                   aria-label='Toggle context sidebar'
                   title='Toggle context sidebar'
                   onclick={browser.toggleWindowAside}

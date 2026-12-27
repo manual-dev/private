@@ -31,7 +31,9 @@ function syncCatchupUI(doneIds: Set<string>): void {
   )) {
     const isDone = doneIds.has(el.dataset.catchupId || '')
 
-    el.hidden = isDone
+    if (el.hidden !== isDone) {
+      el.hidden = isDone
+    }
 
     if (!isDone) {
       remaining++
@@ -39,12 +41,21 @@ function syncCatchupUI(doneIds: Set<string>): void {
   }
 
   if (catchupBadge) {
-    catchupBadge.textContent = String(remaining)
-    catchupBadge.dataset.muted = String(remaining === 0)
+    const nextCount = String(remaining)
+    const nextMuted = String(remaining === 0)
+    if (catchupBadge.textContent?.trim() !== nextCount) {
+      catchupBadge.textContent = nextCount
+    }
+    if (catchupBadge.dataset.muted !== nextMuted) {
+      catchupBadge.dataset.muted = nextMuted
+    }
   }
 
   if (catchupEmpty) {
-    catchupEmpty.hidden = remaining > 0
+    const nextHidden = remaining > 0
+    if (catchupEmpty.hidden !== nextHidden) {
+      catchupEmpty.hidden = nextHidden
+    }
   }
 }
 

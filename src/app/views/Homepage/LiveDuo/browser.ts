@@ -15,8 +15,14 @@ function syncRsvp(rsvped: boolean): void {
     return
   }
 
-  rsvpBtn.setAttribute('aria-pressed', String(rsvped))
-  rsvpBtn.textContent = rsvped ? 'Going ✓' : 'RSVP going'
+  const nextPressed = String(rsvped)
+  if (rsvpBtn.getAttribute('aria-pressed') !== nextPressed) {
+    rsvpBtn.setAttribute('aria-pressed', nextPressed)
+  }
+  const nextLabel = rsvped ? 'Going ✓' : 'RSVP going'
+  if (rsvpBtn.textContent?.trim() !== nextLabel) {
+    rsvpBtn.textContent = nextLabel
+  }
 }
 
 export function toggleRsvp(): void {

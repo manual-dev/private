@@ -85,8 +85,10 @@ export function syncRailActive(pathname = location.pathname): void {
   const active = resolveActive(pathname)
 
   if (active && active !== 'themes') {
-    rail.dataset.activeApp = active
-  } else {
+    if (rail.dataset.activeApp !== active) {
+      rail.dataset.activeApp = active
+    }
+  } else if (rail.dataset.activeApp !== undefined) {
     delete rail.dataset.activeApp
   }
 
@@ -97,11 +99,19 @@ export function syncRailActive(pathname = location.pathname): void {
     const match = key === active
 
     if (match) {
-      el.dataset.active = 'true'
-      el.setAttribute('aria-current', 'page')
+      if (el.dataset.active !== 'true') {
+        el.dataset.active = 'true'
+      }
+      if (el.getAttribute('aria-current') !== 'page') {
+        el.setAttribute('aria-current', 'page')
+      }
     } else {
-      delete el.dataset.active
-      el.removeAttribute('aria-current')
+      if (el.dataset.active !== undefined) {
+        delete el.dataset.active
+      }
+      if (el.hasAttribute('aria-current')) {
+        el.removeAttribute('aria-current')
+      }
     }
   }
 }

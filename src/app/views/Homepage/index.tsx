@@ -11,6 +11,21 @@ import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
 export function HomeView() {
+  const now = new Date()
+  const hour = now.getHours()
+  const salutation =
+    hour < 12
+      ? 'Good morning'
+      : hour < 18
+        ? 'Good afternoon'
+        : 'Good evening'
+  const dateText = new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric'
+  }).format(now)
+
   return (
     <Shell>
       <Window
@@ -29,9 +44,9 @@ export function HomeView() {
           <section class={css.hero}>
             <div class={css.hhText}>
               <span class={css.hhDate} id='home-date'>
-                Thursday, December 24, 2026
+                {dateText}
               </span>
-              <h1 id='home-greeting'>Good evening, Nina</h1>
+              <h1 id='home-greeting'>{salutation}, Nina</h1>
               <p>
                 One quiet front door across your conversations,
                 essays, calendar, watch parties, and handbook —

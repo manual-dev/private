@@ -25,11 +25,6 @@ export function Topbar() {
           role='tablist'
           aria-label='Filter community pulse'
         >
-          <span
-            class={css.tabGlider}
-            id='home-tab-glider'
-            aria-hidden='true'
-          />
           <button
             type='button'
             class={css.htTab}

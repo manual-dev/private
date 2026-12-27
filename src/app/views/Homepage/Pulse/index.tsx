@@ -85,7 +85,11 @@ export function Pulse() {
                     type='button'
                     class={css.prSaveBtn}
                     data-home-save={item.id}
-                    aria-pressed='false'
+                    aria-pressed={
+                      item.id === 'p-news-1' || item.id === 'p-blog-1'
+                        ? 'true'
+                        : 'false'
+                    }
                     aria-label={`Save ${item.title}`}
                     onclick={pulseBrowser.toggleSaved}
                   >

@@ -230,11 +230,6 @@ export function ThreadList({
           id='fr-status-tabs'
           aria-label='Status filter'
         >
-          <span
-            class={css.tabGlider}
-            id='fr-tab-glider'
-            aria-hidden='true'
-          />
           {statuses.map((st) => (
             <a
               href={buildForumHref(query, { status: st.id })}

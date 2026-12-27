@@ -25,11 +25,6 @@ export function StageBar({
         id='hg-layout-tabs'
         aria-label='Stage layout'
       >
-        <span
-          class={css.tabGlider}
-          id='hg-layout-glider'
-          aria-hidden='true'
-        />
         {LAYOUT_OPTIONS.map((opt) => {
           const active = query.layout === opt.id
           return (

@@ -190,7 +190,6 @@ interface FrElements {
   listEmpty: HTMLElement | null
   filterInput: HTMLInputElement | null
   statusTabs: HTMLElement | null
-  tabGlider: HTMLElement | null
   sortLabel: HTMLElement | null
   paneBar: HTMLElement | null
   paneCrumb: HTMLElement | null
@@ -584,7 +583,6 @@ function frGetElements(root: HTMLElement): FrElements {
     listEmpty: root.querySelector('#fr-list-empty'),
     filterInput: root.querySelector('#fr-filter-input'),
     statusTabs: root.querySelector('#fr-status-tabs'),
-    tabGlider: root.querySelector('#fr-tab-glider'),
     sortLabel: root.querySelector('#fr-queue-sort-label'),
     paneBar: root.querySelector('#fr-pane-bar'),
     paneCrumb: root.querySelector('#fr-pane-crumb'),
@@ -653,20 +651,6 @@ function frIsThreadUnread(state: FrState, thread: FrThread): boolean {
   return thread.id in state.unreadMap
     ? state.unreadMap[thread.id]
     : Boolean(thread.unread)
-}
-
-function frMoveTabGlider(els: FrElements): void {
-  if (!els.tabGlider || !els.statusTabs) {
-    return
-  }
-  const active = els.statusTabs.querySelector<HTMLElement>(
-    `.${threadListCss.stBtn}[data-active="true"]`
-  )
-  if (!active || active.offsetWidth === 0) {
-    return
-  }
-  els.tabGlider.style.width = `${active.offsetWidth}px`
-  els.tabGlider.style.transform = `translate3d(${active.offsetLeft - 2}px, 0, 0)`
 }
 
 function frUpdateScrollUI(els: FrElements, state: FrState): void {
@@ -807,7 +791,6 @@ function frRenderQueue(els: FrElements, state: FrState): void {
       delete stBtn.dataset.active
     }
   }
-  requestAnimationFrame(() => frMoveTabGlider(els))
 }
 
 function frRenderContextOverview(els: FrElements, state: FrState): void {
@@ -1993,7 +1976,10 @@ export function setupForum(event: Event): (() => void) | void {
     const io = new IntersectionObserver(
       ([entry]) => {
         if (els.paneBar) {
-          els.paneBar.dataset.scrolled = entry.isIntersecting ? 'false' : 'true'
+          const next = entry.isIntersecting ? 'false' : 'true'
+          if (els.paneBar.dataset.scrolled !== next) {
+            els.paneBar.dataset.scrolled = next
+          }
         }
       },
       { root: els.threadScroll, threshold: 0.1 }
@@ -2106,16 +2092,8 @@ export function setupForum(event: Event): (() => void) | void {
     { signal }
   )
 
-  window.addEventListener('resize', () => frMoveTabGlider(els), {
-    passive: true,
-    signal
-  })
-
-  const gliderRaf = requestAnimationFrame(() => frMoveTabGlider(els))
-
   return () => {
     controller.abort()
-    cancelAnimationFrame(gliderRaf)
     if (state.scrollRaf) {
       cancelAnimationFrame(state.scrollRaf)
       state.scrollRaf = 0

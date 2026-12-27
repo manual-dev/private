@@ -277,7 +277,10 @@ function syncCountersAndButtons(
       cmpLbl.textContent = label
     }
 
-    cmpBtn.disabled = state.compareIds.length < 2
+    const shouldDisable = state.compareIds.length < 2
+    if (cmpBtn.disabled !== shouldDisable) {
+      cmpBtn.disabled = shouldDisable
+    }
   }
 
   root

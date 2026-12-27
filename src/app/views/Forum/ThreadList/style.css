@@ -189,6 +189,8 @@
   }
 
   &[data-active='true'] {
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
     color: var(--ink);
     font-weight: 620;
   }
@@ -303,25 +305,6 @@
   &:hover {
     background: var(--row-tint);
     color: var(--ink);
-  }
-}
-
-.tabGlider {
-  position: absolute;
-  left: 2px;
-  top: 2px;
-  bottom: 2px;
-  width: 56px;
-  border-radius: 5px;
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
-  pointer-events: none;
-  transition:
-    transform 220ms var(--spring),
-    width 200ms var(--ease);
-
-  @media (prefers-reduced-motion: reduce) {
-    transition-duration: 0.01ms !important;
   }
 }
 

@@ -70,13 +70,6 @@ export function setupShell(event: Event): () => void {
   const { signal } = controller
   let toastTimer = 0
 
-  try {
-    const savedPreset = localStorage.getItem(PRESET_KEY)
-    if (savedPreset) applyShellTheme(savedPreset)
-    const savedGlow = localStorage.getItem(GLOW_KEY)
-    if (savedGlow !== null) applyShellGlow(savedGlow === 'true')
-  } catch {}
-
   document.addEventListener(
     'shell:set-theme',
     (e) => {

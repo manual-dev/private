@@ -50,14 +50,22 @@ function isPaneOpen(pane: PaneName): boolean {
 function syncToggles(): void {
   const { sidebarToggle, asideToggle } = getEls()
   if (sidebarToggle) {
-    const open = isPaneOpen('sidebar')
-    sidebarToggle.setAttribute('aria-expanded', String(open))
-    sidebarToggle.dataset.open = String(open)
+    const open = String(isPaneOpen('sidebar'))
+    if (sidebarToggle.getAttribute('aria-expanded') !== open) {
+      sidebarToggle.setAttribute('aria-expanded', open)
+    }
+    if (sidebarToggle.dataset.open !== open) {
+      sidebarToggle.dataset.open = open
+    }
   }
   if (asideToggle) {
-    const open = isPaneOpen('aside')
-    asideToggle.setAttribute('aria-expanded', String(open))
-    asideToggle.dataset.open = String(open)
+    const open = String(isPaneOpen('aside'))
+    if (asideToggle.getAttribute('aria-expanded') !== open) {
+      asideToggle.setAttribute('aria-expanded', open)
+    }
+    if (asideToggle.dataset.open !== open) {
+      asideToggle.dataset.open = open
+    }
   }
 }
 

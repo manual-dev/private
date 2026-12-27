@@ -52,11 +52,6 @@ export function Topbar({ activeTab = 'for-you' }: { activeTab?: SocialTab }) {
         aria-label='Feeds'
         data-soc-tabs=''
       >
-        <span
-          class={css.tabGlider}
-          data-soc-glider=''
-          aria-hidden='true'
-        />
         <a
           href={socialTabHref('for-you')}
           role='tab'
