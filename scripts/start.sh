@@ -12,7 +12,7 @@ export BUN
 
 case "${HOST:-127.0.0.1}" in
   ""|"0.0.0.0"|"::") export HOST="127.0.0.1" ;;
-  *) export HOST="${HOST}" ;;
+  *) export HOST="${HOST:-127.0.0.1}" ;;
 esac
 export PORT="${APP_PORT:-${DEFAULT_APP_PORT:-${PORT:-3000}}}"
 export APP_PORT_INTERNAL="${APP_PORT_INTERNAL:-3001}"
