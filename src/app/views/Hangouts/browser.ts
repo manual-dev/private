@@ -297,13 +297,19 @@ const HG_PLAY_SVG =
 const HG_CHAT_ICON_SVG =
   '<svg width="13" height="13" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z"/></svg>'
 
-let hangoutsActiveController: AbortController | null = null
-let hangoutsNavBound = false
-let activeHangouts: {
+type HangoutsRuntime = {
   root: HTMLElement
   els: HgElements
   state: HgState
-} | null = null
+}
+type HangoutsRoot = HTMLElement & { __hangoutsRt?: HangoutsRuntime }
+
+function getHangoutsRt(): HangoutsRuntime | null {
+  return (
+    (document.getElementById('hangouts') as HangoutsRoot | null)
+      ?.__hangoutsRt ?? null
+  )
+}
 
 function hgEscape(value: string | number | null | undefined): string {
   return String(value ?? '').replace(
@@ -1406,19 +1412,14 @@ function hgClearTimers(state: HgState): void {
   }
 }
 
-function initHangouts(): void {
-  const root = document.querySelector<HTMLElement>('#hangouts')
-  if (!root) {
-    return
-  }
+export function setupHangouts(event: Event): (() => void) | void {
+  const root = event.target as HangoutsRoot
   const payload = hgReadPayload()
   if (!payload) {
     return
   }
 
-  hangoutsActiveController?.abort()
   const controller = new AbortController()
-  hangoutsActiveController = controller
   const { signal } = controller
 
   const persisted = hgLoadPersisted()
@@ -1485,19 +1486,12 @@ function initHangouts(): void {
   }
 
   const els = hgQueryElements(root)
-  activeHangouts = { root, els, state }
+  const rt: HangoutsRuntime = { root, els, state }
+  root.__hangoutsRt = rt
   const resizeObserver = new ResizeObserver(() => hgMoveLayoutGlider(els))
   if (els.layoutTabsEl) {
     resizeObserver.observe(els.layoutTabsEl)
   }
-
-  signal.addEventListener('abort', () => {
-    hgClearTimers(state)
-    resizeObserver.disconnect()
-    if (activeHangouts?.root === root) {
-      activeHangouts = null
-    }
-  })
 
   state.clockTimer = setInterval(() => {
     if (!root.isConnected) {
@@ -1625,11 +1619,21 @@ function initHangouts(): void {
   hgRenderMoments(els, state)
   hgRenderChat(els, state, true)
   hgMoveLayoutGlider(els)
-  requestAnimationFrame(() => hgMoveLayoutGlider(els))
+  const gliderRaf = requestAnimationFrame(() => hgMoveLayoutGlider(els))
+
+  return () => {
+    controller.abort()
+    cancelAnimationFrame(gliderRaf)
+    hgClearTimers(state)
+    resizeObserver.disconnect()
+    if (root.__hangoutsRt === rt) {
+      delete root.__hangoutsRt
+    }
+  }
 }
 
 export function handleInput(ev: Event): void {
-  const rt = activeHangouts
+  const rt = getHangoutsRt()
   const target = ev.target as HTMLInputElement | null
   if (!rt || !target) return
   const { els, state } = rt
@@ -1650,7 +1654,7 @@ export function handleInput(ev: Event): void {
 }
 
 export function handleChange(ev: Event): void {
-  const rt = activeHangouts
+  const rt = getHangoutsRt()
   const target = ev.target as HTMLInputElement | HTMLSelectElement | null
   if (!rt || !target) return
   const { els, state } = rt
@@ -1687,7 +1691,7 @@ export function handleChange(ev: Event): void {
 }
 
 export function handleSubmit(ev: Event): void {
-  const rt = activeHangouts
+  const rt = getHangoutsRt()
   const form = ev.target as HTMLFormElement | null
   if (!rt || !form) return
   const { els, state } = rt
@@ -1862,7 +1866,7 @@ export function handleSubmit(ev: Event): void {
 }
 
 export function handleClick(ev: Event): void {
-  const rt = activeHangouts
+  const rt = getHangoutsRt()
   if (!rt) return
   const { root, els, state } = rt
   const target = ev.target as HTMLElement
@@ -2372,19 +2376,4 @@ function hgSwitchChatTab(
   if (els.chatPanelQueue) {
     els.chatPanelQueue.hidden = tab !== 'queue'
   }
-}
-
-function bootHangouts(): void {
-  if (!hangoutsNavBound) {
-    hangoutsNavBound = true
-    window.navigation?.addEventListener('navigatesuccess', initHangouts)
-    window.addEventListener('popstate', initHangouts)
-  }
-  initHangouts()
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bootHangouts)
-} else {
-  bootHangouts()
 }

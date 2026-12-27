@@ -244,6 +244,7 @@ export function Window({
         data-aside-collapsed='false'
         data-aside-layout='side'
         data-zen='false'
+        onload={browser.setupWindow}
       >
         {hasSidebar ? sidebar : null}
 

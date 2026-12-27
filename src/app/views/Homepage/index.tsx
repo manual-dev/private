@@ -21,7 +21,11 @@ export function HomeView() {
           </WindowContext>
         }
       >
-        <div class={css.wrap}>
+        <div
+          class={css.wrap}
+          id='homepage'
+          onload={browser.setupHomepage}
+        >
           <section class={css.hero}>
             <div class={css.hhText}>
               <span class={css.hhDate} id='home-date'>

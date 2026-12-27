@@ -6,8 +6,6 @@ const ASIDE_BP = 1080
 const PHONE_BP = 560
 const DISMISS_DRAG_PX = 84
 
-let lastOpenedBy: PaneName | null = null
-
 function getEls() {
   const win = document.getElementById('window')
   const sidebar = document.getElementById('window-sidebar')
@@ -88,7 +86,7 @@ function emitState(): void {
 }
 
 export function closeWindowDrawers(): void {
-  const { sidebar, aside, scrim, sidebarToggle, asideToggle } =
+  const { win, sidebar, aside, scrim, sidebarToggle, asideToggle } =
     getEls()
   const hadDrawer =
     sidebar?.dataset.drawer === 'true' ||
@@ -101,23 +99,24 @@ export function closeWindowDrawers(): void {
   }
   if (scrim) scrim.hidden = true
   emitState()
+  const lastOpenedBy = win?.dataset.lastOpenedBy as PaneName | undefined
   if (hadDrawer && lastOpenedBy) {
     const btn =
       lastOpenedBy === 'sidebar' ? sidebarToggle : asideToggle
     btn?.focus({ preventScroll: true })
-    lastOpenedBy = null
+    if (win) delete win.dataset.lastOpenedBy
   }
 }
 
 export function openWindowDrawer(pane: PaneName): void {
-  const { sidebar, aside, scrim } = getEls()
+  const { win, sidebar, aside, scrim } = getEls()
   const target = pane === 'sidebar' ? sidebar : aside
   const other = pane === 'sidebar' ? aside : sidebar
   if (!target || !isDrawerViewport(pane)) return
   if (other) delete other.dataset.drawer
   target.dataset.drawer = 'true'
   if (scrim) scrim.hidden = false
-  lastOpenedBy = pane
+  if (win) win.dataset.lastOpenedBy = pane
   emitState()
 }
 
@@ -188,7 +187,7 @@ export function setWindowAsideLayout(layout: AsideLayout): void {
   emitState()
 }
 
-function wireSheetDrag(): void {
+function wireSheetDrag(signal: AbortSignal): void {
   let startY = 0
   let currentY = 0
   let active = false
@@ -206,7 +205,7 @@ function wireSheetDrag(): void {
       active = true
       aside.dataset.dragging = 'true'
     },
-    { passive: true }
+    { passive: true, signal }
   )
 
   document.addEventListener(
@@ -219,7 +218,7 @@ function wireSheetDrag(): void {
       currentY = dy
       aside.style.transform = `translate3d(0, ${dy}px, 0)`
     },
-    { passive: true }
+    { passive: true, signal }
   )
 
   const finish = () => {
@@ -235,61 +234,85 @@ function wireSheetDrag(): void {
     }
   }
 
-  document.addEventListener('touchend', finish, { passive: true })
-  document.addEventListener('touchcancel', finish, { passive: true })
+  document.addEventListener('touchend', finish, { passive: true, signal })
+  document.addEventListener('touchcancel', finish, {
+    passive: true,
+    signal
+  })
 }
 
-const WINDOW_GLOBAL_KEY = '__windowChromeWired__'
+export function setupWindow(_event: Event): () => void {
+  const controller = new AbortController()
+  const { signal } = controller
 
-export function initWindow(): void {
   syncToggles()
-  const g = window as unknown as Record<string, boolean>
-  if (g[WINDOW_GLOBAL_KEY]) return
-  g[WINDOW_GLOBAL_KEY] = true
 
-  document.addEventListener('window:toggle-sidebar', (e) => {
-    const open = (e as CustomEvent<{ open?: boolean }>).detail?.open
-    toggleWindowPane('sidebar', open)
-  })
+  document.addEventListener(
+    'window:toggle-sidebar',
+    (e) => {
+      const open = (e as CustomEvent<{ open?: boolean }>).detail?.open
+      toggleWindowPane('sidebar', open)
+    },
+    { signal }
+  )
 
-  document.addEventListener('window:toggle-aside', (e) => {
-    const open = (e as CustomEvent<{ open?: boolean }>).detail?.open
-    toggleWindowPane('aside', open)
-  })
+  document.addEventListener(
+    'window:toggle-aside',
+    (e) => {
+      const open = (e as CustomEvent<{ open?: boolean }>).detail?.open
+      toggleWindowPane('aside', open)
+    },
+    { signal }
+  )
 
-  document.addEventListener('window:toggle-zen', (e) => {
-    const zen = (e as CustomEvent<{ zen?: boolean }>).detail?.zen
-    toggleWindowZen(zen)
-  })
+  document.addEventListener(
+    'window:toggle-zen',
+    (e) => {
+      const zen = (e as CustomEvent<{ zen?: boolean }>).detail?.zen
+      toggleWindowZen(zen)
+    },
+    { signal }
+  )
 
-  document.addEventListener('window:set-aside-layout', (e) => {
-    const layout = (e as CustomEvent<{ layout?: AsideLayout }>).detail
-      ?.layout
-    if (layout === 'side' || layout === 'below') {
-      setWindowAsideLayout(layout)
-    }
+  document.addEventListener(
+    'window:set-aside-layout',
+    (e) => {
+      const layout = (e as CustomEvent<{ layout?: AsideLayout }>).detail
+        ?.layout
+      if (layout === 'side' || layout === 'below') {
+        setWindowAsideLayout(layout)
+      }
+    },
+    { signal }
+  )
+
+  document.addEventListener('window:close-drawers', closeWindowDrawers, {
+    signal
   })
 
   document.addEventListener(
-    'window:close-drawers',
-    closeWindowDrawers
+    'window:scroll-top',
+    () => {
+      const { body } = getEls()
+      body?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+    },
+    { signal }
   )
 
-  document.addEventListener('window:scroll-top', () => {
-    const { body } = getEls()
-    body?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
-  })
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return
-    const { sidebar, aside } = getEls()
-    if (
-      sidebar?.dataset.drawer === 'true' ||
-      aside?.dataset.drawer === 'true'
-    ) {
-      closeWindowDrawers()
-    }
-  })
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape') return
+      const { sidebar, aside } = getEls()
+      if (
+        sidebar?.dataset.drawer === 'true' ||
+        aside?.dataset.drawer === 'true'
+      ) {
+        closeWindowDrawers()
+      }
+    },
+    { signal }
+  )
 
   window.addEventListener(
     'resize',
@@ -311,27 +334,31 @@ export function initWindow(): void {
       }
       syncToggles()
     },
-    { passive: true }
+    { passive: true, signal }
   )
 
-  wireSheetDrag()
+  wireSheetDrag(signal)
 
   const nav = (window as unknown as { navigation?: EventTarget })
     .navigation
   if (nav) {
-    nav.addEventListener('navigatesuccess', () => {
+    nav.addEventListener(
+      'navigatesuccess',
+      () => {
+        closeWindowDrawers()
+        syncToggles()
+      },
+      { signal }
+    )
+  }
+  window.addEventListener(
+    'popstate',
+    () => {
       closeWindowDrawers()
       syncToggles()
-    })
-  }
-  window.addEventListener('popstate', () => {
-    closeWindowDrawers()
-    syncToggles()
-  })
-}
+    },
+    { signal }
+  )
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initWindow)
-} else {
-  initWindow()
+  return () => controller.abort()
 }

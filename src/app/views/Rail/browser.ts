@@ -106,26 +106,41 @@ export function syncRailActive(pathname = location.pathname): void {
   }
 }
 
-document.addEventListener('keydown', (event) => {
-  if (!event.altKey || event.metaKey || event.ctrlKey) {
-    return
-  }
+export function setupRail(_event: Event): () => void {
+  const controller = new AbortController()
+  const { signal } = controller
 
-  const href = SHORTCUT_ROUTES[event.key]
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (!event.altKey || event.metaKey || event.ctrlKey) {
+        return
+      }
 
-  if (!href) {
-    return
-  }
+      const href = SHORTCUT_ROUTES[event.key]
 
-  event.preventDefault()
-  navigateTo(href)
-})
+      if (!href) {
+        return
+      }
 
-window.navigation?.addEventListener('navigatesuccess', () =>
+      event.preventDefault()
+      navigateTo(href)
+    },
+    { signal }
+  )
+
+  window.navigation?.addEventListener(
+    'navigatesuccess',
+    () => syncRailActive(location.pathname),
+    { signal }
+  )
+  window.addEventListener(
+    'popstate',
+    () => syncRailActive(location.pathname),
+    { signal }
+  )
+
   syncRailActive(location.pathname)
-)
-window.addEventListener('popstate', () =>
-  syncRailActive(location.pathname)
-)
 
-syncRailActive(location.pathname)
+  return () => controller.abort()
+}

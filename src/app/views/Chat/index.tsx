@@ -49,6 +49,7 @@ export function ChatView() {
         onchange={browser.handleChange}
         onkeydown={browser.handleKeydown}
         onsubmit={browser.handleSubmit}
+        onload={browser.setupChat}
       >
         <div
           id='chat-payload'

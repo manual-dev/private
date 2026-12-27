@@ -49,6 +49,7 @@ export function SocialView() {
         data-media-layout='stream'
         data-members={JSON.stringify(memberPayload)}
         data-topics={JSON.stringify(topicsPayload)}
+        onload={browser.setupSocial}
       >
         <Window
           header={<Topbar />}

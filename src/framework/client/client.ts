@@ -1,5 +1,15 @@
-import './events.ts'
+import {
+  mountLoad,
+  syncLoadAttribute,
+  unmountLoad
+} from './events.ts'
 import './live.ts'
+
+const loadLifecycle = {
+  onMount: mountLoad,
+  onUnmount: unmountLoad,
+  onAttributeChange: syncLoadAttribute
+}
 
 const serverPaths = new Set([
   '_ws',
@@ -28,7 +38,7 @@ function navigate(event) {
   ) {
     event.preventDefault()
     void loadNavigation().then((nav) =>
-      nav.submitForm(url, event.formData)
+      nav.submitForm(url, event.formData, loadLifecycle)
     )
 
     return
@@ -58,7 +68,13 @@ function navigate(event) {
     handler: async () => {
       const nav = await loadNavigation()
 
-      return nav.visit(event, url, preservePosition, background)
+      return nav.visit(
+        event,
+        url,
+        preservePosition,
+        background,
+        loadLifecycle
+      )
     }
   })
 }

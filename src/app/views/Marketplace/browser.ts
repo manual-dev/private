@@ -1117,7 +1117,14 @@ interface MarketRuntime {
   baseListings: Listing[]
 }
 
-let activeMarket: MarketRuntime | null = null
+type MarketRoot = HTMLElement & { __marketRt?: MarketRuntime }
+
+function getMarket(): MarketRuntime | null {
+  return (
+    (document.getElementById('marketplace-root') as MarketRoot | null)
+      ?.__marketRt ?? null
+  )
+}
 
 function closeSellerPop(root: HTMLElement): void {
   const pop = el(root, 'mk-seller-pop')
@@ -1151,28 +1158,32 @@ function resetMarketFilters(root: HTMLElement, state: MarketState): void {
 }
 
 function openBag(): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
+  const rt = getMarket()
+  if (!rt) return
+  const { root, state } = rt
   renderBagDrawer(root, state)
   const drawer = el(root, 'mk-bag-drawer')
   if (drawer) drawer.hidden = false
 }
 
 export function resetFilters(): void {
-  if (!activeMarket) return
-  resetMarketFilters(activeMarket.root, activeMarket.state)
+  const rt = getMarket()
+  if (!rt) return
+  resetMarketFilters(rt.root, rt.state)
 }
 
 export function selectItem(ev: Event): void {
-  if (!activeMarket) return
+  const rt = getMarket()
+  if (!rt) return
   const elTarget = ev.currentTarget as HTMLElement | null
   const id = elTarget?.dataset.selectItem ?? ''
-  if (id) openListingDetail(activeMarket.root, activeMarket.state, id)
+  if (id) openListingDetail(rt.root, rt.state, id)
 }
 
 export function handleClick(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state, baseListings } = activeMarket
+  const rt = getMarket()
+  if (!rt) return
+  const { root, state, baseListings } = rt
   const target = ev.target as HTMLElement | null
   if (!target) return
 
@@ -1361,8 +1372,9 @@ export function handleClick(ev: Event): void {
 }
 
 export function handleSubmit(ev: Event): void {
-  if (!activeMarket) return
-  const { root, state } = activeMarket
+  const rt = getMarket()
+  if (!rt) return
+  const { root, state } = rt
   const form = ev.target as HTMLFormElement | null
   if (form?.id === 'mk-qa-form') {
     ev.preventDefault()
@@ -1383,10 +1395,8 @@ export function handleSubmit(ev: Event): void {
   }
 }
 
-function initMarketplace(): (() => void) | undefined {
-  const root = document.getElementById('marketplace-root')
-  if (!root || root.dataset.mounted === 'true') return undefined
-  root.dataset.mounted = 'true'
+export function setupMarketplace(event: Event): (() => void) | undefined {
+  const root = event.target as MarketRoot
 
   const rawInit = root.dataset.init
   if (!rawInit) return undefined
@@ -1447,7 +1457,8 @@ function initMarketplace(): (() => void) | undefined {
 
   const ac = new AbortController()
   const { signal } = ac
-  activeMarket = { root, state, baseListings: payload.listings }
+  const rt: MarketRuntime = { root, state, baseListings: payload.listings }
+  root.__marketRt = rt
 
   document.addEventListener(
     'click',
@@ -1886,42 +1897,6 @@ function initMarketplace(): (() => void) | undefined {
   return () => {
     ac.abort()
     if (state.toastTimer) clearTimeout(state.toastTimer)
-    if (activeMarket?.root === root) activeMarket = null
-    delete root.dataset.mounted
+    if (root.__marketRt === rt) delete root.__marketRt
   }
 }
-
-let cleanup: (() => void) | undefined
-let mountedRoot: HTMLElement | null = null
-
-function mount(): void {
-  const nextRoot = document.getElementById('marketplace-root')
-  if (!nextRoot) {
-    cleanup?.()
-    cleanup = undefined
-    mountedRoot = null
-    return
-  }
-  if (
-    nextRoot === mountedRoot &&
-    nextRoot.dataset.mounted === 'true'
-  ) {
-    return
-  }
-  cleanup?.()
-  mountedRoot = nextRoot
-  cleanup = initMarketplace()
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', mount, { once: true })
-} else {
-  mount()
-}
-
-if ('navigation' in window) {
-  ;(
-    window as unknown as { navigation: EventTarget }
-  ).navigation.addEventListener('navigatesuccess', () => mount())
-}
-window.addEventListener('popstate', () => mount())

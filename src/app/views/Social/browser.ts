@@ -999,9 +999,14 @@ interface SocialRuntime {
   resetAllFilters: () => void
 }
 
-let socialActiveController: AbortController | null = null
-let activeSocial: SocialRuntime | null = null
-let socialNavBound = false
+type SocialRoot = HTMLElement & { __socialRt?: SocialRuntime }
+
+function getSocialRt(): SocialRuntime | null {
+  return (
+    (document.getElementById('social-root') as SocialRoot | null)
+      ?.__socialRt ?? null
+  )
+}
 
 export function handleFeed(ev: Event): void {
   const target = ev.target as Element | null
@@ -1030,7 +1035,7 @@ export function handleFeed(ev: Event): void {
   }
   const profileBtn = target.closest<HTMLElement>('[data-open-profile]')
   if (profileBtn?.dataset.openProfile) {
-    activeSocial?.renderProfile(profileBtn.dataset.openProfile)
+    getSocialRt()?.renderProfile(profileBtn.dataset.openProfile)
     return
   }
   const tagBtn = target.closest<HTMLElement>('[data-filter-tag]')
@@ -1059,7 +1064,7 @@ export function submitFeedForm(ev: Event): void {
 }
 
 export function selectMediaView(ev: Event): void {
-  const rt = activeSocial
+  const rt = getSocialRt()
   const btn = ev.currentTarget as HTMLButtonElement | null
   if (!rt || !btn?.dataset.mediaView) {
     return
@@ -1074,7 +1079,7 @@ export function selectMediaView(ev: Event): void {
 }
 
 export function showNewArrivals(): void {
-  const rt = activeSocial
+  const rt = getSocialRt()
   if (!rt) {
     return
   }
@@ -1098,7 +1103,7 @@ export function showNewArrivals(): void {
 }
 
 export function openComposer(ev: Event): void {
-  const rt = activeSocial
+  const rt = getSocialRt()
   const mode = (ev.currentTarget as HTMLElement | null)?.dataset.openComposer
   if (rt) {
     rt.openComposerModal(mode || undefined)
@@ -1122,7 +1127,7 @@ export function switchTheme(ev: Event): void {
 }
 
 function handleAltOpen(btn: HTMLButtonElement): void {
-  const rt = activeSocial
+  const rt = getSocialRt()
   if (rt?.altPop && rt.altPopText) {
     rt.altPopText.textContent = btn.dataset.altText ?? ''
     rt.altPop.hidden = false
@@ -1137,7 +1142,7 @@ export function openAltPopover(ev: Event): void {
 }
 
 export function openProfile(ev: Event): void {
-  const rt = activeSocial
+  const rt = getSocialRt()
   const id = (ev.currentTarget as HTMLElement | null)?.dataset.openProfile
   if (rt && id) {
     rt.renderProfile(id)
@@ -1145,7 +1150,7 @@ export function openProfile(ev: Event): void {
 }
 
 export function handleFilterTag(tag: string): void {
-  const rt = activeSocial
+  const rt = getSocialRt()
   if (!rt) {
     return
   }
@@ -1155,7 +1160,7 @@ export function handleFilterTag(tag: string): void {
 }
 
 export function clearActiveFilter(): void {
-  const rt = activeSocial
+  const rt = getSocialRt()
   if (!rt) {
     return
   }
@@ -1169,11 +1174,11 @@ export function clearActiveFilter(): void {
 }
 
 export function resetFeedFilters(): void {
-  activeSocial?.resetAllFilters()
+  getSocialRt()?.resetAllFilters()
 }
 
 function handlePollOpt(opt: HTMLButtonElement): void {
-  const rt = activeSocial
+  const rt = getSocialRt()
   const pollEl = opt.closest<HTMLElement>('[data-poll]')
   const pollId = pollEl?.dataset.poll
   if (!rt || !pollEl || !pollId || !opt.dataset.pollOpt) {
@@ -1217,7 +1222,7 @@ export function copyCode(ev: Event): void {
 }
 
 function handleLightboxOpen(trigger: HTMLButtonElement): void {
-  const rt = activeSocial
+  const rt = getSocialRt()
   if (!rt || !rt.lightbox) {
     return
   }
@@ -1247,7 +1252,7 @@ export function openLightbox(ev: Event): void {
 }
 
 function handlePostAction(actionBtn: HTMLButtonElement, ev: Event): void {
-  const rt = activeSocial
+  const rt = getSocialRt()
   const post = actionBtn.closest<HTMLElement>('[data-soc-post]')
   const postId = post?.dataset.postId
   if (!rt || !post || !postId) {
@@ -1316,7 +1321,7 @@ export function runPostAction(ev: Event): void {
 }
 
 function handleReplyFormSubmit(target: HTMLFormElement, ev: Event): void {
-  const rt = activeSocial
+  const rt = getSocialRt()
   if (!rt) {
     return
   }
@@ -1356,24 +1361,10 @@ export function submitReply(ev: Event): void {
   }
 }
 
-function initSocial(): void {
-  const root = document.querySelector<HTMLElement>('#social-root')
-  if (!root) {
-    socialActiveController?.abort()
-    socialActiveController = null
-    activeSocial = null
-    return
-  }
-
-  if (root.dataset.wired === 'true') {
-    return
-  }
-
-  socialActiveController?.abort()
+export function setupSocial(event: Event): () => void {
+  const root = event.target as SocialRoot
   const controller = new AbortController()
-  socialActiveController = controller
   const { signal } = controller
-  root.dataset.wired = 'true'
 
   const members = parseMembers(root)
   const topics = parseTopics(root)
@@ -2025,7 +2016,7 @@ function initSocial(): void {
     renderLightbox,
     resetAllFilters
   }
-  activeSocial = rt
+  root.__socialRt = rt
 
   document.addEventListener(
     'click',
@@ -2539,17 +2530,11 @@ function initSocial(): void {
     },
     { signal }
   )
-}
 
-if (!socialNavBound) {
-  socialNavBound = true
-  const win = window as unknown as {
-    navigation?: {
-      addEventListener: (name: string, handler: () => void) => void
+  return () => {
+    controller.abort()
+    if (root.__socialRt === rt) {
+      delete root.__socialRt
     }
   }
-  win.navigation?.addEventListener('navigatesuccess', initSocial)
-  window.addEventListener('popstate', initSocial)
 }
-
-initSocial()

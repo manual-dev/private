@@ -50,6 +50,7 @@ export function HangoutsView() {
         oninput={browser.handleInput}
         onchange={browser.handleChange}
         onsubmit={browser.handleSubmit}
+        onload={browser.setupHangouts}
       >
         <div
           id='hangouts-payload'

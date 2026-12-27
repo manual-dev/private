@@ -52,7 +52,6 @@ interface PlayerRuntime {
   trackIdx: number
   currentMeta: PlayerTrack
   seeking: boolean
-  globalBound: boolean
 }
 
 function fmtSec(sec: number): string {
@@ -108,8 +107,7 @@ function getRuntime(): PlayerRuntime {
     audio,
     trackIdx,
     currentMeta: DEFAULT_TRACKS[trackIdx],
-    seeking: false,
-    globalBound: false
+    seeking: false
   }
 
   return w.__tempoPlayer
@@ -384,181 +382,244 @@ function toggleMute(): void {
   syncUI(rt)
 }
 
-const rt = getRuntime()
+export function setupPlayer(_event: Event): () => void {
+  const rt = getRuntime()
+  const controller = new AbortController()
+  const { signal } = controller
 
-if (!rt.globalBound) {
-  rt.globalBound = true
-
-  rt.audio.addEventListener('playing', () => syncUI(rt))
-  rt.audio.addEventListener('pause', () => syncUI(rt))
-  rt.audio.addEventListener('loadedmetadata', () => syncUI(rt))
-  rt.audio.addEventListener('timeupdate', () => syncUI(rt))
-  rt.audio.addEventListener('ended', () =>
-    loadTrack(rt, rt.trackIdx + 1, true)
+  rt.audio.addEventListener('playing', () => syncUI(rt), { signal })
+  rt.audio.addEventListener('pause', () => syncUI(rt), { signal })
+  rt.audio.addEventListener('loadedmetadata', () => syncUI(rt), {
+    signal
+  })
+  rt.audio.addEventListener('timeupdate', () => syncUI(rt), { signal })
+  rt.audio.addEventListener(
+    'ended',
+    () => loadTrack(rt, rt.trackIdx + 1, true),
+    { signal }
   )
-  rt.audio.addEventListener('error', () => {
-    syncUI(rt)
-    emitToast('Audio stream failed to load')
-  })
+  rt.audio.addEventListener(
+    'error',
+    () => {
+      syncUI(rt)
+      emitToast('Audio stream failed to load')
+    },
+    { signal }
+  )
 
-  document.addEventListener('click', (e) => {
-    const pop = document.getElementById('player-popover')
-    const trigger = document.getElementById('player-track-trigger')
-
-    if (!pop || pop.hidden) {
-      return
-    }
-
-    const target = e.target as Node | null
-
-    if (target && (pop.contains(target) || trigger?.contains(target))) {
-      return
-    }
-
-    closePopover()
-  })
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
+  document.addEventListener(
+    'click',
+    (e) => {
       const pop = document.getElementById('player-popover')
+      const trigger = document.getElementById('player-track-trigger')
 
-      if (pop && !pop.hidden) {
-        closePopover()
+      if (!pop || pop.hidden) {
+        return
       }
 
-      return
-    }
+      const target = e.target as Node | null
 
-    if (e.metaKey || e.ctrlKey || e.altKey) {
-      return
-    }
+      if (
+        target &&
+        (pop.contains(target) || trigger?.contains(target))
+      ) {
+        return
+      }
 
-    const el = e.target as HTMLElement | null
-    const tag = el?.tagName || ''
-    const typing =
-      tag === 'INPUT' ||
-      tag === 'TEXTAREA' ||
-      tag === 'SELECT' ||
-      Boolean(el?.isContentEditable) ||
-      Boolean(el?.closest('.CodeMirror'))
-
-    if (typing) {
-      return
-    }
-
-    if (e.key.toLowerCase() === 'm') {
-      toggleMute()
-    } else if (
-      e.code === 'Space' &&
-      tag !== 'BUTTON' &&
-      tag !== 'A'
-    ) {
-      e.preventDefault()
-      togglePlayState(rt)
-    }
-  })
-
-  document.addEventListener('player:play', (e) => {
-    const detail = (e as CustomEvent<PlayerPlayDetail>).detail
-    playPlayer(detail ?? {})
-  })
-
-  document.addEventListener('player:toggle', () => {
-    togglePlayState(rt)
-  })
-
-  document.addEventListener('player:prev', () => {
-    if (rt.audio.currentTime > 3) {
-      rt.audio.currentTime = 0
-    } else {
-      loadTrack(rt, rt.trackIdx - 1, true)
-    }
-  })
-
-  document.addEventListener('player:next', () => {
-    loadTrack(rt, rt.trackIdx + 1, true)
-  })
-
-  document.addEventListener('player:mute', () => {
-    toggleMute()
-  })
-
-  document.addEventListener('player:set-volume', (e) => {
-    const volume = (e as CustomEvent<{ volume?: number }>).detail?.volume
-    if (typeof volume !== 'number') {
-      return
-    }
-    const v = Math.max(0, Math.min(1, volume))
-    rt.audio.volume = v
-    rt.audio.muted = v === 0
-    persist(rt)
-    syncUI(rt)
-  })
-
-  document.addEventListener('player:scrub-seek', (e) => {
-    const pct = (e as CustomEvent<{ pct?: number }>).detail?.pct
-    if (typeof pct !== 'number') {
-      return
-    }
-    const seekFill = document.getElementById('player-seek-fill')
-    const curEl = document.getElementById('player-cur')
-    rt.seeking = true
-    if (seekFill) {
-      seekFill.style.width = `${pct * 100}%`
-    }
-    if (curEl && Number.isFinite(rt.audio.duration)) {
-      curEl.textContent = fmtSec(pct * rt.audio.duration)
-    }
-  })
-
-  document.addEventListener('player:commit-seek', (e) => {
-    const pct = (e as CustomEvent<{ pct?: number }>).detail?.pct
-    if (typeof pct === 'number' && Number.isFinite(rt.audio.duration)) {
-      rt.audio.currentTime = pct * rt.audio.duration
-    }
-    rt.seeking = false
-  })
-
-  document.addEventListener('player:preview-seek', (e) => {
-    const detail = (
-      e as CustomEvent<{
-        clientX?: number
-        left?: number
-        top?: number
-        width?: number
-      }>
-    ).detail
-    const seekTip = document.getElementById('player-seek-tip')
-    if (
-      !detail ||
-      typeof detail.clientX !== 'number' ||
-      typeof detail.left !== 'number' ||
-      typeof detail.top !== 'number' ||
-      typeof detail.width !== 'number' ||
-      detail.width <= 0 ||
-      !seekTip ||
-      !Number.isFinite(rt.audio.duration) ||
-      rt.audio.duration <= 0
-    ) {
-      return
-    }
-    const pct = Math.max(
-      0,
-      Math.min(1, (detail.clientX - detail.left) / detail.width)
-    )
-    seekTip.hidden = false
-    seekTip.style.left = `${detail.left + pct * detail.width}px`
-    seekTip.style.top = `${detail.top - 6}px`
-    seekTip.textContent = fmtSec(pct * rt.audio.duration)
-  })
-
-  document.addEventListener('player:pick-track', (e) => {
-    const idx = (e as CustomEvent<{ idx?: number }>).detail?.idx
-    if (typeof idx === 'number' && Number.isFinite(idx)) {
-      loadTrack(rt, idx, true)
       closePopover()
-    }
-  })
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape') {
+        const pop = document.getElementById('player-popover')
+
+        if (pop && !pop.hidden) {
+          closePopover()
+        }
+
+        return
+      }
+
+      if (e.metaKey || e.ctrlKey || e.altKey) {
+        return
+      }
+
+      const el = e.target as HTMLElement | null
+      const tag = el?.tagName || ''
+      const typing =
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        Boolean(el?.isContentEditable) ||
+        Boolean(el?.closest('.CodeMirror'))
+
+      if (typing) {
+        return
+      }
+
+      if (e.key.toLowerCase() === 'm') {
+        toggleMute()
+      } else if (
+        e.code === 'Space' &&
+        tag !== 'BUTTON' &&
+        tag !== 'A'
+      ) {
+        e.preventDefault()
+        togglePlayState(rt)
+      }
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'player:play',
+    (e) => {
+      const detail = (e as CustomEvent<PlayerPlayDetail>).detail
+      playPlayer(detail ?? {})
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'player:toggle',
+    () => {
+      togglePlayState(rt)
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'player:prev',
+    () => {
+      if (rt.audio.currentTime > 3) {
+        rt.audio.currentTime = 0
+      } else {
+        loadTrack(rt, rt.trackIdx - 1, true)
+      }
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'player:next',
+    () => {
+      loadTrack(rt, rt.trackIdx + 1, true)
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'player:mute',
+    () => {
+      toggleMute()
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'player:set-volume',
+    (e) => {
+      const volume = (e as CustomEvent<{ volume?: number }>).detail
+        ?.volume
+      if (typeof volume !== 'number') {
+        return
+      }
+      const v = Math.max(0, Math.min(1, volume))
+      rt.audio.volume = v
+      rt.audio.muted = v === 0
+      persist(rt)
+      syncUI(rt)
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'player:scrub-seek',
+    (e) => {
+      const pct = (e as CustomEvent<{ pct?: number }>).detail?.pct
+      if (typeof pct !== 'number') {
+        return
+      }
+      const seekFill = document.getElementById('player-seek-fill')
+      const curEl = document.getElementById('player-cur')
+      rt.seeking = true
+      if (seekFill) {
+        seekFill.style.width = `${pct * 100}%`
+      }
+      if (curEl && Number.isFinite(rt.audio.duration)) {
+        curEl.textContent = fmtSec(pct * rt.audio.duration)
+      }
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'player:commit-seek',
+    (e) => {
+      const pct = (e as CustomEvent<{ pct?: number }>).detail?.pct
+      if (
+        typeof pct === 'number' &&
+        Number.isFinite(rt.audio.duration)
+      ) {
+        rt.audio.currentTime = pct * rt.audio.duration
+      }
+      rt.seeking = false
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'player:preview-seek',
+    (e) => {
+      const detail = (
+        e as CustomEvent<{
+          clientX?: number
+          left?: number
+          top?: number
+          width?: number
+        }>
+      ).detail
+      const seekTip = document.getElementById('player-seek-tip')
+      if (
+        !detail ||
+        typeof detail.clientX !== 'number' ||
+        typeof detail.left !== 'number' ||
+        typeof detail.top !== 'number' ||
+        typeof detail.width !== 'number' ||
+        detail.width <= 0 ||
+        !seekTip ||
+        !Number.isFinite(rt.audio.duration) ||
+        rt.audio.duration <= 0
+      ) {
+        return
+      }
+      const pct = Math.max(
+        0,
+        Math.min(1, (detail.clientX - detail.left) / detail.width)
+      )
+      seekTip.hidden = false
+      seekTip.style.left = `${detail.left + pct * detail.width}px`
+      seekTip.style.top = `${detail.top - 6}px`
+      seekTip.textContent = fmtSec(pct * rt.audio.duration)
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'player:pick-track',
+    (e) => {
+      const idx = (e as CustomEvent<{ idx?: number }>).detail?.idx
+      if (typeof idx === 'number' && Number.isFinite(idx)) {
+        loadTrack(rt, idx, true)
+        closePopover()
+      }
+    },
+    { signal }
+  )
 
   window.addEventListener(
     'resize',
@@ -569,9 +630,11 @@ if (!rt.globalBound) {
         positionPopover()
       }
     },
-    { passive: true }
+    { passive: true, signal }
   )
-}
 
-renderTrackList(rt)
-syncUI(rt)
+  renderTrackList(rt)
+  syncUI(rt)
+
+  return () => controller.abort()
+}

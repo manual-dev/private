@@ -63,6 +63,7 @@ export function EventsView() {
         class={css.root}
         id='events-root'
         data-init={serializeInitialData()}
+        onload={browser.setupEvents}
       >
         <Window
           sidebar={

@@ -37,6 +37,7 @@ export function BlogView() {
         id='blog'
         data-view='index'
         data-init={serializeInitialData()}
+        onload={browser.setupBlog}
       >
         <Window
           header={<Topbar savedCount={savedPosts.length} />}

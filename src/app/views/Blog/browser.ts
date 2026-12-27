@@ -62,9 +62,7 @@ interface BlogRuntime {
   signal: AbortSignal
 }
 
-let activeController: AbortController | null = null
-let activeRt: BlogRuntime | null = null
-let navBound = false
+type BlogRoot = HTMLElement & { __blogRt?: BlogRuntime }
 
 function esc(value: string): string {
   return value
@@ -1010,8 +1008,12 @@ function updateActiveHeading(rt: BlogRuntime): void {
   }
 }
 
-function getBlogRt(): BlogRuntime | null {
-  return activeRt
+function getBlogRt(el?: EventTarget | null): BlogRuntime | null {
+  const fromTarget =
+    el instanceof Element ? el.closest<BlogRoot>('#blog') : null
+  const root =
+    fromTarget ?? (document.getElementById('blog') as BlogRoot | null)
+  return root?.__blogRt ?? null
 }
 
 export function selectPost(ev: Event): void {
@@ -1463,27 +1465,15 @@ function bindGlobalSideEffects(rt: BlogRuntime): void {
   )
 }
 
-function mountBlog(): void {
-  const root = document.getElementById('blog')
-
-  if (!root) {
-    activeController?.abort()
-    activeController = null
-    activeRt = null
-
-    return
-  }
-
+export function setupBlog(event: Event): (() => void) | void {
+  const root = event.target as BlogRoot
   const payload = loadPayload(root)
 
   if (!payload) {
     return
   }
 
-  activeController?.abort()
   const controller = new AbortController()
-  activeController = controller
-
   const state = loadState(payload.posts)
   const initialSlug = new URLSearchParams(location.search).get('post')
   const matchedPost = initialSlug
@@ -1514,30 +1504,23 @@ function mountBlog(): void {
     signal: controller.signal
   }
 
-  activeRt = rt
-
-  controller.signal.addEventListener('abort', () => {
-    if (rt.toastTimer !== null) {
-      window.clearTimeout(rt.toastTimer)
-    }
-
-    if (rt.scrollRaf !== null) {
-      window.cancelAnimationFrame(rt.scrollRaf)
-    }
-  })
+  root.__blogRt = rt
 
   syncView(rt)
   bindGlobalSideEffects(rt)
-}
 
-mountBlog()
-
-if (!navBound) {
-  navBound = true
-  // WHY: Re-mount when navigating between SPA views inside the Bun framework shell.
-  const nav = (window as unknown as { navigation?: EventTarget })
-    .navigation
-  nav?.addEventListener('navigatesuccess', () => {
-    if (document.getElementById('blog')) mountBlog()
-  })
+  return () => {
+    controller.abort()
+    if (rt.toastTimer !== null) {
+      window.clearTimeout(rt.toastTimer)
+      rt.toastTimer = null
+    }
+    if (rt.scrollRaf !== null) {
+      window.cancelAnimationFrame(rt.scrollRaf)
+      rt.scrollRaf = null
+    }
+    if (root.__blogRt === rt) {
+      delete root.__blogRt
+    }
+  }
 }

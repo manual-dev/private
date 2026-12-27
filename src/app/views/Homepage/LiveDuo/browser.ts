@@ -1,8 +1,14 @@
 const RSVP_KEY = 'tempo_home_rsvp_v1'
 
-let rsvped = false
+function readRsvp(): boolean {
+  try {
+    return localStorage.getItem(RSVP_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
 
-function syncRsvp(): void {
+function syncRsvp(rsvped: boolean): void {
   const rsvpBtn = document.getElementById('home-rsvp-btn')
 
   if (!rsvpBtn) {
@@ -14,13 +20,13 @@ function syncRsvp(): void {
 }
 
 export function toggleRsvp(): void {
-  rsvped = !rsvped
+  const rsvped = !readRsvp()
 
   try {
     localStorage.setItem(RSVP_KEY, String(rsvped))
   } catch {}
 
-  syncRsvp()
+  syncRsvp(rsvped)
   document.dispatchEvent(
     new CustomEvent('shell:toast', {
       detail: {
@@ -47,8 +53,6 @@ export function playTrack(event: Event): void {
   )
 }
 
-try {
-  rsvped = localStorage.getItem(RSVP_KEY) === 'true'
-} catch {}
-
-syncRsvp()
+export function setupLiveDuo(_event: Event): void {
+  syncRsvp(readRsvp())
+}

@@ -42,6 +42,7 @@ export function Rail({
         id='rail'
         data-active-app={resolvedActive}
         aria-label='Applications'
+        onload={browser.setupRail}
       >
         <a
           href='/'

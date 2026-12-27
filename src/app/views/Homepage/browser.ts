@@ -3,8 +3,10 @@ import * as pulseCss from './Pulse/style.css'
 
 const SAVED_KEY = 'tempo_home_saved_v1'
 
-let activeFilter = 'all'
-let savedIds = new Set<string>(['p-news-1', 'p-blog-1'])
+interface HomepageRuntime {
+  activeFilter: string
+  savedIds: Set<string>
+}
 
 function loadArray(key: string, fallback: string[]): Set<string> {
   try {
@@ -71,7 +73,7 @@ function updateGreeting(): void {
   }
 }
 
-function applyFilters(): void {
+function applyFilters(rt: HomepageRuntime): void {
   const pulseList = document.getElementById('home-pulse-list')
 
   if (!pulseList) {
@@ -90,7 +92,8 @@ function applyFilters(): void {
     `.${pulseCss.pulseRow}`
   )) {
     const groupOk =
-      activeFilter === 'all' || row.dataset.pulseGroup === activeFilter
+      rt.activeFilter === 'all' ||
+      row.dataset.pulseGroup === rt.activeFilter
     const textOk = !q || (row.textContent || '').toLowerCase().includes(q)
     const show = groupOk && textOk
 
@@ -110,7 +113,7 @@ function applyFilters(): void {
   }
 }
 
-function syncSavedUI(): void {
+function syncSavedUI(rt: HomepageRuntime): void {
   const pulseList = document.getElementById('home-pulse-list')
 
   if (!pulseList) {
@@ -125,12 +128,12 @@ function syncSavedUI(): void {
   )) {
     btn.setAttribute(
       'aria-pressed',
-      String(savedIds.has(btn.dataset.homeSave || ''))
+      String(rt.savedIds.has(btn.dataset.homeSave || ''))
     )
   }
 
   if (savedBadge) {
-    savedBadge.textContent = String(savedIds.size)
+    savedBadge.textContent = String(rt.savedIds.size)
   }
 
   if (!savedList) {
@@ -140,7 +143,7 @@ function syncSavedUI(): void {
   savedList.innerHTML = ''
   const rows = [
     ...pulseList.querySelectorAll<HTMLElement>(`.${pulseCss.pulseRow}`)
-  ].filter((r) => savedIds.has(r.dataset.pulseId || ''))
+  ].filter((r) => rt.savedIds.has(r.dataset.pulseId || ''))
 
   if (!rows.length) {
     const empty = document.createElement('p')
@@ -183,10 +186,10 @@ function syncSavedUI(): void {
   }
 }
 
-function removeSavedId(id: string): void {
-  savedIds.delete(id)
-  saveArray(SAVED_KEY, savedIds)
-  syncSavedUI()
+function removeSavedId(rt: HomepageRuntime, id: string): void {
+  rt.savedIds.delete(id)
+  saveArray(SAVED_KEY, rt.savedIds)
+  syncSavedUI(rt)
   document.dispatchEvent(
     new CustomEvent('shell:toast', {
       detail: { message: 'Removed bookmark' }
@@ -194,18 +197,18 @@ function removeSavedId(id: string): void {
   )
 }
 
-function toggleSavedId(id: string): void {
+function toggleSavedId(rt: HomepageRuntime, id: string): void {
   let added = false
 
-  if (savedIds.has(id)) {
-    savedIds.delete(id)
+  if (rt.savedIds.has(id)) {
+    rt.savedIds.delete(id)
   } else {
-    savedIds.add(id)
+    rt.savedIds.add(id)
     added = true
   }
 
-  saveArray(SAVED_KEY, savedIds)
-  syncSavedUI()
+  saveArray(SAVED_KEY, rt.savedIds)
+  syncSavedUI(rt)
   document.dispatchEvent(
     new CustomEvent('shell:toast', {
       detail: {
@@ -223,14 +226,14 @@ function hideMemberPop(): void {
   }
 }
 
-function setActiveFilter(filter: string): void {
-  activeFilter = filter
-  applyFilters()
+function setActiveFilter(rt: HomepageRuntime, filter: string): void {
+  rt.activeFilter = filter
+  applyFilters(rt)
   requestAnimationFrame(moveGlider)
 }
 
 export function filterFeed(): void {
-  applyFilters()
+  document.dispatchEvent(new CustomEvent('homepage:filter'))
 }
 
 export async function handleMemberCard(event: Event): Promise<void> {
@@ -255,49 +258,97 @@ export async function handleMemberCard(event: Event): Promise<void> {
   )
 }
 
-savedIds = loadArray(SAVED_KEY, ['p-news-1', 'p-blog-1'])
-
-document.addEventListener('homepage:set-filter', (e) => {
-  const filter = (e as CustomEvent<{ filter?: string }>).detail?.filter
-  if (filter) {
-    setActiveFilter(filter)
+export function setupHomepage(_event: Event): () => void {
+  const controller = new AbortController()
+  const { signal } = controller
+  const rt: HomepageRuntime = {
+    activeFilter: 'all',
+    savedIds: loadArray(SAVED_KEY, ['p-news-1', 'p-blog-1'])
   }
-})
 
-document.addEventListener('homepage:remove-saved', (e) => {
-  const id = (e as CustomEvent<{ id?: string }>).detail?.id
-  if (id) {
-    removeSavedId(id)
+  let rafOuter = 0
+  let rafInner = 0
+
+  document.addEventListener(
+    'homepage:filter',
+    () => applyFilters(rt),
+    { signal }
+  )
+
+  document.addEventListener(
+    'homepage:set-filter',
+    (e) => {
+      const filter = (e as CustomEvent<{ filter?: string }>).detail
+        ?.filter
+      if (filter) {
+        setActiveFilter(rt, filter)
+      }
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'homepage:remove-saved',
+    (e) => {
+      const id = (e as CustomEvent<{ id?: string }>).detail?.id
+      if (id) {
+        removeSavedId(rt, id)
+      }
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'homepage:toggle-saved',
+    (e) => {
+      const id = (e as CustomEvent<{ id?: string }>).detail?.id
+      if (id) {
+        toggleSavedId(rt, id)
+      }
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'click',
+    (e) => {
+      const memberPop = document.getElementById('home-member-pop')
+
+      if (
+        memberPop &&
+        !memberPop.hidden &&
+        !memberPop.contains(e.target as Node)
+      ) {
+        hideMemberPop()
+      }
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape') {
+        hideMemberPop()
+      }
+    },
+    { signal }
+  )
+
+  window.addEventListener('resize', moveGlider, {
+    passive: true,
+    signal
+  })
+
+  updateGreeting()
+  syncSavedUI(rt)
+  rafOuter = requestAnimationFrame(() => {
+    rafInner = requestAnimationFrame(moveGlider)
+  })
+
+  return () => {
+    controller.abort()
+    cancelAnimationFrame(rafOuter)
+    cancelAnimationFrame(rafInner)
   }
-})
-
-document.addEventListener('homepage:toggle-saved', (e) => {
-  const id = (e as CustomEvent<{ id?: string }>).detail?.id
-  if (id) {
-    toggleSavedId(id)
-  }
-})
-
-document.addEventListener('click', (e) => {
-  const memberPop = document.getElementById('home-member-pop')
-
-  if (
-    memberPop &&
-    !memberPop.hidden &&
-    !memberPop.contains(e.target as Node)
-  ) {
-    hideMemberPop()
-  }
-})
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    hideMemberPop()
-  }
-})
-
-window.addEventListener('resize', moveGlider, { passive: true })
-
-updateGreeting()
-syncSavedUI()
-requestAnimationFrame(() => requestAnimationFrame(moveGlider))
+}

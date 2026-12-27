@@ -223,9 +223,12 @@ const ESC_LT_RE = /</g
 const ESC_GT_RE = />/g
 const ESC_QUOT_RE = /"/g
 
-let chatActiveController: AbortController | null = null
-let activeChat: { root: HTMLElement; els: ChatElements; state: ChatState } | null = null
-let chatNavBound = false
+type ChatRuntime = { root: HTMLElement; els: ChatElements; state: ChatState }
+type ChatRoot = HTMLElement & { __chatRt?: ChatRuntime }
+
+function getChatRt(): ChatRuntime | null {
+  return (document.getElementById('chat') as ChatRoot | null)?.__chatRt ?? null
+}
 
 function chEscape(val: string): string {
   return String(val)
@@ -992,7 +995,7 @@ function chSwitchConversation(els: ChatElements, state: ChatState, convId: strin
 }
 
 export function handleClick(ev: Event): void {
-  const rt = activeChat
+  const rt = getChatRt()
   if (!rt) return
   const { root, els, state } = rt
   const target = ev.target as HTMLElement | null
@@ -1387,7 +1390,7 @@ export function handleClick(ev: Event): void {
 }
 
 export function handleInput(ev: Event): void {
-  const rt = activeChat
+  const rt = getChatRt()
   if (!rt) return
   const { els, state } = rt
   const target = ev.target as HTMLElement | null
@@ -1406,7 +1409,7 @@ export function handleInput(ev: Event): void {
 }
 
 export function handleChange(ev: Event): void {
-  const rt = activeChat
+  const rt = getChatRt()
   if (!rt) return
   const { els, state } = rt
   if (ev.target === els.myPresenceSelect) {
@@ -1418,7 +1421,7 @@ export function handleChange(ev: Event): void {
 }
 
 export function handleKeydown(ev: Event): void {
-  const rt = activeChat
+  const rt = getChatRt()
   if (!rt) return
   const { els, state } = rt
   const keyEv = ev as KeyboardEvent
@@ -1458,7 +1461,7 @@ export function handleKeydown(ev: Event): void {
 }
 
 export function handleSubmit(ev: Event): void {
-  const rt = activeChat
+  const rt = getChatRt()
   if (!rt) return
   const { els, state } = rt
   const target = ev.target as HTMLElement | null
@@ -1557,13 +1560,8 @@ function bindChatGlobalEvents(els: ChatElements, signal: AbortSignal): void {
   )
 }
 
-function mountChat(): void {
-  const root = document.getElementById('chat')
-  if (!root) return
-  if (chatActiveController) {
-    chatActiveController.abort()
-    chatActiveController = null
-  }
+export function setupChat(event: Event): (() => void) | void {
+  const root = event.target as ChatRoot
   const payload = chGetPayload(root)
   if (!payload) return
 
@@ -1597,25 +1595,17 @@ function mountChat(): void {
   }
 
   const controller = new AbortController()
-  chatActiveController = controller
   const els = chQueryEls(root)
-  activeChat = { root, els, state }
-  controller.signal.addEventListener('abort', () => {
-    if (state.huddleTimerId !== null) window.clearInterval(state.huddleTimerId)
-    if (state.toastTimerId !== null) window.clearTimeout(state.toastTimerId)
-    if (activeChat?.root === root) activeChat = null
-  })
+  const rt: ChatRuntime = { root, els, state }
+  root.__chatRt = rt
 
   chRenderAll(els, state)
   bindChatGlobalEvents(els, controller.signal)
-}
 
-mountChat()
-
-if (!chatNavBound) {
-  chatNavBound = true
-  const navWin = window as NavWindow
-  navWin.navigation?.addEventListener('navigatesuccess', () => {
-    window.setTimeout(mountChat, 0)
-  })
+  return () => {
+    controller.abort()
+    if (state.huddleTimerId !== null) window.clearInterval(state.huddleTimerId)
+    if (state.toastTimerId !== null) window.clearTimeout(state.toastTimerId)
+    if (root.__chatRt === rt) delete root.__chatRt
+  }
 }

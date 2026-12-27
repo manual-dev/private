@@ -3,8 +3,6 @@ import * as css from './style.css'
 
 const DONE_KEY = 'tempo_home_done_v1'
 
-let doneIds = new Set<string>()
-
 function loadArray(key: string, fallback: string[]): Set<string> {
   try {
     const raw = JSON.parse(localStorage.getItem(key) || 'null')
@@ -23,7 +21,7 @@ function saveArray(key: string, set: Set<string>): void {
   } catch {}
 }
 
-function syncCatchupUI(): void {
+function syncCatchupUI(doneIds: Set<string>): void {
   const catchupBadge = document.getElementById('home-catchup-badge')
   const catchupEmpty = document.getElementById('home-catchup-empty')
   let remaining = 0
@@ -76,6 +74,7 @@ export function selectAsideTab(event: Event): void {
 }
 
 export function clearCatchup(): void {
+  const doneIds = loadArray(DONE_KEY, [])
   for (const el of document.querySelectorAll<HTMLElement>(
     `.${css.catchupItem}`
   )) {
@@ -85,7 +84,7 @@ export function clearCatchup(): void {
   }
 
   saveArray(DONE_KEY, doneIds)
-  syncCatchupUI()
+  syncCatchupUI(doneIds)
   document.dispatchEvent(
     new CustomEvent('shell:toast', {
       detail: { message: 'All caught up' }
@@ -101,9 +100,10 @@ export function markCatchupDone(event: Event): void {
     return
   }
 
+  const doneIds = loadArray(DONE_KEY, [])
   doneIds.add(id)
   saveArray(DONE_KEY, doneIds)
-  syncCatchupUI()
+  syncCatchupUI(doneIds)
   document.dispatchEvent(
     new CustomEvent('shell:toast', {
       detail: { message: 'Marked done' }
@@ -197,5 +197,6 @@ export function openMemberCard(event: Event): void {
   } catch {}
 }
 
-doneIds = loadArray(DONE_KEY, [])
-syncCatchupUI()
+export function setupAside(_event: Event): void {
+  syncCatchupUI(loadArray(DONE_KEY, []))
+}

@@ -1479,10 +1479,13 @@ interface EventsRuntime {
   state: EventsState
 }
 
-let activeEvents: EventsRuntime | null = null
+type EventsRoot = HTMLElement & { __eventsRt?: EventsRuntime }
 
 function getEvents(): EventsRuntime | null {
-  return activeEvents
+  return (
+    (document.getElementById('events-root') as EventsRoot | null)
+      ?.__eventsRt ?? null
+  )
 }
 
 function closeMemberPop(root: HTMLElement): void {
@@ -1929,12 +1932,8 @@ export function handleClick(ev: Event): void {
   }
 }
 
-function initEventsView(): (() => void) | undefined {
-  const root = document.getElementById('events-root')
-  if (!root || root.dataset.mounted === 'true') {
-    return undefined
-  }
-  root.dataset.mounted = 'true'
+export function setupEvents(event: Event): (() => void) | undefined {
+  const root = event.target as EventsRoot
 
   const rawInit = root.dataset.init
   if (!rawInit) {
@@ -2012,7 +2011,8 @@ function initEventsView(): (() => void) | undefined {
     countdownTimer: null
   }
 
-  activeEvents = { root, payload, state }
+  const rt: EventsRuntime = { root, payload, state }
+  root.__eventsRt = rt
 
   const ac = new AbortController()
   const { signal } = ac
@@ -2645,44 +2645,8 @@ function initEventsView(): (() => void) | undefined {
     if (state.toastTimer) {
       clearTimeout(state.toastTimer)
     }
-    if (activeEvents?.root === root) {
-      activeEvents = null
+    if (root.__eventsRt === rt) {
+      delete root.__eventsRt
     }
-    delete root.dataset.mounted
   }
 }
-
-let cleanup: (() => void) | undefined
-let mountedRoot: HTMLElement | null = null
-
-function mount(): void {
-  const nextRoot = document.getElementById('events-root')
-  if (!nextRoot) {
-    cleanup?.()
-    cleanup = undefined
-    mountedRoot = null
-    return
-  }
-  if (
-    nextRoot === mountedRoot &&
-    nextRoot.dataset.mounted === 'true'
-  ) {
-    return
-  }
-  cleanup?.()
-  mountedRoot = nextRoot
-  cleanup = initEventsView()
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', mount, { once: true })
-} else {
-  mount()
-}
-
-if ('navigation' in window) {
-  ;(
-    window as unknown as { navigation: EventTarget }
-  ).navigation.addEventListener('navigatesuccess', () => mount())
-}
-window.addEventListener('popstate', () => mount())

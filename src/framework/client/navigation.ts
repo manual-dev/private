@@ -145,7 +145,23 @@ function replaceAdoptedSheets(nextSheets: CSSStyleSheet[]): void {
   activeSheets = nextSheets
 }
 
-async function morphDocument({ response, signal, preservePosition }) {
+export interface MorphLifecycle {
+  onMount?: (node: Node) => void
+  onUnmount?: (node: Node) => void
+  onAttributeChange?: (element: Element, name: string) => void
+}
+
+async function morphDocument({
+  response,
+  signal,
+  preservePosition,
+  lifecycle
+}: {
+  response: Response
+  signal: AbortSignal
+  preservePosition: boolean
+  lifecycle?: MorphLifecycle
+}) {
   signal.throwIfAborted()
 
   const [html, nextSheets] = await Promise.all([
@@ -182,7 +198,10 @@ async function morphDocument({ response, signal, preservePosition }) {
   patchDocument(document, next, {
     getKey: (node) =>
       node instanceof Element ? node.id || undefined : undefined,
-    preserveFormState: preservePosition
+    preserveFormState: preservePosition,
+    onMount: lifecycle?.onMount,
+    onUnmount: lifecycle?.onUnmount,
+    onAttributeChange: lifecycle?.onAttributeChange
   })
 
   if (previousSheets.length > 0 || nextSheets.length > 0) {
@@ -215,7 +234,8 @@ export async function visit(
   event,
   url,
   preservePosition,
-  background
+  background,
+  lifecycle?: MorphLifecycle
 ) {
   try {
     const response = await fetch(url, {
@@ -232,7 +252,8 @@ export async function visit(
     await morphDocument({
       response,
       signal: event.signal,
-      preservePosition
+      preservePosition,
+      lifecycle
     })
   } catch (error) {
     if (background || event.signal.aborted) {
@@ -247,7 +268,8 @@ let activeFormSubmit: AbortController | undefined
 
 export async function submitForm(
   url: URL,
-  formData: FormData
+  formData: FormData,
+  lifecycle?: MorphLifecycle
 ): Promise<void> {
   activeFormSubmit?.abort()
 
@@ -269,7 +291,8 @@ export async function submitForm(
       await morphDocument({
         response,
         signal: controller.signal,
-        preservePosition: true
+        preservePosition: true,
+        lifecycle
       })
     }
   } catch (error) {

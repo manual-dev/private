@@ -6,6 +6,7 @@ import {
   readThemePreferences,
   themeStylesheetHref
 } from '../ThemePicker/themes.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export interface ShellProps {
@@ -44,6 +45,7 @@ export function Shell({
       data-glow={glowEnabled ? 'true' : 'false'}
       data-has-rail={hasRail ? 'true' : 'false'}
       data-has-dock={hasDock ? 'true' : 'false'}
+      onload={browser.setupShell}
     >
       <Head>
         <link

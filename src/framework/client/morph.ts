@@ -3,6 +3,9 @@ export interface MorphOptions {
   skipAdd?: (node: Node) => boolean
   skipUpdate?: (current: Node, next: Node) => boolean
   preserveFormState?: boolean
+  onMount?: (node: Node) => void
+  onUnmount?: (node: Node) => void
+  onAttributeChange?: (element: Element, name: string) => void
 }
 
 type KeyFn = (node: Node) => string | undefined
@@ -74,7 +77,8 @@ function isDirtyControl(
 function syncAttributes(
   from: Element,
   to: Element,
-  preserveOpen = false
+  preserveOpen = false,
+  onAttributeChange?: (element: Element, name: string) => void
 ): void {
   for (const attr of to.attributes) {
     if (preserveOpen && attr.name === 'open') {
@@ -91,9 +95,11 @@ function syncAttributes(
           attr.prefix === 'xmlns' ? attr.name : attr.localName,
           attr.value
         )
+        onAttributeChange?.(from, attr.name)
       }
     } else if (from.getAttribute(attr.name) !== attr.value) {
       from.setAttribute(attr.name, attr.value)
+      onAttributeChange?.(from, attr.name)
     }
   }
 
@@ -107,9 +113,11 @@ function syncAttributes(
     if (attr.namespaceURI) {
       if (!to.hasAttributeNS(attr.namespaceURI, attr.localName)) {
         from.removeAttributeNS(attr.namespaceURI, attr.localName)
+        onAttributeChange?.(from, attr.name)
       }
     } else if (!to.hasAttribute(attr.name)) {
       from.removeAttribute(attr.name)
+      onAttributeChange?.(from, attr.name)
     }
   }
 }
@@ -249,7 +257,7 @@ function morphNode(
   const dirty = isDirtyControl(from, preserve)
   const preserveOpen = preserve && from.localName === 'details'
 
-  syncAttributes(from, to, preserveOpen)
+  syncAttributes(from, to, preserveOpen, options.onAttributeChange)
 
   if (dirty) {
     // WHY: Keep focused or edited form controls intact during background refreshes.
@@ -336,10 +344,13 @@ export function morphChildren(
     if (current && getKey?.(current) === undefined) {
       const afterCurrent = current.nextSibling
 
+      options.onUnmount?.(current)
       from.replaceChild(next, current)
+      options.onMount?.(next)
       current = afterCurrent
     } else {
       from.insertBefore(next, current)
+      options.onMount?.(next)
     }
 
     next = afterNext
@@ -349,6 +360,7 @@ export function morphChildren(
     const afterCurrent = current.nextSibling
 
     if (!isIgnoredNode(current)) {
+      options.onUnmount?.(current)
       current.remove()
     }
 
@@ -473,8 +485,18 @@ export function morphDocument(
   next: Document,
   options: MorphOptions = {}
 ): void {
-  syncAttributes(current.documentElement, next.documentElement)
+  syncAttributes(
+    current.documentElement,
+    next.documentElement,
+    false,
+    options.onAttributeChange
+  )
   syncHead(current.head, next.head)
-  syncAttributes(current.body, next.body)
+  syncAttributes(
+    current.body,
+    next.body,
+    false,
+    options.onAttributeChange
+  )
   morphChildren(current.body, next.body, options)
 }

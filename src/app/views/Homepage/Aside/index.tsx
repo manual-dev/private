@@ -38,7 +38,7 @@ export function AsideTabs() {
 
 export function Aside() {
   return (
-    <div class={css.asideBody}>
+    <div class={css.asideBody} onload={asideBrowser.setupAside}>
       <div class={css.haPanel} id='ha-panel-catchup'>
         <div class={css.haRowHead}>
           <span class={css.label}>Private to you</span>

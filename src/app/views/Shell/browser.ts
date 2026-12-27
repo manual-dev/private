@@ -20,8 +20,6 @@ export const SHELL_THEMES: ShellThemeMeta[] = [
   { id: 'lilac', mode: 'light', bg: '#e7e4f1' }
 ]
 
-let toastTimer = 0
-
 export function applyShellTheme(presetId: string): ShellThemeMeta {
   const meta =
     SHELL_THEMES.find((t) => t.id === presetId) || SHELL_THEMES[0]
@@ -57,16 +55,20 @@ export function showShellToast(
   if (!el || !message) return
   el.textContent = message
   el.dataset.open = 'true'
-  window.clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => {
+  const prev = Number(el.dataset.toastTimer || 0)
+  if (prev) window.clearTimeout(prev)
+  const id = window.setTimeout(() => {
     delete el.dataset.open
+    delete el.dataset.toastTimer
   }, durationMs)
+  el.dataset.toastTimer = String(id)
 }
 
-export function initShell(): void {
-  const shell = document.getElementById('shell')
-  if (!shell || shell.dataset.shellWired === 'true') return
-  shell.dataset.shellWired = 'true'
+export function setupShell(event: Event): () => void {
+  const shell = event.target as HTMLElement
+  const controller = new AbortController()
+  const { signal } = controller
+  let toastTimer = 0
 
   try {
     const savedPreset = localStorage.getItem(PRESET_KEY)
@@ -75,28 +77,52 @@ export function initShell(): void {
     if (savedGlow !== null) applyShellGlow(savedGlow === 'true')
   } catch {}
 
-  document.addEventListener('shell:set-theme', (e) => {
-    const detail = (e as CustomEvent<{ preset?: string }>).detail
-    if (detail?.preset) applyShellTheme(detail.preset)
-  })
+  document.addEventListener(
+    'shell:set-theme',
+    (e) => {
+      const detail = (e as CustomEvent<{ preset?: string }>).detail
+      if (detail?.preset) applyShellTheme(detail.preset)
+    },
+    { signal }
+  )
 
-  document.addEventListener('shell:set-glow', (e) => {
-    const detail = (e as CustomEvent<{ enabled?: boolean }>).detail
-    if (typeof detail?.enabled === 'boolean')
-      applyShellGlow(detail.enabled)
-  })
+  document.addEventListener(
+    'shell:set-glow',
+    (e) => {
+      const detail = (e as CustomEvent<{ enabled?: boolean }>).detail
+      if (typeof detail?.enabled === 'boolean')
+        applyShellGlow(detail.enabled)
+    },
+    { signal }
+  )
 
-  document.addEventListener('shell:toast', (e) => {
-    const detail = (
-      e as CustomEvent<{ message?: string; durationMs?: number }>
-    ).detail
-    if (detail?.message)
-      showShellToast(detail.message, detail.durationMs)
-  })
-}
+  document.addEventListener(
+    'shell:toast',
+    (e) => {
+      const detail = (
+        e as CustomEvent<{ message?: string; durationMs?: number }>
+      ).detail
+      if (!detail?.message) return
+      const el =
+        shell.querySelector<HTMLElement>('#shell-toast') ||
+        document.getElementById('shell-toast')
+      if (!el) return
+      el.textContent = detail.message
+      el.dataset.open = 'true'
+      window.clearTimeout(toastTimer)
+      const prev = Number(el.dataset.toastTimer || 0)
+      if (prev) window.clearTimeout(prev)
+      toastTimer = window.setTimeout(() => {
+        delete el.dataset.open
+        delete el.dataset.toastTimer
+      }, detail.durationMs ?? 1700)
+      el.dataset.toastTimer = String(toastTimer)
+    },
+    { signal }
+  )
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initShell)
-} else {
-  initShell()
+  return () => {
+    controller.abort()
+    window.clearTimeout(toastTimer)
+  }
 }

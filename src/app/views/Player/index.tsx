@@ -19,6 +19,7 @@ export function Player({ showHints = true }: PlayerProps) {
         id='player'
         data-playing='false'
         aria-label='Audio player'
+        onload={browser.setupPlayer}
       >
         <button
           type='button'

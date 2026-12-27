@@ -20,6 +20,7 @@ export function MarketplaceView() {
         class={css.root}
         id='marketplace-root'
         data-init={serializeInitialData()}
+        onload={browser.setupMarketplace}
       >
         <Window
           sidebar={

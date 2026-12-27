@@ -39,6 +39,7 @@ export function WikiView() {
         data-view='home'
         data-reader-font='sans'
         data-init={serializeInitialData()}
+        onload={browser.setupWiki}
       >
         <Window
           sidebar={

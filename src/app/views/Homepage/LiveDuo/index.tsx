@@ -3,7 +3,11 @@ import * as css from './style.css'
 
 export function LiveDuo() {
   return (
-    <section class={css.liveDuo} aria-label='Happening right now'>
+    <section
+      class={css.liveDuo}
+      aria-label='Happening right now'
+      onload={liveDuoBrowser.setupLiveDuo}
+    >
       <article class={css.liveCard}>
         <div class={css.lcMedia}>
           <img

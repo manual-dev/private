@@ -54,6 +54,7 @@ export function ForumView() {
         oninput={browser.handleInput}
         onkeydown={browser.handleKeydown}
         onsubmit={browser.handleSubmit}
+        onload={browser.setupForum}
       >
         <Window
           scroll='none'

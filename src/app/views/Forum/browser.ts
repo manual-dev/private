@@ -240,9 +240,12 @@ interface FrElements {
   palList: HTMLElement | null
 }
 
-let forumActiveController: AbortController | null = null
-let activeForum: { root: HTMLElement; els: FrElements; state: FrState } | null = null
-let forumNavBound = false
+type ForumRuntime = { root: HTMLElement; els: FrElements; state: FrState }
+type ForumRoot = HTMLElement & { __forumRt?: ForumRuntime }
+
+function getForumRt(): ForumRuntime | null {
+  return (document.getElementById('forum') as ForumRoot | null)?.__forumRt ?? null
+}
 
 function frEscape(value: string): string {
   return String(value).replace(
@@ -1920,11 +1923,8 @@ function frHandleRootClick(
   }
 }
 
-export function initForum(): void {
-  const root = document.getElementById('forum')
-  if (!root || root.dataset.wired === 'true') {
-    return
-  }
+export function setupForum(event: Event): (() => void) | void {
+  const root = event.target as ForumRoot
   const payloadEl = root.querySelector<HTMLElement>('#forum-payload')
   if (!payloadEl?.dataset.json) {
     return
@@ -1936,22 +1936,13 @@ export function initForum(): void {
     return
   }
 
-  root.dataset.wired = 'true'
-  if (forumActiveController) {
-    forumActiveController.abort()
-  }
   const controller = new AbortController()
-  forumActiveController = controller
   const { signal } = controller
 
   const els = frGetElements(root)
   const state = frHydrateState(payload)
-  activeForum = { root, els, state }
-  signal.addEventListener('abort', () => {
-    if (activeForum?.root === root) {
-      activeForum = null
-    }
-  })
+  const rt: ForumRuntime = { root, els, state }
+  root.__forumRt = rt
 
   if (els.threadHead && els.threadScroll && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(
@@ -2077,11 +2068,23 @@ export function initForum(): void {
 
   frRenderQueue(els, state)
   frRenderActiveThread(els, state)
-  requestAnimationFrame(() => frMoveTabGlider(els))
+  const gliderRaf = requestAnimationFrame(() => frMoveTabGlider(els))
+
+  return () => {
+    controller.abort()
+    cancelAnimationFrame(gliderRaf)
+    if (state.scrollRaf) {
+      cancelAnimationFrame(state.scrollRaf)
+      state.scrollRaf = 0
+    }
+    if (root.__forumRt === rt) {
+      delete root.__forumRt
+    }
+  }
 }
 
 export function handleClick(event: Event): void {
-  const rt = activeForum
+  const rt = getForumRt()
   if (!rt) {
     return
   }
@@ -2302,7 +2305,7 @@ export function handleClick(event: Event): void {
 }
 
 export function handleInput(event: Event): void {
-  const rt = activeForum
+  const rt = getForumRt()
   if (!rt) {
     return
   }
@@ -2321,7 +2324,7 @@ export function handleInput(event: Event): void {
 }
 
 export function handleKeydown(event: Event): void {
-  const rt = activeForum
+  const rt = getForumRt()
   if (!rt) {
     return
   }
@@ -2409,7 +2412,7 @@ export function handleKeydown(event: Event): void {
 }
 
 export function handleSubmit(event: Event): void {
-  const rt = activeForum
+  const rt = getForumRt()
   if (!rt) {
     return
   }
@@ -2470,7 +2473,7 @@ export function handleSubmit(event: Event): void {
 }
 
 export function syncThreadScroll(): void {
-  const rt = activeForum
+  const rt = getForumRt()
   if (!rt) {
     return
   }
@@ -2482,19 +2485,4 @@ export function syncThreadScroll(): void {
     state.scrollRaf = 0
     frUpdateScrollUI(els, state)
   })
-}
-
-function bootForum(): void {
-  if (!forumNavBound) {
-    forumNavBound = true
-    window.navigation?.addEventListener('navigatesuccess', initForum)
-    window.addEventListener('popstate', initForum)
-  }
-  initForum()
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bootForum)
-} else {
-  bootForum()
 }

@@ -34,6 +34,7 @@ export function Topbar() {
               placeholder={`Search ${THEMES.length} themes…`}
               aria-label='Search themes'
               oninput={browser.filterThemes}
+              onload={browser.setupTopbar}
             />
           </label>
 

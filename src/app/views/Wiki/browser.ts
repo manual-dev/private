@@ -100,9 +100,11 @@ interface WikiRuntime {
   signal: AbortSignal
 }
 
-let activeController: AbortController | null = null
-let activeWiki: WikiRuntime | null = null
-let navBound = false
+type WikiRoot = HTMLElement & { __wikiRt?: WikiRuntime }
+
+function getWikiRt(): WikiRuntime | null {
+  return (document.getElementById('wiki') as WikiRoot | null)?.__wikiRt ?? null
+}
 
 function esc(value: string): string {
   return value
@@ -1459,13 +1461,14 @@ function runPaletteEntry(rt: WikiRuntime, idx: number): void {
 }
 
 export function showHome(): void {
-  if (activeWiki) {
-    openHome(activeWiki)
+  const rt = getWikiRt()
+  if (rt) {
+    openHome(rt)
   }
 }
 
 export function selectPage(ev: Event): void {
-  const rt = activeWiki
+  const rt = getWikiRt()
   const id = (ev.currentTarget as HTMLElement | null)?.dataset.openPage
   if (rt && id) {
     openPage(rt, id, 'read')
@@ -1473,7 +1476,7 @@ export function selectPage(ev: Event): void {
 }
 
 export function selectView(ev: Event): void {
-  const rt = activeWiki
+  const rt = getWikiRt()
   const nextView = (ev.currentTarget as HTMLElement | null)?.dataset
     .setView as WikiViewMode | undefined
   if (!rt || !nextView) {
@@ -1488,7 +1491,7 @@ export function selectView(ev: Event): void {
 }
 
 export function toggleFolder(ev: Event): void {
-  const rt = activeWiki
+  const rt = getWikiRt()
   const folder = (ev.currentTarget as HTMLElement | null)?.dataset
     .toggleFolder
   if (!rt || !folder) {
@@ -1505,7 +1508,7 @@ export function toggleFolder(ev: Event): void {
 }
 
 export function filterByStatus(ev: Event): void {
-  const rt = activeWiki
+  const rt = getWikiRt()
   const status = (ev.currentTarget as HTMLElement | null)?.dataset
     .filterStatus as WikiStatus | undefined
   if (!rt || !status) {
@@ -1516,15 +1519,16 @@ export function filterByStatus(ev: Event): void {
 }
 
 export function clearHomeFilter(): void {
-  if (!activeWiki) {
+  const rt = getWikiRt()
+  if (!rt) {
     return
   }
-  activeWiki.homeStatusFilter = null
-  renderHome(activeWiki)
+  rt.homeStatusFilter = null
+  renderHome(rt)
 }
 
 export function quickVerify(ev: Event): void {
-  const rt = activeWiki
+  const rt = getWikiRt()
   const id = (ev.currentTarget as HTMLElement | null)?.dataset
     .quickVerify
   if (!rt || !id) {
@@ -1541,7 +1545,7 @@ export function quickVerify(ev: Event): void {
 }
 
 export function syncReaderProgress(): void {
-  const rt = activeWiki
+  const rt = getWikiRt()
   if (!rt || rt.scrollRaf !== null) {
     return
   }
@@ -1552,7 +1556,7 @@ export function syncReaderProgress(): void {
 }
 
 export function handleClick(ev: Event): void {
-  const rt = activeWiki
+  const rt = getWikiRt()
   const target = ev.target as Element | null
   if (!rt || !target) return
 
@@ -1667,7 +1671,7 @@ export function handleClick(ev: Event): void {
 }
 
 export function handleChange(ev: Event): void {
-  const rt = activeWiki
+  const rt = getWikiRt()
   const target = ev.target as HTMLInputElement | HTMLSelectElement | null
   if (!rt || !target) return
   if (
@@ -2432,21 +2436,14 @@ function bindGlobalSideEffects(rt: WikiRuntime): void {
   )
 }
 
-function mountWiki(): void {
-  const root = document.getElementById('wiki')
-  if (!root) {
-    return
-  }
-
-  activeController?.abort()
-  const controller = new AbortController()
-  activeController = controller
-
+export function setupWiki(event: Event): (() => void) | void {
+  const root = event.target as WikiRoot
   const payload = loadPayload(root)
   if (!payload) {
     return
   }
 
+  const controller = new AbortController()
   const state = loadState(payload.pages)
   const params = new URLSearchParams(window.location.search)
   const pageParam = params.get('page')
@@ -2500,38 +2497,35 @@ function mountWiki(): void {
     signal: controller.signal
   }
 
-  activeWiki = rt
-
-  controller.signal.addEventListener('abort', () => {
-    if (rt.toastTimer !== null) {
-      window.clearTimeout(rt.toastTimer)
-    }
-    if (rt.autosaveTimer !== null) {
-      window.clearTimeout(rt.autosaveTimer)
-    }
-    if (rt.confirmDeleteTimer !== null) {
-      window.clearTimeout(rt.confirmDeleteTimer)
-    }
-    if (rt.confirmResetTimer !== null) {
-      window.clearTimeout(rt.confirmResetTimer)
-    }
-    if (rt.scrollRaf !== null) {
-      window.cancelAnimationFrame(rt.scrollRaf)
-    }
-  })
+  root.__wikiRt = rt
 
   syncView(rt, true)
   bindGlobalSideEffects(rt)
-}
 
-mountWiki()
-
-if (!navBound) {
-  navBound = true
-  // WHY: Re-mount when navigating between SPA views inside the Bun framework shell.
-  const nav = (window as unknown as { navigation?: EventTarget })
-    .navigation
-  nav?.addEventListener('navigatesuccess', () => {
-    if (document.getElementById('wiki')) mountWiki()
-  })
+  return () => {
+    controller.abort()
+    if (rt.toastTimer !== null) {
+      window.clearTimeout(rt.toastTimer)
+      rt.toastTimer = null
+    }
+    if (rt.autosaveTimer !== null) {
+      window.clearTimeout(rt.autosaveTimer)
+      rt.autosaveTimer = null
+    }
+    if (rt.confirmDeleteTimer !== null) {
+      window.clearTimeout(rt.confirmDeleteTimer)
+      rt.confirmDeleteTimer = null
+    }
+    if (rt.confirmResetTimer !== null) {
+      window.clearTimeout(rt.confirmResetTimer)
+      rt.confirmResetTimer = null
+    }
+    if (rt.scrollRaf !== null) {
+      window.cancelAnimationFrame(rt.scrollRaf)
+      rt.scrollRaf = null
+    }
+    if (root.__wikiRt === rt) {
+      delete root.__wikiRt
+    }
+  }
 }
