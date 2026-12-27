@@ -1,4 +1,9 @@
 import { WindowContext } from '../../Window/index.tsx'
+import {
+  buildForumHref,
+  forumThreadHref,
+  type ForumQueryState
+} from '../query.ts'
 import * as css from './style.css'
 import type {
   ForumMember,
@@ -11,13 +16,15 @@ export function ContextPane({
   threads,
   participants,
   totalReplies,
-  solution
+  solution,
+  query
 }: {
   thread: ForumThread
   threads: ForumThread[]
   participants: { member: ForumMember; count: number }[]
   totalReplies: number
   solution?: ForumReply
+  query: ForumQueryState
 }) {
   return (
     <WindowContext
@@ -121,14 +128,14 @@ export function ContextPane({
               }
 
               return (
-                <button
-                  type='button'
+                <a
+                  href={forumThreadHref(target.id, query)}
                   class={css.relatedRow}
                   data-open-thread={target.id}
                 >
                   <span class={css.relNum}>{target.num}</span>
                   <span class={css.relTitle}>{target.title}</span>
-                </button>
+                </a>
               )
             })}
           </div>
@@ -143,13 +150,15 @@ export function ContextPane({
             id='fr-ctx-tags'
           >
             {thread.tags.map((tag) => (
-              <button
-                type='button'
+              <a
+                href={buildForumHref(query, {
+                  tag: query.tag === tag ? '' : tag
+                })}
                 class={css.tagChip}
                 data-filter-tag={tag}
               >
                 #{tag}
-              </button>
+              </a>
             ))}
           </div>
         </section>

@@ -27,6 +27,7 @@
   font-weight: 600;
   color: var(--accent);
   white-space: nowrap;
+  text-decoration: none;
 
   &:hover {
     text-decoration: underline;
@@ -63,6 +64,7 @@
 .healthBtn {
   font-size: 12.5px;
   color: var(--ink-2);
+  text-decoration: none;
 
   &:hover {
     text-decoration: underline;
@@ -128,6 +130,7 @@
   font-size: 13.5px;
   font-weight: 600;
   color: var(--ink);
+  text-decoration: none;
 
   &:hover {
     color: var(--accent);
@@ -157,6 +160,8 @@
 
 .pinCard {
   text-align: left;
+  text-decoration: none;
+  color: inherit;
   padding: 16px;
   border-radius: var(--r-ctrl);
   border: 1px solid var(--line-hair);
@@ -241,6 +246,7 @@
   font-size: 13px;
   color: var(--ink);
   text-align: left;
+  text-decoration: none;
 
   &:hover {
     background: var(--row-tint);

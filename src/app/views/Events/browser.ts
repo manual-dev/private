@@ -190,23 +190,32 @@ function downloadText(
 
 function syncUrl(state: EventsState): void {
   try {
-    const url = new URL(location.href)
-    url.searchParams.set('view', state.view)
-    if (state.activeEventId) {
-      url.searchParams.set('event', state.activeEventId)
-    } else {
-      url.searchParams.delete('event')
+    const base =
+      state.view === 'month'
+        ? '/events/month'
+        : state.view === 'week'
+          ? '/events/week'
+          : state.view === 'map'
+            ? '/events/map'
+            : '/events'
+    const url = new URL(base, location.origin)
+    if (state.format !== 'all') {
+      url.searchParams.set('format', state.format)
     }
     if (state.city !== 'all') {
       url.searchParams.set('city', state.city)
-    } else {
-      url.searchParams.delete('city')
     }
-    if (url.search !== location.search) {
+    if (state.topic !== 'all') {
+      url.searchParams.set('topic', state.topic)
+    }
+    if (state.savedOnly) {
+      url.searchParams.set('saved', '1')
+    }
+    if (url.toString() !== location.href) {
       history.replaceState(null, '', url.toString())
     }
   } catch {
-    // ignore in restricted contexts
+    // WHY: History API may be restricted in sandboxed iframes.
   }
 }
 
@@ -471,7 +480,7 @@ function renderAgenda(root: HTMLElement, state: EventsState): void {
           ${ic(fGoing ? 'check' : fWait ? 'clock' : 'plus', 14)}
           <span>${fGoing ? 'Going' : fWait ? 'Waitlisted' : fFull ? 'Join waitlist' : 'RSVP going'}</span>
         </button>
-        <button type='button' class='${css.ghostBtn}' data-select-event='${escapeHtml(featured.id)}'>View details</button>
+        <a href='/events/${encodeURIComponent(featured.id)}' class='${css.ghostBtn}'>View details</a>
       </div>
     </div>
   `
@@ -514,7 +523,7 @@ function renderAgenda(root: HTMLElement, state: EventsState): void {
               ? ` (${formatTimeOnly(dt, ev.venueTz, state.prefs.hourFmt)} ${tzShortLabel(ev.venueTz, dt)} local)`
               : ''
           return `
-            <article class='${agendaCss.row}' data-selected='${ev.id === state.activeEventId ? 'true' : 'false'}' data-past='${past ? 'true' : 'false'}' data-select-event='${escapeHtml(ev.id)}'>
+            <a href='/events/${encodeURIComponent(ev.id)}' class='${agendaCss.row}' data-selected='${ev.id === state.activeEventId ? 'true' : 'false'}' data-past='${past ? 'true' : 'false'}' data-select-event='${escapeHtml(ev.id)}'>
               <div class='${agendaCss.rowTime}'>
                 <time datetime='${escapeHtml(ev.start)}'>${escapeHtml(formatTimeOnly(dt, tz, state.prefs.hourFmt))}</time>
                 <small>${escapeHtml(formatDuration(ev.durationMin))}</small>
@@ -545,7 +554,7 @@ function renderAgenda(root: HTMLElement, state: EventsState): void {
                 <span class='${agendaCss.rowCap}'>${ev.goingCount + (rec.status === 'going' ? 1 + rec.plusOne : 0)}${ev.capacity > 0 ? `/${ev.capacity}` : ''}</span>
                 <small class='${full ? agendaCss.warnText : ''}'>${escapeHtml(statusNote)}</small>
               </div>
-            </article>
+            </a>
           `
         })
         .join('')
@@ -614,10 +623,10 @@ function renderMonth(root: HTMLElement, state: EventsState): void {
               const dt = new Date(ev.start)
               const tip = `${formatTimeOnly(dt, tz, state.prefs.hourFmt)} · ${ev.title}`
               return `
-            <button type='button' class='${calendarCss.calEv}' data-active='${ev.id === state.activeEventId ? 'true' : 'false'}' data-select-event='${escapeHtml(ev.id)}' title='${escapeHtml(tip)}'>
+            <a href='/events/${encodeURIComponent(ev.id)}' class='${calendarCss.calEv}' data-active='${ev.id === state.activeEventId ? 'true' : 'false'}' data-select-event='${escapeHtml(ev.id)}' title='${escapeHtml(tip)}'>
               <span class='${css.fmtDot}' data-format='${ev.format}'></span>
               <span>${escapeHtml(ev.title)}</span>
-            </button>
+            </a>
           `
             })
             .join('')}
@@ -637,7 +646,7 @@ function renderMonth(root: HTMLElement, state: EventsState): void {
           ${selectedItems
             .map(
               (ev) => `
-            <article class='${agendaCss.row}' data-selected='${ev.id === state.activeEventId ? 'true' : 'false'}' data-select-event='${escapeHtml(ev.id)}'>
+            <a href='/events/${encodeURIComponent(ev.id)}' class='${agendaCss.row}' data-selected='${ev.id === state.activeEventId ? 'true' : 'false'}' data-select-event='${escapeHtml(ev.id)}'>
               <div class='${agendaCss.rowTime}'>
                 <time>${escapeHtml(formatTimeOnly(new Date(ev.start), tz, state.prefs.hourFmt))}</time>
                 <small>${escapeHtml(formatDuration(ev.durationMin))}</small>
@@ -654,7 +663,7 @@ function renderMonth(root: HTMLElement, state: EventsState): void {
               <div class='${agendaCss.rowSide}'>
                 <span class='${agendaCss.rowCap}'>${ev.goingCount}${ev.capacity > 0 ? `/${ev.capacity}` : ''}</span>
               </div>
-            </article>
+            </a>
           `
             )
             .join('')}
@@ -737,10 +746,10 @@ function renderWeek(root: HTMLElement, state: EventsState): void {
           const widthPct = 100 / item.cols
           const leftPct = widthPct * item.col
           return `
-            <button type='button' class='${calendarCss.wkBlock}' data-format='${item.ev.format}' data-active='${item.ev.id === state.activeEventId ? 'true' : 'false'}' data-select-event='${escapeHtml(item.ev.id)}' style='top:${top}px;height:${height}px;left:calc(${leftPct}% + 2px);width:calc(${widthPct}% - 4px)'>
+            <a href='/events/${encodeURIComponent(item.ev.id)}' class='${calendarCss.wkBlock}' data-format='${item.ev.format}' data-active='${item.ev.id === state.activeEventId ? 'true' : 'false'}' data-select-event='${escapeHtml(item.ev.id)}' style='top:${top}px;height:${height}px;left:calc(${leftPct}% + 2px);width:calc(${widthPct}% - 4px)'>
               <strong>${escapeHtml(item.ev.title)}</strong>
               <small>${escapeHtml(formatTimeOnly(new Date(item.ev.start), tz, state.prefs.hourFmt))}</small>
-            </button>
+            </a>
           `
         })
         .join('')
@@ -833,7 +842,7 @@ function renderMap(root: HTMLElement, state: EventsState): void {
     .map((ev) => {
       const dt = new Date(ev.start)
       return `
-        <button type='button' class='${detailCss.venueCard}' data-selected='${ev.id === state.activeEventId ? 'true' : 'false'}' data-select-event='${escapeHtml(ev.id)}'>
+        <a href='/events/${encodeURIComponent(ev.id)}' class='${detailCss.venueCard}' data-selected='${ev.id === state.activeEventId ? 'true' : 'false'}' data-select-event='${escapeHtml(ev.id)}'>
           <div class='${css.rowEyebrow}'>
             <span class='${css.fmtDot}' data-format='${ev.format}'></span>
             <span>${escapeHtml(ev.city ?? '')}</span>
@@ -842,7 +851,7 @@ function renderMap(root: HTMLElement, state: EventsState): void {
           </div>
           <strong>${escapeHtml(ev.title)}</strong>
           <small>${escapeHtml(ev.venue ?? '')} · ${escapeHtml(formatTimeOnly(dt, tz, state.prefs.hourFmt))}</small>
-        </button>
+        </a>
       `
     })
     .join('')
@@ -1860,6 +1869,9 @@ export function handleClick(ev: Event): void {
 
   const selEv = target.closest<HTMLElement>('[data-select-event]')
   if (selEv) {
+    if (selEv instanceof HTMLAnchorElement) {
+      return
+    }
     const id = selEv.dataset.selectEvent ?? ''
     if (id && findEvent(cur.state, id)) {
       cur.state.activeEventId = id
@@ -1945,7 +1957,9 @@ export function setupEvents(event: Event): (() => void) | undefined {
   const nowMs = new Date(payload.todayRefIso).getTime()
   const todayKey = getParts(new Date(payload.todayRefIso), 'UTC').key
   const params = new URLSearchParams(location.search)
-  const initialView = params.get('view')
+  const routeMode = root.dataset.routeMode === 'true'
+  const ssrView = root.dataset.view as CalendarView | undefined
+  const initialView = params.get('view') ?? ssrView
   const validView: CalendarView =
     initialView === 'month' ||
     initialView === 'week' ||
@@ -1953,6 +1967,11 @@ export function setupEvents(event: Event): (() => void) | undefined {
     initialView === 'agenda'
       ? initialView
       : 'agenda'
+  const ssrFormat = root.dataset.format as 'all' | EventFormat | undefined
+  const ssrCity = root.dataset.city || 'all'
+  const ssrTopic = root.dataset.topic || 'all'
+  const ssrSaved = root.dataset.saved === '1'
+  const ssrEventId = root.dataset.eventId || ''
 
   const customEvents = Array.isArray(persisted.customEvents)
     ? persisted.customEvents
@@ -1972,18 +1991,19 @@ export function setupEvents(event: Event): (() => void) | undefined {
     weekAnchorKey: todayKey,
     selectedDayKey: todayKey,
     activeEventId:
+      ssrEventId ||
       params.get('event') ||
       (getNextFeaturedEvent(events, nowMs)?.id ??
         events[0]?.id ??
         ''),
-    format: 'all',
-    topic: 'all',
-    city: params.get('city') || 'all',
+    format: ssrFormat ?? 'all',
+    topic: ssrTopic,
+    city: params.get('city') || ssrCity,
     search: '',
     freeOnly: false,
     hidePast: true,
     hideFull: false,
-    savedOnly: false,
+    savedOnly: ssrSaved,
     neFormat: 'virtual',
     editingId: '',
     pendingDeleteId: '',
@@ -2636,9 +2656,10 @@ export function setupEvents(event: Event): (() => void) | undefined {
   }, 60000)
 
   const needsClientSync =
-    validView !== 'agenda' ||
-    params.toString().length > 0 ||
-    Object.keys(persisted).length > 0
+    !routeMode &&
+    (validView !== 'agenda' ||
+      params.toString().length > 0 ||
+      Object.keys(persisted).length > 0)
 
   if (needsClientSync) {
     renderAll(root, state, false)

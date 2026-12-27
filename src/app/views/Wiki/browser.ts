@@ -97,6 +97,7 @@ interface WikiRuntime {
   confirmResetTimer: number | null
   toastTimer: number | null
   scrollRaf: number | null
+  routeMode: boolean
   signal: AbortSignal
 }
 
@@ -235,30 +236,28 @@ function closeMobileDrawers(rt: WikiRuntime): void {
 
 function syncUrl(rt: WikiRuntime, replace = false): void {
   try {
-    const url = new URL(window.location.href)
-    if (rt.view === 'home') {
-      url.searchParams.delete('page')
-      url.searchParams.delete('mode')
-    } else if (rt.view === 'graph' && !rt.activePageId) {
-      url.searchParams.delete('page')
-      url.searchParams.set('mode', 'graph')
-    } else {
-      if (rt.activePageId) {
-        url.searchParams.set('page', rt.activePageId)
-      }
-      if (rt.view !== 'read') {
-        url.searchParams.set('mode', rt.view)
-      } else {
-        url.searchParams.delete('mode')
-      }
+    let nextPath = '/wiki'
+    if (rt.view === 'graph' && !rt.activePageId) {
+      nextPath = '/wiki/graph'
+    } else if (rt.view === 'graph' && rt.activePageId) {
+      nextPath = `/wiki/graph?focus=${encodeURIComponent(rt.activePageId)}`
+    } else if (rt.activePageId && rt.view === 'edit') {
+      nextPath = `/wiki/page/${encodeURIComponent(rt.activePageId)}/edit`
+    } else if (rt.activePageId && rt.view === 'diff') {
+      nextPath = `/wiki/page/${encodeURIComponent(rt.activePageId)}/history`
+    } else if (rt.activePageId) {
+      nextPath = `/wiki/page/${encodeURIComponent(rt.activePageId)}`
+    } else if (rt.homeStatusFilter) {
+      nextPath = `/wiki?status=${encodeURIComponent(rt.homeStatusFilter)}`
     }
+    const url = new URL(nextPath, window.location.origin)
     if (replace) {
       window.history.replaceState(null, '', url.toString())
     } else if (url.toString() !== window.location.href) {
       window.history.pushState(null, '', url.toString())
     }
   } catch {
-    // Ignore history API issues inside restricted iframes
+    // WHY: History API may be restricted inside sandboxed iframes.
   }
 }
 
@@ -311,10 +310,10 @@ function renderSidebar(rt: WikiRuntime): void {
   const countEl = el(rt, 'wk-tree-count')
   if (countEl) countEl.textContent = String(rt.state.pages.length)
 
-  const homeBtn = rt.root.querySelector<HTMLButtonElement>(
+  const homeBtn = rt.root.querySelector<HTMLElement>(
     `.${sidebarCss.sideTopLinks} [data-open-home]`
   )
-  const graphBtn = rt.root.querySelector<HTMLButtonElement>(
+  const graphBtn = rt.root.querySelector<HTMLElement>(
     `.${sidebarCss.sideTopLinks} [data-set-view="graph"]`
   )
   if (homeBtn) {
@@ -363,7 +362,7 @@ function renderSidebar(rt: WikiRuntime): void {
           page.status !== 'verified'
             ? `<span class='${css.flag}' data-status='${esc(page.status)}' title='${esc(STATUS_LABELS[page.status])}'></span>`
             : ''
-        return `<button type='button' class='${sidebarCss.pageRow}' data-active='${isActive ? 'true' : 'false'}' data-open-page='${esc(page.id)}'${isActive ? " aria-current='page'" : ''}><svg class='${sidebarCss.pageIc}' width='14' height='14' fill='currentColor' aria-hidden='true'><use href='#ph-file-text'></use></svg><span class='${sidebarCss.pageName}'>${esc(page.title)}</span>${flag}</button>`
+        return `<a href='/wiki/page/${encodeURIComponent(page.id)}' class='${sidebarCss.pageRow}' data-active='${isActive ? 'true' : 'false'}' data-open-page='${esc(page.id)}'${isActive ? " aria-current='page'" : ''}><svg class='${sidebarCss.pageIc}' width='14' height='14' fill='currentColor' aria-hidden='true'><use href='#ph-file-text'></use></svg><span class='${sidebarCss.pageName}'>${esc(page.title)}</span>${flag}</a>`
       })
       .join('')
 
@@ -472,11 +471,11 @@ function renderHome(rt: WikiRuntime): void {
       `<span aria-hidden='true'>·</span>` +
       `<span class='${homeCss.verified}'><strong>${health.verified}</strong> verified</span>` +
       `<span aria-hidden='true'>·</span>` +
-      `<button type='button' class='${homeCss.healthBtn}' data-status='stale' data-filter-status='stale'><strong>${health.stale}</strong> needs review</button>` +
+      `<a href='/wiki?status=stale' class='${homeCss.healthBtn}' data-status='stale' data-filter-status='stale'><strong>${health.stale}</strong> needs review</a>` +
       `<span aria-hidden='true'>·</span>` +
-      `<button type='button' class='${homeCss.healthBtn}' data-status='draft' data-filter-status='draft'><strong>${health.draft}</strong> draft</button>` +
+      `<a href='/wiki?status=draft' class='${homeCss.healthBtn}' data-status='draft' data-filter-status='draft'><strong>${health.draft}</strong> draft</a>` +
       `<span aria-hidden='true'>·</span>` +
-      `<button type='button' class='${homeCss.healthBtn}' data-set-view='graph'><strong>${health.orphans}</strong> unlinked</button>`
+      `<a href='/wiki/graph' class='${homeCss.healthBtn}' data-set-view='graph'><strong>${health.orphans}</strong> unlinked</a>`
   }
 
   const contentEl = el(rt, 'wk-home-content')
@@ -494,7 +493,7 @@ function renderHome(rt: WikiRuntime): void {
               const author = getMember(rt, p.authorId)
               return (
                 `<div class='${homeCss.reviewRow}'>` +
-                `<button type='button' class='${homeCss.reviewTitle}' data-open-page='${esc(p.id)}'>${esc(p.title)}</button>` +
+                `<a href='/wiki/page/${encodeURIComponent(p.id)}' class='${homeCss.reviewTitle}' data-open-page='${esc(p.id)}'>${esc(p.title)}</a>` +
                 `<span class='${homeCss.reviewMeta}'>${esc(p.folder)} · ${esc(author.name)} · Updated ${esc(formatShortDate(p.updatedAt))}</span>` +
                 (p.status !== 'verified'
                   ? `<button type='button' class='${homeCss.textAction}' data-quick-verify='${esc(p.id)}'>Mark verified</button>`
@@ -511,7 +510,7 @@ function renderHome(rt: WikiRuntime): void {
       `<svg class='icon' width='16' height='16' fill='currentColor' aria-hidden='true'><use href='#ph-magnifying-glass'></use></svg>` +
       `<strong>${esc(label)} (${filtered.length})</strong>` +
       `<span class='${css.grow}'></span>` +
-      `<button type='button' class='${homeCss.textAction}' data-clear-home-filter=''>Show all</button>` +
+      `<a href='/wiki' class='${homeCss.textAction}' data-clear-home-filter=''>Show all</a>` +
       `</div>` +
       `<div class='${homeCss.reviewList}'>${rows}</div>` +
       `</section>`
@@ -536,7 +535,7 @@ function renderHome(rt: WikiRuntime): void {
           .map(
             (p) =>
               `<div class='${homeCss.reviewRow}'>` +
-              `<button type='button' class='${homeCss.reviewTitle}' data-open-page='${esc(p.id)}'>${esc(p.title)}</button>` +
+              `<a href='/wiki/page/${encodeURIComponent(p.id)}' class='${homeCss.reviewTitle}' data-open-page='${esc(p.id)}'>${esc(p.title)}</a>` +
               `<span class='${homeCss.reviewMeta}'>${esc(p.folder)} · Updated ${esc(formatShortDate(p.updatedAt))}</span>` +
               `<button type='button' class='${homeCss.textAction}' data-quick-verify='${esc(p.id)}'>Mark verified</button>` +
               `</div>`
@@ -553,12 +552,12 @@ function renderHome(rt: WikiRuntime): void {
         pinnedPages
           .map(
             (p) =>
-              `<button type='button' class='${homeCss.pinCard}' data-open-page='${esc(p.id)}'>` +
+              `<a href='/wiki/page/${encodeURIComponent(p.id)}' class='${homeCss.pinCard}' data-open-page='${esc(p.id)}'>` +
               `<span class='${homeCss.pinSpace}'>${esc(p.folder)}</span>` +
               `<strong>${esc(p.title)}</strong>` +
               `<p>${esc(extractExcerpt(p.body, 110))}</p>` +
               `<span class='${homeCss.pinMeta}'>${esc(STATUS_LABELS[p.status])} · ${esc(formatShortDate(p.updatedAt))}</span>` +
-              `</button>`
+              `</a>`
           )
           .join('') +
         `</div></section>`
@@ -579,10 +578,10 @@ function renderHome(rt: WikiRuntime): void {
           docs
             .map(
               (p) =>
-                `<li><button type='button' class='${homeCss.spaceLink}' data-open-page='${esc(p.id)}'>` +
+                `<li><a href='/wiki/page/${encodeURIComponent(p.id)}' class='${homeCss.spaceLink}' data-open-page='${esc(p.id)}'>` +
                 `<span>${esc(p.title)}</span>` +
                 `<small class='${css.statusTxt}' data-status='${esc(p.status)}'>${esc(p.status === 'verified' ? formatShortDate(p.updatedAt) : STATUS_LABELS[p.status])}</small>` +
-                `</button></li>`
+                `</a></li>`
             )
             .join('') +
           `</ul></div>`
@@ -612,10 +611,10 @@ function renderAside(rt: WikiRuntime): void {
       .map((p) => {
         const author = getMember(rt, p.authorId)
         return (
-          `<button type='button' class='${asideCss.recentRow}' data-open-page='${esc(p.id)}'>` +
+          `<a href='/wiki/page/${encodeURIComponent(p.id)}' class='${asideCss.recentRow}' data-open-page='${esc(p.id)}'>` +
           `<strong>${esc(p.title)}</strong>` +
           `<span>${esc(author.name)} · ${esc(formatShortDate(p.updatedAt))}</span>` +
-          `</button>`
+          `</a>`
         )
       })
       .join('')
@@ -675,7 +674,7 @@ function renderAside(rt: WikiRuntime): void {
         ? headings
             .map(
               (h) =>
-                `<button type='button' class='${asideCss.tocBtn}' data-level='${h.level}' data-jump-heading='sec-${esc(h.id)}'>${esc(h.text)}</button>`
+                `<a href='#sec-${esc(h.id)}' class='${asideCss.tocBtn}' data-level='${h.level}' data-jump-heading='sec-${esc(h.id)}'>${esc(h.text)}</a>`
             )
             .join('')
         : `<p class='${asideCss.emptyNote}'>No section headings yet.</p>`
@@ -743,9 +742,9 @@ function renderAside(rt: WikiRuntime): void {
           backlinks
             .map(
               (bl) =>
-                `<button type='button' class='${asideCss.linkItem}' data-open-page='${esc(bl.pageId)}'>` +
+                `<a href='/wiki/page/${encodeURIComponent(bl.pageId)}' class='${asideCss.linkItem}' data-open-page='${esc(bl.pageId)}'>` +
                 `<div class='${asideCss.linkItemHead}'><strong>${esc(bl.title)}</strong></div>` +
-                `<p>${esc(bl.snippet)}</p></button>`
+                `<p>${esc(bl.snippet)}</p></a>`
             )
             .join('') +
           `</div>`
@@ -762,10 +761,10 @@ function renderAside(rt: WikiRuntime): void {
               const target = resolvePageByTitle(label, rt.state.pages)
               if (target) {
                 return (
-                  `<button type='button' class='${asideCss.linkItem}' data-open-page='${esc(target.id)}'>` +
+                  `<a href='/wiki/page/${encodeURIComponent(target.id)}' class='${asideCss.linkItem}' data-open-page='${esc(target.id)}'>` +
                   `<strong>${esc(target.title)}</strong>` +
                   `<p>${esc(target.folder)} · ${esc(STATUS_LABELS[target.status])}</p>` +
-                  `</button>`
+                  `</a>`
                 )
               }
               return (
@@ -790,7 +789,7 @@ function renderAside(rt: WikiRuntime): void {
               (m) =>
                 `<div class='${asideCss.linkItem}'>` +
                 `<div class='${asideCss.linkItemHead}'>` +
-                `<button type='button' class='${documentCss.link}' data-open-page='${esc(m.pageId)}'>${esc(m.title)}</button>` +
+                `<a href='/wiki/page/${encodeURIComponent(m.pageId)}' class='${documentCss.link}' data-open-page='${esc(m.pageId)}'>${esc(m.title)}</a>` +
                 `<button type='button' class='${homeCss.textAction}' data-link-mention='${esc(m.pageId)}'>Link it</button>` +
                 `</div>` +
                 `<p>${esc(m.snippet)}</p></div>`
@@ -819,7 +818,7 @@ function renderReader(rt: WikiRuntime): void {
       ? `<div class='${documentCss.staleBanner}'>` +
         `<div><strong>Needs review</strong><span>Last updated ${esc(formatShortDate(page.updatedAt))}. Verify accuracy before sharing.</span></div>` +
         `<div class='${documentCss.staleActions}'>` +
-        `<button type='button' class='${css.ghostBtn}' data-set-view='edit'>Edit</button>` +
+        `<a href='/wiki/page/${encodeURIComponent(page.id)}/edit' class='${css.ghostBtn}' data-set-view='edit'>Edit</a>` +
         `<button type='button' class='${css.primaryBtn}' data-quick-verify='${esc(page.id)}'>Verify today</button>` +
         `</div></div>`
       : ''
@@ -860,9 +859,9 @@ function renderReader(rt: WikiRuntime): void {
         backlinks
           .map(
             (bl) =>
-              `<button type='button' class='${documentCss.blCard}' data-open-page='${esc(bl.pageId)}'>` +
+              `<a href='/wiki/page/${encodeURIComponent(bl.pageId)}' class='${documentCss.blCard}' data-open-page='${esc(bl.pageId)}'>` +
               `<strong>${esc(bl.title)}</strong>` +
-              `<span>${esc(bl.snippet)}</span></button>`
+              `<span>${esc(bl.snippet)}</span></a>`
           )
           .join('') +
         `</div></section>`
@@ -872,10 +871,10 @@ function renderReader(rt: WikiRuntime): void {
     prev || next
       ? `<nav class='${documentCss.pager}' aria-label='Adjacent pages'>` +
         (prev
-          ? `<button type='button' class='${documentCss.pagerBtn}' data-open-page='${esc(prev.id)}'><span>← Previous</span><strong>${esc(prev.title)}</strong></button>`
+          ? `<a href='/wiki/page/${encodeURIComponent(prev.id)}' class='${documentCss.pagerBtn}' data-open-page='${esc(prev.id)}'><span>← Previous</span><strong>${esc(prev.title)}</strong></a>`
           : `<span></span>`) +
         (next
-          ? `<button type='button' class='${documentCss.pagerBtn}' data-dir='next' data-open-page='${esc(next.id)}'><span>Next →</span><strong>${esc(next.title)}</strong></button>`
+          ? `<a href='/wiki/page/${encodeURIComponent(next.id)}' class='${documentCss.pagerBtn}' data-dir='next' data-open-page='${esc(next.id)}'><span>Next →</span><strong>${esc(next.title)}</strong></a>`
           : `<span></span>`) +
         `</nav>`
       : ''
@@ -1562,6 +1561,9 @@ export function handleClick(ev: Event): void {
 
   const openBtn = target.closest<HTMLElement>('[data-open-page]')
   if (openBtn?.dataset.openPage) {
+    if (openBtn instanceof HTMLAnchorElement) {
+      return
+    }
     openPage(rt, openBtn.dataset.openPage, 'read')
     return
   }
@@ -1577,11 +1579,18 @@ export function handleClick(ev: Event): void {
   }
   const statusBtn = target.closest<HTMLElement>('[data-filter-status]')
   if (statusBtn?.dataset.filterStatus) {
+    if (statusBtn instanceof HTMLAnchorElement) {
+      return
+    }
     rt.homeStatusFilter = statusBtn.dataset.filterStatus as WikiStatus
     renderHome(rt)
     return
   }
-  if (target.closest('[data-clear-home-filter]')) {
+  const clearFilterBtn = target.closest<HTMLElement>('[data-clear-home-filter]')
+  if (clearFilterBtn) {
+    if (clearFilterBtn instanceof HTMLAnchorElement) {
+      return
+    }
     rt.homeStatusFilter = null
     renderHome(rt)
     return
@@ -1602,6 +1611,9 @@ export function handleClick(ev: Event): void {
   }
   const viewBtn = target.closest<HTMLElement>('[data-set-view]')
   if (viewBtn?.dataset.setView) {
+    if (viewBtn instanceof HTMLAnchorElement) {
+      return
+    }
     const nextView = viewBtn.dataset.setView as WikiViewMode
     if (nextView === 'graph' && !rt.activePageId) {
       rt.graphScope = 'global'
@@ -1649,6 +1661,7 @@ export function handleClick(ev: Event): void {
   }
   const headBtn = target.closest<HTMLElement>('[data-jump-heading]')
   if (headBtn?.dataset.jumpHeading) {
+    ev.preventDefault()
     const scroller = el(rt, 'wk-view-read')
     const heading = scroller?.querySelector<HTMLElement>(
       `#${headBtn.dataset.jumpHeading}`
@@ -2446,21 +2459,38 @@ export function setupWiki(event: Event): (() => void) | void {
   const controller = new AbortController()
   const state = loadState(payload.pages)
   const params = new URLSearchParams(window.location.search)
+  const routeMode = root.dataset.routeMode === 'true'
+  const ssrView = root.dataset.view as WikiViewMode | undefined
+  const ssrPageId = root.dataset.pageId || null
   const pageParam = params.get('page')
   const modeParam = params.get('mode') as WikiViewMode | null
+  const statusParam = params.get('status')
+  const initialStatusFilter: WikiStatus | null =
+    statusParam === 'stale' || statusParam === 'draft' ? statusParam : null
 
-  let initialView: WikiViewMode = 'home'
-  let initialPageId: string | null = null
-  if (pageParam && state.pages.some((p) => p.id === pageParam)) {
-    initialPageId = pageParam
-    initialView =
-      modeParam &&
-      ['read', 'edit', 'diff', 'graph'].includes(modeParam)
-        ? modeParam
-        : 'read'
-  } else if (modeParam === 'graph') {
-    initialView = 'graph'
+  let initialView: WikiViewMode =
+    ssrView && ['home', 'read', 'edit', 'diff', 'graph'].includes(ssrView)
+      ? ssrView
+      : 'home'
+  let initialPageId: string | null = ssrPageId
+
+  if (!routeMode) {
+    if (pageParam && state.pages.some((p) => p.id === pageParam)) {
+      initialPageId = pageParam
+      initialView =
+        modeParam &&
+        ['read', 'edit', 'diff', 'graph'].includes(modeParam)
+          ? modeParam
+          : 'read'
+    } else if (modeParam === 'graph') {
+      initialView = 'graph'
+    }
   }
+
+  const activeInitPage = initialPageId
+    ? (state.pages.find((p) => p.id === initialPageId) ?? null)
+    : null
+  const initRevs = activeInitPage?.revisions ?? []
 
   const rt: WikiRuntime = {
     root,
@@ -2472,17 +2502,20 @@ export function setupWiki(event: Event): (() => void) | void {
     view: initialView,
     activePageId: initialPageId,
     asideTab: 'outline',
-    homeStatusFilter: null,
+    homeStatusFilter: initialStatusFilter,
     treeQuery: '',
     editorPane: 'split',
-    editorBaselineTitle: '',
-    editorBaselineBody: '',
+    editorBaselineTitle: activeInitPage?.title ?? '',
+    editorBaselineBody: activeInitPage?.body ?? '',
     editorDirty: false,
     autosaveTimer: null,
-    diffFromId: null,
-    diffToId: null,
+    diffFromId:
+      initRevs.length > 1
+        ? initRevs[initRevs.length - 2].id
+        : (initRevs[0]?.id ?? null),
+    diffToId: initRevs.length > 0 ? initRevs[initRevs.length - 1].id : null,
     diffMode: 'unified',
-    graphScope: 'global',
+    graphScope: initialView === 'graph' && initialPageId ? 'local' : 'global',
     suggestItems: [],
     suggestIndex: 0,
     suggestStart: -1,
@@ -2494,6 +2527,7 @@ export function setupWiki(event: Event): (() => void) | void {
     confirmResetTimer: null,
     toastTimer: null,
     scrollRaf: null,
+    routeMode,
     signal: controller.signal
   }
 
@@ -2506,8 +2540,13 @@ export function setupWiki(event: Event): (() => void) | void {
     // WHY: localStorage may be inaccessible in restricted browsing modes.
   }
 
-  if (initialView !== 'home' || initialPageId !== null || hasStoredWikiState) {
+  if (
+    !routeMode &&
+    (initialView !== 'home' || initialPageId !== null || hasStoredWikiState)
+  ) {
     syncView(rt, true)
+  } else if (routeMode && initialView === 'read') {
+    updateScrollSpy(rt)
   }
 
   bindGlobalSideEffects(rt)

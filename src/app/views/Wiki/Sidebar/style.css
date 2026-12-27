@@ -156,6 +156,7 @@
   font-weight: 500;
   color: var(--ink-2);
   text-align: left;
+  text-decoration: none;
   transition:
     color 120ms ease,
     background 120ms ease;
@@ -266,6 +267,7 @@
   font-size: 12.5px;
   color: var(--ink-2);
   text-align: left;
+  text-decoration: none;
   transition:
     color 120ms ease,
     background 120ms ease;

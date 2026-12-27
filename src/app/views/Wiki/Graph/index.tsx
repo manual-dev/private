@@ -1,20 +1,43 @@
+import { computeGraphLayout, findOrphanPages, SEED_PAGES } from '../data.ts'
+import * as wikiCss from '../style.css'
 import * as graphBrowser from './browser.ts'
 import * as css from './style.css'
 
-export function Graph() {
+import type { WikiPage } from '../data.ts'
+
+export function Graph({
+  focusPage = null,
+  allPages = SEED_PAGES,
+  visible = false
+}: {
+  focusPage?: WikiPage | null
+  allPages?: WikiPage[]
+  visible?: boolean
+}) {
+  const scope: 'global' | 'local' = focusPage ? 'local' : 'global'
+  const { nodes, edges } = computeGraphLayout(
+    allPages,
+    focusPage?.id ?? null,
+    scope,
+    820,
+    520
+  )
+  const orphans = findOrphanPages(allPages).length
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]))
+
   return (
     <div
       class={css.stage}
       data-mode='graph'
       id='wk-view-graph'
-      hidden
+      hidden={!visible}
     >
       <div class={css.graphBar}>
         <div class={css.seg} role='group' aria-label='Graph scope'>
           <button
             type='button'
             data-graph-scope='global'
-            aria-pressed='true'
+            aria-pressed={scope === 'global' ? 'true' : 'false'}
             onclick={graphBrowser.selectGraphScope}
           >
             All pages
@@ -22,14 +45,17 @@ export function Graph() {
           <button
             type='button'
             data-graph-scope='local'
-            aria-pressed='false'
+            aria-pressed={scope === 'local' ? 'true' : 'false'}
+            disabled={!focusPage}
             onclick={graphBrowser.selectGraphScope}
           >
             Connected to current
           </button>
         </div>
 
-        <span class={css.graphStat} id='wk-graph-stat' />
+        <span class={css.graphStat} id='wk-graph-stat'>
+          {nodes.length} pages · {edges.length} links · {orphans} unlinked
+        </span>
         <span class={css.grow} />
         <div class={css.graphLegend}>
           <span>
@@ -58,7 +84,57 @@ export function Graph() {
           viewBox='0 0 820 520'
           role='img'
           aria-label='Wiki page link graph'
-        />
+        >
+          <g>
+            {edges.map((e) => {
+              const a = nodeMap.get(e.source)
+              const b = nodeMap.get(e.target)
+              if (!a || !b) {
+                return null
+              }
+              return (
+                <line
+                  key={`${e.source}-${e.target}`}
+                  x1={String(a.x)}
+                  y1={String(a.y)}
+                  x2={String(b.x)}
+                  y2={String(b.y)}
+                  class={wikiCss.gEdge}
+                  data-source={e.source}
+                  data-target={e.target}
+                />
+              )
+            })}
+          </g>
+          <g>
+            {nodes.map((n) => {
+              const radius = Math.min(24, 11 + n.degree * 2.2)
+              const shortTitle =
+                n.title.length > 26
+                  ? `${n.title.slice(0, 24).trimEnd()}…`
+                  : n.title
+              return (
+                <g
+                  key={n.id}
+                  class={wikiCss.gNode}
+                  data-status={n.status}
+                  data-orphan={n.orphan ? 'true' : undefined}
+                  data-focus={n.id === focusPage?.id ? 'true' : undefined}
+                  transform={`translate(${n.x}, ${n.y})`}
+                  role='button'
+                  tabIndex={0}
+                  aria-label={`Open ${n.title}`}
+                  data-node-id={n.id}
+                >
+                  <circle r={String(radius)} class={wikiCss.gCircle} />
+                  <text y={String(radius + 16)} class={wikiCss.gLabel}>
+                    {shortTitle}
+                  </text>
+                </g>
+              )
+            })}
+          </g>
+        </svg>
       </div>
     </div>
   )

@@ -60,6 +60,7 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--ink-3);
+  text-decoration: none;
   white-space: nowrap;
   display: inline-grid;
   grid-auto-flow: column;
@@ -122,6 +123,7 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--ink-2);
+  text-decoration: none;
   white-space: nowrap;
   transition:
     color 140ms var(--ease),

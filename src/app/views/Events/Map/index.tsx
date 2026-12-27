@@ -1,44 +1,68 @@
 import * as eventsData from '../data.ts'
+import * as detailCss from '../Detail/style.css'
+import { buildEventsHref, eventDetailHref } from '../query.ts'
 import * as mapBrowser from './browser.ts'
 import { WORLD_LANDMASS_PATHS } from './data.ts'
 import * as css from './style.css'
 
-export function MapView() {
+import type { TempoEvent } from '../data.ts'
+import type { EventsQueryState } from '../query.ts'
+
+const DEFAULT_QUERY: EventsQueryState = {
+  format: 'all',
+  city: 'all',
+  topic: 'all',
+  saved: false
+}
+
+export function MapView({
+  events = eventsData.SEED_EVENTS,
+  query = DEFAULT_QUERY,
+  visible = false
+}: {
+  events?: TempoEvent[]
+  query?: EventsQueryState
+  visible?: boolean
+}) {
+  const geoEvents = events.filter(
+    (e) => e.city && e.lat != null && e.lng != null
+  )
+
   return (
     <section
       class={css.stage}
       id='ev-view-map'
       aria-label='Venue map'
-      hidden
+      hidden={!visible}
     >
       <div class={css.mapWrap}>
         <div class={css.mapBar}>
           <div>
             <h2>Gatherings around the world</h2>
             <p id='ev-map-count'>
+              {geoEvents.length} in-person / hybrid gatherings across{' '}
               {eventsData.CITY_NAMES.length} cities · offline vector map
             </p>
           </div>
           <div class={css.mapCities} id='ev-map-cities'>
-            <button
-              type='button'
+            <a
+              href={buildEventsHref(query, { city: 'all' }, '/events/map')}
               class={css.topicBtn}
               data-city='all'
-              data-active='true'
-              onclick={mapBrowser.selectCity}
+              data-active={query.city === 'all' ? 'true' : 'false'}
             >
               All
-            </button>
+            </a>
             {eventsData.CITY_NAMES.map((city) => (
-              <button
-                type='button'
+              <a
+                key={city}
+                href={buildEventsHref(query, { city }, '/events/map')}
                 class={css.topicBtn}
                 data-city={city}
-                data-active='false'
-                onclick={mapBrowser.selectCity}
+                data-active={query.city === city ? 'true' : 'false'}
               >
                 {city}
-              </button>
+              </a>
             ))}
           </div>
         </div>
@@ -73,13 +97,16 @@ export function MapView() {
                   960,
                   480
                 )
-                const count = eventsData.SEED_EVENTS.filter(
-                  (e) => e.city === city
-                ).length
+                const count = geoEvents.filter((e) => e.city === city).length
+                const dimmed = query.city !== 'all' && query.city !== city
+                const selected = query.city === city
                 return (
                   <g
+                    key={city}
                     class={css.pin}
                     data-map-city={city}
+                    data-dimmed={dimmed ? 'true' : 'false'}
+                    data-selected={selected ? 'true' : 'false'}
                     transform={`translate(${pt.x}, ${pt.y})`}
                   >
                     <circle class={css.pinHalo} r='14' />
@@ -102,7 +129,33 @@ export function MapView() {
           class={css.venueStrip}
           id='ev-venue-strip'
           onclick={mapBrowser.handleClick}
-        />
+        >
+          {visible
+            ? geoEvents.map((ev) => {
+                const dt = new Date(ev.start)
+                return (
+                  <a
+                    key={ev.id}
+                    href={eventDetailHref(ev.id)}
+                    class={detailCss.venueCard}
+                    data-select-event={ev.id}
+                  >
+                    <div class={css.rowEyebrow}>
+                      <span class={css.fmtDot} data-format={ev.format} />
+                      <span>{ev.city ?? ''}</span>
+                      <span aria-hidden='true'>·</span>
+                      <span>{eventsData.formatShortDate(dt, 'UTC')}</span>
+                    </div>
+                    <strong>{ev.title}</strong>
+                    <small>
+                      {ev.venue ?? ''} ·{' '}
+                      {eventsData.formatTimeOnly(dt, 'UTC', '24')}
+                    </small>
+                  </a>
+                )
+              })
+            : null}
+        </div>
       </div>
     </section>
   )

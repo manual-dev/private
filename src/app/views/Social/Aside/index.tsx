@@ -1,34 +1,62 @@
 import { Icon } from '#ui'
-import * as socialData from '../data.ts'
-import { MemberAvatar } from '../shared.tsx'
 import * as asideBrowser from './browser.ts'
 import { SUGGESTED_FOLLOW_IDS } from './data.ts'
 import * as css from './style.css'
+import * as socialData from '../data.ts'
+import { socialProfileHref } from '../query.ts'
+import { MemberAvatar } from '../shared.tsx'
 
-export function AsideTitle() {
+import type { SocialMember } from '../data.ts'
+import type { SocialQueryState } from '../query.ts'
+
+export function AsideTitle({
+  activeProfile = null
+}: {
+  activeProfile?: SocialMember | null
+}) {
   return (
     <div class={css.asideTitleGroup}>
-      <button
-        type='button'
+      <a
+        href='/social'
         class={css.asideBack}
         id='soc-aside-back'
         aria-label='Back to Discover'
-        hidden
-        onclick={asideBrowser.closeProfile}
+        hidden={!activeProfile}
       >
         <Icon name='arrow-left' size={15} />
-      </button>
+      </a>
       <span class={css.asideTitle} id='soc-aside-title'>
-        Discover
+        {activeProfile ? activeProfile.name : 'Discover'}
       </span>
     </div>
   )
 }
 
-export function Aside() {
+export function Aside({
+  query,
+  activeProfile = null
+}: {
+  query: SocialQueryState
+  activeProfile?: SocialMember | null
+}) {
+  const isMe = activeProfile?.id === socialData.CURRENT_USER_ID
+  const profileHandleLine = activeProfile
+    ? `${activeProfile.handle}${activeProfile.role && activeProfile.role !== 'You' ? ` · ${activeProfile.role}` : ''}`
+    : ''
+  const profileMetaLine = activeProfile
+    ? `${activeProfile.location} · Joined ${activeProfile.joined}${activeProfile.website ? ` · ${activeProfile.website}` : ''}`
+    : ''
+  const profileFollowers = activeProfile
+    ? activeProfile.followers + (activeProfile.following ? 1 : 0)
+    : 0
+
   return (
     <div class={css.asideShell}>
-      <div class={css.aside} id='soc-discover-pane'>
+      <div
+        class={css.aside}
+        id='soc-discover-pane'
+        hidden={Boolean(activeProfile)}
+      >
         <div class={css.searchWrap}>
           <Icon
             name='magnifying-glass'
@@ -39,6 +67,7 @@ export function Aside() {
             type='search'
             class={css.search}
             id='soc-search'
+            value={query.q}
             placeholder='Search notes, @people, #topics'
             aria-label='Search social feed'
             oninput={asideBrowser.searchFeed}
@@ -58,13 +87,13 @@ export function Aside() {
                 return null
               }
               return (
-                <button
-                  type='button'
+                <a
+                  href={socialProfileHref(member.handle)}
                   class={css.onlineBtn}
                   data-open-profile={id}
+                  data-selected={activeProfile?.id === id ? 'true' : 'false'}
                   title={`${member.name} (${member.handle})`}
                   aria-label={`View ${member.name}'s profile`}
-                  onclick={asideBrowser.openProfile}
                 >
                   <MemberAvatar
                     member={member}
@@ -74,7 +103,7 @@ export function Aside() {
                   <span class={css.onlineFirst}>
                     {member.name.split(' ')[0]}
                   </span>
-                </button>
+                </a>
               )
             })}
           </div>
@@ -86,28 +115,34 @@ export function Aside() {
             <span class={css.panelMeta}>24h</span>
           </div>
           <div class={css.topics}>
-            {socialData.TRENDING_TOPICS.map((topic) => (
-              <button
-                type='button'
-                class={css.topicRow}
-                data-soc-topic=''
-                data-filter-tag={topic.tag}
-                onclick={asideBrowser.filterByTag}
-              >
-                <span class={css.topicMain}>
-                  <strong class={css.topicName}>#{topic.tag}</strong>
-                  <span class={css.topicCat}>{topic.category}</span>
-                </span>
-                <span class={css.topicRight}>
-                  <span class={css.spark} aria-hidden='true'>
-                    <span style={`width:${topic.trend}%`} />
+            {socialData.TRENDING_TOPICS.map((topic) => {
+              const isSelected = query.topic === topic.tag.toLowerCase()
+              const href = isSelected
+                ? '/social'
+                : `/social?topic=${encodeURIComponent(topic.tag.toLowerCase())}`
+              return (
+                <a
+                  href={href}
+                  class={css.topicRow}
+                  data-soc-topic=''
+                  data-filter-tag={topic.tag}
+                  data-selected={isSelected ? 'true' : 'false'}
+                >
+                  <span class={css.topicMain}>
+                    <strong class={css.topicName}>#{topic.tag}</strong>
+                    <span class={css.topicCat}>{topic.category}</span>
                   </span>
-                  <span class={css.topicCount}>
-                    {String(topic.posts)}
+                  <span class={css.topicRight}>
+                    <span class={css.spark} aria-hidden='true'>
+                      <span style={`width:${topic.trend}%`} />
+                    </span>
+                    <span class={css.topicCount}>
+                      {String(topic.posts)}
+                    </span>
                   </span>
-                </span>
-              </button>
-            ))}
+                </a>
+              )
+            })}
           </div>
         </section>
 
@@ -123,18 +158,17 @@ export function Aside() {
               }
               return (
                 <div class={css.followRow} data-follow-card={id}>
-                  <button
-                    type='button'
+                  <a
+                    href={socialProfileHref(member.handle)}
                     class={css.followInfo}
                     data-open-profile={id}
-                    onclick={asideBrowser.openProfile}
                   >
                     <MemberAvatar member={member} size='sm' />
                     <span class={css.followText}>
                       <strong>{member.name}</strong>
                       <span>{member.handle}</span>
                     </span>
-                  </button>
+                  </a>
                   <button
                     type='button'
                     class={css.followBtn}
@@ -158,62 +192,95 @@ export function Aside() {
         </p>
       </div>
 
-      <div class={css.profilePane} id='soc-profile-pane' hidden>
-        <div class={css.profBanner} id='soc-prof-banner' />
+      <div
+        class={css.profilePane}
+        id='soc-profile-pane'
+        hidden={!activeProfile}
+      >
+        <div
+          class={css.profBanner}
+          id='soc-prof-banner'
+          style={
+            activeProfile
+              ? `background-image:url("${activeProfile.banner}")`
+              : undefined
+          }
+        />
         <div class={css.profBody}>
           <div class={css.profTop}>
             <img
               class={css.profAvatar}
               id='soc-prof-avatar'
-              alt=''
+              src={activeProfile?.avatar ?? undefined}
+              alt={activeProfile?.name ?? ''}
             />
             <button
               type='button'
               class={css.followBtn}
               id='soc-prof-follow'
+              data-follow-btn={activeProfile?.id ?? undefined}
+              data-following={
+                activeProfile?.following ? 'true' : 'false'
+              }
+              aria-pressed={
+                activeProfile?.following ? 'true' : 'false'
+              }
+              hidden={isMe}
               onclick={asideBrowser.toggleFollow}
             >
-              Follow
+              {activeProfile?.following ? 'Following' : 'Follow'}
             </button>
           </div>
 
           <div class={css.profIdentity}>
-            <strong id='soc-prof-name' />
-            <span class={css.handle} id='soc-prof-handle' />
+            <strong id='soc-prof-name'>{activeProfile?.name ?? ''}</strong>
+            <span class={css.handle} id='soc-prof-handle'>
+              {profileHandleLine}
+            </span>
           </div>
 
-          <p class={css.profBio} id='soc-prof-bio' />
+          <p class={css.profBio} id='soc-prof-bio'>
+            {activeProfile?.bio ?? ''}
+          </p>
 
-          <div class={css.profMeta} id='soc-prof-meta' />
+          <div class={css.profMeta} id='soc-prof-meta'>
+            {profileMetaLine}
+          </div>
 
           <div class={css.profCounts}>
             <span>
-              <strong id='soc-prof-following'>0</strong> following
+              <strong id='soc-prof-following'>
+                {String(activeProfile?.followingCount ?? 0)}
+              </strong>{' '}
+              following
             </span>
             <span>
-              <strong id='soc-prof-followers'>0</strong> followers
+              <strong id='soc-prof-followers'>
+                {String(profileFollowers)}
+              </strong>{' '}
+              followers
             </span>
           </div>
 
           <div class={css.profActions}>
-            <button
-              type='button'
-              class={css.profFilter}
+            <a
+              href={
+                activeProfile
+                  ? socialProfileHref(activeProfile.handle)
+                  : '/social'
+              }
+              class={css.emptyBtn}
               id='soc-prof-show-posts'
-              aria-pressed='false'
-              onclick={asideBrowser.filterProfilePosts}
             >
-              Filter stream
-            </button>
-            <button
-              type='button'
-              class={css.profFilter}
+              View profile
+            </a>
+            <a
+              href='/social'
+              class={css.emptyBtn}
               id='soc-prof-clear'
-              aria-pressed='true'
-              onclick={asideBrowser.clearProfileFilter}
             >
               All posts
-            </button>
+            </a>
           </div>
         </div>
       </div>

@@ -7,10 +7,12 @@ import { VIBE_FILTERS } from './data.ts'
 import * as css from './style.css'
 function RoomRow({
   room,
-  isActive
+  isActive,
+  vibeFilter
 }: {
   room: HangoutRoom
   isActive: boolean
+  vibeFilter: string
 }) {
   const total = getRoomTotal(room)
   const statusLabel = room.intermission
@@ -22,14 +24,19 @@ function RoomRow({
     .slice(0, 3)
     .map((id) => hangoutsData.MEMBERS[id])
     .filter(Boolean)
+  const href =
+    vibeFilter && vibeFilter !== 'all'
+      ? `/hangouts/${encodeURIComponent(room.id)}?vibe=${encodeURIComponent(vibeFilter)}`
+      : `/hangouts/${encodeURIComponent(room.id)}`
 
   return (
-    <button
+    <a
       key={room.id}
-      type='button'
+      href={href}
       class={css.roomRow}
       data-open-room={room.id}
       data-active={isActive ? 'true' : 'false'}
+      aria-current={isActive ? 'page' : undefined}
     >
       <div class={css.rThumb}>
         <img
@@ -80,11 +87,19 @@ function RoomRow({
           <span class={css.rTrack}>{room.nowPlaying}</span>
         </div>
       </div>
-    </button>
+    </a>
   )
 }
 
-export function RoomsPane() {
+export function RoomsPane({
+  rooms,
+  activeRoomId,
+  vibeFilter
+}: {
+  rooms: HangoutRoom[]
+  activeRoomId: string
+  vibeFilter: string
+}) {
   const headActions = (
     <button
       type='button'
@@ -109,26 +124,32 @@ export function RoomsPane() {
         />
       </div>
 
-      <div
+      <nav
         class={css.filterTabs}
         id='hg-vibe-filter'
-        role='tablist'
         aria-label='Filter rooms by vibe'
       >
-        {VIBE_FILTERS.map((f) => (
-          <button
-            key={f.id}
-            type='button'
-            class={css.ftab}
-            role='tab'
-            data-vibe-filter={f.id}
-            aria-selected={f.id === 'all' ? 'true' : 'false'}
-            data-active={f.id === 'all' ? 'true' : 'false'}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+        {VIBE_FILTERS.map((f) => {
+          const active = f.id === vibeFilter
+          const href =
+            f.id === 'all'
+              ? '/hangouts'
+              : `/hangouts?vibe=${encodeURIComponent(f.id)}`
+          return (
+            <a
+              key={f.id}
+              href={href}
+              class={css.ftab}
+              data-vibe-filter={f.id}
+              aria-selected={active ? 'true' : 'false'}
+              data-active={active ? 'true' : 'false'}
+              aria-current={active ? 'page' : undefined}
+            >
+              {f.label}
+            </a>
+          )
+        })}
+      </nav>
     </div>
   )
 
@@ -150,7 +171,7 @@ export function RoomsPane() {
     <WindowSidebar
       label='Hangout rooms'
       title='Hangouts'
-      count={hangoutsData.INITIAL_ROOMS.length}
+      count={rooms.length}
       countId='hg-rooms-count'
       headActions={headActions}
       controls={controls}
@@ -158,9 +179,17 @@ export function RoomsPane() {
       flush
     >
       <div class={css.roomsScroll} id='hg-rooms-list'>
-        {hangoutsData.INITIAL_ROOMS.map((room, idx) => (
-          <RoomRow room={room} isActive={idx === 0} />
-        ))}
+        {rooms.length > 0 ? (
+          rooms.map((room) => (
+            <RoomRow
+              room={room}
+              isActive={room.id === activeRoomId}
+              vibeFilter={vibeFilter}
+            />
+          ))
+        ) : (
+          <p class={css.roomEmpty}>No rooms match this filter.</p>
+        )}
       </div>
     </WindowSidebar>
   )

@@ -1,10 +1,20 @@
 import { Icon } from '#ui'
 import * as wikiData from '../data.ts'
+import type { WikiViewMode } from '../data.ts'
 import { STATUS_LABELS } from '../shared.tsx'
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
 
-export function Sidebar() {
+export function Sidebar({
+  activeView = 'home',
+  activePageId = null
+}: {
+  activeView?: WikiViewMode
+  activePageId?: string | null
+}) {
+  const isHome = activeView === 'home'
+  const isGraph = activeView === 'graph' && !activePageId
+
   return (
     <div class={css.sideBody}>
       <button
@@ -19,26 +29,26 @@ export function Sidebar() {
       </button>
 
       <div class={css.sideTopLinks}>
-        <button
-          type='button'
+        <a
+          href='/wiki'
           class={css.navRow}
-          data-active='true'
+          data-active={isHome ? 'true' : 'false'}
           data-open-home=''
-          aria-current='page'
-          onclick={sidebarBrowser.showHome}
+          aria-current={isHome ? 'page' : undefined}
         >
           <Icon name='house' size={15} />
           <span>Overview</span>
-        </button>
-        <button
-          type='button'
+        </a>
+        <a
+          href='/wiki/graph'
           class={css.navRow}
+          data-active={isGraph ? 'true' : 'false'}
           data-set-view='graph'
-          onclick={sidebarBrowser.selectView}
+          aria-current={isGraph ? 'page' : undefined}
         >
           <Icon name='graph' size={15} />
           <span>Knowledge graph</span>
-        </button>
+        </a>
       </div>
 
       <div class={css.sideFilterWrap}>
@@ -78,27 +88,33 @@ export function Sidebar() {
                 <small>{pages.length}</small>
               </button>
               <div class={css.folderItems}>
-                {pages.map((page) => (
-                  <button
-                    type='button'
-                    class={css.pageRow}
-                    data-open-page={page.id}
-                  >
-                    <Icon
-                      name='file-text'
-                      size={14}
-                      class={css.pageIc}
-                    />
-                    <span class={css.pageName}>{page.title}</span>
-                    {page.status !== 'verified' ? (
-                      <span
-                        class={css.flag}
-                        data-status={page.status}
-                        title={STATUS_LABELS[page.status]}
+                {pages.map((page) => {
+                  const isActive =
+                    activePageId === page.id && activeView !== 'home'
+                  return (
+                    <a
+                      href={`/wiki/page/${encodeURIComponent(page.id)}`}
+                      class={css.pageRow}
+                      data-open-page={page.id}
+                      data-active={isActive ? 'true' : 'false'}
+                      aria-current={isActive ? 'page' : undefined}
+                    >
+                      <Icon
+                        name='file-text'
+                        size={14}
+                        class={css.pageIc}
                       />
-                    ) : null}
-                  </button>
-                ))}
+                      <span class={css.pageName}>{page.title}</span>
+                      {page.status !== 'verified' ? (
+                        <span
+                          class={css.flag}
+                          data-status={page.status}
+                          title={STATUS_LABELS[page.status]}
+                        />
+                      ) : null}
+                    </a>
+                  )
+                })}
               </div>
             </div>
           )

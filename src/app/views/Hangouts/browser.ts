@@ -719,7 +719,7 @@ function hgRenderRooms(els: HgElements, state: HgState): void {
                   `<img src="${hgEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" data-illus="${m.illus ? 'true' : 'false'}" />`
               )
               .join('')
-            return `<button type="button" class="${roomsPaneCss.roomRow}" data-open-room="${hgEscape(r.id)}" data-active="${r.id === state.activeRoomId}"><div class="${roomsPaneCss.rThumb}"><img src="${hgEscape(r.thumb)}" alt="" referrerpolicy="no-referrer" loading="lazy" /></div><div class="${roomsPaneCss.rBody}"><div class="${roomsPaneCss.rMeta}"><span class="${css.rStatus}" data-status="${statusVal}">${statusText}</span><span aria-hidden="true">·</span><span>${hgEscape(vibeLabel)}</span><span class="${roomsPaneCss.rSpacer}"></span><span class="${roomsPaneCss.rCount}">${total}</span></div><strong class="${roomsPaneCss.rTitle}">${hgEscape(r.name)}</strong><div class="${roomsPaneCss.rFoot}"><div class="${css.avatarStack}" data-size="sm" aria-hidden="true">${avatars}</div><span class="${roomsPaneCss.rTrack}">${hgEscape(r.nowPlaying)}</span></div></div></button>`
+            return `<a href="/hangouts/${encodeURIComponent(r.id)}" class="${roomsPaneCss.roomRow}" data-open-room="${hgEscape(r.id)}" data-active="${r.id === state.activeRoomId}"><div class="${roomsPaneCss.rThumb}"><img src="${hgEscape(r.thumb)}" alt="" referrerpolicy="no-referrer" loading="lazy" /></div><div class="${roomsPaneCss.rBody}"><div class="${roomsPaneCss.rMeta}"><span class="${css.rStatus}" data-status="${statusVal}">${statusText}</span><span aria-hidden="true">·</span><span>${hgEscape(vibeLabel)}</span><span class="${roomsPaneCss.rSpacer}"></span><span class="${roomsPaneCss.rCount}">${total}</span></div><strong class="${roomsPaneCss.rTitle}">${hgEscape(r.name)}</strong><div class="${roomsPaneCss.rFoot}"><div class="${css.avatarStack}" data-size="sm" aria-hidden="true">${avatars}</div><span class="${roomsPaneCss.rTrack}">${hgEscape(r.nowPlaying)}</span></div></div></a>`
           })
           .join('')
       : `<p class="${roomsPaneCss.roomEmpty}">No rooms match this filter.</p>`
@@ -1442,10 +1442,16 @@ export function setupHangouts(event: Event): (() => void) | void {
           }))
         }))
 
+  const routeRoomId = root.dataset.roomId
+  const isRouteRoom = root.dataset.routeRoom === 'true'
   const hashId = location.hash.replace('#', '')
-  const activeRoomId = rooms.some((r) => r.id === hashId)
-    ? hashId
-    : (rooms[0]?.id ?? 'rm-lofi')
+  const activeRoomId =
+    routeRoomId && rooms.some((r) => r.id === routeRoomId)
+      ? routeRoomId
+      : rooms.some((r) => r.id === hashId)
+        ? hashId
+        : (rooms[0]?.id ?? 'rm-lofi')
+  const initialVibe = (root.dataset.vibeFilter || 'all') as VibeFilter
 
   const state: HgState = {
     payload,
@@ -1461,7 +1467,7 @@ export function setupHangouts(event: Event): (() => void) | void {
     pollVotes: persisted.pollVotes ?? {},
     queueVotes: new Set(persisted.queueVotes ?? []),
     activeRoomId,
-    vibeFilter: 'all',
+    vibeFilter: initialVibe,
     roomQuery: '',
     layout: 'side',
     stageTab: 'overview',
@@ -1609,9 +1615,11 @@ export function setupHangouts(event: Event): (() => void) | void {
     { signal }
   )
 
-  const defaultRoomId = payload.rooms[0]?.id ?? 'rm-lofi'
+  const defaultRoomId = routeRoomId || payload.rooms[0]?.id || 'rm-lofi'
   const needsHangoutsSync =
-    activeRoomId !== defaultRoomId || Object.keys(persisted).length > 0
+    !isRouteRoom &&
+    initialVibe === 'all' &&
+    (activeRoomId !== defaultRoomId || Object.keys(persisted).length > 0)
 
   if (needsHangoutsSync) {
     hgRenderPresets(els, state)
@@ -1890,13 +1898,13 @@ export function handleClick(ev: Event): void {
     return
   }
   const openRoom = target.closest<HTMLElement>('[data-open-room]')
-      if (openRoom?.dataset.openRoom) {
+      if (openRoom?.dataset.openRoom && !(openRoom instanceof HTMLAnchorElement)) {
         hgOpenRoom(els, state, openRoom.dataset.openRoom)
         return
       }
 
       const vibeBtn = target.closest<HTMLElement>('[data-vibe-filter]')
-      if (vibeBtn?.dataset.vibeFilter) {
+      if (vibeBtn?.dataset.vibeFilter && !(vibeBtn instanceof HTMLAnchorElement)) {
         state.vibeFilter = vibeBtn.dataset.vibeFilter as VibeFilter
         for (const el of root.querySelectorAll<HTMLElement>('[data-vibe-filter]')) {
           const active = el.dataset.vibeFilter === state.vibeFilter

@@ -1,68 +1,78 @@
 import { Icon } from '#ui'
+
 import { WindowHeader } from '../../Window/index.tsx'
+import { buildBlogHref } from '../query.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
-export function Topbar({ savedCount }: { savedCount: number }) {
+import type { BlogFilter, BlogPost } from '../data.ts'
+import type { BlogQueryState } from '../query.ts'
+
+const FILTER_TABS: Array<{ id: BlogFilter; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'Engineering', label: 'Engineering' },
+  { id: 'Design', label: 'Design' },
+  { id: 'Product', label: 'Product' },
+  { id: 'Saved', label: 'Saved' }
+]
+
+export function Topbar({
+  savedCount,
+  mode,
+  query,
+  activePost
+}: {
+  savedCount: number
+  mode: 'index' | 'article'
+  query: BlogQueryState
+  activePost?: BlogPost
+}) {
   return (
     <WindowHeader
       actions={
         <div class={css.topbarRight}>
-          <label
-            class={css.searchWrap}
-            id='blog-search-wrap'
-            aria-label='Search blog posts'
-          >
-            <Icon name='magnifying-glass' size={14} />
-            <input
-              type='search'
-              id='blog-search-input'
-              class={css.searchInput}
-              placeholder='Search posts…'
-              autoComplete='off'
-              oninput={topbarBrowser.searchPosts}
-            />
-          </label>
-
-          <div
-            id='blog-art-top-actions'
-            style='display:contents'
-            hidden
-          >
-            <button
-              type='button'
-              class={css.iconBtn}
-              id='blog-top-copy-btn'
-              aria-label='Copy link to post'
-              title='Copy link'
-              onclick={topbarBrowser.copyPostLink}
+          {mode === 'index' ? (
+            <label
+              class={css.searchWrap}
+              id='blog-search-wrap'
+              aria-label='Search blog posts'
             >
-              <Icon name='link' size={16} />
-            </button>
-            <button
-              type='button'
-              class={css.iconBtn}
-              id='blog-top-save-btn'
-              aria-pressed='false'
-              aria-label='Bookmark post'
-              title='Bookmark post'
-              onclick={topbarBrowser.toggleCurrentSave}
-            >
-              <Icon name='bookmark-simple' size={16} />
-            </button>
-            <button
-              type='button'
-              class={css.iconBtn}
-              data-tone='danger'
-              id='blog-top-delete-btn'
-              aria-label='Delete post'
-              title='Delete post'
-              onclick={topbarBrowser.deleteCurrentPost}
-              hidden
-            >
-              <Icon name='trash' size={16} />
-            </button>
-          </div>
+              <Icon name='magnifying-glass' size={14} />
+              <input
+                type='search'
+                id='blog-search-input'
+                class={css.searchInput}
+                placeholder='Search posts…'
+                value={query.q}
+                autoComplete='off'
+                oninput={topbarBrowser.searchPosts}
+              />
+            </label>
+          ) : (
+            <div id='blog-art-top-actions' style='display:contents'>
+              <button
+                type='button'
+                class={css.iconBtn}
+                id='blog-top-copy-btn'
+                aria-label='Copy link to post'
+                title='Copy link'
+                onclick={topbarBrowser.copyPostLink}
+              >
+                <Icon name='link' size={16} />
+              </button>
+              <button
+                type='button'
+                class={css.iconBtn}
+                id='blog-top-save-btn'
+                aria-pressed={activePost?.saved ? 'true' : 'false'}
+                aria-label='Bookmark post'
+                title='Bookmark post'
+                onclick={topbarBrowser.toggleCurrentSave}
+              >
+                <Icon name='bookmark-simple' size={16} />
+              </button>
+            </div>
+          )}
 
           <button
             type='button'
@@ -76,72 +86,47 @@ export function Topbar({ savedCount }: { savedCount: number }) {
         </div>
       }
     >
-      <div class={css.topbarLeft} id='blog-bar-index'>
-        <span class={css.brand}>Blog</span>
-        <nav class={css.tabs} aria-label='Blog categories'>
-          <button
-            type='button'
-            class={css.tab}
-            data-filter='all'
-            aria-pressed='true'
-            onclick={topbarBrowser.selectFilter}
-          >
-            All
-          </button>
-          <button
-            type='button'
-            class={css.tab}
-            data-filter='Engineering'
-            aria-pressed='false'
-            onclick={topbarBrowser.selectFilter}
-          >
-            Engineering
-          </button>
-          <button
-            type='button'
-            class={css.tab}
-            data-filter='Design'
-            aria-pressed='false'
-            onclick={topbarBrowser.selectFilter}
-          >
-            Design
-          </button>
-          <button
-            type='button'
-            class={css.tab}
-            data-filter='Product'
-            aria-pressed='false'
-            onclick={topbarBrowser.selectFilter}
-          >
-            Product
-          </button>
-          <button
-            type='button'
-            class={css.tab}
-            data-filter='Saved'
-            aria-pressed='false'
-            onclick={topbarBrowser.selectFilter}
-          >
-            Saved
-            <span class={css.tabCount} id='blog-saved-count'>
-              {savedCount}
-            </span>
-          </button>
-        </nav>
-      </div>
+      {mode === 'index' ? (
+        <div class={css.topbarLeft} id='blog-bar-index'>
+          <span class={css.brand}>Blog</span>
+          <nav class={css.tabs} aria-label='Blog categories'>
+            {FILTER_TABS.map((tab) => {
+              const active = query.filter === tab.id
+              const href = buildBlogHref(query, { filter: tab.id })
 
-      <div class={css.topbarLeft} id='blog-bar-article' hidden>
-        <button
-          type='button'
-          class={css.backBtn}
-          id='blog-back-btn'
-          onclick={topbarBrowser.showIndex}
-        >
-          <Icon name='arrow-left' size={15} />
-          <span>All posts</span>
-        </button>
-        <span class={css.crumb} id='blog-art-crumb' />
-      </div>
+              return (
+                <a
+                  key={tab.id}
+                  href={href}
+                  class={css.tab}
+                  data-filter={tab.id}
+                  aria-pressed={active ? 'true' : 'false'}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  {tab.label}
+                  {tab.id === 'Saved' ? (
+                    <span class={css.tabCount} id='blog-saved-count'>
+                      {savedCount}
+                    </span>
+                  ) : null}
+                </a>
+              )
+            })}
+          </nav>
+        </div>
+      ) : (
+        <div class={css.topbarLeft} id='blog-bar-article'>
+          <a href='/blog' class={css.backBtn} id='blog-back-btn'>
+            <Icon name='arrow-left' size={15} />
+            <span>All posts</span>
+          </a>
+          {activePost ? (
+            <span class={css.crumb} id='blog-art-crumb'>
+              {activePost.category} · {activePost.readMin} min read
+            </span>
+          ) : null}
+        </div>
+      )}
     </WindowHeader>
   )
 }

@@ -1,20 +1,33 @@
 import { Icon } from '#ui'
+
 import * as blogData from '../data.ts'
-import type { BlogPost } from '../data.ts'
+import { blogPostHref, buildBlogHref } from '../query.ts'
 import * as css from './style.css'
 
-export function PostRowCard({ post }: { post: BlogPost }) {
+import type { BlogPost } from '../data.ts'
+import type { BlogQueryState } from '../query.ts'
+
+export function PostRowCard({
+  post,
+  query
+}: {
+  post: BlogPost
+  query?: BlogQueryState
+}) {
   const author = blogData.AUTHORS[post.authorId] ?? blogData.AUTHORS.maya
   const series = post.seriesId
-    ? blogData.INITIAL_SERIES.find((s) => s.id === post.seriesId)
+    ? blogData.INITIAL_SERIES.find((entry) => entry.id === post.seriesId)
     : undefined
+  const href = blogPostHref(post.slug)
+  const authorHref = query
+    ? buildBlogHref(query, { author: author.id })
+    : `/blog?author=${encodeURIComponent(author.id)}`
 
   return (
     <article class={css.row} data-post-card={post.id}>
-      <button
-        type='button'
+      <a
+        href={href}
         class={css.rowThumb}
-        data-open-post={post.id}
         aria-label={`Read ${post.title}`}
       >
         <img
@@ -23,7 +36,7 @@ export function PostRowCard({ post }: { post: BlogPost }) {
           referrerPolicy='no-referrer'
           loading='lazy'
         />
-      </button>
+      </a>
 
       <div class={css.rowBody}>
         <div class={css.meta}>
@@ -49,19 +62,13 @@ export function PostRowCard({ post }: { post: BlogPost }) {
         </div>
 
         <h3 class={css.rowTitle}>
-          <button type='button' data-open-post={post.id}>
-            {post.title}
-          </button>
+          <a href={href}>{post.title}</a>
         </h3>
 
         <p class={css.rowExcerpt}>{post.excerpt}</p>
 
         <div class={css.cardFoot}>
-          <button
-            type='button'
-            class={css.authorBtn}
-            data-pick-author={author.id}
-          >
+          <a href={authorHref} class={css.authorBtn}>
             <img
               src={author.avatar}
               alt=''
@@ -71,7 +78,7 @@ export function PostRowCard({ post }: { post: BlogPost }) {
               data-illus={author.illustrated ? 'true' : undefined}
             />
             <span>{author.name}</span>
-          </button>
+          </a>
           <span class={css.footSpacer} />
           <span class={css.stat}>
             <Icon name='heart' size={13} />
@@ -87,9 +94,7 @@ export function PostRowCard({ post }: { post: BlogPost }) {
             data-size='sm'
             data-toggle-save={post.id}
             aria-pressed={post.saved ? 'true' : 'false'}
-            aria-label={
-              post.saved ? 'Remove bookmark' : 'Bookmark post'
-            }
+            aria-label={post.saved ? 'Remove bookmark' : 'Bookmark post'}
           >
             <Icon name='bookmark-simple' size={15} />
           </button>

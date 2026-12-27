@@ -1,4 +1,5 @@
 import { Icon } from '#ui'
+
 import Shell from '../Shell/index.tsx'
 import { Window, WindowContext } from '../Window/index.tsx'
 import { Aside } from './Aside/index.tsx'
@@ -7,27 +8,49 @@ import { Composer } from './Composer/index.tsx'
 import {
   AUTHORS,
   INITIAL_POSTS,
+  filterPosts,
   getTagCounts,
   serializeInitialData,
   sortPosts
 } from './data.ts'
 import { Hero } from './Hero/index.tsx'
 import { PostRowCard } from './PostCard/index.tsx'
+import {
+  buildBlogHref,
+  describeBlogFilters,
+  parseBlogQuery
+} from './query.ts'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
 export const route = '/blog'
 
 export function BlogView() {
+  const query = parseBlogQuery()
   const ordered = sortPosts(INITIAL_POSTS, 'latest')
-  const lead = ordered[0]
-  const leadAuthor = AUTHORS[lead.authorId] ?? AUTHORS.maya
-  const secondary = ordered.slice(1, 3)
-  const feedPosts = ordered.slice(3)
-  const savedPosts = ordered.filter((p) => p.saved)
+  const filtered = sortPosts(
+    filterPosts(
+      ordered,
+      query.filter,
+      query.q,
+      query.tag,
+      query.series,
+      query.author
+    ),
+    query.sort
+  )
+  const activeFilters = describeBlogFilters(query)
+  const showHero = activeFilters.length === 0 && query.sort === 'latest'
+  const lead = showHero ? filtered[0] : undefined
+  const leadAuthor = lead
+    ? (AUTHORS[lead.authorId] ?? AUTHORS.maya)
+    : undefined
+  const secondary = showHero ? filtered.slice(1, 3) : []
+  const feedPosts = showHero ? filtered.slice(3) : filtered
+  const savedPosts = ordered.filter((post) => post.saved)
   const tagCounts = getTagCounts(ordered)
   const writers = Object.values(AUTHORS).filter((author) =>
-    ordered.some((p) => p.authorId === author.id)
+    ordered.some((post) => post.authorId === author.id)
   )
 
   return (
@@ -40,7 +63,13 @@ export function BlogView() {
         onload={browser.setupBlog}
       >
         <Window
-          header={<Topbar savedCount={savedPosts.length} />}
+          header={
+            <Topbar
+              savedCount={savedPosts.length}
+              mode='index'
+              query={query}
+            />
+          }
           context={
             <WindowContext
               label='Browse sidebar'
@@ -52,33 +81,44 @@ export function BlogView() {
                 savedPosts={savedPosts}
                 tagCounts={tagCounts}
                 writers={writers}
+                mode='index'
+                query={query}
               />
             </WindowContext>
           }
         >
           <div class={css.stage} id='blog-view-index'>
             <div class={css.indexInner}>
-              <div class={css.filterBar} id='blog-filter-bar' hidden>
-                <span id='blog-filter-summary' />
-                <button
-                  type='button'
-                  class={css.textBtn}
-                  id='blog-clear-filters'
-                  onclick={browser.resetFilters}
-                >
-                  Clear filters
-                </button>
-              </div>
+              {activeFilters.length > 0 ? (
+                <div class={css.filterBar} id='blog-filter-bar'>
+                  <span id='blog-filter-summary'>
+                    Filtered by:{' '}
+                    <strong>{activeFilters.join(' · ')}</strong>
+                  </span>
+                  <a
+                    href='/blog'
+                    class={css.textBtn}
+                    id='blog-clear-filters'
+                  >
+                    Clear filters
+                  </a>
+                </div>
+              ) : null}
 
-              <Hero
-                lead={lead}
-                leadAuthor={leadAuthor}
-                secondary={secondary}
-              />
+              {lead && leadAuthor ? (
+                <Hero
+                  lead={lead}
+                  leadAuthor={leadAuthor}
+                  secondary={secondary}
+                  query={query}
+                />
+              ) : null}
 
               <div class={css.feedHead}>
                 <h2 class={css.feedHeading}>
-                  <span id='blog-feed-title'>More posts</span>
+                  <span id='blog-feed-title'>
+                    {showHero ? 'More posts' : 'Matching posts'}
+                  </span>
                   <span class={css.feedCount} id='blog-feed-count'>
                     {feedPosts.length}
                   </span>
@@ -91,9 +131,24 @@ export function BlogView() {
                     aria-label='Sort posts'
                     onchange={browser.changeSort}
                   >
-                    <option value='latest'>Latest</option>
-                    <option value='popular'>Most liked</option>
-                    <option value='discussed'>Most discussed</option>
+                    <option
+                      value='latest'
+                      selected={query.sort === 'latest'}
+                    >
+                      Latest
+                    </option>
+                    <option
+                      value='popular'
+                      selected={query.sort === 'popular'}
+                    >
+                      Most liked
+                    </option>
+                    <option
+                      value='discussed'
+                      selected={query.sort === 'discussed'}
+                    >
+                      Most discussed
+                    </option>
                   </select>
 
                   <div
@@ -101,72 +156,51 @@ export function BlogView() {
                     role='group'
                     aria-label='Feed layout'
                   >
-                    <button
-                      type='button'
+                    <a
+                      href={buildBlogHref(query, { layout: 'list' })}
                       class={css.layoutBtn}
-                      data-set-layout='list'
-                      aria-pressed='true'
+                      aria-pressed={query.layout === 'list' ? 'true' : 'false'}
                       aria-label='List layout'
                       title='List layout'
-                      onclick={browser.setLayout}
                     >
                       <Icon name='rows' size={13} />
-                    </button>
-                    <button
-                      type='button'
+                    </a>
+                    <a
+                      href={buildBlogHref(query, { layout: 'grid' })}
                       class={css.layoutBtn}
-                      data-set-layout='grid'
-                      aria-pressed='false'
+                      aria-pressed={query.layout === 'grid' ? 'true' : 'false'}
                       aria-label='Grid layout'
                       title='Grid layout'
-                      onclick={browser.setLayout}
                     >
                       <Icon name='grid-four' size={13} />
-                    </button>
+                    </a>
                   </div>
                 </div>
               </div>
 
-              <div
-                class={css.list}
-                id='blog-post-list'
-                data-layout='list'
-                onclick={browser.handleClick}
-              >
-                {feedPosts.map((post) => (
-                  <PostRowCard post={post} />
-                ))}
-              </div>
-
-              <div class={css.empty} id='blog-empty' hidden>
-                <h3>No matching posts</h3>
-                <p>
-                  Try a different category, topic, or search term.
-                </p>
-                <button
-                  type='button'
-                  class={css.ghostBtn}
-                  id='blog-empty-clear'
-                  onclick={browser.resetFilters}
+              {feedPosts.length > 0 ? (
+                <div
+                  class={css.list}
+                  id='blog-post-list'
+                  data-layout={query.layout}
+                  onclick={browser.handleClick}
                 >
-                  Clear filters
-                </button>
-              </div>
+                  {feedPosts.map((post) => (
+                    <PostRowCard post={post} query={query} />
+                  ))}
+                </div>
+              ) : (
+                <div class={css.empty} id='blog-empty'>
+                  <h3>No matching posts</h3>
+                  <p>
+                    Try a different category, topic, or search term.
+                  </p>
+                  <a href='/blog' class={css.ghostBtn}>
+                    Clear filters
+                  </a>
+                </div>
+              )}
             </div>
-          </div>
-
-          <div
-            class={css.stage}
-            id='blog-view-article'
-            onscroll={browser.syncArticleProgress}
-            hidden
-          >
-            <article
-              class={css.articleWrap}
-              id='blog-article-mount'
-              onclick={browser.handleClick}
-              onsubmit={browser.handleSubmit}
-            />
           </div>
         </Window>
 

@@ -138,15 +138,19 @@ export function renderInlineText(text: string): unknown[] {
     if (part.startsWith('#') && part.length === 5) {
       const target = INITIAL_THREADS.find((item) => item.num === part)
 
-      return (
-        <button
-          type='button'
-          class={css.inlineRef}
-          data-open-thread={target?.id ?? ''}
-        >
-          {part}
-        </button>
-      )
+      if (target) {
+        return (
+          <a
+            href={`/forum/${encodeURIComponent(target.id)}`}
+            class={css.inlineRef}
+            data-open-thread={target.id}
+          >
+            {part}
+          </a>
+        )
+      }
+
+      return <span class={css.inlineRef}>{part}</span>
     }
 
     if (part.startsWith('@') && part.length > 1) {

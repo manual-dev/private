@@ -1139,13 +1139,31 @@ export function setLayout(ev: Event): void {
 }
 
 export function changeSort(ev: Event): void {
-  const rt = getBlogRt()
   const select = ev.currentTarget as HTMLSelectElement | null
 
-  if (rt && select) {
-    rt.sort = select.value as BlogSort
-    renderIndex(rt)
+  if (!select) {
+    return
   }
+
+  const url = new URL(location.href)
+  if (select.value === 'latest') {
+    url.searchParams.delete('sort')
+  } else {
+    url.searchParams.set('sort', select.value)
+  }
+
+  const nav = (
+    window as unknown as {
+      navigation?: { navigate?: (href: string) => unknown }
+    }
+  ).navigation
+
+  if (typeof nav?.navigate === 'function') {
+    nav.navigate(`${url.pathname}${url.search}`)
+    return
+  }
+
+  location.href = `${url.pathname}${url.search}`
 }
 
 function onCommentSubmit(ev: Event): void {
@@ -1475,10 +1493,13 @@ export function setupBlog(event: Event): (() => void) | void {
 
   const controller = new AbortController()
   const state = loadState(payload.posts)
-  const initialSlug = new URLSearchParams(location.search).get('post')
+  const routeSlug = root.dataset.slug || ''
+  const querySlug = new URLSearchParams(location.search).get('post')
+  const initialSlug = routeSlug || querySlug
   const matchedPost = initialSlug
     ? state.posts.find((p) => p.slug === initialSlug)
     : undefined
+  const isRouteArticle = Boolean(routeSlug)
 
   const rt: BlogRuntime = {
     root,
@@ -1489,7 +1510,7 @@ export function setupBlog(event: Event): (() => void) | void {
       postIds: s.postIds.slice()
     })),
     state,
-    view: matchedPost ? 'article' : 'index',
+    view: isRouteArticle || matchedPost ? 'article' : 'index',
     activePostId: matchedPost?.id ?? null,
     filter: 'all',
     sort: 'latest',
@@ -1513,7 +1534,7 @@ export function setupBlog(event: Event): (() => void) | void {
     // WHY: localStorage may be inaccessible in restricted browsing modes.
   }
 
-  if (matchedPost || hasStoredBlogState) {
+  if ((!isRouteArticle && matchedPost) || hasStoredBlogState) {
     syncView(rt)
   }
 

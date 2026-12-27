@@ -118,6 +118,8 @@
 .tab {
   position: relative;
   z-index: 1;
+  display: inline-grid;
+  align-items: center;
   height: 26px;
   padding: 0 11px;
   font-size: 12.5px;
@@ -125,6 +127,7 @@
   color: var(--ink-3);
   white-space: nowrap;
   border-radius: var(--r-inner);
+  text-decoration: none;
   transition: color 140ms ease;
 
   &:hover {

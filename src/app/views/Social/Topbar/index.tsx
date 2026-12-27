@@ -1,10 +1,13 @@
 import { Icon } from '#ui'
-import { WindowHeader } from '../../Window/index.tsx'
-import * as socialData from '../data.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
+import { WindowHeader } from '../../Window/index.tsx'
+import * as socialData from '../data.ts'
+import { socialTabHref } from '../query.ts'
 
-export function Topbar() {
+import type { SocialTab } from '../query.ts'
+
+export function Topbar({ activeTab = 'for-you' }: { activeTab?: SocialTab }) {
   return (
     <WindowHeader
       leading={
@@ -54,46 +57,42 @@ export function Topbar() {
           data-soc-glider=''
           aria-hidden='true'
         />
-        <button
-          type='button'
+        <a
+          href={socialTabHref('for-you')}
           role='tab'
           class={css.tab}
-          aria-selected='true'
+          aria-selected={activeTab === 'for-you' ? 'true' : 'false'}
           data-tab='for-you'
-          onclick={topbarBrowser.selectTab}
         >
           For You
-        </button>
-        <button
-          type='button'
+        </a>
+        <a
+          href={socialTabHref('following')}
           role='tab'
           class={css.tab}
-          aria-selected='false'
+          aria-selected={activeTab === 'following' ? 'true' : 'false'}
           data-tab='following'
-          onclick={topbarBrowser.selectTab}
         >
           Following
-        </button>
-        <button
-          type='button'
+        </a>
+        <a
+          href={socialTabHref('media')}
           role='tab'
           class={css.tab}
-          aria-selected='false'
+          aria-selected={activeTab === 'media' ? 'true' : 'false'}
           data-tab='media'
-          onclick={topbarBrowser.selectTab}
         >
           Media
-        </button>
-        <button
-          type='button'
+        </a>
+        <a
+          href={socialTabHref('saved')}
           role='tab'
           class={css.tab}
-          aria-selected='false'
+          aria-selected={activeTab === 'saved' ? 'true' : 'false'}
           data-tab='saved'
-          onclick={topbarBrowser.selectTab}
         >
           Saved
-        </button>
+        </a>
       </div>
     </WindowHeader>
   )

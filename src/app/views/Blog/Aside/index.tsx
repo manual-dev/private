@@ -1,53 +1,100 @@
 import * as blogData from '../data.ts'
-import type { BlogAuthor, BlogPost } from '../data.ts'
-import * as asideBrowser from './browser.ts'
+import { blogPostHref, buildBlogHref } from '../query.ts'
 import * as css from './style.css'
+
+import type { BlogAuthor, BlogPost } from '../data.ts'
+import type { BlogQueryState } from '../query.ts'
 
 interface AsideProps {
   ordered: BlogPost[]
   savedPosts: BlogPost[]
   tagCounts: { tag: string; count: number }[]
   writers: BlogAuthor[]
+  mode: 'index' | 'article'
+  query: BlogQueryState
+  activePost?: BlogPost
 }
 
 export function Aside({
   ordered,
   savedPosts,
   tagCounts,
-  writers
+  writers,
+  mode,
+  query,
+  activePost
 }: AsideProps) {
+  if (mode === 'article' && activePost) {
+    const headings = activePost.blocks.filter(
+      (block): block is Extract<blogData.BlogBlock, { type: 'h2' }> =>
+        block.type === 'h2'
+    )
+    const author =
+      blogData.AUTHORS[activePost.authorId] ?? blogData.AUTHORS.maya
+
+    return (
+      <div class={css.asideBody}>
+        <div id='blog-aside-article' style='display:contents'>
+          <section class={css.asideSection}>
+            <h3 class={css.asideLabel}>On this page</h3>
+            <nav
+              class={css.asideList}
+              id='blog-toc-list'
+              aria-label='Article sections'
+            >
+              {headings.length > 0 ? (
+                headings.map((heading) => (
+                  <a
+                    key={heading.id}
+                    href={`#${heading.id}`}
+                    class={css.tocBtn}
+                  >
+                    {heading.text}
+                  </a>
+                ))
+              ) : (
+                <p class={css.asideEmpty}>Single-section essay.</p>
+              )}
+            </nav>
+          </section>
+
+          <section class={css.asideSection}>
+            <h3 class={css.asideLabel}>Post details</h3>
+            <div class={css.asideEmpty} id='blog-art-details'>
+              {author.name} · {activePost.category} · {activePost.date} ·{' '}
+              {activePost.readMin} min read
+            </div>
+          </section>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div class={css.asideBody}>
       <div id='blog-aside-index' style='display:contents'>
         <section class={css.asideSection}>
           <h3 class={css.asideLabel}>
             <span>Bookmarks</span>
-            <span id='blog-aside-saved-count'>
-              {savedPosts.length}
-            </span>
+            <span id='blog-aside-saved-count'>{savedPosts.length}</span>
           </h3>
-          <div
-            class={css.asideList}
-            id='blog-aside-saved-list'
-            onclick={asideBrowser.handleClick}
-          >
+          <div class={css.asideList} id='blog-aside-saved-list'>
             {savedPosts.length === 0 ? (
               <p class={css.asideEmpty}>
                 Bookmark posts to keep them handy here.
               </p>
             ) : (
               savedPosts.map((post) => (
-                <button
+                <a
                   key={post.id}
-                  type='button'
+                  href={blogPostHref(post.slug)}
                   class={css.savedItem}
-                  data-open-post={post.id}
                 >
                   <strong>{post.title}</strong>
                   <span>
                     {post.category} · {post.readMin} min read
                   </span>
-                </button>
+                </a>
               ))
             )}
           </div>
@@ -55,26 +102,26 @@ export function Aside({
 
         <section class={css.asideSection}>
           <h3 class={css.asideLabel}>Series</h3>
-          <div
-            class={css.asideList}
-            id='blog-aside-series'
-            onclick={asideBrowser.handleClick}
-          >
+          <div class={css.asideList} id='blog-aside-series'>
             {blogData.INITIAL_SERIES.map((series) => {
               const stats = blogData.getSeriesStats(series, ordered)
+              const active = query.series === series.id
+              const href = buildBlogHref(query, {
+                series: active ? null : series.id
+              })
+
               return (
-                <button
+                <a
                   key={series.id}
-                  type='button'
+                  href={href}
                   class={css.seriesBtn}
-                  data-pick-series={series.id}
-                  aria-pressed='false'
+                  aria-pressed={active ? 'true' : 'false'}
                 >
                   <strong>{series.title}</strong>
                   <span>
                     {stats.count} posts · {stats.totalMin} min total
                   </span>
-                </button>
+                </a>
               )
             })}
           </div>
@@ -82,44 +129,46 @@ export function Aside({
 
         <section class={css.asideSection}>
           <h3 class={css.asideLabel}>Topics</h3>
-          <div
-            class={css.topicList}
-            id='blog-aside-topics'
-            onclick={asideBrowser.handleClick}
-          >
-            {tagCounts.map(({ tag, count }) => (
-              <button
-                key={tag}
-                type='button'
-                class={css.topicBtn}
-                data-pick-tag={tag}
-                aria-pressed='false'
-              >
-                <span>#{tag}</span>
-                <small>{count}</small>
-              </button>
-            ))}
+          <div class={css.topicList} id='blog-aside-topics'>
+            {tagCounts.map(({ tag, count }) => {
+              const active = query.tag === tag
+              const href = buildBlogHref(query, {
+                tag: active ? null : tag
+              })
+
+              return (
+                <a
+                  key={tag}
+                  href={href}
+                  class={css.topicBtn}
+                  aria-pressed={active ? 'true' : 'false'}
+                >
+                  <span>#{tag}</span>
+                  <small>{count}</small>
+                </a>
+              )
+            })}
           </div>
         </section>
 
         <section class={css.asideSection}>
           <h3 class={css.asideLabel}>Authors</h3>
-          <div
-            class={css.asideList}
-            id='blog-aside-authors'
-            onclick={asideBrowser.handleClick}
-          >
+          <div class={css.asideList} id='blog-aside-authors'>
             {writers.map((author) => {
               const count = ordered.filter(
-                (p) => p.authorId === author.id
+                (post) => post.authorId === author.id
               ).length
+              const active = query.author === author.id
+              const href = buildBlogHref(query, {
+                author: active ? null : author.id
+              })
+
               return (
-                <button
+                <a
                   key={author.id}
-                  type='button'
+                  href={href}
                   class={css.writerBtn}
-                  data-pick-author={author.id}
-                  aria-pressed='false'
+                  aria-pressed={active ? 'true' : 'false'}
                 >
                   <img
                     src={author.avatar}
@@ -136,27 +185,10 @@ export function Aside({
                       {count === 1 ? 'post' : 'posts'}
                     </span>
                   </div>
-                </button>
+                </a>
               )
             })}
           </div>
-        </section>
-      </div>
-
-      <div id='blog-aside-article' style='display:contents' hidden>
-        <section class={css.asideSection}>
-          <h3 class={css.asideLabel}>On this page</h3>
-          <nav
-            class={css.asideList}
-            id='blog-toc-list'
-            aria-label='Article sections'
-            onclick={asideBrowser.handleClick}
-          />
-        </section>
-
-        <section class={css.asideSection}>
-          <h3 class={css.asideLabel}>Post details</h3>
-          <div class={css.asideEmpty} id='blog-art-details' />
         </section>
       </div>
     </div>

@@ -2,6 +2,13 @@ import { Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
 import * as forumData from '../data.ts'
 import {
+  buildForumHref,
+  forumThreadHref,
+  type ForumQueryState,
+  type ForumSort,
+  type ForumStatusFilter
+} from '../query.ts'
+import {
   collectParticipants,
   countReplies,
   getChannelLabel,
@@ -10,12 +17,26 @@ import {
 import * as css from './style.css'
 import type { ForumThread } from '../data.ts'
 
+const NEXT_SORT: Record<ForumSort, ForumSort> = {
+  active: 'top',
+  top: 'new',
+  new: 'active'
+}
+
+const SORT_LABEL: Record<ForumSort, string> = {
+  active: 'Active',
+  top: 'Top',
+  new: 'New'
+}
+
 function ThreadQueueRow({
   thread,
-  active
+  active,
+  query
 }: {
   thread: ForumThread
   active: boolean
+  query: ForumQueryState
 }) {
   const participants = collectParticipants(thread)
   const replyCount = countReplies(thread.replies)
@@ -26,8 +47,8 @@ function ThreadQueueRow({
       : 'Open'
 
   return (
-    <button
-      type='button'
+    <a
+      href={forumThreadHref(thread.id, query)}
       class={css.qRow}
       data-thread-id={thread.id}
       data-channel={thread.channel}
@@ -36,6 +57,7 @@ function ThreadQueueRow({
       data-unread={thread.unread ? 'true' : 'false'}
       data-saved={thread.saved ? 'true' : 'false'}
       data-active={active ? 'true' : 'false'}
+      aria-current={active ? 'page' : undefined}
     >
       <div class={css.qTop}>
         <div class={css.qTopLeft}>
@@ -123,52 +145,70 @@ function ThreadQueueRow({
           {replyCount}
         </span>
       </div>
-    </button>
+    </a>
   )
 }
 
 export function ThreadList({
   threads,
-  unreadTotal
+  unreadTotal,
+  activeThreadId,
+  query
 }: {
   threads: ForumThread[]
   unreadTotal: number
+  activeThreadId: string
+  query: ForumQueryState
 }) {
+  const nextSort = NEXT_SORT[query.sort]
+  const statuses: { id: ForumStatusFilter; label: string }[] = [
+    { id: 'all', label: 'All' },
+    {
+      id: 'unread',
+      label: unreadTotal > 0 ? `Unread (${unreadTotal})` : 'Unread'
+    },
+    { id: 'solved', label: 'Solved' },
+    { id: 'saved', label: 'Saved' }
+  ]
+
   const headActions = (
-    <button
-      type='button'
+    <a
+      href={buildForumHref(query, { sort: nextSort })}
       class={css.sortCycle}
       id='fr-queue-sort'
       title='Sort queue'
-      aria-label='Sort threads'
+      aria-label={`Sort threads (${SORT_LABEL[query.sort]})`}
     >
       <Icon
         name='sliders-horizontal'
         size={14}
       />
-      <span id='fr-queue-sort-label'>Active</span>
-    </button>
+      <span id='fr-queue-sort-label'>{SORT_LABEL[query.sort]}</span>
+    </a>
   )
 
   const controls = (
     <>
-      <div
+      <nav
         class={css.channels}
-        role='tablist'
         aria-label='Channels'
       >
         {forumData.CHANNELS.map((ch) => (
-          <button
-            type='button'
+          <a
+            href={buildForumHref(query, {
+              channel: ch.id,
+              author: '',
+              tag: ''
+            })}
             class={css.chBtn}
-            role='tab'
             data-channel-filter={ch.id}
-            aria-selected={ch.id === 'all' ? 'true' : 'false'}
+            aria-selected={ch.id === query.channel ? 'true' : 'false'}
+            aria-current={ch.id === query.channel ? 'page' : undefined}
           >
             {ch.label}
-          </button>
+          </a>
         ))}
-      </div>
+      </nav>
 
       <div class={css.listControls}>
         <div class={css.search}>
@@ -179,15 +219,15 @@ export function ThreadList({
           <input
             id='fr-filter-input'
             type='search'
+            value={query.q}
             placeholder='Filter title, #num, @author…'
             aria-label='Filter threads'
           />
         </div>
 
-        <div
+        <nav
           class={css.statusTabs}
           id='fr-status-tabs'
-          role='tablist'
           aria-label='Status filter'
         >
           <span
@@ -195,44 +235,34 @@ export function ThreadList({
             id='fr-tab-glider'
             aria-hidden='true'
           />
-          <button
-            type='button'
-            class={css.stBtn}
-            data-list-filter='all'
-            data-active='true'
-          >
-            All
-          </button>
-          <button
-            type='button'
-            class={css.stBtn}
-            data-list-filter='unread'
-          >
-            Unread{unreadTotal > 0 ? ` (${unreadTotal})` : ''}
-          </button>
-          <button
-            type='button'
-            class={css.stBtn}
-            data-list-filter='solved'
-          >
-            Solved
-          </button>
-          <button
-            type='button'
-            class={css.stBtn}
-            data-list-filter='saved'
-          >
-            Saved
-          </button>
-        </div>
+          {statuses.map((st) => (
+            <a
+              href={buildForumHref(query, { status: st.id })}
+              class={css.stBtn}
+              data-list-filter={st.id}
+              data-active={query.status === st.id ? 'true' : undefined}
+              aria-current={query.status === st.id ? 'page' : undefined}
+            >
+              {st.label}
+            </a>
+          ))}
+        </nav>
       </div>
     </>
   )
 
+  const heading = query.author
+    ? (forumData.MEMBERS[query.author]?.name ?? 'Author')
+    : query.tag
+      ? `#${query.tag}`
+      : query.channel !== 'all'
+        ? getChannelLabel(query.channel)
+        : 'Discussions'
+
   return (
     <WindowSidebar
       label='Threads queue'
-      title='Discussions'
+      title={heading}
       titleId='fr-list-heading'
       count={threads.length}
       countId='fr-list-count'
@@ -244,10 +274,11 @@ export function ThreadList({
         class={css.queue}
         id='fr-queue'
       >
-        {threads.map((thread, idx) => (
+        {threads.map((thread) => (
           <ThreadQueueRow
             thread={thread}
-            active={idx === 0}
+            active={thread.id === activeThreadId}
+            query={query}
           />
         ))}
       </div>
@@ -255,20 +286,20 @@ export function ThreadList({
       <div
         class={css.listEmpty}
         id='fr-list-empty'
-        hidden
+        hidden={threads.length > 0}
       >
         <Icon
           name='tray'
           size={22}
         />
         <p>No threads match this filter.</p>
-        <button
-          type='button'
+        <a
+          href='/forum'
           class={css.resetBtn}
           id='fr-reset-filters'
         >
           Reset filters
-        </button>
+        </a>
       </div>
     </WindowSidebar>
   )

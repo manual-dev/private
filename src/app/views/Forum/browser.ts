@@ -413,7 +413,9 @@ function frRenderInline(state: FrState, raw: string): string {
       }
       if (part.startsWith('#') && part.length === 5) {
         const match = state.threads.find((t) => t.num === part)
-        return `<button type="button" class="${css.inlineRef}" data-open-thread="${frEscape(match?.id ?? '')}">${frEscape(part)}</button>`
+        return match
+          ? `<a href="/forum/${encodeURIComponent(match.id)}" class="${css.inlineRef}" data-open-thread="${frEscape(match.id)}">${frEscape(part)}</a>`
+          : `<span class="${css.inlineRef}">${frEscape(part)}</span>`
       }
       if (part.startsWith('@') && part.length > 1) {
         const lower = part.toLowerCase()
@@ -748,7 +750,7 @@ function frRenderQueue(els: FrElements, state: FrState): void {
         ? `<span class="${threadListCss.qSolved}" title="Solved"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm4.7 8.3-5.3 5.3a1 1 0 0 1-1.4 0l-2.7-2.7a1 1 0 1 1 1.4-1.4l2 2 4.6-4.6a1 1 0 0 1 1.4 1.4Z"/></svg></span>`
         : ''
 
-      return `<button type="button" class="${css.qRow}" data-thread-id="${frEscape(t.id)}" data-unread="${unread ? 'true' : 'false'}" data-active="${active ? 'true' : 'false'}"><div class="${css.qTop}"><div class="${css.qTopLeft}"><span class="${css.qKind}" data-kind="${frEscape(t.kind)}">${frGetKindSvg(t.kind, 12)}<span>${frEscape(t.num)}</span></span>${pin}${dot}</div><time class="${css.qTime}">${frEscape(t.time)}</time></div><strong class="${css.qTitle}">${frEscape(t.title)}</strong><p class="${css.qPreview}">${frEscape(t.preview)}</p><div class="${css.qFoot}"><div class="${css.qStack}" aria-hidden="true">${avatars}</div><span class="${css.qChannel}">${frEscape(frGetChannelLabel(state, t.channel))}</span><span class="${css.qSpacer}"></span>${solved}<span class="${css.qStat}" title="Votes"><svg width="11" height="11" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,165.66a8,8,0,0,1-11.32,0L128,91.31,53.66,165.66a8,8,0,0,1-11.32-11.32l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,213.66,165.66Z"/></svg>${t.votes}</span><span class="${css.qStat}" title="Replies"><svg width="11" height="11" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z"/></svg>${replies}</span></div></button>`
+      return `<a href="/forum/${encodeURIComponent(t.id)}" class="${css.qRow}" data-thread-id="${frEscape(t.id)}" data-unread="${unread ? 'true' : 'false'}" data-active="${active ? 'true' : 'false'}"><div class="${css.qTop}"><div class="${css.qTopLeft}"><span class="${css.qKind}" data-kind="${frEscape(t.kind)}">${frGetKindSvg(t.kind, 12)}<span>${frEscape(t.num)}</span></span>${pin}${dot}</div><time class="${css.qTime}">${frEscape(t.time)}</time></div><strong class="${css.qTitle}">${frEscape(t.title)}</strong><p class="${css.qPreview}">${frEscape(t.preview)}</p><div class="${css.qFoot}"><div class="${css.qStack}" aria-hidden="true">${avatars}</div><span class="${css.qChannel}">${frEscape(frGetChannelLabel(state, t.channel))}</span><span class="${css.qSpacer}"></span>${solved}<span class="${css.qStat}" title="Votes"><svg width="11" height="11" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,165.66a8,8,0,0,1-11.32,0L128,91.31,53.66,165.66a8,8,0,0,1-11.32-11.32l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,213.66,165.66Z"/></svg>${t.votes}</span><span class="${css.qStat}" title="Replies"><svg width="11" height="11" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z"/></svg>${replies}</span></div></a>`
     })
     .join('')
 
@@ -845,7 +847,7 @@ function frRenderContextOverview(els: FrElements, state: FrState): void {
       .filter((t): t is FrThread => Boolean(t))
       .map(
         (t) =>
-          `<button type="button" class="${contextPaneCss.relatedRow}" data-open-thread="${frEscape(t.id)}"><span class="${contextPaneCss.relNum}">${frEscape(t.num)}</span><span class="${contextPaneCss.relTitle}">${frEscape(t.title)}</span></button>`
+          `<a href="/forum/${encodeURIComponent(t.id)}" class="${contextPaneCss.relatedRow}" data-open-thread="${frEscape(t.id)}"><span class="${contextPaneCss.relNum}">${frEscape(t.num)}</span><span class="${contextPaneCss.relTitle}">${frEscape(t.title)}</span></a>`
       )
       .join('')
     els.relatedEl.innerHTML =
@@ -856,7 +858,7 @@ function frRenderContextOverview(els: FrElements, state: FrState): void {
     els.tagsEl.innerHTML = thread.tags
       .map(
         (tag) =>
-          `<button type="button" class="${contextPaneCss.tagChip}" data-filter-tag="${frEscape(tag)}">#${frEscape(tag)}</button>`
+          `<a href="/forum?tag=${encodeURIComponent(tag)}" class="${contextPaneCss.tagChip}" data-filter-tag="${frEscape(tag)}">#${frEscape(tag)}</a>`
       )
       .join('')
   }
@@ -1712,13 +1714,16 @@ function frHandleRootClick(
   }
 
   const queueRow = target.closest<HTMLElement>('[data-thread-id]')
-  if (queueRow?.dataset.threadId) {
+  if (queueRow?.dataset.threadId && !(queueRow instanceof HTMLAnchorElement)) {
     frOpenThread(els, state, queueRow.dataset.threadId)
     return
   }
 
   const openThreadBtn = target.closest<HTMLElement>('[data-open-thread]')
-  if (openThreadBtn?.dataset.openThread) {
+  if (
+    openThreadBtn?.dataset.openThread &&
+    !(openThreadBtn instanceof HTMLAnchorElement)
+  ) {
     frOpenThread(els, state, openThreadBtn.dataset.openThread)
     return
   }
@@ -1739,7 +1744,10 @@ function frHandleRootClick(
   }
 
   const filterTagBtn = target.closest<HTMLElement>('[data-filter-tag]')
-  if (filterTagBtn?.dataset.filterTag) {
+  if (
+    filterTagBtn?.dataset.filterTag &&
+    !(filterTagBtn instanceof HTMLAnchorElement)
+  ) {
     const tag = filterTagBtn.dataset.filterTag
     state.tagFilter = state.tagFilter === tag ? null : tag
     frRenderQueue(els, state)
@@ -1941,6 +1949,29 @@ export function setupForum(event: Event): (() => void) | void {
 
   const els = frGetElements(root)
   const state = frHydrateState(payload)
+  const routeThreadId = root.dataset.threadId
+  const isRouteThread = root.dataset.routeThread === 'true'
+  if (routeThreadId && state.threads.some((t) => t.id === routeThreadId)) {
+    state.activeThreadId = routeThreadId
+  }
+  if (root.dataset.channel) {
+    state.channelFilter = root.dataset.channel
+  }
+  if (root.dataset.status) {
+    state.statusFilter = root.dataset.status
+  }
+  if (
+    root.dataset.sort === 'active' ||
+    root.dataset.sort === 'top' ||
+    root.dataset.sort === 'new'
+  ) {
+    state.queueSort = root.dataset.sort
+  }
+  state.tagFilter = root.dataset.tag || null
+  state.authorFilter = root.dataset.author || null
+  if (els.filterInput?.value) {
+    state.searchTerm = els.filterInput.value
+  }
   const rt: ForumRuntime = { root, els, state }
   root.__forumRt = rt
 
@@ -2075,11 +2106,18 @@ export function setupForum(event: Event): (() => void) | void {
     // WHY: localStorage may be inaccessible in restricted browsing modes.
   }
 
-  const initialThreadId = payload.threads[0]?.id
+  const ssrThreadId = routeThreadId || payload.threads[0]?.id
+  const hasFilterQuery =
+    state.channelFilter !== 'all' ||
+    state.statusFilter !== 'all' ||
+    state.queueSort !== 'active' ||
+    Boolean(state.tagFilter) ||
+    Boolean(state.authorFilter) ||
+    Boolean(state.searchTerm)
   const needsForumSync =
-    hasStoredForumState ||
-    state.activeThreadId !== initialThreadId ||
-    location.search.length > 0
+    !isRouteThread &&
+    !hasFilterQuery &&
+    (hasStoredForumState || state.activeThreadId !== ssrThreadId)
 
   if (needsForumSync) {
     frRenderQueue(els, state)
@@ -2143,7 +2181,7 @@ export function handleClick(event: Event): void {
   }
 
   const chBtn = target.closest<HTMLElement>('[data-channel-filter]')
-  if (chBtn) {
+  if (chBtn && !(chBtn instanceof HTMLAnchorElement)) {
     state.channelFilter = chBtn.dataset.channelFilter || 'all'
     state.authorFilter = null
     state.tagFilter = null
@@ -2152,13 +2190,14 @@ export function handleClick(event: Event): void {
   }
 
   const stBtn = target.closest<HTMLElement>('[data-list-filter]')
-  if (stBtn) {
+  if (stBtn && !(stBtn instanceof HTMLAnchorElement)) {
     state.statusFilter = stBtn.dataset.listFilter || 'all'
     frRenderQueue(els, state)
     return
   }
 
-  if (target.closest('#fr-queue-sort')) {
+  const sortBtn = target.closest<HTMLElement>('#fr-queue-sort')
+  if (sortBtn && !(sortBtn instanceof HTMLAnchorElement)) {
     state.queueSort =
       state.queueSort === 'active'
         ? 'top'
@@ -2169,7 +2208,8 @@ export function handleClick(event: Event): void {
     return
   }
 
-  if (target.closest('#fr-reset-filters')) {
+  const resetBtn = target.closest<HTMLElement>('#fr-reset-filters')
+  if (resetBtn && !(resetBtn instanceof HTMLAnchorElement)) {
     state.channelFilter = 'all'
     state.statusFilter = 'all'
     state.searchTerm = ''

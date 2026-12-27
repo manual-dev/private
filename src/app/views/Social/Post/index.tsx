@@ -1,12 +1,14 @@
 import { Icon } from '#ui'
+import * as css from './style.css'
 import * as socialData from '../data.ts'
-import type { SocialMember, SocialPost } from '../data.ts'
+import { socialPostHref, socialProfileHref } from '../query.ts'
 import {
   extractInlineTags,
   MemberAvatar,
   renderRichText
 } from '../shared.tsx'
-import * as css from './style.css'
+
+import type { SocialMember, SocialPost } from '../data.ts'
 
 function PostMedia({
   post,
@@ -192,15 +194,15 @@ function PostQuote({ post }: { post: SocialPost }) {
   return (
     <blockquote class={css.quote}>
       <div class={css.quoteHead}>
-        <button
-          type='button'
+        <a
+          href={socialProfileHref(quotedAuthor.handle)}
           class={css.quoteAuthor}
           data-open-profile={quotedAuthor.id}
         >
           <MemberAvatar member={quotedAuthor} size='xs' />
           <strong class={css.quoteName}>{quotedAuthor.name}</strong>
           <span class={css.quoteHandle}>{quotedAuthor.handle}</span>
-        </button>
+        </a>
         <span class={css.dot}>·</span>
         <span class={css.quoteTime}>{post.quote.time}</span>
       </div>
@@ -238,10 +240,12 @@ function PostLink({ post }: { post: SocialPost }) {
 
 function PostActions({
   post,
-  author
+  author,
+  defaultRepliesOpen = false
 }: {
   post: SocialPost
   author: SocialMember
+  defaultRepliesOpen?: boolean
 }) {
   return (
     <footer class={css.actions}>
@@ -249,7 +253,7 @@ function PostActions({
         type='button'
         class={css.act}
         data-action='reply-toggle'
-        aria-expanded='false'
+        aria-expanded={defaultRepliesOpen ? 'true' : 'false'}
         aria-label={`Replies (${post.replies.length})`}
       >
         <Icon name='chat-circle' size={16} />
@@ -340,10 +344,12 @@ function PostActions({
 
 export function PostEntry({
   post,
-  isArrival = false
+  isArrival = false,
+  defaultRepliesOpen = false
 }: {
   post: SocialPost
   isArrival?: boolean
+  defaultRepliesOpen?: boolean
 }) {
   const author = socialData.MEMBERS[post.authorId]
   if (!author) {
@@ -399,14 +405,14 @@ export function PostEntry({
 
       <div class={css.postRow}>
         <div class={css.spine}>
-          <button
-            type='button'
+          <a
+            href={socialProfileHref(author.handle)}
             class={css.authorAv}
             data-open-profile={post.authorId}
             aria-label={`View ${author.name}'s profile`}
           >
             <MemberAvatar member={author} size='md' showOnline />
-          </button>
+          </a>
           {hasThread ? (
             <span class={css.spineLine} aria-hidden='true' />
           ) : null}
@@ -414,16 +420,18 @@ export function PostEntry({
 
         <div class={css.postMain}>
           <header class={css.postHead}>
-            <button
-              type='button'
+            <a
+              href={socialProfileHref(author.handle)}
               class={css.authorName}
               data-open-profile={post.authorId}
             >
               {author.name}
-            </button>
+            </a>
             <span class={css.handle}>{author.handle}</span>
             <span class={css.dot}>·</span>
-            <span class={css.time}>{post.time}</span>
+            <a href={socialPostHref(post.id)} class={css.time}>
+              {post.time}
+            </a>
           </header>
 
           <p class={css.postText}>{renderRichText(post.text)}</p>
@@ -436,7 +444,11 @@ export function PostEntry({
           <PostLink post={post} />
 
           {!hasThread ? (
-            <PostActions post={post} author={author} />
+            <PostActions
+              post={post}
+              author={author}
+              defaultRepliesOpen={defaultRepliesOpen}
+            />
           ) : null}
         </div>
       </div>
@@ -452,39 +464,45 @@ export function PostEntry({
                 data-thread-note={note.id}
               >
                 <div class={css.spine}>
-                  <button
-                    type='button'
+                  <a
+                    href={socialProfileHref(author.handle)}
                     class={css.authorAv}
                     data-open-profile={post.authorId}
                     aria-label={`View ${author.name}'s profile`}
                   >
                     <MemberAvatar member={author} size='sm' />
-                  </button>
+                  </a>
                   {!isLast ? (
                     <span class={css.spineLine} aria-hidden='true' />
                   ) : null}
                 </div>
                 <div class={css.postMain}>
                   <header class={css.postHead}>
-                    <button
-                      type='button'
+                    <a
+                      href={socialProfileHref(author.handle)}
                       class={css.authorName}
                       data-open-profile={post.authorId}
                     >
                       {author.name}
-                    </button>
+                    </a>
                     <span class={css.threadIndex}>
                       {String(idx + 2)}/
                       {String(post.threadNotes!.length + 1)}
                     </span>
                     <span class={css.dot}>·</span>
-                    <span class={css.time}>{note.time}</span>
+                    <a href={socialPostHref(post.id)} class={css.time}>
+                      {note.time}
+                    </a>
                   </header>
                   <p class={css.postText}>
                     {renderRichText(note.text)}
                   </p>
                   {isLast ? (
-                    <PostActions post={post} author={author} />
+                    <PostActions
+                      post={post}
+                      author={author}
+                      defaultRepliesOpen={defaultRepliesOpen}
+                    />
                   ) : null}
                 </div>
               </div>
@@ -493,7 +511,11 @@ export function PostEntry({
         </div>
       ) : null}
 
-      <section class={css.replies} data-replies-drawer='' hidden>
+      <section
+        class={css.replies}
+        data-replies-drawer=''
+        hidden={!defaultRepliesOpen}
+      >
         <div class={css.replyList} data-reply-list=''>
           {post.replies.map((reply) => {
             const replyAuthor = socialData.MEMBERS[reply.authorId]
@@ -504,25 +526,25 @@ export function PostEntry({
             return (
               <div class={css.reply} data-reply-id={reply.id}>
                 <div class={css.replySpine}>
-                  <button
-                    type='button'
+                  <a
+                    href={socialProfileHref(replyAuthor.handle)}
                     class={css.authorAv}
                     data-open-profile={reply.authorId}
                     aria-label={`View ${replyAuthor.name}'s profile`}
                   >
                     <MemberAvatar member={replyAuthor} size='sm' />
-                  </button>
+                  </a>
                   <span class={css.spineLine} aria-hidden='true' />
                 </div>
                 <div class={css.replyBody}>
                   <div class={css.replyHead}>
-                    <button
-                      type='button'
+                    <a
+                      href={socialProfileHref(replyAuthor.handle)}
                       class={css.authorName}
                       data-open-profile={reply.authorId}
                     >
                       {replyAuthor.name}
-                    </button>
+                    </a>
                     <span class={css.handle}>
                       {replyAuthor.handle}
                     </span>

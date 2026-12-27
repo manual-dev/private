@@ -1,57 +1,76 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
+import type { WikiPage, WikiViewMode } from '../data.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
-export function Topbar() {
+export function Topbar({
+  activeView = 'home',
+  page = null
+}: {
+  activeView?: WikiViewMode
+  page?: WikiPage | null
+}) {
+  const showPageTabs = Boolean(page) && activeView !== 'home'
+  const pageBase = page ? `/wiki/page/${encodeURIComponent(page.id)}` : '/wiki'
+  const crumbTitle =
+    activeView === 'home'
+      ? 'Overview'
+      : activeView === 'graph' && !page
+        ? 'Knowledge graph'
+        : (page?.title ?? 'Overview')
+
   return (
     <WindowHeader
       actions={
         <div class={css.topbarRight}>
-          <div
+          <nav
             class={css.modeTabs}
             id='wk-mode-tabs'
-            role='tablist'
             aria-label='Page view'
-            hidden
+            hidden={!showPageTabs}
           >
-            <button
-              type='button'
+            <a
+              href={pageBase}
               class={css.modeTab}
               data-set-view='read'
-              aria-pressed='true'
-              onclick={topbarBrowser.selectView}
+              aria-pressed={activeView === 'read' ? 'true' : 'false'}
+              aria-current={activeView === 'read' ? 'page' : undefined}
             >
               Read
-            </button>
-            <button
-              type='button'
+            </a>
+            <a
+              href={`${pageBase}/edit`}
               class={css.modeTab}
               data-set-view='edit'
-              aria-pressed='false'
-              onclick={topbarBrowser.selectView}
+              aria-pressed={activeView === 'edit' ? 'true' : 'false'}
+              aria-current={activeView === 'edit' ? 'page' : undefined}
             >
               Edit
-            </button>
-            <button
-              type='button'
+            </a>
+            <a
+              href={`${pageBase}/history`}
               class={css.modeTab}
               data-set-view='diff'
-              aria-pressed='false'
-              onclick={topbarBrowser.selectView}
+              aria-pressed={activeView === 'diff' ? 'true' : 'false'}
+              aria-current={activeView === 'diff' ? 'page' : undefined}
             >
               History
-            </button>
-            <button
-              type='button'
+            </a>
+            <a
+              href={
+                page
+                  ? `/wiki/graph?focus=${encodeURIComponent(page.id)}`
+                  : '/wiki/graph'
+              }
               class={css.modeTab}
               data-set-view='graph'
-              aria-pressed='false'
-              onclick={topbarBrowser.selectView}
+              aria-pressed={activeView === 'graph' ? 'true' : 'false'}
+              aria-current={activeView === 'graph' ? 'page' : undefined}
             >
               Graph
-            </button>
-          </div>
+            </a>
+          </nav>
 
           <button
             type='button'
@@ -60,7 +79,7 @@ export function Topbar() {
             title='Copy link'
             aria-label='Copy link to page'
             onclick={topbarBrowser.copyPageLink}
-            hidden
+            hidden={!showPageTabs}
           >
             <Icon name='link' size={15} />
           </button>
@@ -69,11 +88,11 @@ export function Topbar() {
             type='button'
             class={css.iconBtn}
             id='wk-pin-btn'
-            aria-pressed='false'
-            title='Pin page'
+            aria-pressed={page?.pinned ? 'true' : 'false'}
+            title={page?.pinned ? 'Unpin page' : 'Pin page'}
             aria-label='Pin page'
             onclick={topbarBrowser.togglePin}
-            hidden
+            hidden={!showPageTabs}
           >
             <Icon name='push-pin' size={15} />
           </button>
@@ -85,7 +104,7 @@ export function Topbar() {
             title='Toggle serif / sans reading font'
             aria-label='Toggle reading typeface'
             onclick={topbarBrowser.toggleFont}
-            hidden
+            hidden={!showPageTabs}
           >
             <Icon name='text-aa' size={15} />
           </button>
@@ -97,7 +116,7 @@ export function Topbar() {
             title='Download Markdown'
             aria-label='Download Markdown'
             onclick={topbarBrowser.exportMarkdown}
-            hidden
+            hidden={!showPageTabs}
           >
             <Icon name='download-simple' size={15} />
           </button>
@@ -116,18 +135,17 @@ export function Topbar() {
       }
     >
       <div class={css.crumb} id='wk-crumb'>
-        <button
-          type='button'
+        <a
+          href='/wiki'
           class={css.crumbBtn}
           data-open-home=''
-          onclick={topbarBrowser.showHome}
         >
           Wiki
-        </button>
+        </a>
         <span
           id='wk-crumb-sep-1'
           class={css.crumbSep}
-          hidden
+          hidden={!showPageTabs}
           aria-hidden='true'
         >
           /
@@ -135,8 +153,10 @@ export function Topbar() {
         <span
           id='wk-crumb-folder'
           class={css.crumbFolder}
-          hidden
-        />
+          hidden={!showPageTabs}
+        >
+          {showPageTabs ? page?.folder : ''}
+        </span>
         <span
           id='wk-crumb-sep-2'
           class={css.crumbSep}
@@ -145,7 +165,7 @@ export function Topbar() {
           /
         </span>
         <strong id='wk-crumb-title' class={css.crumbTitle}>
-          Overview
+          {crumbTitle}
         </strong>
       </div>
     </WindowHeader>

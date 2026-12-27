@@ -197,6 +197,7 @@
   gap: 8px;
   text-align: left;
   color: var(--ink-2);
+  text-decoration: none;
   transition: background 120ms ease, color 120ms ease;
 
   &:hover {

@@ -250,6 +250,7 @@
   font-size: 11px;
   line-height: 1.25;
   text-align: left;
+  text-decoration: none;
   color: var(--ink);
   min-width: 0;
 
@@ -343,6 +344,7 @@
   border: 1px solid var(--line-hair);
   background: color-mix(in srgb, var(--accent) 14%, var(--bg));
   color: var(--ink);
+  text-decoration: none;
   cursor: pointer;
 
   &[data-format='virtual'] {

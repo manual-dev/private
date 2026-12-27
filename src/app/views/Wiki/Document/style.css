@@ -369,6 +369,8 @@
 
 .blCard {
   text-align: left;
+  text-decoration: none;
+  color: inherit;
   padding: 11px 12px;
   border-radius: var(--r-ctrl);
   border: 1px solid var(--line-hair);
@@ -402,6 +404,8 @@
 
 .pagerBtn {
   text-align: left;
+  text-decoration: none;
+  color: inherit;
   padding: 11px 14px;
   border-radius: var(--r-ctrl);
   border: 1px solid var(--line-hair);

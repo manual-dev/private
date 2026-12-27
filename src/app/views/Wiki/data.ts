@@ -807,7 +807,7 @@ function renderInlineHtml(
         }
         const match = resolvePageByTitle(targetTitle, pages)
         if (match) {
-          return `<button type='button' class='${documentCss.link}' data-open-page='${escapeHtml(match.id)}'>${escapeHtml(display)}</button>`
+          return `<a href='/wiki/page/${encodeURIComponent(match.id)}' class='${documentCss.link}' data-open-page='${escapeHtml(match.id)}'>${escapeHtml(display)}</a>`
         }
         return `<button type='button' class='${documentCss.link}' data-missing='true' data-create-missing='${escapeHtml(targetTitle)}' title='Create "${escapeHtml(targetTitle)}"'>${escapeHtml(display)}</button>`
       }

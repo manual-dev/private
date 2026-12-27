@@ -209,6 +209,15 @@ function extractTagsFromTexts(texts: string[]): string[] {
   return Array.from(set)
 }
 
+function memberProfileHref(handleOrId: string): string {
+  const clean = handleOrId.replace(/^@/, '').toLowerCase()
+  return `/social/profile/${encodeURIComponent(clean)}`
+}
+
+function postDetailHref(id: string): string {
+  return `/social/post/${encodeURIComponent(id)}`
+}
+
 function appendRichText(
   container: HTMLElement,
   text: string,
@@ -217,10 +226,11 @@ function appendRichText(
   const parts = text.split(TOKEN_SPLIT_RE)
   for (const part of parts) {
     if (part.startsWith('#') && part.length > 1) {
-      const btn = createEl('button', css.inlineToken, part)
-      btn.type = 'button'
-      btn.dataset.filterTag = part.slice(1).toLowerCase()
-      container.append(btn)
+      const tag = part.slice(1).toLowerCase()
+      const link = createEl('a', css.inlineToken, part)
+      link.href = `/social?topic=${encodeURIComponent(tag)}`
+      link.dataset.filterTag = tag
+      container.append(link)
       continue
     }
     if (part.startsWith('@') && part.length > 1) {
@@ -229,11 +239,11 @@ function appendRichText(
         (m) => m.handle.toLowerCase() === lower
       )
       if (hit) {
-        const btn = createEl('button', css.inlineToken, part)
-        btn.type = 'button'
-        btn.dataset.kind = 'mention'
-        btn.dataset.openProfile = hit.id
-        container.append(btn)
+        const link = createEl('a', css.inlineToken, part)
+        link.href = memberProfileHref(hit.handle)
+        link.dataset.kind = 'mention'
+        link.dataset.openProfile = hit.id
+        container.append(link)
         continue
       }
     }
@@ -248,7 +258,7 @@ function positionGlider(
   if (!tabsWrap || !glider) {
     return
   }
-  const active = tabsWrap.querySelector<HTMLButtonElement>(
+  const active = tabsWrap.querySelector<HTMLElement>(
     '[data-tab][aria-selected="true"]'
   )
   if (!active) {
@@ -382,9 +392,10 @@ function buildReplyNode(
   row.dataset.replyId = reply.id
 
   const spine = createEl('div', css.replySpine)
-  const avBtn = createEl('button', postCss.authorAv)
-  avBtn.type = 'button'
-  avBtn.dataset.openProfile = CURRENT_USER_ID
+  const userHref = memberProfileHref(user?.handle ?? CURRENT_USER_ID)
+  const avLink = createEl('a', postCss.authorAv)
+  avLink.href = userHref
+  avLink.dataset.openProfile = CURRENT_USER_ID
   const avWrap = createEl('span', css.avWrap)
   const img = createEl('img', css.avatar)
   img.dataset.size = 'sm'
@@ -392,19 +403,20 @@ function buildReplyNode(
   img.src = user?.avatar ?? ''
   img.alt = user?.name ?? 'You'
   avWrap.append(img)
-  avBtn.append(avWrap)
-  spine.append(avBtn, createEl('span', css.spineLine))
+  avLink.append(avWrap)
+  spine.append(avLink, createEl('span', css.spineLine))
 
   const body = createEl('div', postCss.replyBody)
   const head = createEl('div', postCss.replyHead)
-  const nameBtn = createEl(
-    'button', postCss.authorName,
+  const nameLink = createEl(
+    'a',
+    postCss.authorName,
     user?.name ?? 'You'
   )
-  nameBtn.type = 'button'
-  nameBtn.dataset.openProfile = CURRENT_USER_ID
+  nameLink.href = userHref
+  nameLink.dataset.openProfile = CURRENT_USER_ID
   head.append(
-    nameBtn,
+    nameLink,
     createEl('span', css.handle, user?.handle ?? '@you'),
     createEl('span', css.dot, '·'),
     createEl('span', css.time, reply.time)
@@ -541,11 +553,13 @@ function buildUserPostNode(
     .join(' ')
     .toLowerCase()
 
+  const authorHref = memberProfileHref(fallbackAuthor.handle)
+  const postHref = postDetailHref(post.id)
   const row = createEl('div', postCss.postRow)
   const spine = createEl('div', css.spine)
-  const avBtn = createEl('button', postCss.authorAv)
-  avBtn.type = 'button'
-  avBtn.dataset.openProfile = CURRENT_USER_ID
+  const avLink = createEl('a', postCss.authorAv)
+  avLink.href = authorHref
+  avLink.dataset.openProfile = CURRENT_USER_ID
   const avWrap = createEl('span', css.avWrap)
   const avImg = createEl('img', css.avatar)
   avImg.dataset.size = 'md'
@@ -553,25 +567,28 @@ function buildUserPostNode(
   avImg.src = fallbackAuthor.avatar
   avImg.alt = fallbackAuthor.name
   avWrap.append(avImg, createEl('span', css.onlineDot))
-  avBtn.append(avWrap)
-  spine.append(avBtn)
+  avLink.append(avWrap)
+  spine.append(avLink)
   if (hasThread) {
     spine.append(createEl('span', css.spineLine))
   }
 
   const main = createEl('div', postCss.postMain)
   const head = createEl('header', postCss.postHead)
-  const nameBtn = createEl(
-    'button', postCss.authorName,
+  const nameLink = createEl(
+    'a',
+    postCss.authorName,
     fallbackAuthor.name
   )
-  nameBtn.type = 'button'
-  nameBtn.dataset.openProfile = CURRENT_USER_ID
+  nameLink.href = authorHref
+  nameLink.dataset.openProfile = CURRENT_USER_ID
+  const timeLink = createEl('a', postCss.time, post.time)
+  timeLink.href = postHref
   head.append(
-    nameBtn,
+    nameLink,
     createEl('span', css.handle, fallbackAuthor.handle),
     createEl('span', css.dot, '·'),
-    createEl('span', css.time, post.time)
+    timeLink
   )
 
   const bodyText = createEl('p', postCss.postText)
@@ -645,9 +662,9 @@ function buildUserPostNode(
     if (qAuthor) {
       const bq = createEl('blockquote', postCss.quote)
       const qHead = createEl('div', postCss.quoteHead)
-      const qBtn = createEl('button', postCss.quoteAuthor)
-      qBtn.type = 'button'
-      qBtn.dataset.openProfile = qAuthor.id
+      const qLink = createEl('a', postCss.quoteAuthor)
+      qLink.href = memberProfileHref(qAuthor.handle)
+      qLink.dataset.openProfile = qAuthor.id
       const qAvWrap = createEl('span', css.avWrap)
       const qAv = createEl('img', css.avatar)
       qAv.dataset.size = 'xs'
@@ -655,13 +672,13 @@ function buildUserPostNode(
       qAv.src = qAuthor.avatar
       qAv.alt = qAuthor.name
       qAvWrap.append(qAv)
-      qBtn.append(
+      qLink.append(
         qAvWrap,
         createEl('strong', postCss.quoteName, qAuthor.name),
         createEl('span', postCss.quoteHandle, qAuthor.handle)
       )
       qHead.append(
-        qBtn,
+        qLink,
         createEl('span', css.dot, '·'),
         createEl('span', postCss.quoteTime, post.quote.time)
       )
@@ -701,14 +718,20 @@ function buildUserPostNode(
       }
       const pMain = createEl('div', postCss.postMain)
       const pHead = createEl('header', postCss.postHead)
+      const pNameLink = createEl('a', postCss.authorName, fallbackAuthor.name)
+      pNameLink.href = authorHref
+      pNameLink.dataset.openProfile = CURRENT_USER_ID
+      const pTimeLink = createEl('a', postCss.time, post.time)
+      pTimeLink.href = postHref
       pHead.append(
-        createEl('button', postCss.authorName, fallbackAuthor.name),
+        pNameLink,
         createEl(
-          'span', postCss.threadIndex,
+          'span',
+          postCss.threadIndex,
           `${i + 2}/${threadTexts.length + 1}`
         ),
         createEl('span', css.dot, '·'),
-        createEl('span', css.time, post.time)
+        pTimeLink
       )
       const pText = createEl('p', postCss.postText)
       appendRichText(pText, threadTexts[i], members)
@@ -754,7 +777,8 @@ function buildUserPostNode(
 function hydrateState(
   root: HTMLElement,
   state: SocialState,
-  members: Map<string, MemberInfo>
+  members: Map<string, MemberInfo>,
+  routeKind: string
 ): void {
   root.dataset.density = state.density
   const densityBtn =
@@ -764,7 +788,7 @@ function hydrateState(
     state.density === 'compact' ? 'true' : 'false'
   )
 
-  if (state.arrivalsShown) {
+  if (routeKind === 'feed' && state.arrivalsShown) {
     for (const el of root.querySelectorAll<HTMLElement>(
       '[data-soc-post][data-arrival="true"]'
     )) {
@@ -774,7 +798,7 @@ function hydrateState(
   }
 
   const feed = root.querySelector<HTMLElement>('#soc-feed')
-  if (feed) {
+  if (routeKind === 'feed' && feed) {
     for (let i = state.posts.length - 1; i >= 0; i -= 1) {
       const post = state.posts[i]
       if (post && !feed.querySelector(`[data-post-id="${post.id}"]`)) {
@@ -946,7 +970,7 @@ interface SocialRuntime {
   inlineSubmit: HTMLButtonElement | null
   inlineAc: HTMLElement | null
   asideTitle: HTMLElement | null
-  asideBack: HTMLButtonElement | null
+  asideBack: HTMLElement | null
   discoverPane: HTMLElement | null
   profilePane: HTMLElement | null
   profBanner: HTMLElement | null
@@ -1034,12 +1058,12 @@ export function handleFeed(ev: Event): void {
     return
   }
   const profileBtn = target.closest<HTMLElement>('[data-open-profile]')
-  if (profileBtn?.dataset.openProfile) {
+  if (profileBtn?.dataset.openProfile && !(profileBtn instanceof HTMLAnchorElement)) {
     getSocialRt()?.renderProfile(profileBtn.dataset.openProfile)
     return
   }
   const tagBtn = target.closest<HTMLElement>('[data-filter-tag]')
-  if (tagBtn?.dataset.filterTag) {
+  if (tagBtn?.dataset.filterTag && !(tagBtn instanceof HTMLAnchorElement)) {
     handleFilterTag(tagBtn.dataset.filterTag)
     return
   }
@@ -1308,7 +1332,7 @@ function handlePostAction(actionBtn: HTMLButtonElement, ev: Event): void {
       }
     }
   } else if (action === 'share') {
-    copyText(`${window.location.origin}/social#${postId}`)
+    copyText(`${window.location.origin}${postDetailHref(postId)}`)
     showToast('Post link copied')
   }
 }
@@ -1366,17 +1390,24 @@ export function setupSocial(event: Event): () => void {
   const controller = new AbortController()
   const { signal } = controller
 
+  const routeKind = root.dataset.routeKind ?? 'feed'
   const members = parseMembers(root)
   const topics = parseTopics(root)
   const state = loadState()
-  hydrateState(root, state, members)
+  hydrateState(root, state, members, routeKind)
 
-  let activeTab: FeedTab = 'for-you'
-  let activeTag: string | null = null
+  const initialTab = root.dataset.tab as FeedTab | undefined
+  let activeTab: FeedTab =
+    initialTab === 'following' ||
+    initialTab === 'media' ||
+    initialTab === 'saved'
+      ? initialTab
+      : 'for-you'
+  let activeTag: string | null = root.dataset.topic || null
   let activeAuthor: string | null = null
   let mediaView: 'stream' | 'grid' = 'stream'
-  let query = ''
-  let openProfileId: string | null = null
+  let query = root.dataset.q ?? ''
+  let openProfileId: string | null = root.dataset.profileId || null
   let acState: { options: AcOption[]; triggerStart: number; index: number } | null = null
 
   let modalDrafts: string[] = ['']
@@ -1405,7 +1436,7 @@ export function setupSocial(event: Event): () => void {
   const inlineAc = root.querySelector<HTMLElement>('#soc-inline-ac')
 
   const asideTitle = root.querySelector<HTMLElement>('#soc-aside-title')
-  const asideBack = root.querySelector<HTMLButtonElement>('#soc-aside-back')
+  const asideBack = root.querySelector<HTMLElement>('#soc-aside-back')
   const discoverPane = root.querySelector<HTMLElement>('#soc-discover-pane')
   const profilePane = root.querySelector<HTMLElement>('#soc-profile-pane')
   const profBanner = root.querySelector<HTMLElement>('#soc-prof-banner')
@@ -1501,7 +1532,7 @@ export function setupSocial(event: Event): () => void {
       }
     }
 
-    for (const row of root.querySelectorAll<HTMLButtonElement>('[data-soc-topic]')) {
+    for (const row of root.querySelectorAll<HTMLElement>('[data-soc-topic]')) {
       const selected = Boolean(activeTag && row.dataset.filterTag === activeTag)
       row.dataset.selected = selected ? 'true' : 'false'
     }
@@ -1848,7 +1879,7 @@ export function setupSocial(event: Event): () => void {
     once: true
   })
 
-  if (!state.arrivalsShown && arrivalPill) {
+  if (routeKind === 'feed' && !state.arrivalsShown && arrivalPill) {
     const arrivalTimer = window.setTimeout(() => {
       if (root.isConnected && !state.arrivalsShown) {
         arrivalPill.hidden = false
@@ -1861,7 +1892,9 @@ export function setupSocial(event: Event): () => void {
     )
   }
 
-  applyFilters()
+  if (routeKind === 'feed' || routeKind === 'saved') {
+    applyFilters()
+  }
   updateInlineUI()
 
   const rt: SocialRuntime = {

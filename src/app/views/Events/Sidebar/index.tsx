@@ -1,7 +1,10 @@
 import { Icon } from '#ui'
 import * as eventsData from '../data.ts'
+import { buildEventsHref } from '../query.ts'
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
+
+import type { EventsQueryState } from '../query.ts'
 
 const FORMAT_FILTERS = [
   { id: 'all', label: 'All formats' },
@@ -10,14 +13,25 @@ const FORMAT_FILTERS = [
   { id: 'hybrid', label: 'Hybrid' }
 ] as const
 
+const DEFAULT_QUERY: EventsQueryState = {
+  format: 'all',
+  city: 'all',
+  topic: 'all',
+  saved: false
+}
+
 export function Sidebar({
   upcomingCount,
   goingCount,
-  conflictCount
+  conflictCount,
+  query = DEFAULT_QUERY,
+  basePath = '/events'
 }: {
   upcomingCount: number
   goingCount: number
   conflictCount: number
+  query?: EventsQueryState
+  basePath?: string
 }) {
   return (
     <div class={css.sideBody}>
@@ -33,17 +47,16 @@ export function Sidebar({
       </button>
 
       <div class={css.sideSection}>
-        <button
-          type='button'
+        <a
+          href={basePath}
           class={css.navRow}
           data-quick-filter='upcoming'
-          data-active='true'
-          onclick={sidebarBrowser.selectQuickFilter}
+          data-active={!query.saved ? 'true' : 'false'}
         >
           <Icon name='calendar-blank' size={15} />
           <span>Upcoming</span>
           <small>{upcomingCount}</small>
-        </button>
+        </a>
         <button
           type='button'
           class={css.navRow}
@@ -53,18 +66,18 @@ export function Sidebar({
           <span>Going</span>
           <small id='ev-side-going-count'>{goingCount}</small>
         </button>
-        <button
-          type='button'
+        <a
+          href={buildEventsHref(query, { saved: !query.saved }, basePath)}
           class={css.navRow}
           data-quick-filter='saved'
-          onclick={sidebarBrowser.selectQuickFilter}
+          data-active={query.saved ? 'true' : 'false'}
         >
           <Icon name='bookmark-simple' size={15} />
           <span>Saved</span>
           <small id='ev-side-saved-count'>
             {eventsData.DEFAULT_SAVED.length}
           </small>
-        </button>
+        </a>
         {conflictCount > 0 ? (
           <button
             type='button'
@@ -102,14 +115,15 @@ export function Sidebar({
                 ? eventsData.SEED_EVENTS.length
                 : eventsData.SEED_EVENTS.filter((e) => e.format === fmt.id)
                     .length
+            const active = query.format === fmt.id
             return (
-              <button
-                type='button'
+              <a
+                key={fmt.id}
+                href={buildEventsHref(query, { format: fmt.id }, basePath)}
                 class={css.filterRow}
                 data-format={fmt.id}
-                data-active={fmt.id === 'all' ? 'true' : 'false'}
-                aria-pressed={fmt.id === 'all' ? 'true' : 'false'}
-                onclick={sidebarBrowser.selectFormat}
+                data-active={active ? 'true' : 'false'}
+                aria-current={active ? 'true' : undefined}
               >
                 {fmt.id === 'all' ? (
                   <Icon
@@ -126,7 +140,7 @@ export function Sidebar({
                 )}
                 <span>{fmt.label}</span>
                 <small>{count}</small>
-              </button>
+              </a>
             )
           })}
         </div>
@@ -135,35 +149,35 @@ export function Sidebar({
       <div class={css.sideGroup}>
         <div class={css.sideLabel}>Cities</div>
         <div class={css.sideList} id='ev-city-list'>
-          <button
-            type='button'
+          <a
+            href={buildEventsHref(query, { city: 'all' }, basePath)}
             class={css.filterRow}
             data-city='all'
-            data-active='true'
-            aria-pressed='true'
-            onclick={sidebarBrowser.selectCity}
+            data-active={query.city === 'all' ? 'true' : 'false'}
+            aria-current={query.city === 'all' ? 'true' : undefined}
           >
             <Icon name='globe' size={13} class={css.rowIc} />
             <span>Everywhere</span>
             <small>{eventsData.SEED_EVENTS.length}</small>
-          </button>
+          </a>
           {eventsData.CITY_NAMES.map((city) => {
             const count = eventsData.SEED_EVENTS.filter(
               (e) => e.city === city
             ).length
+            const active = query.city === city
             return (
-              <button
-                type='button'
+              <a
+                key={city}
+                href={buildEventsHref(query, { city }, basePath)}
                 class={css.filterRow}
                 data-city={city}
-                data-active='false'
-                aria-pressed='false'
-                onclick={sidebarBrowser.selectCity}
+                data-active={active ? 'true' : 'false'}
+                aria-current={active ? 'true' : undefined}
               >
                 <Icon name='map-pin' size={13} class={css.rowIc} />
                 <span>{city}</span>
                 <small>{count}</small>
-              </button>
+              </a>
             )
           })}
         </div>
@@ -172,25 +186,24 @@ export function Sidebar({
       <div class={css.sideGroup}>
         <div class={css.sideLabel}>Topics</div>
         <div class={css.topicGrid} id='ev-topic-list'>
-          <button
-            type='button'
+          <a
+            href={buildEventsHref(query, { topic: 'all' }, basePath)}
             class={css.topicBtn}
             data-topic='all'
-            data-active='true'
-            onclick={sidebarBrowser.selectTopic}
+            data-active={query.topic === 'all' ? 'true' : 'false'}
           >
             All
-          </button>
+          </a>
           {eventsData.TOPICS.map((topic) => (
-            <button
-              type='button'
+            <a
+              key={topic}
+              href={buildEventsHref(query, { topic }, basePath)}
               class={css.topicBtn}
               data-topic={topic}
-              data-active='false'
-              onclick={sidebarBrowser.selectTopic}
+              data-active={query.topic === topic ? 'true' : 'false'}
             >
               {topic}
-            </button>
+            </a>
           ))}
         </div>
       </div>

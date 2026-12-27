@@ -1,10 +1,9 @@
 import { Icon } from '#ui'
 import * as wikiData from '../data.ts'
+import type { WikiPage, WikiStatus } from '../data.ts'
 import { STATUS_LABELS } from '../shared.tsx'
 import * as homeBrowser from './browser.ts'
 import * as css from './style.css'
-
-import type { WikiPage } from '../data.ts'
 
 interface HomeProps {
   health: {
@@ -16,9 +15,21 @@ interface HomeProps {
   }
   pinnedPages: WikiPage[]
   stalePages: WikiPage[]
+  statusFilter?: WikiStatus | null
+  allPages?: WikiPage[]
 }
 
-export function Home({ health, pinnedPages, stalePages }: HomeProps) {
+export function Home({
+  health,
+  pinnedPages,
+  stalePages,
+  statusFilter = null,
+  allPages = wikiData.SEED_PAGES
+}: HomeProps) {
+  const filteredPages = statusFilter
+    ? allPages.filter((p) => p.status === statusFilter)
+    : []
+
   return (
     <div class={css.stage} id='wk-view-home'>
       <div class={css.homeInner}>
@@ -41,31 +52,31 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
               <strong>{health.verified}</strong> verified
             </span>
             <span aria-hidden='true'>·</span>
-            <button
-              type='button'
+            <a
+              href='/wiki?status=stale'
               class={css.healthBtn}
               data-status='stale'
               data-filter-status='stale'
             >
               <strong>{health.stale}</strong> needs review
-            </button>
+            </a>
             <span aria-hidden='true'>·</span>
-            <button
-              type='button'
+            <a
+              href='/wiki?status=draft'
               class={css.healthBtn}
               data-status='draft'
               data-filter-status='draft'
             >
               <strong>{health.draft}</strong> draft
-            </button>
+            </a>
             <span aria-hidden='true'>·</span>
-            <button
-              type='button'
+            <a
+              href='/wiki/graph'
               class={css.healthBtn}
               data-set-view='graph'
             >
               <strong>{health.orphans}</strong> unlinked
-            </button>
+            </a>
           </div>
         </header>
 
@@ -74,104 +85,157 @@ export function Home({ health, pinnedPages, stalePages }: HomeProps) {
           class={css.homeContent}
           onclick={homeBrowser.handleClick}
         >
-          {stalePages.length > 0 ? (
+          {statusFilter ? (
             <section
               class={css.reviewBox}
-              aria-label='Docs needing review'
+              aria-label={`${STATUS_LABELS[statusFilter]} pages`}
             >
               <div class={css.reviewHead}>
-                <Icon name='warning-circle' size={16} />
-                <strong>Needs review</strong>
-                <span>
-                  Check accuracy or update before sharing
-                </span>
+                <Icon name='magnifying-glass' size={16} />
+                <strong>
+                  {STATUS_LABELS[statusFilter]} ({filteredPages.length})
+                </strong>
+                <a
+                  href='/wiki'
+                  class={css.textAction}
+                  data-clear-home-filter=''
+                >
+                  Show all
+                </a>
               </div>
               <div class={css.reviewList}>
-                {stalePages.map((p) => (
-                  <div class={css.reviewRow}>
-                    <button
-                      type='button'
-                      class={css.reviewTitle}
-                      data-open-page={p.id}
-                    >
-                      {p.title}
-                    </button>
-                    <span class={css.reviewMeta}>
-                      {p.folder} · Updated{' '}
-                      {wikiData.formatShortDate(p.updatedAt)}
-                    </span>
-                    <button
-                      type='button'
-                      class={css.textAction}
-                      data-quick-verify={p.id}
-                    >
-                      Mark verified
-                    </button>
-                  </div>
-                ))}
+                {filteredPages.map((p) => {
+                  const author =
+                    wikiData.MEMBERS[p.authorId] ?? wikiData.MEMBERS.nina
+                  return (
+                    <div class={css.reviewRow}>
+                      <a
+                        href={`/wiki/page/${encodeURIComponent(p.id)}`}
+                        class={css.reviewTitle}
+                        data-open-page={p.id}
+                      >
+                        {p.title}
+                      </a>
+                      <span class={css.reviewMeta}>
+                        {p.folder} · {author.name} · Updated{' '}
+                        {wikiData.formatShortDate(p.updatedAt)}
+                      </span>
+                      {p.status !== 'verified' ? (
+                        <button
+                          type='button'
+                          class={css.textAction}
+                          data-quick-verify={p.id}
+                        >
+                          Mark verified
+                        </button>
+                      ) : null}
+                    </div>
+                  )
+                })}
               </div>
             </section>
-          ) : null}
-
-          <section class={css.homeSec}>
-            <h2 class={css.homeSecTitle}>Pinned guides</h2>
-            <div class={css.pinGrid}>
-              {pinnedPages.map((p) => (
-                <button
-                  type='button'
-                  class={css.pinCard}
-                  data-open-page={p.id}
+          ) : (
+            <>
+              {stalePages.length > 0 ? (
+                <section
+                  class={css.reviewBox}
+                  aria-label='Docs needing review'
                 >
-                  <span class={css.pinSpace}>{p.folder}</span>
-                  <strong>{p.title}</strong>
-                  <p>{wikiData.extractExcerpt(p.body, 110)}</p>
-                  <span class={css.pinMeta}>
-                    {STATUS_LABELS[p.status]} ·{' '}
-                    {wikiData.formatShortDate(p.updatedAt)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section class={css.homeSec}>
-            <h2 class={css.homeSecTitle}>Spaces</h2>
-            <div class={css.spacesGrid}>
-              {wikiData.FOLDERS.map((folder) => {
-                const docs = wikiData.SEED_PAGES.filter(
-                  (p) => p.folder === folder
-                )
-                return (
-                  <div class={css.spaceCol}>
-                    <h3>
-                      {folder} <small>{docs.length}</small>
-                    </h3>
-                    <ul>
-                      {docs.map((p) => (
-                        <li>
-                          <button
-                            type='button'
-                            class={css.spaceLink}
-                            data-open-page={p.id}
-                          >
-                            <span>{p.title}</span>
-                            <small
-                              class={css.statusTxt}
-                              data-status={p.status}
-                            >
-                              {p.status === 'verified'
-                                ? wikiData.formatShortDate(p.updatedAt)
-                                : STATUS_LABELS[p.status]}
-                            </small>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
+                  <div class={css.reviewHead}>
+                    <Icon name='warning-circle' size={16} />
+                    <strong>Needs review</strong>
+                    <span>
+                      Check accuracy or update before sharing
+                    </span>
                   </div>
-                )
-              })}
-            </div>
-          </section>
+                  <div class={css.reviewList}>
+                    {stalePages.map((p) => (
+                      <div class={css.reviewRow}>
+                        <a
+                          href={`/wiki/page/${encodeURIComponent(p.id)}`}
+                          class={css.reviewTitle}
+                          data-open-page={p.id}
+                        >
+                          {p.title}
+                        </a>
+                        <span class={css.reviewMeta}>
+                          {p.folder} · Updated{' '}
+                          {wikiData.formatShortDate(p.updatedAt)}
+                        </span>
+                        <button
+                          type='button'
+                          class={css.textAction}
+                          data-quick-verify={p.id}
+                        >
+                          Mark verified
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+
+              <section class={css.homeSec}>
+                <h2 class={css.homeSecTitle}>Pinned guides</h2>
+                <div class={css.pinGrid}>
+                  {pinnedPages.map((p) => (
+                    <a
+                      href={`/wiki/page/${encodeURIComponent(p.id)}`}
+                      class={css.pinCard}
+                      data-open-page={p.id}
+                    >
+                      <span class={css.pinSpace}>{p.folder}</span>
+                      <strong>{p.title}</strong>
+                      <p>{wikiData.extractExcerpt(p.body, 110)}</p>
+                      <span class={css.pinMeta}>
+                        {STATUS_LABELS[p.status]} ·{' '}
+                        {wikiData.formatShortDate(p.updatedAt)}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </section>
+
+              <section class={css.homeSec}>
+                <h2 class={css.homeSecTitle}>Spaces</h2>
+                <div class={css.spacesGrid}>
+                  {wikiData.FOLDERS.map((folder) => {
+                    const docs = allPages.filter(
+                      (p) => p.folder === folder
+                    )
+                    return (
+                      <div class={css.spaceCol}>
+                        <h3>
+                          {folder} <small>{docs.length}</small>
+                        </h3>
+                        <ul>
+                          {docs.map((p) => (
+                            <li>
+                              <a
+                                href={`/wiki/page/${encodeURIComponent(p.id)}`}
+                                class={css.spaceLink}
+                                data-open-page={p.id}
+                              >
+                                <span>{p.title}</span>
+                                <small
+                                  class={css.statusTxt}
+                                  data-status={p.status}
+                                >
+                                  {p.status === 'verified'
+                                    ? wikiData.formatShortDate(p.updatedAt)
+                                    : STATUS_LABELS[p.status]}
+                                </small>
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )
+                  })}
+                </div>
+              </section>
+            </>
+          )}
         </div>
       </div>
     </div>

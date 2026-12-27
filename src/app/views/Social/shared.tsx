@@ -1,6 +1,9 @@
 import { MEMBER_LIST } from './data.ts'
-import type { SocialMember, SocialPost } from './data.ts'
+import { socialProfileHref } from './query.ts'
 import * as css from './style.css'
+
+import type { SocialMember, SocialPost } from './data.ts'
+
 const TOKEN_SPLIT_RE = /([#@][a-zA-Z0-9_-]+)/g
 const TAG_EXTRACT_RE = /#([a-zA-Z0-9_-]+)/g
 
@@ -34,27 +37,27 @@ export function renderRichText(text: string): unknown[] {
     if (part.startsWith('#') && part.length > 1) {
       const tag = part.slice(1).toLowerCase()
       return (
-        <button
-          type='button'
+        <a
+          href={`/social?topic=${encodeURIComponent(tag)}`}
           class={css.inlineToken}
           data-filter-tag={tag}
         >
           {part}
-        </button>
+        </a>
       )
     }
     if (part.startsWith('@') && part.length > 1) {
       const member = findMemberByHandle(part)
       if (member) {
         return (
-          <button
-            type='button'
+          <a
+            href={socialProfileHref(member.handle)}
             class={css.inlineToken}
             data-kind='mention'
             data-open-profile={member.id}
           >
             {part}
-          </button>
+          </a>
         )
       }
     }

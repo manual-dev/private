@@ -12,13 +12,14 @@ interface RowProps {
 
 function ChannelRow({ conv, isActive }: RowProps) {
   return (
-    <button
+    <a
       key={conv.id}
-      type='button'
+      href={`/chat/${encodeURIComponent(conv.id)}`}
       class={css.convRow}
       data-unread={conv.unread > 0 ? 'true' : 'false'}
       data-conv-id={conv.id}
       data-active={isActive ? 'true' : 'false'}
+      aria-current={isActive ? 'page' : undefined}
     >
       <span class={css.convSigil} aria-hidden='true'>
         #
@@ -36,7 +37,7 @@ function ChannelRow({ conv, isActive }: RowProps) {
       {conv.unread > 0 ? (
         <span class={css.unreadNum}>{conv.unread}</span>
       ) : null}
-    </button>
+    </a>
   )
 }
 
@@ -49,14 +50,15 @@ function DmRow({ conv, isActive }: RowProps) {
     ? 'typing…'
     : (lastMsg?.text ?? '')
   return (
-    <button
+    <a
       key={conv.id}
-      type='button'
+      href={`/chat/${encodeURIComponent(conv.id)}`}
       class={css.convRow}
       data-kind='dm'
       data-unread={conv.unread > 0 ? 'true' : 'false'}
       data-conv-id={conv.id}
       data-active={isActive ? 'true' : 'false'}
+      aria-current={isActive ? 'page' : undefined}
     >
       <span class={css.avWrap}>
         <img
@@ -86,7 +88,7 @@ function DmRow({ conv, isActive }: RowProps) {
       {conv.unread > 0 ? (
         <span class={css.unreadNum}>{conv.unread}</span>
       ) : null}
-    </button>
+    </a>
   )
 }
 
@@ -96,6 +98,7 @@ interface NavPaneProps {
   me: ChatMember
   activeCount: number
   totalUnread: number
+  activeConvId: string
 }
 
 export function NavPane({
@@ -103,7 +106,8 @@ export function NavPane({
   dms,
   me,
   activeCount,
-  totalUnread
+  totalUnread,
+  activeConvId
 }: NavPaneProps) {
   const headActions = (
     <>
@@ -250,10 +254,10 @@ export function NavPane({
             </button>
           </div>
           <div class={css.convList} id='ch-channel-list'>
-            {channels.map((ch, idx) => (
+            {channels.map((ch) => (
               <ChannelRow
                 conv={ch}
-                isActive={idx === 0}
+                isActive={ch.id === activeConvId}
               />
             ))}
           </div>
@@ -265,7 +269,10 @@ export function NavPane({
           </div>
           <div class={css.convList} id='ch-dm-list'>
             {dms.map((dm) => (
-              <DmRow conv={dm} isActive={false} />
+              <DmRow
+                conv={dm}
+                isActive={dm.id === activeConvId}
+              />
             ))}
           </div>
         </div>

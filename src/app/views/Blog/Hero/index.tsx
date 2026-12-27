@@ -1,25 +1,32 @@
 import { Icon } from '#ui'
+
 import * as blogData from '../data.ts'
-import type { BlogAuthor, BlogPost } from '../data.ts'
+import { blogPostHref, buildBlogHref } from '../query.ts'
 import * as heroBrowser from './browser.ts'
 import * as css from './style.css'
+
+import type { BlogAuthor, BlogPost } from '../data.ts'
+import type { BlogQueryState } from '../query.ts'
 
 export function Hero({
   lead,
   leadAuthor,
-  secondary
+  secondary,
+  query
 }: {
   lead: BlogPost
   leadAuthor: BlogAuthor
   secondary: BlogPost[]
+  query: BlogQueryState
 }) {
+  const leadHref = blogPostHref(lead.slug)
+
   return (
     <div id='blog-hero-slot' onclick={heroBrowser.handleClick}>
       <section class={css.featured} aria-label='Featured post'>
-        <button
-          type='button'
+        <a
+          href={leadHref}
           class={css.leadMedia}
-          data-open-post={lead.id}
           aria-label={`Read ${lead.title}`}
         >
           <img
@@ -27,13 +34,11 @@ export function Hero({
             alt={lead.alt}
             referrerPolicy='no-referrer'
           />
-        </button>
+        </a>
 
         <div class={css.leadBody}>
           <div class={css.meta}>
-            <span class={css.metaCat}>
-              Featured · {lead.category}
-            </span>
+            <span class={css.metaCat}>Featured · {lead.category}</span>
             <span class={css.metaSep} aria-hidden='true'>
               ·
             </span>
@@ -45,18 +50,15 @@ export function Hero({
           </div>
 
           <h1 class={css.leadTitle}>
-            <button type='button' data-open-post={lead.id}>
-              {lead.title}
-            </button>
+            <a href={leadHref}>{lead.title}</a>
           </h1>
 
           <p class={css.leadExcerpt}>{lead.excerpt}</p>
 
           <div class={css.cardFoot}>
-            <button
-              type='button'
+            <a
+              href={buildBlogHref(query, { author: leadAuthor.id })}
               class={css.authorBtn}
-              data-pick-author={leadAuthor.id}
             >
               <img
                 src={leadAuthor.avatar}
@@ -67,7 +69,7 @@ export function Hero({
                 data-illus={leadAuthor.illustrated ? 'true' : undefined}
               />
               <span>{leadAuthor.name}</span>
-            </button>
+            </a>
             <span class={css.footSpacer} />
             <span class={css.stat}>
               <Icon name='heart' size={13} />
@@ -83,9 +85,7 @@ export function Hero({
               data-size='sm'
               data-toggle-save={lead.id}
               aria-pressed={lead.saved ? 'true' : 'false'}
-              aria-label={
-                lead.saved ? 'Remove bookmark' : 'Bookmark post'
-              }
+              aria-label={lead.saved ? 'Remove bookmark' : 'Bookmark post'}
             >
               <Icon name='bookmark-simple' size={15} />
             </button>
@@ -95,13 +95,15 @@ export function Hero({
 
       <section class={css.secondary} aria-label='Recent highlights'>
         {secondary.map((post) => {
-          const author = blogData.AUTHORS[post.authorId] ?? blogData.AUTHORS.maya
+          const author =
+            blogData.AUTHORS[post.authorId] ?? blogData.AUTHORS.maya
+          const href = blogPostHref(post.slug)
+
           return (
             <article key={post.id} class={css.secCard}>
-              <button
-                type='button'
+              <a
+                href={href}
                 class={css.secMedia}
-                data-open-post={post.id}
                 aria-label={`Read ${post.title}`}
               >
                 <img
@@ -109,7 +111,7 @@ export function Hero({
                   alt={post.alt}
                   referrerPolicy='no-referrer'
                 />
-              </button>
+              </a>
               <div class={css.meta}>
                 <span class={css.metaCat}>{post.category}</span>
                 <span class={css.metaSep} aria-hidden='true'>
@@ -122,16 +124,13 @@ export function Hero({
                 <span>{post.readMin} min read</span>
               </div>
               <h2 class={css.secTitle}>
-                <button type='button' data-open-post={post.id}>
-                  {post.title}
-                </button>
+                <a href={href}>{post.title}</a>
               </h2>
               <p class={css.secExcerpt}>{post.excerpt}</p>
               <div class={css.cardFoot}>
-                <button
-                  type='button'
+                <a
+                  href={buildBlogHref(query, { author: author.id })}
                   class={css.authorBtn}
-                  data-pick-author={author.id}
                 >
                   <img
                     src={author.avatar}
@@ -142,7 +141,7 @@ export function Hero({
                     data-illus={author.illustrated ? 'true' : undefined}
                   />
                   <span>{author.name}</span>
-                </button>
+                </a>
                 <span class={css.footSpacer} />
                 <span class={css.stat}>
                   <Icon name='heart' size={13} />

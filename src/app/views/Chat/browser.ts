@@ -495,7 +495,7 @@ function chRenderNav(els: ChatElements, state: ChatState): void {
           ? `<span class="${navPaneCss.convHuddle}" title="${ch.liveHuddleCount} in huddle">${chIconSvg('headphones', 12)}${ch.liveHuddleCount}</span>`
           : ''
         const badge = ch.unread > 0 ? `<span class="${navPaneCss.unreadNum}">${ch.unread}</span>` : ''
-        return `<button type="button" class="${navPaneCss.convRow}" data-unread="${ch.unread > 0}" data-conv-id="${chEscape(ch.id)}" data-active="${ch.id === state.activeConvId}"><span class="${navPaneCss.convSigil}" aria-hidden="true">#</span><span class="${navPaneCss.convName}">${chEscape(ch.name)}</span>${huddle}${badge}</button>`
+        return `<a href="/chat/${encodeURIComponent(ch.id)}" class="${navPaneCss.convRow}" data-unread="${ch.unread > 0}" data-conv-id="${chEscape(ch.id)}" data-active="${ch.id === state.activeConvId}"><span class="${navPaneCss.convSigil}" aria-hidden="true">#</span><span class="${navPaneCss.convName}">${chEscape(ch.name)}</span>${huddle}${badge}</a>`
       })
       .join('')
   }
@@ -508,7 +508,7 @@ function chRenderNav(els: ChatElements, state: ChatState): void {
         const last = dm.messages[dm.messages.length - 1]
         const preview = dm.typingText ? 'typing…' : (last?.text ?? '')
         const badge = dm.unread > 0 ? `<span class="${navPaneCss.unreadNum}">${dm.unread}</span>` : ''
-        return `<button type="button" class="${navPaneCss.convRow}" data-kind="dm" data-unread="${dm.unread > 0}" data-conv-id="${chEscape(dm.id)}" data-active="${dm.id === state.activeConvId}"><span class="${css.avWrap}"><img src="${chEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar}" data-size="xs" data-illus="${Boolean(m.illustrated)}" /><span class="${css.dot}" data-size="xs" data-presence="${chPresenceClass(m.presence)}" aria-hidden="true"></span></span><span class="${navPaneCss.dmMeta}"><span class="${navPaneCss.convName}">${chEscape(m.name)}</span><span class="${navPaneCss.dmSub}" data-typing="${Boolean(dm.typingText)}">${chEscape(preview)}</span></span>${badge}</button>`
+        return `<a href="/chat/${encodeURIComponent(dm.id)}" class="${navPaneCss.convRow}" data-kind="dm" data-unread="${dm.unread > 0}" data-conv-id="${chEscape(dm.id)}" data-active="${dm.id === state.activeConvId}"><span class="${css.avWrap}"><img src="${chEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar}" data-size="xs" data-illus="${Boolean(m.illustrated)}" /><span class="${css.dot}" data-size="xs" data-presence="${chPresenceClass(m.presence)}" aria-hidden="true"></span></span><span class="${navPaneCss.dmMeta}"><span class="${navPaneCss.convName}">${chEscape(m.name)}</span><span class="${navPaneCss.dmSub}" data-typing="${Boolean(dm.typingText)}">${chEscape(preview)}</span></span>${badge}</a>`
       })
       .join('')
   }
@@ -1008,7 +1008,7 @@ export function handleClick(ev: Event): void {
   }
 
   const convBtn = target.closest<HTMLElement>('[data-conv-id]')
-  if (convBtn) {
+  if (convBtn && !(convBtn instanceof HTMLAnchorElement)) {
     const id = convBtn.getAttribute('data-conv-id')
     if (id) chSwitchConversation(els, state, id)
     return
@@ -1567,11 +1567,16 @@ export function setupChat(event: Event): (() => void) | void {
 
   const saved = chLoadPersisted()
   const conversations = saved?.conversations?.length ? saved.conversations : payload.conversations
+  const routeConvId = root.dataset.convId
+  const isRouteConv = root.dataset.routeConv === 'true'
+  const initialConv =
+    (routeConvId ? conversations.find((c) => c.id === routeConvId) : undefined) ??
+    conversations[0]
   const state: ChatState = {
     payload,
     conversations,
-    activeConvId: conversations[0]?.id ?? 'design-systems',
-    activeThreadMsgId: conversations[0]?.messages[0]?.id ?? '',
+    activeConvId: initialConv?.id ?? 'design-systems',
+    activeThreadMsgId: initialConv?.messages[0]?.id ?? '',
     activeCtxTab: 'thread',
     navFilter: 'all',
     navSearch: '',
@@ -1599,7 +1604,7 @@ export function setupChat(event: Event): (() => void) | void {
   const rt: ChatRuntime = { root, els, state }
   root.__chatRt = rt
 
-  if (saved) {
+  if (saved && !isRouteConv) {
     chRenderAll(els, state)
   }
 

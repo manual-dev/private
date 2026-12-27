@@ -1,8 +1,12 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
 import * as eventsData from '../data.ts'
+import { buildEventsHref, eventsViewBasePath } from '../query.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
+
+import type { CalendarView } from '../data.ts'
+import type { EventsQueryState } from '../query.ts'
 
 const VIEW_TABS = [
   { id: 'agenda', label: 'Agenda', icon: 'list' },
@@ -11,7 +15,20 @@ const VIEW_TABS = [
   { id: 'map', label: 'Map', icon: 'map-trifold' }
 ] as const
 
-export function Topbar() {
+const DEFAULT_QUERY: EventsQueryState = {
+  format: 'all',
+  city: 'all',
+  topic: 'all',
+  saved: false
+}
+
+export function Topbar({
+  activeView = 'agenda',
+  query = DEFAULT_QUERY
+}: {
+  activeView?: CalendarView
+  query?: EventsQueryState
+}) {
   return (
     <WindowHeader
       actions={
@@ -42,27 +59,32 @@ export function Topbar() {
         </>
       }
     >
-      <div
+      <nav
         class={css.viewTabs}
         id='ev-view-tabs'
-        role='tablist'
         aria-label='Calendar view'
       >
-        {VIEW_TABS.map((tab) => (
-          <button
-            type='button'
-            role='tab'
-            class={css.viewTab}
-            data-view={tab.id}
-            data-active={tab.id === 'agenda' ? 'true' : 'false'}
-            aria-selected={tab.id === 'agenda' ? 'true' : 'false'}
-            onclick={topbarBrowser.selectView}
-          >
-            <Icon name={tab.icon} size={14} />
-            <span>{tab.label}</span>
-          </button>
-        ))}
-      </div>
+        {VIEW_TABS.map((tab) => {
+          const active = tab.id === activeView
+          return (
+            <a
+              key={tab.id}
+              href={buildEventsHref(
+                query,
+                {},
+                eventsViewBasePath(tab.id)
+              )}
+              class={css.viewTab}
+              data-view={tab.id}
+              data-active={active ? 'true' : 'false'}
+              aria-current={active ? 'page' : undefined}
+            >
+              <Icon name={tab.icon} size={14} />
+              <span>{tab.label}</span>
+            </a>
+          )
+        })}
+      </nav>
 
       <div class={css.periodNav}>
         <button

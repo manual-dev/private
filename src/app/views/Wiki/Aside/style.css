@@ -195,6 +195,8 @@
 
 .recentRow {
   text-align: left;
+  text-decoration: none;
+  color: inherit;
   padding: 7px 8px;
   margin: 0 -8px;
   border-radius: var(--r-inner);
@@ -249,6 +251,7 @@
 
 .tocBtn {
   text-align: left;
+  text-decoration: none;
   padding: 5px 8px;
   margin: 0 -8px;
   border-radius: var(--r-inner);
@@ -312,6 +315,8 @@
   padding: 8px;
   margin: 0 -8px;
   border-radius: var(--r-inner);
+  text-decoration: none;
+  color: inherit;
   display: grid;
   gap: 4px;
   transition: background 120ms ease;

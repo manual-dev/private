@@ -1,13 +1,28 @@
+import { WikiMarkdown } from '../markdown.tsx'
+import { countWords, estimateReadMin, SEED_PAGES } from '../data.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-export function Editor() {
+import type { WikiPage } from '../data.ts'
+
+export function Editor({
+  page = null,
+  allPages = SEED_PAGES,
+  visible = false
+}: {
+  page?: WikiPage | null
+  allPages?: WikiPage[]
+  visible?: boolean
+}) {
+  const words = page ? countWords(page.body) : 0
+  const readMin = page ? estimateReadMin(page.body) : 1
+
   return (
     <div
       class={css.stage}
       data-mode='editor'
       id='wk-view-edit'
-      hidden
+      hidden={!visible}
     >
       <div class={css.edBar}>
         <div class={css.edTools}>
@@ -119,6 +134,7 @@ export function Editor() {
           <input
             id='wk-ed-title'
             type='text'
+            value={page?.title ?? ''}
             placeholder='Page title…'
             aria-label='Page title'
             oninput={browser.updateDraftTitle}
@@ -128,7 +144,9 @@ export function Editor() {
             placeholder='Write Markdown here… type [[ to link another page'
             aria-label='Markdown content'
             oninput={browser.updateDraftBody}
-          />
+          >
+            {page?.body ?? ''}
+          </textarea>
           <div
             class={css.suggest}
             id='wk-suggest'
@@ -142,8 +160,12 @@ export function Editor() {
         <div class={css.edPrev}>
           <div class={css.edPrevLabel}>Preview</div>
           <div class={css.edPrevScroll}>
-            <h1 class={css.docTitle} id='wk-ed-prev-title' />
-            <div class={css.prose} id='wk-ed-prev-body' />
+            <h1 class={css.docTitle} id='wk-ed-prev-title'>
+              {page?.title ?? ''}
+            </h1>
+            <div class={css.prose} id='wk-ed-prev-body'>
+              {page ? <WikiMarkdown markdown={page.body} pages={allPages} /> : null}
+            </div>
           </div>
         </div>
       </div>
@@ -153,7 +175,9 @@ export function Editor() {
           Saved locally
         </span>
         <span class={css.edStats} id='wk-ed-stats'>
-          0 words
+          {page
+            ? `${words} ${words === 1 ? 'word' : 'words'} · ${readMin} min read`
+            : '0 words'}
         </span>
         <span class={css.grow} />
         <button

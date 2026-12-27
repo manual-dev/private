@@ -69,6 +69,7 @@
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-2);
+  text-decoration: none;
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: max-content;
@@ -141,6 +142,7 @@
   font-size: 12.5px;
   font-weight: 500;
   color: var(--accent);
+  text-decoration: none;
 
   &:hover {
     text-decoration: underline;
