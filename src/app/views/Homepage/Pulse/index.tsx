@@ -1,8 +1,20 @@
+import { getContext } from '#context'
 import * as pulseBrowser from './browser.ts'
 import { PULSE_ITEMS } from './data.ts'
 import * as css from './style.css'
 
 export function Pulse() {
+  const cookieHeader = getContext().request.headers.get('cookie') ?? ''
+  const rawSaved = cookieHeader
+    ? new Bun.CookieMap(cookieHeader).get('home_saved')
+    : undefined
+  let savedIds = new Set(['p-news-1', 'p-blog-1'])
+  if (rawSaved) {
+    try {
+      const parsed = JSON.parse(decodeURIComponent(rawSaved))
+      if (Array.isArray(parsed)) savedIds = new Set(parsed)
+    } catch {}
+  }
   return (
     <section class={css.streamSection} aria-label='Recent updates'>
       <div class={css.hssHead}>
@@ -85,11 +97,7 @@ export function Pulse() {
                     type='button'
                     class={css.prSaveBtn}
                     data-home-save={item.id}
-                    aria-pressed={
-                      item.id === 'p-news-1' || item.id === 'p-blog-1'
-                        ? 'true'
-                        : 'false'
-                    }
+                    aria-pressed={savedIds.has(item.id) ? 'true' : 'false'}
                     aria-label={`Save ${item.title}`}
                     onclick={pulseBrowser.toggleSaved}
                   >

@@ -8,22 +8,27 @@ interface HomepageRuntime {
   savedIds: Set<string>
 }
 
-function loadArray(key: string, fallback: string[]): Set<string> {
+function loadArray(_key: string, fallback: string[]): Set<string> {
   try {
-    const raw = JSON.parse(localStorage.getItem(key) || 'null')
-
-    if (Array.isArray(raw)) {
-      return new Set(raw)
+    const entry = document.cookie
+      .split('; ')
+      .find((part) => part.startsWith('home_saved='))
+    if (entry) {
+      const parsed = JSON.parse(
+        decodeURIComponent(entry.slice('home_saved='.length))
+      )
+      if (Array.isArray(parsed)) {
+        return new Set(parsed)
+      }
     }
   } catch {}
 
   return new Set(fallback)
 }
 
-function saveArray(key: string, set: Set<string>): void {
-  try {
-    localStorage.setItem(key, JSON.stringify([...set]))
-  } catch {}
+function saveArray(_key: string, set: Set<string>): void {
+  const list = [...set]
+  document.cookie = `home_saved=${encodeURIComponent(JSON.stringify(list))}; Path=/; Max-Age=31536000; SameSite=Lax`
 }
 
 function updateGreeting(): void {

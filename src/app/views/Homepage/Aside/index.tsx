@@ -1,11 +1,36 @@
+import { getContext } from '#context'
 import { PULSE_ITEMS } from '../Pulse/data.ts'
 import * as asideBrowser from './browser.ts'
 import { CATCHUP_ITEMS, MEMBERS } from './data.ts'
 import * as css from './style.css'
 
-const DEFAULT_SAVED_IDS = new Set(['p-news-1', 'p-blog-1'])
+const DEFAULT_SAVED_IDS = ['p-news-1', 'p-blog-1']
+
+function readHomeCookies(): { doneIds: Set<string>; savedIds: Set<string> } {
+  const header = getContext().request.headers.get('cookie') ?? ''
+  const cookies = header ? new Bun.CookieMap(header) : null
+  const doneRaw = cookies?.get('home_done')
+  const savedRaw = cookies?.get('home_saved')
+  let doneIds = new Set<string>()
+  let savedIds = new Set<string>(DEFAULT_SAVED_IDS)
+  if (doneRaw) {
+    try {
+      const parsed = JSON.parse(decodeURIComponent(doneRaw))
+      if (Array.isArray(parsed)) doneIds = new Set(parsed)
+    } catch {}
+  }
+  if (savedRaw) {
+    try {
+      const parsed = JSON.parse(decodeURIComponent(savedRaw))
+      if (Array.isArray(parsed)) savedIds = new Set(parsed)
+    } catch {}
+  }
+  return { doneIds, savedIds }
+}
 
 export function AsideTabs() {
+  const { doneIds, savedIds } = readHomeCookies()
+  const remaining = CATCHUP_ITEMS.filter((item) => !doneIds.has(item.id)).length
   return (
     <div class={css.haTabs} role='tablist'>
       <button
@@ -19,9 +44,9 @@ export function AsideTabs() {
         <span
           class={css.haBadge}
           id='home-catchup-badge'
-          data-muted={CATCHUP_ITEMS.length === 0 ? 'true' : 'false'}
+          data-muted={remaining === 0 ? 'true' : 'false'}
         >
-          {CATCHUP_ITEMS.length}
+          {remaining}
         </span>
       </button>
       <button
@@ -33,10 +58,10 @@ export function AsideTabs() {
         Saved{' '}
         <span
           class={css.haBadge}
-          data-muted='true'
+          data-muted={savedIds.size === 0 ? 'true' : 'false'}
           id='home-saved-badge'
         >
-          2
+          {savedIds.size}
         </span>
       </button>
     </div>
@@ -44,8 +69,11 @@ export function AsideTabs() {
 }
 
 export function Aside() {
+  const { doneIds, savedIds } = readHomeCookies()
+  const remaining = CATCHUP_ITEMS.filter((item) => !doneIds.has(item.id)).length
+  const savedItems = PULSE_ITEMS.filter((item) => savedIds.has(item.id))
   return (
-    <div class={css.asideBody} onload={asideBrowser.setupAside}>
+    <div class={css.asideBody}>
       <div class={css.haPanel} id='ha-panel-catchup'>
         <div class={css.haRowHead}>
           <span class={css.label}>Private to you</span>
@@ -59,7 +87,11 @@ export function Aside() {
         </div>
         <div class={css.catchupList} id='home-catchup-list'>
           {CATCHUP_ITEMS.map((item) => (
-            <div class={css.catchupItem} data-catchup-id={item.id}>
+            <div
+              class={css.catchupItem}
+              data-catchup-id={item.id}
+              hidden={doneIds.has(item.id)}
+            >
               <a href={item.href} class={css.ciMain}>
                 <span class={css.ciApp}>{item.app}</span>
                 <span class={css.ciTime}>{item.time}</span>
@@ -78,7 +110,7 @@ export function Aside() {
             </div>
           ))}
         </div>
-        <p class={css.haEmpty} id='home-catchup-empty' hidden>
+        <p class={css.haEmpty} id='home-catchup-empty' hidden={remaining > 0}>
           All caught up — enjoy a quiet evening.
         </p>
       </div>
@@ -92,8 +124,8 @@ export function Aside() {
           id='home-saved-list'
           onclick={asideBrowser.handleSavedList}
         >
-          {PULSE_ITEMS.filter((item) => DEFAULT_SAVED_IDS.has(item.id)).map(
-            (item) => (
+          {savedItems.length > 0 ? (
+            savedItems.map((item) => (
               <div class={css.savedMiniRow}>
                 <a href={item.href}>
                   <strong>{item.title}</strong>
@@ -107,7 +139,11 @@ export function Aside() {
                   ×
                 </button>
               </div>
-            )
+            ))
+          ) : (
+            <p class={css.haEmpty}>
+              Bookmark updates from the stream to keep them here.
+            </p>
           )}
         </div>
       </div>

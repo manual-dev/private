@@ -1,3 +1,4 @@
+import { getContext } from '#context'
 import Shell from '../Shell/index.tsx'
 import { Window, WindowContext } from '../Window/index.tsx'
 import { Aside, AsideTitle } from './Aside/index.tsx'
@@ -98,13 +99,19 @@ export function SocialLayout({
     website: m.website ?? ''
   }))
   const topicsPayload = TRENDING_TOPICS.map((t) => t.tag)
+  const cookieHeader = getContext().request.headers.get('cookie') ?? ''
+  const cookies = cookieHeader ? new Bun.CookieMap(cookieHeader) : null
+  const density: 'comfortable' | 'compact' =
+    cookies?.get('social_density') === 'compact' ? 'compact' : 'comfortable'
+  const arrivalsShown = cookies?.get('social_arrivals') === '1'
 
   return (
     <Shell>
       <div
         class={css.root}
         id='social-root'
-        data-density='comfortable'
+        data-density={density}
+        data-arrivals-shown={arrivalsShown ? 'true' : 'false'}
         data-media-layout='stream'
         data-tab={activeTab}
         data-topic={query.topic}
@@ -117,7 +124,7 @@ export function SocialLayout({
         onload={browser.setupSocial}
       >
         <Window
-          header={<Topbar activeTab={activeTab} />}
+          header={<Topbar activeTab={activeTab} density={density} />}
           context={
             <WindowContext
               label='Discover panel'

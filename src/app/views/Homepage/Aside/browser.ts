@@ -3,7 +3,24 @@ import * as css from './style.css'
 
 const DONE_KEY = 'tempo_home_done_v1'
 
+function readCookieArray(name: string): string[] | null {
+  try {
+    const entry = document.cookie
+      .split('; ')
+      .find((part) => part.startsWith(`${name}=`))
+    if (!entry) return null
+    const parsed = JSON.parse(decodeURIComponent(entry.slice(name.length + 1)))
+    return Array.isArray(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
 function loadArray(key: string, fallback: string[]): Set<string> {
+  const fromCookie = readCookieArray('home_done')
+  if (fromCookie) {
+    return new Set(fromCookie)
+  }
   try {
     const raw = JSON.parse(localStorage.getItem(key) || 'null')
 
@@ -16,9 +33,11 @@ function loadArray(key: string, fallback: string[]): Set<string> {
 }
 
 function saveArray(key: string, set: Set<string>): void {
+  const list = [...set]
   try {
-    localStorage.setItem(key, JSON.stringify([...set]))
+    localStorage.setItem(key, JSON.stringify(list))
   } catch {}
+  document.cookie = `home_done=${encodeURIComponent(JSON.stringify(list))}; Path=/; Max-Age=31536000; SameSite=Lax`
 }
 
 function syncCatchupUI(doneIds: Set<string>): void {

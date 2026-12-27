@@ -1,3 +1,4 @@
+import { getContext } from '#context'
 import { Icon } from '#ui'
 import * as browser from './browser.ts'
 import { Composer } from './Composer/index.tsx'
@@ -26,6 +27,10 @@ export function SocialView() {
   const filteredPosts = filterSocialPosts(SOCIAL_POSTS, effectiveQuery)
   const filtering = hasSocialFilter(effectiveQuery)
   const showArrivals = activeTab === 'for-you' && !filtering
+  const cookieHeader = getContext().request.headers.get('cookie') ?? ''
+  const arrivalsShown = cookieHeader
+    ? new Bun.CookieMap(cookieHeader).get('social_arrivals') === '1'
+    : false
   const filterParts: string[] = []
   if (effectiveQuery.topic) {
     filterParts.push(`#${effectiveQuery.topic}`)
@@ -112,16 +117,18 @@ export function SocialView() {
       </div>
 
       {showArrivals ? (
-        <button
-          type='button'
-          class={css.arrivalPill}
-          id='soc-arrival-pill'
-          hidden
-          onclick={browser.showNewArrivals}
-        >
-          <Icon name='arrow-up' size={13} />
-          <span>2 new notes from Hana &amp; Daniel</span>
-        </button>
+        <div class={css.arrivalAnchor}>
+          <button
+            type='button'
+            class={css.arrivalPill}
+            id='soc-arrival-pill'
+            hidden
+            onclick={browser.showNewArrivals}
+          >
+            <Icon name='arrow-up' size={13} />
+            <span>2 new notes from Hana &amp; Daniel</span>
+          </button>
+        </div>
       ) : null}
 
       <div
@@ -132,7 +139,7 @@ export function SocialView() {
       >
         {showArrivals
           ? ARRIVAL_POSTS.map((post) => (
-              <PostEntry post={post} isArrival />
+              <PostEntry post={post} isArrival={!arrivalsShown} />
             ))
           : null}
         {filteredPosts.map((post) => (

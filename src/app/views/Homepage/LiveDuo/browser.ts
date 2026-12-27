@@ -1,11 +1,13 @@
 const RSVP_KEY = 'tempo_home_rsvp_v1'
 
 function readRsvp(): boolean {
-  try {
-    return localStorage.getItem(RSVP_KEY) === 'true'
-  } catch {
-    return false
+  const entry = document.cookie
+    .split('; ')
+    .find((part) => part.startsWith('home_rsvp='))
+  if (entry) {
+    return entry.slice('home_rsvp='.length) === 'true'
   }
+  return false
 }
 
 function syncRsvp(rsvped: boolean): void {
@@ -28,9 +30,7 @@ function syncRsvp(rsvped: boolean): void {
 export function toggleRsvp(): void {
   const rsvped = !readRsvp()
 
-  try {
-    localStorage.setItem(RSVP_KEY, String(rsvped))
-  } catch {}
+  document.cookie = `home_rsvp=${String(rsvped)}; Path=/; Max-Age=31536000; SameSite=Lax`
 
   syncRsvp(rsvped)
   document.dispatchEvent(

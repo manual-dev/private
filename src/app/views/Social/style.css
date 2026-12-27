@@ -89,13 +89,20 @@
   }
 }
 
-.arrivalPill {
+.arrivalAnchor {
   position: sticky;
-  top: 10px;
+  top: 0;
   z-index: 8;
-  align-self: center;
-  justify-self: center;
-  margin: 10px 0 4px;
+  height: 0;
+  overflow: visible;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.arrivalPill {
+  position: relative;
+  margin: 10px 0 0;
   height: 29px;
   padding: 0 13px;
   border-radius: 999px;
@@ -111,6 +118,7 @@
   grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
+  pointer-events: auto;
   animation: soc-pill-in 260ms var(--spring);
 
   &[hidden] {
@@ -325,7 +333,7 @@
 
   .gridTile:first-child {
     grid-column: span 2;
-    aspect-ratio: auto;
+    aspect-ratio: 16 / 10;
   }
 
   @media (max-width: 560px) {
@@ -335,7 +343,7 @@
     }
   }
 
-  &:not([hidden]) + .arrivalPill {
+  &:not([hidden]) + .arrivalAnchor {
     display: none;
   }
 }

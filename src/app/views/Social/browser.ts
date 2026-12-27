@@ -763,25 +763,6 @@ function hydrateState(
   members: Map<string, MemberInfo>,
   routeKind: string
 ): void {
-  if (root.dataset.density !== state.density) {
-    root.dataset.density = state.density
-  }
-  const densityBtn =
-    root.querySelector<HTMLButtonElement>('#soc-density-toggle')
-  const densityPressed = state.density === 'compact' ? 'true' : 'false'
-  if (densityBtn && densityBtn.getAttribute('aria-pressed') !== densityPressed) {
-    densityBtn.setAttribute('aria-pressed', densityPressed)
-  }
-
-  if (routeKind === 'feed' && state.arrivalsShown) {
-    for (const el of root.querySelectorAll<HTMLElement>(
-      '[data-soc-post][data-arrival="true"]'
-    )) {
-      el.dataset.arrival = 'false'
-      el.hidden = false
-    }
-  }
-
   const feed = root.querySelector<HTMLElement>('#soc-feed')
   if (routeKind === 'feed' && feed) {
     for (let i = state.posts.length - 1; i >= 0; i -= 1) {
@@ -1093,6 +1074,8 @@ export function showNewArrivals(): void {
   }
   rt.state.arrivalsShown = true
   saveState(rt.state)
+  rt.root.dataset.arrivalsShown = 'true'
+  document.cookie = 'social_arrivals=1; Path=/; Max-Age=31536000; SameSite=Lax'
   if (rt.arrivalPill) {
     rt.arrivalPill.hidden = true
   }
@@ -1378,6 +1361,9 @@ export function setupSocial(event: Event): () => void {
   const members = parseMembers(root)
   const topics = parseTopics(root)
   const state = loadState()
+  state.density =
+    root.dataset.density === 'compact' ? 'compact' : 'comfortable'
+  state.arrivalsShown = root.dataset.arrivalsShown === 'true'
   hydrateState(root, state, members, routeKind)
 
   const initialTab = root.dataset.tab as FeedTab | undefined
@@ -2545,6 +2531,7 @@ export function setupSocial(event: Event): () => void {
       const next = state.density === 'compact' ? 'comfortable' : 'compact'
       state.density = next
       saveState(state)
+      document.cookie = `social_density=${next}; Path=/; Max-Age=31536000; SameSite=Lax`
       root.dataset.density = next
       root
         .querySelector('#soc-density-toggle')

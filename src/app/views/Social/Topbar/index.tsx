@@ -7,7 +7,13 @@ import { socialTabHref } from '../query.ts'
 
 import type { SocialTab } from '../query.ts'
 
-export function Topbar({ activeTab = 'for-you' }: { activeTab?: SocialTab }) {
+export function Topbar({
+  activeTab = 'for-you',
+  density = 'comfortable'
+}: {
+  activeTab?: SocialTab
+  density?: 'comfortable' | 'compact'
+}) {
   return (
     <WindowHeader
       leading={
@@ -28,7 +34,7 @@ export function Topbar({ activeTab = 'for-you' }: { activeTab?: SocialTab }) {
             id='soc-density-toggle'
             title='Toggle compact density'
             aria-label='Toggle compact density'
-            aria-pressed='false'
+            aria-pressed={density === 'compact' ? 'true' : 'false'}
             onclick={topbarBrowser.toggleDensity}
           >
             <Icon name='rows' size={16} />

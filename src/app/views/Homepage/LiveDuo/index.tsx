@@ -1,12 +1,16 @@
+import { getContext } from '#context'
 import * as liveDuoBrowser from './browser.ts'
 import * as css from './style.css'
 
 export function LiveDuo() {
+  const cookieHeader = getContext().request.headers.get('cookie') ?? ''
+  const rsvped = cookieHeader
+    ? new Bun.CookieMap(cookieHeader).get('home_rsvp') === 'true'
+    : false
   return (
     <section
       class={css.liveDuo}
       aria-label='Happening right now'
-      onload={liveDuoBrowser.setupLiveDuo}
     >
       <article class={css.liveCard}>
         <div class={css.lcMedia}>
@@ -70,10 +74,10 @@ export function LiveDuo() {
               type='button'
               class={css.btnPrimary}
               id='home-rsvp-btn'
-              aria-pressed='false'
+              aria-pressed={rsvped ? 'true' : 'false'}
               onclick={liveDuoBrowser.toggleRsvp}
             >
-              RSVP going
+              {rsvped ? 'Going ✓' : 'RSVP going'}
             </button>
             <a href='/events' class={css.btnGhost}>
               Event details →
