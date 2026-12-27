@@ -1,6 +1,6 @@
 .artHeader {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 14px;
   margin-bottom: 24px;
 }
@@ -24,15 +24,15 @@
 }
 
 .artByline {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   padding-top: 6px;
 }
 
 .artBylineText {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   font-size: 13px;
 
   strong {
@@ -142,9 +142,10 @@
 }
 
 .codeHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
   padding: 7px 12px;
   background: var(--code-bar);
   border-bottom: 1px solid var(--line-hair);
@@ -153,7 +154,9 @@
 }
 
 .codeCopy {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
   font-family: var(--font-sans, system-ui, sans-serif);
@@ -191,13 +194,17 @@
 }
 
 .artTags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+  display: block;
   margin-top: 32px;
   padding-top: 18px;
   border-top: 1px solid var(--line-hair);
+
+  > * {
+    display: inline-block;
+    margin-right: 10px;
+    margin-bottom: 6px;
+    vertical-align: middle;
+  }
 }
 
 .tagLink {
@@ -211,19 +218,22 @@
 }
 
 .artActions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: block;
   margin-top: 18px;
-  padding-bottom: 24px;
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--line-hair);
+
+  > * {
+    margin-right: 8px;
+    margin-bottom: 8px;
+    vertical-align: middle;
+  }
 }
 
 .adjBtn {
   text-align: left;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 4px;
   padding: 10px 12px;
   border-radius: var(--r-ctrl);
@@ -239,13 +249,15 @@
 
   &[data-dir='next'] {
     text-align: right;
-    align-items: flex-end;
+    justify-items: end;
   }
 
   span {
     font-size: 11.5px;
     color: var(--ink-3);
-    display: inline-flex;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
     align-items: center;
     gap: 4px;
   }
@@ -261,8 +273,8 @@
 
 .relCard {
   text-align: left;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 8px;
 
   img {

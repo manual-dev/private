@@ -11,8 +11,8 @@
 .modal {
   width: min(720px, 100%);
   max-height: min(90vh, 840px);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   border-radius: var(--r-modal);
   border: 1px solid var(--line-strong);
   background: var(--panel-solid);
@@ -20,9 +20,9 @@
   overflow: hidden;
 
   > header {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
     padding: 14px 18px;
     border-bottom: 1px solid var(--line-hair);
@@ -35,16 +35,15 @@
   }
 
   > form {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
     min-height: 0;
-    flex: 1 1 auto;
   }
 
   footer {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
     padding: 12px 18px;
     border-top: 1px solid var(--line-hair);
@@ -52,7 +51,9 @@
 }
 
 .modeTabs {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   padding: 2px;
   border-radius: var(--r-inner);
   background: var(--input-well);
@@ -76,14 +77,13 @@
 .modalScroll {
   padding: 18px;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 14px;
 }
 
 .field {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 5px;
 
   label {
@@ -159,7 +159,9 @@
 }
 
 .modalActions {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 8px;
 }
@@ -188,7 +190,6 @@
   display: inline-grid;
   place-items: center;
   color: var(--ink-3);
-  flex-shrink: 0;
   transition:
     color 140ms var(--ease),
     background 140ms var(--ease);
@@ -218,11 +219,12 @@
   color: color-mix(in srgb, var(--accent) 80%, var(--ink));
   font-size: 12.5px;
   font-weight: 600;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
-  flex-shrink: 0;
   transition: background 140ms var(--ease), border-color 140ms var(--ease);
 
   &:hover {
@@ -239,7 +241,9 @@
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-2);
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
   white-space: nowrap;

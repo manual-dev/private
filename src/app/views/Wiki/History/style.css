@@ -6,20 +6,22 @@
   scrollbar-gutter: stable;
 
   &[data-mode='diff'] {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     overflow: hidden;
   }
 }
 
 .seg {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   padding: 2px;
   gap: 2px;
   border-radius: var(--r-inner);
   background: var(--input-well);
   border: 1px solid var(--line-hair);
-  flex-shrink: 0;
 
   button {
     height: 24px;
@@ -53,7 +55,9 @@
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-2);
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
@@ -72,24 +76,31 @@
 .diffBar {
   padding: 10px 16px;
   border-bottom: 1px solid var(--line-hair);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
   gap: 10px;
-  flex-shrink: 0;
+
+  @media (max-width: 720px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .diffPickers, .diffRight {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 8px;
   font-size: 12px;
 }
 
 .diffPickers {
   label {
-    display: inline-flex;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
     align-items: center;
     gap: 6px;
     color: var(--ink-3);
@@ -122,7 +133,6 @@
 }
 
 .diffBody {
-  flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   padding: 16px 20px 48px;

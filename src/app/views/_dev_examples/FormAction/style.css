@@ -36,7 +36,9 @@
 }
 
 .meta {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   gap: 8px;
   align-items: baseline;
   margin-bottom: 8px;
@@ -53,9 +55,15 @@
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: block;
+  margin-bottom: -8px;
+
+  > * {
+    display: inline-block;
+    margin-right: 8px;
+    margin-bottom: 8px;
+    vertical-align: middle;
+  }
 }
 
 .action {

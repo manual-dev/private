@@ -40,7 +40,6 @@
   display: inline-grid;
   place-items: center;
   color: var(--ink-3);
-  flex-shrink: 0;
   transition:
     color 140ms var(--ease),
     background 140ms var(--ease);
@@ -65,11 +64,12 @@
   color: color-mix(in srgb, var(--accent) 80%, var(--ink));
   font-size: 13px;
   font-weight: 560;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
-  flex-shrink: 0;
   transition: background 140ms var(--ease), border-color 140ms var(--ease);
 
   &:hover {
@@ -96,11 +96,12 @@
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 500;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
-  flex-shrink: 0;
   transition:
     background 140ms var(--ease),
     color 140ms var(--ease),
@@ -138,7 +139,6 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  flex-shrink: 0;
   display: inline-block;
   background: var(--ink-3);
 
@@ -178,9 +178,9 @@
 }
 
 .filterRibbon {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   padding: 8px 24px;
   border-bottom: 1px solid var(--line-faint);
@@ -196,27 +196,33 @@
 }
 
 .stage {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   min-width: 0;
   min-height: 0;
-  flex: 1 1 auto;
 }
 
 .eyebrow, .rowEyebrow, .detEyebrow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: block;
+  margin-bottom: -6px;
   font-size: 12px;
   color: var(--ink-3);
   text-transform: capitalize;
   font-variant-numeric: tabular-nums;
+
+  > * {
+    display: inline-block;
+    margin-right: 6px;
+    margin-bottom: 6px;
+    vertical-align: middle;
+  }
 }
 
 .rsvpExtra {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 7px;
   padding-top: 8px;
   border-top: 1px solid var(--line-faint);
@@ -225,9 +231,9 @@
 }
 
 .rsvpInline {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
 }
 
@@ -242,20 +248,29 @@
 }
 
 .actionRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: block;
+  margin-bottom: -6px;
+
+  > * {
+    display: inline-grid;
+    margin-right: 6px;
+    margin-bottom: 6px;
+    vertical-align: middle;
+  }
 }
 
 .capWrap {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 5px;
 }
 
 .capLine {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
   font-size: 12px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
@@ -279,17 +294,19 @@
 }
 
 .detSec {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--line-faint);
 }
 
 .detSecHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -298,8 +315,9 @@
 }
 
 .rosList {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 6px;
 }
 
@@ -316,27 +334,38 @@
 }
 
 .accessList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
+  display: block;
+  margin-bottom: -6px;
   font-size: 12px;
   color: var(--ink-2);
 
   span {
-    display: inline-flex;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
     align-items: center;
     gap: 5px;
+    margin-right: 12px;
+    margin-bottom: 6px;
+    vertical-align: middle;
   }
 }
 
 .guestList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: block;
+  margin-bottom: -6px;
+
+  > * {
+    margin-right: 6px;
+    margin-bottom: 6px;
+    vertical-align: middle;
+  }
 }
 
 .guestBtn {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
   padding: 3px 8px 3px 3px;
@@ -359,14 +388,16 @@
 }
 
 .qaList {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 8px;
 }
 
 .qaItem {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   gap: 8px;
   padding: 8px 0;
   border-bottom: 1px solid var(--line-faint);
@@ -377,9 +408,9 @@
 }
 
 .qaVote {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
+  display: inline-grid;
+  justify-items: center;
+  align-content: center;
   min-width: 28px;
   padding: 4px 2px;
   border-radius: 5px;
@@ -397,7 +428,6 @@
 
 .qaBody {
   min-width: 0;
-  flex: 1 1 auto;
 
   p {
     margin: 0;
@@ -412,8 +442,9 @@
 }
 
 .qaForm {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 6px;
 
   textarea {
@@ -428,23 +459,26 @@
 }
 
 .qaFormFoot {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
   font-size: 12px;
   color: var(--ink-3);
 }
 
 .goingWrap {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 16px;
   padding: 16px;
 }
 
 .conflictBanner {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 6px;
   padding: 11px 12px;
   border-radius: var(--r-ctrl);
@@ -454,8 +488,11 @@
 }
 
 .conflictHead {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 6px;
   color: var(--warn);
   font-weight: 600;
@@ -469,7 +506,8 @@
 }
 
 .goingGroup {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 6px;
 }

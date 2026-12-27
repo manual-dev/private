@@ -5,7 +5,6 @@
   display: inline-grid;
   place-items: center;
   color: var(--ink-3);
-  flex-shrink: 0;
   transition:
     color 140ms var(--ease),
     background 140ms var(--ease);
@@ -37,7 +36,9 @@
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-2);
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
@@ -54,7 +55,7 @@
 
   &[data-full='true'] {
     width: 100%;
-    justify-content: flex-start;
+    justify-content: start;
   }
 }
 
@@ -62,7 +63,6 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  flex-shrink: 0;
 
   &[data-status='stale'] {
     background: var(--warn);
@@ -75,7 +75,8 @@
 
 .sideHead {
   width: 100%;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
 }
@@ -84,7 +85,7 @@
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.015em;
-  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .sideCount {
@@ -95,8 +96,9 @@
 
 .sideBody {
   padding: 10px 10px 14px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  align-content: start;
   gap: 10px;
   min-height: 100%;
 }
@@ -108,7 +110,8 @@
   border-radius: var(--r-ctrl);
   background: var(--input-well);
   border: 1px solid var(--line-hair);
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 7px;
   font-size: 12.5px;
@@ -121,7 +124,7 @@
   }
 
   span {
-    flex: 1 1 auto;
+    min-width: 0;
     text-align: left;
   }
 
@@ -136,8 +139,7 @@
 }
 
 .sideTopLinks {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 2px;
 }
 
@@ -146,7 +148,8 @@
   height: 30px;
   padding: 0 8px;
   border-radius: var(--r-inner);
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   font-size: 13px;
@@ -192,9 +195,8 @@
 }
 
 .tree {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 8px;
 }
 
@@ -203,7 +205,8 @@
   height: 24px;
   padding: 0 6px;
   border-radius: 5px;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 5px;
   font-size: 11px;
@@ -211,13 +214,14 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-3);
+  text-align: left;
 
   &:hover {
     color: var(--ink);
   }
 
   small {
-    margin-left: auto;
+    justify-self: end;
     font-size: 10.5px;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
@@ -226,7 +230,6 @@
 
 .caret {
   display: inline-block;
-  flex-shrink: 0;
   vertical-align: -0.125em;
   pointer-events: none;
   fill: currentColor;
@@ -246,8 +249,7 @@
 }
 
 .folderItems {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 1px;
   margin-top: 2px;
 }
@@ -257,7 +259,8 @@
   min-height: 29px;
   padding: 4px 8px;
   border-radius: var(--r-inner);
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 7px;
   font-size: 12.5px;
@@ -286,7 +289,6 @@
 
 .pageIc {
   display: inline-block;
-  flex-shrink: 0;
   vertical-align: -0.125em;
   pointer-events: none;
   fill: currentColor;
@@ -294,7 +296,6 @@
 }
 
 .pageName {
-  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -302,7 +303,9 @@
 }
 
 .sideFoot {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
   padding-top: 10px;

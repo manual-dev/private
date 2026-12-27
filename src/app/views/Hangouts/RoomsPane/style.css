@@ -21,18 +21,20 @@
 
 .paneHead {
   height: var(--bar-h);
-  flex-shrink: 0;
   padding: 0 12px 0 16px;
   border-bottom: 1px solid var(--line-hair);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
 }
 
 .phTitle {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: baseline;
+  justify-content: start;
   gap: 8px;
   min-width: 0;
 
@@ -54,11 +56,11 @@
 
 .roomsControls {
   padding: 10px 14px 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 10px;
   border-bottom: 1px solid var(--line-hair);
-  flex-shrink: 0;
 }
 
 .search {
@@ -67,7 +69,8 @@
   border-radius: var(--r-ctrl);
   background: var(--input-well);
   border: 1px solid var(--line-hair);
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 7px;
   color: var(--ink-3);
@@ -77,7 +80,6 @@
   }
 
   input {
-    flex: 1;
     min-width: 0;
     border: none;
     background: transparent;
@@ -95,8 +97,11 @@
 }
 
 .filterTabs {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 12px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -114,7 +119,6 @@
   font-weight: 500;
   color: var(--ink-3);
   white-space: nowrap;
-  flex-shrink: 0;
   transition: color 140ms ease;
 
   &:hover {
@@ -170,7 +174,6 @@
   border-radius: 6px;
   overflow: hidden;
   background: var(--chip);
-  flex-shrink: 0;
 
   img {
     width: 100%;
@@ -181,13 +184,15 @@
 
 .rBody {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 3px;
 }
 
 .rMeta {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 5px;
   font-family: var(--font-mono);
@@ -197,7 +202,7 @@
 }
 
 .rSpacer {
-  flex: 1;
+  min-width: 0;
 }
 
 .rCount {
@@ -216,7 +221,8 @@
 }
 
 .rFoot {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 7px;
   min-width: 0;
@@ -234,7 +240,6 @@
 
 .roomsFoot {
   padding: 10px 14px;
-  flex-shrink: 0;
 }
 
 .roomEmpty {
@@ -247,8 +252,9 @@
 
 .roomsPane {
   grid-area: rooms;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -263,12 +269,14 @@
 }
 
 .roomsScroll {
-  flex: 1;
+  height: 100%;
+  min-height: 0;
   overflow-y: auto;
   scrollbar-gutter: stable;
   padding: 4px 0 12px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
 }
 
 .rStatus {
@@ -284,9 +292,10 @@
 }
 
 .avatarStack {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
-  flex-shrink: 0;
 
   img {
     border-radius: 50%;
@@ -318,7 +327,6 @@
   color: var(--ink-3);
   display: grid;
   place-items: center;
-  flex-shrink: 0;
   transition: background 140ms ease, color 140ms ease;
 
   &:hover {
@@ -340,12 +348,13 @@
   color: color-mix(in srgb, var(--accent) 80%, var(--ink));
   font-size: 12.5px;
   font-weight: 600;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  flex-shrink: 0;
   transition: transform 140ms var(--spring), background 140ms ease, border-color 140ms ease;
 
   &:hover {

@@ -51,9 +51,10 @@
   padding: 20px 24px;
   text-align: center;
   color: #f6f2ec;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
   gap: 8px;
 
   @media (max-width: 560px) {
@@ -100,12 +101,14 @@
 }
 
 .curtainActions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 14px;
+  display: block;
+  text-align: center;
   padding-top: 8px;
+
+  > * {
+    margin: 0 7px 6px;
+    vertical-align: middle;
+  }
 }
 
 .curtainLink {
@@ -127,10 +130,10 @@
   inset: 0;
   z-index: 5;
   background: var(--surface);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
   text-align: center;
   padding: 24px;
   gap: 8px;
@@ -191,17 +194,23 @@
 }
 
 .tlHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
   gap: 8px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .tlNow {
   min-width: 0;
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 7px;
   font-family: var(--font-mono);
   font-size: 11.5px;
@@ -218,7 +227,6 @@
   color: var(--ink);
   display: grid;
   place-items: center;
-  flex-shrink: 0;
 
   &:hover {
     border-color: var(--accent-ring);
@@ -245,7 +253,9 @@
 }
 
 .tlActions {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
 }
@@ -257,7 +267,9 @@
   font-size: 11.5px;
   font-weight: 560;
   color: var(--ink-2);
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
   white-space: nowrap;
@@ -333,19 +345,22 @@
 }
 
 .pdLeft {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  flex-wrap: nowrap;
 
   @media (max-width: 720px) {
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
   }
 }
 
 .presenceBtn {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 8px;
   padding: 2px 4px 2px 2px;
@@ -359,7 +374,9 @@
 }
 
 .presenceText {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
   font-size: 12px;
@@ -395,10 +412,11 @@
 }
 
 .pdReactions {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 1px;
-  flex-shrink: 0;
 }
 
 .rxBtn {
@@ -421,19 +439,20 @@
 }
 
 .pdRight {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 1px;
-  flex-shrink: 0;
 }
 
 .hsLeft,
 .hsRight {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
-  flex-wrap: nowrap;
   gap: 5px;
-  flex-shrink: 0;
 }
 
 .hsRight {
@@ -493,7 +512,9 @@
 }
 
 .hsSelect {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
   font-size: 11.5px;
@@ -570,18 +591,19 @@
 }
 
 .timelineBar {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 8px;
   padding: 10px 0 12px;
   border-bottom: 1px solid var(--line-hair);
 }
 
 .presenceDeck {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto auto;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: nowrap;
   gap: 8px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line-hair);
@@ -600,9 +622,9 @@
   border-radius: var(--r-ctrl);
   background: color-mix(in srgb, var(--warn-color) 9%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--warn-color) 28%, transparent);
+  grid-template-columns: auto auto;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: nowrap;
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -613,7 +635,7 @@
 }
 
 :global(#hangouts[data-admin='true']) .hostStrip {
-  display: flex;
+  display: grid;
 }
 
 .primaryBtn[data-admin-only='true'] {
@@ -621,7 +643,7 @@
 }
 
 :global(#hangouts[data-admin='true']) .primaryBtn[data-admin-only='true'] {
-  display: inline-flex;
+  display: inline-grid;
 }
 
 .primaryBtn {
@@ -633,12 +655,13 @@
   color: color-mix(in srgb, var(--accent) 80%, var(--ink));
   font-size: 12.5px;
   font-weight: 600;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  flex-shrink: 0;
   transition: transform 140ms var(--spring), background 140ms ease, border-color 140ms ease;
 
   &:hover {
@@ -664,7 +687,6 @@
   color: var(--ink-3);
   display: grid;
   place-items: center;
-  flex-shrink: 0;
   transition: background 140ms ease, color 140ms ease;
 
   &:hover {
@@ -679,9 +701,10 @@
 }
 
 .avatarStack {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
-  flex-shrink: 0;
 
   img {
     border-radius: 50%;

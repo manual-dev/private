@@ -1,6 +1,7 @@
 .venueCard {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 4px;
   padding: 12px 14px;
   border-radius: var(--r-ctrl);
@@ -34,16 +35,18 @@
 }
 
 .detMetaBlock {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 7px;
   padding-top: 10px;
   border-top: 1px solid var(--line-faint);
 }
 
 .rsvpBox {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 8px;
   padding: 12px;
   border-radius: var(--r-ctrl);
@@ -58,7 +61,8 @@
 }
 
 .memberPopHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 10px;
 

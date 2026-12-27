@@ -13,8 +13,8 @@
   background: var(--surface);
   border: 1px solid var(--line);
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   transition: border-color 150ms ease;
 
   &:hover {
@@ -38,13 +38,14 @@
 
   .lcBody {
     padding: 14px 16px 15px;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    align-content: start;
     gap: 7px;
-    flex: 1;
 
     .lcTop {
-      display: flex;
+      display: grid;
+      grid-template-columns: auto auto;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
@@ -72,12 +73,16 @@
     }
 
     .lcActions {
-      margin-top: auto;
+      align-self: end;
       padding-top: 6px;
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 7px;
+      display: block;
+      margin-bottom: -7px;
+
+      > * {
+        margin-right: 7px;
+        margin-bottom: 7px;
+        vertical-align: middle;
+      }
     }
   }
 }
@@ -91,7 +96,9 @@
   color: color-mix(in srgb, var(--accent) 80%, var(--ink));
   font-size: 12px;
   font-weight: 600;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
   transition:
@@ -120,7 +127,9 @@
   color: var(--ink-2);
   font-size: 12px;
   font-weight: 550;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
 
@@ -138,7 +147,9 @@
   font-size: 9.5px;
   font-weight: 650;
   letter-spacing: 0.04em;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
   white-space: nowrap;

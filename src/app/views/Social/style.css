@@ -1,5 +1,4 @@
 .root {
-  flex: 1;
   width: 100%;
   height: 100%;
   min-width: 0;
@@ -64,9 +63,8 @@
   width: 29px;
   height: 29px;
   border-radius: var(--r-ctrl);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
   color: var(--ink-2);
   transition: background 140ms ease, color 140ms ease;
 
@@ -83,8 +81,8 @@
 
 .streamWrap {
   min-height: 100%;
-  display: flex;
-  justify-content: center;
+  display: grid;
+  justify-items: center;
   background: var(--panel-bg);
 }
 
@@ -93,8 +91,9 @@
   width: 100%;
   max-width: 672px;
   min-height: 100%;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   border-left: 1px solid var(--line-soft);
   border-right: 1px solid var(--line-soft);
   padding-bottom: 72px;
@@ -109,6 +108,7 @@
   top: 10px;
   z-index: 8;
   align-self: center;
+  justify-self: center;
   margin: 10px 0 4px;
   height: 29px;
   padding: 0 13px;
@@ -120,7 +120,9 @@
     0 10px 24px -8px rgba(0, 0, 0, 0.42);
   font-size: 12px;
   font-weight: 620;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
   animation: soc-pill-in 260ms var(--spring);
@@ -136,11 +138,10 @@
 
 .avWrap {
   position: relative;
-  display: inline-flex;
-  align-self: flex-start;
+  display: inline-grid;
+  align-self: start;
   width: fit-content;
   height: fit-content;
-  flex-shrink: 0;
 }
 
 .avatar {
@@ -149,7 +150,6 @@
   object-position: center top;
   background: var(--chip);
   box-shadow: 0 0 0 1px var(--line-strong);
-  flex-shrink: 0;
 
   &[data-illus='true'] {
     object-position: center center;
@@ -184,10 +184,9 @@
 
 .spine {
   width: 40px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex-shrink: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
 
   .avatar[data-size='sm'] {
     margin-top: 2px;
@@ -195,7 +194,6 @@
 }
 
 .spineLine {
-  flex: 1;
   width: 1.5px;
   min-height: 14px;
   margin: 6px 0 2px;
@@ -207,9 +205,9 @@
   width: 100%;
   padding: 7px 9px;
   border-radius: var(--r-inner);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   font-size: 13px;
   text-align: left;
@@ -222,8 +220,11 @@
 }
 
 .composerTools {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 2px;
   margin-left: -6px;
 }
@@ -251,9 +252,10 @@
 }
 
 .subbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
   padding: 10px var(--pad-x);
   border-bottom: 1px solid var(--line-soft);
   font-size: 12px;
@@ -265,7 +267,9 @@
 }
 
 .layoutToggle {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   padding: 2px;
   border-radius: var(--r-inner);
   background: var(--input-well);
@@ -273,7 +277,9 @@
 }
 
 .layoutBtn {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
   height: 24px;
@@ -292,9 +298,9 @@
 }
 
 .filterBanner {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   padding: 9px var(--pad-x);
   border-bottom: 1px solid var(--accent-ring);
@@ -375,8 +381,9 @@
   padding: 22px 10px 8px;
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
   color: #f4efe8;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   text-align: left;
   opacity: 0;
   transition: opacity 180ms ease;
@@ -394,8 +401,9 @@
 }
 
 .feed {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
 
   &[hidden] {
     display: none;
@@ -462,8 +470,9 @@
   border-radius: var(--r-row);
   background: var(--surface);
   border: 1px solid var(--line-soft);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 9px;
   margin-top: 2px;
 
@@ -486,9 +495,9 @@
   border-radius: var(--r-inner);
   border: 1px solid var(--line);
   background: var(--panel-bg);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   text-align: left;
   transition: border-color 140ms ease;
@@ -532,7 +541,9 @@
 }
 
 .act {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
   height: 29px;
@@ -571,7 +582,8 @@
 }
 
 .reply {
-  display: flex;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
   align-items: stretch;
   gap: 10px;
 
@@ -582,10 +594,9 @@
 
 .replySpine {
   width: 30px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex-shrink: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
 }
 
 .replySubmit {
@@ -597,7 +608,6 @@
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ink);
-  flex-shrink: 0;
 
   &:hover {
     border-color: var(--accent-ring);
@@ -607,9 +617,9 @@
 
 .empty {
   padding: 64px 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  justify-items: center;
+  align-content: start;
   gap: 10px;
   color: var(--ink-3);
   text-align: center;
@@ -642,9 +652,9 @@
 }
 
 .onlineBtn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  justify-items: center;
+  align-content: start;
   gap: 5px;
   padding: 6px 2px;
   border-radius: var(--r-row);
@@ -663,9 +673,9 @@
   width: 100%;
   padding: 4px 8px;
   border-radius: var(--r-inner);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   text-align: left;
   transition: background 140ms ease;
@@ -711,7 +721,8 @@
 }
 
 .draftSeg {
-  display: flex;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
   align-items: stretch;
   gap: 12px;
 

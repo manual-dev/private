@@ -12,8 +12,10 @@
       0 2px 6px rgba(0, 0, 0, 0.28),
       0 20px 44px -20px rgba(0, 0, 0, 0.65)
     );
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
   align-items: center;
   gap: 8px;
   overflow: hidden;
@@ -30,7 +32,8 @@
     border-left: none;
     border-right: none;
     border-bottom: none;
-    flex-direction: row;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
     gap: 6px;
   }
 }
@@ -38,7 +41,6 @@
 .brand {
   width: 36px;
   height: 36px;
-  flex-shrink: 0;
   border-radius: var(--r-ctrl, 9px);
   display: grid;
   place-items: center;
@@ -68,16 +70,18 @@
 }
 
 .nav {
-  flex: 1;
+  align-self: stretch;
   min-height: 0;
   min-width: 0;
   width: 100%;
   padding: 2px 0;
   overflow-y: auto;
   scrollbar-width: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  grid-auto-flow: row;
+  grid-auto-rows: max-content;
+  align-content: start;
+  justify-items: center;
   gap: 4px;
 
   &::-webkit-scrollbar {
@@ -87,7 +91,11 @@
   @media (max-width: 560px) {
     height: 100%;
     padding: 0 2px;
-    flex-direction: row;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-content: center;
+    align-items: center;
+    justify-content: start;
     overflow-x: auto;
     overflow-y: hidden;
   }
@@ -96,7 +104,6 @@
 .sep {
   width: 20px;
   height: 1px;
-  flex-shrink: 0;
   background: var(--line, rgba(245, 234, 220, 0.09));
   margin: 4px 0;
 
@@ -109,12 +116,12 @@
 
 .bottom {
   width: 42px;
-  flex-shrink: 0;
   padding-top: 6px;
   border-top: 1px solid var(--line-soft, rgba(245, 234, 220, 0.055));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  grid-auto-flow: row;
+  grid-auto-rows: max-content;
+  justify-items: center;
   gap: 6px;
 
   @media (max-width: 560px) {
@@ -124,7 +131,9 @@
     border-top: none;
     border-left: 1px solid
       var(--line-soft, rgba(245, 234, 220, 0.055));
-    flex-direction: row;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
     gap: 4px;
   }
 }
@@ -133,7 +142,6 @@
   position: relative;
   width: 38px;
   height: 36px;
-  flex-shrink: 0;
   border-radius: var(--r-ctrl, 9px);
   color: var(--ink-3, #968677);
   display: grid;
@@ -159,7 +167,6 @@
 .avatarBtn {
   width: 32px;
   height: 32px;
-  flex-shrink: 0;
   border-radius: 50%;
   margin-top: 2px;
   display: grid;

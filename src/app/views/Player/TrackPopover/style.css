@@ -11,8 +11,8 @@
   box-shadow:
     var(--rim, inset 0 1px 0 rgba(255, 245, 232, 0.07)),
     0 24px 60px -18px rgba(0, 0, 0, 0.54);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 8px;
 
   @media (max-width: 560px) {
@@ -24,9 +24,10 @@
 }
 
 .popHead {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
+  gap: 8px;
   padding: 0 4px;
 
   strong {
@@ -42,8 +43,7 @@
 }
 
 .popList {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 3px;
 }
 
@@ -51,7 +51,8 @@
   width: 100%;
   padding: 7px 8px;
   border-radius: var(--r-row, 10px);
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   text-align: left;
@@ -61,14 +62,12 @@
     height: 32px;
     border-radius: var(--r-art, 8px);
     object-fit: cover;
-    flex-shrink: 0;
   }
 
   div {
-    flex: 1;
     min-width: 0;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     line-height: 1.25;
 
     strong {

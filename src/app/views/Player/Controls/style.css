@@ -1,22 +1,30 @@
 .center {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 340px);
   align-items: center;
   justify-content: center;
   gap: 14px;
   min-width: 0;
+
+  @media (max-width: 900px) {
+    grid-template-columns: auto;
+  }
 }
 
 .transport {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 3px;
-  flex-shrink: 0;
 }
 
 .seek {
-  flex: 1;
+  width: 100%;
+  min-width: 0;
   max-width: 340px;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   font-family: var(--font-mono, ui-monospace, monospace);
@@ -99,9 +107,9 @@
 
 .range {
   position: relative;
-  flex: 1;
+  min-width: 0;
   height: 16px;
-  display: flex;
+  display: grid;
   align-items: center;
 
   &::before {

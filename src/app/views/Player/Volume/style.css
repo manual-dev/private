@@ -1,7 +1,9 @@
 .right {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: end;
   gap: 12px;
 
   @media (max-width: 900px) {
@@ -10,7 +12,9 @@
 }
 
 .vol {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
 }
@@ -26,7 +30,9 @@
 }
 
 .hints {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 9px;
 
@@ -36,7 +42,9 @@
 }
 
 .hint {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 4px;
   font-family: var(--font-mono, ui-monospace, monospace);
@@ -81,10 +89,6 @@
     color: var(--ink, #f4efe8);
   }
 
-  &[data-mute='true'] {
-    flex-shrink: 0;
-  }
-
   &[data-mute='true'][aria-pressed='true'] {
     color: var(--accent, #e59c4c);
 
@@ -100,9 +104,9 @@
 
 .range {
   position: relative;
-  flex: 1;
+  min-width: 0;
   height: 16px;
-  display: flex;
+  display: grid;
   align-items: center;
 
   &::before {
@@ -117,7 +121,6 @@
 
   &[data-variant='vol'] {
     width: 72px;
-    flex: none;
 
     .fill {
       width: 80%;

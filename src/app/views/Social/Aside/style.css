@@ -1,13 +1,17 @@
 .asideHead {
   width: 100%;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
 }
 
 .asideTitleGroup {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 6px;
 }
 
@@ -15,9 +19,8 @@
   width: 26px;
   height: 26px;
   border-radius: var(--r-inner);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
   color: var(--ink-2);
 
   &:hover {
@@ -43,8 +46,9 @@
 
 .aside {
   padding: 12px 14px 14px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 13px;
 
   &[hidden] {
@@ -54,7 +58,8 @@
 
 .searchWrap {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
 }
 
@@ -97,22 +102,23 @@
   color: var(--ink-3);
   font-family: var(--font-mono);
   font-size: 10.5px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
   pointer-events: none;
 }
 
 .panel {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 6px;
 }
 
 .panelHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  justify-content: space-between;
+  gap: 8px;
   padding: 0 2px;
 
   h2 {
@@ -146,14 +152,16 @@
 }
 
 .topics {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 2px;
 }
 
 .topicMain {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   min-width: 0;
 }
 
@@ -163,10 +171,11 @@
 }
 
 .topicRight {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
 }
 
 .spark {
@@ -194,21 +203,23 @@
 }
 
 .followList {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 8px;
 }
 
 .followRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   padding: 3px 2px;
 }
 
 .followInfo {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 9px;
   min-width: 0;
@@ -221,8 +232,9 @@
 }
 
 .followText {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   min-width: 0;
 
   strong {
@@ -249,7 +261,6 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--ink);
-  flex-shrink: 0;
   transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
 
   &:hover {
@@ -284,8 +295,9 @@
 }
 
 .profilePane {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
 
   &[hidden] {
     display: none;
@@ -302,15 +314,17 @@
 
 .profBody {
   padding: 0 16px 20px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 11px;
 }
 
 .profTop {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
   margin-top: -28px;
 }
 
@@ -325,8 +339,9 @@
 }
 
 .profIdentity {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 1px;
 
   strong {
@@ -350,7 +365,10 @@
 }
 
 .profCounts {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  justify-content: start;
   gap: 14px;
   font-size: 12.5px;
   color: var(--ink-3);
@@ -373,9 +391,8 @@
   width: 29px;
   height: 29px;
   border-radius: var(--r-ctrl);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
   color: var(--ink-2);
   transition: background 140ms ease, color 140ms ease;
 
@@ -393,15 +410,15 @@
     display: none;
 
     @media (max-width: 1080px) {
-      display: inline-flex;
+      display: inline-grid;
     }
   }
 }
 
 .onlineBtn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  justify-items: center;
+  align-content: start;
   gap: 5px;
   padding: 6px 2px;
   border-radius: var(--r-row);
@@ -420,9 +437,9 @@
   width: 100%;
   padding: 4px 8px;
   border-radius: var(--r-inner);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   text-align: left;
   transition: background 140ms ease;

@@ -38,31 +38,33 @@ function ThreadQueueRow({
       data-active={active ? 'true' : 'false'}
     >
       <div class={css.qTop}>
-        <span class={css.qKind} data-kind={thread.kind}>
-          <Icon
-            name={getKindIcon(thread.kind)}
-            size={12}
-          />
-          <span>{thread.num}</span>
-        </span>
-        {thread.pinned ? (
-          <span
-            class={css.qPin}
-            title='Pinned thread'
-          >
+        <div class={css.qTopLeft}>
+          <span class={css.qKind} data-kind={thread.kind}>
             <Icon
-              name='push-pin-simple'
-              weight='fill'
-              size={11}
+              name={getKindIcon(thread.kind)}
+              size={12}
             />
+            <span>{thread.num}</span>
           </span>
-        ) : null}
-        {thread.unread ? (
-          <span
-            class={css.qUnreadDot}
-            title='Unread'
-          />
-        ) : null}
+          {thread.pinned ? (
+            <span
+              class={css.qPin}
+              title='Pinned thread'
+            >
+              <Icon
+                name='push-pin-simple'
+                weight='fill'
+                size={11}
+              />
+            </span>
+          ) : null}
+          {thread.unread ? (
+            <span
+              class={css.qUnreadDot}
+              title='Unread'
+            />
+          ) : null}
+        </div>
         <time class={css.qTime}>{thread.time}</time>
       </div>
 

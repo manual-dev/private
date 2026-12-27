@@ -2,8 +2,8 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
+  justify-items: end;
   background: rgba(12, 10, 8, 0.48);
   backdrop-filter: blur(3px);
 }
@@ -11,29 +11,30 @@
 .drawer {
   width: min(390px, 100%);
   height: 100%;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   border-left: 1px solid var(--line-hair);
   background: var(--surface, var(--bg));
   box-shadow: -20px 0 56px rgba(0, 0, 0, 0.28);
 }
 
 .drawerBody {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 12px;
   padding: 18px;
   overflow-y: auto;
-  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .modalScrim, .paletteScrim {
   position: fixed;
   inset: 0;
   z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   padding: 18px;
   background: rgba(12, 10, 8, 0.56);
   backdrop-filter: blur(4px);
@@ -42,8 +43,9 @@
 .modal {
   width: min(580px, 100%);
   max-height: min(88vh, 780px);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   border-radius: var(--r-modal);
   border: 1px solid var(--line-hair);
   background: var(--surface, var(--bg));
@@ -60,9 +62,10 @@
 }
 
 .modalHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
   padding: 14px 18px;
   border-bottom: 1px solid var(--line-faint);
 
@@ -75,25 +78,30 @@
 }
 
 .modalBody {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 13px;
   padding: 16px 18px;
   overflow-y: auto;
+  min-height: 0;
 }
 
 .modalFoot {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: end;
   gap: 8px;
   padding: 12px 18px;
   border-top: 1px solid var(--line-faint);
 }
 
 .field {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 5px;
   font-size: 12.5px;
   color: var(--ink-2);
@@ -161,8 +169,9 @@
   border: 1px solid var(--line-hair);
   background: var(--surface, var(--bg));
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 8px;
 
   p {
@@ -178,7 +187,7 @@
 }
 
 .paletteScrim {
-  align-items: flex-start;
+  align-items: start;
   padding-top: min(14vh, 110px);
 }
 
@@ -192,7 +201,8 @@
 }
 
 .palInputRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   padding: 0 14px;
@@ -205,7 +215,7 @@
   }
 
   input {
-    flex: 1 1 auto;
+    min-width: 0;
     border: none;
     background: transparent;
     color: var(--ink);
@@ -220,8 +230,9 @@
 }
 
 .palList {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   max-height: 340px;
   overflow-y: auto;
   padding: 6px;
@@ -248,9 +259,9 @@
 }
 
 .palItem {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   width: 100%;
   padding: 9px 10px;
@@ -278,7 +289,6 @@
   display: inline-grid;
   place-items: center;
   color: var(--ink-3);
-  flex-shrink: 0;
   transition:
     color 140ms var(--ease),
     background 140ms var(--ease);
@@ -303,12 +313,13 @@
   color: color-mix(in srgb, var(--accent) 80%, var(--ink));
   font-size: 13px;
   font-weight: 560;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  flex-shrink: 0;
   transition: background 140ms var(--ease), border-color 140ms var(--ease);
 
   &:hover {
@@ -330,12 +341,13 @@
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 500;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  flex-shrink: 0;
   transition:
     background 140ms var(--ease),
     color 140ms var(--ease),
@@ -349,8 +361,11 @@
 }
 
 .toggleRow {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 8px;
   padding: 3px 8px;
   font-size: 12.5px;

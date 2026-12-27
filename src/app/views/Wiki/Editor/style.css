@@ -12,17 +12,19 @@
   height: 44px;
   padding: 0 14px;
   border-bottom: 1px solid var(--line-hair);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  flex-shrink: 0;
   overflow-x: auto;
 }
 
 .edTools {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 3px;
 }
 
@@ -70,7 +72,6 @@
 }
 
 .edPrevScroll {
-  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   padding: 12px 24px 48px;
@@ -80,10 +81,12 @@
   height: 46px;
   padding: 0 16px;
   border-top: 1px solid var(--line-hair);
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 12px;
-  flex-shrink: 0;
   font-size: 12px;
 }
 
@@ -98,7 +101,6 @@
 }
 
 .edGrid {
-  flex: 1 1 auto;
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -126,8 +128,8 @@
 
 .edSrc {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
   border-right: 1px solid var(--line-hair);
   padding: 18px 20px;
@@ -147,7 +149,6 @@
   }
 
   > textarea {
-    flex: 1 1 auto;
     min-height: 0;
     width: 100%;
     border: none;
@@ -171,8 +172,7 @@
   text-align: left;
   padding: 7px 9px;
   border-radius: 5px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
   font-size: 12.5px;
 
   &:hover, &[aria-selected='true'] {
@@ -187,8 +187,8 @@
 }
 
 .edPrev {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
   background: var(--pane-tint);
 }
@@ -201,14 +201,15 @@
   scrollbar-gutter: stable;
 
   &[data-mode='editor'] {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
     overflow: hidden;
   }
 }
 
 .grow {
-  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .primaryBtn {
@@ -220,12 +221,13 @@
   color: color-mix(in srgb, var(--accent) 80%, var(--ink));
   font-size: 12.5px;
   font-weight: 600;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  flex-shrink: 0;
   transition: background 140ms var(--ease), border-color 140ms var(--ease);
 
   &:hover {
@@ -242,7 +244,9 @@
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-2);
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
@@ -259,13 +263,14 @@
 }
 
 .seg {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   padding: 2px;
   gap: 2px;
   border-radius: var(--r-inner);
   background: var(--input-well);
   border: 1px solid var(--line-hair);
-  flex-shrink: 0;
 
   button {
     height: 24px;

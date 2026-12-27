@@ -9,15 +9,22 @@
 }
 
 .telemetryTop {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.5rem;
 }
 
+@media (max-width: 420px) {
+  .telemetryTop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .statusBadge {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 0.45rem;
   font-size: 0.85rem;
@@ -110,15 +117,22 @@
 }
 
 .receiptHead {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.5rem;
 }
 
+@media (max-width: 420px) {
+  .receiptHead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .receiptTitle {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 0.4rem;
   font-weight: 700;

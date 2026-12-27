@@ -2,8 +2,9 @@
   max-width: 860px;
   margin: 0 auto;
   padding: 18px 20px 24px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 14px;
 
   @media (max-width: 560px) {
@@ -12,7 +13,8 @@
 }
 
 .intro {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
   gap: 10px;
   padding-bottom: 4px;
@@ -45,7 +47,8 @@
 }
 
 .dateRule {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 12px;
   font-family: var(--font-mono);
@@ -54,7 +57,6 @@
 
   &::before, &::after {
     content: '';
-    flex: 1;
     height: 1px;
     background: var(--line-hair);
   }
@@ -101,9 +103,9 @@
 }
 
 .msgGutter {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
+  display: grid;
+  justify-items: center;
+  align-content: start;
   padding-top: 2px;
 }
 
@@ -119,13 +121,15 @@
 
 .msgBody {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 5px;
 }
 
 .quoteRef {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
   gap: 6px;
   font-size: 11.5px;
@@ -136,7 +140,6 @@
 .quoteAuthor {
   font-weight: 600;
   color: var(--ink-2);
-  flex-shrink: 0;
 }
 
 .quoteSnippet {
@@ -146,13 +149,18 @@
 }
 
 .msgHead {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: block;
+  margin-bottom: -4px;
   font-size: 12px;
   color: var(--ink-3);
   line-height: 1.3;
+
+  > * {
+    display: inline-block;
+    margin-right: 6px;
+    margin-bottom: 4px;
+    vertical-align: baseline;
+  }
 }
 
 .msgAuthor {
@@ -186,7 +194,9 @@
 }
 
 .decisionMeta {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
@@ -282,9 +292,10 @@
 .codeTop {
   padding: 6px 10px;
   border-bottom: 1px solid var(--line-hair);
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
+  gap: 10px;
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--ink-3);
@@ -306,7 +317,8 @@
   border-radius: var(--r-ctrl);
   border: 1px solid var(--line-hair);
   background: var(--input-well);
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   text-align: left;
@@ -327,14 +339,13 @@
   padding: 4px 6px;
   border-radius: 5px;
   background: var(--accent-soft);
-  flex-shrink: 0;
 }
 
 .fcCopy {
-  flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   line-height: 1.28;
 
   strong {
@@ -359,14 +370,15 @@
   border-radius: var(--r-ctrl);
   border: 1px solid var(--line-hair);
   background: var(--input-well);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 7px;
 }
 
 .pollHead {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 10px;
 
@@ -386,8 +398,9 @@
 }
 
 .pollOpts {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 5px;
 }
 
@@ -399,8 +412,8 @@
   border: 1px solid var(--line-hair);
   background: var(--panel-bg);
   overflow: hidden;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   font-size: 12px;
@@ -446,11 +459,15 @@
 }
 
 .msgRx {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
+  display: block;
+  margin-bottom: -5px;
   padding-top: 2px;
+
+  > * {
+    margin-right: 5px;
+    margin-bottom: 5px;
+    vertical-align: middle;
+  }
 }
 
 .rxChip {
@@ -459,7 +476,9 @@
   border-radius: var(--r-inner);
   background: var(--input-well);
   border: 1px solid var(--line-hair);
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 4px;
   font-size: 11.5px;
@@ -505,7 +524,9 @@
 }
 
 .threadLink {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 8px;
   padding: 3px 6px 3px 2px;
@@ -527,7 +548,10 @@
 }
 
 .threadAvs {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
 
   img {
     width: 18px;
@@ -563,7 +587,9 @@
   background: var(--panel-solid);
   border: 1px solid var(--line);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 1px;
   opacity: 0;
@@ -590,14 +616,15 @@
 }
 
 .streamScroll {
-  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
 
 .messages {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 14px;
 }
 
@@ -607,9 +634,8 @@
 
 .avWrap {
   position: relative;
-  display: inline-flex;
-  align-self: flex-start;
-  flex-shrink: 0;
+  display: inline-grid;
+  align-self: start;
 }
 
 .avatar {
@@ -620,7 +646,6 @@
   object-position: center top;
   background: var(--chip);
   box-shadow: 0 0 0 1px var(--line-strong);
-  flex-shrink: 0;
 }
 
 .dot {

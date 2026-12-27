@@ -5,7 +5,6 @@
   display: inline-grid;
   place-items: center;
   color: var(--ink-3);
-  flex-shrink: 0;
   transition:
     color 140ms var(--ease),
     background 140ms var(--ease);
@@ -46,11 +45,12 @@
   color: color-mix(in srgb, var(--accent) 80%, var(--ink));
   font-size: 13px;
   font-weight: 560;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
-  flex-shrink: 0;
   transition: background 140ms var(--ease), border-color 140ms var(--ease);
 
   &:hover {
@@ -64,13 +64,12 @@
   }
 }
 
-.grow {
-  flex: 1 1 auto;
-}
-
 .topbar {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 8px;
   width: 100%;
   min-width: 0;
@@ -83,21 +82,24 @@
 }
 
 .viewTabs {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 2px;
   padding: 3px;
   border-radius: var(--r-ctrl);
   background: var(--row-tint);
   border: 1px solid var(--line-faint);
-  flex-shrink: 0;
 }
 
 .viewTab {
   height: 26px;
   padding: 0 7px;
   border-radius: 6px;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
   font-size: 12px;
@@ -130,11 +132,12 @@
 }
 
 .periodNav {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 2px;
   min-width: 0;
-  flex-shrink: 1;
   overflow: hidden;
 
   @media (max-width: 780px) {
@@ -148,7 +151,6 @@
   border-radius: 5px;
   font-size: 12px;
   color: var(--ink-2);
-  flex-shrink: 0;
 
   &:hover {
     background: var(--row-hover);
@@ -168,7 +170,8 @@
 }
 
 .tzWrap {
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 4px;
   height: 30px;
@@ -178,7 +181,6 @@
   color: var(--ink-2);
   max-width: 112px;
   min-width: 0;
-  flex-shrink: 0;
 
   @media (max-width: 780px) {
     max-width: 98px;

@@ -15,7 +15,9 @@
 
   h1 {
     margin: 0.25rem 0;
-    display: flex;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
     align-items: center;
     gap: 0.45rem;
   }
@@ -26,10 +28,16 @@
 }
 
 .nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
+  display: block;
+  margin-bottom: -1rem;
   font-size: 0.9rem;
+
+  > * {
+    display: inline-block;
+    margin-right: 1rem;
+    margin-bottom: 1rem;
+    vertical-align: middle;
+  }
 }
 
 .subtitle {

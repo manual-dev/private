@@ -1,13 +1,16 @@
 .asideHead {
   width: 100%;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
 }
 
 .haTabs {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  justify-content: start;
   gap: 3px;
 }
 .haTab {
@@ -17,7 +20,9 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--ink-3);
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
   &:hover {
@@ -62,14 +67,14 @@
 
 .asideBody {
   padding: 14px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 18px;
 }
 
 .haPanel {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 10px;
   &[hidden] {
     display: none;
@@ -77,9 +82,9 @@
 }
 
 .haRowHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
 }
 
@@ -95,8 +100,8 @@
 
 .catchupList,
 .savedMiniList {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 6px;
 }
 
@@ -164,8 +169,7 @@
   border: 1px solid var(--line);
   border-left: 2.5px solid var(--accent);
   a {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 2px;
     color: inherit;
     text-decoration: none;
@@ -208,8 +212,8 @@
 .peopleBox {
   padding-top: 12px;
   border-top: 1px solid var(--line-soft);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 8px;
 }
 
@@ -220,9 +224,14 @@
 }
 
 .hpList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: block;
+  margin-bottom: -6px;
+
+  > * {
+    margin-right: 6px;
+    margin-bottom: 6px;
+    vertical-align: middle;
+  }
 }
 
 .hpChip {
@@ -231,7 +240,9 @@
   border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--line);
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
   font-size: 11.5px;
@@ -259,7 +270,7 @@
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--ink-3);
-  display: inline-flex;
+  display: inline-grid;
   align-items: center;
 }
 

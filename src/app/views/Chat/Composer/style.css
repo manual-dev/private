@@ -4,10 +4,10 @@
   max-width: 860px;
   width: 100%;
   margin: 0 auto;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 5px;
-  flex-shrink: 0;
 
   @media (max-width: 560px) {
     padding: 0 12px 12px;
@@ -16,8 +16,11 @@
 
 .typingLine {
   height: 16px;
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 6px;
   font-size: 11px;
   color: var(--ink-3);
@@ -29,7 +32,10 @@
 }
 
 .typingDots {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
   gap: 2px;
 
   i {
@@ -60,8 +66,9 @@
   border: 1px solid var(--line);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
   padding: 5px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 1px;
 
   &[hidden] {
@@ -73,9 +80,9 @@
   padding: 5px 10px;
   border-radius: var(--r-inner);
   background: var(--row-active);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   font-size: 11.5px;
   color: var(--accent);
@@ -90,8 +97,9 @@
   border: 1px solid var(--line);
   background: var(--input-well);
   padding: 9px 10px 8px 12px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 6px;
   transition: border-color 140ms ease;
 
@@ -121,15 +129,18 @@
 }
 
 .compFoot {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
 }
 
 .compTools {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 2px;
 }
 
@@ -153,7 +164,9 @@
 }
 
 .compRight {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 10px;
 }
@@ -177,7 +190,9 @@
   color: color-mix(in srgb, var(--accent) 80%, var(--ink));
   font-size: 12px;
   font-weight: 600;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 4px;
   transition: background 140ms ease, border-color 140ms ease, transform 140ms var(--spring);
@@ -208,9 +223,9 @@
 .slashRow {
   padding: 7px 10px;
   border-radius: var(--r-inner);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  justify-content: space-between;
   gap: 10px;
   text-align: left;
 

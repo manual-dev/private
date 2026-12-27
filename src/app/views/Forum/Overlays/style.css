@@ -6,7 +6,9 @@
   background: var(--panel-solid);
   border: 1px solid var(--line-strong);
   box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.52);
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   gap: 2px;
 
   &[hidden] {
@@ -52,9 +54,9 @@
 }
 
 .altHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 600;
@@ -101,9 +103,9 @@
 .ntHead {
   padding: 13px 16px;
   border-bottom: 1px solid var(--line-soft);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
 
   h3 {
     margin: 0;
@@ -128,8 +130,9 @@
 
 .ntBody {
   padding: 15px 16px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 11px;
 
   input,
@@ -166,8 +169,9 @@
 }
 
 .ntField {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 4px;
 
   span {
@@ -178,7 +182,10 @@
 }
 
 .ntAddCode {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  justify-self: start;
   align-items: center;
   gap: 6px;
   font-size: 12px;
@@ -195,8 +202,9 @@
 }
 
 .ntCodeFields {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 8px;
 
   &[hidden] {
@@ -213,8 +221,10 @@
   padding: 10px 16px;
   background: var(--surface-foot);
   border-top: 1px solid var(--line-soft);
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  justify-content: end;
   gap: 8px;
 }
 
@@ -248,13 +258,14 @@
 .palInputRow {
   padding: 12px 15px;
   border-bottom: 1px solid var(--line-soft);
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   color: var(--ink-3);
 
   input {
-    flex: 1;
+    min-width: 0;
     border: none;
     background: transparent;
     font-size: 14px;
@@ -301,7 +312,8 @@
   overflow-y: auto;
   scrollbar-gutter: stable;
   padding: 6px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 1px;
 }

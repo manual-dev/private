@@ -1,13 +1,13 @@
 .gallery {
   padding: 20px 22px 32px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 26px;
 }
 
 .group {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 12px;
 
   &[hidden] {
@@ -16,8 +16,11 @@
 }
 
 .groupHead {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 8px;
 
   h2 {

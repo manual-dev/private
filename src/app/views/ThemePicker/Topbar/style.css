@@ -1,15 +1,18 @@
 .topbar {
   width: 100%;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 14px;
   min-width: 0;
 }
 
 .topLeft {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 10px;
   min-width: 0;
   color: var(--ink);
@@ -39,14 +42,16 @@
 }
 
 .topRight {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
 }
 
 .searchWrap {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 7px;
   height: 32px;
@@ -86,7 +91,9 @@
 }
 
 .seg {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   padding: 2px;
   border-radius: var(--r-ctrl);
   background: var(--input-well);

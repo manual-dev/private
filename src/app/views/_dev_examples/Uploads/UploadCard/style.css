@@ -20,9 +20,8 @@
 }
 
 .titleRow {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 0.5rem;
 
@@ -33,6 +32,12 @@
   }
 }
 
+@media (max-width: 420px) {
+  .titleRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .meta {
   margin: 0;
   font-size: 0.85rem;
@@ -40,9 +45,8 @@
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.5rem;
 }

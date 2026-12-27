@@ -32,11 +32,16 @@
 
 .card {
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   border: 1px solid #dfe4ec;
   border-radius: 10px;
   background: #fff;
+
+  &:has(> .frame[data-placeholder='true']) {
+    align-content: stretch;
+  }
 }
 
 .frame {
@@ -82,15 +87,20 @@
 }
 
 .titleRow {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 0.5rem;
 
   h2 {
     margin: 0;
     font-size: 1rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .titleRow {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

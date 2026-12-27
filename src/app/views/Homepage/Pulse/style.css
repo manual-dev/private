@@ -1,13 +1,14 @@
 .streamSection {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 10px;
 }
 
 .hssHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
 }
@@ -19,8 +20,8 @@
 }
 
 .pulseList {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
 }
 
 .pulseRow {
@@ -52,18 +53,24 @@
 
 .prMain {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 6px;
 
   .prTop {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
+    display: block;
+    line-height: 1.7;
     font-family: var(--font-mono);
     font-size: 10px;
     color: var(--ink-3);
+
+    > * {
+      display: inline-grid;
+      align-items: center;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
     .prApp {
       color: var(--accent);
       font-weight: 650;
@@ -75,7 +82,8 @@
       color: var(--line-strong);
     }
     .prTime {
-      margin-left: auto;
+      float: right;
+      margin-right: 0;
     }
   }
 
@@ -116,14 +124,16 @@
 
 .prFoot {
   margin-top: 4px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
 }
 
 .prAuthor {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 7px;
   font-size: 12px;
@@ -140,7 +150,9 @@
 }
 
 .prActions {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
 }
@@ -225,7 +237,9 @@
   font-size: 9.5px;
   font-weight: 650;
   letter-spacing: 0.04em;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
   white-space: nowrap;

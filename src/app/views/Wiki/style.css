@@ -14,7 +14,7 @@
 }
 
 .grow {
-  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .iconBtn {
@@ -24,7 +24,6 @@
   display: inline-grid;
   place-items: center;
   color: var(--ink-3);
-  flex-shrink: 0;
   transition:
     color 140ms var(--ease),
     background 140ms var(--ease);
@@ -54,12 +53,13 @@
   color: color-mix(in srgb, var(--accent) 80%, var(--ink));
   font-size: 12.5px;
   font-weight: 600;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  flex-shrink: 0;
   transition: background 140ms var(--ease), border-color 140ms var(--ease);
 
   &:hover {
@@ -76,7 +76,9 @@
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-2);
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
@@ -93,18 +95,19 @@
 
   &.full {
     width: 100%;
-    justify-content: flex-start;
+    justify-content: start;
   }
 }
 
 .seg {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   padding: 2px;
   gap: 2px;
   border-radius: var(--r-inner);
   background: var(--input-well);
   border: 1px solid var(--line-hair);
-  flex-shrink: 0;
 
   button {
     height: 24px;
@@ -138,7 +141,6 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  flex-shrink: 0;
 
   &[data-status='stale'] {
     background: var(--warn);
@@ -158,8 +160,9 @@
 }
 
 .stageEditor, .stageDiff, .stageGraph {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
 }
 

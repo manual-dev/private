@@ -16,7 +16,8 @@
   border-bottom: 1px solid var(--line-soft);
   background: var(--accent-soft);
   border-radius: var(--r-card) var(--r-card) 0 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 7px;
   font-size: 12px;
@@ -27,7 +28,6 @@
   }
 
   span {
-    flex: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -51,18 +51,28 @@
 .compTop {
   padding: 9px 12px;
   border-bottom: 1px solid var(--line-soft);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  flex-wrap: wrap;
   gap: 10px;
+
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }
 
 .compWho {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 7px;
   font-size: 12.5px;
   color: var(--ink-2);
+
+  @media (max-width: 560px) {
+    grid-column: 1 / -1;
+  }
 
   strong {
     color: var(--ink);
@@ -70,10 +80,11 @@
 }
 
 .compTools {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 2px;
-  margin-left: auto;
 }
 
 .toolBtn {
@@ -98,7 +109,9 @@
 }
 
 .compTabs {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   gap: 2px;
   padding: 2px;
   border-radius: var(--r-inner);
@@ -160,8 +173,9 @@
   background: var(--panel-solid);
   border: 1px solid var(--line-strong);
   box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.5);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 1px;
 
   &[hidden] {
@@ -174,10 +188,14 @@
   background: var(--surface-foot);
   border-top: 1px solid var(--line-soft);
   border-radius: 0 0 var(--r-card) var(--r-card);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
+
+  @media (max-width: 540px) {
+    justify-items: end;
+  }
 }
 
 .compHint {
@@ -221,9 +239,9 @@
   padding: 7px 10px;
   background: var(--surface-foot);
   border-top: 1px solid var(--line-soft);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
 }
 
@@ -241,7 +259,6 @@
   object-position: center top;
   background: var(--chip);
   box-shadow: 0 0 0 1px var(--line-strong);
-  flex-shrink: 0;
 
   &[data-size='xs'] {
     width: 22px;
@@ -251,8 +268,9 @@
 
 .replyPreview,
 .prose {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 12px;
   font-size: 14.75px;
   line-height: 1.64;

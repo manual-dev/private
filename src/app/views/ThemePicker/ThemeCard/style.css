@@ -41,8 +41,8 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .preview {
@@ -58,9 +58,10 @@
   border-radius: 5px;
   border: 1px solid transparent;
   padding: 5px 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  grid-auto-flow: row;
+  grid-auto-rows: max-content;
+  justify-items: center;
   gap: 5px;
 }
 
@@ -79,17 +80,17 @@
 .miniMain {
   border-radius: 6px;
   border: 1px solid transparent;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
 }
 
 .miniBar {
   height: 18px;
   padding: 0 7px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
 }
 
@@ -106,10 +107,10 @@
 }
 
 .miniBody {
-  flex: 1;
   padding: 6px 7px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  align-content: start;
   gap: 5px;
 }
 
@@ -119,8 +120,10 @@
 }
 
 .miniChipRow {
-  margin-top: auto;
-  display: flex;
+  align-self: end;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   gap: 5px;
 }
 
@@ -133,13 +136,14 @@
 
 .cardMeta {
   padding: 10px 11px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 5px;
 }
 
 .cardTitleRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 7px;
   min-width: 0;
@@ -150,7 +154,6 @@
   height: 13px;
   border-radius: 50%;
   border: 1px solid rgba(128, 128, 128, 0.35);
-  flex-shrink: 0;
 }
 
 .cardName {
@@ -163,7 +166,7 @@
 }
 
 .activeTag {
-  margin-left: auto;
+  justify-self: end;
   width: 18px;
   height: 18px;
   border-radius: 50%;
@@ -171,13 +174,12 @@
   color: var(--btn-fg);
   display: grid;
   place-items: center;
-  flex-shrink: 0;
 }
 
 .cardSub {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
 }
 

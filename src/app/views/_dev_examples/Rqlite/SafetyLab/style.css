@@ -4,9 +4,9 @@
 }
 
 .labAction {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 0.75rem;
   padding: 0.75rem 0.85rem;
   border: 1px solid #e2e8f0;
@@ -30,7 +30,6 @@
 }
 
 .actionBtn {
-  flex-shrink: 0;
   padding: 0.45rem 0.8rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
@@ -70,8 +69,9 @@
 }
 
 .card {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 0.85rem;
   padding: 1.1rem;
   border: 1px solid #d8e0eb;
@@ -80,18 +80,25 @@
 }
 
 .cardHeader {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 0.5rem;
 
   h2 {
     margin: 0;
-    display: inline-flex;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
     align-items: center;
     gap: 0.4rem;
     font-size: 1.05rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .cardHeader {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

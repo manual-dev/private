@@ -21,15 +21,21 @@ export function WindowHeader({
   actions,
   children
 }: WindowHeaderProps) {
+  const hasLeft = isPresent(leading) || isPresent(title)
+
   return (
     <div class={css.headerInner}>
-      {isPresent(leading) ? (
-        <div class={css.headerLead}>{leading}</div>
-      ) : null}
-      {isPresent(title) ? (
-        <span class={css.title} id={titleId}>
-          {title}
-        </span>
+      {hasLeft ? (
+        <div class={css.headerLeft}>
+          {isPresent(leading) ? (
+            <div class={css.headerLead}>{leading}</div>
+          ) : null}
+          {isPresent(title) ? (
+            <span class={css.title} id={titleId}>
+              {title}
+            </span>
+          ) : null}
+        </div>
       ) : null}
       {isPresent(children) ? (
         <div class={css.headerMain}>{children}</div>

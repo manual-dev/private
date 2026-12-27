@@ -1,7 +1,7 @@
 .intro {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
   gap: 16px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--line-hair);
@@ -29,8 +29,8 @@
   }
 
   @media (max-width: 780px) {
-    flex-direction: column;
-    align-items: flex-start;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
     gap: 8px;
   }
 }
@@ -54,8 +54,9 @@
 }
 
 .card {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   border-radius: var(--r-media);
   border: 1px solid var(--line-hair);
   overflow: hidden;
@@ -96,21 +97,27 @@
 }
 
 .cardBody {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  align-items: start;
   gap: 6px;
   padding: 14px 15px 14px;
-  flex: 1 1 auto;
 }
 
 .cardEyebrow, .detEyebrow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
+  display: block;
+  margin-bottom: -5px;
   font-size: 11.5px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
+
+  > * {
+    display: inline-block;
+    margin-right: 5px;
+    margin-bottom: 5px;
+    vertical-align: middle;
+  }
 }
 
 .cardTitle {
@@ -134,11 +141,10 @@
 }
 
 .cardFoot {
-  margin-top: auto;
   padding-top: 8px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  justify-content: space-between;
   gap: 8px;
 }
 
@@ -161,27 +167,29 @@
 }
 
 .ledger {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
 }
 
 .isoList {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 14px;
 }
 
 .savedView {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 30px;
 }
 
 .empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  justify-items: center;
+  align-content: center;
   gap: 10px;
   padding: 64px 24px;
   text-align: center;
@@ -207,8 +215,11 @@
 }
 
 .cardActions {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 8px;
   margin-top: 6px;
   padding-top: 8px;
@@ -218,7 +229,9 @@
 .cardAct {
   font-size: 11.5px;
   color: var(--ink-3);
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 4px;
   padding: 2px 5px;
@@ -270,8 +283,9 @@
 }
 
 .ledgerMain {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 3px;
   min-width: 0;
 
@@ -294,9 +308,9 @@
 }
 
 .ledgerPrice {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  display: grid;
+  justify-items: end;
+  align-content: start;
   gap: 2px;
   font-variant-numeric: tabular-nums;
 
@@ -355,9 +369,9 @@
 }
 
 .isoSide {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  display: grid;
+  justify-items: end;
+  align-content: start;
   gap: 9px;
   font-variant-numeric: tabular-nums;
 
@@ -367,15 +381,16 @@
   }
 
   @media (max-width: 780px) {
-    align-items: flex-start;
-    flex-direction: row;
-    justify-content: space-between;
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-items: start;
+    align-items: center;
   }
 }
 
 .wrap {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 24px;
   max-width: 1180px;
   width: 100%;
@@ -396,7 +411,6 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  flex-shrink: 0;
   display: inline-block;
   background: var(--ink-3);
 
@@ -429,12 +443,13 @@
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 500;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  flex-shrink: 0;
   transition:
     background 140ms var(--ease),
     color 140ms var(--ease),

@@ -40,7 +40,6 @@
   display: inline-grid;
   place-items: center;
   color: var(--ink-3);
-  flex-shrink: 0;
   transition:
     color 140ms var(--ease),
     background 140ms var(--ease);
@@ -65,12 +64,13 @@
   color: color-mix(in srgb, var(--accent) 80%, var(--ink));
   font-size: 13px;
   font-weight: 560;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  flex-shrink: 0;
   transition: background 140ms var(--ease), border-color 140ms var(--ease);
 
   &:hover {
@@ -103,12 +103,13 @@
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 500;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  flex-shrink: 0;
   transition:
     background 140ms var(--ease),
     color 140ms var(--ease),
@@ -142,7 +143,6 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  flex-shrink: 0;
   display: inline-block;
   background: var(--ink-3);
 
@@ -168,8 +168,11 @@
 }
 
 .toggleRow {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 8px;
   padding: 3px 8px;
   font-size: 12.5px;
@@ -185,9 +188,9 @@
 }
 
 .filterRibbon {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   padding: 8px 28px;
   border-bottom: 1px solid var(--line-faint);
@@ -203,16 +206,17 @@
 }
 
 .stage {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   min-width: 0;
   min-height: 0;
-  flex: 1 1 auto;
 }
 
 .wrap, .detailWrap {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 24px;
   max-width: 1180px;
   width: 100%;
@@ -227,15 +231,21 @@
 }
 
 .detTopActions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: block;
+  margin-bottom: -6px;
+
+  > * {
+    display: inline-grid;
+    margin-right: 6px;
+    margin-bottom: 6px;
+    vertical-align: middle;
+  }
 }
 
 .detMediaCol {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 16px;
   min-width: 0;
 }
@@ -269,9 +279,15 @@
 }
 
 .thumbStrip {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+  display: block;
+  margin-bottom: -8px;
+
+  > * {
+    display: inline-block;
+    margin-right: 8px;
+    margin-bottom: 8px;
+    vertical-align: top;
+  }
 }
 
 .detInfoCol {
@@ -285,8 +301,9 @@
 }
 
 .detBuyCard {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 15px;
   padding: 22px;
   border-radius: var(--r-modal);
@@ -295,8 +312,11 @@
 }
 
 .detPriceRow {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: baseline;
+  justify-content: start;
   gap: 10px;
   font-variant-numeric: tabular-nums;
 }
@@ -313,8 +333,9 @@
 }
 
 .priceMeter {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 6px;
 }
 
@@ -370,14 +391,16 @@
 }
 
 .detCtaStack {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 8px;
 }
 
 .detLogistics, .detMember {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 8px;
   padding-top: 14px;
   border-top: 1px solid var(--line-faint);
@@ -388,8 +411,9 @@
   border-radius: var(--r-ctrl);
   border: 1px solid var(--line-hair);
   background: var(--row-tint);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 4px;
 
   strong {
@@ -409,8 +433,9 @@
 }
 
 .detBlock {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 9px;
   padding-top: 14px;
   border-top: 1px solid var(--line-faint);
@@ -420,28 +445,30 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 6px;
   font-size: 13.5px;
   color: var(--ink-2);
 
   li {
-    display: flex;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
     gap: 8px;
   }
 
   .icon {
     margin-top: 2px;
     color: var(--tone-good);
-    flex-shrink: 0;
   }
 }
 
 .detMetaRow {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   gap: 8px;
   font-size: 13px;
   color: var(--ink-2);
@@ -449,7 +476,6 @@
   .icon {
     margin-top: 2px;
     color: var(--ink-3);
-    flex-shrink: 0;
   }
 
   code {
@@ -460,26 +486,29 @@
 }
 
 .detQa, .detRelated {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 14px;
   padding-top: 24px;
   border-top: 1px solid var(--line-hair);
 }
 
 .qaList {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   max-width: 720px;
 }
 
 .qaForm {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   max-width: 720px;
 
   input {
-    flex: 1 1 auto;
+    min-width: 0;
     height: 36px;
     padding: 0 12px;
     border-radius: var(--r-ctrl);
@@ -489,13 +518,14 @@
   }
 
   @media (max-width: 780px) {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .bagItem {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 8px;
   padding: 12px;
   border-radius: var(--r-ctrl);
@@ -513,9 +543,9 @@
 }
 
 .bagItemHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: 8px;
 }
 
@@ -532,9 +562,9 @@
 }
 
 .bagItemFoot {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   font-size: 12.5px;
   color: var(--ink-3);
@@ -542,8 +572,9 @@
 }
 
 .bagTotals {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 6px;
   padding-top: 14px;
   margin-top: 6px;
@@ -552,8 +583,10 @@
   font-variant-numeric: tabular-nums;
 
   div {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px;
     color: var(--ink-2);
   }
 
@@ -572,8 +605,9 @@
 }
 
 .cmpCol {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 8px;
   padding: 12px;
   border-radius: var(--r-ctrl);

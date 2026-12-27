@@ -15,15 +15,17 @@
 }
 
 .modalForm {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   max-height: 86dvh;
 }
 
 .modalBar {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
 }
@@ -43,19 +45,23 @@
 .modalTitle {
   font-size: 13.5px;
   font-weight: 650;
+  justify-self: center;
 }
 
 .modalBody {
   padding: 16px;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 12px;
 }
 
 .threadDrafts {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
 }
 
 .quoteDraft {
@@ -76,20 +82,20 @@
 }
 
 .quoteDraftHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
 }
 
 .qdRemove {
-  margin-left: auto;
+  justify-self: end;
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
   color: var(--ink-3);
 
   &:hover {
@@ -101,8 +107,9 @@
 .photoDraft,
 .photoDrawer,
 .pollBuilder {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 8px;
 
   &[hidden] {
@@ -132,9 +139,8 @@
   border-radius: 50%;
   background: rgba(12, 10, 9, 0.72);
   color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
 
   &:hover {
     background: rgba(12, 10, 9, 0.92);
@@ -148,8 +154,9 @@
 }
 
 .presetBtn {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 4px;
   border-radius: var(--r-inner);
   overflow: hidden;
@@ -175,12 +182,13 @@
 }
 
 .urlRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
 }
 
 .altInput {
-  flex: 1;
+  min-width: 0;
   width: 100%;
   height: 34px;
   padding: 0 11px;
@@ -208,30 +216,35 @@
 }
 
 .pbHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
   font-size: 12px;
   font-weight: 620;
   color: var(--ink-2);
 }
 
 .pbOpts {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 6px;
 }
 
 .modalFoot {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
   padding: 10px 16px;
   border-top: 1px solid var(--line);
 }
 
 .addThreadBtn {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
   height: 29px;
@@ -274,9 +287,10 @@
 }
 
 .altPopHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
 
   strong {
     font-size: 12.5px;
@@ -301,21 +315,25 @@
 }
 
 .lbInner {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
 .lbBar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
 }
 
 .lbCredit,
 .lbRight {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: baseline;
   gap: 8px;
 }
@@ -341,9 +359,8 @@
 
 .lbStage {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   background: var(--code-bg);
   min-height: 280px;
   max-height: 68dvh;
@@ -365,9 +382,8 @@
   border-radius: 50%;
   background: rgba(14, 11, 9, 0.72);
   color: #f4efe8;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
   backdrop-filter: blur(6px);
 
   &:hover {
@@ -390,8 +406,9 @@
 .lbFoot {
   padding: 11px 16px;
   border-top: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 3px;
 }
 
@@ -408,16 +425,16 @@
 }
 
 .draftMain {
-  flex: 1;
   min-width: 0;
   padding-bottom: 12px;
   position: relative;
 }
 
 .draftHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
   font-size: 12.5px;
   margin-bottom: 4px;
 
@@ -493,7 +510,6 @@
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ink);
-  flex-shrink: 0;
 
   &:hover {
     border-color: var(--accent-ring);
@@ -514,8 +530,11 @@
 }
 
 .composerTools {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
+  justify-content: start;
   gap: 2px;
   margin-left: -6px;
 }
@@ -524,9 +543,8 @@
   width: 29px;
   height: 29px;
   border-radius: var(--r-ctrl);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
   color: var(--ink-2);
   transition: background 140ms ease, color 140ms ease;
 

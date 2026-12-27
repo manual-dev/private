@@ -2,8 +2,8 @@
   max-width: 960px;
   margin: 0 auto;
   padding: 28px 28px 68px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 26px;
 
   @media (max-width: 600px) {
@@ -12,16 +12,20 @@
 }
 
 .hero {
-  display: flex;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, 540px) minmax(220px, auto);
+  align-items: end;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 16px;
+
+  @media (max-width: 720px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .hhText {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 5px;
   max-width: 540px;
 
@@ -58,7 +62,8 @@
   border-radius: 999px;
   background: var(--input-well);
   border: 1px solid var(--line);
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   color: var(--ink-3);
@@ -68,7 +73,6 @@
   }
 
   input {
-    flex: 1;
     min-width: 0;
     border: none;
     background: transparent;
@@ -97,7 +101,9 @@
   font-size: 9.5px;
   font-weight: 650;
   letter-spacing: 0.04em;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
   white-space: nowrap;
@@ -157,9 +163,9 @@
   border-radius: var(--r-row, 10px);
   background: var(--surface);
   border: 1px solid var(--line);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   transition:
     border-color 140ms ease,
@@ -174,7 +180,9 @@
     font-size: 12.5px;
     font-weight: 600;
     color: var(--ink);
-    display: inline-flex;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
     align-items: center;
     gap: 6px;
   }
@@ -214,8 +222,8 @@
     var(--rim),
     0 22px 54px -16px rgba(0, 0, 0, 0.5);
   color: var(--ink);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 8px;
 
   &[hidden] {
@@ -223,7 +231,8 @@
   }
 
   .hmpTop {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 10px;
 
@@ -262,9 +271,10 @@
   .hmpFoot {
     padding-top: 8px;
     border-top: 1px solid var(--line-soft);
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
+    gap: 8px;
     font-size: 10.5px;
     color: var(--ink-3);
 
