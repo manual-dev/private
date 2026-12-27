@@ -2635,7 +2635,14 @@ export function setupEvents(event: Event): (() => void) | undefined {
     }
   }, 60000)
 
-  renderAll(root, state, false)
+  const needsClientSync =
+    validView !== 'agenda' ||
+    params.toString().length > 0 ||
+    Object.keys(persisted).length > 0
+
+  if (needsClientSync) {
+    renderAll(root, state, false)
+  }
 
   return () => {
     ac.abort()

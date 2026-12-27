@@ -2499,7 +2499,17 @@ export function setupWiki(event: Event): (() => void) | void {
 
   root.__wikiRt = rt
 
-  syncView(rt, true)
+  let hasStoredWikiState = false
+  try {
+    hasStoredWikiState = Boolean(window.localStorage.getItem(STORAGE_KEY))
+  } catch {
+    // WHY: localStorage may be inaccessible in restricted browsing modes.
+  }
+
+  if (initialView !== 'home' || initialPageId !== null || hasStoredWikiState) {
+    syncView(rt, true)
+  }
+
   bindGlobalSideEffects(rt)
 
   return () => {

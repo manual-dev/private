@@ -1,10 +1,5 @@
-import * as detailCss from './Detail/style.css'
 import * as catalogCss from './Catalog/style.css'
-import * as overlaysCss from './Overlays/style.css'
-import * as sidebarCss from './Sidebar/style.css'
-import * as css from './style.css'
 import {
-  CATEGORY_META,
   CITIES,
   CONDITION_META,
   CURRENCY_META,
@@ -17,11 +12,13 @@ import {
   assessPrice,
   computeBagSummary,
   escapeHtml,
-  filterAndSortListings,
   formatListingPrice,
-  formatMoney,
-  formatRelativeTime
+  formatMoney
 } from './data.ts'
+import * as detailCss from './Detail/style.css'
+import * as overlaysCss from './Overlays/style.css'
+import { buildMarketHref, listingHref } from './query.ts'
+import * as css from './style.css'
 
 import type {
   BagItem,
@@ -38,6 +35,7 @@ import type {
   Seller,
   SortMode
 } from './data.ts'
+import type { MarketQueryState } from './query.ts'
 
 interface PersistedMarket {
   currency?: CurrencyCode
@@ -49,21 +47,11 @@ interface PersistedMarket {
 }
 
 interface MarketState {
-  view: MarketView
-  mode: 'all' | ListingMode
-  category: 'all' | ListingCategory
-  city: string
-  fulfillment: 'all' | FulfillmentType
-  search: string
-  belowTypicalOnly: boolean
-  oboOnly: boolean
-  sort: SortMode
-  currency: CurrencyCode
+  activeView: MarketView | 'detail'
+  basePath: string
+  query: MarketQueryState
   detailId: string
-  activeImageIdx: number
-  lastScrollY: number
   editingId: string
-  pendingDeleteId: string
   formMode: ListingMode
   offerKind: OfferRecord['kind']
   offerTargetId: string
@@ -76,7 +64,6 @@ interface MarketState {
   compareIds: string[]
   bag: BagItem[]
   offers: OfferRecord[]
-  nowMs: number
   toastTimer: ReturnType<typeof setTimeout> | null
 }
 
@@ -86,8 +73,16 @@ interface CommandItem {
   run: () => void
 }
 
+interface MarketRuntime {
+  root: HTMLElement
+  state: MarketState
+  baseListings: Listing[]
+}
+
+type MarketRoot = HTMLElement & { __marketRt?: MarketRuntime }
+
 function ic(name: string, size: number = 14): string {
-  return `<svg class='${css.icon}' width='${size}' height='${size}' fill='currentColor' aria-hidden='true'><use href='#ph-${name}' /></svg>`
+  return `<svg width='${size}' height='${size}' fill='currentColor' aria-hidden='true'><use href='#ph-${name}' /></svg>`
 }
 
 function el<T extends HTMLElement = HTMLElement>(
@@ -98,20 +93,45 @@ function el<T extends HTMLElement = HTMLElement>(
 }
 
 function secondaryMetaLabel(item: Listing): string {
-  if (item.mode === 'digital') return 'Offline edition'
-  if (item.mode === 'iso') return CATEGORY_META[item.category].label
+  if (item.mode === 'digital') {
+    return 'Offline edition'
+  }
+
+  if (item.mode === 'iso') {
+    return item.category
+  }
+
   return CONDITION_META[item.condition].label
+}
+
+function navigateTo(url: string): void {
+  const nav = (
+    window as unknown as {
+      navigation?: { navigate?: (href: string) => unknown }
+    }
+  ).navigation
+
+  if (typeof nav?.navigate === 'function') {
+    nav.navigate(url)
+    return
+  }
+
+  location.href = url
 }
 
 function loadPersisted(): PersistedMarket {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return {}
+    if (!raw) {
+      return {}
+    }
+
     const parsed = JSON.parse(raw)
     return parsed && typeof parsed === 'object'
       ? (parsed as PersistedMarket)
       : {}
   } catch {
+    // WHY: localStorage may be blocked in restricted browsing contexts.
     return {}
   }
 }
@@ -119,16 +139,17 @@ function loadPersisted(): PersistedMarket {
 function savePersisted(state: MarketState): void {
   try {
     const payload: PersistedMarket = {
-      currency: state.currency,
+      currency: state.query.currency,
       saved: Array.from(state.savedIds),
       bag: state.bag,
       offers: state.offers,
       customListings: state.customListings,
       qaOverrides: state.qaOverrides
     }
+
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
   } catch {
-    // ignore storage quota errors
+    // WHY: Ignore quota or restricted storage failures during local persistence.
   }
 }
 
@@ -138,39 +159,21 @@ function showToast(
   msg: string
 ): void {
   const toast = el(root, 'mk-toast')
-  if (!toast) return
+  if (!toast) {
+    return
+  }
+
   toast.textContent = msg
   toast.hidden = false
-  if (state.toastTimer) clearTimeout(state.toastTimer)
-  state.toastTimer = setTimeout(() => {
+
+  if (state.toastTimer) {
+    clearTimeout(state.toastTimer)
+  }
+
+  const currentState = state
+  currentState.toastTimer = setTimeout(() => {
     toast.hidden = true
   }, 2400)
-}
-
-function syncUrl(state: MarketState): void {
-  try {
-    const url = new URL(location.href)
-    if (state.view !== 'grid') {
-      url.searchParams.set('view', state.view)
-    } else {
-      url.searchParams.delete('view')
-    }
-    if (state.detailId) {
-      url.searchParams.set('item', state.detailId)
-    } else {
-      url.searchParams.delete('item')
-    }
-    if (state.city !== 'all') {
-      url.searchParams.set('city', state.city)
-    } else {
-      url.searchParams.delete('city')
-    }
-    if (url.search !== location.search) {
-      history.replaceState(null, '', url.toString())
-    }
-  } catch {
-    // ignore restricted history
-  }
 }
 
 function mergeListings(
@@ -190,51 +193,47 @@ function findItem(
   state: MarketState,
   id: string
 ): Listing | undefined {
-  return state.listings.find((l) => l.id === id)
+  return state.listings.find((entry) => entry.id === id)
 }
 
-function currentItems(state: MarketState): Listing[] {
-  return filterAndSortListings(
-    state.listings,
-    {
-      mode: state.mode,
-      category: state.category,
-      city: state.city,
-      fulfillment: state.fulfillment,
-      search: state.search,
-      belowTypicalOnly: state.belowTypicalOnly,
-      oboOnly: state.oboOnly,
-      sort: state.sort
-    },
-    state.view === 'iso' ? 'iso' : 'grid'
+function setsEqual(a: Set<string>, b: string[]): boolean {
+  if (a.size !== b.length) {
+    return false
+  }
+
+  return b.every((item) => a.has(item))
+}
+
+function getMarket(): MarketRuntime | null {
+  return (
+    (document.getElementById('marketplace-root') as MarketRoot | null)
+      ?.__marketRt ?? null
   )
 }
 
-function getScrollHost(): HTMLElement | null {
-  return document.getElementById('window-body')
-}
-
 function renderCardMarkup(item: Listing, state: MarketState): string {
-  const assess = assessPrice(item, state.currency)
+  const assess = assessPrice(item, state.query.currency)
+  const href = listingHref(item.id, state.query)
   const saved = state.savedIds.has(item.id)
   const comparing = state.compareIds.includes(item.id)
+
   return `
-    <article class='${catalogCss.card}' data-select-item='${escapeHtml(item.id)}'>
-      <div class='${catalogCss.cardMedia}'>
+    <article class='${catalogCss.card}' data-listing-id='${escapeHtml(item.id)}'>
+      <a href='${escapeHtml(href)}' class='${catalogCss.cardMedia}' aria-label='${escapeHtml(item.title)}'>
         <img src='${escapeHtml(item.images[0] ?? LISTING_IMAGES.deskBox)}' alt='${escapeHtml(item.title)}' loading='lazy' referrerpolicy='no-referrer' />
-      </div>
+      </a>
       <div class='${catalogCss.cardBody}'>
         <div class='${catalogCss.cardEyebrow}'>
-          <span class='${css.modeDot}' data-mode='${item.mode}'></span>
-          <span>${MODE_META[item.mode].short}</span>
+          <span class='${catalogCss.modeDot}' data-mode='${escapeHtml(item.mode)}'></span>
+          <span>${escapeHtml(MODE_META[item.mode].short)}</span>
           <span aria-hidden='true'>·</span>
           <span>${escapeHtml(secondaryMetaLabel(item))}</span>
           ${item.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(item.city)}</span>` : ''}
         </div>
-        <h2 class='${catalogCss.cardTitle}'>${escapeHtml(item.title)}</h2>
+        <h2 class='${catalogCss.cardTitle}'><a href='${escapeHtml(href)}'>${escapeHtml(item.title)}</a></h2>
         <p class='${catalogCss.cardFlaw}'>${escapeHtml(item.flaws)}</p>
         <div class='${catalogCss.cardFoot}'>
-          <strong class='${catalogCss.cardPrice}'>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
+          <strong class='${catalogCss.cardPrice}'>${escapeHtml(formatListingPrice(item, state.query.currency))}</strong>
           ${assess.tone === 'good' ? `<span class='${catalogCss.cardVerdict}' data-tone='good'>Below typical</span>` : item.obo ? `<span class='${catalogCss.cardVerdict}'>OBO</span>` : ''}
         </div>
         <div class='${catalogCss.cardActions}'>
@@ -246,688 +245,269 @@ function renderCardMarkup(item: Listing, state: MarketState): string {
   `
 }
 
-function renderSidebar(root: HTMLElement, state: MarketState): void {
-  const isoCount = state.listings.filter(
-    (l) => l.mode === 'iso'
-  ).length
-  const shown =
-    state.view === 'saved'
-      ? state.listings.filter((l) => state.savedIds.has(l.id))
-      : currentItems(state)
-
-  const sideCount = el(root, 'mk-side-count')
-  if (sideCount) sideCount.textContent = String(shown.length)
-  const isoBadge = el(root, 'mk-side-iso-count')
-  if (isoBadge) isoBadge.textContent = String(isoCount)
+function syncCountersAndButtons(
+  root: HTMLElement,
+  state: MarketState
+): void {
   const savedSide = el(root, 'mk-side-saved-count')
-  if (savedSide) savedSide.textContent = String(state.savedIds.size)
+  const savedText = String(state.savedIds.size)
+  if (savedSide && savedSide.textContent !== savedText) {
+    savedSide.textContent = savedText
+  }
+
+  const bagText = String(state.bag.length)
   const bagSide = el(root, 'mk-side-bag-count')
-  if (bagSide) bagSide.textContent = String(state.bag.length)
+  if (bagSide && bagSide.textContent !== bagText) {
+    bagSide.textContent = bagText
+  }
+
   const bagBadge = el(root, 'mk-bag-badge')
-  if (bagBadge) bagBadge.textContent = String(state.bag.length)
+  if (bagBadge && bagBadge.textContent !== bagText) {
+    bagBadge.textContent = bagText
+  }
 
   const cmpBtn = el<HTMLButtonElement>(root, 'mk-open-compare-btn')
   const cmpLbl = el(root, 'mk-compare-label')
   if (cmpBtn && cmpLbl) {
-    cmpLbl.textContent = `Compare (${state.compareIds.length}/3)`
+    const label = `Compare (${state.compareIds.length}/3)`
+    if (cmpLbl.textContent !== label) {
+      cmpLbl.textContent = label
+    }
+
     cmpBtn.disabled = state.compareIds.length < 2
   }
 
   root
-    .querySelectorAll<HTMLButtonElement>('[data-mode]')
-    .forEach((btn) => {
-      const active = btn.dataset.mode === state.mode
-      btn.dataset.active = active ? 'true' : 'false'
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false')
-    })
-  root
-    .querySelectorAll<HTMLButtonElement>('[data-category]')
-    .forEach((btn) => {
-      const active = btn.dataset.category === state.category
-      btn.dataset.active = active ? 'true' : 'false'
-    })
-  root
-    .querySelectorAll<HTMLButtonElement>('[data-city]')
-    .forEach((btn) => {
-      const active = btn.dataset.city === state.city
-      btn.dataset.active = active ? 'true' : 'false'
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false')
-    })
-  root
-    .querySelectorAll<HTMLButtonElement>('[data-fulfillment]')
-    .forEach((btn) => {
-      const active = btn.dataset.fulfillment === state.fulfillment
-      btn.dataset.active = active ? 'true' : 'false'
-    })
-  root
-    .querySelectorAll<HTMLButtonElement>('[data-open-view]')
-    .forEach((btn) => {
-      const targetView = btn.dataset.openView
-      const active =
-        !state.detailId &&
-        ((targetView === 'grid' &&
-          (state.view === 'grid' || state.view === 'list')) ||
-          targetView === state.view)
-      btn.dataset.active = active ? 'true' : 'false'
-    })
-
-  const valChk = el<HTMLInputElement>(root, 'mk-flt-value')
-  if (valChk) valChk.checked = state.belowTypicalOnly
-  const oboChk = el<HTMLInputElement>(root, 'mk-flt-obo')
-  if (oboChk) oboChk.checked = state.oboOnly
-  const sortSel = el<HTMLSelectElement>(root, 'mk-sort-select')
-  if (sortSel) sortSel.value = state.sort
-  const curSel = el<HTMLSelectElement>(root, 'mk-currency-select')
-  if (curSel) curSel.value = state.currency
-
-  const chips: string[] = []
-  if (state.mode !== 'all') chips.push(MODE_META[state.mode].label)
-  if (state.category !== 'all')
-    chips.push(CATEGORY_META[state.category].label)
-  if (state.city !== 'all') chips.push(state.city)
-  if (state.fulfillment !== 'all') chips.push(state.fulfillment)
-  if (state.belowTypicalOnly) chips.push('Below typical')
-  if (state.oboOnly) chips.push('OBO')
-  if (state.search.trim()) chips.push(`“${state.search.trim()}”`)
-
-  const ribbon = el(root, 'mk-filter-ribbon')
-  const ribbonLbl = el(root, 'mk-filter-ribbon-label')
-  const resetBtn = el(root, 'mk-reset-filters-btn')
-  if (ribbon && ribbonLbl) {
-    ribbon.hidden =
-      Boolean(state.detailId) ||
-      state.view === 'saved' ||
-      chips.length === 0
-    ribbonLbl.textContent = `${shown.length} matching · ${chips.join(' · ')}`
-  }
-  if (resetBtn) resetBtn.hidden = chips.length === 0
-
-  const statEl = el(root, 'mk-intro-stat')
-  if (statEl) {
-    const activeCount = state.listings.filter(
-      (l) => l.mode !== 'iso'
-    ).length
-    if (state.view === 'saved') {
-      statEl.textContent = `${state.savedIds.size} saved · ${state.offers.length} offers`
-    } else {
-      statEl.textContent = `${activeCount} active · ${isoCount} wanted`
-    }
-  }
-}
-
-function renderBrowseStage(
-  root: HTMLElement,
-  state: MarketState
-): void {
-  const titleEl = el(root, 'mk-intro-title')
-  const subEl = el(root, 'mk-intro-sub')
-  const gridEl = el(root, 'mk-grid')
-  const ledgerEl = el(root, 'mk-ledger')
-  const isoEl = el(root, 'mk-iso-list')
-  const savedEl = el(root, 'mk-saved-view')
-  const emptyEl = el(root, 'mk-empty')
-  if (!gridEl || !ledgerEl || !isoEl || !savedEl || !emptyEl) return
-
-  root
-    .querySelectorAll<HTMLButtonElement>('[data-view]')
-    .forEach((tab) => {
-      const active =
-        !state.detailId && tab.dataset.view === state.view
-      tab.dataset.active = active ? 'true' : 'false'
-      tab.setAttribute('aria-selected', active ? 'true' : 'false')
-    })
-
-  if (state.view === 'saved') {
-    if (titleEl && subEl) {
-      titleEl.textContent = 'Saved & Activity'
-      subEl.textContent =
-        'Bookmarked listings, price checks, offers, and ISO replies in one place.'
-    }
-    gridEl.hidden = true
-    ledgerEl.hidden = true
-    isoEl.hidden = true
-    emptyEl.hidden = true
-    savedEl.hidden = false
-
-    const savedItems = state.listings.filter((l) =>
-      state.savedIds.has(l.id)
-    )
-    savedEl.innerHTML = `
-      <section class='${sidebarCss.savedSec}'>
-        <div class='${sidebarCss.secHead}'><span>Saved listings (${savedItems.length})</span></div>
-        ${
-          savedItems.length > 0
-            ? `<div class='${catalogCss.grid}'>${savedItems.map((item) => renderCardMarkup(item, state)).join('')}</div>`
-            : `<p class='${css.hint}'>Bookmark listings while browsing to compare or revisit them here.</p>`
+    .querySelectorAll<HTMLButtonElement>('[data-toggle-save]')
+    .forEach((entry) => {
+      const btn = entry
+      const id = btn.dataset.toggleSave ?? ''
+      const active = state.savedIds.has(id)
+      const nextAttr = active ? 'true' : 'false'
+      if (btn.dataset.active !== nextAttr) {
+        btn.dataset.active = nextAttr
+        const label = btn.querySelector('span')
+        if (label) {
+          label.textContent = active ? 'Saved' : 'Save'
         }
-      </section>
-      <section class='${sidebarCss.savedSec}'>
-        <div class='${sidebarCss.secHead}'><span>Offers &amp; replies (${state.offers.length})</span></div>
-        ${
-          state.offers.length > 0
-            ? `<div class='${detailCss.offersList}'>
-                ${state.offers
-                  .slice()
-                  .reverse()
-                  .map((o) => {
-                    const target = findItem(state, o.listingId)
-                    return `
-                      <button type='button' class='${detailCss.offerRow}' data-select-item='${escapeHtml(o.listingId)}'>
-                        <div>
-                          <strong>${escapeHtml(target?.title ?? 'Listing')}</strong>
-                          <p>${escapeHtml(o.text)}</p>
-                        </div>
-                        <small>${escapeHtml(o.kind)}${o.amountUsd ? ` · ${escapeHtml(formatMoney(o.amountUsd, state.currency))}` : ''}</small>
-                      </button>
-                    `
-                  })
-                  .join('')}
-              </div>`
-            : `<p class='${css.hint}'>Your sent offers, trade proposals, and ISO replies appear here.</p>`
-        }
-      </section>
-    `
-    return
-  }
-
-  savedEl.hidden = true
-  const items = currentItems(state)
-
-  if (titleEl && subEl) {
-    if (state.view === 'iso') {
-      titleEl.textContent = 'Wanted (ISO) Board'
-      subEl.textContent =
-        'Tell the community what you need before buying new — trade, repair, or source directly.'
-    } else if (state.view === 'list') {
-      titleEl.textContent = 'Marketplace Ledger'
-      subEl.textContent =
-        'Compact classifieds view with upfront flaws and fair-price benchmarks.'
-    } else {
-      titleEl.textContent = 'Community Marketplace'
-      subEl.textContent =
-        'Honest condition notes, fair-price checks, trades, and DRM-free digital work.'
-    }
-  }
-
-  gridEl.hidden = state.view !== 'grid' || items.length === 0
-  ledgerEl.hidden = state.view !== 'list' || items.length === 0
-  isoEl.hidden = state.view !== 'iso' || items.length === 0
-  emptyEl.hidden = items.length > 0
-
-  if (items.length === 0) {
-    gridEl.innerHTML = ''
-    ledgerEl.innerHTML = ''
-    isoEl.innerHTML = ''
-    return
-  }
-
-  if (state.view === 'grid') {
-    gridEl.innerHTML = items
-      .map((item) => renderCardMarkup(item, state))
-      .join('')
-  } else if (state.view === 'list') {
-    ledgerEl.innerHTML = items
-      .map((item) => {
-        const assess = assessPrice(item, state.currency)
-        return `
-          <article class='${catalogCss.ledgerRow}' data-select-item='${escapeHtml(item.id)}'>
-            <div class='${catalogCss.ledgerThumb}'>
-              <img src='${escapeHtml(item.images[0] ?? LISTING_IMAGES.deskBox)}' alt='' loading='lazy' referrerpolicy='no-referrer' />
-            </div>
-            <div class='${catalogCss.ledgerMain}'>
-              <div class='${catalogCss.cardEyebrow}'>
-                <span class='${css.modeDot}' data-mode='${item.mode}'></span>
-                <span>${MODE_META[item.mode].short}</span>
-                <span aria-hidden='true'>·</span>
-                <span>${escapeHtml(secondaryMetaLabel(item))}</span>
-                ${item.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(item.city)}</span>` : ''}
-                <span aria-hidden='true'>·</span>
-                <span>${escapeHtml(formatRelativeTime(item.postedAt, state.nowMs))}</span>
-              </div>
-              <h3>${escapeHtml(item.title)}</h3>
-              <p>${escapeHtml(item.flaws)}</p>
-            </div>
-            <div class='${catalogCss.ledgerPrice}'>
-              <strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
-              <small data-tone='${assess.tone}'>${assess.tone === 'good' ? 'Below typical' : item.obo ? 'OBO' : item.fulfillment.includes('digital') ? 'Instant download' : 'Fixed'}</small>
-            </div>
-          </article>
-        `
-      })
-      .join('')
-  } else {
-    isoEl.innerHTML = items
-      .map((item) => {
-        const seller = state.sellers[item.sellerId]
-        return `
-          <article class='${catalogCss.isoCard}' data-select-item='${escapeHtml(item.id)}'>
-            <div>
-              <div class='${catalogCss.cardEyebrow}'>
-                <span class='${css.modeDot}' data-mode='iso'></span>
-                <span>${escapeHtml(CATEGORY_META[item.category].label)}</span>
-                ${item.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(item.city)}</span>` : ''}
-                <span aria-hidden='true'>·</span>
-                <span>${escapeHtml(seller?.name ?? 'Member')}</span>
-                <span aria-hidden='true'>·</span>
-                <span>${escapeHtml(formatRelativeTime(item.postedAt, state.nowMs))}</span>
-              </div>
-              <h3>${escapeHtml(item.title)}</h3>
-              <p>${escapeHtml(item.description)}</p>
-            </div>
-            <div class='${catalogCss.isoSide}'>
-              <strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
-              <button type='button' class='${css.ghostBtn}' data-size='sm' data-open-offer='iso-reply:${escapeHtml(item.id)}'>${ic('handshake', 13)}<span>I have this</span></button>
-            </div>
-          </article>
-        `
-      })
-      .join('')
-  }
-}
-
-function renderDetailView(
-  root: HTMLElement,
-  state: MarketState
-): void {
-  const wrap = el(root, 'mk-detail-wrap')
-  if (!wrap) return
-  const item = findItem(state, state.detailId)
-  if (!item) {
-    wrap.hidden = true
-    wrap.innerHTML = ''
-    return
-  }
-
-  const seller = state.sellers[item.sellerId]
-  const assess = assessPrice(item, state.currency)
-  const saved = state.savedIds.has(item.id)
-  const comparing = state.compareIds.includes(item.id)
-  const inBag = state.bag.some((b) => b.listingId === item.id)
-  const imgIdx = Math.min(
-    state.activeImageIdx,
-    Math.max(0, item.images.length - 1)
-  )
-  const canBuy =
-    item.mode === 'sale' ||
-    item.mode === 'digital' ||
-    item.mode === 'free'
-  const backLabel =
-    state.view === 'iso'
-      ? 'Back to Wanted (ISO)'
-      : state.view === 'saved'
-        ? 'Back to Saved'
-        : state.view === 'list'
-          ? 'Back to Ledger'
-          : 'Back to Marketplace'
-
-  const primaryRelated = state.listings.filter(
-    (l) =>
-      l.id !== item.id &&
-      l.mode !== 'iso' &&
-      (l.category === item.category || l.sellerId === item.sellerId)
-  )
-  const fallbackRelated = state.listings.filter(
-    (l) =>
-      l.id !== item.id &&
-      l.mode !== 'iso' &&
-      !primaryRelated.some((p) => p.id === l.id)
-  )
-  const related = [...primaryRelated, ...fallbackRelated].slice(0, 3)
-
-  wrap.hidden = false
-  wrap.innerHTML = `
-    <div class='${detailCss.detTopbar}'>
-      <button type='button' class='${detailCss.backBtn}' id='mk-back-btn'>
-        ${ic('arrow-left', 15)}
-        <span>${backLabel}</span>
-      </button>
-      <div class='${detailCss.detCrumbs}'>
-        <span>${escapeHtml(CATEGORY_META[item.category].label)}</span>
-        ${item.city ? `<span aria-hidden='true'>·</span><span>${escapeHtml(item.city)}</span>` : ''}
-      </div>
-      <div class='${css.detTopActions}'>
-        <button type='button' class='${css.ghostBtn}' data-size='sm' data-active='${saved ? 'true' : 'false'}' data-toggle-save='${escapeHtml(item.id)}'>
-          ${ic('bookmark-simple', 13)}
-          <span>${saved ? 'Saved' : 'Save'}</span>
-        </button>
-        <button type='button' class='${css.ghostBtn}' data-size='sm' data-active='${comparing ? 'true' : 'false'}' data-toggle-compare='${escapeHtml(item.id)}'>
-          ${ic('scales', 13)}
-          <span>${comparing ? 'Comparing' : 'Compare'}</span>
-        </button>
-        <button type='button' class='${css.ghostBtn}' data-size='sm' id='mk-copy-link-btn'>
-          ${ic('copy', 13)}
-          <span>Share</span>
-        </button>
-        ${
-          item.custom
-            ? `<button type='button' class='${css.ghostBtn}' data-size='sm' id='mk-edit-btn'>${ic('pencil-simple', 13)}<span>Edit</span></button>
-               <button type='button' class='${css.ghostBtn}' data-size='sm' data-tone='danger' id='mk-delete-btn'>${ic('trash', 13)}<span>${state.pendingDeleteId === item.id ? 'Confirm?' : 'Delete'}</span></button>`
-            : ''
-        }
-      </div>
-    </div>
-
-    <div class='${detailCss.detGrid}'>
-      <div class='${css.detMediaCol}'>
-        <div class='${css.detHero}'>
-          <img src='${escapeHtml(item.images[imgIdx] ?? LISTING_IMAGES.deskBox)}' alt='${escapeHtml(item.title)}' referrerpolicy='no-referrer' />
-          ${item.images.length > 1 ? `<span class='${css.detCounter}'>${imgIdx + 1} / ${item.images.length}</span>` : ''}
-        </div>
-        ${
-          item.images.length > 1
-            ? `<div class='${css.thumbStrip}'>
-                ${item.images
-                  .map(
-                    (src, i) => `
-                  <button type='button' class='${detailCss.thumbBtn}' data-active='${i === imgIdx ? 'true' : 'false'}' data-img-idx='${i}' aria-label='Photo ${i + 1}'>
-                    <img src='${escapeHtml(src)}' alt='' referrerpolicy='no-referrer' />
-                  </button>
-                `
-                  )
-                  .join('')}
-              </div>`
-            : ''
-        }
-
-        <div class='${css.flawBox}'>
-          <strong>Honest condition disclosure</strong>
-          <p>${escapeHtml(item.flaws)}</p>
-        </div>
-
-        ${
-          item.tradeFor
-            ? `<div class='${css.flawBox}'>
-                <strong>Trade preferences</strong>
-                <p>${escapeHtml(item.tradeFor)}</p>
-              </div>`
-            : ''
-        }
-
-        <section class='${css.detBlock}'>
-          <div class='${sidebarCss.secHead}'><span>Included &amp; provenance</span></div>
-          <ul class='${css.checkList}'>
-            ${item.included.map((inc) => `<li>${ic('check', 14)}<span>${escapeHtml(inc)}</span></li>`).join('')}
-          </ul>
-          ${item.year || item.usage ? `<div class='${css.detMetaRow}'>${ic('clock', 14)}<span>${escapeHtml([item.year ? `Purchased ${item.year}` : '', item.usage ?? ''].filter(Boolean).join(' · '))}</span></div>` : ''}
-          <div class='${css.detMetaRow}'>${ic('info', 14)}<span>${escapeHtml(item.provenance)}</span></div>
-          ${item.license ? `<div class='${css.detMetaRow}'>${ic('seal-check', 14)}<span>${escapeHtml(item.license)}</span></div>` : ''}
-          ${item.checksum ? `<div class='${css.detMetaRow}'>${ic('package', 14)}<code>${escapeHtml(item.checksum)}</code></div>` : ''}
-        </section>
-      </div>
-
-      <div class='${css.detInfoCol}'>
-        <div class='${css.detBuyCard}'>
-          <div class='${catalogCss.detEyebrow}'>
-            <span class='${css.modeDot}' data-mode='${item.mode}'></span>
-            <span>${MODE_META[item.mode].label}</span>
-            <span aria-hidden='true'>·</span>
-            <span>${escapeHtml(secondaryMetaLabel(item))}</span>
-            <span aria-hidden='true'>·</span>
-            <span>${escapeHtml(formatRelativeTime(item.postedAt, state.nowMs))}</span>
-          </div>
-
-          <h1 class='${detailCss.detTitle}'>${escapeHtml(item.title)}</h1>
-
-          <div class='${css.detPriceRow}'>
-            <strong class='${detailCss.detPrice}'>${escapeHtml(formatListingPrice(item, state.currency))}</strong>
-            ${item.originalPriceUsd ? `<span class='${css.detOrig}'>${escapeHtml(formatMoney(item.originalPriceUsd, state.currency))}</span>` : ''}
-            ${item.obo ? `<span class='${css.detSub}'>Open to offers</span>` : ''}
-          </div>
-
-          ${
-            assess.tone !== 'none'
-              ? `<div class='${css.priceMeter}'>
-                  <div class='${css.priceTrack}'>
-                    <span class='${css.priceBand}' aria-hidden='true'></span>
-                    <i data-tone='${assess.tone}' style='left:${assess.positionPct}%'></i>
-                  </div>
-                  <p class='${css.priceVerdict}' data-tone='${assess.tone}'>${escapeHtml(assess.label)}</p>
-                </div>`
-              : ''
-          }
-
-          <p class='${css.detDesc}'>${escapeHtml(item.description)}</p>
-
-          <div class='${css.detCtaStack}'>
-            ${
-              canBuy
-                ? `<button type='button' class='${css.primaryBtn}' data-size='lg' data-active='${inBag ? 'true' : 'false'}' data-toggle-bag='${escapeHtml(item.id)}'>
-                    ${ic(inBag ? 'check' : 'shopping-bag', 15)}
-                    <span>${inBag ? 'In bag' : item.mode === 'free' ? 'Claim item' : 'Add to bag'}</span>
-                  </button>`
-                : `<button type='button' class='${css.primaryBtn}' data-size='lg' data-open-offer='${item.mode === 'iso' ? 'iso-reply' : 'trade'}:${escapeHtml(item.id)}'>
-                    ${ic('handshake', 15)}
-                    <span>${item.mode === 'iso' ? 'I have this' : 'Propose trade'}</span>
-                  </button>`
-            }
-            <button type='button' class='${css.ghostBtn}' data-size='lg' data-open-offer='${item.mode === 'sale' && item.obo ? 'offer' : 'message'}:${escapeHtml(item.id)}'>
-              ${ic(item.mode === 'sale' && item.obo ? 'tag' : 'chat-circle', 15)}
-              <span>${item.mode === 'sale' && item.obo ? 'Make an offer' : 'Message member'}</span>
-            </button>
-          </div>
-
-          ${
-            item.city
-              ? `<div class='${css.detLogistics}'>
-                  <div class='${css.detMetaRow}'>${ic('map-pin', 14)}<span>${escapeHtml(item.pickupSpot ?? item.city)} (${escapeHtml(item.city)})</span></div>
-                  <div class='${css.detMetaRow}'>${ic('truck', 14)}<span>${item.fulfillment.includes('shipping') ? 'Insured shipping or safe local handoff' : 'Local in-person pickup only'}</span></div>
-                </div>`
-              : `<div class='${css.detLogistics}'>
-                  <div class='${css.detMetaRow}'>${ic('package', 14)}<span>Instant DRM-free offline download · zero launcher</span></div>
-                </div>`
-          }
-
-          ${
-            seller
-              ? `<div class='${css.detMember}'>
-                  <div class='${sidebarCss.secHead}'><span>Listed by</span></div>
-                  <button type='button' class='${detailCss.sellerBtn}' data-seller-id='${escapeHtml(seller.id)}'>
-                    <img src='${escapeHtml(seller.avatar)}' alt='' data-illus='${seller.illus ? 'true' : 'false'}' referrerpolicy='no-referrer' />
-                    <div>
-                      <strong>${escapeHtml(seller.name)}</strong>
-                      <small>${escapeHtml(seller.city)} · ${seller.completed} completed · ${escapeHtml(seller.responseTime)}</small>
-                    </div>
-                  </button>
-                </div>`
-              : ''
-          }
-        </div>
-      </div>
-    </div>
-
-    <section class='${css.detQa}'>
-      <div class='${sidebarCss.secHead}'><span>Public Q&amp;A (${item.qa.length})</span></div>
-      ${
-        item.qa.length > 0
-          ? `<div class='${css.qaList}'>
-              ${item.qa
-                .map(
-                  (q) => `
-                <div class='${detailCss.qaItem}'>
-                  <p>${escapeHtml(q.text)}</p>
-                  <small>${escapeHtml(q.by)}${q.isSeller ? ' · Seller' : ''} · ${escapeHtml(q.time)}</small>
-                </div>
-              `
-                )
-                .join('')}
-            </div>`
-          : `<p class='${css.hint}'>No questions yet. Ask publicly about condition, fit, or handoff details.</p>`
       }
-      <form class='${css.qaForm}' id='mk-qa-form'>
-        <input id='mk-qa-input' type='text' maxlength='240' placeholder='Ask a public question about this listing…' />
-        <button type='submit' class='${css.primaryBtn}'>Ask question</button>
-      </form>
-    </section>
+    })
 
-    ${
-      related.length > 0
-        ? `<section class='${css.detRelated}'>
-            <div class='${sidebarCss.secHead}'><span>More in the marketplace</span></div>
-            <div class='${catalogCss.grid}'>
-              ${related.map((r) => renderCardMarkup(r, state)).join('')}
-            </div>
-          </section>`
-        : ''
-    }
-  `
+  root
+    .querySelectorAll<HTMLButtonElement>('[data-toggle-compare]')
+    .forEach((entry) => {
+      const btn = entry
+      const id = btn.dataset.toggleCompare ?? ''
+      const active = state.compareIds.includes(id)
+      const nextAttr = active ? 'true' : 'false'
+      if (btn.dataset.active !== nextAttr) {
+        btn.dataset.active = nextAttr
+        const label = btn.querySelector('span')
+        if (label) {
+          label.textContent = active
+            ? state.activeView === 'detail'
+              ? 'Comparing'
+              : 'Added'
+            : 'Compare'
+        }
+      }
+    })
+
+  root
+    .querySelectorAll<HTMLButtonElement>('[data-toggle-bag]')
+    .forEach((entry) => {
+      const btn = entry
+      const id = btn.dataset.toggleBag ?? ''
+      const inBag = state.bag.some((bagItem) => bagItem.listingId === id)
+      const nextAttr = inBag ? 'true' : 'false'
+      if (btn.dataset.active !== nextAttr) {
+        btn.dataset.active = nextAttr
+        const item = findItem(state, id)
+        const label = btn.querySelector('span')
+        if (label) {
+          label.textContent = inBag
+            ? 'In bag'
+            : item?.mode === 'free'
+              ? 'Claim item'
+              : 'Add to bag'
+        }
+      }
+    })
 }
 
-function renderBagDrawer(
+function renderSavedOffers(root: HTMLElement, state: MarketState): void {
+  const offersHeading = el(root, 'mk-offers-heading')
+  const offersBody = el(root, 'mk-offers-body')
+  const introStat = el(root, 'mk-intro-stat')
+
+  if (introStat) {
+    const nextStat = `${state.savedIds.size} saved · ${state.offers.length} offers`
+    if (introStat.textContent !== nextStat) {
+      introStat.textContent = nextStat
+    }
+  }
+
+  if (offersHeading) {
+    const nextHeading = `Offers & replies (${state.offers.length})`
+    if (offersHeading.textContent !== nextHeading) {
+      offersHeading.textContent = nextHeading
+    }
+  }
+
+  if (!offersBody || state.offers.length === 0) {
+    return
+  }
+
+  offersBody.innerHTML = `<div class='${detailCss.offersList}'>${state.offers
+    .slice()
+    .reverse()
+    .map((offer) => {
+      const target = findItem(state, offer.listingId)
+      const href = listingHref(offer.listingId, state.query)
+      const amount = offer.amountUsd
+        ? ` · ${escapeHtml(formatMoney(offer.amountUsd, state.query.currency))}`
+        : ''
+
+      return `
+        <a href='${escapeHtml(href)}' class='${detailCss.offerRow}' style='text-decoration:none;color:inherit'>
+          <div>
+            <strong>${escapeHtml(target?.title ?? 'Listing')}</strong>
+            <p>${escapeHtml(offer.text)}</p>
+          </div>
+          <small>${escapeHtml(offer.kind)}${amount}</small>
+        </a>
+      `
+    })
+    .join('')}</div>`
+}
+
+function renderSavedGridIfChanged(
   root: HTMLElement,
   state: MarketState
 ): void {
+  const savedGrid = el(root, 'mk-saved-grid')
+  const savedHeading = el(root, 'mk-saved-heading')
+  if (!savedGrid) {
+    return
+  }
+
+  if (savedHeading) {
+    const nextHeading = `Saved listings (${state.savedIds.size})`
+    if (savedHeading.textContent !== nextHeading) {
+      savedHeading.textContent = nextHeading
+    }
+  }
+
+  const savedItems = state.listings.filter((entry) =>
+    state.savedIds.has(entry.id)
+  )
+
+  if (savedItems.length === 0) {
+    savedGrid.outerHTML = `<p class='${css.hint}' id='mk-saved-grid'>Bookmark listings while browsing to compare or revisit them here.</p>`
+    return
+  }
+
+  savedGrid.innerHTML = savedItems
+    .map((item) => renderCardMarkup(item, state))
+    .join('')
+}
+
+function renderQaSection(root: HTMLElement, state: MarketState): void {
+  const item = findItem(state, state.detailId)
+  const heading = el(root, 'mk-qa-heading')
+  const body = el(root, 'mk-qa-body')
+  if (!item || !body) {
+    return
+  }
+
+  if (heading) {
+    heading.textContent = `Public Q&A (${item.qa.length})`
+  }
+
+  if (item.qa.length === 0) {
+    body.innerHTML = `<p class='${css.hint}'>No questions yet. Ask publicly about condition, fit, or handoff details.</p>`
+    return
+  }
+
+  body.innerHTML = `<div class='${css.qaList}'>${item.qa
+    .map(
+      (q) => `
+      <div class='${detailCss.qaItem}'>
+        <p>${escapeHtml(q.text)}</p>
+        <small>${escapeHtml(q.by)}${q.isSeller ? ' · Seller' : ''} · ${escapeHtml(q.time)}</small>
+      </div>
+    `
+    )
+    .join('')}</div>`
+}
+
+function renderBagDrawer(root: HTMLElement, state: MarketState): void {
   const body = el(root, 'mk-bag-body')
-  if (!body) return
+  if (!body) {
+    return
+  }
+
   const summary = computeBagSummary(
     state.bag,
     state.listings,
-    state.currency
+    state.query.currency
   )
+
   body.innerHTML = `
     ${
       summary.items.length > 0
         ? summary.items
-            .map(
-              ({ entry, listing }) => `
-        <div class='${css.bagItem}'>
-          <div class='${css.bagItemHead}'>
-            <button type='button' class='${css.bagTitleBtn}' data-select-item='${escapeHtml(listing.id)}'>
-              ${escapeHtml(listing.title)}
-            </button>
-            <button type='button' class='${css.iconBtn}' data-size='sm' data-remove-bag='${escapeHtml(listing.id)}' aria-label='Remove'>${ic('x', 13)}</button>
-          </div>
-          <div class='${css.bagItemFoot}'>
-            <span>${escapeHtml(formatListingPrice(listing, state.currency))}</span>
-            ${
-              listing.fulfillment.length > 1
-                ? `<select data-bag-fulfill='${escapeHtml(listing.id)}' aria-label='Fulfillment'>
-                  <option value='pickup' ${entry.fulfillment === 'pickup' ? 'selected' : ''}>Pickup (Free)</option>
-                  <option value='shipping' ${entry.fulfillment === 'shipping' ? 'selected' : ''}>Shipping</option>
-                </select>`
-                : `<span>${entry.fulfillment === 'digital' ? 'Instant download' : entry.fulfillment === 'pickup' ? 'Local pickup' : 'Shipping'}</span>`
-            }
-          </div>
-        </div>
-      `
-            )
+            .map(({ entry, listing }) => {
+              const href = listingHref(listing.id, state.query)
+              const fulfillControl =
+                listing.fulfillment.length > 1
+                  ? `<select data-bag-fulfill='${escapeHtml(listing.id)}' aria-label='Fulfillment'>
+                      <option value='pickup' ${entry.fulfillment === 'pickup' ? 'selected' : ''}>Pickup (Free)</option>
+                      <option value='shipping' ${entry.fulfillment === 'shipping' ? 'selected' : ''}>Shipping</option>
+                    </select>`
+                  : `<span>${entry.fulfillment === 'digital' ? 'Instant download' : entry.fulfillment === 'pickup' ? 'Local pickup' : 'Shipping'}</span>`
+
+              return `
+                <div class='${css.bagItem}'>
+                  <div class='${css.bagItemHead}'>
+                    <a href='${escapeHtml(href)}' class='${css.bagTitleBtn}' style='text-decoration:none;color:inherit'>
+                      ${escapeHtml(listing.title)}
+                    </a>
+                    <button type='button' class='${css.iconBtn}' data-size='sm' data-remove-bag='${escapeHtml(listing.id)}' aria-label='Remove'>${ic('x', 13)}</button>
+                  </div>
+                  <div class='${css.bagItemFoot}'>
+                    <span>${escapeHtml(formatListingPrice(listing, state.query.currency))}</span>
+                    ${fulfillControl}
+                  </div>
+                </div>
+              `
+            })
             .join('')
         : `<p class='${css.hint}'>Your bag is empty. Add items from any listing page to estimate pickup vs shipping totals.</p>`
     }
     ${
       summary.count > 0
         ? `<div class='${css.bagTotals}'>
-          <div><span>Subtotal</span><span>${escapeHtml(summary.formattedSubtotal)}</span></div>
-          <div><span>Est. shipping</span><span>${escapeHtml(summary.formattedShipping)}</span></div>
-          <div class='${css.total}'><span>Total</span><span>${escapeHtml(summary.formattedTotal)}</span></div>
-        </div>
-        <button type='button' class='${css.primaryBtn}' data-size='lg' id='mk-checkout-btn'>Request reservation</button>
-        <p class='${css.hint}'>Community handoff first — no payment card is charged here.</p>`
+            <div><span>Subtotal</span><span>${escapeHtml(summary.formattedSubtotal)}</span></div>
+            <div><span>Est. shipping</span><span>${escapeHtml(summary.formattedShipping)}</span></div>
+            <div class='${css.total}'><span>Total</span><span>${escapeHtml(summary.formattedTotal)}</span></div>
+          </div>
+          <button type='button' class='${css.primaryBtn}' data-size='lg' id='mk-checkout-btn'>Request reservation</button>
+          <p class='${css.hint}'>Community handoff first — no payment card is charged here.</p>`
         : ''
     }
   `
 }
 
-function renderAll(
-  root: HTMLElement,
-  state: MarketState,
-  shouldSyncUrl: boolean = true
-): void {
-  renderSidebar(root, state)
-  const browseWrap = el(root, 'mk-browse-wrap')
-  const detailWrap = el(root, 'mk-detail-wrap')
-  const hasDetail = Boolean(
-    state.detailId && findItem(state, state.detailId)
-  )
-
-  if (browseWrap && detailWrap) {
-    browseWrap.hidden = hasDetail
-    detailWrap.hidden = !hasDetail
-  }
-
-  if (hasDetail) {
-    root
-      .querySelectorAll<HTMLButtonElement>('[data-view]')
-      .forEach((tab) => {
-        tab.dataset.active = 'false'
-        tab.setAttribute('aria-selected', 'false')
-      })
-    renderDetailView(root, state)
-  } else {
-    state.detailId = ''
-    renderBrowseStage(root, state)
-    if (detailWrap) {
-      detailWrap.hidden = true
-      detailWrap.innerHTML = ''
-    }
-  }
-
-  renderBagDrawer(root, state)
-
-  if (shouldSyncUrl) {
-    syncUrl(state)
-  }
-}
-
-function openPostModal(
-  root: HTMLElement,
-  state: MarketState,
-  editItem?: Listing
-): void {
-  const modal = el(root, 'mk-post-modal')
-  const titleEl = el(root, 'mk-post-title')
-  const submitEl = el(root, 'mk-f-submit')
-  if (!modal) return
-
-  state.editingId = editItem?.id ?? ''
-  state.formMode =
-    editItem?.mode ?? (state.view === 'iso' ? 'iso' : 'sale')
-  if (titleEl)
-    titleEl.textContent = editItem ? 'Edit listing' : 'Post a listing'
-  if (submitEl)
-    submitEl.textContent = editItem
-      ? 'Save changes'
-      : 'Publish listing'
-
-  const setVal = (id: string, val: string) => {
-    const node = el<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >(root, id)
-    if (node) node.value = val
-  }
-
-  setVal('mk-f-id', editItem?.id ?? '')
-  setVal('mk-f-title', editItem?.title ?? '')
-  setVal('mk-f-category', editItem?.category ?? 'keyboards')
-  setVal('mk-f-price', String(editItem?.priceUsd ?? 120))
-  setVal('mk-f-condition', editItem?.condition ?? 'good')
-  setVal('mk-f-city', editItem?.city ?? 'Tbilisi')
-  setVal(
-    'mk-f-fulfill',
-    editItem?.fulfillment.includes('digital')
-      ? 'digital'
-      : editItem?.fulfillment.length === 2
-        ? 'both'
-        : (editItem?.fulfillment[0] ?? 'both')
-  )
-  setVal('mk-f-trade', editItem?.tradeFor ?? '')
-  setVal('mk-f-flaws', editItem?.flaws ?? '')
-  setVal('mk-f-included', editItem?.included.join(', ') ?? '')
-  setVal('mk-f-desc', editItem?.description ?? '')
-  const oboChk = el<HTMLInputElement>(root, 'mk-f-obo')
-  if (oboChk) oboChk.checked = Boolean(editItem?.obo)
-
-  syncFormMode(root, state)
-  modal.hidden = false
-  el<HTMLInputElement>(root, 'mk-f-title')?.focus()
-}
-
 function syncFormMode(root: HTMLElement, state: MarketState): void {
   root
     .querySelectorAll<HTMLButtonElement>('[data-f-mode]')
-    .forEach((btn) => {
+    .forEach((entry) => {
+      const btn = entry
       const active = btn.dataset.fMode === state.formMode
       btn.dataset.active = active ? 'true' : 'false'
     })
+
   const priceWrap = el(root, 'mk-f-price-wrap')
   const priceLbl = el(root, 'mk-f-price-label')
   const tradeWrap = el(root, 'mk-f-trade-wrap')
@@ -937,14 +517,34 @@ function syncFormMode(root: HTMLElement, state: MarketState): void {
     priceWrap.hidden =
       state.formMode === 'free' || state.formMode === 'trade'
   }
+
   if (priceLbl) {
     priceLbl.textContent =
       state.formMode === 'iso' ? 'Max budget (USD)' : 'Price (USD)'
   }
-  if (tradeWrap)
+
+  if (tradeWrap) {
     tradeWrap.hidden =
       state.formMode !== 'trade' && state.formMode !== 'iso'
-  if (locWrap) locWrap.hidden = state.formMode === 'digital'
+  }
+
+  if (locWrap) {
+    locWrap.hidden = state.formMode === 'digital'
+  }
+}
+
+function openPostModal(root: HTMLElement, state: MarketState): void {
+  const modal = el(root, 'mk-post-modal')
+  if (!modal) {
+    return
+  }
+
+  const currentState = state
+  currentState.editingId = ''
+  currentState.formMode = state.activeView === 'iso' ? 'iso' : 'sale'
+  syncFormMode(root, currentState)
+  modal.hidden = false
+  el<HTMLInputElement>(root, 'mk-f-title')?.focus()
 }
 
 function openOfferModal(
@@ -967,12 +567,13 @@ function openOfferModal(
     !amtWrap ||
     !noteLbl ||
     !noteInput
-  )
+  ) {
     return
+  }
 
-  state.offerKind = kind
-  state.offerTargetId = item.id
-
+  const currentState = state
+  currentState.offerKind = kind
+  currentState.offerTargetId = item.id
   titleEl.textContent =
     kind === 'offer'
       ? 'Make an offer'
@@ -983,9 +584,11 @@ function openOfferModal(
           : 'Message seller'
   subEl.textContent = item.title
   amtWrap.hidden = kind === 'message' || kind === 'trade'
+
   if (amtInput && item.priceUsd > 0) {
     amtInput.value = String(Math.round(item.priceUsd * 0.9))
   }
+
   noteLbl.textContent =
     kind === 'trade'
       ? 'What are you offering to swap?'
@@ -997,36 +600,6 @@ function openOfferModal(
   noteInput.focus()
 }
 
-function openListingDetail(
-  root: HTMLElement,
-  state: MarketState,
-  id: string
-): void {
-  if (!findItem(state, id)) return
-  const scroller = getScrollHost()
-  if (!state.detailId && scroller) {
-    state.lastScrollY = scroller.scrollTop
-  }
-  state.detailId = id
-  state.activeImageIdx = 0
-  state.pendingDeleteId = ''
-  const bag = el(root, 'mk-bag-drawer')
-  if (bag) bag.hidden = true
-  renderAll(root, state)
-  if (scroller) scroller.scrollTop = 0
-}
-
-function closeListingDetail(
-  root: HTMLElement,
-  state: MarketState
-): void {
-  state.detailId = ''
-  state.pendingDeleteId = ''
-  renderAll(root, state)
-  const scroller = getScrollHost()
-  if (scroller) scroller.scrollTop = state.lastScrollY
-}
-
 function buildCommands(
   root: HTMLElement,
   state: MarketState
@@ -1034,26 +607,24 @@ function buildCommands(
   return [
     ...state.listings.map((item) => ({
       label: item.title,
-      meta: `${formatListingPrice(item, state.currency)}${item.city ? ` · ${item.city}` : ''}`,
-      run: () => openListingDetail(root, state, item.id)
+      meta: `${formatListingPrice(item, state.query.currency)}${item.city ? ` · ${item.city}` : ''}`,
+      run: () => navigateTo(listingHref(item.id, state.query))
     })),
     ...CITIES.map((city) => ({
       label: `Filter city: ${city}`,
       meta: 'Pickup',
-      run: () => {
-        state.detailId = ''
-        state.city = city
-        renderAll(root, state)
-      }
+      run: () =>
+        navigateTo(buildMarketHref(state.basePath, state.query, { city }))
     })),
     ...Object.entries(CURRENCY_META).map(([code, meta]) => ({
       label: `Currency: ${meta.label}`,
       meta: 'Display',
-      run: () => {
-        state.currency = code as CurrencyCode
-        savePersisted(state)
-        renderAll(root, state, false)
-      }
+      run: () =>
+        navigateTo(
+          buildMarketHref(state.basePath, state.query, {
+            currency: code as CurrencyCode
+          })
+        )
     })),
     {
       label: 'Post new listing / ISO',
@@ -1061,22 +632,26 @@ function buildCommands(
       run: () => openPostModal(root, state)
     },
     {
+      label: 'Open Ledger view',
+      meta: 'View',
+      run: () =>
+        navigateTo(buildMarketHref('/marketplace/ledger', state.query))
+    },
+    {
       label: 'Open Wanted (ISO) board',
       meta: 'View',
-      run: () => {
-        state.detailId = ''
-        state.view = 'iso'
-        renderAll(root, state)
-      }
+      run: () =>
+        navigateTo(
+          buildMarketHref('/marketplace/wanted', state.query, {
+            mode: 'all'
+          })
+        )
     },
     {
       label: 'Open Saved & Activity',
       meta: 'View',
-      run: () => {
-        state.detailId = ''
-        state.view = 'saved'
-        renderAll(root, state)
-      }
+      run: () =>
+        navigateTo(buildMarketHref('/marketplace/saved', state.query))
     }
   ]
 }
@@ -1087,48 +662,43 @@ function renderPalette(
 ): CommandItem[] {
   const input = el<HTMLInputElement>(root, 'mk-pal-input')
   const listEl = el(root, 'mk-pal-list')
-  if (!listEl) return []
+  if (!listEl) {
+    return []
+  }
+
   const q = (input?.value ?? '').trim().toLowerCase()
   const filtered = buildCommands(root, state)
     .filter(
-      (c) => !q || `${c.label} ${c.meta}`.toLowerCase().includes(q)
+      (cmd) => !q || `${cmd.label} ${cmd.meta}`.toLowerCase().includes(q)
     )
     .slice(0, 14)
-  if (state.palIdx >= filtered.length) state.palIdx = 0
+
+  const activeIdx = state.palIdx >= filtered.length ? 0 : state.palIdx
+  const currentState = state
+  currentState.palIdx = activeIdx
+
   listEl.innerHTML =
     filtered.length > 0
       ? filtered
           .map(
-            (c, i) => `
-          <button type='button' class='${overlaysCss.palItem}' data-active='${i === state.palIdx ? 'true' : 'false'}' data-pal-idx='${i}'>
-            <span>${escapeHtml(c.label)}</span>
-            <small>${escapeHtml(c.meta)}</small>
-          </button>
-        `
+            (cmd, idx) => `
+              <button type='button' class='${overlaysCss.palItem}' data-active='${idx === state.palIdx ? 'true' : 'false'}' data-pal-idx='${idx}'>
+                <span>${escapeHtml(cmd.label)}</span>
+                <small>${escapeHtml(cmd.meta)}</small>
+              </button>
+            `
           )
           .join('')
       : `<div class='${css.hint}' style='padding:12px'>No matching listings or commands.</div>`
+
   return filtered
-}
-
-interface MarketRuntime {
-  root: HTMLElement
-  state: MarketState
-  baseListings: Listing[]
-}
-
-type MarketRoot = HTMLElement & { __marketRt?: MarketRuntime }
-
-function getMarket(): MarketRuntime | null {
-  return (
-    (document.getElementById('marketplace-root') as MarketRoot | null)
-      ?.__marketRt ?? null
-  )
 }
 
 function closeSellerPop(root: HTMLElement): void {
   const pop = el(root, 'mk-seller-pop')
-  if (pop) pop.hidden = true
+  if (pop) {
+    pop.hidden = true
+  }
 }
 
 function closeOverlays(root: HTMLElement): void {
@@ -1139,56 +709,64 @@ function closeOverlays(root: HTMLElement): void {
     'mk-bag-drawer',
     'mk-palette'
   ]) {
-    const m = el(root, id)
-    if (m) m.hidden = true
+    const node = el(root, id)
+    if (node) {
+      node.hidden = true
+    }
   }
-  closeSellerPop(root)
-}
 
-function resetMarketFilters(root: HTMLElement, state: MarketState): void {
-  state.mode = 'all'
-  state.category = 'all'
-  state.city = 'all'
-  state.fulfillment = 'all'
-  state.search = ''
-  state.belowTypicalOnly = false
-  state.oboOnly = false
-  state.detailId = ''
-  renderAll(root, state)
+  closeSellerPop(root)
 }
 
 function openBag(): void {
   const rt = getMarket()
-  if (!rt) return
-  const { root, state } = rt
-  renderBagDrawer(root, state)
-  const drawer = el(root, 'mk-bag-drawer')
-  if (drawer) drawer.hidden = false
+  if (!rt) {
+    return
+  }
+
+  renderBagDrawer(rt.root, rt.state)
+  const drawer = el(rt.root, 'mk-bag-drawer')
+  if (drawer) {
+    drawer.hidden = false
+  }
 }
 
 export function resetFilters(): void {
   const rt = getMarket()
-  if (!rt) return
-  resetMarketFilters(rt.root, rt.state)
+  if (!rt) {
+    return
+  }
+
+  navigateTo(
+    buildMarketHref(rt.state.basePath, rt.state.query, {
+      mode: 'all',
+      category: 'all',
+      city: 'all',
+      fulfillment: 'all',
+      search: '',
+      belowTypicalOnly: false,
+      oboOnly: false
+    })
+  )
 }
 
 export function selectItem(ev: Event): void {
-  const rt = getMarket()
-  if (!rt) return
-  const elTarget = ev.currentTarget as HTMLElement | null
-  const id = elTarget?.dataset.selectItem ?? ''
-  if (id) openListingDetail(rt.root, rt.state, id)
+  const target = ev.currentTarget as HTMLElement | null
+  const id = target?.dataset.selectItem ?? ''
+  if (id) {
+    navigateTo(listingHref(id))
+  }
 }
 
 export function handleClick(ev: Event): void {
   const rt = getMarket()
-  if (!rt) return
-  const { root, state, baseListings } = rt
-  const target = ev.target as HTMLElement | null
-  if (!target) return
+  if (!rt) {
+    return
+  }
 
-  if (target.closest('#mk-back-btn')) {
-    closeListingDetail(root, state)
+  const { root, state } = rt
+  const target = ev.target as HTMLElement | null
+  if (!target) {
     return
   }
 
@@ -1197,7 +775,10 @@ export function handleClick(ev: Event): void {
     const cmds = renderPalette(root, state)
     const chosen = cmds[Number(palItem.dataset.palIdx)]
     const pal = el(root, 'mk-palette')
-    if (pal) pal.hidden = true
+    if (pal) {
+      pal.hidden = true
+    }
+
     chosen?.run()
     return
   }
@@ -1220,45 +801,14 @@ export function handleClick(ev: Event): void {
       pop.style.top = `${Math.min(window.innerHeight - 170, Math.max(12, rect.top - 12))}px`
       pop.hidden = false
     }
-    return
-  }
 
-  if (target.closest('#mk-edit-btn')) {
-    const item = findItem(state, state.detailId)
-    if (item && item.custom) openPostModal(root, state, item)
-    return
-  }
-
-  if (target.closest('#mk-delete-btn')) {
-    if (state.pendingDeleteId !== state.detailId) {
-      state.pendingDeleteId = state.detailId
-      renderDetailView(root, state)
-      return
-    }
-    const delId = state.detailId
-    state.customListings = state.customListings.filter(
-      (l) => l.id !== delId
-    )
-    state.bag = state.bag.filter((b) => b.listingId !== delId)
-    state.savedIds.delete(delId)
-    state.compareIds = state.compareIds.filter((id) => id !== delId)
-    state.pendingDeleteId = ''
-    state.detailId = ''
-    state.listings = mergeListings(
-      baseListings,
-      state.customListings,
-      state.qaOverrides
-    )
-    savePersisted(state)
-    showToast(root, state, 'Listing removed')
-    renderAll(root, state)
     return
   }
 
   if (target.closest('#mk-copy-link-btn')) {
-    const url = new URL(location.href)
-    url.searchParams.set('item', state.detailId)
-    navigator.clipboard?.writeText(url.toString()).catch(() => {})
+    navigator.clipboard?.writeText(location.href).catch(() => {
+      // WHY: Clipboard write may fail without user permission or secure context.
+    })
     showToast(root, state, 'Listing link copied')
     return
   }
@@ -1270,12 +820,10 @@ export function handleClick(ev: Event): void {
       `Reservation request sent for ${state.bag.length} item${state.bag.length > 1 ? 's' : ''}`
     )
     const drawer = el(root, 'mk-bag-drawer')
-    if (drawer) drawer.hidden = true
-    return
-  }
+    if (drawer) {
+      drawer.hidden = true
+    }
 
-  if (target.closest('[data-reset-filters]')) {
-    resetMarketFilters(root, state)
     return
   }
 
@@ -1290,8 +838,15 @@ export function handleClick(ev: Event): void {
       state.savedIds.add(id)
       showToast(root, state, 'Saved listing')
     }
+
     savePersisted(state)
-    renderAll(root, state, false)
+    syncCountersAndButtons(root, state)
+
+    if (state.activeView === 'saved') {
+      renderSavedGridIfChanged(root, state)
+      renderSavedOffers(root, state)
+    }
+
     return
   }
 
@@ -1300,7 +855,7 @@ export function handleClick(ev: Event): void {
     ev.stopPropagation()
     const id = cmpToggle.dataset.toggleCompare ?? ''
     if (state.compareIds.includes(id)) {
-      state.compareIds = state.compareIds.filter((x) => x !== id)
+      state.compareIds = state.compareIds.filter((entry) => entry !== id)
     } else if (state.compareIds.length >= 3) {
       showToast(root, state, 'You can compare up to 3 listings')
       return
@@ -1312,7 +867,8 @@ export function handleClick(ev: Event): void {
         `Added to compare (${state.compareIds.length}/3)`
       )
     }
-    renderAll(root, state, false)
+
+    syncCountersAndButtons(root, state)
     return
   }
 
@@ -1320,9 +876,12 @@ export function handleClick(ev: Event): void {
   if (bagToggle) {
     const id = bagToggle.dataset.toggleBag ?? ''
     const item = findItem(state, id)
-    if (!item) return
-    if (state.bag.some((b) => b.listingId === id)) {
-      state.bag = state.bag.filter((b) => b.listingId !== id)
+    if (!item) {
+      return
+    }
+
+    if (state.bag.some((entry) => entry.listingId === id)) {
+      state.bag = state.bag.filter((entry) => entry.listingId !== id)
       showToast(root, state, 'Removed from bag')
     } else {
       state.bag.push({
@@ -1331,18 +890,21 @@ export function handleClick(ev: Event): void {
       })
       showToast(root, state, 'Added to bag')
     }
+
     savePersisted(state)
-    renderAll(root, state, false)
+    syncCountersAndButtons(root, state)
+    renderBagDrawer(root, state)
     return
   }
 
   const rmBag = target.closest<HTMLElement>('[data-remove-bag]')
   if (rmBag) {
     state.bag = state.bag.filter(
-      (b) => b.listingId !== rmBag.dataset.removeBag
+      (entry) => entry.listingId !== rmBag.dataset.removeBag
     )
     savePersisted(state)
-    renderAll(root, state, false)
+    syncCountersAndButtons(root, state)
+    renderBagDrawer(root, state)
     return
   }
 
@@ -1354,64 +916,99 @@ export function handleClick(ev: Event): void {
     if (item && kind) {
       openOfferModal(root, state, kind as OfferRecord['kind'], item)
     }
+
     return
   }
 
   const imgBtn = target.closest<HTMLElement>('[data-img-idx]')
   if (imgBtn) {
-    state.activeImageIdx = Number(imgBtn.dataset.imgIdx)
-    renderDetailView(root, state)
-    return
-  }
+    const src = imgBtn.dataset.imgSrc ?? ''
+    const idx = Number(imgBtn.dataset.imgIdx ?? '0')
+    const heroImg = el<HTMLImageElement>(root, 'mk-detail-hero-img')
+    const counter = el(root, 'mk-detail-counter')
+    const thumbBtns = root.querySelectorAll<HTMLElement>('[data-img-idx]')
 
-  const sel = target.closest<HTMLElement>('[data-select-item]')
-  if (sel) {
-    const id = sel.dataset.selectItem ?? ''
-    openListingDetail(root, state, id)
+    if (heroImg && src) {
+      heroImg.src = src
+    }
+
+    if (counter) {
+      counter.textContent = `${idx + 1} / ${thumbBtns.length}`
+    }
+
+    thumbBtns.forEach((entry) => {
+      const btn = entry
+      btn.dataset.active = btn === imgBtn ? 'true' : 'false'
+    })
   }
 }
 
 export function handleSubmit(ev: Event): void {
   const rt = getMarket()
-  if (!rt) return
+  if (!rt) {
+    return
+  }
+
   const { root, state } = rt
   const form = ev.target as HTMLFormElement | null
-  if (form?.id === 'mk-qa-form') {
-    ev.preventDefault()
-    const input = el<HTMLInputElement>(root, 'mk-qa-input')
-    const item = findItem(state, state.detailId)
-    const text = input?.value.trim() ?? ''
-    if (!item || !text) return
-    item.qa.push({
-      id: `qa-${Date.now()}`,
-      by: 'You',
-      text,
-      time: 'Just now'
-    })
-    state.qaOverrides[item.id] = item.qa.slice()
-    savePersisted(state)
-    showToast(root, state, 'Question posted')
-    renderDetailView(root, state)
+  if (form?.id !== 'mk-qa-form') {
+    return
+  }
+
+  ev.preventDefault()
+  const input = el<HTMLInputElement>(root, 'mk-qa-input')
+  const item = findItem(state, state.detailId)
+  const text = input?.value.trim() ?? ''
+  if (!item || !text) {
+    return
+  }
+
+  item.qa.push({
+    id: `qa-${Date.now()}`,
+    by: 'You',
+    text,
+    time: 'Just now'
+  })
+  state.qaOverrides[item.id] = item.qa.slice()
+  if (input) {
+    input.value = ''
+  }
+
+  savePersisted(state)
+  showToast(root, state, 'Question posted')
+  renderQaSection(root, state)
+}
+
+function parseQueryFromRoot(root: HTMLElement): MarketQueryState {
+  return {
+    mode: (root.dataset.mode as 'all' | ListingMode) || 'all',
+    category: (root.dataset.category as 'all' | ListingCategory) || 'all',
+    city: root.dataset.city || 'all',
+    fulfillment:
+      (root.dataset.fulfillment as 'all' | FulfillmentType) || 'all',
+    search: root.dataset.search ?? '',
+    belowTypicalOnly: root.dataset.belowTypical === 'true',
+    oboOnly: root.dataset.obo === 'true',
+    sort: (root.dataset.sort as SortMode) || 'newest',
+    currency: (root.dataset.currency as CurrencyCode) || 'USD'
   }
 }
 
 export function setupMarketplace(event: Event): (() => void) | undefined {
   const root = event.target as MarketRoot
-
   const rawInit = root.dataset.init
-  if (!rawInit) return undefined
+  if (!rawInit) {
+    return undefined
+  }
+
   const payload = JSON.parse(rawInit) as MarketInitialPayload
   const persisted = loadPersisted()
-
-  const params = new URLSearchParams(location.search)
-  const vParam = params.get('view')
-  const initialView: MarketView =
-    vParam === 'list' ||
-    vParam === 'iso' ||
-    vParam === 'saved' ||
-    vParam === 'grid'
-      ? vParam
-      : 'grid'
+  const query = parseQueryFromRoot(root)
+  const activeView =
+    (root.dataset.view as MarketView | 'detail' | undefined) ?? 'grid'
+  const basePath = root.dataset.basePath || '/marketplace'
+  const detailWrap = el(root, 'mk-detail-wrap')
+  const detailId = detailWrap?.dataset.detailId ?? ''
 
   const customListings = Array.isArray(persisted.customListings)
     ? persisted.customListings
@@ -1424,22 +1021,12 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
   )
 
   const state: MarketState = {
-    view: initialView,
-    mode: 'all',
-    category: 'all',
-    city: params.get('city') || 'all',
-    fulfillment: 'all',
-    search: '',
-    belowTypicalOnly: false,
-    oboOnly: false,
-    sort: 'newest',
-    currency: persisted.currency ?? 'USD',
-    detailId: params.get('item') || '',
-    activeImageIdx: 0,
-    lastScrollY: 0,
+    activeView,
+    basePath,
+    query,
+    detailId,
     editingId: '',
-    pendingDeleteId: '',
-    formMode: 'sale',
+    formMode: activeView === 'iso' ? 'iso' : 'sale',
     offerKind: 'offer',
     offerTargetId: '',
     palIdx: 0,
@@ -1451,7 +1038,6 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
     compareIds: [],
     bag: persisted.bag ?? DEFAULT_BAG.slice(),
     offers: persisted.offers ?? [],
-    nowMs: new Date(payload.todayRefIso).getTime(),
     toastTimer: null
   }
 
@@ -1462,9 +1048,12 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
 
   document.addEventListener(
     'click',
-    (event) => {
-      const target = event.target as HTMLElement | null
-      if (!target) return
+    (ev) => {
+      const target = ev.target as HTMLElement | null
+      if (!target) {
+        return
+      }
+
       if (
         !target.closest('#mk-seller-pop') &&
         !target.closest('[data-seller-id]')
@@ -1477,13 +1066,10 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
 
   document.addEventListener(
     'keydown',
-    (event) => {
+    (ev) => {
       const pal = el(root, 'mk-palette')
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        event.key.toLowerCase() === 'k'
-      ) {
-        event.preventDefault()
+      if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') {
+        ev.preventDefault()
         if (pal) {
           pal.hidden = !pal.hidden
           if (!pal.hidden) {
@@ -1496,26 +1082,29 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
             }
           }
         }
+
         return
       }
-      if (event.key === 'Escape') {
+
+      if (ev.key === 'Escape') {
         closeOverlays(root)
         return
       }
+
       if (pal && !pal.hidden) {
         const cmds = renderPalette(root, state)
-        if (event.key === 'ArrowDown') {
-          event.preventDefault()
+        if (ev.key === 'ArrowDown') {
+          ev.preventDefault()
           state.palIdx = (state.palIdx + 1) % Math.max(1, cmds.length)
           renderPalette(root, state)
-        } else if (event.key === 'ArrowUp') {
-          event.preventDefault()
+        } else if (ev.key === 'ArrowUp') {
+          ev.preventDefault()
           state.palIdx =
             (state.palIdx - 1 + Math.max(1, cmds.length)) %
             Math.max(1, cmds.length)
           renderPalette(root, state)
-        } else if (event.key === 'Enter') {
-          event.preventDefault()
+        } else if (ev.key === 'Enter') {
+          ev.preventDefault()
           const chosen = cmds[state.palIdx]
           pal.hidden = true
           chosen?.run()
@@ -1529,7 +1118,9 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
     'market:click',
     (ev) => {
       const orig = (ev as CustomEvent<Event>).detail
-      if (orig) handleClick(orig)
+      if (orig) {
+        handleClick(orig)
+      }
     },
     { signal }
   )
@@ -1569,8 +1160,10 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
     'market:close-modal',
     (ev) => {
       const id = (ev as CustomEvent<{ id?: string }>).detail?.id ?? ''
-      const m = el(root, id)
-      if (m) m.hidden = true
+      const modal = el(root, id)
+      if (modal) {
+        modal.hidden = true
+      }
     },
     { signal }
   )
@@ -1587,9 +1180,12 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
     'market:clear-compare',
     () => {
       state.compareIds = []
-      const m = el(root, 'mk-compare-modal')
-      if (m) m.hidden = true
-      renderAll(root, state, false)
+      const modal = el(root, 'mk-compare-modal')
+      if (modal) {
+        modal.hidden = true
+      }
+
+      syncCountersAndButtons(root, state)
     },
     { signal }
   )
@@ -1598,28 +1194,33 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
     () => {
       const modal = el(root, 'mk-compare-modal')
       const body = el(root, 'mk-compare-body')
-      if (!modal || !body) return
+      if (!modal || !body) {
+        return
+      }
+
       const items = state.compareIds
         .map((id) => findItem(state, id))
-        .filter((x): x is Listing => Boolean(x))
-      if (items.length < 2) return
+        .filter((entry): entry is Listing => Boolean(entry))
+      if (items.length < 2) {
+        return
+      }
 
       body.innerHTML = `
         <div class='${css.compareGrid}'>
           ${items
             .map((item) => {
-              const assess = assessPrice(item, state.currency)
+              const assess = assessPrice(item, state.query.currency)
               return `
-              <div class='${css.cmpCol}'>
-                <img src='${escapeHtml(item.images[0] ?? LISTING_IMAGES.deskBox)}' alt='${escapeHtml(item.title)}' referrerpolicy='no-referrer' />
-                <h3>${escapeHtml(item.title)}</h3>
-                <div class='${css.cmpRow}'><small>Price</small><strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>${assess.label ? ` · <span class='${assess.tone === 'good' ? catalogCss.toneGood : ''}'>${escapeHtml(assess.label)}</span>` : ''}</div>
-                <div class='${css.cmpRow}'><small>Condition</small>${escapeHtml(secondaryMetaLabel(item))}</div>
-                <div class='${css.cmpRow}'><small>Honest flaws</small>${escapeHtml(item.flaws)}</div>
-                <div class='${css.cmpRow}'><small>Included</small>${escapeHtml(item.included.join(', '))}</div>
-                <div class='${css.cmpRow}'><small>Fulfillment</small>${escapeHtml(item.city ? `${item.city} · ${item.fulfillment.join(' / ')}` : 'Instant digital')}</div>
-              </div>
-            `
+                <div class='${css.cmpCol}'>
+                  <img src='${escapeHtml(item.images[0] ?? LISTING_IMAGES.deskBox)}' alt='${escapeHtml(item.title)}' referrerpolicy='no-referrer' />
+                  <h3>${escapeHtml(item.title)}</h3>
+                  <div class='${css.cmpRow}'><small>Price</small><strong>${escapeHtml(formatListingPrice(item, state.query.currency))}</strong>${assess.label ? ` · <span class='${assess.tone === 'good' ? catalogCss.toneGood : ''}'>${escapeHtml(assess.label)}</span>` : ''}</div>
+                  <div class='${css.cmpRow}'><small>Condition</small>${escapeHtml(secondaryMetaLabel(item))}</div>
+                  <div class='${css.cmpRow}'><small>Honest flaws</small>${escapeHtml(item.flaws)}</div>
+                  <div class='${css.cmpRow}'><small>Included</small>${escapeHtml(item.included.join(', '))}</div>
+                  <div class='${css.cmpRow}'><small>Fulfillment</small>${escapeHtml(item.city ? `${item.city} · ${item.fulfillment.join(' / ')}` : 'Instant digital')}</div>
+                </div>
+              `
             })
             .join('')}
         </div>
@@ -1629,90 +1230,28 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
     { signal }
   )
   document.addEventListener(
-    'market:open-view',
-    (ev) => {
-      const view = (ev as CustomEvent<{ view?: string }>).detail?.view
-      state.view = (view as MarketView) ?? 'grid'
-      state.detailId = ''
-      renderAll(root, state)
-    },
-    { signal }
-  )
-  document.addEventListener(
-    'market:select-view-tab',
-    (ev) => {
-      const view = (ev as CustomEvent<{ view?: string }>).detail?.view
-      state.view = (view as MarketView) ?? 'grid'
-      state.detailId = ''
-      renderAll(root, state)
-    },
-    { signal }
-  )
-  document.addEventListener(
-    'market:select-mode',
-    (ev) => {
-      const mode = (ev as CustomEvent<{ mode?: string }>).detail?.mode
-      state.mode = (mode as 'all' | ListingMode) ?? 'all'
-      state.detailId = ''
-      if (state.view === 'iso' || state.view === 'saved') state.view = 'grid'
-      renderAll(root, state)
-    },
-    { signal }
-  )
-  document.addEventListener(
-    'market:select-category',
-    (ev) => {
-      const category = (ev as CustomEvent<{ category?: string }>).detail
-        ?.category
-      state.category = (category as 'all' | ListingCategory) ?? 'all'
-      state.detailId = ''
-      if (state.view === 'saved') state.view = 'grid'
-      renderAll(root, state)
-    },
-    { signal }
-  )
-  document.addEventListener(
-    'market:select-city',
-    (ev) => {
-      const city = (ev as CustomEvent<{ city?: string }>).detail?.city
-      state.city = city ?? 'all'
-      state.detailId = ''
-      if (state.view === 'saved') state.view = 'grid'
-      renderAll(root, state)
-    },
-    { signal }
-  )
-  document.addEventListener(
-    'market:select-fulfillment',
-    (ev) => {
-      const fulfillment = (ev as CustomEvent<{ fulfillment?: string }>).detail
-        ?.fulfillment
-      state.fulfillment = (fulfillment as 'all' | FulfillmentType) ?? 'all'
-      state.detailId = ''
-      if (state.view === 'saved') state.view = 'grid'
-      renderAll(root, state)
-    },
-    { signal }
-  )
-  document.addEventListener(
     'market:filter-by-value',
     (ev) => {
-      state.belowTypicalOnly = Boolean(
+      const checked = Boolean(
         (ev as CustomEvent<{ checked?: boolean }>).detail?.checked
       )
-      state.detailId = ''
-      renderAll(root, state)
+      navigateTo(
+        buildMarketHref(state.basePath, state.query, {
+          belowTypicalOnly: checked
+        })
+      )
     },
     { signal }
   )
   document.addEventListener(
     'market:toggle-obo',
     (ev) => {
-      state.oboOnly = Boolean(
+      const checked = Boolean(
         (ev as CustomEvent<{ checked?: boolean }>).detail?.checked
       )
-      state.detailId = ''
-      renderAll(root, state)
+      navigateTo(
+        buildMarketHref(state.basePath, state.query, { oboOnly: checked })
+      )
     },
     { signal }
   )
@@ -1720,9 +1259,15 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
     'market:sort',
     (ev) => {
       const sort = (ev as CustomEvent<{ sort?: string }>).detail?.sort
-      if (!sort) return
-      state.sort = sort as SortMode
-      renderAll(root, state, false)
+      if (!sort) {
+        return
+      }
+
+      navigateTo(
+        buildMarketHref(state.basePath, state.query, {
+          sort: sort as SortMode
+        })
+      )
     },
     { signal }
   )
@@ -1731,10 +1276,17 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
     (ev) => {
       const currency = (ev as CustomEvent<{ currency?: string }>).detail
         ?.currency
-      if (!currency) return
-      state.currency = currency as CurrencyCode
+      if (!currency) {
+        return
+      }
+
+      state.query = { ...state.query, currency: currency as CurrencyCode }
       savePersisted(state)
-      renderAll(root, state, false)
+      navigateTo(
+        buildMarketHref(location.pathname, state.query, {
+          currency: currency as CurrencyCode
+        })
+      )
     },
     { signal }
   )
@@ -1744,11 +1296,14 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
       const detail = (
         ev as CustomEvent<{ id?: string; fulfillment?: string }>
       ).detail
-      if (!detail?.id || !detail.fulfillment) return
-      state.bag = state.bag.map((b) =>
-        b.listingId === detail.id
-          ? { ...b, fulfillment: detail.fulfillment as FulfillmentType }
-          : b
+      if (!detail?.id || !detail.fulfillment) {
+        return
+      }
+
+      state.bag = state.bag.map((entry) =>
+        entry.listingId === detail.id
+          ? { ...entry, fulfillment: detail.fulfillment as FulfillmentType }
+          : entry
       )
       savePersisted(state)
       renderBagDrawer(root, state)
@@ -1762,7 +1317,10 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
         el<HTMLInputElement>(root, 'mk-f-title')?.value.trim() ?? ''
       const flaws =
         el<HTMLInputElement>(root, 'mk-f-flaws')?.value.trim() ?? ''
-      if (!title || !flaws) return
+      if (!title || !flaws) {
+        return
+      }
+
       const category =
         (el<HTMLSelectElement>(root, 'mk-f-category')
           ?.value as ListingCategory) ?? 'keyboards'
@@ -1792,7 +1350,7 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
         el<HTMLInputElement>(root, 'mk-f-included')?.value ?? ''
       const included = includedRaw
         .split(',')
-        .map((s) => s.trim())
+        .map((part) => part.trim())
         .filter(Boolean)
       const tradeFor =
         el<HTMLInputElement>(root, 'mk-f-trade')?.value.trim() || undefined
@@ -1800,9 +1358,7 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
         el<HTMLTextAreaElement>(root, 'mk-f-desc')?.value.trim() ||
         'Listed directly by a community member.'
       const obo = Boolean(el<HTMLInputElement>(root, 'mk-f-obo')?.checked)
-
-      const id = state.editingId || `mk-custom-${Date.now()}`
-      const existing = state.customListings.find((l) => l.id === id)
+      const id = `mk-custom-${Date.now()}`
       const imgMap: Record<ListingCategory, string> = {
         keyboards: LISTING_IMAGES.keyboard,
         audio: LISTING_IMAGES.headphones,
@@ -1824,40 +1380,30 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
         city,
         pickupSpot: city ? SAFE_PICKUP_SPOTS[city] : undefined,
         sellerId: 'nina',
-        postedAt: existing?.postedAt ?? new Date().toISOString(),
+        postedAt: new Date().toISOString(),
         flaws,
         included: included.length ? included : ['As pictured'],
         provenance: 'Community member listing posted on Tempo.',
         tradeFor,
-        images: existing?.images ?? [imgMap[category]],
+        images: [imgMap[category]],
         description,
-        qa: existing?.qa ?? [],
+        qa: [],
         custom: true
       }
 
-      if (state.editingId) {
-        state.customListings = state.customListings.map((l) =>
-          l.id === id ? record : l
-        )
-      } else {
-        state.customListings.unshift(record)
-      }
+      state.customListings.unshift(record)
       state.listings = mergeListings(
         payload.listings,
         state.customListings,
         state.qaOverrides
       )
-      state.view = record.mode === 'iso' ? 'iso' : 'grid'
-      state.detailId = id
       savePersisted(state)
-      const m = el(root, 'mk-post-modal')
-      if (m) m.hidden = true
-      showToast(
-        root,
-        state,
-        state.editingId ? 'Listing updated' : 'Listing published'
-      )
-      renderAll(root, state)
+      const modal = el(root, 'mk-post-modal')
+      if (modal) {
+        modal.hidden = true
+      }
+
+      showToast(root, state, 'Listing published')
     },
     { signal }
   )
@@ -1869,7 +1415,10 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
       const amtRaw = Number(
         el<HTMLInputElement>(root, 'mk-offer-amount')?.value ?? 0
       )
-      if (!text || !state.offerTargetId) return
+      if (!text || !state.offerTargetId) {
+        return
+      }
+
       state.offers.push({
         id: `off-${Date.now()}`,
         listingId: state.offerTargetId,
@@ -1884,19 +1433,49 @@ export function setupMarketplace(event: Event): (() => void) | undefined {
         createdAt: new Date().toISOString()
       })
       savePersisted(state)
-      const m = el(root, 'mk-offer-modal')
-      if (m) m.hidden = true
+      const modal = el(root, 'mk-offer-modal')
+      if (modal) {
+        modal.hidden = true
+      }
+
       showToast(root, state, 'Sent to member')
-      renderAll(root, state, false)
+
+      if (state.activeView === 'saved') {
+        renderSavedOffers(root, state)
+      }
     },
     { signal }
   )
 
-  renderAll(root, state, false)
+  syncCountersAndButtons(root, state)
+
+  if (state.activeView === 'saved') {
+    if (!setsEqual(state.savedIds, DEFAULT_SAVED)) {
+      renderSavedGridIfChanged(root, state)
+    }
+
+    if (state.offers.length > 0) {
+      renderSavedOffers(root, state)
+    }
+  }
+
+  if (
+    state.activeView === 'detail' &&
+    detailId &&
+    state.qaOverrides[detailId]
+  ) {
+    renderQaSection(root, state)
+  }
 
   return () => {
     ac.abort()
-    if (state.toastTimer) clearTimeout(state.toastTimer)
-    if (root.__marketRt === rt) delete root.__marketRt
+
+    if (state.toastTimer) {
+      clearTimeout(state.toastTimer)
+    }
+
+    if (root.__marketRt === rt) {
+      delete root.__marketRt
+    }
   }
 }

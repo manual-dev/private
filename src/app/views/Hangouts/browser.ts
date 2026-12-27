@@ -1609,15 +1609,22 @@ export function setupHangouts(event: Event): (() => void) | void {
     { signal }
   )
 
-  hgRenderPresets(els, state)
-  hgAllPresenceSync(els, state)
-  hgRenderRooms(els, state)
-  hgRenderTheater(els, state)
-  hgRenderOverview(els, state)
-  hgRenderQueue(els, state)
-  hgRenderPolls(els, state)
-  hgRenderMoments(els, state)
-  hgRenderChat(els, state, true)
+  const defaultRoomId = payload.rooms[0]?.id ?? 'rm-lofi'
+  const needsHangoutsSync =
+    activeRoomId !== defaultRoomId || Object.keys(persisted).length > 0
+
+  if (needsHangoutsSync) {
+    hgRenderPresets(els, state)
+    hgAllPresenceSync(els, state)
+    hgRenderRooms(els, state)
+    hgRenderTheater(els, state)
+    hgRenderOverview(els, state)
+    hgRenderQueue(els, state)
+    hgRenderPolls(els, state)
+    hgRenderMoments(els, state)
+    hgRenderChat(els, state, true)
+  }
+
   hgMoveLayoutGlider(els)
   const gliderRaf = requestAnimationFrame(() => hgMoveLayoutGlider(els))
 

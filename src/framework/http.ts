@@ -98,8 +98,20 @@ export function createRoutes({
     let handler = handlers.get(view.render)
 
     if (!handler) {
-      handler = (request) =>
-        runRequest(request, 'GET', () => viewHandler(view))
+      handler = (request) => {
+        const params = (
+          request as Request & {
+            params?: Record<string, string | undefined>
+          }
+        ).params
+
+        return runRequest(
+          request,
+          'GET',
+          () => viewHandler(view),
+          params ?? {}
+        )
+      }
       handlers.set(view.render, handler)
     }
 

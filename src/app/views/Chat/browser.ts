@@ -1599,7 +1599,10 @@ export function setupChat(event: Event): (() => void) | void {
   const rt: ChatRuntime = { root, els, state }
   root.__chatRt = rt
 
-  chRenderAll(els, state)
+  if (saved) {
+    chRenderAll(els, state)
+  }
+
   bindChatGlobalEvents(els, controller.signal)
 
   return () => {

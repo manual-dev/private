@@ -1,16 +1,37 @@
 import { Icon } from '#ui'
+
 import { WindowHeader } from '../../Window/index.tsx'
 import * as marketplaceData from '../data.ts'
+import { buildMarketHref } from '../query.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
+import type { MarketView } from '../data.ts'
+import type { MarketQueryState } from '../query.ts'
+
 const VIEW_TABS = [
-  { id: 'grid', label: 'Browse', icon: 'grid-four' },
-  { id: 'list', label: 'Ledger', icon: 'list' },
-  { id: 'iso', label: 'Wanted', icon: 'magnifying-glass' }
+  { id: 'grid', label: 'Browse', icon: 'grid-four', path: '/marketplace' },
+  {
+    id: 'list',
+    label: 'Ledger',
+    icon: 'list',
+    path: '/marketplace/ledger'
+  },
+  {
+    id: 'iso',
+    label: 'Wanted',
+    icon: 'magnifying-glass',
+    path: '/marketplace/wanted'
+  }
 ] as const
 
-export function Topbar() {
+export function Topbar({
+  activeView,
+  query
+}: {
+  activeView: MarketView | 'detail'
+  query: MarketQueryState
+}) {
   return (
     <WindowHeader
       actions={
@@ -22,10 +43,30 @@ export function Topbar() {
               aria-label='Sort listings'
               onchange={topbarBrowser.sortListings}
             >
-              <option value='newest'>Newest</option>
-              <option value='value'>Best value</option>
-              <option value='price-asc'>Price: Low → High</option>
-              <option value='price-desc'>Price: High → Low</option>
+              <option
+                value='newest'
+                selected={query.sort === 'newest'}
+              >
+                Newest
+              </option>
+              <option
+                value='value'
+                selected={query.sort === 'value'}
+              >
+                Best value
+              </option>
+              <option
+                value='price-asc'
+                selected={query.sort === 'price-asc'}
+              >
+                Price: Low → High
+              </option>
+              <option
+                value='price-desc'
+                selected={query.sort === 'price-desc'}
+              >
+                Price: High → Low
+              </option>
             </select>
           </label>
 
@@ -40,9 +81,16 @@ export function Topbar() {
               aria-label='Currency'
               onchange={topbarBrowser.changeCurrency}
             >
-              {Object.entries(marketplaceData.CURRENCY_META).map(([code, meta]) => (
-                <option value={code}>{meta.label}</option>
-              ))}
+              {Object.entries(marketplaceData.CURRENCY_META).map(
+                ([code, meta]) => (
+                  <option
+                    value={code}
+                    selected={query.currency === code}
+                  >
+                    {meta.label}
+                  </option>
+                )
+              )}
             </select>
           </label>
 
@@ -74,26 +122,31 @@ export function Topbar() {
         </>
       }
     >
-      <div
+      <nav
         class={css.viewTabs}
-        role='tablist'
         aria-label='Marketplace view'
       >
-        {VIEW_TABS.map((tab) => (
-          <button
-            type='button'
-            role='tab'
-            class={css.viewTab}
-            data-view={tab.id}
-            data-active={tab.id === 'grid' ? 'true' : 'false'}
-            aria-selected={tab.id === 'grid' ? 'true' : 'false'}
-            onclick={topbarBrowser.selectViewTab}
-          >
-            <Icon name={tab.icon} size={14} />
-            <span>{tab.label}</span>
-          </button>
-        ))}
-      </div>
+        {VIEW_TABS.map((tab) => {
+          const active = activeView === tab.id
+          const href = buildMarketHref(
+            tab.path,
+            tab.id === 'iso' ? { ...query, mode: 'all' } : query
+          )
+
+          return (
+            <a
+              href={href}
+              class={css.viewTab}
+              data-view={tab.id}
+              data-active={active ? 'true' : 'false'}
+              aria-current={active ? 'page' : undefined}
+            >
+              <Icon name={tab.icon} size={14} />
+              <span>{tab.label}</span>
+            </a>
+          )
+        })}
+      </nav>
     </WindowHeader>
   )
 }

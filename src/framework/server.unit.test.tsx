@@ -1,12 +1,6 @@
 import { ensureCaddy } from './caddy.ts'
 import { ensureCentrifugo } from './centrifugo.ts'
 import {
-  ensureImageproxy,
-  getCachedImageSize,
-  purgeImageproxyCache,
-  roundImageSize
-} from './imageproxy.ts'
-import {
   getContext,
   getRefererPath,
   getRequestHost,
@@ -15,14 +9,40 @@ import {
   setPublisher,
   subscribe
 } from './context.ts'
+import {
+  ensureImageproxy,
+  getCachedImageSize,
+  purgeImageproxyCache,
+  roundImageSize
+} from './imageproxy.ts'
+import { Head } from './ui/Head.tsx'
 
 import { expect, mock, test } from 'bun:test'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { Head } from './ui/Head.tsx'
 
 import type { ViewEntry } from './jsx.ts'
+
+function writeImageproxyCacheEntry(
+  cacheDir: string,
+  cacheKey: string,
+  body = cacheKey
+): string {
+  const hash = new Bun.CryptoHasher('md5').update(cacheKey).digest('hex')
+  const filePath = path.join(
+    cacheDir,
+    hash.slice(0, 2),
+    hash.slice(2, 4),
+    hash
+  )
+  const raw = `HTTP/1.1 200 OK\r\nContent-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`
+
+  mkdirSync(path.dirname(filePath), { recursive: true })
+  writeFileSync(filePath, raw)
+
+  return filePath
+}
 
 const homeView: ViewEntry = {
   render: () => <h1>welcome</h1>,
@@ -66,11 +86,22 @@ const notFoundView: ViewEntry = {
   scripts: []
 }
 
+const itemDetailView: ViewEntry = {
+  render: () => {
+    const id = getContext().params.id ?? 'missing'
+
+    return <h1>item:{id}</h1>
+  },
+  stylesheets: [],
+  scripts: []
+}
+
 const mockViews = {
   '/': homeView,
   '/custom': customHeadView,
   '/items': homeView,
   '/items/': homeView,
+  '/items/:id': itemDetailView,
   '/*': notFoundView
 }
 
@@ -81,6 +112,18 @@ await mock.module('virtual:views', () => ({
 
 const { createRoutes } = await import('./http.ts')
 const routes = createRoutes({ views: mockViews })
+
+test('forwards dynamic route params into request context', async () => {
+  const req = Object.assign(
+    new Request('http://localhost/items/mk-1'),
+    { params: { id: 'mk-1' } }
+  )
+  const response = await routes['/items/:id'](req)
+  const html = await response.text()
+
+  expect(response.status).toBe(200)
+  expect(html).toContain('<h1>item:mk-1</h1>')
+})
 
 test('renders routed views with document and view assets', async () => {
   const response = await routes['/'](new Request('http://localhost/'))
@@ -545,27 +588,25 @@ test('rounds dynamic image sizes to nearest 100 and purges cached imageproxy var
   const baseUrl = 'http://127.0.0.1:3000/uploads/'
   const key = `${'a'.repeat(64)}.jpg`
   const otherKey = `${'b'.repeat(64)}.jpg`
-  const writeEntry = (cacheKey: string, body = cacheKey): string => {
-    const hash = new Bun.CryptoHasher('md5').update(cacheKey).digest('hex')
-    const filePath = path.join(
-      cacheDir,
-      hash.slice(0, 2),
-      hash.slice(2, 4),
-      hash
-    )
-    const raw = `HTTP/1.1 200 OK\r\nContent-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`
-
-    mkdirSync(path.dirname(filePath), { recursive: true })
-    writeFileSync(filePath, raw)
-
-    return filePath
-  }
 
   try {
-    const original = writeEntry(`${baseUrl}${key}`)
-    const resized = writeEntry(`${baseUrl}${key}#400x0,jpeg,q80`, 'x'.repeat(512))
-    const fitted = writeEntry(`${baseUrl}${key}#400x300,fit,jpeg,q60`)
-    const unrelated = writeEntry(`${baseUrl}${otherKey}#400x0,jpeg,q80`)
+    const original = writeImageproxyCacheEntry(
+      cacheDir,
+      `${baseUrl}${key}`
+    )
+    const resized = writeImageproxyCacheEntry(
+      cacheDir,
+      `${baseUrl}${key}#400x0,jpeg,q80`,
+      'x'.repeat(512)
+    )
+    const fitted = writeImageproxyCacheEntry(
+      cacheDir,
+      `${baseUrl}${key}#400x300,fit,jpeg,q60`
+    )
+    const unrelated = writeImageproxyCacheEntry(
+      cacheDir,
+      `${baseUrl}${otherKey}#400x0,jpeg,q80`
+    )
 
     expect(
       getCachedImageSize(cacheDir, baseUrl, key, '400x0,jpeg,q80')

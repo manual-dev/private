@@ -1506,7 +1506,17 @@ export function setupBlog(event: Event): (() => void) | void {
 
   root.__blogRt = rt
 
-  syncView(rt)
+  let hasStoredBlogState = false
+  try {
+    hasStoredBlogState = Boolean(window.localStorage.getItem(STORAGE_KEY))
+  } catch {
+    // WHY: localStorage may be inaccessible in restricted browsing modes.
+  }
+
+  if (matchedPost || hasStoredBlogState) {
+    syncView(rt)
+  }
+
   bindGlobalSideEffects(rt)
 
   return () => {

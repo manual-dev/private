@@ -2066,8 +2066,26 @@ export function setupForum(event: Event): (() => void) | void {
     signal
   })
 
-  frRenderQueue(els, state)
-  frRenderActiveThread(els, state)
+  let hasStoredForumState = false
+  try {
+    hasStoredForumState = Boolean(
+      localStorage.getItem(FORUM_STORE_KEY)
+    )
+  } catch {
+    // WHY: localStorage may be inaccessible in restricted browsing modes.
+  }
+
+  const initialThreadId = payload.threads[0]?.id
+  const needsForumSync =
+    hasStoredForumState ||
+    state.activeThreadId !== initialThreadId ||
+    location.search.length > 0
+
+  if (needsForumSync) {
+    frRenderQueue(els, state)
+    frRenderActiveThread(els, state)
+  }
+
   const gliderRaf = requestAnimationFrame(() => frMoveTabGlider(els))
 
   return () => {
