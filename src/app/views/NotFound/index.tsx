@@ -1,6 +1,6 @@
 import { getContext } from '#context'
-import Shell from '../Shell/index.tsx'
 import * as css from './style.css'
+import Shell from '../Shell/index.tsx'
 
 export const route = '/*'
 

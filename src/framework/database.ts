@@ -21,8 +21,13 @@ interface RqliteResponse<T> {
 
 type DbTuple<T> = [T, null] | [null, Error]
 
+interface TxContext {
+  statements: SqlStatement[]
+  error?: Error
+}
+
 const trailingSlashPattern = /\/+$/
-const txStorage = new AsyncLocalStorage<SqlStatement[]>()
+const txStorage = new AsyncLocalStorage<TxContext>()
 
 function getRqliteUrl(): string {
   const raw = Bun.env.RQLITE_URL || 'http://127.0.0.1:4001'
@@ -140,12 +145,13 @@ export async function sql<T = Record<string, unknown>>(
   strings: TemplateStringsArray,
   ...values: unknown[]
 ): Promise<DbTuple<T[]>> {
+  const tx = txStorage.getStore()
+
   try {
     const statement = buildStatement(strings, values)
-    const buffer = txStorage.getStore()
 
-    if (buffer) {
-      buffer.push(statement)
+    if (tx) {
+      tx.statements.push(statement)
 
       return [[], null]
     }
@@ -158,7 +164,13 @@ export async function sql<T = Record<string, unknown>>(
 
     return [results[0]?.rows ?? [], null]
   } catch (cause) {
-    return [null, toError(cause)]
+    const error = toError(cause)
+
+    if (tx) {
+      tx.error ??= error
+    }
+
+    return [null, error]
   }
 }
 
@@ -166,30 +178,29 @@ export async function transaction<T = Record<string, unknown>>(
   callback: () => unknown
 ): Promise<DbTuple<T[][]>> {
   const outer = txStorage.getStore()
-
-  if (outer) {
-    try {
-      await callback()
-
-      return [[], null]
-    } catch (cause) {
-      return [null, toError(cause)]
-    }
-  }
-
-  const buffer: SqlStatement[] = []
+  const tx: TxContext = { statements: [] }
 
   try {
-    await txStorage.run(buffer, callback)
+    await txStorage.run(tx, callback)
   } catch (cause) {
     return [null, toError(cause)]
   }
 
-  if (!buffer.length) {
+  if (tx.error) {
+    return [null, tx.error]
+  }
+
+  if (outer) {
+    outer.statements.push(...tx.statements)
+
     return [[], null]
   }
 
-  const [results, err] = await postStatements<T>(buffer, true)
+  if (!tx.statements.length) {
+    return [[], null]
+  }
+
+  const [results, err] = await postStatements<T>(tx.statements, true)
 
   if (err) {
     return [null, err]

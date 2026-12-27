@@ -334,6 +334,61 @@ test('exports only sql and transaction and handles params, foreign keys, errors,
 
     expect(txOkErr).toBeNull()
     expect(txOk).toEqual([[], [{ id: 1 }, { id: 2 }]])
+
+    const [, nestedOuterErr] = await transaction(async () => {
+      await sql`
+        INSERT INTO parents (id, name, active)
+        VALUES (${3}, ${'outer-kept'}, ${true})
+      `
+
+      const [innerData, innerErr] = await transaction(async () => {
+        await sql`
+          INSERT INTO parents (id, name, active)
+          VALUES (${4}, ${'inner-rolled-back'}, ${true})
+        `
+        throw new Error('inner boom')
+      })
+
+      expect(innerData).toBeNull()
+      expect(innerErr?.message).toBe('inner boom')
+
+      const [, innerOkErr] = await transaction(async () => {
+        await sql`
+          INSERT INTO parents (id, name, active)
+          VALUES (${5}, ${'inner-committed'}, ${true})
+        `
+      })
+
+      expect(innerOkErr).toBeNull()
+    })
+
+    expect(nestedOuterErr).toBeNull()
+
+    const [badParamData, badParamErr] = await transaction(async () => {
+      await sql`
+        INSERT INTO parents (id, name, active)
+        VALUES (${6}, ${'must-abort'}, ${true})
+      `
+      await sql`
+        INSERT INTO parents (id, name, active)
+        VALUES (${7}, ${Number.NaN}, ${true})
+      `
+    })
+
+    expect(badParamData).toBeNull()
+    expect(badParamErr).toBeInstanceOf(TypeError)
+
+    const [finalRows, finalErr] = await sql<{ id: number }>`
+      SELECT id FROM parents ORDER BY id
+    `
+
+    expect(finalErr).toBeNull()
+    expect(finalRows).toEqual([
+      { id: 1 },
+      { id: 2 },
+      { id: 3 },
+      { id: 5 }
+    ])
   })
 
   const prevUrl = Bun.env.RQLITE_URL
