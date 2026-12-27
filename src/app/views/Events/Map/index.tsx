@@ -2,10 +2,10 @@ import {
   CITY_COORDS,
   CITY_NAMES,
   SEED_EVENTS,
-  WORLD_LANDMASS_PATHS,
   projectGeoPoint
 } from '../data.ts'
 import * as mapBrowser from './browser.ts'
+import { WORLD_LANDMASS_PATHS } from './data.ts'
 import * as css from './style.css'
 
 export function MapView() {

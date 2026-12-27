@@ -97,7 +97,7 @@ export function el<T extends HTMLElement = HTMLElement>(
   return root.querySelector<T>(`#${id}`)
 }
 
-function secondaryMetaLabel(item: Listing): string {
+export function secondaryMetaLabel(item: Listing): string {
   if (item.mode === 'digital') return 'Offline edition'
   if (item.mode === 'iso') return CATEGORY_META[item.category].label
   return CONDITION_META[item.condition].label
@@ -186,7 +186,7 @@ export function mergeListings(
     .sort((a, b) => b.postedAt.localeCompare(a.postedAt))
 }
 
-function findItem(
+export function findItem(
   state: MarketState,
   id: string
 ): Listing | undefined {
@@ -1003,41 +1003,6 @@ function openOfferModal(
   noteInput.value = ''
   modal.hidden = false
   noteInput.focus()
-}
-
-export function openCompareModal(
-  root: HTMLElement,
-  state: MarketState
-): void {
-  const modal = el(root, 'mk-compare-modal')
-  const body = el(root, 'mk-compare-body')
-  if (!modal || !body) return
-  const items = state.compareIds
-    .map((id) => findItem(state, id))
-    .filter((x): x is Listing => Boolean(x))
-  if (items.length < 2) return
-
-  body.innerHTML = `
-    <div class='${css.compareGrid}'>
-      ${items
-        .map((item) => {
-          const assess = assessPrice(item, state.currency)
-          return `
-          <div class='${css.cmpCol}'>
-            <img src='${escapeHtml(item.images[0] ?? LISTING_IMAGES.deskBox)}' alt='${escapeHtml(item.title)}' referrerpolicy='no-referrer' />
-            <h3>${escapeHtml(item.title)}</h3>
-            <div class='${css.cmpRow}'><small>Price</small><strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>${assess.label ? ` · <span class='${assess.tone === 'good' ? catalogCss.toneGood : ''}'>${escapeHtml(assess.label)}</span>` : ''}</div>
-            <div class='${css.cmpRow}'><small>Condition</small>${escapeHtml(secondaryMetaLabel(item))}</div>
-            <div class='${css.cmpRow}'><small>Honest flaws</small>${escapeHtml(item.flaws)}</div>
-            <div class='${css.cmpRow}'><small>Included</small>${escapeHtml(item.included.join(', '))}</div>
-            <div class='${css.cmpRow}'><small>Fulfillment</small>${escapeHtml(item.city ? `${item.city} · ${item.fulfillment.join(' / ')}` : 'Instant digital')}</div>
-          </div>
-        `
-        })
-        .join('')}
-    </div>
-  `
-  modal.hidden = false
 }
 
 function openListingDetail(

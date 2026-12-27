@@ -964,48 +964,6 @@ function renderEditor(rt: WikiRuntime): void {
   updateEditorPreview(rt)
 }
 
-export function scheduleEditorAutosave(rt: WikiRuntime): void {
-  const page = getActivePage(rt)
-  const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
-  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
-  const stateEl = el(rt, 'wk-ed-state')
-  if (!page || !titleIn || !bodyIn) return
-
-  rt.editorDirty = true
-  if (stateEl) stateEl.textContent = 'Saving…'
-  if (rt.autosaveTimer !== null) window.clearTimeout(rt.autosaveTimer)
-
-  rt.autosaveTimer = window.setTimeout(() => {
-    const target = getActivePage(rt)
-    if (!target) return
-    const nextTitle = titleIn.value.trim() || 'Untitled page'
-    target.title = nextTitle
-    target.body = bodyIn.value
-    target.updatedAt = todayIso()
-    saveState(rt)
-    renderSidebar(rt)
-    renderTopbar(rt)
-    renderAside(rt)
-    if (stateEl) stateEl.textContent = 'Saved locally'
-    rt.autosaveTimer = null
-  }, 260)
-}
-
-export function insertAtSelection(
-  textarea: HTMLTextAreaElement,
-  before: string,
-  after = '',
-  placeholder = ''
-): void {
-  const start = textarea.selectionStart
-  const end = textarea.selectionEnd
-  const selected = textarea.value.slice(start, end) || placeholder
-  const replacement = `${before}${selected}${after}`
-  textarea.setRangeText(replacement, start, end, 'end')
-  textarea.focus()
-  textarea.dispatchEvent(new Event('input', { bubbles: true }))
-}
-
 function hideSuggest(rt: WikiRuntime): void {
   const box = el(rt, 'wk-suggest')
   if (box) box.hidden = true
@@ -1280,33 +1238,6 @@ export function renderGraph(rt: WikiRuntime): void {
   svg.append(nodeGroup)
 }
 
-export function setGraphHighlight(svg: Element, focusId: string | null): void {
-  const edgeEls = svg.querySelectorAll<SVGLineElement>(`.${css.gEdge}`)
-  const nodeEls = svg.querySelectorAll<SVGGElement>(`.${css.gNode}`)
-  if (!focusId) {
-    for (const l of edgeEls) l.classList.remove(css.dim, css.hi)
-    for (const g of nodeEls) g.classList.remove(css.dim)
-    return
-  }
-  const connected = new Set([focusId])
-  for (const l of edgeEls) {
-    const hit =
-      l.dataset.source === focusId || l.dataset.target === focusId
-    l.classList.toggle(css.hi, hit)
-    l.classList.toggle(css.dim, !hit)
-    if (hit) {
-      if (l.dataset.source) connected.add(l.dataset.source)
-      if (l.dataset.target) connected.add(l.dataset.target)
-    }
-  }
-  for (const g of nodeEls) {
-    g.classList.toggle(
-      css.dim,
-      !connected.has(g.dataset.nodeId ?? '')
-    )
-  }
-}
-
 export function syncView(rt: WikiRuntime, skipUrl = false): void {
   rt.root.dataset.view = rt.view
   rt.root.dataset.readerFont = rt.state.readerFont
@@ -1392,15 +1323,6 @@ export function openNewPageModal(rt: WikiRuntime, prefillTitle = ''): void {
 export function closeNewPageModal(rt: WikiRuntime): void {
   const modal = el(rt, 'wk-new-modal')
   if (modal) modal.hidden = true
-}
-
-export function openCommitModal(rt: WikiRuntime): void {
-  const modal = el(rt, 'wk-commit-modal')
-  const noteIn = el<HTMLInputElement>(rt, 'wk-cm-note')
-  if (!modal) return
-  if (noteIn) noteIn.value = ''
-  modal.hidden = false
-  window.setTimeout(() => noteIn?.focus(), 20)
 }
 
 export function closeCommitModal(rt: WikiRuntime): void {
@@ -1534,20 +1456,6 @@ function runPaletteEntry(rt: WikiRuntime, idx: number): void {
   } else if (entry.action) {
     entry.action()
   }
-}
-
-export function exportVaultJson(rt: WikiRuntime): void {
-  const bundle = {
-    schema: 'wiki-vault-v2',
-    exportedAt: new Date().toISOString(),
-    pages: rt.state.pages
-  }
-  downloadFile(
-    `wiki-backup-${todayIso()}.json`,
-    JSON.stringify(bundle, null, 2),
-    'application/json'
-  )
-  showToast(rt, 'Backup JSON downloaded')
 }
 
 export function showHome(): void {

@@ -1,9 +1,36 @@
-import {
-  activeWiki,
-  openPage,
-  renderGraph,
-  setGraphHighlight
-} from '../browser.ts'
+import * as wikiCss from '../style.css'
+import { activeWiki, openPage, renderGraph } from '../browser.ts'
+
+function setGraphHighlight(svg: Element, focusId: string | null): void {
+  const edgeEls = svg.querySelectorAll<SVGLineElement>(
+    `.${wikiCss.gEdge}`
+  )
+  const nodeEls = svg.querySelectorAll<SVGGElement>(`.${wikiCss.gNode}`)
+  if (!focusId) {
+    for (const l of edgeEls) {
+      l.classList.remove(wikiCss.dim, wikiCss.hi)
+    }
+    for (const g of nodeEls) g.classList.remove(wikiCss.dim)
+    return
+  }
+  const connected = new Set([focusId])
+  for (const l of edgeEls) {
+    const hit =
+      l.dataset.source === focusId || l.dataset.target === focusId
+    l.classList.toggle(wikiCss.hi, hit)
+    l.classList.toggle(wikiCss.dim, !hit)
+    if (hit) {
+      if (l.dataset.source) connected.add(l.dataset.source)
+      if (l.dataset.target) connected.add(l.dataset.target)
+    }
+  }
+  for (const g of nodeEls) {
+    g.classList.toggle(
+      wikiCss.dim,
+      !connected.has(g.dataset.nodeId ?? '')
+    )
+  }
+}
 
 export function highlightGraphNode(ev: Event): void {
   const svg = ev.currentTarget as Element | null

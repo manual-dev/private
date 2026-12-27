@@ -4,21 +4,17 @@ import * as heroCss from './Hero/style.css'
 import * as postCardCss from './PostCard/style.css'
 import * as css from './style.css'
 import {
-  countWords,
-  estimateReadMin,
   filterPosts,
   getAdjacentPosts,
   getRelatedPosts,
   getSeriesStats,
   getTagCounts,
-  slugify,
   sortPosts
 } from './data.ts'
 
 import type {
   BlogAuthor,
   BlogBlock,
-  BlogCategory,
   BlogComment,
   BlogFilter,
   BlogInitialPayload,
@@ -33,12 +29,6 @@ export const DEFAULT_COVER =
   'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=1400&q=84'
 export const DEFAULT_COVER_ALT =
   'Warm sunlit studio interior with timber shadows'
-const PARA_SPLIT_RE = /\n{2,}/
-const HEADING_PREFIX_RE = /^##\s+/
-const QUOTE_PREFIX_RE = /^>\s+/
-const LIST_LINE_RE = /^[-*]\s+/
-const CODE_FENCE_RE = /^```([a-z0-9_-]*)\n([\s\S]*?)\n?```$/i
-export const TAG_SPLIT_RE = /[,\s#]+/
 
 interface BlogPersistedState {
   posts: BlogPost[]
@@ -72,7 +62,7 @@ let activeController: AbortController | null = null
 let activeRt: BlogRuntime | null = null
 let navBound = false
 
-function esc(value: string): string {
+export function esc(value: string): string {
   return value
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
@@ -131,55 +121,7 @@ export function saveState(state: BlogPersistedState): void {
   } catch {}
 }
 
-export function parseDraftBlocks(raw: string): BlogBlock[] {
-  const chunks = raw
-    .trim()
-    .split(PARA_SPLIT_RE)
-    .map((c) => c.trim())
-    .filter(Boolean)
-
-  return chunks.map((chunk, i) => {
-    const id = `blk-${i}`
-    const fence = CODE_FENCE_RE.exec(chunk)
-    if (fence) {
-      return {
-        id,
-        type: 'code',
-        lang: fence[1] || 'text',
-        filename: fence[1] ? `snippet.${fence[1]}` : 'snippet',
-        text: fence[2].trimEnd()
-      }
-    }
-    if (HEADING_PREFIX_RE.test(chunk)) {
-      return {
-        id,
-        type: 'h2',
-        text: chunk.replace(HEADING_PREFIX_RE, '').trim()
-      }
-    }
-    if (QUOTE_PREFIX_RE.test(chunk)) {
-      return {
-        id,
-        type: 'quote',
-        text: chunk.replace(QUOTE_PREFIX_RE, '').trim()
-      }
-    }
-    const lines = chunk.split('\n').map((l) => l.trim())
-    if (
-      lines.length > 0 &&
-      lines.every((l) => LIST_LINE_RE.test(l))
-    ) {
-      return {
-        id,
-        type: 'ul',
-        items: lines.map((l) => l.replace(LIST_LINE_RE, '').trim())
-      }
-    }
-    return { id, type: 'p', text: chunk }
-  })
-}
-
-function renderBlockHtml(block: BlogBlock): string {
+export function renderBlockHtml(block: BlogBlock): string {
   switch (block.type) {
     case 'p':
       return `<p>${esc(block.text)}</p>`
@@ -807,78 +749,6 @@ export function copyCurrentPostLink(rt: BlogRuntime): void {
   showToast(rt, 'Link copied to clipboard')
 }
 
-export function updateComposerStats(): void {
-  const title =
-    (
-      document.getElementById(
-        'blog-in-title'
-      ) as HTMLInputElement | null
-    )?.value ?? ''
-  const body =
-    (
-      document.getElementById(
-        'blog-in-body'
-      ) as HTMLTextAreaElement | null
-    )?.value ?? ''
-  const el = document.getElementById('blog-composer-stats')
-  if (!el) return
-  const words = countWords(body)
-  const mins = estimateReadMin(`${title} ${body}`)
-  el.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${mins} min read`
-}
-
-export function setComposerMode(mode: 'edit' | 'preview'): void {
-  const editEl = document.getElementById('blog-composer-edit')
-  const prevEl = document.getElementById('blog-composer-preview')
-  for (const btn of document.querySelectorAll<HTMLButtonElement>(
-    '[data-composer-mode]'
-  )) {
-    btn.setAttribute(
-      'aria-pressed',
-      btn.dataset.composerMode === mode ? 'true' : 'false'
-    )
-  }
-  if (editEl) editEl.hidden = mode !== 'edit'
-  if (prevEl) prevEl.hidden = mode !== 'preview'
-  if (mode === 'preview' && prevEl) {
-    const title =
-      (
-        document.getElementById(
-          'blog-in-title'
-        ) as HTMLInputElement | null
-      )?.value.trim() || 'Untitled post'
-    const excerpt =
-      (
-        document.getElementById(
-          'blog-in-excerpt'
-        ) as HTMLInputElement | null
-      )?.value.trim() ?? ''
-    const raw =
-      (
-        document.getElementById(
-          'blog-in-body'
-        ) as HTMLTextAreaElement | null
-      )?.value ?? ''
-    const blocks = parseDraftBlocks(raw)
-    const bodyHtml =
-      blocks.length > 0
-        ? blocks.map(renderBlockHtml).join('')
-        : `<p class='${asideCss.asideEmpty}'>Write a paragraph to preview your post.</p>`
-    prevEl.innerHTML = `<div class='${articleCss.artHeader}'><h1 class='${articleCss.artTitle}'>${esc(title)}</h1>${excerpt ? `<p class='${articleCss.artSub}'>${esc(excerpt)}</p>` : ''}</div><div class='${articleCss.prose}'>${bodyHtml}</div>`
-  }
-}
-
-export function openComposer(): void {
-  const modal = document.getElementById('blog-composer-modal')
-  if (!modal) return
-  modal.hidden = false
-  setComposerMode('edit')
-  updateComposerStats()
-  window.requestAnimationFrame(() =>
-    document.getElementById('blog-in-title')?.focus()
-  )
-}
-
 export function closeComposer(): void {
   const modal = document.getElementById('blog-composer-modal')
   if (modal) modal.hidden = true
@@ -907,14 +777,6 @@ function updateActiveHeading(rt: BlogRuntime): void {
     btn.dataset.active =
       btn.dataset.jumpSec === activeId ? 'true' : 'false'
   }
-}
-
-export function formatToday(): string {
-  return new Date().toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  })
 }
 
 export function getBlogRt(): BlogRuntime | null {

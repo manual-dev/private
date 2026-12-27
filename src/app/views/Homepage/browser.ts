@@ -1,8 +1,6 @@
-import { playPlayer } from '../Player/browser.ts'
 import { showShellToast } from '../Shell/browser.ts'
 import * as asideCss from './Aside/style.css'
 import * as pulseCss from './Pulse/style.css'
-import * as css from './style.css'
 
 const SAVED_KEY = 'tempo_home_saved_v1'
 
@@ -186,20 +184,26 @@ function syncSavedUI(): void {
   }
 }
 
-export function handleSavedList(event: Event): void {
-  const btn = (event.target as Element | null)?.closest<HTMLElement>(
-    '[data-remove-saved]'
-  )
-  const id = btn?.dataset.removeSaved
-
-  if (!id) {
-    return
-  }
-
+export function removeSavedId(id: string): void {
   savedIds.delete(id)
   saveArray(SAVED_KEY, savedIds)
   syncSavedUI()
-  showShellToast('Removed bookmark')
+}
+
+export function toggleSavedId(id: string): boolean {
+  let added = false
+
+  if (savedIds.has(id)) {
+    savedIds.delete(id)
+  } else {
+    savedIds.add(id)
+    added = true
+  }
+
+  saveArray(SAVED_KEY, savedIds)
+  syncSavedUI()
+
+  return added
 }
 
 function hideMemberPop(): void {
@@ -210,124 +214,14 @@ function hideMemberPop(): void {
   }
 }
 
-export function selectFilterTab(event: Event): void {
-  const btn = event.currentTarget as HTMLButtonElement
-  const tabsWrap = document.getElementById('home-tabs')
-
-  activeFilter = btn.dataset.homeFilter || 'all'
-
-  if (tabsWrap) {
-    for (const b of tabsWrap.querySelectorAll<HTMLButtonElement>(
-      '[data-home-filter]'
-    )) {
-      if (b === btn) {
-        b.dataset.active = 'true'
-      } else {
-        delete b.dataset.active
-      }
-    }
-  }
-
+export function setActiveFilter(filter: string): void {
+  activeFilter = filter
   applyFilters()
   requestAnimationFrame(moveGlider)
 }
 
 export function filterFeed(): void {
   applyFilters()
-}
-
-export function playTrack(event: Event): void {
-  const btn = event.currentTarget as HTMLElement
-
-  playPlayer({ track: Number(btn.dataset.homePlay) || 0 })
-  showShellToast('Playing in dock')
-}
-
-export function toggleSaved(event: Event): void {
-  const btn = event.currentTarget as HTMLElement
-  const id = btn.dataset.homeSave
-
-  if (!id) {
-    return
-  }
-
-  if (savedIds.has(id)) {
-    savedIds.delete(id)
-    showShellToast('Removed bookmark')
-  } else {
-    savedIds.add(id)
-    showShellToast('Saved to reading list')
-  }
-
-  saveArray(SAVED_KEY, savedIds)
-  syncSavedUI()
-}
-
-export function openMemberCard(event: Event): void {
-  event.stopPropagation()
-
-  const memberBtn = event.currentTarget as HTMLElement
-  const memberPop = document.getElementById('home-member-pop')
-
-  if (!memberPop) {
-    return
-  }
-
-  try {
-    const m = JSON.parse(memberBtn.dataset.memberCard || '{}')
-
-    memberPop.innerHTML = ''
-
-    const top = document.createElement('div')
-
-    top.className = css.hmpTop
-
-    const img = document.createElement('img')
-
-    img.src = m.avatar || ''
-    img.alt = ''
-
-    if (m.illus) {
-      img.className = css.illus
-    }
-
-    const meta = document.createElement('div')
-    const strong = document.createElement('strong')
-
-    strong.textContent = m.name || ''
-
-    const sub = document.createElement('span')
-
-    sub.textContent = `${m.handle || ''} · ${m.role || ''}`
-    meta.append(strong, sub)
-    top.append(img, meta)
-
-    const p = document.createElement('p')
-
-    p.textContent = m.note || ''
-
-    const foot = document.createElement('div')
-
-    foot.className = css.hmpFoot
-
-    const tag = document.createElement('span')
-
-    tag.textContent = 'Compact card · opt-out'
-
-    const copy = document.createElement('button')
-
-    copy.type = 'button'
-    copy.textContent = 'Copy handle'
-    copy.dataset.copyHandle = m.handle || ''
-    foot.append(tag, copy)
-    memberPop.append(top, p, foot)
-
-    const r = memberBtn.getBoundingClientRect()
-
-    memberPop.style.left = `${Math.max(12, Math.min(window.innerWidth - 274, r.left - 80))}px`
-    memberPop.style.top = `${r.bottom + 8 + 160 > window.innerHeight ? Math.max(12, r.top - 165) : r.bottom + 8}px`
-    memberPop.hidden = false
-  } catch {}
 }
 
 export async function handleMemberCard(event: Event): Promise<void> {

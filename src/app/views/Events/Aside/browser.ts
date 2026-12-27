@@ -1,13 +1,14 @@
 import {
   activeRsvp,
   el,
+  findEvent,
   getEvents,
   handleClick as handleEventsClick,
-  onQaSubmit,
   renderAll,
   renderInspector,
   renderSidebarState,
-  savePersisted
+  savePersisted,
+  showToast
 } from '../browser.ts'
 
 export function handleClick(ev: Event): void {
@@ -87,7 +88,33 @@ export function handleSubmit(ev: Event): void {
   const form = (ev.target as Element | null)?.closest<HTMLFormElement>(
     '#ev-qa-form'
   )
-  if (form) {
-    onQaSubmit(ev)
+  if (!form) {
+    return
   }
+  ev.preventDefault()
+  const cur = getEvents()
+  if (!cur) {
+    return
+  }
+  const { root, state } = cur
+  const input = el<HTMLTextAreaElement>(root, 'ev-qa-input')
+  const anonChk = el<HTMLInputElement>(root, 'ev-qa-anon')
+  const text = input?.value.trim() ?? ''
+  const item = findEvent(state, state.activeEventId)
+  if (!text || !item) {
+    return
+  }
+  const anon = anonChk?.checked ?? state.prefs.anonQa
+  item.qa.push({
+    id: `q-${Date.now()}`,
+    by: anon ? 'Anonymous attendee' : 'You',
+    text,
+    votes: 1,
+    anon,
+    createdAt: new Date().toISOString()
+  })
+  state.qaOverrides[item.id] = item.qa.slice()
+  savePersisted(state)
+  showToast(root, state, 'Question posted')
+  renderInspector(root, state)
 }

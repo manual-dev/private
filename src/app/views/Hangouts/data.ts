@@ -1,4 +1,3 @@
-export type VibeFilter = 'all' | 'Live' | 'Music' | 'Cinema' | 'Nature' | 'Saved'
 export type RoomVibe = 'Live' | 'Music' | 'Cinema' | 'Nature'
 export type LayoutMode = 'side' | 'below' | 'cinema'
 export type StageTab = 'overview' | 'queue' | 'polls' | 'moments'
@@ -121,15 +120,6 @@ export const PRESENCE_MOODS: PresenceMood[] = [
 ]
 
 export const QUICK_REACTIONS = ['👏', '❤️', '😂', '✨', '🔥', '🍿', '☕', '🎧']
-
-export const VIBE_FILTERS: Array<{ id: VibeFilter; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'Live', label: 'Live' },
-  { id: 'Music', label: 'Music' },
-  { id: 'Cinema', label: 'Cinema' },
-  { id: 'Nature', label: 'Nature' },
-  { id: 'Saved', label: 'Saved' }
-]
 
 export const MEMBERS: Record<string, HangoutMember> = {
   maya: {

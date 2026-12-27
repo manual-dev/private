@@ -3,16 +3,59 @@ import {
   el,
   getActivePage,
   handleClick,
-  insertAtSelection,
-  openCommitModal,
+  renderAside,
   renderSidebar,
   renderTopbar,
   saveState,
-  scheduleEditorAutosave,
   showToast,
+  todayIso,
   updateEditorPreview,
   updateSuggest
 } from '../browser.ts'
+
+function scheduleEditorAutosave(
+  rt: NonNullable<typeof activeWiki>
+): void {
+  const page = getActivePage(rt)
+  const titleIn = el<HTMLInputElement>(rt, 'wk-ed-title')
+  const bodyIn = el<HTMLTextAreaElement>(rt, 'wk-ed-body')
+  const stateEl = el(rt, 'wk-ed-state')
+  if (!page || !titleIn || !bodyIn) return
+
+  rt.editorDirty = true
+  if (stateEl) stateEl.textContent = 'Saving…'
+  if (rt.autosaveTimer !== null) window.clearTimeout(rt.autosaveTimer)
+
+  rt.autosaveTimer = window.setTimeout(() => {
+    const target = getActivePage(rt)
+    if (!target) return
+    const nextTitle = titleIn.value.trim() || 'Untitled page'
+    target.title = nextTitle
+    target.body = bodyIn.value
+    target.updatedAt = todayIso()
+    saveState(rt)
+    renderSidebar(rt)
+    renderTopbar(rt)
+    renderAside(rt)
+    if (stateEl) stateEl.textContent = 'Saved locally'
+    rt.autosaveTimer = null
+  }, 260)
+}
+
+function insertAtSelection(
+  textarea: HTMLTextAreaElement,
+  before: string,
+  after = '',
+  placeholder = ''
+): void {
+  const start = textarea.selectionStart
+  const end = textarea.selectionEnd
+  const selected = textarea.value.slice(start, end) || placeholder
+  const replacement = `${before}${selected}${after}`
+  textarea.setRangeText(replacement, start, end, 'end')
+  textarea.focus()
+  textarea.dispatchEvent(new Event('input', { bubbles: true }))
+}
 
 export function handleSuggestClick(ev: Event): void {
   handleClick(ev)
@@ -131,9 +174,15 @@ export function revertDraft(): void {
 }
 
 export function showCommitModal(): void {
-  if (activeWiki) {
-    openCommitModal(activeWiki)
+  if (!activeWiki) {
+    return
   }
+  const modal = el(activeWiki, 'wk-commit-modal')
+  const noteIn = el<HTMLInputElement>(activeWiki, 'wk-cm-note')
+  if (!modal) return
+  if (noteIn) noteIn.value = ''
+  modal.hidden = false
+  window.setTimeout(() => noteIn?.focus(), 20)
 }
 
 export function updateDraftTitle(): void {

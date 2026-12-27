@@ -266,7 +266,7 @@ export function visibleEvents(state: EventsState): TempoEvent[] {
   return list
 }
 
-function findEvent(
+export function findEvent(
   state: EventsState,
   id: string
 ): TempoEvent | undefined {
@@ -1750,35 +1750,6 @@ export function selectEvent(ev: Event): void {
     cur.state.pendingDeleteId = ''
     renderAll(cur.root, cur.state)
   }
-}
-
-export function onQaSubmit(ev: Event): void {
-  ev.preventDefault()
-  const cur = getEvents()
-  if (!cur) {
-    return
-  }
-  const { root, state } = cur
-  const input = el<HTMLTextAreaElement>(root, 'ev-qa-input')
-  const anonChk = el<HTMLInputElement>(root, 'ev-qa-anon')
-  const text = input?.value.trim() ?? ''
-  const item = findEvent(state, state.activeEventId)
-  if (!text || !item) {
-    return
-  }
-  const anon = anonChk?.checked ?? state.prefs.anonQa
-  item.qa.push({
-    id: `q-${Date.now()}`,
-    by: anon ? 'Anonymous attendee' : 'You',
-    text,
-    votes: 1,
-    anon,
-    createdAt: new Date().toISOString()
-  })
-  state.qaOverrides[item.id] = item.qa.slice()
-  savePersisted(state)
-  showToast(root, state, 'Question posted')
-  renderInspector(root, state)
 }
 
 export function handleClick(ev: Event): void {

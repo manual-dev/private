@@ -3,13 +3,13 @@ import {
   copyCurrentPostLink,
   getActivePost,
   getBlogRt,
-  openComposer,
   renderIndex,
   saveState,
   showToast,
   syncUrl,
   syncView
 } from '../browser.ts'
+import { openComposer } from '../Composer/browser.ts'
 import type { BlogFilter } from '../data.ts'
 
 export function toggleCurrentSave(): void {

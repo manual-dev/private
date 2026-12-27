@@ -2,11 +2,11 @@ import { Icon } from '#ui'
 import {
   MEMBERS,
   ONLINE_MEMBER_IDS,
-  SUGGESTED_FOLLOW_IDS,
   TRENDING_TOPICS
 } from '../data.ts'
 import { MemberAvatar } from '../shared.tsx'
 import * as asideBrowser from './browser.ts'
+import { SUGGESTED_FOLLOW_IDS } from './data.ts'
 import * as css from './style.css'
 
 export function AsideHead() {

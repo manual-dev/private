@@ -1,6 +1,6 @@
 import { Icon } from '#ui'
-import { COMPOSER_PHOTO_PRESETS } from '../data.ts'
 import * as overlaysBrowser from './browser.ts'
+import { COMPOSER_PHOTO_PRESETS } from './data.ts'
 import * as css from './style.css'
 
 export function Overlays() {

@@ -1,11 +1,13 @@
 import {
   activeWiki,
-  exportVaultJson,
+  downloadFile,
   handleClick as handleWikiClick,
   openPalette,
   renderSidebar,
   selectView as selectWikiView,
-  showHome as showWikiHome
+  showHome as showWikiHome,
+  showToast,
+  todayIso
 } from '../browser.ts'
 
 export function closeDrawers(): void {
@@ -31,9 +33,20 @@ export function showPalette(): void {
 }
 
 export function exportVault(): void {
-  if (activeWiki) {
-    exportVaultJson(activeWiki)
+  if (!activeWiki) {
+    return
   }
+  const bundle = {
+    schema: 'wiki-vault-v2',
+    exportedAt: new Date().toISOString(),
+    pages: activeWiki.state.pages
+  }
+  downloadFile(
+    `wiki-backup-${todayIso()}.json`,
+    JSON.stringify(bundle, null, 2),
+    'application/json'
+  )
+  showToast(activeWiki, 'Backup JSON downloaded')
 }
 
 export function searchTree(ev: Event): void {

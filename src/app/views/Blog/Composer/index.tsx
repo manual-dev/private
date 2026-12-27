@@ -1,6 +1,7 @@
 import { Icon } from '#ui'
-import { COVER_PRESETS, INITIAL_SERIES } from '../data.ts'
+import { INITIAL_SERIES } from '../data.ts'
 import * as composerBrowser from './browser.ts'
+import { COVER_PRESETS } from './data.ts'
 import * as css from './style.css'
 
 export function Composer() {

@@ -1,8 +1,6 @@
 import { showShellToast } from '../../Shell/browser.ts'
-import {
-  handleSavedList as parentHandleSavedList,
-  openMemberCard as parentOpenMemberCard
-} from '../browser.ts'
+import { removeSavedId } from '../browser.ts'
+import * as homeCss from '../style.css'
 import * as css from './style.css'
 
 const DONE_KEY = 'tempo_home_done_v1'
@@ -112,11 +110,84 @@ export function closeDrawers(): void {
 }
 
 export function handleSavedList(event: Event): void {
-  parentHandleSavedList(event)
+  const btn = (event.target as Element | null)?.closest<HTMLElement>(
+    '[data-remove-saved]'
+  )
+  const id = btn?.dataset.removeSaved
+
+  if (!id) {
+    return
+  }
+
+  removeSavedId(id)
+  showShellToast('Removed bookmark')
 }
 
 export function openMemberCard(event: Event): void {
-  parentOpenMemberCard(event)
+  event.stopPropagation()
+
+  const memberBtn = event.currentTarget as HTMLElement
+  const memberPop = document.getElementById('home-member-pop')
+
+  if (!memberPop) {
+    return
+  }
+
+  try {
+    const m = JSON.parse(memberBtn.dataset.memberCard || '{}')
+
+    memberPop.innerHTML = ''
+
+    const top = document.createElement('div')
+
+    top.className = homeCss.hmpTop
+
+    const img = document.createElement('img')
+
+    img.src = m.avatar || ''
+    img.alt = ''
+
+    if (m.illus) {
+      img.className = homeCss.illus
+    }
+
+    const meta = document.createElement('div')
+    const strong = document.createElement('strong')
+
+    strong.textContent = m.name || ''
+
+    const sub = document.createElement('span')
+
+    sub.textContent = `${m.handle || ''} · ${m.role || ''}`
+    meta.append(strong, sub)
+    top.append(img, meta)
+
+    const p = document.createElement('p')
+
+    p.textContent = m.note || ''
+
+    const foot = document.createElement('div')
+
+    foot.className = homeCss.hmpFoot
+
+    const tag = document.createElement('span')
+
+    tag.textContent = 'Compact card · opt-out'
+
+    const copy = document.createElement('button')
+
+    copy.type = 'button'
+    copy.textContent = 'Copy handle'
+    copy.dataset.copyHandle = m.handle || ''
+    foot.append(tag, copy)
+    memberPop.append(top, p, foot)
+
+    const r = memberBtn.getBoundingClientRect()
+
+    memberPop.style.left = `${Math.max(12, Math.min(window.innerWidth - 274, r.left - 80))}px`
+    memberPop.style.top = `${r.bottom + 8 + 160 > window.innerHeight ? Math.max(12, r.top - 165) : r.bottom + 8}px`
+    memberPop.hidden = false
+  } catch {}
 }
 
 doneIds = loadArray(DONE_KEY, [])

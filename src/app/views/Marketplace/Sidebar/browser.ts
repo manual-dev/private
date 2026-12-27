@@ -1,14 +1,24 @@
+import * as catalogCss from '../Catalog/style.css'
+import * as marketCss from '../style.css'
 import {
   activeMarket,
   el,
+  findItem,
   openBag as parentOpenBag,
-  openCompareModal,
   renderAll,
   renderPalette,
-  resetFilters as parentResetFilters
+  resetFilters as parentResetFilters,
+  secondaryMetaLabel
 } from '../browser.ts'
+import {
+  LISTING_IMAGES,
+  assessPrice,
+  escapeHtml,
+  formatListingPrice
+} from '../data.ts'
 import type {
   FulfillmentType,
+  Listing,
   ListingCategory,
   ListingMode,
   MarketView
@@ -103,7 +113,36 @@ export function toggleOboFilter(ev: Event): void {
 
 export function openCompare(): void {
   if (!activeMarket) return
-  openCompareModal(activeMarket.root, activeMarket.state)
+  const { root, state } = activeMarket
+  const modal = el(root, 'mk-compare-modal')
+  const body = el(root, 'mk-compare-body')
+  if (!modal || !body) return
+  const items = state.compareIds
+    .map((id) => findItem(state, id))
+    .filter((x): x is Listing => Boolean(x))
+  if (items.length < 2) return
+
+  body.innerHTML = `
+    <div class='${marketCss.compareGrid}'>
+      ${items
+        .map((item) => {
+          const assess = assessPrice(item, state.currency)
+          return `
+          <div class='${marketCss.cmpCol}'>
+            <img src='${escapeHtml(item.images[0] ?? LISTING_IMAGES.deskBox)}' alt='${escapeHtml(item.title)}' referrerpolicy='no-referrer' />
+            <h3>${escapeHtml(item.title)}</h3>
+            <div class='${marketCss.cmpRow}'><small>Price</small><strong>${escapeHtml(formatListingPrice(item, state.currency))}</strong>${assess.label ? ` · <span class='${assess.tone === 'good' ? catalogCss.toneGood : ''}'>${escapeHtml(assess.label)}</span>` : ''}</div>
+            <div class='${marketCss.cmpRow}'><small>Condition</small>${escapeHtml(secondaryMetaLabel(item))}</div>
+            <div class='${marketCss.cmpRow}'><small>Honest flaws</small>${escapeHtml(item.flaws)}</div>
+            <div class='${marketCss.cmpRow}'><small>Included</small>${escapeHtml(item.included.join(', '))}</div>
+            <div class='${marketCss.cmpRow}'><small>Fulfillment</small>${escapeHtml(item.city ? `${item.city} · ${item.fulfillment.join(' / ')}` : 'Instant digital')}</div>
+          </div>
+        `
+        })
+        .join('')}
+    </div>
+  `
+  modal.hidden = false
 }
 
 export function closeDrawers(): void {

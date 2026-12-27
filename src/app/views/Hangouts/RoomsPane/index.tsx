@@ -1,7 +1,8 @@
 import { Icon } from '#ui'
-import { INITIAL_ROOMS, MEMBERS, VIBE_FILTERS } from '../data.ts'
+import { INITIAL_ROOMS, MEMBERS } from '../data.ts'
 import type { HangoutRoom } from '../data.ts'
 import { getRoomTotal } from '../shared.tsx'
+import { VIBE_FILTERS } from './data.ts'
 import * as css from './style.css'
 function RoomRow({
   room,
