@@ -1,20 +1,25 @@
 import { Icon } from '#ui'
+import * as css from './style.css'
 import { WindowSidebar } from '../../Window/index.tsx'
 import * as chatData from '../data.ts'
-import type { ChatConversation, ChatMember } from '../data.ts'
+import { buildChatHref } from '../query.ts'
 import { getPresenceClass } from '../shared.tsx'
-import * as css from './style.css'
+
+import type { ChatConversation, ChatMember } from '../data.ts'
+import type { ChatQueryState } from '../query.ts'
 
 interface RowProps {
   conv: ChatConversation
   isActive: boolean
+  query: ChatQueryState
 }
 
-function ChannelRow({ conv, isActive }: RowProps) {
+function ChannelRow({ conv, isActive, query }: RowProps) {
+  const href = buildChatHref(conv.id, query, { thread: '' })
   return (
     <a
       key={conv.id}
-      href={`/chat/${encodeURIComponent(conv.id)}`}
+      href={href}
       class={css.convRow}
       data-unread={conv.unread > 0 ? 'true' : 'false'}
       data-conv-id={conv.id}
@@ -41,18 +46,17 @@ function ChannelRow({ conv, isActive }: RowProps) {
   )
 }
 
-function DmRow({ conv, isActive }: RowProps) {
+function DmRow({ conv, isActive, query }: RowProps) {
   const m =
     (conv.memberId ? chatData.MEMBERS[conv.memberId] : undefined) ??
     chatData.MEMBERS.maya
   const lastMsg = conv.messages[conv.messages.length - 1]
-  const preview = conv.typingText
-    ? 'typing…'
-    : (lastMsg?.text ?? '')
+  const preview = conv.typingText ? 'typing…' : (lastMsg?.text ?? '')
+  const href = buildChatHref(conv.id, query, { thread: '' })
   return (
     <a
       key={conv.id}
-      href={`/chat/${encodeURIComponent(conv.id)}`}
+      href={href}
       class={css.convRow}
       data-kind='dm'
       data-unread={conv.unread > 0 ? 'true' : 'false'}
@@ -99,6 +103,7 @@ interface NavPaneProps {
   activeCount: number
   totalUnread: number
   activeConvId: string
+  query: ChatQueryState
 }
 
 export function NavPane({
@@ -107,7 +112,8 @@ export function NavPane({
   me,
   activeCount,
   totalUnread,
-  activeConvId
+  activeConvId,
+  query
 }: NavPaneProps) {
   const headActions = (
     <>
@@ -132,102 +138,118 @@ export function NavPane({
     </>
   )
 
+  const formAction = `/chat/${encodeURIComponent(activeConvId)}`
+
   const controls = (
     <div class={css.navControls}>
-      <div class={css.search}>
-          <Icon name='magnifying-glass' size={14} />
-          <input
-            id='ch-nav-search'
-            type='search'
-            placeholder='Filter channels & people…'
-            aria-label='Filter conversations'
-          />
-        </div>
+      <form class={css.search} method='get' action={formAction}>
+        <Icon name='magnifying-glass' size={14} />
+        {query.filter !== 'all' ? (
+          <input type='hidden' name='filter' value={query.filter} />
+        ) : null}
+        {query.panel !== 'thread' ? (
+          <input type='hidden' name='panel' value={query.panel} />
+        ) : null}
+        <input
+          id='ch-nav-search'
+          name='q'
+          type='search'
+          value={query.q}
+          placeholder='Filter channels & people…'
+          aria-label='Filter conversations'
+        />
+      </form>
 
-      <div class={css.filterTabs} role='tablist' aria-label='Filter inbox'>
-          <button
-            type='button'
-            class={css.ftab}
-            role='tab'
-            data-nav-filter='all'
-            data-active='true'
-            aria-selected='true'
-          >
-            All
-          </button>
-          <button
-            type='button'
-            class={css.ftab}
-            role='tab'
-            data-nav-filter='unread'
-            data-active='false'
-            aria-selected='false'
-          >
-            Unread{' '}
-            <span class={css.tabNum} id='ch-unread-total'>
-              {totalUnread}
-            </span>
-          </button>
-          <button
-            type='button'
-            class={css.ftab}
-            role='tab'
-            data-nav-filter='mentions'
-            data-active='false'
-            aria-selected='false'
-          >
-            Mentions
-          </button>
-          <button
-            type='button'
-            class={css.ftab}
-            role='tab'
-            data-nav-filter='saved'
-            data-active='false'
-            aria-selected='false'
-          >
-            Saved
-          </button>
-        </div>
+      <div
+        class={css.filterTabs}
+        role='tablist'
+        aria-label='Filter inbox'
+      >
+        <a
+          href={buildChatHref(activeConvId, query, { filter: 'all' })}
+          class={css.ftab}
+          role='tab'
+          data-nav-filter='all'
+          data-active={query.filter === 'all' ? 'true' : 'false'}
+          aria-selected={query.filter === 'all' ? 'true' : 'false'}
+        >
+          All
+        </a>
+        <a
+          href={buildChatHref(activeConvId, query, { filter: 'unread' })}
+          class={css.ftab}
+          role='tab'
+          data-nav-filter='unread'
+          data-active={query.filter === 'unread' ? 'true' : 'false'}
+          aria-selected={query.filter === 'unread' ? 'true' : 'false'}
+        >
+          Unread{' '}
+          <span class={css.tabNum} id='ch-unread-total'>
+            {totalUnread}
+          </span>
+        </a>
+        <a
+          href={buildChatHref(activeConvId, query, { filter: 'mentions' })}
+          class={css.ftab}
+          role='tab'
+          data-nav-filter='mentions'
+          data-active={query.filter === 'mentions' ? 'true' : 'false'}
+          aria-selected={query.filter === 'mentions' ? 'true' : 'false'}
+        >
+          Mentions
+        </a>
+        <a
+          href={buildChatHref(activeConvId, query, { filter: 'saved' })}
+          class={css.ftab}
+          role='tab'
+          data-nav-filter='saved'
+          data-active={query.filter === 'saved' ? 'true' : 'false'}
+          aria-selected={query.filter === 'saved' ? 'true' : 'false'}
+        >
+          Saved
+        </a>
+      </div>
     </div>
   )
 
   const footer = (
     <div class={css.navFoot}>
       <div class={css.meRow}>
-      <span class={css.avWrap}>
-        <img
-          src={me.avatar}
-          alt={me.name}
-          referrerPolicy='no-referrer'
-          class={css.avatar}
-          data-size='sm'
-        />
-        <span
-          class={css.dot}
-          data-size='xs'
-          data-presence={getPresenceClass(me.presence)}
-          id='ch-me-dot'
-          aria-hidden='true'
-        />
-      </span>
-      <div class={css.meCopy}>
-        <strong>{me.name}</strong>
-        <select
-          id='ch-my-presence'
-          aria-label='Your chat status'
-          defaultValue={me.presence}
-        >
-          {chatData.PRESENCE_OPTIONS.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
+        <span class={css.avWrap}>
+          <img
+            src={me.avatar}
+            alt={me.name}
+            referrerPolicy='no-referrer'
+            class={css.avatar}
+            data-size='sm'
+          />
+          <span
+            class={css.dot}
+            data-size='xs'
+            data-presence={getPresenceClass(me.presence)}
+            id='ch-me-dot'
+            aria-hidden='true'
+          />
+        </span>
+        <div class={css.meCopy}>
+          <strong>{me.name}</strong>
+          <select
+            id='ch-my-presence'
+            aria-label='Your chat status'
+            defaultValue={me.presence}
+          >
+            {chatData.PRESENCE_OPTIONS.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
     </div>
-    </div>
   )
+
+  const hasAny = channels.length + dms.length > 0
 
   return (
     <WindowSidebar
@@ -241,7 +263,11 @@ export function NavPane({
       flush
     >
       <div class={css.navScroll} id='ch-nav-scroll'>
-        <div class={css.navSection} id='ch-channels-section'>
+        <div
+          class={css.navSection}
+          id='ch-channels-section'
+          hidden={channels.length === 0}
+        >
           <div class={css.sectionHead}>
             <span>Channels</span>
             <button
@@ -258,12 +284,17 @@ export function NavPane({
               <ChannelRow
                 conv={ch}
                 isActive={ch.id === activeConvId}
+                query={query}
               />
             ))}
           </div>
         </div>
 
-        <div class={css.navSection} id='ch-dms-section'>
+        <div
+          class={css.navSection}
+          id='ch-dms-section'
+          hidden={dms.length === 0}
+        >
           <div class={css.sectionHead}>
             <span>Direct messages</span>
           </div>
@@ -272,12 +303,13 @@ export function NavPane({
               <DmRow
                 conv={dm}
                 isActive={dm.id === activeConvId}
+                query={query}
               />
             ))}
           </div>
         </div>
 
-        <p class={css.navEmpty} id='ch-nav-empty' hidden>
+        <p class={css.navEmpty} id='ch-nav-empty' hidden={hasAny}>
           No conversations match this filter.
         </p>
       </div>

@@ -719,7 +719,14 @@ function hgRenderRooms(els: HgElements, state: HgState): void {
                   `<img src="${hgEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" data-illus="${m.illus ? 'true' : 'false'}" />`
               )
               .join('')
-            return `<a href="/hangouts/${encodeURIComponent(r.id)}" class="${roomsPaneCss.roomRow}" data-open-room="${hgEscape(r.id)}" data-active="${r.id === state.activeRoomId}"><div class="${roomsPaneCss.rThumb}"><img src="${hgEscape(r.thumb)}" alt="" referrerpolicy="no-referrer" loading="lazy" /></div><div class="${roomsPaneCss.rBody}"><div class="${roomsPaneCss.rMeta}"><span class="${css.rStatus}" data-status="${statusVal}">${statusText}</span><span aria-hidden="true">·</span><span>${hgEscape(vibeLabel)}</span><span class="${roomsPaneCss.rSpacer}"></span><span class="${roomsPaneCss.rCount}">${total}</span></div><strong class="${roomsPaneCss.rTitle}">${hgEscape(r.name)}</strong><div class="${roomsPaneCss.rFoot}"><div class="${css.avatarStack}" data-size="sm" aria-hidden="true">${avatars}</div><span class="${roomsPaneCss.rTrack}">${hgEscape(r.nowPlaying)}</span></div></div></a>`
+            const params = new URLSearchParams()
+            if (state.vibeFilter && state.vibeFilter !== 'all') params.set('vibe', state.vibeFilter)
+            if (state.layout && state.layout !== 'side') params.set('layout', state.layout)
+            if (state.stageTab && state.stageTab !== 'overview') params.set('tab', state.stageTab)
+            if (state.chatTab && state.chatTab !== 'chat') params.set('panel', state.chatTab)
+            const qs = params.toString()
+            const href = `/hangouts/${encodeURIComponent(r.id)}${qs ? `?${qs}` : ''}`
+            return `<a href="${hgEscape(href)}" class="${roomsPaneCss.roomRow}" data-open-room="${hgEscape(r.id)}" data-active="${r.id === state.activeRoomId}"><div class="${roomsPaneCss.rThumb}"><img src="${hgEscape(r.thumb)}" alt="" referrerpolicy="no-referrer" loading="lazy" /></div><div class="${roomsPaneCss.rBody}"><div class="${roomsPaneCss.rMeta}"><span class="${css.rStatus}" data-status="${statusVal}">${statusText}</span><span aria-hidden="true">·</span><span>${hgEscape(vibeLabel)}</span><span class="${roomsPaneCss.rSpacer}"></span><span class="${roomsPaneCss.rCount}">${total}</span></div><strong class="${roomsPaneCss.rTitle}">${hgEscape(r.name)}</strong><div class="${roomsPaneCss.rFoot}"><div class="${css.avatarStack}" data-size="sm" aria-hidden="true">${avatars}</div><span class="${roomsPaneCss.rTrack}">${hgEscape(r.nowPlaying)}</span></div></div></a>`
           })
           .join('')
       : `<p class="${roomsPaneCss.roomEmpty}">No rooms match this filter.</p>`
@@ -1452,6 +1459,17 @@ export function setupHangouts(event: Event): (() => void) | void {
         ? hashId
         : (rooms[0]?.id ?? 'rm-lofi')
   const initialVibe = (root.dataset.vibeFilter || 'all') as VibeFilter
+  const rawLayout = root.dataset.layout
+  const initialLayout: LayoutMode =
+    rawLayout === 'below' || rawLayout === 'cinema' ? rawLayout : 'side'
+  const rawStageTab = root.dataset.stageTab
+  const initialStageTab: StageTab =
+    rawStageTab === 'queue' || rawStageTab === 'polls' || rawStageTab === 'moments'
+      ? rawStageTab
+      : 'overview'
+  const rawChatTab = root.dataset.chatTab
+  const initialChatTab: ChatTab =
+    rawChatTab === 'people' || rawChatTab === 'queue' ? rawChatTab : 'chat'
 
   const state: HgState = {
     payload,
@@ -1469,9 +1487,9 @@ export function setupHangouts(event: Event): (() => void) | void {
     activeRoomId,
     vibeFilter: initialVibe,
     roomQuery: '',
-    layout: 'side',
-    stageTab: 'overview',
-    chatTab: 'chat',
+    layout: initialLayout,
+    stageTab: initialStageTab,
+    chatTab: initialChatTab,
     tunedIn: false,
     playing: true,
     syncedElapsedOffset: 0,
@@ -1614,24 +1632,6 @@ export function setupHangouts(event: Event): (() => void) | void {
     },
     { signal }
   )
-
-  const defaultRoomId = routeRoomId || payload.rooms[0]?.id || 'rm-lofi'
-  const needsHangoutsSync =
-    !isRouteRoom &&
-    initialVibe === 'all' &&
-    (activeRoomId !== defaultRoomId || Object.keys(persisted).length > 0)
-
-  if (needsHangoutsSync) {
-    hgRenderPresets(els, state)
-    hgAllPresenceSync(els, state)
-    hgRenderRooms(els, state)
-    hgRenderTheater(els, state)
-    hgRenderOverview(els, state)
-    hgRenderQueue(els, state)
-    hgRenderPolls(els, state)
-    hgRenderMoments(els, state)
-    hgRenderChat(els, state, true)
-  }
 
   hgMoveLayoutGlider(els)
   const gliderRaf = requestAnimationFrame(() => hgMoveLayoutGlider(els))
@@ -1917,12 +1917,14 @@ export function handleClick(ev: Event): void {
 
       const layoutBtn = target.closest<HTMLElement>('[data-set-layout]')
       if (layoutBtn?.dataset.setLayout) {
+        if (layoutBtn instanceof HTMLAnchorElement) return
         hgSwitchLayout(els, state, layoutBtn.dataset.setLayout as LayoutMode)
         return
       }
 
       const stageTabBtn = target.closest<HTMLElement>('[data-stage-tab]')
       if (stageTabBtn?.dataset.stageTab) {
+        if (stageTabBtn instanceof HTMLAnchorElement) return
         state.stageTab = stageTabBtn.dataset.stageTab as StageTab
         for (const el of root.querySelectorAll<HTMLElement>('[data-stage-tab]')) {
           el.dataset.active = String(el.dataset.stageTab === state.stageTab)
@@ -1944,6 +1946,7 @@ export function handleClick(ev: Event): void {
 
       const chatTabBtn = target.closest<HTMLElement>('[data-chat-tab]')
       if (chatTabBtn?.dataset.chatTab) {
+        if (chatTabBtn instanceof HTMLAnchorElement) return
         hgSwitchChatTab(els, state, chatTabBtn.dataset.chatTab as ChatTab)
         return
       }

@@ -1,56 +1,74 @@
 import * as hangoutsData from '../data.ts'
 import type { HangoutRoom } from '../data.ts'
+import * as loungePaneCss from '../LoungePane/style.css'
+import * as overlaysCss from '../Overlays/style.css'
+import { buildHangoutsHref } from '../query.ts'
+import type { HangoutsQueryState } from '../query.ts'
+import * as hgCss from '../style.css'
 import * as css from './style.css'
+
 export function Details({
-  initialRoom
+  initialRoom,
+  query
 }: {
   initialRoom: HangoutRoom
+  query: HangoutsQueryState
 }) {
+  const sortedQueue = [...initialRoom.queue].sort((a, b) => b.votes - a.votes)
+  const sortedMoments = [...initialRoom.moments].sort((a, b) => a.atSec - b.atSec)
+
   return (
     <section class={css.details} aria-label='Screening details'>
-      <div class={css.detailsTabs} role='tablist'>
-        <button
-          type='button'
+      <nav class={css.detailsTabs} aria-label='Screening sections'>
+        <a
+          href={buildHangoutsHref(initialRoom.id, query, { tab: 'overview' })}
           class={css.dtab}
-          role='tab'
           data-stage-tab='overview'
-          data-active='true'
+          data-active={query.tab === 'overview' ? 'true' : undefined}
+          aria-current={query.tab === 'overview' ? 'page' : undefined}
         >
           Overview
-        </button>
-        <button
-          type='button'
+        </a>
+        <a
+          href={buildHangoutsHref(initialRoom.id, query, { tab: 'queue' })}
           class={css.dtab}
-          role='tab'
           data-stage-tab='queue'
+          data-active={query.tab === 'queue' ? 'true' : undefined}
+          aria-current={query.tab === 'queue' ? 'page' : undefined}
         >
           Up Next
           <span class={css.tabCount} id='hg-queue-count-badge'>
             {initialRoom.queue.length}
           </span>
-        </button>
-        <button
-          type='button'
+        </a>
+        <a
+          href={buildHangoutsHref(initialRoom.id, query, { tab: 'polls' })}
           class={css.dtab}
-          role='tab'
           data-stage-tab='polls'
+          data-active={query.tab === 'polls' ? 'true' : undefined}
+          aria-current={query.tab === 'polls' ? 'page' : undefined}
         >
           Polls
-        </button>
-        <button
-          type='button'
+        </a>
+        <a
+          href={buildHangoutsHref(initialRoom.id, query, { tab: 'moments' })}
           class={css.dtab}
-          role='tab'
           data-stage-tab='moments'
+          data-active={query.tab === 'moments' ? 'true' : undefined}
+          aria-current={query.tab === 'moments' ? 'page' : undefined}
         >
           Moments
           <span class={css.tabCount} id='hg-moments-count-badge'>
             {initialRoom.moments.length}
           </span>
-        </button>
-      </div>
+        </a>
+      </nav>
 
-      <div class={css.dpanel} id='hg-stage-panel-overview'>
+      <div
+        class={css.dpanel}
+        id='hg-stage-panel-overview'
+        hidden={query.tab !== 'overview'}
+      >
         <div class={css.overviewGrid}>
           <div class={css.ovCol}>
             <h3>About this screening</h3>
@@ -61,31 +79,41 @@ export function Details({
                   {i > 0 ? ' · ' : ''}#{t}
                 </span>
               ))}
-              <span> · YouTube no-cookie</span>
+              <span> · {initialRoom.nocookie ? 'YouTube no-cookie' : 'YouTube embed'}</span>
             </div>
           </div>
           <div class={css.ovCol}>
             <h3>Recent moments</h3>
             <div class={css.ovMoments}>
-              {initialRoom.moments.slice(0, 3).map((mo) => (
-                <button
-                  key={mo.id}
-                  type='button'
-                  class={css.momentRow}
-                  data-jump-sec={String(mo.atSec)}
-                >
-                  <span class={css.moTs}>
-                    {hangoutsData.formatTimestamp(mo.atSec)}
-                  </span>
-                  <span class={css.moLbl}>{mo.label}</span>
-                </button>
-              ))}
+              {initialRoom.moments.length > 0 ? (
+                initialRoom.moments.slice(0, 3).map((mo) => (
+                  <button
+                    key={mo.id}
+                    type='button'
+                    class={css.momentRow}
+                    data-jump-sec={String(mo.atSec)}
+                  >
+                    <span class={css.moTs}>
+                      {hangoutsData.formatTimestamp(mo.atSec)}
+                    </span>
+                    <span class={css.moLbl}>{mo.label}</span>
+                  </button>
+                ))
+              ) : (
+                <p class={hgCss.empty}>
+                  Press Mark moment above to bookmark a scene.
+                </p>
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      <div class={css.dpanel} id='hg-stage-panel-queue' hidden>
+      <div
+        class={css.dpanel}
+        id='hg-stage-panel-queue'
+        hidden={query.tab !== 'queue'}
+      >
         <form class={css.inlineForm} id='hg-queue-add-form'>
           <input
             id='hg-queue-url-input'
@@ -104,14 +132,99 @@ export function Details({
             Add to queue
           </button>
         </form>
-        <div class={css.queueList} id='hg-queue-list' />
+        <div class={css.queueList} id='hg-queue-list'>
+          {sortedQueue.length > 0 ? (
+            sortedQueue.map((q) => (
+              <div key={q.id} class={loungePaneCss.qRow}>
+                <div class={loungePaneCss.qThumb}>
+                  <img
+                    src={q.thumb}
+                    alt=''
+                    referrerPolicy='no-referrer'
+                    loading='lazy'
+                  />
+                </div>
+                <div class={loungePaneCss.qMain}>
+                  <strong>{q.title}</strong>
+                  <span>
+                    {q.duration} · Suggested by {q.by}
+                  </span>
+                </div>
+                <div class={loungePaneCss.qActions}>
+                  <button
+                    type='button'
+                    class={loungePaneCss.voteBtn}
+                    data-vote-queue={q.id}
+                    aria-pressed='false'
+                  >
+                    ▲ {q.votes}
+                  </button>
+                  <button
+                    type='button'
+                    class={hgCss.ghostBtn}
+                    data-play-queue={q.id}
+                  >
+                    Play
+                  </button>
+                </div>
+              </div>
+            ))
+          ) : (
+            <p class={hgCss.empty}>Queue is open — add a YouTube link above.</p>
+          )}
+        </div>
       </div>
 
-      <div class={css.dpanel} id='hg-stage-panel-polls' hidden>
-        <div class={css.pollsStack} id='hg-stage-polls-list' />
+      <div
+        class={css.dpanel}
+        id='hg-stage-panel-polls'
+        hidden={query.tab !== 'polls'}
+      >
+        <div class={css.pollsStack} id='hg-stage-polls-list'>
+          {initialRoom.polls.length > 0 ? (
+            initialRoom.polls.map((poll) => {
+              const total = poll.options.reduce((sum, o) => sum + o.votes, 0)
+              const denom = Math.max(1, total)
+              return (
+                <div key={poll.id} class={loungePaneCss.pollCard}>
+                  <div class={loungePaneCss.pcHead}>
+                    <strong>{poll.question}</strong>
+                    <span>{total} votes</span>
+                  </div>
+                  {poll.options.map((o, idx) => {
+                    const ratio = o.votes / denom
+                    const pct = Math.round(ratio * 100)
+                    return (
+                      <button
+                        key={o.label}
+                        type='button'
+                        class={loungePaneCss.pollOpt}
+                        data-vote-poll={`${poll.id}|${idx}`}
+                        aria-pressed='false'
+                      >
+                        <span
+                          class={loungePaneCss.poFill}
+                          style={{ transform: `scaleX(${ratio})` }}
+                        />
+                        <span class={loungePaneCss.poLbl}>{o.label}</span>
+                        <span class={loungePaneCss.poPct}>{pct}%</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )
+            })
+          ) : (
+            <p class={hgCss.empty}>No active polls yet.</p>
+          )}
+        </div>
       </div>
 
-      <div class={css.dpanel} id='hg-stage-panel-moments' hidden>
+      <div
+        class={css.dpanel}
+        id='hg-stage-panel-moments'
+        hidden={query.tab !== 'moments'}
+      >
         <form
           class={css.inlineForm}
           data-variant='note'
@@ -127,7 +240,41 @@ export function Details({
             Save moment
           </button>
         </form>
-        <div class={css.momentsList} id='hg-stage-moments-list' />
+        <div class={css.momentsList} id='hg-stage-moments-list'>
+          {sortedMoments.length > 0 ? (
+            sortedMoments.map((mo) => {
+              const author =
+                hangoutsData.MEMBERS[mo.authorId] ??
+                hangoutsData.MEMBERS[hangoutsData.CURRENT_USER_ID]
+              const tag = mo.shared ? (author?.name ?? 'Member') : 'Private'
+              return (
+                <div key={mo.id} class={css.momentRow}>
+                  <button
+                    type='button'
+                    class={css.moTs}
+                    data-jump-sec={String(mo.atSec)}
+                  >
+                    {hangoutsData.formatTimestamp(mo.atSec)}
+                  </button>
+                  <span class={css.moLbl}>{mo.label}</span>
+                  <span class={overlaysCss.moMeta}>{tag}</span>
+                  <button
+                    type='button'
+                    class={overlaysCss.moDel}
+                    data-del-moment={mo.id}
+                    aria-label='Remove moment'
+                  >
+                    ×
+                  </button>
+                </div>
+              )
+            })
+          ) : (
+            <p class={hgCss.empty}>
+              Mark a moment on the timeline or jot a note above.
+            </p>
+          )}
+        </div>
       </div>
     </section>
   )

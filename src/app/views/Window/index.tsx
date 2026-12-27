@@ -214,6 +214,8 @@ export interface WindowProps {
   context?: unknown
   padded?: boolean
   scroll?: 'auto' | 'none'
+  asideLayout?: 'side' | 'below'
+  asideCollapsed?: boolean
   children?: unknown
 }
 
@@ -224,6 +226,8 @@ export function Window({
   context,
   padded = false,
   scroll = 'auto',
+  asideLayout = 'side',
+  asideCollapsed = false,
   children
 }: WindowProps) {
   const hasSidebar = isPresent(sidebar)
@@ -241,8 +245,8 @@ export function Window({
         data-padded={padded ? 'true' : 'false'}
         data-scroll={scroll}
         data-sidebar-collapsed='false'
-        data-aside-collapsed='false'
-        data-aside-layout='side'
+        data-aside-collapsed={asideCollapsed ? 'true' : 'false'}
+        data-aside-layout={asideLayout}
         data-zen='false'
         onload={browser.setupWindow}
       >

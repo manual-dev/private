@@ -1,6 +1,7 @@
 import { getContext } from '#context'
 import { INITIAL_ROOMS } from '../data.ts'
-import { HangoutsLayout, parseHangoutsVibe } from '../layout.tsx'
+import { HangoutsLayout } from '../layout.tsx'
+import { parseHangoutsQuery } from '../query.ts'
 import NotFoundView from '../../NotFound/index.tsx'
 
 export const route = '/hangouts/:id'
@@ -15,12 +16,12 @@ export function HangoutsRoomView() {
     return <NotFoundView />
   }
 
-  const vibeFilter = parseHangoutsVibe(ctx.request.url)
+  const query = parseHangoutsQuery(ctx.request.url)
 
   return (
     <HangoutsLayout
       activeRoom={room}
-      vibeFilter={vibeFilter}
+      query={query}
       isRouteRoom
     />
   )

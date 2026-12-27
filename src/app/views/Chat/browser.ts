@@ -303,7 +303,33 @@ function chIconSvg(name: string, size = 14): string {
   return `<svg width="${size}" height="${size}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,128v8a80,80,0,0,1-160,0v-8a80,80,0,0,1,160,0Zm-16,0a64,64,0,0,0-128,0v8a64,64,0,0,0,128,0Z"/></svg>`
 }
 
-function chRenderRichText(text: string): string {
+function chBuildHref(
+  convId: string,
+  state: Pick<ChatState, 'navFilter' | 'navSearch' | 'activeCtxTab' | 'activeThreadMsgId'>,
+  overrides: Partial<{
+    filter: ChatState['navFilter']
+    q: string
+    panel: ChatState['activeCtxTab']
+    thread: string | null
+  }> = {}
+): string {
+  const params = new URLSearchParams()
+  const filter = overrides.filter ?? state.navFilter
+  const q = overrides.q !== undefined ? overrides.q : state.navSearch
+  const panel = overrides.panel ?? state.activeCtxTab
+  const thread = overrides.thread !== undefined ? overrides.thread : state.activeThreadMsgId
+
+  if (filter && filter !== 'all') params.set('filter', filter)
+  if (q && q.trim()) params.set('q', q.trim())
+  if (panel && panel !== 'thread') params.set('panel', panel)
+  if (panel === 'thread' && thread) params.set('thread', thread)
+
+  const qs = params.toString()
+  const base = `/chat/${encodeURIComponent(convId)}`
+  return qs ? `${base}?${qs}` : base
+}
+
+function chRenderRichText(text: string, convId?: string, state?: ChatState): string {
   const out: string[] = []
   let last = 0
   INLINE_TOKEN_RE.lastIndex = 0
@@ -315,6 +341,13 @@ function chRenderRichText(text: string): string {
     const raw = match[0]
     if (raw.startsWith('`') && raw.endsWith('`') && raw.length > 2) {
       out.push(`<code>${chEscape(raw.slice(1, -1))}</code>`)
+    } else if (raw.startsWith('@') && convId && state) {
+      const href = chBuildHref(convId, state, { panel: 'people', thread: null })
+      out.push(`<a href="${chEscape(href)}" class="${css.inlineRef}" data-mention-handle="${chEscape(raw)}">${chEscape(raw)}</a>`)
+    } else if (raw.startsWith('#') && state) {
+      const slug = raw.slice(1).toLowerCase()
+      const href = chBuildHref(slug, state, { thread: null })
+      out.push(`<a href="${chEscape(href)}" class="${css.inlineRef}" data-jump-channel="${chEscape(raw.slice(1))}">${chEscape(raw)}</a>`)
     } else if (raw.startsWith('@')) {
       out.push(`<button type="button" class="${css.inlineRef}" data-mention-handle="${chEscape(raw)}">${chEscape(raw)}</button>`)
     } else if (raw.startsWith('#')) {
@@ -495,7 +528,8 @@ function chRenderNav(els: ChatElements, state: ChatState): void {
           ? `<span class="${navPaneCss.convHuddle}" title="${ch.liveHuddleCount} in huddle">${chIconSvg('headphones', 12)}${ch.liveHuddleCount}</span>`
           : ''
         const badge = ch.unread > 0 ? `<span class="${navPaneCss.unreadNum}">${ch.unread}</span>` : ''
-        return `<a href="/chat/${encodeURIComponent(ch.id)}" class="${navPaneCss.convRow}" data-unread="${ch.unread > 0}" data-conv-id="${chEscape(ch.id)}" data-active="${ch.id === state.activeConvId}"><span class="${navPaneCss.convSigil}" aria-hidden="true">#</span><span class="${navPaneCss.convName}">${chEscape(ch.name)}</span>${huddle}${badge}</a>`
+        const href = chBuildHref(ch.id, state, { thread: null })
+        return `<a href="${chEscape(href)}" class="${navPaneCss.convRow}" data-unread="${ch.unread > 0}" data-conv-id="${chEscape(ch.id)}" data-active="${ch.id === state.activeConvId}"><span class="${navPaneCss.convSigil}" aria-hidden="true">#</span><span class="${navPaneCss.convName}">${chEscape(ch.name)}</span>${huddle}${badge}</a>`
       })
       .join('')
   }
@@ -508,7 +542,8 @@ function chRenderNav(els: ChatElements, state: ChatState): void {
         const last = dm.messages[dm.messages.length - 1]
         const preview = dm.typingText ? 'typing…' : (last?.text ?? '')
         const badge = dm.unread > 0 ? `<span class="${navPaneCss.unreadNum}">${dm.unread}</span>` : ''
-        return `<a href="/chat/${encodeURIComponent(dm.id)}" class="${navPaneCss.convRow}" data-kind="dm" data-unread="${dm.unread > 0}" data-conv-id="${chEscape(dm.id)}" data-active="${dm.id === state.activeConvId}"><span class="${css.avWrap}"><img src="${chEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar}" data-size="xs" data-illus="${Boolean(m.illustrated)}" /><span class="${css.dot}" data-size="xs" data-presence="${chPresenceClass(m.presence)}" aria-hidden="true"></span></span><span class="${navPaneCss.dmMeta}"><span class="${navPaneCss.convName}">${chEscape(m.name)}</span><span class="${navPaneCss.dmSub}" data-typing="${Boolean(dm.typingText)}">${chEscape(preview)}</span></span>${badge}</a>`
+        const href = chBuildHref(dm.id, state, { thread: null })
+        return `<a href="${chEscape(href)}" class="${navPaneCss.convRow}" data-kind="dm" data-unread="${dm.unread > 0}" data-conv-id="${chEscape(dm.id)}" data-active="${dm.id === state.activeConvId}"><span class="${css.avWrap}"><img src="${chEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar}" data-size="xs" data-illus="${Boolean(m.illustrated)}" /><span class="${css.dot}" data-size="xs" data-presence="${chPresenceClass(m.presence)}" aria-hidden="true"></span></span><span class="${navPaneCss.dmMeta}"><span class="${navPaneCss.convName}">${chEscape(m.name)}</span><span class="${navPaneCss.dmSub}" data-typing="${Boolean(dm.typingText)}">${chEscape(preview)}</span></span>${badge}</a>`
       })
       .join('')
   }
@@ -516,9 +551,13 @@ function chRenderNav(els: ChatElements, state: ChatState): void {
   if (els.navEmpty) els.navEmpty.hidden = channels.length + dms.length > 0
 
   els.root.querySelectorAll<HTMLElement>('[data-nav-filter]').forEach((btn) => {
-    const active = btn.getAttribute('data-nav-filter') === state.navFilter
+    const f = btn.getAttribute('data-nav-filter') as ChatState['navFilter']
+    const active = f === state.navFilter
     btn.setAttribute('data-active', String(active))
     btn.setAttribute('aria-selected', String(active))
+    if (btn instanceof HTMLAnchorElement) {
+      btn.setAttribute('href', chBuildHref(state.activeConvId, state, { filter: f }))
+    }
   })
 }
 
@@ -538,9 +577,10 @@ function chRenderMessageHtml(msg: ChatMessage, grouped: boolean, state: ChatStat
     ? ''
     : `<header class="${messageCss.msgHead}"><strong class="${messageCss.msgAuthor}">${chEscape(author.name)}</strong><span class="${messageCss.msgRole}">${chEscape(author.role)}</span><span aria-hidden="true">·</span><time class="${messageCss.msgTime}">${chEscape(msg.time)}</time>${msg.edited ? `<span class="${messageCss.msgEdited}">edited</span>` : ''}${msg.pinned ? `<span class="${messageCss.msgPinFlag}">Pinned</span>` : ''}</header>`
 
+  const decisionHref = chBuildHref(state.activeConvId, state, { panel: 'decisions', thread: null })
   const decision =
     msg.kind === 'decision'
-      ? `<div class="${messageCss.decisionMeta}">${chIconSvg('check-circle', 13)}<span>Decision · ${chEscape(msg.decisionStatus ?? 'Agreed')}</span><button type="button" class="${messageCss.decisionJump}" data-action="open-decisions">View ledger</button></div>`
+      ? `<div class="${messageCss.decisionMeta}">${chIconSvg('check-circle', 13)}<span>Decision · ${chEscape(msg.decisionStatus ?? 'Agreed')}</span><a href="${chEscape(decisionHref)}" class="${messageCss.decisionJump}" data-action="open-decisions">View ledger</a></div>`
       : ''
 
   const media =
@@ -599,7 +639,8 @@ function chRenderMessageHtml(msg: ChatMessage, grouped: boolean, state: ChatStat
       .map((m) => `<img src="${chEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" data-illus="${Boolean(m.illustrated)}" />`)
       .join('')
     const label = msg.replies.length === 1 ? '1 reply' : `${msg.replies.length} replies`
-    thread = `<button type="button" class="${messageCss.threadLink}" data-open-thread="${chEscape(msg.id)}"><span class="${messageCss.threadAvs}" aria-hidden="true">${avs}</span><span class="${messageCss.threadCount}">${label}</span><span class="${messageCss.threadOpen}">Open thread</span></button>`
+    const threadHref = chBuildHref(state.activeConvId, state, { panel: 'thread', thread: msg.id })
+    thread = `<a href="${chEscape(threadHref)}" class="${messageCss.threadLink}" data-open-thread="${chEscape(msg.id)}"><span class="${messageCss.threadAvs}" aria-hidden="true">${avs}</span><span class="${messageCss.threadCount}">${label}</span><span class="${messageCss.threadOpen}">Open thread</span></a>`
   }
 
   const delBtn = isMe
@@ -608,8 +649,9 @@ function chRenderMessageHtml(msg: ChatMessage, grouped: boolean, state: ChatStat
 
   const q = state.inSearch.trim().toLowerCase()
   const hit = q ? `${author.name} ${msg.text}`.toLowerCase().includes(q) : false
+  const replyHref = chBuildHref(state.activeConvId, state, { panel: 'thread', thread: msg.id })
 
-  return `<article class="${messageCss.msg}" data-grouped="${grouped}" data-kind="${msg.kind ?? 'text'}" data-search-hit="${Boolean(q && hit)}" data-hidden="${Boolean(q && !hit)}" data-msg-id="${chEscape(msg.id)}" data-author-id="${chEscape(msg.authorId)}"><div class="${messageCss.msgGutter}">${gutter}</div><div class="${messageCss.msgBody}">${quote}${head}${decision}<p class="${messageCss.msgText}">${chRenderRichText(msg.text)}</p>${media}${code}${file}${poll}${rx}${thread}</div><div class="${messageCss.msgToolbar}" aria-label="Message actions"><button type="button" data-open-emoji-for="${chEscape(msg.id)}" title="React" aria-label="Add reaction">${chIconSvg('smiley', 14)}</button><button type="button" data-open-thread="${chEscape(msg.id)}" title="Reply in thread" aria-label="Reply in thread">${chIconSvg('thread', 14)}</button><button type="button" data-reply-quote="${chEscape(msg.id)}" title="Quote reply" aria-label="Quote reply">${chIconSvg('quote', 14)}</button><button type="button" data-toggle-pin="${chEscape(msg.id)}" title="${msg.pinned ? 'Unpin' : 'Pin as decision'}" aria-label="Toggle pin" aria-pressed="${Boolean(msg.pinned)}">${chIconSvg('pin', 14)}</button><button type="button" data-toggle-save="${chEscape(msg.id)}" title="${msg.bookmarked ? 'Remove bookmark' : 'Save message'}" aria-label="Toggle bookmark" aria-pressed="${Boolean(msg.bookmarked)}">${chIconSvg('save', 14)}</button>${delBtn}</div></article>`
+  return `<article class="${messageCss.msg}" data-grouped="${grouped}" data-kind="${msg.kind ?? 'text'}" data-search-hit="${Boolean(q && hit)}" data-hidden="${Boolean(q && !hit)}" data-msg-id="${chEscape(msg.id)}" data-author-id="${chEscape(msg.authorId)}"><div class="${messageCss.msgGutter}">${gutter}</div><div class="${messageCss.msgBody}">${quote}${head}${decision}<p class="${messageCss.msgText}">${chRenderRichText(msg.text, state.activeConvId, state)}</p>${media}${code}${file}${poll}${rx}${thread}</div><div class="${messageCss.msgToolbar}" aria-label="Message actions"><button type="button" data-open-emoji-for="${chEscape(msg.id)}" title="React" aria-label="Add reaction">${chIconSvg('smiley', 14)}</button><a href="${chEscape(replyHref)}" data-open-thread="${chEscape(msg.id)}" title="Reply in thread" aria-label="Reply in thread">${chIconSvg('thread', 14)}</a><button type="button" data-reply-quote="${chEscape(msg.id)}" title="Quote reply" aria-label="Quote reply">${chIconSvg('quote', 14)}</button><button type="button" data-toggle-pin="${chEscape(msg.id)}" title="${msg.pinned ? 'Unpin' : 'Pin as decision'}" aria-label="Toggle pin" aria-pressed="${Boolean(msg.pinned)}">${chIconSvg('pin', 14)}</button><button type="button" data-toggle-save="${chEscape(msg.id)}" title="${msg.bookmarked ? 'Remove bookmark' : 'Save message'}" aria-label="Toggle bookmark" aria-pressed="${Boolean(msg.bookmarked)}">${chIconSvg('save', 14)}</button>${delBtn}</div></article>`
 }
 
 function chRenderStage(els: ChatElements, state: ChatState): void {
@@ -769,7 +811,7 @@ function chRenderInspector(els: ChatElements, state: ChatState): void {
     }
     for (const c of codeItems) {
       parts.push(
-        `<button type="button" class="${contextPaneCss.fileItem}" data-copy-code="${chEscape(c.id)}"><div class="${contextPaneCss.fiInfo}"><strong>${chEscape(c.code.filename)}</strong><span>${chEscape(c.code.lang)} snippet</span></div><span style="font-size:11px;color:var(--accent)">Copy</span></button>`
+        `<button type="button" class="${contextPaneCss.fileItem}" data-copy-code="${chEscape(c.id)}"><div class="${contextPaneCss.fiInfo}"><strong>${chEscape(c.code.filename)}</strong><span>${chEscape(c.code.lang)} snippet</span></div><span class="${contextPaneCss.fiAction}">Copy</span></button>`
       )
     }
     els.filesList.innerHTML = parts.length > 0 ? parts.join('') : `<p class="${contextPaneCss.ctxEmpty}">No shared images, snippets, or files in this stream yet.</p>`
@@ -782,7 +824,7 @@ function chRenderInspector(els: ChatElements, state: ChatState): void {
         const dm = state.conversations.find((c) => c.kind === 'dm' && c.memberId === m.id)
         const action =
           m.id !== state.payload.currentUserId && dm
-            ? `<button type="button" class="${css.ghostBtn}" data-size="sm" data-conv-id="${chEscape(dm.id)}">Message</button>`
+            ? `<a href="${chEscape(chBuildHref(dm.id, state, { thread: null }))}" class="${css.ghostBtn}" data-size="sm" data-conv-id="${chEscape(dm.id)}">Message</a>`
             : ''
         return `<div class="${contextPaneCss.personRow}"><span class="${css.avWrap}"><img src="${chEscape(m.avatar)}" alt="" referrerpolicy="no-referrer" class="${css.avatar}" data-size="sm" data-illus="${Boolean(m.illustrated)}" /><span class="${css.dot}" data-size="xs" data-presence="${chPresenceClass(m.presence)}" aria-hidden="true"></span></span><div class="${contextPaneCss.personInfo}"><strong>${chEscape(m.name)}</strong><span>${chEscape(m.presence)} · ${chEscape(m.role)}</span></div>${action}</div>`
       })
@@ -1016,6 +1058,7 @@ export function handleClick(ev: Event): void {
 
   const filterBtn = target.closest<HTMLElement>('[data-nav-filter]')
   if (filterBtn) {
+    if (filterBtn instanceof HTMLAnchorElement) return
     const f = filterBtn.getAttribute('data-nav-filter') as ChatState['navFilter']
     if (f) {
       state.navFilter = f
@@ -1026,6 +1069,7 @@ export function handleClick(ev: Event): void {
 
   const ctxTab = target.closest<HTMLElement>('[data-ctx-tab]')
   if (ctxTab) {
+    if (ctxTab instanceof HTMLAnchorElement) return
     const tab = ctxTab.getAttribute('data-ctx-tab') as ChatState['activeCtxTab']
     if (tab) {
       state.activeCtxTab = tab
@@ -1036,6 +1080,7 @@ export function handleClick(ev: Event): void {
 
   const jumpChannel = target.closest<HTMLElement>('[data-jump-channel]')
   if (jumpChannel) {
+    if (jumpChannel instanceof HTMLAnchorElement) return
     const name = jumpChannel.getAttribute('data-jump-channel')?.toLowerCase()
     const match = state.conversations.find((c) => c.name.toLowerCase() === name)
     if (match) {
@@ -1048,6 +1093,7 @@ export function handleClick(ev: Event): void {
 
   const mentionBtn = target.closest<HTMLElement>('[data-mention-handle]')
   if (mentionBtn) {
+    if (mentionBtn instanceof HTMLAnchorElement) return
     state.activeCtxTab = 'people'
     chOpenAside()
     chRenderInspector(els, state)
@@ -1056,6 +1102,7 @@ export function handleClick(ev: Event): void {
 
   const actionBtn = target.closest<HTMLElement>('[data-action]')
   if (actionBtn) {
+    if (actionBtn instanceof HTMLAnchorElement) return
     const act = actionBtn.getAttribute('data-action')
     if (act === 'new-channel') {
       if (els.ncModal) els.ncModal.hidden = false
@@ -1075,6 +1122,7 @@ export function handleClick(ev: Event): void {
 
   const openThread = target.closest<HTMLElement>('[data-open-thread]')
   if (openThread) {
+    if (openThread instanceof HTMLAnchorElement) return
     const id = openThread.getAttribute('data-open-thread')
     if (id) {
       state.activeThreadMsgId = id
@@ -1566,20 +1614,31 @@ export function setupChat(event: Event): (() => void) | void {
   if (!payload) return
 
   const saved = chLoadPersisted()
-  const conversations = saved?.conversations?.length ? saved.conversations : payload.conversations
+  const conversations = payload.conversations
   const routeConvId = root.dataset.convId
-  const isRouteConv = root.dataset.routeConv === 'true'
   const initialConv =
     (routeConvId ? conversations.find((c) => c.id === routeConvId) : undefined) ??
     conversations[0]
+  const rawNavFilter = root.dataset.navFilter
+  const navFilter: ChatState['navFilter'] =
+    rawNavFilter === 'unread' || rawNavFilter === 'mentions' || rawNavFilter === 'saved'
+      ? rawNavFilter
+      : 'all'
+  const rawCtxTab = root.dataset.ctxTab
+  const activeCtxTab: ChatState['activeCtxTab'] =
+    rawCtxTab === 'decisions' || rawCtxTab === 'files' || rawCtxTab === 'people'
+      ? rawCtxTab
+      : 'thread'
+  const navSearch = root.dataset.navQ ?? ''
+  const threadId = root.dataset.threadId ?? ''
   const state: ChatState = {
     payload,
     conversations,
     activeConvId: initialConv?.id ?? 'design-systems',
-    activeThreadMsgId: initialConv?.messages[0]?.id ?? '',
-    activeCtxTab: 'thread',
-    navFilter: 'all',
-    navSearch: '',
+    activeThreadMsgId: threadId || (initialConv?.messages[0]?.id ?? ''),
+    activeCtxTab,
+    navFilter,
+    navSearch,
     inSearch: '',
     myPresence: saved?.myPresence ?? payload.members[payload.currentUserId]?.presence ?? 'Active',
     density: saved?.density ?? 'balanced',
@@ -1603,10 +1662,6 @@ export function setupChat(event: Event): (() => void) | void {
   const els = chQueryEls(root)
   const rt: ChatRuntime = { root, els, state }
   root.__chatRt = rt
-
-  if (saved && !isRouteConv) {
-    chRenderAll(els, state)
-  }
 
   bindChatGlobalEvents(els, controller.signal)
 

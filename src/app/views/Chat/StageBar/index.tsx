@@ -1,8 +1,11 @@
 import { Icon } from '#ui'
+import * as css from './style.css'
 import { WindowHeader } from '../../Window/index.tsx'
 import * as chatData from '../data.ts'
+import { buildChatHref } from '../query.ts'
+
 import type { ChatConversation, ChatMessage } from '../data.ts'
-import * as css from './style.css'
+import type { ChatQueryState } from '../query.ts'
 
 export function StageBarHeader({
   activeConv
@@ -50,7 +53,9 @@ export function StageBarHeader({
     <WindowHeader actions={actions}>
       <div class={css.stageHeading}>
         <div class={css.shTitleRow}>
-          <span id='ch-stage-sigil'>#</span>
+          <span id='ch-stage-sigil'>
+            {activeConv.kind === 'dm' ? '@' : '#'}
+          </span>
           <h1 id='ch-stage-title'>{activeConv.name}</h1>
         </div>
         <p id='ch-stage-topic'>{activeConv.topic}</p>
@@ -60,9 +65,13 @@ export function StageBarHeader({
 }
 
 export function StageBarStrips({
-  pinnedMsgs
+  pinnedMsgs,
+  convId,
+  query
 }: {
   pinnedMsgs: ChatMessage[]
+  convId: string
+  query: ChatQueryState
 }) {
   return (
     <>
@@ -128,13 +137,13 @@ export function StageBarStrips({
           {pinnedMsgs.length === 1 ? 'decision' : 'decisions'} pinned
           — {pinnedMsgs[0]?.text.slice(0, 74)}…
         </span>
-        <button
-          type='button'
+        <a
+          href={buildChatHref(convId, query, { panel: 'decisions' })}
           class={css.pinOpen}
           data-action='open-decisions'
         >
           Review
-        </button>
+        </a>
       </div>
 
       <div class={css.insearchBar} id='ch-insearch-bar' hidden>

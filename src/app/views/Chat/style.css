@@ -175,6 +175,7 @@
   justify-content: center;
   gap: 5px;
   white-space: nowrap;
+  text-decoration: none;
   transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
 
   &:hover {
@@ -228,6 +229,7 @@
 .inlineRef {
   font-weight: 560;
   color: var(--accent);
+  text-decoration: none;
 
   &:hover {
     text-decoration: underline;

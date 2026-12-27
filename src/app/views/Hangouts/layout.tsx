@@ -11,25 +11,12 @@ import type { HangoutRoom } from './data.ts'
 import { Details } from './Details/index.tsx'
 import { LoungePane } from './LoungePane/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
+import type { HangoutsQueryState } from './query.ts'
 import { RoomsPane } from './RoomsPane/index.tsx'
 import { getRoomTotal } from './shared.tsx'
 import { StageBar } from './StageBar/index.tsx'
 import * as css from './style.css'
 import { Theater } from './Theater/index.tsx'
-
-export function parseHangoutsVibe(urlString: string): string {
-  const sp = new URL(urlString).searchParams
-  const raw = sp.get('vibe') ?? 'all'
-  const allowed = new Set([
-    'all',
-    'Live',
-    'Music',
-    'Cinema',
-    'Nature',
-    'Saved'
-  ])
-  return allowed.has(raw) ? raw : 'all'
-}
 
 export function filterHangoutsRooms(
   rooms: HangoutRoom[],
@@ -43,14 +30,14 @@ export function filterHangoutsRooms(
 
 export function HangoutsLayout({
   activeRoom,
-  vibeFilter,
+  query,
   isRouteRoom
 }: {
   activeRoom: HangoutRoom
-  vibeFilter: string
+  query: HangoutsQueryState
   isRouteRoom: boolean
 }) {
-  const rooms = filterHangoutsRooms(INITIAL_ROOMS, vibeFilter)
+  const rooms = filterHangoutsRooms(INITIAL_ROOMS, query.vibe)
   const host = MEMBERS[activeRoom.hostId] ?? MEMBERS.maya
   const me = MEMBERS[CURRENT_USER_ID] ?? MEMBERS.nina
   const totalViewers = getRoomTotal(activeRoom)
@@ -68,6 +55,9 @@ export function HangoutsLayout({
     )
     .slice(0, 4)
 
+  const asideLayout = query.layout === 'below' ? 'below' : 'side'
+  const asideCollapsed = query.layout === 'cinema'
+
   return (
     <Shell>
       <div
@@ -75,8 +65,10 @@ export function HangoutsLayout({
         id='hangouts'
         data-room-id={activeRoom.id}
         data-route-room={isRouteRoom ? 'true' : 'false'}
-        data-vibe-filter={vibeFilter}
-        data-layout='side'
+        data-vibe-filter={query.vibe}
+        data-layout={query.layout}
+        data-stage-tab={query.tab}
+        data-chat-tab={query.panel}
         data-lights='on'
         data-admin='false'
         data-compact='false'
@@ -100,18 +92,21 @@ export function HangoutsLayout({
 
         <Window
           scroll='none'
+          asideLayout={asideLayout}
+          asideCollapsed={asideCollapsed}
           sidebar={
             <RoomsPane
               rooms={rooms}
               activeRoomId={activeRoom.id}
-              vibeFilter={vibeFilter}
+              query={query}
             />
           }
-          header={<StageBar initialRoom={activeRoom} />}
+          header={<StageBar initialRoom={activeRoom} query={query} />}
           context={
             <LoungePane
               initialRoom={activeRoom}
               totalViewers={totalViewers}
+              query={query}
             />
           }
         >
@@ -125,7 +120,7 @@ export function HangoutsLayout({
                 seatAvatars={seatAvatars}
               />
 
-              <Details initialRoom={activeRoom} />
+              <Details initialRoom={activeRoom} query={query} />
             </div>
           </div>
         </Window>

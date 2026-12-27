@@ -2,7 +2,11 @@ import { Icon } from '#ui'
 import { WindowContext } from '../../Window/index.tsx'
 import * as hangoutsData from '../data.ts'
 import type { ChatMessage, HangoutRoom } from '../data.ts'
+import * as detailsCss from '../Details/style.css'
+import { buildHangoutsHref } from '../query.ts'
+import type { HangoutsQueryState } from '../query.ts'
 import { renderChatText } from '../shared.tsx'
+import * as hgCss from '../style.css'
 import * as css from './style.css'
 function InitialMessages({ room }: { room: HangoutRoom }) {
   const items = room.messages
@@ -165,48 +169,57 @@ function InitialMessages({ room }: { room: HangoutRoom }) {
 interface LoungePaneProps {
   initialRoom: HangoutRoom
   totalViewers: number
+  query: HangoutsQueryState
 }
 
 export function LoungePane({
   initialRoom,
-  totalViewers
+  totalViewers,
+  query
 }: LoungePaneProps) {
   const initialPoll = initialRoom.polls[0]
   const pollTotal = initialPoll
     ? initialPoll.options.reduce((sum, o) => sum + o.votes, 0)
     : 0
+  const me = hangoutsData.MEMBERS[hangoutsData.CURRENT_USER_ID]
+  const viewerMembers = initialRoom.viewers
+    .map((id) => hangoutsData.MEMBERS[id])
+    .filter(Boolean)
+  const sortedQueue = [...initialRoom.queue].sort((a, b) => b.votes - a.votes)
 
   const tabs = (
-    <div class={css.chatTabs} role='tablist'>
-      <button
-        type='button'
+    <nav class={css.chatTabs} aria-label='Lounge panels'>
+      <a
+        href={buildHangoutsHref(initialRoom.id, query, { panel: 'chat' })}
         class={css.ctab}
-        role='tab'
         data-chat-tab='chat'
-        data-active='true'
+        data-active={query.panel === 'chat' ? 'true' : undefined}
+        aria-current={query.panel === 'chat' ? 'page' : undefined}
       >
         Lounge
-      </button>
-      <button
-        type='button'
+      </a>
+      <a
+        href={buildHangoutsHref(initialRoom.id, query, { panel: 'people' })}
         class={css.ctab}
-        role='tab'
         data-chat-tab='people'
+        data-active={query.panel === 'people' ? 'true' : undefined}
+        aria-current={query.panel === 'people' ? 'page' : undefined}
       >
         People
         <span class={css.tabCount} id='hg-people-count-badge'>
           {totalViewers}
         </span>
-      </button>
-      <button
-        type='button'
+      </a>
+      <a
+        href={buildHangoutsHref(initialRoom.id, query, { panel: 'queue' })}
         class={css.ctab}
-        role='tab'
         data-chat-tab='queue'
+        data-active={query.panel === 'queue' ? 'true' : undefined}
+        aria-current={query.panel === 'queue' ? 'page' : undefined}
       >
         Queue
-      </button>
-    </div>
+      </a>
+    </nav>
   )
 
   return (
@@ -216,7 +229,11 @@ export function LoungePane({
       flush
     >
 
-      <div class={css.chatView} id='hg-chat-panel-chat'>
+      <div
+        class={css.chatView}
+        id='hg-chat-panel-chat'
+        hidden={query.panel !== 'chat'}
+      >
         <div class={css.pinnedBar} id='hg-pinned-msg-bar'>
           <div class={css.pbCopy}>
             <span class={css.pbKicker}>Host note</span>
@@ -341,7 +358,11 @@ export function LoungePane({
         </form>
       </div>
 
-      <div class={css.chatView} id='hg-chat-panel-people' hidden>
+      <div
+        class={css.chatView}
+        id='hg-chat-panel-people'
+        hidden={query.panel !== 'people'}
+      >
         <div class={css.peopleScroll}>
           <div class={css.visRow}>
             <label class={css.toggleRow}>
@@ -357,12 +378,107 @@ export function LoungePane({
               only.
             </p>
           </div>
-          <div class={css.peopleList} id='hg-people-list' />
+          <div class={css.peopleList} id='hg-people-list'>
+            {me ? (
+              <button
+                type='button'
+                class={css.personRow}
+                data-open-member={me.id}
+              >
+                <img
+                  src={me.avatar}
+                  alt=''
+                  referrerPolicy='no-referrer'
+                  class={css.avatar}
+                  data-size='sm'
+                />
+                <div>
+                  <strong>{me.name} (you)</strong>
+                  <span>{me.mood}</span>
+                </div>
+              </button>
+            ) : null}
+            {viewerMembers.map((m) => (
+              <button
+                key={m.id}
+                type='button'
+                class={css.personRow}
+                data-open-member={m.id}
+              >
+                <img
+                  src={m.avatar}
+                  alt=''
+                  referrerPolicy='no-referrer'
+                  class={css.avatar}
+                  data-size='sm'
+                  data-illus={m.illus ? 'true' : 'false'}
+                />
+                <div>
+                  <strong>{m.name}</strong>
+                  <span>
+                    {m.id === initialRoom.hostId ? 'Host · ' : ''}
+                    {m.mood}
+                  </span>
+                </div>
+              </button>
+            ))}
+            <div class={css.quietLine}>
+              +{initialRoom.quietCount} watching quietly
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class={css.chatView} id='hg-chat-panel-queue' hidden>
-        <div class={css.sideQueue} id='hg-side-queue-list' />
+      <div
+        class={css.chatView}
+        id='hg-chat-panel-queue'
+        hidden={query.panel !== 'queue'}
+      >
+        <div class={css.sideQueue} id='hg-side-queue-list'>
+          <div class={detailsCss.queueList}>
+            {sortedQueue.length > 0 ? (
+              sortedQueue.map((q) => (
+                <div key={q.id} class={css.qRow}>
+                  <div class={css.qThumb}>
+                    <img
+                      src={q.thumb}
+                      alt=''
+                      referrerPolicy='no-referrer'
+                      loading='lazy'
+                    />
+                  </div>
+                  <div class={css.qMain}>
+                    <strong>{q.title}</strong>
+                    <span>
+                      {q.duration} · Suggested by {q.by}
+                    </span>
+                  </div>
+                  <div class={css.qActions}>
+                    <button
+                      type='button'
+                      class={css.voteBtn}
+                      data-vote-queue={q.id}
+                      aria-pressed='false'
+                    >
+                      ▲ {q.votes}
+                    </button>
+                    <button
+                      type='button'
+                      class={hgCss.ghostBtn}
+                      data-play-queue={q.id}
+                    >
+                      Play
+                    </button>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p class={hgCss.empty}>
+                Queue is open — add a YouTube link above.
+              </p>
+            )}
+          </div>
+        </div>
       </div>
     </WindowContext>
   )

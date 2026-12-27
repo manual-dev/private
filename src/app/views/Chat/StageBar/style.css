@@ -209,6 +209,7 @@
   font-weight: 600;
   color: var(--accent);
   white-space: nowrap;
+  text-decoration: none;
 
   &:hover {
     text-decoration: underline;

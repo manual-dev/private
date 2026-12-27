@@ -4,15 +4,17 @@ import * as hangoutsData from '../data.ts'
 import type { HangoutRoom } from '../data.ts'
 import { getRoomTotal } from '../shared.tsx'
 import { VIBE_FILTERS } from './data.ts'
+import { buildHangoutsHref } from '../query.ts'
+import type { HangoutsQueryState } from '../query.ts'
 import * as css from './style.css'
 function RoomRow({
   room,
   isActive,
-  vibeFilter
+  query
 }: {
   room: HangoutRoom
   isActive: boolean
-  vibeFilter: string
+  query: HangoutsQueryState
 }) {
   const total = getRoomTotal(room)
   const statusLabel = room.intermission
@@ -24,10 +26,7 @@ function RoomRow({
     .slice(0, 3)
     .map((id) => hangoutsData.MEMBERS[id])
     .filter(Boolean)
-  const href =
-    vibeFilter && vibeFilter !== 'all'
-      ? `/hangouts/${encodeURIComponent(room.id)}?vibe=${encodeURIComponent(vibeFilter)}`
-      : `/hangouts/${encodeURIComponent(room.id)}`
+  const href = buildHangoutsHref(room.id, query)
 
   return (
     <a
@@ -94,11 +93,11 @@ function RoomRow({
 export function RoomsPane({
   rooms,
   activeRoomId,
-  vibeFilter
+  query
 }: {
   rooms: HangoutRoom[]
   activeRoomId: string
-  vibeFilter: string
+  query: HangoutsQueryState
 }) {
   const headActions = (
     <button
@@ -130,11 +129,8 @@ export function RoomsPane({
         aria-label='Filter rooms by vibe'
       >
         {VIBE_FILTERS.map((f) => {
-          const active = f.id === vibeFilter
-          const href =
-            f.id === 'all'
-              ? '/hangouts'
-              : `/hangouts?vibe=${encodeURIComponent(f.id)}`
+          const active = f.id === query.vibe
+          const href = buildHangoutsHref(null, query, { vibe: f.id })
           return (
             <a
               key={f.id}
@@ -184,7 +180,7 @@ export function RoomsPane({
             <RoomRow
               room={room}
               isActive={room.id === activeRoomId}
-              vibeFilter={vibeFilter}
+              query={query}
             />
           ))
         ) : (

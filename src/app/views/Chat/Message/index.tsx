@@ -1,15 +1,20 @@
 import { Icon } from '#ui'
-import * as chatData from '../data.ts'
-import type { ChatConversation, ChatMessage } from '../data.ts'
-import { getPresenceClass, renderRichText } from '../shared.tsx'
 import * as css from './style.css'
+import * as chatData from '../data.ts'
+import { buildChatHref } from '../query.ts'
+import { getPresenceClass, renderRichText } from '../shared.tsx'
+
+import type { ChatConversation, ChatMessage } from '../data.ts'
+import type { ChatQueryState } from '../query.ts'
 
 interface MessageItemProps {
   msg: ChatMessage
   grouped: boolean
+  convId: string
+  query: ChatQueryState
 }
 
-function MessageItem({ msg, grouped }: MessageItemProps) {
+function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
   const author = chatData.MEMBERS[msg.authorId] ?? chatData.MEMBERS.nina
   const isMe = msg.authorId === chatData.CURRENT_USER_ID
   const reactions = Object.entries(msg.reactions).filter(
@@ -88,17 +93,19 @@ function MessageItem({ msg, grouped }: MessageItemProps) {
           <div class={css.decisionMeta}>
             <Icon name='check-circle' size={13} />
             <span>Decision · {msg.decisionStatus ?? 'Agreed'}</span>
-            <button
-              type='button'
+            <a
+              href={buildChatHref(convId, query, { panel: 'decisions' })}
               class={css.decisionJump}
               data-action='open-decisions'
             >
               View ledger
-            </button>
+            </a>
           </div>
         )}
 
-        <p class={css.msgText}>{renderRichText(msg.text)}</p>
+        <p class={css.msgText}>
+          {renderRichText(msg.text, convId, query)}
+        </p>
 
         {msg.media && msg.media.length > 0 && (
           <div
@@ -234,8 +241,11 @@ function MessageItem({ msg, grouped }: MessageItemProps) {
         )}
 
         {replyCount > 0 && (
-          <button
-            type='button'
+          <a
+            href={buildChatHref(convId, query, {
+              panel: 'thread',
+              thread: msg.id
+            })}
             class={css.threadLink}
             data-open-thread={msg.id}
           >
@@ -254,7 +264,7 @@ function MessageItem({ msg, grouped }: MessageItemProps) {
               {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
             </span>
             <span class={css.threadOpen}>Open thread</span>
-          </button>
+          </a>
         )}
       </div>
 
@@ -267,14 +277,17 @@ function MessageItem({ msg, grouped }: MessageItemProps) {
         >
           <Icon name='smiley' size={14} />
         </button>
-        <button
-          type='button'
+        <a
+          href={buildChatHref(convId, query, {
+            panel: 'thread',
+            thread: msg.id
+          })}
           data-open-thread={msg.id}
           title='Reply in thread'
           aria-label='Reply in thread'
         >
           <Icon name='chat-circle' size={14} />
-        </button>
+        </a>
         <button
           type='button'
           data-reply-quote={msg.id}
@@ -322,15 +335,19 @@ function MessageItem({ msg, grouped }: MessageItemProps) {
 
 interface MessageStreamProps {
   activeConv: ChatConversation
+  query: ChatQueryState
 }
 
-export function MessageStream({ activeConv }: MessageStreamProps) {
+export function MessageStream({
+  activeConv,
+  query
+}: MessageStreamProps) {
   return (
     <div class={css.streamScroll} id='ch-stream-scroll'>
       <div class={css.stream} id='ch-stream'>
         <div class={css.intro} id='ch-intro'>
           <span class={css.introSigil} id='ch-intro-sigil'>
-            #
+            {activeConv.kind === 'dm' ? '@' : '#'}
           </span>
           <div class={css.introCopy}>
             <h2 id='ch-intro-title'>{activeConv.name}</h2>
@@ -357,6 +374,8 @@ export function MessageStream({ activeConv }: MessageStreamProps) {
               <MessageItem
                 msg={msg}
                 grouped={grouped}
+                convId={activeConv.id}
+                query={query}
               />
             )
           })}

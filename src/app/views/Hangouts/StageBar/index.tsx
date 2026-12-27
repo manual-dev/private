@@ -1,18 +1,28 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
 import type { HangoutRoom } from '../data.ts'
+import { buildHangoutsHref } from '../query.ts'
+import type { HangoutsLayoutMode, HangoutsQueryState } from '../query.ts'
 import * as css from './style.css'
+
+const LAYOUT_OPTIONS: Array<{ id: HangoutsLayoutMode; label: string }> = [
+  { id: 'side', label: 'Side' },
+  { id: 'below', label: 'Below' },
+  { id: 'cinema', label: 'Cinema' }
+]
+
 export function StageBar({
-  initialRoom
+  initialRoom,
+  query
 }: {
   initialRoom: HangoutRoom
+  query: HangoutsQueryState
 }) {
   const actions = (
     <>
-      <div
+      <nav
         class={css.layoutTabs}
         id='hg-layout-tabs'
-        role='tablist'
         aria-label='Stage layout'
       >
         <span
@@ -20,32 +30,22 @@ export function StageBar({
           id='hg-layout-glider'
           aria-hidden='true'
         />
-        <button
-          type='button'
-          class={css.ltBtn}
-          role='tab'
-          data-set-layout='side'
-          data-active='true'
-        >
-          Side
-        </button>
-        <button
-          type='button'
-          class={css.ltBtn}
-          role='tab'
-          data-set-layout='below'
-        >
-          Below
-        </button>
-        <button
-          type='button'
-          class={css.ltBtn}
-          role='tab'
-          data-set-layout='cinema'
-        >
-          Cinema
-        </button>
-      </div>
+        {LAYOUT_OPTIONS.map((opt) => {
+          const active = query.layout === opt.id
+          return (
+            <a
+              key={opt.id}
+              href={buildHangoutsHref(initialRoom.id, query, { layout: opt.id })}
+              class={css.ltBtn}
+              data-set-layout={opt.id}
+              data-active={active ? 'true' : undefined}
+              aria-current={active ? 'page' : undefined}
+            >
+              {opt.label}
+            </a>
+          )
+        })}
+      </nav>
 
       <button
         type='button'
