@@ -1,24 +1,35 @@
 import { Icon } from '#ui'
-import * as chatData from '../data.ts'
+import * as browser from './browser.ts'
+import { EMOJI_CATS, QUICK_EMOJIS } from './data.ts'
 import * as css from './style.css'
 
 export function Overlays() {
   return (
-    <>
+    <div onload={browser.setupOverlays}>
       <div class={css.emojiPop} id='ch-emoji-pop' hidden>
         <div class={css.epQuick}>
-          {chatData.QUICK_EMOJIS.map((em) => (
-            <button key={em} type='button' data-pick-emoji={em}>
+          {QUICK_EMOJIS.map((em) => (
+            <button
+              key={em}
+              type='button'
+              data-pick-emoji={em}
+              onclick={browser.pickEmoji}
+            >
               {em}
             </button>
           ))}
         </div>
-        {Object.entries(chatData.EMOJI_CATS).map(([cat, list]) => (
+        {Object.entries(EMOJI_CATS).map(([cat, list]) => (
           <div key={cat} class={css.epCat}>
             <span>{cat}</span>
             <div class={css.epGrid}>
               {list.map((em) => (
-                <button key={em} type='button' data-pick-emoji={em}>
+                <button
+                  key={em}
+                  type='button'
+                  data-pick-emoji={em}
+                  onclick={browser.pickEmoji}
+                >
                   {em}
                 </button>
               ))}
@@ -42,11 +53,16 @@ export function Overlays() {
               data-size='sm'
               data-close-modal='ch-new-channel-modal'
               aria-label='Close dialog'
+              onclick={browser.closeModal}
             >
               <Icon name='x' size={14} />
             </button>
           </header>
-          <form id='ch-nc-form' class={css.modalForm}>
+          <form
+            id='ch-nc-form'
+            class={css.modalForm}
+            onsubmit={browser.submitNewChannel}
+          >
             <label>
               <span>Channel name</span>
               <input
@@ -69,6 +85,7 @@ export function Overlays() {
                 type='button'
                 class={css.ghostBtn}
                 data-close-modal='ch-new-channel-modal'
+                onclick={browser.closeModal}
               >
                 Cancel
               </button>
@@ -95,11 +112,16 @@ export function Overlays() {
               data-size='sm'
               data-close-modal='ch-poll-modal'
               aria-label='Close dialog'
+              onclick={browser.closeModal}
             >
               <Icon name='x' size={14} />
             </button>
           </header>
-          <form id='ch-poll-form' class={css.modalForm}>
+          <form
+            id='ch-poll-form'
+            class={css.modalForm}
+            onsubmit={browser.submitPoll}
+          >
             <label>
               <span>Question</span>
               <input
@@ -123,6 +145,7 @@ export function Overlays() {
                 type='button'
                 class={css.ghostBtn}
                 data-close-modal='ch-poll-modal'
+                onclick={browser.closeModal}
               >
                 Cancel
               </button>
@@ -140,6 +163,7 @@ export function Overlays() {
           class={css.lbClose}
           id='ch-lb-close'
           aria-label='Close image preview'
+          onclick={browser.closeLightbox}
         >
           <Icon name='x' size={18} />
         </button>
@@ -161,6 +185,6 @@ export function Overlays() {
         aria-live='polite'
         hidden
       />
-    </>
+    </div>
   )
 }

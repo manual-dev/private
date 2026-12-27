@@ -1,11 +1,12 @@
 import * as hangoutsData from '../data.ts'
-import type { HangoutRoom } from '../data.ts'
 import * as loungePaneCss from '../LoungePane/style.css'
 import * as overlaysCss from '../Overlays/style.css'
 import { buildHangoutsHref } from '../query.ts'
-import type { HangoutsQueryState } from '../query.ts'
 import * as hgCss from '../style.css'
+import * as browser from './browser.ts'
 import * as css from './style.css'
+import type { HangoutsQueryState } from '../query.ts'
+import type { HangoutRoom } from '../types.ts'
 
 export function Details({
   initialRoom,
@@ -114,7 +115,11 @@ export function Details({
         id='hg-stage-panel-queue'
         hidden={query.tab !== 'queue'}
       >
-        <form class={css.inlineForm} id='hg-queue-add-form'>
+        <form
+          class={css.inlineForm}
+          id='hg-queue-add-form'
+          onsubmit={browser.addQueueItem}
+        >
           <input
             id='hg-queue-url-input'
             type='text'
@@ -155,6 +160,7 @@ export function Details({
                     type='button'
                     class={loungePaneCss.voteBtn}
                     data-vote-queue={q.id}
+                    onclick={browser.voteQueue}
                     aria-pressed='false'
                   >
                     ▲ {q.votes}
@@ -200,6 +206,7 @@ export function Details({
                         type='button'
                         class={loungePaneCss.pollOpt}
                         data-vote-poll={`${poll.id}|${idx}`}
+                        onclick={browser.votePoll}
                         aria-pressed='false'
                       >
                         <span
@@ -229,6 +236,7 @@ export function Details({
           class={css.inlineForm}
           data-variant='note'
           id='hg-stage-note-form'
+          onsubmit={browser.addMomentNote}
         >
           <input
             id='hg-stage-note-input'

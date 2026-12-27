@@ -1,6 +1,6 @@
 import { Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
-import * as forumData from '../data.ts'
+import { MEMBERS } from '../ContextPane/data.ts'
 import {
   buildForumHref,
   forumThreadHref,
@@ -14,8 +14,10 @@ import {
   getChannelLabel,
   getKindIcon
 } from '../shared.tsx'
+import * as browser from './browser.ts'
+import { CHANNELS } from './data.ts'
 import * as css from './style.css'
-import type { ForumThread } from '../data.ts'
+import type { ForumThread } from '../types.ts'
 
 const NEXT_SORT: Record<ForumSort, ForumSort> = {
   active: 'top',
@@ -193,7 +195,7 @@ export function ThreadList({
         class={css.channels}
         aria-label='Channels'
       >
-        {forumData.CHANNELS.map((ch) => (
+        {CHANNELS.map((ch) => (
           <a
             href={buildForumHref(query, {
               channel: ch.id,
@@ -222,6 +224,8 @@ export function ThreadList({
             value={query.q}
             placeholder='Filter title, #num, @author…'
             aria-label='Filter threads'
+            oninput={browser.filterThreads}
+            onkeydown={browser.handleSearchKeydown}
           />
         </div>
 
@@ -247,7 +251,7 @@ export function ThreadList({
   )
 
   const heading = query.author
-    ? (forumData.MEMBERS[query.author]?.name ?? 'Author')
+    ? (MEMBERS[query.author]?.name ?? 'Author')
     : query.tag
       ? `#${query.tag}`
       : query.channel !== 'all'

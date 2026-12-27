@@ -1,6 +1,5 @@
 import { getContext } from '#context'
 import { Icon } from '#ui'
-import * as browser from '../browser.ts'
 import { ListingCard, secondaryMetaLabel } from '../Catalog/index.tsx'
 import * as catalogCss from '../Catalog/style.css'
 import * as marketplaceData from '../data.ts'
@@ -8,6 +7,7 @@ import { parseMarketQuery } from '../query.ts'
 import { MarketLayout } from '../shared.tsx'
 import * as sidebarCss from '../Sidebar/style.css'
 import * as css from '../style.css'
+import * as detailBrowser from './browser.ts'
 import * as detailCss from './style.css'
 
 export const route = '/marketplace/item/:id'
@@ -89,8 +89,8 @@ export function MarketplaceDetailView() {
         class={css.detailWrap}
         id='mk-detail-wrap'
         data-detail-id={item.id}
-        onclick={browser.handleClick}
-        onsubmit={browser.handleSubmit}
+        onclick={detailBrowser.handleDetailClick}
+        onsubmit={detailBrowser.handleDetailSubmit}
       >
         <div class={detailCss.detTopbar}>
           <a href={backHref} class={detailCss.backBtn} id='mk-back-btn'>

@@ -317,3 +317,31 @@
   align-content: start;
   gap: 1px;
 }
+
+.palItem {
+  padding: 9px 11px;
+  border-radius: var(--r-ctrl);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  text-align: left;
+  text-decoration: none;
+  color: var(--ink-2);
+
+  &[hidden] {
+    display: none;
+  }
+
+  span:last-child {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-3);
+  }
+
+  &:hover, &[data-selected='true'] {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+}

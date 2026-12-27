@@ -1,5 +1,4 @@
 import { getContext } from '#context'
-import * as browser from '../browser.ts'
 import {
   MEMBERS,
   SEED_PAGES,
@@ -15,6 +14,7 @@ import { WikiLayout, WikiNotFound } from '../layout.tsx'
 import { WikiMarkdown } from '../markdown.tsx'
 import { STATUS_LABELS } from '../shared.tsx'
 import * as css from '../style.css'
+import * as readBrowser from './browser.ts'
 
 export const route = '/wiki/page/:id'
 
@@ -42,13 +42,13 @@ export function WikiReadPageView() {
       <div
         class={css.stage}
         id='wk-view-read'
-        onscroll={browser.syncReaderProgress}
+        onscroll={readBrowser.syncReaderProgress}
       >
         <article
           class={documentCss.docWrap}
           id='wk-doc-mount'
-          onclick={browser.handleClick}
-          onchange={browser.handleChange}
+          onclick={readBrowser.handleClick}
+          onchange={readBrowser.handleChange}
         >
           {page.status === 'stale' ? (
             <div class={documentCss.staleBanner}>

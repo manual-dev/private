@@ -1,6 +1,5 @@
 import { getContext } from '#context'
 import { Icon } from '#ui'
-import * as browser from './browser.ts'
 import { Composer } from './Composer/index.tsx'
 import {
   ARRIVAL_POSTS,
@@ -13,6 +12,7 @@ import {
   hasSocialFilter,
   SocialLayout
 } from './layout.tsx'
+import * as postBrowser from './Post/browser.ts'
 import { MediaGridTile, PostEntry } from './Post/index.tsx'
 import { parseSocialQuery } from './query.ts'
 import * as css from './style.css'
@@ -61,7 +61,7 @@ export function SocialView() {
             data-media-view='stream'
             data-active='true'
             aria-pressed='true'
-            onclick={browser.selectMediaView}
+            onclick={postBrowser.selectMediaView}
           >
             <Icon name='rows' size={13} />
             <span>Stream</span>
@@ -72,7 +72,7 @@ export function SocialView() {
             data-media-view='grid'
             data-active='false'
             aria-pressed='false'
-            onclick={browser.selectMediaView}
+            onclick={postBrowser.selectMediaView}
           >
             <Icon name='squares-four' size={13} />
             <span>Grid</span>
@@ -99,7 +99,7 @@ export function SocialView() {
         class={css.mediaGrid}
         id='soc-media-grid'
         hidden
-        onclick={browser.handleFeed}
+        onclick={postBrowser.handleFeed}
       >
         {filteredPosts.flatMap((post) => {
           const author = MEMBERS[post.authorId]
@@ -123,7 +123,7 @@ export function SocialView() {
             class={css.arrivalPill}
             id='soc-arrival-pill'
             hidden
-            onclick={browser.showNewArrivals}
+            onclick={postBrowser.showNewArrivals}
           >
             <Icon name='arrow-up' size={13} />
             <span>2 new notes from Hana &amp; Daniel</span>
@@ -134,8 +134,8 @@ export function SocialView() {
       <div
         class={css.feed}
         id='soc-feed'
-        onclick={browser.handleFeed}
-        onsubmit={browser.submitFeedForm}
+        onclick={postBrowser.handleFeed}
+        onsubmit={postBrowser.submitFeedForm}
       >
         {showArrivals
           ? ARRIVAL_POSTS.map((post) => (

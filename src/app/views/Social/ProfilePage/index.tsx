@@ -1,13 +1,13 @@
 import { getContext } from '#context'
 import { Icon } from '#ui'
 import * as asideBrowser from '../Aside/browser.ts'
-import * as browser from '../browser.ts'
 import {
   ARRIVAL_POSTS,
   CURRENT_USER_ID,
   SOCIAL_POSTS
 } from '../data.ts'
 import { SocialLayout } from '../layout.tsx'
+import * as postBrowser from '../Post/browser.ts'
 import { PostEntry } from '../Post/index.tsx'
 import { findMemberByHandleOrId, parseSocialQuery } from '../query.ts'
 import * as css from '../style.css'
@@ -122,8 +122,8 @@ export function SocialProfileView() {
       <div
         class={css.feed}
         id='soc-feed'
-        onclick={browser.handleFeed}
-        onsubmit={browser.submitFeedForm}
+        onclick={postBrowser.handleFeed}
+        onsubmit={postBrowser.submitFeedForm}
       >
         {authorPosts.map((post) => (
           <PostEntry post={post} />

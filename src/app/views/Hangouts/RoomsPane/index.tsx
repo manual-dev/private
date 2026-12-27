@@ -1,4 +1,5 @@
 import { Icon } from '#ui'
+import * as browser from './browser.ts'
 import { WindowSidebar } from '../../Window/index.tsx'
 import * as hangoutsData from '../data.ts'
 import type { HangoutRoom } from '../data.ts'
@@ -106,6 +107,7 @@ export function RoomsPane({
       id='hg-admin-mode-btn'
       aria-pressed='false'
       title='Toggle host moderation controls'
+      onclick={browser.toggleAdminMode}
     >
       Host mode
     </button>
@@ -120,6 +122,7 @@ export function RoomsPane({
           type='search'
           placeholder='Search rooms, tracks, topics…'
           aria-label='Filter hangout rooms'
+          oninput={browser.filterRooms}
         />
       </div>
 
@@ -156,6 +159,7 @@ export function RoomsPane({
         class={css.primaryBtn}
         data-full='true'
         data-action='create-room'
+        onclick={browser.openCreateRoom}
       >
         <Icon name='plus' size={14} />
         <span>Start a room</span>

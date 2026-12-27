@@ -1,11 +1,11 @@
 import { Icon } from '#ui'
-import * as forumData from '../data.ts'
-import { countReplies, renderInlineText } from '../shared.tsx'
-import * as css from './style.css'
-import type { ForumReply } from '../data.ts'
-
+import { MEMBERS } from '../ContextPane/data.ts'
 import { buildForumHref } from '../query.ts'
+import { countReplies, renderInlineText } from '../shared.tsx'
+import * as browser from './browser.ts'
+import * as css from './style.css'
 import type { ForumQueryState } from '../query.ts'
+import type { ForumReply } from '../types.ts'
 
 export function ReplyNode({
   reply,
@@ -20,7 +20,7 @@ export function ReplyNode({
   query: ForumQueryState
   basePath?: string
 }) {
-  const author = forumData.MEMBERS[reply.authorId]
+  const author = MEMBERS[reply.authorId]
 
   if (!author) {
     return null
@@ -41,6 +41,8 @@ export function ReplyNode({
       data-reply-id={reply.id}
       data-has-children={hasChildren ? 'true' : undefined}
       data-collapsed='false'
+      data-votes={String(reply.votes)}
+      data-created-at={String(reply.createdAt)}
     >
       {isChild ? (
         <>
@@ -50,6 +52,7 @@ export function ReplyNode({
             data-action='toggle-collapse'
             data-elbow='true'
             aria-label='Fold parent branch'
+            onclick={browser.toggleCollapse}
           />
           <button
             type='button'
@@ -57,6 +60,7 @@ export function ReplyNode({
             data-action='toggle-collapse'
             data-trunk='true'
             aria-label='Fold parent branch'
+            onclick={browser.toggleCollapse}
           />
         </>
       ) : null}
@@ -95,6 +99,7 @@ export function ReplyNode({
               data-action='toggle-collapse'
               aria-label={`Toggle replies under ${author.name}`}
               title='Fold branch'
+              onclick={browser.toggleCollapse}
             >
               <span
                 class={css.spinePill}
@@ -167,6 +172,7 @@ export function ReplyNode({
                     type='button'
                     class={css.copyCode}
                     data-action='copy-code'
+                    onclick={browser.copyCode}
                   >
                     <Icon
                       name='copy'
@@ -194,6 +200,7 @@ export function ReplyNode({
               data-action='vote-reply'
               data-reply-id={reply.id}
               aria-pressed={reply.upvoted ? 'true' : 'false'}
+              onclick={browser.toggleVote}
             >
               <Icon
                 name='caret-up'
@@ -210,6 +217,7 @@ export function ReplyNode({
                 data-reply-id={reply.id}
                 data-emoji={react.emoji}
                 aria-pressed={react.active ? 'true' : 'false'}
+                onclick={browser.toggleReaction}
               >
                 {react.emoji} <span>{react.count}</span>
               </button>
@@ -221,6 +229,7 @@ export function ReplyNode({
               data-reply-id={reply.id}
               aria-label='Add reaction'
               title='Add reaction'
+              onclick={browser.openReactionPicker}
             >
               <Icon
                 name='smiley'
@@ -232,6 +241,7 @@ export function ReplyNode({
               class={css.actPlain}
               data-action='inline-reply'
               data-reply-id={reply.id}
+              onclick={browser.inlineReply}
             >
               Reply
             </button>
@@ -240,6 +250,7 @@ export function ReplyNode({
               class={css.actPlain}
               data-action='quote-reply'
               data-reply-id={reply.id}
+              onclick={browser.quoteReply}
             >
               Quote
             </button>
@@ -249,6 +260,7 @@ export function ReplyNode({
               data-variant={reply.isSolution ? 'solution' : undefined}
               data-action='mark-solution'
               data-reply-id={reply.id}
+              onclick={browser.toggleSolution}
             >
               {reply.isSolution ? 'Unmark answer' : 'Mark answer'}
             </button>
@@ -258,6 +270,7 @@ export function ReplyNode({
                 class={css.actPlain}
                 data-variant='collapse-inline'
                 data-action='toggle-collapse'
+                onclick={browser.toggleCollapse}
               >
                 Hide {descendantLabel}
               </button>
@@ -269,6 +282,7 @@ export function ReplyNode({
               type='button'
               class={css.collapsedStub}
               data-action='toggle-collapse'
+              onclick={browser.toggleCollapse}
             >
               <span
                 class={css.stubIcon}
@@ -334,6 +348,7 @@ export function ReplyList({
             type='button'
             class={css.sortChip}
             id='fr-collapse-all'
+            onclick={browser.collapseAll}
           >
             Collapse all
           </button>
@@ -342,6 +357,7 @@ export function ReplyList({
             class={css.sortChip}
             data-reply-sort='oldest'
             data-active='true'
+            onclick={browser.sortReplies}
           >
             Oldest
           </button>
@@ -349,6 +365,7 @@ export function ReplyList({
             type='button'
             class={css.sortChip}
             data-reply-sort='newest'
+            onclick={browser.sortReplies}
           >
             Newest
           </button>
@@ -356,6 +373,7 @@ export function ReplyList({
             type='button'
             class={css.sortChip}
             data-reply-sort='top'
+            onclick={browser.sortReplies}
           >
             Top
           </button>

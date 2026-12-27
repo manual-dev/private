@@ -3,11 +3,9 @@ import { Window } from '../Window/index.tsx'
 import * as browser from './browser.ts'
 import { Composer } from './Composer/index.tsx'
 import { ContextPane } from './ContextPane/index.tsx'
-import {
-  INITIAL_THREADS,
-  MEMBERS
-} from './data.ts'
-import type { ForumThread } from './data.ts'
+import { MEMBERS } from './ContextPane/data.ts'
+import { INITIAL_THREADS } from './threads.ts'
+import type { ForumThread } from './types.ts'
 import { OP } from './OP/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
 import type { ForumQueryState } from './query.ts'
@@ -101,10 +99,6 @@ export function ForumLayout({
         data-sort={query.sort}
         data-tag={query.tag}
         data-author={query.author}
-        onclick={browser.handleClick}
-        oninput={browser.handleInput}
-        onkeydown={browser.handleKeydown}
-        onsubmit={browser.handleSubmit}
         onload={browser.setupForum}
       >
         <Window
@@ -167,7 +161,7 @@ export function ForumLayout({
           </div>
         </Window>
 
-        <Overlays />
+        <Overlays threads={INITIAL_THREADS} />
       </div>
     </Shell>
   )

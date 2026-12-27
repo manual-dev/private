@@ -1,4 +1,4 @@
-import { INITIAL_THREADS } from './data.ts'
+import { INITIAL_THREADS } from './threads.ts'
 import { filterForumThreads, ForumLayout } from './layout.tsx'
 import { parseForumQuery } from './query.ts'
 

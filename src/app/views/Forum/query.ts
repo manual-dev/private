@@ -1,5 +1,6 @@
 import { getContext } from '#context'
-import { CHANNELS, MEMBERS } from './data.ts'
+import { MEMBERS } from './ContextPane/data.ts'
+import { CHANNELS } from './ThreadList/data.ts'
 
 export type ForumStatusFilter = 'all' | 'unread' | 'solved' | 'saved'
 export type ForumSort = 'active' | 'top' | 'new'

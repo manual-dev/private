@@ -1,9 +1,10 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import type { HangoutRoom } from '../data.ts'
 import { buildHangoutsHref } from '../query.ts'
-import type { HangoutsLayoutMode, HangoutsQueryState } from '../query.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
+import type { HangoutsLayoutMode, HangoutsQueryState } from '../query.ts'
+import type { HangoutRoom } from '../types.ts'
 
 const LAYOUT_OPTIONS: Array<{ id: HangoutsLayoutMode; label: string }> = [
   { id: 'side', label: 'Side' },
@@ -48,6 +49,7 @@ export function StageBar({
         data-admin-cta='true'
         id='hg-open-yt-modal-btn'
         title='Change stream link'
+        onclick={browser.openStreamModal}
       >
         <Icon name='link' size={14} />
         <span>Set stream</span>
@@ -60,6 +62,7 @@ export function StageBar({
         aria-pressed='false'
         title='Dim lights (L)'
         aria-label='Dim room lights'
+        onclick={browser.toggleLights}
       >
         <Icon name='moon-stars' size={16} />
       </button>
@@ -72,6 +75,7 @@ export function StageBar({
         aria-controls='hg-prefs-popover'
         title='Room preferences and privacy'
         aria-label='Preferences and privacy'
+        onclick={browser.togglePrefsPopover}
       >
         <Icon name='sliders-horizontal' size={16} />
       </button>

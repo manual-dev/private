@@ -17,6 +17,7 @@ import {
 import { blogPostHref, parseBlogQuery } from '../query.ts'
 import * as css from '../style.css'
 import { Topbar } from '../Topbar/index.tsx'
+import * as articleBrowser from './browser.ts'
 import * as articleCss from './style.css'
 
 import type { BlogBlock } from '../data.ts'
@@ -187,13 +188,13 @@ export function BlogArticleView() {
           <div
             class={css.stage}
             id='blog-view-article'
-            onscroll={browser.syncArticleProgress}
+            onscroll={articleBrowser.syncArticleProgress}
           >
             <article
               class={css.articleWrap}
               id='blog-article-mount'
-              onclick={browser.handleClick}
-              onsubmit={browser.handleSubmit}
+              onclick={articleBrowser.handleArticleClick}
+              onsubmit={articleBrowser.handleCommentSubmit}
             >
               <header class={articleCss.artHeader}>
                 <div class={css.meta}>

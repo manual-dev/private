@@ -1,9 +1,15 @@
 import { Icon } from '#ui'
-import * as forumData from '../data.ts'
+import { forumThreadHref } from '../query.ts'
+import { getChannelLabel } from '../shared.tsx'
+import { CHANNELS } from '../ThreadList/data.ts'
+import * as browser from './browser.ts'
+import { REACTION_CHOICES } from './data.ts'
 import * as css from './style.css'
-export function Overlays() {
+import type { ForumThread } from '../types.ts'
+
+export function Overlays({ threads }: { threads: ForumThread[] }) {
   return (
-    <>
+    <div onload={browser.setupOverlays}>
       <div
         class={css.popover}
         id='fr-react-popover'
@@ -11,12 +17,13 @@ export function Overlays() {
         role='menu'
         aria-label='Pick a reaction'
       >
-        {forumData.REACTION_CHOICES.map((emoji) => (
+        {REACTION_CHOICES.map((emoji) => (
           <button
             type='button'
             class={css.emojiOpt}
             data-pick-emoji={emoji}
             aria-label={`React with ${emoji}`}
+            onclick={browser.pickEmoji}
           >
             {emoji}
           </button>
@@ -36,6 +43,7 @@ export function Overlays() {
             type='button'
             id='fr-alt-close'
             aria-label='Close description'
+            onclick={browser.closeAltPopover}
           >
             <Icon
               name='x'
@@ -53,10 +61,12 @@ export function Overlays() {
         role='dialog'
         aria-modal='true'
         aria-labelledby='fr-nt-heading'
+        onclick={browser.handleBackdropClick}
       >
         <form
           class={css.ntBox}
           id='fr-new-thread-form'
+          onsubmit={browser.submitNewThread}
         >
           <div class={css.ntHead}>
             <h3 id='fr-nt-heading'>New thread</h3>
@@ -65,6 +75,7 @@ export function Overlays() {
               class={css.ntClose}
               data-action='close-new-thread'
               aria-label='Close modal'
+              onclick={browser.closeNewThreadModal}
             >
               <Icon
                 name='x'
@@ -78,7 +89,7 @@ export function Overlays() {
               <label class={css.ntField}>
                 <span>Channel</span>
                 <select id='fr-nt-channel'>
-                  {forumData.CHANNELS.filter((c) => c.id !== 'all').map((c) => (
+                  {CHANNELS.filter((c) => c.id !== 'all').map((c) => (
                     <option value={c.id}>{c.label}</option>
                   ))}
                 </select>
@@ -113,6 +124,7 @@ export function Overlays() {
                 type='button'
                 class={css.ntAddCode}
                 id='fr-nt-add-code'
+                onclick={browser.toggleCodeFields}
               >
                 <Icon
                   name='code'
@@ -145,6 +157,7 @@ export function Overlays() {
               type='button'
               class={css.ntCancel}
               data-action='close-new-thread'
+              onclick={browser.closeNewThreadModal}
             >
               Cancel
             </button>
@@ -165,6 +178,7 @@ export function Overlays() {
         role='dialog'
         aria-modal='true'
         aria-label='Command palette'
+        onclick={browser.handleBackdropClick}
       >
         <div class={css.paletteBox}>
           <div class={css.palInputRow}>
@@ -177,15 +191,81 @@ export function Overlays() {
               type='text'
               placeholder='Jump to thread, channel, action, or audio…'
               aria-label='Command search'
+              oninput={browser.filterPalette}
             />
             <kbd>ESC</kbd>
           </div>
           <div
             class={css.palList}
             id='fr-palette-list'
-          />
+          >
+            {threads.map((thread, idx) => (
+              <a
+                href={forumThreadHref(thread.id)}
+                class={css.palItem}
+                data-pal-item='true'
+                data-selected={idx === 0 ? 'true' : undefined}
+                onclick={browser.closePalette}
+              >
+                <span>{thread.title}</span>
+                <span>
+                  {getChannelLabel(thread.channel)} · {thread.num}
+                </span>
+              </a>
+            ))}
+            <button
+              type='button'
+              class={css.palItem}
+              data-pal-item='true'
+              data-pal-action='new-thread'
+              onclick={browser.runPaletteAction}
+            >
+              <span>New thread</span>
+              <span>N</span>
+            </button>
+            <button
+              type='button'
+              class={css.palItem}
+              data-pal-item='true'
+              data-pal-action='focus-mode'
+              onclick={browser.runPaletteAction}
+            >
+              <span>Toggle focus mode</span>
+              <span>F</span>
+            </button>
+            <button
+              type='button'
+              class={css.palItem}
+              data-pal-item='true'
+              data-pal-action='jump-solution'
+              onclick={browser.runPaletteAction}
+            >
+              <span>Jump to accepted answer</span>
+              <span>H</span>
+            </button>
+            <button
+              type='button'
+              class={css.palItem}
+              data-pal-item='true'
+              data-pal-action='toggle-player'
+              onclick={browser.runPaletteAction}
+            >
+              <span>Play / Pause audio</span>
+              <span>Space</span>
+            </button>
+            <button
+              type='button'
+              class={css.palItem}
+              data-pal-item='true'
+              data-pal-action='themes'
+              onclick={browser.runPaletteAction}
+            >
+              <span>Appearance &amp; themes</span>
+              <span>T</span>
+            </button>
+          </div>
         </div>
       </div>
-    </>
+    </div>
   )
 }

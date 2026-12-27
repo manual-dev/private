@@ -1,12 +1,9 @@
 import Shell from '../Shell/index.tsx'
 import { Window } from '../Window/index.tsx'
 import * as browser from './browser.ts'
-import {
-  CURRENT_USER_ID,
-  INITIAL_ROOMS,
-  MEMBERS
-} from './data.ts'
-import type { HangoutRoom } from './data.ts'
+import { CURRENT_USER_ID, MEMBERS } from './members.ts'
+import { INITIAL_ROOMS } from './rooms.ts'
+import type { HangoutRoom } from './types.ts'
 import { Details } from './Details/index.tsx'
 import { LoungePane } from './LoungePane/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
@@ -71,10 +68,6 @@ export function HangoutsLayout({
         data-lights='on'
         data-admin='false'
         data-compact='false'
-        onclick={browser.handleClick}
-        oninput={browser.handleInput}
-        onchange={browser.handleChange}
-        onsubmit={browser.handleSubmit}
         onload={browser.setupHangouts}
       >
         <div
@@ -122,7 +115,7 @@ export function HangoutsLayout({
           </div>
         </Window>
 
-        <Overlays me={me} />
+        <Overlays me={me} rooms={INITIAL_ROOMS} />
       </div>
     </Shell>
   )

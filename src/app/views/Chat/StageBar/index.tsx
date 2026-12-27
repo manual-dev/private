@@ -1,11 +1,12 @@
 import { Icon } from '#ui'
-import * as css from './style.css'
 import { WindowHeader } from '../../Window/index.tsx'
-import * as chatData from '../data.ts'
+import { MEMBERS } from '../members.ts'
 import { buildChatHref } from '../query.ts'
+import * as browser from './browser.ts'
+import * as css from './style.css'
 
-import type { ChatConversation, ChatMessage } from '../data.ts'
 import type { ChatQueryState } from '../query.ts'
+import type { ChatConversation, ChatMessage } from '../types.ts'
 
 export function StageBarHeader({
   activeConv
@@ -20,6 +21,7 @@ export function StageBarHeader({
         id='ch-huddle-btn'
         aria-pressed='false'
         title='Start or join desk huddle'
+        onclick={browser.toggleHuddle}
       >
         <Icon name='headphones' size={14} />
         <span>Huddle</span>
@@ -32,6 +34,7 @@ export function StageBarHeader({
         aria-pressed='false'
         title='Search in conversation'
         aria-label='Search in conversation'
+        onclick={browser.toggleSearchBar}
       >
         <Icon name='magnifying-glass' size={15} />
       </button>
@@ -43,6 +46,7 @@ export function StageBarHeader({
         aria-pressed='false'
         title='Toggle compact density'
         aria-label='Toggle compact density'
+        onclick={browser.toggleDensity}
       >
         <Icon name='sliders' size={15} />
       </button>
@@ -91,17 +95,17 @@ export function StageBarStrips({
             aria-hidden='true'
           >
             <img
-              src={chatData.MEMBERS.nina.avatar}
+              src={MEMBERS.nina.avatar}
               alt=''
               referrerPolicy='no-referrer'
             />
             <img
-              src={chatData.MEMBERS.claire.avatar}
+              src={MEMBERS.claire.avatar}
               alt=''
               referrerPolicy='no-referrer'
             />
             <img
-              src={chatData.MEMBERS.maya.avatar}
+              src={MEMBERS.maya.avatar}
               alt=''
               referrerPolicy='no-referrer'
             />
@@ -111,6 +115,7 @@ export function StageBarStrips({
             class={css.hbBtn}
             id='ch-huddle-mute'
             aria-pressed='false'
+            onclick={browser.toggleMute}
           >
             <Icon name='microphone' size={13} />
             <span>Mic on</span>
@@ -120,6 +125,7 @@ export function StageBarStrips({
             class={css.hbBtn}
             data-variant='leave'
             id='ch-huddle-leave'
+            onclick={browser.leaveHuddle}
           >
             Leave
           </button>
@@ -153,6 +159,7 @@ export function StageBarStrips({
           type='search'
           placeholder='Search messages in this conversation…'
           aria-label='Search messages in current conversation'
+          oninput={browser.filterMessages}
         />
         <span class={css.insearchCount} id='ch-insearch-count' />
         <button
@@ -161,6 +168,7 @@ export function StageBarStrips({
           data-size='sm'
           id='ch-insearch-close'
           aria-label='Close search'
+          onclick={browser.closeSearchBar}
         >
           <Icon name='x' size={14} />
         </button>
@@ -176,6 +184,7 @@ export function StageBarStrips({
           class={css.ghostBtn}
           data-size='sm'
           id='ch-cu-dismiss'
+          onclick={browser.dismissCatchup}
         >
           Mark read
         </button>

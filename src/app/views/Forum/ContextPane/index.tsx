@@ -1,17 +1,18 @@
 import { WindowContext } from '../../Window/index.tsx'
-import { MEMBERS } from '../data.ts'
 import {
   buildForumHref,
   forumThreadHref,
   type ForumQueryState
 } from '../query.ts'
 import * as forumCss from '../style.css'
+import * as browser from './browser.ts'
+import { MEMBERS } from './data.ts'
 import * as css from './style.css'
 import type {
   ForumMember,
   ForumReply,
   ForumThread
-} from '../data.ts'
+} from '../types.ts'
 
 export function ContextPane({
   thread,
@@ -59,6 +60,7 @@ export function ContextPane({
               type='button'
               class={css.outlineBtn}
               data-jump-anchor='fr-thread-head'
+              onclick={browser.jumpToAnchor}
             >
               Original post
             </button>
@@ -68,6 +70,7 @@ export function ContextPane({
                 class={css.outlineBtn}
                 data-variant='solved'
                 data-jump-anchor='accepted-solution'
+                onclick={browser.jumpToAnchor}
               >
                 Accepted answer
               </button>
@@ -76,6 +79,7 @@ export function ContextPane({
               type='button'
               class={css.outlineBtn}
               data-jump-anchor='fr-replies-container'
+              onclick={browser.jumpToAnchor}
             >
               Replies ({totalReplies})
             </button>
@@ -83,6 +87,7 @@ export function ContextPane({
               type='button'
               class={css.outlineBtn}
               data-jump-anchor='fr-composer'
+              onclick={browser.jumpToAnchor}
             >
               Write reply
             </button>

@@ -70,7 +70,28 @@ export function Overlays() {
             id='mk-bag-body'
             onclick={overlaysBrowser.handleClick}
             onchange={overlaysBrowser.handleChange}
-          />
+          >
+            {marketplaceData.DEFAULT_BAG.map((entry) => {
+              const item = marketplaceData.SEED_LISTINGS.find(
+                (listing) => listing.id === entry.listingId
+              )
+
+              if (!item) {
+                return null
+              }
+
+              return (
+                <article class={css.palItem} data-bag-item={item.id}>
+                  <a href={`/marketplace/item/${item.id}`}>
+                    {item.title}
+                  </a>
+                  <small>
+                    {marketplaceData.formatListingPrice(item, 'USD')}
+                  </small>
+                </article>
+              )
+            })}
+          </div>
         </aside>
       </div>
 
@@ -412,7 +433,39 @@ export function Overlays() {
             class={css.palList}
             id='mk-pal-list'
             onclick={overlaysBrowser.handleClick}
-          />
+          >
+            <button
+              type='button'
+              class={css.palItem}
+              data-pal-action='post'
+              data-pal-text='post new listing create sell'
+            >
+              <span>Post a listing</span>
+              <small>Action</small>
+            </button>
+            <button
+              type='button'
+              class={css.palItem}
+              data-pal-action='bag'
+              data-pal-text='open shopping bag cart'
+            >
+              <span>Open bag</span>
+              <small>Action</small>
+            </button>
+            {marketplaceData.SEED_LISTINGS.map((item) => (
+              <a
+                href={`/marketplace/item/${item.id}`}
+                class={css.palItem}
+                data-pal-link='true'
+                data-pal-text={`${item.title} ${item.city ?? ''} ${item.category} ${item.flaws}`.toLowerCase()}
+              >
+                <span>{item.title}</span>
+                <small>
+                  {marketplaceData.formatListingPrice(item, 'USD')}
+                </small>
+              </a>
+            ))}
+          </div>
         </div>
       </div>
 

@@ -174,7 +174,38 @@ export function Overlays() {
             class={css.palList}
             id='wk-pal-list'
             onclick={overlaysBrowser.handleClick}
-          />
+          >
+            <button
+              type='button'
+              class={css.palItem}
+              data-pal-action='new'
+              data-pal-text='new wiki page create'
+            >
+              <span>Create new page</span>
+              <small>Action</small>
+            </button>
+            <a
+              href='/wiki/graph'
+              class={css.palItem}
+              data-pal-link='true'
+              data-pal-text='graph knowledge map links'
+            >
+              <span>Open link graph</span>
+              <small>View</small>
+            </a>
+            {wikiData.SEED_PAGES.map((page) => (
+              <a
+                key={page.id}
+                href={`/wiki/page/${encodeURIComponent(page.id)}`}
+                class={css.palItem}
+                data-pal-link='true'
+                data-pal-text={`${page.title} ${page.folder} ${page.status}`.toLowerCase()}
+              >
+                <span>{page.title}</span>
+                <small>{page.folder}</small>
+              </a>
+            ))}
+          </div>
         </div>
       </div>
 

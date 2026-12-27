@@ -1,10 +1,10 @@
 import { getContext } from '#context'
 import { Icon } from '#ui'
 import * as agendaCss from '../Agenda/style.css'
-import * as browser from '../browser.ts'
 import * as eventsData from '../data.ts'
 import { EventsLayout } from '../layout.tsx'
 import { parseEventsQuery } from '../query.ts'
+import * as detailBrowser from './browser.ts'
 
 export const route = '/events/:id'
 
@@ -48,7 +48,7 @@ export function EventDetailPageView() {
       routeMode
     >
       <section class={agendaCss.stage} aria-label={ev.title}>
-        <div class={agendaCss.agendaWrap} onclick={browser.handleClick}>
+        <div class={agendaCss.agendaWrap} onclick={detailBrowser.handleClick}>
           <div>
             <a href='/events' class={agendaCss.ghostBtn}>
               <Icon name='arrow-left' size={14} />

@@ -1,14 +1,17 @@
 import { Icon } from '#ui'
-import * as forumData from '../data.ts'
+import { CURRENT_USER_ID, MEMBERS } from '../ContextPane/data.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
+
 export function Composer() {
-  const currentUser = forumData.MEMBERS[forumData.CURRENT_USER_ID]
+  const currentUser = MEMBERS[CURRENT_USER_ID]
 
   return (
     <section
       class={css.composer}
       id='fr-composer'
       aria-label='Write a reply'
+      onload={browser.setupComposer}
     >
       <div
         class={css.quoteBanner}
@@ -25,6 +28,7 @@ export function Composer() {
           class={css.quoteDismiss}
           id='fr-quote-dismiss'
           aria-label='Remove quote'
+          onclick={browser.dismissQuote}
         >
           <Icon
             name='x'
@@ -53,6 +57,7 @@ export function Composer() {
             data-md-wrap='**'
             title='Bold'
             aria-label='Bold'
+            onclick={browser.applyMarkdownTool}
           >
             B
           </button>
@@ -63,6 +68,7 @@ export function Composer() {
             data-md-wrap='*'
             title='Italic'
             aria-label='Italic'
+            onclick={browser.applyMarkdownTool}
           >
             I
           </button>
@@ -72,6 +78,7 @@ export function Composer() {
             data-md-wrap='`'
             title='Inline code'
             aria-label='Inline code'
+            onclick={browser.applyMarkdownTool}
           >
             <Icon
               name='code'
@@ -84,6 +91,7 @@ export function Composer() {
             data-md-prefix='> '
             title='Blockquote'
             aria-label='Blockquote'
+            onclick={browser.applyMarkdownTool}
           >
             <Icon
               name='quotes'
@@ -101,6 +109,7 @@ export function Composer() {
             class={css.ctBtn}
             data-comp-mode='write'
             data-active='true'
+            onclick={browser.switchMode}
           >
             Write
           </button>
@@ -108,6 +117,7 @@ export function Composer() {
             type='button'
             class={css.ctBtn}
             data-comp-mode='preview'
+            onclick={browser.switchMode}
           >
             Preview
           </button>
@@ -120,6 +130,7 @@ export function Composer() {
           rows={4}
           placeholder='Add to the discussion… type @ to mention, # to link a thread, or markdown.'
           aria-label='Reply text'
+          onkeydown={browser.handleComposerKeydown}
         />
         <div
           class={css.autocomplete}
@@ -142,10 +153,27 @@ export function Composer() {
           type='button'
           class={css.submitBtn}
           id='fr-post-reply'
+          onclick={browser.submitReply}
         >
           Post reply
         </button>
       </footer>
+
+      <template id='fr-reply-draft-template'>
+        <article class={css.draftReply} data-node='true'>
+          <div class={css.draftMeta}>
+            <img
+              src={currentUser.avatar}
+              alt={currentUser.name}
+              class={css.avatar}
+              data-size='xs'
+            />
+            <strong>{currentUser.name}</strong>
+            <span>Just now</span>
+          </div>
+          <div class={css.replyPreview} data-draft-prose='true' />
+        </article>
+      </template>
     </section>
   )
 }

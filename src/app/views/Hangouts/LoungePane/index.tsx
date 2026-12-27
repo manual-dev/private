@@ -1,13 +1,14 @@
 import { Icon } from '#ui'
 import { WindowContext } from '../../Window/index.tsx'
 import * as hangoutsData from '../data.ts'
-import type { ChatMessage, HangoutRoom } from '../data.ts'
 import * as detailsCss from '../Details/style.css'
 import { buildHangoutsHref } from '../query.ts'
-import type { HangoutsQueryState } from '../query.ts'
 import { renderChatText } from '../shared.tsx'
 import * as hgCss from '../style.css'
+import * as browser from './browser.ts'
 import * as css from './style.css'
+import type { HangoutsQueryState } from '../query.ts'
+import type { ChatMessage, HangoutRoom } from '../types.ts'
 function InitialMessages({ room }: { room: HangoutRoom }) {
   const items = room.messages
   return (
@@ -267,6 +268,7 @@ export function LoungePane({
                     type='button'
                     class={css.pollOpt}
                     data-vote-poll={`${initialPoll.id}|${idx}`}
+                    onclick={browser.votePoll}
                     aria-pressed='false'
                   >
                     <span
@@ -299,12 +301,17 @@ export function LoungePane({
             type='button'
             id='hg-cancel-reply-btn'
             aria-label='Cancel reply'
+            onclick={browser.cancelReply}
           >
             ×
           </button>
         </div>
 
-        <form class={css.composer} id='hg-chat-form'>
+        <form
+          class={css.composer}
+          id='hg-chat-form'
+          onsubmit={browser.submitChat}
+        >
           <div class={css.composerBox}>
             <button
               type='button'
@@ -314,6 +321,7 @@ export function LoungePane({
               aria-controls='hg-emoji-popover'
               title='Insert emoji'
               aria-label='Emoji picker'
+              onclick={browser.openEmojiPicker}
             >
               <Icon name='smiley' size={16} />
             </button>
@@ -324,6 +332,7 @@ export function LoungePane({
               aria-pressed='false'
               title='Mark as spoiler'
               aria-label='Toggle spoiler blur'
+              onclick={browser.toggleSpoiler}
             >
               <Icon name='eye-slash' size={15} />
             </button>
@@ -458,6 +467,7 @@ export function LoungePane({
                       type='button'
                       class={css.voteBtn}
                       data-vote-queue={q.id}
+                      onclick={browser.voteQueue}
                       aria-pressed='false'
                     >
                       ▲ {q.votes}

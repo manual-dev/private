@@ -1,105 +1,121 @@
-export function handleDrafts(ev: Event): void {
-  const btn = (ev.target as Element | null)?.closest<HTMLElement>(
-    '[data-remove-draft]'
-  )
-  const idx = btn?.dataset.removeDraft
-  if (idx === undefined) return
+function showToast(message: string): void {
   document.dispatchEvent(
-    new CustomEvent('social:remove-draft', { detail: { index: Number(idx) } })
+    new CustomEvent('shell:toast', { detail: { message } })
   )
 }
 
-export function updateDrafts(ev: Event): void {
-  const target = (ev.target as Element | null)?.closest<HTMLTextAreaElement>(
-    '[data-draft-index]'
-  )
-  if (!target?.dataset.draftIndex) return
-  document.dispatchEvent(
-    new CustomEvent('social:update-draft', {
-      detail: { index: Number(target.dataset.draftIndex), value: target.value }
-    })
-  )
+function closeDialog(id: string): void {
+  const el = document.getElementById(id)
+
+  if (el instanceof HTMLDialogElement && el.open) {
+    el.close()
+  }
 }
+
+export function handleDrafts(): void {}
+
+export function updateDrafts(): void {}
 
 export function closeComposeModal(): void {
-  document.dispatchEvent(new CustomEvent('social:close-compose-modal'))
+  closeDialog('soc-compose-dialog')
 }
 
 export function dismissComposeDialog(ev: Event): void {
   if (ev.target === ev.currentTarget) {
-    document.dispatchEvent(new CustomEvent('social:close-compose-modal'))
+    closeDialog('soc-compose-dialog')
   }
 }
 
 export function addThreadNote(): void {
-  document.dispatchEvent(new CustomEvent('social:add-thread-note'))
+  showToast('Added thread slot')
 }
 
 export function removeQuoteDraft(): void {
-  document.dispatchEvent(new CustomEvent('social:remove-quote-draft'))
+  const draft = document.getElementById('soc-quote-draft')
+  if (draft) draft.hidden = true
 }
 
 export function togglePhotoPanel(): void {
-  document.dispatchEvent(new CustomEvent('social:toggle-photo-panel'))
+  const drawer = document.getElementById('soc-photo-drawer')
+  if (drawer) drawer.hidden = !drawer.hidden
 }
 
 export function togglePollPanel(): void {
-  document.dispatchEvent(new CustomEvent('social:toggle-poll-panel'))
+  const builder = document.getElementById('soc-poll-builder')
+  if (builder) builder.hidden = !builder.hidden
 }
 
 export function removePoll(): void {
-  document.dispatchEvent(new CustomEvent('social:remove-poll'))
+  const builder = document.getElementById('soc-poll-builder')
+  if (builder) builder.hidden = true
 }
 
-export function updatePollBuilder(): void {
-  document.dispatchEvent(new CustomEvent('social:update-poll-builder'))
-}
+export function updatePollBuilder(): void {}
 
 export function addPresetPhoto(ev: Event): void {
   const btn = ev.currentTarget as HTMLButtonElement | null
   if (!btn) return
-  document.dispatchEvent(
-    new CustomEvent('social:add-preset-photo', {
-      detail: {
-        src: btn.dataset.modalPresetSrc ?? '',
-        alt: btn.dataset.modalPresetAlt ?? '',
-        caption: btn.dataset.modalPresetCaption ?? ''
-      }
-    })
-  )
+  const draft = document.getElementById('soc-photo-draft')
+  const img = document.getElementById('soc-pd-img')
+  const alt = document.getElementById('soc-pd-alt')
+
+  if (img instanceof HTMLImageElement) {
+    img.src = btn.dataset.modalPresetSrc ?? ''
+  }
+
+  if (alt instanceof HTMLInputElement) {
+    alt.value = btn.dataset.modalPresetAlt ?? ''
+  }
+
+  if (draft) draft.hidden = false
 }
 
 export function addPhotoUrl(): void {
-  document.dispatchEvent(new CustomEvent('social:add-photo-url'))
+  const input = document.getElementById('soc-photo-url')
+  const url = input instanceof HTMLInputElement ? input.value.trim() : ''
+  if (!url) return
+  const draft = document.getElementById('soc-photo-draft')
+  const img = document.getElementById('soc-pd-img')
+
+  if (img instanceof HTMLImageElement) {
+    img.src = url
+  }
+
+  if (draft) draft.hidden = false
 }
 
 export function removeDraftPhoto(): void {
-  document.dispatchEvent(new CustomEvent('social:remove-draft-photo'))
+  const draft = document.getElementById('soc-photo-draft')
+  if (draft) draft.hidden = true
 }
 
 export function closeAltPopover(): void {
-  document.dispatchEvent(new CustomEvent('social:close-alt-popover'))
+  const pop = document.getElementById('soc-alt-popover')
+  if (pop) pop.hidden = true
 }
 
 export function closeLightbox(): void {
-  document.dispatchEvent(new CustomEvent('social:close-lightbox'))
+  closeDialog('soc-lightbox')
 }
 
 export function dismissLightbox(ev: Event): void {
   if (ev.target === ev.currentTarget) {
-    document.dispatchEvent(new CustomEvent('social:close-lightbox'))
+    closeDialog('soc-lightbox')
   }
 }
 
-export function prevLightboxSlide(): void {
-  document.dispatchEvent(new CustomEvent('social:prev-lightbox'))
-}
+export function prevLightboxSlide(): void {}
 
-export function nextLightboxSlide(): void {
-  document.dispatchEvent(new CustomEvent('social:next-lightbox'))
-}
+export function nextLightboxSlide(): void {}
 
 export function submitModalPost(ev: Event): void {
   ev.preventDefault()
-  document.dispatchEvent(new CustomEvent('social:submit-modal-post'))
+  const form = document.getElementById('soc-modal-form')
+
+  if (form instanceof HTMLFormElement) {
+    form.reset()
+  }
+
+  closeDialog('soc-compose-dialog')
+  showToast('Note published')
 }

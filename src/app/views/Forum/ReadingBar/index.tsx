@@ -1,8 +1,9 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
 import { getChannelLabel } from '../shared.tsx'
+import * as browser from './browser.ts'
 import * as css from './style.css'
-import type { ForumThread } from '../data.ts'
+import type { ForumThread } from '../types.ts'
 
 export function ReadingBarHeader({ thread }: { thread: ForumThread }) {
   const actions = (
@@ -13,6 +14,7 @@ export function ReadingBarHeader({ thread }: { thread: ForumThread }) {
         id='fr-jump-solution'
         hidden={!thread.solved}
         title='Jump to accepted answer (H)'
+        onclick={browser.jumpToSolution}
       >
         <Icon
           name='check-circle'
@@ -29,6 +31,7 @@ export function ReadingBarHeader({ thread }: { thread: ForumThread }) {
         data-action='new-thread'
         title='New thread (N)'
         aria-label='New thread'
+        onclick={browser.openNewThread}
       >
         <Icon
           name='plus'
@@ -44,6 +47,7 @@ export function ReadingBarHeader({ thread }: { thread: ForumThread }) {
         aria-pressed='true'
         title='Watching thread'
         aria-label='Watch thread'
+        onclick={browser.toggleWatch}
       >
         <Icon
           name='bell'
@@ -59,6 +63,7 @@ export function ReadingBarHeader({ thread }: { thread: ForumThread }) {
         aria-pressed={thread.saved ? 'true' : 'false'}
         title='Bookmark thread'
         aria-label='Bookmark thread'
+        onclick={browser.toggleBookmark}
       >
         <Icon
           name='bookmark-simple'
@@ -73,6 +78,7 @@ export function ReadingBarHeader({ thread }: { thread: ForumThread }) {
         id='fr-copy-link'
         title='Copy link'
         aria-label='Copy thread link'
+        onclick={browser.copyThreadLink}
       >
         <Icon
           name='link'

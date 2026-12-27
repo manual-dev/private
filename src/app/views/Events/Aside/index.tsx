@@ -132,7 +132,30 @@ export function Aside({
         class={css.asidePanel}
         onclick={asideBrowser.handleClick}
         hidden
-      />
+      >
+        <div class={css.detBody}>
+          {Object.entries(eventsData.DEFAULT_RSVPS).map(([id, rec]) => {
+            const ev = eventsData.SEED_EVENTS.find((item) => item.id === id)
+
+            if (!ev) {
+              return null
+            }
+
+            return (
+              <a
+                key={id}
+                href={`/events/${ev.id}`}
+                class={css.detMetaRow}
+              >
+                <span class={css.fmtDot} data-format={ev.format} />
+                <span>
+                  {ev.title} · {rec.status}
+                </span>
+              </a>
+            )
+          })}
+        </div>
+      </div>
     </div>
   )
 }

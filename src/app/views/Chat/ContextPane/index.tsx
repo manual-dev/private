@@ -1,10 +1,12 @@
 import { Icon } from '#ui'
-import * as css from './style.css'
 import { WindowContext } from '../../Window/index.tsx'
-import * as chatData from '../data.ts'
+import { CURRENT_USER_ID, MEMBERS } from '../members.ts'
 import { buildChatHref } from '../query.ts'
 import { getPresenceClass } from '../shared.tsx'
+import * as browser from './browser.ts'
+import * as css from './style.css'
 
+import type { ChatQueryState } from '../query.ts'
 import type {
   ChatCodeBlock,
   ChatConversation,
@@ -12,8 +14,7 @@ import type {
   ChatMedia,
   ChatMember,
   ChatMessage
-} from '../data.ts'
-import type { ChatQueryState } from '../query.ts'
+} from '../types.ts'
 
 interface ContextPaneProps {
   activeConv: ChatConversation
@@ -49,7 +50,7 @@ export function ContextPane({
   const hasFiles =
     mediaItems.length > 0 || fileItems.length > 0 || codeItems.length > 0
 
-  const members = Object.values(chatData.MEMBERS)
+  const members = Object.values(MEMBERS)
 
   const tabs = (
     <div class={css.ctxTabs} role='tablist'>
@@ -151,7 +152,7 @@ export function ContextPane({
             {activeThreadMsg && activeThreadMsg.replies.length > 0 ? (
               activeThreadMsg.replies.map((rep) => {
                 const rm =
-                  chatData.MEMBERS[rep.authorId] ?? chatData.MEMBERS.nina
+                  MEMBERS[rep.authorId] ?? MEMBERS.nina
                 return (
                   <div key={rep.id} class={css.tReply}>
                     <img
@@ -224,7 +225,7 @@ export function ContextPane({
           {pinnedMsgs.length > 0 ? (
             pinnedMsgs.map((m) => {
               const who =
-                chatData.MEMBERS[m.authorId]?.name ?? 'Member'
+                MEMBERS[m.authorId]?.name ?? 'Member'
               const status = m.decisionStatus ?? 'Agreed'
               const statusKey = status === 'Agreed' ? 'agreed' : 'open'
               return (
@@ -240,7 +241,11 @@ export function ContextPane({
                   </div>
                   <p>{m.text}</p>
                   <div class={css.decActions}>
-                    <button type='button' data-jump-msg={m.id}>
+                    <button
+                      type='button'
+                      data-jump-msg={m.id}
+                      onclick={browser.jumpToMessage}
+                    >
                       Jump
                     </button>
                     <span aria-hidden='true'>·</span>
@@ -365,7 +370,7 @@ export function ContextPane({
                     {m.presence} · {m.role}
                   </span>
                 </div>
-                {m.id !== chatData.CURRENT_USER_ID && dm ? (
+                {m.id !== CURRENT_USER_ID && dm ? (
                   <a
                     href={buildChatHref(dm.id, query, {
                       panel: 'thread',

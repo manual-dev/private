@@ -3,11 +3,8 @@ import { Window } from '../Window/index.tsx'
 import * as browser from './browser.ts'
 import { Composer } from './Composer/index.tsx'
 import { ContextPane } from './ContextPane/index.tsx'
-import {
-  CURRENT_USER_ID,
-  INITIAL_CONVERSATIONS,
-  MEMBERS
-} from './data.ts'
+import { INITIAL_CONVERSATIONS } from './conversations.ts'
+import { CURRENT_USER_ID, MEMBERS } from './members.ts'
 import { MessageStream } from './Message/index.tsx'
 import { NavPane } from './NavPane/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
@@ -15,8 +12,8 @@ import { matchesChatNavFilter } from './query.ts'
 import { StageBarHeader, StageBarStrips } from './StageBar/index.tsx'
 import * as css from './style.css'
 
-import type { ChatConversation } from './data.ts'
 import type { ChatQueryState } from './query.ts'
+import type { ChatConversation } from './types.ts'
 
 export function chatConvHref(id: string): string {
   return `/chat/${encodeURIComponent(id)}`
@@ -71,11 +68,6 @@ export function ChatLayout({
         data-thread-id={activeThreadMsg?.id ?? ''}
         data-huddle='false'
         data-density='balanced'
-        onclick={browser.handleClick}
-        oninput={browser.handleInput}
-        onchange={browser.handleChange}
-        onkeydown={browser.handleKeydown}
-        onsubmit={browser.handleSubmit}
         onload={browser.setupChat}
       >
         <Window

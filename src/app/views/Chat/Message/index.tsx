@@ -1,11 +1,12 @@
 import { Icon } from '#ui'
-import * as css from './style.css'
-import * as chatData from '../data.ts'
+import { CURRENT_USER_ID, MEMBERS } from '../members.ts'
 import { buildChatHref } from '../query.ts'
 import { getPresenceClass, renderRichText } from '../shared.tsx'
+import * as browser from './browser.ts'
+import * as css from './style.css'
 
-import type { ChatConversation, ChatMessage } from '../data.ts'
 import type { ChatQueryState } from '../query.ts'
+import type { ChatConversation, ChatMessage } from '../types.ts'
 
 interface MessageItemProps {
   msg: ChatMessage
@@ -15,14 +16,14 @@ interface MessageItemProps {
 }
 
 function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
-  const author = chatData.MEMBERS[msg.authorId] ?? chatData.MEMBERS.nina
-  const isMe = msg.authorId === chatData.CURRENT_USER_ID
+  const author = MEMBERS[msg.authorId] ?? MEMBERS.nina
+  const isMe = msg.authorId === CURRENT_USER_ID
   const reactions = Object.entries(msg.reactions).filter(
     ([, count]) => count > 0
   )
   const replyCount = msg.replies.length
   const replyAvatars = msg.replies
-    .map((r) => chatData.MEMBERS[r.authorId])
+    .map((r) => MEMBERS[r.authorId])
     .filter(
       (m, idx, arr) =>
         Boolean(m) && arr.findIndex((x) => x?.id === m?.id) === idx
@@ -66,7 +67,7 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
         {msg.quote && (
           <div class={css.quoteRef}>
             <span class={css.quoteAuthor}>
-              {chatData.MEMBERS[msg.quote.authorId]?.name ?? 'Member'}
+              {MEMBERS[msg.quote.authorId]?.name ?? 'Member'}
             </span>
             <span class={css.quoteSnippet}>
               {msg.quote.snippet}
@@ -118,7 +119,9 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
                 type='button'
                 class={css.mediaTile}
                 data-lightbox={item.url}
+                data-src={item.url}
                 data-caption={item.caption}
+                onclick={browser.openLightbox}
               >
                 <img
                   src={item.url}
@@ -138,6 +141,7 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
                 type='button'
                 class={css.copyCode}
                 data-copy-code={msg.id}
+                onclick={browser.copyCode}
               >
                 Copy
               </button>
@@ -191,7 +195,9 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
                     type='button'
                     class={css.pollOpt}
                     data-vote-poll={`${msg.id}|${idx}`}
+                    data-option-id={String(idx)}
                     aria-pressed='false'
+                    onclick={browser.votePoll}
                   >
                     <span
                       class={css.poFill}
@@ -216,6 +222,7 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
                 class={css.rxChip}
                 data-react-msg={`${msg.id}|${emoji}`}
                 aria-pressed='false'
+                onclick={browser.toggleReaction}
               >
                 <span>{emoji}</span>
                 <span class={css.rxN}>{count}</span>
@@ -226,6 +233,7 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
               class={css.rxAdd}
               data-open-emoji-for={msg.id}
               aria-label='Add reaction'
+              onclick={browser.openEmojiPicker}
             >
               +
             </button>

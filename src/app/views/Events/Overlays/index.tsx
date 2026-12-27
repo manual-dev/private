@@ -480,7 +480,56 @@ export function Overlays() {
             class={css.palList}
             id='ev-pal-list'
             onclick={overlaysBrowser.handleClick}
-          />
+          >
+            <button
+              type='button'
+              class={css.palItem}
+              data-pal-action='host'
+              data-pal-text='host create new event'
+            >
+              <span>Host an event</span>
+              <small>Action</small>
+            </button>
+            <a
+              href='/events/week'
+              class={css.palItem}
+              data-pal-link='true'
+              data-pal-text='week calendar view'
+            >
+              <span>Switch to Week view</span>
+              <small>View</small>
+            </a>
+            <a
+              href='/events/month'
+              class={css.palItem}
+              data-pal-link='true'
+              data-pal-text='month calendar view'
+            >
+              <span>Switch to Month view</span>
+              <small>View</small>
+            </a>
+            <a
+              href='/events/map'
+              class={css.palItem}
+              data-pal-link='true'
+              data-pal-text='map world cities view'
+            >
+              <span>Switch to Map view</span>
+              <small>View</small>
+            </a>
+            {eventsData.SEED_EVENTS.map((ev) => (
+              <a
+                key={ev.id}
+                href={`/events/${ev.id}`}
+                class={css.palItem}
+                data-pal-link='true'
+                data-pal-text={`${ev.title} ${ev.topic} ${ev.city ?? ''} ${ev.format}`.toLowerCase()}
+              >
+                <span>{ev.title}</span>
+                <small>{ev.city ?? eventsData.FORMAT_META[ev.format].short}</small>
+              </a>
+            ))}
+          </div>
         </div>
       </div>
 

@@ -1,9 +1,21 @@
 import { Icon } from '#ui'
-import type { HangoutMember } from '../data.ts'
+import * as browser from './browser.ts'
+import { EMOJI_CATS, YT_PRESETS } from './data.ts'
 import * as css from './style.css'
-export function Overlays({ me }: { me: HangoutMember }) {
+import type { HangoutMember, HangoutRoom } from '../types.ts'
+
+export function Overlays({
+  me,
+  rooms
+}: {
+  me: HangoutMember
+  rooms: HangoutRoom[]
+}) {
+  const categories = Object.keys(EMOJI_CATS) as Array<keyof typeof EMOJI_CATS>
+  const firstCat = categories[0]
+
   return (
-    <>
+    <div onload={browser.setupOverlays}>
       <div
         class={css.popover}
         data-kind='emoji'
@@ -12,8 +24,36 @@ export function Overlays({ me }: { me: HangoutMember }) {
         role='dialog'
         aria-label='Emoji picker'
       >
-        <div class={css.epCats} id='hg-emoji-cats' />
-        <div class={css.epGrid} id='hg-emoji-grid' />
+        <div class={css.epCats} id='hg-emoji-cats'>
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type='button'
+              data-emoji-cat={cat}
+              data-active={cat === firstCat ? 'true' : 'false'}
+              onclick={browser.selectEmojiCategory}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+        <div class={css.epGrid} id='hg-emoji-grid'>
+          {categories.flatMap((cat) =>
+            EMOJI_CATS[cat].map((emoji) => (
+              <button
+                key={`${cat}-${emoji}`}
+                type='button'
+                data-emoji-item='true'
+                data-emoji-group={cat}
+                data-pick-emoji={emoji}
+                hidden={cat !== firstCat}
+                onclick={browser.pickEmoji}
+              >
+                {emoji}
+              </button>
+            ))
+          )}
+        </div>
       </div>
 
       <div
@@ -61,7 +101,11 @@ export function Overlays({ me }: { me: HangoutMember }) {
         </label>
         <label class={css.toggleRow}>
           <span>Compact chat spacing</span>
-          <input type='checkbox' id='hg-pref-compact-chat' />
+          <input
+            type='checkbox'
+            id='hg-pref-compact-chat'
+            onchange={browser.togglePref}
+          />
         </label>
         <label class={css.toggleRow}>
           <span>Auto-veil spoiler messages</span>
@@ -77,14 +121,20 @@ export function Overlays({ me }: { me: HangoutMember }) {
         aria-modal='true'
         aria-labelledby='hg-ytm-heading'
       >
-        <form class={css.modalBox} id='hg-yt-link-form'>
+        <form
+          class={css.modalBox}
+          id='hg-yt-link-form'
+          onsubmit={browser.submitYtStream}
+        >
           <div class={css.modalHead}>
             <h3 id='hg-ytm-heading'>Set screening stream</h3>
             <button
               type='button'
               class={css.iconBtn}
               data-action='close-yt-modal'
+              data-close-modal='hg-yt-link-modal'
               aria-label='Close'
+              onclick={browser.closeModal}
             >
               <Icon name='x' size={16} />
             </button>
@@ -104,7 +154,18 @@ export function Overlays({ me }: { me: HangoutMember }) {
             </div>
             <div>
               <span class={css.fieldSub}>Curated presets</span>
-              <div class={css.presets} id='hg-yt-presets' />
+              <div class={css.presets} id='hg-yt-presets'>
+                {YT_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type='button'
+                    data-preset-url={`https://www.youtube.com/watch?v=${preset.id}`}
+                    onclick={browser.pickPreset}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <label class={css.field}>
               <span>Intermission note</span>
@@ -128,6 +189,8 @@ export function Overlays({ me }: { me: HangoutMember }) {
               type='button'
               class={css.ghostBtn}
               data-action='close-yt-modal'
+              data-close-modal='hg-yt-link-modal'
+              onclick={browser.closeModal}
             >
               Cancel
             </button>
@@ -146,14 +209,20 @@ export function Overlays({ me }: { me: HangoutMember }) {
         aria-modal='true'
         aria-labelledby='hg-crm-heading'
       >
-        <form class={css.modalBox} id='hg-create-room-form'>
+        <form
+          class={css.modalBox}
+          id='hg-create-room-form'
+          onsubmit={browser.submitCreateRoom}
+        >
           <div class={css.modalHead}>
             <h3 id='hg-crm-heading'>Start a hangout room</h3>
             <button
               type='button'
               class={css.iconBtn}
               data-action='close-create-room'
+              data-close-modal='hg-create-room-modal'
               aria-label='Close'
+              onclick={browser.closeModal}
             >
               <Icon name='x' size={16} />
             </button>
@@ -210,6 +279,8 @@ export function Overlays({ me }: { me: HangoutMember }) {
               type='button'
               class={css.ghostBtn}
               data-action='close-create-room'
+              data-close-modal='hg-create-room-modal'
+              onclick={browser.closeModal}
             >
               Cancel
             </button>
@@ -232,6 +303,7 @@ export function Overlays({ me }: { me: HangoutMember }) {
           class={css.modalBox}
           data-size='small'
           id='hg-poll-form'
+          onsubmit={browser.submitPoll}
         >
           <div class={css.modalHead}>
             <h3 id='hg-pm-heading'>New room poll</h3>
@@ -239,7 +311,9 @@ export function Overlays({ me }: { me: HangoutMember }) {
               type='button'
               class={css.iconBtn}
               data-action='close-poll-modal'
+              data-close-modal='hg-poll-modal'
               aria-label='Close'
+              onclick={browser.closeModal}
             >
               <Icon name='x' size={16} />
             </button>
@@ -271,6 +345,8 @@ export function Overlays({ me }: { me: HangoutMember }) {
               type='button'
               class={css.ghostBtn}
               data-action='close-poll-modal'
+              data-close-modal='hg-poll-modal'
+              onclick={browser.closeModal}
             >
               Cancel
             </button>
@@ -297,12 +373,26 @@ export function Overlays({ me }: { me: HangoutMember }) {
               type='text'
               placeholder='Jump to room, layout, dim lights, or mark moment…'
               aria-label='Command search'
+              oninput={browser.filterPalette}
             />
             <kbd>ESC</kbd>
           </div>
-          <div class={css.palList} id='hg-palette-list' />
+          <div class={css.palList} id='hg-palette-list'>
+            {rooms.map((room) => (
+              <a
+                key={room.id}
+                href={`/hangout/${encodeURIComponent(room.id)}`}
+                class={css.palItem}
+                data-pal-item='true'
+                onclick={browser.closePalette}
+              >
+                <span>{room.name}</span>
+                <span>{room.vibe}</span>
+              </a>
+            ))}
+          </div>
         </div>
       </div>
-    </>
+    </div>
   )
 }

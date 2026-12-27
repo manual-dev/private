@@ -245,3 +245,28 @@
     color: var(--ink-3);
   }
 }
+
+.draftMsg {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 14px;
+  align-items: start;
+
+  img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  strong {
+    font-size: 13.5px;
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+}

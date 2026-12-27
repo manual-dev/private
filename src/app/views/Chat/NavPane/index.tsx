@@ -1,12 +1,14 @@
 import { Icon } from '#ui'
-import * as css from './style.css'
 import { WindowSidebar } from '../../Window/index.tsx'
-import * as chatData from '../data.ts'
+import { MEMBERS } from '../members.ts'
 import { buildChatHref } from '../query.ts'
 import { getPresenceClass } from '../shared.tsx'
+import * as browser from './browser.ts'
+import { PRESENCE_OPTIONS } from './data.ts'
+import * as css from './style.css'
 
-import type { ChatConversation, ChatMember } from '../data.ts'
 import type { ChatQueryState } from '../query.ts'
+import type { ChatConversation, ChatMember } from '../types.ts'
 
 interface RowProps {
   conv: ChatConversation
@@ -48,8 +50,7 @@ function ChannelRow({ conv, isActive, query }: RowProps) {
 
 function DmRow({ conv, isActive, query }: RowProps) {
   const m =
-    (conv.memberId ? chatData.MEMBERS[conv.memberId] : undefined) ??
-    chatData.MEMBERS.maya
+    (conv.memberId ? MEMBERS[conv.memberId] : undefined) ?? MEMBERS.maya
   const lastMsg = conv.messages[conv.messages.length - 1]
   const preview = conv.typingText ? 'typing…' : (lastMsg?.text ?? '')
   const href = buildChatHref(conv.id, query, { thread: '' })
@@ -123,6 +124,7 @@ export function NavPane({
         data-action='mark-all-read'
         title='Mark all read'
         aria-label='Mark all conversations read'
+        onclick={browser.markAllRead}
       >
         <Icon name='check' size={15} />
       </button>
@@ -132,6 +134,7 @@ export function NavPane({
         data-action='new-channel'
         title='New channel'
         aria-label='Create channel'
+        onclick={browser.openNewChannelModal}
       >
         <Icon name='note-pencil' size={15} />
       </button>
@@ -157,6 +160,7 @@ export function NavPane({
           value={query.q}
           placeholder='Filter channels & people…'
           aria-label='Filter conversations'
+          oninput={browser.filterConversations}
         />
       </form>
 
@@ -237,8 +241,9 @@ export function NavPane({
             id='ch-my-presence'
             aria-label='Your chat status'
             defaultValue={me.presence}
+            onchange={browser.updatePresence}
           >
-            {chatData.PRESENCE_OPTIONS.map((p) => (
+            {PRESENCE_OPTIONS.map((p) => (
               <option key={p} value={p}>
                 {p}
               </option>
@@ -275,6 +280,7 @@ export function NavPane({
               class={css.secAdd}
               data-action='new-channel'
               aria-label='Add channel'
+              onclick={browser.openNewChannelModal}
             >
               <Icon name='plus' size={13} />
             </button>

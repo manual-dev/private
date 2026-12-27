@@ -1,14 +1,16 @@
-import * as css from './style.css'
-import { INITIAL_THREADS, MEMBERS, CHANNELS } from './data.ts'
+import { MEMBERS } from './ContextPane/data.ts'
 import { buildForumHref } from './query.ts'
+import * as css from './style.css'
+import { CHANNELS } from './ThreadList/data.ts'
+import { INITIAL_THREADS } from './threads.ts'
 
+import type { ForumQueryState } from './query.ts'
 import type {
   ForumMember,
   ForumReply,
   ForumThread,
   ForumThreadKind
-} from './data.ts'
-import type { ForumQueryState } from './query.ts'
+} from './types.ts'
 
 const INLINE_FORMAT_RE = /(\*\*[^*]+\*\*|`[^`]+`|#[0-9]{4}|@[a-zA-Z0-9_]+)/g
 

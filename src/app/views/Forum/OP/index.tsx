@@ -1,19 +1,19 @@
 import { Icon } from '#ui'
+import { buildForumHref } from '../query.ts'
 import {
   getChannelLabel,
   getKindIcon,
   getKindLabel,
   renderInlineText
 } from '../shared.tsx'
+import * as browser from './browser.ts'
 import * as css from './style.css'
+import type { ForumQueryState } from '../query.ts'
 import type {
   ForumMember,
   ForumReply,
   ForumThread
-} from '../data.ts'
-
-import { buildForumHref } from '../query.ts'
-import type { ForumQueryState } from '../query.ts'
+} from '../types.ts'
 
 export function OP({
   thread,
@@ -86,6 +86,7 @@ export function OP({
             type='button'
             class={css.metaReadToggle}
             id='fr-toggle-unread'
+            onclick={browser.toggleUnread}
           >
             Mark unread
           </button>
@@ -163,6 +164,7 @@ export function OP({
                       data-action='open-alt'
                       data-alt={thread.figure.alt}
                       aria-label='Read image description'
+                      onclick={browser.openAltPopover}
                     >
                       ALT
                     </button>
@@ -188,6 +190,7 @@ export function OP({
                       type='button'
                       class={css.copyCode}
                       data-action='copy-code'
+                      onclick={browser.copyCode}
                     >
                       <Icon
                         name='copy'
@@ -215,6 +218,7 @@ export function OP({
                 class={css.actVote}
                 data-action='vote-op'
                 aria-pressed={thread.upvoted ? 'true' : 'false'}
+                onclick={browser.toggleVote}
               >
                 <Icon
                   name='caret-up'
@@ -230,6 +234,7 @@ export function OP({
                   data-action='toggle-op-reaction'
                   data-emoji={react.emoji}
                   aria-pressed={react.active ? 'true' : 'false'}
+                  onclick={browser.toggleReaction}
                 >
                   {react.emoji} <span>{react.count}</span>
                 </button>
@@ -241,6 +246,7 @@ export function OP({
                 data-target-op='true'
                 aria-label='Add reaction'
                 title='Add reaction'
+                onclick={browser.openReactionPicker}
               >
                 <Icon
                   name='smiley'
@@ -251,6 +257,7 @@ export function OP({
                 type='button'
                 class={css.actPlain}
                 data-action='reply-top'
+                onclick={browser.replyToThread}
               >
                 Reply
               </button>
@@ -259,7 +266,56 @@ export function OP({
         </div>
       </article>
 
-      <div id='fr-poll-mount' />
+      {thread.poll ? (() => {
+        const pollTotal = thread.poll.options.reduce(
+          (sum, option) => sum + option.votes,
+          0
+        )
+
+        return (
+          <div
+            class={css.poll}
+            id='fr-poll-mount'
+            data-poll='true'
+            data-has-vote='false'
+            data-status-label={thread.poll.statusLabel}
+            data-closes-in={thread.poll.closesIn}
+          >
+            <div class={css.pollHead}>
+              <span class={css.pollQ}>{thread.poll.question}</span>
+              <span class={css.pollMeta} data-poll-meta='true'>
+                {thread.poll.statusLabel} · {pollTotal} votes ·{' '}
+                {thread.poll.closesIn}
+              </span>
+            </div>
+            <div class={css.pollOpts}>
+              {thread.poll.options.map((opt) => {
+                const pct =
+                  pollTotal > 0 ? Math.round((opt.votes / pollTotal) * 100) : 0
+
+                return (
+                  <button
+                    type='button'
+                    class={css.pollOpt}
+                    data-selected='false'
+                    data-action='vote-poll'
+                    data-option-id={opt.id}
+                    data-base-votes={String(opt.votes)}
+                    style={{ '--poll-pct': `${pct}%` }}
+                    onclick={browser.votePollOption}
+                  >
+                    <span class={css.pollFill} aria-hidden='true' />
+                    <span class={css.pollLabel}>{opt.label}</span>
+                    <span class={css.pollPct} data-poll-pct='true'>
+                      {pct}%
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )
+      })() : null}
 
       <div
         class={css.solutionSummary}
@@ -280,6 +336,7 @@ export function OP({
             type='button'
             class={css.solJump}
             data-action='jump-solution'
+            onclick={browser.jumpToSolution}
           >
             Jump to reply
             <Icon

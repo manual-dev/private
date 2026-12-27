@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { INITIAL_THREADS } from '../data.ts'
+import { INITIAL_THREADS } from '../threads.ts'
 import { ForumLayout } from '../layout.tsx'
 import { parseForumQuery } from '../query.ts'
 import NotFoundView from '../../NotFound/index.tsx'
