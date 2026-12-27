@@ -3,6 +3,7 @@ import { morphDocument as patchDocument } from './morph.ts'
 const sheetCache = new Map<string, CSSStyleSheet>()
 const loadedIconSprites = new Set<string>()
 let activeSheets: CSSStyleSheet[] = []
+let activeSheetUrls: string[] = []
 
 async function ensureIconSpriteLoaded(
   response: Response,
@@ -89,6 +90,86 @@ function parsePreloadHeader(response: Response): string[] {
   }
 }
 
+function normalizeUrls(urls: readonly string[]): string[] {
+  return urls.map((url) => new URL(url, location.href).href)
+}
+
+function sameUrls(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) {
+    return false
+  }
+
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) {
+      return false
+    }
+  }
+
+  return true
+}
+
+function readInlineViewStyles():
+  | { urls: string[]; headKeys: Set<string> }
+  | undefined {
+  const styleEl = document.getElementById('view-styles')
+  const metaEl =
+    document.head.querySelector<HTMLMetaElement>('meta[name="x-styles"]')
+
+  if (styleEl && metaEl?.content) {
+    try {
+      const parsed: unknown = JSON.parse(metaEl.content)
+
+      if (
+        Array.isArray(parsed) &&
+        parsed.every((item): item is string => typeof item === 'string')
+      ) {
+        return {
+          urls: normalizeUrls(parsed),
+          headKeys: new Set(['id:view-styles', 'meta:name:x-styles'])
+        }
+      }
+    } catch {
+      return undefined
+    }
+  }
+
+  const links = [
+    ...document.head.querySelectorAll<HTMLLinkElement>(
+      'link[rel="stylesheet"][href]'
+    )
+  ].filter((link) => {
+    const rawHref = link.getAttribute('href')
+
+    if (!rawHref) {
+      return false
+    }
+
+    const resolved = new URL(rawHref, location.href)
+
+    return (
+      resolved.origin === location.origin &&
+      resolved.pathname.startsWith('/static/')
+    )
+  })
+
+  if (links.length === 0) {
+    return undefined
+  }
+
+  const urls: string[] = []
+  const headKeys = new Set<string>()
+
+  for (const link of links) {
+    const rel = link.getAttribute('rel') ?? ''
+    const rawHref = link.getAttribute('href') ?? ''
+
+    urls.push(new URL(rawHref, location.href).href)
+    headKeys.add(`link:${rel.toLowerCase()}:${rawHref}`)
+  }
+
+  return { urls, headKeys }
+}
+
 async function loadStyleSheet(
   url: string,
   signal: AbortSignal
@@ -120,12 +201,10 @@ async function loadStyleSheet(
   return sheet
 }
 
-async function loadSheetsFromHeader(
-  response: Response,
+async function loadSheetsFromUrls(
+  urls: readonly string[],
   signal: AbortSignal
 ): Promise<CSSStyleSheet[]> {
-  const urls = parsePreloadHeader(response)
-
   if (urls.length === 0) {
     return []
   }
@@ -135,7 +214,10 @@ async function loadSheetsFromHeader(
   )
 }
 
-function replaceAdoptedSheets(nextSheets: CSSStyleSheet[]): void {
+function replaceAdoptedSheets(
+  nextSheets: CSSStyleSheet[],
+  nextUrls: string[]
+): void {
   const previous = new Set(activeSheets)
   const kept = document.adoptedStyleSheets.filter(
     (sheet) => !previous.has(sheet)
@@ -143,6 +225,7 @@ function replaceAdoptedSheets(nextSheets: CSSStyleSheet[]): void {
 
   document.adoptedStyleSheets = [...kept, ...nextSheets]
   activeSheets = nextSheets
+  activeSheetUrls = nextUrls
 }
 
 export interface MorphLifecycle {
@@ -164,9 +247,21 @@ async function morphDocument({
 }) {
   signal.throwIfAborted()
 
+  const nextUrls = normalizeUrls(parsePreloadHeader(response))
+  const inlineState = readInlineViewStyles()
+  const keepInlineStyles =
+    inlineState !== undefined && sameUrls(inlineState.urls, nextUrls)
+  const reuseAdoptedSheets =
+    !keepInlineStyles &&
+    activeSheets.length > 0 &&
+    sameUrls(activeSheetUrls, nextUrls)
+  const skipStyleSwap = keepInlineStyles || reuseAdoptedSheets
+
   const [html, nextSheets] = await Promise.all([
     response.text(),
-    loadSheetsFromHeader(response, signal),
+    skipStyleSwap
+      ? Promise.resolve(activeSheets)
+      : loadSheetsFromUrls(nextUrls, signal),
     ensureIconSpriteLoaded(response, signal)
   ])
 
@@ -189,23 +284,28 @@ async function morphDocument({
     .filter((src) => !currentScripts.has(src))
 
   const previousSheets = activeSheets
-  const nextSet = new Set(nextSheets)
-  const toKeep = document.adoptedStyleSheets.filter(
-    (sheet) => !nextSet.has(sheet)
-  )
 
-  document.adoptedStyleSheets = [...toKeep, ...nextSheets]
+  if (!skipStyleSwap) {
+    const nextSet = new Set(nextSheets)
+    const toKeep = document.adoptedStyleSheets.filter(
+      (sheet) => !nextSet.has(sheet)
+    )
+
+    document.adoptedStyleSheets = [...toKeep, ...nextSheets]
+  }
+
   patchDocument(document, next, {
     getKey: (node) =>
       node instanceof Element ? node.id || undefined : undefined,
     preserveFormState: preservePosition,
+    preserveHeadKeys: keepInlineStyles ? inlineState.headKeys : undefined,
     onMount: lifecycle?.onMount,
     onUnmount: lifecycle?.onUnmount,
     onAttributeChange: lifecycle?.onAttributeChange
   })
 
-  if (previousSheets.length > 0 || nextSheets.length > 0) {
-    replaceAdoptedSheets(nextSheets)
+  if (!skipStyleSwap && (previousSheets.length > 0 || nextSheets.length > 0)) {
+    replaceAdoptedSheets(nextSheets, nextUrls)
   }
 
   if (scriptsToLoad.length > 0) {

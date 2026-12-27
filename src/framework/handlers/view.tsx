@@ -164,6 +164,9 @@ export async function viewHandler(
     <Document
       stylesheets={stylesheets}
       inlineStyles={inlineStyles}
+      inlineStyleUrls={
+        inlineStyles !== undefined ? view.stylesheets : undefined
+      }
       scripts={resolvedScripts.scripts}
       inlineScript={resolvedScripts.inlineScript}
       headString={headString}

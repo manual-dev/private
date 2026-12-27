@@ -1,4 +1,4 @@
-import { morphChildren } from './morph.ts'
+import { morphChildren, morphDocument } from './morph.ts'
 
 import {
   afterAll,
@@ -164,6 +164,24 @@ class FakeElement extends FakeNode {
 
   removeAttribute(name: string): void {
     this.attrs.delete(name)
+  }
+
+  get children(): FakeElement[] {
+    return this.childNodes.filter(
+      (child): child is FakeElement => child instanceof FakeElement
+    )
+  }
+
+  get outerHTML(): string {
+    const attrs = [...this.attrs.entries()]
+      .map(([name, value]) => ` ${name}="${value}"`)
+      .join('')
+
+    return `<${this.localName}${attrs}></${this.localName}>`
+  }
+
+  append(child: FakeNode): void {
+    this.appendChild(child)
   }
 }
 
@@ -346,5 +364,39 @@ describe('morph.ts lifecycle callbacks', () => {
 
     expect(events).toEqual([])
     expect(from.childNodes).toEqual([ignored])
+  })
+
+  test('preserves head elements listed in preserveHeadKeys during morphDocument', () => {
+    const makeDoc = (headChildren: FakeElement[]) => {
+      const documentElement = new FakeElement('html')
+      const head = new FakeElement('head')
+      const body = new FakeElement('body')
+
+      for (const child of headChildren) {
+        head.appendChild(child)
+      }
+
+      documentElement.appendChild(head)
+      documentElement.appendChild(body)
+
+      return { documentElement, head, body } as unknown as Document
+    }
+
+    const viewStyles = new FakeElement('style', { id: 'view-styles' })
+    const stylesMeta = new FakeElement('meta', {
+      name: 'x-styles',
+      content: '["/static/Forum/bundle.css"]'
+    })
+    const staleStyle = new FakeElement('style', { id: 'stale-styles' })
+    const current = makeDoc([stylesMeta, viewStyles, staleStyle])
+    const next = makeDoc([])
+
+    morphDocument(current, next, {
+      preserveHeadKeys: new Set(['id:view-styles', 'meta:name:x-styles'])
+    })
+
+    const head = (current as unknown as { head: FakeElement }).head
+
+    expect(head.children).toEqual([stylesMeta, viewStyles])
   })
 })

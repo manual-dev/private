@@ -5,6 +5,7 @@ export interface DocumentProps {
   locale?: string
   stylesheets: readonly string[]
   inlineStyles?: string
+  inlineStyleUrls?: readonly string[]
   scripts: readonly string[]
   inlineScript?: string
   headString?: string
@@ -23,6 +24,7 @@ export function Document({
   locale = 'en',
   stylesheets,
   inlineStyles,
+  inlineStyleUrls,
   scripts,
   inlineScript,
   headString,
@@ -68,6 +70,12 @@ export function Document({
               />
             </>
           )}
+          {inlineStyles && inlineStyleUrls?.length ? (
+            <meta
+              name='x-styles'
+              content={JSON.stringify(inlineStyleUrls)}
+            />
+          ) : null}
           {inlineStyles ? (
             <style id='view-styles'>{rawHtml(inlineStyles)}</style>
           ) : null}

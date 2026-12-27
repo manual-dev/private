@@ -3,6 +3,7 @@ export interface MorphOptions {
   skipAdd?: (node: Node) => boolean
   skipUpdate?: (current: Node, next: Node) => boolean
   preserveFormState?: boolean
+  preserveHeadKeys?: ReadonlySet<string>
   onMount?: (node: Node) => void
   onUnmount?: (node: Node) => void
   onAttributeChange?: (element: Element, name: string) => void
@@ -409,7 +410,8 @@ function getHeadKey(element: Element): string | undefined {
 
 function syncHead(
   current: HTMLHeadElement,
-  next: HTMLHeadElement
+  next: HTMLHeadElement,
+  preserveHeadKeys?: ReadonlySet<string>
 ): void {
   const existing = new Map<string, Element>()
   const existingUnkeyed = new Set<string>()
@@ -471,7 +473,7 @@ function syncHead(
   for (const child of Array.from(current.children)) {
     const key = getHeadKey(child)
     const shouldRemove = key
-      ? !nextKeys.has(key)
+      ? !nextKeys.has(key) && !preserveHeadKeys?.has(key)
       : !nextUnkeyed.has(child.outerHTML)
 
     if (shouldRemove) {
@@ -491,7 +493,7 @@ export function morphDocument(
     false,
     options.onAttributeChange
   )
-  syncHead(current.head, next.head)
+  syncHead(current.head, next.head, options.preserveHeadKeys)
   syncAttributes(
     current.body,
     next.body,
