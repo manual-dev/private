@@ -38,10 +38,19 @@ const server = startHttpServer({
   port: appPort
 })
 
+let shuttingDown = false
+
 function shutdown(): void {
+  if (shuttingDown) {
+    return
+  }
+
+  shuttingDown = true
   setPublisher(undefined)
   setBootId(undefined)
-  void server.stop(true)
+  void server.stop(true).finally(() => {
+    process.exit(0)
+  })
 }
 
 process.once('SIGINT', shutdown)

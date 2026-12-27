@@ -93,6 +93,9 @@ processes:
         condition: process_completed_successfully
       centrifugo:
         condition: process_healthy
+    shutdown:
+      signal: 15
+      timeout_seconds: 5
     availability:
       restart: always
       backoff_seconds: 1
