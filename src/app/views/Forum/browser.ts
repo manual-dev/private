@@ -1730,12 +1730,18 @@ function frHandleRootClick(
 
   const openMemberBtn = target.closest<HTMLElement>('[data-open-member]')
   if (openMemberBtn?.dataset.openMember) {
+    if (openMemberBtn instanceof HTMLAnchorElement) {
+      return
+    }
     frShowMemberProfile(els, state, openMemberBtn.dataset.openMember)
     return
   }
 
   const filterAuthorBtn = target.closest<HTMLElement>('[data-filter-author]')
   if (filterAuthorBtn?.dataset.filterAuthor) {
+    if (filterAuthorBtn instanceof HTMLAnchorElement) {
+      return
+    }
     const mid = filterAuthorBtn.dataset.filterAuthor
     state.authorFilter = state.authorFilter === mid ? null : mid
     frRenderQueue(els, state)
@@ -1768,7 +1774,11 @@ function frHandleRootClick(
     return
   }
 
-  if (target.closest('[data-action="back-to-context"]')) {
+  const backCtx = target.closest('[data-action="back-to-context"]')
+  if (backCtx) {
+    if (backCtx instanceof HTMLAnchorElement) {
+      return
+    }
     frHideMemberProfile(els, state)
     return
   }

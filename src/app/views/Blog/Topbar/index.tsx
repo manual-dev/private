@@ -32,22 +32,47 @@ export function Topbar({
       actions={
         <div class={css.topbarRight}>
           {mode === 'index' ? (
-            <label
-              class={css.searchWrap}
-              id='blog-search-wrap'
-              aria-label='Search blog posts'
+            <form
+              method='get'
+              action='/blog'
+              style='display:contents'
             >
-              <Icon name='magnifying-glass' size={14} />
-              <input
-                type='search'
-                id='blog-search-input'
-                class={css.searchInput}
-                placeholder='Search posts…'
-                value={query.q}
-                autoComplete='off'
-                oninput={topbarBrowser.searchPosts}
-              />
-            </label>
+              {query.filter !== 'all' ? (
+                <input type='hidden' name='filter' value={query.filter} />
+              ) : null}
+              {query.tag ? (
+                <input type='hidden' name='tag' value={query.tag} />
+              ) : null}
+              {query.series ? (
+                <input type='hidden' name='series' value={query.series} />
+              ) : null}
+              {query.author ? (
+                <input type='hidden' name='author' value={query.author} />
+              ) : null}
+              {query.sort !== 'latest' ? (
+                <input type='hidden' name='sort' value={query.sort} />
+              ) : null}
+              {query.layout !== 'list' ? (
+                <input type='hidden' name='layout' value={query.layout} />
+              ) : null}
+              <label
+                class={css.searchWrap}
+                id='blog-search-wrap'
+                aria-label='Search blog posts'
+              >
+                <Icon name='magnifying-glass' size={14} />
+                <input
+                  type='search'
+                  id='blog-search-input'
+                  name='q'
+                  class={css.searchInput}
+                  placeholder='Search posts…'
+                  value={query.q}
+                  autoComplete='off'
+                  oninput={topbarBrowser.searchPosts}
+                />
+              </label>
+            </form>
           ) : (
             <div id='blog-art-top-actions' style='display:contents'>
               <button

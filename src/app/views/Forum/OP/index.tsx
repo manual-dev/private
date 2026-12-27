@@ -12,19 +12,27 @@ import type {
   ForumThread
 } from '../data.ts'
 
+import { buildForumHref } from '../query.ts'
+import type { ForumQueryState } from '../query.ts'
+
 export function OP({
   thread,
   author,
   totalReplies,
   solution,
-  solutionAuthor
+  solutionAuthor,
+  query,
+  basePath = '/forum'
 }: {
   thread: ForumThread
   author: ForumMember
   totalReplies: number
   solution?: ForumReply
   solutionAuthor?: ForumMember
+  query: ForumQueryState
+  basePath?: string
 }) {
+  const memberHref = buildForumHref(query, { member: author.id }, basePath)
   return (
     <>
       <header
@@ -94,8 +102,8 @@ export function OP({
           data-node-row='true'
         >
           <div class={css.nodeGutter}>
-            <button
-              type='button'
+            <a
+              href={memberHref}
               class={css.avBtn}
               data-open-member={author.id}
               aria-label={`View ${author.name}'s profile`}
@@ -112,7 +120,7 @@ export function OP({
                   aria-hidden='true'
                 />
               ) : null}
-            </button>
+            </a>
           </div>
 
           <div
@@ -120,14 +128,14 @@ export function OP({
             data-node-body='true'
           >
             <div class={css.byline}>
-              <button
-                type='button'
+              <a
+                href={memberHref}
                 class={css.authorName}
                 data-open-member={author.id}
                 data-author-name='true'
               >
                 {author.name}
-              </button>
+              </a>
               <span class={css.roleTag}>Author</span>
               <span class={css.handle}>{author.handle}</span>
               <span class={css.sep}>·</span>
@@ -139,7 +147,7 @@ export function OP({
               id='fr-op-prose'
             >
               {thread.opParagraphs.map((paragraph) => (
-                <p>{renderInlineText(paragraph)}</p>
+                <p>{renderInlineText(paragraph, query, basePath)}</p>
               ))}
 
               {thread.figure ? (

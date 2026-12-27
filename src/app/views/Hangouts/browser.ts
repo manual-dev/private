@@ -1116,20 +1116,33 @@ function hgOpenRoom(els: HgElements, state: HgState, roomId: string): void {
   if (!state.rooms.some((r) => r.id === roomId)) {
     return
   }
-  state.activeRoomId = roomId
-  state.replyToId = null
-  state.syncedElapsedOffset = 0
-  if (els.replyPreview) {
-    els.replyPreview.hidden = true
-  }
   hgStopEmbed(els, state)
   hgCloseDrawers(els)
   hgClosePopovers(els)
-  hgRenderAll(els, state, true)
-  try {
-    history.replaceState(null, '', `#${roomId}`)
-  } catch {
-    return
+  const params = new URLSearchParams()
+  if (state.vibeFilter && state.vibeFilter !== 'all') {
+    params.set('vibe', state.vibeFilter)
+  }
+  if (state.layout && state.layout !== 'side') {
+    params.set('layout', state.layout)
+  }
+  if (state.stageTab && state.stageTab !== 'overview') {
+    params.set('tab', state.stageTab)
+  }
+  if (state.chatTab && state.chatTab !== 'chat') {
+    params.set('panel', state.chatTab)
+  }
+  const qs = params.toString()
+  const href = `/hangouts/${encodeURIComponent(roomId)}${qs ? `?${qs}` : ''}`
+  const nav = (
+    window as unknown as {
+      navigation?: { navigate?: (url: string) => void }
+    }
+  ).navigation
+  if (nav?.navigate) {
+    nav.navigate(href)
+  } else {
+    window.location.href = href
   }
 }
 

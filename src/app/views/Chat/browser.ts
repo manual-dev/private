@@ -729,9 +729,13 @@ function chRenderStage(els: ChatElements, state: ChatState): void {
 function chRenderInspector(els: ChatElements, state: ChatState): void {
   const conv = chGetConv(state)
   els.root.querySelectorAll<HTMLElement>('[data-ctx-tab]').forEach((tab) => {
-    const active = tab.getAttribute('data-ctx-tab') === state.activeCtxTab
+    const key = tab.getAttribute('data-ctx-tab') as ChatState['activeCtxTab']
+    const active = key === state.activeCtxTab
     tab.setAttribute('data-active', String(active))
     tab.setAttribute('aria-selected', String(active))
+    if (tab instanceof HTMLAnchorElement && key) {
+      tab.setAttribute('href', chBuildHref(state.activeConvId, state, { panel: key }))
+    }
   })
   const viewIds: Array<[typeof state.activeCtxTab, string]> = [
     ['thread', '#ch-ctx-thread'],
@@ -1025,9 +1029,32 @@ function chToggleHuddle(els: ChatElements, state: ChatState, forceLeave = false)
   }
 }
 
-function chSwitchConversation(els: ChatElements, state: ChatState, convId: string): void {
+function chNavigate(href: string): void {
+  const nav = (
+    window as unknown as {
+      navigation?: { navigate?: (url: string) => void }
+    }
+  ).navigation
+  if (nav?.navigate) {
+    nav.navigate(href)
+  } else {
+    window.location.href = href
+  }
+}
+
+function chSwitchConversation(
+  els: ChatElements,
+  state: ChatState,
+  convId: string,
+  localOnly = false
+): void {
   const conv = state.conversations.find((c) => c.id === convId)
   if (!conv) return
+  if (!localOnly) {
+    chCloseDrawers()
+    chNavigate(chBuildHref(convId, state, { thread: null }))
+    return
+  }
   state.activeConvId = convId
   state.activeThreadMsgId = conv.messages[0]?.id ?? ''
   state.inSearch = ''
@@ -1056,53 +1083,8 @@ export function handleClick(ev: Event): void {
     return
   }
 
-  const filterBtn = target.closest<HTMLElement>('[data-nav-filter]')
-  if (filterBtn) {
-    if (filterBtn instanceof HTMLAnchorElement) return
-    const f = filterBtn.getAttribute('data-nav-filter') as ChatState['navFilter']
-    if (f) {
-      state.navFilter = f
-      chRenderNav(els, state)
-    }
-    return
-  }
-
-  const ctxTab = target.closest<HTMLElement>('[data-ctx-tab]')
-  if (ctxTab) {
-    if (ctxTab instanceof HTMLAnchorElement) return
-    const tab = ctxTab.getAttribute('data-ctx-tab') as ChatState['activeCtxTab']
-    if (tab) {
-      state.activeCtxTab = tab
-      chRenderInspector(els, state)
-    }
-    return
-  }
-
-  const jumpChannel = target.closest<HTMLElement>('[data-jump-channel]')
-  if (jumpChannel) {
-    if (jumpChannel instanceof HTMLAnchorElement) return
-    const name = jumpChannel.getAttribute('data-jump-channel')?.toLowerCase()
-    const match = state.conversations.find((c) => c.name.toLowerCase() === name)
-    if (match) {
-      chSwitchConversation(els, state, match.id)
-    } else {
-      chShowToast(els, state, `#${name ?? 'channel'} not found`)
-    }
-    return
-  }
-
-  const mentionBtn = target.closest<HTMLElement>('[data-mention-handle]')
-  if (mentionBtn) {
-    if (mentionBtn instanceof HTMLAnchorElement) return
-    state.activeCtxTab = 'people'
-    chOpenAside()
-    chRenderInspector(els, state)
-    return
-  }
-
   const actionBtn = target.closest<HTMLElement>('[data-action]')
-  if (actionBtn) {
-    if (actionBtn instanceof HTMLAnchorElement) return
+  if (actionBtn && !(actionBtn instanceof HTMLAnchorElement)) {
     const act = actionBtn.getAttribute('data-action')
     if (act === 'new-channel') {
       if (els.ncModal) els.ncModal.hidden = false
@@ -1112,25 +1094,13 @@ export function handleClick(ev: Event): void {
       chSave(state)
       chRenderAll(els, state)
       chShowToast(els, state, 'All conversations marked read')
-    } else if (act === 'open-decisions') {
-      state.activeCtxTab = 'decisions'
-      chOpenAside()
-      chRenderInspector(els, state)
     }
     return
   }
 
-  const openThread = target.closest<HTMLElement>('[data-open-thread]')
-  if (openThread) {
-    if (openThread instanceof HTMLAnchorElement) return
-    const id = openThread.getAttribute('data-open-thread')
-    if (id) {
-      state.activeThreadMsgId = id
-      state.activeCtxTab = 'thread'
-      chOpenAside()
-      chRenderInspector(els, state)
-      els.threadInput?.focus()
-    }
+  if (
+    target.closest('[data-nav-filter], [data-ctx-tab], [data-jump-channel], [data-mention-handle], [data-open-thread]')
+  ) {
     return
   }
 
@@ -1445,8 +1415,10 @@ export function handleInput(ev: Event): void {
   if (!target) return
 
   if (target === els.navSearch) {
-    state.navSearch = els.navSearch?.value ?? ''
-    chRenderNav(els, state)
+    const nextQ = els.navSearch?.value ?? ''
+    if (!nextQ && new URLSearchParams(window.location.search).has('q')) {
+      chNavigate(chBuildHref(state.activeConvId, state, { q: '' }))
+    }
   } else if (target === els.inSearchInput) {
     state.inSearch = els.inSearchInput?.value ?? ''
     chRenderStage(els, state)
@@ -1541,7 +1513,7 @@ export function handleSubmit(ev: Event): void {
     if (els.ncTopic) els.ncTopic.value = ''
     if (els.ncModal) els.ncModal.hidden = true
     chSave(state)
-    chSwitchConversation(els, state, newConv.id)
+    chSwitchConversation(els, state, newConv.id, true)
     chShowToast(els, state, `Created #${slug}`)
     return
   }

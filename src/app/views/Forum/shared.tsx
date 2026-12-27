@@ -1,5 +1,6 @@
 import * as css from './style.css'
 import { INITIAL_THREADS, MEMBERS, CHANNELS } from './data.ts'
+import { buildForumHref } from './query.ts'
 
 import type {
   ForumMember,
@@ -7,6 +8,7 @@ import type {
   ForumThread,
   ForumThreadKind
 } from './data.ts'
+import type { ForumQueryState } from './query.ts'
 
 const INLINE_FORMAT_RE = /(\*\*[^*]+\*\*|`[^`]+`|#[0-9]{4}|@[a-zA-Z0-9_]+)/g
 
@@ -119,7 +121,11 @@ export function getChannelLabel(id: string): string {
   return CHANNELS.find((ch) => ch.id === id)?.label ?? id
 }
 
-export function renderInlineText(text: string): unknown[] {
+export function renderInlineText(
+  text: string,
+  query?: ForumQueryState,
+  basePath = '/forum'
+): unknown[] {
   const parts = text.split(INLINE_FORMAT_RE)
 
   return parts.map((part) => {
@@ -159,16 +165,24 @@ export function renderInlineText(text: string): unknown[] {
         (m) => m.handle.toLowerCase() === lower
       )
 
-      return (
-        <button
-          type='button'
-          class={css.inlineRef}
-          data-variant='mention'
-          data-open-member={member?.id ?? ''}
-        >
-          {part}
-        </button>
-      )
+      if (member) {
+        const href = query
+          ? buildForumHref(query, { member: member.id }, basePath)
+          : `${basePath}?member=${encodeURIComponent(member.id)}`
+
+        return (
+          <a
+            href={href}
+            class={css.inlineRef}
+            data-variant='mention'
+            data-open-member={member.id}
+          >
+            {part}
+          </a>
+        )
+      }
+
+      return <span class={css.inlineRef}>{part}</span>
     }
 
     return part

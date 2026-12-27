@@ -234,30 +234,56 @@ function closeMobileDrawers(rt: WikiRuntime): void {
   }
 }
 
+function navigateWiki(href: string, replace = false): void {
+  const nav = (
+    window as unknown as {
+      navigation?: {
+        navigate?: (url: string, opts?: { history?: 'replace' | 'auto' }) => void
+      }
+    }
+  ).navigation
+  if (nav?.navigate) {
+    nav.navigate(href, replace ? { history: 'replace' } : undefined)
+  } else if (replace) {
+    window.location.replace(href)
+  } else {
+    window.location.href = href
+  }
+}
+
+function buildWikiPath(rt: WikiRuntime): string {
+  if (rt.view === 'graph' && !rt.activePageId) {
+    return '/wiki/graph'
+  }
+  if (rt.view === 'graph' && rt.activePageId) {
+    return `/wiki/graph?focus=${encodeURIComponent(rt.activePageId)}`
+  }
+  if (rt.activePageId && rt.view === 'edit') {
+    return `/wiki/page/${encodeURIComponent(rt.activePageId)}/edit`
+  }
+  if (rt.activePageId && rt.view === 'diff') {
+    return `/wiki/page/${encodeURIComponent(rt.activePageId)}/history`
+  }
+  if (rt.activePageId) {
+    return `/wiki/page/${encodeURIComponent(rt.activePageId)}`
+  }
+  if (rt.homeStatusFilter) {
+    return `/wiki?status=${encodeURIComponent(rt.homeStatusFilter)}`
+  }
+  return '/wiki'
+}
+
+function isServerWikiPage(rt: WikiRuntime, pageId: string | null): boolean {
+  return Boolean(pageId && rt.seedPages.some((p) => p.id === pageId))
+}
+
 function syncUrl(rt: WikiRuntime, replace = false): void {
-  try {
-    let nextPath = '/wiki'
-    if (rt.view === 'graph' && !rt.activePageId) {
-      nextPath = '/wiki/graph'
-    } else if (rt.view === 'graph' && rt.activePageId) {
-      nextPath = `/wiki/graph?focus=${encodeURIComponent(rt.activePageId)}`
-    } else if (rt.activePageId && rt.view === 'edit') {
-      nextPath = `/wiki/page/${encodeURIComponent(rt.activePageId)}/edit`
-    } else if (rt.activePageId && rt.view === 'diff') {
-      nextPath = `/wiki/page/${encodeURIComponent(rt.activePageId)}/history`
-    } else if (rt.activePageId) {
-      nextPath = `/wiki/page/${encodeURIComponent(rt.activePageId)}`
-    } else if (rt.homeStatusFilter) {
-      nextPath = `/wiki?status=${encodeURIComponent(rt.homeStatusFilter)}`
-    }
-    const url = new URL(nextPath, window.location.origin)
-    if (replace) {
-      window.history.replaceState(null, '', url.toString())
-    } else if (url.toString() !== window.location.href) {
-      window.history.pushState(null, '', url.toString())
-    }
-  } catch {
-    // WHY: History API may be restricted inside sandboxed iframes.
+  if (rt.activePageId && !isServerWikiPage(rt, rt.activePageId)) {
+    return
+  }
+  const nextPath = buildWikiPath(rt)
+  if (nextPath !== `${window.location.pathname}${window.location.search}`) {
+    navigateWiki(nextPath, replace)
   }
 }
 
@@ -1276,11 +1302,8 @@ function syncView(rt: WikiRuntime, skipUrl = false): void {
 }
 
 function openHome(rt: WikiRuntime): void {
-  rt.view = 'home'
-  rt.activePageId = null
-  rt.homeStatusFilter = null
   closeMobileDrawers(rt)
-  syncView(rt)
+  navigateWiki('/wiki')
 }
 
 function openPage(
@@ -1292,13 +1315,28 @@ function openPage(
     openHome(rt)
     return
   }
+  const nextView = mode === 'home' ? 'read' : mode
+  closeMobileDrawers(rt)
+  if (isServerWikiPage(rt, pageId)) {
+    const suffix =
+      nextView === 'edit'
+        ? '/edit'
+        : nextView === 'diff'
+          ? '/history'
+          : ''
+    const nextPath =
+      nextView === 'graph'
+        ? `/wiki/graph?focus=${encodeURIComponent(pageId)}`
+        : `/wiki/page/${encodeURIComponent(pageId)}${suffix}`
+    navigateWiki(nextPath)
+    return
+  }
   rt.activePageId = pageId
-  rt.view = mode === 'home' ? 'read' : mode
+  rt.view = nextView
   rt.diffFromId = null
   rt.diffToId = null
   rt.confirmDeleteId = null
-  closeMobileDrawers(rt)
-  syncView(rt)
+  syncView(rt, true)
 }
 
 function openNewPageModal(rt: WikiRuntime, prefillTitle = ''): void {
@@ -1376,9 +1414,8 @@ function renderPaletteList(rt: WikiRuntime, query: string): void {
       meta: 'Command',
       snippet: 'Visualize page links and unlinked docs',
       action: () => {
-        rt.view = 'graph'
-        rt.graphScope = 'global'
-        syncView(rt)
+        closeMobileDrawers(rt)
+        navigateWiki('/wiki/graph')
       }
     },
     {
@@ -1481,12 +1518,25 @@ export function selectView(ev: Event): void {
   if (!rt || !nextView) {
     return
   }
-  if (nextView === 'graph' && !rt.activePageId) {
-    rt.graphScope = 'global'
+  closeMobileDrawers(rt)
+  if (nextView === 'home') {
+    navigateWiki('/wiki')
+    return
+  }
+  if (nextView === 'graph') {
+    const href =
+      rt.activePageId && isServerWikiPage(rt, rt.activePageId)
+        ? `/wiki/graph?focus=${encodeURIComponent(rt.activePageId)}`
+        : '/wiki/graph'
+    navigateWiki(href)
+    return
+  }
+  if (rt.activePageId && isServerWikiPage(rt, rt.activePageId)) {
+    openPage(rt, rt.activePageId, nextView)
+    return
   }
   rt.view = nextView
-  closeMobileDrawers(rt)
-  syncView(rt)
+  syncView(rt, true)
 }
 
 export function toggleFolder(ev: Event): void {
@@ -1615,12 +1665,25 @@ export function handleClick(ev: Event): void {
       return
     }
     const nextView = viewBtn.dataset.setView as WikiViewMode
-    if (nextView === 'graph' && !rt.activePageId) {
-      rt.graphScope = 'global'
+    closeMobileDrawers(rt)
+    if (nextView === 'home') {
+      navigateWiki('/wiki')
+      return
+    }
+    if (nextView === 'graph') {
+      const href =
+        rt.activePageId && isServerWikiPage(rt, rt.activePageId)
+          ? `/wiki/graph?focus=${encodeURIComponent(rt.activePageId)}`
+          : '/wiki/graph'
+      navigateWiki(href)
+      return
+    }
+    if (rt.activePageId && isServerWikiPage(rt, rt.activePageId)) {
+      openPage(rt, rt.activePageId, nextView)
+      return
     }
     rt.view = nextView
-    closeMobileDrawers(rt)
-    syncView(rt)
+    syncView(rt, true)
     return
   }
   const missingBtn = target.closest<HTMLElement>('[data-create-missing]')
@@ -1809,35 +1872,6 @@ function bindGlobalSideEffects(rt: WikiRuntime): void {
           closeCommitModal(rt)
         }
       }
-    },
-    { signal }
-  )
-
-  window.addEventListener(
-    'popstate',
-    () => {
-      const params = new URLSearchParams(window.location.search)
-      const pageParam = params.get('page')
-      const modeParam = params.get('mode') as WikiViewMode | null
-      if (
-        pageParam &&
-        rt.state.pages.some((p) => p.id === pageParam)
-      ) {
-        rt.activePageId = pageParam
-        rt.view =
-          modeParam &&
-          ['read', 'edit', 'diff', 'graph'].includes(modeParam)
-            ? modeParam
-            : 'read'
-      } else if (modeParam === 'graph') {
-        rt.activePageId = null
-        rt.view = 'graph'
-        rt.graphScope = 'global'
-      } else {
-        rt.activePageId = null
-        rt.view = 'home'
-      }
-      syncView(rt, true)
     },
     { signal }
   )

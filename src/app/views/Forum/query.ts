@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { CHANNELS } from './data.ts'
+import { CHANNELS, MEMBERS } from './data.ts'
 
 export type ForumStatusFilter = 'all' | 'unread' | 'solved' | 'saved'
 export type ForumSort = 'active' | 'top' | 'new'
@@ -11,6 +11,7 @@ export interface ForumQueryState {
   q: string
   tag: string
   author: string
+  member: string
 }
 
 const VALID_STATUSES = new Set<ForumStatusFilter>([
@@ -40,13 +41,17 @@ export function parseForumQuery(): ForumQueryState {
     ? (rawSort as ForumSort)
     : 'active'
 
+  const rawMember = (sp.get('member') ?? '').trim()
+  const member = rawMember && rawMember in MEMBERS ? rawMember : ''
+
   return {
     channel,
     status,
     sort,
     q: (sp.get('q') ?? '').trim(),
     tag: (sp.get('tag') ?? '').trim(),
-    author: (sp.get('author') ?? '').trim()
+    author: (sp.get('author') ?? '').trim(),
+    member
   }
 }
 
@@ -75,6 +80,9 @@ export function buildForumHref(
   }
   if (next.author) {
     sp.set('author', next.author)
+  }
+  if (next.member) {
+    sp.set('member', next.member)
   }
 
   const qs = sp.toString()

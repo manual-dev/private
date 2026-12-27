@@ -181,18 +181,58 @@ function showToast(rt: BlogRuntime, message: string): void {
   }, 2400)
 }
 
-function syncUrl(slug: string | null, replace = false): void {
-  const url = new URL(location.href)
-  if (slug) url.searchParams.set('post', slug)
-  else url.searchParams.delete('post')
-  const next = `${url.pathname}${url.search}${url.hash}`
-  if (
-    next === `${location.pathname}${location.search}${location.hash}`
-  ) {
+function navigateBlog(href: string): void {
+  const nav = (
+    window as unknown as {
+      navigation?: { navigate?: (url: string) => void }
+    }
+  ).navigation
+  if (nav?.navigate) {
+    nav.navigate(href)
+  } else {
+    window.location.href = href
+  }
+}
+
+function buildBlogIndexHref(
+  rt: BlogRuntime,
+  overrides: {
+    filter?: BlogFilter
+    tag?: string | null
+    series?: string | null
+    author?: string | null
+    sort?: BlogSort
+    q?: string
+    layout?: BlogLayout
+  } = {}
+): string {
+  const params = new URLSearchParams()
+  const filter = overrides.filter ?? rt.filter
+  const tag = 'tag' in overrides ? overrides.tag : rt.activeTag
+  const series = 'series' in overrides ? overrides.series : rt.activeSeriesId
+  const author = 'author' in overrides ? overrides.author : rt.activeAuthorId
+  const sort = overrides.sort ?? rt.sort
+  const q = (overrides.q ?? rt.query).trim()
+  const layout = overrides.layout ?? rt.state.layout
+
+  if (filter && filter !== 'all') params.set('filter', filter)
+  if (tag) params.set('tag', tag)
+  if (series) params.set('series', series)
+  if (author) params.set('author', author)
+  if (sort && sort !== 'latest') params.set('sort', sort)
+  if (q) params.set('q', q)
+  if (layout && layout !== 'list') params.set('layout', layout)
+
+  const qs = params.toString()
+  return qs ? `/blog?${qs}` : '/blog'
+}
+
+function syncUrl(slug: string | null): void {
+  const next = slug ? `/blog/${encodeURIComponent(slug)}` : '/blog'
+  if (next === `${location.pathname}${location.search}`) {
     return
   }
-  if (replace) history.replaceState({ blogPost: slug }, '', next)
-  else history.pushState({ blogPost: slug }, '', next)
+  navigateBlog(next)
 }
 
 function renderCardFoot(
@@ -708,6 +748,10 @@ function openPost(
 ): void {
   const post = rt.state.posts.find((p) => p.id === postId)
   if (!post) return
+  if (pushUrl && !rt.state.posts.some((p) => p.id === postId && p.id.startsWith('user-'))) {
+    navigateBlog(`/blog/${encodeURIComponent(post.slug)}`)
+    return
+  }
   rt.activePostId = post.id
   rt.view = 'article'
   if (pushUrl) syncUrl(post.slug)
@@ -717,36 +761,24 @@ function openPost(
 }
 
 function backToIndex(rt: BlogRuntime, pushUrl = true): void {
+  if (pushUrl) {
+    navigateBlog('/blog')
+    return
+  }
   rt.view = 'index'
   rt.activePostId = null
-  if (pushUrl) syncUrl(null)
   syncView(rt)
 }
 
-function clearFilters(rt: BlogRuntime): void {
-  rt.filter = 'all'
-  rt.sort = 'latest'
-  rt.query = ''
-  rt.activeTag = null
-  rt.activeSeriesId = null
-  rt.activeAuthorId = null
-  const input = document.getElementById(
-    'blog-search-input'
-  ) as HTMLInputElement | null
-  if (input) input.value = ''
-  const sortEl = document.getElementById(
-    'blog-sort-select'
-  ) as HTMLSelectElement | null
-  if (sortEl) sortEl.value = 'latest'
-  syncView(rt)
+function clearFilters(_rt: BlogRuntime): void {
+  navigateBlog('/blog')
 }
 
 function copyCurrentPostLink(rt: BlogRuntime): void {
   const post = getActivePost(rt)
   if (!post) return
-  const url = new URL(location.href)
-  url.searchParams.set('post', post.slug)
-  navigator.clipboard?.writeText(url.toString()).catch(() => {})
+  const next = `${location.origin}/blog/${encodeURIComponent(post.slug)}`
+  navigator.clipboard?.writeText(next).catch(() => {})
   showToast(rt, 'Link copied to clipboard')
 }
 
@@ -1076,11 +1108,8 @@ export function toggleSeries(ev: Event): void {
     return
   }
 
-  rt.activeSeriesId = rt.activeSeriesId === nextId ? null : nextId
-  rt.view = 'index'
-  rt.activePostId = null
-  syncUrl(null)
-  syncView(rt)
+  const series = rt.activeSeriesId === nextId ? null : nextId
+  navigateBlog(buildBlogIndexHref(rt, { series }))
 }
 
 export function toggleTag(ev: Event): void {
@@ -1092,11 +1121,8 @@ export function toggleTag(ev: Event): void {
     return
   }
 
-  rt.activeTag = rt.activeTag === nextTag ? null : nextTag
-  rt.view = 'index'
-  rt.activePostId = null
-  syncUrl(null)
-  syncView(rt)
+  const tag = rt.activeTag === nextTag ? null : nextTag
+  navigateBlog(buildBlogIndexHref(rt, { tag }))
 }
 
 export function toggleAuthor(ev: Event): void {
@@ -1108,12 +1134,8 @@ export function toggleAuthor(ev: Event): void {
     return
   }
 
-  rt.activeAuthorId =
-    rt.activeAuthorId === nextAuthor ? null : nextAuthor
-  rt.view = 'index'
-  rt.activePostId = null
-  syncUrl(null)
-  syncView(rt)
+  const author = rt.activeAuthorId === nextAuthor ? null : nextAuthor
+  navigateBlog(buildBlogIndexHref(rt, { author }))
 }
 
 export function resetFilters(): void {
@@ -1239,6 +1261,7 @@ export function handleClick(ev: Event): void {
 
   const openBtn = target.closest<HTMLElement>('[data-open-post]')
   if (openBtn?.dataset.openPost) {
+    if (openBtn instanceof HTMLAnchorElement) return
     openPost(rt, openBtn.dataset.openPost)
     return
   }
@@ -1278,34 +1301,28 @@ export function handleClick(ev: Event): void {
 
   const seriesBtn = target.closest<HTMLElement>('[data-pick-series]')
   if (seriesBtn?.dataset.pickSeries) {
+    if (seriesBtn instanceof HTMLAnchorElement) return
     const nextId = seriesBtn.dataset.pickSeries
-    rt.activeSeriesId = rt.activeSeriesId === nextId ? null : nextId
-    rt.view = 'index'
-    rt.activePostId = null
-    syncUrl(null)
-    syncView(rt)
+    const series = rt.activeSeriesId === nextId ? null : nextId
+    navigateBlog(buildBlogIndexHref(rt, { series }))
     return
   }
 
   const tagBtn = target.closest<HTMLElement>('[data-pick-tag]')
   if (tagBtn?.dataset.pickTag) {
+    if (tagBtn instanceof HTMLAnchorElement) return
     const nextTag = tagBtn.dataset.pickTag
-    rt.activeTag = rt.activeTag === nextTag ? null : nextTag
-    rt.view = 'index'
-    rt.activePostId = null
-    syncUrl(null)
-    syncView(rt)
+    const tag = rt.activeTag === nextTag ? null : nextTag
+    navigateBlog(buildBlogIndexHref(rt, { tag }))
     return
   }
 
   const authorBtn = target.closest<HTMLElement>('[data-pick-author]')
   if (authorBtn?.dataset.pickAuthor) {
+    if (authorBtn instanceof HTMLAnchorElement) return
     const nextAuthor = authorBtn.dataset.pickAuthor
-    rt.activeAuthorId = rt.activeAuthorId === nextAuthor ? null : nextAuthor
-    rt.view = 'index'
-    rt.activePostId = null
-    syncUrl(null)
-    syncView(rt)
+    const author = rt.activeAuthorId === nextAuthor ? null : nextAuthor
+    navigateBlog(buildBlogIndexHref(rt, { author }))
     return
   }
 
@@ -1354,25 +1371,7 @@ function bindGlobalSideEffects(rt: BlogRuntime): void {
     { signal }
   )
 
-  window.addEventListener(
-    'popstate',
-    () => {
-      const slug = new URLSearchParams(location.search).get('post')
 
-      if (!slug) {
-        backToIndex(rt, false)
-
-        return
-      }
-
-      const match = rt.state.posts.find((p) => p.slug === slug)
-
-      if (match) {
-        openPost(rt, match.id, false)
-      }
-    },
-    { signal }
-  )
 
   document.addEventListener(
     'blog:click',
@@ -1463,11 +1462,7 @@ function bindGlobalSideEffects(rt: BlogRuntime): void {
     (ev) => {
       const filter = (ev as CustomEvent<{ filter?: string }>).detail?.filter
       if (!filter) return
-      rt.filter = filter as BlogFilter
-      rt.view = 'index'
-      rt.activePostId = null
-      syncUrl(null)
-      syncView(rt)
+      navigateBlog(buildBlogIndexHref(rt, { filter: filter as BlogFilter }))
     },
     { signal }
   )
@@ -1476,8 +1471,10 @@ function bindGlobalSideEffects(rt: BlogRuntime): void {
     (ev) => {
       const query = (ev as CustomEvent<{ query?: string }>).detail?.query
       if (typeof query !== 'string') return
-      rt.query = query
-      renderIndex(rt)
+      const trimmed = query.trim()
+      if (!trimmed && new URLSearchParams(location.search).has('q')) {
+        navigateBlog(buildBlogIndexHref(rt, { q: '' }))
+      }
     },
     { signal }
   )
@@ -1494,10 +1491,9 @@ export function setupBlog(event: Event): (() => void) | void {
   const controller = new AbortController()
   const state = loadState(payload.posts)
   const routeSlug = root.dataset.slug || ''
-  const querySlug = new URLSearchParams(location.search).get('post')
-  const initialSlug = routeSlug || querySlug
-  const matchedPost = initialSlug
-    ? state.posts.find((p) => p.slug === initialSlug)
+  const sp = new URLSearchParams(location.search)
+  const matchedPost = routeSlug
+    ? state.posts.find((p) => p.slug === routeSlug)
     : undefined
   const isRouteArticle = Boolean(routeSlug)
 
@@ -1510,14 +1506,14 @@ export function setupBlog(event: Event): (() => void) | void {
       postIds: s.postIds.slice()
     })),
     state,
-    view: isRouteArticle || matchedPost ? 'article' : 'index',
+    view: isRouteArticle ? 'article' : 'index',
     activePostId: matchedPost?.id ?? null,
-    filter: 'all',
-    sort: 'latest',
-    query: '',
-    activeTag: null,
-    activeSeriesId: null,
-    activeAuthorId: null,
+    filter: (sp.get('filter') as BlogFilter | null) ?? 'all',
+    sort: (sp.get('sort') as BlogSort | null) ?? 'latest',
+    query: sp.get('q') ?? '',
+    activeTag: sp.get('tag'),
+    activeSeriesId: sp.get('series'),
+    activeAuthorId: sp.get('author'),
     selectedCoverUrl: DEFAULT_COVER,
     selectedCoverAlt: DEFAULT_COVER_ALT,
     toastTimer: null,

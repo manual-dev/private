@@ -188,34 +188,48 @@ function downloadText(
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function syncUrl(state: EventsState): void {
-  try {
-    const base =
-      state.view === 'month'
-        ? '/events/month'
-        : state.view === 'week'
-          ? '/events/week'
-          : state.view === 'map'
-            ? '/events/map'
-            : '/events'
-    const url = new URL(base, location.origin)
-    if (state.format !== 'all') {
-      url.searchParams.set('format', state.format)
+function buildEventsUrl(
+  state: EventsState,
+  overrides: Partial<{
+    view: CalendarView
+    format: 'all' | EventFormat
+    city: string
+    topic: string
+    savedOnly: boolean
+  }> = {}
+): string {
+  const view = overrides.view ?? state.view
+  const format = overrides.format ?? state.format
+  const city = overrides.city ?? state.city
+  const topic = overrides.topic ?? state.topic
+  const savedOnly = overrides.savedOnly ?? state.savedOnly
+  const base =
+    view === 'month'
+      ? '/events/month'
+      : view === 'week'
+        ? '/events/week'
+        : view === 'map'
+          ? '/events/map'
+          : '/events'
+  const sp = new URLSearchParams()
+  if (format !== 'all') sp.set('format', format)
+  if (city !== 'all') sp.set('city', city)
+  if (topic !== 'all') sp.set('topic', topic)
+  if (savedOnly) sp.set('saved', '1')
+  const qs = sp.toString()
+  return qs ? `${base}?${qs}` : base
+}
+
+function navigateEvents(href: string): void {
+  const nav = (
+    window as unknown as {
+      navigation?: { navigate?: (url: string) => void }
     }
-    if (state.city !== 'all') {
-      url.searchParams.set('city', state.city)
-    }
-    if (state.topic !== 'all') {
-      url.searchParams.set('topic', state.topic)
-    }
-    if (state.savedOnly) {
-      url.searchParams.set('saved', '1')
-    }
-    if (url.toString() !== location.href) {
-      history.replaceState(null, '', url.toString())
-    }
-  } catch {
-    // WHY: History API may be restricted in sandboxed iframes.
+  ).navigation
+  if (nav?.navigate) {
+    nav.navigate(href)
+  } else {
+    window.location.href = href
   }
 }
 
@@ -1200,9 +1214,7 @@ function renderAll(
   if (state.view === 'map') renderMap(root, state)
 
   renderInspector(root, state)
-  if (shouldSyncUrl) {
-    syncUrl(state)
-  }
+  void shouldSyncUrl
 }
 
 function openHostModal(
@@ -1547,8 +1559,8 @@ export function selectCity(ev: Event): void {
   if (!cur || !btn) {
     return
   }
-  cur.state.city = btn.dataset.city ?? 'all'
-  renderAll(cur.root, cur.state)
+  const city = btn.dataset.city ?? 'all'
+  navigateEvents(buildEventsUrl(cur.state, { city }))
 }
 
 export function focusMapCity(ev: Event): void {
@@ -1558,13 +1570,8 @@ export function focusMapCity(ev: Event): void {
     return
   }
   const city = pin.dataset.mapCity ?? 'all'
-  cur.state.city = cur.state.city === city ? 'all' : city
-  const matching = visibleEvents(cur.state).find((e) => e.city === city)
-  if (matching) {
-    cur.state.activeEventId = matching.id
-    cur.state.asideTab = 'event'
-  }
-  renderAll(cur.root, cur.state)
+  const nextCity = cur.state.city === city ? 'all' : city
+  navigateEvents(buildEventsUrl(cur.state, { view: 'map', city: nextCity }))
 }
 
 export function resetFilters(): void {
@@ -1572,16 +1579,14 @@ export function resetFilters(): void {
   if (!cur) {
     return
   }
-  const { root, state } = cur
-  state.format = 'all'
-  state.topic = 'all'
-  state.city = 'all'
-  state.search = ''
-  state.freeOnly = false
-  state.hidePast = true
-  state.hideFull = false
-  state.savedOnly = false
-  renderAll(root, state)
+  navigateEvents(
+    buildEventsUrl(cur.state, {
+      format: 'all',
+      topic: 'all',
+      city: 'all',
+      savedOnly: false
+    })
+  )
 }
 
 function onGoingExportClick(): void {
@@ -1657,9 +1662,8 @@ function onDetCopyLinkClick(): void {
   if (!cur) {
     return
   }
-  const url = new URL(location.href)
-  url.searchParams.set('event', cur.state.activeEventId)
-  navigator.clipboard?.writeText(url.toString()).catch(() => {})
+  const next = `${location.origin}/events/${encodeURIComponent(cur.state.activeEventId)}`
+  navigator.clipboard?.writeText(next).catch(() => {})
   showToast(cur.root, cur.state, 'Event link copied')
 }
 
@@ -2119,8 +2123,7 @@ export function setupEvents(event: Event): (() => void) | undefined {
     'events:select-city',
     (ev) => {
       const city = (ev as CustomEvent<{ city?: string }>).detail?.city ?? 'all'
-      state.city = city
-      renderAll(root, state)
+      navigateEvents(buildEventsUrl(state, { city }))
     },
     { signal }
   )
@@ -2449,29 +2452,31 @@ export function setupEvents(event: Event): (() => void) | undefined {
   document.addEventListener(
     'events:select-quick-filter',
     (ev) => {
-      state.savedOnly = Boolean(
+      const savedOnly = Boolean(
         (ev as CustomEvent<{ savedOnly?: boolean }>).detail?.savedOnly
       )
-      state.asideTab = 'event'
-      renderAll(root, state)
+      navigateEvents(buildEventsUrl(state, { savedOnly }))
     },
     { signal }
   )
   document.addEventListener(
     'events:select-format',
     (ev) => {
-      const format = (ev as CustomEvent<{ format?: string }>).detail?.format
-      state.format = (format as 'all' | EventFormat) ?? 'all'
-      renderAll(root, state)
+      const format =
+        ((ev as CustomEvent<{ format?: string }>).detail?.format as
+          | 'all'
+          | EventFormat
+          | undefined) ?? 'all'
+      navigateEvents(buildEventsUrl(state, { format }))
     },
     { signal }
   )
   document.addEventListener(
     'events:select-topic',
     (ev) => {
-      state.topic =
+      const topic =
         (ev as CustomEvent<{ topic?: string }>).detail?.topic ?? 'all'
-      renderAll(root, state)
+      navigateEvents(buildEventsUrl(state, { topic }))
     },
     { signal }
   )
@@ -2581,8 +2586,7 @@ export function setupEvents(event: Event): (() => void) | undefined {
         | CalendarView
         | undefined
       if (!view) return
-      state.view = view
-      renderAll(root, state)
+      navigateEvents(buildEventsUrl(state, { view }))
     },
     { signal }
   )

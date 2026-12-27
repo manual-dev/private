@@ -4,14 +4,21 @@ import { countReplies, renderInlineText } from '../shared.tsx'
 import * as css from './style.css'
 import type { ForumReply } from '../data.ts'
 
+import { buildForumHref } from '../query.ts'
+import type { ForumQueryState } from '../query.ts'
+
 export function ReplyNode({
   reply,
   opAuthorId,
-  isChild
+  isChild,
+  query,
+  basePath = '/forum'
 }: {
   reply: ForumReply
   opAuthorId: string
   isChild: boolean
+  query: ForumQueryState
+  basePath?: string
 }) {
   const author = forumData.MEMBERS[reply.authorId]
 
@@ -19,6 +26,7 @@ export function ReplyNode({
     return null
   }
 
+  const memberHref = buildForumHref(query, { member: author.id }, basePath)
   const hasChildren = Boolean(reply.children?.length)
   const descendantCount = countReplies(reply.children ?? [])
   const descendantLabel = `${descendantCount} ${descendantCount === 1 ? 'reply' : 'replies'}`
@@ -58,8 +66,8 @@ export function ReplyNode({
         data-node-row='true'
       >
         <div class={css.nodeGutter}>
-          <button
-            type='button'
+          <a
+            href={memberHref}
             class={css.avBtn}
             data-open-member={author.id}
             aria-label={`View ${author.name}'s profile`}
@@ -78,7 +86,7 @@ export function ReplyNode({
                 aria-hidden='true'
               />
             ) : null}
-          </button>
+          </a>
 
           {hasChildren ? (
             <button
@@ -108,14 +116,14 @@ export function ReplyNode({
           data-node-body='true'
         >
           <div class={css.byline}>
-            <button
-              type='button'
+            <a
+              href={memberHref}
               class={css.authorName}
               data-open-member={author.id}
               data-author-name='true'
             >
               {author.name}
-            </button>
+            </a>
             {reply.authorId === opAuthorId ? (
               <span class={css.roleTag}>Author</span>
             ) : author.role ? (
@@ -140,7 +148,7 @@ export function ReplyNode({
 
           <div class={css.prose}>
             {reply.paragraphs.map((paragraph) => (
-              <p>{renderInlineText(paragraph)}</p>
+              <p>{renderInlineText(paragraph, query, basePath)}</p>
             ))}
             {reply.code ? (
               <div
@@ -286,6 +294,8 @@ export function ReplyNode({
                   reply={child}
                   opAuthorId={opAuthorId}
                   isChild
+                  query={query}
+                  basePath={basePath}
                 />
               ))}
             </div>
@@ -299,11 +309,15 @@ export function ReplyNode({
 export function ReplyList({
   replies,
   opAuthorId,
-  totalReplies
+  totalReplies,
+  query,
+  basePath = '/forum'
 }: {
   replies: ForumReply[]
   opAuthorId: string
   totalReplies: number
+  query: ForumQueryState
+  basePath?: string
 }) {
   return (
     <>
@@ -357,6 +371,8 @@ export function ReplyList({
             reply={reply}
             opAuthorId={opAuthorId}
             isChild={false}
+            query={query}
+            basePath={basePath}
           />
         ))}
       </div>

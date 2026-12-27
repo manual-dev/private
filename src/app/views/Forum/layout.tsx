@@ -98,6 +98,9 @@ export function ForumLayout({
     ? MEMBERS[solution.authorId]
     : undefined
   const unreadTotal = INITIAL_THREADS.filter((t) => t.unread).length
+  const threadBasePath = isRouteThread
+    ? `/forum/${encodeURIComponent(activeThread.id)}`
+    : '/forum'
 
   return (
     <Shell>
@@ -136,6 +139,7 @@ export function ForumLayout({
               totalReplies={totalReplies}
               solution={solution}
               query={query}
+              basePath={threadBasePath}
             />
           }
         >
@@ -156,12 +160,16 @@ export function ForumLayout({
                 totalReplies={totalReplies}
                 solution={solution}
                 solutionAuthor={solutionAuthor}
+                query={query}
+                basePath={threadBasePath}
               />
 
               <ReplyList
                 replies={activeThread.replies}
                 opAuthorId={activeThread.authorId}
                 totalReplies={totalReplies}
+                query={query}
+                basePath={threadBasePath}
               />
 
               <Composer />

@@ -1,9 +1,11 @@
 import { WindowContext } from '../../Window/index.tsx'
+import { MEMBERS } from '../data.ts'
 import {
   buildForumHref,
   forumThreadHref,
   type ForumQueryState
 } from '../query.ts'
+import * as forumCss from '../style.css'
 import * as css from './style.css'
 import type {
   ForumMember,
@@ -17,7 +19,8 @@ export function ContextPane({
   participants,
   totalReplies,
   solution,
-  query
+  query,
+  basePath = '/forum'
 }: {
   thread: ForumThread
   threads: ForumThread[]
@@ -25,18 +28,24 @@ export function ContextPane({
   totalReplies: number
   solution?: ForumReply
   query: ForumQueryState
+  basePath?: string
 }) {
+  const activeMember = query.member ? MEMBERS[query.member] : undefined
+  const filteringThisMember = Boolean(
+    activeMember && query.author === activeMember.id
+  )
+
   return (
     <WindowContext
       label='Thread context'
-      title='Thread context'
+      title={activeMember ? 'Member profile' : 'Thread context'}
       titleId='fr-ctx-title'
       flush
     >
-
       <div
         class={css.ctxBody}
         id='fr-ctx-overview'
+        hidden={Boolean(activeMember)}
       >
         <section class={css.ctxSection}>
           <div class={css.ctxLabelRow}>
@@ -90,8 +99,8 @@ export function ContextPane({
             id='fr-participants'
           >
             {participants.map(({ member, count }) => (
-              <button
-                type='button'
+              <a
+                href={buildForumHref(query, { member: member.id }, basePath)}
                 class={css.participantRow}
                 data-open-member={member.id}
               >
@@ -107,7 +116,7 @@ export function ContextPane({
                   <span>{member.role ?? member.handle}</span>
                 </span>
                 <span class={css.pCount}>{count}</span>
-              </button>
+              </a>
             ))}
           </div>
         </section>
@@ -173,8 +182,69 @@ export function ContextPane({
       <div
         class={css.ctxBody}
         id='fr-ctx-profile'
-        hidden
-      />
+        hidden={!activeMember}
+      >
+        {activeMember ? (
+          <>
+            <a
+              href={buildForumHref(query, { member: '' }, basePath)}
+              class={forumCss.profileBack}
+              data-action='back-to-context'
+            >
+              ← Back to Context
+            </a>
+            <div class={forumCss.profCard}>
+              <div class={forumCss.profBanner}>
+                <img src={activeMember.banner} alt='' />
+              </div>
+              <img
+                src={activeMember.avatar}
+                alt={activeMember.name}
+                class={forumCss.profAvatar}
+                data-illus={activeMember.illustrated ? 'true' : 'false'}
+              />
+              <div>
+                <h3 class={forumCss.profName}>{activeMember.name}</h3>
+                <div class={forumCss.profMeta}>
+                  {activeMember.handle} · {activeMember.location} · Joined{' '}
+                  {activeMember.joined}
+                </div>
+              </div>
+              <p class={forumCss.profBio}>{activeMember.bio}</p>
+              <div class={forumCss.profStats}>
+                <div class={forumCss.profStat}>
+                  <strong>{activeMember.threadsCount}</strong>
+                  <span>Threads</span>
+                </div>
+                <div class={forumCss.profStat}>
+                  <strong>{activeMember.repliesCount}</strong>
+                  <span>Replies</span>
+                </div>
+                <div class={forumCss.profStat}>
+                  <strong>{activeMember.solutionsCount}</strong>
+                  <span>Answers</span>
+                </div>
+              </div>
+              <a
+                href={buildForumHref(
+                  query,
+                  {
+                    author: filteringThisMember ? '' : activeMember.id,
+                    member: ''
+                  },
+                  '/forum'
+                )}
+                class={forumCss.profFilter}
+                data-filter-author={activeMember.id}
+              >
+                {filteringThisMember
+                  ? 'Show all authors'
+                  : `Filter threads by ${activeMember.name.split(' ')[0]}`}
+              </a>
+            </div>
+          </>
+        ) : null}
+      </div>
     </WindowContext>
   )
 }

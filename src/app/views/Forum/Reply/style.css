@@ -381,6 +381,7 @@
   font-weight: 640;
   color: var(--ink);
   letter-spacing: -0.012em;
+  text-decoration: none;
 
   &:hover {
     text-decoration: underline;
