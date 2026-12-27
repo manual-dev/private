@@ -17,28 +17,10 @@
   align-items: center;
   gap: 16px;
   user-select: none;
-  box-sizing: border-box;
   overflow: hidden;
   transition:
     background-color 200ms ease,
     border-color 200ms ease;
-
-  :where(*, *::before, *::after) {
-    box-sizing: border-box;
-  }
-
-  :where(button) {
-    border: none;
-    background: none;
-    padding: 0;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-  }
-
-  :where(img) {
-    display: block;
-  }
 
   &[data-playing='true'] {
     .icPlay {

@@ -17,14 +17,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
-  box-sizing: border-box;
   transition:
     background-color 200ms ease,
     border-color 200ms ease;
-
-  :where(*, *::before, *::after) {
-    box-sizing: border-box;
-  }
 
   &[data-has-sidebar='true'] {
     grid-template-columns: var(--sidebar-w, 248px) minmax(0, 1fr);
