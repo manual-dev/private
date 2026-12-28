@@ -1,17 +1,26 @@
-import { Icon } from '#ui'
-import { CURRENT_USER_ID, MEMBERS } from '../ContextPane/data.ts'
+import { Form, Icon } from '#ui'
+import { postReply } from './api.ts'
 import * as browser from './browser.ts'
+import { getCurrentComposerUser } from './queries.ts'
 import * as css from './style.css'
 
-export function Composer() {
-  const currentUser = MEMBERS[CURRENT_USER_ID]
+export async function Composer({ threadId }: { threadId: string }) {
+  const currentUser = await getCurrentComposerUser()
+
+  if (!currentUser) {
+    return null
+  }
 
   return (
-    <section
+    <Form
+      action={postReply}
       class={css.composer}
       id='fr-composer'
       aria-label='Write a reply'
     >
+      <input type='hidden' name='threadId' value={threadId} />
+      <input type='hidden' name='parentId' id='fr-reply-parent-id' value='' />
+
       <div
         class={css.quoteBanner}
         id='fr-quote-banner'
@@ -126,9 +135,11 @@ export function Composer() {
       <div class={css.compField}>
         <textarea
           id='fr-reply-input'
+          name='body'
           rows={4}
           placeholder='Add to the discussion… type @ to mention, # to link a thread, or markdown.'
           aria-label='Reply text'
+          required
           onkeydown={browser.handleComposerKeydown}
         />
         <div
@@ -149,30 +160,13 @@ export function Composer() {
           Ctrl/Cmd + Enter to post · @mention · #thread
         </span>
         <button
-          type='button'
+          type='submit'
           class={css.submitBtn}
           id='fr-post-reply'
-          onclick={browser.submitReply}
         >
           Post reply
         </button>
       </footer>
-
-      <template id='fr-reply-draft-template'>
-        <article class={css.draftReply} data-node='true'>
-          <div class={css.draftMeta}>
-            <img
-              src={currentUser.avatar}
-              alt={currentUser.name}
-              class={css.avatar}
-              data-size='xs'
-            />
-            <strong>{currentUser.name}</strong>
-            <span>Just now</span>
-          </div>
-          <div class={css.replyPreview} data-draft-prose='true' />
-        </article>
-      </template>
-    </section>
+    </Form>
   )
 }

@@ -3,86 +3,24 @@ import { Window } from '../Window/index.tsx'
 import * as browser from './browser.ts'
 import { Composer } from './Composer/index.tsx'
 import { ContextPane } from './ContextPane/index.tsx'
-import { MEMBERS } from './ContextPane/data.ts'
-import { INITIAL_THREADS } from './threads.ts'
-import type { ForumThread } from './types.ts'
 import { OP } from './OP/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
-import type { ForumQueryState } from './query.ts'
-import { buildForumHref } from './query.ts'
+import { buildForumHref, type ForumQueryState } from './query.ts'
 import { ReadingBarHeader, ReadingProgress } from './ReadingBar/index.tsx'
 import { ReplyList } from './Reply/index.tsx'
-import {
-  collectParticipants,
-  countReplies,
-  findSolution
-} from './shared.tsx'
 import * as css from './style.css'
 
-export function filterForumThreads(
-  threads: ForumThread[],
-  query: ForumQueryState
-): ForumThread[] {
-  const q = query.q.toLowerCase()
-  const filtered = threads.filter((t) => {
-    if (query.channel !== 'all' && t.channel !== query.channel) {
-      return false
-    }
-    if (query.status === 'unread' && !t.unread) {
-      return false
-    }
-    if (query.status === 'solved' && !t.solved) {
-      return false
-    }
-    if (query.status === 'saved' && !t.saved) {
-      return false
-    }
-    if (query.author && t.authorId !== query.author) {
-      return false
-    }
-    if (query.tag && !t.tags.includes(query.tag)) {
-      return false
-    }
-    if (!q) {
-      return true
-    }
-    const authorName = MEMBERS[t.authorId]?.name.toLowerCase() ?? ''
-    return (
-      t.title.toLowerCase().includes(query.q.toLowerCase()) ||
-      t.preview.toLowerCase().includes(q) ||
-      t.num.toLowerCase().includes(q) ||
-      authorName.includes(q) ||
-      t.tags.some((tag) => tag.toLowerCase().includes(q))
-    )
-  })
-
-  if (query.sort === 'top') {
-    return [...filtered].sort((a, b) => b.votes - a.votes)
-  }
-  if (query.sort === 'new') {
-    return [...filtered].sort((a, b) => b.createdAt - a.createdAt)
-  }
-  return filtered
-}
-
 export function ForumLayout({
-  activeThread,
+  threadId,
   query,
   isRouteThread
 }: {
-  activeThread: ForumThread
+  threadId: string
   query: ForumQueryState
   isRouteThread: boolean
 }) {
-  const opAuthor = MEMBERS[activeThread.authorId]
-  const participants = collectParticipants(activeThread)
-  const totalReplies = countReplies(activeThread.replies)
-  const solution = findSolution(activeThread.replies)
-  const solutionAuthor = solution
-    ? MEMBERS[solution.authorId]
-    : undefined
   const threadBasePath = isRouteThread
-    ? `/forum/${encodeURIComponent(activeThread.id)}`
+    ? `/forum/${encodeURIComponent(threadId)}`
     : '/forum'
   const backHref = buildForumHref(query, {}, '/forum')
 
@@ -92,7 +30,7 @@ export function ForumLayout({
         class={css.root}
         id='forum'
         data-page='thread'
-        data-thread-id={activeThread.id}
+        data-thread-id={threadId}
         data-route-thread={isRouteThread ? 'true' : 'false'}
         data-channel={query.channel}
         data-status={query.status}
@@ -103,14 +41,10 @@ export function ForumLayout({
       >
         <Window
           scroll='none'
-          header={<ReadingBarHeader thread={activeThread} backHref={backHref} />}
+          header={<ReadingBarHeader threadId={threadId} backHref={backHref} />}
           context={
             <ContextPane
-              thread={activeThread}
-              threads={INITIAL_THREADS}
-              participants={participants}
-              totalReplies={totalReplies}
-              solution={solution}
+              threadId={threadId}
               query={query}
               basePath={threadBasePath}
             />
@@ -121,7 +55,7 @@ export function ForumLayout({
 
             <div
               class={css.threadScroll}
-              id={`fr-thread-scroll-${activeThread.id}`}
+              id={`fr-thread-scroll-${threadId}`}
               data-thread-scroll=''
               onload={browser.setupThreadPage}
               onscroll={browser.syncThreadScroll}
@@ -131,30 +65,24 @@ export function ForumLayout({
                 id='fr-reading-column'
               >
                 <OP
-                  thread={activeThread}
-                  author={opAuthor}
-                  totalReplies={totalReplies}
-                  solution={solution}
-                  solutionAuthor={solutionAuthor}
+                  threadId={threadId}
                   query={query}
                   basePath={threadBasePath}
                 />
 
                 <ReplyList
-                  replies={activeThread.replies}
-                  opAuthorId={activeThread.authorId}
-                  totalReplies={totalReplies}
+                  threadId={threadId}
                   query={query}
                   basePath={threadBasePath}
                 />
 
-                <Composer />
+                <Composer threadId={threadId} />
               </div>
             </div>
           </div>
         </Window>
 
-        <Overlays threads={INITIAL_THREADS} />
+        <Overlays />
       </div>
     </Shell>
   )

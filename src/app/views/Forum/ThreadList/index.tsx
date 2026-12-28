@@ -1,5 +1,4 @@
 import { Icon } from '#ui'
-import { MEMBERS } from '../ContextPane/data.ts'
 import {
   buildForumHref,
   forumThreadHref,
@@ -7,75 +6,71 @@ import {
   type ForumSort,
   type ForumStatusFilter
 } from '../query.ts'
-import {
-  collectParticipants,
-  countReplies,
-  getChannelLabel,
-  getKindIcon,
-  getKindLabel
-} from '../shared.tsx'
+import { getKindIcon, getKindLabel } from '../shared.tsx'
 import * as browser from './browser.ts'
-import { CHANNELS } from './data.ts'
+import { getTopicListData, type TopicListItem } from './queries.ts'
 import * as css from './style.css'
-import type { ForumThread } from '../types.ts'
+
+const SORTS: { id: ForumSort; label: string }[] = [
+  { id: 'active', label: 'Active' },
+  { id: 'top', label: 'Top' },
+  { id: 'new', label: 'New' }
+]
 
 function TopicRow({
-  thread,
+  topic,
+  channelLabel,
   query
 }: {
-  thread: ForumThread
+  topic: TopicListItem
+  channelLabel: string
   query: ForumQueryState
 }) {
-  const participants = collectParticipants(thread)
-  const author = MEMBERS[thread.authorId]
-  const replyCount = countReplies(thread.replies)
-  const statusLabel = thread.solved
+  const statusLabel = topic.solved
     ? 'Solved'
-    : thread.kind === 'rfc'
+    : topic.kind === 'rfc'
       ? 'Review'
       : 'Open'
 
   return (
     <a
-      href={forumThreadHref(thread.id, query)}
+      href={forumThreadHref(topic.id, query)}
       class={css.qRow}
-      data-thread-id={thread.id}
-      data-channel={thread.channel}
-      data-kind={thread.kind}
-      data-solved={thread.solved ? 'true' : 'false'}
-      data-unread={thread.unread ? 'true' : 'false'}
-      data-saved={thread.saved ? 'true' : 'false'}
+      data-thread-id={topic.id}
+      data-channel={topic.channel}
+      data-kind={topic.kind}
+      data-solved={topic.solved ? 'true' : 'false'}
+      data-unread={topic.unread ? 'true' : 'false'}
+      data-saved={topic.saved ? 'true' : 'false'}
       onclick={browser.rememberTopicClick}
     >
       <div class={css.qMain}>
         <div class={css.qTop}>
-          <span class={css.qKind} data-kind={thread.kind}>
-            <Icon name={getKindIcon(thread.kind)} size={12} />
-            <span>{getKindLabel(thread.kind)}</span>
-            <span class={css.qNum}>{thread.num}</span>
+          <span class={css.qKind} data-kind={topic.kind}>
+            <Icon name={getKindIcon(topic.kind)} size={12} />
+            <span>{getKindLabel(topic.kind)}</span>
+            <span class={css.qNum}>{topic.num}</span>
           </span>
           <span class={css.qDotSep} aria-hidden='true'>·</span>
-          <span class={css.qChannel}>
-            {getChannelLabel(thread.channel)}
-          </span>
-          {thread.pinned ? (
+          <span class={css.qChannel}>{channelLabel}</span>
+          {topic.pinned ? (
             <span class={css.qPin} title='Pinned thread'>
               <Icon name='push-pin-simple' weight='fill' size={11} />
               <span>Pinned</span>
             </span>
           ) : null}
-          {thread.unread ? (
+          {topic.unread ? (
             <span class={css.qUnreadDot} title='Unread' />
           ) : null}
-          <time class={css.qTime}>{thread.time}</time>
+          <time class={css.qTime}>{topic.time}</time>
         </div>
 
-        <strong class={css.qTitle}>{thread.title}</strong>
-        <p class={css.qPreview}>{thread.preview}</p>
+        <strong class={css.qTitle}>{topic.title}</strong>
+        <p class={css.qPreview}>{topic.preview}</p>
 
         <div class={css.qFoot}>
           <div class={css.qStack} aria-hidden='true'>
-            {participants.slice(0, 4).map(({ member }) => (
+            {topic.participants.slice(0, 4).map((member) => (
               <img
                 src={member.avatar}
                 alt=''
@@ -83,17 +78,17 @@ function TopicRow({
               />
             ))}
           </div>
-          {author ? (
-            <span class={css.qAuthor}>{author.name}</span>
+          {topic.author ? (
+            <span class={css.qAuthor}>{topic.author.name}</span>
           ) : null}
-          {thread.tags.slice(0, 3).map((tag) => (
+          {topic.tags.slice(0, 3).map((tag) => (
             <span class={css.qTag}>#{tag}</span>
           ))}
         </div>
       </div>
 
       <div class={css.qMetaCol}>
-        {thread.solved ? (
+        {topic.solved ? (
           <span class={css.qSolved} title={statusLabel}>
             <Icon name='check-circle' weight='fill' size={13} />
             <span>Solved</span>
@@ -102,15 +97,15 @@ function TopicRow({
         <div class={css.qStats}>
           <span class={css.qStat} title='Votes'>
             <Icon name='caret-up' weight='fill' size={11} />
-            <span>{thread.votes}</span>
+            <span>{topic.votes}</span>
           </span>
           <span
             class={css.qStat}
             title='Replies'
-            data-reply-count={thread.id}
+            data-reply-count={topic.id}
           >
             <Icon name='chat-circle' size={12} />
-            <span>{replyCount}</span>
+            <span>{topic.replyCount}</span>
           </span>
         </div>
       </div>
@@ -118,21 +113,11 @@ function TopicRow({
   )
 }
 
-const SORTS: { id: ForumSort; label: string }[] = [
-  { id: 'active', label: 'Active' },
-  { id: 'top', label: 'Top' },
-  { id: 'new', label: 'New' }
-]
+export async function ThreadList({ query }: { query: ForumQueryState }) {
+  const { channels, unreadTotal, topics, activeAuthor } =
+    await getTopicListData(query)
+  const channelLabels = new Map(channels.map((ch) => [ch.id, ch.label]))
 
-export function ThreadList({
-  threads,
-  unreadTotal,
-  query
-}: {
-  threads: ForumThread[]
-  unreadTotal: number
-  query: ForumQueryState
-}) {
   const statuses: { id: ForumStatusFilter; label: string }[] = [
     { id: 'all', label: 'All' },
     {
@@ -145,7 +130,7 @@ export function ThreadList({
 
   const activeFilters: string[] = []
   if (query.author) {
-    activeFilters.push(`Author: ${MEMBERS[query.author]?.name ?? query.author}`)
+    activeFilters.push(`Author: ${activeAuthor?.name ?? query.author}`)
   }
   if (query.tag) {
     activeFilters.push(`Tag: #${query.tag}`)
@@ -175,7 +160,7 @@ export function ThreadList({
         <div class={css.toolbar}>
           <div class={css.topRow}>
             <nav class={css.channels} aria-label='Channels'>
-              {CHANNELS.map((ch) => (
+              {channels.map((ch) => (
                 <a
                   href={buildForumHref(query, {
                     channel: ch.id,
@@ -245,16 +230,20 @@ export function ThreadList({
           </div>
         </div>
 
-        <div class={css.queueCard} id='fr-queue' hidden={threads.length === 0}>
-          {threads.map((thread) => (
-            <TopicRow thread={thread} query={query} />
+        <div class={css.queueCard} id='fr-queue' hidden={topics.length === 0}>
+          {topics.map((topic) => (
+            <TopicRow
+              topic={topic}
+              channelLabel={channelLabels.get(topic.channel) ?? topic.channel}
+              query={query}
+            />
           ))}
         </div>
 
         <div
           class={css.listEmpty}
           id='fr-list-empty'
-          hidden={threads.length > 0}
+          hidden={topics.length > 0}
         >
           <Icon name='tray' size={24} />
           <p>No threads match this filter.</p>

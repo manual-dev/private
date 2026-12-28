@@ -81,15 +81,23 @@ function formatText(value: unknown): string {
   return ''
 }
 
-function renderChildren(children: unknown): string {
+function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+  return (
+    value !== null &&
+    (typeof value === 'object' || typeof value === 'function') &&
+    typeof (value as PromiseLike<unknown>).then === 'function'
+  )
+}
+
+async function renderChildren(children: unknown): Promise<string> {
+  if (isPromiseLike(children)) {
+    return renderChildren(await children)
+  }
+
   if (Array.isArray(children)) {
-    let output = ''
+    const parts = await Promise.all(children.map(renderChildren))
 
-    for (const child of children) {
-      output += renderChildren(child)
-    }
-
-    return output
+    return parts.join('')
   }
 
   if (children == null || typeof children === 'boolean') {
@@ -257,15 +265,15 @@ export function jsx(
     return { [html]: openingTag }
   }
 
-  const childrenHtml = renderChildren(properties.children)
+  return renderChildren(properties.children).then((childrenHtml) => {
+    if (type === 'form' && ghostButtonPattern.test(childrenHtml)) {
+      throw new Error(
+        '<button action={...}> cannot be rendered inside a <form>.'
+      )
+    }
 
-  if (type === 'form' && ghostButtonPattern.test(childrenHtml)) {
-    throw new Error(
-      '<button action={...}> cannot be rendered inside a <form>.'
-    )
-  }
-
-  return { [html]: `${openingTag}${childrenHtml}</${type}>` }
+    return { [html]: `${openingTag}${childrenHtml}</${type}>` }
+  })
 }
 
 export { jsx as jsxs }
@@ -274,7 +282,7 @@ export function rawHtml(markup: string): unknown {
   return { [html]: markup }
 }
 
-export function renderToString(node: unknown): string {
+export async function renderToString(node: unknown): Promise<string> {
   return renderChildren(node)
 }
 

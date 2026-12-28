@@ -1,17 +1,23 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import { getChannelLabel } from '../shared.tsx'
+import { getThreadMeta } from '../queries.ts'
+import { toggleThreadBookmark, toggleThreadWatch } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
-import type { ForumThread } from '../types.ts'
 
-export function ReadingBarHeader({
-  thread,
+export async function ReadingBarHeader({
+  threadId,
   backHref = '/forum'
 }: {
-  thread: ForumThread
+  threadId: string
   backHref?: string
 }) {
+  const thread = await getThreadMeta(threadId)
+
+  if (!thread) {
+    return null
+  }
+
   const actions = (
     <>
       <button
@@ -47,29 +53,29 @@ export function ReadingBarHeader({
       </button>
 
       <button
-        type='button'
+        action={toggleThreadWatch}
+        data={{ threadId: thread.id }}
         class={css.iconBtn}
         id='fr-watch-btn'
-        aria-pressed='true'
-        title='Watching thread'
+        aria-pressed={thread.watching ? 'true' : 'false'}
+        title={thread.watching ? 'Watching thread' : 'Watch thread'}
         aria-label='Watch thread'
-        onclick={browser.toggleWatch}
       >
         <Icon
           name='bell'
-          weight='fill'
+          weight={thread.watching ? 'fill' : 'regular'}
           size={15}
         />
       </button>
 
       <button
-        type='button'
+        action={toggleThreadBookmark}
+        data={{ threadId: thread.id }}
         class={css.iconBtn}
         id='fr-bookmark-btn'
         aria-pressed={thread.saved ? 'true' : 'false'}
-        title='Bookmark thread'
+        title={thread.saved ? 'Bookmarked' : 'Bookmark thread'}
         aria-label='Bookmark thread'
-        onclick={browser.toggleBookmark}
       >
         <Icon
           name='bookmark-simple'
@@ -122,7 +128,7 @@ export function ReadingBarHeader({
             class={css.pbCrumb}
             id='fr-pane-crumb'
           >
-            {getChannelLabel(thread.channel)} · {thread.num}
+            {thread.channelLabel} · {thread.num}
           </span>
           <span
             class={css.pbLiveTitle}

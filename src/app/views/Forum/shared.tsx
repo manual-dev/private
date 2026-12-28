@@ -1,14 +1,11 @@
-import { MEMBERS } from './ContextPane/data.ts'
-import { buildForumHref } from './query.ts'
-import * as css from './style.css'
-import { CHANNELS } from './ThreadList/data.ts'
-import { INITIAL_THREADS } from './threads.ts'
+import { sql } from '#database'
 
-import type { ForumQueryState } from './query.ts'
+import { buildForumHref, type ForumQueryState } from './query.ts'
+import * as css from './style.css'
+
 import type {
   ForumMember,
   ForumReply,
-  ForumThread,
   ForumThreadKind
 } from './types.ts'
 
@@ -26,45 +23,6 @@ export function countReplies(replies: ForumReply[]): number {
   }
 
   return total
-}
-
-export function collectParticipants(thread: ForumThread): {
-  member: ForumMember
-  count: number
-}[] {
-  const counts = new Map<string, number>()
-
-  counts.set(thread.authorId, 1)
-
-  const stack = [...thread.replies]
-
-  while (stack.length) {
-    const item = stack.pop()
-
-    if (!item) {
-      continue
-    }
-
-    counts.set(item.authorId, (counts.get(item.authorId) ?? 0) + 1)
-
-    if (item.children) {
-      for (const child of item.children) {
-        stack.push(child)
-      }
-    }
-  }
-
-  const out: { member: ForumMember; count: number }[] = []
-
-  for (const [id, count] of counts.entries()) {
-    const member = MEMBERS[id]
-
-    if (member) {
-      out.push({ member, count })
-    }
-  }
-
-  return out.sort((a, b) => b.count - a.count)
 }
 
 export function findSolution(
@@ -119,12 +77,14 @@ export function getKindLabel(kind: ForumThreadKind): string {
   return 'Discussion'
 }
 
-export function getChannelLabel(id: string): string {
-  return CHANNELS.find((ch) => ch.id === id)?.label ?? id
+export interface InlineRefContext {
+  threadIdByNum: Map<string, string>
+  membersByHandle: Map<string, ForumMember>
 }
 
 export function renderInlineText(
   text: string,
+  refs: InlineRefContext,
   query?: ForumQueryState,
   basePath = '/forum'
 ): unknown[] {
@@ -144,14 +104,14 @@ export function renderInlineText(
     }
 
     if (part.startsWith('#') && part.length === 5) {
-      const target = INITIAL_THREADS.find((item) => item.num === part)
+      const targetId = refs.threadIdByNum.get(part)
 
-      if (target) {
+      if (targetId) {
         return (
           <a
-            href={`/forum/${encodeURIComponent(target.id)}`}
+            href={`/forum/${encodeURIComponent(targetId)}`}
             class={css.inlineRef}
-            data-open-thread={target.id}
+            data-open-thread={targetId}
           >
             {part}
           </a>
@@ -162,10 +122,7 @@ export function renderInlineText(
     }
 
     if (part.startsWith('@') && part.length > 1) {
-      const lower = part.toLowerCase()
-      const member = Object.values(MEMBERS).find(
-        (m) => m.handle.toLowerCase() === lower
-      )
+      const member = refs.membersByHandle.get(part.toLowerCase())
 
       if (member) {
         const href = query
@@ -189,4 +146,45 @@ export function renderInlineText(
 
     return part
   })
+}
+
+export async function loadInlineRefContext(): Promise<InlineRefContext> {
+  const [threadRes, memberRes] = await Promise.all([
+    sql<{ id: string; num: string }>`SELECT id, num FROM forum_threads`,
+    sql<{ id: string; handle: string }>`SELECT id, handle FROM forum_members`
+  ])
+
+  if (threadRes[1]) {
+    throw threadRes[1]
+  }
+
+  if (memberRes[1]) {
+    throw memberRes[1]
+  }
+
+  const threadIdByNum = new Map<string, string>()
+
+  for (const row of threadRes[0]) {
+    threadIdByNum.set(row.num, row.id)
+  }
+
+  const membersByHandle = new Map<string, ForumMember>()
+
+  for (const row of memberRes[0]) {
+    membersByHandle.set(row.handle.toLowerCase(), {
+      id: row.id,
+      name: '',
+      handle: row.handle,
+      avatar: '',
+      banner: '',
+      bio: '',
+      location: '',
+      joined: '',
+      threadsCount: 0,
+      repliesCount: 0,
+      solutionsCount: 0
+    })
+  }
+
+  return { threadIdByNum, membersByHandle }
 }

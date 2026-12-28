@@ -45,9 +45,9 @@ function serializeHeadState(state: HeadState): string {
   return `${state.title}${state.icon}${state.stylesheets.join('')}${state.extras.join('')}`
 }
 
-export function Head({ children }: HeadProps): null {
+export async function Head({ children }: HeadProps): Promise<null> {
   const context = getContext()
-  const markup = renderToString(children)
+  const markup = await renderToString(children)
 
   if (!markup) {
     return null

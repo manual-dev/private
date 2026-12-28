@@ -106,6 +106,19 @@ export async function collectViewAssetFiles(
         continue
       }
 
+      if (entry.path.startsWith('.') && entry.path.endsWith('.css')) {
+        const importedCss = path.resolve(dir, entry.path)
+
+        if (
+          relativeViewDir(root, path.dirname(importedCss)) &&
+          (await Bun.file(importedCss).exists())
+        ) {
+          stylesheets.add(importedCss)
+        }
+
+        continue
+      }
+
       const next = await resolveLocalImport(file, entry.path, root)
 
       if (next && !visited.has(next)) {

@@ -148,7 +148,7 @@ export async function viewHandler(
       ])
   const stylesheets =
     isAppNav || inlineStyles !== undefined ? [] : view.stylesheets
-  const body = renderToString(await view.render())
+  const body = await renderToString(view.render())
   const headString = await inlineThemeStylesheet(context.headString)
   const routeSprite =
     !isAppNav && view.sprite
@@ -160,7 +160,7 @@ export async function viewHandler(
       (context.icons?.size
         ? `<svg id="icon-sprite" hidden aria-hidden="true" data-morph-ignore>${[...context.icons.values()].join('')}</svg>`
         : undefined))
-  const html = renderToString(
+  const html = await renderToString(
     <Document
       stylesheets={stylesheets}
       inlineStyles={inlineStyles}

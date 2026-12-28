@@ -1,26 +1,41 @@
 import { Icon } from '#ui'
-import { MEMBERS } from '../ContextPane/data.ts'
-import { buildForumHref } from '../query.ts'
-import { countReplies, renderInlineText } from '../shared.tsx'
+import { buildForumHref, type ForumQueryState } from '../query.ts'
+import {
+  countReplies,
+  loadInlineRefContext,
+  renderInlineText,
+  type InlineRefContext
+} from '../shared.tsx'
+import type { ForumMember, ForumReply } from '../types.ts'
+import {
+  toggleReplyReaction,
+  toggleReplySolution,
+  toggleReplyVote
+} from './api.ts'
 import * as browser from './browser.ts'
+import { getReplyListData } from './queries.ts'
 import * as css from './style.css'
-import type { ForumQueryState } from '../query.ts'
-import type { ForumReply } from '../types.ts'
 
 export function ReplyNode({
   reply,
+  threadId,
   opAuthorId,
+  members,
+  refs,
   isChild,
   query,
   basePath = '/forum'
 }: {
   reply: ForumReply
+  threadId: string
   opAuthorId: string
+  members: Record<string, ForumMember>
+  refs: InlineRefContext
   isChild: boolean
   query: ForumQueryState
   basePath?: string
 }) {
-  const author = MEMBERS[reply.authorId]
+  const author = members[reply.authorId]
 
   if (!author) {
     return null
@@ -153,7 +168,7 @@ export function ReplyNode({
 
           <div class={css.prose}>
             {reply.paragraphs.map((paragraph) => (
-              <p>{renderInlineText(paragraph, query, basePath)}</p>
+              <p>{renderInlineText(paragraph, refs, query, basePath)}</p>
             ))}
             {reply.code ? (
               <div
@@ -195,12 +210,12 @@ export function ReplyNode({
             data-actions='true'
           >
             <button
-              type='button'
+              action={toggleReplyVote}
+              data={{ replyId: reply.id }}
               class={css.actVote}
               data-action='vote-reply'
               data-reply-id={reply.id}
               aria-pressed={reply.upvoted ? 'true' : 'false'}
-              onclick={browser.toggleVote}
             >
               <Icon
                 name='caret-up'
@@ -211,13 +226,13 @@ export function ReplyNode({
             </button>
             {(reply.reactions ?? []).map((react) => (
               <button
-                type='button'
+                action={toggleReplyReaction}
+                data={{ replyId: reply.id, emoji: react.emoji }}
                 class={css.actReact}
                 data-action='toggle-reaction'
                 data-reply-id={reply.id}
                 data-emoji={react.emoji}
                 aria-pressed={react.active ? 'true' : 'false'}
-                onclick={browser.toggleReaction}
               >
                 {react.emoji} <span>{react.count}</span>
               </button>
@@ -255,12 +270,12 @@ export function ReplyNode({
               Quote
             </button>
             <button
-              type='button'
+              action={toggleReplySolution}
+              data={{ threadId, replyId: reply.id }}
               class={css.actPlain}
               data-variant={reply.isSolution ? 'solution' : undefined}
               data-action='mark-solution'
               data-reply-id={reply.id}
-              onclick={browser.toggleSolution}
             >
               {reply.isSolution ? 'Unmark answer' : 'Mark answer'}
             </button>
@@ -306,7 +321,10 @@ export function ReplyNode({
               {(reply.children ?? []).map((child) => (
                 <ReplyNode
                   reply={child}
+                  threadId={threadId}
                   opAuthorId={opAuthorId}
+                  members={members}
+                  refs={refs}
                   isChild
                   query={query}
                   basePath={basePath}
@@ -320,19 +338,18 @@ export function ReplyNode({
   )
 }
 
-export function ReplyList({
-  replies,
-  opAuthorId,
-  totalReplies,
+export async function ReplyList({
+  threadId,
   query,
   basePath = '/forum'
 }: {
-  replies: ForumReply[]
-  opAuthorId: string
-  totalReplies: number
+  threadId: string
   query: ForumQueryState
   basePath?: string
 }) {
+  const [{ opAuthorId, totalReplies, replies, members }, refs] =
+    await Promise.all([getReplyListData(threadId), loadInlineRefContext()])
+
   return (
     <>
       <div class={css.repliesBar}>
@@ -387,7 +404,10 @@ export function ReplyList({
         {replies.map((reply) => (
           <ReplyNode
             reply={reply}
+            threadId={threadId}
             opAuthorId={opAuthorId}
+            members={members}
+            refs={refs}
             isChild={false}
             query={query}
             basePath={basePath}

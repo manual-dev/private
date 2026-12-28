@@ -157,26 +157,6 @@ export function toggleCodeFields(): void {
   }
 }
 
-export function submitNewThread(event: Event): void {
-  event.preventDefault()
-  const titleInput = document.getElementById('fr-nt-title')
-  const title =
-    titleInput instanceof HTMLInputElement ? titleInput.value.trim() : ''
-
-  if (!title) {
-    return
-  }
-
-  const form = document.getElementById('fr-new-thread-form')
-
-  if (form instanceof HTMLFormElement) {
-    form.reset()
-  }
-
-  closeNewThreadModal()
-  showShellToast(`Draft created: ${title}`)
-}
-
 export function closePalette(): void {
   const palette = document.getElementById('fr-palette')
 

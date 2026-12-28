@@ -1,6 +1,4 @@
 import { getContext } from '#context'
-import { MEMBERS } from './ContextPane/data.ts'
-import { CHANNELS } from './ThreadList/data.ts'
 
 export type ForumStatusFilter = 'all' | 'unread' | 'solved' | 'saved'
 export type ForumSort = 'active' | 'top' | 'new'
@@ -22,16 +20,13 @@ const VALID_STATUSES = new Set<ForumStatusFilter>([
   'saved'
 ])
 const VALID_SORTS = new Set<ForumSort>(['active', 'top', 'new'])
-const VALID_CHANNELS = new Set<string>(CHANNELS.map((c) => c.id))
 
 export function parseForumQuery(): ForumQueryState {
   const ctx = getContext()
   const url = new URL(ctx.request.url)
   const sp = url.searchParams
 
-  const rawChannel = sp.get('channel') ?? 'all'
-  const channel = VALID_CHANNELS.has(rawChannel) ? rawChannel : 'all'
-
+  const rawChannel = (sp.get('channel') ?? 'all').trim() || 'all'
   const rawStatus = sp.get('status') ?? 'all'
   const status = VALID_STATUSES.has(rawStatus as ForumStatusFilter)
     ? (rawStatus as ForumStatusFilter)
@@ -42,17 +37,14 @@ export function parseForumQuery(): ForumQueryState {
     ? (rawSort as ForumSort)
     : 'active'
 
-  const rawMember = (sp.get('member') ?? '').trim()
-  const member = rawMember && rawMember in MEMBERS ? rawMember : ''
-
   return {
-    channel,
+    channel: rawChannel,
     status,
     sort,
     q: (sp.get('q') ?? '').trim(),
     tag: (sp.get('tag') ?? '').trim(),
     author: (sp.get('author') ?? '').trim(),
-    member
+    member: (sp.get('member') ?? '').trim()
   }
 }
 

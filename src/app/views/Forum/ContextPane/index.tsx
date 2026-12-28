@@ -6,32 +6,27 @@ import {
 } from '../query.ts'
 import * as forumCss from '../style.css'
 import * as browser from './browser.ts'
-import { MEMBERS } from './data.ts'
+import { getContextPaneData } from './queries.ts'
 import * as css from './style.css'
-import type {
-  ForumMember,
-  ForumReply,
-  ForumThread
-} from '../types.ts'
 
-export function ContextPane({
-  thread,
-  threads,
-  participants,
-  totalReplies,
-  solution,
+export async function ContextPane({
+  threadId,
   query,
   basePath = '/forum'
 }: {
-  thread: ForumThread
-  threads: ForumThread[]
-  participants: { member: ForumMember; count: number }[]
-  totalReplies: number
-  solution?: ForumReply
+  threadId: string
   query: ForumQueryState
   basePath?: string
 }) {
-  const activeMember = query.member ? MEMBERS[query.member] : undefined
+  const {
+    totalReplies,
+    hasSolution,
+    participants,
+    relatedThreads,
+    tags,
+    activeMember
+  } = await getContextPaneData(threadId, query.member)
+
   const filteringThisMember = Boolean(
     activeMember && query.author === activeMember.id
   )
@@ -64,7 +59,7 @@ export function ContextPane({
             >
               Original post
             </button>
-            {solution ? (
+            {hasSolution ? (
               <button
                 type='button'
                 class={css.outlineBtn}
@@ -134,24 +129,16 @@ export function ContextPane({
             class={css.related}
             id='fr-related'
           >
-            {thread.relatedIds.map((rid) => {
-              const target = threads.find((t) => t.id === rid)
-
-              if (!target) {
-                return null
-              }
-
-              return (
-                <a
-                  href={forumThreadHref(target.id, query)}
-                  class={css.relatedRow}
-                  data-open-thread={target.id}
-                >
-                  <span class={css.relNum}>{target.num}</span>
-                  <span class={css.relTitle}>{target.title}</span>
-                </a>
-              )
-            })}
+            {relatedThreads.map((target) => (
+              <a
+                href={forumThreadHref(target.id, query)}
+                class={css.relatedRow}
+                data-open-thread={target.id}
+              >
+                <span class={css.relNum}>{target.num}</span>
+                <span class={css.relTitle}>{target.title}</span>
+              </a>
+            ))}
           </div>
         </section>
 
@@ -163,7 +150,7 @@ export function ContextPane({
             class={css.tags}
             id='fr-ctx-tags'
           >
-            {thread.tags.map((tag) => (
+            {tags.map((tag) => (
               <a
                 href={buildForumHref(query, {
                   tag: query.tag === tag ? '' : tag

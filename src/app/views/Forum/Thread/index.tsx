@@ -1,17 +1,16 @@
 import { getContext } from '#context'
-import { INITIAL_THREADS } from '../threads.ts'
-import { ForumLayout } from '../layout.tsx'
-import { parseForumQuery } from '../query.ts'
 import NotFoundView from '../../NotFound/index.tsx'
+import { ForumLayout } from '../layout.tsx'
+import { threadExists } from '../queries.ts'
+import { parseForumQuery } from '../query.ts'
 
 export const route = '/forum/:id'
 
-export function ForumThreadView() {
+export async function ForumThreadView() {
   const ctx = getContext()
   const threadId = ctx.params?.id ?? ''
-  const thread = INITIAL_THREADS.find((t) => t.id === threadId)
 
-  if (!thread) {
+  if (!(await threadExists(threadId))) {
     ctx.statusCode = 404
     return <NotFoundView />
   }
@@ -20,7 +19,7 @@ export function ForumThreadView() {
 
   return (
     <ForumLayout
-      activeThread={thread}
+      threadId={threadId}
       query={query}
       isRouteThread
     />

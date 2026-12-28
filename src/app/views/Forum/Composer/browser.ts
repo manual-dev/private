@@ -1,5 +1,3 @@
-import { showShellToast } from '../../Shell/browser.ts'
-
 const LINE_SPLIT_RE = /\r?\n/
 
 function renderPreviewNodes(container: HTMLElement, text: string): void {
@@ -152,50 +150,6 @@ export function dismissQuote(): void {
   }
 }
 
-export function submitReply(): void {
-  const input = document.getElementById('fr-reply-input')
-
-  if (!(input instanceof HTMLTextAreaElement)) {
-    return
-  }
-
-  const body = input.value.trim()
-
-  if (!body) {
-    input.focus()
-    return
-  }
-
-  const template = document.getElementById('fr-reply-draft-template')
-
-  if (template instanceof HTMLTemplateElement) {
-    const container = document.getElementById('fr-replies-container')
-    const clone = template.content.cloneNode(true)
-
-    if (clone instanceof DocumentFragment && container) {
-      const prose = clone.querySelector('[data-draft-prose]')
-
-      if (prose) {
-        for (const line of body.split(LINE_SPLIT_RE)) {
-          if (!line.trim()) {
-            continue
-          }
-
-          const p = document.createElement('p')
-          p.textContent = line
-          prose.append(p)
-        }
-      }
-
-      container.append(clone)
-    }
-  }
-
-  input.value = ''
-  dismissQuote()
-  showShellToast('Reply posted')
-}
-
 export function handleComposerKeydown(event: Event): void {
   if (!(event instanceof KeyboardEvent)) {
     return
@@ -203,6 +157,9 @@ export function handleComposerKeydown(event: Event): void {
 
   if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
     event.preventDefault()
-    submitReply()
+    const form = (event.currentTarget as HTMLElement | null)?.closest('form')
+    if (form instanceof HTMLFormElement) {
+      form.requestSubmit()
+    }
   }
 }

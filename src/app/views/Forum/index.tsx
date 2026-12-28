@@ -2,30 +2,18 @@ import { Icon } from '#ui'
 import Shell from '../Shell/index.tsx'
 import { Window, WindowHeader } from '../Window/index.tsx'
 import * as browser from './browser.ts'
-import { MEMBERS } from './ContextPane/data.ts'
-import { filterForumThreads } from './layout.tsx'
 import { Overlays } from './Overlays/index.tsx'
 import { parseForumQuery } from './query.ts'
-import { getChannelLabel } from './shared.tsx'
 import * as css from './style.css'
-import { INITIAL_THREADS } from './threads.ts'
 import { ThreadList } from './ThreadList/index.tsx'
+import { getTopicListData } from './ThreadList/queries.ts'
 import * as listCss from './ThreadList/style.css'
 
 export const route = '/forum'
 
-export function ForumView() {
+export async function ForumView() {
   const query = parseForumQuery()
-  const filteredThreads = filterForumThreads(INITIAL_THREADS, query)
-  const unreadTotal = INITIAL_THREADS.filter((t) => t.unread).length
-
-  const heading = query.author
-    ? (MEMBERS[query.author]?.name ?? 'Author')
-    : query.tag
-      ? `#${query.tag}`
-      : query.channel !== 'all'
-        ? getChannelLabel(query.channel)
-        : 'Discussions'
+  const meta = await getTopicListData(query)
 
   const headerActions = (
     <button
@@ -58,24 +46,20 @@ export function ForumView() {
           scroll='auto'
           header={
             <WindowHeader
-              title={heading}
+              title={meta.heading}
               titleId='fr-list-heading'
               actions={headerActions}
             >
               <span class={listCss.listCount} id='fr-list-count'>
-                {filteredThreads.length}
+                {meta.topics.length}
               </span>
             </WindowHeader>
           }
         >
-          <ThreadList
-            threads={filteredThreads}
-            unreadTotal={unreadTotal}
-            query={query}
-          />
+          <ThreadList query={query} />
         </Window>
 
-        <Overlays threads={INITIAL_THREADS} />
+        <Overlays />
       </div>
     </Shell>
   )

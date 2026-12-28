@@ -1,38 +1,50 @@
 import { Icon } from '#ui'
-import { buildForumHref } from '../query.ts'
+import { buildForumHref, type ForumQueryState } from '../query.ts'
 import {
-  getChannelLabel,
   getKindIcon,
   getKindLabel,
+  loadInlineRefContext,
   renderInlineText
 } from '../shared.tsx'
+import {
+  toggleThreadReaction,
+  toggleThreadUnread,
+  toggleThreadVote,
+  votePollOption
+} from './api.ts'
 import * as browser from './browser.ts'
+import { getOpData } from './queries.ts'
 import * as css from './style.css'
-import type { ForumQueryState } from '../query.ts'
-import type {
-  ForumMember,
-  ForumReply,
-  ForumThread
-} from '../types.ts'
 
-export function OP({
-  thread,
-  author,
-  totalReplies,
-  solution,
-  solutionAuthor,
+export async function OP({
+  threadId,
   query,
   basePath = '/forum'
 }: {
-  thread: ForumThread
-  author: ForumMember
-  totalReplies: number
-  solution?: ForumReply
-  solutionAuthor?: ForumMember
+  threadId: string
   query: ForumQueryState
   basePath?: string
 }) {
+  const [data, refs] = await Promise.all([
+    getOpData(threadId),
+    loadInlineRefContext()
+  ])
+
+  if (!data) {
+    return null
+  }
+
+  const {
+    thread,
+    author,
+    channelLabel,
+    totalReplies,
+    solutionExcerpt,
+    solutionAuthorName,
+    poll
+  } = data
   const memberHref = buildForumHref(query, { member: author.id }, basePath)
+
   return (
     <>
       <header
@@ -53,7 +65,7 @@ export function OP({
             />
             {getKindLabel(thread.kind)}
           </span>
-          <span>{getChannelLabel(thread.channel)}</span>
+          <span>{channelLabel}</span>
           <span>{thread.num}</span>
           {thread.pinned ? (
             <span class={css.eyebrowPin}>
@@ -83,12 +95,13 @@ export function OP({
           <span aria-hidden='true'>·</span>
           <span id='fr-meta-updated'>{thread.updatedLabel}</span>
           <button
-            type='button'
+            action={toggleThreadUnread}
+            data={{ threadId: thread.id }}
             class={css.metaReadToggle}
             id='fr-toggle-unread'
-            onclick={browser.toggleUnread}
+            data-unread={thread.unread ? 'true' : 'false'}
           >
-            Mark unread
+            {thread.unread ? 'Mark read' : 'Mark unread'}
           </button>
         </div>
       </header>
@@ -148,7 +161,7 @@ export function OP({
               id='fr-op-prose'
             >
               {thread.opParagraphs.map((paragraph) => (
-                <p>{renderInlineText(paragraph, query, basePath)}</p>
+                <p>{renderInlineText(paragraph, refs, query, basePath)}</p>
               ))}
 
               {thread.figure ? (
@@ -214,11 +227,11 @@ export function OP({
               data-actions='true'
             >
               <button
-                type='button'
+                action={toggleThreadVote}
+                data={{ threadId: thread.id }}
                 class={css.actVote}
                 data-action='vote-op'
                 aria-pressed={thread.upvoted ? 'true' : 'false'}
-                onclick={browser.toggleVote}
               >
                 <Icon
                   name='caret-up'
@@ -229,12 +242,12 @@ export function OP({
               </button>
               {thread.reactions.map((react) => (
                 <button
-                  type='button'
+                  action={toggleThreadReaction}
+                  data={{ threadId: thread.id, emoji: react.emoji }}
                   class={css.actReact}
                   data-action='toggle-op-reaction'
                   data-emoji={react.emoji}
                   aria-pressed={react.active ? 'true' : 'false'}
-                  onclick={browser.toggleReaction}
                 >
                   {react.emoji} <span>{react.count}</span>
                 </button>
@@ -266,8 +279,8 @@ export function OP({
         </div>
       </article>
 
-      {thread.poll ? (() => {
-        const pollTotal = thread.poll.options.reduce(
+      {poll ? (() => {
+        const pollTotal = poll.options.reduce(
           (sum, option) => sum + option.votes,
           0
         )
@@ -277,32 +290,29 @@ export function OP({
             class={css.poll}
             id='fr-poll-mount'
             data-poll='true'
-            data-has-vote='false'
-            data-status-label={thread.poll.statusLabel}
-            data-closes-in={thread.poll.closesIn}
+            data-has-vote={poll.pickedOptionId ? 'true' : 'false'}
           >
             <div class={css.pollHead}>
-              <span class={css.pollQ}>{thread.poll.question}</span>
+              <span class={css.pollQ}>{poll.question}</span>
               <span class={css.pollMeta} data-poll-meta='true'>
-                {thread.poll.statusLabel} · {pollTotal} votes ·{' '}
-                {thread.poll.closesIn}
+                {poll.statusLabel} · {pollTotal} votes · {poll.closesIn}
               </span>
             </div>
             <div class={css.pollOpts}>
-              {thread.poll.options.map((opt) => {
+              {poll.options.map((opt) => {
                 const pct =
                   pollTotal > 0 ? Math.round((opt.votes / pollTotal) * 100) : 0
+                const selected = poll.pickedOptionId === opt.id
 
                 return (
                   <button
-                    type='button'
+                    action={votePollOption}
+                    data={{ threadId: thread.id, optionId: opt.id }}
                     class={css.pollOpt}
-                    data-selected='false'
+                    data-selected={selected ? 'true' : 'false'}
                     data-action='vote-poll'
                     data-option-id={opt.id}
-                    data-base-votes={String(opt.votes)}
                     style={{ '--poll-pct': `${pct}%` }}
-                    onclick={browser.votePollOption}
                   >
                     <span class={css.pollFill} aria-hidden='true' />
                     <span class={css.pollLabel}>{opt.label}</span>
@@ -320,7 +330,7 @@ export function OP({
       <div
         class={css.solutionSummary}
         id='fr-solution-summary'
-        hidden={!solution || !solutionAuthor}
+        hidden={!solutionExcerpt || !solutionAuthorName}
       >
         <div class={css.solHead}>
           <span class={css.solLabel}>
@@ -330,7 +340,7 @@ export function OP({
               size={13}
             />
             Accepted answer
-            {solutionAuthor ? ` · ${solutionAuthor.name}` : ''}
+            {solutionAuthorName ? ` · ${solutionAuthorName}` : ''}
           </span>
           <button
             type='button'
@@ -345,7 +355,7 @@ export function OP({
             />
           </button>
         </div>
-        <p id='fr-sol-excerpt'>{solution?.paragraphs[0] ?? ''}</p>
+        <p id='fr-sol-excerpt'>{solutionExcerpt ?? ''}</p>
       </div>
     </>
   )

@@ -1,13 +1,15 @@
-import { Icon } from '#ui'
+import { Form, Icon } from '#ui'
 import { forumThreadHref } from '../query.ts'
-import { getChannelLabel } from '../shared.tsx'
-import { CHANNELS } from '../ThreadList/data.ts'
+import { createThread } from './api.ts'
 import * as browser from './browser.ts'
-import { REACTION_CHOICES } from './data.ts'
+import { getOverlaysData } from './queries.ts'
 import * as css from './style.css'
-import type { ForumThread } from '../types.ts'
 
-export function Overlays({ threads }: { threads: ForumThread[] }) {
+const REACTION_CHOICES = ['☕', '✨', '👍', '💡', '🎯', '🔥']
+
+export async function Overlays() {
+  const { channels, threads } = await getOverlaysData()
+
   return (
     <div onload={browser.setupOverlays}>
       <div
@@ -63,10 +65,10 @@ export function Overlays({ threads }: { threads: ForumThread[] }) {
         aria-labelledby='fr-nt-heading'
         onclick={browser.handleBackdropClick}
       >
-        <form
+        <Form
+          action={createThread}
           class={css.ntBox}
           id='fr-new-thread-form'
-          onsubmit={browser.submitNewThread}
         >
           <div class={css.ntHead}>
             <h3 id='fr-nt-heading'>New thread</h3>
@@ -88,8 +90,8 @@ export function Overlays({ threads }: { threads: ForumThread[] }) {
             <div class={css.ntRow}>
               <label class={css.ntField}>
                 <span>Channel</span>
-                <select id='fr-nt-channel'>
-                  {CHANNELS.filter((c) => c.id !== 'all').map((c) => (
+                <select id='fr-nt-channel' name='channel'>
+                  {channels.map((c) => (
                     <option value={c.id}>{c.label}</option>
                   ))}
                 </select>
@@ -97,7 +99,7 @@ export function Overlays({ threads }: { threads: ForumThread[] }) {
 
               <label class={css.ntField}>
                 <span>Format</span>
-                <select id='fr-nt-kind'>
+                <select id='fr-nt-kind' name='kind'>
                   <option value='discussion'>Discussion</option>
                   <option value='question'>Question</option>
                   <option value='rfc'>RFC</option>
@@ -107,6 +109,7 @@ export function Overlays({ threads }: { threads: ForumThread[] }) {
 
             <input
               id='fr-nt-title'
+              name='title'
               type='text'
               placeholder='Clear, specific title…'
               required
@@ -114,6 +117,7 @@ export function Overlays({ threads }: { threads: ForumThread[] }) {
 
             <textarea
               id='fr-nt-body'
+              name='body'
               rows={5}
               placeholder='Write your post… supports **bold**, `code`, @mentions, and #1496 thread links.'
               required
@@ -141,11 +145,13 @@ export function Overlays({ threads }: { threads: ForumThread[] }) {
             >
               <input
                 id='fr-nt-code-file'
+                name='codeFile'
                 type='text'
                 placeholder='filename.css'
               />
               <textarea
                 id='fr-nt-code-body'
+                name='codeBody'
                 rows={4}
                 placeholder='Paste snippet here…'
               />
@@ -168,7 +174,7 @@ export function Overlays({ threads }: { threads: ForumThread[] }) {
               Publish thread
             </button>
           </div>
-        </form>
+        </Form>
       </div>
 
       <div
@@ -209,7 +215,7 @@ export function Overlays({ threads }: { threads: ForumThread[] }) {
               >
                 <span>{thread.title}</span>
                 <span>
-                  {getChannelLabel(thread.channel)} · {thread.num}
+                  {thread.channelLabel} · {thread.num}
                 </span>
               </a>
             ))}
