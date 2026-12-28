@@ -1,3 +1,5 @@
+import { getHandlerRegistry, registerHandlers } from './registry.ts'
+
 import {
   afterAll,
   afterEach,
@@ -6,9 +8,6 @@ import {
   expect,
   test
 } from 'bun:test'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 
 import type * as EventsModule from './events.ts'
 
@@ -438,8 +437,6 @@ async function waitForCondition(
   }
 }
 
-let tempDir: string
-let handlerModulePath: string
 let fakeDoc: FakeDocument
 let eventsMod: typeof EventsModule
 let savedGlobals: Record<string, unknown> = {}
@@ -492,81 +489,68 @@ function createTestHarnessState() {
 }
 
 beforeAll(async () => {
-  tempDir = mkdtempSync(join(tmpdir(), 'dforum-onload-test-'))
-  handlerModulePath = join(tempDir, 'handlers.mjs')
-
-  writeFileSync(
-    handlerModulePath,
-    `
-export function setupA(event) {
-  const state = globalThis.__onloadTestState
-  state.captureEvent(event)
-  state.record('mount:A')
-  return () => {
-    state.record('unmount:A')
-  }
-}
-
-export function setupB(event) {
-  const state = globalThis.__onloadTestState
-  state.captureEvent(event)
-  state.record('mount:B')
-  return () => {
-    state.record('unmount:B')
-  }
-}
-
-export function setupParent() {
-  const state = globalThis.__onloadTestState
-  state.record('mount:parent')
-  return () => {
-    state.record('unmount:parent')
-  }
-}
-
-export function setupChild() {
-  const state = globalThis.__onloadTestState
-  state.record('mount:child')
-  return () => {
-    state.record('unmount:child')
-  }
-}
-
-export function setupThrowingCleanup(event) {
-  const state = globalThis.__onloadTestState
-  const label = event.target.getAttribute('data-label') || 'err'
-  state.record('mount:' + label)
-  return () => {
-    state.record('unmount:' + label)
-    throw new Error('cleanup boom')
-  }
-}
-
-export function setupFlaky() {
-  const state = globalThis.__onloadTestState
-  if (state.consumeThrow()) {
-    state.record('flaky:throw')
-    throw new Error('transient mount failure')
-  }
-  state.record('flaky:ok')
-  return () => {
-    state.record('flaky:cleanup')
-  }
-}
-
-export async function setupAsync() {
-  const state = globalThis.__onloadTestState
-  state.record('async:start')
-  const cleanup = await state.createDeferredCleanup()
-  state.record('async:resolved')
-  return cleanup
-}
-
-export function setupResource() {
-  globalThis.__onloadTestState.record('resource:should-not-run')
-}
-`
-  )
+  registerHandlers('Test', {
+    setupA(event: Event) {
+      const state = createTestHarnessState()
+      state.captureEvent(event as CustomEvent)
+      state.record('mount:A')
+      return () => {
+        state.record('unmount:A')
+      }
+    },
+    setupB(event: Event) {
+      const state = createTestHarnessState()
+      state.captureEvent(event as CustomEvent)
+      state.record('mount:B')
+      return () => {
+        state.record('unmount:B')
+      }
+    },
+    setupParent() {
+      log.push('mount:parent')
+      return () => {
+        log.push('unmount:parent')
+      }
+    },
+    setupChild() {
+      log.push('mount:child')
+      return () => {
+        log.push('unmount:child')
+      }
+    },
+    setupThrowingCleanup(event: Event) {
+      const label =
+        (event.target as unknown as FakeElement).getAttribute(
+          'data-label'
+        ) || 'err'
+      log.push(`mount:${label}`)
+      return () => {
+        log.push(`unmount:${label}`)
+        throw new Error('cleanup boom')
+      }
+    },
+    setupFlaky() {
+      const state = createTestHarnessState()
+      if (state.consumeThrow()) {
+        state.record('flaky:throw')
+        throw new Error('transient mount failure')
+      }
+      state.record('flaky:ok')
+      return () => {
+        state.record('flaky:cleanup')
+      }
+    },
+    async setupAsync() {
+      const state = createTestHarnessState()
+      state.record('async:start')
+      const cleanup = await state.createDeferredCleanup()
+      state.record('async:resolved')
+      return cleanup
+    },
+    setupResource() {
+      log.push('resource:should-not-run')
+    }
+  })
 
   fakeDoc = new FakeDocument()
 
@@ -614,21 +598,14 @@ afterAll(() => {
       globals[key] = value
     }
   }
-})
-
-process.on('exit', () => {
-  try {
-    rmSync(tempDir, { recursive: true, force: true })
-  } catch {
-    // WHY: Best-effort temp directory cleanup during process exit.
-  }
+  getHandlerRegistry().clear()
 })
 
 describe('events.ts onload lifecycle', () => {
   test('fires onload with a CustomEvent where target and currentTarget equal the element', async () => {
     const el = fakeDoc.createElement('div')
 
-    el.setAttribute('data-onload', `${handlerModulePath}#setupA`)
+    el.setAttribute('data-onload', 'Test/setupA')
     fakeDoc.body.appendChild(el)
     await waitForCondition(() => log.includes('mount:A'))
 
@@ -647,8 +624,8 @@ describe('events.ts onload lifecycle', () => {
     const parent = fakeDoc.createElement('div')
     const child = fakeDoc.createElement('section')
 
-    parent.setAttribute('data-onload', `${handlerModulePath}#setupParent`)
-    child.setAttribute('data-onload', `${handlerModulePath}#setupChild`)
+    parent.setAttribute('data-onload', 'Test/setupParent')
+    child.setAttribute('data-onload', 'Test/setupChild')
     parent.appendChild(child)
     fakeDoc.body.appendChild(parent)
     await waitForCondition(
@@ -670,7 +647,7 @@ describe('events.ts onload lifecycle', () => {
     const parent = fakeDoc.createElement('div')
     const child = fakeDoc.createElement('div')
 
-    child.setAttribute('data-onload', `${handlerModulePath}#setupChild`)
+    child.setAttribute('data-onload', 'Test/setupChild')
     parent.appendChild(child)
     fakeDoc.body.appendChild(parent)
     await waitForCondition(() => log.includes('mount:child'))
@@ -686,7 +663,7 @@ describe('events.ts onload lifecycle', () => {
     const first = fakeDoc.createElement('div')
     const second = fakeDoc.createElement('div')
 
-    first.setAttribute('data-onload', `${handlerModulePath}#setupA`)
+    first.setAttribute('data-onload', 'Test/setupA')
     fakeDoc.body.appendChild(first)
     fakeDoc.body.appendChild(second)
     await waitForCondition(() => log.includes('mount:A'))
@@ -700,11 +677,11 @@ describe('events.ts onload lifecycle', () => {
   test('cleans up old handler and mounts new handler when data-onload changes', async () => {
     const el = fakeDoc.createElement('div')
 
-    el.setAttribute('data-onload', `${handlerModulePath}#setupA`)
+    el.setAttribute('data-onload', 'Test/setupA')
     fakeDoc.body.appendChild(el)
     await waitForCondition(() => log.includes('mount:A'))
 
-    el.setAttribute('data-onload', `${handlerModulePath}#setupB`)
+    el.setAttribute('data-onload', 'Test/setupB')
     await waitForCondition(() => log.includes('mount:B'))
 
     expect(log).toEqual(['mount:A', 'unmount:A', 'mount:B'])
@@ -713,7 +690,7 @@ describe('events.ts onload lifecycle', () => {
   test('invokes late-returned cleanup immediately if element disconnects during async mount', async () => {
     const el = fakeDoc.createElement('div')
 
-    el.setAttribute('data-onload', `${handlerModulePath}#setupAsync`)
+    el.setAttribute('data-onload', 'Test/setupAsync')
     fakeDoc.body.appendChild(el)
     await waitForCondition(() => pendingDeferredCount === 1)
 
@@ -740,7 +717,7 @@ describe('events.ts onload lifecycle', () => {
       shouldThrowNext = true
       const el = fakeDoc.createElement('div')
 
-      el.setAttribute('data-onload', `${handlerModulePath}#setupFlaky`)
+      el.setAttribute('data-onload', 'Test/setupFlaky')
       fakeDoc.body.appendChild(el)
       await waitForCondition(() => log.includes('flaky:throw'))
 
@@ -766,15 +743,9 @@ describe('events.ts onload lifecycle', () => {
       const second = fakeDoc.createElement('div')
 
       first.setAttribute('data-label', 'first')
-      first.setAttribute(
-        'data-onload',
-        `${handlerModulePath}#setupThrowingCleanup`
-      )
+      first.setAttribute('data-onload', 'Test/setupThrowingCleanup')
       second.setAttribute('data-label', 'second')
-      second.setAttribute(
-        'data-onload',
-        `${handlerModulePath}#setupThrowingCleanup`
-      )
+      second.setAttribute('data-onload', 'Test/setupThrowingCleanup')
       parent.appendChild(first)
       parent.appendChild(second)
       fakeDoc.body.appendChild(parent)
@@ -796,11 +767,8 @@ describe('events.ts onload lifecycle', () => {
     const img = fakeDoc.createElement('img')
     const iframe = fakeDoc.createElement('iframe')
 
-    img.setAttribute('data-onload', `${handlerModulePath}#setupResource`)
-    iframe.setAttribute(
-      'data-onload',
-      `${handlerModulePath}#setupResource`
-    )
+    img.setAttribute('data-onload', 'Test/setupResource')
+    iframe.setAttribute('data-onload', 'Test/setupResource')
     fakeDoc.body.appendChild(img)
     fakeDoc.body.appendChild(iframe)
     await waitForMicrotasks()

@@ -219,47 +219,34 @@ test('inlines built CSS bundle into initial SSR response and omits it on App-Nav
   }
 })
 
-test('inlines built client script below body content on initial SSR and omits it on App-Navigation', async () => {
-  const rootDir = path.resolve(import.meta.dir, '../..')
-  const testDir = path.join(rootDir, 'dist', 'static', '__ssr_js_test')
-  const jsFile = path.join(testDir, 'client-abc12345.js')
-  const jsHref = '/static/__ssr_js_test/client-abc12345.js'
+test('emits per-route module scripts externally on initial SSR and App-Navigation without inlining into #client-script', async () => {
+  const jsHref = '/static/__ssr_js_test/bundle-abc12345.js'
   const view: ViewEntry = {
     render: () => <main>app body</main>,
     stylesheets: [],
     scripts: [jsHref]
   }
 
-  try {
-    mkdirSync(testDir, { recursive: true })
-    writeFileSync(jsFile, 'window.__ok=true;')
-
-    const testRoutes = createRoutes({ views: { '/inline-js': view } })
-    const initial = await testRoutes['/inline-js'](
-      new Request('http://localhost/inline-js')
-    )
-    const initialHtml = await initial.text()
-    const bodyIndex = initialHtml.indexOf('<main>app body</main>')
-    const scriptIndex = initialHtml.indexOf('id="client-script"')
-
-    expect(bodyIndex).toBeGreaterThan(-1)
-    expect(scriptIndex).toBeGreaterThan(bodyIndex)
-    expect(initialHtml).toContain('data-morph-ignore')
-    expect(initialHtml).toContain('window.__ok=true;')
-    expect(initialHtml).not.toContain(`src="${jsHref}"`)
-
-    const nav = await testRoutes['/inline-js'](
-      new Request('http://localhost/inline-js', {
+  const testRoutes = createRoutes({ views: { '/route-js': view } })
+  const initialHtml = await (
+    await testRoutes['/route-js'](new Request('http://localhost/route-js'))
+  ).text()
+  const navHtml = await (
+    await testRoutes['/route-js'](
+      new Request('http://localhost/route-js', {
         headers: { 'App-Navigation': '1' }
       })
     )
-    const navHtml = await nav.text()
+  ).text()
 
-    expect(navHtml).not.toContain('id="client-script"')
-    expect(navHtml).not.toContain(`src="${jsHref}"`)
-  } finally {
-    rmSync(testDir, { recursive: true, force: true })
-  }
+  expect(initialHtml).toContain(
+    `<script type="module" src="${jsHref}"></script>`
+  )
+  expect(initialHtml).not.toContain('id="client-script"')
+  expect(navHtml).toContain(
+    `<script type="module" src="${jsHref}"></script>`
+  )
+  expect(navHtml).not.toContain('id="client-script"')
 })
 
 test('renders icon sprite below main body content on initial SSR and omits it on App-Navigation', async () => {

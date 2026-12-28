@@ -197,7 +197,9 @@ export async function buildViewsModule(
     const stylesheets = entry.stylesheets.length
       ? [resolveAssetUrl(`/static/${entry.rel}/style.css`, manifest)]
       : []
-    const scripts: string[] = []
+    const scripts = entry.scripts.length
+      ? [resolveAssetUrl(`/static/${entry.rel}/browser.js`, manifest)]
+      : []
     const spriteUrl = manifest[`/static/${entry.rel}/sprite.svg`]
     const spriteField = spriteUrl
       ? `, sprite: ${JSON.stringify(spriteUrl)}`

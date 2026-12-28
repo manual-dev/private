@@ -1,5 +1,4 @@
 import { createCssPlugin } from './css.ts'
-import { eventHandlerNames } from './events.ts'
 import { writeRouteIconSprite } from './icons.ts'
 import { publicPlugin } from './public.ts'
 import { relativeViewDir } from './shared.ts'
@@ -17,6 +16,7 @@ const defaultStaticDir = resolve(rootDir, 'dist/static')
 const defaultManifestPath = resolve(rootDir, 'dist/manifest.json')
 const defaultClientEntry = resolve(frameworkDir, 'client/client.ts')
 const defaultNavEntry = resolve(frameworkDir, 'client/navigation.ts')
+const defaultRegistryEntry = resolve(frameworkDir, 'client/registry.ts')
 const watchFilePattern = /\.(?:css|ts|tsx|js|jsx|mjs)$/
 const scriptClosePattern = /<\/script/gi
 const navImportPattern = /^\.\/navigation\.ts$/
@@ -88,41 +88,38 @@ function buildCssEntrySource(
     .join('\n')
 }
 
-async function collectHandlerEntries(
-  browserFiles: ReadonlySet<string>,
+function buildRouteJsEntry(
+  entryPath: string,
+  scripts: readonly string[],
   viewsRoot: string
-): Promise<VirtualEntry[]> {
-  const entries: VirtualEntry[] = []
+): string {
+  const imports: string[] = [
+    `import { registerHandlers } from ${JSON.stringify(
+      toImportSpecifier(entryPath, defaultRegistryEntry)
+    )}`
+  ]
+  const registrations: string[] = []
 
-  for (const file of browserFiles) {
-    if (!file.endsWith('browser.ts')) {
-      continue
-    }
-
+  for (const [index, file] of scripts.entries()) {
     const scope = relativeViewDir(viewsRoot, dirname(file))
 
     if (!scope) {
       continue
     }
 
-    const source = await Bun.file(file).text()
-    const names = eventHandlerNames(source)
+    const alias = `h${index}`
 
-    for (const name of names) {
-      const entryPath = resolve(viewsRoot, scope, `__ev_${name}.ts`)
-      const specifier = JSON.stringify(
+    imports.push(
+      `import * as ${alias} from ${JSON.stringify(
         toImportSpecifier(entryPath, file)
-      )
-
-      entries.push({
-        path: entryPath,
-        logicalUrl: `${scope}/${name}`,
-        contents: `export { ${name} } from ${specifier}\n`
-      })
-    }
+      )}`
+    )
+    registrations.push(
+      `registerHandlers(${JSON.stringify(scope)}, ${alias})`
+    )
   }
 
-  return entries
+  return `${imports.join('\n')}\n\n${registrations.join('\n')}\n`
 }
 
 function toStaticUrl(outputPath: string): string {
@@ -187,13 +184,8 @@ export async function buildClientAssets(
   const manifestPath = resolve(staticDir, '..', 'manifest.json')
   const graph = await discoverViewAssetGraph(viewsRoot)
   const virtualEntries: VirtualEntry[] = []
-  const browserFiles = new Set<string>()
 
   for (const route of graph.routes) {
-    for (const script of route.scripts) {
-      browserFiles.add(script)
-    }
-
     if (route.stylesheets.length) {
       const entry = resolve(viewsRoot, route.rel, 'bundle.css')
 
@@ -203,11 +195,17 @@ export async function buildClientAssets(
         contents: buildCssEntrySource(entry, route.stylesheets)
       })
     }
-  }
 
-  virtualEntries.push(
-    ...(await collectHandlerEntries(browserFiles, viewsRoot))
-  )
+    if (route.scripts.length) {
+      const entry = resolve(viewsRoot, route.rel, 'bundle.ts')
+
+      virtualEntries.push({
+        path: entry,
+        logicalUrl: `/static/${route.rel}/browser.js`,
+        contents: buildRouteJsEntry(entry, route.scripts, viewsRoot)
+      })
+    }
+  }
 
   const entrypoints = virtualEntries.map((entry) => entry.path)
   const files = Object.fromEntries(
@@ -279,14 +277,15 @@ export async function buildClientAssets(
 
   const manifestValues = new Set(Object.values(manifest))
 
-  for (const outputPath of Object.keys(
+  for (const [outputPath, meta] of Object.entries(
     result.metafile?.outputs ?? {}
   )) {
     const normalized = outputPath.replaceAll('\\', '/')
 
     if (
       normalized.endsWith('.css') &&
-      normalized.includes('/__ev_') &&
+      meta.entryPoint &&
+      !resolve(meta.entryPoint).endsWith('.css') &&
       !manifestValues.has(toStaticUrl(outputPath))
     ) {
       rmSync(resolve(staticDir, outputPath), { force: true })

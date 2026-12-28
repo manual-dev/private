@@ -2,6 +2,7 @@ import { morphDocument as patchDocument } from './morph.ts'
 
 const sheetCache = new Map<string, CSSStyleSheet>()
 const loadedIconSprites = new Set<string>()
+const loadedScripts = new Set<string>()
 let activeSheets: CSSStyleSheet[] = []
 let activeSheetUrls: string[] = []
 
@@ -268,20 +269,31 @@ async function morphDocument({
   signal.throwIfAborted()
 
   const next = new DOMParser().parseFromString(html, 'text/html')
-  const currentScripts = new Set(
-    [
-      ...document.head.querySelectorAll<HTMLScriptElement>(
-        'script[type="module"][src]'
-      )
-    ].map((script) => script.src)
-  )
+
+  for (const script of document.head.querySelectorAll<HTMLScriptElement>(
+    'script[type="module"][src]'
+  )) {
+    loadedScripts.add(script.src)
+  }
+
   const scriptsToLoad = [
     ...next.head.querySelectorAll<HTMLScriptElement>(
       'script[type="module"][src]'
     )
   ]
     .map((script) => script.src)
-    .filter((src) => !currentScripts.has(src))
+    .filter((src) => !loadedScripts.has(src))
+
+  if (scriptsToLoad.length > 0) {
+    // WHY: Import route bundles before morphing so onload handlers are registered when onMount runs.
+    await Promise.all(
+      scriptsToLoad.map(async (src) => {
+        await import(src)
+        loadedScripts.add(src)
+      })
+    )
+    signal.throwIfAborted()
+  }
 
   const previousSheets = activeSheets
 
@@ -306,11 +318,6 @@ async function morphDocument({
 
   if (!skipStyleSwap && (previousSheets.length > 0 || nextSheets.length > 0)) {
     replaceAdoptedSheets(nextSheets, nextUrls)
-  }
-
-  if (scriptsToLoad.length > 0) {
-    signal.throwIfAborted()
-    await Promise.all(scriptsToLoad.map((src) => import(src)))
   }
 
   if (!preservePosition) {

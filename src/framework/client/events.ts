@@ -1,4 +1,7 @@
-type EventHandler = (event: Event) => unknown
+import { getHandlerRegistry } from './registry.ts'
+
+import type { EventHandler } from './registry.ts'
+
 type CleanupFn = () => void
 
 interface LoadRecord {
@@ -49,7 +52,6 @@ const captureEvents = [
   'pointerleave'
 ]
 
-const LOADING_CLASS = 'is-loading'
 const LOAD_ATTR = 'data-onload'
 const exactTargetEvents = new Set([
   'load',
@@ -67,11 +69,9 @@ const resourceLoadTags = new Set([
   'object',
   'embed'
 ])
-const loadedChunks = new Set<string>()
 const mountedLoads = new Map<Element, LoadRecord>()
 
 let initialized = false
-let pendingImports = 0
 let nextLoadToken = 0
 let loadObserver: MutationObserver | undefined
 
@@ -94,50 +94,8 @@ function createLoadEvent(el: Element): CustomEvent {
   return event
 }
 
-async function loadHandlerModule(
-  chunkUrl: string
-): Promise<Record<string, unknown>> {
-  if (loadedChunks.has(chunkUrl)) {
-    return (await import(chunkUrl)) as Record<string, unknown>
-  }
-
-  pendingImports += 1
-  document.documentElement.classList.add(LOADING_CLASS)
-
-  try {
-    const mod = (await import(chunkUrl)) as Record<string, unknown>
-
-    loadedChunks.add(chunkUrl)
-
-    return mod
-  } finally {
-    pendingImports -= 1
-    document.documentElement.classList.toggle(
-      LOADING_CLASS,
-      pendingImports > 0
-    )
-  }
-}
-
-function parseHandlerRef(
-  value: string
-): { chunkUrl: string; exportName: string } | undefined {
-  const hashIndex = value.lastIndexOf('#')
-
-  if (hashIndex <= 0 || hashIndex === value.length - 1) {
-    return undefined
-  }
-
-  const chunkUrl = value.slice(0, hashIndex)
-
-  if (!chunkUrl.startsWith('/') || chunkUrl.startsWith('//')) {
-    return undefined
-  }
-
-  return {
-    chunkUrl,
-    exportName: value.slice(hashIndex + 1)
-  }
+function lookupHandler(id: string): EventHandler | undefined {
+  return getHandlerRegistry().get(id)
 }
 
 function clearLoadRecord(el: Element, token: number): void {
@@ -208,9 +166,9 @@ async function mountLoadElement(el: Element): Promise<void> {
     unmountLoadElement(el)
   }
 
-  const ref = parseHandlerRef(value)
+  const handler = lookupHandler(value)
 
-  if (!ref) {
+  if (!handler) {
     return
   }
 
@@ -221,23 +179,7 @@ async function mountLoadElement(el: Element): Promise<void> {
   let result: unknown
 
   try {
-    const mod = await loadHandlerModule(ref.chunkUrl)
-
-    if (!isLoadActive(el, value, token)) {
-      clearLoadRecord(el, token)
-
-      return
-    }
-
-    const handler = mod[ref.exportName]
-
-    if (typeof handler !== 'function') {
-      clearLoadRecord(el, token)
-
-      return
-    }
-
-    result = await (handler as EventHandler)(createLoadEvent(el))
+    result = await handler(createLoadEvent(el))
   } catch (error) {
     clearLoadRecord(el, token)
     throw error
@@ -471,16 +413,9 @@ async function dispatchDelegatedEvent(
     return
   }
 
-  const ref = parseHandlerRef(value)
+  const handler = lookupHandler(value)
 
-  if (!ref) {
-    return
-  }
-
-  const mod = await loadHandlerModule(ref.chunkUrl)
-  const handler = mod[ref.exportName]
-
-  if (typeof handler !== 'function') {
+  if (!handler) {
     return
   }
 
@@ -491,7 +426,7 @@ async function dispatchDelegatedEvent(
   })
 
   try {
-    await (handler as EventHandler)(event)
+    await handler(event)
   } finally {
     Reflect.deleteProperty(event, 'currentTarget')
   }

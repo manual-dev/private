@@ -139,13 +139,15 @@ export async function viewHandler(
   const context = getContext()
   const isAppNav =
     context.request.headers.get('app-navigation') === '1'
-  const allScripts = [...clientScripts, ...view.scripts]
   const [inlineStyles, resolvedScripts] = isAppNav
-    ? [undefined, { inlineScript: undefined, scripts: [] as string[] }]
+    ? [undefined, { inlineScript: undefined, scripts: view.scripts }]
     : await Promise.all([
         readInlineStyles(view.stylesheets),
-        readInlineScripts(allScripts)
+        readInlineScripts(clientScripts)
       ])
+  const scripts = isAppNav
+    ? view.scripts
+    : [...resolvedScripts.scripts, ...view.scripts]
   const stylesheets =
     isAppNav || inlineStyles !== undefined ? [] : view.stylesheets
   const body = await renderToString(view.render())
@@ -167,7 +169,7 @@ export async function viewHandler(
       inlineStyleUrls={
         inlineStyles !== undefined ? view.stylesheets : undefined
       }
-      scripts={resolvedScripts.scripts}
+      scripts={scripts}
       inlineScript={resolvedScripts.inlineScript}
       headString={headString}
       sprite={sprite}
