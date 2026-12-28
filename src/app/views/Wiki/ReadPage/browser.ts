@@ -1,5 +1,3 @@
-import { showShellToast } from '../../Shell/browser.ts'
-
 export function syncReaderProgress(ev: Event): void {
   const scroller = ev.currentTarget
 
@@ -39,14 +37,6 @@ export function handleClick(ev: Event): void {
     return
   }
 
-  const verifyBtn = target.closest<HTMLButtonElement>('[data-quick-verify]')
-
-  if (verifyBtn) {
-    verifyBtn.closest('div')?.parentElement?.remove()
-    showShellToast('Page marked verified today')
-    return
-  }
-
   const missingBtn = target.closest<HTMLButtonElement>('[data-create-missing]')
 
   if (missingBtn?.dataset.createMissing) {
@@ -60,19 +50,5 @@ export function handleClick(ev: Event): void {
     if (modal) {
       modal.hidden = false
     }
-  }
-}
-
-export function handleChange(ev: Event): void {
-  const target = ev.target
-
-  if (target instanceof HTMLInputElement && target.dataset.toggleTask) {
-    const item = target.closest<HTMLElement>('[data-done]')
-
-    if (item) {
-      item.dataset.done = target.checked ? 'true' : 'false'
-    }
-
-    showShellToast(target.checked ? 'Task checked off' : 'Task reopened')
   }
 }

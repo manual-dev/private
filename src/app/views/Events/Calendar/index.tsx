@@ -1,10 +1,19 @@
 import { Icon } from '#ui'
-import * as eventsData from '../data.ts'
 import { eventDetailHref } from '../query.ts'
+import {
+  addDaysKey,
+  formatMonthTitle,
+  formatTimeOnly,
+  getMonthGridCells,
+  getParts,
+  getWeekStartKey,
+  layoutOverlaps
+} from '../utils.ts'
+import { HOUR_PX } from '../meta.ts'
 import * as calendarBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { TempoEvent } from '../data.ts'
+import type { TempoEvent } from '../types.ts'
 
 export function MonthView({
   events = [],
@@ -22,7 +31,7 @@ export function MonthView({
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
   const byDay = new Map<string, TempoEvent[]>()
   for (const ev of events) {
-    const key = eventsData.getParts(new Date(ev.start), 'UTC').key
+    const key = getParts(new Date(ev.start), 'UTC').key
     const arr = byDay.get(key)
     if (arr) {
       arr.push(ev)
@@ -30,10 +39,10 @@ export function MonthView({
       byDay.set(key, [ev])
     }
   }
-  const cells = eventsData.getMonthGridCells(year, month, 1, todayKey)
+  const cells = getMonthGridCells(year, month, 1, todayKey)
   const monthPrefix = `${year}-${String(month).padStart(2, '0')}-`
   const monthCount = events.filter((ev) =>
-    eventsData.getParts(new Date(ev.start), 'UTC').key.startsWith(monthPrefix)
+    getParts(new Date(ev.start), 'UTC').key.startsWith(monthPrefix)
   ).length
 
   return (
@@ -47,7 +56,7 @@ export function MonthView({
         <div class={css.monthMeta}>
           <span id='ev-month-stat'>
             {visible
-              ? `${monthCount} events in ${eventsData.formatMonthTitle(year, month)}`
+              ? `${monthCount} events in ${formatMonthTitle(year, month)}`
               : ''}
           </span>
           <div class={css.legend}>
@@ -103,7 +112,7 @@ export function MonthView({
                     </div>
                     {shown.map((ev) => {
                       const dt = new Date(ev.start)
-                      const tip = `${eventsData.formatTimeOnly(dt, 'UTC', '24')} · ${ev.title}`
+                      const tip = `${formatTimeOnly(dt, 'UTC', '24')} · ${ev.title}`
                       return (
                         <a
                           key={ev.id}
@@ -151,9 +160,9 @@ export function WeekView({
   todayKey?: string
   visible?: boolean
 }) {
-  const startKey = eventsData.getWeekStartKey(todayKey, 1)
+  const startKey = getWeekStartKey(todayKey, 1)
   const weekKeys = Array.from({ length: 7 }, (_, i) =>
-    eventsData.addDaysKey(startKey, i)
+    addDaysKey(startKey, i)
   )
   const wdFmt = new Intl.DateTimeFormat('en-US', {
     weekday: 'short',
@@ -211,12 +220,10 @@ export function WeekView({
                 ? weekKeys.map((key) => {
                     const dayItems = events
                       .filter(
-                        (ev) =>
-                          eventsData.getParts(new Date(ev.start), 'UTC').key ===
-                          key
+                        (ev) => getParts(new Date(ev.start), 'UTC').key === key
                       )
                       .map((ev) => {
-                        const p = eventsData.getParts(new Date(ev.start), 'UTC')
+                        const p = getParts(new Date(ev.start), 'UTC')
                         const startMin = p.hour * 60 + p.minute
                         return {
                           ev,
@@ -224,15 +231,14 @@ export function WeekView({
                           endMin: startMin + Math.max(30, ev.durationMin)
                         }
                       })
-                    const placed = eventsData.layoutOverlaps(dayItems)
+                    const placed = layoutOverlaps(dayItems)
                     return (
                       <div key={key} class={css.weekCol} data-week-col={key}>
                         {placed.map((item) => {
-                          const top = (item.startMin / 60) * eventsData.HOUR_PX
+                          const top = (item.startMin / 60) * HOUR_PX
                           const height = Math.max(
                             26,
-                            ((item.endMin - item.startMin) / 60) *
-                              eventsData.HOUR_PX
+                            ((item.endMin - item.startMin) / 60) * HOUR_PX
                           )
                           const widthPct = 100 / item.cols
                           const leftPct = widthPct * item.col
@@ -247,7 +253,7 @@ export function WeekView({
                             >
                               <strong>{item.ev.title}</strong>
                               <small>
-                                {eventsData.formatTimeOnly(
+                                {formatTimeOnly(
                                   new Date(item.ev.start),
                                   'UTC',
                                   '24'

@@ -1,9 +1,6 @@
-import { CATEGORY_META, MODE_META } from './data.ts'
+import { CATEGORY_META, MODE_META } from './meta.ts'
 
-import type {
-  CurrencyCode,
-  MarketFilters
-} from './data.ts'
+import type { CurrencyCode, MarketFilters } from './types.ts'
 
 export interface MarketQueryState extends MarketFilters {
   currency: CurrencyCode

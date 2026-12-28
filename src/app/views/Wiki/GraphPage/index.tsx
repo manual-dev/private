@@ -1,21 +1,22 @@
 import { getContext } from '#context'
-import { SEED_PAGES } from '../data.ts'
 import { Graph } from '../Graph/index.tsx'
 import { WikiLayout } from '../layout.tsx'
+import { listWikiPages } from '../queries.ts'
 
 export const route = '/wiki/graph'
 
-export function WikiGraphPageView() {
+export async function WikiGraphPageView() {
   const ctx = getContext()
   const url = new URL(ctx.request.url)
   const focusId = url.searchParams.get('focus') ?? ''
+  const allPages = await listWikiPages()
   const focusPage = focusId
-    ? (SEED_PAGES.find((p) => p.id === focusId) ?? null)
+    ? (allPages.find((p) => p.id === focusId) ?? null)
     : null
 
   return (
     <WikiLayout activeView='graph' page={focusPage} routeMode>
-      <Graph focusPage={focusPage} allPages={SEED_PAGES} visible />
+      <Graph focusPage={focusPage} allPages={allPages} visible />
     </WikiLayout>
   )
 }

@@ -1,25 +1,32 @@
 import { Icon } from '#ui'
 import { secondaryMetaLabel } from '../Catalog/index.tsx'
 import * as catalogCss from '../Catalog/style.css'
-import * as marketplaceData from '../data.ts'
+import { MODE_META, TODAY_REF_ISO } from '../meta.ts'
+import {
+  FALLBACK_LISTING_IMAGE,
+  listMarketplaceListings
+} from '../queries.ts'
 import {
   buildMarketHref,
   listingHref,
   parseMarketQuery
 } from '../query.ts'
-import { getSeedPartition, MarketLayout } from '../shared.tsx'
+import { MarketLayout, partitionListings } from '../shared.tsx'
+import {
+  assessPrice,
+  filterAndSortListings,
+  formatListingPrice,
+  formatRelativeTime
+} from '../utils.ts'
 
 export const route = '/marketplace/ledger'
 
-export function MarketplaceLedgerView() {
+export async function MarketplaceLedgerView() {
   const query = parseMarketQuery()
-  const { activeListings, isoListings } = getSeedPartition()
-  const listings = marketplaceData.filterAndSortListings(
-    activeListings,
-    query,
-    'list'
-  )
-  const nowMs = new Date(marketplaceData.TODAY_REF_ISO).getTime()
+  const allListings = await listMarketplaceListings()
+  const { activeListings, isoListings } = partitionListings(allListings)
+  const listings = filterAndSortListings(activeListings, query, 'list')
+  const nowMs = new Date(TODAY_REF_ISO).getTime()
   const resetHref = buildMarketHref('/marketplace/ledger', {
     ...query,
     mode: 'all',
@@ -55,10 +62,7 @@ export function MarketplaceLedgerView() {
         {listings.length > 0 ? (
           <div class={catalogCss.ledger} id='mk-ledger'>
             {listings.map((item) => {
-              const assess = marketplaceData.assessPrice(
-                item,
-                query.currency
-              )
+              const assess = assessPrice(item, query.currency)
               const priceNote =
                 assess.tone === 'good'
                   ? 'Below typical'
@@ -76,10 +80,7 @@ export function MarketplaceLedgerView() {
                 >
                   <div class={catalogCss.ledgerThumb}>
                     <img
-                      src={
-                        item.images[0] ??
-                        marketplaceData.LISTING_IMAGES.deskBox
-                      }
+                      src={item.images[0] ?? FALLBACK_LISTING_IMAGE}
                       alt=''
                       loading='lazy'
                       referrerPolicy='no-referrer'
@@ -91,9 +92,7 @@ export function MarketplaceLedgerView() {
                         class={catalogCss.modeDot}
                         data-mode={item.mode}
                       />
-                      <span>
-                        {marketplaceData.MODE_META[item.mode].short}
-                      </span>
+                      <span>{MODE_META[item.mode].short}</span>
                       <span aria-hidden='true'>·</span>
                       <span>{secondaryMetaLabel(item)}</span>
                       {item.city ? (
@@ -103,23 +102,13 @@ export function MarketplaceLedgerView() {
                         </>
                       ) : null}
                       <span aria-hidden='true'>·</span>
-                      <span>
-                        {marketplaceData.formatRelativeTime(
-                          item.postedAt,
-                          nowMs
-                        )}
-                      </span>
+                      <span>{formatRelativeTime(item.postedAt, nowMs)}</span>
                     </div>
                     <h3>{item.title}</h3>
                     <p>{item.flaws}</p>
                   </div>
                   <div class={catalogCss.ledgerPrice}>
-                    <strong>
-                      {marketplaceData.formatListingPrice(
-                        item,
-                        query.currency
-                      )}
-                    </strong>
+                    <strong>{formatListingPrice(item, query.currency)}</strong>
                     <small data-tone={assess.tone}>{priceNote}</small>
                   </div>
                 </a>

@@ -6,15 +6,13 @@ import {
   findOrphanPages,
   resolvePageByTitle
 } from './markdownUtils.ts'
-import { CURRENT_USER_ID, FOLDERS, MEMBERS } from './meta.ts'
-import { SEED_PAGES } from './pages.ts'
+import { FOLDERS } from './meta.ts'
 
 import type {
   WikiDiffResult,
   WikiDiffRow,
   WikiGraphEdge,
   WikiGraphNode,
-  WikiInitialPayload,
   WikiPage,
   WikiSearchHit
 } from './types.ts'
@@ -299,14 +297,4 @@ export function getRevisionBody(
   const rev = page.revisions.find((r) => r.id === revId)
   if (!rev) return page.body
   return rev.body || page.body
-}
-
-export function serializeInitialData(): string {
-  const payload: WikiInitialPayload = {
-    currentUserId: CURRENT_USER_ID,
-    folders: FOLDERS,
-    members: MEMBERS,
-    pages: SEED_PAGES
-  }
-  return JSON.stringify(payload)
 }

@@ -1,11 +1,13 @@
-import * as documentCss from './Document/style.css'
-
 import { describe, expect, test } from 'bun:test'
-
+import * as documentCss from './Document/style.css'
 import {
-  SEED_PAGES,
   computeGraphLayout,
   computeLineDiff,
+  getAdjacentPages,
+  getHealthStats,
+  searchVault
+} from './graphDiff.ts'
+import {
   countWords,
   estimateReadMin,
   extractExcerpt,
@@ -15,24 +17,70 @@ import {
   findBrokenLinks,
   findOrphanPages,
   findUnlinkedMentions,
-  getAdjacentPages,
-  getHealthStats,
   renderMarkdownHtml,
-  searchVault,
-  serializeInitialData,
   toggleTaskInMarkdown
-} from './data.ts'
+} from './markdownUtils.ts'
+import type { WikiPage } from './types.ts'
 
-describe('Wiki data helpers', () => {
+const FIXTURE_PAGES: WikiPage[] = [
+  {
+    id: 'welcome',
+    title: 'Welcome to Tempo Handbook',
+    folder: 'Start Here',
+    authorId: 'nina',
+    status: 'verified',
+    pinned: true,
+    banner: '',
+    updatedAt: '2026-12-18',
+    body: 'Intro to [[Privacy & Compact Cards]] and [[Theme & Contrast Standards]].',
+    revisions: [{ id: 'r1', date: '2026-12-18', authorId: 'nina', note: 'Init', body: '' }]
+  },
+  {
+    id: 'privacy-cards',
+    title: 'Privacy & Compact Cards',
+    folder: 'Community Norms',
+    authorId: 'claire',
+    status: 'stale',
+    pinned: false,
+    banner: '',
+    updatedAt: '2026-08-29',
+    body: 'Back to [[Welcome to Tempo Handbook]].',
+    revisions: [{ id: 'r1', date: '2026-08-29', authorId: 'claire', note: 'Init', body: '' }]
+  },
+  {
+    id: 'theme-contrast',
+    title: 'Theme & Contrast Standards',
+    folder: 'Design System',
+    authorId: 'hana',
+    status: 'draft',
+    pinned: false,
+    banner: '',
+    updatedAt: '2026-12-17',
+    body: '## Code-well polarity\n\nKeep code wells readable.',
+    revisions: [{ id: 'r1', date: '2026-12-17', authorId: 'hana', note: 'Init', body: '' }]
+  },
+  {
+    id: 'audio-licensing',
+    title: 'Audio Licensing Notes',
+    folder: 'Events & Ops',
+    authorId: 'nina',
+    status: 'verified',
+    pinned: false,
+    banner: '',
+    updatedAt: '2026-12-05',
+    body: 'Credits include Fabrizio Paterlini.',
+    revisions: [{ id: 'r1', date: '2026-12-05', authorId: 'nina', note: 'Init', body: '' }]
+  }
+]
+
+describe('Wiki helper utilities', () => {
   test('countWords, estimateReadMin, and extractExcerpt parse Markdown cleanly', () => {
     expect(countWords('')).toBe(0)
-    expect(
-      countWords('Hello [[Privacy & Compact Cards]] world')
-    ).toBe(5)
+    expect(countWords('Hello [[Privacy & Compact Cards]] world')).toBe(5)
     expect(estimateReadMin('short doc')).toBe(1)
-    expect(
-      extractExcerpt('> [!TIP]\n> Calm docs win.\n\nMore text.')
-    ).toBe('Calm docs win.')
+    expect(extractExcerpt('> [!TIP]\n> Calm docs win.\n\nMore text.')).toBe(
+      'Calm docs win.'
+    )
   })
 
   test('extractHeadings and extractWikiLinks ignore code fences', () => {
@@ -69,7 +117,7 @@ describe('Wiki data helpers', () => {
       '.a { color: red; }',
       '```'
     ].join('\n')
-    const html = renderMarkdownHtml(md, SEED_PAGES)
+    const html = renderMarkdownHtml(md, FIXTURE_PAGES)
     expect(html).toContain(`class='${documentCss.callout}' data-kind='tip'`)
     expect(html).toContain("id='sec-section-one'")
     expect(html).toContain("data-open-page='privacy-cards'")
@@ -89,29 +137,17 @@ describe('Wiki data helpers', () => {
   })
 
   test('backlinks, broken links, unlinked mentions, and orphans detect graph relationships', () => {
-    const welcome = SEED_PAGES[0]
-    expect(findBacklinks(welcome, SEED_PAGES).length).toBeGreaterThan(
-      0
-    )
-    expect(findBrokenLinks(welcome, SEED_PAGES)).toEqual([])
-    const orphans = findOrphanPages(SEED_PAGES)
+    const welcome = FIXTURE_PAGES[0]!
+    expect(findBacklinks(welcome, FIXTURE_PAGES).length).toBe(1)
+    expect(findBrokenLinks(welcome, FIXTURE_PAGES)).toEqual([])
+    const orphans = findOrphanPages(FIXTURE_PAGES)
     expect(orphans.some((p) => p.id === 'audio-licensing')).toBe(true)
 
-    const samplePages = [
-      {
-        ...welcome,
-        id: 'a',
-        title: 'Design Tokens',
-        body: 'Overview of tokens.'
-      },
-      {
-        ...welcome,
-        id: 'b',
-        title: 'Buttons',
-        body: 'Use Design Tokens for spacing.'
-      }
+    const samplePages: WikiPage[] = [
+      { ...welcome, id: 'a', title: 'Design Tokens', body: 'Overview.' },
+      { ...welcome, id: 'b', title: 'Buttons', body: 'Use Design Tokens.' }
     ]
-    const mentions = findUnlinkedMentions(samplePages[0], samplePages)
+    const mentions = findUnlinkedMentions(samplePages[0]!, samplePages)
     expect(mentions.length).toBe(1)
     expect(mentions[0]?.pageId).toBe('b')
   })
@@ -120,49 +156,41 @@ describe('Wiki data helpers', () => {
     const diff = computeLineDiff('a\nb\nc', 'a\nx\nc\nd')
     expect(diff.added).toBe(2)
     expect(diff.removed).toBe(1)
-    expect(
-      diff.rows.some((r) => r.kind === 'del' && r.txt === 'b')
-    ).toBe(true)
-    expect(
-      diff.rows.some((r) => r.kind === 'add' && r.txt === 'x')
-    ).toBe(true)
+    expect(diff.rows.some((r) => r.kind === 'del' && r.txt === 'b')).toBe(true)
+    expect(diff.rows.some((r) => r.kind === 'add' && r.txt === 'x')).toBe(true)
   })
 
   test('computeGraphLayout builds global and local 1-hop neighborhoods', () => {
-    const global = computeGraphLayout(SEED_PAGES, null, 'global')
-    expect(global.nodes.length).toBe(10)
-    expect(global.edges.length).toBeGreaterThan(5)
+    const global = computeGraphLayout(FIXTURE_PAGES, null, 'global')
+    expect(global.nodes.length).toBe(4)
+    expect(global.edges.length).toBe(2)
 
-    const local = computeGraphLayout(SEED_PAGES, 'welcome', 'local')
-    expect(local.nodes.length).toBeLessThan(10)
+    const local = computeGraphLayout(FIXTURE_PAGES, 'welcome', 'local')
+    expect(local.nodes.length).toBe(3)
     expect(local.nodes.some((n) => n.id === 'welcome')).toBe(true)
   })
 
   test('searchVault matches titles, headings, and body snippets', () => {
-    expect(searchVault(SEED_PAGES, 'privacy')[0]?.pageId).toBe(
+    expect(searchVault(FIXTURE_PAGES, 'privacy')[0]?.pageId).toBe(
       'privacy-cards'
     )
-    expect(
-      searchVault(SEED_PAGES, 'code-well polarity')[0]?.matchKind
-    ).toBe('heading')
-    expect(searchVault(SEED_PAGES, 'fabrizio')[0]?.pageId).toBe(
+    expect(searchVault(FIXTURE_PAGES, 'code-well polarity')[0]?.matchKind).toBe(
+      'heading'
+    )
+    expect(searchVault(FIXTURE_PAGES, 'fabrizio')[0]?.pageId).toBe(
       'audio-licensing'
     )
   })
 
-  test('getHealthStats, getAdjacentPages, and serializeInitialData return accurate data', () => {
-    const health = getHealthStats(SEED_PAGES)
-    expect(health.total).toBe(10)
+  test('getHealthStats and getAdjacentPages return accurate data', () => {
+    const health = getHealthStats(FIXTURE_PAGES)
+    expect(health.total).toBe(4)
     expect(health.stale).toBe(1)
     expect(health.draft).toBe(1)
-    expect(health.verified).toBe(8)
+    expect(health.verified).toBe(2)
 
-    const adj = getAdjacentPages('welcome', SEED_PAGES)
+    const adj = getAdjacentPages('welcome', FIXTURE_PAGES)
     expect(adj.prev).toBeNull()
-    expect(adj.next).not.toBeNull()
-
-    const parsed = JSON.parse(serializeInitialData())
-    expect(parsed.pages.length).toBe(10)
-    expect(parsed.folders.length).toBe(5)
+    expect(adj.next?.id).toBe('privacy-cards')
   })
 })

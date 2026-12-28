@@ -1,5 +1,3 @@
-import { showShellToast } from '../../Shell/browser.ts'
-
 function setHidden(id: string, hidden: boolean): void {
   const el = document.getElementById(id)
 
@@ -66,26 +64,10 @@ export function filterPalette(ev: Event): void {
   }
 }
 
-export function createPage(ev: Event): void {
-  ev.preventDefault()
-  const form = document.getElementById('wk-new-form')
-
-  if (form instanceof HTMLFormElement) {
-    form.reset()
-  }
-
+export function closeNewModalAfterSubmit(): void {
   setHidden('wk-new-modal', true)
-  showShellToast('Wiki page draft created')
 }
 
-export function saveRevision(ev: Event): void {
-  ev.preventDefault()
-  const form = document.getElementById('wk-commit-form')
-
-  if (form instanceof HTMLFormElement) {
-    form.reset()
-  }
-
+export function closeCommitModalAfterSubmit(): void {
   setHidden('wk-commit-modal', true)
-  showShellToast('Revision snapshot saved')
 }

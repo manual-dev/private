@@ -1,6 +1,7 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import type { WikiPage, WikiViewMode } from '../data.ts'
+import { togglePinWikiPage } from '../api.ts'
+import type { WikiPage, WikiViewMode } from '../types.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -84,18 +85,20 @@ export function Topbar({
             <Icon name='link' size={15} />
           </button>
 
-          <button
-            type='button'
-            class={css.iconBtn}
-            id='wk-pin-btn'
-            aria-pressed={page?.pinned ? 'true' : 'false'}
-            title={page?.pinned ? 'Unpin page' : 'Pin page'}
-            aria-label='Pin page'
-            onclick={topbarBrowser.togglePin}
-            hidden={!showPageTabs}
-          >
-            <Icon name='push-pin' size={15} />
-          </button>
+          {page ? (
+            <button
+              action={togglePinWikiPage}
+              data={{ pageId: page.id }}
+              class={css.iconBtn}
+              id='wk-pin-btn'
+              aria-pressed={page.pinned ? 'true' : 'false'}
+              title={page.pinned ? 'Unpin page' : 'Pin page'}
+              aria-label='Pin page'
+              hidden={!showPageTabs}
+            >
+              <Icon name='push-pin' size={15} />
+            </button>
+          ) : null}
 
           <button
             type='button'

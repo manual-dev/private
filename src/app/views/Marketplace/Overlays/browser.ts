@@ -84,6 +84,11 @@ export function selectFormMode(ev: Event): void {
     entry.dataset.active = entry.dataset.fMode === mode ? 'true' : 'false'
   }
 
+  const modeInput = document.getElementById('mk-f-mode-input')
+  if (modeInput instanceof HTMLInputElement) {
+    modeInput.value = mode
+  }
+
   const tradeWrap = document.getElementById('mk-f-trade-wrap')
   const priceWrap = document.getElementById('mk-f-price-wrap')
 
@@ -108,44 +113,16 @@ export function filterPalette(): void {
   }
 }
 
-export function submitListing(ev: Event): void {
-  ev.preventDefault()
-  const form = document.getElementById('mk-post-form')
-
-  if (form instanceof HTMLFormElement) {
-    form.reset()
-  }
-
+export function closePostModalAfterSubmit(): void {
   const modal = document.getElementById('mk-post-modal')
-
   if (modal) {
     modal.hidden = true
   }
-
-  showShellToast('Listing draft saved')
 }
 
-export function submitOffer(ev: Event): void {
-  ev.preventDefault()
-  const form = document.getElementById('mk-offer-form')
-
-  if (form instanceof HTMLFormElement) {
-    form.reset()
-  }
-
+export function closeOfferModalAfterSubmit(): void {
   const modal = document.getElementById('mk-offer-modal')
-
   if (modal) {
     modal.hidden = true
-  }
-
-  showShellToast('Offer sent to seller')
-}
-
-export function handleChange(ev: Event): void {
-  const target = ev.target
-
-  if (target instanceof HTMLSelectElement && target.dataset.bagFulfill) {
-    showShellToast(`Fulfillment updated to ${target.value}`)
   }
 }

@@ -1,14 +1,17 @@
 import { Icon } from '#ui'
-import * as wikiData from '../data.ts'
-import type { WikiViewMode } from '../data.ts'
+import { FOLDERS } from '../meta.ts'
 import { STATUS_LABELS } from '../shared.tsx'
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
 
+import type { WikiPage, WikiViewMode } from '../types.ts'
+
 export function Sidebar({
+  pages: allPages,
   activeView = 'home',
   activePageId = null
 }: {
+  pages: WikiPage[]
   activeView?: WikiViewMode
   activePageId?: string | null
 }) {
@@ -69,8 +72,8 @@ export function Sidebar({
         aria-label='Wiki spaces'
         onclick={sidebarBrowser.handleClick}
       >
-        {wikiData.FOLDERS.map((folder) => {
-          const pages = wikiData.SEED_PAGES.filter((p) => p.folder === folder)
+        {FOLDERS.map((folder) => {
+          const pages = allPages.filter((p) => p.folder === folder)
           return (
             <div class={css.folder} data-folder={folder}>
               <button

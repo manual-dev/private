@@ -1,15 +1,19 @@
-import { Icon } from '#ui'
+import { Form, Icon } from '#ui'
+import { createHangoutPoll, createHangoutRoom } from '../api.ts'
+import { EMOJI_CATS, YT_PRESETS } from '../constants.ts'
 import * as browser from './browser.ts'
-import { EMOJI_CATS, YT_PRESETS } from './data.ts'
 import * as css from './style.css'
+
 import type { HangoutMember, HangoutRoom } from '../types.ts'
 
 export function Overlays({
   me,
-  rooms
+  rooms,
+  activeRoomId
 }: {
   me: HangoutMember
   rooms: HangoutRoom[]
+  activeRoomId: string
 }) {
   const categories = Object.keys(EMOJI_CATS) as Array<keyof typeof EMOJI_CATS>
   const firstCat = categories[0]
@@ -177,11 +181,7 @@ export function Overlays({
             </label>
             <label class={css.toggleRow}>
               <span>Use privacy-enhanced youtube-nocookie.com</span>
-              <input
-                type='checkbox'
-                id='hg-yt-nocookie-chk'
-                checked
-              />
+              <input type='checkbox' id='hg-yt-nocookie-chk' checked />
             </label>
           </div>
           <div class={css.modalFoot}>
@@ -209,10 +209,10 @@ export function Overlays({
         aria-modal='true'
         aria-labelledby='hg-crm-heading'
       >
-        <form
+        <Form
+          action={createHangoutRoom}
           class={css.modalBox}
           id='hg-create-room-form'
-          onsubmit={browser.submitCreateRoom}
         >
           <div class={css.modalHead}>
             <h3 id='hg-crm-heading'>Start a hangout room</h3>
@@ -232,6 +232,7 @@ export function Overlays({
               <span>Room name</span>
               <input
                 id='hg-cr-name'
+                name='name'
                 type='text'
                 placeholder='e.g. Friday Indie Short Screening'
                 required
@@ -240,7 +241,7 @@ export function Overlays({
             <div class={css.grid2}>
               <label class={css.field}>
                 <span>Vibe</span>
-                <select id='hg-cr-vibe'>
+                <select id='hg-cr-vibe' name='vibe'>
                   <option value='Music'>Music</option>
                   <option value='Cinema'>Cinema</option>
                   <option value='Nature'>Nature</option>
@@ -249,7 +250,7 @@ export function Overlays({
               </label>
               <label class={css.field}>
                 <span>Slow mode</span>
-                <select id='hg-cr-slow'>
+                <select id='hg-cr-slow' name='slowMode'>
                   <option value='0'>Off</option>
                   <option value='10'>10s cooldown</option>
                   <option value='30'>30s cooldown</option>
@@ -260,6 +261,7 @@ export function Overlays({
               <span>YouTube URL</span>
               <input
                 id='hg-cr-yt-url'
+                name='ytUrl'
                 type='text'
                 placeholder='https://www.youtube.com/watch?v=…'
                 required
@@ -269,6 +271,7 @@ export function Overlays({
               <span>Description</span>
               <textarea
                 id='hg-cr-desc'
+                name='desc'
                 rows={2}
                 placeholder='What are we watching or listening to together?'
               />
@@ -288,7 +291,7 @@ export function Overlays({
               Open room
             </button>
           </div>
-        </form>
+        </Form>
       </div>
 
       <div
@@ -299,12 +302,13 @@ export function Overlays({
         aria-modal='true'
         aria-labelledby='hg-pm-heading'
       >
-        <form
+        <Form
+          action={createHangoutPoll}
           class={css.modalBox}
           data-size='small'
           id='hg-poll-form'
-          onsubmit={browser.submitPoll}
         >
+          <input type='hidden' name='roomId' value={activeRoomId} />
           <div class={css.modalHead}>
             <h3 id='hg-pm-heading'>New room poll</h3>
             <button
@@ -323,6 +327,7 @@ export function Overlays({
               <span>Question</span>
               <input
                 id='hg-poll-q'
+                name='question'
                 type='text'
                 placeholder='What should we queue next?'
                 required
@@ -332,10 +337,9 @@ export function Overlays({
               <span>Options (one per line, 2–4 lines)</span>
               <textarea
                 id='hg-poll-opts'
+                name='options'
                 rows={4}
-                placeholder={
-                  'Rainy Tokyo walk\nSynthwave studio live\nSpace station feed'
-                }
+                placeholder={'Rainy Tokyo walk\nSynthwave studio live\nSpace station feed'}
                 required
               />
             </label>
@@ -354,7 +358,7 @@ export function Overlays({
               Post poll
             </button>
           </div>
-        </form>
+        </Form>
       </div>
 
       <div
@@ -381,7 +385,7 @@ export function Overlays({
             {rooms.map((room) => (
               <a
                 key={room.id}
-                href={`/hangout/${encodeURIComponent(room.id)}`}
+                href={`/hangouts/${encodeURIComponent(room.id)}`}
                 class={css.palItem}
                 data-pal-item='true'
                 onclick={browser.closePalette}

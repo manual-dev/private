@@ -1,36 +1,26 @@
-import { getContext } from '#context'
-import { PULSE_ITEMS } from '../Pulse/data.ts'
+import {
+  clearHomeCatchup,
+  markHomeCatchupDone,
+  toggleHomeSaved
+} from '../api.ts'
+import {
+  listCatchupItems,
+  listHomeDoneIds,
+  listHomeMembers,
+  listHomeSavedIds,
+  listPulseItems
+} from '../queries.ts'
 import * as asideBrowser from './browser.ts'
-import { CATCHUP_ITEMS, MEMBERS } from './data.ts'
 import * as css from './style.css'
 
-const DEFAULT_SAVED_IDS = ['p-news-1', 'p-blog-1']
+export async function AsideTabs() {
+  const [catchupItems, doneIds, savedIds] = await Promise.all([
+    listCatchupItems(),
+    listHomeDoneIds(),
+    listHomeSavedIds()
+  ])
+  const remaining = catchupItems.filter((item) => !doneIds.has(item.id)).length
 
-function readHomeCookies(): { doneIds: Set<string>; savedIds: Set<string> } {
-  const header = getContext().request.headers.get('cookie') ?? ''
-  const cookies = header ? new Bun.CookieMap(header) : null
-  const doneRaw = cookies?.get('home_done')
-  const savedRaw = cookies?.get('home_saved')
-  let doneIds = new Set<string>()
-  let savedIds = new Set<string>(DEFAULT_SAVED_IDS)
-  if (doneRaw) {
-    try {
-      const parsed = JSON.parse(decodeURIComponent(doneRaw))
-      if (Array.isArray(parsed)) doneIds = new Set(parsed)
-    } catch {}
-  }
-  if (savedRaw) {
-    try {
-      const parsed = JSON.parse(decodeURIComponent(savedRaw))
-      if (Array.isArray(parsed)) savedIds = new Set(parsed)
-    } catch {}
-  }
-  return { doneIds, savedIds }
-}
-
-export function AsideTabs() {
-  const { doneIds, savedIds } = readHomeCookies()
-  const remaining = CATCHUP_ITEMS.filter((item) => !doneIds.has(item.id)).length
   return (
     <div class={css.haTabs} role='tablist'>
       <button
@@ -68,49 +58,57 @@ export function AsideTabs() {
   )
 }
 
-export function Aside() {
-  const { doneIds, savedIds } = readHomeCookies()
-  const remaining = CATCHUP_ITEMS.filter((item) => !doneIds.has(item.id)).length
-  const savedItems = PULSE_ITEMS.filter((item) => savedIds.has(item.id))
+export async function Aside() {
+  const [catchupItems, doneIds, savedIds, pulseItems, members] =
+    await Promise.all([
+      listCatchupItems(),
+      listHomeDoneIds(),
+      listHomeSavedIds(),
+      listPulseItems(),
+      listHomeMembers()
+    ])
+  const visibleCatchup = catchupItems.filter((item) => !doneIds.has(item.id))
+  const savedItems = pulseItems.filter((item) => savedIds.has(item.id))
+  const allCatchupIds = catchupItems.map((item) => item.id).join(',')
+
   return (
     <div class={css.asideBody}>
       <div class={css.haPanel} id='ha-panel-catchup'>
         <div class={css.haRowHead}>
           <span class={css.label}>Private to you</span>
           <button
-            type='button'
+            action={clearHomeCatchup}
+            data={{ itemIds: allCatchupIds }}
             class={css.haLinkBtn}
-            onclick={asideBrowser.clearCatchup}
           >
             Mark all done
           </button>
         </div>
         <div class={css.catchupList} id='home-catchup-list'>
-          {CATCHUP_ITEMS.map((item) => (
-            <div
-              class={css.catchupItem}
-              data-catchup-id={item.id}
-              hidden={doneIds.has(item.id)}
-            >
+          {visibleCatchup.map((item) => (
+            <div class={css.catchupItem} data-catchup-id={item.id}>
               <a href={item.href} class={css.ciMain}>
                 <span class={css.ciApp}>{item.app}</span>
                 <span class={css.ciTime}>{item.time}</span>
                 <p>{item.text}</p>
               </a>
               <button
-                type='button'
+                action={markHomeCatchupDone}
+                data={{ itemId: item.id }}
                 class={css.ciDone}
-                data-done-catchup={item.id}
                 title='Mark done'
                 aria-label={`Mark done: ${item.text}`}
-                onclick={asideBrowser.markCatchupDone}
               >
                 ✓
               </button>
             </div>
           ))}
         </div>
-        <p class={css.haEmpty} id='home-catchup-empty' hidden={remaining > 0}>
+        <p
+          class={css.haEmpty}
+          id='home-catchup-empty'
+          hidden={visibleCatchup.length > 0}
+        >
           All caught up — enjoy a quiet evening.
         </p>
       </div>
@@ -119,11 +117,7 @@ export function Aside() {
         <div class={css.haRowHead}>
           <span class={css.label}>Bookmarks</span>
         </div>
-        <div
-          class={css.savedMiniList}
-          id='home-saved-list'
-          onclick={asideBrowser.handleSavedList}
-        >
+        <div class={css.savedMiniList} id='home-saved-list'>
           {savedItems.length > 0 ? (
             savedItems.map((item) => (
               <div class={css.savedMiniRow}>
@@ -132,8 +126,8 @@ export function Aside() {
                   <span>{item.app}</span>
                 </a>
                 <button
-                  type='button'
-                  data-remove-saved={item.id}
+                  action={toggleHomeSaved}
+                  data={{ itemId: item.id }}
                   aria-label='Remove bookmark'
                 >
                   ×
@@ -154,7 +148,7 @@ export function Aside() {
           <span class={css.hpOptout}>Opt-out</span>
         </div>
         <div class={css.hpList}>
-          {MEMBERS.map((m) => (
+          {members.map((m) => (
             <button
               type='button'
               class={css.hpChip}

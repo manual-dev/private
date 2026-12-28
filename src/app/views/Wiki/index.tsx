@@ -1,22 +1,27 @@
 import { getContext } from '#context'
-import { SEED_PAGES, getHealthStats } from './data.ts'
+import { getHealthStats } from './graphDiff.ts'
 import { Home } from './Home/index.tsx'
 import { WikiLayout } from './layout.tsx'
+import { listWikiMembers, listWikiPages } from './queries.ts'
 
-import type { WikiStatus } from './data.ts'
+import type { WikiStatus } from './types.ts'
 
 export const route = '/wiki'
 
-export function WikiView() {
+export async function WikiView() {
   const ctx = getContext()
   const url = new URL(ctx.request.url)
   const rawStatus = url.searchParams.get('status')
   const statusFilter: WikiStatus | null =
     rawStatus === 'stale' || rawStatus === 'draft' ? rawStatus : null
 
-  const health = getHealthStats(SEED_PAGES)
-  const pinnedPages = SEED_PAGES.filter((p) => p.pinned)
-  const stalePages = SEED_PAGES.filter((p) => p.status === 'stale')
+  const [allPages, members] = await Promise.all([
+    listWikiPages(),
+    listWikiMembers()
+  ])
+  const health = getHealthStats(allPages)
+  const pinnedPages = allPages.filter((p) => p.pinned)
+  const stalePages = allPages.filter((p) => p.status === 'stale')
 
   return (
     <WikiLayout activeView='home' routeMode={Boolean(statusFilter)}>
@@ -25,7 +30,8 @@ export function WikiView() {
         pinnedPages={pinnedPages}
         stalePages={stalePages}
         statusFilter={statusFilter}
-        allPages={SEED_PAGES}
+        allPages={allPages}
+        members={members}
       />
     </WikiLayout>
   )

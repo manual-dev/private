@@ -1,9 +1,20 @@
 import { getContext } from '#context'
-import { Icon } from '#ui'
+import { Form, Icon } from '#ui'
 import * as agendaCss from '../Agenda/style.css'
+import {
+  submitEventQuestion,
+  toggleEventRsvp,
+  toggleSavedEvent,
+  upvoteEventQuestion
+} from '../api.ts'
 import { EventsLayout } from '../layout.tsx'
 import { FORMAT_META, TODAY_REF_ISO } from '../meta.ts'
-import { getEventById, getEventsMember } from '../queries.ts'
+import {
+  getEventById,
+  getEventsMember,
+  listEventsRsvps,
+  listSavedEventIds
+} from '../queries.ts'
 import { parseEventsQuery } from '../query.ts'
 import {
   formatCountdown,
@@ -12,7 +23,6 @@ import {
   formatTimeOnly,
   seatsRemaining
 } from '../utils.ts'
-import * as detailBrowser from './browser.ts'
 
 export const route = '/events/:id'
 
@@ -20,7 +30,11 @@ export async function EventDetailPageView() {
   const ctx = getContext()
   const query = parseEventsQuery()
   const id = ctx.params.id ?? ''
-  const ev = await getEventById(id)
+  const [ev, rsvps, savedIds] = await Promise.all([
+    getEventById(id),
+    listEventsRsvps(),
+    listSavedEventIds()
+  ])
   const nowMs = new Date(TODAY_REF_ISO).getTime()
 
   if (!ev) {
@@ -47,6 +61,9 @@ export async function EventDetailPageView() {
   const startDt = new Date(ev.start)
   const countdown = formatCountdown(ev, nowMs)
   const left = seatsRemaining(ev)
+  const rsvp = rsvps[ev.id]
+  const isGoing = rsvp?.status === 'going'
+  const isSaved = savedIds.includes(ev.id)
 
   return (
     <EventsLayout
@@ -56,7 +73,7 @@ export async function EventDetailPageView() {
       routeMode
     >
       <section class={agendaCss.stage} aria-label={ev.title}>
-        <div class={agendaCss.agendaWrap} onclick={detailBrowser.handleClick}>
+        <div class={agendaCss.agendaWrap}>
           <div>
             <a href='/events' class={agendaCss.ghostBtn}>
               <Icon name='arrow-left' size={14} />
@@ -108,12 +125,26 @@ export async function EventDetailPageView() {
               </div>
               <div class={agendaCss.heroActions}>
                 <button
-                  type='button'
+                  action={toggleEventRsvp}
+                  data={{ eventId: ev.id }}
                   class={agendaCss.primaryBtn}
-                  data-quick-rsvp={ev.id}
+                  data-active={isGoing ? 'true' : 'false'}
                 >
                   <Icon name='check' size={14} />
-                  <span>RSVP going</span>
+                  <span>{isGoing ? 'Going' : 'RSVP going'}</span>
+                </button>
+                <button
+                  action={toggleSavedEvent}
+                  data={{ eventId: ev.id }}
+                  class={agendaCss.ghostBtn}
+                  data-active={isSaved ? 'true' : 'false'}
+                >
+                  <Icon
+                    name='bookmark-simple'
+                    weight={isSaved ? 'fill' : 'regular'}
+                    size={14}
+                  />
+                  <span>{isSaved ? 'Saved' : 'Save'}</span>
                 </button>
                 <span class={agendaCss.heroMeta}>
                   {ev.goingCount} going
@@ -129,7 +160,10 @@ export async function EventDetailPageView() {
               <h2 class={agendaCss.dayHeading}>Schedule</h2>
               <div class={agendaCss.dayList}>
                 {ev.runOfShow.map((slot) => (
-                  <div key={`${slot.offsetMin}-${slot.label}`} class={agendaCss.row}>
+                  <div
+                    key={`${slot.offsetMin}-${slot.label}`}
+                    class={agendaCss.row}
+                  >
                     <div class={agendaCss.rowTime}>
                       <time>+{slot.offsetMin}m</time>
                     </div>
@@ -143,28 +177,48 @@ export async function EventDetailPageView() {
             </section>
           ) : null}
 
-          {ev.qa.length > 0 ? (
-            <section class={agendaCss.dayGroup}>
-              <h2 class={agendaCss.dayHeading}>Questions ({ev.qa.length})</h2>
-              <div class={agendaCss.dayList}>
-                {ev.qa.map((item) => (
-                  <div key={item.id} class={agendaCss.row}>
-                    <div class={agendaCss.rowTime}>
-                      <time>{item.votes}</time>
-                      <small>votes</small>
-                    </div>
-                    <div class={agendaCss.rowMain}>
-                      <div class={agendaCss.rowTitle}>{item.text}</div>
-                      <p class={agendaCss.rowMeta}>
-                        {item.anon ? 'Anonymous attendee' : item.by}
-                      </p>
-                    </div>
-                    <div class={agendaCss.rowSide} />
+          <section class={agendaCss.dayGroup}>
+            <h2 class={agendaCss.dayHeading}>Questions ({ev.qa.length})</h2>
+            <div class={agendaCss.dayList}>
+              {ev.qa.map((item) => (
+                <div key={item.id} class={agendaCss.row}>
+                  <div class={agendaCss.rowTime}>
+                    <button
+                      action={upvoteEventQuestion}
+                      data={{ eventId: ev.id, questionId: item.id }}
+                      class={agendaCss.ghostBtn}
+                    >
+                      <Icon name='arrow-up' size={12} />
+                      <span>{item.votes}</span>
+                    </button>
                   </div>
-                ))}
-              </div>
-            </section>
-          ) : null}
+                  <div class={agendaCss.rowMain}>
+                    <div class={agendaCss.rowTitle}>{item.text}</div>
+                    <p class={agendaCss.rowMeta}>
+                      {item.anon ? 'Anonymous attendee' : item.by}
+                    </p>
+                  </div>
+                  <div class={agendaCss.rowSide} />
+                </div>
+              ))}
+            </div>
+            <Form action={submitEventQuestion} class={agendaCss.heroActions}>
+              <input type='hidden' name='eventId' value={ev.id} />
+              <input
+                type='text'
+                name='text'
+                placeholder='Ask the host a question…'
+                required
+                maxLength={400}
+              />
+              <label>
+                <input type='checkbox' name='anon' value='true' /> Anonymous
+              </label>
+              <button type='submit' class={agendaCss.primaryBtn}>
+                Ask
+              </button>
+            </Form>
+          </section>
         </div>
       </section>
     </EventsLayout>

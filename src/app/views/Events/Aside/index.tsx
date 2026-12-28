@@ -1,9 +1,21 @@
 import { Icon } from '#ui'
-import * as eventsData from '../data.ts'
+import { FORMAT_META } from '../meta.ts'
+import {
+  getEventsMember,
+  listEvents,
+  listEventsRsvps
+} from '../queries.ts'
+import {
+  formatCountdown,
+  formatDuration,
+  formatShortDate,
+  formatTimeOnly,
+  seatsRemaining
+} from '../utils.ts'
 import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { TempoEvent } from '../data.ts'
+import type { TempoEvent } from '../types.ts'
 
 export function AsideTabs({ goingCount }: { goingCount: number }) {
   return (
@@ -41,28 +53,25 @@ export function AsideTabs({ goingCount }: { goingCount: number }) {
   )
 }
 
-export function Aside({
+export async function Aside({
   featured,
   nowMs
 }: {
   featured: TempoEvent
   nowMs: number
 }) {
-  const featuredHost = eventsData.MEMBERS[featured.hostId]
-  const featuredCountdown = eventsData.formatCountdown(featured, nowMs)
+  const [featuredHost, events, rsvps] = await Promise.all([
+    getEventsMember(featured.hostId),
+    listEvents(),
+    listEventsRsvps()
+  ])
+  const featuredCountdown = formatCountdown(featured, nowMs)
   const featuredStart = new Date(featured.start)
-  const featuredLeft = eventsData.seatsRemaining(featured)
+  const featuredLeft = seatsRemaining(featured)
 
   return (
     <div class={css.asideBody}>
-      <div
-        id='ev-panel-event'
-        class={css.asidePanel}
-        onclick={asideBrowser.handleClick}
-        onchange={asideBrowser.handleChange}
-        oninput={asideBrowser.handleInput}
-        onsubmit={asideBrowser.handleSubmit}
-      >
+      <div id='ev-panel-event' class={css.asidePanel}>
         <div class={css.detCover}>
           <img
             src={featured.image}
@@ -84,11 +93,8 @@ export function Aside({
 
         <div class={css.detBody}>
           <div class={css.detEyebrow}>
-            <span
-              class={css.fmtDot}
-              data-format={featured.format}
-            />
-            <span>{eventsData.FORMAT_META[featured.format].label}</span>
+            <span class={css.fmtDot} data-format={featured.format} />
+            <span>{FORMAT_META[featured.format].label}</span>
             <span aria-hidden='true'>·</span>
             <span>{featured.topic}</span>
             <span aria-hidden='true'>·</span>
@@ -99,9 +105,9 @@ export function Aside({
           <div class={css.detMetaRow}>
             <Icon name='clock' size={14} />
             <span>
-              {eventsData.formatShortDate(featuredStart, 'UTC')} ·{' '}
-              {eventsData.formatTimeOnly(featuredStart, 'UTC', '24')} UTC (
-              {eventsData.formatDuration(featured.durationMin)})
+              {formatShortDate(featuredStart, 'UTC')} ·{' '}
+              {formatTimeOnly(featuredStart, 'UTC', '24')} UTC (
+              {formatDuration(featured.durationMin)})
             </span>
           </div>
           {featured.venue ? (
@@ -116,31 +122,21 @@ export function Aside({
             <div class={css.detMetaRow}>
               <Icon name='users' size={14} />
               <span>
-                Hosted by {featuredHost.name} · {featured.goingCount}{' '}
-                going
-                {featuredLeft !== null
-                  ? ` · ${featuredLeft} left`
-                  : ''}
+                Hosted by {featuredHost.name} · {featured.goingCount} going
+                {featuredLeft !== null ? ` · ${featuredLeft} left` : ''}
               </span>
             </div>
           ) : null}
         </div>
       </div>
 
-      <div
-        id='ev-panel-going'
-        class={css.asidePanel}
-        onclick={asideBrowser.handleClick}
-        hidden
-      >
+      <div id='ev-panel-going' class={css.asidePanel} hidden>
         <div class={css.detBody}>
-          {Object.entries(eventsData.DEFAULT_RSVPS).map(([id, rec]) => {
-            const ev = eventsData.SEED_EVENTS.find((item) => item.id === id)
-
+          {Object.entries(rsvps).map(([id, rec]) => {
+            const ev = events.find((item) => item.id === id)
             if (!ev) {
               return null
             }
-
             return (
               <a
                 key={id}

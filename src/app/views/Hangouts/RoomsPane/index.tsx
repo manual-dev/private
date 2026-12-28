@@ -1,19 +1,23 @@
 import { Icon } from '#ui'
-import * as browser from './browser.ts'
 import { WindowSidebar } from '../../Window/index.tsx'
-import * as hangoutsData from '../data.ts'
-import type { HangoutRoom } from '../data.ts'
-import { getRoomTotal } from '../shared.tsx'
-import { VIBE_FILTERS } from './data.ts'
+import { VIBE_FILTERS } from '../constants.ts'
+import { getHangoutsMembersMap } from '../queries.ts'
 import { buildHangoutsHref } from '../query.ts'
-import type { HangoutsQueryState } from '../query.ts'
+import { getRoomTotal } from '../shared.tsx'
+import * as browser from './browser.ts'
 import * as css from './style.css'
+
+import type { HangoutsQueryState } from '../query.ts'
+import type { HangoutMember, HangoutRoom } from '../types.ts'
+
 function RoomRow({
   room,
+  members,
   isActive,
   query
 }: {
   room: HangoutRoom
+  members: Record<string, HangoutMember>
   isActive: boolean
   query: HangoutsQueryState
 }) {
@@ -25,8 +29,8 @@ function RoomRow({
       : 'Live'
   const avatars = room.viewers
     .slice(0, 3)
-    .map((id) => hangoutsData.MEMBERS[id])
-    .filter(Boolean)
+    .map((id) => members[id])
+    .filter((m): m is HangoutMember => Boolean(m))
   const href = buildHangoutsHref(room.id, query)
 
   return (
@@ -69,11 +73,7 @@ function RoomRow({
         </div>
         <strong class={css.rTitle}>{room.name}</strong>
         <div class={css.rFoot}>
-          <div
-            class={css.avatarStack}
-            data-size='sm'
-            aria-hidden='true'
-          >
+          <div class={css.avatarStack} data-size='sm' aria-hidden='true'>
             {avatars.map((m) => (
               <img
                 key={m.id}
@@ -91,7 +91,7 @@ function RoomRow({
   )
 }
 
-export function RoomsPane({
+export async function RoomsPane({
   rooms,
   activeRoomId,
   query
@@ -100,6 +100,8 @@ export function RoomsPane({
   activeRoomId: string
   query: HangoutsQueryState
 }) {
+  const members = await getHangoutsMembersMap()
+
   const headActions = (
     <button
       type='button'
@@ -183,6 +185,7 @@ export function RoomsPane({
           rooms.map((room) => (
             <RoomRow
               room={room}
+              members={members}
               isActive={room.id === activeRoomId}
               query={query}
             />

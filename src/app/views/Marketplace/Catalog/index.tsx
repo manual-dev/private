@@ -1,11 +1,13 @@
 import { Icon } from '#ui'
-import * as marketplaceData from '../data.ts'
+import { toggleSavedListing } from '../api.ts'
+import { CATEGORY_META, CONDITION_META, MODE_META } from '../meta.ts'
+import { FALLBACK_LISTING_IMAGE } from '../queries.ts'
 import { buildMarketHref, listingHref } from '../query.ts'
-import * as catalogBrowser from './browser.ts'
+import { assessPrice, formatListingPrice } from '../utils.ts'
 import * as css from './style.css'
 
-import type { Listing } from '../data.ts'
 import type { MarketQueryState } from '../query.ts'
+import type { Listing } from '../types.ts'
 
 export function secondaryMetaLabel(item: Listing): string {
   if (item.mode === 'digital') {
@@ -13,22 +15,24 @@ export function secondaryMetaLabel(item: Listing): string {
   }
 
   if (item.mode === 'iso') {
-    return marketplaceData.CATEGORY_META[item.category].label
+    return CATEGORY_META[item.category].label
   }
 
-  return marketplaceData.CONDITION_META[item.condition].label
+  return CONDITION_META[item.condition].label
 }
 
 export function ListingCard({
   item,
-  query
+  query,
+  savedIds = []
 }: {
   item: Listing
   query: MarketQueryState
+  savedIds?: string[]
 }) {
-  const priceInfo = marketplaceData.assessPrice(item, query.currency)
+  const priceInfo = assessPrice(item, query.currency)
   const href = listingHref(item.id, query)
-  const saved = marketplaceData.DEFAULT_SAVED.includes(item.id)
+  const saved = savedIds.includes(item.id)
 
   return (
     <article class={css.card} data-listing-id={item.id}>
@@ -38,7 +42,7 @@ export function ListingCard({
         aria-label={item.title}
       >
         <img
-          src={item.images[0] ?? marketplaceData.LISTING_IMAGES.deskBox}
+          src={item.images[0] ?? FALLBACK_LISTING_IMAGE}
           alt={item.title}
           loading='lazy'
           referrerPolicy='no-referrer'
@@ -47,7 +51,7 @@ export function ListingCard({
       <div class={css.cardBody}>
         <div class={css.cardEyebrow}>
           <span class={css.modeDot} data-mode={item.mode} />
-          <span>{marketplaceData.MODE_META[item.mode].short}</span>
+          <span>{MODE_META[item.mode].short}</span>
           <span aria-hidden='true'>·</span>
           <span>{secondaryMetaLabel(item)}</span>
           {item.city ? (
@@ -63,7 +67,7 @@ export function ListingCard({
         <p class={css.cardFlaw}>{item.flaws}</p>
         <div class={css.cardFoot}>
           <strong class={css.cardPrice}>
-            {marketplaceData.formatListingPrice(item, query.currency)}
+            {formatListingPrice(item, query.currency)}
           </strong>
           {priceInfo.tone === 'good' ? (
             <span class={css.cardVerdict} data-tone='good'>
@@ -75,10 +79,10 @@ export function ListingCard({
         </div>
         <div class={css.cardActions}>
           <button
-            type='button'
+            action={toggleSavedListing}
+            data={{ listingId: item.id }}
             class={css.cardAct}
             data-active={saved ? 'true' : 'false'}
-            data-toggle-save={item.id}
           >
             <Icon name='bookmark-simple' size={12} />
             <span>{saved ? 'Saved' : 'Save'}</span>
@@ -102,12 +106,14 @@ export function Catalog({
   listings,
   query,
   totalActive,
-  isoCount
+  isoCount,
+  savedIds
 }: {
   listings: Listing[]
   query: MarketQueryState
   totalActive: number
   isoCount: number
+  savedIds: string[]
 }) {
   const resetHref = buildMarketHref('/marketplace', {
     ...query,
@@ -121,11 +127,7 @@ export function Catalog({
   })
 
   return (
-    <div
-      class={css.wrap}
-      id='mk-browse-wrap'
-      onclick={catalogBrowser.handleClick}
-    >
+    <div class={css.wrap} id='mk-browse-wrap'>
       <header class={css.intro}>
         <div>
           <h1 id='mk-intro-title'>Community Marketplace</h1>
@@ -142,7 +144,7 @@ export function Catalog({
       {listings.length > 0 ? (
         <div class={css.grid} id='mk-grid'>
           {listings.map((item) => (
-            <ListingCard item={item} query={query} />
+            <ListingCard item={item} query={query} savedIds={savedIds} />
           ))}
         </div>
       ) : (

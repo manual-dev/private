@@ -1,12 +1,12 @@
 import { Icon } from '#ui'
 
-import * as marketplaceData from '../data.ts'
+import { CATEGORY_META, CITIES } from '../meta.ts'
 import { buildMarketHref, hasActiveFilters } from '../query.ts'
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { Listing, MarketView } from '../data.ts'
 import type { MarketQueryState } from '../query.ts'
+import type { Listing, ListingCategory, MarketView } from '../types.ts'
 
 const MODE_FILTERS = [
   { id: 'all', label: 'All listings' },
@@ -19,12 +19,16 @@ const MODE_FILTERS = [
 export function Sidebar({
   activeListings,
   isoCount,
+  savedCount,
+  bagCount,
   activeView,
   basePath,
   query
 }: {
   activeListings: Listing[]
   isoCount: number
+  savedCount: number
+  bagCount: number
   activeView: MarketView | 'detail'
   basePath: string
   query: MarketQueryState
@@ -106,9 +110,7 @@ export function Sidebar({
         >
           <Icon name='bookmark-simple' size={15} />
           <span>Saved</span>
-          <small id='mk-side-saved-count'>
-            {marketplaceData.DEFAULT_SAVED.length}
-          </small>
+          <small id='mk-side-saved-count'>{savedCount}</small>
         </a>
         <button
           type='button'
@@ -118,9 +120,7 @@ export function Sidebar({
         >
           <Icon name='shopping-bag' size={15} />
           <span>Bag</span>
-          <small id='mk-side-bag-count'>
-            {marketplaceData.DEFAULT_BAG.length}
-          </small>
+          <small id='mk-side-bag-count'>{bagCount}</small>
         </button>
       </nav>
 
@@ -170,20 +170,18 @@ export function Sidebar({
           >
             All
           </a>
-          {Object.entries(marketplaceData.CATEGORY_META).map(
-            ([key, meta]) => (
-              <a
-                href={buildMarketHref(basePath, query, {
-                  category: key as marketplaceData.ListingCategory
-                })}
-                class={css.catBtn}
-                data-category={key}
-                data-active={query.category === key ? 'true' : 'false'}
-              >
-                {meta.label}
-              </a>
-            )
-          )}
+          {Object.entries(CATEGORY_META).map(([key, meta]) => (
+            <a
+              href={buildMarketHref(basePath, query, {
+                category: key as ListingCategory
+              })}
+              class={css.catBtn}
+              data-category={key}
+              data-active={query.category === key ? 'true' : 'false'}
+            >
+              {meta.label}
+            </a>
+          ))}
         </div>
       </div>
 
@@ -200,7 +198,7 @@ export function Sidebar({
             <span>Everywhere</span>
             <small>{activeListings.length}</small>
           </a>
-          {marketplaceData.CITIES.map((city) => {
+          {CITIES.map((city) => {
             const count = activeListings.filter(
               (l) => l.city === city
             ).length

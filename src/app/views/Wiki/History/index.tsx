@@ -1,20 +1,19 @@
-import {
-  computeLineDiff,
-  formatShortDate,
-  getRevisionBody,
-  MEMBERS
-} from '../data.ts'
+import { restoreWikiRevision } from '../api.ts'
 import * as asideCss from '../Aside/style.css'
+import { computeLineDiff, getRevisionBody } from '../graphDiff.ts'
+import { formatShortDate } from '../markdownUtils.ts'
 import * as historyBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { WikiPage } from '../data.ts'
+import type { WikiMember, WikiPage } from '../types.ts'
 
 export function History({
   page = null,
+  members = {},
   visible = false
 }: {
   page?: WikiPage | null
+  members?: Record<string, WikiMember>
   visible?: boolean
 }) {
   const revs = page?.revisions ?? []
@@ -27,7 +26,7 @@ export function History({
           getRevisionBody(page, toRev.id)
         )
       : null
-  const toAuthor = toRev ? (MEMBERS[toRev.authorId] ?? MEMBERS.nina) : null
+  const toAuthor = toRev ? (members[toRev.authorId] ?? null) : null
 
   return (
     <div
@@ -102,22 +101,24 @@ export function History({
               Split
             </button>
           </div>
-          <button
-            type='button'
-            class={css.ghostBtn}
-            id='wk-diff-restore-btn'
-            onclick={historyBrowser.restoreRevision}
-          >
-            Restore From
-          </button>
+          {page && fromRev ? (
+            <button
+              action={restoreWikiRevision}
+              data={{ pageId: page.id, revId: fromRev.id }}
+              class={css.ghostBtn}
+              id='wk-diff-restore-btn'
+            >
+              Restore From
+            </button>
+          ) : null}
         </div>
       </div>
 
       <div class={css.diffBody} id='wk-diff-mount'>
-        {toRev && toAuthor && diff ? (
+        {toRev && diff ? (
           <>
             <div class={css.diffMetaRow}>
-              <strong>{toRev.id}</strong> · {toAuthor.name} on{' '}
+              <strong>{toRev.id}</strong> · {toAuthor?.name ?? 'Member'} on{' '}
               {formatShortDate(toRev.date)} — {toRev.note}
             </div>
             {diff.added === 0 && diff.removed === 0 ? (

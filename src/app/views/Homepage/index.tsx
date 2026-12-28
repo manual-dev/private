@@ -4,13 +4,14 @@ import Shell from '../Shell/index.tsx'
 import { Window, WindowContext } from '../Window/index.tsx'
 import { Aside, AsideTabs } from './Aside/index.tsx'
 import * as browser from './browser.ts'
-import { SPACES } from './data.ts'
 import { LiveDuo } from './LiveDuo/index.tsx'
 import { Pulse } from './Pulse/index.tsx'
+import { getSpaceTiles } from './queries.ts'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
-export function HomeView() {
+export async function HomeView() {
+  const spaces = await getSpaceTiles()
   const now = new Date()
   const hour = now.getHours()
   const salutation =
@@ -82,7 +83,7 @@ export function HomeView() {
 
           <section aria-label='Spaces'>
             <div class={css.hsGrid}>
-              {SPACES.map((space) => (
+              {spaces.map((space) => (
                 <a href={space.href} class={css.spaceChip}>
                   <span class={css.scName}>
                     {space.tone === 'live' ? (

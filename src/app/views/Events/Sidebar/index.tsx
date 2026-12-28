@@ -1,5 +1,6 @@
 import { Icon } from '#ui'
-import * as eventsData from '../data.ts'
+import { CITY_NAMES, TOPICS } from '../meta.ts'
+import { listEvents } from '../queries.ts'
 import { buildEventsHref } from '../query.ts'
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
@@ -20,19 +21,23 @@ const DEFAULT_QUERY: EventsQueryState = {
   saved: false
 }
 
-export function Sidebar({
+export async function Sidebar({
   upcomingCount,
   goingCount,
   conflictCount,
+  savedCount = 0,
   query = DEFAULT_QUERY,
   basePath = '/events'
 }: {
   upcomingCount: number
   goingCount: number
   conflictCount: number
+  savedCount?: number
   query?: EventsQueryState
   basePath?: string
 }) {
+  const events = await listEvents()
+
   return (
     <div class={css.sideBody}>
       <button
@@ -74,9 +79,7 @@ export function Sidebar({
         >
           <Icon name='bookmark-simple' size={15} />
           <span>Saved</span>
-          <small id='ev-side-saved-count'>
-            {eventsData.DEFAULT_SAVED.length}
-          </small>
+          <small id='ev-side-saved-count'>{savedCount}</small>
         </a>
         {conflictCount > 0 ? (
           <button
@@ -112,9 +115,8 @@ export function Sidebar({
           {FORMAT_FILTERS.map((fmt) => {
             const count =
               fmt.id === 'all'
-                ? eventsData.SEED_EVENTS.length
-                : eventsData.SEED_EVENTS.filter((e) => e.format === fmt.id)
-                    .length
+                ? events.length
+                : events.filter((e) => e.format === fmt.id).length
             const active = query.format === fmt.id
             return (
               <a
@@ -126,11 +128,7 @@ export function Sidebar({
                 aria-current={active ? 'true' : undefined}
               >
                 {fmt.id === 'all' ? (
-                  <Icon
-                    name='funnel'
-                    size={13}
-                    class={css.rowIc}
-                  />
+                  <Icon name='funnel' size={13} class={css.rowIc} />
                 ) : (
                   <span
                     class={css.fmtDot}
@@ -158,12 +156,10 @@ export function Sidebar({
           >
             <Icon name='globe' size={13} class={css.rowIc} />
             <span>Everywhere</span>
-            <small>{eventsData.SEED_EVENTS.length}</small>
+            <small>{events.length}</small>
           </a>
-          {eventsData.CITY_NAMES.map((city) => {
-            const count = eventsData.SEED_EVENTS.filter(
-              (e) => e.city === city
-            ).length
+          {CITY_NAMES.map((city) => {
+            const count = events.filter((e) => e.city === city).length
             const active = query.city === city
             return (
               <a
@@ -194,7 +190,7 @@ export function Sidebar({
           >
             All
           </a>
-          {eventsData.TOPICS.map((topic) => (
+          {TOPICS.map((topic) => (
             <a
               key={topic}
               href={buildEventsHref(query, { topic }, basePath)}

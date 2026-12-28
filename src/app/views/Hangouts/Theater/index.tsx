@@ -1,14 +1,19 @@
 import { Icon } from '#ui'
-import * as hangoutsData from '../data.ts'
+import { toggleSavedHangoutRoom } from '../api.ts'
+import { PRESENCE_MOODS, QUICK_REACTIONS } from '../constants.ts'
+import { formatTimestamp } from '../utils.ts'
 import * as theaterBrowser from './browser.ts'
 import * as css from './style.css'
-import type { HangoutMember, HangoutRoom } from '../data.ts'
+
+import type { HangoutMember, HangoutRoom } from '../types.ts'
+
 interface TheaterProps {
   initialRoom: HangoutRoom
   host: HangoutMember
   totalViewers: number
   pct: number
   seatAvatars: HangoutMember[]
+  saved?: boolean
 }
 
 export function Theater({
@@ -16,7 +21,8 @@ export function Theater({
   host,
   totalViewers,
   pct,
-  seatAvatars
+  seatAvatars,
+  saved = false
 }: TheaterProps) {
   return (
     <>
@@ -113,11 +119,11 @@ export function Theater({
               <Icon name='pause' size={13} weight='fill' />
             </button>
             <span class={css.tlTime} id='hg-tl-time'>
-              {hangoutsData.formatTimestamp(initialRoom.elapsedSec)}
+              {formatTimestamp(initialRoom.elapsedSec)}
             </span>
             <span>/</span>
             <span id='hg-tl-dur'>
-              {hangoutsData.formatTimestamp(initialRoom.durationSec)}
+              {formatTimestamp(initialRoom.durationSec)}
             </span>
             <span aria-hidden='true'>·</span>
             <span class={css.tlTrack} id='hg-tl-track'>
@@ -186,8 +192,8 @@ export function Theater({
                   data-shared={mo.shared ? 'true' : 'false'}
                   style={{ left: `${pos}%` }}
                   data-jump-sec={String(mo.atSec)}
-                  title={`${hangoutsData.formatTimestamp(mo.atSec)} — ${mo.label}`}
-                  aria-label={`Jump to ${hangoutsData.formatTimestamp(mo.atSec)}: ${mo.label}`}
+                  title={`${formatTimestamp(mo.atSec)} — ${mo.label}`}
+                  aria-label={`Jump to ${formatTimestamp(mo.atSec)}: ${mo.label}`}
                 />
               )
             })}
@@ -232,11 +238,8 @@ export function Theater({
 
           <label class={css.moodWrap}>
             <span class={css.srOnly}>Your room status</span>
-            <select
-              id='hg-my-mood-select'
-              aria-label='Your room status'
-            >
-              {hangoutsData.PRESENCE_MOODS.map((mood) => (
+            <select id='hg-my-mood-select' aria-label='Your room status'>
+              {PRESENCE_MOODS.map((mood) => (
                 <option key={mood} value={mood}>
                   {mood}
                 </option>
@@ -250,7 +253,7 @@ export function Theater({
           role='group'
           aria-label='Send floating reaction'
         >
-          {hangoutsData.QUICK_REACTIONS.map((emoji) => (
+          {QUICK_REACTIONS.map((emoji) => (
             <button
               key={emoji}
               type='button'
@@ -275,14 +278,19 @@ export function Theater({
             <Icon name='smiley' size={16} />
           </button>
           <button
-            type='button'
+            action={toggleSavedHangoutRoom}
+            data={{ roomId: initialRoom.id }}
             class={css.iconBtn}
             id='hg-save-room-btn'
-            aria-pressed='true'
+            aria-pressed={saved ? 'true' : 'false'}
             title='Save room'
             aria-label='Save room'
           >
-            <Icon name='bookmark-simple' size={16} />
+            <Icon
+              name='bookmark-simple'
+              weight={saved ? 'fill' : 'regular'}
+              size={16}
+            />
           </button>
           <button
             type='button'
@@ -334,10 +342,7 @@ export function Theater({
         <div class={css.hsRight}>
           <label class={css.hsSelect}>
             <span>Slow mode</span>
-            <select
-              id='hg-admin-slow-select'
-              aria-label='Chat slow mode'
-            >
+            <select id='hg-admin-slow-select' aria-label='Chat slow mode'>
               <option value='0'>Off</option>
               <option value='10'>10s</option>
               <option value='30'>30s</option>

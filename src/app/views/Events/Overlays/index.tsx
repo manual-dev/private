@@ -1,5 +1,7 @@
-import { Icon } from '#ui'
-import * as eventsData from '../data.ts'
+import { Form, Icon } from '#ui'
+import { createEvent } from '../api.ts'
+import { ACCESS_META, CITY_NAMES, FORMAT_META, TOPICS } from '../meta.ts'
+import { listEvents } from '../queries.ts'
 import * as overlaysBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -30,7 +32,9 @@ const SPRITE_ICONS = [
   'globe'
 ] as const
 
-export function Overlays() {
+export async function Overlays() {
+  const events = await listEvents()
+
   return (
     <>
       <div
@@ -39,13 +43,14 @@ export function Overlays() {
         onclick={overlaysBrowser.dismissModal}
         hidden
       >
-        <form
+        <Form
+          action={createEvent}
           class={css.modal}
           id='ev-event-form'
           role='dialog'
           aria-modal='true'
           aria-labelledby='ev-modal-title'
-          onsubmit={overlaysBrowser.submitEventForm}
+          onsubmit={overlaysBrowser.closeEventModalAfterSubmit}
         >
           <header class={css.modalHead}>
             <h2 id='ev-modal-title'>Host an event</h2>
@@ -61,11 +66,12 @@ export function Overlays() {
             </button>
           </header>
           <div class={css.modalBody}>
-            <input type='hidden' id='ev-ne-id' />
+            <input type='hidden' name='format' id='ev-ne-format-input' value='virtual' />
             <label class={css.field}>
               <span>Title</span>
               <input
                 id='ev-ne-title'
+                name='title'
                 type='text'
                 required
                 maxLength={120}
@@ -80,35 +86,33 @@ export function Overlays() {
                 role='radiogroup'
                 aria-label='Event format'
               >
-                {(['virtual', 'physical', 'hybrid'] as const).map(
-                  (fmt) => (
-                    <button
-                      type='button'
-                      class={css.formatOpt}
-                      data-ne-format={fmt}
-                      data-active={fmt === 'virtual' ? 'true' : 'false'}
-                      onclick={overlaysBrowser.selectNewEventFormat}
-                    >
-                      <Icon name={eventsData.FORMAT_META[fmt].icon} size={14} />
-                      <span>{eventsData.FORMAT_META[fmt].label}</span>
-                    </button>
-                  )
-                )}
+                {(['virtual', 'physical', 'hybrid'] as const).map((fmt) => (
+                  <button
+                    type='button'
+                    class={css.formatOpt}
+                    data-ne-format={fmt}
+                    data-active={fmt === 'virtual' ? 'true' : 'false'}
+                    onclick={overlaysBrowser.selectNewEventFormat}
+                  >
+                    <Icon name={FORMAT_META[fmt].icon} size={14} />
+                    <span>{FORMAT_META[fmt].label}</span>
+                  </button>
+                ))}
               </div>
             </div>
 
             <div class={css.formGrid}>
               <label class={css.field}>
                 <span>Date</span>
-                <input id='ev-ne-date' type='date' required />
+                <input id='ev-ne-date' name='date' type='date' required />
               </label>
               <label class={css.field}>
                 <span>Start time</span>
-                <input id='ev-ne-time' type='time' required />
+                <input id='ev-ne-time' name='time' type='time' required />
               </label>
               <label class={css.field}>
                 <span>Duration</span>
-                <select id='ev-ne-duration'>
+                <select id='ev-ne-duration' name='durationMin'>
                   <option value='45'>45 min</option>
                   <option value='60'>1 hour</option>
                   <option value='90' selected>
@@ -130,7 +134,7 @@ export function Overlays() {
             >
               <label class={css.field}>
                 <span>Room platform</span>
-                <select id='ev-ne-platform'>
+                <select id='ev-ne-platform' name='platform'>
                   <option>Tempo Live Room</option>
                   <option>Tempo Audio Room</option>
                   <option>Jitsi Meet</option>
@@ -141,6 +145,7 @@ export function Overlays() {
                 <span>Stream URL</span>
                 <input
                   id='ev-ne-stream'
+                  name='streamUrl'
                   type='url'
                   placeholder='https://meet.tempo.local/room'
                 />
@@ -155,8 +160,8 @@ export function Overlays() {
             >
               <label class={css.field}>
                 <span>City</span>
-                <select id='ev-ne-city'>
-                  {eventsData.CITY_NAMES.map((city) => (
+                <select id='ev-ne-city' name='city'>
+                  {CITY_NAMES.map((city) => (
                     <option value={city}>{city}</option>
                   ))}
                 </select>
@@ -165,6 +170,7 @@ export function Overlays() {
                 <span>Venue name</span>
                 <input
                   id='ev-ne-venue'
+                  name='venue'
                   type='text'
                   placeholder='Reading Loft'
                 />
@@ -174,8 +180,8 @@ export function Overlays() {
             <div class={css.formGrid}>
               <label class={css.field}>
                 <span>Topic</span>
-                <select id='ev-ne-topic'>
-                  {eventsData.TOPICS.map((topic) => (
+                <select id='ev-ne-topic' name='topic'>
+                  {TOPICS.map((topic) => (
                     <option value={topic}>{topic}</option>
                   ))}
                 </select>
@@ -184,6 +190,7 @@ export function Overlays() {
                 <span>Capacity (0 = open)</span>
                 <input
                   id='ev-ne-capacity'
+                  name='capacity'
                   type='number'
                   min='0'
                   max='2000'
@@ -194,6 +201,7 @@ export function Overlays() {
                 <span>Admission</span>
                 <input
                   id='ev-ne-price'
+                  name='price'
                   type='text'
                   value='Free'
                   maxLength={40}
@@ -204,11 +212,11 @@ export function Overlays() {
             <div class={css.field}>
               <span>Accessibility</span>
               <div class={css.checkGrid}>
-                {Object.entries(eventsData.ACCESS_META).map(([key, meta]) => (
+                {Object.entries(ACCESS_META).map(([key, meta]) => (
                   <label class={css.checkItem}>
                     <input
                       type='checkbox'
-                      name='ev-ne-access'
+                      name='access'
                       value={key}
                       checked={key === 'captions'}
                     />
@@ -222,6 +230,7 @@ export function Overlays() {
               <span>Description</span>
               <textarea
                 id='ev-ne-desc'
+                name='desc'
                 rows={3}
                 maxLength={600}
                 placeholder='What will people learn, build, or share?'
@@ -245,7 +254,7 @@ export function Overlays() {
               Publish event
             </button>
           </footer>
-        </form>
+        </Form>
       </div>
 
       <div
@@ -517,7 +526,7 @@ export function Overlays() {
               <span>Switch to Map view</span>
               <small>View</small>
             </a>
-            {eventsData.SEED_EVENTS.map((ev) => (
+            {events.map((ev) => (
               <a
                 key={ev.id}
                 href={`/events/${ev.id}`}
@@ -526,7 +535,7 @@ export function Overlays() {
                 data-pal-text={`${ev.title} ${ev.topic} ${ev.city ?? ''} ${ev.format}`.toLowerCase()}
               >
                 <span>{ev.title}</span>
-                <small>{ev.city ?? eventsData.FORMAT_META[ev.format].short}</small>
+                <small>{ev.city ?? FORMAT_META[ev.format].short}</small>
               </a>
             ))}
           </div>

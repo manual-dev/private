@@ -1,5 +1,3 @@
-import { showShellToast } from '../Shell/browser.ts'
-
 function toggleDrawer(id: string, force?: boolean): void {
   const el = document.getElementById(id)
 
@@ -22,6 +20,37 @@ export function openMarketPalette(): void {
   toggleDrawer('mk-palette', true)
 }
 
+export function openOfferModal(ev: Event): void {
+  const btn = ev.currentTarget as HTMLElement | null
+  const spec = btn?.dataset.openOffer ?? ''
+  const [kind = 'offer', listingId = ''] = spec.split(':')
+  const idInput = document.getElementById('mk-offer-listing-id')
+  const kindInput = document.getElementById('mk-offer-kind')
+  const titleEl = document.getElementById('mk-offer-title')
+  const amtWrap = document.getElementById('mk-offer-amt-wrap')
+
+  if (idInput instanceof HTMLInputElement) {
+    idInput.value = listingId
+  }
+  if (kindInput instanceof HTMLInputElement) {
+    kindInput.value = kind
+  }
+  if (titleEl) {
+    titleEl.textContent =
+      kind === 'iso-reply'
+        ? 'Reply to wanted post'
+        : kind === 'trade'
+          ? 'Propose a trade'
+          : kind === 'message'
+            ? 'Message member'
+            : 'Make an offer'
+  }
+  if (amtWrap) {
+    amtWrap.hidden = kind === 'message' || kind === 'trade'
+  }
+  toggleDrawer('mk-offer-modal', true)
+}
+
 export function closeMarketOverlays(): void {
   for (const id of [
     'mk-bag-drawer',
@@ -32,42 +61,6 @@ export function closeMarketOverlays(): void {
   ]) {
     toggleDrawer(id, false)
   }
-}
-
-export function handleClick(event: Event): void {
-  const target = event.target
-
-  if (!(target instanceof Element)) {
-    return
-  }
-
-  const saveBtn = target.closest<HTMLButtonElement>('[data-save-id], [data-action="toggle-save"]')
-
-  if (saveBtn) {
-    event.preventDefault()
-    const pressed = saveBtn.getAttribute('aria-pressed') !== 'true'
-    saveBtn.setAttribute('aria-pressed', String(pressed))
-    showShellToast(pressed ? 'Saved listing' : 'Removed from saved')
-    return
-  }
-
-  const bagBtn = target.closest<HTMLButtonElement>('[data-add-bag], [data-action="add-bag"]')
-
-  if (bagBtn) {
-    event.preventDefault()
-    showShellToast('Added to bag')
-  }
-}
-
-export function handleSubmit(event: Event): void {
-  event.preventDefault()
-  const form = event.currentTarget
-
-  if (form instanceof HTMLFormElement) {
-    form.reset()
-  }
-
-  showShellToast('Submitted')
 }
 
 export function setupMarketplace(): () => void {

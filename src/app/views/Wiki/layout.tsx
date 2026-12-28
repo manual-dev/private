@@ -6,24 +6,22 @@ import {
 } from '../Window/index.tsx'
 import { Aside, AsideTabs } from './Aside/index.tsx'
 import * as browser from './browser.ts'
-import { SEED_PAGES } from './data.ts'
 import { Overlays } from './Overlays/index.tsx'
+import { listWikiMembers, listWikiPages } from './queries.ts'
 import { Sidebar } from './Sidebar/index.tsx'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
-import type { WikiPage, WikiViewMode } from './data.ts'
+import type { WikiPage, WikiViewMode } from './types.ts'
 
-export function getRecentWikiPages(
-  pages: WikiPage[] = SEED_PAGES
-): WikiPage[] {
+export function getRecentWikiPages(pages: WikiPage[]): WikiPage[] {
   return pages
     .slice()
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, 5)
 }
 
-export function WikiLayout({
+export async function WikiLayout({
   activeView,
   page = null,
   routeMode = false,
@@ -34,7 +32,11 @@ export function WikiLayout({
   routeMode?: boolean
   children: unknown
 }) {
-  const recentPages = getRecentWikiPages(SEED_PAGES)
+  const [allPages, members] = await Promise.all([
+    listWikiPages(),
+    listWikiMembers()
+  ])
+  const recentPages = getRecentWikiPages(allPages)
 
   return (
     <Shell>
@@ -52,10 +54,11 @@ export function WikiLayout({
             <WindowSidebar
               label='Wiki sidebar'
               title='Wiki'
-              count={SEED_PAGES.length}
+              count={allPages.length}
               countId='wk-tree-count'
             >
               <Sidebar
+                pages={allPages}
                 activeView={activeView}
                 activePageId={page?.id ?? null}
               />
@@ -69,7 +72,7 @@ export function WikiLayout({
                 <AsideTabs
                   activeView={activeView}
                   page={page}
-                  allPages={SEED_PAGES}
+                  allPages={allPages}
                 />
               }
             >
@@ -77,7 +80,8 @@ export function WikiLayout({
                 recentPages={recentPages}
                 activeView={activeView}
                 page={page}
-                allPages={SEED_PAGES}
+                allPages={allPages}
+                members={members}
               />
             </WindowContext>
           }
@@ -85,7 +89,7 @@ export function WikiLayout({
           {children}
         </Window>
 
-        <Overlays />
+        <Overlays pages={allPages} activePage={page} />
       </div>
     </Shell>
   )

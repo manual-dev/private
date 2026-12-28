@@ -1,11 +1,5 @@
 import { showShellToast } from '../../Shell/browser.ts'
 
-function togglePressedButton(button: HTMLButtonElement): boolean {
-  const next = button.dataset.active !== 'true'
-  button.dataset.active = String(next)
-  return next
-}
-
 export function handleDetailClick(event: Event): void {
   const target = event.target
 
@@ -39,39 +33,12 @@ export function handleDetailClick(event: Event): void {
     return
   }
 
-  const saveBtn = target.closest<HTMLButtonElement>('[data-toggle-save]')
-
-  if (saveBtn) {
-    const saved = togglePressedButton(saveBtn)
-    const label = saveBtn.querySelector('span')
-
-    if (label) {
-      label.textContent = saved ? 'Saved' : 'Save'
-    }
-
-    showShellToast(saved ? 'Saved listing' : 'Removed from saved')
-    return
-  }
-
   const compareBtn = target.closest<HTMLButtonElement>('[data-toggle-compare]')
 
   if (compareBtn) {
-    const active = togglePressedButton(compareBtn)
+    const active = compareBtn.dataset.active !== 'true'
+    compareBtn.dataset.active = String(active)
     showShellToast(active ? 'Added to compare' : 'Removed from compare')
-    return
-  }
-
-  const bagBtn = target.closest<HTMLButtonElement>('[data-toggle-bag]')
-
-  if (bagBtn) {
-    const inBag = togglePressedButton(bagBtn)
-    const label = bagBtn.querySelector('span')
-
-    if (label) {
-      label.textContent = inBag ? 'In bag' : 'Add to bag'
-    }
-
-    showShellToast(inBag ? 'Added to bag' : 'Removed from bag')
     return
   }
 
@@ -84,55 +51,4 @@ export function handleDetailClick(event: Event): void {
 
     showShellToast('Listing link copied')
   }
-}
-
-export function handleDetailSubmit(event: Event): void {
-  const target = event.target
-
-  if (!(target instanceof HTMLFormElement) || target.id !== 'mk-qa-form') {
-    return
-  }
-
-  event.preventDefault()
-  const input = document.getElementById('mk-qa-input')
-  const text = input instanceof HTMLInputElement ? input.value.trim() : ''
-
-  if (!text) {
-    return
-  }
-
-  const body = document.getElementById('mk-qa-body')
-
-  if (body) {
-    let list = body.querySelector<HTMLElement>('[data-qa-list]')
-
-    if (!list) {
-      body.textContent = ''
-      list = document.createElement('div')
-      list.dataset.qaList = 'true'
-      body.appendChild(list)
-    }
-
-    const item = document.createElement('div')
-    const p = document.createElement('p')
-    p.textContent = text
-    const small = document.createElement('small')
-    small.textContent = 'You · Just now'
-    item.append(p, small)
-    list.appendChild(item)
-  }
-
-  const heading = document.getElementById('mk-qa-heading')
-
-  if (heading?.textContent) {
-    const match = /\((\d+)\)/.exec(heading.textContent)
-    const count = match ? Number.parseInt(match[1] ?? '0', 10) + 1 : 1
-    heading.textContent = `Public Q&A (${count})`
-  }
-
-  if (input instanceof HTMLInputElement) {
-    input.value = ''
-  }
-
-  showShellToast('Public question posted')
 }

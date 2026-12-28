@@ -1,22 +1,35 @@
 import { Icon } from '#ui'
-import * as catalogBrowser from '../Catalog/browser.ts'
+import { openOfferModal } from '../browser.ts'
 import * as catalogCss from '../Catalog/style.css'
-import * as marketplaceData from '../data.ts'
+import { CATEGORY_META, TODAY_REF_ISO } from '../meta.ts'
+import {
+  listMarketplaceListings,
+  listMarketplaceSellers
+} from '../queries.ts'
 import { buildMarketHref, listingHref, parseMarketQuery } from '../query.ts'
-import { getSeedPartition, MarketLayout } from '../shared.tsx'
+import { MarketLayout, partitionListings } from '../shared.tsx'
 import * as css from '../style.css'
+import {
+  filterAndSortListings,
+  formatListingPrice,
+  formatRelativeTime
+} from '../utils.ts'
 
 export const route = '/marketplace/wanted'
 
-export function MarketplaceWantedView() {
+export async function MarketplaceWantedView() {
   const query = parseMarketQuery()
-  const { activeListings, isoListings } = getSeedPartition()
-  const listings = marketplaceData.filterAndSortListings(
+  const [allListings, sellers] = await Promise.all([
+    listMarketplaceListings(),
+    listMarketplaceSellers()
+  ])
+  const { activeListings, isoListings } = partitionListings(allListings)
+  const listings = filterAndSortListings(
     isoListings,
     { ...query, mode: 'all' },
     'iso'
   )
-  const nowMs = new Date(marketplaceData.TODAY_REF_ISO).getTime()
+  const nowMs = new Date(TODAY_REF_ISO).getTime()
   const resetHref = buildMarketHref('/marketplace/wanted', {
     ...query,
     mode: 'all',
@@ -35,11 +48,7 @@ export function MarketplaceWantedView() {
       query={{ ...query, mode: 'all' }}
       count={listings.length}
     >
-      <div
-        class={catalogCss.wrap}
-        id='mk-iso-wrap'
-        onclick={catalogBrowser.handleClick}
-      >
+      <div class={catalogCss.wrap} id='mk-iso-wrap'>
         <header class={catalogCss.intro}>
           <div>
             <h1 id='mk-intro-title'>Wanted (ISO) Board</h1>
@@ -56,7 +65,7 @@ export function MarketplaceWantedView() {
         {listings.length > 0 ? (
           <div class={catalogCss.isoList} id='mk-iso-list'>
             {listings.map((item) => {
-              const seller = marketplaceData.SELLERS[item.sellerId]
+              const seller = sellers[item.sellerId]
 
               return (
                 <article
@@ -72,9 +81,7 @@ export function MarketplaceWantedView() {
                         class={catalogCss.modeDot}
                         data-mode='iso'
                       />
-                      <span>
-                        {marketplaceData.CATEGORY_META[item.category].label}
-                      </span>
+                      <span>{CATEGORY_META[item.category].label}</span>
                       {item.city ? (
                         <>
                           <span aria-hidden='true'>·</span>
@@ -84,28 +91,19 @@ export function MarketplaceWantedView() {
                       <span aria-hidden='true'>·</span>
                       <span>{seller?.name ?? 'Member'}</span>
                       <span aria-hidden='true'>·</span>
-                      <span>
-                        {marketplaceData.formatRelativeTime(
-                          item.postedAt,
-                          nowMs
-                        )}
-                      </span>
+                      <span>{formatRelativeTime(item.postedAt, nowMs)}</span>
                     </div>
                     <h3>{item.title}</h3>
                     <p>{item.description}</p>
                   </a>
                   <div class={catalogCss.isoSide}>
-                    <strong>
-                      {marketplaceData.formatListingPrice(
-                        item,
-                        query.currency
-                      )}
-                    </strong>
+                    <strong>{formatListingPrice(item, query.currency)}</strong>
                     <button
                       type='button'
                       class={css.ghostBtn}
                       data-size='sm'
                       data-open-offer={`iso-reply:${item.id}`}
+                      onclick={openOfferModal}
                     >
                       <Icon name='handshake' size={13} />
                       <span>I have this</span>

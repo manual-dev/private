@@ -139,7 +139,7 @@ export async function Composer() {
                   <div class={css.coverPicks} id='blog-cover-picks'>
                     {COVER_PRESETS.map((preset, idx) => (
                       <button
-                        key={preset.id}
+                        key={preset.url}
                         type='button'
                         class={css.coverPick}
                         data-cover-url={preset.url}

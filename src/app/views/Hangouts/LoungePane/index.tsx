@@ -1,26 +1,39 @@
-import { Icon } from '#ui'
+import { Form, Icon } from '#ui'
 import { WindowContext } from '../../Window/index.tsx'
-import * as hangoutsData from '../data.ts'
+import {
+  postHangoutMessage,
+  reactHangoutMessage,
+  voteHangoutPoll,
+  voteHangoutQueue
+} from '../api.ts'
+import { CURRENT_USER_ID } from '../constants.ts'
 import * as detailsCss from '../Details/style.css'
+import { getHangoutsMembersMap } from '../queries.ts'
 import { buildHangoutsHref } from '../query.ts'
 import { renderChatText } from '../shared.tsx'
 import * as hgCss from '../style.css'
 import * as browser from './browser.ts'
 import * as css from './style.css'
+
 import type { HangoutsQueryState } from '../query.ts'
-import type { ChatMessage, HangoutRoom } from '../types.ts'
-function InitialMessages({ room }: { room: HangoutRoom }) {
+import type { ChatMessage, HangoutMember, HangoutRoom } from '../types.ts'
+
+function InitialMessages({
+  room,
+  members
+}: {
+  room: HangoutRoom
+  members: Record<string, HangoutMember>
+}) {
   const items = room.messages
+  const fallback = members[CURRENT_USER_ID] ?? Object.values(members)[0]!
+
   return (
     <>
       {items.map((msg: ChatMessage, idx: number) => {
         if (msg.system) {
           return (
-            <div
-              key={msg.id}
-              class={css.msg}
-              data-variant='system'
-            >
+            <div key={msg.id} class={css.msg} data-variant='system'>
               {msg.text}
             </div>
           )
@@ -34,8 +47,7 @@ function InitialMessages({ room }: { room: HangoutRoom }) {
           prev?.authorId === msg.authorId
 
         const author =
-          (msg.authorId ? hangoutsData.MEMBERS[msg.authorId] : undefined) ??
-          hangoutsData.MEMBERS.nina
+          (msg.authorId ? members[msg.authorId] : undefined) ?? fallback
         const isHost = msg.authorId === room.hostId
         const replyTarget = msg.replyTo
           ? items.find(
@@ -43,7 +55,7 @@ function InitialMessages({ room }: { room: HangoutRoom }) {
             )
           : undefined
         const replyAuthor = replyTarget?.authorId
-          ? (hangoutsData.MEMBERS[replyTarget.authorId]?.name ?? 'Member')
+          ? (members[replyTarget.authorId]?.name ?? 'Member')
           : ''
         const reactions = Object.entries(msg.reactions ?? {}).filter(
           ([, count]) => count > 0
@@ -121,10 +133,9 @@ function InitialMessages({ room }: { room: HangoutRoom }) {
                   {reactions.map(([emoji, count]) => (
                     <button
                       key={emoji}
-                      type='button'
+                      action={reactHangoutMessage}
+                      data={{ messageId: msg.id, emoji }}
                       class={css.rxChip}
-                      data-react-msg={`${msg.id}|${emoji}`}
-                      aria-pressed='false'
                     >
                       <span>{emoji}</span>
                       <span class={css.rxN}>{count}</span>
@@ -136,16 +147,16 @@ function InitialMessages({ room }: { room: HangoutRoom }) {
 
             <div class={css.msgTools}>
               <button
-                type='button'
-                data-react-msg={`${msg.id}|❤️`}
+                action={reactHangoutMessage}
+                data={{ messageId: msg.id, emoji: '❤️' }}
                 title='Heart'
                 aria-label='React with heart'
               >
                 ❤️
               </button>
               <button
-                type='button'
-                data-react-msg={`${msg.id}|👏`}
+                action={reactHangoutMessage}
+                data={{ messageId: msg.id, emoji: '👏' }}
                 title='Clap'
                 aria-label='React with clap'
               >
@@ -173,19 +184,20 @@ interface LoungePaneProps {
   query: HangoutsQueryState
 }
 
-export function LoungePane({
+export async function LoungePane({
   initialRoom,
   totalViewers,
   query
 }: LoungePaneProps) {
+  const members = await getHangoutsMembersMap()
   const initialPoll = initialRoom.polls[0]
   const pollTotal = initialPoll
     ? initialPoll.options.reduce((sum, o) => sum + o.votes, 0)
     : 0
-  const me = hangoutsData.MEMBERS[hangoutsData.CURRENT_USER_ID]
+  const me = members[CURRENT_USER_ID]
   const viewerMembers = initialRoom.viewers
-    .map((id) => hangoutsData.MEMBERS[id])
-    .filter(Boolean)
+    .map((id) => members[id])
+    .filter((m): m is HangoutMember => Boolean(m))
   const sortedQueue = [...initialRoom.queue].sort((a, b) => b.votes - a.votes)
 
   const tabs = (
@@ -229,7 +241,6 @@ export function LoungePane({
       head={tabs}
       flush
     >
-
       <div
         class={css.chatView}
         id='hg-chat-panel-chat'
@@ -259,17 +270,14 @@ export function LoungePane({
                 <span>{pollTotal} votes</span>
               </div>
               {initialPoll.options.map((opt, idx) => {
-                const ratio =
-                  pollTotal > 0 ? opt.votes / pollTotal : 0
+                const ratio = pollTotal > 0 ? opt.votes / pollTotal : 0
                 const pctLabel = Math.round(ratio * 100)
                 return (
                   <button
                     key={opt.label}
-                    type='button'
+                    action={voteHangoutPoll}
+                    data={{ pollId: initialPoll.id, optionIdx: idx }}
                     class={css.pollOpt}
-                    data-vote-poll={`${initialPoll.id}|${idx}`}
-                    onclick={browser.votePoll}
-                    aria-pressed='false'
                   >
                     <span
                       class={css.poFill}
@@ -290,7 +298,7 @@ export function LoungePane({
           role='log'
           aria-live='polite'
         >
-          <InitialMessages room={initialRoom} />
+          <InitialMessages room={initialRoom} members={members} />
         </div>
 
         <div class={css.modeNotice} id='hg-chat-mode-notice' hidden />
@@ -307,11 +315,12 @@ export function LoungePane({
           </button>
         </div>
 
-        <form
+        <Form
+          action={postHangoutMessage}
           class={css.composer}
           id='hg-chat-form'
-          onsubmit={browser.submitChat}
         >
+          <input type='hidden' name='roomId' value={initialRoom.id} />
           <div class={css.composerBox}>
             <button
               type='button'
@@ -338,10 +347,12 @@ export function LoungePane({
             </button>
             <input
               id='hg-chat-input'
+              name='text'
               type='text'
               placeholder='Write a note or timestamp (08:12)…'
               aria-label='Lounge chat message'
               autocomplete='off'
+              required
             />
             <button
               type='submit'
@@ -349,11 +360,7 @@ export function LoungePane({
               id='hg-chat-send-btn'
               aria-label='Send message'
             >
-              <Icon
-                name='paper-plane-right'
-                size={14}
-                weight='fill'
-              />
+              <Icon name='paper-plane-right' size={14} weight='fill' />
             </button>
           </div>
           <div class={css.composerHint}>
@@ -364,7 +371,7 @@ export function LoungePane({
               Spoiler on
             </span>
           </div>
-        </form>
+        </Form>
       </div>
 
       <div
@@ -376,16 +383,9 @@ export function LoungePane({
           <div class={css.visRow}>
             <label class={css.toggleRow}>
               <span>Show my presence in this room</span>
-              <input
-                type='checkbox'
-                id='hg-room-vis-toggle'
-                checked
-              />
+              <input type='checkbox' id='hg-room-vis-toggle' checked />
             </label>
-            <p>
-              No follower counts or history trails — quiet presence
-              only.
-            </p>
+            <p>No follower counts or history trails — quiet presence only.</p>
           </div>
           <div class={css.peopleList} id='hg-people-list'>
             {me ? (
@@ -464,11 +464,9 @@ export function LoungePane({
                   </div>
                   <div class={css.qActions}>
                     <button
-                      type='button'
+                      action={voteHangoutQueue}
+                      data={{ queueId: q.id }}
                       class={css.voteBtn}
-                      data-vote-queue={q.id}
-                      onclick={browser.voteQueue}
-                      aria-pressed='false'
                     >
                       ▲ {q.votes}
                     </button>

@@ -1,8 +1,12 @@
 import * as browser from './browser.ts'
-import { SEED_LISTINGS } from './data.ts'
 import Shell from '../Shell/index.tsx'
 import { Window, WindowSidebar } from '../Window/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
+import {
+  listMarketplaceBag,
+  listMarketplaceListings,
+  listSavedListingIds
+} from './queries.ts'
 import {
   buildMarketHref,
   describeActiveFilters
@@ -11,20 +15,20 @@ import { Sidebar } from './Sidebar/index.tsx'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
-import type { Listing, MarketView } from './data.ts'
 import type { MarketQueryState } from './query.ts'
+import type { Listing, MarketView } from './types.ts'
 
-export function getSeedPartition(): {
+export function partitionListings(listings: Listing[]): {
   activeListings: Listing[]
   isoListings: Listing[]
 } {
   return {
-    activeListings: SEED_LISTINGS.filter((item) => item.mode !== 'iso'),
-    isoListings: SEED_LISTINGS.filter((item) => item.mode === 'iso')
+    activeListings: listings.filter((item) => item.mode !== 'iso'),
+    isoListings: listings.filter((item) => item.mode === 'iso')
   }
 }
 
-export function MarketLayout({
+export async function MarketLayout({
   activeView,
   basePath,
   query,
@@ -37,7 +41,12 @@ export function MarketLayout({
   count: number
   children: unknown
 }) {
-  const { activeListings, isoListings } = getSeedPartition()
+  const [allListings, savedIds, bagItems] = await Promise.all([
+    listMarketplaceListings(),
+    listSavedListingIds(),
+    listMarketplaceBag()
+  ])
+  const { activeListings, isoListings } = partitionListings(allListings)
   const activeFilters = describeActiveFilters(query)
   const filterBasePath =
     activeView === 'detail' ? '/marketplace' : basePath
@@ -71,6 +80,8 @@ export function MarketLayout({
               <Sidebar
                 activeListings={activeListings}
                 isoCount={isoListings.length}
+                savedCount={savedIds.length}
+                bagCount={bagItems.length}
                 activeView={activeView}
                 basePath={filterBasePath}
                 query={query}
@@ -81,6 +92,7 @@ export function MarketLayout({
             <Topbar
               activeView={activeView}
               query={query}
+              bagCount={bagItems.length}
             />
           }
         >

@@ -1,13 +1,14 @@
-import { computeGraphLayout, findOrphanPages, SEED_PAGES } from '../data.ts'
+import { computeGraphLayout } from '../graphDiff.ts'
+import { findOrphanPages } from '../markdownUtils.ts'
 import * as wikiCss from '../style.css'
 import * as graphBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { WikiPage } from '../data.ts'
+import type { WikiPage } from '../types.ts'
 
 export function Graph({
   focusPage = null,
-  allPages = SEED_PAGES,
+  allPages = [],
   visible = false
 }: {
   focusPage?: WikiPage | null

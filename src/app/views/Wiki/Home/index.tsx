@@ -1,9 +1,11 @@
 import { Icon } from '#ui'
-import * as wikiData from '../data.ts'
-import type { WikiPage, WikiStatus } from '../data.ts'
+import { verifyWikiPage } from '../api.ts'
+import { extractExcerpt, formatShortDate } from '../markdownUtils.ts'
+import { FOLDERS } from '../meta.ts'
 import { STATUS_LABELS } from '../shared.tsx'
-import * as homeBrowser from './browser.ts'
 import * as css from './style.css'
+
+import type { WikiMember, WikiPage, WikiStatus } from '../types.ts'
 
 interface HomeProps {
   health: {
@@ -16,7 +18,8 @@ interface HomeProps {
   pinnedPages: WikiPage[]
   stalePages: WikiPage[]
   statusFilter?: WikiStatus | null
-  allPages?: WikiPage[]
+  allPages: WikiPage[]
+  members: Record<string, WikiMember>
 }
 
 export function Home({
@@ -24,7 +27,8 @@ export function Home({
   pinnedPages,
   stalePages,
   statusFilter = null,
-  allPages = wikiData.SEED_PAGES
+  allPages,
+  members
 }: HomeProps) {
   const filteredPages = statusFilter
     ? allPages.filter((p) => p.status === statusFilter)
@@ -39,11 +43,7 @@ export function Home({
             Shared guides, design standards, and lasting decisions —
             searchable, linked, and verified.
           </p>
-          <div
-            class={css.healthStrip}
-            id='wk-health-strip'
-            onclick={homeBrowser.handleClick}
-          >
+          <div class={css.healthStrip} id='wk-health-strip'>
             <span>
               <strong>{health.total}</strong> docs
             </span>
@@ -80,11 +80,7 @@ export function Home({
           </div>
         </header>
 
-        <div
-          id='wk-home-content'
-          class={css.homeContent}
-          onclick={homeBrowser.handleClick}
-        >
+        <div id='wk-home-content' class={css.homeContent}>
           {statusFilter ? (
             <section
               class={css.reviewBox}
@@ -105,8 +101,7 @@ export function Home({
               </div>
               <div class={css.reviewList}>
                 {filteredPages.map((p) => {
-                  const author =
-                    wikiData.MEMBERS[p.authorId] ?? wikiData.MEMBERS.nina
+                  const author = members[p.authorId]
                   return (
                     <div class={css.reviewRow}>
                       <a
@@ -117,14 +112,14 @@ export function Home({
                         {p.title}
                       </a>
                       <span class={css.reviewMeta}>
-                        {p.folder} · {author.name} · Updated{' '}
-                        {wikiData.formatShortDate(p.updatedAt)}
+                        {p.folder} · {author?.name ?? 'Member'} · Updated{' '}
+                        {formatShortDate(p.updatedAt)}
                       </span>
                       {p.status !== 'verified' ? (
                         <button
-                          type='button'
+                          action={verifyWikiPage}
+                          data={{ pageId: p.id }}
                           class={css.textAction}
-                          data-quick-verify={p.id}
                         >
                           Mark verified
                         </button>
@@ -144,9 +139,7 @@ export function Home({
                   <div class={css.reviewHead}>
                     <Icon name='warning-circle' size={16} />
                     <strong>Needs review</strong>
-                    <span>
-                      Check accuracy or update before sharing
-                    </span>
+                    <span>Check accuracy or update before sharing</span>
                   </div>
                   <div class={css.reviewList}>
                     {stalePages.map((p) => (
@@ -159,13 +152,12 @@ export function Home({
                           {p.title}
                         </a>
                         <span class={css.reviewMeta}>
-                          {p.folder} · Updated{' '}
-                          {wikiData.formatShortDate(p.updatedAt)}
+                          {p.folder} · Updated {formatShortDate(p.updatedAt)}
                         </span>
                         <button
-                          type='button'
+                          action={verifyWikiPage}
+                          data={{ pageId: p.id }}
                           class={css.textAction}
-                          data-quick-verify={p.id}
                         >
                           Mark verified
                         </button>
@@ -186,10 +178,10 @@ export function Home({
                     >
                       <span class={css.pinSpace}>{p.folder}</span>
                       <strong>{p.title}</strong>
-                      <p>{wikiData.extractExcerpt(p.body, 110)}</p>
+                      <p>{extractExcerpt(p.body, 110)}</p>
                       <span class={css.pinMeta}>
                         {STATUS_LABELS[p.status]} ·{' '}
-                        {wikiData.formatShortDate(p.updatedAt)}
+                        {formatShortDate(p.updatedAt)}
                       </span>
                     </a>
                   ))}
@@ -199,10 +191,8 @@ export function Home({
               <section class={css.homeSec}>
                 <h2 class={css.homeSecTitle}>Spaces</h2>
                 <div class={css.spacesGrid}>
-                  {wikiData.FOLDERS.map((folder) => {
-                    const docs = allPages.filter(
-                      (p) => p.folder === folder
-                    )
+                  {FOLDERS.map((folder) => {
+                    const docs = allPages.filter((p) => p.folder === folder)
                     return (
                       <div class={css.spaceCol}>
                         <h3>
@@ -222,7 +212,7 @@ export function Home({
                                   data-status={p.status}
                                 >
                                   {p.status === 'verified'
-                                    ? wikiData.formatShortDate(p.updatedAt)
+                                    ? formatShortDate(p.updatedAt)
                                     : STATUS_LABELS[p.status]}
                                 </small>
                               </a>

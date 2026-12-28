@@ -1,37 +1,41 @@
 import { getContext } from '#context'
-import {
-  MEMBERS,
-  SEED_PAGES,
-  estimateReadMin,
-  findBacklinks,
-  formatShortDate,
-  getAdjacentPages
-} from '../data.ts'
+import { verifyWikiPage } from '../api.ts'
 import * as asideCss from '../Aside/style.css'
 import * as documentCss from '../Document/style.css'
 import * as editorCss from '../Editor/style.css'
+import { getAdjacentPages } from '../graphDiff.ts'
 import { WikiLayout, WikiNotFound } from '../layout.tsx'
 import { WikiMarkdown } from '../markdown.tsx'
+import {
+  estimateReadMin,
+  findBacklinks,
+  formatShortDate
+} from '../markdownUtils.ts'
+import { getWikiPageById, listWikiMembers, listWikiPages } from '../queries.ts'
 import { STATUS_LABELS } from '../shared.tsx'
 import * as css from '../style.css'
 import * as readBrowser from './browser.ts'
 
 export const route = '/wiki/page/:id'
 
-export function WikiReadPageView() {
+export async function WikiReadPageView() {
   const ctx = getContext()
   const id = ctx.params.id ?? ''
-  const page = SEED_PAGES.find((p) => p.id === id)
+  const [page, allPages, members] = await Promise.all([
+    getWikiPageById(id),
+    listWikiPages(),
+    listWikiMembers()
+  ])
 
   if (!page) {
     ctx.statusCode = 404
     return <WikiNotFound />
   }
 
-  const author = MEMBERS[page.authorId] ?? MEMBERS.nina
+  const author = members[page.authorId]
   const readMin = estimateReadMin(page.body)
-  const backlinks = findBacklinks(page, SEED_PAGES)
-  const { prev, next } = getAdjacentPages(page.id, SEED_PAGES)
+  const backlinks = findBacklinks(page, allPages)
+  const { prev, next } = getAdjacentPages(page.id, allPages)
   const statusText =
     page.status === 'verified'
       ? `Verified ${formatShortDate(page.updatedAt)}`
@@ -48,7 +52,6 @@ export function WikiReadPageView() {
           class={documentCss.docWrap}
           id='wk-doc-mount'
           onclick={readBrowser.handleClick}
-          onchange={readBrowser.handleChange}
         >
           {page.status === 'stale' ? (
             <div class={documentCss.staleBanner}>
@@ -68,9 +71,9 @@ export function WikiReadPageView() {
                   Edit
                 </a>
                 <button
-                  type='button'
+                  action={verifyWikiPage}
+                  data={{ pageId: page.id }}
                   class={css.primaryBtn}
-                  data-quick-verify={page.id}
                 >
                   Verify today
                 </button>
@@ -96,22 +99,24 @@ export function WikiReadPageView() {
             </div>
             <h1 class={editorCss.docTitle}>{page.title}</h1>
             <div class={documentCss.docByline}>
-              <img
-                src={author.avatar}
-                alt=''
-                referrerPolicy='no-referrer'
-                class={asideCss.avatar}
-                data-size='xs'
-                data-illus={author.illus ? 'true' : 'false'}
-              />
-              <strong>{author.name}</strong>
+              {author ? (
+                <img
+                  src={author.avatar}
+                  alt=''
+                  referrerPolicy='no-referrer'
+                  class={asideCss.avatar}
+                  data-size='xs'
+                  data-illus={author.illus ? 'true' : 'false'}
+                />
+              ) : null}
+              <strong>{author?.name ?? 'Member'}</strong>
               <span aria-hidden='true'>·</span>
-              <span>{author.role}</span>
+              <span>{author?.role ?? 'Contributor'}</span>
             </div>
           </header>
 
           <div class={documentCss.prose}>
-            <WikiMarkdown markdown={page.body} pages={SEED_PAGES} />
+            <WikiMarkdown markdown={page.body} pages={allPages} />
           </div>
 
           {backlinks.length > 0 ? (

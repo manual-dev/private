@@ -1,5 +1,20 @@
-import { Icon } from '#ui'
-import * as marketplaceData from '../data.ts'
+import { Form, Icon } from '#ui'
+import {
+  createListing,
+  submitMarketplaceOffer,
+  toggleBagListing
+} from '../api.ts'
+import {
+  CATEGORY_META,
+  CITIES,
+  CONDITION_META,
+  MODE_META
+} from '../meta.ts'
+import {
+  listMarketplaceBag,
+  listMarketplaceListings
+} from '../queries.ts'
+import { formatListingPrice } from '../utils.ts'
 import * as overlaysBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -37,7 +52,13 @@ const SPRITE_ICONS = [
   'minus'
 ] as const
 
-export function Overlays() {
+export async function Overlays() {
+  const [listings, bag] = await Promise.all([
+    listMarketplaceListings(),
+    listMarketplaceBag()
+  ])
+  const byId = new Map(listings.map((item) => [item.id, item]))
+
   return (
     <>
       <div
@@ -65,32 +86,36 @@ export function Overlays() {
               <Icon name='x' size={15} />
             </button>
           </header>
-          <div
-            class={css.drawerBody}
-            id='mk-bag-body'
-            onclick={overlaysBrowser.handleClick}
-            onchange={overlaysBrowser.handleChange}
-          >
-            {marketplaceData.DEFAULT_BAG.map((entry) => {
-              const item = marketplaceData.SEED_LISTINGS.find(
-                (listing) => listing.id === entry.listingId
-              )
+          <div class={css.drawerBody} id='mk-bag-body'>
+            {bag.length === 0 ? (
+              <p>Your bag is empty.</p>
+            ) : (
+              bag.map((entry) => {
+                const item = byId.get(entry.listingId)
+                if (!item) return null
 
-              if (!item) {
-                return null
-              }
-
-              return (
-                <article class={css.palItem} data-bag-item={item.id}>
-                  <a href={`/marketplace/item/${item.id}`}>
-                    {item.title}
-                  </a>
-                  <small>
-                    {marketplaceData.formatListingPrice(item, 'USD')}
-                  </small>
-                </article>
-              )
-            })}
+                return (
+                  <article class={css.palItem} data-bag-item={item.id}>
+                    <a href={`/marketplace/item/${item.id}`}>
+                      {item.title}
+                    </a>
+                    <small>{formatListingPrice(item, 'USD')}</small>
+                    <button
+                      action={toggleBagListing}
+                      data={{
+                        listingId: item.id,
+                        fulfillment: entry.fulfillment
+                      }}
+                      class={css.iconBtn}
+                      data-size='sm'
+                      aria-label={`Remove ${item.title} from bag`}
+                    >
+                      <Icon name='trash' size={13} />
+                    </button>
+                  </article>
+                )
+              })
+            )}
           </div>
         </aside>
       </div>
@@ -101,13 +126,14 @@ export function Overlays() {
         onclick={overlaysBrowser.dismissModal}
         hidden
       >
-        <form
+        <Form
+          action={createListing}
           class={css.modal}
           id='mk-post-form'
           role='dialog'
           aria-modal='true'
           aria-labelledby='mk-post-title'
-          onsubmit={overlaysBrowser.submitListing}
+          onsubmit={overlaysBrowser.closePostModalAfterSubmit}
         >
           <header class={css.modalHead}>
             <h2 id='mk-post-title'>Post a listing</h2>
@@ -123,11 +149,12 @@ export function Overlays() {
             </button>
           </header>
           <div class={css.modalBody}>
-            <input type='hidden' id='mk-f-id' />
+            <input type='hidden' name='mode' id='mk-f-mode-input' value='sale' />
             <label class={css.field}>
               <span>Title</span>
               <input
                 id='mk-f-title'
+                name='title'
                 type='text'
                 required
                 maxLength={120}
@@ -148,7 +175,7 @@ export function Overlays() {
                     data-active={m === 'sale' ? 'true' : 'false'}
                     onclick={overlaysBrowser.selectFormMode}
                   >
-                    {marketplaceData.MODE_META[m].short}
+                    {MODE_META[m].short}
                   </button>
                 ))}
               </div>
@@ -157,18 +184,17 @@ export function Overlays() {
             <div class={css.formGrid}>
               <label class={css.field}>
                 <span>Category</span>
-                <select id='mk-f-category'>
-                  {Object.entries(marketplaceData.CATEGORY_META).map(
-                    ([key, meta]) => (
-                      <option value={key}>{meta.label}</option>
-                    )
-                  )}
+                <select id='mk-f-category' name='category'>
+                  {Object.entries(CATEGORY_META).map(([key, meta]) => (
+                    <option value={key}>{meta.label}</option>
+                  ))}
                 </select>
               </label>
               <label class={css.field} id='mk-f-price-wrap'>
                 <span id='mk-f-price-label'>Price (USD)</span>
                 <input
                   id='mk-f-price'
+                  name='price'
                   type='number'
                   min='0'
                   max='50000'
@@ -177,12 +203,10 @@ export function Overlays() {
               </label>
               <label class={css.field}>
                 <span>Condition</span>
-                <select id='mk-f-condition'>
-                  {Object.entries(marketplaceData.CONDITION_META).map(
-                    ([key, meta]) => (
-                      <option value={key}>{meta.label}</option>
-                    )
-                  )}
+                <select id='mk-f-condition' name='condition'>
+                  {Object.entries(CONDITION_META).map(([key, meta]) => (
+                    <option value={key}>{meta.label}</option>
+                  ))}
                 </select>
               </label>
             </div>
@@ -194,15 +218,15 @@ export function Overlays() {
             >
               <label class={css.field}>
                 <span>Pickup city</span>
-                <select id='mk-f-city'>
-                  {marketplaceData.CITIES.map((city) => (
+                <select id='mk-f-city' name='city'>
+                  {CITIES.map((city) => (
                     <option value={city}>{city}</option>
                   ))}
                 </select>
               </label>
               <label class={css.field}>
                 <span>Fulfillment</span>
-                <select id='mk-f-fulfill'>
+                <select id='mk-f-fulfill' name='fulfillment'>
                   <option value='both'>Pickup or shipping</option>
                   <option value='pickup'>Local pickup only</option>
                   <option value='shipping'>Shipping only</option>
@@ -217,6 +241,7 @@ export function Overlays() {
               <span>Looking for in trade</span>
               <input
                 id='mk-f-trade'
+                name='tradeFor'
                 type='text'
                 maxLength={140}
                 placeholder='Compact field recorder, analog synth, or print zines'
@@ -227,6 +252,7 @@ export function Overlays() {
               <span>Honest flaws &amp; wear disclosure</span>
               <input
                 id='mk-f-flaws'
+                name='flaws'
                 type='text'
                 required
                 maxLength={180}
@@ -238,6 +264,7 @@ export function Overlays() {
               <span>Included items (comma-separated)</span>
               <input
                 id='mk-f-included'
+                name='included'
                 type='text'
                 maxLength={240}
                 placeholder='Original box, braided cable, calibration sheet'
@@ -248,6 +275,7 @@ export function Overlays() {
               <span>Details &amp; provenance</span>
               <textarea
                 id='mk-f-desc'
+                name='desc'
                 rows={3}
                 maxLength={600}
                 placeholder='Share where you bought it, how it was used, and why you are passing it along.'
@@ -255,7 +283,7 @@ export function Overlays() {
             </label>
 
             <label class={css.toggleRow}>
-              <input type='checkbox' id='mk-f-obo' />
+              <input type='checkbox' id='mk-f-obo' name='obo' value='true' />
               <span>Open to reasonable offers (OBO)</span>
             </label>
           </div>
@@ -276,7 +304,7 @@ export function Overlays() {
               Publish listing
             </button>
           </footer>
-        </form>
+        </Form>
       </div>
 
       <div
@@ -285,14 +313,15 @@ export function Overlays() {
         onclick={overlaysBrowser.dismissModal}
         hidden
       >
-        <form
+        <Form
+          action={submitMarketplaceOffer}
           class={css.modal}
           data-size='narrow'
           id='mk-offer-form'
           role='dialog'
           aria-modal='true'
           aria-labelledby='mk-offer-title'
-          onsubmit={overlaysBrowser.submitOffer}
+          onsubmit={overlaysBrowser.closeOfferModalAfterSubmit}
         >
           <header class={css.modalHead}>
             <h2 id='mk-offer-title'>Make an offer</h2>
@@ -308,11 +337,14 @@ export function Overlays() {
             </button>
           </header>
           <div class={css.modalBody}>
+            <input type='hidden' name='listingId' id='mk-offer-listing-id' value='' />
+            <input type='hidden' name='kind' id='mk-offer-kind' value='offer' />
             <p class={css.offerSub} id='mk-offer-sub' />
             <label class={css.field} id='mk-offer-amt-wrap'>
               <span>Offer amount (USD)</span>
               <input
                 id='mk-offer-amount'
+                name='amountUsd'
                 type='number'
                 min='1'
                 max='50000'
@@ -322,6 +354,7 @@ export function Overlays() {
               <span id='mk-offer-note-lbl'>Message to seller</span>
               <textarea
                 id='mk-offer-note'
+                name='text'
                 rows={3}
                 maxLength={400}
                 required
@@ -342,7 +375,7 @@ export function Overlays() {
               Send
             </button>
           </footer>
-        </form>
+        </Form>
       </div>
 
       <div
@@ -452,7 +485,7 @@ export function Overlays() {
               <span>Open bag</span>
               <small>Action</small>
             </button>
-            {marketplaceData.SEED_LISTINGS.map((item) => (
+            {listings.map((item) => (
               <a
                 href={`/marketplace/item/${item.id}`}
                 class={css.palItem}
@@ -460,9 +493,7 @@ export function Overlays() {
                 data-pal-text={`${item.title} ${item.city ?? ''} ${item.category} ${item.flaws}`.toLowerCase()}
               >
                 <span>{item.title}</span>
-                <small>
-                  {marketplaceData.formatListingPrice(item, 'USD')}
-                </small>
+                <small>{formatListingPrice(item, 'USD')}</small>
               </a>
             ))}
           </div>

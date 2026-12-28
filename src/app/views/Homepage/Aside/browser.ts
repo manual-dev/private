@@ -1,83 +1,15 @@
-import { showShellToast } from '../../Shell/browser.ts'
 import { closeWindowDrawers } from '../../Window/browser.ts'
-import { removeSavedId } from '../browser.ts'
 import * as homeCss from '../style.css'
-import * as css from './style.css'
 
-const DONE_KEY = 'tempo_home_done_v1'
-
-function readCookieArray(name: string): string[] | null {
+function safeAvatarUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return ''
   try {
-    const entry = document.cookie
-      .split('; ')
-      .find((part) => part.startsWith(`${name}=`))
-    if (!entry) return null
-    const parsed = JSON.parse(decodeURIComponent(entry.slice(name.length + 1)))
-    return Array.isArray(parsed) ? parsed : null
+    const parsed = new URL(raw)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+      ? parsed.toString()
+      : ''
   } catch {
-    return null
-  }
-}
-
-function loadArray(key: string, fallback: string[]): Set<string> {
-  const fromCookie = readCookieArray('home_done')
-  if (fromCookie) {
-    return new Set(fromCookie)
-  }
-  try {
-    const raw = JSON.parse(localStorage.getItem(key) || 'null')
-
-    if (Array.isArray(raw)) {
-      return new Set(raw)
-    }
-  } catch {}
-
-  return new Set(fallback)
-}
-
-function saveArray(key: string, set: Set<string>): void {
-  const list = [...set]
-  try {
-    localStorage.setItem(key, JSON.stringify(list))
-  } catch {}
-  document.cookie = `home_done=${encodeURIComponent(JSON.stringify(list))}; Path=/; Max-Age=31536000; SameSite=Lax`
-}
-
-function syncCatchupUI(doneIds: Set<string>): void {
-  const catchupBadge = document.getElementById('home-catchup-badge')
-  const catchupEmpty = document.getElementById('home-catchup-empty')
-  let remaining = 0
-
-  for (const el of document.querySelectorAll<HTMLElement>(
-    `.${css.catchupItem}`
-  )) {
-    const isDone = doneIds.has(el.dataset.catchupId || '')
-
-    if (el.hidden !== isDone) {
-      el.hidden = isDone
-    }
-
-    if (!isDone) {
-      remaining++
-    }
-  }
-
-  if (catchupBadge) {
-    const nextCount = String(remaining)
-    const nextMuted = String(remaining === 0)
-    if (catchupBadge.textContent?.trim() !== nextCount) {
-      catchupBadge.textContent = nextCount
-    }
-    if (catchupBadge.dataset.muted !== nextMuted) {
-      catchupBadge.dataset.muted = nextMuted
-    }
-  }
-
-  if (catchupEmpty) {
-    const nextHidden = remaining > 0
-    if (catchupEmpty.hidden !== nextHidden) {
-      catchupEmpty.hidden = nextHidden
-    }
+    return ''
   }
 }
 
@@ -106,51 +38,8 @@ export function selectAsideTab(event: Event): void {
   }
 }
 
-export function clearCatchup(): void {
-  const doneIds = loadArray(DONE_KEY, [])
-  for (const el of document.querySelectorAll<HTMLElement>(
-    `.${css.catchupItem}`
-  )) {
-    if (el.dataset.catchupId) {
-      doneIds.add(el.dataset.catchupId)
-    }
-  }
-
-  saveArray(DONE_KEY, doneIds)
-  syncCatchupUI(doneIds)
-  showShellToast('All caught up')
-}
-
-export function markCatchupDone(event: Event): void {
-  const btn = event.currentTarget as HTMLElement
-  const id = btn.dataset.doneCatchup
-
-  if (!id) {
-    return
-  }
-
-  const doneIds = loadArray(DONE_KEY, [])
-  doneIds.add(id)
-  saveArray(DONE_KEY, doneIds)
-  syncCatchupUI(doneIds)
-  showShellToast('Marked done')
-}
-
 export function closeDrawers(): void {
   closeWindowDrawers()
-}
-
-export function handleSavedList(event: Event): void {
-  const btn = (event.target as Element | null)?.closest<HTMLElement>(
-    '[data-remove-saved]'
-  )
-  const id = btn?.dataset.removeSaved
-
-  if (!id) {
-    return
-  }
-
-  removeSavedId(id)
 }
 
 export function openMemberCard(event: Event): void {
@@ -166,60 +55,46 @@ export function openMemberCard(event: Event): void {
   try {
     const m = JSON.parse(memberBtn.dataset.memberCard || '{}')
 
-    memberPop.innerHTML = ''
+    memberPop.textContent = ''
 
     const top = document.createElement('div')
-
     top.className = homeCss.hmpTop
 
     const img = document.createElement('img')
-
-    img.src = m.avatar || ''
+    img.src = safeAvatarUrl(m.avatar)
     img.alt = ''
-
     if (m.illus) {
       img.dataset.illus = 'true'
     }
 
     const meta = document.createElement('div')
     const strong = document.createElement('strong')
-
-    strong.textContent = m.name || ''
+    strong.textContent = String(m.name || '')
 
     const sub = document.createElement('span')
-
-    sub.textContent = `${m.handle || ''} · ${m.role || ''}`
+    sub.textContent = `${String(m.handle || '')} · ${String(m.role || '')}`
     meta.append(strong, sub)
     top.append(img, meta)
 
     const p = document.createElement('p')
-
-    p.textContent = m.note || ''
+    p.textContent = String(m.note || '')
 
     const foot = document.createElement('div')
-
     foot.className = homeCss.hmpFoot
 
     const tag = document.createElement('span')
-
     tag.textContent = 'Compact card · opt-out'
 
     const copy = document.createElement('button')
-
     copy.type = 'button'
     copy.textContent = 'Copy handle'
-    copy.dataset.copyHandle = m.handle || ''
+    copy.dataset.copyHandle = String(m.handle || '')
     foot.append(tag, copy)
     memberPop.append(top, p, foot)
 
     const r = memberBtn.getBoundingClientRect()
-
     memberPop.style.left = `${Math.max(12, Math.min(window.innerWidth - 274, r.left - 80))}px`
     memberPop.style.top = `${r.bottom + 8 + 160 > window.innerHeight ? Math.max(12, r.top - 165) : r.bottom + 8}px`
     memberPop.hidden = false
   } catch {}
-}
-
-export function setupAside(_event: Event): void {
-  syncCatchupUI(loadArray(DONE_KEY, []))
 }

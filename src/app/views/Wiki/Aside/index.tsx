@@ -1,17 +1,32 @@
 import { Icon } from '#ui'
-import * as wikiData from '../data.ts'
+import {
+  deleteWikiPage,
+  duplicateWikiPage,
+  verifyWikiPage
+} from '../api.ts'
 import * as documentCss from '../Document/style.css'
 import * as homeCss from '../Home/style.css'
+import {
+  countWords,
+  estimateReadMin,
+  extractHeadings,
+  extractWikiLinks,
+  findBacklinks,
+  findUnlinkedMentions,
+  formatShortDate,
+  resolvePageByTitle
+} from '../markdownUtils.ts'
+import { FOLDERS } from '../meta.ts'
 import { STATUS_LABELS } from '../shared.tsx'
 import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { WikiPage, WikiViewMode } from '../data.ts'
+import type { WikiMember, WikiPage, WikiViewMode } from '../types.ts'
 
 export function AsideTabs({
   activeView = 'home',
   page = null,
-  allPages = wikiData.SEED_PAGES
+  allPages = []
 }: {
   activeView?: WikiViewMode
   page?: WikiPage | null
@@ -20,9 +35,9 @@ export function AsideTabs({
   const showDocAside = Boolean(page) && activeView !== 'home'
   const linkCount =
     page && showDocAside
-      ? wikiData.findBacklinks(page, allPages).length +
-        wikiData.extractWikiLinks(page.body).length +
-        wikiData.findUnlinkedMentions(page, allPages).length
+      ? findBacklinks(page, allPages).length +
+        extractWikiLinks(page.body).length +
+        findUnlinkedMentions(page, allPages).length
       : 0
 
   return (
@@ -70,25 +85,25 @@ export function Aside({
   recentPages,
   activeView = 'home',
   page = null,
-  allPages = wikiData.SEED_PAGES
+  allPages = [],
+  members = {}
 }: {
   recentPages: WikiPage[]
   activeView?: WikiViewMode
   page?: WikiPage | null
   allPages?: WikiPage[]
+  members?: Record<string, WikiMember>
 }) {
   const showDocAside = Boolean(page) && activeView !== 'home'
-  const headings = page && showDocAside ? wikiData.extractHeadings(page.body) : []
+  const headings = page && showDocAside ? extractHeadings(page.body) : []
   const author =
-    page && showDocAside
-      ? (wikiData.MEMBERS[page.authorId] ?? wikiData.MEMBERS.nina)
-      : null
+    page && showDocAside ? (members[page.authorId] ?? null) : null
   const backlinks =
-    page && showDocAside ? wikiData.findBacklinks(page, allPages) : []
+    page && showDocAside ? findBacklinks(page, allPages) : []
   const outgoingLabels =
-    page && showDocAside ? wikiData.extractWikiLinks(page.body) : []
+    page && showDocAside ? extractWikiLinks(page.body) : []
   const mentions =
-    page && showDocAside ? wikiData.findUnlinkedMentions(page, allPages) : []
+    page && showDocAside ? findUnlinkedMentions(page, allPages) : []
 
   return (
     <div class={css.asideBody}>
@@ -101,7 +116,7 @@ export function Aside({
             onclick={asideBrowser.handleClick}
           >
             {recentPages.map((p) => {
-              const rowAuthor = wikiData.MEMBERS[p.authorId] ?? wikiData.MEMBERS.nina
+              const rowAuthor = members[p.authorId]
               return (
                 <a
                   key={p.id}
@@ -111,7 +126,8 @@ export function Aside({
                 >
                   <strong>{p.title}</strong>
                   <span>
-                    {rowAuthor.name} · {wikiData.formatShortDate(p.updatedAt)}
+                    {rowAuthor?.name ?? 'Member'} ·{' '}
+                    {formatShortDate(p.updatedAt)}
                   </span>
                 </a>
               )
@@ -122,7 +138,7 @@ export function Aside({
         <section class={css.asideSec}>
           <h3 class={css.asideLabel}>Contributors</h3>
           <div class={css.asideList}>
-            {Object.values(wikiData.MEMBERS).map((m) => (
+            {Object.values(members).map((m) => (
               <div key={m.id} class={css.contribRow}>
                 <img
                   src={m.avatar}
@@ -177,15 +193,15 @@ export function Aside({
             id='wk-doc-info'
             onchange={asideBrowser.handleChange}
           >
-            {page && author ? (
+            {page ? (
               <div class={css.infoGrid}>
                 <div class={css.infoRow}>
                   <span>Owner</span>
-                  <strong>{author.name}</strong>
+                  <strong>{author?.name ?? 'Member'}</strong>
                 </div>
                 <div class={css.infoRow}>
                   <span>Updated</span>
-                  <strong>{wikiData.formatShortDate(page.updatedAt)}</strong>
+                  <strong>{formatShortDate(page.updatedAt)}</strong>
                 </div>
                 <div class={css.infoRow}>
                   <span>Revisions</span>
@@ -194,8 +210,8 @@ export function Aside({
                 <div class={css.infoRow}>
                   <span>Length</span>
                   <strong>
-                    {wikiData.countWords(page.body)} words ·{' '}
-                    {wikiData.estimateReadMin(page.body)} min
+                    {countWords(page.body)} words · {estimateReadMin(page.body)}{' '}
+                    min
                   </strong>
                 </div>
                 <div class={css.infoRow}>
@@ -205,7 +221,7 @@ export function Aside({
                     id='wk-meta-folder'
                     aria-label='Page space'
                   >
-                    {wikiData.FOLDERS.map((folder) => (
+                    {FOLDERS.map((folder) => (
                       <option
                         key={folder}
                         value={folder}
@@ -247,61 +263,55 @@ export function Aside({
             ) : null}
           </section>
 
-          <section class={css.asideSec} data-variant='actions'>
-            <button
-              type='button'
-              class={css.ghostBtn}
-              data-full='true'
-              id='wk-verify-btn'
-              onclick={asideBrowser.verifyPage}
-              hidden={page?.status === 'verified'}
-            >
-              <Icon name='check-circle' size={14} />
-              <span>Mark verified today</span>
-            </button>
-            <button
-              type='button'
-              class={css.ghostBtn}
-              data-full='true'
-              id='wk-duplicate-btn'
-              onclick={asideBrowser.duplicatePage}
-            >
-              <Icon name='copy' size={14} />
-              <span>Duplicate page</span>
-            </button>
-            <button
-              type='button'
-              class={css.ghostBtn}
-              data-full='true'
-              id='wk-print-btn'
-              onclick={asideBrowser.printPage}
-            >
-              <Icon name='printer' size={14} />
-              <span>Print clean copy</span>
-            </button>
-            <button
-              type='button'
-              class={css.ghostBtn}
-              data-full='true'
-              data-tone='danger'
-              id='wk-delete-btn'
-              onclick={asideBrowser.deletePage}
-              hidden={allPages.length <= 1}
-            >
-              <Icon name='trash' size={14} />
-              <span>Delete page</span>
-            </button>
-            <button
-              type='button'
-              class={css.ghostBtn}
-              data-full='true'
-              id='wk-reset-vault-btn'
-              onclick={asideBrowser.resetVault}
-            >
-              <Icon name='arrow-counter-clockwise' size={14} />
-              <span>Reset local edits</span>
-            </button>
-          </section>
+          {page ? (
+            <section class={css.asideSec} data-variant='actions'>
+              {page.status !== 'verified' ? (
+                <button
+                  action={verifyWikiPage}
+                  data={{ pageId: page.id }}
+                  class={css.ghostBtn}
+                  data-full='true'
+                  id='wk-verify-btn'
+                >
+                  <Icon name='check-circle' size={14} />
+                  <span>Mark verified today</span>
+                </button>
+              ) : null}
+              <button
+                action={duplicateWikiPage}
+                data={{ pageId: page.id }}
+                class={css.ghostBtn}
+                data-full='true'
+                id='wk-duplicate-btn'
+              >
+                <Icon name='copy' size={14} />
+                <span>Duplicate page</span>
+              </button>
+              <button
+                type='button'
+                class={css.ghostBtn}
+                data-full='true'
+                id='wk-print-btn'
+                onclick={asideBrowser.printPage}
+              >
+                <Icon name='printer' size={14} />
+                <span>Print clean copy</span>
+              </button>
+              {allPages.length > 1 ? (
+                <button
+                  action={deleteWikiPage}
+                  data={{ pageId: page.id }}
+                  class={css.ghostBtn}
+                  data-full='true'
+                  data-tone='danger'
+                  id='wk-delete-btn'
+                >
+                  <Icon name='trash' size={14} />
+                  <span>Delete page</span>
+                </button>
+              ) : null}
+            </section>
+          ) : null}
         </div>
 
         <div
@@ -343,10 +353,7 @@ export function Aside({
                 {outgoingLabels.length > 0 ? (
                   <div class={css.asideList}>
                     {outgoingLabels.map((label) => {
-                      const target = wikiData.resolvePageByTitle(
-                        label,
-                        allPages
-                      )
+                      const target = resolvePageByTitle(label, allPages)
                       if (target) {
                         return (
                           <a

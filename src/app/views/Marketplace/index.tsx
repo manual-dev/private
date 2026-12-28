@@ -1,13 +1,21 @@
 import { Catalog } from './Catalog/index.tsx'
-import { filterAndSortListings } from './data.ts'
+import {
+  listMarketplaceListings,
+  listSavedListingIds
+} from './queries.ts'
 import { parseMarketQuery } from './query.ts'
-import { getSeedPartition, MarketLayout } from './shared.tsx'
+import { MarketLayout, partitionListings } from './shared.tsx'
+import { filterAndSortListings } from './utils.ts'
 
 export const route = '/marketplace'
 
-export function MarketplaceView() {
+export async function MarketplaceView() {
   const query = parseMarketQuery()
-  const { activeListings, isoListings } = getSeedPartition()
+  const [allListings, savedIds] = await Promise.all([
+    listMarketplaceListings(),
+    listSavedListingIds()
+  ])
+  const { activeListings, isoListings } = partitionListings(allListings)
   const listings = filterAndSortListings(activeListings, query, 'grid')
 
   return (
@@ -22,6 +30,7 @@ export function MarketplaceView() {
         query={query}
         totalActive={activeListings.length}
         isoCount={isoListings.length}
+        savedIds={savedIds}
       />
     </MarketLayout>
   )

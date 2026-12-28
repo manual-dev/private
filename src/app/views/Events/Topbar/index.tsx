@@ -1,12 +1,13 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import * as eventsData from '../data.ts'
+import { TIMEZONES } from '../meta.ts'
 import { buildEventsHref, eventsViewBasePath } from '../query.ts'
+import { formatMonthShort } from '../utils.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { CalendarView } from '../data.ts'
 import type { EventsQueryState } from '../query.ts'
+import type { CalendarView } from '../types.ts'
 
 const VIEW_TABS = [
   { id: 'agenda', label: 'Agenda', icon: 'list' },
@@ -41,7 +42,7 @@ export function Topbar({
               aria-label='Timezone'
               onchange={topbarBrowser.changeTimezone}
             >
-              {eventsData.TIMEZONES.map((tz) => (
+              {TIMEZONES.map((tz) => (
                 <option value={tz.id}>{tz.label}</option>
               ))}
             </select>
@@ -69,11 +70,7 @@ export function Topbar({
           return (
             <a
               key={tab.id}
-              href={buildEventsHref(
-                query,
-                {},
-                eventsViewBasePath(tab.id)
-              )}
+              href={buildEventsHref(query, {}, eventsViewBasePath(tab.id))}
               class={css.viewTab}
               data-view={tab.id}
               data-active={active ? 'true' : 'false'}
@@ -116,7 +113,7 @@ export function Topbar({
           <Icon name='caret-right' size={14} />
         </button>
         <span class={css.periodLabel} id='ev-period-label'>
-          {eventsData.formatMonthShort(2026, 12)}
+          {formatMonthShort(2026, 12)}
         </span>
       </div>
     </WindowHeader>

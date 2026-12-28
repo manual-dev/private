@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { CATEGORY_META } from './data.ts'
+import { CATEGORY_META } from './meta.ts'
 
 import type {
   CurrencyCode,
@@ -7,7 +7,7 @@ import type {
   ListingCategory,
   ListingMode,
   SortMode
-} from './data.ts'
+} from './types.ts'
 import type { MarketQueryState } from './href.ts'
 
 export {

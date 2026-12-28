@@ -1,13 +1,13 @@
 import { Icon } from '#ui'
 
 import { WindowHeader } from '../../Window/index.tsx'
-import * as marketplaceData from '../data.ts'
+import { CURRENCY_META } from '../meta.ts'
 import { buildMarketHref } from '../query.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { MarketView } from '../data.ts'
 import type { MarketQueryState } from '../query.ts'
+import type { MarketView } from '../types.ts'
 
 const VIEW_TABS = [
   { id: 'grid', label: 'Browse', icon: 'grid-four', path: '/marketplace' },
@@ -27,10 +27,12 @@ const VIEW_TABS = [
 
 export function Topbar({
   activeView,
-  query
+  query,
+  bagCount
 }: {
   activeView: MarketView | 'detail'
   query: MarketQueryState
+  bagCount: number
 }) {
   return (
     <WindowHeader
@@ -81,16 +83,14 @@ export function Topbar({
               aria-label='Currency'
               onchange={topbarBrowser.changeCurrency}
             >
-              {Object.entries(marketplaceData.CURRENCY_META).map(
-                ([code, meta]) => (
-                  <option
-                    value={code}
-                    selected={query.currency === code}
-                  >
-                    {meta.label}
-                  </option>
-                )
-              )}
+              {Object.entries(CURRENCY_META).map(([code, meta]) => (
+                <option
+                  value={code}
+                  selected={query.currency === code}
+                >
+                  {meta.label}
+                </option>
+              ))}
             </select>
           </label>
 
@@ -106,7 +106,7 @@ export function Topbar({
             <Icon name='shopping-bag' size={14} />
             <span class={css.bagBtnLabel}>Bag</span>
             <span class={css.bagBtnCount} id='mk-bag-badge'>
-              {marketplaceData.DEFAULT_BAG.length}
+              {bagCount}
             </span>
           </button>
 

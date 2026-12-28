@@ -1,12 +1,14 @@
-import * as eventsData from '../data.ts'
 import * as detailCss from '../Detail/style.css'
+import { CITY_COORDS, CITY_NAMES } from '../meta.ts'
+import { listEvents } from '../queries.ts'
 import { buildEventsHref, eventDetailHref } from '../query.ts'
+import { formatShortDate, formatTimeOnly, projectGeoPoint } from '../utils.ts'
 import * as mapBrowser from './browser.ts'
 import { WORLD_LANDMASS_PATHS } from './data.ts'
 import * as css from './style.css'
 
-import type { TempoEvent } from '../data.ts'
 import type { EventsQueryState } from '../query.ts'
+import type { TempoEvent } from '../types.ts'
 
 const DEFAULT_QUERY: EventsQueryState = {
   format: 'all',
@@ -15,8 +17,8 @@ const DEFAULT_QUERY: EventsQueryState = {
   saved: false
 }
 
-export function MapView({
-  events = eventsData.SEED_EVENTS,
+export async function MapView({
+  events,
   query = DEFAULT_QUERY,
   visible = false
 }: {
@@ -24,7 +26,8 @@ export function MapView({
   query?: EventsQueryState
   visible?: boolean
 }) {
-  const geoEvents = events.filter(
+  const allEvents = events ?? (await listEvents())
+  const geoEvents = allEvents.filter(
     (e) => e.city && e.lat != null && e.lng != null
   )
 
@@ -41,7 +44,7 @@ export function MapView({
             <h2>Gatherings around the world</h2>
             <p id='ev-map-count'>
               {geoEvents.length} in-person / hybrid gatherings across{' '}
-              {eventsData.CITY_NAMES.length} cities · offline vector map
+              {CITY_NAMES.length} cities · offline vector map
             </p>
           </div>
           <div class={css.mapCities} id='ev-map-cities'>
@@ -53,7 +56,7 @@ export function MapView({
             >
               All
             </a>
-            {eventsData.CITY_NAMES.map((city) => (
+            {CITY_NAMES.map((city) => (
               <a
                 key={city}
                 href={buildEventsHref(query, { city }, '/events/map')}
@@ -89,14 +92,9 @@ export function MapView({
               ))}
             </g>
             <g id='ev-map-pins' onclick={mapBrowser.handleClick}>
-              {eventsData.CITY_NAMES.map((city) => {
-                const info = eventsData.CITY_COORDS[city]!
-                const pt = eventsData.projectGeoPoint(
-                  info.lat,
-                  info.lng,
-                  960,
-                  480
-                )
+              {CITY_NAMES.map((city) => {
+                const info = CITY_COORDS[city]!
+                const pt = projectGeoPoint(info.lat, info.lng, 960, 480)
                 const count = geoEvents.filter((e) => e.city === city).length
                 const dimmed = query.city !== 'all' && query.city !== city
                 const selected = query.city === city
@@ -144,12 +142,11 @@ export function MapView({
                       <span class={css.fmtDot} data-format={ev.format} />
                       <span>{ev.city ?? ''}</span>
                       <span aria-hidden='true'>·</span>
-                      <span>{eventsData.formatShortDate(dt, 'UTC')}</span>
+                      <span>{formatShortDate(dt, 'UTC')}</span>
                     </div>
                     <strong>{ev.title}</strong>
                     <small>
-                      {ev.venue ?? ''} ·{' '}
-                      {eventsData.formatTimeOnly(dt, 'UTC', '24')}
+                      {ev.venue ?? ''} · {formatTimeOnly(dt, 'UTC', '24')}
                     </small>
                   </a>
                 )

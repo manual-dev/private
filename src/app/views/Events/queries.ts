@@ -1,6 +1,13 @@
-import { db } from '#db'
+import { sql } from '#database'
 
-import type { Member, QaItem, RsvpRecord, RsvpStatus, RunSlot, TempoEvent } from './types.ts'
+import type {
+  Member,
+  QaItem,
+  RsvpRecord,
+  RsvpStatus,
+  RunSlot,
+  TempoEvent
+} from './types.ts'
 
 interface MemberRow {
   id: string
@@ -108,9 +115,13 @@ function mapEvent(row: EventRow): TempoEvent {
 }
 
 export async function listEventsMembers(): Promise<Record<string, Member>> {
-  const rows = await db.query<MemberRow>(
-    'SELECT id, name, handle, role, city, tz, bio, mutual, avatar, illus FROM events_members'
-  )
+  const [rows, err] = await sql<MemberRow>`
+    SELECT id, name, handle, role, city, tz, bio, mutual, avatar, illus
+    FROM events_members
+  `
+  if (err) {
+    throw err
+  }
   const out: Record<string, Member> = {}
   for (const row of rows) {
     out[row.id] = mapMember(row)
@@ -119,41 +130,59 @@ export async function listEventsMembers(): Promise<Record<string, Member>> {
 }
 
 export async function getEventsMember(id: string): Promise<Member | null> {
-  const row = await db.get<MemberRow>(
-    'SELECT id, name, handle, role, city, tz, bio, mutual, avatar, illus FROM events_members WHERE id = ?',
-    [id]
-  )
-  return row ? mapMember(row) : null
+  const [rows, err] = await sql<MemberRow>`
+    SELECT id, name, handle, role, city, tz, bio, mutual, avatar, illus
+    FROM events_members
+    WHERE id = ${id}
+    LIMIT 1
+  `
+  if (err) {
+    throw err
+  }
+  return rows[0] ? mapMember(rows[0]) : null
 }
 
-const EVENT_SELECT = `
-  SELECT
-    id, title, format, topic, start_iso, duration_min, host_id,
-    city, venue, address, transit, lat, lng, venue_tz, platform, stream_url,
-    capacity, going_count, private_count, listed_guests_json, price, access_json,
-    image, desc, run_of_show_json, qa_json
-  FROM events_items
-`
-
 export async function listEvents(): Promise<TempoEvent[]> {
-  const rows = await db.query<EventRow>(
-    `${EVENT_SELECT} ORDER BY start_iso ASC`
-  )
+  const [rows, err] = await sql<EventRow>`
+    SELECT
+      id, title, format, topic, start_iso, duration_min, host_id,
+      city, venue, address, transit, lat, lng, venue_tz, platform, stream_url,
+      capacity, going_count, private_count, listed_guests_json, price, access_json,
+      image, desc, run_of_show_json, qa_json
+    FROM events_items
+    ORDER BY start_iso ASC
+  `
+  if (err) {
+    throw err
+  }
   return rows.map(mapEvent)
 }
 
 export async function getEventById(id: string): Promise<TempoEvent | null> {
-  const row = await db.get<EventRow>(
-    `${EVENT_SELECT} WHERE id = ?`,
-    [id]
-  )
-  return row ? mapEvent(row) : null
+  const [rows, err] = await sql<EventRow>`
+    SELECT
+      id, title, format, topic, start_iso, duration_min, host_id,
+      city, venue, address, transit, lat, lng, venue_tz, platform, stream_url,
+      capacity, going_count, private_count, listed_guests_json, price, access_json,
+      image, desc, run_of_show_json, qa_json
+    FROM events_items
+    WHERE id = ${id}
+    LIMIT 1
+  `
+  if (err) {
+    throw err
+  }
+  return rows[0] ? mapEvent(rows[0]) : null
 }
 
 export async function listEventsRsvps(): Promise<Record<string, RsvpRecord>> {
-  const rows = await db.query<RsvpRow>(
-    'SELECT event_id, status, plus_one, show_card, note, reminder FROM events_rsvps'
-  )
+  const [rows, err] = await sql<RsvpRow>`
+    SELECT event_id, status, plus_one, show_card, note, reminder
+    FROM events_rsvps
+  `
+  if (err) {
+    throw err
+  }
   const out: Record<string, RsvpRecord> = {}
   for (const row of rows) {
     out[row.event_id] = {
@@ -168,8 +197,11 @@ export async function listEventsRsvps(): Promise<Record<string, RsvpRecord>> {
 }
 
 export async function listSavedEventIds(): Promise<string[]> {
-  const rows = await db.query<{ event_id: string }>(
-    'SELECT event_id FROM events_saved'
-  )
+  const [rows, err] = await sql<{ event_id: string }>`
+    SELECT event_id FROM events_saved
+  `
+  if (err) {
+    throw err
+  }
   return rows.map((r) => r.event_id)
 }

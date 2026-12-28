@@ -1,14 +1,17 @@
 import { getContext } from '#context'
-import { SEED_PAGES } from '../data.ts'
 import { History } from '../History/index.tsx'
 import { WikiLayout, WikiNotFound } from '../layout.tsx'
+import { getWikiPageById, listWikiMembers } from '../queries.ts'
 
 export const route = '/wiki/page/:id/history'
 
-export function WikiHistoryPageView() {
+export async function WikiHistoryPageView() {
   const ctx = getContext()
   const id = ctx.params.id ?? ''
-  const page = SEED_PAGES.find((p) => p.id === id)
+  const [page, members] = await Promise.all([
+    getWikiPageById(id),
+    listWikiMembers()
+  ])
 
   if (!page) {
     ctx.statusCode = 404
@@ -17,7 +20,7 @@ export function WikiHistoryPageView() {
 
   return (
     <WikiLayout activeView='diff' page={page} routeMode>
-      <History page={page} visible />
+      <History page={page} members={members} visible />
     </WikiLayout>
   )
 }

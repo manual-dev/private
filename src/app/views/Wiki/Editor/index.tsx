@@ -1,13 +1,13 @@
 import { WikiMarkdown } from '../markdown.tsx'
-import { countWords, estimateReadMin, SEED_PAGES } from '../data.ts'
+import { countWords, estimateReadMin } from '../markdownUtils.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { WikiPage } from '../data.ts'
+import type { WikiPage } from '../types.ts'
 
 export function Editor({
   page = null,
-  allPages = SEED_PAGES,
+  allPages = [],
   visible = false
 }: {
   page?: WikiPage | null
@@ -172,7 +172,7 @@ export function Editor({
 
       <footer class={css.edFoot}>
         <span class={css.edState} id='wk-ed-state'>
-          Saved locally
+          Ready to save revision
         </span>
         <span class={css.edStats} id='wk-ed-stats'>
           {page

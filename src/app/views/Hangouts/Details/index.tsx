@@ -1,20 +1,31 @@
-import * as hangoutsData from '../data.ts'
+import { Form } from '#ui'
+import {
+  addHangoutMoment,
+  addHangoutQueueItem,
+  deleteHangoutMoment,
+  voteHangoutPoll,
+  voteHangoutQueue
+} from '../api.ts'
+import { CURRENT_USER_ID } from '../constants.ts'
 import * as loungePaneCss from '../LoungePane/style.css'
 import * as overlaysCss from '../Overlays/style.css'
+import { getHangoutsMembersMap } from '../queries.ts'
 import { buildHangoutsHref } from '../query.ts'
 import * as hgCss from '../style.css'
-import * as browser from './browser.ts'
+import { formatTimestamp } from '../utils.ts'
 import * as css from './style.css'
+
 import type { HangoutsQueryState } from '../query.ts'
 import type { HangoutRoom } from '../types.ts'
 
-export function Details({
+export async function Details({
   initialRoom,
   query
 }: {
   initialRoom: HangoutRoom
   query: HangoutsQueryState
 }) {
+  const members = await getHangoutsMembersMap()
   const sortedQueue = [...initialRoom.queue].sort((a, b) => b.votes - a.votes)
   const sortedMoments = [...initialRoom.moments].sort((a, b) => a.atSec - b.atSec)
 
@@ -80,7 +91,10 @@ export function Details({
                   {i > 0 ? ' · ' : ''}#{t}
                 </span>
               ))}
-              <span> · {initialRoom.nocookie ? 'YouTube no-cookie' : 'YouTube embed'}</span>
+              <span>
+                {' '}
+                · {initialRoom.nocookie ? 'YouTube no-cookie' : 'YouTube embed'}
+              </span>
             </div>
           </div>
           <div class={css.ovCol}>
@@ -95,7 +109,7 @@ export function Details({
                     data-jump-sec={String(mo.atSec)}
                   >
                     <span class={css.moTs}>
-                      {hangoutsData.formatTimestamp(mo.atSec)}
+                      {formatTimestamp(mo.atSec)}
                     </span>
                     <span class={css.moLbl}>{mo.label}</span>
                   </button>
@@ -115,13 +129,15 @@ export function Details({
         id='hg-stage-panel-queue'
         hidden={query.tab !== 'queue'}
       >
-        <form
+        <Form
+          action={addHangoutQueueItem}
           class={css.inlineForm}
           id='hg-queue-add-form'
-          onsubmit={browser.addQueueItem}
         >
+          <input type='hidden' name='roomId' value={initialRoom.id} />
           <input
             id='hg-queue-url-input'
+            name='url'
             type='text'
             placeholder='Paste a YouTube link for Up Next…'
             aria-label='Suggest YouTube URL'
@@ -129,6 +145,7 @@ export function Details({
           />
           <input
             id='hg-queue-title-input'
+            name='title'
             type='text'
             placeholder='Short title (optional)'
             aria-label='Video title'
@@ -136,7 +153,7 @@ export function Details({
           <button type='submit' class={css.primaryBtn}>
             Add to queue
           </button>
-        </form>
+        </Form>
         <div class={css.queueList} id='hg-queue-list'>
           {sortedQueue.length > 0 ? (
             sortedQueue.map((q) => (
@@ -157,11 +174,9 @@ export function Details({
                 </div>
                 <div class={loungePaneCss.qActions}>
                   <button
-                    type='button'
+                    action={voteHangoutQueue}
+                    data={{ queueId: q.id }}
                     class={loungePaneCss.voteBtn}
-                    data-vote-queue={q.id}
-                    onclick={browser.voteQueue}
-                    aria-pressed='false'
                   >
                     ▲ {q.votes}
                   </button>
@@ -203,11 +218,9 @@ export function Details({
                     return (
                       <button
                         key={o.label}
-                        type='button'
+                        action={voteHangoutPoll}
+                        data={{ pollId: poll.id, optionIdx: idx }}
                         class={loungePaneCss.pollOpt}
-                        data-vote-poll={`${poll.id}|${idx}`}
-                        onclick={browser.votePoll}
-                        aria-pressed='false'
                       >
                         <span
                           class={loungePaneCss.poFill}
@@ -232,28 +245,35 @@ export function Details({
         id='hg-stage-panel-moments'
         hidden={query.tab !== 'moments'}
       >
-        <form
+        <Form
+          action={addHangoutMoment}
           class={css.inlineForm}
           data-variant='note'
           id='hg-stage-note-form'
-          onsubmit={browser.addMomentNote}
         >
+          <input type='hidden' name='roomId' value={initialRoom.id} />
+          <input
+            type='hidden'
+            name='atSec'
+            value={String(initialRoom.elapsedSec)}
+          />
           <input
             id='hg-stage-note-input'
+            name='label'
             type='text'
             placeholder='Save a thought at the current timestamp…'
             aria-label='Moment note'
+            required
           />
           <button type='submit' class={css.primaryBtn}>
             Save moment
           </button>
-        </form>
+        </Form>
         <div class={css.momentsList} id='hg-stage-moments-list'>
           {sortedMoments.length > 0 ? (
             sortedMoments.map((mo) => {
               const author =
-                hangoutsData.MEMBERS[mo.authorId] ??
-                hangoutsData.MEMBERS[hangoutsData.CURRENT_USER_ID]
+                members[mo.authorId] ?? members[CURRENT_USER_ID]
               const tag = mo.shared ? (author?.name ?? 'Member') : 'Private'
               return (
                 <div key={mo.id} class={css.momentRow}>
@@ -262,14 +282,14 @@ export function Details({
                     class={css.moTs}
                     data-jump-sec={String(mo.atSec)}
                   >
-                    {hangoutsData.formatTimestamp(mo.atSec)}
+                    {formatTimestamp(mo.atSec)}
                   </button>
                   <span class={css.moLbl}>{mo.label}</span>
                   <span class={overlaysCss.moMeta}>{tag}</span>
                   <button
-                    type='button'
+                    action={deleteHangoutMoment}
+                    data={{ momentId: mo.id }}
                     class={overlaysCss.moDel}
-                    data-del-moment={mo.id}
                     aria-label='Remove moment'
                   >
                     ×

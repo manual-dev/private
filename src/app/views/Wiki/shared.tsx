@@ -1,4 +1,4 @@
-import type { WikiPage } from './data.ts'
+import type { WikiPage } from './types.ts'
 
 export const STATUS_LABELS: Record<WikiPage['status'], string> = {
   verified: 'Verified',

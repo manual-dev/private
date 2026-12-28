@@ -1,15 +1,15 @@
 import { getContext } from '#context'
-import { INITIAL_ROOMS } from '../data.ts'
-import { HangoutsLayout } from '../layout.tsx'
-import { parseHangoutsQuery } from '../query.ts'
 import NotFoundView from '../../NotFound/index.tsx'
+import { HangoutsLayout } from '../layout.tsx'
+import { getHangoutRoomById } from '../queries.ts'
+import { parseHangoutsQuery } from '../query.ts'
 
 export const route = '/hangouts/:id'
 
-export function HangoutsRoomView() {
+export async function HangoutsRoomView() {
   const ctx = getContext()
   const roomId = ctx.params?.id ?? ''
-  const room = INITIAL_ROOMS.find((r) => r.id === roomId)
+  const room = await getHangoutRoomById(roomId)
 
   if (!room) {
     ctx.statusCode = 404

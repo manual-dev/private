@@ -1,7 +1,13 @@
-import { DEFAULT_BAG, DEFAULT_COMPARE, DEFAULT_SAVED, SEED_LISTINGS } from './listings.ts'
-import { CITIES, CURRENCY_META, TODAY_REF_ISO } from './meta.ts'
-import { SELLERS } from './sellers.ts'
-import type { BagItem, CurrencyCode, Listing, MarketFilters, MarketInitialPayload, MarketView, PriceAssessment, SortMode } from './types.ts'
+import { CURRENCY_META, TODAY_REF_ISO } from './meta.ts'
+
+import type {
+  BagItem,
+  CurrencyCode,
+  Listing,
+  MarketFilters,
+  MarketView,
+  PriceAssessment
+} from './types.ts'
 
 const HTML_ESCAPE_RE = /[&<>"']/g
 const HTML_ESCAPE_MAP: Record<string, string> = {
@@ -34,8 +40,7 @@ export function formatListingPrice(
 ): string {
   if (item.mode === 'free') return 'Free'
   if (item.mode === 'trade') return 'Trade'
-  if (item.mode === 'iso')
-    return `Up to ${formatMoney(item.priceUsd, currency)}`
+  if (item.mode === 'iso') return `Up to ${formatMoney(item.priceUsd, currency)}`
   return formatMoney(item.priceUsd, currency)
 }
 
@@ -109,21 +114,20 @@ export function filterAndSortListings(
     } else if (item.mode === 'iso') {
       return false
     }
+    if (filters.category !== 'all' && item.category !== filters.category) {
+      return false
+    }
+    if (filters.city !== 'all' && item.city !== filters.city) {
+      return false
+    }
     if (
-      filters.category !== 'all' &&
-      item.category !== filters.category
+      filters.fulfillment !== 'all' &&
+      !item.fulfillment.includes(filters.fulfillment)
     ) {
       return false
     }
-    if (filters.city !== 'all') {
-      if (item.city !== filters.city) return false
-    }
-    if (filters.fulfillment !== 'all') {
-      if (!item.fulfillment.includes(filters.fulfillment))
-        return false
-    }
-    if (filters.belowTypicalOnly) {
-      if (assessPrice(item).tone !== 'good') return false
+    if (filters.belowTypicalOnly && assessPrice(item).tone !== 'good') {
+      return false
     }
     if (filters.oboOnly && !item.obo) return false
     if (q) {
@@ -155,9 +159,7 @@ export function filterAndSortListings(
           : assessPrice(x).tone === 'fair'
             ? 1
             : 0
-      return (
-        score(b) - score(a) || b.postedAt.localeCompare(a.postedAt)
-      )
+      return score(b) - score(a) || b.postedAt.localeCompare(a.postedAt)
     }
     return b.postedAt.localeCompare(a.postedAt)
   })
@@ -216,14 +218,4 @@ export function extractExcerpt(
   const sliced = clean.slice(0, maxChars)
   const lastSpace = sliced.lastIndexOf(' ')
   return `${(lastSpace > 40 ? sliced.slice(0, lastSpace) : sliced).trim()}…`
-}
-
-export function serializeInitialData(): string {
-  const payload: MarketInitialPayload = {
-    sellers: SELLERS,
-    listings: SEED_LISTINGS,
-    cities: [...CITIES],
-    todayRefIso: TODAY_REF_ISO
-  }
-  return JSON.stringify(payload)
 }

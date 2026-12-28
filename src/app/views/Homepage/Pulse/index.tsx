@@ -1,31 +1,25 @@
-import { getContext } from '#context'
+import { toggleHomeSaved } from '../api.ts'
+import { listHomeSavedIds, listPulseItems } from '../queries.ts'
 import * as pulseBrowser from './browser.ts'
-import { PULSE_ITEMS } from './data.ts'
 import * as css from './style.css'
 
-export function Pulse() {
-  const cookieHeader = getContext().request.headers.get('cookie') ?? ''
-  const rawSaved = cookieHeader
-    ? new Bun.CookieMap(cookieHeader).get('home_saved')
-    : undefined
-  let savedIds = new Set(['p-news-1', 'p-blog-1'])
-  if (rawSaved) {
-    try {
-      const parsed = JSON.parse(decodeURIComponent(rawSaved))
-      if (Array.isArray(parsed)) savedIds = new Set(parsed)
-    } catch {}
-  }
+export async function Pulse() {
+  const [items, savedIds] = await Promise.all([
+    listPulseItems(),
+    listHomeSavedIds()
+  ])
+
   return (
     <section class={css.streamSection} aria-label='Recent updates'>
       <div class={css.hssHead}>
         <span class={css.label}>Chronological pulse</span>
         <span class={css.hssCount} id='home-pulse-count'>
-          {PULSE_ITEMS.length} updates
+          {items.length} updates
         </span>
       </div>
 
       <div class={css.pulseList} id='home-pulse-list'>
-        {PULSE_ITEMS.map((item) => (
+        {items.map((item) => (
           <article
             class={css.pulseRow}
             data-has-media={item.image ? 'true' : undefined}
@@ -61,15 +55,6 @@ export function Pulse() {
 
               <p>{item.excerpt}</p>
 
-              {item.progress ? (
-                <div
-                  class={css.prProg}
-                  aria-label={`${item.progress}% read`}
-                >
-                  <i style={`width:${item.progress}%`} />
-                </div>
-              ) : null}
-
               <div class={css.prFoot}>
                 <span class={css.prAuthor}>
                   <img
@@ -94,12 +79,11 @@ export function Pulse() {
                     </button>
                   ) : null}
                   <button
-                    type='button'
+                    action={toggleHomeSaved}
+                    data={{ itemId: item.id }}
                     class={css.prSaveBtn}
-                    data-home-save={item.id}
                     aria-pressed={savedIds.has(item.id) ? 'true' : 'false'}
                     aria-label={`Save ${item.title}`}
-                    onclick={pulseBrowser.toggleSaved}
                   >
                     <svg
                       width='14'

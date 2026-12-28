@@ -1,7 +1,7 @@
-import { resolvePageByTitle, slugify } from './data.ts'
+import { resolvePageByTitle, slugify } from './markdownUtils.ts'
 import * as documentCss from './Document/style.css'
 
-import type { WikiPage } from './data.ts'
+import type { WikiPage } from './types.ts'
 
 const INLINE_TOKEN_RE = /(\[\[[^\]]+\]\]|`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g
 const HEADING_RE = /^(#{2,3})\s+(.*)$/

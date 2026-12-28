@@ -1,11 +1,18 @@
-import { Icon } from '#ui'
-import * as wikiData from '../data.ts'
+import { Form, Icon } from '#ui'
+import { createWikiPage, saveWikiRevision } from '../api.ts'
+import { FOLDERS, PAGE_TEMPLATES } from '../meta.ts'
 import * as overlaysBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { WikiTemplateId } from '../data.ts'
+import type { WikiPage, WikiTemplateId } from '../types.ts'
 
-export function Overlays() {
+export function Overlays({
+  pages,
+  activePage = null
+}: {
+  pages: WikiPage[]
+  activePage?: WikiPage | null
+}) {
   return (
     <>
       <div
@@ -14,13 +21,14 @@ export function Overlays() {
         onclick={overlaysBrowser.dismissNewPageModal}
         hidden
       >
-        <form
+        <Form
+          action={createWikiPage}
           class={css.modal}
           id='wk-new-form'
           role='dialog'
           aria-modal='true'
           aria-labelledby='wk-new-heading'
-          onsubmit={overlaysBrowser.createPage}
+          onsubmit={overlaysBrowser.closeNewModalAfterSubmit}
         >
           <header class={css.modalHead}>
             <h2 id='wk-new-heading'>New wiki page</h2>
@@ -40,23 +48,25 @@ export function Overlays() {
               <span>Title</span>
               <input
                 id='wk-np-title'
+                name='title'
                 type='text'
                 required
+                maxLength={140}
                 placeholder='e.g. API Rate Limit Policy'
               />
             </label>
             <div class={css.field2}>
               <label class={css.field}>
                 <span>Space</span>
-                <select id='wk-np-folder'>
-                  {wikiData.FOLDERS.map((f) => (
+                <select id='wk-np-folder' name='folder'>
+                  {FOLDERS.map((f) => (
                     <option value={f}>{f}</option>
                   ))}
                 </select>
               </label>
               <label class={css.field}>
                 <span>Status</span>
-                <select id='wk-np-status'>
+                <select id='wk-np-status' name='status'>
                   <option value='draft'>Draft</option>
                   <option value='verified'>Verified</option>
                 </select>
@@ -64,14 +74,12 @@ export function Overlays() {
             </div>
             <label class={css.field}>
               <span>Template</span>
-              <select id='wk-np-template'>
-                {(
-                  Object.keys(wikiData.PAGE_TEMPLATES) as WikiTemplateId[]
-                ).map((id) => (
-                  <option value={id}>
-                    {wikiData.PAGE_TEMPLATES[id].label}
-                  </option>
-                ))}
+              <select id='wk-np-template' name='template'>
+                {(Object.keys(PAGE_TEMPLATES) as WikiTemplateId[]).map(
+                  (id) => (
+                    <option value={id}>{PAGE_TEMPLATES[id].label}</option>
+                  )
+                )}
               </select>
             </label>
           </div>
@@ -88,7 +96,7 @@ export function Overlays() {
               Create &amp; edit
             </button>
           </footer>
-        </form>
+        </Form>
       </div>
 
       <div
@@ -97,14 +105,15 @@ export function Overlays() {
         onclick={overlaysBrowser.dismissCommitModal}
         hidden
       >
-        <form
+        <Form
+          action={saveWikiRevision}
           class={css.modal}
           data-size='sm'
           id='wk-commit-form'
           role='dialog'
           aria-modal='true'
           aria-labelledby='wk-commit-heading'
-          onsubmit={overlaysBrowser.saveRevision}
+          onsubmit={overlaysBrowser.closeCommitModalAfterSubmit}
         >
           <header class={css.modalHead}>
             <h2 id='wk-commit-heading'>Save revision</h2>
@@ -120,12 +129,32 @@ export function Overlays() {
             </button>
           </header>
           <div class={css.modalBody}>
+            <input
+              type='hidden'
+              id='wk-cm-page-id'
+              name='pageId'
+              value={activePage?.id ?? ''}
+            />
+            <input
+              type='hidden'
+              id='wk-cm-title'
+              name='title'
+              value={activePage?.title ?? ''}
+            />
+            <input
+              type='hidden'
+              id='wk-cm-body'
+              name='body'
+              value={activePage?.body ?? ''}
+            />
             <label class={css.field}>
               <span>What changed?</span>
               <input
                 id='wk-cm-note'
+                name='note'
                 type='text'
                 required
+                maxLength={200}
                 placeholder='e.g. Updated contrast table and links'
               />
             </label>
@@ -143,7 +172,7 @@ export function Overlays() {
               Save snapshot
             </button>
           </footer>
-        </form>
+        </Form>
       </div>
 
       <div
@@ -193,7 +222,7 @@ export function Overlays() {
               <span>Open link graph</span>
               <small>View</small>
             </a>
-            {wikiData.SEED_PAGES.map((page) => (
+            {pages.map((page) => (
               <a
                 key={page.id}
                 href={`/wiki/page/${encodeURIComponent(page.id)}`}

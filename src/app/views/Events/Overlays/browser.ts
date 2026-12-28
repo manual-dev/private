@@ -122,6 +122,11 @@ export function selectNewEventFormat(ev: Event): void {
     entry.dataset.active = entry.dataset.neFormat === format ? 'true' : 'false'
   }
 
+  const formatInput = document.getElementById('ev-ne-format-input')
+  if (formatInput instanceof HTMLInputElement) {
+    formatInput.value = format
+  }
+
   const virtualFields = document.getElementById('ev-ne-virtual-fields')
   const physicalFields = document.getElementById('ev-ne-physical-fields')
 
@@ -146,19 +151,10 @@ export function filterPalette(): void {
   }
 }
 
-export function submitEventForm(ev: Event): void {
-  ev.preventDefault()
-  const form = document.getElementById('ev-event-form')
-
-  if (form instanceof HTMLFormElement) {
-    form.reset()
-  }
-
+export function closeEventModalAfterSubmit(): void {
   const modal = document.getElementById('ev-event-modal')
 
   if (modal) {
     modal.hidden = true
   }
-
-  showShellToast('Event draft saved')
 }

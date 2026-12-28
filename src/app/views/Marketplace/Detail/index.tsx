@@ -1,25 +1,47 @@
 import { getContext } from '#context'
-import { Icon } from '#ui'
+import { Form, Icon } from '#ui'
+import {
+  askListingQuestion,
+  toggleBagListing,
+  toggleSavedListing
+} from '../api.ts'
+import { openOfferModal } from '../browser.ts'
 import { ListingCard, secondaryMetaLabel } from '../Catalog/index.tsx'
 import * as catalogCss from '../Catalog/style.css'
-import * as marketplaceData from '../data.ts'
+import { CATEGORY_META, MODE_META, TODAY_REF_ISO } from '../meta.ts'
+import {
+  FALLBACK_LISTING_IMAGE,
+  getMarketplaceListingById,
+  listMarketplaceBag,
+  listMarketplaceListings,
+  listMarketplaceSellers,
+  listSavedListingIds
+} from '../queries.ts'
 import { parseMarketQuery } from '../query.ts'
 import { MarketLayout } from '../shared.tsx'
 import * as sidebarCss from '../Sidebar/style.css'
 import * as css from '../style.css'
+import {
+  assessPrice,
+  formatListingPrice,
+  formatMoney,
+  formatRelativeTime
+} from '../utils.ts'
 import * as detailBrowser from './browser.ts'
 import * as detailCss from './style.css'
 
+import type { Listing } from '../types.ts'
+
 export const route = '/marketplace/item/:id'
 
-function getRelatedListings(item: marketplaceData.Listing) {
-  const primary = marketplaceData.SEED_LISTINGS.filter(
+function getRelatedListings(item: Listing, allListings: Listing[]) {
+  const primary = allListings.filter(
     (entry) =>
       entry.id !== item.id &&
       entry.mode !== 'iso' &&
       (entry.category === item.category || entry.sellerId === item.sellerId)
   )
-  const fallback = marketplaceData.SEED_LISTINGS.filter(
+  const fallback = allListings.filter(
     (entry) =>
       entry.id !== item.id &&
       entry.mode !== 'iso' &&
@@ -29,13 +51,17 @@ function getRelatedListings(item: marketplaceData.Listing) {
   return [...primary, ...fallback].slice(0, 3)
 }
 
-export function MarketplaceDetailView() {
+export async function MarketplaceDetailView() {
   const ctx = getContext()
   const query = parseMarketQuery()
   const rawId = ctx.params.id ?? ''
-  const item = marketplaceData.SEED_LISTINGS.find(
-    (entry) => entry.id === rawId
-  )
+  const [item, allListings, sellers, savedIds, bagItems] = await Promise.all([
+    getMarketplaceListingById(rawId),
+    listMarketplaceListings(),
+    listMarketplaceSellers(),
+    listSavedListingIds(),
+    listMarketplaceBag()
+  ])
 
   if (!item) {
     ctx.statusCode = 404
@@ -61,36 +87,36 @@ export function MarketplaceDetailView() {
     )
   }
 
-  const seller = marketplaceData.SELLERS[item.sellerId]
-  const assess = marketplaceData.assessPrice(item, query.currency)
-  const saved = marketplaceData.DEFAULT_SAVED.includes(item.id)
-  const inBag = marketplaceData.DEFAULT_BAG.some(
-    (entry) => entry.listingId === item.id
-  )
+  const seller = sellers[item.sellerId]
+  const assess = assessPrice(item, query.currency)
+  const saved = savedIds.includes(item.id)
+  const inBag = bagItems.some((entry) => entry.listingId === item.id)
+  const defaultFulfillment = item.fulfillment.includes('digital')
+    ? 'digital'
+    : item.fulfillment.includes('pickup')
+      ? 'pickup'
+      : 'shipping'
   const canBuy =
     item.mode === 'sale' || item.mode === 'digital' || item.mode === 'free'
   const backHref =
     item.mode === 'iso' ? '/marketplace/wanted' : '/marketplace'
   const backLabel =
     item.mode === 'iso' ? 'Back to Wanted (ISO)' : 'Back to Marketplace'
-  const nowMs = new Date(marketplaceData.TODAY_REF_ISO).getTime()
-  const related = getRelatedListings(item)
+  const nowMs = new Date(TODAY_REF_ISO).getTime()
+  const related = getRelatedListings(item, allListings)
 
   return (
     <MarketLayout
       activeView='detail'
       basePath='/marketplace'
       query={query}
-      count={marketplaceData.SEED_LISTINGS.filter(
-        (entry) => entry.mode !== 'iso'
-      ).length}
+      count={allListings.filter((entry) => entry.mode !== 'iso').length}
     >
       <div
         class={css.detailWrap}
         id='mk-detail-wrap'
         data-detail-id={item.id}
         onclick={detailBrowser.handleDetailClick}
-        onsubmit={detailBrowser.handleDetailSubmit}
       >
         <div class={detailCss.detTopbar}>
           <a href={backHref} class={detailCss.backBtn} id='mk-back-btn'>
@@ -98,9 +124,7 @@ export function MarketplaceDetailView() {
             <span>{backLabel}</span>
           </a>
           <div class={detailCss.detCrumbs}>
-            <span>
-              {marketplaceData.CATEGORY_META[item.category].label}
-            </span>
+            <span>{CATEGORY_META[item.category].label}</span>
             {item.city ? (
               <>
                 <span aria-hidden='true'>·</span>
@@ -110,11 +134,11 @@ export function MarketplaceDetailView() {
           </div>
           <div class={css.detTopActions}>
             <button
-              type='button'
+              action={toggleSavedListing}
+              data={{ listingId: item.id }}
               class={css.ghostBtn}
               data-size='sm'
               data-active={saved ? 'true' : 'false'}
-              data-toggle-save={item.id}
             >
               <Icon name='bookmark-simple' size={13} />
               <span>{saved ? 'Saved' : 'Save'}</span>
@@ -146,9 +170,7 @@ export function MarketplaceDetailView() {
             <div class={css.detHero}>
               <img
                 id='mk-detail-hero-img'
-                src={
-                  item.images[0] ?? marketplaceData.LISTING_IMAGES.deskBox
-                }
+                src={item.images[0] ?? FALLBACK_LISTING_IMAGE}
                 alt={item.title}
                 referrerPolicy='no-referrer'
               />
@@ -239,27 +261,22 @@ export function MarketplaceDetailView() {
             <div class={css.detBuyCard}>
               <div class={catalogCss.detEyebrow}>
                 <span class={css.modeDot} data-mode={item.mode} />
-                <span>{marketplaceData.MODE_META[item.mode].label}</span>
+                <span>{MODE_META[item.mode].label}</span>
                 <span aria-hidden='true'>·</span>
                 <span>{secondaryMetaLabel(item)}</span>
                 <span aria-hidden='true'>·</span>
-                <span>
-                  {marketplaceData.formatRelativeTime(item.postedAt, nowMs)}
-                </span>
+                <span>{formatRelativeTime(item.postedAt, nowMs)}</span>
               </div>
 
               <h1 class={detailCss.detTitle}>{item.title}</h1>
 
               <div class={css.detPriceRow}>
                 <strong class={detailCss.detPrice}>
-                  {marketplaceData.formatListingPrice(item, query.currency)}
+                  {formatListingPrice(item, query.currency)}
                 </strong>
                 {item.originalPriceUsd ? (
                   <span class={css.detOrig}>
-                    {marketplaceData.formatMoney(
-                      item.originalPriceUsd,
-                      query.currency
-                    )}
+                    {formatMoney(item.originalPriceUsd, query.currency)}
                   </span>
                 ) : null}
                 {item.obo ? (
@@ -287,11 +304,14 @@ export function MarketplaceDetailView() {
               <div class={css.detCtaStack}>
                 {canBuy ? (
                   <button
-                    type='button'
+                    action={toggleBagListing}
+                    data={{
+                      listingId: item.id,
+                      fulfillment: defaultFulfillment
+                    }}
                     class={css.primaryBtn}
                     data-size='lg'
                     data-active={inBag ? 'true' : 'false'}
-                    data-toggle-bag={item.id}
                   >
                     <Icon
                       name={inBag ? 'check' : 'shopping-bag'}
@@ -311,6 +331,7 @@ export function MarketplaceDetailView() {
                     class={css.primaryBtn}
                     data-size='lg'
                     data-open-offer={`${item.mode === 'iso' ? 'iso-reply' : 'trade'}:${item.id}`}
+                    onclick={openOfferModal}
                   >
                     <Icon name='handshake' size={15} />
                     <span>
@@ -325,6 +346,7 @@ export function MarketplaceDetailView() {
                   class={css.ghostBtn}
                   data-size='lg'
                   data-open-offer={`${item.mode === 'sale' && item.obo ? 'offer' : 'message'}:${item.id}`}
+                  onclick={openOfferModal}
                 >
                   <Icon
                     name={
@@ -426,17 +448,20 @@ export function MarketplaceDetailView() {
               </p>
             )}
           </div>
-          <form class={css.qaForm} id='mk-qa-form'>
+          <Form action={askListingQuestion} class={css.qaForm} id='mk-qa-form'>
+            <input type='hidden' name='listingId' value={item.id} />
             <input
               id='mk-qa-input'
+              name='text'
               type='text'
+              required
               maxLength={240}
               placeholder='Ask a public question about this listing…'
             />
             <button type='submit' class={css.primaryBtn}>
               Ask question
             </button>
-          </form>
+          </Form>
         </section>
 
         {related.length > 0 ? (
@@ -446,7 +471,11 @@ export function MarketplaceDetailView() {
             </div>
             <div class={catalogCss.grid}>
               {related.map((entry) => (
-                <ListingCard item={entry} query={query} />
+                <ListingCard
+                  item={entry}
+                  query={query}
+                  savedIds={savedIds}
+                />
               ))}
             </div>
           </section>

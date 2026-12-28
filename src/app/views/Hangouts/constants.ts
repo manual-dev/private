@@ -1,4 +1,30 @@
-import type { EmojiCategory, HangoutPreset } from '../types.ts'
+import type {
+  EmojiCategory,
+  HangoutPreset,
+  PresenceMood
+} from './types.ts'
+
+export const CURRENT_USER_ID = 'nina'
+
+export const PRESENCE_MOODS: PresenceMood[] = [
+  'Listening',
+  'Deep work',
+  'Tea break',
+  'Watching'
+]
+
+export const QUICK_REACTIONS = ['👏', '❤️', '😂', '✨', '🔥', '🍿', '☕', '🎧']
+
+export type VibeFilter = 'all' | 'Live' | 'Music' | 'Cinema' | 'Nature' | 'Saved'
+
+export const VIBE_FILTERS: Array<{ id: VibeFilter; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'Live', label: 'Live' },
+  { id: 'Music', label: 'Music' },
+  { id: 'Cinema', label: 'Cinema' },
+  { id: 'Nature', label: 'Nature' },
+  { id: 'Saved', label: 'Saved' }
+]
 
 export const YT_PRESETS: HangoutPreset[] = [
   {
@@ -46,65 +72,7 @@ export const YT_PRESETS: HangoutPreset[] = [
 ]
 
 export const EMOJI_CATS: Record<EmojiCategory, string[]> = {
-  React: [
-    '👏',
-    '❤️',
-    '😂',
-    '✨',
-    '🔥',
-    '🍿',
-    '🥹',
-    '🎧',
-    '🙌',
-    '😍',
-    '🤯',
-    '💯',
-    '🫶',
-    '👀',
-    '😎',
-    '🎉',
-    '🫡',
-    '💫'
-  ],
-  Cozy: [
-    '☕',
-    '🍵',
-    '🌙',
-    '🌧️',
-    '🕯️',
-    '📚',
-    '🎶',
-    '🎹',
-    '🛋️',
-    '🌃',
-    '🌌',
-    '⭐',
-    '🌿',
-    '🪐',
-    '🍜',
-    '🥐',
-    '🎬',
-    '📻'
-  ],
-  Symbols: [
-    '✅',
-    '❓',
-    '💡',
-    '⚡',
-    '🔔',
-    '📌',
-    '🚀',
-    '🌍',
-    '🌊',
-    '🏔️',
-    '🎨',
-    '⏳',
-    '🏁',
-    '💬',
-    '👋',
-    '👍',
-    '🙏',
-    '🤝'
-  ]
+  React: ['👏', '❤️', '😂', '✨', '🔥', '🍿', '🥹', '🎧', '🙌', '😍', '🤯', '💯', '🫶', '👀', '😎', '🎉', '🫡', '💫'],
+  Cozy: ['☕', '🍵', '🌙', '🌧️', '🕯️', '📚', '🎶', '🎹', '🛋️', '🌃', '🌌', '⭐', '🌿', '🪐', '🍜', '🥐', '🎬', '📻'],
+  Symbols: ['✅', '❓', '💡', '⚡', '🔔', '📌', '🚀', '🌍', '🌊', '🏔️', '🎨', '⏳', '🏁', '💬', '👋', '👍', '🙏', '🤝']
 }
-
