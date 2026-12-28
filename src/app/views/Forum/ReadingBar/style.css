@@ -11,6 +11,41 @@
   z-index: 2;
 }
 
+.backBtn {
+  height: 28px;
+  padding: 0 9px 0 7px;
+  border-radius: var(--r-inner);
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 560;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
+  gap: 5px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+
+  &:hover {
+    background: var(--row-tint);
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+
+  @media (max-width: 560px) {
+    width: 30px;
+    padding: 0;
+    justify-content: center;
+
+    span {
+      display: none;
+    }
+  }
+}
+
 .pbLeft {
   min-width: 0;
   display: grid;

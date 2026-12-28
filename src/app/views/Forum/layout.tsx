@@ -9,6 +9,7 @@ import type { ForumThread } from './types.ts'
 import { OP } from './OP/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
 import type { ForumQueryState } from './query.ts'
+import { buildForumHref } from './query.ts'
 import { ReadingBarHeader, ReadingProgress } from './ReadingBar/index.tsx'
 import { ReplyList } from './Reply/index.tsx'
 import {
@@ -17,7 +18,6 @@ import {
   findSolution
 } from './shared.tsx'
 import * as css from './style.css'
-import { ThreadList } from './ThreadList/index.tsx'
 
 export function filterForumThreads(
   threads: ForumThread[],
@@ -74,7 +74,6 @@ export function ForumLayout({
   query: ForumQueryState
   isRouteThread: boolean
 }) {
-  const filteredThreads = filterForumThreads(INITIAL_THREADS, query)
   const opAuthor = MEMBERS[activeThread.authorId]
   const participants = collectParticipants(activeThread)
   const totalReplies = countReplies(activeThread.replies)
@@ -82,16 +81,17 @@ export function ForumLayout({
   const solutionAuthor = solution
     ? MEMBERS[solution.authorId]
     : undefined
-  const unreadTotal = INITIAL_THREADS.filter((t) => t.unread).length
   const threadBasePath = isRouteThread
     ? `/forum/${encodeURIComponent(activeThread.id)}`
     : '/forum'
+  const backHref = buildForumHref(query, {}, '/forum')
 
   return (
     <Shell>
       <div
         class={css.root}
         id='forum'
+        data-page='thread'
         data-thread-id={activeThread.id}
         data-route-thread={isRouteThread ? 'true' : 'false'}
         data-channel={query.channel}
@@ -103,15 +103,7 @@ export function ForumLayout({
       >
         <Window
           scroll='none'
-          sidebar={
-            <ThreadList
-              threads={filteredThreads}
-              unreadTotal={unreadTotal}
-              activeThreadId={activeThread.id}
-              query={query}
-            />
-          }
-          header={<ReadingBarHeader thread={activeThread} />}
+          header={<ReadingBarHeader thread={activeThread} backHref={backHref} />}
           context={
             <ContextPane
               thread={activeThread}
@@ -131,6 +123,7 @@ export function ForumLayout({
               class={css.threadScroll}
               id={`fr-thread-scroll-${activeThread.id}`}
               data-thread-scroll=''
+              onload={browser.setupThreadPage}
               onscroll={browser.syncThreadScroll}
             >
               <div

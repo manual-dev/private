@@ -512,9 +512,8 @@
 
 .spineBtn {
   width: 24px;
-  height: 100%;
   min-height: 0;
-  margin-top: 6px;
+  padding-top: 6px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
@@ -581,22 +580,19 @@
     position: relative;
   }
 
-  > .node:first-child > .branchElbow {
-    top: -18px;
-    height: 35px;
-  }
-
   > .node:last-child > .siblingTrunk {
-    display: none;
+    bottom: auto;
+    height: 23px;
   }
 }
 
 .branchElbow {
   position: absolute;
+  box-sizing: border-box;
   left: calc(var(--trunk-x) - var(--child-indent) - 0.75px);
-  top: 0;
+  top: 5px;
   width: calc(var(--child-indent) - var(--trunk-x) - 3px);
-  height: 17px;
+  height: 12px;
   border-left: 1.5px solid var(--thread-line);
   border-bottom: 1.5px solid var(--thread-line);
   border-bottom-left-radius: 12px;
@@ -607,8 +603,8 @@
 .siblingTrunk {
   position: absolute;
   left: calc(var(--trunk-x) - var(--child-indent) - 9px);
-  top: 5px;
-  bottom: -18px;
+  top: -18px;
+  bottom: 0;
   width: 18px;
   display: grid;
   justify-items: center;

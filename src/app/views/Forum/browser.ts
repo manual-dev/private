@@ -23,28 +23,27 @@ function jumpToSolution(): void {
   target.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
-function stepThread(delta: number): void {
-  const queue = document.getElementById('fr-queue')
+const LAST_THREAD_KEY = 'forum:last-thread'
+const RESTORE_SCROLL_KEY = 'forum:restore-topics-scroll'
 
-  if (!queue) {
+export function setupThreadPage(): void {
+  const forum = document.getElementById('forum')
+  const threadId = forum?.dataset.threadId
+
+  if (!threadId) {
     return
   }
 
-  const rows = Array.from(
-    queue.querySelectorAll<HTMLAnchorElement>('a[data-thread-id]')
-  ).filter((row) => !row.hidden)
-
-  if (!rows.length) {
-    return
+  try {
+    window.sessionStorage.setItem(LAST_THREAD_KEY, threadId)
+    window.sessionStorage.setItem(RESTORE_SCROLL_KEY, '1')
+  } catch {
+    // Ignore storage errors
   }
+}
 
-  const currentIdx = rows.findIndex((row) => row.dataset.active === 'true')
-  const nextIdx =
-    currentIdx < 0
-      ? 0
-      : (currentIdx + delta + rows.length) % rows.length
-
-  rows[nextIdx]?.click()
+export function openNewThread(): void {
+  document.dispatchEvent(new CustomEvent('forum:open-new-thread'))
 }
 
 export function syncThreadScroll(event: Event): void {
@@ -64,7 +63,8 @@ export function syncThreadScroll(event: Event): void {
   }
 
   if (progress) {
-    progress.style.width = `${pct.toFixed(1)}%`
+    progress.style.transform = `scaleX(${(pct / 100).toFixed(4)})`
+    progress.style.opacity = scroller.scrollTop > 0 ? '1' : '0'
   }
 }
 
@@ -127,18 +127,6 @@ export function setupForum(): () => void {
     if (key === 'n') {
       event.preventDefault()
       document.dispatchEvent(new CustomEvent('forum:open-new-thread'))
-      return
-    }
-
-    if (key === 'arrowdown' || key === 'j') {
-      event.preventDefault()
-      stepThread(1)
-      return
-    }
-
-    if (key === 'arrowup' || key === 'k') {
-      event.preventDefault()
-      stepThread(-1)
     }
   }
 

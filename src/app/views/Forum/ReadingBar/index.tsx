@@ -5,7 +5,13 @@ import * as browser from './browser.ts'
 import * as css from './style.css'
 import type { ForumThread } from '../types.ts'
 
-export function ReadingBarHeader({ thread }: { thread: ForumThread }) {
+export function ReadingBarHeader({
+  thread,
+  backHref = '/forum'
+}: {
+  thread: ForumThread
+  backHref?: string
+}) {
   const actions = (
     <>
       <button
@@ -88,8 +94,24 @@ export function ReadingBarHeader({ thread }: { thread: ForumThread }) {
     </>
   )
 
+  const leading = (
+    <a
+      href={backHref}
+      class={css.backBtn}
+      id='fr-back-to-topics'
+      aria-label='Back to topics'
+      title='Back to topics'
+    >
+      <Icon
+        name='arrow-left'
+        size={14}
+      />
+      <span>Topics</span>
+    </a>
+  )
+
   return (
-    <WindowHeader actions={actions}>
+    <WindowHeader leading={leading} actions={actions}>
       <div class={css.pbLeft}>
         <div
           class={css.pbTitleStack}

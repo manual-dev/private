@@ -24,7 +24,8 @@ export function syncReadingProgress(scrollEl?: HTMLElement | null): void {
   }
 
   if (progress) {
-    progress.style.width = `${pct.toFixed(1)}%`
+    progress.style.transform = `scaleX(${(pct / 100).toFixed(4)})`
+    progress.style.opacity = scroller.scrollTop > 0 ? '1' : '0'
   }
 }
 

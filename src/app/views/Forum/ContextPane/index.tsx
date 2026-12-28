@@ -179,8 +179,7 @@ export function ContextPane({
 
         <p class={css.ctxTip}>
           Press <code>F</code> for focus mode, <code>H</code> for
-          answer, <code>↑/↓</code> to step threads, or <code>⌘K</code>{' '}
-          for commands.
+          answer, or <code>⌘K</code> for commands.
         </p>
       </div>
 
