@@ -1,14 +1,15 @@
-import { INITIAL_CONVERSATIONS } from './data.ts'
 import { ChatLayout } from './layout.tsx'
+import { getDefaultConvId } from './queries.ts'
 import { parseChatQuery } from './query.ts'
 
 export const route = '/chat'
 
-export function ChatView() {
+export async function ChatView() {
   const query = parseChatQuery()
+  const convId = await getDefaultConvId()
   return (
     <ChatLayout
-      activeConv={INITIAL_CONVERSATIONS[0]}
+      convId={convId}
       query={query}
       isRouteConv
     />

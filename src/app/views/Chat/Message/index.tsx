@@ -1,31 +1,48 @@
 import { Icon } from '#ui'
-import { CURRENT_USER_ID, MEMBERS } from '../members.ts'
+import {
+  CURRENT_USER_ID,
+  getChatMembersMap,
+  getConvMessages,
+  getConvMeta
+} from '../queries.ts'
 import { buildChatHref } from '../query.ts'
 import { getPresenceClass, renderRichText } from '../shared.tsx'
+import {
+  deleteMessage,
+  togglePin,
+  toggleReaction,
+  toggleSave,
+  votePoll
+} from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { ChatQueryState } from '../query.ts'
-import type { ChatConversation, ChatMessage } from '../types.ts'
+import type { ChatMember, ChatMessage } from '../types.ts'
 
-interface MessageItemProps {
+function MessageItem({
+  msg,
+  members,
+  grouped,
+  convId,
+  query
+}: {
   msg: ChatMessage
+  members: Record<string, ChatMember>
   grouped: boolean
   convId: string
   query: ChatQueryState
-}
-
-function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
-  const author = MEMBERS[msg.authorId] ?? MEMBERS.nina
+}) {
+  const author = members[msg.authorId] ?? Object.values(members)[0]
   const isMe = msg.authorId === CURRENT_USER_ID
   const reactions = Object.entries(msg.reactions).filter(
     ([, count]) => count > 0
   )
   const replyCount = msg.replies.length
   const replyAvatars = msg.replies
-    .map((r) => MEMBERS[r.authorId])
+    .map((r) => members[r.authorId])
     .filter(
-      (m, idx, arr) =>
+      (m, idx, arr): m is ChatMember =>
         Boolean(m) && arr.findIndex((x) => x?.id === m?.id) === idx
     )
     .slice(0, 3)
@@ -67,11 +84,9 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
         {msg.quote && (
           <div class={css.quoteRef}>
             <span class={css.quoteAuthor}>
-              {MEMBERS[msg.quote.authorId]?.name ?? 'Member'}
+              {members[msg.quote.authorId]?.name ?? 'Member'}
             </span>
-            <span class={css.quoteSnippet}>
-              {msg.quote.snippet}
-            </span>
+            <span class={css.quoteSnippet}>{msg.quote.snippet}</span>
           </div>
         )}
 
@@ -81,12 +96,8 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
             <span class={css.msgRole}>{author.role}</span>
             <span aria-hidden='true'>·</span>
             <time class={css.msgTime}>{msg.time}</time>
-            {msg.edited && (
-              <span class={css.msgEdited}>edited</span>
-            )}
-            {msg.pinned && (
-              <span class={css.msgPinFlag}>Pinned</span>
-            )}
+            {msg.edited && <span class={css.msgEdited}>edited</span>}
+            {msg.pinned && <span class={css.msgPinFlag}>Pinned</span>}
           </header>
         )}
 
@@ -104,9 +115,7 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
           </div>
         )}
 
-        <p class={css.msgText}>
-          {renderRichText(msg.text, convId, query)}
-        </p>
+        <p class={css.msgText}>{renderRichText(msg.text, convId, query)}</p>
 
         {msg.media && msg.media.length > 0 && (
           <div
@@ -172,10 +181,7 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
             <div class={css.pollHead}>
               <strong>{msg.poll.question}</strong>
               <span>
-                {msg.poll.options.reduce(
-                  (sum, opt) => sum + opt.votes,
-                  0
-                )}{' '}
+                {msg.poll.options.reduce((sum, opt) => sum + opt.votes, 0)}{' '}
                 votes
               </span>
             </div>
@@ -186,18 +192,15 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
                   0
                 )
                 const pct =
-                  total > 0
-                    ? Math.round((opt.votes / total) * 100)
-                    : 0
+                  total > 0 ? Math.round((opt.votes / total) * 100) : 0
                 return (
                   <button
                     key={opt.label}
-                    type='button'
+                    action={votePoll}
+                    data={{ pollId: msg.poll!.id, idx }}
                     class={css.pollOpt}
                     data-vote-poll={`${msg.id}|${idx}`}
                     data-option-id={String(idx)}
-                    aria-pressed='false'
-                    onclick={browser.votePoll}
                   >
                     <span
                       class={css.poFill}
@@ -218,11 +221,10 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
             {reactions.map(([emoji, count]) => (
               <button
                 key={emoji}
-                type='button'
+                action={toggleReaction}
+                data={{ messageId: msg.id, emoji }}
                 class={css.rxChip}
                 data-react-msg={`${msg.id}|${emoji}`}
-                aria-pressed='false'
-                onclick={browser.toggleReaction}
               >
                 <span>{emoji}</span>
                 <span class={css.rxN}>{count}</span>
@@ -238,10 +240,7 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
               +
             </button>
             {msg.bookmarked && (
-              <span
-                class={css.savedNote}
-                title='Saved to your bookmarks'
-              >
+              <span class={css.savedNote} title='Saved to your bookmarks'>
                 Saved
               </span>
             )}
@@ -282,6 +281,7 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
           data-open-emoji-for={msg.id}
           title='React'
           aria-label='Add reaction'
+          onclick={browser.openEmojiPicker}
         >
           <Icon name='smiley' size={14} />
         </button>
@@ -305,8 +305,8 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
           <Icon name='quotes' size={14} />
         </button>
         <button
-          type='button'
-          data-toggle-pin={msg.id}
+          action={togglePin}
+          data={{ messageId: msg.id }}
           title={msg.pinned ? 'Unpin' : 'Pin as decision'}
           aria-label={
             msg.pinned ? 'Unpin message' : 'Pin message as decision'
@@ -316,20 +316,18 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
           <Icon name='push-pin-simple' size={14} />
         </button>
         <button
-          type='button'
-          data-toggle-save={msg.id}
+          action={toggleSave}
+          data={{ messageId: msg.id }}
           title={msg.bookmarked ? 'Remove bookmark' : 'Save message'}
-          aria-label={
-            msg.bookmarked ? 'Remove bookmark' : 'Save message'
-          }
+          aria-label={msg.bookmarked ? 'Remove bookmark' : 'Save message'}
           aria-pressed={msg.bookmarked ? 'true' : 'false'}
         >
           <Icon name='bookmark-simple' size={14} />
         </button>
         {isMe && (
           <button
-            type='button'
-            data-delete-msg={msg.id}
+            action={deleteMessage}
+            data={{ messageId: msg.id }}
             title='Delete'
             aria-label='Delete message'
           >
@@ -341,15 +339,21 @@ function MessageItem({ msg, grouped, convId, query }: MessageItemProps) {
   )
 }
 
-interface MessageStreamProps {
-  activeConv: ChatConversation
-  query: ChatQueryState
-}
-
-export function MessageStream({
-  activeConv,
+export async function MessageStream({
+  convId,
   query
-}: MessageStreamProps) {
+}: {
+  convId: string
+  query: ChatQueryState
+}) {
+  const [activeConv, messages, members] = await Promise.all([
+    getConvMeta(convId),
+    getConvMessages(convId),
+    getChatMembersMap()
+  ])
+
+  if (!activeConv) return null
+
   return (
     <div
       class={css.streamScroll}
@@ -372,9 +376,8 @@ export function MessageStream({
         </div>
 
         <div class={css.messages} id='ch-messages'>
-          {activeConv.messages.map((msg, idx) => {
-            const prev =
-              idx > 0 ? activeConv.messages[idx - 1] : undefined
+          {messages.map((msg, idx) => {
+            const prev = idx > 0 ? messages[idx - 1] : undefined
             const grouped = Boolean(
               prev &&
                 !msg.quote &&
@@ -385,6 +388,7 @@ export function MessageStream({
             return (
               <MessageItem
                 msg={msg}
+                members={members}
                 grouped={grouped}
                 convId={activeConv.id}
                 query={query}

@@ -1,7 +1,7 @@
 import { getContext } from '#context'
-import { CITY_NAMES, TOPICS } from './data.ts'
+import { CITY_NAMES, TOPICS } from './meta.ts'
 
-import type { CalendarView, EventFormat } from './data.ts'
+import type { CalendarView, EventFormat } from './types.ts'
 
 export interface EventsQueryState {
   format: 'all' | EventFormat

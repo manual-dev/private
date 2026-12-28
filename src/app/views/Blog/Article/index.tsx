@@ -1,26 +1,21 @@
 import { getContext } from '#context'
-import { Icon } from '#ui'
+import { Form, Icon } from '#ui'
 
 import Shell from '../../Shell/index.tsx'
 import { Window, WindowContext } from '../../Window/index.tsx'
 import { Aside } from '../Aside/index.tsx'
 import * as browser from '../browser.ts'
 import { Composer } from '../Composer/index.tsx'
-import {
-  AUTHORS,
-  INITIAL_POSTS,
-  getAdjacentPosts,
-  getRelatedPosts,
-  getTagCounts,
-  sortPosts
-} from '../data.ts'
+import { getBlogAuthors, getBlogPosts } from '../queries.ts'
 import { blogPostHref, parseBlogQuery } from '../query.ts'
 import * as css from '../style.css'
 import { Topbar } from '../Topbar/index.tsx'
+import { getAdjacentPosts, getRelatedPosts, sortPosts } from '../utils.ts'
+import { submitBlogComment, toggleBlogLike, toggleBlogSave } from './api.ts'
 import * as articleBrowser from './browser.ts'
 import * as articleCss from './style.css'
 
-import type { BlogBlock } from '../data.ts'
+import type { BlogBlock } from '../types.ts'
 
 export const route = '/blog/:slug'
 
@@ -83,16 +78,16 @@ function renderBlock(block: BlogBlock) {
   return <p>{block.text}</p>
 }
 
-export function BlogArticleView() {
+export async function BlogArticleView() {
   const ctx = getContext()
   const query = parseBlogQuery()
   const slug = ctx.params.slug ?? ''
-  const ordered = sortPosts(INITIAL_POSTS, 'latest')
+  const [authors, allPosts] = await Promise.all([
+    getBlogAuthors(),
+    getBlogPosts()
+  ])
+  const ordered = sortPosts(allPosts, 'latest')
   const savedPosts = ordered.filter((post) => post.saved)
-  const tagCounts = getTagCounts(ordered)
-  const writers = Object.values(AUTHORS).filter((author) =>
-    ordered.some((post) => post.authorId === author.id)
-  )
   const post = ordered.find((entry) => entry.slug === slug)
 
   if (!post) {
@@ -100,11 +95,7 @@ export function BlogArticleView() {
 
     return (
       <Shell>
-        <div
-          class={css.root}
-          id='blog'
-          data-view='article'
-        >
+        <div class={css.root} id='blog' data-view='article'>
           <Window
             header={
               <Topbar
@@ -119,14 +110,7 @@ export function BlogArticleView() {
                 title='Browse'
                 titleId='blog-aside-title'
               >
-                <Aside
-                  ordered={ordered}
-                  savedPosts={savedPosts}
-                  tagCounts={tagCounts}
-                  writers={writers}
-                  mode='index'
-                  query={query}
-                />
+                <Aside mode='index' query={query} />
               </WindowContext>
             }
           >
@@ -145,7 +129,7 @@ export function BlogArticleView() {
     )
   }
 
-  const author = AUTHORS[post.authorId] ?? AUTHORS.maya
+  const author = authors[post.authorId] ?? Object.values(authors)[0]
   const { prev, next } = getAdjacentPosts(post.id, ordered)
   const related = getRelatedPosts(post, ordered, 3)
 
@@ -173,15 +157,7 @@ export function BlogArticleView() {
               title='On this page'
               titleId='blog-aside-title'
             >
-              <Aside
-                ordered={ordered}
-                savedPosts={savedPosts}
-                tagCounts={tagCounts}
-                writers={writers}
-                mode='article'
-                query={query}
-                activePost={post}
-              />
+              <Aside mode='article' query={query} activePost={post} />
             </WindowContext>
           }
         >
@@ -194,7 +170,6 @@ export function BlogArticleView() {
               class={css.articleWrap}
               id='blog-article-mount'
               onclick={articleBrowser.handleArticleClick}
-              onsubmit={articleBrowser.handleCommentSubmit}
             >
               <header class={articleCss.artHeader}>
                 <div class={css.meta}>
@@ -258,17 +233,17 @@ export function BlogArticleView() {
 
               <div class={articleCss.artActions}>
                 <button
-                  type='button'
+                  action={toggleBlogLike}
+                  data={{ postId: post.id }}
                   class={css.ghostBtn}
-                  data-like-post={post.id}
                 >
                   <Icon name='heart' size={14} />
                   <span>{post.likes}</span>
                 </button>
                 <button
-                  type='button'
+                  action={toggleBlogSave}
+                  data={{ postId: post.id }}
                   class={css.ghostBtn}
-                  data-toggle-save={post.id}
                   aria-pressed={post.saved ? 'true' : 'false'}
                 >
                   <Icon name='bookmark-simple' size={14} />
@@ -367,22 +342,29 @@ export function BlogArticleView() {
                 <h2 class={css.sectionTitle}>
                   Discussion ({post.comments.length})
                 </h2>
-                <form class={css.commentForm} id='blog-comment-form'>
+                <Form
+                  action={submitBlogComment}
+                  class={css.commentForm}
+                  id='blog-comment-form'
+                >
+                  <input type='hidden' name='postId' value={post.id} />
                   <textarea
                     id='blog-comment-input'
+                    name='text'
                     placeholder='Add a thoughtful comment…'
+                    required
                   />
                   <div class={css.commentFormFoot}>
                     <button type='submit' class={css.primaryBtn}>
                       Post comment
                     </button>
                   </div>
-                </form>
+                </Form>
 
                 <div class={css.commentList}>
                   {post.comments.map((comment) => {
                     const commenter =
-                      AUTHORS[comment.authorId] ?? AUTHORS.maya
+                      authors[comment.authorId] ?? Object.values(authors)[0]
 
                     return (
                       <div key={comment.id} class={css.commentRow}>

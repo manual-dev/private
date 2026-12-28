@@ -1,7 +1,7 @@
 import { getContext } from '#context'
-import { CURRENT_USER_ID, MEMBERS } from './data.ts'
+import { CURRENT_USER_ID } from './queries.ts'
 
-import type { ChatConversation } from './data.ts'
+import type { ChatConversation } from './types.ts'
 
 export type ChatNavFilter = 'all' | 'unread' | 'mentions' | 'saved'
 export type ChatPanel = 'thread' | 'decisions' | 'files' | 'people'
@@ -91,12 +91,10 @@ export function matchesChatNavFilter(
     return conv.unread > 0
   }
   if (filter === 'mentions') {
-    const meHandle =
-      MEMBERS[CURRENT_USER_ID]?.handle.toLowerCase() ?? '@nina'
     return conv.messages.some(
       (m) =>
         m.mentionIds?.includes(CURRENT_USER_ID) ||
-        m.text.toLowerCase().includes(meHandle) ||
+        m.text.toLowerCase().includes('@nalvarez') ||
         m.text.toLowerCase().includes('@nina')
     )
   }

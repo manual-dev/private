@@ -1,10 +1,29 @@
 import { Icon } from '#ui'
-import * as blogData from '../data.ts'
+import { getBlogSeries } from '../queries.ts'
 import * as composerBrowser from './browser.ts'
-import { COVER_PRESETS } from './data.ts'
 import * as css from './style.css'
 
-export function Composer() {
+const COVER_PRESETS = [
+  {
+    label: 'Studio light',
+    url: 'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=1400&q=84',
+    alt: 'Warm sunlit studio interior'
+  },
+  {
+    label: 'Desk setup',
+    url: 'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=1400&q=82',
+    alt: 'Minimalist laptop workspace'
+  },
+  {
+    label: 'Alpine lake',
+    url: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1400&q=82',
+    alt: 'Calm alpine lake reflecting mountains'
+  }
+]
+
+export async function Composer() {
+  const series = await getBlogSeries()
+  const blogData = { INITIAL_SERIES: series }
   return (
     <>
       <div

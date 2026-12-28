@@ -1,6 +1,12 @@
-import { Icon } from '#ui'
+import { Form, Icon } from '#ui'
+import {
+  submitSocialReply,
+  toggleSocialLike,
+  toggleSocialRepost,
+  toggleSocialSave
+} from './api.ts'
 import * as css from './style.css'
-import * as socialData from '../data.ts'
+import { CURRENT_USER_ID } from '../queries.ts'
 import { socialPostHref, socialProfileHref } from '../query.ts'
 import {
   extractInlineTags,
@@ -8,7 +14,7 @@ import {
   renderRichText
 } from '../shared.tsx'
 
-import type { SocialMember, SocialPost } from '../data.ts'
+import type { SocialMember, SocialPost } from '../types.ts'
 
 function PostMedia({
   post,
@@ -181,12 +187,20 @@ function PostPoll({ post }: { post: SocialPost }) {
   )
 }
 
-function PostQuote({ post }: { post: SocialPost }) {
+function PostQuote({
+  post,
+  membersById,
+  memberList
+}: {
+  post: SocialPost
+  membersById: Record<string, SocialMember>
+  memberList: SocialMember[]
+}) {
   if (!post.quote) {
     return null
   }
 
-  const quotedAuthor = socialData.MEMBERS[post.quote.authorId]
+  const quotedAuthor = membersById[post.quote.authorId]
   if (!quotedAuthor) {
     return null
   }
@@ -206,7 +220,7 @@ function PostQuote({ post }: { post: SocialPost }) {
         <span class={css.dot}>·</span>
         <span class={css.quoteTime}>{post.quote.time}</span>
       </div>
-      <p class={css.quoteText}>{renderRichText(post.quote.text)}</p>
+      <p class={css.quoteText}>{renderRichText(post.quote.text, memberList)}</p>
     </blockquote>
   )
 }
@@ -262,55 +276,23 @@ function PostActions({
 
       <div class={css.repostWrap}>
         <button
-          type='button'
+          action={toggleSocialRepost}
+          data={{ postId: post.id }}
           class={css.act}
           data-reposted={post.defaultReposted ? 'true' : 'false'}
-          data-action='repost-menu'
-          aria-expanded='false'
-          aria-haspopup='menu'
-          aria-label='Repost or quote'
+          aria-pressed={post.defaultReposted ? 'true' : 'false'}
+          aria-label='Repost'
         >
           <Icon name='repeat' size={16} />
           <span data-count='repost'>{String(post.reposts)}</span>
         </button>
-
-        <div
-          class={css.menu}
-          role='menu'
-          data-repost-popover=''
-          hidden
-        >
-          <button
-            type='button'
-            role='menuitem'
-            class={css.menuItem}
-            data-action='repost-toggle'
-          >
-            <Icon name='repeat' size={14} />
-            <span data-repost-label=''>
-              {post.defaultReposted ? 'Undo repost' : 'Repost'}
-            </span>
-          </button>
-          <button
-            type='button'
-            role='menuitem'
-            class={css.menuItem}
-            data-action='quote-open'
-            data-quote-author={author.id}
-            data-quote-time={post.time}
-            data-quote-text={post.text}
-          >
-            <Icon name='quotes' size={14} />
-            <span>Quote post</span>
-          </button>
-        </div>
       </div>
 
       <button
-        type='button'
+        action={toggleSocialLike}
+        data={{ postId: post.id }}
         class={css.act}
         data-liked={post.defaultLiked ? 'true' : 'false'}
-        data-action='like'
         aria-pressed={post.defaultLiked ? 'true' : 'false'}
         aria-label='Like'
       >
@@ -319,10 +301,10 @@ function PostActions({
       </button>
 
       <button
-        type='button'
+        action={toggleSocialSave}
+        data={{ postId: post.id }}
         class={css.act}
         data-saved={post.defaultSaved ? 'true' : 'false'}
-        data-action='save'
         aria-pressed={post.defaultSaved ? 'true' : 'false'}
         aria-label='Bookmark post'
       >
@@ -344,14 +326,18 @@ function PostActions({
 
 export function PostEntry({
   post,
+  membersById,
+  memberList,
   isArrival = false,
   defaultRepliesOpen = false
 }: {
   post: SocialPost
+  membersById: Record<string, SocialMember>
+  memberList: SocialMember[]
   isArrival?: boolean
   defaultRepliesOpen?: boolean
 }) {
-  const author = socialData.MEMBERS[post.authorId]
+  const author = membersById[post.authorId]
   if (!author) {
     return null
   }
@@ -434,13 +420,13 @@ export function PostEntry({
             </a>
           </header>
 
-          <p class={css.postText}>{renderRichText(post.text)}</p>
+          <p class={css.postText}>{renderRichText(post.text, memberList)}</p>
 
           <PostMedia post={post} authorName={author.name} />
           <PostSwatches post={post} />
           <PostCode post={post} />
           <PostPoll post={post} />
-          <PostQuote post={post} />
+          <PostQuote post={post} membersById={membersById} memberList={memberList} />
           <PostLink post={post} />
 
           {!hasThread ? (
@@ -495,7 +481,7 @@ export function PostEntry({
                     </a>
                   </header>
                   <p class={css.postText}>
-                    {renderRichText(note.text)}
+                    {renderRichText(note.text, memberList)}
                   </p>
                   {isLast ? (
                     <PostActions
@@ -518,7 +504,7 @@ export function PostEntry({
       >
         <div class={css.replyList} data-reply-list=''>
           {post.replies.map((reply) => {
-            const replyAuthor = socialData.MEMBERS[reply.authorId]
+            const replyAuthor = membersById[reply.authorId]
             if (!replyAuthor) {
               return null
             }
@@ -552,7 +538,7 @@ export function PostEntry({
                     <span class={css.time}>{reply.time}</span>
                   </div>
                   <p class={css.replyText}>
-                    {renderRichText(reply.text)}
+                    {renderRichText(reply.text, memberList)}
                   </p>
                 </div>
               </div>
@@ -560,19 +546,22 @@ export function PostEntry({
           })}
         </div>
 
-        <form class={css.replyForm} data-reply-form=''>
-          <MemberAvatar member={socialData.MEMBERS[socialData.CURRENT_USER_ID]} size='sm' />
+        <Form action={submitSocialReply} class={css.replyForm} data-reply-form=''>
+          <input type='hidden' name='postId' value={post.id} />
+          <MemberAvatar member={membersById[CURRENT_USER_ID] ?? memberList[0]} size='sm' />
           <input
             type='text'
+            name='text'
             class={css.replyInput}
             placeholder={`Reply to ${author.handle}…`}
             aria-label={`Reply to ${author.name}`}
             maxlength={240}
+            required
           />
           <button type='submit' class={css.replySubmit}>
             Reply
           </button>
-        </form>
+        </Form>
       </section>
     </article>
   )

@@ -1,22 +1,31 @@
 import { Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
-import { MEMBERS } from '../members.ts'
 import { buildChatHref } from '../query.ts'
 import { getPresenceClass } from '../shared.tsx'
+import { markAllRead } from './api.ts'
 import * as browser from './browser.ts'
-import { PRESENCE_OPTIONS } from './data.ts'
+import { getNavPaneData } from './queries.ts'
 import * as css from './style.css'
 
 import type { ChatQueryState } from '../query.ts'
-import type { ChatConversation, ChatMember } from '../types.ts'
+import type { ChatConversation, ChatMember, PresenceState } from '../types.ts'
 
-interface RowProps {
+const PRESENCE_OPTIONS: PresenceState[] = [
+  'Active',
+  'Deep focus',
+  'In a huddle',
+  'Away'
+]
+
+function ChannelRow({
+  conv,
+  isActive,
+  query
+}: {
   conv: ChatConversation
   isActive: boolean
   query: ChatQueryState
-}
-
-function ChannelRow({ conv, isActive, query }: RowProps) {
+}) {
   const href = buildChatHref(conv.id, query, { thread: '' })
   return (
     <a
@@ -48,9 +57,20 @@ function ChannelRow({ conv, isActive, query }: RowProps) {
   )
 }
 
-function DmRow({ conv, isActive, query }: RowProps) {
+function DmRow({
+  conv,
+  members,
+  isActive,
+  query
+}: {
+  conv: ChatConversation
+  members: Record<string, ChatMember>
+  isActive: boolean
+  query: ChatQueryState
+}) {
   const m =
-    (conv.memberId ? MEMBERS[conv.memberId] : undefined) ?? MEMBERS.maya
+    (conv.memberId ? members[conv.memberId] : undefined) ??
+    Object.values(members)[0]
   const lastMsg = conv.messages[conv.messages.length - 1]
   const preview = conv.typingText ? 'typing…' : (lastMsg?.text ?? '')
   const href = buildChatHref(conv.id, query, { thread: '' })
@@ -97,34 +117,24 @@ function DmRow({ conv, isActive, query }: RowProps) {
   )
 }
 
-interface NavPaneProps {
-  channels: ChatConversation[]
-  dms: ChatConversation[]
-  me: ChatMember
-  activeCount: number
-  totalUnread: number
-  activeConvId: string
-  query: ChatQueryState
-}
-
-export function NavPane({
-  channels,
-  dms,
-  me,
-  activeCount,
-  totalUnread,
+export async function NavPane({
   activeConvId,
   query
-}: NavPaneProps) {
+}: {
+  activeConvId: string
+  query: ChatQueryState
+}) {
+  const { channels, dms, members, me, activeCount, totalUnread } =
+    await getNavPaneData(query)
+
   const headActions = (
     <>
       <button
-        type='button'
+        action={markAllRead}
         class={css.iconBtn}
         data-action='mark-all-read'
         title='Mark all read'
         aria-label='Mark all conversations read'
-        onclick={browser.markAllRead}
       >
         <Icon name='check' size={15} />
       </button>
@@ -308,6 +318,7 @@ export function NavPane({
             {dms.map((dm) => (
               <DmRow
                 conv={dm}
+                members={members}
                 isActive={dm.id === activeConvId}
                 query={query}
               />

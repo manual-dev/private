@@ -3,28 +3,24 @@ import Shell from '../Shell/index.tsx'
 import { Window, WindowContext } from '../Window/index.tsx'
 import { Aside, AsideTitle } from './Aside/index.tsx'
 import * as browser from './browser.ts'
-import {
-  MEMBERS,
-  MEMBER_LIST,
-  TRENDING_TOPICS
-} from './data.ts'
 import { Overlays } from './Overlays/index.tsx'
 import { extractInlineTags } from './shared.tsx'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
-import type { SocialMember, SocialPost } from './data.ts'
 import type { SocialQueryState, SocialTab } from './query.ts'
+import type { SocialMember, SocialPost } from './types.ts'
 
 export type SocialRouteKind = 'feed' | 'saved' | 'post' | 'profile'
 
 export function filterSocialPosts(
   posts: SocialPost[],
+  membersById: Record<string, SocialMember>,
   query: SocialQueryState
 ): SocialPost[] {
   const needle = query.q.trim().toLowerCase()
   return posts.filter((post) => {
-    const author = MEMBERS[post.authorId]
+    const author = membersById[post.authorId]
     if (!author) {
       return false
     }
@@ -71,34 +67,16 @@ export function hasSocialFilter(query: SocialQueryState): boolean {
 export function SocialLayout({
   activeTab,
   query,
-  activeProfile = null,
+  activeProfileId = '',
   routeKind = 'feed',
   children
 }: {
   activeTab: SocialTab
   query: SocialQueryState
-  activeProfile?: SocialMember | null
+  activeProfileId?: string
   routeKind?: SocialRouteKind
   children: unknown
 }) {
-  const memberPayload = MEMBER_LIST.map((m) => ({
-    id: m.id,
-    name: m.name,
-    handle: m.handle,
-    role: m.role ?? '',
-    avatar: m.avatar,
-    banner: m.banner,
-    online: Boolean(m.online),
-    illustrated: Boolean(m.illustrated),
-    following: m.following,
-    bio: m.bio,
-    location: m.location,
-    joined: m.joined,
-    followers: m.followers,
-    followingCount: m.followingCount,
-    website: m.website ?? ''
-  }))
-  const topicsPayload = TRENDING_TOPICS.map((t) => t.tag)
   const cookieHeader = getContext().request.headers.get('cookie') ?? ''
   const cookies = cookieHeader ? new Bun.CookieMap(cookieHeader) : null
   const density: 'comfortable' | 'compact' =
@@ -116,11 +94,9 @@ export function SocialLayout({
         data-tab={activeTab}
         data-topic={query.topic}
         data-q={query.q}
-        data-profile-id={activeProfile?.id ?? ''}
+        data-profile-id={activeProfileId}
         data-route-mode='true'
         data-route-kind={routeKind}
-        data-members={JSON.stringify(memberPayload)}
-        data-topics={JSON.stringify(topicsPayload)}
         onload={browser.setupSocial}
       >
         <Window
@@ -128,10 +104,10 @@ export function SocialLayout({
           context={
             <WindowContext
               label='Discover panel'
-              head={<AsideTitle activeProfile={activeProfile} />}
+              head={<AsideTitle activeProfileId={activeProfileId} />}
               flush
             >
-              <Aside query={query} activeProfile={activeProfile} />
+              <Aside query={query} activeProfileId={activeProfileId} />
             </WindowContext>
           }
         >

@@ -2,29 +2,27 @@ import { getContext } from '#context'
 import { Icon } from '#ui'
 import { Composer } from './Composer/index.tsx'
 import {
-  ARRIVAL_POSTS,
-  CURRENT_USER_ID,
-  MEMBERS,
-  SOCIAL_POSTS
-} from './data.ts'
-import {
   filterSocialPosts,
   hasSocialFilter,
   SocialLayout
 } from './layout.tsx'
 import * as postBrowser from './Post/browser.ts'
 import { MediaGridTile, PostEntry } from './Post/index.tsx'
+import { getSocialMembers, getSocialPosts } from './queries.ts'
 import { parseSocialQuery } from './query.ts'
 import * as css from './style.css'
 
 export const route = '/social'
 
-export function SocialView() {
+export async function SocialView() {
   const query = parseSocialQuery('for-you')
   const activeTab = query.tab === 'saved' ? 'for-you' : query.tab
   const effectiveQuery = { ...query, tab: activeTab }
-  const currentUser = MEMBERS[CURRENT_USER_ID]
-  const filteredPosts = filterSocialPosts(SOCIAL_POSTS, effectiveQuery)
+  const [{ byId, list }, { posts, arrivals }] = await Promise.all([
+    getSocialMembers(),
+    getSocialPosts()
+  ])
+  const filteredPosts = filterSocialPosts(posts, byId, effectiveQuery)
   const filtering = hasSocialFilter(effectiveQuery)
   const showArrivals = activeTab === 'for-you' && !filtering
   const cookieHeader = getContext().request.headers.get('cookie') ?? ''
@@ -32,21 +30,13 @@ export function SocialView() {
     ? new Bun.CookieMap(cookieHeader).get('social_arrivals') === '1'
     : false
   const filterParts: string[] = []
-  if (effectiveQuery.topic) {
-    filterParts.push(`#${effectiveQuery.topic}`)
-  }
-  if (effectiveQuery.q) {
-    filterParts.push(`"${effectiveQuery.q}"`)
-  }
+  if (effectiveQuery.topic) filterParts.push(`#${effectiveQuery.topic}`)
+  if (effectiveQuery.q) filterParts.push(`"${effectiveQuery.q}"`)
   const filterLabel = `${filterParts.join(' · ')} · ${filteredPosts.length} ${filteredPosts.length === 1 ? 'note' : 'notes'}`
 
   return (
-    <SocialLayout
-      activeTab={activeTab}
-      query={effectiveQuery}
-      routeKind='feed'
-    >
-      <Composer currentUser={currentUser} />
+    <SocialLayout activeTab={activeTab} query={effectiveQuery} routeKind='feed'>
+      <Composer />
 
       <div
         class={css.subbar}
@@ -86,11 +76,7 @@ export function SocialView() {
         hidden={!filtering}
       >
         <span id='soc-filter-text'>{filtering ? filterLabel : ''}</span>
-        <a
-          href='/social'
-          class={css.filterClear}
-          id='soc-filter-clear'
-        >
+        <a href='/social' class={css.filterClear} id='soc-filter-clear'>
           Clear
         </a>
       </div>
@@ -102,10 +88,8 @@ export function SocialView() {
         onclick={postBrowser.handleFeed}
       >
         {filteredPosts.flatMap((post) => {
-          const author = MEMBERS[post.authorId]
-          if (!author || !post.photos) {
-            return []
-          }
+          const author = byId[post.authorId]
+          if (!author || !post.photos) return []
           return post.photos.map((photo) => (
             <MediaGridTile
               post={post}
@@ -135,15 +119,19 @@ export function SocialView() {
         class={css.feed}
         id='soc-feed'
         onclick={postBrowser.handleFeed}
-        onsubmit={postBrowser.submitFeedForm}
       >
         {showArrivals
-          ? ARRIVAL_POSTS.map((post) => (
-              <PostEntry post={post} isArrival={!arrivalsShown} />
+          ? arrivals.map((post) => (
+              <PostEntry
+                post={post}
+                membersById={byId}
+                memberList={list}
+                isArrival={!arrivalsShown}
+              />
             ))
           : null}
         {filteredPosts.map((post) => (
-          <PostEntry post={post} />
+          <PostEntry post={post} membersById={byId} memberList={list} />
         ))}
       </div>
 

@@ -1,12 +1,9 @@
-import { DEFAULT_RSVPS, DEFAULT_SAVED, SEED_EVENTS } from './events.ts'
-import { MEMBERS } from './members.ts'
 import { CITY_COORDS, TODAY_REF_ISO } from './meta.ts'
 
 import type {
   ConflictPair,
   DateParts,
   EventFilters,
-  EventsInitialPayload,
   HourFmt,
   MonthCell,
   OverlapItem,
@@ -545,16 +542,4 @@ export function getNextFeaturedEvent(
         new Date(a.start).getTime() - new Date(b.start).getTime()
     )
   return upcoming[0] ?? events[0] ?? null
-}
-
-export function serializeInitialData(): string {
-  const payload: EventsInitialPayload = {
-    members: MEMBERS,
-    events: SEED_EVENTS,
-    cities: CITY_COORDS,
-    defaultRsvps: DEFAULT_RSVPS,
-    defaultSaved: DEFAULT_SAVED,
-    todayRefIso: TODAY_REF_ISO
-  }
-  return JSON.stringify(payload)
 }

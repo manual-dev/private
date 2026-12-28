@@ -1,19 +1,27 @@
 import { getContext } from '#context'
 import { Icon } from '#ui'
 import * as agendaCss from '../Agenda/style.css'
-import * as eventsData from '../data.ts'
 import { EventsLayout } from '../layout.tsx'
+import { FORMAT_META, TODAY_REF_ISO } from '../meta.ts'
+import { getEventById, getEventsMember } from '../queries.ts'
 import { parseEventsQuery } from '../query.ts'
+import {
+  formatCountdown,
+  formatDuration,
+  formatShortDate,
+  formatTimeOnly,
+  seatsRemaining
+} from '../utils.ts'
 import * as detailBrowser from './browser.ts'
 
 export const route = '/events/:id'
 
-export function EventDetailPageView() {
+export async function EventDetailPageView() {
   const ctx = getContext()
   const query = parseEventsQuery()
   const id = ctx.params.id ?? ''
-  const ev = eventsData.SEED_EVENTS.find((item) => item.id === id)
-  const nowMs = new Date(eventsData.TODAY_REF_ISO).getTime()
+  const ev = await getEventById(id)
+  const nowMs = new Date(TODAY_REF_ISO).getTime()
 
   if (!ev) {
     ctx.statusCode = 404
@@ -35,10 +43,10 @@ export function EventDetailPageView() {
     )
   }
 
+  const host = await getEventsMember(ev.hostId)
   const startDt = new Date(ev.start)
-  const host = eventsData.MEMBERS[ev.hostId]
-  const countdown = eventsData.formatCountdown(ev, nowMs)
-  const left = eventsData.seatsRemaining(ev)
+  const countdown = formatCountdown(ev, nowMs)
+  const left = seatsRemaining(ev)
 
   return (
     <EventsLayout
@@ -68,7 +76,7 @@ export function EventDetailPageView() {
             <div class={agendaCss.heroCopy}>
               <div class={agendaCss.eyebrow}>
                 <span class={agendaCss.fmtDot} data-format={ev.format} />
-                <span>{eventsData.FORMAT_META[ev.format].label}</span>
+                <span>{FORMAT_META[ev.format].label}</span>
                 <span aria-hidden='true'>·</span>
                 <span>{ev.topic}</span>
                 <span aria-hidden='true'>·</span>
@@ -78,9 +86,9 @@ export function EventDetailPageView() {
               <p class={agendaCss.heroExcerpt}>{ev.desc}</p>
               <div class={agendaCss.heroMeta}>
                 <span>
-                  {eventsData.formatShortDate(startDt, 'UTC')} ·{' '}
-                  {eventsData.formatTimeOnly(startDt, 'UTC', '24')} UTC (
-                  {eventsData.formatDuration(ev.durationMin)})
+                  {formatShortDate(startDt, 'UTC')} ·{' '}
+                  {formatTimeOnly(startDt, 'UTC', '24')} UTC (
+                  {formatDuration(ev.durationMin)})
                 </span>
                 {ev.venue ? (
                   <>

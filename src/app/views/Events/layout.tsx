@@ -6,32 +6,35 @@ import {
 } from '../Window/index.tsx'
 import { Aside, AsideTabs } from './Aside/index.tsx'
 import * as browser from './browser.ts'
-import {
-  DEFAULT_RSVPS,
-  DEFAULT_SAVED,
-  SEED_EVENTS,
-  TODAY_REF_ISO,
-  detectConflicts,
-  getNextFeaturedEvent,
-  isEventPast
-} from './data.ts'
+import { TODAY_REF_ISO } from './meta.ts'
 import { Overlays } from './Overlays/index.tsx'
+import {
+  listEvents,
+  listEventsRsvps,
+  listSavedEventIds
+} from './queries.ts'
 import { eventsViewBasePath } from './query.ts'
 import { Sidebar } from './Sidebar/index.tsx'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
+import {
+  detectConflicts,
+  getNextFeaturedEvent,
+  isEventPast
+} from './utils.ts'
 
-import type { CalendarView, TempoEvent } from './data.ts'
 import type { EventsQueryState } from './query.ts'
+import type { CalendarView, TempoEvent } from './types.ts'
 
 export function filterEventsByQuery(
   events: TempoEvent[],
   query: EventsQueryState,
-  nowMs: number
+  nowMs: number,
+  savedIds: string[] = []
 ): TempoEvent[] {
   return events
     .filter((ev) => {
-      if (query.saved && !DEFAULT_SAVED.includes(ev.id)) {
+      if (query.saved && !savedIds.includes(ev.id)) {
         return false
       }
       if (query.format !== 'all' && ev.format !== query.format) {
@@ -63,7 +66,7 @@ export function hasEventsQuery(query: EventsQueryState): boolean {
   )
 }
 
-export function EventsLayout({
+export async function EventsLayout({
   activeView,
   query,
   activeEvent = null,
@@ -78,19 +81,24 @@ export function EventsLayout({
   filteredCount?: number
   children: unknown
 }) {
+  const [events, rsvps, savedIds] = await Promise.all([
+    listEvents(),
+    listEventsRsvps(),
+    listSavedEventIds()
+  ])
   const nowMs = new Date(TODAY_REF_ISO).getTime()
-  const conflicts = detectConflicts(SEED_EVENTS, DEFAULT_RSVPS, nowMs)
-  const upcomingSorted = SEED_EVENTS.filter(
-    (ev) => !isEventPast(ev, nowMs)
-  ).sort(
-    (a, b) =>
-      new Date(a.start).getTime() - new Date(b.start).getTime()
-  )
+  const conflicts = detectConflicts(events, rsvps, nowMs)
+  const upcomingSorted = events
+    .filter((ev) => !isEventPast(ev, nowMs))
+    .sort(
+      (a, b) =>
+        new Date(a.start).getTime() - new Date(b.start).getTime()
+    )
   const featured =
     activeEvent ??
-    getNextFeaturedEvent(SEED_EVENTS, nowMs) ??
-    SEED_EVENTS[0]!
-  const goingCount = Object.values(DEFAULT_RSVPS).filter(
+    getNextFeaturedEvent(events, nowMs) ??
+    events[0]!
+  const goingCount = Object.values(rsvps).filter(
     (r) =>
       r.status === 'going' ||
       r.status === 'maybe' ||
@@ -124,6 +132,7 @@ export function EventsLayout({
                 upcomingCount={upcomingSorted.length}
                 goingCount={goingCount}
                 conflictCount={conflicts.length}
+                savedCount={savedIds.length}
                 query={query}
                 basePath={basePath}
               />

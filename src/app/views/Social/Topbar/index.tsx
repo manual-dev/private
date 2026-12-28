@@ -2,18 +2,19 @@ import { Icon } from '#ui'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 import { WindowHeader } from '../../Window/index.tsx'
-import * as socialData from '../data.ts'
+import { getSocialMembers } from '../queries.ts'
 import { socialTabHref } from '../query.ts'
 
 import type { SocialTab } from '../query.ts'
 
-export function Topbar({
+export async function Topbar({
   activeTab = 'for-you',
   density = 'comfortable'
 }: {
   activeTab?: SocialTab
   density?: 'comfortable' | 'compact'
 }) {
+  const { onlineIds } = await getSocialMembers()
   return (
     <WindowHeader
       leading={
@@ -21,7 +22,7 @@ export function Topbar({
           <h1 class={css.title}>Social</h1>
           <span class={css.liveMeta}>
             <span class={css.liveDot} aria-hidden='true' />
-            <span>{String(socialData.ONLINE_MEMBER_IDS.length)} online</span>
+            <span>{String(onlineIds.length)} online</span>
           </span>
         </div>
       }

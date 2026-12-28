@@ -1,11 +1,3 @@
-import { SAMPLE_PHOTOS, SLASH_COMMANDS } from './Composer/data.ts'
-import { INITIAL_CONVERSATIONS } from './conversations.ts'
-import { CURRENT_USER_ID, MEMBERS } from './members.ts'
-import { PRESENCE_OPTIONS } from './NavPane/data.ts'
-import { EMOJI_CATS, QUICK_EMOJIS } from './Overlays/data.ts'
-
-import type { ChatInitialPayload } from './types.ts'
-
 const INLINE_TOKEN_RE = /(`[^`]+`|@[a-z0-9_]+|#[a-z0-9-]+)/gi
 
 export interface InlineToken {
@@ -75,19 +67,4 @@ export function slugifyChannelName(raw: string): string {
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '')
-}
-
-export function serializeInitialData(): string {
-  const payload: ChatInitialPayload = {
-    currentUserId: CURRENT_USER_ID,
-    members: MEMBERS,
-    conversations: INITIAL_CONVERSATIONS,
-    quickEmojis: QUICK_EMOJIS,
-    emojiCats: EMOJI_CATS,
-    samplePhotos: SAMPLE_PHOTOS,
-    slashCommands: SLASH_COMMANDS,
-    presenceOptions: PRESENCE_OPTIONS
-  }
-
-  return JSON.stringify(payload)
 }

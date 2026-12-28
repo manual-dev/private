@@ -2,14 +2,15 @@ import { describe, expect, test } from 'bun:test'
 import {
   formatDuration,
   formatTimeLabel,
-  serializeInitialData,
   slugifyChannelName,
   tokenizeMessageText
-} from './data.ts'
+} from './utils.ts'
 
-describe('Chat data helpers', () => {
+describe('Chat utility helpers', () => {
   test('tokenizeMessageText separates inline code, mentions, and channels', () => {
-    const tokens = tokenizeMessageText('Ping @nina about #design-systems and `scrollbar-gutter` now')
+    const tokens = tokenizeMessageText(
+      'Ping @nina about #design-systems and `scrollbar-gutter` now'
+    )
     expect(tokens).toEqual([
       { type: 'text', value: 'Ping ' },
       { type: 'mention', value: '@nina' },
@@ -35,13 +36,5 @@ describe('Chat data helpers', () => {
   test('formatTimeLabel formats 12-hour clock strings', () => {
     expect(formatTimeLabel(new Date(2026, 11, 23, 0, 5))).toBe('12:05 AM')
     expect(formatTimeLabel(new Date(2026, 11, 23, 14, 9))).toBe('2:09 PM')
-  })
-
-  test('serializeInitialData preserves member and conversation graph', () => {
-    const parsed = JSON.parse(serializeInitialData())
-    expect(parsed.currentUserId).toBe('nina')
-    expect(parsed.conversations.length).toBeGreaterThanOrEqual(8)
-    expect(Object.keys(parsed.members).length).toBe(6)
-    expect(parsed.slashCommands.length).toBeGreaterThanOrEqual(4)
   })
 })

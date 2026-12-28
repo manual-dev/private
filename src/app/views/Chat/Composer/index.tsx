@@ -1,15 +1,13 @@
-import { Icon } from '#ui'
-import { CURRENT_USER_ID, MEMBERS } from '../members.ts'
+import { Form, Icon } from '#ui'
+import { getConvMeta } from '../queries.ts'
+import { sendChatMessage } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { ChatConversation } from '../types.ts'
-interface ComposerProps {
-  activeConv: ChatConversation
-}
+export async function Composer({ convId }: { convId: string }) {
+  const activeConv = await getConvMeta(convId)
+  if (!activeConv) return null
 
-export function Composer({ activeConv }: ComposerProps) {
-  const me = MEMBERS[CURRENT_USER_ID] ?? MEMBERS.nina
   return (
     <div class={css.composerDock}>
       <div class={css.typingLine} id='ch-typing-line'>
@@ -35,12 +33,21 @@ export function Composer({ activeConv }: ComposerProps) {
         </button>
       </div>
 
-      <div class={css.composerBox}>
+      <Form action={sendChatMessage} class={css.composerBox}>
+        <input type='hidden' name='convId' value={activeConv.id} />
+        <input
+          type='hidden'
+          name='isDecision'
+          id='ch-composer-decision'
+          value='false'
+        />
         <textarea
           id='ch-composer-input'
+          name='text'
           rows={1}
           placeholder={`Message #${activeConv.name}…`}
           aria-label='Message input'
+          required
           onkeydown={browser.handleComposerKeydown}
         />
         <div class={css.compFoot}>
@@ -99,32 +106,19 @@ export function Composer({ activeConv }: ComposerProps) {
           </div>
 
           <div class={css.compRight}>
-            <span class={css.compHint}>
-              Enter to send · / commands
-            </span>
+            <span class={css.compHint}>Enter to send · / commands</span>
             <button
-              type='button'
+              type='submit'
               class={css.sendBtn}
               id='ch-send-btn'
               aria-label='Send message'
-              onclick={browser.sendMessage}
             >
               <span>Send</span>
               <Icon name='arrow-up' size={13} />
             </button>
           </div>
         </div>
-      </div>
-
-      <template id='ch-msg-draft-template'>
-        <article class={css.draftMsg} data-msg-id='draft'>
-          <img src={me.avatar} alt={me.name} referrerpolicy='no-referrer' />
-          <div>
-            <strong>{me.name}</strong>
-            <p data-draft-body='true' />
-          </div>
-        </article>
-      </template>
+      </Form>
     </div>
   )
 }

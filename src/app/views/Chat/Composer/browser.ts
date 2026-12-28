@@ -20,26 +20,10 @@ export function sendMessage(): void {
     return
   }
 
-  const stream = document.getElementById('ch-msg-stream')
-  const template = document.getElementById('ch-msg-draft-template')
-
-  if (template instanceof HTMLTemplateElement && stream) {
-    const clone = template.content.cloneNode(true)
-
-    if (clone instanceof DocumentFragment) {
-      const body = clone.querySelector('[data-draft-body]')
-
-      if (body) {
-        body.textContent = text
-      }
-
-      stream.append(clone)
-      stream.scrollTop = stream.scrollHeight
-    }
+  const form = input.closest('form')
+  if (form instanceof HTMLFormElement) {
+    form.requestSubmit()
   }
-
-  input.value = ''
-  showShellToast('Message sent')
 }
 
 export function handleComposerKeydown(event: Event): void {
@@ -68,6 +52,7 @@ export function toggleDecisionMode(event: Event): void {
   const btn = event.currentTarget
   const bar = document.getElementById('ch-draft-bar')
   const label = document.getElementById('ch-draft-label')
+  const hidden = document.getElementById('ch-composer-decision')
 
   if (!(btn instanceof HTMLButtonElement)) {
     return
@@ -75,6 +60,10 @@ export function toggleDecisionMode(event: Event): void {
 
   const active = btn.getAttribute('aria-pressed') !== 'true'
   btn.setAttribute('aria-pressed', String(active))
+
+  if (hidden instanceof HTMLInputElement) {
+    hidden.value = String(active)
+  }
 
   if (bar) {
     bar.hidden = !active
@@ -88,9 +77,14 @@ export function toggleDecisionMode(event: Event): void {
 export function cancelDraftMode(): void {
   const btn = document.getElementById('ch-tool-decision')
   const bar = document.getElementById('ch-draft-bar')
+  const hidden = document.getElementById('ch-composer-decision')
 
   if (btn instanceof HTMLButtonElement) {
     btn.setAttribute('aria-pressed', 'false')
+  }
+
+  if (hidden instanceof HTMLInputElement) {
+    hidden.value = 'false'
   }
 
   if (bar) {

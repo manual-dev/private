@@ -5,7 +5,7 @@ import { buildBlogHref } from '../query.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { BlogFilter, BlogPost } from '../data.ts'
+import type { BlogFilter, BlogPost } from '../types.ts'
 import type { BlogQueryState } from '../query.ts'
 
 const FILTER_TABS: Array<{ id: BlogFilter; label: string }> = [

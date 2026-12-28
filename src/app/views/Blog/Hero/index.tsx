@@ -1,14 +1,14 @@
 import { Icon } from '#ui'
 
-import * as blogData from '../data.ts'
+import { getBlogAuthors } from '../queries.ts'
 import { blogPostHref, buildBlogHref } from '../query.ts'
 import * as heroBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { BlogAuthor, BlogPost } from '../data.ts'
+import type { BlogAuthor, BlogPost } from '../types.ts'
 import type { BlogQueryState } from '../query.ts'
 
-export function Hero({
+export async function Hero({
   lead,
   leadAuthor,
   secondary,
@@ -19,6 +19,7 @@ export function Hero({
   secondary: BlogPost[]
   query: BlogQueryState
 }) {
+  const authors = await getBlogAuthors()
   const leadHref = blogPostHref(lead.slug)
 
   return (
@@ -96,7 +97,7 @@ export function Hero({
       <section class={css.secondary} aria-label='Recent highlights'>
         {secondary.map((post) => {
           const author =
-            blogData.AUTHORS[post.authorId] ?? blogData.AUTHORS.maya
+            authors[post.authorId] ?? Object.values(authors)[0]
           const href = blogPostHref(post.slug)
 
           return (

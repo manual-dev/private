@@ -1,18 +1,16 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import { MEMBERS } from '../members.ts'
+import { getChatMembersMap, getConvMessages, getConvMeta } from '../queries.ts'
 import { buildChatHref } from '../query.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { ChatQueryState } from '../query.ts'
-import type { ChatConversation, ChatMessage } from '../types.ts'
 
-export function StageBarHeader({
-  activeConv
-}: {
-  activeConv: ChatConversation
-}) {
+export async function StageBarHeader({ convId }: { convId: string }) {
+  const activeConv = await getConvMeta(convId)
+  if (!activeConv) return null
+
   const actions = (
     <>
       <button
@@ -68,47 +66,37 @@ export function StageBarHeader({
   )
 }
 
-export function StageBarStrips({
-  pinnedMsgs,
+export async function StageBarStrips({
   convId,
   query
 }: {
-  pinnedMsgs: ChatMessage[]
   convId: string
   query: ChatQueryState
 }) {
+  const [messages, members] = await Promise.all([
+    getConvMessages(convId),
+    getChatMembersMap()
+  ])
+  const pinnedMsgs = messages.filter((m) => m.pinned || m.kind === 'decision')
+  const avatars = ['nina', 'claire', 'maya']
+    .map((id) => members[id]?.avatar)
+    .filter((v): v is string => Boolean(v))
+
   return (
     <>
       <div class={css.huddleBar} id='ch-huddle-bar' hidden>
         <div class={css.hbLeft}>
           <span class={css.hbDot} aria-hidden='true' />
-          <strong id='ch-huddle-label'>
-            Desk huddle in #design-systems
-          </strong>
+          <strong id='ch-huddle-label'>Desk huddle</strong>
           <span class={css.hbTimer} id='ch-huddle-timer'>
             00:00
           </span>
         </div>
         <div class={css.hbRight}>
-          <div
-            class={css.avStack}
-            aria-hidden='true'
-          >
-            <img
-              src={MEMBERS.nina.avatar}
-              alt=''
-              referrerPolicy='no-referrer'
-            />
-            <img
-              src={MEMBERS.claire.avatar}
-              alt=''
-              referrerPolicy='no-referrer'
-            />
-            <img
-              src={MEMBERS.maya.avatar}
-              alt=''
-              referrerPolicy='no-referrer'
-            />
+          <div class={css.avStack} aria-hidden='true'>
+            {avatars.map((src) => (
+              <img src={src} alt='' referrerPolicy='no-referrer' />
+            ))}
           </div>
           <button
             type='button'

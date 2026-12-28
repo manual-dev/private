@@ -1,27 +1,25 @@
-import { Icon } from '#ui'
+import { Form, Icon } from '#ui'
+import { CURRENT_USER_ID, getSocialMembers } from '../queries.ts'
 import { MemberAvatar } from '../shared.tsx'
+import { createSocialPost } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { SocialMember } from '../data.ts'
-
 const MAX_POST_LENGTH = 280
 const RING_RADIUS = 8.5
-const RING_CIRCUMFERENCE = Number(
-  (2 * Math.PI * RING_RADIUS).toFixed(2)
-)
+const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 
-export function Composer({
-  currentUser
-}: {
-  currentUser: SocialMember
-}) {
+export async function Composer() {
+  const { byId, list } = await getSocialMembers()
+  const currentUser = byId[CURRENT_USER_ID] ?? list[0]
+  if (!currentUser) return null
+
   return (
-    <form
+    <Form
+      action={createSocialPost}
       class={css.composer}
       id='soc-inline-composer'
       autocomplete='off'
-      onsubmit={browser.submitInlinePost}
     >
       <div class={css.spine}>
         <MemberAvatar member={currentUser} size='md' showOnline />
@@ -31,10 +29,12 @@ export function Composer({
         <div class={css.composerField}>
           <textarea
             id='soc-inline-input'
+            name='text'
             rows={2}
             maxlength={MAX_POST_LENGTH}
             placeholder='What’s unfolding? Type #topic or @mention naturally…'
             aria-label='Write a note'
+            required
             oninput={browser.updateInlineComposer}
             onkeydown={browser.handleInlineKeydown}
           />
@@ -117,13 +117,12 @@ export function Composer({
               type='submit'
               class={css.postSubmit}
               id='soc-inline-submit'
-              disabled
             >
               Post
             </button>
           </div>
         </div>
       </div>
-    </form>
+    </Form>
   )
 }

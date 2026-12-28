@@ -1,23 +1,23 @@
 import { getContext } from '#context'
 import { Icon } from '#ui'
-import * as asideBrowser from '../Aside/browser.ts'
-import {
-  ARRIVAL_POSTS,
-  CURRENT_USER_ID,
-  SOCIAL_POSTS
-} from '../data.ts'
+import { toggleFollowMember } from '../Aside/api.ts'
 import { SocialLayout } from '../layout.tsx'
 import * as postBrowser from '../Post/browser.ts'
 import { PostEntry } from '../Post/index.tsx'
-import { findMemberByHandleOrId, parseSocialQuery } from '../query.ts'
+import {
+  CURRENT_USER_ID,
+  findSocialMemberByHandleOrId,
+  getSocialMembers,
+  getSocialPosts
+} from '../queries.ts'
+import { parseSocialQuery } from '../query.ts'
 import * as css from '../style.css'
 
 export const route = '/social/profile/:handle'
 
-export function SocialProfileView() {
+export async function SocialProfileView() {
   const ctx = getContext()
-  const rawHandle = ctx.params.handle ?? ''
-  const member = findMemberByHandleOrId(rawHandle)
+  const member = await findSocialMemberByHandleOrId(ctx.params.handle ?? '')
   const query = parseSocialQuery('for-you')
 
   if (!member) {
@@ -41,9 +41,10 @@ export function SocialProfileView() {
     )
   }
 
-  const authorPosts = [...ARRIVAL_POSTS, ...SOCIAL_POSTS].filter(
-    (post) => post.authorId === member.id
-  )
+  const [{ byId, list }, { posts: authorPosts }] = await Promise.all([
+    getSocialMembers(),
+    getSocialPosts({ authorId: member.id })
+  ])
   const isMe = member.id === CURRENT_USER_ID
   const followerTotal = member.followers + (member.following ? 1 : 0)
 
@@ -51,7 +52,7 @@ export function SocialProfileView() {
     <SocialLayout
       activeTab='for-you'
       query={query}
-      activeProfile={member}
+      activeProfileId={member.id}
       routeKind='profile'
     >
       <div class={css.detailBar}>
@@ -79,12 +80,12 @@ export function SocialProfileView() {
             />
             {isMe ? null : (
               <button
-                type='button'
+                action={toggleFollowMember}
+                data={{ memberId: member.id }}
                 class={css.profileFollowBtn}
                 data-follow-btn={member.id}
                 data-following={member.following ? 'true' : 'false'}
                 aria-pressed={member.following ? 'true' : 'false'}
-                onclick={asideBrowser.toggleFollow}
               >
                 {member.following ? 'Following' : 'Follow'}
               </button>
@@ -95,9 +96,7 @@ export function SocialProfileView() {
             <h2>{member.name}</h2>
             <span class={css.handle}>
               {member.handle}
-              {member.role && member.role !== 'You'
-                ? ` · ${member.role}`
-                : ''}
+              {member.role && member.role !== 'You' ? ` · ${member.role}` : ''}
             </span>
           </div>
 
@@ -119,14 +118,9 @@ export function SocialProfileView() {
         </div>
       </section>
 
-      <div
-        class={css.feed}
-        id='soc-feed'
-        onclick={postBrowser.handleFeed}
-        onsubmit={postBrowser.submitFeedForm}
-      >
+      <div class={css.feed} id='soc-feed' onclick={postBrowser.handleFeed}>
         {authorPosts.map((post) => (
-          <PostEntry post={post} />
+          <PostEntry post={post} membersById={byId} memberList={list} />
         ))}
       </div>
 

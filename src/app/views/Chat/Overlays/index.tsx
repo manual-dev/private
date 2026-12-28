@@ -1,7 +1,13 @@
-import { Icon } from '#ui'
+import { Form, Icon } from '#ui'
+import { createChannel } from './api.ts'
 import * as browser from './browser.ts'
-import { EMOJI_CATS, QUICK_EMOJIS } from './data.ts'
 import * as css from './style.css'
+
+const QUICK_EMOJIS = ['☕', '✨', '👍', '🔥', '✅', '👀']
+const EMOJI_CATS: Record<string, string[]> = {
+  React: ['☕', '✨', '👍', '🔥', '✅', '👀', '❤️', '👏', '🙌', '🚀', '💡', '🎯'],
+  Studio: ['🎨', '📐', '🎧', '⌨️', '📝', '📎', '📌', '🗂️', '⚡', '🌙', '☀️', '🔍']
+}
 
 export function Overlays() {
   return (
@@ -58,15 +64,16 @@ export function Overlays() {
               <Icon name='x' size={14} />
             </button>
           </header>
-          <form
+          <Form
+            action={createChannel}
             id='ch-nc-form'
             class={css.modalForm}
-            onsubmit={browser.submitNewChannel}
           >
             <label>
               <span>Channel name</span>
               <input
                 id='ch-nc-name'
+                name='name'
                 type='text'
                 placeholder='e.g. launch-notes'
                 required
@@ -76,6 +83,7 @@ export function Overlays() {
               <span>Topic</span>
               <input
                 id='ch-nc-topic'
+                name='topic'
                 type='text'
                 placeholder='What is this channel for?'
               />
@@ -93,7 +101,7 @@ export function Overlays() {
                 Create channel
               </button>
             </div>
-          </form>
+          </Form>
         </div>
       </div>
 
@@ -177,14 +185,6 @@ export function Overlays() {
           <figcaption id='ch-lb-cap' />
         </figure>
       </div>
-
-      <div
-        class={css.toast}
-        id='ch-toast'
-        role='status'
-        aria-live='polite'
-        hidden
-      />
     </div>
   )
 }

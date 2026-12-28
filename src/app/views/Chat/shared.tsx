@@ -1,6 +1,6 @@
-import { tokenizeMessageText } from './data.ts'
 import { buildChatHref } from './query.ts'
 import * as css from './style.css'
+import { tokenizeMessageText } from './utils.ts'
 
 import type { ChatQueryState } from './query.ts'
 

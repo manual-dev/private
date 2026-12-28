@@ -1,36 +1,39 @@
-import * as blogData from '../data.ts'
+import { getBlogAuthors, getBlogPosts, getBlogSeries } from '../queries.ts'
 import { blogPostHref, buildBlogHref } from '../query.ts'
+import { getSeriesStats, getTagCounts, sortPosts } from '../utils.ts'
 import * as css from './style.css'
 
-import type { BlogAuthor, BlogPost } from '../data.ts'
 import type { BlogQueryState } from '../query.ts'
+import type { BlogBlock, BlogPost } from '../types.ts'
 
-interface AsideProps {
-  ordered: BlogPost[]
-  savedPosts: BlogPost[]
-  tagCounts: { tag: string; count: number }[]
-  writers: BlogAuthor[]
-  mode: 'index' | 'article'
-  query: BlogQueryState
-  activePost?: BlogPost
-}
-
-export function Aside({
-  ordered,
-  savedPosts,
-  tagCounts,
-  writers,
+export async function Aside({
   mode,
   query,
   activePost
-}: AsideProps) {
+}: {
+  mode: 'index' | 'article'
+  query: BlogQueryState
+  activePost?: BlogPost
+}) {
+  const [authors, allPosts, allSeries] = await Promise.all([
+    getBlogAuthors(),
+    getBlogPosts(),
+    getBlogSeries()
+  ])
+  const ordered = sortPosts(allPosts, 'latest')
+  const savedPosts = ordered.filter((post) => post.saved)
+  const tagCounts = getTagCounts(ordered)
+  const writers = Object.values(authors).filter((author) =>
+    ordered.some((post) => post.authorId === author.id)
+  )
+
   if (mode === 'article' && activePost) {
     const headings = activePost.blocks.filter(
-      (block): block is Extract<blogData.BlogBlock, { type: 'h2' }> =>
+      (block): block is Extract<BlogBlock, { type: 'h2' }> =>
         block.type === 'h2'
     )
     const author =
-      blogData.AUTHORS[activePost.authorId] ?? blogData.AUTHORS.maya
+      authors[activePost.authorId] ?? Object.values(authors)[0]
 
     return (
       <div class={css.asideBody}>
@@ -44,11 +47,7 @@ export function Aside({
             >
               {headings.length > 0 ? (
                 headings.map((heading) => (
-                  <a
-                    key={heading.id}
-                    href={`#${heading.id}`}
-                    class={css.tocBtn}
-                  >
+                  <a key={heading.id} href={`#${heading.id}`} class={css.tocBtn}>
                     {heading.text}
                   </a>
                 ))
@@ -103,8 +102,8 @@ export function Aside({
         <section class={css.asideSection}>
           <h3 class={css.asideLabel}>Series</h3>
           <div class={css.asideList} id='blog-aside-series'>
-            {blogData.INITIAL_SERIES.map((series) => {
-              const stats = blogData.getSeriesStats(series, ordered)
+            {allSeries.map((series) => {
+              const stats = getSeriesStats(series, ordered)
               const active = query.series === series.id
               const href = buildBlogHref(query, {
                 series: active ? null : series.id
@@ -132,9 +131,7 @@ export function Aside({
           <div class={css.topicList} id='blog-aside-topics'>
             {tagCounts.map(({ tag, count }) => {
               const active = query.tag === tag
-              const href = buildBlogHref(query, {
-                tag: active ? null : tag
-              })
+              const href = buildBlogHref(query, { tag: active ? null : tag })
 
               return (
                 <a

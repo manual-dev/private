@@ -1,17 +1,16 @@
 import { getContext } from '#context'
-import { INITIAL_CONVERSATIONS } from '../data.ts'
-import { ChatLayout } from '../layout.tsx'
-import { parseChatQuery } from '../query.ts'
 import NotFoundView from '../../NotFound/index.tsx'
+import { ChatLayout } from '../layout.tsx'
+import { convExists } from '../queries.ts'
+import { parseChatQuery } from '../query.ts'
 
 export const route = '/chat/:id'
 
-export function ChatConversationView() {
+export async function ChatConversationView() {
   const ctx = getContext()
   const convId = ctx.params?.id ?? ''
-  const conv = INITIAL_CONVERSATIONS.find((c) => c.id === convId)
 
-  if (!conv) {
+  if (!(await convExists(convId))) {
     ctx.statusCode = 404
     return <NotFoundView />
   }
@@ -20,7 +19,7 @@ export function ChatConversationView() {
 
   return (
     <ChatLayout
-      activeConv={conv}
+      convId={convId}
       query={query}
       isRouteConv
     />

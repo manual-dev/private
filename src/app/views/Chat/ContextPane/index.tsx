@@ -1,61 +1,62 @@
-import { Icon } from '#ui'
+import { sql } from '#database'
+import { Form, Icon } from '#ui'
 import { WindowContext } from '../../Window/index.tsx'
-import { CURRENT_USER_ID, MEMBERS } from '../members.ts'
+import { togglePin } from '../Message/api.ts'
+import {
+  CURRENT_USER_ID,
+  getChatMembersMap,
+  getConvMessages
+} from '../queries.ts'
 import { buildChatHref } from '../query.ts'
 import { getPresenceClass } from '../shared.tsx'
+import { sendThreadReply, toggleDecisionStatus } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { ChatQueryState } from '../query.ts'
-import type {
-  ChatCodeBlock,
-  ChatConversation,
-  ChatFile,
-  ChatMedia,
-  ChatMember,
-  ChatMessage
-} from '../types.ts'
+import type { ChatCodeBlock, ChatFile, ChatMedia } from '../types.ts'
 
-interface ContextPaneProps {
-  activeConv: ChatConversation
-  allConversations: ChatConversation[]
-  activeThreadMsg: ChatMessage | undefined
-  threadAuthor: ChatMember
-  pinnedMsgs: ChatMessage[]
-  query: ChatQueryState
-}
-
-export function ContextPane({
-  activeConv,
-  allConversations,
-  activeThreadMsg,
-  threadAuthor,
-  pinnedMsgs,
+export async function ContextPane({
+  convId,
   query
-}: ContextPaneProps) {
+}: {
+  convId: string
+  query: ChatQueryState
+}) {
+  const [messages, members, [dmRows, dmErr]] = await Promise.all([
+    getConvMessages(convId),
+    getChatMembersMap(),
+    sql<{ id: string; member_id: string }>`
+      SELECT id, member_id FROM chat_conversations WHERE kind = 'dm' AND member_id IS NOT NULL
+    `
+  ])
+  if (dmErr) throw dmErr
+
+  const dmByMember = new Map(dmRows.map((r) => [r.member_id, r.id]))
+  const pinnedMsgs = messages.filter((m) => m.pinned || m.kind === 'decision')
+  const activeThreadMsg =
+    (query.thread ? messages.find((m) => m.id === query.thread) : undefined) ??
+    messages[0]
+  const memberList = Object.values(members)
+  const threadAuthor =
+    (activeThreadMsg ? members[activeThreadMsg.authorId] : undefined) ??
+    memberList[0]
+
   const mediaItems: ChatMedia[] = []
   const fileItems: ChatFile[] = []
   const codeItems: Array<{ id: string; code: ChatCodeBlock }> = []
-  for (const m of activeConv.messages) {
-    if (m.media) {
-      mediaItems.push(...m.media)
-    }
-    if (m.file) {
-      fileItems.push(m.file)
-    }
-    if (m.code) {
-      codeItems.push({ id: m.id, code: m.code })
-    }
+  for (const m of messages) {
+    if (m.media) mediaItems.push(...m.media)
+    if (m.file) fileItems.push(m.file)
+    if (m.code) codeItems.push({ id: m.id, code: m.code })
   }
   const hasFiles =
     mediaItems.length > 0 || fileItems.length > 0 || codeItems.length > 0
 
-  const members = Object.values(MEMBERS)
-
   const tabs = (
     <div class={css.ctxTabs} role='tablist'>
       <a
-        href={buildChatHref(activeConv.id, query, { panel: 'thread' })}
+        href={buildChatHref(convId, query, { panel: 'thread' })}
         class={css.ctab}
         role='tab'
         data-ctx-tab='thread'
@@ -65,7 +66,7 @@ export function ContextPane({
         Thread
       </a>
       <a
-        href={buildChatHref(activeConv.id, query, { panel: 'decisions' })}
+        href={buildChatHref(convId, query, { panel: 'decisions' })}
         class={css.ctab}
         role='tab'
         data-ctx-tab='decisions'
@@ -78,7 +79,7 @@ export function ContextPane({
         </span>
       </a>
       <a
-        href={buildChatHref(activeConv.id, query, { panel: 'files' })}
+        href={buildChatHref(convId, query, { panel: 'files' })}
         class={css.ctab}
         role='tab'
         data-ctx-tab='files'
@@ -88,7 +89,7 @@ export function ContextPane({
         Files
       </a>
       <a
-        href={buildChatHref(activeConv.id, query, { panel: 'people' })}
+        href={buildChatHref(convId, query, { panel: 'people' })}
         class={css.ctab}
         role='tab'
         data-ctx-tab='people'
@@ -122,9 +123,7 @@ export function ContextPane({
                     referrerPolicy='no-referrer'
                     class={css.avatar}
                     data-size='xs'
-                    data-illus={
-                      threadAuthor.illustrated ? 'true' : 'false'
-                    }
+                    data-illus={threadAuthor.illustrated ? 'true' : 'false'}
                   />
                   <div>
                     <strong>{threadAuthor.name}</strong>
@@ -151,8 +150,7 @@ export function ContextPane({
           <div class={css.threadReplies} id='ch-thread-replies'>
             {activeThreadMsg && activeThreadMsg.replies.length > 0 ? (
               activeThreadMsg.replies.map((rep) => {
-                const rm =
-                  MEMBERS[rep.authorId] ?? MEMBERS.nina
+                const rm = members[rep.authorId] ?? memberList[0]
                 return (
                   <div key={rep.id} class={css.tReply}>
                     <img
@@ -195,25 +193,34 @@ export function ContextPane({
           </div>
         </div>
 
-        <div class={css.threadComposer}>
-          <textarea
-            id='ch-thread-input'
-            rows={1}
-            placeholder='Reply in thread…'
-            aria-label='Reply in thread'
-          />
-          <div class={css.tcFoot}>
-            <span>Enter to reply</span>
-            <button
-              type='button'
-              class={css.primaryBtn}
-              data-size='sm'
-              id='ch-thread-send-btn'
-            >
-              Reply
-            </button>
-          </div>
-        </div>
+        {activeThreadMsg ? (
+          <Form action={sendThreadReply} class={css.threadComposer}>
+            <input
+              type='hidden'
+              name='messageId'
+              value={activeThreadMsg.id}
+            />
+            <textarea
+              id='ch-thread-input'
+              name='text'
+              rows={1}
+              placeholder='Reply in thread…'
+              aria-label='Reply in thread'
+              required
+            />
+            <div class={css.tcFoot}>
+              <span>Enter to reply</span>
+              <button
+                type='submit'
+                class={css.primaryBtn}
+                data-size='sm'
+                id='ch-thread-send-btn'
+              >
+                Reply
+              </button>
+            </div>
+          </Form>
+        ) : null}
       </div>
 
       <div
@@ -224,18 +231,14 @@ export function ContextPane({
         <div class={css.ctxScroll} id='ch-decisions-list'>
           {pinnedMsgs.length > 0 ? (
             pinnedMsgs.map((m) => {
-              const who =
-                MEMBERS[m.authorId]?.name ?? 'Member'
+              const who = members[m.authorId]?.name ?? 'Member'
               const status = m.decisionStatus ?? 'Agreed'
               const statusKey = status === 'Agreed' ? 'agreed' : 'open'
               return (
                 <div key={m.id} class={css.decCard}>
                   <div class={css.decHead}>
                     <strong>{who}</strong>
-                    <span
-                      class={css.decStatus}
-                      data-status={statusKey}
-                    >
+                    <span class={css.decStatus} data-status={statusKey}>
                       {status}
                     </span>
                   </div>
@@ -250,13 +253,16 @@ export function ContextPane({
                     </button>
                     <span aria-hidden='true'>·</span>
                     <button
-                      type='button'
-                      data-toggle-decision-status={m.id}
+                      action={toggleDecisionStatus}
+                      data={{ messageId: m.id }}
                     >
                       {status === 'Agreed' ? 'Reopen' : 'Mark agreed'}
                     </button>
                     <span aria-hidden='true'>·</span>
-                    <button type='button' data-toggle-pin={m.id}>
+                    <button
+                      action={togglePin}
+                      data={{ messageId: m.id }}
+                    >
                       Unpin
                     </button>
                   </div>
@@ -342,10 +348,8 @@ export function ContextPane({
         hidden={query.panel !== 'people'}
       >
         <div class={css.ctxScroll} id='ch-people-list'>
-          {members.map((m) => {
-            const dm = allConversations.find(
-              (c) => c.kind === 'dm' && c.memberId === m.id
-            )
+          {memberList.map((m) => {
+            const dmId = dmByMember.get(m.id)
             return (
               <div key={m.id} class={css.personRow}>
                 <span class={css.avWrap}>
@@ -370,15 +374,15 @@ export function ContextPane({
                     {m.presence} · {m.role}
                   </span>
                 </div>
-                {m.id !== CURRENT_USER_ID && dm ? (
+                {m.id !== CURRENT_USER_ID && dmId ? (
                   <a
-                    href={buildChatHref(dm.id, query, {
+                    href={buildChatHref(dmId, query, {
                       panel: 'thread',
                       thread: ''
                     })}
                     class={css.ghostBtn}
                     data-size='sm'
-                    data-conv-id={dm.id}
+                    data-conv-id={dmId}
                   >
                     Message
                   </a>

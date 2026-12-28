@@ -1,7 +1,27 @@
 import { Icon } from '#ui'
 import * as overlaysBrowser from './browser.ts'
-import { COMPOSER_PHOTO_PRESETS } from './data.ts'
 import * as css from './style.css'
+
+const COMPOSER_PHOTO_PRESETS = [
+  {
+    label: 'Studio light',
+    src: 'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=1400&q=84',
+    alt: 'Sunlit minimalist interior with warm afternoon shadows',
+    caption: 'Warm studio afternoon light'
+  },
+  {
+    label: 'Courtyard',
+    src: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=82',
+    alt: 'Modern architectural courtyard framed by clean glass walls',
+    caption: 'West wing courtyard at dawn'
+  },
+  {
+    label: 'Desk setup',
+    src: 'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=1400&q=82',
+    alt: 'Minimal desk setup with open laptop in diffuse window light',
+    caption: 'Field editing setup'
+  }
+]
 
 export function Overlays() {
   return (

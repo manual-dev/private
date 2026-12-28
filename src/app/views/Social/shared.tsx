@@ -1,18 +1,10 @@
-import { MEMBER_LIST } from './data.ts'
 import { socialProfileHref } from './query.ts'
 import * as css from './style.css'
 
-import type { SocialMember, SocialPost } from './data.ts'
+import type { SocialMember, SocialPost } from './types.ts'
 
 const TOKEN_SPLIT_RE = /([#@][a-zA-Z0-9_-]+)/g
 const TAG_EXTRACT_RE = /#([a-zA-Z0-9_-]+)/g
-
-export function findMemberByHandle(
-  handle: string
-): SocialMember | undefined {
-  const lower = handle.toLowerCase()
-  return MEMBER_LIST.find((m) => m.handle.toLowerCase() === lower)
-}
 
 export function extractInlineTags(post: SocialPost): string[] {
   const tags = new Set<string>()
@@ -31,7 +23,10 @@ export function extractInlineTags(post: SocialPost): string[] {
   return Array.from(tags)
 }
 
-export function renderRichText(text: string): unknown[] {
+export function renderRichText(
+  text: string,
+  members?: SocialMember[]
+): unknown[] {
   const parts = text.split(TOKEN_SPLIT_RE)
   return parts.map((part) => {
     if (part.startsWith('#') && part.length > 1) {
@@ -46,8 +41,9 @@ export function renderRichText(text: string): unknown[] {
         </a>
       )
     }
-    if (part.startsWith('@') && part.length > 1) {
-      const member = findMemberByHandle(part)
+    if (part.startsWith('@') && part.length > 1 && members) {
+      const lower = part.toLowerCase()
+      const member = members.find((m) => m.handle.toLowerCase() === lower)
       if (member) {
         return (
           <a

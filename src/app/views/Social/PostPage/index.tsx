@@ -1,21 +1,22 @@
 import { getContext } from '#context'
 import { Icon } from '#ui'
-import { ARRIVAL_POSTS, SOCIAL_POSTS } from '../data.ts'
 import { SocialLayout } from '../layout.tsx'
 import * as postBrowser from '../Post/browser.ts'
 import { PostEntry } from '../Post/index.tsx'
+import { getSocialMembers, getSocialPosts } from '../queries.ts'
 import { parseSocialQuery } from '../query.ts'
 import * as css from '../style.css'
 
 export const route = '/social/post/:id'
 
-export function SocialPostView() {
+export async function SocialPostView() {
   const ctx = getContext()
-  const rawId = ctx.params.id ?? ''
-  const postId = decodeURIComponent(rawId)
-  const post =
-    SOCIAL_POSTS.find((item) => item.id === postId) ??
-    ARRIVAL_POSTS.find((item) => item.id === postId)
+  const postId = decodeURIComponent(ctx.params.id ?? '')
+  const [{ byId, list }, { posts }] = await Promise.all([
+    getSocialMembers(),
+    getSocialPosts({ postId })
+  ])
+  const post = posts[0]
   const query = parseSocialQuery('for-you')
 
   if (!post) {
@@ -49,13 +50,13 @@ export function SocialPostView() {
         <span>Note thread</span>
       </div>
 
-      <div
-        class={css.feed}
-        id='soc-feed'
-        onclick={postBrowser.handleFeed}
-        onsubmit={postBrowser.submitFeedForm}
-      >
-        <PostEntry post={post} defaultRepliesOpen />
+      <div class={css.feed} id='soc-feed' onclick={postBrowser.handleFeed}>
+        <PostEntry
+          post={post}
+          membersById={byId}
+          memberList={list}
+          defaultRepliesOpen
+        />
       </div>
     </SocialLayout>
   )

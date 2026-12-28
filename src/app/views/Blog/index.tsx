@@ -5,15 +5,9 @@ import { Window, WindowContext } from '../Window/index.tsx'
 import { Aside } from './Aside/index.tsx'
 import * as browser from './browser.ts'
 import { Composer } from './Composer/index.tsx'
-import {
-  AUTHORS,
-  INITIAL_POSTS,
-  filterPosts,
-  getTagCounts,
-  sortPosts
-} from './data.ts'
 import { Hero } from './Hero/index.tsx'
 import { PostRowCard } from './PostCard/index.tsx'
+import { getBlogAuthors, getBlogPosts } from './queries.ts'
 import {
   buildBlogHref,
   describeBlogFilters,
@@ -21,12 +15,17 @@ import {
 } from './query.ts'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
+import { filterPosts, sortPosts } from './utils.ts'
 
 export const route = '/blog'
 
-export function BlogView() {
+export async function BlogView() {
   const query = parseBlogQuery()
-  const ordered = sortPosts(INITIAL_POSTS, 'latest')
+  const [authors, allPosts] = await Promise.all([
+    getBlogAuthors(),
+    getBlogPosts()
+  ])
+  const ordered = sortPosts(allPosts, 'latest')
   const filtered = sortPosts(
     filterPosts(
       ordered,
@@ -42,15 +41,11 @@ export function BlogView() {
   const showHero = activeFilters.length === 0 && query.sort === 'latest'
   const lead = showHero ? filtered[0] : undefined
   const leadAuthor = lead
-    ? (AUTHORS[lead.authorId] ?? AUTHORS.maya)
+    ? (authors[lead.authorId] ?? Object.values(authors)[0])
     : undefined
   const secondary = showHero ? filtered.slice(1, 3) : []
   const feedPosts = showHero ? filtered.slice(3) : filtered
   const savedPosts = ordered.filter((post) => post.saved)
-  const tagCounts = getTagCounts(ordered)
-  const writers = Object.values(AUTHORS).filter((author) =>
-    ordered.some((post) => post.authorId === author.id)
-  )
 
   return (
     <Shell>
@@ -74,14 +69,7 @@ export function BlogView() {
               title='Browse'
               titleId='blog-aside-title'
             >
-              <Aside
-                ordered={ordered}
-                savedPosts={savedPosts}
-                tagCounts={tagCounts}
-                writers={writers}
-                mode='index'
-                query={query}
-              />
+              <Aside mode='index' query={query} />
             </WindowContext>
           }
         >
@@ -90,8 +78,7 @@ export function BlogView() {
               {activeFilters.length > 0 ? (
                 <div class={css.filterBar} id='blog-filter-bar'>
                   <span id='blog-filter-summary'>
-                    Filtered by:{' '}
-                    <strong>{activeFilters.join(' · ')}</strong>
+                    Filtered by: <strong>{activeFilters.join(' · ')}</strong>
                   </span>
                   <a
                     href='/blog'
@@ -129,16 +116,10 @@ export function BlogView() {
                     aria-label='Sort posts'
                     onchange={browser.changeSort}
                   >
-                    <option
-                      value='latest'
-                      selected={query.sort === 'latest'}
-                    >
+                    <option value='latest' selected={query.sort === 'latest'}>
                       Latest
                     </option>
-                    <option
-                      value='popular'
-                      selected={query.sort === 'popular'}
-                    >
+                    <option value='popular' selected={query.sort === 'popular'}>
                       Most liked
                     </option>
                     <option
@@ -190,9 +171,7 @@ export function BlogView() {
               ) : (
                 <div class={css.empty} id='blog-empty'>
                   <h3>No matching posts</h3>
-                  <p>
-                    Try a different category, topic, or search term.
-                  </p>
+                  <p>Try a different category, topic, or search term.</p>
                   <a href='/blog' class={css.ghostBtn}>
                     Clear filters
                   </a>

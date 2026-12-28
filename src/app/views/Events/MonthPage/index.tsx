@@ -1,15 +1,21 @@
 import { MonthView } from '../Calendar/index.tsx'
-import { SEED_EVENTS, TODAY_REF_ISO, getParts } from '../data.ts'
 import { EventsLayout, filterEventsByQuery } from '../layout.tsx'
+import { TODAY_REF_ISO } from '../meta.ts'
+import { listEvents, listSavedEventIds } from '../queries.ts'
 import { parseEventsQuery } from '../query.ts'
+import { getParts } from '../utils.ts'
 
 export const route = '/events/month'
 
-export function EventsMonthPageView() {
+export async function EventsMonthPageView() {
   const query = parseEventsQuery()
+  const [events, savedIds] = await Promise.all([
+    listEvents(),
+    listSavedEventIds()
+  ])
   const nowMs = new Date(TODAY_REF_ISO).getTime()
   const todayKey = getParts(new Date(TODAY_REF_ISO), 'UTC').key
-  const filtered = filterEventsByQuery(SEED_EVENTS, query, nowMs)
+  const filtered = filterEventsByQuery(events, query, nowMs, savedIds)
 
   return (
     <EventsLayout
