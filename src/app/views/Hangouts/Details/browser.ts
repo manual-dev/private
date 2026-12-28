@@ -1,8 +1,4 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
 
 export function voteQueue(event: Event): void {
   const btn = event.currentTarget
@@ -38,7 +34,7 @@ export function votePoll(event: Event): void {
     opt.setAttribute('aria-pressed', String(opt === btn))
   }
 
-  showToast('Vote recorded')
+  showShellToast('Vote recorded')
 }
 
 export function addQueueItem(event: Event): void {
@@ -59,7 +55,7 @@ export function addQueueItem(event: Event): void {
     form.reset()
   }
 
-  showToast(`Queued: ${title || url}`)
+  showShellToast(`Queued: ${title || url}`)
 }
 
 export function addMomentNote(event: Event): void {
@@ -77,5 +73,5 @@ export function addMomentNote(event: Event): void {
     form.reset()
   }
 
-  showToast('Moment bookmarked')
+  showShellToast('Moment bookmarked')
 }

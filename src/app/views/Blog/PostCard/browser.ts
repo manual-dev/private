@@ -1,8 +1,4 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
 
 export function handleCardClick(event: Event): void {
   const target = event.target
@@ -17,7 +13,7 @@ export function handleCardClick(event: Event): void {
     event.preventDefault()
     const pressed = saveBtn.getAttribute('aria-pressed') !== 'true'
     saveBtn.setAttribute('aria-pressed', String(pressed))
-    showToast(pressed ? 'Post saved' : 'Removed from saved')
+    showShellToast(pressed ? 'Post saved' : 'Removed from saved')
     return
   }
 

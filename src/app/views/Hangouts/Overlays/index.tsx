@@ -15,7 +15,7 @@ export function Overlays({
   const firstCat = categories[0]
 
   return (
-    <div onload={browser.setupOverlays}>
+    <div>
       <div
         class={css.popover}
         data-kind='emoji'

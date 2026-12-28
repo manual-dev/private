@@ -1,84 +1,32 @@
+import { closeWindowDrawers } from '../../Window/browser.ts'
+import { openBagDrawer, openMarketPalette } from '../browser.ts'
+
 export function openPalette(): void {
-  document.dispatchEvent(new CustomEvent('market:open-palette'))
+  openMarketPalette()
 }
 
-export function openView(ev: Event): void {
-  const btn = ev.currentTarget as HTMLElement | null
-  document.dispatchEvent(
-    new CustomEvent('market:open-view', {
-      detail: { view: btn?.dataset.openView ?? 'grid' }
-    })
-  )
-}
+export function openView(_ev: Event): void {}
 
-export function selectMode(ev: Event): void {
-  const btn = ev.currentTarget as HTMLElement | null
-  document.dispatchEvent(
-    new CustomEvent('market:select-mode', {
-      detail: { mode: btn?.dataset.mode ?? 'all' }
-    })
-  )
-}
+export function selectMode(_ev: Event): void {}
 
-export function selectCategory(ev: Event): void {
-  const btn = ev.currentTarget as HTMLElement | null
-  document.dispatchEvent(
-    new CustomEvent('market:select-category', {
-      detail: { category: btn?.dataset.category ?? 'all' }
-    })
-  )
-}
+export function selectCategory(_ev: Event): void {}
 
-export function selectCity(ev: Event): void {
-  const btn = ev.currentTarget as HTMLElement | null
-  document.dispatchEvent(
-    new CustomEvent('market:select-city', {
-      detail: { city: btn?.dataset.city ?? 'all' }
-    })
-  )
-}
+export function selectCity(_ev: Event): void {}
 
-export function selectFulfillment(ev: Event): void {
-  const btn = ev.currentTarget as HTMLElement | null
-  document.dispatchEvent(
-    new CustomEvent('market:select-fulfillment', {
-      detail: { fulfillment: btn?.dataset.fulfillment ?? 'all' }
-    })
-  )
-}
+export function selectFulfillment(_ev: Event): void {}
 
-export function filterByValue(ev: Event): void {
-  document.dispatchEvent(
-    new CustomEvent('market:filter-by-value', {
-      detail: {
-        checked: Boolean((ev.currentTarget as HTMLInputElement | null)?.checked)
-      }
-    })
-  )
-}
+export function filterByValue(_ev: Event): void {}
 
-export function toggleOboFilter(ev: Event): void {
-  document.dispatchEvent(
-    new CustomEvent('market:toggle-obo', {
-      detail: {
-        checked: Boolean((ev.currentTarget as HTMLInputElement | null)?.checked)
-      }
-    })
-  )
-}
+export function toggleOboFilter(_ev: Event): void {}
 
-export function openCompare(): void {
-  document.dispatchEvent(new CustomEvent('market:open-compare'))
-}
+export function openCompare(): void {}
 
 export function closeDrawers(): void {
-  document.dispatchEvent(new CustomEvent('window:close-drawers'))
+  closeWindowDrawers()
 }
 
 export function openBag(): void {
-  document.dispatchEvent(new CustomEvent('market:open-bag'))
+  openBagDrawer()
 }
 
-export function resetFilters(): void {
-  document.dispatchEvent(new CustomEvent('market:reset-filters'))
-}
+export function resetFilters(): void {}

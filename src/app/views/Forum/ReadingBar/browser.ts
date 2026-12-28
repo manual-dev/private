@@ -1,10 +1,8 @@
-const COPY_RESET_MS = 1400
+import { showShellToast } from '../../Shell/browser.ts'
+import { jumpToSolution as scrollToSolution } from '../browser.ts'
+import { openNewThreadModal } from '../Overlays/browser.ts'
 
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+const COPY_RESET_MS = 1400
 
 export function syncReadingProgress(scrollEl?: HTMLElement | null): void {
   const scroller =
@@ -39,7 +37,7 @@ export function toggleWatch(event: Event): void {
   const next = btn.getAttribute('aria-pressed') !== 'true'
   btn.setAttribute('aria-pressed', String(next))
   btn.title = next ? 'Watching thread' : 'Watch thread'
-  showToast(next ? 'Watching this thread' : 'Stopped watching thread')
+  showShellToast(next ? 'Watching this thread' : 'Stopped watching thread')
 }
 
 export function toggleBookmark(event: Event): void {
@@ -52,7 +50,7 @@ export function toggleBookmark(event: Event): void {
   const next = btn.getAttribute('aria-pressed') !== 'true'
   btn.setAttribute('aria-pressed', String(next))
   btn.title = next ? 'Bookmarked' : 'Bookmark thread'
-  showToast(next ? 'Thread bookmarked' : 'Bookmark removed')
+  showShellToast(next ? 'Thread bookmarked' : 'Bookmark removed')
 }
 
 export function copyThreadLink(event: Event): void {
@@ -69,7 +67,7 @@ export function copyThreadLink(event: Event): void {
   }
 
   btn.dataset.copied = 'true'
-  showToast('Thread link copied')
+  showShellToast('Thread link copied')
 
   window.setTimeout(() => {
     delete btn.dataset.copied
@@ -77,9 +75,9 @@ export function copyThreadLink(event: Event): void {
 }
 
 export function jumpToSolution(): void {
-  document.dispatchEvent(new CustomEvent('forum:jump-solution'))
+  scrollToSolution()
 }
 
 export function openNewThread(): void {
-  document.dispatchEvent(new CustomEvent('forum:open-new-thread'))
+  openNewThreadModal()
 }

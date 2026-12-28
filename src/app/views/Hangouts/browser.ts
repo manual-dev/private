@@ -1,8 +1,10 @@
+import { openPalette } from './Overlays/browser.ts'
+
 export function setupHangouts(): () => void {
   const onKeydown = (event: KeyboardEvent) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault()
-      document.dispatchEvent(new CustomEvent('hangouts:open-palette'))
+      openPalette()
       return
     }
 

@@ -1,8 +1,4 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
 
 export function syncReaderProgress(ev: Event): void {
   const scroller = ev.currentTarget
@@ -47,7 +43,7 @@ export function handleClick(ev: Event): void {
 
   if (verifyBtn) {
     verifyBtn.closest('div')?.parentElement?.remove()
-    showToast('Page marked verified today')
+    showShellToast('Page marked verified today')
     return
   }
 
@@ -77,6 +73,6 @@ export function handleChange(ev: Event): void {
       item.dataset.done = target.checked ? 'true' : 'false'
     }
 
-    showToast(target.checked ? 'Task checked off' : 'Task reopened')
+    showShellToast(target.checked ? 'Task checked off' : 'Task reopened')
   }
 }

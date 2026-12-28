@@ -1,9 +1,64 @@
+import { showShellToast } from '../../Shell/browser.ts'
+
 let insertTarget = false
 
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
+export function openNewChannel(): void {
+  const modal = document.getElementById('ch-new-channel-modal')
+  const input = document.getElementById('ch-nc-name')
+
+  if (modal) {
+    modal.hidden = false
+  }
+
+  if (input instanceof HTMLInputElement) {
+    input.focus()
+  }
+}
+
+export function openPoll(): void {
+  const modal = document.getElementById('ch-poll-modal')
+  const input = document.getElementById('ch-pm-q')
+
+  if (modal) {
+    modal.hidden = false
+  }
+
+  if (input instanceof HTMLInputElement) {
+    input.focus()
+  }
+}
+
+export function openEmoji(anchor: HTMLElement, insert = false): void {
+  const pop = document.getElementById('ch-emoji-pop')
+
+  if (!pop) {
+    return
+  }
+
+  insertTarget = insert
+  const rect = anchor.getBoundingClientRect()
+  pop.style.top = `${Math.max(12, rect.top - 220)}px`
+  pop.style.left = `${Math.min(window.innerWidth - 280, Math.max(12, rect.left))}px`
+  pop.hidden = false
+}
+
+export function openLightbox(src: string, caption = ''): void {
+  const box = document.getElementById('ch-lightbox')
+  const img = document.getElementById('ch-lb-img')
+  const cap = document.getElementById('ch-lb-cap')
+
+  if (!box || !(img instanceof HTMLImageElement) || !src) {
+    return
+  }
+
+  img.src = src
+  img.hidden = false
+
+  if (cap) {
+    cap.textContent = caption
+  }
+
+  box.hidden = false
 }
 
 export function closeModal(event: Event): void {
@@ -48,7 +103,7 @@ export function pickEmoji(event: Event): void {
       input.focus()
     }
   } else if (emoji) {
-    showToast(`Reacted with ${emoji}`)
+    showShellToast(`Reacted with ${emoji}`)
   }
 
   insertTarget = false
@@ -83,7 +138,7 @@ export function submitNewChannel(event: Event): void {
     modal.hidden = true
   }
 
-  showToast(`Channel #${name} drafted`)
+  showShellToast(`Channel #${name} drafted`)
 }
 
 export function submitPoll(event: Event): void {
@@ -107,84 +162,5 @@ export function submitPoll(event: Event): void {
     modal.hidden = true
   }
 
-  showToast(`Poll posted: ${q}`)
-}
-
-export function setupOverlays(): () => void {
-  const onOpenChannel = () => {
-    const modal = document.getElementById('ch-new-channel-modal')
-    const input = document.getElementById('ch-nc-name')
-
-    if (modal) {
-      modal.hidden = false
-    }
-
-    if (input instanceof HTMLInputElement) {
-      input.focus()
-    }
-  }
-
-  const onOpenPoll = () => {
-    const modal = document.getElementById('ch-poll-modal')
-    const input = document.getElementById('ch-pm-q')
-
-    if (modal) {
-      modal.hidden = false
-    }
-
-    if (input instanceof HTMLInputElement) {
-      input.focus()
-    }
-  }
-
-  const onOpenEmoji = (event: Event) => {
-    const detail = (
-      event as CustomEvent<{ anchor?: HTMLElement; insert?: boolean }>
-    ).detail
-    const pop = document.getElementById('ch-emoji-pop')
-
-    if (!pop || !detail?.anchor) {
-      return
-    }
-
-    insertTarget = Boolean(detail.insert)
-    const rect = detail.anchor.getBoundingClientRect()
-    pop.style.top = `${Math.max(12, rect.top - 220)}px`
-    pop.style.left = `${Math.min(window.innerWidth - 280, Math.max(12, rect.left))}px`
-    pop.hidden = false
-  }
-
-  const onOpenLightbox = (event: Event) => {
-    const detail = (
-      event as CustomEvent<{ src?: string; caption?: string }>
-    ).detail
-    const box = document.getElementById('ch-lightbox')
-    const img = document.getElementById('ch-lb-img')
-    const cap = document.getElementById('ch-lb-cap')
-
-    if (!box || !(img instanceof HTMLImageElement) || !detail?.src) {
-      return
-    }
-
-    img.src = detail.src
-    img.hidden = false
-
-    if (cap) {
-      cap.textContent = detail.caption ?? ''
-    }
-
-    box.hidden = false
-  }
-
-  document.addEventListener('chat:open-new-channel', onOpenChannel)
-  document.addEventListener('chat:open-poll', onOpenPoll)
-  document.addEventListener('chat:open-emoji', onOpenEmoji)
-  document.addEventListener('chat:open-lightbox', onOpenLightbox)
-
-  return () => {
-    document.removeEventListener('chat:open-new-channel', onOpenChannel)
-    document.removeEventListener('chat:open-poll', onOpenPoll)
-    document.removeEventListener('chat:open-emoji', onOpenEmoji)
-    document.removeEventListener('chat:open-lightbox', onOpenLightbox)
-  }
+  showShellToast(`Poll posted: ${q}`)
 }

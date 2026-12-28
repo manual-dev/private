@@ -1,8 +1,5 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
+import { openCreateRoomModal } from '../Overlays/browser.ts'
 
 export function toggleAdminMode(event: Event): void {
   const btn = event.currentTarget
@@ -15,7 +12,7 @@ export function toggleAdminMode(event: Event): void {
   const next = root.dataset.admin !== 'true'
   root.dataset.admin = String(next)
   btn.setAttribute('aria-pressed', String(next))
-  showToast(next ? 'Host controls enabled' : 'Host controls hidden')
+  showShellToast(next ? 'Host controls enabled' : 'Host controls hidden')
 }
 
 export function filterRooms(event: Event): void {
@@ -39,5 +36,5 @@ export function filterRooms(event: Event): void {
 }
 
 export function openCreateRoom(): void {
-  document.dispatchEvent(new CustomEvent('hangouts:open-create-room'))
+  openCreateRoomModal()
 }

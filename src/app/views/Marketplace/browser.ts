@@ -1,8 +1,4 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../Shell/browser.ts'
 
 function toggleDrawer(id: string, force?: boolean): void {
   const el = document.getElementById(id)
@@ -12,6 +8,30 @@ function toggleDrawer(id: string, force?: boolean): void {
   }
 
   el.hidden = force !== undefined ? !force : !el.hidden
+}
+
+export function openBagDrawer(): void {
+  toggleDrawer('mk-bag-drawer', true)
+}
+
+export function openSellModal(): void {
+  toggleDrawer('mk-post-modal', true)
+}
+
+export function openMarketPalette(): void {
+  toggleDrawer('mk-palette', true)
+}
+
+export function closeMarketOverlays(): void {
+  for (const id of [
+    'mk-bag-drawer',
+    'mk-post-modal',
+    'mk-palette',
+    'mk-offer-modal',
+    'mk-compare-modal'
+  ]) {
+    toggleDrawer(id, false)
+  }
 }
 
 export function handleClick(event: Event): void {
@@ -27,7 +47,7 @@ export function handleClick(event: Event): void {
     event.preventDefault()
     const pressed = saveBtn.getAttribute('aria-pressed') !== 'true'
     saveBtn.setAttribute('aria-pressed', String(pressed))
-    showToast(pressed ? 'Saved listing' : 'Removed from saved')
+    showShellToast(pressed ? 'Saved listing' : 'Removed from saved')
     return
   }
 
@@ -35,7 +55,7 @@ export function handleClick(event: Event): void {
 
   if (bagBtn) {
     event.preventDefault()
-    showToast('Added to bag')
+    showShellToast('Added to bag')
   }
 }
 
@@ -47,41 +67,25 @@ export function handleSubmit(event: Event): void {
     form.reset()
   }
 
-  showToast('Submitted')
+  showShellToast('Submitted')
 }
 
 export function setupMarketplace(): () => void {
-  const onOpenBag = () => toggleDrawer('mk-bag-drawer', true)
-  const onOpenSell = () => toggleDrawer('mk-post-modal', true)
-  const onOpenPalette = () => toggleDrawer('mk-palette', true)
-  const onClose = () => {
-    for (const id of ['mk-bag-drawer', 'mk-post-modal', 'mk-palette', 'mk-offer-modal', 'mk-compare-modal']) {
-      toggleDrawer(id, false)
-    }
-  }
   const onKeydown = (event: KeyboardEvent) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault()
-      onOpenPalette()
+      openMarketPalette()
       return
     }
 
     if (event.key === 'Escape') {
-      onClose()
+      closeMarketOverlays()
     }
   }
 
-  document.addEventListener('market:open-bag', onOpenBag)
-  document.addEventListener('market:open-sell', onOpenSell)
-  document.addEventListener('market:open-palette', onOpenPalette)
-  document.addEventListener('market:close-overlays', onClose)
   document.addEventListener('keydown', onKeydown)
 
   return () => {
-    document.removeEventListener('market:open-bag', onOpenBag)
-    document.removeEventListener('market:open-sell', onOpenSell)
-    document.removeEventListener('market:open-palette', onOpenPalette)
-    document.removeEventListener('market:close-overlays', onClose)
     document.removeEventListener('keydown', onKeydown)
   }
 }

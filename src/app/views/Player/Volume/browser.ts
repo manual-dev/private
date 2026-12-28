@@ -1,13 +1,11 @@
+import { setPlayerVolume, togglePlayerMute } from '../browser.ts'
+
 export function toggleMute(): void {
-  document.dispatchEvent(new CustomEvent('player:mute'))
+  togglePlayerMute()
 }
 
 export function setVolume(event: Event): void {
   const volEl = event.currentTarget as HTMLInputElement
 
-  document.dispatchEvent(
-    new CustomEvent('player:set-volume', {
-      detail: { volume: Number(volEl.value) / 100 }
-    })
-  )
+  setPlayerVolume(Number(volEl.value) / 100)
 }

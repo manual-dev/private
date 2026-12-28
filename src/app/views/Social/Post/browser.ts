@@ -1,8 +1,4 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
 
 function updateCount(el: Element, attr: string, delta: number): void {
   const countEl = el.querySelector(`[data-count="${attr}"]`)
@@ -26,7 +22,7 @@ export function handleFeed(ev: Event): void {
 
   if (themeBtn?.dataset.themeSwitch) {
     document.documentElement.dataset.theme = themeBtn.dataset.themeSwitch
-    showToast(`Theme switched to ${themeBtn.dataset.themeSwitch}`)
+    showShellToast(`Theme switched to ${themeBtn.dataset.themeSwitch}`)
     return
   }
 
@@ -149,7 +145,7 @@ export function handleFeed(ev: Event): void {
     actBtn.dataset.saved = String(next)
     actBtn.setAttribute('aria-pressed', String(next))
     if (post) post.dataset.saved = String(next)
-    showToast(next ? 'Note bookmarked' : 'Bookmark removed')
+    showShellToast(next ? 'Note bookmarked' : 'Bookmark removed')
     return
   }
 
@@ -191,7 +187,7 @@ export function handleFeed(ev: Event): void {
     if (navigator.clipboard?.writeText) {
       void navigator.clipboard.writeText(url).catch(() => {})
     }
-    showToast('Post link copied')
+    showShellToast('Post link copied')
     return
   }
 
@@ -255,7 +251,7 @@ export function submitFeedForm(ev: Event): void {
     input.value = ''
   }
 
-  showToast('Reply posted')
+  showShellToast('Reply posted')
 }
 
 export function selectMediaView(ev: Event): void {

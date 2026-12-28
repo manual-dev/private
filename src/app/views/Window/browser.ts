@@ -69,30 +69,6 @@ function syncToggles(): void {
   }
 }
 
-function emitState(): void {
-  const { win, sidebar, aside } = getEls()
-  if (!win) return
-  syncToggles()
-  const drawer =
-    sidebar?.dataset.drawer === 'true'
-      ? 'sidebar'
-      : aside?.dataset.drawer === 'true'
-        ? 'aside'
-        : null
-  win.dispatchEvent(
-    new CustomEvent('window:change', {
-      bubbles: true,
-      detail: {
-        sidebarCollapsed: win.dataset.sidebarCollapsed === 'true',
-        asideCollapsed: win.dataset.asideCollapsed === 'true',
-        asideLayout: (win.dataset.asideLayout || 'side') as AsideLayout,
-        zen: win.dataset.zen === 'true',
-        drawer
-      }
-    })
-  )
-}
-
 export function closeWindowDrawers(): void {
   const { win, sidebar, aside, scrim, sidebarToggle, asideToggle } =
     getEls()
@@ -106,7 +82,7 @@ export function closeWindowDrawers(): void {
     aside.style.transform = ''
   }
   if (scrim) scrim.hidden = true
-  emitState()
+  syncToggles()
   const lastOpenedBy = win?.dataset.lastOpenedBy as PaneName | undefined
   if (hadDrawer && lastOpenedBy) {
     const btn =
@@ -125,7 +101,7 @@ export function openWindowDrawer(pane: PaneName): void {
   target.dataset.drawer = 'true'
   if (scrim) scrim.hidden = false
   if (win) win.dataset.lastOpenedBy = pane
-  emitState()
+  syncToggles()
 }
 
 export function toggleWindowPane(
@@ -154,7 +130,7 @@ export function toggleWindowPane(
   if (!nextCollapsed && win.dataset.zen === 'true') {
     win.dataset.zen = 'false'
   }
-  emitState()
+  syncToggles()
 }
 
 export function openWindowSidebar(): void {
@@ -185,14 +161,14 @@ export function toggleWindowZen(force?: boolean | Event): void {
     typeof force === 'boolean' ? force : win.dataset.zen !== 'true'
   win.dataset.zen = String(next)
   if (next) closeWindowDrawers()
-  else emitState()
+  else syncToggles()
 }
 
 export function setWindowAsideLayout(layout: AsideLayout): void {
   const { win } = getEls()
   if (!win) return
   win.dataset.asideLayout = layout
-  emitState()
+  syncToggles()
 }
 
 function wireSheetDrag(signal: AbortSignal): void {
@@ -254,58 +230,6 @@ export function setupWindow(_event: Event): () => void {
   const { signal } = controller
 
   syncToggles()
-
-  document.addEventListener(
-    'window:toggle-sidebar',
-    (e) => {
-      const open = (e as CustomEvent<{ open?: boolean }>).detail?.open
-      toggleWindowPane('sidebar', open)
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'window:toggle-aside',
-    (e) => {
-      const open = (e as CustomEvent<{ open?: boolean }>).detail?.open
-      toggleWindowPane('aside', open)
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'window:toggle-zen',
-    (e) => {
-      const zen = (e as CustomEvent<{ zen?: boolean }>).detail?.zen
-      toggleWindowZen(zen)
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'window:set-aside-layout',
-    (e) => {
-      const layout = (e as CustomEvent<{ layout?: AsideLayout }>).detail
-        ?.layout
-      if (layout === 'side' || layout === 'below') {
-        setWindowAsideLayout(layout)
-      }
-    },
-    { signal }
-  )
-
-  document.addEventListener('window:close-drawers', closeWindowDrawers, {
-    signal
-  })
-
-  document.addEventListener(
-    'window:scroll-top',
-    () => {
-      const { body } = getEls()
-      body?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
-    },
-    { signal }
-  )
 
   document.addEventListener(
     'keydown',

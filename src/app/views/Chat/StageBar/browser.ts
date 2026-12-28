@@ -1,3 +1,5 @@
+import { showShellToast } from '../../Shell/browser.ts'
+
 let huddleTimer: number | undefined
 let huddleSeconds = 0
 
@@ -7,10 +9,23 @@ function formatElapsed(sec: number): string {
   return `${m}:${s}`
 }
 
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
+function filterMessagesByQuery(query: string): void {
+  const q = query.trim().toLowerCase()
+  const countEl = document.getElementById('ch-insearch-count')
+  let matches = 0
+
+  for (const msg of document.querySelectorAll<HTMLElement>('[data-msg-id]')) {
+    const ok = !q || (msg.textContent?.toLowerCase().includes(q) ?? false)
+    msg.hidden = !ok
+
+    if (ok) {
+      matches += 1
+    }
+  }
+
+  if (countEl) {
+    countEl.textContent = q ? `${matches} match${matches === 1 ? '' : 'es'}` : ''
+  }
 }
 
 function setHuddleState(active: boolean): void {
@@ -56,9 +71,9 @@ function setHuddleState(active: boolean): void {
         timerEl.textContent = formatElapsed(huddleSeconds)
       }
     }, 1000)
-    showToast('Joined desk huddle')
+    showShellToast('Joined desk huddle')
   } else {
-    showToast('Left desk huddle')
+    showShellToast('Left desk huddle')
   }
 }
 
@@ -99,7 +114,7 @@ export function toggleDensity(event: Event): void {
   const compact = root.dataset.density !== 'compact'
   root.dataset.density = compact ? 'compact' : 'balanced'
   btn.setAttribute('aria-pressed', String(compact))
-  showToast(compact ? 'Compact density' : 'Balanced density')
+  showShellToast(compact ? 'Compact density' : 'Balanced density')
 }
 
 export function toggleSearchBar(event: Event): void {
@@ -138,7 +153,7 @@ export function closeSearchBar(): void {
 
   if (input instanceof HTMLInputElement) {
     input.value = ''
-    input.dispatchEvent(new Event('input', { bubbles: true }))
+    filterMessagesByQuery('')
   }
 }
 
@@ -149,22 +164,7 @@ export function filterMessages(event: Event): void {
     return
   }
 
-  const q = input.value.trim().toLowerCase()
-  const countEl = document.getElementById('ch-insearch-count')
-  let matches = 0
-
-  for (const msg of document.querySelectorAll<HTMLElement>('[data-msg-id]')) {
-    const ok = !q || (msg.textContent?.toLowerCase().includes(q) ?? false)
-    msg.hidden = !ok
-
-    if (ok) {
-      matches += 1
-    }
-  }
-
-  if (countEl) {
-    countEl.textContent = q ? `${matches} match${matches === 1 ? '' : 'es'}` : ''
-  }
+  filterMessagesByQuery(input.value)
 }
 
 export function dismissCatchup(): void {

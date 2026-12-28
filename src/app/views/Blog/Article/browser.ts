@@ -1,8 +1,4 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
 
 export function syncArticleProgress(event: Event): void {
   const scroller = event.currentTarget
@@ -38,7 +34,7 @@ export function handleArticleClick(event: Event): void {
       void navigator.clipboard.writeText(code).catch(() => {})
     }
 
-    showToast('Snippet copied')
+    showShellToast('Snippet copied')
     return
   }
 
@@ -62,7 +58,7 @@ export function handleArticleClick(event: Event): void {
   if (saveBtn) {
     const pressed = saveBtn.getAttribute('aria-pressed') !== 'true'
     saveBtn.setAttribute('aria-pressed', String(pressed))
-    showToast(pressed ? 'Post saved' : 'Removed from saved')
+    showShellToast(pressed ? 'Post saved' : 'Removed from saved')
   }
 }
 
@@ -82,5 +78,5 @@ export function handleCommentSubmit(event: Event): void {
   }
 
   form.reset()
-  showToast('Comment posted')
+  showShellToast('Comment posted')
 }

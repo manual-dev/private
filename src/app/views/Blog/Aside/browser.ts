@@ -1,7 +1,10 @@
+import { closeWindowDrawers } from '../../Window/browser.ts'
+import { handleClick as handleBlogClick } from '../browser.ts'
+
 export function closeDrawers(): void {
-  document.dispatchEvent(new CustomEvent('window:close-drawers'))
+  closeWindowDrawers()
 }
 
 export function handleClick(ev: Event): void {
-  document.dispatchEvent(new CustomEvent('blog:click', { detail: ev }))
+  handleBlogClick(ev)
 }

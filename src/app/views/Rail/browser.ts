@@ -57,22 +57,8 @@ function navigateTo(href: string): void {
   }
 }
 
-export function emitRailAction(event: Event): void {
-  const btn = event.currentTarget as HTMLElement
-  const name = btn.dataset.railEmit
-
+export function emitRailAction(): void {
   tooltipBrowser.hideTooltip()
-
-  if (!name) {
-    return
-  }
-
-  btn.dispatchEvent(
-    new CustomEvent(name, {
-      bubbles: true,
-      detail: { trigger: btn }
-    })
-  )
 }
 
 export function syncRailActive(pathname = location.pathname): void {

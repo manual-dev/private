@@ -1,8 +1,5 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
+import { openNewChannel } from '../Overlays/browser.ts'
 
 function presenceKey(value: string): string {
   if (value === 'Deep focus') {
@@ -59,11 +56,11 @@ export function markAllRead(): void {
     row.dataset.unread = 'false'
   }
 
-  showToast('All conversations marked read')
+  showShellToast('All conversations marked read')
 }
 
 export function openNewChannelModal(): void {
-  document.dispatchEvent(new CustomEvent('chat:open-new-channel'))
+  openNewChannel()
 }
 
 export function updatePresence(event: Event): void {
@@ -79,5 +76,5 @@ export function updatePresence(event: Event): void {
     dot.dataset.presence = presenceKey(select.value)
   }
 
-  showToast(`Status set to ${select.value}`)
+  showShellToast(`Status set to ${select.value}`)
 }

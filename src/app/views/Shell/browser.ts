@@ -33,9 +33,6 @@ export function applyShellTheme(presetId: string): ShellThemeMeta {
   try {
     localStorage.setItem(PRESET_KEY, meta.id)
   } catch {}
-  document.dispatchEvent(
-    new CustomEvent('shell:themechange', { detail: meta })
-  )
   return meta
 }
 
@@ -62,60 +59,4 @@ export function showShellToast(
     delete el.dataset.toastTimer
   }, durationMs)
   el.dataset.toastTimer = String(id)
-}
-
-export function setupShell(event: Event): () => void {
-  const shell = event.target as HTMLElement
-  const controller = new AbortController()
-  const { signal } = controller
-  let toastTimer = 0
-
-  document.addEventListener(
-    'shell:set-theme',
-    (e) => {
-      const detail = (e as CustomEvent<{ preset?: string }>).detail
-      if (detail?.preset) applyShellTheme(detail.preset)
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'shell:set-glow',
-    (e) => {
-      const detail = (e as CustomEvent<{ enabled?: boolean }>).detail
-      if (typeof detail?.enabled === 'boolean')
-        applyShellGlow(detail.enabled)
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'shell:toast',
-    (e) => {
-      const detail = (
-        e as CustomEvent<{ message?: string; durationMs?: number }>
-      ).detail
-      if (!detail?.message) return
-      const el =
-        shell.querySelector<HTMLElement>('#shell-toast') ||
-        document.getElementById('shell-toast')
-      if (!el) return
-      el.textContent = detail.message
-      el.dataset.open = 'true'
-      window.clearTimeout(toastTimer)
-      const prev = Number(el.dataset.toastTimer || 0)
-      if (prev) window.clearTimeout(prev)
-      toastTimer = window.setTimeout(() => {
-        delete el.dataset.open
-        delete el.dataset.toastTimer
-      }, detail.durationMs ?? 1700)
-      el.dataset.toastTimer = String(toastTimer)
-    },
-    { signal }
-  )
-
-  return () => {
-    controller.abort()
-    window.clearTimeout(toastTimer)
-  }
 }

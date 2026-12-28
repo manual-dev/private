@@ -1,27 +1,17 @@
-export function showHome(): void {
-  document.dispatchEvent(new CustomEvent('wiki:show-home'))
-}
+import { openNewPageModal } from '../browser.ts'
 
-export function selectView(ev: Event): void {
-  document.dispatchEvent(new CustomEvent('wiki:select-view', { detail: ev }))
-}
+export function showHome(): void {}
+
+export function selectView(_ev: Event): void {}
 
 export function showNewPageModal(): void {
-  document.dispatchEvent(new CustomEvent('wiki:open-new-page-modal'))
+  openNewPageModal()
 }
 
-export function copyPageLink(): void {
-  document.dispatchEvent(new CustomEvent('wiki:copy-page-link'))
-}
+export function copyPageLink(): void {}
 
-export function togglePin(): void {
-  document.dispatchEvent(new CustomEvent('wiki:toggle-pin'))
-}
+export function togglePin(): void {}
 
-export function toggleFont(): void {
-  document.dispatchEvent(new CustomEvent('wiki:toggle-font'))
-}
+export function toggleFont(): void {}
 
-export function exportMarkdown(): void {
-  document.dispatchEvent(new CustomEvent('wiki:export-markdown'))
-}
+export function exportMarkdown(): void {}

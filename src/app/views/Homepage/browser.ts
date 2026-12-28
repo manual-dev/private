@@ -1,3 +1,4 @@
+import { showShellToast } from '../Shell/browser.ts'
 import * as asideCss from './Aside/style.css'
 import * as pulseCss from './Pulse/style.css'
 
@@ -7,6 +8,8 @@ interface HomepageRuntime {
   activeFilter: string
   savedIds: Set<string>
 }
+
+let activeRuntime: HomepageRuntime | null = null
 
 function loadArray(_key: string, fallback: string[]): Set<string> {
   try {
@@ -192,18 +195,26 @@ function syncSavedUI(rt: HomepageRuntime): void {
   }
 }
 
-function removeSavedId(rt: HomepageRuntime, id: string): void {
+export function removeSavedId(id: string): void {
+  const rt = activeRuntime
+
+  if (!rt || !id) {
+    return
+  }
+
   rt.savedIds.delete(id)
   saveArray(SAVED_KEY, rt.savedIds)
   syncSavedUI(rt)
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', {
-      detail: { message: 'Removed bookmark' }
-    })
-  )
+  showShellToast('Removed bookmark')
 }
 
-function toggleSavedId(rt: HomepageRuntime, id: string): void {
+export function toggleSavedId(id: string): void {
+  const rt = activeRuntime
+
+  if (!rt || !id) {
+    return
+  }
+
   let added = false
 
   if (rt.savedIds.has(id)) {
@@ -215,13 +226,7 @@ function toggleSavedId(rt: HomepageRuntime, id: string): void {
 
   saveArray(SAVED_KEY, rt.savedIds)
   syncSavedUI(rt)
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', {
-      detail: {
-        message: added ? 'Saved to reading list' : 'Removed bookmark'
-      }
-    })
-  )
+  showShellToast(added ? 'Saved to reading list' : 'Removed bookmark')
 }
 
 function hideMemberPop(): void {
@@ -232,13 +237,21 @@ function hideMemberPop(): void {
   }
 }
 
-function setActiveFilter(rt: HomepageRuntime, filter: string): void {
+export function setActiveFilter(filter: string): void {
+  const rt = activeRuntime
+
+  if (!rt || !filter) {
+    return
+  }
+
   rt.activeFilter = filter
   applyFilters(rt)
 }
 
 export function filterFeed(): void {
-  document.dispatchEvent(new CustomEvent('homepage:filter'))
+  if (activeRuntime) {
+    applyFilters(activeRuntime)
+  }
 }
 
 export async function handleMemberCard(event: Event): Promise<void> {
@@ -256,11 +269,7 @@ export async function handleMemberCard(event: Event): Promise<void> {
     await navigator.clipboard.writeText(handle)
   } catch {}
 
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', {
-      detail: { message: `Copied ${handle}` }
-    })
-  )
+  showShellToast(`Copied ${handle}`)
 }
 
 export function setupHomepage(_event: Event): () => void {
@@ -271,45 +280,7 @@ export function setupHomepage(_event: Event): () => void {
     savedIds: loadArray(SAVED_KEY, ['p-news-1', 'p-blog-1'])
   }
 
-  document.addEventListener(
-    'homepage:filter',
-    () => applyFilters(rt),
-    { signal }
-  )
-
-  document.addEventListener(
-    'homepage:set-filter',
-    (e) => {
-      const filter = (e as CustomEvent<{ filter?: string }>).detail
-        ?.filter
-      if (filter) {
-        setActiveFilter(rt, filter)
-      }
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'homepage:remove-saved',
-    (e) => {
-      const id = (e as CustomEvent<{ id?: string }>).detail?.id
-      if (id) {
-        removeSavedId(rt, id)
-      }
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'homepage:toggle-saved',
-    (e) => {
-      const id = (e as CustomEvent<{ id?: string }>).detail?.id
-      if (id) {
-        toggleSavedId(rt, id)
-      }
-    },
-    { signal }
-  )
+  activeRuntime = rt
 
   document.addEventListener(
     'click',
@@ -342,5 +313,8 @@ export function setupHomepage(_event: Event): () => void {
 
   return () => {
     controller.abort()
+    if (activeRuntime === rt) {
+      activeRuntime = null
+    }
   }
 }

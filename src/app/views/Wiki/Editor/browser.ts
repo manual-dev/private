@@ -1,55 +1,23 @@
-export function handleSuggestClick(ev: Event): void {
-  document.dispatchEvent(new CustomEvent('wiki:click', { detail: ev }))
-}
+import { openCommitModal } from '../browser.ts'
 
-export function selectEditorPane(ev: Event): void {
-  const pane = (ev.currentTarget as HTMLElement | null)?.dataset.editorPane
-  if (!pane) return
-  document.dispatchEvent(
-    new CustomEvent('wiki:select-editor-pane', { detail: { pane } })
-  )
-}
+export function handleSuggestClick(_ev: Event): void {}
 
-export function wrapMarkdown(ev: Event): void {
-  const tok = (ev.currentTarget as HTMLElement | null)?.dataset.mdWrap
-  if (!tok) return
-  document.dispatchEvent(
-    new CustomEvent('wiki:wrap-markdown', { detail: { tok } })
-  )
-}
+export function selectEditorPane(_ev: Event): void {}
 
-export function prefixMarkdownLine(ev: Event): void {
-  const line = (ev.currentTarget as HTMLElement | null)?.dataset.mdLine
-  if (!line) return
-  document.dispatchEvent(
-    new CustomEvent('wiki:prefix-markdown-line', { detail: { line } })
-  )
-}
+export function wrapMarkdown(_ev: Event): void {}
 
-export function insertMarkdownSnippet(ev: Event): void {
-  const kind = (ev.currentTarget as HTMLElement | null)?.dataset.mdInsert
-  if (!kind) return
-  document.dispatchEvent(
-    new CustomEvent('wiki:insert-markdown-snippet', { detail: { kind } })
-  )
-}
+export function prefixMarkdownLine(_ev: Event): void {}
 
-export function insertWikiLink(): void {
-  document.dispatchEvent(new CustomEvent('wiki:insert-wiki-link'))
-}
+export function insertMarkdownSnippet(_ev: Event): void {}
 
-export function revertDraft(): void {
-  document.dispatchEvent(new CustomEvent('wiki:revert-draft'))
-}
+export function insertWikiLink(): void {}
+
+export function revertDraft(): void {}
 
 export function showCommitModal(): void {
-  document.dispatchEvent(new CustomEvent('wiki:open-commit-modal'))
+  openCommitModal()
 }
 
-export function updateDraftTitle(): void {
-  document.dispatchEvent(new CustomEvent('wiki:update-draft-title'))
-}
+export function updateDraftTitle(): void {}
 
-export function updateDraftBody(): void {
-  document.dispatchEvent(new CustomEvent('wiki:update-draft-body'))
-}
+export function updateDraftBody(): void {}

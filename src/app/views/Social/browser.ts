@@ -6,14 +6,15 @@ function closeDialog(id: string): void {
   }
 }
 
-export function setupSocial(): () => void {
-  const onOpenCompose = () => {
-    const dialog = document.getElementById('soc-compose-dialog')
+export function openComposeDialog(): void {
+  const dialog = document.getElementById('soc-compose-dialog')
 
-    if (dialog instanceof HTMLDialogElement && !dialog.open) {
-      dialog.showModal()
-    }
+  if (dialog instanceof HTMLDialogElement && !dialog.open) {
+    dialog.showModal()
   }
+}
+
+export function setupSocial(): () => void {
   const onKeydown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
       closeDialog('soc-compose-dialog')
@@ -23,11 +24,9 @@ export function setupSocial(): () => void {
     }
   }
 
-  document.addEventListener('social:open-compose', onOpenCompose)
   document.addEventListener('keydown', onKeydown)
 
   return () => {
-    document.removeEventListener('social:open-compose', onOpenCompose)
     document.removeEventListener('keydown', onKeydown)
   }
 }

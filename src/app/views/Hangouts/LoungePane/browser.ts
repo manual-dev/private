@@ -1,8 +1,5 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
+import { openEmoji } from '../Overlays/browser.ts'
 
 export function toggleSpoiler(event: Event): void {
   const btn = event.currentTarget
@@ -35,9 +32,7 @@ export function openEmojiPicker(event: Event): void {
     return
   }
 
-  document.dispatchEvent(
-    new CustomEvent('hangouts:open-emoji', { detail: { anchor: btn } })
-  )
+  openEmoji(btn)
 }
 
 export function submitChat(event: Event): void {
@@ -74,7 +69,7 @@ export function submitChat(event: Event): void {
   }
 
   cancelReply()
-  showToast('Sent to room chat')
+  showShellToast('Sent to room chat')
 }
 
 export function votePoll(event: Event): void {
@@ -92,7 +87,7 @@ export function votePoll(event: Event): void {
     }
   }
 
-  showToast('Vote recorded')
+  showShellToast('Vote recorded')
 }
 
 export function voteQueue(event: Event): void {

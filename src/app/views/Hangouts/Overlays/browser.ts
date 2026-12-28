@@ -1,7 +1,61 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
+import { showShellToast } from '../../Shell/browser.ts'
+
+export function openYtModal(): void {
+  const modal = document.getElementById('hg-yt-link-modal')
+
+  if (modal) {
+    modal.hidden = false
+  }
+}
+
+export function openCreateRoomModal(): void {
+  const modal = document.getElementById('hg-create-room-modal')
+
+  if (modal) {
+    modal.hidden = false
+  }
+}
+
+export function openEmoji(anchor: HTMLElement): void {
+  const pop = document.getElementById('hg-emoji-popover')
+
+  if (!pop) {
+    return
+  }
+
+  const rect = anchor.getBoundingClientRect()
+  pop.style.top = `${Math.max(12, rect.top - 220)}px`
+  pop.style.left = `${Math.min(window.innerWidth - 280, Math.max(12, rect.left))}px`
+  pop.hidden = false
+}
+
+function filterPaletteByQuery(query: string): void {
+  const list = document.getElementById('hg-palette-list')
+
+  if (!list) {
+    return
+  }
+
+  const q = query.trim().toLowerCase()
+
+  for (const item of list.querySelectorAll<HTMLElement>('[data-pal-item]')) {
+    item.hidden = Boolean(q && !(item.textContent?.toLowerCase().includes(q) ?? false))
+  }
+}
+
+export function openPalette(): void {
+  const palette = document.getElementById('hg-palette')
+  const input = document.getElementById('hg-palette-input')
+
+  if (palette) {
+    palette.hidden = false
+  }
+
+  if (input instanceof HTMLInputElement) {
+    input.value = ''
+    filterPaletteByQuery('')
+    input.focus()
+  }
 }
 
 export function closeModal(event: Event): void {
@@ -87,7 +141,7 @@ export function submitYtStream(event: Event): void {
     modal.hidden = true
   }
 
-  showToast('Stream updated')
+  showShellToast('Stream updated')
 }
 
 export function submitCreateRoom(event: Event): void {
@@ -111,7 +165,7 @@ export function submitCreateRoom(event: Event): void {
     modal.hidden = true
   }
 
-  showToast(`Room drafted: ${name}`)
+  showShellToast(`Room drafted: ${name}`)
 }
 
 export function submitPoll(event: Event): void {
@@ -135,7 +189,7 @@ export function submitPoll(event: Event): void {
     modal.hidden = true
   }
 
-  showToast(`Poll posted: ${q}`)
+  showShellToast(`Poll posted: ${q}`)
 }
 
 export function filterPalette(event: Event): void {
@@ -145,17 +199,7 @@ export function filterPalette(event: Event): void {
     return
   }
 
-  const list = document.getElementById('hg-palette-list')
-
-  if (!list) {
-    return
-  }
-
-  const q = input.value.trim().toLowerCase()
-
-  for (const item of list.querySelectorAll<HTMLElement>('[data-pal-item]')) {
-    item.hidden = Boolean(q && !(item.textContent?.toLowerCase().includes(q) ?? false))
-  }
+  filterPaletteByQuery(input.value)
 }
 
 export function closePalette(): void {
@@ -181,64 +225,5 @@ export function togglePref(event: Event): void {
 
   if (input.id === 'hg-pref-compact-chat') {
     root.dataset.compact = String(input.checked)
-  }
-}
-
-export function setupOverlays(): () => void {
-  const onOpenYt = () => {
-    const modal = document.getElementById('hg-yt-link-modal')
-
-    if (modal) {
-      modal.hidden = false
-    }
-  }
-
-  const onOpenCreate = () => {
-    const modal = document.getElementById('hg-create-room-modal')
-
-    if (modal) {
-      modal.hidden = false
-    }
-  }
-
-  const onOpenEmoji = (event: Event) => {
-    const detail = (event as CustomEvent<{ anchor?: HTMLElement }>).detail
-    const pop = document.getElementById('hg-emoji-popover')
-
-    if (!pop || !detail?.anchor) {
-      return
-    }
-
-    const rect = detail.anchor.getBoundingClientRect()
-    pop.style.top = `${Math.max(12, rect.top - 220)}px`
-    pop.style.left = `${Math.min(window.innerWidth - 280, Math.max(12, rect.left))}px`
-    pop.hidden = false
-  }
-
-  const onOpenPalette = () => {
-    const palette = document.getElementById('hg-palette')
-    const input = document.getElementById('hg-palette-input')
-
-    if (palette) {
-      palette.hidden = false
-    }
-
-    if (input instanceof HTMLInputElement) {
-      input.value = ''
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-      input.focus()
-    }
-  }
-
-  document.addEventListener('hangouts:open-yt-modal', onOpenYt)
-  document.addEventListener('hangouts:open-create-room', onOpenCreate)
-  document.addEventListener('hangouts:open-emoji', onOpenEmoji)
-  document.addEventListener('hangouts:open-palette', onOpenPalette)
-
-  return () => {
-    document.removeEventListener('hangouts:open-yt-modal', onOpenYt)
-    document.removeEventListener('hangouts:open-create-room', onOpenCreate)
-    document.removeEventListener('hangouts:open-emoji', onOpenEmoji)
-    document.removeEventListener('hangouts:open-palette', onOpenPalette)
   }
 }

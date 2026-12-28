@@ -53,11 +53,7 @@ export function openGraphNode(ev: Event): void {
     '[data-node-id]'
   )
   if (node?.dataset.nodeId) {
-    document.dispatchEvent(
-      new CustomEvent('wiki:open-page', {
-        detail: { pageId: node.dataset.nodeId, view: 'read' }
-      })
-    )
+    window.location.assign(`/wiki/${encodeURIComponent(node.dataset.nodeId)}`)
   }
 }
 
@@ -69,18 +65,8 @@ export function activateGraphNode(ev: Event): void {
   )
   if (node?.dataset.nodeId) {
     kev.preventDefault()
-    document.dispatchEvent(
-      new CustomEvent('wiki:open-page', {
-        detail: { pageId: node.dataset.nodeId, view: 'read' }
-      })
-    )
+    window.location.assign(`/wiki/${encodeURIComponent(node.dataset.nodeId)}`)
   }
 }
 
-export function selectGraphScope(ev: Event): void {
-  const scope = (ev.currentTarget as HTMLElement | null)?.dataset.graphScope
-  if (!scope) return
-  document.dispatchEvent(
-    new CustomEvent('wiki:select-graph-scope', { detail: { scope } })
-  )
-}
+export function selectGraphScope(_ev: Event): void {}

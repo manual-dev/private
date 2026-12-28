@@ -6,21 +6,28 @@ function setHidden(id: string, hidden: boolean): void {
   }
 }
 
-export function setupWiki(): () => void {
-  const onOpenNew = () => setHidden('wk-new-modal', false)
-  const onOpenCommit = () => setHidden('wk-commit-modal', false)
-  const onOpenPalette = () => {
-    setHidden('wk-palette', false)
-    const input = document.getElementById('wk-pal-input')
+export function openNewPageModal(): void {
+  setHidden('wk-new-modal', false)
+}
 
-    if (input instanceof HTMLInputElement) {
-      input.focus()
-    }
+export function openCommitModal(): void {
+  setHidden('wk-commit-modal', false)
+}
+
+export function openWikiPalette(): void {
+  setHidden('wk-palette', false)
+  const input = document.getElementById('wk-pal-input')
+
+  if (input instanceof HTMLInputElement) {
+    input.focus()
   }
+}
+
+export function setupWiki(): () => void {
   const onKeydown = (event: KeyboardEvent) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault()
-      onOpenPalette()
+      openWikiPalette()
       return
     }
 
@@ -31,15 +38,9 @@ export function setupWiki(): () => void {
     }
   }
 
-  document.addEventListener('wiki:open-new-page-modal', onOpenNew)
-  document.addEventListener('wiki:open-commit-modal', onOpenCommit)
-  document.addEventListener('wiki:open-palette', onOpenPalette)
   document.addEventListener('keydown', onKeydown)
 
   return () => {
-    document.removeEventListener('wiki:open-new-page-modal', onOpenNew)
-    document.removeEventListener('wiki:open-commit-modal', onOpenCommit)
-    document.removeEventListener('wiki:open-palette', onOpenPalette)
     document.removeEventListener('keydown', onKeydown)
   }
 }

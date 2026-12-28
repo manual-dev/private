@@ -1,8 +1,4 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
 
 function togglePressedButton(button: HTMLButtonElement): boolean {
   const next = button.dataset.active !== 'true'
@@ -53,7 +49,7 @@ export function handleDetailClick(event: Event): void {
       label.textContent = saved ? 'Saved' : 'Save'
     }
 
-    showToast(saved ? 'Saved listing' : 'Removed from saved')
+    showShellToast(saved ? 'Saved listing' : 'Removed from saved')
     return
   }
 
@@ -61,7 +57,7 @@ export function handleDetailClick(event: Event): void {
 
   if (compareBtn) {
     const active = togglePressedButton(compareBtn)
-    showToast(active ? 'Added to compare' : 'Removed from compare')
+    showShellToast(active ? 'Added to compare' : 'Removed from compare')
     return
   }
 
@@ -75,24 +71,7 @@ export function handleDetailClick(event: Event): void {
       label.textContent = inBag ? 'In bag' : 'Add to bag'
     }
 
-    document.dispatchEvent(
-      new CustomEvent('marketplace:add-bag', {
-        detail: { listingId: bagBtn.dataset.toggleBag ?? '', active: inBag }
-      })
-    )
-    showToast(inBag ? 'Added to bag' : 'Removed from bag')
-    return
-  }
-
-  const offerBtn = target.closest<HTMLButtonElement>('[data-open-offer]')
-
-  if (offerBtn?.dataset.openOffer) {
-    const [kind, listingId] = offerBtn.dataset.openOffer.split(':')
-    document.dispatchEvent(
-      new CustomEvent('marketplace:open-offer', {
-        detail: { kind, listingId }
-      })
-    )
+    showShellToast(inBag ? 'Added to bag' : 'Removed from bag')
     return
   }
 
@@ -103,18 +82,7 @@ export function handleDetailClick(event: Event): void {
       void navigator.clipboard.writeText(window.location.href).catch(() => {})
     }
 
-    showToast('Listing link copied')
-    return
-  }
-
-  const sellerBtn = target.closest<HTMLButtonElement>('[data-seller-id]')
-
-  if (sellerBtn?.dataset.sellerId) {
-    document.dispatchEvent(
-      new CustomEvent('marketplace:open-seller', {
-        detail: { sellerId: sellerBtn.dataset.sellerId }
-      })
-    )
+    showShellToast('Listing link copied')
   }
 }
 
@@ -166,5 +134,5 @@ export function handleDetailSubmit(event: Event): void {
     input.value = ''
   }
 
-  showToast('Public question posted')
+  showShellToast('Public question posted')
 }

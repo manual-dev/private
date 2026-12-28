@@ -1,34 +1,15 @@
+import { openHostModal } from '../browser.ts'
+
 export function showHostModal(): void {
-  document.dispatchEvent(new CustomEvent('events:open-host-modal'))
+  openHostModal()
 }
 
-export function selectView(ev: Event): void {
-  const btn = ev.currentTarget as HTMLButtonElement | null
-  const view = btn?.dataset.view
-  if (!view) return
-  document.dispatchEvent(
-    new CustomEvent('events:select-view', { detail: { view } })
-  )
-}
+export function selectView(_ev: Event): void {}
 
-export function prevPeriod(): void {
-  document.dispatchEvent(new CustomEvent('events:prev-period'))
-}
+export function prevPeriod(): void {}
 
-export function nextPeriod(): void {
-  document.dispatchEvent(new CustomEvent('events:next-period'))
-}
+export function nextPeriod(): void {}
 
-export function jumpToToday(): void {
-  document.dispatchEvent(new CustomEvent('events:jump-today'))
-}
+export function jumpToToday(): void {}
 
-export function changeTimezone(ev: Event): void {
-  const target = ev.currentTarget as HTMLSelectElement | null
-  if (!target) return
-  document.dispatchEvent(
-    new CustomEvent('events:change-timezone', {
-      detail: { tz: target.value }
-    })
-  )
-}
+export function changeTimezone(_ev: Event): void {}

@@ -1,3 +1,5 @@
+import { showShellToast } from '../Shell/browser.ts'
+
 function toggleEl(id: string, force?: boolean): void {
   const el = document.getElementById(id)
 
@@ -21,6 +23,32 @@ function closeAllOverlays(): void {
   }
 }
 
+export function openHostModal(): void {
+  toggleEl('ev-event-modal', true)
+}
+
+export function openEventsPalette(): void {
+  toggleEl('ev-palette', true)
+  const input = document.getElementById('ev-pal-input')
+
+  if (input instanceof HTMLInputElement) {
+    input.focus()
+  }
+}
+
+export function openGoingTabPanel(): void {
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-aside-tab]')
+
+  for (const entry of buttons) {
+    const active = entry.dataset.asideTab === 'going'
+    entry.dataset.active = String(active)
+    entry.setAttribute('aria-selected', String(active))
+  }
+
+  toggleEl('ev-panel-event', false)
+  toggleEl('ev-panel-going', true)
+}
+
 export function handleClick(ev: Event): void {
   const target = ev.target
 
@@ -39,40 +67,15 @@ export function handleClick(ev: Event): void {
       label.textContent = active ? 'Going' : 'RSVP going'
     }
 
-    document.dispatchEvent(
-      new CustomEvent('shell:toast', {
-        detail: { message: active ? 'RSVP saved: Going' : 'RSVP removed' }
-      })
-    )
+    showShellToast(active ? 'RSVP saved: Going' : 'RSVP removed')
   }
 }
 
 export function setupEvents(): () => void {
-  const onOpenHost = () => toggleEl('ev-event-modal', true)
-  const onOpenPalette = () => {
-    toggleEl('ev-palette', true)
-    const input = document.getElementById('ev-pal-input')
-
-    if (input instanceof HTMLInputElement) {
-      input.focus()
-    }
-  }
-  const onOpenGoing = () => {
-    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-aside-tab]')
-
-    for (const entry of buttons) {
-      const active = entry.dataset.asideTab === 'going'
-      entry.dataset.active = String(active)
-      entry.setAttribute('aria-selected', String(active))
-    }
-
-    toggleEl('ev-panel-event', false)
-    toggleEl('ev-panel-going', true)
-  }
   const onKeydown = (event: KeyboardEvent) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault()
-      onOpenPalette()
+      openEventsPalette()
       return
     }
 
@@ -81,15 +84,9 @@ export function setupEvents(): () => void {
     }
   }
 
-  document.addEventListener('events:open-host-modal', onOpenHost)
-  document.addEventListener('events:open-palette', onOpenPalette)
-  document.addEventListener('events:open-going-tab', onOpenGoing)
   document.addEventListener('keydown', onKeydown)
 
   return () => {
-    document.removeEventListener('events:open-host-modal', onOpenHost)
-    document.removeEventListener('events:open-palette', onOpenPalette)
-    document.removeEventListener('events:open-going-tab', onOpenGoing)
     document.removeEventListener('keydown', onKeydown)
   }
 }

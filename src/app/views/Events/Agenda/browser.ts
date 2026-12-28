@@ -1,8 +1,4 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
 
 export function handleClick(ev: Event): void {
   const target = ev.target
@@ -22,7 +18,7 @@ export function handleClick(ev: Event): void {
       label.textContent = active ? 'Going' : 'RSVP going'
     }
 
-    showToast(active ? 'RSVP saved: Going' : 'RSVP removed')
+    showShellToast(active ? 'RSVP saved: Going' : 'RSVP removed')
   }
 }
 

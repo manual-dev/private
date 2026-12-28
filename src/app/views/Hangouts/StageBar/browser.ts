@@ -1,11 +1,8 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
+import { openYtModal } from '../Overlays/browser.ts'
 
 export function openStreamModal(): void {
-  document.dispatchEvent(new CustomEvent('hangouts:open-yt-modal'))
+  openYtModal()
 }
 
 export function toggleLights(event: Event): void {
@@ -19,7 +16,7 @@ export function toggleLights(event: Event): void {
   const dimmed = root.dataset.lights !== 'off'
   root.dataset.lights = dimmed ? 'off' : 'on'
   btn.setAttribute('aria-pressed', String(dimmed))
-  showToast(dimmed ? 'Room lights dimmed' : 'Room lights on')
+  showShellToast(dimmed ? 'Room lights dimmed' : 'Room lights on')
 }
 
 export function togglePrefsPopover(event: Event): void {

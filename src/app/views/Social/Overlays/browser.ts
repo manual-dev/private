@@ -1,8 +1,4 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
 
 function closeDialog(id: string): void {
   const el = document.getElementById(id)
@@ -27,7 +23,7 @@ export function dismissComposeDialog(ev: Event): void {
 }
 
 export function addThreadNote(): void {
-  showToast('Added thread slot')
+  showShellToast('Added thread slot')
 }
 
 export function removeQuoteDraft(): void {
@@ -117,5 +113,5 @@ export function submitModalPost(ev: Event): void {
   }
 
   closeDialog('soc-compose-dialog')
-  showToast('Note published')
+  showShellToast('Note published')
 }

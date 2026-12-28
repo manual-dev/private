@@ -1,12 +1,10 @@
+import { playPlayer } from '../../Player/browser.ts'
+import { showShellToast } from '../../Shell/browser.ts'
+import { setActiveFilter } from '../browser.ts'
+
 export function toggleBrief(): void {
-  document.dispatchEvent(
-    new CustomEvent('player:play', { detail: { track: 0 } })
-  )
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', {
-      detail: { message: 'Playing morning briefing' }
-    })
-  )
+  playPlayer({ track: 0 })
+  showShellToast('Playing morning briefing')
 }
 
 export function selectFilterTab(event: Event): void {
@@ -25,9 +23,5 @@ export function selectFilterTab(event: Event): void {
     }
   }
 
-  document.dispatchEvent(
-    new CustomEvent('homepage:set-filter', {
-      detail: { filter: btn.dataset.homeFilter || 'all' }
-    })
-  )
+  setActiveFilter(btn.dataset.homeFilter || 'all')
 }

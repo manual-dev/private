@@ -1,10 +1,5 @@
+import { showShellToast } from '../Shell/browser.ts'
 import * as popoverCss from './TrackPopover/style.css'
-
-function emitToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
 
 export interface PlayerTrack {
   title: string
@@ -292,7 +287,7 @@ function loadCustom(
   if (autoPlay) {
     cur.audio.play().catch(() => {
       syncUI(cur)
-      emitToast('Stream blocked — check network')
+      showShellToast('Stream blocked — check network')
     })
   }
 }
@@ -321,14 +316,24 @@ function togglePlayState(rt: PlayerRuntime): void {
   if (rt.audio.paused) {
     rt.audio.play().catch(() => {
       syncUI(rt)
-      emitToast('Stream blocked — check network')
+      showShellToast('Stream blocked — check network')
     })
   } else {
     rt.audio.pause()
   }
 }
 
-function playPlayer(
+export function playPlayer(detail: PlayerPlayDetail = {}): void {
+  const rt = getRuntime()
+
+  if (!rt) {
+    return
+  }
+
+  playPlayerInternal(rt, detail)
+}
+
+function playPlayerInternal(
   rt: PlayerRuntime,
   detail: PlayerPlayDetail = {}
 ): void {
@@ -348,6 +353,138 @@ function playPlayer(
   } else {
     togglePlayState(rt)
   }
+}
+
+export function prevPlayerTrack(): void {
+  const rt = getRuntime()
+
+  if (!rt) {
+    return
+  }
+
+  if (rt.audio.currentTime > 3) {
+    rt.audio.currentTime = 0
+  } else {
+    loadTrack(rt, rt.trackIdx - 1, true)
+  }
+}
+
+export function nextPlayerTrack(): void {
+  const rt = getRuntime()
+
+  if (!rt) {
+    return
+  }
+
+  loadTrack(rt, rt.trackIdx + 1, true)
+}
+
+export function togglePlayerMute(): void {
+  const rt = getRuntime()
+
+  if (!rt) {
+    return
+  }
+
+  toggleMute(rt)
+}
+
+export function setPlayerVolume(volume: number): void {
+  const rt = getRuntime()
+
+  if (!rt || typeof volume !== 'number') {
+    return
+  }
+
+  const v = Math.max(0, Math.min(1, volume))
+  rt.audio.volume = v
+  rt.audio.muted = v === 0
+  persist(rt)
+  syncUI(rt)
+}
+
+export function scrubPlayerSeek(pct: number): void {
+  const rt = getRuntime()
+
+  if (!rt || typeof pct !== 'number') {
+    return
+  }
+
+  const seekFill = document.getElementById('player-seek-fill')
+  const curEl = document.getElementById('player-cur')
+  rt.seeking = true
+
+  if (seekFill) {
+    seekFill.style.width = `${pct * 100}%`
+  }
+
+  if (curEl && Number.isFinite(rt.audio.duration)) {
+    curEl.textContent = fmtSec(pct * rt.audio.duration)
+  }
+}
+
+export function commitPlayerSeek(pct: number): void {
+  const rt = getRuntime()
+
+  if (!rt) {
+    return
+  }
+
+  if (typeof pct === 'number' && Number.isFinite(rt.audio.duration)) {
+    rt.audio.currentTime = pct * rt.audio.duration
+  }
+
+  rt.seeking = false
+}
+
+export function previewPlayerSeek(detail: {
+  clientX: number
+  left: number
+  top: number
+  width: number
+}): void {
+  const rt = getRuntime()
+  const seekTip = document.getElementById('player-seek-tip')
+
+  if (
+    !rt ||
+    detail.width <= 0 ||
+    !seekTip ||
+    !Number.isFinite(rt.audio.duration) ||
+    rt.audio.duration <= 0
+  ) {
+    return
+  }
+
+  const pct = Math.max(
+    0,
+    Math.min(1, (detail.clientX - detail.left) / detail.width)
+  )
+  seekTip.hidden = false
+  seekTip.style.left = `${detail.left + pct * detail.width}px`
+  seekTip.style.top = `${detail.top - 6}px`
+  seekTip.textContent = fmtSec(pct * rt.audio.duration)
+}
+
+export function pickPlayerTrack(idx: number): void {
+  const rt = getRuntime()
+
+  if (!rt || !Number.isFinite(idx)) {
+    return
+  }
+
+  loadTrack(rt, idx, true)
+  closePopover()
+}
+
+export function togglePlayer(): void {
+  const rt = getRuntime()
+
+  if (!rt) {
+    return
+  }
+
+  togglePlayState(rt)
 }
 
 export function toggleTrackPopover(event: Event): void {
@@ -403,7 +540,7 @@ export function setupPlayer(event: Event): () => void {
     'error',
     () => {
       syncUI(rt)
-      emitToast('Audio stream failed to load')
+      showShellToast('Audio stream failed to load')
     },
     { signal }
   )
@@ -471,152 +608,6 @@ export function setupPlayer(event: Event): () => void {
       ) {
         e.preventDefault()
         togglePlayState(rt)
-      }
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'player:play',
-    (e) => {
-      const detail = (e as CustomEvent<PlayerPlayDetail>).detail
-      playPlayer(rt, detail ?? {})
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'player:toggle',
-    () => {
-      togglePlayState(rt)
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'player:prev',
-    () => {
-      if (rt.audio.currentTime > 3) {
-        rt.audio.currentTime = 0
-      } else {
-        loadTrack(rt, rt.trackIdx - 1, true)
-      }
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'player:next',
-    () => {
-      loadTrack(rt, rt.trackIdx + 1, true)
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'player:mute',
-    () => {
-      toggleMute(rt)
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'player:set-volume',
-    (e) => {
-      const volume = (e as CustomEvent<{ volume?: number }>).detail
-        ?.volume
-      if (typeof volume !== 'number') {
-        return
-      }
-      const v = Math.max(0, Math.min(1, volume))
-      rt.audio.volume = v
-      rt.audio.muted = v === 0
-      persist(rt)
-      syncUI(rt)
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'player:scrub-seek',
-    (e) => {
-      const pct = (e as CustomEvent<{ pct?: number }>).detail?.pct
-      if (typeof pct !== 'number') {
-        return
-      }
-      const seekFill = document.getElementById('player-seek-fill')
-      const curEl = document.getElementById('player-cur')
-      rt.seeking = true
-      if (seekFill) {
-        seekFill.style.width = `${pct * 100}%`
-      }
-      if (curEl && Number.isFinite(rt.audio.duration)) {
-        curEl.textContent = fmtSec(pct * rt.audio.duration)
-      }
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'player:commit-seek',
-    (e) => {
-      const pct = (e as CustomEvent<{ pct?: number }>).detail?.pct
-      if (
-        typeof pct === 'number' &&
-        Number.isFinite(rt.audio.duration)
-      ) {
-        rt.audio.currentTime = pct * rt.audio.duration
-      }
-      rt.seeking = false
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'player:preview-seek',
-    (e) => {
-      const detail = (
-        e as CustomEvent<{
-          clientX?: number
-          left?: number
-          top?: number
-          width?: number
-        }>
-      ).detail
-      const seekTip = document.getElementById('player-seek-tip')
-      if (
-        !detail ||
-        typeof detail.clientX !== 'number' ||
-        typeof detail.left !== 'number' ||
-        typeof detail.top !== 'number' ||
-        typeof detail.width !== 'number' ||
-        detail.width <= 0 ||
-        !seekTip ||
-        !Number.isFinite(rt.audio.duration) ||
-        rt.audio.duration <= 0
-      ) {
-        return
-      }
-      const pct = Math.max(
-        0,
-        Math.min(1, (detail.clientX - detail.left) / detail.width)
-      )
-      seekTip.hidden = false
-      seekTip.style.left = `${detail.left + pct * detail.width}px`
-      seekTip.style.top = `${detail.top - 6}px`
-      seekTip.textContent = fmtSec(pct * rt.audio.duration)
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'player:pick-track',
-    (e) => {
-      const idx = (e as CustomEvent<{ idx?: number }>).detail?.idx
-      if (typeof idx === 'number' && Number.isFinite(idx)) {
-        loadTrack(rt, idx, true)
-        closePopover()
       }
     },
     { signal }

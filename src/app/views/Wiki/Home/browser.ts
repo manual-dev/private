@@ -1,3 +1,1 @@
-export function handleClick(ev: Event): void {
-  document.dispatchEvent(new CustomEvent('wiki:click', { detail: ev }))
-}
+export function handleClick(_ev: Event): void {}

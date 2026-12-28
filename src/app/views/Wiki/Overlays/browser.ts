@@ -1,8 +1,4 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
 
 function setHidden(id: string, hidden: boolean): void {
   const el = document.getElementById(id)
@@ -79,7 +75,7 @@ export function createPage(ev: Event): void {
   }
 
   setHidden('wk-new-modal', true)
-  showToast('Wiki page draft created')
+  showShellToast('Wiki page draft created')
 }
 
 export function saveRevision(ev: Event): void {
@@ -91,5 +87,5 @@ export function saveRevision(ev: Event): void {
   }
 
   setHidden('wk-commit-modal', true)
-  showToast('Revision snapshot saved')
+  showShellToast('Revision snapshot saved')
 }

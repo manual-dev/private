@@ -1,39 +1,23 @@
+import { closeWindowDrawers } from '../../Window/browser.ts'
+
 export function closeDrawers(): void {
-  document.dispatchEvent(new CustomEvent('window:close-drawers'))
+  closeWindowDrawers()
 }
 
-export function handleClick(ev: Event): void {
-  document.dispatchEvent(new CustomEvent('wiki:click', { detail: ev }))
-}
+export function handleClick(_ev: Event): void {}
 
-export function handleChange(ev: Event): void {
-  document.dispatchEvent(new CustomEvent('wiki:change', { detail: ev }))
-}
+export function handleChange(_ev: Event): void {}
 
-export function selectAsideTab(ev: Event): void {
-  const tab = (ev.currentTarget as HTMLElement | null)?.dataset.asideTab
-  if (!tab) return
-  document.dispatchEvent(
-    new CustomEvent('wiki:select-aside-tab', { detail: { tab } })
-  )
-}
+export function selectAsideTab(_ev: Event): void {}
 
-export function verifyPage(): void {
-  document.dispatchEvent(new CustomEvent('wiki:verify-page'))
-}
+export function verifyPage(): void {}
 
-export function duplicatePage(): void {
-  document.dispatchEvent(new CustomEvent('wiki:duplicate-page'))
-}
+export function duplicatePage(): void {}
 
 export function printPage(): void {
   window.print()
 }
 
-export function deletePage(): void {
-  document.dispatchEvent(new CustomEvent('wiki:delete-page'))
-}
+export function deletePage(): void {}
 
-export function resetVault(): void {
-  document.dispatchEvent(new CustomEvent('wiki:reset-vault'))
-}
+export function resetVault(): void {}

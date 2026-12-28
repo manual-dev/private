@@ -1,37 +1,23 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
+import { closeWindowDrawers } from '../../Window/browser.ts'
+import { openEventsPalette, openGoingTabPanel } from '../browser.ts'
 
 export function closeDrawers(): void {
-  document.dispatchEvent(new CustomEvent('window:close-drawers'))
+  closeWindowDrawers()
 }
 
-export function selectCity(ev: Event): void {
-  const btn = ev.currentTarget as HTMLElement | null
-
-  if (!btn) {
-    return
-  }
-
-  document.dispatchEvent(
-    new CustomEvent('events:select-city', {
-      detail: { city: btn.dataset.city ?? 'all' }
-    })
-  )
-}
+export function selectCity(_ev: Event): void {}
 
 export function resetFilters(): void {
   window.location.assign('/events')
 }
 
 export function openPalette(): void {
-  document.dispatchEvent(new CustomEvent('events:open-palette'))
+  openEventsPalette()
 }
 
 export function openGoingTab(): void {
-  document.dispatchEvent(new CustomEvent('events:open-going-tab'))
+  openGoingTabPanel()
 }
 
 export function selectQuickFilter(ev: Event): void {
@@ -85,7 +71,7 @@ export function setWeekStart(ev: Event): void {
     el.dataset.active = String(el.dataset.weekStart === val)
   }
 
-  showToast(val === '0' ? 'Weeks start on Sunday' : 'Weeks start on Monday')
+  showShellToast(val === '0' ? 'Weeks start on Sunday' : 'Weeks start on Monday')
 }
 
 export function setHourFormat(ev: Event): void {
@@ -101,18 +87,18 @@ export function setHourFormat(ev: Event): void {
     el.dataset.active = String(el.dataset.hourFmt === val)
   }
 
-  showToast(`Clock set to ${val}h format`)
+  showShellToast(`Clock set to ${val}h format`)
 }
 
 export function exportAllEvents(): void {
-  showToast('Exporting schedule .ics')
+  showShellToast('Exporting schedule .ics')
 }
 
 export function toggleFreeOnly(ev: Event): void {
   const target = ev.currentTarget as HTMLInputElement | null
 
   if (target) {
-    showToast(target.checked ? 'Showing free events only' : 'Showing all events')
+    showShellToast(target.checked ? 'Showing free events only' : 'Showing all events')
   }
 }
 
@@ -120,7 +106,7 @@ export function toggleHidePast(ev: Event): void {
   const target = ev.currentTarget as HTMLInputElement | null
 
   if (target) {
-    showToast(target.checked ? 'Hiding past events' : 'Showing past events')
+    showShellToast(target.checked ? 'Hiding past events' : 'Showing past events')
   }
 }
 
@@ -128,7 +114,7 @@ export function toggleHideFull(ev: Event): void {
   const target = ev.currentTarget as HTMLInputElement | null
 
   if (target) {
-    showToast(target.checked ? 'Showing open seats only' : 'Showing full events too')
+    showShellToast(target.checked ? 'Showing open seats only' : 'Showing full events too')
   }
 }
 
@@ -136,7 +122,7 @@ export function togglePrefShowCard(ev: Event): void {
   const target = ev.currentTarget as HTMLInputElement | null
 
   if (target) {
-    showToast(target.checked ? 'Attendee card enabled' : 'Attendee card hidden')
+    showShellToast(target.checked ? 'Attendee card enabled' : 'Attendee card hidden')
   }
 }
 
@@ -144,7 +130,7 @@ export function togglePrefShowCity(ev: Event): void {
   const target = ev.currentTarget as HTMLInputElement | null
 
   if (target) {
-    showToast(target.checked ? 'City visible on card' : 'City hidden on card')
+    showShellToast(target.checked ? 'City visible on card' : 'City hidden on card')
   }
 }
 
@@ -152,6 +138,6 @@ export function togglePrefAnonQa(ev: Event): void {
   const target = ev.currentTarget as HTMLInputElement | null
 
   if (target) {
-    showToast(target.checked ? 'Anonymous Q&A default on' : 'Named Q&A default on')
+    showShellToast(target.checked ? 'Anonymous Q&A default on' : 'Named Q&A default on')
   }
 }

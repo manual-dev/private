@@ -1,31 +1,20 @@
+import { closeWindowDrawers } from '../../Window/browser.ts'
+import { openWikiPalette } from '../browser.ts'
+
 export function closeDrawers(): void {
-  document.dispatchEvent(new CustomEvent('window:close-drawers'))
+  closeWindowDrawers()
 }
 
-export function showHome(): void {
-  document.dispatchEvent(new CustomEvent('wiki:show-home'))
-}
+export function showHome(): void {}
 
-export function selectView(ev: Event): void {
-  document.dispatchEvent(new CustomEvent('wiki:select-view', { detail: ev }))
-}
+export function selectView(_ev: Event): void {}
 
-export function handleClick(ev: Event): void {
-  document.dispatchEvent(new CustomEvent('wiki:click', { detail: ev }))
-}
+export function handleClick(_ev: Event): void {}
 
 export function showPalette(): void {
-  document.dispatchEvent(new CustomEvent('wiki:open-palette'))
+  openWikiPalette()
 }
 
-export function exportVault(): void {
-  document.dispatchEvent(new CustomEvent('wiki:export-vault'))
-}
+export function exportVault(): void {}
 
-export function searchTree(ev: Event): void {
-  document.dispatchEvent(
-    new CustomEvent('wiki:search-tree', {
-      detail: { query: (ev.currentTarget as HTMLInputElement).value }
-    })
-  )
-}
+export function searchTree(_ev: Event): void {}

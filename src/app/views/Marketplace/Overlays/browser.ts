@@ -1,10 +1,6 @@
+import { showShellToast } from '../../Shell/browser.ts'
+import { openBagDrawer } from '../browser.ts'
 import * as overlaysCss from './style.css'
-
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
 
 export function handleClick(ev: Event): void {
   const target = ev.target
@@ -41,7 +37,7 @@ export function handleClick(ev: Event): void {
         modal.hidden = false
       }
     } else if (palAction.dataset.palAction === 'bag') {
-      document.dispatchEvent(new CustomEvent('market:open-bag'))
+      openBagDrawer()
     }
   }
 }
@@ -53,7 +49,7 @@ export function clearCompare(): void {
     body.textContent = 'No listings selected for comparison.'
   }
 
-  showToast('Comparison cleared')
+  showShellToast('Comparison cleared')
 }
 
 export function dismissModal(ev: Event): void {
@@ -126,7 +122,7 @@ export function submitListing(ev: Event): void {
     modal.hidden = true
   }
 
-  showToast('Listing draft saved')
+  showShellToast('Listing draft saved')
 }
 
 export function submitOffer(ev: Event): void {
@@ -143,13 +139,13 @@ export function submitOffer(ev: Event): void {
     modal.hidden = true
   }
 
-  showToast('Offer sent to seller')
+  showShellToast('Offer sent to seller')
 }
 
 export function handleChange(ev: Event): void {
   const target = ev.target
 
   if (target instanceof HTMLSelectElement && target.dataset.bagFulfill) {
-    showToast(`Fulfillment updated to ${target.value}`)
+    showShellToast(`Fulfillment updated to ${target.value}`)
   }
 }

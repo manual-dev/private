@@ -11,7 +11,6 @@ export function Composer() {
       class={css.composer}
       id='fr-composer'
       aria-label='Write a reply'
-      onload={browser.setupComposer}
     >
       <div
         class={css.quoteBanner}

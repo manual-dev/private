@@ -1,15 +1,96 @@
-let activeReactionContainer: HTMLElement | null = null
+import { togglePlayer } from '../../Player/browser.ts'
+import { showShellToast } from '../../Shell/browser.ts'
+import { toggleWindowZen } from '../../Window/browser.ts'
+import { jumpToSolution } from '../browser.ts'
 
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+let activeReactionContainer: HTMLElement | null = null
 
 function positionNear(popover: HTMLElement, anchor: HTMLElement): void {
   const rect = anchor.getBoundingClientRect()
   popover.style.top = `${Math.min(window.innerHeight - 60, rect.bottom + 8)}px`
   popover.style.left = `${Math.min(window.innerWidth - 260, Math.max(12, rect.left))}px`
+}
+
+export function openReactionPickerPopover(
+  anchor: HTMLElement,
+  container?: HTMLElement | null
+): void {
+  const popover = document.getElementById('fr-react-popover')
+
+  if (!popover) {
+    return
+  }
+
+  activeReactionContainer = container ?? null
+  popover.hidden = false
+  positionNear(popover, anchor)
+}
+
+export function openAltPopoverModal(anchor: HTMLElement, text: string): void {
+  const popover = document.getElementById('fr-alt-popover')
+  const textEl = document.getElementById('fr-alt-text')
+
+  if (!popover) {
+    return
+  }
+
+  if (textEl) {
+    textEl.textContent = text
+  }
+
+  popover.hidden = false
+  positionNear(popover, anchor)
+}
+
+export function openNewThreadModal(): void {
+  const modal = document.getElementById('fr-new-thread-modal')
+  const title = document.getElementById('fr-nt-title')
+
+  if (modal) {
+    modal.hidden = false
+  }
+
+  if (title instanceof HTMLInputElement) {
+    title.focus()
+  }
+}
+
+export function openPalette(): void {
+  const palette = document.getElementById('fr-palette')
+  const input = document.getElementById('fr-palette-input')
+
+  if (palette) {
+    palette.hidden = false
+  }
+
+  if (input instanceof HTMLInputElement) {
+    input.value = ''
+    filterPaletteInput(input)
+    input.focus()
+  }
+}
+
+function filterPaletteInput(input: HTMLInputElement): void {
+  const list = document.getElementById('fr-palette-list')
+
+  if (!list) {
+    return
+  }
+
+  const q = input.value.trim().toLowerCase()
+  let first = true
+
+  for (const item of list.querySelectorAll<HTMLElement>('[data-pal-item]')) {
+    const matches = !q || (item.textContent?.toLowerCase().includes(q) ?? false)
+    item.hidden = !matches
+
+    if (matches && first) {
+      item.dataset.selected = 'true'
+      first = false
+    } else {
+      delete item.dataset.selected
+    }
+  }
 }
 
 export function closeAltPopover(): void {
@@ -53,7 +134,7 @@ export function pickEmoji(event: Event): void {
     if (existing) {
       existing.click()
     } else {
-      showToast(`Reacted with ${emoji}`)
+      showShellToast(`Reacted with ${emoji}`)
     }
   }
 
@@ -93,7 +174,7 @@ export function submitNewThread(event: Event): void {
   }
 
   closeNewThreadModal()
-  showToast(`Draft created: ${title}`)
+  showShellToast(`Draft created: ${title}`)
 }
 
 export function closePalette(): void {
@@ -111,26 +192,7 @@ export function filterPalette(event: Event): void {
     return
   }
 
-  const list = document.getElementById('fr-palette-list')
-
-  if (!list) {
-    return
-  }
-
-  const q = input.value.trim().toLowerCase()
-  let first = true
-
-  for (const item of list.querySelectorAll<HTMLElement>('[data-pal-item]')) {
-    const matches = !q || (item.textContent?.toLowerCase().includes(q) ?? false)
-    item.hidden = !matches
-
-    if (matches && first) {
-      item.dataset.selected = 'true'
-      first = false
-    } else {
-      delete item.dataset.selected
-    }
-  }
+  filterPaletteInput(input)
 }
 
 export function runPaletteAction(event: Event): void {
@@ -144,26 +206,24 @@ export function runPaletteAction(event: Event): void {
   closePalette()
 
   if (action === 'new-thread') {
-    document.dispatchEvent(new CustomEvent('forum:open-new-thread'))
+    openNewThreadModal()
     return
   }
 
   if (action === 'focus-mode') {
     const next = document.getElementById('window')?.dataset.zen !== 'true'
-    document.dispatchEvent(
-      new CustomEvent('window:toggle-zen', { detail: { zen: next } })
-    )
-    showToast(next ? 'Focus mode on (F to exit)' : 'Focus mode off')
+    toggleWindowZen(next)
+    showShellToast(next ? 'Focus mode on (F to exit)' : 'Focus mode off')
     return
   }
 
   if (action === 'jump-solution') {
-    document.dispatchEvent(new CustomEvent('forum:jump-solution'))
+    jumpToSolution()
     return
   }
 
   if (action === 'toggle-player') {
-    document.dispatchEvent(new CustomEvent('player:toggle'))
+    togglePlayer()
     return
   }
 
@@ -184,75 +244,6 @@ export function handleBackdropClick(event: Event): void {
 }
 
 export function setupOverlays(): () => void {
-  const onOpenReact = (event: Event) => {
-    const detail = (
-      event as CustomEvent<{
-        anchor?: HTMLElement
-        container?: HTMLElement | null
-        containerId?: string
-      }>
-    ).detail
-    const popover = document.getElementById('fr-react-popover')
-
-    if (!popover || !detail?.anchor) {
-      return
-    }
-
-    activeReactionContainer =
-      detail.container ??
-      (detail.containerId
-        ? document.getElementById(detail.containerId)
-        : null)
-    popover.hidden = false
-    positionNear(popover, detail.anchor)
-  }
-
-  const onOpenAlt = (event: Event) => {
-    const detail = (event as CustomEvent<{ anchor?: HTMLElement; text?: string }>)
-      .detail
-    const popover = document.getElementById('fr-alt-popover')
-    const textEl = document.getElementById('fr-alt-text')
-
-    if (!popover || !detail?.anchor) {
-      return
-    }
-
-    if (textEl) {
-      textEl.textContent = detail.text ?? ''
-    }
-
-    popover.hidden = false
-    positionNear(popover, detail.anchor)
-  }
-
-  const onOpenNewThread = () => {
-    const modal = document.getElementById('fr-new-thread-modal')
-    const title = document.getElementById('fr-nt-title')
-
-    if (modal) {
-      modal.hidden = false
-    }
-
-    if (title instanceof HTMLInputElement) {
-      title.focus()
-    }
-  }
-
-  const onOpenPalette = () => {
-    const palette = document.getElementById('fr-palette')
-    const input = document.getElementById('fr-palette-input')
-
-    if (palette) {
-      palette.hidden = false
-    }
-
-    if (input instanceof HTMLInputElement) {
-      input.value = ''
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-      input.focus()
-    }
-  }
-
   const onDocClick = (event: Event) => {
     const target = event.target
 
@@ -275,17 +266,9 @@ export function setupOverlays(): () => void {
     }
   }
 
-  document.addEventListener('forum:open-react-picker', onOpenReact)
-  document.addEventListener('forum:open-alt', onOpenAlt)
-  document.addEventListener('forum:open-new-thread', onOpenNewThread)
-  document.addEventListener('forum:open-palette', onOpenPalette)
   document.addEventListener('click', onDocClick)
 
   return () => {
-    document.removeEventListener('forum:open-react-picker', onOpenReact)
-    document.removeEventListener('forum:open-alt', onOpenAlt)
-    document.removeEventListener('forum:open-new-thread', onOpenNewThread)
-    document.removeEventListener('forum:open-palette', onOpenPalette)
     document.removeEventListener('click', onDocClick)
   }
 }

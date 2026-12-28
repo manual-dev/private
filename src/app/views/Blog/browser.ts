@@ -1,7 +1,39 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
+import { showShellToast } from '../Shell/browser.ts'
+
+export function copyCurrentPostLink(): void {
+  if (navigator.clipboard?.writeText) {
+    void navigator.clipboard.writeText(window.location.href).catch(() => {})
+  }
+
+  showShellToast('Article link copied')
+}
+
+export function showBlogIndex(): void {
+  window.location.assign('/blog')
+}
+
+export function selectBlogFilter(filter: string): void {
+  if (!filter) {
+    return
+  }
+
+  const url = new URL('/blog', window.location.origin)
+
+  if (filter !== 'all') {
+    url.searchParams.set('filter', filter)
+  }
+
+  window.location.assign(`${url.pathname}${url.search}`)
+}
+
+export function toggleCurrentBlogSave(): void {
+  const btn = document.getElementById('blog-topbar-save')
+
+  if (btn instanceof HTMLButtonElement) {
+    const pressed = btn.getAttribute('aria-pressed') !== 'true'
+    btn.setAttribute('aria-pressed', String(pressed))
+    showShellToast(pressed ? 'Post saved' : 'Removed from saved')
+  }
 }
 
 export function changeSort(event: Event): void {
@@ -56,7 +88,7 @@ export function handleClick(event: Event): void {
       void navigator.clipboard.writeText(code).catch(() => {})
     }
 
-    showToast('Snippet copied')
+    showShellToast('Snippet copied')
     return
   }
 
@@ -66,7 +98,7 @@ export function handleClick(event: Event): void {
     event.preventDefault()
     const pressed = saveBtn.getAttribute('aria-pressed') !== 'true'
     saveBtn.setAttribute('aria-pressed', String(pressed))
-    showToast(pressed ? 'Post saved' : 'Removed from saved')
+    showShellToast(pressed ? 'Post saved' : 'Removed from saved')
     return
   }
 
@@ -93,57 +125,9 @@ export function handleSubmit(event: Event): void {
     form.reset()
   }
 
-  showToast('Comment posted')
+  showShellToast('Comment posted')
 }
 
-export function setupBlog(): () => void {
-  const onCopyLink = () => {
-    if (navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(window.location.href).catch(() => {})
-    }
-
-    showToast('Article link copied')
-  }
-
-  const onShowIndex = () => {
-    window.location.assign('/blog')
-  }
-
-  const onSelectFilter = (event: Event) => {
-    const filter = (event as CustomEvent<{ filter?: string }>).detail?.filter
-
-    if (!filter) {
-      return
-    }
-
-    const url = new URL('/blog', window.location.origin)
-
-    if (filter !== 'all') {
-      url.searchParams.set('filter', filter)
-    }
-
-    window.location.assign(`${url.pathname}${url.search}`)
-  }
-
-  const onToggleSave = () => {
-    const btn = document.getElementById('blog-topbar-save')
-
-    if (btn instanceof HTMLButtonElement) {
-      const pressed = btn.getAttribute('aria-pressed') !== 'true'
-      btn.setAttribute('aria-pressed', String(pressed))
-      showToast(pressed ? 'Post saved' : 'Removed from saved')
-    }
-  }
-
-  document.addEventListener('blog:copy-post-link', onCopyLink)
-  document.addEventListener('blog:show-index', onShowIndex)
-  document.addEventListener('blog:select-filter', onSelectFilter)
-  document.addEventListener('blog:toggle-current-save', onToggleSave)
-
-  return () => {
-    document.removeEventListener('blog:copy-post-link', onCopyLink)
-    document.removeEventListener('blog:show-index', onShowIndex)
-    document.removeEventListener('blog:select-filter', onSelectFilter)
-    document.removeEventListener('blog:toggle-current-save', onToggleSave)
-  }
+export function setupBlog(): void {
+  // No global custom event listeners required.
 }

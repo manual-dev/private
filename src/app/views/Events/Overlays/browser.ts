@@ -1,8 +1,4 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
 
 function togglePressed(id: string, onLabel: string, offLabel: string): void {
   const btn = document.getElementById(id)
@@ -79,11 +75,11 @@ export function copyPassCode(): void {
     void navigator.clipboard.writeText(code).catch(() => {})
   }
 
-  showToast('Pass code copied')
+  showShellToast('Pass code copied')
 }
 
 export function downloadPass(): void {
-  showToast('Check-in SVG downloaded')
+  showShellToast('Check-in SVG downloaded')
 }
 
 export function toggleRoomMic(): void {
@@ -109,7 +105,7 @@ export function enterRoom(): void {
     modal.hidden = true
   }
 
-  showToast('Joined room (preview mode)')
+  showShellToast('Joined room (preview mode)')
 }
 
 export function selectNewEventFormat(ev: Event): void {
@@ -164,5 +160,5 @@ export function submitEventForm(ev: Event): void {
     modal.hidden = true
   }
 
-  showToast('Event draft saved')
+  showShellToast('Event draft saved')
 }

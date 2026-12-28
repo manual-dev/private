@@ -5,7 +5,7 @@ import * as css from './style.css'
 
 export function Overlays() {
   return (
-    <div onload={browser.setupOverlays}>
+    <div>
       <div class={css.emojiPop} id='ch-emoji-pop' hidden>
         <div class={css.epQuick}>
           {QUICK_EMOJIS.map((em) => (

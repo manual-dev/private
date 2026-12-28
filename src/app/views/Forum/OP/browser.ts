@@ -1,3 +1,11 @@
+import { showShellToast } from '../../Shell/browser.ts'
+import { jumpToSolution as scrollToSolution } from '../browser.ts'
+import { focusComposer } from '../Composer/browser.ts'
+import {
+  openAltPopoverModal,
+  openReactionPickerPopover
+} from '../Overlays/browser.ts'
+
 const POP_MS = 260
 const COPY_RESET_MS = 1400
 
@@ -6,12 +14,6 @@ function popElement(el: HTMLElement): void {
   window.setTimeout(() => {
     delete el.dataset.pop
   }, POP_MS)
-}
-
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
 }
 
 export function toggleVote(event: Event): void {
@@ -63,10 +65,9 @@ export function openReactionPicker(event: Event): void {
     return
   }
 
-  document.dispatchEvent(
-    new CustomEvent('forum:open-react-picker', {
-      detail: { anchor: btn, containerId: 'fr-op-actions' }
-    })
+  openReactionPickerPopover(
+    btn,
+    document.getElementById('fr-op-actions')
   )
 }
 
@@ -79,9 +80,7 @@ export function openAltPopover(event: Event): void {
 
   const alt = btn.dataset.alt ?? ''
 
-  document.dispatchEvent(
-    new CustomEvent('forum:open-alt', { detail: { anchor: btn, text: alt } })
-  )
+  openAltPopoverModal(btn, alt)
 }
 
 export function copyCode(event: Event): void {
@@ -100,7 +99,7 @@ export function copyCode(event: Event): void {
 
   const prev = btn.textContent
   btn.textContent = 'Copied'
-  showToast('Snippet copied')
+  showShellToast('Snippet copied')
 
   window.setTimeout(() => {
     btn.textContent = prev || 'Copy'
@@ -117,15 +116,15 @@ export function toggleUnread(event: Event): void {
   const isUnread = btn.dataset.unread === 'true'
   btn.dataset.unread = isUnread ? 'false' : 'true'
   btn.textContent = isUnread ? 'Mark unread' : 'Mark read'
-  showToast(isUnread ? 'Marked as read' : 'Marked as unread')
+  showShellToast(isUnread ? 'Marked as read' : 'Marked as unread')
 }
 
 export function replyToThread(): void {
-  document.dispatchEvent(new CustomEvent('forum:focus-composer'))
+  focusComposer()
 }
 
 export function jumpToSolution(): void {
-  document.dispatchEvent(new CustomEvent('forum:jump-solution'))
+  scrollToSolution()
 }
 
 export function votePollOption(event: Event): void {

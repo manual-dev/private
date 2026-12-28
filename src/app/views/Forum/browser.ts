@@ -1,3 +1,9 @@
+import { toggleWindowZen } from '../Window/browser.ts'
+import { openNewThreadModal, openPalette } from './Overlays/browser.ts'
+
+const LAST_THREAD_KEY = 'forum:last-thread'
+const RESTORE_SCROLL_KEY = 'forum:restore-topics-scroll'
+
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false
@@ -13,7 +19,7 @@ function isTyping(target: EventTarget | null): boolean {
   )
 }
 
-function jumpToSolution(): void {
+export function jumpToSolution(): void {
   const target = document.getElementById('accepted-solution')
 
   if (!target) {
@@ -22,9 +28,6 @@ function jumpToSolution(): void {
 
   target.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
-
-const LAST_THREAD_KEY = 'forum:last-thread'
-const RESTORE_SCROLL_KEY = 'forum:restore-topics-scroll'
 
 export function setupThreadPage(): void {
   const forum = document.getElementById('forum')
@@ -43,7 +46,7 @@ export function setupThreadPage(): void {
 }
 
 export function openNewThread(): void {
-  document.dispatchEvent(new CustomEvent('forum:open-new-thread'))
+  openNewThreadModal()
 }
 
 export function syncThreadScroll(event: Event): void {
@@ -69,14 +72,10 @@ export function syncThreadScroll(event: Event): void {
 }
 
 export function setupForum(): () => void {
-  const onJumpSolution = () => {
-    jumpToSolution()
-  }
-
   const onKeydown = (event: KeyboardEvent) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault()
-      document.dispatchEvent(new CustomEvent('forum:open-palette'))
+      openPalette()
       return
     }
 
@@ -112,10 +111,7 @@ export function setupForum(): () => void {
     const key = event.key.toLowerCase()
 
     if (key === 'f') {
-      const next = document.getElementById('window')?.dataset.zen !== 'true'
-      document.dispatchEvent(
-        new CustomEvent('window:toggle-zen', { detail: { zen: next } })
-      )
+      toggleWindowZen()
       return
     }
 
@@ -126,15 +122,13 @@ export function setupForum(): () => void {
 
     if (key === 'n') {
       event.preventDefault()
-      document.dispatchEvent(new CustomEvent('forum:open-new-thread'))
+      openNewThreadModal()
     }
   }
 
-  document.addEventListener('forum:jump-solution', onJumpSolution)
   document.addEventListener('keydown', onKeydown)
 
   return () => {
-    document.removeEventListener('forum:jump-solution', onJumpSolution)
     document.removeEventListener('keydown', onKeydown)
   }
 }

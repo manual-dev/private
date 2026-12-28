@@ -1,10 +1,6 @@
-const LINE_SPLIT_RE = /\r?\n/
+import { showShellToast } from '../../Shell/browser.ts'
 
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+const LINE_SPLIT_RE = /\r?\n/
 
 function renderPreviewNodes(container: HTMLElement, text: string): void {
   const trimmed = text.trim()
@@ -30,6 +26,44 @@ function renderPreviewNodes(container: HTMLElement, text: string): void {
     el.textContent = line.startsWith('> ') ? line.slice(2) : line
     container.append(el)
   }
+}
+
+export function quoteInComposer(author: string, excerpt: string): void {
+  const banner = document.getElementById('fr-quote-banner')
+  const label = document.getElementById('fr-quote-label')
+  const input = document.getElementById('fr-reply-input')
+
+  if (banner) {
+    banner.hidden = false
+  }
+
+  if (label && author) {
+    label.textContent = `Quoting ${author}`
+  }
+
+  if (input instanceof HTMLTextAreaElement) {
+    if (excerpt) {
+      input.value = `> ${excerpt}\n\n${input.value}`
+    }
+
+    input.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    input.focus()
+  }
+}
+
+export function focusComposer(prefix?: string): void {
+  const input = document.getElementById('fr-reply-input')
+
+  if (!(input instanceof HTMLTextAreaElement)) {
+    return
+  }
+
+  if (prefix && !input.value.startsWith(prefix)) {
+    input.value = `${prefix}${input.value}`
+  }
+
+  input.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  input.focus()
 }
 
 export function applyMarkdownTool(event: Event): void {
@@ -159,7 +193,7 @@ export function submitReply(): void {
 
   input.value = ''
   dismissQuote()
-  showToast('Reply posted')
+  showShellToast('Reply posted')
 }
 
 export function handleComposerKeydown(event: Event): void {
@@ -170,56 +204,5 @@ export function handleComposerKeydown(event: Event): void {
   if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
     event.preventDefault()
     submitReply()
-  }
-}
-
-export function setupComposer(): () => void {
-  const onQuote = (event: Event) => {
-    const detail = (event as CustomEvent<{ author?: string; excerpt?: string }>)
-      .detail
-    const banner = document.getElementById('fr-quote-banner')
-    const label = document.getElementById('fr-quote-label')
-    const input = document.getElementById('fr-reply-input')
-
-    if (banner) {
-      banner.hidden = false
-    }
-
-    if (label && detail?.author) {
-      label.textContent = `Quoting ${detail.author}`
-    }
-
-    if (input instanceof HTMLTextAreaElement) {
-      if (detail?.excerpt) {
-        input.value = `> ${detail.excerpt}\n\n${input.value}`
-      }
-
-      input.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      input.focus()
-    }
-  }
-
-  const onFocus = (event: Event) => {
-    const detail = (event as CustomEvent<{ prefix?: string }>).detail
-    const input = document.getElementById('fr-reply-input')
-
-    if (!(input instanceof HTMLTextAreaElement)) {
-      return
-    }
-
-    if (detail?.prefix && !input.value.startsWith(detail.prefix)) {
-      input.value = `${detail.prefix}${input.value}`
-    }
-
-    input.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    input.focus()
-  }
-
-  document.addEventListener('forum:quote-reply', onQuote)
-  document.addEventListener('forum:focus-composer', onFocus)
-
-  return () => {
-    document.removeEventListener('forum:quote-reply', onQuote)
-    document.removeEventListener('forum:focus-composer', onFocus)
   }
 }

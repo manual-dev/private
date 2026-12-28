@@ -1,17 +1,23 @@
+import {
+  copyCurrentPostLink,
+  selectBlogFilter,
+  showBlogIndex,
+  toggleCurrentBlogSave
+} from '../browser.ts'
+import { openComposer } from '../Composer/browser.ts'
+
 export function toggleCurrentSave(): void {
-  document.dispatchEvent(new CustomEvent('blog:toggle-current-save'))
+  toggleCurrentBlogSave()
 }
 
 export function copyPostLink(): void {
-  document.dispatchEvent(new CustomEvent('blog:copy-post-link'))
+  copyCurrentPostLink()
 }
 
-export function deleteCurrentPost(): void {
-  document.dispatchEvent(new CustomEvent('blog:delete-current-post'))
-}
+export function deleteCurrentPost(): void {}
 
 export function showIndex(): void {
-  document.dispatchEvent(new CustomEvent('blog:show-index'))
+  showBlogIndex()
 }
 
 export function selectFilter(ev: Event): void {
@@ -22,21 +28,11 @@ export function selectFilter(ev: Event): void {
     return
   }
 
-  document.dispatchEvent(
-    new CustomEvent('blog:select-filter', { detail: { filter } })
-  )
+  selectBlogFilter(filter)
 }
 
 export function showComposer(): void {
-  document.dispatchEvent(new CustomEvent('blog:open-composer'))
+  openComposer()
 }
 
-export function searchPosts(ev: Event): void {
-  const input = ev.currentTarget as HTMLInputElement | null
-
-  if (input) {
-    document.dispatchEvent(
-      new CustomEvent('blog:search-posts', { detail: { query: input.value } })
-    )
-  }
-}
+export function searchPosts(_ev: Event): void {}

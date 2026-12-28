@@ -1,34 +1,15 @@
-export function selectViewTab(ev: Event): void {
-  const btn = ev.currentTarget as HTMLElement | null
-  document.dispatchEvent(
-    new CustomEvent('market:select-view-tab', {
-      detail: { view: btn?.dataset.view ?? 'grid' }
-    })
-  )
-}
+import { openBagDrawer, openSellModal } from '../browser.ts'
 
-export function sortListings(ev: Event): void {
-  const target = ev.currentTarget as HTMLSelectElement | null
-  if (!target) return
-  document.dispatchEvent(
-    new CustomEvent('market:sort', { detail: { sort: target.value } })
-  )
-}
+export function selectViewTab(_ev: Event): void {}
 
-export function changeCurrency(ev: Event): void {
-  const target = ev.currentTarget as HTMLSelectElement | null
-  if (!target) return
-  document.dispatchEvent(
-    new CustomEvent('market:change-currency', {
-      detail: { currency: target.value }
-    })
-  )
-}
+export function sortListings(_ev: Event): void {}
+
+export function changeCurrency(_ev: Event): void {}
 
 export function showPostModal(): void {
-  document.dispatchEvent(new CustomEvent('market:open-post-modal'))
+  openSellModal()
 }
 
 export function openBag(): void {
-  document.dispatchEvent(new CustomEvent('market:open-bag'))
+  openBagDrawer()
 }

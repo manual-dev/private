@@ -1,3 +1,7 @@
+import { showShellToast } from '../../Shell/browser.ts'
+import { focusComposer, quoteInComposer } from '../Composer/browser.ts'
+import { openReactionPickerPopover } from '../Overlays/browser.ts'
+
 const POP_MS = 260
 const COPY_RESET_MS = 1400
 
@@ -6,12 +10,6 @@ function popElement(el: HTMLElement): void {
   window.setTimeout(() => {
     delete el.dataset.pop
   }, POP_MS)
-}
-
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
 }
 
 export function toggleCollapse(event: Event): void {
@@ -167,11 +165,7 @@ export function openReactionPicker(event: Event): void {
 
   const container = btn.closest<HTMLElement>('[data-actions]')
 
-  document.dispatchEvent(
-    new CustomEvent('forum:open-react-picker', {
-      detail: { anchor: btn, container }
-    })
-  )
+  openReactionPickerPopover(btn, container)
 }
 
 export function quoteReply(event: Event): void {
@@ -187,11 +181,7 @@ export function quoteReply(event: Event): void {
   const excerpt =
     node?.querySelector('p')?.textContent?.trim().slice(0, 140) ?? ''
 
-  document.dispatchEvent(
-    new CustomEvent('forum:quote-reply', {
-      detail: { author, excerpt }
-    })
-  )
+  quoteInComposer(author, excerpt)
 }
 
 export function inlineReply(event: Event): void {
@@ -205,11 +195,7 @@ export function inlineReply(event: Event): void {
   const author =
     node?.querySelector('[data-author-name]')?.textContent?.trim() ?? 'member'
 
-  document.dispatchEvent(
-    new CustomEvent('forum:focus-composer', {
-      detail: { prefix: `@${author.toLowerCase().replaceAll(' ', '')} ` }
-    })
-  )
+  focusComposer(`@${author.toLowerCase().replaceAll(' ', '')} `)
 }
 
 export function toggleSolution(event: Event): void {
@@ -248,9 +234,9 @@ export function toggleSolution(event: Event): void {
     node.dataset.solution = 'true'
     btn.dataset.variant = 'solution'
     btn.textContent = 'Unmark answer'
-    showToast('Marked as accepted answer')
+    showShellToast('Marked as accepted answer')
   } else {
-    showToast('Answer mark removed')
+    showShellToast('Answer mark removed')
   }
 }
 
@@ -270,7 +256,7 @@ export function copyCode(event: Event): void {
 
   const prev = btn.textContent
   btn.textContent = 'Copied'
-  showToast('Snippet copied')
+  showShellToast('Snippet copied')
 
   window.setTimeout(() => {
     btn.textContent = prev || 'Copy'

@@ -1,8 +1,5 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
+import { openEmoji, openPoll } from '../Overlays/browser.ts'
 
 export function sendMessage(): void {
   const input = document.getElementById('ch-composer-input')
@@ -19,7 +16,7 @@ export function sendMessage(): void {
 
   if (text === '/poll') {
     input.value = ''
-    document.dispatchEvent(new CustomEvent('chat:open-poll'))
+    openPoll()
     return
   }
 
@@ -42,7 +39,7 @@ export function sendMessage(): void {
   }
 
   input.value = ''
-  showToast('Message sent')
+  showShellToast('Message sent')
 }
 
 export function handleComposerKeydown(event: Event): void {
@@ -102,7 +99,7 @@ export function cancelDraftMode(): void {
 }
 
 export function openPollModal(): void {
-  document.dispatchEvent(new CustomEvent('chat:open-poll'))
+  openPoll()
 }
 
 export function openEmojiPicker(event: Event): void {
@@ -112,11 +109,9 @@ export function openEmojiPicker(event: Event): void {
     return
   }
 
-  document.dispatchEvent(
-    new CustomEvent('chat:open-emoji', { detail: { anchor: btn, insert: true } })
-  )
+  openEmoji(btn, true)
 }
 
 export function attachSamplePhoto(): void {
-  showToast('Sample studio frame attached')
+  showShellToast('Sample studio frame attached')
 }

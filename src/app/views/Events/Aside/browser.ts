@@ -1,8 +1,5 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
+import { closeWindowDrawers } from '../../Window/browser.ts'
 
 export function handleClick(ev: Event): void {
   const target = ev.target
@@ -16,12 +13,12 @@ export function handleClick(ev: Event): void {
   if (rsvpBtn) {
     const active = rsvpBtn.dataset.active !== 'true'
     rsvpBtn.dataset.active = String(active)
-    showToast(active ? 'RSVP saved: Going' : 'RSVP removed')
+    showShellToast(active ? 'RSVP saved: Going' : 'RSVP removed')
   }
 }
 
 export function closeDrawers(): void {
-  document.dispatchEvent(new CustomEvent('window:close-drawers'))
+  closeWindowDrawers()
 }
 
 export function openLightbox(ev: Event): void {
@@ -82,9 +79,9 @@ export function handleChange(ev: Event): void {
 
   if (target instanceof HTMLInputElement) {
     if (target.id === 'ev-rsvp-showcard') {
-      showToast(target.checked ? 'Attendee card visible' : 'Attendee card hidden')
+      showShellToast(target.checked ? 'Attendee card visible' : 'Attendee card hidden')
     } else if (target.id === 'ev-rsvp-plusone') {
-      showToast(target.checked ? 'Added +1 guest' : 'Removed +1 guest')
+      showShellToast(target.checked ? 'Added +1 guest' : 'Removed +1 guest')
     }
   }
 }
@@ -102,5 +99,5 @@ export function handleSubmit(ev: Event): void {
 
   ev.preventDefault()
   form.reset()
-  showToast('Question submitted to host')
+  showShellToast('Question submitted to host')
 }

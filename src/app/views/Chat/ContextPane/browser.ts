@@ -1,8 +1,4 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
 
 export function submitThreadReply(event: Event): void {
   event.preventDefault()
@@ -39,7 +35,7 @@ export function submitThreadReply(event: Event): void {
   }
 
   form.reset()
-  showToast('Reply added to thread')
+  showShellToast('Reply added to thread')
 }
 
 export function jumpToMessage(event: Event): void {

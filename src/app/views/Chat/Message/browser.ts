@@ -1,8 +1,8 @@
-function showToast(message: string): void {
-  document.dispatchEvent(
-    new CustomEvent('shell:toast', { detail: { message } })
-  )
-}
+import { showShellToast } from '../../Shell/browser.ts'
+import {
+  openEmoji,
+  openLightbox as showLightbox
+} from '../Overlays/browser.ts'
 
 export function toggleReaction(event: Event): void {
   const btn = event.currentTarget
@@ -31,7 +31,7 @@ export function toggleSaved(event: Event): void {
 
   const pressed = btn.getAttribute('aria-pressed') !== 'true'
   btn.setAttribute('aria-pressed', String(pressed))
-  showToast(pressed ? 'Saved message' : 'Removed from saved')
+  showShellToast(pressed ? 'Saved message' : 'Removed from saved')
 }
 
 export function togglePin(event: Event): void {
@@ -43,7 +43,7 @@ export function togglePin(event: Event): void {
 
   const pressed = btn.getAttribute('aria-pressed') !== 'true'
   btn.setAttribute('aria-pressed', String(pressed))
-  showToast(pressed ? 'Pinned message' : 'Unpinned message')
+  showShellToast(pressed ? 'Pinned message' : 'Unpinned message')
 }
 
 export function openEmojiPicker(event: Event): void {
@@ -53,9 +53,7 @@ export function openEmojiPicker(event: Event): void {
     return
   }
 
-  document.dispatchEvent(
-    new CustomEvent('chat:open-emoji', { detail: { anchor: btn } })
-  )
+  openEmoji(btn)
 }
 
 export function openLightbox(event: Event): void {
@@ -72,9 +70,7 @@ export function openLightbox(event: Event): void {
     return
   }
 
-  document.dispatchEvent(
-    new CustomEvent('chat:open-lightbox', { detail: { src, caption } })
-  )
+  showLightbox(src, caption)
 }
 
 export function copyCode(event: Event): void {
@@ -90,7 +86,7 @@ export function copyCode(event: Event): void {
     void navigator.clipboard.writeText(code).catch(() => {})
   }
 
-  showToast('Snippet copied')
+  showShellToast('Snippet copied')
 }
 
 export function votePoll(event: Event): void {
@@ -110,5 +106,5 @@ export function votePoll(event: Event): void {
     opt.setAttribute('aria-pressed', String(opt === btn))
   }
 
-  showToast('Vote recorded')
+  showShellToast('Vote recorded')
 }
