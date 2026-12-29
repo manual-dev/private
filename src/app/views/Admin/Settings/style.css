@@ -1,33 +1,46 @@
-/* Searchable Hub Hero */
-.hubHero {
+/* Compact live status strip on subviews (replaces redundant hero card) */
+.statusStrip {
   display: grid;
-  gap: 14px;
-  padding: 22px;
-  border-radius: var(--r-card);
-  border: 1px solid var(--line);
-  background:
-    radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 60%),
-    var(--surface-card);
-  box-shadow: var(--rim), 0 12px 28px -20px rgba(0, 0, 0, 0.55);
-}
-
-.hubHead {
-  display: grid;
-  gap: 4px;
-}
-
-.hubTitle {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 680;
-  letter-spacing: -0.025em;
-  color: var(--ink);
-}
-
-.hubSub {
-  margin: 0;
-  font-size: 13px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--line-faint);
+  background: color-mix(in srgb, var(--ink) 2.5%, transparent);
+  font-size: 12.5px;
   color: var(--ink-2);
+}
+
+.statusDot,
+.statusDotDone,
+.statusDotWarn,
+.statusDotAccent {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+
+.statusDotDone {
+  background: var(--done);
+  box-shadow: 0 0 0 3px var(--done-soft);
+}
+
+.statusDotWarn {
+  background: var(--warn);
+  box-shadow: 0 0 0 3px var(--warn-soft);
+}
+
+.statusDotAccent {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Searchable Hub Header */
+.hubHeader {
+  display: grid;
+  gap: 12px;
 }
 
 .searchForm {
@@ -38,26 +51,26 @@
 }
 
 .searchLarge {
-  height: 42px;
-  padding: 0 15px;
+  height: 40px;
+  padding: 0 14px;
 }
 
 /* Section Drill-down Cards */
 .sectionGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
 }
 
 .sectionCard {
   display: grid;
-  gap: 14px;
-  padding: 18px;
+  gap: 12px;
+  padding: 16px 18px;
   border-radius: var(--r-card);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-hair);
   background: var(--surface-card);
-  box-shadow: var(--rim), 0 8px 22px -18px rgba(0, 0, 0, 0.55);
-  transition: transform 150ms var(--ease), border-color 150ms var(--ease), background 150ms var(--ease);
+  box-shadow: var(--rim), 0 6px 20px -16px rgba(0, 0, 0, 0.5);
+  transition: transform 140ms var(--ease), border-color 140ms var(--ease), background 140ms var(--ease);
 
   &:hover {
     transform: translateY(-1px);
@@ -69,37 +82,29 @@
 .sectionCardTop {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
+  align-items: center;
   gap: 12px;
 }
 
 .sectionCardBody {
   display: grid;
-  gap: 4px;
+  gap: 2px;
+  min-width: 0;
 }
 
 .sectionCardTitle {
-  font-size: 15px;
-  font-weight: 660;
+  font-size: 14.5px;
+  font-weight: 650;
   letter-spacing: -0.015em;
   color: var(--ink);
 }
 
-.sectionCardSub {
-  font-size: 12.5px;
-  color: var(--ink-2);
-  line-height: 1.45;
-}
-
-.sectionCardFoot {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: max-content;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line-faint);
+.sectionCardPreview {
+  font-size: 12px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sectionCardCaret {
@@ -112,10 +117,10 @@
   color: var(--accent);
 }
 
-/* Grouped Settings Form */
+/* Grouped Settings Form — consistent 290px control rail */
 .form {
   display: grid;
-  gap: 16px;
+  gap: 14px;
 }
 
 .rowList {
@@ -124,10 +129,10 @@
 
 .settingRow {
   display: grid;
-  grid-template-columns: 34px minmax(0, 0.92fr) minmax(0, 1.08fr);
-  align-items: start;
-  gap: 14px;
-  padding: 15px 18px;
+  grid-template-columns: 30px minmax(0, 1fr) 290px;
+  align-items: center;
+  gap: 14px 22px;
+  padding: 14px 18px;
   border-bottom: 1px solid var(--line-faint);
 
   &:last-child {
@@ -135,15 +140,29 @@
   }
 }
 
-.settingRowToggle {
-  align-items: center;
+.settingRowWide {
+  align-items: start;
+}
+
+.rowIcon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  color: var(--ink-3);
+}
+
+.rowIconWarn {
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 
 .settingCopy {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
-  padding-top: 2px;
 }
 
 .settingLabelLine {
@@ -156,7 +175,7 @@
 
 .settingLabel {
   font-size: 13px;
-  font-weight: 620;
+  font-weight: 600;
   color: var(--ink);
   cursor: pointer;
 }
@@ -164,87 +183,94 @@
 .settingDesc {
   font-size: 12px;
   color: var(--ink-3);
-  line-height: 1.45;
+  line-height: 1.42;
 }
 
 .settingControl {
   display: grid;
+  align-items: center;
   justify-items: stretch;
-  gap: 5px;
   min-width: 0;
 }
 
 .toggleWrap {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: max-content;
-  justify-content: end;
-  align-items: center;
-  gap: 10px;
+  justify-items: end;
 }
 
+.selectCompact {
+  width: 184px;
+  justify-self: end;
+}
+
+/* Tactile filled range slider matching the app's Player scrubber */
 .rangeWrap {
   display: grid;
-  gap: 7px;
-}
-
-.rangeControl {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) 72px;
   align-items: center;
   gap: 12px;
 }
 
+.rangeTrackGroup {
+  display: grid;
+  gap: 4px;
+  padding-top: 2px;
+}
+
 .rangeSlider {
+  --pct: 0%;
   appearance: none;
   width: 100%;
-  height: 6px;
+  height: 4px;
   margin: 0;
   border-radius: 999px;
-  background: var(--input-well);
-  border: 1px solid var(--line-strong);
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--pct),
+    color-mix(in srgb, var(--ink) 14%, transparent) var(--pct)
+  );
   outline: none;
   cursor: pointer;
 
   &::-webkit-slider-thumb {
     appearance: none;
-    width: 18px;
-    height: 18px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
     background: var(--accent);
-    border: 2px solid var(--surface-card);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    border: 2px solid var(--panel-solid, var(--surface-card));
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
     cursor: pointer;
     transition: transform 120ms var(--ease);
   }
 
   &::-webkit-slider-thumb:hover {
-    transform: scale(1.08);
+    transform: scale(1.16);
   }
 
   &::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
     background: var(--accent);
-    border: 2px solid var(--surface-card);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    border: 2px solid var(--panel-solid, var(--surface-card));
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
     cursor: pointer;
+  }
+
+  &:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px var(--accent-soft);
   }
 }
 
 .rangeValue {
-  min-width: 44px;
-  padding: 4px 10px;
-  border-radius: var(--r-inner);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-ring);
-  color: var(--accent);
   font-family: var(--font-mono);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  text-align: center;
+  color: var(--ink);
+  text-align: right;
+  white-space: nowrap;
 }
 
 .rangeScale {
@@ -252,30 +278,27 @@
   grid-template-columns: auto auto;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--ink-3);
-  padding-right: 56px;
+  opacity: 0.78;
 }
 
+/* Clean right-aligned save action */
 .saveBar {
   display: grid;
   justify-items: end;
-  padding: 14px 18px;
-  border-radius: var(--r-card);
-  border: 1px solid var(--line);
-  background: var(--surface-card);
-  box-shadow: var(--rim);
+  padding-top: 2px;
 }
 
 /* Export card */
 .exportCard {
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) auto;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
-  padding: 16px 18px;
+  padding: 15px 18px;
   border-radius: var(--r-card);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-hair);
   background: var(--surface-card);
   box-shadow: var(--rim);
 }
@@ -287,8 +310,8 @@
 }
 
 .exportTitle {
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 620;
   color: var(--ink);
 }
 
@@ -297,9 +320,10 @@
   color: var(--ink-3);
 }
 
-@media (max-width: 800px) {
+@media (max-width: 780px) {
   .settingRow {
-    grid-template-columns: 32px minmax(0, 1fr);
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 10px 12px;
   }
 
   .settingControl {
@@ -307,12 +331,16 @@
   }
 
   .toggleWrap {
-    justify-content: start;
+    justify-items: start;
+  }
+
+  .selectCompact {
+    width: 100%;
+    justify-self: stretch;
   }
 
   .searchForm,
-  .exportCard,
-  .saveBar {
+  .exportCard {
     grid-template-columns: minmax(0, 1fr);
   }
 }

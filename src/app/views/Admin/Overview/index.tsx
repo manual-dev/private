@@ -227,7 +227,7 @@ export default async function AdminOverviewView() {
               return (
                 <a href={`/admin/settings/${ctrl.section}`} class={css.controlTile}>
                   <div class={css.controlTop}>
-                    <span class={`${base.iconTileSm} ${warnOn ? base.iconTileWarn : isOn ? base.iconTileDone : base.iconTile}`}>
+                    <span class={`${base.iconTileSm} ${warnOn ? base.iconTileWarn : base.iconTile}`}>
                       <Icon name={ctrl.icon || 'toggle-right'} size={14} />
                     </span>
                     <span
@@ -246,12 +246,11 @@ export default async function AdminOverviewView() {
       <section class={css.splitGrid}>
         <div class={base.card}>
           <div class={base.cardHead}>
-            <span class={`${base.iconTileSm} ${base.iconTileAccent}`}>
+            <span class={`${base.iconTileSm} ${base.iconTile}`}>
               <Icon name='shield-check' size={14} />
             </span>
             <div class={base.cardHeadText}>
               <h2 class={base.cardTitle}>Administrators</h2>
-              <span class={base.cardSub}>{`${admins.length} account${admins.length === 1 ? '' : 's'} with access`}</span>
             </div>
             <a href='/admin/users?status=admins' class={base.cardLink}>
               <span>Manage</span>
@@ -282,7 +281,6 @@ export default async function AdminOverviewView() {
             </span>
             <div class={base.cardHeadText}>
               <h2 class={base.cardTitle}>Recent activity</h2>
-              <span class={base.cardSub}>Latest administrative changes</span>
             </div>
             <a href='/admin/audit' class={base.cardLink}>
               <span>Full log</span>

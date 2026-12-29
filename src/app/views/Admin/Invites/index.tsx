@@ -227,11 +227,14 @@ export default async function AdminInvitesView() {
               </label>
               <label class={base.field}>
                 <span class={base.label}>Assigned role</span>
-                <select name='role' class={base.select}>
-                  {roleOptions.map((role) => (
-                    <option value={role} selected={role === config.default_role}>{role}</option>
-                  ))}
-                </select>
+                <div class={base.selectWrap}>
+                  <select name='role' class={base.select}>
+                    {roleOptions.map((role) => (
+                      <option value={role} selected={role === config.default_role}>{role}</option>
+                    ))}
+                  </select>
+                  <Icon name='caret-down' size={12} class={base.selectChevron} />
+                </div>
               </label>
             </div>
             <div class={base.fieldGrid}>

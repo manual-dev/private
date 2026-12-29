@@ -10,31 +10,43 @@ import * as css from './style.css'
 
 export const route = '/admin/settings'
 
-function sectionSummary(
+function sectionPreview(
   sectionKey: string,
   records: Array<{ key: string; value: string; input_type: string }>
-): { label: string; pill: string } {
+): string {
   const map = new Map(records.map((r) => [r.key, r.value]))
   if (sectionKey === 'general') {
-    const maint = map.get('maintenance_mode') === 'true'
-    return maint
-      ? { label: 'Maintenance on', pill: base.pillWarn }
-      : { label: 'Live', pill: base.pillDone }
+    const name = map.get('site_name') || ''
+    const tz = map.get('default_timezone') || ''
+    const maint = map.get('maintenance_mode') === 'true' ? ' · Maintenance' : ''
+    return [name, tz].filter(Boolean).join(' · ') + maint
   }
   if (sectionKey === 'access') {
-    if (map.get('allow_registration') !== 'true') {
-      return { label: 'Sign-ups paused', pill: base.pillDel }
-    }
-    if (map.get('require_invite_code') === 'true') {
-      return { label: 'Invite only', pill: base.pillAccent }
-    }
-    return { label: 'Open sign-ups', pill: base.pillDone }
+    const mode = map.get('allow_registration') !== 'true'
+      ? 'Sign-ups paused'
+      : map.get('require_invite_code') === 'true'
+        ? 'Invite only'
+        : 'Open'
+    const minPw = map.get('min_password_length')
+    const ttl = map.get('session_ttl_days')
+    return [mode, minPw ? `${minPw}-char min` : '', ttl ? `${ttl}d sessions` : '']
+      .filter(Boolean)
+      .join(' · ')
   }
-  const configured = records.filter((r) => r.value.trim().length > 0 && r.value !== 'false').length
-  return {
-    label: `${configured} configured`,
-    pill: configured > 0 ? base.pillDone : base.pill
-  }
+  const avatars = map.get('allow_custom_avatars') === 'true'
+  const banners = map.get('allow_profile_banners') === 'true'
+  const links = ['terms_url', 'privacy_url', 'code_of_conduct_url'].filter(
+    (k) => (map.get(k) ?? '').trim().length > 0
+  ).length
+  const media =
+    avatars && banners
+      ? 'Avatars & banners'
+      : avatars
+        ? 'Avatars only'
+        : banners
+          ? 'Banners only'
+          : 'Default avatars'
+  return `${media} · ${links} policy link${links === 1 ? '' : 's'}`
 }
 
 export default async function AdminSettingsHubView() {
@@ -66,15 +78,7 @@ export default async function AdminSettingsHubView() {
       activePath='/admin/settings'
       admin={admin}
     >
-      <section class={css.hubHero}>
-        <div class={css.hubHead}>
-          <span class={base.eyebrow}>Workspace configuration</span>
-          <h1 class={css.hubTitle}>Settings</h1>
-          <p class={css.hubSub}>
-            {`Search across ${allRecords.length} live settings stored in your database, or drill into a section below.`}
-          </p>
-        </div>
-
+      <div class={css.hubHeader}>
         <form method='get' action='/admin/settings' class={css.searchForm}>
           <label class={`${base.searchPill} ${css.searchLarge}`}>
             <Icon name='magnifying-glass' size={15} />
@@ -82,7 +86,7 @@ export default async function AdminSettingsHubView() {
               type='search'
               name='q'
               value={q}
-              placeholder='Search any setting (e.g. invite, password, timezone, avatar)…'
+              placeholder='Find a setting (invite, password, timezone, avatar)…'
               aria-label='Search all settings'
             />
           </label>
@@ -92,7 +96,7 @@ export default async function AdminSettingsHubView() {
             <button type='submit' class={base.primaryBtn}>Search</button>
           )}
         </form>
-      </section>
+      </div>
 
       {q ? (
         matchedRecords.length === 0 ? (
@@ -100,7 +104,7 @@ export default async function AdminSettingsHubView() {
             <div class={base.empty}>
               <Icon name='magnifying-glass' size={24} />
               <span class={base.emptyTitle}>{`No settings match "${q}"`}</span>
-              <a href='/admin/settings' class={base.ghostBtn}>Browse all sections</a>
+              <a href='/admin/settings' class={base.ghostBtn}>All settings</a>
             </div>
           </div>
         ) : (
@@ -110,12 +114,11 @@ export default async function AdminSettingsHubView() {
 
             <section class={base.card}>
               <div class={base.cardHead}>
-                <span class={`${base.iconTileSm} ${base.iconTileAccent}`}>
+                <span class={css.rowIcon}>
                   <Icon name='magnifying-glass' size={14} />
                 </span>
                 <div class={base.cardHeadText}>
-                  <h2 class={base.cardTitle}>{`${matchedRecords.length} match${matchedRecords.length === 1 ? '' : 'es'} for "${q}"`}</h2>
-                  <span class={base.cardSub}>Edit and save directly from search results</span>
+                  <h2 class={base.cardTitle}>{`Results for "${q}"`}</h2>
                 </div>
               </div>
               <div class={css.rowList}>
@@ -136,27 +139,17 @@ export default async function AdminSettingsHubView() {
           <section class={css.sectionGrid} aria-label='Setting sections'>
             {sections.map((section) => {
               const items = groupedBySection.get(section.key) ?? []
-              const summary = sectionSummary(section.key, items)
               return (
                 <a href={`/admin/settings/${section.key}`} class={css.sectionCard}>
                   <div class={css.sectionCardTop}>
-                    <span class={`${base.iconTileLg} ${base.iconTileAccent}`}>
-                      <Icon name={section.icon || 'sliders-horizontal'} size={18} />
+                    <span class={css.rowIcon}>
+                      <Icon name={section.icon || 'sliders-horizontal'} size={16} />
                     </span>
                     <div class={css.sectionCardBody}>
                       <span class={css.sectionCardTitle}>{section.title}</span>
-                      <span class={css.sectionCardSub}>{section.subtitle}</span>
+                      <span class={css.sectionCardPreview}>{sectionPreview(section.key, items)}</span>
                     </div>
-                    <Icon name='caret-right' size={15} class={css.sectionCardCaret} />
-                  </div>
-                  <div class={css.sectionCardFoot}>
-                    <span class={summary.pill}>
-                      <span class={base.dot} />
-                      <span>{summary.label}</span>
-                    </span>
-                    <span class={base.mono}>
-                      {`${items.length} setting${items.length === 1 ? '' : 's'}`}
-                    </span>
+                    <Icon name='caret-right' size={14} class={css.sectionCardCaret} />
                   </div>
                 </a>
               )

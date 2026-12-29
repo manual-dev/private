@@ -7,6 +7,13 @@ import * as css from './style.css'
 
 import type { SettingRecord } from '../../../lib/workspace.ts'
 
+function unitForSetting(key: string): string {
+  if (key.includes('days') || key.includes('ttl')) return 'days'
+  if (key.includes('length') || key.includes('chars')) return 'chars'
+  if (key.includes('sessions')) return 'max'
+  return ''
+}
+
 export function SettingField({
   record,
   sectionBadge
@@ -16,17 +23,22 @@ export function SettingField({
 }) {
   const inputId = `set-${record.key}`
   const isToggle = record.input_type === 'toggle'
+  const isTextarea = record.input_type === 'textarea'
   const isOn = record.value === 'true'
   const options = record.input_type === 'select' ? parseSettingOptions(record.options_json) : []
   const warnTile = record.key === 'maintenance_mode' && isOn
+  const unit = unitForSetting(record.key)
+  const minVal = record.min_val ?? 0
+  const maxVal = record.max_val ?? 100
+  const numVal = Number(record.value)
+  const pct =
+    maxVal > minVal && Number.isFinite(numVal)
+      ? Math.max(0, Math.min(100, ((numVal - minVal) / (maxVal - minVal)) * 100))
+      : 0
 
   return (
-    <div class={isToggle ? `${css.settingRow} ${css.settingRowToggle}` : css.settingRow}>
-      <span
-        class={`${base.iconTileSm} ${
-          warnTile ? base.iconTileWarn : isToggle && isOn ? base.iconTileDone : base.iconTile
-        }`}
-      >
+    <div class={isTextarea ? `${css.settingRow} ${css.settingRowWide}` : css.settingRow}>
+      <span class={warnTile ? `${css.rowIcon} ${css.rowIconWarn}` : css.rowIcon}>
         <Icon name={record.icon || 'sliders-horizontal'} size={14} />
       </span>
 
@@ -52,7 +64,7 @@ export function SettingField({
               aria-label={record.label}
             />
           </div>
-        ) : record.input_type === 'textarea' ? (
+        ) : isTextarea ? (
           <textarea
             id={inputId}
             name={record.key}
@@ -61,35 +73,40 @@ export function SettingField({
             class={base.textarea}
           >{record.value}</textarea>
         ) : record.input_type === 'select' ? (
-          <select id={inputId} name={record.key} class={base.select}>
-            {(options.includes(record.value) || !record.value ? options : [record.value, ...options]).map((opt) => (
-              <option value={opt} selected={record.value === opt}>{opt}</option>
-            ))}
-          </select>
+          <div class={`${base.selectWrap} ${css.selectCompact}`}>
+            <select id={inputId} name={record.key} class={base.select}>
+              {(options.includes(record.value) || !record.value ? options : [record.value, ...options]).map((opt) => (
+                <option value={opt} selected={record.value === opt}>{opt}</option>
+              ))}
+            </select>
+            <Icon name='caret-down' size={12} class={base.selectChevron} />
+          </div>
         ) : record.input_type === 'number' ? (
           record.min_val !== null && record.max_val !== null ? (
             <div class={css.rangeWrap}>
-              <div class={css.rangeControl}>
+              <div class={css.rangeTrackGroup}>
                 <input
                   id={inputId}
                   name={record.key}
                   type='range'
-                  min={record.min_val}
-                  max={record.max_val}
+                  min={minVal}
+                  max={maxVal}
                   step={1}
                   value={record.value}
+                  style={`--pct: ${pct}%`}
                   data-output={`${inputId}-val`}
+                  data-unit={unit}
                   oninput={browser.syncRangeValue}
                   class={css.rangeSlider}
                 />
-                <output id={`${inputId}-val`} for={inputId} class={css.rangeValue}>
-                  {record.value}
-                </output>
+                <div class={css.rangeScale}>
+                  <span>{minVal}</span>
+                  <span>{maxVal}</span>
+                </div>
               </div>
-              <div class={css.rangeScale}>
-                <span>{record.min_val}</span>
-                <span>{record.max_val}</span>
-              </div>
+              <output id={`${inputId}-val`} for={inputId} class={css.rangeValue}>
+                {unit ? `${record.value} ${unit}` : record.value}
+              </output>
             </div>
           ) : (
             <input
@@ -168,13 +185,13 @@ export async function ExportDataCard() {
   return (
     <>
       <section class={css.exportCard}>
-        <span class={`${base.iconTile} ${base.iconTileAccent}`}>
-          <Icon name='download-simple' size={17} />
+        <span class={css.rowIcon}>
+          <Icon name='download-simple' size={16} />
         </span>
         <div class={css.exportBody}>
           <span class={css.exportTitle}>Export workspace data</span>
           <span class={css.exportDesc}>
-            Download members, invites, settings, and activity log as JSON. Passwords and sessions are never included.
+            Download members, invites, settings, and activity log as JSON. Passwords and sessions are excluded.
           </span>
         </div>
         <button

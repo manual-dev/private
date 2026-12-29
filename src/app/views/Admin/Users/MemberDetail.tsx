@@ -105,12 +105,11 @@ export function MemberDetailView({
       <section class={css.detailGrid}>
         <div class={base.card}>
           <div class={base.cardHead}>
-            <span class={`${base.iconTileSm} ${base.iconTileAccent}`}>
+            <span class={`${base.iconTileSm} ${base.iconTile}`}>
               <Icon name='user-circle' size={14} />
             </span>
             <div class={base.cardHeadText}>
               <h2 class={base.cardTitle}>Profile & role</h2>
-              <span class={base.cardSub}>Member identity and workspace role</span>
             </div>
           </div>
           <div class={base.cardBody}>
@@ -123,11 +122,14 @@ export function MemberDetailView({
                 </label>
                 <label class={base.field}>
                   <span class={base.label}>Role</span>
-                  <select name='role' class={base.select}>
-                    {options.map((role) => (
-                      <option value={role} selected={member.role === role}>{role}</option>
-                    ))}
-                  </select>
+                  <div class={base.selectWrap}>
+                    <select name='role' class={base.select}>
+                      {options.map((role) => (
+                        <option value={role} selected={member.role === role}>{role}</option>
+                      ))}
+                    </select>
+                    <Icon name='caret-down' size={12} class={base.selectChevron} />
+                  </div>
                 </label>
               </div>
               <div class={base.fieldGrid}>
@@ -159,12 +161,11 @@ export function MemberDetailView({
 
         <div class={base.card}>
           <div class={base.cardHead}>
-            <span class={`${base.iconTileSm} ${base.iconTileWarn}`}>
+            <span class={`${base.iconTileSm} ${base.iconTile}`}>
               <Icon name='key' size={14} />
             </span>
             <div class={base.cardHeadText}>
               <h2 class={base.cardTitle}>Security</h2>
-              <span class={base.cardSub}>Reset password and manage access</span>
             </div>
           </div>
           <div class={base.cardBody}>
@@ -258,7 +259,6 @@ export function MemberDetailView({
           </span>
           <div class={base.cardHeadText}>
             <h2 class={base.cardTitle}>Activity history</h2>
-            <span class={base.cardSub}>Admin actions affecting this member</span>
           </div>
         </div>
         {history.length === 0 ? (

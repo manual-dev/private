@@ -23,6 +23,41 @@ export function groupSettings(records: SettingRecord[]): Array<{
   return Array.from(groups.entries()).map(([label, items]) => ({ label, items }))
 }
 
+function liveSectionSummary(
+  sectionKey: string,
+  records: SettingRecord[]
+): { dot: string; text: string } | null {
+  const map = new Map(records.map((r) => [r.key, r.value]))
+  if (sectionKey === 'access') {
+    if (map.get('allow_registration') !== 'true') {
+      return {
+        dot: css.statusDotWarn,
+        text: 'New sign-ups are paused. Only existing members and admins can sign in.'
+      }
+    }
+    const role = map.get('default_role') || 'Member'
+    if (map.get('require_invite_code') === 'true') {
+      return {
+        dot: css.statusDotAccent,
+        text: `Invite-only: visitors need an open code to join. Default role is ${role}.`
+      }
+    }
+    return {
+      dot: css.statusDotDone,
+      text: `Open sign-ups: anyone can create an account as ${role} without an invite code.`
+    }
+  }
+  if (sectionKey === 'general') {
+    if (map.get('maintenance_mode') === 'true') {
+      return {
+        dot: css.statusDotWarn,
+        text: 'Maintenance mode is active. Sign-in displays your notice and sign-ups are paused.'
+      }
+    }
+  }
+  return null
+}
+
 export async function renderSettingsSection({
   sectionKey,
   showExport = false
@@ -41,8 +76,8 @@ export async function renderSettingsSection({
   ])
   const section = sections.find((s) => s.key === sectionKey)
   const title = section?.title ?? sectionKey
-  const subtitle = section?.subtitle ?? ''
   const groups = groupSettings(records)
+  const summary = liveSectionSummary(sectionKey, records)
 
   return (
     <AdminLayout
@@ -51,13 +86,12 @@ export async function renderSettingsSection({
       activePath={`/admin/settings/${sectionKey}`}
       admin={admin}
     >
-      <section class={css.hubHero}>
-        <div class={css.hubHead}>
-          <span class={base.eyebrow}>{`${records.length} setting${records.length === 1 ? '' : 's'}`}</span>
-          <h1 class={css.hubTitle}>{title}</h1>
-          {subtitle ? <p class={css.hubSub}>{subtitle}</p> : null}
+      {summary ? (
+        <div class={css.statusStrip}>
+          <span class={summary.dot} />
+          <span>{summary.text}</span>
         </div>
-      </section>
+      ) : null}
 
       {records.length === 0 ? (
         <div class={base.card}>
@@ -71,24 +105,24 @@ export async function renderSettingsSection({
           <input type='hidden' name='section' value={sectionKey} />
           <input type='hidden' name='return_to' value={`/admin/settings/${sectionKey}`} />
 
-          {groups.map((group) => (
-            <section class={base.card}>
-              <div class={base.cardHead}>
-                <span class={`${base.iconTileSm} ${base.iconTileAccent}`}>
-                  <Icon name={section?.icon || 'sliders-horizontal'} size={14} />
-                </span>
-                <div class={base.cardHeadText}>
-                  <h2 class={base.cardTitle}>{group.label}</h2>
-                  <span class={base.cardSub}>
-                    {`${group.items.length} option${group.items.length === 1 ? '' : 's'}`}
+          {groups.map((group) => {
+            const groupIcon = group.items[0]?.icon || section?.icon || 'sliders-horizontal'
+            return (
+              <section class={base.card}>
+                <div class={base.cardHead}>
+                  <span class={css.rowIcon}>
+                    <Icon name={groupIcon} size={14} />
                   </span>
+                  <div class={base.cardHeadText}>
+                    <h2 class={base.cardTitle}>{group.label}</h2>
+                  </div>
                 </div>
-              </div>
-              <div class={css.rowList}>
-                {group.items.map((record) => <SettingField record={record} />)}
-              </div>
-            </section>
-          ))}
+                <div class={css.rowList}>
+                  {group.items.map((record) => <SettingField record={record} />)}
+                </div>
+              </section>
+            )
+          })}
 
           <SettingsSaveBar />
         </Form>

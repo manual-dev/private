@@ -82,9 +82,17 @@ export function toggleDeleteConfirm(event: Event): void {
 
 export function syncRangeValue(event: Event): void {
   const input = event.currentTarget as HTMLInputElement | null
-  const outputId = input?.dataset.output
-  if (!input || !outputId) return
+  if (!input) return
+  const min = Number(input.min || 0)
+  const max = Number(input.max || 100)
+  const val = Number(input.value)
+  const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0
+  input.style.setProperty('--pct', `${pct}%`)
+
+  const outputId = input.dataset.output
+  if (!outputId) return
   const output = document.getElementById(outputId)
   if (!output) return
-  output.textContent = input.value
+  const unit = input.dataset.unit ?? ''
+  output.textContent = unit ? `${input.value} ${unit}` : input.value
 }
