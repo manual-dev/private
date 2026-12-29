@@ -1,9 +1,63 @@
+const THEME_COOKIE = 'dforum-theme'
+const GLOW_COOKIE = 'dforum-glow'
+const ONE_YEAR = 31536000
+
+const LAYER_LABELS: Record<string, string> = {
+  '0': 'L0 · --bg',
+  '1': 'L1 · --pane-tint',
+  '2': 'L2 · --panel-bg',
+  '3': 'L3 · --surface',
+  '4': 'L4 · --surface-foot'
+}
+
+const LAYER_TOKENS: Record<string, string> = {
+  '0': '--layer-0',
+  '1': '--layer-1',
+  '2': '--layer-2',
+  '3': '--layer-3',
+  '4': '--layer-4'
+}
+
+function getShell(): HTMLElement | null {
+  return document.getElementById('bench-shell')
+}
+
+function setCookie(name: string, value: string): void {
+  document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${ONE_YEAR}; SameSite=Lax`
+}
+
+function syncStageFlags(): void {
+  const shell = getShell()
+  const stage = document.getElementById('bench-stage')
+  const bar = document.querySelector<HTMLElement>('[data-stage-flags]')
+  if (!shell || !stage || !bar) return
+
+  const vp = stage.dataset.viewportLabel ?? '100%'
+  const stress = shell.dataset.stress === 'true'
+  const rtl = shell.dataset.dir === 'rtl'
+
+  const vpBadge = bar.querySelector<HTMLElement>('[data-viewport-badge]')
+  const stressBadge = bar.querySelector<HTMLElement>('[data-stress-badge]')
+  const dirBadge = bar.querySelector<HTMLElement>('[data-dir-badge]')
+
+  const showVp = vp !== '100%'
+  if (vpBadge) {
+    vpBadge.textContent = `Viewport · ${vp}`
+    vpBadge.hidden = !showVp
+  }
+  if (stressBadge) {
+    stressBadge.hidden = !stress
+  }
+  if (dirBadge) {
+    dirBadge.hidden = !rtl
+  }
+
+  bar.hidden = !showVp && !stress && !rtl
+}
+
 export function filterBenchNav(event: Event): void {
   const input = event.currentTarget
-
-  if (!(input instanceof HTMLInputElement)) {
-    return
-  }
+  if (!(input instanceof HTMLInputElement)) return
 
   const query = input.value.trim().toLowerCase()
 
@@ -15,117 +69,218 @@ export function filterBenchNav(event: Event): void {
   for (const group of document.querySelectorAll<HTMLElement>('[data-bench-group]')) {
     const visible = group.querySelectorAll('[data-bench-item]:not([hidden])').length
     group.hidden = visible === 0
+    const countEl = group.querySelector<HTMLElement>('[data-group-count]')
+    if (countEl) {
+      countEl.textContent = String(visible)
+    }
   }
 }
 
 export function changeBenchTheme(event: Event): void {
   const select = event.currentTarget
+  if (!(select instanceof HTMLSelectElement)) return
 
-  if (!(select instanceof HTMLSelectElement)) {
-    return
-  }
+  const themeId = select.value
+  const option = select.selectedOptions[0]
+  const mode = option?.dataset.mode ?? 'dark'
+  const label = option?.textContent?.trim() ?? themeId
 
   const link = document.getElementById('theme-stylesheet')
-
   if (link instanceof HTMLLinkElement) {
-    link.href = `/static/sense/themes/${select.value}.css`
+    link.href = `/static/sense/themes/${themeId}.css`
   }
 
-  for (const frame of document.querySelectorAll<HTMLIFrameElement>('iframe[data-bench-frame]')) {
-    const doc = frame.contentDocument
-    const childLink = doc?.getElementById('theme-stylesheet')
+  const shell = getShell()
+  if (shell) {
+    shell.dataset.preset = themeId
+    shell.dataset.theme = mode
+  }
 
-    if (childLink instanceof HTMLLinkElement) {
-      childLink.href = `/static/sense/themes/${select.value}.css`
-    }
+  for (const el of document.querySelectorAll<HTMLElement>('[data-theme-label]')) {
+    el.textContent = `${label} · ${mode}`
+  }
+
+  setCookie(THEME_COOKIE, themeId)
+}
+
+export function applyBenchTheme(event: Event): void {
+  const btn = event.currentTarget
+  if (!(btn instanceof HTMLElement)) return
+
+  const themeId = btn.dataset.applyTheme
+  const mode = btn.dataset.applyMode ?? 'dark'
+  const label = btn.dataset.applyLabel ?? themeId ?? ''
+  if (!themeId) return
+
+  const link = document.getElementById('theme-stylesheet')
+  if (link instanceof HTMLLinkElement) {
+    link.href = `/static/sense/themes/${themeId}.css`
+  }
+
+  const shell = getShell()
+  if (shell) {
+    shell.dataset.preset = themeId
+    shell.dataset.theme = mode
+  }
+
+  const select = document.getElementById('bench-theme-select')
+  if (select instanceof HTMLSelectElement) {
+    select.value = themeId
+  }
+
+  for (const el of document.querySelectorAll<HTMLElement>('[data-theme-label]')) {
+    el.textContent = `${label} · ${mode}`
+  }
+
+  setCookie(THEME_COOKIE, themeId)
+}
+
+export function setBenchElevation(event: Event): void {
+  const select = event.currentTarget
+  if (!(select instanceof HTMLSelectElement)) return
+
+  const layer = select.value
+  const shell = getShell()
+  if (!shell) return
+
+  shell.dataset.layer = layer
+
+  const label = LAYER_LABELS[layer] ?? `L${layer}`
+  const token = LAYER_TOKENS[layer] ?? '--layer-2'
+
+  for (const el of document.querySelectorAll<HTMLElement>('[data-layer-label]')) {
+    el.textContent = label
+  }
+
+  for (const el of document.querySelectorAll<HTMLElement>('[data-layer-swatch]')) {
+    el.style.background = `var(${token})`
   }
 }
 
 export function toggleBenchDir(event: Event): void {
-  const root = document.getElementById('bench-stage')
+  const shell = getShell()
   const btn = event.currentTarget
+  if (!shell) return
 
-  if (!root) {
-    return
+  const nextRtl = shell.dataset.dir !== 'rtl'
+  shell.dataset.dir = nextRtl ? 'rtl' : 'ltr'
+
+  for (const canvas of document.querySelectorAll<HTMLElement>('[data-bench-canvas]')) {
+    canvas.setAttribute('dir', nextRtl ? 'rtl' : 'ltr')
   }
-
-  const isRtl = root.getAttribute('dir') === 'rtl'
-  root.setAttribute('dir', isRtl ? 'ltr' : 'rtl')
 
   if (btn instanceof HTMLElement) {
-    btn.dataset.active = isRtl ? 'false' : 'true'
+    btn.dataset.active = String(nextRtl)
+    btn.setAttribute('aria-pressed', String(nextRtl))
   }
+
+  syncStageFlags()
+}
+
+export function toggleBenchGlow(event: Event): void {
+  const shell = getShell()
+  const btn = event.currentTarget
+  if (!shell) return
+
+  const nextGlow = shell.dataset.glow !== 'true'
+  shell.dataset.glow = String(nextGlow)
+
+  if (btn instanceof HTMLElement) {
+    btn.dataset.active = String(nextGlow)
+    btn.setAttribute('aria-pressed', String(nextGlow))
+  }
+
+  setCookie(GLOW_COOKIE, String(nextGlow))
 }
 
 export function toggleBenchStress(event: Event): void {
-  const root = document.getElementById('bench-stage')
+  const shell = getShell()
   const btn = event.currentTarget
+  if (!shell) return
 
-  if (!root) {
-    return
-  }
-
-  const active = root.dataset.stress === 'true'
-  root.dataset.stress = active ? 'false' : 'true'
+  const nextStress = shell.dataset.stress !== 'true'
+  shell.dataset.stress = String(nextStress)
 
   if (btn instanceof HTMLElement) {
-    btn.dataset.active = active ? 'false' : 'true'
+    btn.dataset.active = String(nextStress)
+    btn.setAttribute('aria-pressed', String(nextStress))
   }
+
+  syncStageFlags()
 }
 
 export function setBenchViewport(event: Event): void {
   const btn = event.currentTarget
-
-  if (!(btn instanceof HTMLElement)) {
-    return
-  }
+  if (!(btn instanceof HTMLElement)) return
 
   const width = btn.dataset.viewport ?? '100%'
   const stage = document.getElementById('bench-stage')
 
   if (stage) {
+    stage.dataset.viewportLabel = width
     if (width === '100%') {
       stage.style.removeProperty('max-inline-size')
+      stage.dataset.constrained = 'false'
     } else {
       stage.style.maxInlineSize = width
+      stage.dataset.constrained = 'true'
     }
   }
 
   for (const item of document.querySelectorAll<HTMLElement>('[data-viewport]')) {
-    item.dataset.active = item === btn ? 'true' : 'false'
+    const active = item === btn
+    item.dataset.active = String(active)
+    item.setAttribute('aria-pressed', String(active))
   }
+
+  syncStageFlags()
 }
 
-export function setBenchElevation(event: Event): void {
-  const select = event.currentTarget
-
-  if (!(select instanceof HTMLSelectElement)) {
-    return
-  }
-
-  const stage = document.getElementById('bench-stage')
-
-  if (!stage) {
-    return
-  }
-
-  if (select.value === 'canvas') {
-    delete stage.dataset.layer
-    delete stage.dataset.elevated
-    return
-  }
-
-  stage.dataset.layer = select.value
-  stage.dataset.elevated = 'true'
-}
-
-export function toggleBenchGlow(event: Event): void {
-  const root = document.documentElement
+export function toggleStoryCode(event: Event): void {
   const btn = event.currentTarget
-  const current = root.dataset.glow === 'off' ? 'on' : 'off'
-  root.dataset.glow = current
+  if (!(btn instanceof HTMLElement)) return
 
-  if (btn instanceof HTMLElement) {
-    btn.dataset.active = current === 'on' ? 'true' : 'false'
+  const id = btn.dataset.storyCodeToggle
+  if (!id) return
+
+  const panel = document.getElementById(`story-code-${id}`)
+  if (!panel) return
+
+  const nextOpen = panel.hidden
+  panel.hidden = !nextOpen
+  btn.dataset.active = String(nextOpen)
+  btn.setAttribute('aria-expanded', String(nextOpen))
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  const w = window as unknown as { __senseStudioKeys?: boolean }
+  if (!w.__senseStudioKeys) {
+    w.__senseStudioKeys = true
+    document.addEventListener('keydown', (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      const tag = target?.tagName
+      const isEditable =
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+
+      if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !isEditable) {
+        const search = document.getElementById('bench-search')
+        if (search instanceof HTMLInputElement) {
+          event.preventDefault()
+          search.focus()
+          search.select()
+        }
+      } else if (event.key === 'Escape' && target?.id === 'bench-search') {
+        const search = target as HTMLInputElement
+        if (search.value) {
+          search.value = ''
+          search.dispatchEvent(new Event('input', { bubbles: true }))
+        } else {
+          search.blur()
+        }
+      }
+    })
   }
 }
