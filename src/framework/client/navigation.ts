@@ -240,6 +240,7 @@ let activeTransition: ViewTransition | undefined
 function shouldAnimateTransition(animate: boolean): boolean {
   return (
     animate &&
+    document.visibilityState === 'visible' &&
     typeof document.startViewTransition === 'function' &&
     !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   )
