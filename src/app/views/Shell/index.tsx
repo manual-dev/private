@@ -19,7 +19,7 @@ export interface ShellProps {
 
 export function Shell({
   rail = <Rail />,
-  dock, // <Player />,
+  dock = <Player />,
   preset,
   mode,
   glow,
@@ -59,15 +59,9 @@ export function Shell({
           aria-hidden='true'
         />
 
-        {hasRail ? (
-          <div class={css.railSlot}>
-            {rail}
-          </div>
-        ) : null}
+        {hasRail ? <div class={css.railSlot}>{rail}</div> : null}
 
-        <div class={css.mainSlot}>
-          {children}
-        </div>
+        <div class={css.mainSlot}>{children}</div>
 
         {hasDock ? (
           <div
