@@ -457,7 +457,11 @@ export async function BlogLayout({
             </WindowContext>
           }
         >
-          <div class={css.stage} id='blog-view-index'>
+          <div
+            class={css.stage}
+            id='blog-view-index'
+            data-vt-scroll='blog-index-scroll'
+          >
             <div class={css.indexInner}>
               {activeFilters.length > 0 ? (
                 <div class={css.filterBar} id='blog-filter-bar'>

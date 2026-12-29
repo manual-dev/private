@@ -94,7 +94,9 @@ export function ThreadRow({
           <time class={css.qTime}>{topic.time}</time>
         </div>
 
-        <strong class={css.qTitle}>{topic.title}</strong>
+        <strong class={css.qTitle} data-vt-title={`forum:${topic.id}`}>
+          {topic.title}
+        </strong>
         <p class={css.qPreview}>{topic.preview}</p>
 
         <div class={css.qFoot}>

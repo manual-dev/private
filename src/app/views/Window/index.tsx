@@ -84,6 +84,7 @@ export function WindowSidebar({
     <aside
       class={css.sidebar}
       id='window-sidebar'
+      data-vt='win-sidebar'
       aria-label={label}
     >
       <header class={css.paneHead}>
@@ -159,6 +160,7 @@ export function WindowContext({
     <aside
       class={css.aside}
       id='window-aside'
+      data-vt='win-aside'
       aria-label={label}
     >
       <div
@@ -240,6 +242,7 @@ export function Window({
       <section
         class={css.root}
         id='window'
+        data-vt='window'
         data-has-sidebar={hasSidebar ? 'true' : 'false'}
         data-has-aside={hasContext ? 'true' : 'false'}
         data-padded={padded ? 'true' : 'false'}
@@ -254,7 +257,7 @@ export function Window({
 
         <main class={css.main}>
           {hasHeader ? (
-            <header class={css.bar} id='window-header'>
+            <header class={css.bar} id='window-header' data-vt='win-header'>
               {hasSidebar ? (
                 <button
                   type='button'
@@ -306,6 +309,7 @@ export function Window({
           <div
             class={css.body}
             id='window-body'
+            data-vt='win-body'
           >
             {children}
           </div>

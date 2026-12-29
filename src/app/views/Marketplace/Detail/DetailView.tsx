@@ -283,6 +283,7 @@ export async function DetailView({
               id='mk-detail-hero-img'
               src={item.images[0] ?? FALLBACK_LISTING_IMAGE}
               alt={item.title}
+              data-vt-media={`market:${item.id}`}
               referrerPolicy='no-referrer'
             />
             {item.images.length > 1 ? (
@@ -379,7 +380,9 @@ export async function DetailView({
               <span>{formatRelativeTime(item.postedAt, nowMs)}</span>
             </div>
 
-            <h1 class={css.detTitle}>{item.title}</h1>
+            <h1 class={css.detTitle} data-vt-title={`market:${item.id}`}>
+              {item.title}
+            </h1>
 
             <div class={css.detPriceRow}>
               <strong class={css.detPrice}>

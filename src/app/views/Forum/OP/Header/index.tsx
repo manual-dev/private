@@ -83,7 +83,9 @@ export function OpHeader({
         ) : null}
       </div>
 
-      <h1 id='fr-thread-title'>{thread.title}</h1>
+      <h1 id='fr-thread-title' data-vt-title={`forum:${thread.id}`}>
+        {thread.title}
+      </h1>
 
       <div
         class={css.threadMeta}

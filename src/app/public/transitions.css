@@ -1,0 +1,949 @@
+/* Global View Transitions choreography (vtbag.dev patterns).
+ *
+ * Served un-hashed as global CSS (inlined into <style id="view-transitions">
+ * on initial SSR and preserved across App-Navigation morphs) so ::view-transition-*
+ * pseudo-elements, :active-view-transition-type(), view-transition-class, and
+ * @keyframes are never mangled by CSS Modules.
+ */
+
+/* Always allow clicks to pass through the overlay layer during transitions. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* Disable smooth scrolling during snapshot capture so cam-shaft scroll
+ * resets/restorations land instantaneously inside the new snapshot. */
+html[data-vt-swap='true'] * {
+  scroll-behavior: auto !important;
+}
+
+/* Motion curves tuned for native desktop/mobile feel. */
+:root {
+  --vt-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --vt-ease-spring: cubic-bezier(0.18, 1.02, 0.32, 1);
+  --vt-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --vt-ease-io: cubic-bezier(0.32, 0.72, 0, 1);
+  view-transition-name: shell-root;
+}
+
+/* ============================================================================
+ * 1. Persistent Shell Layering (Strict non-colliding z-index tiers)
+ *    0: shell-root (backdrop)
+ *    1: shell-main (window surface / app deck)
+ *    2: win-body (scroll area inside window)
+ *    3: win-header / win-sidebar / win-aside (window chrome)
+ *    4: shared-element morphs (.vt-morph-media / .vt-morph-title / .vt-morph-avatar)
+ *    5: shell-rail / shell-dock (outer app chrome)
+ *    6: shell-toast (ephemeral notification pill)
+ *    7: shell-atmosphere (ambient translucent glow overlay)
+ * ============================================================================ */
+
+[data-vt='atmosphere'] {
+  view-transition-name: shell-atmosphere;
+}
+
+[data-vt='rail'] {
+  view-transition-name: shell-rail;
+}
+
+[data-vt='main'] {
+  view-transition-name: shell-main;
+}
+
+[data-vt='dock'] {
+  view-transition-name: shell-dock;
+}
+
+[data-vt='toast'] {
+  view-transition-name: shell-toast;
+}
+
+/* Backdrop stays static and opaque so outgoing fade never reveals empty canvas. */
+::view-transition-group(shell-root) {
+  animation: none;
+  z-index: 0;
+}
+
+::view-transition-old(shell-root) {
+  display: none;
+}
+
+::view-transition-new(shell-root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Outer main slot clips cleanly to the window card geometry during slides. */
+::view-transition-group(shell-main) {
+  animation: none;
+  overflow: clip;
+  border-radius: var(--r-win, 16px);
+  z-index: 1;
+}
+
+::view-transition-image-pair(shell-main) {
+  isolation: isolate;
+}
+
+::view-transition-group(shell-rail),
+::view-transition-group(shell-dock) {
+  animation: none;
+  z-index: 5;
+}
+
+::view-transition-group(shell-toast) {
+  animation: none;
+  z-index: 6;
+}
+
+::view-transition-group(shell-atmosphere) {
+  animation: none;
+  z-index: 7;
+}
+
+/* Keep persistent chrome rock-solid (no flash/double-blend). */
+::view-transition-old(shell-rail),
+::view-transition-old(shell-dock),
+::view-transition-old(shell-toast),
+::view-transition-old(shell-atmosphere) {
+  display: none;
+}
+
+::view-transition-new(shell-rail),
+::view-transition-new(shell-dock),
+::view-transition-new(shell-toast),
+::view-transition-new(shell-atmosphere) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Nested group clipping where supported (View Transitions Level 2). */
+@supports (view-transition-group: contain) {
+  [data-vt='main'],
+  [data-vt='window'] {
+    view-transition-group: contain;
+  }
+}
+
+/* Same-app transitions keep outer shell-main still so only Window panes animate. */
+:active-view-transition-type(
+    drill-in,
+    drill-out,
+    tab-forward,
+    tab-back,
+    room-forward,
+    room-back,
+    filter-swap,
+    crossfade
+  )::view-transition-old(shell-main) {
+  display: none;
+}
+
+:active-view-transition-type(
+    drill-in,
+    drill-out,
+    tab-forward,
+    tab-back,
+    room-forward,
+    room-back,
+    filter-swap,
+    crossfade
+  )::view-transition-new(shell-main) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ============================================================================
+ * 2. Window Chrome Pinning (Same-app navigations only)
+ * ============================================================================ */
+
+:active-view-transition-type(
+    drill-in,
+    drill-out,
+    tab-forward,
+    tab-back,
+    room-forward,
+    room-back,
+    filter-swap,
+    crossfade
+  ) [data-vt='win-sidebar'] {
+  view-transition-name: win-sidebar;
+}
+
+:active-view-transition-type(
+    drill-in,
+    drill-out,
+    tab-forward,
+    tab-back,
+    room-forward,
+    room-back,
+    filter-swap,
+    crossfade
+  ) [data-vt='win-header'] {
+  view-transition-name: win-header;
+}
+
+:active-view-transition-type(
+    drill-in,
+    drill-out,
+    tab-forward,
+    tab-back,
+    room-forward,
+    room-back,
+    filter-swap,
+    crossfade
+  ) [data-vt='win-aside'] {
+  view-transition-name: win-aside;
+}
+
+:active-view-transition-type(
+    drill-in,
+    drill-out,
+    tab-forward,
+    tab-back,
+    room-forward,
+    room-back,
+    filter-swap,
+    crossfade
+  ) [data-vt='win-body'] {
+  view-transition-name: win-body;
+}
+
+/* Smoothly morph window body geometry when sidebar/aside mounts or unmounts. */
+::view-transition-group(win-body) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--vt-ease-io);
+  overflow: clip;
+  border-radius: 0;
+  z-index: 2;
+}
+
+::view-transition-image-pair(win-body) {
+  isolation: isolate;
+}
+
+::view-transition-group(win-sidebar),
+::view-transition-group(win-aside) {
+  animation-duration: 220ms;
+  animation-timing-function: var(--vt-ease-io);
+  overflow: clip;
+  z-index: 3;
+}
+
+::view-transition-group(win-header) {
+  animation-duration: 220ms;
+  animation-timing-function: var(--vt-ease-io);
+  overflow: clip;
+  z-index: 3;
+}
+
+::view-transition-image-pair(win-header),
+::view-transition-image-pair(win-sidebar),
+::view-transition-image-pair(win-aside) {
+  isolation: isolate;
+}
+
+/* Header melts smoothly via plus-lighter instead of snapping text in 1 frame. */
+::view-transition-old(win-header) {
+  animation: vtCrossOut 160ms var(--vt-ease-out) both;
+  mix-blend-mode: plus-lighter;
+}
+
+::view-transition-new(win-header) {
+  animation: vtCrossIn 190ms var(--vt-ease-out) both;
+  mix-blend-mode: plus-lighter;
+}
+
+/* Keep persistent sidebar & aside crisp when present in both states. */
+::view-transition-old(win-sidebar),
+::view-transition-old(win-aside) {
+  display: none;
+}
+
+::view-transition-new(win-sidebar),
+::view-transition-new(win-aside) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Smooth glide when a sidebar or context aside mounts/unmounts inside an app. */
+::view-transition-old(win-sidebar):only-child {
+  display: block;
+  mix-blend-mode: normal;
+  animation: vtSidebarOut 160ms var(--vt-ease-in) both;
+}
+
+::view-transition-new(win-sidebar):only-child {
+  mix-blend-mode: normal;
+  animation: vtSidebarIn 220ms var(--vt-ease-out) both;
+}
+
+::view-transition-old(win-aside):only-child {
+  display: block;
+  mix-blend-mode: normal;
+  animation: vtAsideOut 160ms var(--vt-ease-in) both;
+}
+
+::view-transition-new(win-aside):only-child {
+  mix-blend-mode: normal;
+  animation: vtAsideIn 220ms var(--vt-ease-out) both;
+}
+
+/* On filter swaps keep header completely still (no pulse on same-page toggles). */
+:active-view-transition-type(filter-swap)::view-transition-old(win-header) {
+  display: none;
+}
+
+:active-view-transition-type(filter-swap)::view-transition-new(win-header) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ============================================================================
+ * 3. Shared-Element Morph Classes (Dynamic scoped names via transitions.ts)
+ *    Always sit above win-body (z-index: 4) and below outer rail/dock (5).
+ * ============================================================================ */
+
+::view-transition-group(.vt-morph-media) {
+  z-index: 4;
+  animation-duration: 300ms;
+  animation-timing-function: var(--vt-ease-io);
+  overflow: clip;
+  border-radius: var(--r-media, 10px);
+}
+
+::view-transition-image-pair(.vt-morph-media) {
+  isolation: isolate;
+}
+
+/* Lock cover framing so mismatched aspect ratios never stretch like silly putty. */
+::view-transition-old(.vt-morph-media),
+::view-transition-new(.vt-morph-media) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  mix-blend-mode: plus-lighter;
+  animation-duration: 220ms;
+  animation-timing-function: var(--vt-ease-out);
+}
+
+/* Text morphology clinic recipe: fit height with auto width + plus-lighter fade
+ * so headings glide between list/detail scales without horizontal stretching. */
+::view-transition-group(.vt-morph-title) {
+  z-index: 4;
+  animation-duration: 270ms;
+  animation-timing-function: var(--vt-ease-io);
+  overflow: visible;
+}
+
+::view-transition-image-pair(.vt-morph-title) {
+  isolation: isolate;
+}
+
+::view-transition-old(.vt-morph-title),
+::view-transition-new(.vt-morph-title) {
+  height: 100%;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: left center;
+  mix-blend-mode: plus-lighter;
+  animation-duration: 200ms;
+  animation-timing-function: var(--vt-ease-out);
+}
+
+::view-transition-group(.vt-morph-avatar) {
+  z-index: 4;
+  animation-duration: 260ms;
+  animation-timing-function: var(--vt-ease-io);
+  overflow: clip;
+  border-radius: 50%;
+}
+
+::view-transition-image-pair(.vt-morph-avatar) {
+  isolation: isolate;
+}
+
+::view-transition-old(.vt-morph-avatar),
+::view-transition-new(.vt-morph-avatar) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+/* When a shared-element morph runs during drill-in/out, keep the body push
+ * subtle so the eye follows the flying media/title cleanly. */
+:active-view-transition-type(drill-in)::view-transition-old(win-body) {
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtPushBackOut 250ms var(--vt-ease-io) both;
+}
+
+:active-view-transition-type(drill-in)::view-transition-new(win-body) {
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtPushIn 260ms var(--vt-ease-io) both;
+}
+
+:active-view-transition-type(drill-out)::view-transition-old(win-body) {
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtPopOut 240ms var(--vt-ease-io) both;
+}
+
+:active-view-transition-type(drill-out)::view-transition-new(win-body) {
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtPopBackIn 250ms var(--vt-ease-io) both;
+}
+
+/* ============================================================================
+ * 4. Sibling Tabs, Room Switches, Filter Swaps & Crossfade (Zero-flicker!)
+ *    Uses isolation: isolate + mix-blend-mode: plus-lighter so combined alpha
+ *    never dips below 1.0 mid-transition.
+ * ============================================================================ */
+
+:active-view-transition-type(crossfade)::view-transition-old(win-body) {
+  mix-blend-mode: plus-lighter;
+  animation: vtCrossOut 160ms var(--vt-ease-out) both;
+}
+
+:active-view-transition-type(crossfade)::view-transition-new(win-body) {
+  mix-blend-mode: plus-lighter;
+  animation: vtCrossIn 180ms var(--vt-ease-out) both;
+}
+
+:active-view-transition-type(filter-swap)::view-transition-old(win-body) {
+  mix-blend-mode: plus-lighter;
+  animation: vtCrossOut 120ms var(--vt-ease-out) both;
+}
+
+:active-view-transition-type(filter-swap)::view-transition-new(win-body) {
+  mix-blend-mode: plus-lighter;
+  animation: vtFilterIn 160ms var(--vt-ease-out) both;
+}
+
+:active-view-transition-type(tab-forward)::view-transition-old(win-body) {
+  mix-blend-mode: plus-lighter;
+  animation: vtTabOutLeft 180ms var(--vt-ease-out) both;
+}
+
+:active-view-transition-type(tab-forward)::view-transition-new(win-body) {
+  mix-blend-mode: plus-lighter;
+  animation: vtTabInRight 210ms var(--vt-ease-out) both;
+}
+
+:active-view-transition-type(tab-back)::view-transition-old(win-body) {
+  mix-blend-mode: plus-lighter;
+  animation: vtTabOutRight 180ms var(--vt-ease-out) both;
+}
+
+:active-view-transition-type(tab-back)::view-transition-new(win-body) {
+  mix-blend-mode: plus-lighter;
+  animation: vtTabInLeft 210ms var(--vt-ease-out) both;
+}
+
+:active-view-transition-type(room-forward)::view-transition-old(win-body) {
+  mix-blend-mode: plus-lighter;
+  animation: vtRoomOutUp 140ms var(--vt-ease-out) both;
+}
+
+:active-view-transition-type(room-forward)::view-transition-new(win-body) {
+  mix-blend-mode: plus-lighter;
+  animation: vtRoomInUp 180ms var(--vt-ease-out) both;
+}
+
+:active-view-transition-type(room-back)::view-transition-old(win-body) {
+  mix-blend-mode: plus-lighter;
+  animation: vtRoomOutDown 140ms var(--vt-ease-out) both;
+}
+
+:active-view-transition-type(room-back)::view-transition-new(win-body) {
+  mix-blend-mode: plus-lighter;
+  animation: vtRoomInDown 180ms var(--vt-ease-out) both;
+}
+
+/* ============================================================================
+ * 5. Outer Rail App Switching (Opaque depth deck — zero background bleed!)
+ * ============================================================================ */
+
+:active-view-transition-type(app-down)::view-transition-old(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtAppRecedeUp 230ms var(--vt-ease-io) both;
+}
+
+:active-view-transition-type(app-down)::view-transition-new(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtAppRiseIn 260ms var(--vt-ease-out) both;
+}
+
+:active-view-transition-type(app-up)::view-transition-old(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtAppRecedeDown 230ms var(--vt-ease-io) both;
+}
+
+:active-view-transition-type(app-up)::view-transition-new(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtAppDropIn 260ms var(--vt-ease-out) both;
+}
+
+/* ============================================================================
+ * 6. Theme Picker Sheet (/themes) — native modal depth card
+ * ============================================================================ */
+
+:active-view-transition-type(sheet-in)::view-transition-old(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtSheetBackOut 250ms var(--vt-ease-io) both;
+}
+
+:active-view-transition-type(sheet-in)::view-transition-new(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtSheetIn 280ms var(--vt-ease-out) both;
+}
+
+:active-view-transition-type(sheet-out)::view-transition-old(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtSheetOut 220ms var(--vt-ease-in) both;
+}
+
+:active-view-transition-type(sheet-out)::view-transition-new(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtSheetBackIn 260ms var(--vt-ease-io) both;
+}
+
+/* ============================================================================
+ * 7. Keyframes
+ * ============================================================================ */
+
+@keyframes vtCrossOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vtCrossIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vtFilterIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Native master-detail push/pop: outgoing stays solid underneath & dims cleanly. */
+@keyframes vtPushBackOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-24px, 0, 0) scale(0.99);
+    filter: brightness(0.84);
+  }
+}
+
+@keyframes vtPushIn {
+  from {
+    opacity: 0;
+    transform: translate3d(32px, 0, 0);
+  }
+  28% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vtPopOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  72% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(32px, 0, 0);
+  }
+}
+
+@keyframes vtPopBackIn {
+  from {
+    opacity: 1;
+    transform: translate3d(-24px, 0, 0) scale(0.99);
+    filter: brightness(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1);
+  }
+}
+
+/* Directional tabs */
+@keyframes vtTabOutLeft {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+}
+
+@keyframes vtTabInRight {
+  from {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vtTabOutRight {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+}
+
+@keyframes vtTabInLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Chat / Hangouts conversation switches */
+@keyframes vtRoomOutUp {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes vtRoomInUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vtRoomOutDown {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+@keyframes vtRoomInDown {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Sidebar / Aside mount & unmount */
+@keyframes vtSidebarOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+}
+
+@keyframes vtSidebarIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vtAsideOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+}
+
+@keyframes vtAsideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Outer rail deck switches (desktop vertical) */
+@keyframes vtAppRecedeUp {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, -16px, 0) scale(0.986);
+    filter: brightness(0.84);
+  }
+}
+
+@keyframes vtAppRiseIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.994);
+  }
+  26% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes vtAppRecedeDown {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 16px, 0) scale(0.986);
+    filter: brightness(0.84);
+  }
+}
+
+@keyframes vtAppDropIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -22px, 0) scale(0.994);
+  }
+  26% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* /themes modal sheet */
+@keyframes vtSheetBackOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  to {
+    opacity: 1;
+    transform: scale(0.968);
+    filter: brightness(0.74);
+  }
+}
+
+@keyframes vtSheetIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.978);
+  }
+  24% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes vtSheetOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.978);
+  }
+}
+
+@keyframes vtSheetBackIn {
+  from {
+    opacity: 1;
+    transform: scale(0.968);
+    filter: brightness(0.74);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+/* ============================================================================
+ * 8. Mobile Bottom Tab Bar Choreography (≤ 560px)
+ * ============================================================================ */
+
+@media (max-width: 560px) {
+  ::view-transition-group(shell-main),
+  ::view-transition-group(win-body) {
+    border-radius: 0;
+  }
+
+  :active-view-transition-type(app-down)::view-transition-old(shell-main) {
+    animation-name: vtAppRecedeLeft;
+  }
+
+  :active-view-transition-type(app-down)::view-transition-new(shell-main) {
+    animation-name: vtAppInFromRight;
+  }
+
+  :active-view-transition-type(app-up)::view-transition-old(shell-main) {
+    animation-name: vtAppRecedeRight;
+  }
+
+  :active-view-transition-type(app-up)::view-transition-new(shell-main) {
+    animation-name: vtAppInFromLeft;
+  }
+
+  @keyframes vtAppRecedeLeft {
+    from {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: brightness(1);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(-22px, 0, 0) scale(0.99);
+      filter: brightness(0.84);
+    }
+  }
+
+  @keyframes vtAppInFromRight {
+    from {
+      opacity: 0;
+      transform: translate3d(28px, 0, 0);
+    }
+    25% {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes vtAppRecedeRight {
+    from {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: brightness(1);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(22px, 0, 0) scale(0.99);
+      filter: brightness(0.84);
+    }
+  }
+
+  @keyframes vtAppInFromLeft {
+    from {
+      opacity: 0;
+      transform: translate3d(-28px, 0, 0);
+    }
+    25% {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+}
+
+/* ============================================================================
+ * 9. Reduced Motion — respect user preference unconditionally
+ * ============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

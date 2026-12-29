@@ -103,6 +103,7 @@ export function PostRowCard({
         <img
           src={post.image}
           alt={post.alt}
+          data-vt-media={`blog:${post.slug}`}
           referrerPolicy='no-referrer'
           loading='lazy'
         />
@@ -131,7 +132,7 @@ export function PostRowCard({
           <span>{post.readMin} min read</span>
         </div>
 
-        <h3 class={css.rowTitle}>
+        <h3 class={css.rowTitle} data-vt-title={`blog:${post.slug}`}>
           <a href={href}>{post.title}</a>
         </h3>
 

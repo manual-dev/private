@@ -196,6 +196,7 @@ export function ArticleView({
     <div
       class={articleCss.stage}
       id='blog-view-article'
+      data-vt-scroll='blog-article-scroll'
       onscroll={articleBrowser.syncArticleProgress}
     >
       <article
@@ -216,7 +217,9 @@ export function ArticleView({
             <span>{post.readMin} min read</span>
           </div>
 
-          <h1 class={articleCss.artTitle}>{post.title}</h1>
+          <h1 class={articleCss.artTitle} data-vt-title={`blog:${post.slug}`}>
+            {post.title}
+          </h1>
           <p class={articleCss.artSub}>{post.excerpt}</p>
 
           <div class={articleCss.artByline}>
@@ -240,6 +243,7 @@ export function ArticleView({
           <img
             src={post.image}
             alt={post.alt}
+            data-vt-media={`blog:${post.slug}`}
             referrerPolicy='no-referrer'
           />
           {post.imageCaption ? (

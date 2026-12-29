@@ -139,10 +139,11 @@ export async function viewHandler(
   const context = getContext()
   const isAppNav =
     context.request.headers.get('app-navigation') === '1'
-  const [inlineStyles, resolvedScripts] = isAppNav
-    ? [undefined, { inlineScript: undefined, scripts: view.scripts }]
+  const [inlineStyles, transitionStyles, resolvedScripts] = isAppNav
+    ? [undefined, undefined, { inlineScript: undefined, scripts: view.scripts }]
     : await Promise.all([
         readInlineStyles(view.stylesheets),
+        readCachedStatic('/public/transitions.css', publicPrefix, publicDir),
         readInlineScripts(clientScripts)
       ])
   const scripts = isAppNav
@@ -169,6 +170,10 @@ export async function viewHandler(
       inlineStyleUrls={
         inlineStyles !== undefined ? view.stylesheets : undefined
       }
+      transitionStyles={transitionStyles?.replaceAll(
+        styleClosePattern,
+        '\\3c /style'
+      )}
       scripts={scripts}
       inlineScript={resolvedScripts.inlineScript}
       headString={headString}

@@ -1,4 +1,14 @@
 import { morphDocument as patchDocument } from './morph.ts'
+import {
+  applyMorphNames,
+  applyScrollForTransition,
+  classifyTransition,
+  predecodeMorphImages,
+  resolveMorphTargets,
+  saveCurrentScroll
+} from './transitions.ts'
+
+import type { AppliedMorphSet, TransitionType } from './transitions.ts'
 
 const sheetCache = new Map<string, CSSStyleSheet>()
 const loadedIconSprites = new Set<string>()
@@ -235,107 +245,20 @@ export interface MorphLifecycle {
   onAttributeChange?: (element: Element, name: string) => void
 }
 
-type TransitionType =
-  | 'app-down'
-  | 'app-up'
-  | 'sheet-in'
-  | 'sheet-out'
-  | 'drill-in'
-  | 'drill-out'
-  | 'sibling'
-
 let activeTransition: ViewTransition | undefined
+let activeCleanup: (() => void) | undefined
 
-const trailingSlashes = /\/+$/
-
-function normalizePath(pathname: string): string {
-  return pathname.replace(trailingSlashes, '') || '/'
-}
-
-function getRailOrder(pathname: string): number {
-  const clean = normalizePath(pathname)
-  const links = document.querySelectorAll<HTMLAnchorElement>('#rail a[href]')
-
-  for (let i = 0; i < links.length; i += 1) {
-    const href = normalizePath(new URL(links[i].href, location.href).pathname)
-    if (
-      href === '/'
-        ? clean === '/'
-        : clean === href || clean.startsWith(`${href}/`)
-    ) {
-      return i
+function cancelActiveTransition(): void {
+  if (activeTransition) {
+    try {
+      activeTransition.skipTransition()
+    } catch {
+      // Ignore InvalidStateError if already finished.
     }
+    activeTransition = undefined
   }
-
-  return -1
-}
-
-function getAppRoot(pathname: string): string {
-  const clean = normalizePath(pathname)
-  if (clean === '/') {
-    return '/'
-  }
-
-  return `/${clean.split('/')[1]}`
-}
-
-function getPathDepth(pathname: string): number {
-  const clean = normalizePath(pathname)
-  return clean === '/' ? 0 : clean.split('/').filter(Boolean).length
-}
-
-function classifyTransition(
-  fromUrl: URL,
-  toUrl: URL,
-  navEvent?: { navigationType?: string; destination?: { index?: number } }
-): TransitionType {
-  const fromPath = normalizePath(fromUrl.pathname)
-  const toPath = normalizePath(toUrl.pathname)
-
-  if (toPath === '/themes' || toPath.startsWith('/themes/')) {
-    return 'sheet-in'
-  }
-
-  if (fromPath === '/themes' || fromPath.startsWith('/themes/')) {
-    return 'sheet-out'
-  }
-
-  const fromRoot = getAppRoot(fromPath)
-  const toRoot = getAppRoot(toPath)
-
-  if (fromRoot !== toRoot) {
-    const fromIdx = getRailOrder(fromPath)
-    const toIdx = getRailOrder(toPath)
-
-    if (fromIdx >= 0 && toIdx >= 0 && fromIdx !== toIdx) {
-      return toIdx > fromIdx ? 'app-down' : 'app-up'
-    }
-
-    return 'app-down'
-  }
-
-  const fromDepth = getPathDepth(fromPath)
-  const toDepth = getPathDepth(toPath)
-
-  if (toDepth > fromDepth) {
-    return 'drill-in'
-  }
-
-  if (toDepth < fromDepth) {
-    return 'drill-out'
-  }
-
-  if (
-    navEvent?.navigationType === 'traverse' &&
-    typeof navEvent.destination?.index === 'number' &&
-    typeof window.navigation?.currentEntry?.index === 'number'
-  ) {
-    return navEvent.destination.index < window.navigation.currentEntry.index
-      ? 'drill-out'
-      : 'drill-in'
-  }
-
-  return 'sibling'
+  activeCleanup?.()
+  activeCleanup = undefined
 }
 
 function shouldAnimateTransition(animate: boolean): boolean {
@@ -407,10 +330,6 @@ function commitMorph({
   if (!skipStyleSwap && (previousSheets.length > 0 || nextSheets.length > 0)) {
     replaceAdoptedSheets(nextSheets, nextUrls)
   }
-
-  if (!preservePosition) {
-    document.querySelector('main')?.focus({ preventScroll: true })
-  }
 }
 
 async function morphDocument({
@@ -418,12 +337,22 @@ async function morphDocument({
   signal,
   preservePosition,
   transitionType,
+  fromUrl,
+  toUrl,
+  isTraverse = false,
+  fromEntryKey,
+  toEntryKey,
   lifecycle
 }: {
   response: Response
   signal: AbortSignal
   preservePosition: boolean
   transitionType?: TransitionType
+  fromUrl?: URL
+  toUrl?: URL
+  isTraverse?: boolean
+  fromEntryKey?: string
+  toEntryKey?: string
   lifecycle?: MorphLifecycle
 }) {
   signal.throwIfAborted()
@@ -475,38 +404,109 @@ async function morphDocument({
     signal.throwIfAborted()
   }
 
+  const preserveHeadKeys = new Set<string>(['id:view-transitions'])
+  if (keepInlineStyles) {
+    for (const key of inlineState.headKeys) {
+      preserveHeadKeys.add(key)
+    }
+  }
+
   const commitInput: MorphCommitInput = {
     next,
     nextSheets,
     nextUrls,
     skipStyleSwap,
     preservePosition,
-    preserveHeadKeys: keepInlineStyles ? inlineState.headKeys : undefined,
+    preserveHeadKeys,
     lifecycle
   }
 
-  if (!shouldAnimateTransition(transitionType !== undefined) || !transitionType) {
-    activeTransition?.skipTransition()
-    activeTransition = undefined
+  if (
+    !shouldAnimateTransition(transitionType !== undefined) ||
+    !transitionType
+  ) {
+    cancelActiveTransition()
+    if (!preservePosition) {
+      saveCurrentScroll(fromEntryKey)
+    }
     commitMorph(commitInput)
+    applyScrollForTransition(isTraverse, toEntryKey, preservePosition)
+    if (!preservePosition) {
+      document.querySelector('main')?.focus({ preventScroll: true })
+    }
     return
   }
 
-  // WHY: Cancel any in-flight transition so rapid navigations morph cleanly without queueing.
-  activeTransition?.skipTransition()
-  const transition = startTypedTransition(() => {
-    if (!signal.aborted) {
+  const morphTargets =
+    fromUrl && toUrl
+      ? resolveMorphTargets(fromUrl, toUrl, transitionType)
+      : []
+
+  if (morphTargets.length > 0) {
+    await predecodeMorphImages(next, morphTargets)
+    signal.throwIfAborted()
+  }
+
+  // WHY: Cancel any in-flight transition cleanly so rapid navigations never queue or leak names.
+  cancelActiveTransition()
+  saveCurrentScroll(fromEntryKey)
+
+  document.documentElement.dataset.vtSwap = 'true'
+  const oldMorphs = applyMorphNames(morphTargets, true)
+  let newMorphs: AppliedMorphSet | undefined
+
+  const cleanup = () => {
+    oldMorphs.clear()
+    newMorphs?.clear()
+    delete document.documentElement.dataset.vtSwap
+  }
+
+  activeCleanup = cleanup
+
+  let transition: ViewTransition
+  try {
+    transition = startTypedTransition(() => {
+      if (signal.aborted) {
+        return
+      }
       commitMorph(commitInput)
+      applyScrollForTransition(isTraverse, toEntryKey, preservePosition)
+      oldMorphs.clear()
+      newMorphs = applyMorphNames(morphTargets, false)
+    }, transitionType)
+  } catch {
+    cleanup()
+    activeCleanup = undefined
+    commitMorph(commitInput)
+    applyScrollForTransition(isTraverse, toEntryKey, preservePosition)
+    if (!preservePosition) {
+      document.querySelector('main')?.focus({ preventScroll: true })
     }
-  }, transitionType)
+    return
+  }
 
   activeTransition = transition
-  void transition.finished.finally(() => {
-    if (activeTransition === transition) {
-      activeTransition = undefined
-    }
-  })
-  await transition.updateCallbackDone
+  void transition.ready.catch(() => {})
+  void transition.finished
+    .catch(() => {})
+    .finally(() => {
+      if (activeCleanup === cleanup) {
+        cleanup()
+        activeCleanup = undefined
+      }
+      if (activeTransition === transition) {
+        activeTransition = undefined
+      }
+      if (!preservePosition && !signal.aborted) {
+        document.querySelector('main')?.focus({ preventScroll: true })
+      }
+    })
+
+  try {
+    await transition.updateCallbackDone
+  } catch {
+    cleanup()
+  }
 }
 
 export function refresh() {
@@ -521,13 +521,28 @@ function isHtmlResponse(response: Response): boolean {
   )
 }
 
+export interface VisitOptions {
+  preservePosition: boolean
+  background: boolean
+  lifecycle?: MorphLifecycle
+  allowFilterTransition?: boolean
+}
+
 export async function visit(
   event,
-  url,
-  preservePosition,
-  background,
-  lifecycle?: MorphLifecycle
+  url: URL,
+  {
+    preservePosition,
+    background,
+    lifecycle,
+    allowFilterTransition = false
+  }: VisitOptions
 ) {
+  const fromUrl = new URL(location.href)
+  const isTraverse = event?.navigationType === 'traverse'
+  const fromEntryKey = window.navigation?.currentEntry?.key
+  const toEntryKey = event?.destination?.key
+
   try {
     const response = await fetch(url, {
       signal: event.signal,
@@ -541,8 +556,8 @@ export async function visit(
     }
 
     const transitionType =
-      !preservePosition && !background
-        ? classifyTransition(new URL(location.href), url, event)
+      !background && (!preservePosition || allowFilterTransition)
+        ? classifyTransition(fromUrl, url, event)
         : undefined
 
     await morphDocument({
@@ -550,6 +565,11 @@ export async function visit(
       signal: event.signal,
       preservePosition,
       transitionType,
+      fromUrl,
+      toUrl: url,
+      isTraverse,
+      fromEntryKey,
+      toEntryKey,
       lifecycle
     })
   } catch (error) {

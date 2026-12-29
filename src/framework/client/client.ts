@@ -55,26 +55,31 @@ function navigate(event) {
     return
   }
 
+  const isSamePageFilter =
+    event.navigationType !== 'traverse' &&
+    !background &&
+    url.pathname === location.pathname &&
+    url.search !== location.search &&
+    !url.hash
+
   const preservePosition =
     background ||
     (event.navigationType !== 'traverse' &&
       url.pathname === location.pathname &&
       !url.hash)
-  const reset = preservePosition ? 'manual' : 'after-transition'
 
   event.intercept({
-    scroll: reset,
-    focusReset: reset,
+    scroll: 'manual',
+    focusReset: 'manual',
     handler: async () => {
       const nav = await loadNavigation()
 
-      return nav.visit(
-        event,
-        url,
+      return nav.visit(event, url, {
         preservePosition,
         background,
-        loadLifecycle
-      )
+        lifecycle: loadLifecycle,
+        allowFilterTransition: isSamePageFilter
+      })
     }
   })
 }
@@ -105,6 +110,30 @@ function syncScreenCookie(): void {
 
   document.cookie = `_dforum_screen=${value}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
 }
+
+const vtClickKey = Symbol.for('dforum.vtLastClick')
+
+document.addEventListener(
+  'click',
+  (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) {
+      return
+    }
+    const anchor = target.closest('a[href]')
+    if (!(anchor instanceof HTMLAnchorElement)) {
+      return
+    }
+    ;(globalThis as Record<symbol, unknown>)[vtClickKey] = {
+      el: anchor,
+      href:
+        new URL(anchor.href, location.href).pathname.replace(/\/+$/, '') ||
+        '/',
+      at: performance.now()
+    }
+  },
+  { capture: true, passive: true }
+)
 
 let resizeTimer: number | undefined
 
