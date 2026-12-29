@@ -133,8 +133,7 @@ html[data-vt-swap='true'] * {
 
 /* Nested group clipping where supported (View Transitions Level 2). */
 @supports (view-transition-group: contain) {
-  [data-vt='main'],
-  [data-vt='window'] {
+  [data-vt='main'] {
     view-transition-group: contain;
   }
 }
@@ -170,6 +169,7 @@ html[data-vt-swap='true'] * {
   ) {
   animation: none;
   overflow: clip;
+  transform-origin: 50% 50%;
   z-index: 2;
 }
 
@@ -207,7 +207,7 @@ html[data-vt-swap='true'] * {
   height: 100%;
   object-fit: none;
   object-position: center top;
-  transform-origin: center center;
+  transform-origin: 50% 50%;
   mix-blend-mode: normal;
 }
 
@@ -241,38 +241,38 @@ html[data-vt-swap='true'] * {
 :active-view-transition-type(app-down, app-up, sheet-in, sheet-out)::view-transition-old(
     win-sidebar
   ) {
-  animation: vtSidebarDetach 95ms var(--vt-ease-in) both;
+  animation: vtSidebarDetach 85ms var(--vt-ease-in) both;
 }
 
 :active-view-transition-type(app-down, app-up, sheet-in, sheet-out)::view-transition-old(
     win-aside
   ) {
-  animation: vtAsideDetach 95ms var(--vt-ease-in) both;
+  animation: vtAsideDetach 85ms var(--vt-ease-in) both;
 }
 
 :active-view-transition-type(app-down, app-up, sheet-in, sheet-out)::view-transition-old(
     win-main
   ) {
-  animation: vtMainDisassemble 120ms var(--vt-ease-in) 30ms both;
+  animation: vtMainDisassemble 105ms var(--vt-ease-in) 15ms both;
 }
 
-/* --- Assemble (new view enters: main scales up -> aside right -> sidebar left) --- */
+/* --- Assemble (new view enters: main settles up from dead center -> aside right -> sidebar left) --- */
 :active-view-transition-type(app-down, app-up, sheet-in, sheet-out)::view-transition-new(
     win-main
   ) {
-  animation: vtMainAssemble 155ms var(--vt-ease-out) 60ms both;
+  animation: vtMainAssemble 135ms var(--vt-ease-out) 45ms both;
 }
 
 :active-view-transition-type(app-down, app-up, sheet-in, sheet-out)::view-transition-new(
     win-aside
   ) {
-  animation: vtAsideAttach 145ms var(--vt-ease-out) 115ms both;
+  animation: vtAsideAttach 130ms var(--vt-ease-out) 85ms both;
 }
 
 :active-view-transition-type(app-down, app-up, sheet-in, sheet-out)::view-transition-new(
     win-sidebar
   ) {
-  animation: vtSidebarAttach 145ms var(--vt-ease-out) 135ms both;
+  animation: vtSidebarAttach 130ms var(--vt-ease-out) 105ms both;
 }
 
 /* ============================================================================
@@ -340,8 +340,9 @@ html[data-vt-swap='true'] * {
 }
 
 ::view-transition-group(win-body) {
-  animation-duration: 150ms;
+  animation-duration: 140ms;
   animation-timing-function: var(--vt-ease-io);
+  transform-origin: 50% 50%;
   overflow: clip;
   border-radius: 0;
   z-index: 2;
@@ -572,26 +573,30 @@ html[data-vt-swap='true'] * {
 
 :active-view-transition-type(drill-in)::view-transition-old(win-body) {
   mix-blend-mode: normal;
+  transform-origin: 50% 50%;
   z-index: 1;
-  animation: vtMainDisassemble 120ms var(--vt-ease-in) both;
+  animation: vtHold 130ms linear both;
 }
 
 :active-view-transition-type(drill-in)::view-transition-new(win-body) {
   mix-blend-mode: normal;
+  transform-origin: 50% 50%;
   z-index: 2;
-  animation: vtMainAssemble 155ms var(--vt-ease-out) 35ms both;
+  animation: vtSettleIn 130ms var(--vt-ease-out) both;
 }
 
 :active-view-transition-type(drill-out)::view-transition-old(win-body) {
   mix-blend-mode: normal;
+  transform-origin: 50% 50%;
   z-index: 1;
-  animation: vtMainDisassemble 115ms var(--vt-ease-in) both;
+  animation: vtHold 125ms linear both;
 }
 
 :active-view-transition-type(drill-out)::view-transition-new(win-body) {
   mix-blend-mode: normal;
+  transform-origin: 50% 50%;
   z-index: 2;
-  animation: vtMainAssemble 150ms var(--vt-ease-out) 30ms both;
+  animation: vtSettleIn 125ms var(--vt-ease-out) both;
 }
 
 :active-view-transition-type(crossfade)::view-transition-old(win-body) {
@@ -699,11 +704,11 @@ html[data-vt-swap='true'] * {
   }
 }
 
-/* 3-part Assemble / Disassemble */
+/* 3-part Assemble / Disassemble — true center micro-scale + gentle side attach */
 @keyframes vtMainAssemble {
   from {
     opacity: 0;
-    transform: scale(0.986);
+    transform: scale(0.996);
   }
   to {
     opacity: 1;
@@ -718,14 +723,25 @@ html[data-vt-swap='true'] * {
   }
   to {
     opacity: 0;
-    transform: scale(0.986);
+    transform: scale(0.996);
+  }
+}
+
+@keyframes vtSettleIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 3px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes vtAsideAttach {
   from {
     opacity: 0;
-    transform: translate3d(12px, 0, 0);
+    transform: translate3d(8px, 0, 0);
   }
   to {
     opacity: 1;
@@ -740,14 +756,14 @@ html[data-vt-swap='true'] * {
   }
   to {
     opacity: 0;
-    transform: translate3d(10px, 0, 0);
+    transform: translate3d(6px, 0, 0);
   }
 }
 
 @keyframes vtSidebarAttach {
   from {
     opacity: 0;
-    transform: translate3d(-12px, 0, 0);
+    transform: translate3d(-8px, 0, 0);
   }
   to {
     opacity: 1;
@@ -762,7 +778,7 @@ html[data-vt-swap='true'] * {
   }
   to {
     opacity: 0;
-    transform: translate3d(-10px, 0, 0);
+    transform: translate3d(-6px, 0, 0);
   }
 }
 
