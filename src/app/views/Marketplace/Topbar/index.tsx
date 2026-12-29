@@ -116,7 +116,7 @@ export function Topbar({
 
           <button
             type='button'
-            class={css.ghostBtn}
+            class={css.actionGhost}
             data-size='sm'
             data-variant='bag'
             id='mk-open-bag-btn'
@@ -132,7 +132,7 @@ export function Topbar({
 
           <button
             type='button'
-            class={css.primaryBtn}
+            class={css.actionPrimary}
             id='mk-post-btn'
             onclick={browser.openSellModal}
           >

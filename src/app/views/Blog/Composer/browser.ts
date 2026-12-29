@@ -1,3 +1,5 @@
+import { closeDialog, openDialog } from '#sense'
+
 const WORD_SPLIT = /\s+/
 
 function escapeHtml(value: string): string {
@@ -81,30 +83,13 @@ function renderPreviewHtml(body: string): string {
 }
 
 export function openComposer(): void {
-  const modal = document.getElementById('blog-composer-modal')
-  if (!modal) {
-    return
-  }
-  modal.hidden = false
+  openDialog('blog-composer-modal')
   setComposerModeByName('edit')
   updateComposerStats()
-  const titleInput = document.getElementById('blog-in-title')
-  if (titleInput instanceof HTMLInputElement) {
-    titleInput.focus()
-  }
 }
 
 export function hideComposer(): void {
-  const modal = document.getElementById('blog-composer-modal')
-  if (modal) {
-    modal.hidden = true
-  }
-}
-
-export function dismissComposer(ev: Event): void {
-  if (ev.target === ev.currentTarget) {
-    hideComposer()
-  }
+  closeDialog('blog-composer-modal')
 }
 
 function setComposerModeByName(mode: string): void {
@@ -196,19 +181,6 @@ export function setupComposer(_ev: Event): () => void {
     'blog:open-composer',
     () => {
       openComposer()
-    },
-    { signal }
-  )
-
-  document.addEventListener(
-    'keydown',
-    (ev) => {
-      if (ev.key === 'Escape') {
-        const modal = document.getElementById('blog-composer-modal')
-        if (modal && !modal.hidden) {
-          hideComposer()
-        }
-      }
     },
     { signal }
   )

@@ -64,9 +64,9 @@
   }
 
   &[data-kind='release'] {
-    color: var(--solved);
-    border-color: var(--solved-ring);
-    background: var(--solved-soft);
+    color: var(--done);
+    border-color: color-mix(in srgb, var(--done) 38%, transparent);
+    background: var(--done-soft);
   }
 }
 

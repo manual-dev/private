@@ -1,9 +1,9 @@
 import { getContext, setCsrfCookie } from '#context'
+import { Button, Card, EmptyState, SearchPill } from '#sense'
 import { Icon } from '#ui'
 import { listSettingRecords, listSettingSections } from '../../../lib/workspace.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
-import * as base from '../shared/layout.css'
 import { ExportDataCard, SettingField } from './parts.tsx'
 import * as css from './style.css'
 
@@ -81,37 +81,34 @@ export default async function AdminSettingsHubView() {
     >
       <div class={css.hubHeader}>
         <form method='get' action='/admin/settings' class={css.searchForm}>
-          <label class={`${base.searchPill} ${css.searchLarge}`}>
-            <Icon name='magnifying-glass' size={15} />
-            <input
-              type='search'
-              name='q'
-              value={q}
-              placeholder='Find a setting (invite, password, timezone, avatar)…'
-              aria-label='Search all settings'
-            />
-          </label>
+          <SearchPill
+            name='q'
+            value={q}
+            size='lg'
+            placeholder='Find a setting (invite, password, timezone, avatar)…'
+            ariaLabel='Search all settings'
+          />
           {q ? (
-            <a href='/admin/settings' class={base.ghostBtn}>Clear</a>
+            <Button variant='ghost' href='/admin/settings'>Clear</Button>
           ) : (
-            <button type='submit' class={base.primaryBtn}>Search</button>
+            <Button type='submit' variant='primary'>Search</Button>
           )}
         </form>
       </div>
 
       {q ? (
         matchedRecords.length === 0 ? (
-          <div class={base.card}>
-            <div class={base.empty}>
-              <Icon name='magnifying-glass' size={24} />
-              <span class={base.emptyTitle}>{`No settings match "${q}"`}</span>
-              <a href='/admin/settings' class={base.ghostBtn}>All settings</a>
-            </div>
-          </div>
+          <Card>
+            <EmptyState
+              icon='magnifying-glass'
+              title={`No settings match "${q}"`}
+              action={<Button variant='ghost' size='sm' href='/admin/settings'>All settings</Button>}
+            />
+          </Card>
         ) : (
           <section class={css.group}>
             <h2 class={css.groupTitle}>{`Results for "${q}"`}</h2>
-            <div class={base.card}>
+            <Card>
               <div class={css.rowList}>
                 {matchedRecords.map((record) => (
                   <SettingField
@@ -120,7 +117,7 @@ export default async function AdminSettingsHubView() {
                   />
                 ))}
               </div>
-            </div>
+            </Card>
           </section>
         )
       ) : (

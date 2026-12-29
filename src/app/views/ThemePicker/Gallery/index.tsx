@@ -1,9 +1,9 @@
+import { DARK_THEMES, LIGHT_THEMES } from '#sense'
 import { ThemeCard } from '../ThemeCard/index.tsx'
-import { DARK_THEMES, LIGHT_THEMES } from '../themes.ts'
 import * as css from './style.css'
 
 import type { ThemeModeFilter } from '../Topbar/index.tsx'
-import type { ThemeDef } from '../themes.ts'
+import type { ThemeDef } from '#sense'
 
 interface GalleryProps {
   active: ThemeDef
@@ -106,7 +106,7 @@ export function Gallery({
       </section>
 
       <p
-        class={css.empty}
+        class={css.noResults}
         data-empty='true'
         hidden={!isEmpty}
       >

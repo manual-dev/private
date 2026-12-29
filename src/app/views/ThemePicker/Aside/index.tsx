@@ -106,7 +106,7 @@ export function StudioAside({ active, glow }: StudioAsideProps) {
             <span>Ambient radial lighting behind panels</span>
           </span>
           <span
-            class={css.switch}
+            class={css.toggleTrack}
             aria-hidden='true'
           />
         </button>

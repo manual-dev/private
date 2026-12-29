@@ -143,7 +143,7 @@ export function PostRowCard({
               src={author.avatar}
               alt=''
               referrerPolicy='no-referrer'
-              class={css.avatar}
+              class={css.memberPortrait}
               data-size='xs'
               data-illus={author.illustrated ? 'true' : undefined}
             />
@@ -161,7 +161,7 @@ export function PostRowCard({
           <button
             action={toggleBlogSave}
             data={{ postId: post.id }}
-            class={css.iconBtn}
+            class={css.actionIcon}
             data-size='sm'
             aria-pressed={post.saved ? 'true' : 'false'}
             aria-label={post.saved ? 'Remove bookmark' : 'Bookmark post'}

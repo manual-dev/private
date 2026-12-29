@@ -1,0 +1,89 @@
+@layer sense.primitives {
+  .root {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .list {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    gap: var(--space-1);
+    border-block-end: 1px solid var(--line-hair);
+    overflow-x: auto;
+    max-inline-size: 100%;
+  }
+
+  .pillList {
+    border-block-end: 0;
+    padding: 3px;
+    border-radius: var(--r-pill);
+    background: var(--row-tint);
+    border: 1px solid var(--line-hair);
+    inline-size: fit-content;
+  }
+
+  .tab {
+    position: relative;
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 34px;
+    padding-inline: var(--space-3);
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .tab:hover:not(:disabled) {
+    color: var(--ink);
+  }
+
+  .tab[aria-selected='true'] {
+    color: var(--ink);
+  }
+
+  .tab:not(.pillTab)[aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    inset-inline: var(--space-2);
+    inset-block-end: 0;
+    block-size: 2px;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+  }
+
+  .pillTab {
+    min-block-size: 26px;
+    border-radius: var(--r-pill);
+    font-size: var(--text-xs);
+  }
+
+  .pillTab[aria-selected='true'] {
+    background: var(--panel-solid);
+    box-shadow: var(--elev-1);
+  }
+
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-3);
+  }
+
+  .panel {
+    min-width: 0;
+  }
+
+  @media (max-width: 560px) {
+    .tab {
+      min-block-size: var(--ctrl-touch);
+    }
+  }
+}

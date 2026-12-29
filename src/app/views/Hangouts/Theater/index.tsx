@@ -131,7 +131,7 @@ export function Theater({
               <div class={css.curtainActions}>
                 <button
                   type='button'
-                  class={css.primaryBtn}
+                  class={css.actionPrimary}
                   data-size='lg'
                   id='hg-tune-in-btn'
                   onclick={browser.tuneIn}
@@ -162,7 +162,7 @@ export function Theater({
             <button
               action={toggleHangoutIntermission}
               data={{ roomId: initialRoom.id }}
-              class={css.primaryBtn}
+              class={css.actionPrimary}
               data-admin-only='true'
               id='hg-end-intermission-btn'
             >
@@ -358,7 +358,7 @@ export function Theater({
         <div class={css.pdRight}>
           <button
             type='button'
-            class={css.iconBtn}
+            class={css.actionIcon}
             id='hg-toggle-bursts-btn'
             aria-pressed='true'
             title='Toggle floating reactions'
@@ -370,7 +370,7 @@ export function Theater({
           <button
             action={toggleSavedHangoutRoom}
             data={{ roomId: initialRoom.id }}
-            class={css.iconBtn}
+            class={css.actionIcon}
             id='hg-save-room-btn'
             aria-pressed={saved ? 'true' : 'false'}
             title='Save room'
@@ -384,7 +384,7 @@ export function Theater({
           </button>
           <button
             type='button'
-            class={css.iconBtn}
+            class={css.actionIcon}
             id='hg-copy-invite-btn'
             title='Copy invite link'
             aria-label='Copy invite link'

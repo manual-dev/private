@@ -192,7 +192,7 @@
   }
 }
 
-.iconBtn {
+.actionIcon {
   width: 30px;
   height: 30px;
   border-radius: var(--r-inner);
@@ -231,7 +231,7 @@
   }
 }
 
-.primaryBtn {
+.actionPrimary {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-ctrl);

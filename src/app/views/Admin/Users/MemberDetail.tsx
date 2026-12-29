@@ -1,7 +1,20 @@
-import { Form, Icon } from '#ui'
+import {
+  Avatar,
+  Button,
+  Cluster,
+  Field,
+  Form,
+  Grid,
+  Hint,
+  Input,
+  PasswordInput,
+  Select,
+  Stack,
+  Switch
+} from '#sense'
+import { Icon } from '#ui'
 import { formatRelativeTime, formatTimestamp } from '../shared/audit.ts'
 import * as browser from '../shared/browser.ts'
-import * as base from '../shared/layout.css'
 import {
   deleteMemberAction,
   resetMemberPasswordAction,
@@ -41,7 +54,7 @@ export function MemberDetailView({
   return (
     <>
       <header class={css.profileHead}>
-        <img src={member.avatar} alt='' width={56} height={56} class={base.avatar} />
+        <Avatar src={member.avatar} alt={member.name} size='lg' />
 
         <div class={css.headInfo}>
           <div class={css.headNameRow}>
@@ -68,26 +81,28 @@ export function MemberDetailView({
         <div class={css.headActions}>
           <Form action={toggleMemberAdminAction}>
             <input type='hidden' name='user_id' value={member.id} />
-            <button
+            <Button
               type='submit'
-              class={base.ghostBtn}
+              variant='ghost'
+              size='sm'
               disabled={isSelf && member.is_admin === 1}
               title={isSelf && member.is_admin === 1 ? 'You cannot remove your own admin access' : undefined}
             >
               {member.is_admin === 1 ? 'Remove admin' : 'Make admin'}
-            </button>
+            </Button>
           </Form>
 
           <Form action={toggleMemberStatusAction}>
             <input type='hidden' name='user_id' value={member.id} />
-            <button
+            <Button
               type='submit'
-              class={isSuspended ? base.primaryBtn : base.dangerBtn}
+              variant={isSuspended ? 'primary' : 'danger'}
+              size='sm'
               disabled={isSelf && !isSuspended}
               title={isSelf ? 'You cannot suspend your own account' : undefined}
             >
               {isSuspended ? 'Reactivate' : 'Suspend'}
-            </button>
+            </Button>
           </Form>
         </div>
       </header>
@@ -98,48 +113,44 @@ export function MemberDetailView({
             <div class={css.sectionHead}>
               <h2 class={css.sectionTitle}>Profile & role</h2>
             </div>
-            <Form action={updateMemberAction} class={base.form}>
-              <input type='hidden' name='user_id' value={member.id} />
-              <div class={base.fieldGrid}>
-                <label class={base.field}>
-                  <span class={base.label}>Display name</span>
-                  <input type='text' name='name' required value={member.name} class={base.input} />
-                </label>
-                <label class={base.field}>
-                  <span class={base.label}>Role</span>
-                  <div class={base.selectWrap}>
-                    <select name='role' class={base.select}>
-                      {options.map((role) => (
-                        <option value={role} selected={member.role === role}>{role}</option>
-                      ))}
-                    </select>
-                    <Icon name='caret-down' size={12} class={base.selectChevron} />
-                  </div>
-                </label>
-              </div>
-              <div class={base.fieldGrid}>
-                <label class={base.field}>
-                  <span class={base.label}>Location</span>
-                  <input type='text' name='location' value={member.location || ''} placeholder='Optional' class={base.input} />
-                </label>
-                <label class={base.field}>
-                  <span class={base.label}>Timezone</span>
-                  <input type='text' value={member.tz || 'UTC'} disabled class={base.input} />
-                </label>
-              </div>
-              <div class={css.formFoot}>
-                <label class={base.switchLabel}>
-                  <input
-                    type='checkbox'
-                    name='verified'
-                    value='true'
-                    checked={member.verified === 1}
-                    class={base.switch}
-                  />
-                  <span>Verified badge</span>
-                </label>
-                <button type='submit' class={base.primaryBtn}>Save profile</button>
-              </div>
+            <Form action={updateMemberAction}>
+              <Stack gap={4}>
+                <input type='hidden' name='user_id' value={member.id} />
+                <Grid cols={2} gap={3}>
+                  <Field label='Display name' forId='md-name'>
+                    <Input id='md-name' name='name' required value={member.name} />
+                  </Field>
+                  <Field label='Role' forId='md-role'>
+                    <Select
+                      id='md-role'
+                      name='role'
+                      value={member.role}
+                      options={options.map((role) => ({ value: role, label: role }))}
+                    />
+                  </Field>
+                </Grid>
+                <Grid cols={2} gap={3}>
+                  <Field label='Location' forId='md-loc'>
+                    <Input id='md-loc' name='location' value={member.location || ''} placeholder='Optional' />
+                  </Field>
+                  <Field label='Timezone' forId='md-tz'>
+                    <Input id='md-tz' value={member.tz || 'UTC'} disabled />
+                  </Field>
+                </Grid>
+                <div class={css.formFoot}>
+                  <Cluster gap={2} align='center'>
+                    <Switch
+                      id='md-verified'
+                      name='verified'
+                      value='true'
+                      checked={member.verified === 1}
+                      ariaLabel='Verified badge'
+                    />
+                    <label for='md-verified'>Verified badge</label>
+                  </Cluster>
+                  <Button type='submit' variant='primary' size='sm'>Save profile</Button>
+                </div>
+              </Stack>
             </Form>
           </section>
 
@@ -149,7 +160,7 @@ export function MemberDetailView({
               {sessions.length > 0 ? (
                 <Form action={signOutMemberSessionsAction}>
                   <input type='hidden' name='user_id' value={member.id} />
-                  <button type='submit' class={base.subtleBtn}>Sign out all</button>
+                  <Button type='submit' variant='subtle' size='sm'>Sign out all</Button>
                 </Form>
               ) : null}
             </div>
@@ -178,7 +189,7 @@ export function MemberDetailView({
                         <Form action={revokeSingleMemberSessionAction}>
                           <input type='hidden' name='user_id' value={member.id} />
                           <input type='hidden' name='session_id' value={s.id} />
-                          <button type='submit' class={base.subtleBtn}>Sign out</button>
+                          <Button type='submit' variant='subtle' size='sm'>Sign out</Button>
                         </Form>
                       )}
                     </div>
@@ -194,27 +205,27 @@ export function MemberDetailView({
             <div class={css.sectionHead}>
               <h2 class={css.sectionTitle}>Reset password</h2>
             </div>
-            <Form action={resetMemberPasswordAction} class={base.form}>
-              <input type='hidden' name='user_id' value={member.id} />
-              <label class={base.field}>
-                <span class={base.label}>New password</span>
-                <input
-                  type='password'
-                  name='new_password'
-                  required
-                  minlength={minPasswordLength}
-                  placeholder={`At least ${minPasswordLength} characters`}
-                  class={base.input}
-                />
-              </label>
-              <span class={base.hint}>
-                {isSelf
-                  ? 'Your current session stays signed in.'
-                  : 'Existing sessions for this member will be signed out.'}
-              </span>
-              <div>
-                <button type='submit' class={base.ghostBtn}>Update password</button>
-              </div>
+            <Form action={resetMemberPasswordAction}>
+              <Stack gap={3}>
+                <input type='hidden' name='user_id' value={member.id} />
+                <Field label='New password' forId='md-pw'>
+                  <PasswordInput
+                    id='md-pw'
+                    name='new_password'
+                    required
+                    minlength={minPasswordLength}
+                    placeholder={`At least ${minPasswordLength} characters`}
+                  />
+                </Field>
+                <Hint>
+                  {isSelf
+                    ? 'Your current session stays signed in.'
+                    : 'Existing sessions for this member will be signed out.'}
+                </Hint>
+                <div>
+                  <Button type='submit' variant='ghost' size='sm'>Update password</Button>
+                </div>
+              </Stack>
             </Form>
           </section>
 
@@ -249,33 +260,32 @@ export function MemberDetailView({
             <span>Delete member permanently</span>
           </summary>
           <div class={css.dangerBody}>
-            <span class={base.hint}>
+            <Hint>
               {`Removes ${member.name}'s account and sessions permanently. Type ${member.handle} to unlock deletion.`}
-            </span>
+            </Hint>
             <Form action={deleteMemberAction}>
               <input type='hidden' name='user_id' value={member.id} />
               <div class={css.dangerRow}>
-                <label class={base.field}>
-                  <span class={base.label}>{`Confirm ${member.handle}`}</span>
-                  <input
-                    type='text'
+                <Field label={`Confirm ${member.handle}`} forId='md-confirm'>
+                  <Input
+                    id='md-confirm'
                     name='confirm_handle'
                     required
                     placeholder={member.handle}
-                    class={base.input}
                     data-confirm-match={member.handle}
                     data-confirm-target='btn-delete-member'
                     oninput={browser.toggleDeleteConfirm}
                   />
-                </label>
-                <button
+                </Field>
+                <Button
                   id='btn-delete-member'
                   type='submit'
-                  class={base.dangerBtn}
+                  variant='danger'
+                  size='sm'
                   disabled
                 >
                   Delete
-                </button>
+                </Button>
               </div>
             </Form>
           </div>

@@ -1,0 +1,52 @@
+@layer sense.primitives {
+  .root {
+    min-width: 0;
+  }
+
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: 5px;
+    font-size: var(--text-xs);
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+
+  .item {
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .sep {
+    color: var(--ink-3);
+    display: inline-grid;
+    place-items: center;
+  }
+
+  :dir(rtl) .sep {
+    transform: scaleX(-1);
+  }
+
+  .link {
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+
+  .link:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+
+  .current {
+    color: var(--ink);
+    font-weight: 500;
+  }
+}

@@ -72,7 +72,7 @@
   }
 
   &[data-variant='solution'] {
-    color: var(--solved);
+    color: var(--done);
   }
 }
 

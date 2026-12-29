@@ -1,4 +1,5 @@
-import { Form, Icon } from '#ui'
+import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import { Form } from '#ui'
 import { createListing } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
@@ -41,35 +42,20 @@ const CITIES = [
 
 export function SellListingDialog() {
   return (
-    <div
-      class={css.modalScrim}
+    <Dialog
       id='mk-post-modal'
-      onclick={browser.dismissModal}
+      labelledBy='mk-post-title'
+      size='md'
       onload={browser.setupSellListingDialog}
-      hidden
     >
+      <DialogHeader titleId='mk-post-title' title='Post a listing' />
       <Form
         action={createListing}
-        class={css.modal}
+        class={css.modalForm}
         id='mk-post-form'
-        role='dialog'
-        aria-modal='true'
-        aria-labelledby='mk-post-title'
         onsubmit={browser.closeModal}
       >
-        <header class={css.modalHead}>
-          <h2 id='mk-post-title'>Post a listing</h2>
-          <button
-            type='button'
-            class={css.iconBtn}
-            data-size='sm'
-            aria-label='Close'
-            onclick={browser.closeModal}
-          >
-            <Icon name='x' size={15} />
-          </button>
-        </header>
-        <div class={css.modalBody}>
+        <DialogBody>
           <input type='hidden' name='mode' id='mk-f-mode-input' value='sale' />
           <label class={css.field}>
             <span>Title</span>
@@ -78,7 +64,7 @@ export function SellListingDialog() {
               name='title'
               type='text'
               required
-              maxLength={120}
+              maxlength={120}
               placeholder='Sony MDR-7506 or ISO: 27" matte monitor'
             />
           </label>
@@ -162,7 +148,7 @@ export function SellListingDialog() {
               id='mk-f-trade'
               name='tradeFor'
               type='text'
-              maxLength={140}
+              maxlength={140}
               placeholder='Compact field recorder, analog synth, or print zines'
             />
           </label>
@@ -174,7 +160,7 @@ export function SellListingDialog() {
               name='flaws'
               type='text'
               required
-              maxLength={180}
+              maxlength={180}
               placeholder='Light scuff on bezel; zero dead pixels'
             />
           </label>
@@ -185,7 +171,7 @@ export function SellListingDialog() {
               id='mk-f-included'
               name='included'
               type='text'
-              maxLength={240}
+              maxlength={240}
               placeholder='Original box, braided cable, calibration sheet'
             />
           </label>
@@ -196,7 +182,7 @@ export function SellListingDialog() {
               id='mk-f-desc'
               name='desc'
               rows={3}
-              maxLength={600}
+              maxlength={600}
               placeholder='Share where you bought it, how it was used, and why you are passing it along.'
             />
           </label>
@@ -205,24 +191,26 @@ export function SellListingDialog() {
             <input type='checkbox' id='mk-f-obo' name='obo' value='true' />
             <span>Open to reasonable offers (OBO)</span>
           </label>
-        </div>
-        <footer class={css.modalFoot}>
-          <button
+        </DialogBody>
+        <DialogFooter>
+          <Button
             type='button'
-            class={css.ghostBtn}
+            variant='ghost'
+            size='sm'
             onclick={browser.closeModal}
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type='submit'
-            class={css.primaryBtn}
+            variant='primary'
+            size='sm'
             id='mk-f-submit'
           >
             Publish listing
-          </button>
-        </footer>
+          </Button>
+        </DialogFooter>
       </Form>
-    </div>
+    </Dialog>
   )
 }

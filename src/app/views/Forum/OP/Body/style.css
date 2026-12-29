@@ -39,7 +39,8 @@
 }
 
 .inlineRef {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
   align-items: center;
   padding: 0 5px;
   border-radius: 5px;
@@ -90,8 +91,8 @@
   height: 20px;
   padding: 0 6px;
   border-radius: 4px;
-  background: rgba(10, 8, 7, 0.74);
-  color: #f4efe8;
+  background: var(--media-scrim);
+  color: var(--knob-fg);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
@@ -99,7 +100,7 @@
   backdrop-filter: blur(8px);
 
   &:hover {
-    background: rgba(10, 8, 7, 0.92);
+    background: var(--media-scrim-strong);
   }
 }
 

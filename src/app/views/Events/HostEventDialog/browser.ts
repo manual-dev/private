@@ -1,30 +1,7 @@
-function openModal(dateKey?: string): void {
-  const modal = document.getElementById('ev-event-modal')
-  if (!modal) {
-    return
-  }
-
-  if (dateKey) {
-    const dateInput = document.getElementById('ev-ne-date')
-    if (dateInput instanceof HTMLInputElement) {
-      dateInput.value = dateKey
-    }
-  }
-
-  modal.hidden = false
-}
+import { closeDialog, openDialog } from '#sense'
 
 export function closeModal(): void {
-  const modal = document.getElementById('ev-event-modal')
-  if (modal) {
-    modal.hidden = true
-  }
-}
-
-export function dismissModal(ev: Event): void {
-  if (ev.target === ev.currentTarget && ev.currentTarget instanceof HTMLElement) {
-    ev.currentTarget.hidden = true
-  }
+  closeDialog('ev-event-modal')
 }
 
 export function selectNewEventFormat(ev: Event): void {
@@ -60,20 +37,18 @@ export function selectNewEventFormat(ev: Event): void {
 export function setupHostEventDialog(): () => void {
   const onOpen = (ev: Event) => {
     const detail = (ev as CustomEvent<{ dateKey?: string }>).detail
-    openModal(detail?.dateKey)
-  }
-
-  const onKeydown = (ev: KeyboardEvent) => {
-    if (ev.key === 'Escape') {
-      closeModal()
+    if (detail?.dateKey) {
+      const dateInput = document.getElementById('ev-ne-date')
+      if (dateInput instanceof HTMLInputElement) {
+        dateInput.value = detail.dateKey
+      }
     }
+    openDialog('ev-event-modal')
   }
 
   document.addEventListener('events:open-host', onOpen)
-  document.addEventListener('keydown', onKeydown)
 
   return () => {
     document.removeEventListener('events:open-host', onOpen)
-    document.removeEventListener('keydown', onKeydown)
   }
 }

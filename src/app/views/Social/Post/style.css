@@ -72,7 +72,8 @@
 
 .authorAv {
   border-radius: 50%;
-  display: inline-flex;
+  display: inline-grid;
+  place-items: center;
   text-decoration: none;
 }
 
@@ -139,7 +140,7 @@ a.time:hover {
   height: fit-content;
 }
 
-.avatar {
+.memberPortrait {
   border-radius: 50%;
   object-fit: cover;
   object-position: center top;

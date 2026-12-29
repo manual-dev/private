@@ -541,7 +541,7 @@ export function Editor({
         <span class={css.grow} />
         <button
           type='button'
-          class={css.ghostBtn}
+          class={css.actionGhost}
           id='wk-ed-revert-btn'
           onclick={browser.revertEditor}
         >
@@ -549,7 +549,7 @@ export function Editor({
         </button>
         <button
           type='button'
-          class={css.primaryBtn}
+          class={css.actionPrimary}
           id='wk-ed-save-rev-btn'
           onclick={browser.showCommitModal}
         >

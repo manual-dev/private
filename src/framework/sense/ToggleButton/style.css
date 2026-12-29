@@ -1,0 +1,51 @@
+@layer sense.primitives {
+  .root {
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 6px;
+    min-block-size: var(--ctrl-md);
+    padding-inline: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-ctrl);
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      border-color var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease);
+  }
+
+  .sm {
+    min-block-size: var(--ctrl-sm);
+    padding-inline: 10px;
+    font-size: var(--text-xs);
+  }
+
+  .root:hover:not(:disabled) {
+    color: var(--ink);
+    background: var(--row-tint);
+  }
+
+  .root[aria-pressed='true'] {
+    background: var(--accent-soft);
+    border-color: var(--accent-ring);
+    color: var(--accent-ink);
+  }
+
+  .root:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 560px) {
+    .root {
+      min-block-size: var(--ctrl-touch);
+    }
+  }
+}

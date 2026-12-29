@@ -8,11 +8,13 @@
     "#jsx/jsx-runtime": "./src/framework/jsx.ts",
     "#database": "./src/framework/database.ts",
     "#uploads": "./src/framework/uploads.ts",
-    "#ui": "./src/framework/ui/index.ts"
+    "#ui": "./src/framework/ui/index.ts",
+    "#sense": "./src/framework/sense/index.ts"
   },
   "scripts": {
     "dev": "sh scripts/start.sh",
-    "start": "sh scripts/start.sh"
+    "start": "sh scripts/start.sh",
+    "check:ui": "bun scripts/check-sense.ts"
   },
   "dependencies": {
     "@phosphor-icons/core": "^2.1.1",

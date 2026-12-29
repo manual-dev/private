@@ -1,0 +1,20 @@
+@layer sense.primitives {
+  .root {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    font-weight: 500;
+    line-height: var(--leading-snug);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  .accent {
+    color: var(--accent-ink);
+  }
+
+  .subtle {
+    color: var(--ink-3);
+  }
+}

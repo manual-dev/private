@@ -1,0 +1,103 @@
+@layer sense.primitives {
+  .root {
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    inline-size: min(1040px, calc(100vw - 24px));
+    max-block-size: calc(100dvh - 24px);
+    z-index: var(--z-dialog);
+  }
+
+  .root::backdrop {
+    background: var(--scrim-bg);
+    backdrop-filter: blur(8px);
+  }
+
+  .frame {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--r-modal);
+    background: var(--panel-solid);
+    border: 1px solid var(--line-strong);
+    box-shadow: var(--elev-4);
+  }
+
+  .bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .counter {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ctrl,
+  .nav {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--ctrl-lg);
+    block-size: var(--ctrl-lg);
+    border: 1px solid var(--line);
+    border-radius: var(--r-ctrl);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .ctrl:hover,
+  .nav:hover {
+    background: var(--row-tint);
+  }
+
+  .stage {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .stage:not(:has(.nav)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slides {
+    display: grid;
+    place-items: center;
+    min-inline-size: 0;
+  }
+
+  .slide {
+    margin: 0;
+    display: grid;
+    gap: var(--space-2);
+    justify-items: center;
+  }
+
+  .img {
+    max-inline-size: 100%;
+    max-block-size: 72dvh;
+    border-radius: var(--r-media);
+    object-fit: contain;
+  }
+
+  .caption {
+    font-size: var(--text-xs);
+    color: var(--ink-2);
+    text-align: center;
+  }
+
+  @media (max-width: 560px) {
+    .ctrl,
+    .nav {
+      inline-size: var(--ctrl-touch);
+      block-size: var(--ctrl-touch);
+    }
+  }
+}

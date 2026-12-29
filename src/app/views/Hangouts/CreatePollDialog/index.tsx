@@ -1,38 +1,25 @@
-import { Form, Icon } from '#ui'
+import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import { Form } from '#ui'
 import { createHangoutPoll } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export function CreatePollDialog({ activeRoomId }: { activeRoomId: string }) {
   return (
-    <div
-      class={css.modalBackdrop}
+    <Dialog
       id='hg-poll-modal'
-      hidden
-      role='dialog'
-      aria-modal='true'
-      aria-labelledby='hg-pm-heading'
+      labelledBy='hg-pm-heading'
+      size='sm'
       onload={browser.setupCreatePollDialog}
     >
+      <DialogHeader titleId='hg-pm-heading' title='New room poll' />
       <Form
         action={createHangoutPoll}
-        class={css.modalBox}
+        class={css.modalForm}
         id='hg-poll-form'
       >
-        <input type='hidden' name='roomId' value={activeRoomId} />
-        <div class={css.modalHead}>
-          <h3 id='hg-pm-heading'>New room poll</h3>
-          <button
-            type='button'
-            class={css.iconBtn}
-            data-action='close-poll-modal'
-            aria-label='Close'
-            onclick={browser.closePollModal}
-          >
-            <Icon name='x' size={16} />
-          </button>
-        </div>
-        <div class={css.modalBody}>
+        <DialogBody>
+          <input type='hidden' name='roomId' value={activeRoomId} />
           <label class={css.field}>
             <span>Question</span>
             <input
@@ -55,21 +42,21 @@ export function CreatePollDialog({ activeRoomId }: { activeRoomId: string }) {
               required
             />
           </label>
-        </div>
-        <div class={css.modalFoot}>
-          <button
+        </DialogBody>
+        <DialogFooter>
+          <Button
             type='button'
-            class={css.ghostBtn}
-            data-action='close-poll-modal'
+            variant='ghost'
+            size='sm'
             onclick={browser.closePollModal}
           >
             Cancel
-          </button>
-          <button type='submit' class={css.primaryBtn}>
+          </Button>
+          <Button type='submit' variant='primary' size='sm'>
             Post poll
-          </button>
-        </div>
+          </Button>
+        </DialogFooter>
       </Form>
-    </div>
+    </Dialog>
   )
 }

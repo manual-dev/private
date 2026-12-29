@@ -1,6 +1,7 @@
 import { getContext } from '#context'
 import { sql } from '#database'
 
+import { CommandPalette } from '#sense'
 import Shell from '../Shell/index.tsx'
 import {
   Window,
@@ -8,7 +9,6 @@ import {
   WindowSidebar
 } from '../Window/index.tsx'
 import { Aside, AsideTabs } from './Aside/index.tsx'
-import { CommandPalette } from './CommandPalette/index.tsx'
 import { CommitRevisionDialog } from './CommitRevisionDialog/index.tsx'
 import { Editor } from './Editor/index.tsx'
 import { Graph } from './Graph/index.tsx'
@@ -231,7 +231,7 @@ export async function WikiLayout({
         <div class={css.notFoundWrap}>
           <h2>Wiki page not found</h2>
           <p>This handbook page may have been moved or removed.</p>
-          <a href='/wiki' class={css.ghostBtn}>
+          <a href='/wiki' class={css.actionGhost}>
             Back to overview
           </a>
         </div>
@@ -335,7 +335,16 @@ export async function WikiLayout({
           title={page?.title ?? ''}
           body={page?.body ?? ''}
         />
-        <CommandPalette />
+        <CommandPalette
+          id='wk-palette'
+          label='Search wiki and commands'
+          placeholder='Search pages, headings, or body text…'
+          openEvent='wiki:open-palette'
+          items={[
+            { id: 'new', label: 'Create new page', hint: 'Action', event: 'wiki:open-new', searchText: 'new wiki page create' },
+            { id: 'graph', label: 'Open link graph', hint: 'View', href: '/wiki/graph', searchText: 'graph knowledge map links' }
+          ]}
+        />
         <div
           class={css.toast}
           id='wk-toast'

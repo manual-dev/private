@@ -1,8 +1,17 @@
 import { sql } from '#database'
+import {
+  Button,
+  Input,
+  NumberInput,
+  RangeSlider,
+  Select,
+  Switch,
+  Tag,
+  Textarea
+} from '#sense'
 import { Icon } from '#ui'
 import { parseSettingOptions } from '../../../lib/workspace.ts'
 import * as browser from '../shared/browser.ts'
-import * as base from '../shared/layout.css'
 import { actionUrl } from '../shared/settings.ts'
 import { saveSettingAction } from './api.ts'
 import * as css from './style.css'
@@ -33,10 +42,6 @@ export function SettingField({
   const minVal = record.min_val ?? 0
   const maxVal = record.max_val ?? 100
   const numVal = Number(record.value)
-  const pct =
-    maxVal > minVal && Number.isFinite(numVal)
-      ? Math.max(0, Math.min(100, ((numVal - minVal) / (maxVal - minVal)) * 100))
-      : 0
   const saveUrl = actionUrl(saveSettingAction, '/api?fn=admin/settings/saveSettingAction')
 
   return (
@@ -51,7 +56,7 @@ export function SettingField({
       <div class={css.settingCopy}>
         <div class={css.settingLabelLine}>
           <label for={inputId} class={css.settingLabel}>{record.label}</label>
-          {sectionBadge ? <span class={base.pill}>{sectionBadge}</span> : null}
+          {sectionBadge ? <Tag>{sectionBadge}</Tag> : null}
           <span class={css.settingState} aria-hidden='true' />
         </div>
         {record.description ? <span class={css.settingDesc}>{record.description}</span> : null}
@@ -61,79 +66,57 @@ export function SettingField({
       <div class={css.settingControl}>
         {isToggle ? (
           <div class={css.toggleWrap}>
-            <input
+            <Switch
               id={inputId}
-              type='checkbox'
               checked={isOn}
-              class={base.switch}
-              aria-label={record.label}
+              ariaLabel={record.label}
               data-setting-key={record.key}
               data-save-url={saveUrl}
               onchange={browser.saveSettingControl}
             />
           </div>
         ) : isTextarea ? (
-          <textarea
+          <Textarea
             id={inputId}
             required={record.is_required === 1}
             placeholder={record.placeholder || undefined}
-            class={base.textarea}
             data-setting-key={record.key}
             data-save-url={saveUrl}
             onchange={browser.saveSettingControl}
-          >{record.value}</textarea>
+          >{record.value}</Textarea>
         ) : record.input_type === 'select' ? (
-          <div class={`${base.selectWrap} ${css.selectCompact}`}>
-            <select
+          <div class={css.selectCompact}>
+            <Select
               id={inputId}
-              class={base.select}
+              value={record.value}
+              options={(options.includes(record.value) || !record.value ? options : [record.value, ...options]).map((opt) => ({
+                value: opt,
+                label: opt
+              }))}
               data-setting-key={record.key}
               data-save-url={saveUrl}
               onchange={browser.saveSettingControl}
-            >
-              {(options.includes(record.value) || !record.value ? options : [record.value, ...options]).map((opt) => (
-                <option value={opt} selected={record.value === opt}>{opt}</option>
-              ))}
-            </select>
-            <Icon name='caret-down' size={12} class={base.selectChevron} />
+            />
           </div>
         ) : record.input_type === 'number' ? (
           record.min_val !== null && record.max_val !== null ? (
-            <div class={css.rangeWrap}>
-              <div class={css.rangeTrackGroup}>
-                <input
-                  id={inputId}
-                  type='range'
-                  min={minVal}
-                  max={maxVal}
-                  step={1}
-                  value={record.value}
-                  style={`--pct: ${pct}%`}
-                  data-output={`${inputId}-val`}
-                  data-unit={unit}
-                  data-setting-key={record.key}
-                  data-save-url={saveUrl}
-                  oninput={browser.syncRangeValue}
-                  onchange={browser.saveSettingControl}
-                  class={css.rangeSlider}
-                />
-                <div class={css.rangeScale}>
-                  <span>{minVal}</span>
-                  <span>{maxVal}</span>
-                </div>
-              </div>
-              <output id={`${inputId}-val`} for={inputId} class={css.rangeValue}>
-                {unit ? `${record.value} ${unit}` : record.value}
-              </output>
-            </div>
-          ) : (
-            <input
+            <RangeSlider
               id={inputId}
-              type='number'
+              min={minVal}
+              max={maxVal}
+              step={1}
+              value={Number.isFinite(numVal) ? numVal : minVal}
+              unit={unit}
+              data-setting-key={record.key}
+              data-save-url={saveUrl}
+              onchange={browser.saveSettingControl}
+            />
+          ) : (
+            <NumberInput
+              id={inputId}
               required={record.is_required === 1}
-              value={record.value}
+              value={Number.isFinite(numVal) ? numVal : undefined}
               placeholder={record.placeholder || undefined}
-              class={base.input}
               data-setting-key={record.key}
               data-save-url={saveUrl}
               onchange={browser.saveSettingControl}
@@ -141,13 +124,12 @@ export function SettingField({
             />
           )
         ) : (
-          <input
+          <Input
             id={inputId}
             type={record.input_type === 'email' ? 'email' : record.input_type === 'url' ? 'url' : 'text'}
             required={record.is_required === 1}
             value={record.value}
             placeholder={record.placeholder || undefined}
-            class={base.input}
             data-setting-key={record.key}
             data-save-url={saveUrl}
             onchange={browser.saveSettingControl}
@@ -204,16 +186,16 @@ export async function ExportDataCard() {
             Download members, invites, settings, and activity log as JSON. Passwords and sessions are excluded.
           </span>
         </div>
-        <button
-          type='button'
-          class={base.ghostBtn}
+        <Button
+          variant='ghost'
+          size='sm'
+          leading={<Icon name='download-simple' size={13} />}
           data-payload-id='workspace-export-json'
           data-filename={`workspace-export-${new Date().toISOString().slice(0, 10)}.json`}
           onclick={browser.downloadPayload}
         >
-          <Icon name='download-simple' size={13} />
-          <span>Download JSON</span>
-        </button>
+          Download JSON
+        </Button>
       </section>
       <pre id='workspace-export-json' hidden>{exportJson}</pre>
     </>

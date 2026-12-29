@@ -191,7 +191,7 @@ function InitialMessages({
                     src={author.avatar}
                     alt={author.name}
                     referrerPolicy='no-referrer'
-                    class={css.avatar}
+                    class={css.memberPortrait}
                     data-size='sm'
                     data-illus={author.illus ? 'true' : 'false'}
                   />
@@ -365,7 +365,7 @@ export async function LoungePane({
           <button
             action={dismissHangoutPin}
             data={{ roomId: initialRoom.id }}
-            class={css.iconBtn}
+            class={css.actionIcon}
             data-size='sm'
             data-dismiss-pin='true'
             aria-label='Dismiss host note'
@@ -517,7 +517,7 @@ export async function LoungePane({
                   src={me.avatar}
                   alt=''
                   referrerPolicy='no-referrer'
-                  class={css.avatar}
+                  class={css.memberPortrait}
                   data-size='sm'
                 />
                 <div>
@@ -537,7 +537,7 @@ export async function LoungePane({
                   src={m.avatar}
                   alt=''
                   referrerPolicy='no-referrer'
-                  class={css.avatar}
+                  class={css.memberPortrait}
                   data-size='sm'
                   data-illus={m.illus ? 'true' : 'false'}
                 />
@@ -592,7 +592,7 @@ export async function LoungePane({
                     <button
                       action={playHangoutQueueItem}
                       data={{ roomId: initialRoom.id, queueId: q.id }}
-                      class={css.ghostBtn}
+                      class={css.actionGhost}
                       data-play-queue={q.id}
                     >
                       Play
@@ -601,7 +601,7 @@ export async function LoungePane({
                 </div>
               ))
             ) : (
-              <p class={css.empty}>
+              <p class={css.emptyNotice}>
                 Queue is open — add a YouTube link above.
               </p>
             )}

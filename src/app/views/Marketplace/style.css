@@ -1,27 +1,16 @@
 .root {
   --row-hover: color-mix(in srgb, var(--ink) 5.5%, transparent);
-  --tone-sale: #4b8f74;
-  --tone-digital: #7f6ed4;
-  --tone-trade: #c98636;
-  --tone-free: #3d9a84;
-  --tone-iso: #c86443;
-  --tone-good: #2d8a64;
-  --tone-warn: #c86443;
+  --tone-sale: var(--done);
+  --tone-digital: color-mix(in srgb, var(--accent) 72%, var(--done));
+  --tone-trade: var(--warn);
+  --tone-free: var(--done);
+  --tone-iso: var(--del);
+  --tone-warn: var(--warn);
   position: relative;
   width: 100%;
   height: 100%;
   min-width: 0;
   min-height: 0;
-}
-
-:global([data-theme='dark']) .root {
-  --tone-sale: #69c29e;
-  --tone-digital: #a999f5;
-  --tone-trade: #e5a154;
-  --tone-free: #5cc9a8;
-  --tone-iso: #f08660;
-  --tone-good: #62ca9d;
-  --tone-warn: #f08660;
 }
 
 .mobileOnly {
@@ -32,7 +21,7 @@
   }
 }
 
-.iconBtn {
+.actionIcon {
   width: 30px;
   height: 30px;
   border-radius: var(--r-inner);
@@ -54,7 +43,7 @@
   }
 }
 
-.primaryBtn {
+.actionPrimary {
   height: 32px;
   padding: 0 12px;
   border-radius: var(--r-ctrl);
@@ -88,13 +77,13 @@
   }
 }
 
-.primaryBtn[data-size='lg'], .ghostBtn[data-size='lg'] {
+.actionPrimary[data-size='lg'], .actionGhost[data-size='lg'] {
   height: 40px;
   font-size: 13.5px;
   width: 100%;
 }
 
-.ghostBtn {
+.actionGhost {
   height: 32px;
   padding: 0 11px;
   border-radius: var(--r-ctrl);
@@ -270,8 +259,8 @@
   bottom: 12px;
   padding: 3px 8px;
   border-radius: 6px;
-  background: rgba(14, 12, 10, 0.68);
-  color: #f6f2ed;
+  background: var(--media-scrim);
+  color: var(--knob-fg);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   backdrop-filter: blur(6px);
@@ -355,7 +344,7 @@
     border: 2px solid var(--bg);
 
     &[data-tone='good'] {
-      background: var(--tone-good);
+      background: var(--done);
     }
   }
 }
@@ -377,7 +366,7 @@
   font-variant-numeric: tabular-nums;
 
   &[data-tone='good'] {
-    color: var(--tone-good);
+    color: var(--done);
     font-weight: 560;
   }
 }
@@ -460,7 +449,7 @@
 
   .icon {
     margin-top: 2px;
-    color: var(--tone-good);
+    color: var(--done);
   }
 }
 

@@ -1,10 +1,10 @@
 import { getContext, setCsrfCookie } from '#context'
-import { Form, Icon } from '#ui'
+import { Avatar, Button, Form, SearchPill, Switch } from '#sense'
+import { Icon } from '#ui'
 import { formatRelativeTime } from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import * as browser from '../shared/browser.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
-import * as base from '../shared/layout.css'
 import { purgeExpiredSessionsAction } from '../Sessions/api.ts'
 import { saveSettingAction } from '../Settings/api.ts'
 import { actionUrl } from '../shared/settings.ts'
@@ -89,10 +89,14 @@ export default async function AdminOverviewView() {
       activePath='/admin'
       admin={admin}
       actions={
-        <a href='/admin/invites' class={base.primaryBtn}>
-          <Icon name='plus' size={13} />
-          <span>New invite</span>
-        </a>
+        <Button
+          variant='primary'
+          size='sm'
+          href='/admin/invites'
+          leading={<Icon name='plus' size={13} />}
+        >
+          New invite
+        </Button>
       }
     >
       <header class={css.masthead}>
@@ -110,15 +114,11 @@ export default async function AdminOverviewView() {
         </div>
 
         <form method='get' action='/admin/settings'>
-          <label class={base.searchPill}>
-            <Icon name='magnifying-glass' size={14} />
-            <input
-              type='search'
-              name='q'
-              placeholder='Find a setting…'
-              aria-label='Search settings'
-            />
-          </label>
+          <SearchPill
+            name='q'
+            placeholder='Find a setting…'
+            ariaLabel='Search settings'
+          />
         </form>
       </header>
 
@@ -158,10 +158,10 @@ export default async function AdminOverviewView() {
               </div>
               {item.purgeForm ? (
                 <Form action={purgeExpiredSessionsAction}>
-                  <button type='submit' class={base.ghostBtn}>Clear</button>
+                  <Button type='submit' variant='ghost' size='sm'>Clear</Button>
                 </Form>
               ) : (
-                <a href={item.actionHref} class={base.ghostBtn}>{item.actionLabel}</a>
+                <Button variant='ghost' size='sm' href={item.actionHref}>{item.actionLabel}</Button>
               )}
             </div>
           ))}
@@ -209,12 +209,10 @@ export default async function AdminOverviewView() {
                       </div>
                       <span class={css.controlError} data-setting-error='' hidden />
                     </div>
-                    <input
+                    <Switch
                       id={`ov-${ctrl.key}`}
-                      type='checkbox'
                       checked={ctrl.value === 'true'}
-                      class={base.switch}
-                      aria-label={ctrl.label}
+                      ariaLabel={ctrl.label}
                       data-setting-key={ctrl.key}
                       data-save-url={saveUrl}
                       onchange={browser.saveSettingControl}
@@ -268,7 +266,7 @@ export default async function AdminOverviewView() {
             <div class={css.roster}>
               {admins.map((member) => (
                 <a href={`/admin/users?member=${encodeURIComponent(member.id)}`} class={css.rosterRow}>
-                  <img src={member.avatar} alt='' width={32} height={32} class={base.avatar} />
+                  <Avatar src={member.avatar} alt={member.name} size='sm' />
                   <div class={css.rosterMeta}>
                     <span class={css.rosterName}>{member.name}</span>
                     <span class={css.rosterHandle}>{member.handle}</span>

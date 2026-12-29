@@ -236,7 +236,7 @@ export async function Aside({
                     src={author.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
-                    class={css.avatar}
+                    class={css.memberPortrait}
                     data-size='xs'
                     data-illus={author.illustrated ? 'true' : undefined}
                   />

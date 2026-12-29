@@ -190,11 +190,11 @@ export async function DetailView({
   if (!item) {
     return (
       <div class={css.detailWrap} id='mk-detail-wrap'>
-        <div class={css.empty}>
+        <div class={css.emptyNotice}>
           <Icon name='storefront' size={28} />
           <h3>Listing not found</h3>
           <p>This listing may have been removed or the URL is invalid.</p>
-          <a href='/marketplace' class={css.ghostBtn}>
+          <a href='/marketplace' class={css.actionGhost}>
             Back to Marketplace
           </a>
         </div>
@@ -246,7 +246,7 @@ export async function DetailView({
           <button
             action={toggleSavedListing}
             data={{ listingId: item.id }}
-            class={css.ghostBtn}
+            class={css.actionGhost}
             data-size='sm'
             data-active={saved ? 'true' : 'false'}
           >
@@ -256,7 +256,7 @@ export async function DetailView({
           <button
             action={toggleCompareListing}
             data={{ listingId: item.id }}
-            class={css.ghostBtn}
+            class={css.actionGhost}
             data-size='sm'
             data-active={inCompare ? 'true' : 'false'}
             data-toggle-compare={item.id}
@@ -266,7 +266,7 @@ export async function DetailView({
           </button>
           <button
             type='button'
-            class={css.ghostBtn}
+            class={css.actionGhost}
             data-size='sm'
             id='mk-copy-link-btn'
           >
@@ -422,7 +422,7 @@ export async function DetailView({
                     listingId: item.id,
                     fulfillment: defaultFulfillment
                   }}
-                  class={css.primaryBtn}
+                  class={css.actionPrimary}
                   data-size='lg'
                   data-active={inBag ? 'true' : 'false'}
                 >
@@ -441,7 +441,7 @@ export async function DetailView({
               ) : (
                 <button
                   type='button'
-                  class={css.primaryBtn}
+                  class={css.actionPrimary}
                   data-size='lg'
                   data-open-offer={`${item.mode === 'iso' ? 'iso-reply' : 'trade'}:${item.id}`}
                   onclick={browser.openOfferModal}
@@ -454,7 +454,7 @@ export async function DetailView({
               )}
               <button
                 type='button'
-                class={css.ghostBtn}
+                class={css.actionGhost}
                 data-size='lg'
                 data-open-offer={`${item.mode === 'sale' && item.obo ? 'offer' : 'message'}:${item.id}`}
                 onclick={browser.openOfferModal}
@@ -567,7 +567,7 @@ export async function DetailView({
             maxLength={240}
             placeholder='Ask a public question about this listing…'
           />
-          <button type='submit' class={css.primaryBtn}>
+          <button type='submit' class={css.actionPrimary}>
             Ask question
           </button>
         </Form>

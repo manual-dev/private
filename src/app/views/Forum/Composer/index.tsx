@@ -55,7 +55,7 @@ export async function Composer() {
           <Avatar
             src={currentUser.avatar}
             alt={currentUser.name}
-            class={css.avatar}
+            class={css.memberPortrait}
           />
           <span>
             Reply as <strong>{currentUser.name}</strong>

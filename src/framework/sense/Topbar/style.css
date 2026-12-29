@@ -1,0 +1,40 @@
+@layer sense.primitives {
+  .root {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: var(--bar-h);
+    padding-inline: var(--space-4);
+    background: var(--bar-bg);
+    backdrop-filter: blur(12px);
+    min-width: 0;
+  }
+
+  .sticky {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-sticky);
+  }
+
+  .bordered {
+    border-block-end: 1px solid var(--line-hair);
+  }
+
+  .slot {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .center {
+    justify-self: center;
+  }
+
+  .end {
+    justify-self: end;
+  }
+}

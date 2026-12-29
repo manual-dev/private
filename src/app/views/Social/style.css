@@ -92,7 +92,7 @@
   }
 }
 
-.empty {
+.emptyNotice {
   padding: 64px 24px;
   display: grid;
   justify-items: center;

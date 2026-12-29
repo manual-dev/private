@@ -1,0 +1,80 @@
+@layer sense.primitives {
+  .root {
+    margin: 0;
+    padding: 3px;
+    border: 1px solid var(--line-hair);
+    border-radius: var(--r-pill);
+    background: var(--row-tint);
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2px;
+    max-inline-size: 100%;
+  }
+
+  .srOnly {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .item {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .input {
+    position: absolute;
+    opacity: 0;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: 0;
+  }
+
+  .label {
+    display: grid;
+    place-items: center;
+    min-block-size: 26px;
+    padding-inline: 12px;
+    border-radius: var(--r-pill);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--ink-2);
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease);
+  }
+
+  .sm .label {
+    min-block-size: 22px;
+    padding-inline: 10px;
+  }
+
+  .input:checked + .label {
+    background: var(--panel-solid);
+    color: var(--ink);
+    box-shadow: var(--elev-1);
+  }
+
+  .input:focus-visible + .label {
+    outline: var(--focus-w) solid var(--focus-color);
+    outline-offset: 1px;
+  }
+
+  @media (max-width: 560px) {
+    .label {
+      min-block-size: 36px;
+    }
+  }
+}

@@ -48,7 +48,7 @@
   gap: 12px;
 }
 
-.empty {
+.noResults {
   margin: 40px 0;
   text-align: center;
   color: var(--ink-3);

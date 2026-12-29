@@ -327,7 +327,7 @@
   }
 }
 
-.empty {
+.emptyNotice {
   padding: 48px 16px;
   text-align: center;
   display: grid;
@@ -349,7 +349,7 @@
   }
 }
 
-.primaryBtn {
+.actionPrimary {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-ctrl);
@@ -372,7 +372,7 @@
   }
 }
 
-.ghostBtn {
+.actionGhost {
   height: 30px;
   padding: 0 10px;
   border-radius: var(--r-ctrl);
@@ -429,7 +429,7 @@
   opacity: 0.55;
 }
 
-.avatar {
+.memberPortrait {
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -449,7 +449,7 @@
   }
 }
 
-:global([data-theme='dark']) .avatar[data-illus='true'] {
+:global([data-theme='dark']) .memberPortrait[data-illus='true'] {
   filter: brightness(0.9) saturate(0.84);
 }
 

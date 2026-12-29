@@ -168,10 +168,10 @@ function renderBlock(block: ArticleBlock) {
 export function ArticleNotFound() {
   return (
     <div class={articleCss.stage}>
-      <div class={articleCss.empty}>
+      <div class={articleCss.emptyNotice}>
         <h3>Post not found</h3>
         <p>This article may have been moved or unpublished.</p>
-        <a href='/blog' class={articleCss.ghostBtn}>
+        <a href='/blog' class={articleCss.actionGhost}>
           Back to all posts
         </a>
       </div>
@@ -226,7 +226,7 @@ export function ArticleView({
               src={author.avatar}
               alt=''
               referrerPolicy='no-referrer'
-              class={articleCss.avatar}
+              class={articleCss.memberPortrait}
               data-illus={author.illustrated ? 'true' : undefined}
             />
             <div class={articleCss.artBylineText}>
@@ -269,7 +269,7 @@ export function ArticleView({
           <button
             action={toggleBlogLike}
             data={{ postId: post.id }}
-            class={articleCss.ghostBtn}
+            class={articleCss.actionGhost}
           >
             <Icon name='heart' size={14} />
             <span>{post.likes}</span>
@@ -277,7 +277,7 @@ export function ArticleView({
           <button
             action={toggleBlogSave}
             data={{ postId: post.id }}
-            class={articleCss.ghostBtn}
+            class={articleCss.actionGhost}
             aria-pressed={post.saved ? 'true' : 'false'}
           >
             <Icon name='bookmark-simple' size={14} />
@@ -285,7 +285,7 @@ export function ArticleView({
           </button>
           <button
             type='button'
-            class={articleCss.ghostBtn}
+            class={articleCss.actionGhost}
             data-copy-link={post.slug}
           >
             <Icon name='link' size={14} />
@@ -298,7 +298,7 @@ export function ArticleView({
             src={author.avatar}
             alt=''
             referrerPolicy='no-referrer'
-            class={articleCss.avatar}
+            class={articleCss.memberPortrait}
             data-size='lg'
             data-illus={author.illustrated ? 'true' : undefined}
           />
@@ -308,7 +308,7 @@ export function ArticleView({
           </div>
           <a
             href={`/blog?author=${encodeURIComponent(author.id)}`}
-            class={articleCss.ghostBtn}
+            class={articleCss.actionGhost}
           >
             More posts
           </a>
@@ -389,7 +389,7 @@ export function ArticleView({
               required
             />
             <div class={articleCss.commentFormFoot}>
-              <button type='submit' class={articleCss.primaryBtn}>
+              <button type='submit' class={articleCss.actionPrimary}>
                 Post comment
               </button>
             </div>
@@ -406,7 +406,7 @@ export function ArticleView({
                     src={commenter.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
-                    class={articleCss.avatar}
+                    class={articleCss.memberPortrait}
                     data-illus={
                       commenter.illustrated ? 'true' : undefined
                     }

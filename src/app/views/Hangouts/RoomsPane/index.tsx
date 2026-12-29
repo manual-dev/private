@@ -250,7 +250,7 @@ export async function RoomsPane({
     <div class={css.roomsFoot}>
       <button
         type='button'
-        class={css.primaryBtn}
+        class={css.actionPrimary}
         data-full='true'
         data-action='create-room'
         onclick={browser.openCreateRoomModal}

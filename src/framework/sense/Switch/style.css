@@ -1,0 +1,84 @@
+@layer sense.primitives {
+  .root {
+    display: inline-grid;
+    place-items: center;
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+    inline-size: fit-content;
+  }
+
+  .disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .input {
+    position: absolute;
+    opacity: 0;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: 0;
+  }
+
+  .track {
+    display: grid;
+    align-items: center;
+    justify-items: start;
+    inline-size: 38px;
+    block-size: 22px;
+    padding: 3px;
+    border-radius: var(--r-pill);
+    background: var(--line-strong);
+    transition: background-color var(--dur-base) var(--ease);
+  }
+
+  .knob {
+    inline-size: 16px;
+    block-size: 16px;
+    border-radius: var(--r-pill);
+    background: var(--knob-fg);
+    box-shadow: var(--elev-1);
+    transform: translateX(0);
+    transition: transform var(--dur-base) var(--spring);
+  }
+
+  .input:checked + .track {
+    background: var(--accent);
+  }
+
+  .input:checked + .track .knob {
+    transform: translateX(16px);
+  }
+
+  :dir(rtl) .input:checked + .track .knob {
+    transform: translateX(-16px);
+  }
+
+  .input:focus-visible + .track {
+    outline: var(--focus-w) solid var(--focus-color);
+    outline-offset: var(--focus-offset);
+  }
+
+  @media (max-width: 560px) {
+    .root {
+      min-inline-size: var(--ctrl-touch);
+      min-block-size: var(--ctrl-touch);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .track {
+      border: 1px solid ButtonText;
+    }
+
+    .input:checked + .track {
+      background: Highlight;
+      border-color: Highlight;
+    }
+
+    .knob {
+      background: ButtonText;
+    }
+  }
+}

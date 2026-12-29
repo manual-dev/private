@@ -1,0 +1,21 @@
+@layer sense.primitives {
+  .root {
+    min-width: 0;
+    border-radius: var(--r-card);
+    background-color: var(--input-well);
+    border: 1px solid var(--line-faint);
+    color: var(--ink);
+
+    &[data-pad='sm'] {
+      padding: var(--space-2) var(--space-3);
+    }
+
+    &[data-pad='md'] {
+      padding: var(--space-3) var(--space-4);
+    }
+
+    &[data-pad='lg'] {
+      padding: var(--space-5);
+    }
+  }
+}

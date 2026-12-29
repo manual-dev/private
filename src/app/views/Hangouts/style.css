@@ -1,8 +1,5 @@
 .root {
   --bar-h: 52px;
-  --live-color: var(--live, #e56a62);
-  --ok-color: var(--done, #5ec98c);
-  --warn-color: var(--warn, #e4a948);
   position: relative;
   width: 100%;
   height: 100%;
@@ -18,12 +15,12 @@
 
     :global(#window-header) {
       position: relative;
-      z-index: 43;
+      z-index: calc(var(--z-scrim) + 2);
     }
 
     .theaterFrame, .timelineBar, .presenceDeck {
       position: relative;
-      z-index: 42;
+      z-index: calc(var(--z-scrim) + 1);
     }
   }
 
@@ -76,8 +73,8 @@
 .lightsScrim {
   position: fixed;
   inset: 0;
-  z-index: 40;
-  background: rgba(6, 5, 4, 0.78);
+  z-index: var(--z-scrim);
+  background: var(--media-scrim);
   opacity: 0;
   pointer-events: none;
   transition: opacity 240ms var(--ease);
@@ -89,7 +86,7 @@
 
 @media (max-width: 1120px) {}
 
-.avatar {
+.memberPortrait {
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -143,7 +140,7 @@
   }
 }
 
-.iconBtn {
+.actionIcon {
   width: 30px;
   height: 30px;
   border-radius: var(--r-inner);
@@ -198,7 +195,7 @@
   }
 }
 
-.primaryBtn {
+.actionPrimary {
   height: 32px;
   padding: 0 14px;
   border-radius: var(--r-ctrl);
@@ -236,7 +233,7 @@
   }
 }
 
-.ghostBtn {
+.actionGhost {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-ctrl);
@@ -328,15 +325,15 @@
 
 .screenBox {
   position: relative;
-  z-index: 1;
+  z-index: calc(var(--z-base) + 1);
   width: 100%;
   aspect-ratio: 16 / 9;
   max-height: 44vh;
   border-radius: var(--r-card);
   overflow: hidden;
-  background: #0a0908;
+  background: var(--media-bg);
   border: 1px solid var(--line-strong);
-  box-shadow: 0 22px 52px -30px rgba(0, 0, 0, 0.72);
+  box-shadow: var(--elev-4);
 }
 
 .timelineBar {
@@ -365,8 +362,8 @@
 .hostStrip {
   padding: 7px 10px;
   border-radius: var(--r-ctrl);
-  background: color-mix(in srgb, var(--warn-color) 9%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--warn-color) 28%, transparent);
+  background: color-mix(in srgb, var(--warn) 9%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--warn) 28%, transparent);
   grid-template-columns: auto auto;
   align-items: center;
   justify-content: space-between;
@@ -390,7 +387,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.empty {
+.emptyNotice {
   margin: 0;
   padding: 14px 0;
   font-size: 12.5px;

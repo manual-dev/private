@@ -1,0 +1,16 @@
+@layer sense.primitives {
+  .root {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-scrim);
+    background-color: var(--scrim-bg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-base) var(--ease);
+
+    &[data-open='true'] {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+}

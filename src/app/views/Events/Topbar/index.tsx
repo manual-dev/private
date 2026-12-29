@@ -169,7 +169,7 @@ export function Topbar({
 
           <button
             type='button'
-            class={css.primaryBtn}
+            class={css.actionPrimary}
             id='ev-host-btn'
             onclick={topbarBrowser.openHost}
           >
@@ -209,7 +209,7 @@ export function Topbar({
             { year: prev.year, month: prev.month, day: '' },
             basePath
           )}
-          class={css.iconBtn}
+          class={css.actionIcon}
           data-size='sm'
           id='ev-prev-btn'
           aria-label='Previous month'
@@ -233,7 +233,7 @@ export function Topbar({
             { year: next.year, month: next.month, day: '' },
             basePath
           )}
-          class={css.iconBtn}
+          class={css.actionIcon}
           data-size='sm'
           id='ev-next-btn'
           aria-label='Next month'

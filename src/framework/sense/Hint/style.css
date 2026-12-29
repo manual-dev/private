@@ -1,0 +1,8 @@
+@layer sense.primitives {
+  .root {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    color: var(--ink-2);
+  }
+}

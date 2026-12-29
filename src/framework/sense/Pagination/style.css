@@ -1,0 +1,48 @@
+@layer sense.primitives {
+  .root {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .link {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: var(--ctrl-sm);
+    block-size: var(--ctrl-sm);
+    padding-inline: 8px;
+    border-radius: var(--r-ctrl);
+    border: 1px solid transparent;
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+  }
+
+  .link:hover:not(.disabled) {
+    background: var(--row-tint);
+    color: var(--ink);
+  }
+
+  .active {
+    background: var(--accent-soft);
+    border-color: var(--accent-ring);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  .disabled {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  @media (max-width: 560px) {
+    .link {
+      min-inline-size: var(--ctrl-touch);
+      block-size: var(--ctrl-touch);
+    }
+  }
+}

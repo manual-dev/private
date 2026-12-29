@@ -1,8 +1,8 @@
 import { getContext } from '#context'
+import { readThemePreferences } from '#sense'
 import { Avatar, Form, Head, Icon } from '#ui'
 import { getCurrentUser, getUserActivity } from '../../../lib/auth.ts'
 import Shell from '../../Shell/index.tsx'
-import { readThemePreferences } from '../../ThemePicker/themes.ts'
 import {
   Window,
   WindowContext,
@@ -66,10 +66,10 @@ export default async function AccountView() {
                   </p>
                 </div>
                 <div class={css.actionsRow}>
-                  <a href='/login' class={css.primaryBtn}>
+                  <a href='/login' class={css.actionPrimary}>
                     Sign in
                   </a>
-                  <a href='/register' class={css.ghostBtn}>
+                  <a href='/register' class={css.actionGhost}>
                     Create account
                   </a>
                 </div>
@@ -159,7 +159,7 @@ export default async function AccountView() {
                     alt={user.name}
                     size={34}
                     referrerPolicy='no-referrer'
-                    class={css.avatar}
+                    class={css.portrait}
                   />
                   <div class={css.sideIdCopy}>
                     <strong id='ac-side-name'>{user.name}</strong>
@@ -197,7 +197,7 @@ export default async function AccountView() {
                   </span>
                   <button
                     type='button'
-                    class={css.ghostBtn}
+                    class={css.actionGhost}
                     data-copy-handle={user.handle}
                     onclick={browser.copyHandle}
                   >
@@ -207,7 +207,7 @@ export default async function AccountView() {
                   <button
                     type='submit'
                     form='ac-profile-form'
-                    class={css.primaryBtn}
+                    class={css.actionPrimary}
                     id='ac-save-top-btn'
                     disabled
                   >
@@ -235,7 +235,7 @@ export default async function AccountView() {
                       alt={user.name}
                       size={46}
                       referrerPolicy='no-referrer'
-                      class={`${css.avatar} ${css.lg}`}
+                      class={`${css.portrait} ${css.lg}`}
                     />
                     <div class={css.cpId}>
                       <strong id='ac-cp-name'>{user.name}</strong>
@@ -293,13 +293,13 @@ export default async function AccountView() {
                 </section>
 
                 <section class={`${css.asideSec} ${css.asideActions}`}>
-                  <a href='/themes' class={`${css.ghostBtn} ${css.full}`}>
+                  <a href='/themes' class={`${css.actionGhost} ${css.full}`}>
                     <Icon name='palette' size={14} />
                     <span>Open theme picker</span>
                   </a>
                   <button
                     type='button'
-                    class={`${css.ghostBtn} ${css.full}`}
+                    class={`${css.actionGhost} ${css.full}`}
                     onclick={browser.exportAccountJson}
                   >
                     <Icon name='download-simple' size={14} />
@@ -308,7 +308,7 @@ export default async function AccountView() {
                   <Form action={logoutAction}>
                     <button
                       type='submit'
-                      class={`${css.ghostBtn} ${css.danger} ${css.full}`}
+                      class={`${css.actionGhost} ${css.danger} ${css.full}`}
                     >
                       <Icon name='sign-out' size={14} />
                       <span>Sign out</span>
@@ -349,7 +349,7 @@ export default async function AccountView() {
                       src={user.avatar}
                       alt={user.name}
                       size={56}
-                      class={`${css.avatar} ${css.xl}`}
+                      class={`${css.portrait} ${css.xl}`}
                     />
                     <input
                       id='ac-avatar-file'
@@ -359,7 +359,7 @@ export default async function AccountView() {
                       required
                       onchange={browser.previewAvatarFile}
                     />
-                    <button type='submit' class={css.ghostBtn}>
+                    <button type='submit' class={css.actionGhost}>
                       <Icon name='upload-simple' size={14} />
                       <span>Upload avatar</span>
                     </button>
@@ -383,7 +383,7 @@ export default async function AccountView() {
                       accept='image/jpeg,image/png,image/webp,image/gif'
                       required
                     />
-                    <button type='submit' class={css.ghostBtn}>
+                    <button type='submit' class={css.actionGhost}>
                       <Icon name='upload-simple' size={14} />
                       <span>Upload banner</span>
                     </button>
@@ -541,7 +541,7 @@ export default async function AccountView() {
                         type='checkbox'
                         name='showInDirectory'
                         value='1'
-                        class={css.switch}
+                        class={css.toggleCtrl}
                         checked={user.show_in_directory === 1}
                       />
                     </div>
@@ -554,7 +554,7 @@ export default async function AccountView() {
                         type='checkbox'
                         name='showCity'
                         value='1'
-                        class={css.switch}
+                        class={css.toggleCtrl}
                         checked={user.show_city === 1}
                       />
                     </div>
@@ -567,7 +567,7 @@ export default async function AccountView() {
                         type='checkbox'
                         name='autoVeilSpoilers'
                         value='1'
-                        class={css.switch}
+                        class={css.toggleCtrl}
                         checked={user.auto_veil_spoilers === 1}
                       />
                     </div>
@@ -580,13 +580,13 @@ export default async function AccountView() {
                         type='checkbox'
                         name='readReceipts'
                         value='1'
-                        class={css.switch}
+                        class={css.toggleCtrl}
                         checked={user.read_receipts === 1}
                       />
                     </div>
                   </div>
                   <div class={css.actionsRow}>
-                    <button type='submit' class={css.primaryBtn}>
+                    <button type='submit' class={css.actionPrimary}>
                       Save privacy settings
                     </button>
                   </div>
@@ -608,7 +608,7 @@ export default async function AccountView() {
                       Customize colors, light/dark mode, and ambient glow in the
                       Theme Picker.
                     </span>
-                    <a href='/themes' class={css.primaryBtn}>
+                    <a href='/themes' class={css.actionPrimary}>
                       Open Theme Picker
                     </a>
                   </div>
@@ -632,7 +632,7 @@ export default async function AccountView() {
                         type='checkbox'
                         name='mentions'
                         value='1'
-                        class={css.switch}
+                        class={css.toggleCtrl}
                         checked={user.notify_mentions === 1}
                       />
                     </div>
@@ -645,7 +645,7 @@ export default async function AccountView() {
                         type='checkbox'
                         name='events'
                         value='1'
-                        class={css.switch}
+                        class={css.toggleCtrl}
                         checked={user.notify_events === 1}
                       />
                     </div>
@@ -658,13 +658,13 @@ export default async function AccountView() {
                         type='checkbox'
                         name='wiki'
                         value='1'
-                        class={css.switch}
+                        class={css.toggleCtrl}
                         checked={user.notify_wiki === 1}
                       />
                     </div>
                   </div>
                   <div class={css.actionsRow}>
-                    <button type='submit' class={css.primaryBtn}>
+                    <button type='submit' class={css.actionPrimary}>
                       Save notification settings
                     </button>
                   </div>
@@ -723,7 +723,7 @@ export default async function AccountView() {
                       </div>
                     </div>
                     <div class={css.actionsRow}>
-                      <button type='submit' class={css.primaryBtn}>
+                      <button type='submit' class={css.actionPrimary}>
                         Update password
                       </button>
                     </div>
@@ -746,7 +746,7 @@ export default async function AccountView() {
                     <Form action={revokeOtherSessionsAction}>
                       <button
                         type='submit'
-                        class={`${css.ghostBtn} ${css.danger}`}
+                        class={`${css.actionGhost} ${css.danger}`}
                       >
                         Revoke other sessions
                       </button>
@@ -798,7 +798,7 @@ export default async function AccountView() {
                     </span>
                     <button
                       type='button'
-                      class={css.ghostBtn}
+                      class={css.actionGhost}
                       onclick={browser.exportAccountJson}
                     >
                       <Icon name='download-simple' size={14} />

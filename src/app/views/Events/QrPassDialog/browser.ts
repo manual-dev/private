@@ -1,16 +1,8 @@
+import { closeDialog, openDialog } from '#sense'
 import { showShellToast } from '../../Shell/browser.ts'
 
 export function closeModal(): void {
-  const modal = document.getElementById('ev-pass-modal')
-  if (modal) {
-    modal.hidden = true
-  }
-}
-
-export function dismissModal(ev: Event): void {
-  if (ev.target === ev.currentTarget && ev.currentTarget instanceof HTMLElement) {
-    ev.currentTarget.hidden = true
-  }
+  closeDialog('ev-pass-modal')
 }
 
 export function copyPassCode(): void {
@@ -47,23 +39,12 @@ export function downloadPass(): void {
 
 export function setupQrPassDialog(): () => void {
   const onOpen = () => {
-    const modal = document.getElementById('ev-pass-modal')
-    if (modal) {
-      modal.hidden = false
-    }
-  }
-
-  const onKeydown = (ev: KeyboardEvent) => {
-    if (ev.key === 'Escape') {
-      closeModal()
-    }
+    openDialog('ev-pass-modal')
   }
 
   document.addEventListener('events:open-pass', onOpen)
-  document.addEventListener('keydown', onKeydown)
 
   return () => {
     document.removeEventListener('events:open-pass', onOpen)
-    document.removeEventListener('keydown', onKeydown)
   }
 }

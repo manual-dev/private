@@ -1,8 +1,7 @@
+import { closeDialog, openDialog } from '#sense'
+
 export function closeStreamUrlModal(): void {
-  const modal = document.getElementById('hg-yt-link-modal')
-  if (modal) {
-    modal.hidden = true
-  }
+  closeDialog('hg-yt-link-modal')
 }
 
 export function pickPreset(event: Event): void {
@@ -19,21 +18,11 @@ export function pickPreset(event: Event): void {
 
 export function setupStreamUrlDialog(): () => void {
   const open = () => {
-    const modal = document.getElementById('hg-yt-link-modal')
-    if (modal) {
-      modal.hidden = false
-    }
-  }
-  const onKeydown = (ev: KeyboardEvent) => {
-    if (ev.key === 'Escape') {
-      closeStreamUrlModal()
-    }
+    openDialog('hg-yt-link-modal')
   }
 
   document.addEventListener('hangouts:open-stream-url', open)
-  document.addEventListener('keydown', onKeydown)
   return () => {
     document.removeEventListener('hangouts:open-stream-url', open)
-    document.removeEventListener('keydown', onKeydown)
   }
 }

@@ -50,7 +50,7 @@
     &[aria-pressed='true'] {
       color: var(--ink);
       background: var(--panel-solid);
-      box-shadow: 0 1px 2px color-mix(in srgb, #000 12%, transparent);
+      box-shadow: var(--elev-1);
     }
   }
 }

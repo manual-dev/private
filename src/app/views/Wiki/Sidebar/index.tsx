@@ -149,7 +149,7 @@ export function Sidebar({
         <a
           href={backupHref}
           download='tempo-wiki-backup.json'
-          class={css.ghostBtn}
+          class={css.actionGhost}
           data-full='true'
           id='wk-export-vault-btn'
           title='Export backup JSON'

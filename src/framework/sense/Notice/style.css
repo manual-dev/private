@@ -1,0 +1,70 @@
+@layer sense.primitives {
+  .root {
+    --notice-color: var(--accent);
+    --notice-bg: var(--accent-soft);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--r-card);
+    border: 1px solid color-mix(in srgb, var(--notice-color) 32%, transparent);
+    background: var(--notice-bg);
+    color: var(--ink);
+  }
+
+  .withAction {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .accent {
+    --notice-color: var(--accent);
+    --notice-bg: var(--accent-soft);
+  }
+
+  .done {
+    --notice-color: var(--done);
+    --notice-bg: var(--done-soft);
+  }
+
+  .warn {
+    --notice-color: var(--warn);
+    --notice-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  }
+
+  .del {
+    --notice-color: var(--del);
+    --notice-bg: var(--del-soft);
+  }
+
+  .icon {
+    display: grid;
+    place-items: center;
+    margin-block-start: 1px;
+    color: var(--notice-color);
+  }
+
+  .body {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .copy {
+    font-size: var(--text-xs);
+    line-height: var(--leading-normal);
+    color: var(--ink-2);
+  }
+
+  .action {
+    display: inline-grid;
+    align-items: center;
+  }
+}

@@ -1,0 +1,16 @@
+@layer sense.primitives {
+  .root {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    gap: 3px;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    line-height: var(--leading-snug);
+    color: var(--ink);
+  }
+
+  .req {
+    color: var(--del);
+  }
+}

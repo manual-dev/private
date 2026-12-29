@@ -516,7 +516,7 @@ export function ReadView({
             <div class={css.staleActions}>
               <a
                 href={`/wiki/page/${encodeURIComponent(page.id)}/edit`}
-                class={css.ghostBtn}
+                class={css.actionGhost}
                 data-set-view='edit'
               >
                 Edit
@@ -524,7 +524,7 @@ export function ReadView({
               <button
                 action={verifyWikiPage}
                 data={{ pageId: page.id }}
-                class={css.primaryBtn}
+                class={css.actionPrimary}
               >
                 Verify today
               </button>
@@ -555,7 +555,7 @@ export function ReadView({
                 src={author.avatar}
                 alt=''
                 referrerPolicy='no-referrer'
-                class={css.avatar}
+                class={css.memberPortrait}
                 data-size='xs'
                 data-illus={author.illus ? 'true' : 'false'}
               />

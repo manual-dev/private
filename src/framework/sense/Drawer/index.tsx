@@ -1,0 +1,51 @@
+import { cx } from '../_internal/cx.ts'
+import { Icon } from '../../ui/index.ts'
+import { closeDrawer, handleDrawerBackdrop } from './browser.ts'
+import * as css from './style.css'
+
+import type { JsxProps } from '../../jsx.ts'
+
+export interface DrawerProps extends JsxProps {
+  id: string
+  labelledBy: string
+  title: string
+  side?: 'start' | 'end'
+  class?: string
+}
+
+export function Drawer({
+  id,
+  labelledBy,
+  title,
+  side = 'end',
+  class: className,
+  children,
+  ...rest
+}: DrawerProps): unknown {
+  return (
+    <dialog
+      {...rest}
+      id={id}
+      aria-labelledby={labelledBy}
+      onclick={handleDrawerBackdrop}
+      class={cx(css.root, side === 'start' ? css.start : css.end, className)}
+    >
+      <div class={css.surface}>
+        <header class={css.header}>
+          <h2 id={labelledBy} class={css.title}>
+            {title}
+          </h2>
+          <button
+            type='button'
+            class={css.close}
+            aria-label='Close drawer'
+            onclick={closeDrawer}
+          >
+            <Icon name='x' size={16} />
+          </button>
+        </header>
+        <div class={css.body}>{children}</div>
+      </div>
+    </dialog>
+  )
+}

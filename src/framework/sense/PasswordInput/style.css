@@ -1,0 +1,89 @@
+@layer sense.primitives {
+  .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-radius: var(--r-ctrl);
+    border: 1px solid var(--line);
+    background: var(--input-well);
+    min-inline-size: 0;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease);
+  }
+
+  .wrap:hover {
+    border-color: var(--line-strong);
+  }
+
+  .wrap:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .invalid {
+    border-color: var(--del);
+  }
+
+  .invalid:focus-within {
+    border-color: var(--del);
+    box-shadow: 0 0 0 3px var(--del-soft);
+  }
+
+  .input {
+    inline-size: 100%;
+    min-block-size: var(--ctrl-md);
+    padding-inline-start: 11px;
+    padding-inline-end: 4px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    outline: none;
+  }
+
+  .input::placeholder {
+    color: var(--ink-3);
+  }
+
+  .toggle {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--ctrl-md);
+    block-size: var(--ctrl-md);
+    border: 0;
+    border-radius: var(--r-ctrl);
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+
+  .toggle:hover {
+    color: var(--ink);
+  }
+
+  .iconHide {
+    display: none;
+  }
+
+  .toggle[data-revealed='true'] .iconShow {
+    display: none;
+  }
+
+  .toggle[data-revealed='true'] .iconHide {
+    display: inline-block;
+  }
+
+  @media (max-width: 560px) {
+    .input {
+      min-block-size: var(--ctrl-touch);
+      font-size: 16px;
+    }
+
+    .toggle {
+      inline-size: var(--ctrl-touch);
+      block-size: var(--ctrl-touch);
+    }
+  }
+}

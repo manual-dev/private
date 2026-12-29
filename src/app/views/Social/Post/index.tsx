@@ -135,7 +135,7 @@ function MemberAvatar({
       <Avatar
         src={member.avatar}
         alt={member.name}
-        class={css.avatar}
+        class={css.memberPortrait}
         data-size={size}
         data-illus={member.illustrated ? 'true' : 'false'}
         loading='lazy'

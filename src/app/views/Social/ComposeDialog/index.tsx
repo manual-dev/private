@@ -209,7 +209,7 @@ export function ComposeDialog() {
           <div class={css.composerTools}>
             <button
               type='button'
-              class={css.iconBtn}
+              class={css.actionIcon}
               id='soc-modal-photo-btn'
               title='Attach photo'
               aria-label='Attach photo'
@@ -219,7 +219,7 @@ export function ComposeDialog() {
             </button>
             <button
               type='button'
-              class={css.iconBtn}
+              class={css.actionIcon}
               id='soc-modal-poll-btn'
               title='Attach poll'
               aria-label='Attach poll'

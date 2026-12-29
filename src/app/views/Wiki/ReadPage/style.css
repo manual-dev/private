@@ -22,7 +22,7 @@
   }
 }
 
-.primaryBtn {
+.actionPrimary {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-ctrl);
@@ -46,7 +46,7 @@
   }
 }
 
-.ghostBtn {
+.actionGhost {
   height: 30px;
   padding: 0 10px;
   border-radius: var(--r-ctrl);
@@ -82,11 +82,11 @@
   text-wrap: balance;
 }
 
-:global([data-theme='dark']) .avatar[data-illus='true'] {
+:global([data-theme='dark']) .memberPortrait[data-illus='true'] {
   filter: brightness(0.9) saturate(0.84);
 }
 
-.avatar {
+.memberPortrait {
   width: 28px;
   height: 28px;
   border-radius: 50%;

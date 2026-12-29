@@ -52,7 +52,8 @@
 
 .authorAv {
   border-radius: 50%;
-  display: inline-flex;
+  display: inline-grid;
+  place-items: center;
   text-decoration: none;
 }
 
@@ -151,7 +152,7 @@
   height: fit-content;
 }
 
-.avatar {
+.memberPortrait {
   width: 30px;
   height: 30px;
   border-radius: 50%;

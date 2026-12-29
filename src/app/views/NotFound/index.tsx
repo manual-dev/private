@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import * as css from './style.css'
+import { Button, GateScreen } from '#sense'
 import Shell from '../Shell/index.tsx'
 
 export const route = '/*'
@@ -9,16 +9,17 @@ export default () => {
 
   return (
     <Shell>
-      <h1>page not found</h1>
-      <p>there is no page at this address.</p>
-      <p>
-        <a
-          class={css.link}
-          href='/'
-        >
-          return to dforum
-        </a>
-      </p>
+      <GateScreen
+        icon='compass'
+        eyebrow='404'
+        title='Page not found'
+        description='There is no page at this address.'
+        actions={
+          <Button variant='primary' href='/'>
+            Return home
+          </Button>
+        }
+      />
     </Shell>
   )
 }

@@ -5,7 +5,7 @@ import {
   THEME_GLOW_COOKIE,
   isThemeId,
   readThemePreferences
-} from './themes.ts'
+} from '#sense'
 
 import { constants } from 'node:http2'
 

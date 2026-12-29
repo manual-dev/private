@@ -1,3 +1,4 @@
+import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
 import { Form, Icon } from '#ui'
 import { createEvent } from './api.ts'
 import * as browser from './browser.ts'
@@ -37,35 +38,20 @@ const CITY_NAMES = [
 
 export function HostEventDialog() {
   return (
-    <div
-      class={css.modalScrim}
+    <Dialog
       id='ev-event-modal'
-      onclick={browser.dismissModal}
+      labelledBy='ev-modal-title'
+      size='md'
       onload={browser.setupHostEventDialog}
-      hidden
     >
+      <DialogHeader titleId='ev-modal-title' title='Host an event' />
       <Form
         action={createEvent}
-        class={css.modal}
+        class={css.modalForm}
         id='ev-event-form'
-        role='dialog'
-        aria-modal='true'
-        aria-labelledby='ev-modal-title'
         onsubmit={browser.closeModal}
       >
-        <header class={css.modalHead}>
-          <h2 id='ev-modal-title'>Host an event</h2>
-          <button
-            type='button'
-            class={css.iconBtn}
-            data-size='sm'
-            aria-label='Close'
-            onclick={browser.closeModal}
-          >
-            <Icon name='x' size={15} />
-          </button>
-        </header>
-        <div class={css.modalBody}>
+        <DialogBody>
           <input type='hidden' name='format' id='ev-ne-format-input' value='virtual' />
           <label class={css.field}>
             <span>Title</span>
@@ -74,7 +60,7 @@ export function HostEventDialog() {
               name='title'
               type='text'
               required
-              maxLength={120}
+              maxlength={120}
               placeholder='Quiet CSS Workshop'
             />
           </label>
@@ -204,7 +190,7 @@ export function HostEventDialog() {
                 name='price'
                 type='text'
                 value='Free'
-                maxLength={40}
+                maxlength={40}
               />
             </label>
           </div>
@@ -232,28 +218,30 @@ export function HostEventDialog() {
               id='ev-ne-desc'
               name='desc'
               rows={3}
-              maxLength={600}
+              maxlength={600}
               placeholder='What will people learn, build, or share?'
             />
           </label>
-        </div>
-        <footer class={css.modalFoot}>
-          <button
+        </DialogBody>
+        <DialogFooter>
+          <Button
             type='button'
-            class={css.ghostBtn}
+            variant='ghost'
+            size='sm'
             onclick={browser.closeModal}
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type='submit'
-            class={css.primaryBtn}
+            variant='primary'
+            size='sm'
             id='ev-ne-submit-btn'
           >
             Publish event
-          </button>
-        </footer>
+          </Button>
+        </DialogFooter>
       </Form>
-    </div>
+    </Dialog>
   )
 }

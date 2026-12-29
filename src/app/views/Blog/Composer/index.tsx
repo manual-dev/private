@@ -1,3 +1,4 @@
+import { Button, handleDialogBackdropClick } from '#sense'
 import { Form, Icon } from '#ui'
 import { getBlogSeries, publishBlogPost } from './api.ts'
 import * as composerBrowser from './browser.ts'
@@ -26,19 +27,14 @@ export async function Composer() {
   const firstCover = COVER_PRESETS[0]
 
   return (
-    <div
-      class={css.modalScrim}
+    <dialog
+      class={css.dialog}
       id='blog-composer-modal'
-      onclick={composerBrowser.dismissComposer}
+      aria-labelledby='blog-composer-title'
+      onclick={handleDialogBackdropClick}
       onload={composerBrowser.setupComposer}
-      hidden
     >
-      <div
-        class={css.modal}
-        role='dialog'
-        aria-modal='true'
-        aria-labelledby='blog-composer-title'
-      >
+      <div class={css.modal}>
         <header>
           <h2 id='blog-composer-title'>Write a post</h2>
           <div
@@ -65,8 +61,7 @@ export async function Composer() {
           </div>
           <button
             type='button'
-            class={css.iconBtn}
-            data-size='sm'
+            class={css.closeBtn}
             aria-label='Close composer'
             onclick={composerBrowser.hideComposer}
           >
@@ -196,20 +191,21 @@ export async function Composer() {
               0 words · 1 min read
             </span>
             <div class={css.modalActions}>
-              <button
+              <Button
                 type='button'
-                class={css.ghostBtn}
+                variant='ghost'
+                size='sm'
                 onclick={composerBrowser.hideComposer}
               >
                 Cancel
-              </button>
-              <button type='submit' class={css.primaryBtn}>
+              </Button>
+              <Button type='submit' variant='primary' size='sm'>
                 Publish post
-              </button>
+              </Button>
             </div>
           </footer>
         </Form>
       </div>
-    </div>
+    </dialog>
   )
 }

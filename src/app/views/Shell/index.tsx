@@ -1,11 +1,8 @@
 import { getContext } from '#context'
+import { readThemePreferences, themeStylesheetHref } from '#sense'
 import { Head } from '#ui'
 import { Player } from '../Player/index.tsx'
 import Rail from '../Rail/index.tsx'
-import {
-  readThemePreferences,
-  themeStylesheetHref
-} from '../ThemePicker/themes.ts'
 import * as css from './style.css'
 
 export interface ShellProps {

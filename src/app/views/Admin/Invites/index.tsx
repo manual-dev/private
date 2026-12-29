@@ -1,11 +1,24 @@
 import { getContext } from '#context'
-import { Form, Icon } from '#ui'
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+  EmptyState,
+  Field,
+  Form,
+  Grid,
+  Input,
+  NumberInput,
+  Select
+} from '#sense'
+import { Icon } from '#ui'
 import { getSettingOptionsFromDb } from '../../../lib/workspace.ts'
 import { formatRelativeTime } from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import * as browser from '../shared/browser.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
-import * as base from '../shared/layout.css'
 import { createInviteAction, revokeInviteAction } from './api.ts'
 import { classifyInvite, listInvites } from './data.ts'
 import * as css from './style.css'
@@ -56,15 +69,15 @@ export default async function AdminInvitesView() {
       activePath='/admin/invites'
       admin={admin}
       actions={
-        <button
-          type='button'
-          class={base.primaryBtn}
+        <Button
+          variant='primary'
+          size='sm'
+          leading={<Icon name='plus' size={13} />}
           data-dialog='dlg-new-invite'
           onclick={browser.openDialog}
         >
-          <Icon name='plus' size={13} />
-          <span>New invite</span>
-        </button>
+          New invite
+        </Button>
       }
     >
       <div class={css.statusStrip}>
@@ -86,17 +99,19 @@ export default async function AdminInvitesView() {
       </nav>
 
       {invites.length === 0 ? (
-        <div class={base.empty}>
-          <span class={base.emptyTitle}>No invites in this view</span>
-          <button
-            type='button'
-            class={base.primaryBtn}
-            data-dialog='dlg-new-invite'
-            onclick={browser.openDialog}
-          >
-            Create invite code
-          </button>
-        </div>
+        <EmptyState
+          title='No invites in this view'
+          action={
+            <Button
+              variant='primary'
+              size='sm'
+              data-dialog='dlg-new-invite'
+              onclick={browser.openDialog}
+            >
+              Create invite code
+            </Button>
+          }
+        />
       ) : (
         <div class={css.ledger}>
           {invites.map((inv) => {
@@ -136,28 +151,28 @@ export default async function AdminInvitesView() {
                 </span>
 
                 <div class={css.actions}>
-                  <button
-                    type='button'
-                    class={base.subtleBtn}
+                  <Button
+                    variant='subtle'
+                    size='sm'
                     data-copy={inv.code}
                     onclick={browser.copyValue}
                   >
                     Copy
-                  </button>
+                  </Button>
                   {status === 'active' ? (
                     <>
-                      <button
-                        type='button'
-                        class={base.subtleBtn}
+                      <Button
+                        variant='subtle'
+                        size='sm'
                         data-copy={joinPath}
                         data-copy-mode='origin-path'
                         onclick={browser.copyValue}
                       >
                         Link
-                      </button>
+                      </Button>
                       <Form action={revokeInviteAction}>
                         <input type='hidden' name='invite_id' value={inv.id} />
-                        <button type='submit' class={base.dangerBtn}>Revoke</button>
+                        <Button type='submit' variant='danger' size='sm'>Revoke</Button>
                       </Form>
                     </>
                   ) : null}
@@ -168,60 +183,44 @@ export default async function AdminInvitesView() {
         </div>
       )}
 
-      <dialog id='dlg-new-invite' class={base.dialog} onclick={browser.dismissDialog}>
-        <div class={base.dialogHead}>
-          <span class={`${base.iconTileSm} ${base.iconTile}`}>
-            <Icon name='ticket' size={14} />
-          </span>
-          <h2 class={base.dialogTitle}>New invite code</h2>
-          <button type='button' class={base.iconBtn} aria-label='Close' onclick={browser.closeDialog}>
-            <Icon name='x' size={16} />
-          </button>
-        </div>
+      <Dialog id='dlg-new-invite' labelledBy='dlg-new-invite-title' size='md'>
+        <DialogHeader titleId='dlg-new-invite-title' title='New invite code' />
         <Form action={createInviteAction}>
-          <div class={base.dialogBody}>
-            <div class={base.fieldGrid}>
-              <label class={base.field}>
-                <span class={base.label}>Code (optional)</span>
-                <input type='text' name='code' placeholder='Auto-generated' class={base.input} />
-              </label>
-              <label class={base.field}>
-                <span class={base.label}>Assigned role</span>
-                <div class={base.selectWrap}>
-                  <select name='role' class={base.select}>
-                    {roleOptions.map((role) => (
-                      <option value={role} selected={role === config.default_role}>{role}</option>
-                    ))}
-                  </select>
-                  <Icon name='caret-down' size={12} class={base.selectChevron} />
-                </div>
-              </label>
-            </div>
-            <div class={base.fieldGrid}>
-              <label class={base.field}>
-                <span class={base.label}>Max uses</span>
-                <input type='number' name='max_uses' min={1} max={500} value='5' class={base.input} />
-              </label>
-              <label class={base.field}>
-                <span class={base.label}>Expires in days</span>
-                <input type='number' name='expires_days' min={1} max={3650} placeholder='Never' class={base.input} />
-              </label>
-            </div>
-            <label class={base.field}>
-              <span class={base.label}>Restrict to email (optional)</span>
-              <input type='email' name='email' placeholder='Leave blank for anyone with code' class={base.input} />
-            </label>
-            <label class={base.field}>
-              <span class={base.label}>Note</span>
-              <input type='text' name='note' placeholder='e.g. Spring studio cohort' class={base.input} />
-            </label>
-          </div>
-          <div class={base.dialogFoot}>
-            <button type='button' class={base.ghostBtn} onclick={browser.closeDialog}>Cancel</button>
-            <button type='submit' class={base.primaryBtn}>Create invite</button>
-          </div>
+          <DialogBody>
+            <Grid cols={2} gap={3}>
+              <Field label='Code (optional)' forId='inv-code'>
+                <Input id='inv-code' name='code' placeholder='Auto-generated' />
+              </Field>
+              <Field label='Assigned role' forId='inv-role'>
+                <Select
+                  id='inv-role'
+                  name='role'
+                  value={config.default_role}
+                  options={roleOptions.map((role) => ({ value: role, label: role }))}
+                />
+              </Field>
+            </Grid>
+            <Grid cols={2} gap={3}>
+              <Field label='Max uses' forId='inv-max'>
+                <NumberInput id='inv-max' name='max_uses' min={1} max={500} value={5} />
+              </Field>
+              <Field label='Expires in days' forId='inv-exp'>
+                <NumberInput id='inv-exp' name='expires_days' min={1} max={3650} placeholder='Never' />
+              </Field>
+            </Grid>
+            <Field label='Restrict to email (optional)' forId='inv-email'>
+              <Input id='inv-email' type='email' name='email' placeholder='Leave blank for anyone with code' />
+            </Field>
+            <Field label='Note' forId='inv-note'>
+              <Input id='inv-note' name='note' placeholder='e.g. Spring studio cohort' />
+            </Field>
+          </DialogBody>
+          <DialogFooter>
+            <Button variant='ghost' onclick={browser.closeDialog}>Cancel</Button>
+            <Button type='submit' variant='primary'>Create invite</Button>
+          </DialogFooter>
         </Form>
-      </dialog>
+      </Dialog>
     </AdminLayout>
   )
 }

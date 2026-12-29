@@ -1,4 +1,5 @@
-import { Form, Icon } from '#ui'
+import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import { Form } from '#ui'
 
 import { saveWikiRevision } from './api.ts'
 import * as browser from './browser.ts'
@@ -14,35 +15,20 @@ export function CommitRevisionDialog({
   body?: string
 }) {
   return (
-    <div
-      class={css.modalScrim}
+    <Dialog
       id='wk-commit-modal'
-      onclick={browser.dismissModal}
+      labelledBy='wk-commit-heading'
+      size='sm'
       onload={browser.setupCommitRevisionDialog}
-      hidden
     >
+      <DialogHeader titleId='wk-commit-heading' title='Save revision' />
       <Form
         action={saveWikiRevision}
-        class={css.modal}
+        class={css.modalForm}
         id='wk-commit-form'
-        role='dialog'
-        aria-modal='true'
-        aria-labelledby='wk-commit-heading'
         onsubmit={browser.closeModal}
       >
-        <header class={css.modalHead}>
-          <h2 id='wk-commit-heading'>Save revision</h2>
-          <button
-            type='button'
-            class={css.iconBtn}
-            data-size='sm'
-            aria-label='Close dialog'
-            onclick={browser.closeModal}
-          >
-            <Icon name='x' size={15} />
-          </button>
-        </header>
-        <div class={css.modalBody}>
+        <DialogBody>
           <input type='hidden' id='wk-cm-page-id' name='pageId' value={pageId} />
           <input type='hidden' id='wk-cm-title' name='title' value={title} />
           <input type='hidden' id='wk-cm-body' name='body' value={body} />
@@ -53,24 +39,25 @@ export function CommitRevisionDialog({
               name='note'
               type='text'
               required
-              maxLength={200}
+              maxlength={200}
               placeholder='e.g. Updated contrast table and links'
             />
           </label>
-        </div>
-        <footer class={css.modalFoot}>
-          <button
+        </DialogBody>
+        <DialogFooter>
+          <Button
             type='button'
-            class={css.ghostBtn}
+            variant='ghost'
+            size='sm'
             onclick={browser.closeModal}
           >
             Cancel
-          </button>
-          <button type='submit' class={css.primaryBtn}>
+          </Button>
+          <Button type='submit' variant='primary' size='sm'>
             Save snapshot
-          </button>
-        </footer>
+          </Button>
+        </DialogFooter>
       </Form>
-    </div>
+    </Dialog>
   )
 }

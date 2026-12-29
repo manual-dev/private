@@ -1,6 +1,7 @@
 import { getContext } from '#context'
 import { sql } from '#database'
 import { Icon } from '#ui'
+import { CommandPalette, Lightbox } from '#sense'
 import Shell from '../Shell/index.tsx'
 import {
   Window,
@@ -10,10 +11,8 @@ import {
 import { Agenda } from './Agenda/index.tsx'
 import { Aside, AsideTabs } from './Aside/index.tsx'
 import { MonthView, WeekView } from './Calendar/index.tsx'
-import { CommandPalette } from './CommandPalette/index.tsx'
 import { EventDetail } from './Detail/index.tsx'
 import { HostEventDialog } from './HostEventDialog/index.tsx'
-import { LightboxDialog } from './LightboxDialog/index.tsx'
 import { LiveRoomDialog } from './LiveRoomDialog/index.tsx'
 import { MapView } from './Map/index.tsx'
 import { QrPassDialog } from './QrPassDialog/index.tsx'
@@ -486,8 +485,19 @@ export async function EventsLayout({
         <HostEventDialog />
         <QrPassDialog />
         <LiveRoomDialog />
-        <LightboxDialog />
-        <CommandPalette />
+        <Lightbox id='ev-lightbox' label='Image preview' openEvent='events:open-lightbox' />
+        <CommandPalette
+          id='ev-palette'
+          label='Search events and commands'
+          placeholder='Jump to events, cities, views, or timezones…'
+          openEvent='events:open-palette'
+          items={[
+            { id: 'host', label: 'Host an event', hint: 'Action', event: 'events:open-host', searchText: 'host create new event' },
+            { id: 'week', label: 'Switch to Week view', hint: 'View', href: '/events/week' },
+            { id: 'month', label: 'Switch to Month view', hint: 'View', href: '/events/month' },
+            { id: 'map', label: 'Switch to Map view', hint: 'View', href: '/events/map' }
+          ]}
+        />
 
         <div hidden aria-hidden='true'>
           {SPRITE_ICONS.map((name) => (

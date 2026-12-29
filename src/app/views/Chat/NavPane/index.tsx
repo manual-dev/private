@@ -134,7 +134,7 @@ function DmRow({
           src={m.avatar}
           alt=''
           referrerPolicy='no-referrer'
-          class={css.avatar}
+          class={css.memberPortrait}
           data-size='xs'
           data-illus={m.illustrated ? 'true' : 'false'}
         />
@@ -175,7 +175,7 @@ export async function NavPane({
     <>
       <button
         action={markAllRead}
-        class={css.iconBtn}
+        class={css.actionIcon}
         data-action='mark-all-read'
         title='Mark all read'
         aria-label='Mark all conversations read'
@@ -184,7 +184,7 @@ export async function NavPane({
       </button>
       <button
         type='button'
-        class={css.iconBtn}
+        class={css.actionIcon}
         data-action='new-channel'
         title='New channel'
         aria-label='Create channel'
@@ -273,7 +273,7 @@ export async function NavPane({
             src={me.avatar}
             alt={me.name}
             referrerPolicy='no-referrer'
-            class={css.avatar}
+            class={css.memberPortrait}
             data-size='sm'
           />
           <span

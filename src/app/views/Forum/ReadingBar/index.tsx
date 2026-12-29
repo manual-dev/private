@@ -58,7 +58,7 @@ export async function ReadingBarHeader() {
       <button
         action={toggleThreadWatch}
         data={{ threadId: thread.id }}
-        class={css.iconBtn}
+        class={css.actionIcon}
         id='fr-watch-btn'
         aria-pressed={thread.watching ? 'true' : 'false'}
         title={thread.watching ? 'Watching thread' : 'Watch thread'}
@@ -74,7 +74,7 @@ export async function ReadingBarHeader() {
       <button
         action={toggleThreadBookmark}
         data={{ threadId: thread.id }}
-        class={css.iconBtn}
+        class={css.actionIcon}
         id='fr-bookmark-btn'
         aria-pressed={thread.saved ? 'true' : 'false'}
         title={thread.saved ? 'Bookmarked' : 'Bookmark thread'}
@@ -89,7 +89,7 @@ export async function ReadingBarHeader() {
 
       <button
         type='button'
-        class={css.iconBtn}
+        class={css.actionIcon}
         id='fr-copy-link'
         title='Copy link'
         aria-label='Copy thread link'

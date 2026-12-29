@@ -1,0 +1,70 @@
+@layer sense.primitives {
+  .root {
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 3px;
+    text-underline-offset: 2px;
+    transition: color var(--dur-fast) var(--ease);
+  }
+
+  .inline {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-ring);
+  }
+
+  .inline:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .accent {
+    color: var(--accent-ink);
+    text-decoration: none;
+  }
+
+  .accent:hover {
+    text-decoration: underline;
+  }
+
+  .subtle {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .subtle:hover {
+    color: var(--accent-ink);
+    text-decoration: underline;
+  }
+
+  .muted {
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+
+  .muted:hover {
+    color: var(--ink);
+  }
+
+  .uAlways {
+    text-decoration: underline;
+  }
+
+  .uHover {
+    text-decoration: none;
+  }
+
+  .uHover:hover {
+    text-decoration: underline;
+  }
+
+  .uNone {
+    text-decoration: none;
+  }
+
+  .ext {
+    display: inline-grid;
+    place-items: center;
+    opacity: 0.75;
+  }
+}

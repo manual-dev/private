@@ -1,0 +1,59 @@
+@layer sense.primitives {
+  .root {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .step {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+    font-weight: 500;
+  }
+
+  .num {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .current {
+    color: var(--ink);
+  }
+
+  .current .num {
+    background: var(--accent-soft);
+    border-color: var(--accent-ring);
+    color: var(--accent-ink);
+  }
+
+  .done {
+    color: var(--ink-2);
+  }
+
+  .done .num {
+    background: var(--done-soft);
+    border-color: var(--done);
+    color: var(--done);
+  }
+
+  .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

@@ -12,7 +12,7 @@
   &:hover {
     transform: translateY(-2px);
     border-color: var(--line-strong);
-    box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--elev-2);
   }
 
   &:hover .pin,
@@ -24,7 +24,7 @@
     border-color: var(--accent);
     box-shadow:
       0 0 0 1px var(--accent),
-      0 10px 24px -14px rgba(0, 0, 0, 0.45);
+      var(--elev-2);
   }
 
   &[hidden] {
@@ -153,7 +153,7 @@
   width: 13px;
   height: 13px;
   border-radius: 50%;
-  border: 1px solid rgba(128, 128, 128, 0.35);
+  border: 1px solid var(--line-strong);
 }
 
 .cardName {
@@ -203,9 +203,9 @@
   height: 26px;
   padding: 0;
   border-radius: var(--r-inner);
-  border: 1px solid rgba(128, 128, 128, 0.25);
-  background: rgba(0, 0, 0, 0.42);
-  color: #f4f4f5;
+  border: 1px solid var(--line-strong);
+  background: var(--scrim-bg);
+  color: var(--knob-fg);
   backdrop-filter: blur(6px);
   display: grid;
   place-items: center;

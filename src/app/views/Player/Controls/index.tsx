@@ -8,7 +8,7 @@ export function Controls() {
       <div class={css.transport}>
         <button
           type='button'
-          class={css.iconBtn}
+          class={css.controlBtn}
           aria-label='Previous track'
           onclick={browser.prevTrack}
         >
@@ -37,7 +37,7 @@ export function Controls() {
 
         <button
           type='button'
-          class={css.iconBtn}
+          class={css.controlBtn}
           aria-label='Next track'
           onclick={browser.nextTrack}
         >

@@ -218,7 +218,7 @@
   }
 }
 
-.iconBtn {
+.actionIcon {
   width: 30px;
   height: 30px;
   border-radius: var(--r-inner);
@@ -253,7 +253,7 @@
   }
 }
 
-.avatar {
+.memberPortrait {
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -268,6 +268,6 @@
   }
 }
 
-:global([data-theme='dark']) .avatar[data-illus='true'] {
+:global([data-theme='dark']) .memberPortrait[data-illus='true'] {
   filter: brightness(0.9) saturate(0.84);
 }

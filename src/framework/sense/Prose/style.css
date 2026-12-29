@@ -1,0 +1,99 @@
+@layer sense.primitives {
+  .root {
+    font-size: var(--text-base);
+    line-height: var(--leading-relaxed);
+    color: var(--ink);
+    max-width: 68ch;
+    text-align: start;
+
+    & > * + * {
+      margin-block-start: var(--space-3);
+    }
+
+    & :where(h1, h2, h3, h4) {
+      margin-block-start: var(--space-6);
+      margin-block-end: var(--space-2);
+      font-weight: 600;
+      line-height: var(--leading-snug);
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    & :where(h2) {
+      font-size: var(--text-lg);
+    }
+
+    & :where(h3) {
+      font-size: var(--text-md);
+    }
+
+    & :where(p) {
+      margin-block: 0;
+    }
+
+    & :where(a) {
+      color: var(--accent-ink);
+      text-decoration: underline;
+      text-decoration-color: var(--accent-ring);
+      text-underline-offset: 2px;
+    }
+
+    & :where(a:hover) {
+      text-decoration-color: currentColor;
+    }
+
+    & :where(ul, ol) {
+      padding-inline-start: var(--space-5);
+      display: grid;
+      gap: 6px;
+    }
+
+    & :where(blockquote) {
+      margin-inline: 0;
+      padding-block: var(--space-1);
+      padding-inline-start: var(--space-4);
+      border-inline-start: 2px solid var(--accent-ring);
+      color: var(--ink-2);
+    }
+
+    & :where(pre) {
+      margin-block: var(--space-4);
+      padding: var(--space-3) var(--space-4);
+      border-radius: var(--r-card);
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border: 1px solid var(--line-hair);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+    }
+
+    & :where(:not(pre) > code) {
+      font-family: var(--font-mono);
+      font-size: 0.875em;
+      padding-inline: 5px;
+      padding-block: 1px;
+      border-radius: 5px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+    }
+
+    & :where(hr) {
+      border: 0;
+      border-block-start: 1px solid var(--line-hair);
+      margin-block: var(--space-5);
+    }
+  }
+
+  .sm {
+    font-size: var(--text-sm);
+  }
+
+  .lg {
+    font-size: var(--text-md);
+  }
+
+  .serif {
+    font-family: var(--font-serif);
+  }
+}

@@ -3,13 +3,13 @@
   left: 50%;
   bottom: 84px;
   transform: translateX(-50%);
-  z-index: 90;
+  z-index: var(--z-popover);
   width: min(420px, 90vw);
   padding: 12px 14px;
   border-radius: var(--r-card);
   background: var(--panel-solid);
   border: 1px solid var(--line-strong);
-  box-shadow: 0 18px 44px -10px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--elev-3);
 
   &[hidden] {
     display: none;
@@ -35,7 +35,7 @@
   }
 }
 
-.iconBtn {
+.actionIcon {
   width: 29px;
   height: 29px;
   border-radius: var(--r-ctrl);

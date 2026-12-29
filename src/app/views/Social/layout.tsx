@@ -1,5 +1,6 @@
 import { getContext } from '#context'
 import { Icon } from '#ui'
+import { Lightbox } from '#sense'
 import Shell from '../Shell/index.tsx'
 import { Window, WindowContext } from '../Window/index.tsx'
 import { AltPopover } from './AltPopover/index.tsx'
@@ -7,7 +8,6 @@ import { ArrivalsBanner } from './ArrivalsBanner/index.tsx'
 import { Aside, AsideTitle } from './Aside/index.tsx'
 import { ComposeDialog } from './ComposeDialog/index.tsx'
 import { Composer } from './Composer/index.tsx'
-import { LightboxDialog } from './LightboxDialog/index.tsx'
 import { MediaBar } from './MediaBar/index.tsx'
 import { MediaGridTile, PostEntry } from './Post/index.tsx'
 import { ProfileHeader } from './ProfileHeader/index.tsx'
@@ -251,7 +251,7 @@ export async function SocialLayout({
                     ))}
                   </div>
                   <div
-                    class={css.empty}
+                    class={css.emptyNotice}
                     id='soc-empty'
                     hidden={filteredPosts.length > 0}
                   >
@@ -287,7 +287,7 @@ export async function SocialLayout({
                     ))}
                   </div>
                   <div
-                    class={css.empty}
+                    class={css.emptyNotice}
                     id='soc-empty'
                     hidden={filteredPosts.length > 0}
                   >
@@ -323,7 +323,7 @@ export async function SocialLayout({
                       />
                     </div>
                   ) : (
-                    <div class={css.empty}>
+                    <div class={css.emptyNotice}>
                       <Icon name='tray' size={26} />
                       <p>That note could not be found.</p>
                       <a href='/social' class={css.emptyBtn}>
@@ -364,7 +364,7 @@ export async function SocialLayout({
                         ))}
                       </div>
                       <div
-                        class={css.empty}
+                        class={css.emptyNotice}
                         id='soc-empty'
                         hidden={filteredPosts.length > 0}
                       >
@@ -376,7 +376,7 @@ export async function SocialLayout({
                       </div>
                     </>
                   ) : (
-                    <div class={css.empty}>
+                    <div class={css.emptyNotice}>
                       <Icon name='tray' size={26} />
                       <p>Member not found.</p>
                       <a href='/social' class={css.emptyBtn}>
@@ -392,7 +392,7 @@ export async function SocialLayout({
 
         <ComposeDialog />
         <AltPopover />
-        <LightboxDialog />
+        <Lightbox id='soc-lightbox' label='Image preview' openEvent='social:open-lightbox' />
       </div>
     </Shell>
   )

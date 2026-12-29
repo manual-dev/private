@@ -169,7 +169,7 @@
   font-variant-numeric: tabular-nums;
 
   &[data-tone='good'] {
-    color: var(--tone-good);
+    color: var(--done);
     font-weight: 560;
   }
 }
@@ -194,7 +194,7 @@
   gap: 30px;
 }
 
-.empty {
+.emptyNotice {
   display: grid;
   justify-items: center;
   align-content: center;
@@ -218,7 +218,7 @@
 }
 
 .toneGood {
-  color: var(--tone-good);
+  color: var(--done);
   font-weight: 560;
 }
 
@@ -334,7 +334,7 @@
     color: var(--ink-3);
 
     &[data-tone='good'] {
-      color: var(--tone-good);
+      color: var(--done);
       font-weight: 560;
     }
   }
@@ -454,7 +454,7 @@
   min-width: 0;
 }
 
-.ghostBtn {
+.actionGhost {
   height: 32px;
   padding: 0 11px;
   border-radius: var(--r-ctrl);

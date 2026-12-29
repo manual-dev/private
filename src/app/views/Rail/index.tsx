@@ -1,5 +1,6 @@
 import { getRequestUrl } from '#context'
-import { Avatar, Icon } from '#ui'
+import { Avatar } from '#sense'
+import { Icon } from '#ui'
 import { getCurrentUser } from '../../lib/auth.ts'
 import { Badge } from './Badge/index.tsx'
 import * as browser from './browser.ts'
@@ -180,7 +181,7 @@ export async function Rail({
           {currentUser ? (
             <a
               href='/account'
-              class={css.avatarBtn}
+              class={css.userLink}
               data-rail-label={currentUser.name}
               data-active={isAccountActive ? 'true' : undefined}
               aria-current={isAccountActive ? 'page' : undefined}
@@ -193,8 +194,8 @@ export async function Rail({
               <Avatar
                 src={currentUser.avatar}
                 alt={currentUser.name}
-                size={32}
-                class={css.avatar}
+                size='sm'
+                class={css.userPhoto}
               />
             </a>
           ) : (

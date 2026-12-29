@@ -14,8 +14,8 @@
   }
 
   &[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--warn-color) 16%, transparent);
-    color: var(--warn-color);
+    background: color-mix(in srgb, var(--warn) 16%, transparent);
+    color: var(--warn);
   }
 }
 
@@ -325,7 +325,7 @@
   filter: brightness(0.9) saturate(0.82);
 }
 
-.iconBtn {
+.actionIcon {
   width: 30px;
   height: 30px;
   border-radius: var(--r-inner);
@@ -344,7 +344,7 @@
   }
 }
 
-.primaryBtn {
+.actionPrimary {
   height: 32px;
   padding: 0 14px;
   border-radius: var(--r-ctrl);

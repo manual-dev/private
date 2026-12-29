@@ -1,0 +1,70 @@
+@layer sense.primitives {
+  .root {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    border-radius: var(--r-pill);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    border: 1px solid var(--line-strong);
+    flex-shrink: 0;
+    vertical-align: middle;
+  }
+
+  .rounded {
+    border-radius: var(--r-art);
+  }
+
+  .img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    display: block;
+  }
+
+  .fallback {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    line-height: 1;
+    user-select: none;
+  }
+
+  .xs {
+    inline-size: 20px;
+    block-size: 20px;
+    font-size: 9px;
+  }
+
+  .sm {
+    inline-size: 28px;
+    block-size: 28px;
+    font-size: 11px;
+  }
+
+  .md {
+    inline-size: 36px;
+    block-size: 36px;
+    font-size: 13px;
+  }
+
+  .lg {
+    inline-size: 48px;
+    block-size: 48px;
+    font-size: 16px;
+  }
+
+  .xl {
+    inline-size: 72px;
+    block-size: 72px;
+    font-size: 22px;
+  }
+
+  .badge {
+    position: absolute;
+    inset-inline-end: -2px;
+    inset-block-end: -2px;
+    display: grid;
+    place-items: center;
+  }
+}

@@ -1,37 +1,21 @@
-import { Form, Icon } from '#ui'
+import { Button, Dialog, DialogBody, DialogFooter, DialogHeader, closeDialog } from '#sense'
+import { Form } from '#ui'
 import { createChannel } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export function CreateChannelDialog() {
   return (
-    <div
-      class={css.modalScrim}
+    <Dialog
       id='ch-new-channel-modal'
-      hidden
+      labelledBy='ch-nc-title'
+      size='sm'
       onload={browser.setupCreateChannelDialog}
     >
-      <div
-        class={css.modal}
-        role='dialog'
-        aria-modal='true'
-        aria-labelledby='ch-nc-title'
-      >
-        <header class={css.modalHead}>
-          <h3 id='ch-nc-title'>Create channel</h3>
-          <button
-            type='button'
-            class={css.iconBtn}
-            data-size='sm'
-            data-close-modal='ch-new-channel-modal'
-            aria-label='Close dialog'
-            onclick={browser.closeModal}
-          >
-            <Icon name='x' size={14} />
-          </button>
-        </header>
-        <Form action={createChannel} id='ch-nc-form' class={css.modalForm}>
-          <label>
+      <DialogHeader titleId='ch-nc-title' title='Create channel' />
+      <Form action={createChannel} id='ch-nc-form' class={css.modalForm}>
+        <DialogBody>
+          <label class={css.field}>
             <span>Channel name</span>
             <input
               id='ch-nc-name'
@@ -41,7 +25,7 @@ export function CreateChannelDialog() {
               required
             />
           </label>
-          <label>
+          <label class={css.field}>
             <span>Topic</span>
             <input
               id='ch-nc-topic'
@@ -50,21 +34,23 @@ export function CreateChannelDialog() {
               placeholder='What is this channel for?'
             />
           </label>
-          <div class={css.modalActions}>
-            <button
-              type='button'
-              class={css.ghostBtn}
-              data-close-modal='ch-new-channel-modal'
-              onclick={browser.closeModal}
-            >
-              Cancel
-            </button>
-            <button type='submit' class={css.primaryBtn}>
-              Create channel
-            </button>
-          </div>
-        </Form>
-      </div>
-    </div>
+        </DialogBody>
+        <DialogFooter>
+          <Button
+            type='button'
+            variant='ghost'
+            size='sm'
+            onclick={browser.closeModal}
+          >
+            Cancel
+          </Button>
+          <Button type='submit' variant='primary' size='sm'>
+            Create channel
+          </Button>
+        </DialogFooter>
+      </Form>
+    </Dialog>
   )
 }
+
+export { closeDialog }

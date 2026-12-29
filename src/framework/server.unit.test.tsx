@@ -62,7 +62,7 @@ const customHeadView: ViewEntry = {
         <link
           id='theme-stylesheet'
           rel='stylesheet'
-          href='/public/themes/espresso.css'
+          href='/static/sense/themes/espresso.css'
         />
         <meta
           name='description'
@@ -403,7 +403,7 @@ test('overrides default Document title/favicon and hoists Head stylesheets befor
   )
 
   const themeIndex = head.indexOf(
-    'href="/public/themes/espresso.css"'
+    'href="/static/sense/themes/espresso.css"'
   )
   const viewCssIndex = head.indexOf('href="/static/Custom/style.css"')
 

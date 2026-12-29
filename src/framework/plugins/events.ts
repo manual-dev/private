@@ -1,4 +1,4 @@
-import { relativeViewDir } from './shared.ts'
+import { defaultSenseDir, relativeViewDir } from './shared.ts'
 
 import path from 'node:path'
 
@@ -34,16 +34,29 @@ export function buildEventStubs(
     .join('\n\n')}\n`
 }
 
+export function resolveEventScope(
+  dir: string,
+  viewsDir = defaultViewsDir,
+  senseDir = defaultSenseDir
+): string | undefined {
+  const viewScope = relativeViewDir(viewsDir, dir)
+
+  if (viewScope) {
+    return viewScope
+  }
+
+  const senseScope = relativeViewDir(senseDir, dir)
+
+  return senseScope ? `sense/${senseScope}` : undefined
+}
+
 export const eventsPlugin: Bun.BunPlugin = {
   name: 'events',
   setup(build) {
     build.onLoad(
       { filter: browserFilePattern },
       async ({ path: file }) => {
-        const scope = relativeViewDir(
-          defaultViewsDir,
-          path.dirname(file)
-        )
+        const scope = resolveEventScope(path.dirname(file))
 
         if (!scope) {
           return undefined

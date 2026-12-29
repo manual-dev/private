@@ -390,7 +390,7 @@
   padding-top: 6px;
 }
 
-.iconBtn {
+.actionIcon {
   width: 29px;
   height: 29px;
   border-radius: var(--r-ctrl);
@@ -504,7 +504,7 @@
   height: fit-content;
 }
 
-.avatar {
+.memberPortrait {
   border-radius: 50%;
   object-fit: cover;
   object-position: center top;

@@ -1,0 +1,105 @@
+@layer sense.tokens {
+  :root {
+    --font-sans:
+      'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      Helvetica, Arial, sans-serif;
+    --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+    --font-mono:
+      'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
+      monospace;
+
+    --text-xs: 11.5px;
+    --text-eyebrow: 10.5px;
+    --text-sm: 12.5px;
+    --text-base: 14px;
+    --text-md: 15px;
+    --text-lg: 17px;
+    --text-xl: 22px;
+    --text-2xl: 28px;
+    --text-metric: 26px;
+
+    --leading-tight: 1.2;
+    --leading-snug: 1.35;
+    --leading-normal: 1.5;
+    --leading-relaxed: 1.68;
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-7: 32px;
+    --space-8: 44px;
+
+    --rail-w: 60px;
+    --bar-h: 52px;
+    --dock-h: 56px;
+    --frame-gap: 10px;
+    --sidebar-w: 256px;
+    --aside-w: 308px;
+    --scroll-margin: 72px;
+
+    --r-win: 16px;
+    --r-card: 12px;
+    --r-modal: 12px;
+    --r-media: 10px;
+    --r-row: 10px;
+    --r-ctrl: 9px;
+    --r-inner: 7px;
+    --r-art: 8px;
+    --r-pill: 999px;
+
+    --ctrl-sm: 28px;
+    --ctrl-md: 32px;
+    --ctrl-lg: 36px;
+    --ctrl-touch: 44px;
+
+    --layer-0: var(--bg);
+    --layer-1: var(--pane-tint);
+    --layer-2: var(--panel-bg);
+    --layer-3: var(--surface);
+    --layer-4: var(--surface-foot);
+
+    --line-hair: color-mix(in srgb, var(--ink) 10%, transparent);
+    --line-faint: color-mix(in srgb, var(--ink) 6%, transparent);
+    --row-tint: color-mix(in srgb, var(--ink) 2.8%, transparent);
+    --row-active: color-mix(in srgb, var(--accent) 9%, transparent);
+
+    --elev-0: none;
+    --elev-1: var(--rim);
+    --elev-2:
+      0 1px 2px rgba(0, 0, 0, 0.14), 0 10px 28px -14px rgba(0, 0, 0, 0.34);
+    --elev-3:
+      0 4px 12px rgba(0, 0, 0, 0.2), 0 18px 40px -16px rgba(0, 0, 0, 0.48);
+    --elev-4:
+      0 8px 24px rgba(0, 0, 0, 0.28), 0 32px 64px -20px rgba(0, 0, 0, 0.62);
+
+    --z-base: 0;
+    --z-sticky: 10;
+    --z-atmosphere: 20;
+    --z-scrim: 58;
+    --z-drawer: 62;
+    --z-popover: 75;
+    --z-tooltip: 80;
+    --z-dialog: 86;
+    --z-palette: 90;
+    --z-toast: 95;
+
+    --focus-w: 2px;
+    --focus-offset: 2px;
+    --focus-color: var(--accent);
+
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --spring: cubic-bezier(0.2, 1.08, 0.32, 1);
+    --dur-fast: 120ms;
+    --dur-base: 180ms;
+    --dur-slow: 260ms;
+
+    --scrim-bg: rgba(0, 0, 0, 0.56);
+    --media-bg: #0a0908;
+    --media-scrim: rgba(0, 0, 0, 0.78);
+    --media-scrim-strong: rgba(0, 0, 0, 0.92);
+    --knob-fg: #ffffff;
+  }
+}

@@ -1,0 +1,35 @@
+@layer sense.primitives {
+  .wrap {
+    display: inline-grid;
+    position: relative;
+  }
+
+  .trigger {
+    min-block-size: var(--ctrl-md);
+    padding-inline: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-ctrl);
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .trigger:hover {
+    background: var(--row-tint);
+  }
+
+  .panel {
+    margin: var(--space-2) 0 0;
+    padding: var(--space-3);
+    min-inline-size: 220px;
+    max-inline-size: min(360px, calc(100vw - 24px));
+    border-radius: var(--r-card);
+    border: 1px solid var(--line-strong);
+    background: var(--panel-solid);
+    color: var(--ink);
+    box-shadow: var(--elev-3);
+    z-index: var(--z-popover);
+  }
+}

@@ -27,7 +27,7 @@ export function PrefsPopover({
           src={me.avatar}
           alt={me.name}
           referrerPolicy='no-referrer'
-          class={css.avatar}
+          class={css.memberPortrait}
         />
         <div>
           <strong>{me.name}</strong>

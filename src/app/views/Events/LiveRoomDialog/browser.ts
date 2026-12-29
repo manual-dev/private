@@ -1,3 +1,5 @@
+import { closeDialog, openDialog } from '#sense'
+
 function togglePressed(id: string, onLabel: string, offLabel: string): boolean {
   const btn = document.getElementById(id)
   if (!btn) {
@@ -16,16 +18,7 @@ function togglePressed(id: string, onLabel: string, offLabel: string): boolean {
 }
 
 export function closeModal(): void {
-  const modal = document.getElementById('ev-room-modal')
-  if (modal) {
-    modal.hidden = true
-  }
-}
-
-export function dismissModal(ev: Event): void {
-  if (ev.target === ev.currentTarget && ev.currentTarget instanceof HTMLElement) {
-    ev.currentTarget.hidden = true
-  }
+  closeDialog('ev-room-modal')
 }
 
 export function toggleRoomMic(): void {
@@ -60,9 +53,7 @@ export function enterRoom(): void {
   const modal = document.getElementById('ev-room-modal')
   const streamUrl = modal?.dataset.streamUrl?.trim()
 
-  if (modal) {
-    modal.hidden = true
-  }
+  closeModal()
 
   if (streamUrl && /^https?:\/\//i.test(streamUrl)) {
     window.location.assign(streamUrl)
@@ -71,23 +62,12 @@ export function enterRoom(): void {
 
 export function setupLiveRoomDialog(): () => void {
   const onOpen = () => {
-    const modal = document.getElementById('ev-room-modal')
-    if (modal) {
-      modal.hidden = false
-    }
-  }
-
-  const onKeydown = (ev: KeyboardEvent) => {
-    if (ev.key === 'Escape') {
-      closeModal()
-    }
+    openDialog('ev-room-modal')
   }
 
   document.addEventListener('events:open-room', onOpen)
-  document.addEventListener('keydown', onKeydown)
 
   return () => {
     document.removeEventListener('events:open-room', onOpen)
-    document.removeEventListener('keydown', onKeydown)
   }
 }

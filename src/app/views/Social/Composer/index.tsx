@@ -25,7 +25,7 @@ export async function Composer() {
           <Avatar
             src={currentUser.avatar}
             alt={currentUser.name}
-            class={css.avatar}
+            class={css.memberPortrait}
             data-illus={currentUser.illustrated ? 'true' : 'false'}
             loading='lazy'
           />
@@ -58,7 +58,7 @@ export async function Composer() {
           <div class={css.composerTools}>
             <button
               type='button'
-              class={css.iconBtn}
+              class={css.actionIcon}
               data-open-composer='photo'
               title='Add photo with alt text'
               aria-label='Add photo with alt text'
@@ -68,7 +68,7 @@ export async function Composer() {
             </button>
             <button
               type='button'
-              class={css.iconBtn}
+              class={css.actionIcon}
               data-open-composer='poll'
               title='Create poll'
               aria-label='Create poll'
@@ -78,7 +78,7 @@ export async function Composer() {
             </button>
             <button
               type='button'
-              class={css.iconBtn}
+              class={css.actionIcon}
               data-open-composer='thread'
               title='Start a multi-post thread'
               aria-label='Start a multi-post thread'

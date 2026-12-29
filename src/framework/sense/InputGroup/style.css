@@ -1,0 +1,62 @@
+@layer sense.primitives {
+  .root {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    border-radius: var(--r-ctrl);
+    border: 1px solid var(--line);
+    background: var(--input-well);
+    overflow: hidden;
+    min-inline-size: 0;
+  }
+
+  .withPrefix {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .withSuffix {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .both {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .root:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .addon {
+    display: grid;
+    place-items: center;
+    padding-inline: 10px;
+    background: var(--row-tint);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    border-inline-end: 1px solid var(--line-hair);
+    white-space: nowrap;
+  }
+
+  .addon:last-child {
+    border-inline-end: 0;
+    border-inline-start: 1px solid var(--line-hair);
+  }
+
+  .control {
+    display: grid;
+    min-inline-size: 0;
+
+    & :where(input) {
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      background: transparent;
+      min-block-size: var(--ctrl-md);
+      padding-inline: 10px;
+      color: var(--ink);
+      outline: none;
+    }
+  }
+}

@@ -1,0 +1,99 @@
+@layer sense.primitives {
+  .root {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .label {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    gap: 3px;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    line-height: var(--leading-snug);
+    color: var(--ink);
+  }
+
+  .req {
+    color: var(--del);
+  }
+
+  .control {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .hint {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    color: var(--ink-2);
+  }
+
+  .error {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    color: var(--del);
+  }
+
+  .state {
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-2);
+  }
+
+  .dot {
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: var(--r-pill);
+    background: var(--ink-3);
+  }
+
+  .saving .dot {
+    background: var(--accent);
+  }
+
+  .saved {
+    color: var(--done);
+  }
+
+  .saved .dot {
+    background: var(--done);
+  }
+
+  .stateErr {
+    color: var(--del);
+  }
+
+  .stateErr .dot {
+    background: var(--del);
+  }
+
+  @media (max-width: 780px) {
+    .row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+  }
+}

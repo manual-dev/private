@@ -104,7 +104,7 @@
   width: 14px;
   height: 14px;
   border-radius: 4px;
-  border: 1px solid rgba(128, 128, 128, 0.35);
+  border: 1px solid var(--line-strong);
 }
 
 .tokenName {
@@ -239,11 +239,11 @@
     border-color: var(--line-strong);
   }
 
-  &[aria-checked='true'] .switch {
+  &[aria-checked='true'] .toggleTrack {
     background: var(--accent);
   }
 
-  &[aria-checked='true'] .switch::after {
+  &[aria-checked='true'] .toggleTrack::after {
     transform: translateX(14px);
     background: var(--btn-fg);
   }
@@ -264,7 +264,7 @@
   }
 }
 
-.switch {
+.toggleTrack {
   position: relative;
   width: 32px;
   height: 18px;

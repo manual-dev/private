@@ -1,0 +1,70 @@
+@layer sense.primitives {
+  .root {
+    min-width: 0;
+    background-color: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--elev-1);
+
+    &[data-bordered='true'] {
+      border: 1px solid var(--line-hair);
+    }
+
+    &[data-elev='0'] {
+      background-color: transparent;
+      box-shadow: var(--elev-0);
+    }
+
+    &[data-elev='2'] {
+      box-shadow: var(--elev-2);
+    }
+
+    &[data-elev='3'] {
+      box-shadow: var(--elev-3);
+    }
+
+    &[data-elev='4'] {
+      background-color: var(--panel-solid);
+      box-shadow: var(--elev-4);
+    }
+
+    &[data-radius='none'] {
+      border-radius: 0;
+    }
+
+    &[data-radius='inner'] {
+      border-radius: var(--r-inner);
+    }
+
+    &[data-radius='ctrl'] {
+      border-radius: var(--r-ctrl);
+    }
+
+    &[data-radius='media'] {
+      border-radius: var(--r-media);
+    }
+
+    &[data-radius='card'] {
+      border-radius: var(--r-card);
+    }
+
+    &[data-radius='modal'] {
+      border-radius: var(--r-modal);
+    }
+
+    &[data-pad='none'] {
+      padding: 0;
+    }
+
+    &[data-pad='sm'] {
+      padding: var(--space-3);
+    }
+
+    &[data-pad='md'] {
+      padding: var(--space-4);
+    }
+
+    &[data-pad='lg'] {
+      padding: var(--space-6);
+    }
+  }
+}

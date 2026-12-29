@@ -54,7 +54,7 @@ export async function OP() {
               <UserAvatarButton
                 user={data.author}
                 size={36}
-                class={css.avatar}
+                class={css.memberPortrait}
               />
               {data.author.online ? (
                 <span

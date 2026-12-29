@@ -361,9 +361,13 @@ async function morphDocument({
     signal.throwIfAborted()
   }
 
-  const preserveHeadKeys = keepInlineStyles
-    ? inlineState.headKeys
-    : undefined
+  const preserveHeadKeys = new Set<string>(['id:sense-base'])
+
+  if (keepInlineStyles) {
+    for (const key of inlineState.headKeys) {
+      preserveHeadKeys.add(key)
+    }
+  }
 
   const commitInput: MorphCommitInput = {
     next,

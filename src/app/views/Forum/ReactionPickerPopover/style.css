@@ -1,11 +1,11 @@
 .popover {
   position: fixed;
-  z-index: 90;
+  z-index: var(--z-popover);
   padding: 4px;
   border-radius: var(--r-row);
   background: var(--panel-solid);
   border: 1px solid var(--line-strong);
-  box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.52);
+  box-shadow: var(--elev-2);
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: max-content;

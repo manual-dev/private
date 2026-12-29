@@ -1,3 +1,4 @@
+import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
 import { Form, Icon } from '#ui'
 
 import { createThread, listWritableForumChannels } from './api.ts'
@@ -27,38 +28,19 @@ export async function NewThreadDialog() {
   const channels = await listWritableForumChannels()
 
   return (
-    <div
-      class={css.modalBackdrop}
+    <Dialog
       id='fr-new-thread-modal'
-      hidden
-      role='dialog'
-      aria-modal='true'
-      aria-labelledby='fr-nt-heading'
-      onclick={browser.handleBackdropClick}
+      labelledBy='fr-nt-heading'
+      size='md'
       onload={browser.setupNewThreadDialog}
     >
+      <DialogHeader titleId='fr-nt-heading' title='New thread' />
       <Form
         action={createThread}
-        class={css.ntBox}
+        class={css.modalForm}
         id='fr-new-thread-form'
       >
-        <div class={css.ntHead}>
-          <h3 id='fr-nt-heading'>New thread</h3>
-          <button
-            type='button'
-            class={css.ntClose}
-            data-action='close-new-thread'
-            aria-label='Close modal'
-            onclick={browser.closeNewThreadModal}
-          >
-            <Icon
-              name='x'
-              size={16}
-            />
-          </button>
-        </div>
-
-        <div class={css.ntBody}>
+        <DialogBody class={css.ntBody}>
           <div class={css.ntRow}>
             <label class={css.ntField}>
               <span>Channel</span>
@@ -128,25 +110,22 @@ export async function NewThreadDialog() {
               placeholder='Paste snippet here…'
             />
           </div>
-        </div>
+        </DialogBody>
 
-        <div class={css.ntFoot}>
-          <button
+        <DialogFooter>
+          <Button
             type='button'
-            class={css.ntCancel}
-            data-action='close-new-thread'
+            variant='ghost'
+            size='sm'
             onclick={browser.closeNewThreadModal}
           >
             Cancel
-          </button>
-          <button
-            type='submit'
-            class={css.submitBtn}
-          >
+          </Button>
+          <Button type='submit' variant='primary' size='sm'>
             Publish thread
-          </button>
-        </div>
+          </Button>
+        </DialogFooter>
       </Form>
-    </div>
+    </Dialog>
   )
 }

@@ -168,7 +168,7 @@ export function ReplyNode({
             <UserAvatarButton
               user={author}
               size={isChild ? 26 : 32}
-              class={css.avatar}
+              class={css.memberPortrait}
             />
             {author.online ? (
               <span

@@ -57,9 +57,9 @@
   border-radius: var(--r-ctrl);
   border: 1px solid var(--line-strong);
   background: var(--panel-solid);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+  box-shadow: var(--elev-2);
   padding: 4px;
-  z-index: 20;
+  z-index: var(--z-atmosphere);
 }
 
 .edPrevLabel {
@@ -212,7 +212,7 @@
   min-width: 0;
 }
 
-.primaryBtn {
+.actionPrimary {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-ctrl);
@@ -236,7 +236,7 @@
   }
 }
 
-.ghostBtn {
+.actionGhost {
   height: 30px;
   padding: 0 10px;
   border-radius: var(--r-ctrl);
@@ -291,7 +291,7 @@
     &[aria-pressed='true'] {
       color: var(--ink);
       background: var(--panel-solid);
-      box-shadow: 0 1px 2px color-mix(in srgb, #000 12%, transparent);
+      box-shadow: var(--elev-1);
     }
   }
 }

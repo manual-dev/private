@@ -84,7 +84,7 @@
 
 .dot {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-base);
   width: 7px;
   height: 7px;
   margin-top: 6px;

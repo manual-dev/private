@@ -1,0 +1,23 @@
+@layer sense.primitives {
+  .root {
+    margin: 0;
+    border: 0;
+    background-color: var(--line-hair);
+    inline-size: 100%;
+    block-size: 1px;
+
+    &[data-tone='faint'] {
+      background-color: var(--line-faint);
+    }
+
+    &[data-tone='strong'] {
+      background-color: var(--line-strong);
+    }
+
+    &[data-orientation='vertical'] {
+      inline-size: 1px;
+      block-size: 100%;
+      min-block-size: 1em;
+    }
+  }
+}

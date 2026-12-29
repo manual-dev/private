@@ -9,11 +9,37 @@ const defaultViewsDir = path.resolve(
   import.meta.dir,
   '../../app/views'
 )
+const defaultSenseDir = path.resolve(import.meta.dir, '../sense')
+
+function isInsideAny(file: string, roots: readonly string[]): boolean {
+  for (const root of roots) {
+    const rel = path.relative(root, file)
+
+    if (!rel.startsWith('..') && !path.isAbsolute(rel)) {
+      return true
+    }
+  }
+
+  return false
+}
+
+function isGlobalSenseCss(file: string, senseRoot: string): boolean {
+  const rel = path.relative(senseRoot, file).replaceAll('\\', '/')
+
+  return (
+    rel === 'layers.css' ||
+    rel === 'tokens.css' ||
+    rel.startsWith('themes/')
+  )
+}
 
 export function createCssPlugin(
-  viewsDir = defaultViewsDir
+  dirs: string | readonly string[] = [defaultViewsDir, defaultSenseDir]
 ): Bun.BunPlugin {
-  const root = path.resolve(viewsDir)
+  const roots = (Array.isArray(dirs) ? dirs : [dirs]).map((dir) =>
+    path.resolve(dir)
+  )
+  const senseRoot = path.resolve(defaultSenseDir)
 
   return {
     name: 'css-modules',
@@ -27,11 +53,10 @@ export function createCssPlugin(
           args.resolveDir ||
           (args.importer ? path.dirname(args.importer) : process.cwd())
         const resolved = path.resolve(base, args.path)
-        const rel = path.relative(root, resolved)
 
         if (
-          rel.startsWith('..') ||
-          path.isAbsolute(rel) ||
+          !isInsideAny(resolved, roots) ||
+          isGlobalSenseCss(resolved, senseRoot) ||
           !existsSync(resolved)
         ) {
           return undefined

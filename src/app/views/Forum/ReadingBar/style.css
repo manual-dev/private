@@ -8,7 +8,7 @@
   transform-origin: left center;
   transition: opacity 180ms ease;
   pointer-events: none;
-  z-index: 2;
+  z-index: calc(var(--z-base) + 2);
 }
 
 .backBtn {
@@ -62,7 +62,7 @@
   gap: 4px;
 }
 
-.iconBtn[data-variant='mobile-list'] {
+.actionIcon[data-variant='mobile-list'] {
   display: none;
 
   @media (max-width: 960px) {
@@ -70,13 +70,13 @@
   }
 }
 
-.iconBtn[data-variant='zen-desktop'] {
+.actionIcon[data-variant='zen-desktop'] {
   @media (max-width: 960px) {
     display: none;
   }
 }
 
-.iconBtn {
+.actionIcon {
   width: 30px;
   height: 30px;
   border-radius: var(--r-inner);
@@ -121,9 +121,9 @@
   height: 28px;
   padding: 0 8px 0 9px;
   border-radius: var(--r-inner);
-  border: 1px solid var(--solved-ring);
-  background: var(--solved-soft);
-  color: var(--solved);
+  border: 1px solid color-mix(in srgb, var(--done) 38%, transparent);
+  background: var(--done-soft);
+  color: var(--done);
   font-size: 11.5px;
   font-weight: 600;
   display: inline-grid;
@@ -189,7 +189,7 @@
 
 .paneBar {
   position: relative;
-  z-index: 10;
+  z-index: var(--z-sticky);
   height: var(--bar-h);
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
@@ -251,7 +251,7 @@
   align-items: center;
 
   &[data-solved='true'] {
-    background: var(--solved-soft);
-    color: var(--solved);
+    background: var(--done-soft);
+    color: var(--done);
   }
 }

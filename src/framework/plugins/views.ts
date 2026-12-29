@@ -1,5 +1,10 @@
 import { readAssetManifest } from './assets.ts'
-import { readViewRoute, relativeViewDir } from './shared.ts'
+import {
+  defaultSenseDir,
+  isSenseBenchEnabled,
+  readViewRoute,
+  relativeViewDir
+} from './shared.ts'
 
 import path from 'node:path'
 
@@ -9,10 +14,14 @@ const defaultViewsDir = path.resolve(
   import.meta.dir,
   '../../app/views'
 )
-const virtualViewsPattern = /^virtual:views$/
 const tsxTranspiler = new Bun.Transpiler({ loader: 'tsx' })
 const tsTranspiler = new Bun.Transpiler({ loader: 'ts' })
 const localExtensions = ['', '.tsx', '.ts', '/index.tsx', '/index.ts']
+const senseExportBlockPattern =
+  /^export\s+\{([^}]+)\}\s+from\s+['"]([^'"]+)['"]/gm
+const senseImportBlockPattern =
+  /^\s*import\s+(?!type\b)\{([^}]+)\}\s+from\s+['"]#sense['"]/gm
+const whitespacePattern = /\s+/
 
 function routeKeys(route: string): string[] {
   return route !== '/' && route !== '/*' && !route.endsWith('/')
@@ -45,11 +54,97 @@ async function resolveLocalImport(
   return undefined
 }
 
+async function loadSenseExportMap(
+  senseRoot: string
+): Promise<Map<string, string>> {
+  const indexFile = path.join(senseRoot, 'index.ts')
+  const file = Bun.file(indexFile)
+  const map = new Map<string, string>()
+
+  if (!(await file.exists())) {
+    return map
+  }
+
+  const source = await file.text()
+
+  for (const match of source.matchAll(senseExportBlockPattern)) {
+    const names = match[1]
+    const target = match[2]
+
+    if (!target.startsWith('.') || target.startsWith('./bench')) {
+      continue
+    }
+
+    const resolved = path.resolve(senseRoot, target)
+
+    for (const raw of names.split(',')) {
+      const part = raw.trim()
+
+      if (!part || part.startsWith('type ')) {
+        continue
+      }
+
+      const aliasPieces = part.split(whitespacePattern)
+      const exportedName =
+        aliasPieces.length === 3 && aliasPieces[1] === 'as'
+          ? aliasPieces[2]
+          : aliasPieces[0]
+
+      if (exportedName) {
+        map.set(exportedName, resolved)
+      }
+    }
+  }
+
+  return map
+}
+
+function parseNamedSenseImports(source: string): string[] {
+  const names: string[] = []
+
+  for (const match of source.matchAll(senseImportBlockPattern)) {
+    for (const raw of match[1].split(',')) {
+      const part = raw.trim()
+
+      if (!part || part.startsWith('type ')) {
+        continue
+      }
+
+      const aliasPieces = part.split(whitespacePattern)
+      const importedName = aliasPieces[0]
+
+      if (importedName) {
+        names.push(importedName)
+      }
+    }
+  }
+
+  return names
+}
+
 function resolveAssetUrl(
   logicalUrl: string,
   manifest: AssetManifest
 ): string {
   return manifest[logicalUrl] ?? logicalUrl
+}
+
+function detectFileRoot(
+  file: string,
+  viewsRoot: string,
+  senseRoot: string
+): { root: string; kind: 'view' | 'sense' } | undefined {
+  const dir = path.dirname(file)
+
+  if (relativeViewDir(viewsRoot, dir)) {
+    return { root: viewsRoot, kind: 'view' }
+  }
+
+  if (relativeViewDir(senseRoot, dir)) {
+    return { root: senseRoot, kind: 'sense' }
+  }
+
+  return undefined
 }
 
 export interface ViewAssetFiles {
@@ -62,6 +157,7 @@ export interface RouteAssetEntry extends ViewAssetFiles {
   rel: string
   file: string
   route: string
+  isSenseBench?: boolean
 }
 
 export interface ViewAssetGraph {
@@ -70,8 +166,12 @@ export interface ViewAssetGraph {
 
 export async function collectViewAssetFiles(
   entryFile: string,
-  root: string
+  root: string,
+  senseRoot = defaultSenseDir
 ): Promise<ViewAssetFiles> {
+  const viewsRoot = path.resolve(root)
+  const resolvedSenseRoot = path.resolve(senseRoot)
+  const senseExports = await loadSenseExportMap(resolvedSenseRoot)
   const stylesheets = new Set<string>()
   const scripts = new Set<string>()
   const visited = new Set<string>()
@@ -81,15 +181,15 @@ export async function collectViewAssetFiles(
       return
     }
 
-    visited.add(file)
+    const owner = detectFileRoot(file, viewsRoot, resolvedSenseRoot)
 
-    const dir = path.dirname(file)
-    const rel = relativeViewDir(root, dir)
-
-    if (!rel) {
+    if (!owner) {
       return
     }
 
+    visited.add(file)
+
+    const dir = path.dirname(file)
     const cssFile = path.join(dir, 'style.css')
     const jsFile = path.join(dir, 'browser.ts')
     const [hasCss, hasJs, source] = await Promise.all([
@@ -101,6 +201,14 @@ export async function collectViewAssetFiles(
       ? tsxTranspiler
       : tsTranspiler
 
+    for (const importedName of parseNamedSenseImports(source)) {
+      const senseFile = senseExports.get(importedName)
+
+      if (senseFile && !visited.has(senseFile)) {
+        await visit(senseFile)
+      }
+    }
+
     for (const entry of scanner.scanImports(source)) {
       if (entry.kind !== 'import-statement') {
         continue
@@ -110,7 +218,7 @@ export async function collectViewAssetFiles(
         const importedCss = path.resolve(dir, entry.path)
 
         if (
-          relativeViewDir(root, path.dirname(importedCss)) &&
+          detectFileRoot(importedCss, viewsRoot, resolvedSenseRoot) &&
           (await Bun.file(importedCss).exists())
         ) {
           stylesheets.add(importedCss)
@@ -119,7 +227,7 @@ export async function collectViewAssetFiles(
         continue
       }
 
-      const next = await resolveLocalImport(file, entry.path, root)
+      const next = await resolveLocalImport(file, entry.path, owner.root)
 
       if (next && !visited.has(next)) {
         await visit(next)
@@ -145,9 +253,12 @@ export async function collectViewAssetFiles(
 }
 
 export async function discoverViewAssetGraph(
-  viewsDir = defaultViewsDir
+  viewsDir = defaultViewsDir,
+  senseDir = defaultSenseDir,
+  includeBench = isSenseBenchEnabled()
 ): Promise<ViewAssetGraph> {
   const root = path.resolve(viewsDir)
+  const senseRoot = path.resolve(senseDir)
   const files = [
     ...new Bun.Glob('**/index.tsx').scanSync(root)
   ].sort()
@@ -167,7 +278,7 @@ export async function discoverViewAssetGraph(
       continue
     }
 
-    const assets = await collectViewAssetFiles(file, root)
+    const assets = await collectViewAssetFiles(file, root, senseRoot)
 
     routes.push({
       rel,
@@ -179,14 +290,53 @@ export async function discoverViewAssetGraph(
     })
   }
 
+  if (includeBench && (await Bun.file(path.join(senseRoot, 'bench/index.tsx')).exists())) {
+    const benchDir = path.join(senseRoot, 'bench')
+    const benchFiles = [
+      ...new Bun.Glob('**/index.tsx').scanSync(benchDir)
+    ].sort()
+
+    for (const relFile of benchFiles) {
+      const file = path.join(benchDir, relFile)
+      const route = await readViewRoute(file)
+
+      if (!route) {
+        continue
+      }
+
+      const senseRel = relativeViewDir(senseRoot, path.dirname(file))
+
+      if (!senseRel) {
+        continue
+      }
+
+      const assets = await collectViewAssetFiles(file, root, senseRoot)
+
+      routes.push({
+        rel: `sense/${senseRel}`,
+        file,
+        route,
+        stylesheets: assets.stylesheets,
+        scripts: assets.scripts,
+        files: assets.files,
+        isSenseBench: true
+      })
+    }
+  }
+
   return { routes }
 }
 
 export async function buildViewsModule(
   viewsDir = defaultViewsDir,
-  manifest: AssetManifest = {}
+  manifest: AssetManifest = {},
+  includeBench = isSenseBenchEnabled()
 ): Promise<string> {
-  const graph = await discoverViewAssetGraph(viewsDir)
+  const graph = await discoverViewAssetGraph(
+    viewsDir,
+    defaultSenseDir,
+    includeBench
+  )
   const imports: string[] = []
   const entries: string[] = []
   const seen = new Map<string, string>()

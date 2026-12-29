@@ -1,37 +1,24 @@
-import { Form, Icon } from '#ui'
+import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import { Form } from '#ui'
 import { createHangoutRoom } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export function CreateRoomDialog() {
   return (
-    <div
-      class={css.modalBackdrop}
+    <Dialog
       id='hg-create-room-modal'
-      hidden
-      role='dialog'
-      aria-modal='true'
-      aria-labelledby='hg-crm-heading'
+      labelledBy='hg-crm-heading'
+      size='md'
       onload={browser.setupCreateRoomDialog}
     >
+      <DialogHeader titleId='hg-crm-heading' title='Start a hangout room' />
       <Form
         action={createHangoutRoom}
-        class={css.modalBox}
+        class={css.modalForm}
         id='hg-create-room-form'
       >
-        <div class={css.modalHead}>
-          <h3 id='hg-crm-heading'>Start a hangout room</h3>
-          <button
-            type='button'
-            class={css.iconBtn}
-            data-action='close-create-room'
-            aria-label='Close'
-            onclick={browser.closeCreateRoomModal}
-          >
-            <Icon name='x' size={16} />
-          </button>
-        </div>
-        <div class={css.modalBody}>
+        <DialogBody>
           <label class={css.field}>
             <span>Room name</span>
             <input
@@ -80,21 +67,21 @@ export function CreateRoomDialog() {
               placeholder='What are we watching or listening to together?'
             />
           </label>
-        </div>
-        <div class={css.modalFoot}>
-          <button
+        </DialogBody>
+        <DialogFooter>
+          <Button
             type='button'
-            class={css.ghostBtn}
-            data-action='close-create-room'
+            variant='ghost'
+            size='sm'
             onclick={browser.closeCreateRoomModal}
           >
             Cancel
-          </button>
-          <button type='submit' class={css.primaryBtn}>
+          </Button>
+          <Button type='submit' variant='primary' size='sm'>
             Open room
-          </button>
-        </div>
+          </Button>
+        </DialogFooter>
       </Form>
-    </div>
+    </Dialog>
   )
 }

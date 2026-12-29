@@ -567,10 +567,10 @@ export async function BlogLayout({
                   })}
                 </div>
               ) : (
-                <div class={css.empty} id='blog-empty'>
+                <div class={css.emptyNotice} id='blog-empty'>
                   <h3>No matching posts</h3>
                   <p>Try a different category, topic, or search term.</p>
-                  <a href='/blog' class={css.ghostBtn}>
+                  <a href='/blog' class={css.actionGhost}>
                     Clear filters
                   </a>
                 </div>

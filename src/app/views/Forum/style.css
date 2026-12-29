@@ -1,11 +1,8 @@
 .root {
-  --solved: var(--done, #5ec98c);
-  --solved-soft: var(--done-soft, rgba(94, 201, 140, 0.13));
-  --solved-ring: color-mix(in srgb, var(--solved) 38%, transparent);
   --thread-line: color-mix(in srgb, var(--ink) 18%, transparent);
-  --tok-prop: var(--accent, #f2be72);
-  --tok-val: var(--done, #76d49c);
-  --tok-at: var(--del, #e89276);
+  --tok-prop: var(--accent);
+  --tok-val: var(--done);
+  --tok-at: var(--del);
   position: relative;
   width: 100%;
   height: 100%;

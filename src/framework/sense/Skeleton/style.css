@@ -1,0 +1,37 @@
+@layer sense.primitives {
+  .root {
+    display: block;
+    inline-size: 100%;
+    block-size: 12px;
+    border-radius: 6px;
+    background: linear-gradient(
+      90deg,
+      var(--row-tint) 25%,
+      var(--line-hair) 50%,
+      var(--row-tint) 75%
+    );
+    background-size: 200% 100%;
+    animation: sense-skeleton 1.4s var(--ease) infinite;
+  }
+
+  .circle {
+    inline-size: 36px;
+    block-size: 36px;
+    border-radius: var(--r-pill);
+  }
+
+  .block {
+    block-size: 84px;
+    border-radius: var(--r-card);
+  }
+
+  @keyframes sense-skeleton {
+    0% {
+      background-position: 200% 0;
+    }
+
+    100% {
+      background-position: -200% 0;
+    }
+  }
+}

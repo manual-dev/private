@@ -183,7 +183,7 @@ function MessageItem({
             <UserAvatarButton
               user={author}
               size={34}
-              class={css.avatar}
+              class={css.memberPortrait}
             />
             <span
               class={css.dot}

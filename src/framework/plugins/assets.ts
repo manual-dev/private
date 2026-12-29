@@ -1,11 +1,12 @@
 import { createCssPlugin } from './css.ts'
+import { resolveEventScope } from './events.ts'
 import { writeRouteIconSprite } from './icons.ts'
 import { publicPlugin } from './public.ts'
-import { relativeViewDir } from './shared.ts'
+import { defaultSenseDir, isSenseBenchEnabled } from './shared.ts'
 import { discoverViewAssetGraph } from './views.ts'
 
-import { existsSync, mkdirSync, rmSync } from 'node:fs'
-import { dirname, relative, resolve } from 'node:path'
+import { copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
 
 export type AssetManifest = Record<string, string>
 
@@ -91,7 +92,8 @@ function buildCssEntrySource(
 function buildRouteJsEntry(
   entryPath: string,
   scripts: readonly string[],
-  viewsRoot: string
+  viewsRoot: string,
+  senseRoot: string
 ): string {
   const imports: string[] = [
     `import { registerHandlers } from ${JSON.stringify(
@@ -101,7 +103,7 @@ function buildRouteJsEntry(
   const registrations: string[] = []
 
   for (const [index, file] of scripts.entries()) {
-    const scope = relativeViewDir(viewsRoot, dirname(file))
+    const scope = resolveEventScope(dirname(file), viewsRoot, senseRoot)
 
     if (!scope) {
       continue
@@ -120,6 +122,28 @@ function buildRouteJsEntry(
   }
 
   return `${imports.join('\n')}\n\n${registrations.join('\n')}\n`
+}
+
+function emitSenseThemes(
+  senseRoot: string,
+  staticDir: string
+): string[] {
+  const themesDir = join(senseRoot, 'themes')
+
+  if (!existsSync(themesDir)) {
+    return []
+  }
+
+  const outDir = join(staticDir, 'sense', 'themes')
+  const files = [...new Bun.Glob('*.css').scanSync(themesDir)].sort()
+
+  mkdirSync(outDir, { recursive: true })
+
+  for (const filename of files) {
+    copyFileSync(join(themesDir, filename), join(outDir, filename))
+  }
+
+  return files.map((filename) => `/static/sense/themes/${filename}`)
 }
 
 function toStaticUrl(outputPath: string): string {
@@ -178,11 +202,18 @@ export async function readAssetManifest(
 
 export async function buildClientAssets(
   viewsDir = defaultViewsDir,
-  staticDir = defaultStaticDir
+  staticDir = defaultStaticDir,
+  options?: { senseDir?: string; includeBench?: boolean }
 ): Promise<AssetManifest> {
   const viewsRoot = resolve(viewsDir)
+  const senseRoot = resolve(options?.senseDir ?? defaultSenseDir)
+  const includeBench = options?.includeBench ?? isSenseBenchEnabled()
   const manifestPath = resolve(staticDir, '..', 'manifest.json')
-  const graph = await discoverViewAssetGraph(viewsRoot)
+  const graph = await discoverViewAssetGraph(
+    viewsRoot,
+    senseRoot,
+    includeBench
+  )
   const virtualEntries: VirtualEntry[] = []
 
   for (const route of graph.routes) {
@@ -202,7 +233,12 @@ export async function buildClientAssets(
       virtualEntries.push({
         path: entry,
         logicalUrl: `/static/${route.rel}/browser.js`,
-        contents: buildRouteJsEntry(entry, route.scripts, viewsRoot)
+        contents: buildRouteJsEntry(
+          entry,
+          route.scripts,
+          viewsRoot,
+          senseRoot
+        )
       })
     }
   }
@@ -217,6 +253,8 @@ export async function buildClientAssets(
 
   rmSync(staticDir, { recursive: true, force: true })
   mkdirSync(staticDir, { recursive: true })
+
+  emitSenseThemes(senseRoot, staticDir)
 
   const navUrl = await buildSingleScript(
     defaultNavEntry,
@@ -243,7 +281,7 @@ export async function buildClientAssets(
   const result = await Bun.build({
     entrypoints,
     files,
-    plugins: [publicPlugin, createCssPlugin(viewsRoot)],
+    plugins: [publicPlugin, createCssPlugin([viewsRoot, senseRoot])],
     root: viewsRoot,
     outdir: staticDir,
     target: 'browser',

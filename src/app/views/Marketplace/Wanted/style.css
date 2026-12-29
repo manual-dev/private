@@ -151,7 +151,7 @@
   }
 }
 
-.empty {
+.emptyNotice {
   display: grid;
   justify-items: center;
   align-content: center;
@@ -174,7 +174,7 @@
   }
 }
 
-.ghostBtn {
+.actionGhost {
   height: 32px;
   padding: 0 11px;
   border-radius: var(--r-ctrl);

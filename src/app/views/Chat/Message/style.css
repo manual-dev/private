@@ -444,7 +444,7 @@
 
 .poLbl, .poPct {
   position: relative;
-  z-index: 1;
+  z-index: calc(var(--z-base) + 1);
 }
 
 .poLbl {
@@ -587,7 +587,7 @@
   border-radius: var(--r-ctrl);
   background: var(--panel-solid);
   border: 1px solid var(--line);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--elev-2);
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: max-content;
@@ -639,7 +639,7 @@
   align-self: start;
 }
 
-.avatar {
+.memberPortrait {
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -663,7 +663,7 @@
   }
 
   &[data-presence='active'] {
-    background: var(--ok-color);
+    background: var(--done);
   }
 
   &[data-presence='focus'] {
@@ -671,7 +671,7 @@
   }
 
   &[data-presence='huddle'] {
-    background: var(--warn-color);
+    background: var(--warn);
   }
 
   &[data-presence='away'] {
@@ -679,7 +679,7 @@
   }
 }
 
-:global([data-theme='dark']) .avatar[data-illus='true'],
+:global([data-theme='dark']) .memberPortrait[data-illus='true'],
 :global([data-theme='dark']) .threadAvs img[data-illus='true'] {
   filter: brightness(0.9) saturate(0.84);
 }

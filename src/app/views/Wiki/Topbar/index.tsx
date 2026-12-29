@@ -88,7 +88,7 @@ export function Topbar({
 
           <button
             type='button'
-            class={css.iconBtn}
+            class={css.actionIcon}
             id='wk-copy-link-btn'
             title='Copy link'
             aria-label='Copy link to page'
@@ -102,7 +102,7 @@ export function Topbar({
             <button
               action={togglePinWikiPage}
               data={{ pageId: page.id }}
-              class={css.iconBtn}
+              class={css.actionIcon}
               id='wk-pin-btn'
               aria-pressed={page.pinned ? 'true' : 'false'}
               title={page.pinned ? 'Unpin page' : 'Pin page'}
@@ -116,7 +116,7 @@ export function Topbar({
           <button
             action={toggleWikiFont}
             data={{ current: readerFont }}
-            class={css.iconBtn}
+            class={css.actionIcon}
             id='wk-font-toggle-btn'
             aria-pressed={readerFont === 'serif' ? 'true' : 'false'}
             title='Toggle serif / sans reading font'
@@ -130,7 +130,7 @@ export function Topbar({
             <a
               href={markdownHref}
               download={`${page.id}.md`}
-              class={css.iconBtn}
+              class={css.actionIcon}
               id='wk-export-md-btn'
               title='Download Markdown'
               aria-label='Download Markdown'
@@ -142,7 +142,7 @@ export function Topbar({
 
           <button
             type='button'
-            class={css.primaryBtn}
+            class={css.actionPrimary}
             id='wk-top-new-btn'
             data-open-new-page=''
             onclick={topbarBrowser.openNewPageModal}

@@ -103,7 +103,7 @@ export function ReplyDrawer({
                     <Avatar
                       src={replyAuthor.avatar}
                       alt={replyAuthor.name}
-                      class={css.avatar}
+                      class={css.memberPortrait}
                       data-illus={replyAuthor.illustrated ? 'true' : 'false'}
                       loading='lazy'
                     />
@@ -139,7 +139,7 @@ export function ReplyDrawer({
           <Avatar
             src={currentUser.avatar}
             alt={currentUser.name}
-            class={css.avatar}
+            class={css.memberPortrait}
             data-illus={currentUser.illustrated ? 'true' : 'false'}
             loading='lazy'
           />

@@ -68,7 +68,7 @@ export default async function ProfileView() {
         <Window header={<WindowHeader title='Profile' />}>
           <div class={css.page}>
             <div class={css.inner} style='margin-top:28px'>
-              <div class={css.empty}>
+              <div class={css.noItems}>
                 No user exists with the ID “{id}”.
               </div>
             </div>
@@ -293,7 +293,7 @@ export default async function ProfileView() {
             }
             actions={
               isOwnProfile ? (
-                <a href='/account' class={css.primaryBtn}>
+                <a href='/account' class={css.actionPrimary}>
                   <Icon name='pencil-simple' size={13} />
                   <span>Edit profile</span>
                 </a>
@@ -325,7 +325,7 @@ export default async function ProfileView() {
                           src={profile.avatar}
                           alt={profile.name}
                           size={90}
-                          class={css.avatar}
+                          class={css.portrait}
                         />
                         <span
                           class={css.presenceBadge}
@@ -501,7 +501,7 @@ export default async function ProfileView() {
                         ))}
                       </div>
                     ) : (
-                      <div class={css.empty}>No recent activity yet.</div>
+                      <div class={css.noItems}>No recent activity yet.</div>
                     )}
                   </div>
 
@@ -605,7 +605,7 @@ export default async function ProfileView() {
                     ))}
                   </div>
                 ) : (
-                  <div class={css.empty}>No articles published yet.</div>
+                  <div class={css.noItems}>No articles published yet.</div>
                 )
               ) : null}
 
@@ -624,7 +624,7 @@ export default async function ProfileView() {
                     ))}
                   </div>
                 ) : (
-                  <div class={css.empty}>No forum discussions yet.</div>
+                  <div class={css.noItems}>No forum discussions yet.</div>
                 )
               ) : null}
 
@@ -642,7 +642,7 @@ export default async function ProfileView() {
                     ))}
                   </div>
                 ) : (
-                  <div class={css.empty}>No wiki pages yet.</div>
+                  <div class={css.noItems}>No wiki pages yet.</div>
                 )
               ) : null}
 
@@ -659,7 +659,7 @@ export default async function ProfileView() {
                     ))}
                   </div>
                 ) : (
-                  <div class={css.empty}>No hosted events yet.</div>
+                  <div class={css.noItems}>No hosted events yet.</div>
                 )
               ) : null}
 
@@ -681,7 +681,7 @@ export default async function ProfileView() {
                     ))}
                   </div>
                 ) : (
-                  <div class={css.empty}>No marketplace listings yet.</div>
+                  <div class={css.noItems}>No marketplace listings yet.</div>
                 )
               ) : null}
             </div>

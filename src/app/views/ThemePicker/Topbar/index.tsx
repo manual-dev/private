@@ -1,6 +1,6 @@
+import { DARK_THEMES, LIGHT_THEMES, THEMES } from '#sense'
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import { DARK_THEMES, LIGHT_THEMES, THEMES } from '../themes.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 

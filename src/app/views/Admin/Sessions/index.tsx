@@ -1,9 +1,8 @@
 import { getContext } from '#context'
-import { Form } from '#ui'
+import { Avatar, Button, EmptyState, Form } from '#sense'
 import { formatRelativeTime, formatTimestamp } from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
-import * as base from '../shared/layout.css'
 import {
   purgeExpiredSessionsAction,
   revokeAllOtherSessionsAction,
@@ -19,7 +18,7 @@ export const route = '/admin/sessions'
 function SessionLine({ session }: { session: SessionRow }) {
   return (
     <div class={session.is_expired ? `${css.row} ${css.rowExpired}` : css.row}>
-      <img src={session.user_avatar} alt='' width={36} height={36} class={base.avatar} />
+      <Avatar src={session.user_avatar} alt={session.user_name} size='md' />
 
       <div class={css.identity}>
         <div class={css.nameLine}>
@@ -51,9 +50,13 @@ function SessionLine({ session }: { session: SessionRow }) {
         ) : (
           <Form action={revokeSessionAction}>
             <input type='hidden' name='session_id' value={session.id} />
-            <button type='submit' class={session.is_expired ? base.subtleBtn : base.dangerBtn}>
+            <Button
+              type='submit'
+              variant={session.is_expired ? 'subtle' : 'danger'}
+              size='sm'
+            >
               {session.is_expired ? 'Remove' : 'Sign out'}
-            </button>
+            </Button>
           </Form>
         )}
       </div>
@@ -83,11 +86,11 @@ export default async function AdminSessionsView() {
 
   const headerAction = counts.expired > 0 ? (
     <Form action={purgeExpiredSessionsAction}>
-      <button type='submit' class={base.ghostBtn}>Clear expired</button>
+      <Button type='submit' variant='ghost' size='sm'>Clear expired</Button>
     </Form>
   ) : counts.active > 1 ? (
     <Form action={revokeAllOtherSessionsAction}>
-      <button type='submit' class={base.dangerBtn}>Sign out others</button>
+      <Button type='submit' variant='danger' size='sm'>Sign out others</Button>
     </Form>
   ) : null
 
@@ -113,17 +116,13 @@ export default async function AdminSessionsView() {
 
         {counts.expired > 0 && counts.active > 1 ? (
           <Form action={revokeAllOtherSessionsAction}>
-            <button type='submit' class={base.dangerBtn}>Sign out others</button>
+            <Button type='submit' variant='danger' size='sm'>Sign out others</Button>
           </Form>
         ) : null}
       </div>
 
       {sessions.length === 0 ? (
-        <div class={base.empty}>
-          <span class={base.emptyTitle}>
-            {filter === 'expired' ? 'No expired sessions' : 'No active sessions'}
-          </span>
-        </div>
+        <EmptyState title={filter === 'expired' ? 'No expired sessions' : 'No active sessions'} />
       ) : (
         <div class={css.groups}>
           {currentSessions.length > 0 ? (

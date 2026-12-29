@@ -1,0 +1,29 @@
+@layer sense.primitives {
+  .root {
+    display: inline-block;
+    inline-size: 18px;
+    block-size: 18px;
+    border-radius: var(--r-pill);
+    border: 2px solid var(--line);
+    border-inline-end-color: var(--accent);
+    animation: sense-spin 0.7s linear infinite;
+  }
+
+  .sm {
+    inline-size: 14px;
+    block-size: 14px;
+    border-width: 1.5px;
+  }
+
+  .lg {
+    inline-size: 26px;
+    block-size: 26px;
+    border-width: 2.5px;
+  }
+
+  @keyframes sense-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}

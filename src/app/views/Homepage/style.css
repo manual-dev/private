@@ -212,15 +212,13 @@
 
 .memberPop {
   position: fixed;
-  z-index: 90;
+  z-index: var(--z-palette);
   width: 262px;
   padding: 14px;
-  border-radius: var(--r-win, 16px);
+  border-radius: var(--r-win);
   background: var(--panel-solid);
   border: 1px solid var(--line-strong);
-  box-shadow:
-    var(--rim),
-    0 22px 54px -16px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--rim), var(--elev-4);
   color: var(--ink);
   display: grid;
   align-content: start;

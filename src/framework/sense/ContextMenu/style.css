@@ -1,0 +1,25 @@
+@layer sense.primitives {
+  .wrap {
+    display: inline-grid;
+    position: relative;
+  }
+
+  .target {
+    display: inline-grid;
+  }
+
+  .menu {
+    padding: var(--space-1);
+    min-inline-size: 180px;
+    border-radius: var(--r-card);
+    border: 1px solid var(--line-strong);
+    background: var(--panel-solid);
+    box-shadow: var(--elev-3);
+    z-index: var(--z-popover);
+  }
+
+  .menu:popover-open {
+    display: grid;
+    gap: 2px;
+  }
+}

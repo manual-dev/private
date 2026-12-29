@@ -51,6 +51,14 @@ correctness = "error"
 "project/inline-interpolation" = "error"
 "project/no-local-helpers" = "error"
 "project/static-regexp" = "error"
+"project/no-deep-sense-import" = "error"
+"project/no-bench-import-in-app" = "error"
+"project/no-cross-component-import" = "error"
+"project/require-icon-button-label" = "error"
+"project/require-button-type" = "error"
+"project/no-raw-dialog-scrim" = "error"
+"project/no-clickable-non-interactive" = "error"
+"project/require-story" = "error"
 
 [[lint.overrides]]
 files = ["src/**/*.test.ts", "src/**/*.test.tsx"]

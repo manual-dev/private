@@ -242,7 +242,7 @@ export async function Agenda({
                 <button
                   action={toggleEventRsvp}
                   data={{ eventId: featured.id }}
-                  class={css.primaryBtn}
+                  class={css.actionPrimary}
                   data-active={featuredGoing ? 'true' : 'false'}
                 >
                   <Icon name='check' size={14} />
@@ -251,7 +251,7 @@ export async function Agenda({
                 <button
                   action={toggleSavedEvent}
                   data={{ eventId: featured.id }}
-                  class={css.ghostBtn}
+                  class={css.actionGhost}
                   data-active={featuredSaved ? 'true' : 'false'}
                 >
                   <Icon
@@ -263,7 +263,7 @@ export async function Agenda({
                 </button>
                 <a
                   href={eventDetailHref(featured.id)}
-                  class={css.ghostBtn}
+                  class={css.actionGhost}
                 >
                   View details
                 </a>
@@ -350,14 +350,14 @@ export async function Agenda({
         </div>
 
         <div
-          class={css.empty}
+          class={css.emptyNotice}
           id='ev-agenda-empty'
           hidden={groupedAgenda.length > 0}
         >
           <Icon name='calendar-blank' size={24} />
           <h3>No events match these filters</h3>
           <p>Try widening your format, city, or search query.</p>
-          <a href='/events' class={css.ghostBtn}>
+          <a href='/events' class={css.actionGhost}>
             Reset filters
           </a>
         </div>

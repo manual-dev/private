@@ -1,0 +1,27 @@
+@layer sense.primitives {
+  .root {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+  }
+
+  .muted {
+    color: var(--ink-2);
+  }
+
+  .subtle {
+    color: var(--ink-3);
+  }
+
+  .warn {
+    color: var(--warn);
+  }
+
+  .del {
+    color: var(--del);
+  }
+
+  .done {
+    color: var(--done);
+  }
+}

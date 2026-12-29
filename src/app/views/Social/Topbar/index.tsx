@@ -39,7 +39,7 @@ export async function Topbar({
         <div class={css.topbarRight}>
           <button
             action={toggleSocialDensity}
-            class={css.iconBtn}
+            class={css.actionIcon}
             data-variant='density'
             id='soc-density-toggle'
             title='Toggle compact density'

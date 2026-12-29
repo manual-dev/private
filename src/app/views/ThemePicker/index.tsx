@@ -1,10 +1,10 @@
 import { getContext } from '#context'
+import { readThemePreferences } from '#sense'
 import { Head } from '#ui'
 import Shell from '../Shell/index.tsx'
 import { Window, WindowContext } from '../Window/index.tsx'
 import { StudioAside } from './Aside/index.tsx'
 import { Gallery } from './Gallery/index.tsx'
-import { readThemePreferences } from './themes.ts'
 import { Topbar } from './Topbar/index.tsx'
 
 import type { ThemeModeFilter } from './Topbar/index.tsx'

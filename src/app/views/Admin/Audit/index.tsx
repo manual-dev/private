@@ -1,10 +1,10 @@
 import { getContext } from '#context'
+import { Button, EmptyState, Mono, SearchPill } from '#sense'
 import { Icon } from '#ui'
 import { AUDIT_CATEGORIES, formatRelativeTime, formatTimestamp } from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import * as browser from '../shared/browser.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
-import * as base from '../shared/layout.css'
 import { listAuditEntries } from './data.ts'
 import * as css from './style.css'
 
@@ -69,31 +69,27 @@ export default async function AdminAuditView() {
       activePath='/admin/audit'
       admin={admin}
       actions={
-        <button
-          type='button'
-          class={base.ghostBtn}
+        <Button
+          variant='ghost'
+          size='sm'
+          leading={<Icon name='download-simple' size={13} />}
           data-payload-id='audit-export-json'
           data-filename={`admin-activity-${new Date().toISOString().slice(0, 10)}.json`}
           onclick={browser.downloadPayload}
         >
-          <Icon name='download-simple' size={13} />
-          <span>Export</span>
-        </button>
+          Export
+        </Button>
       }
     >
       <div class={css.filterBar}>
         <form method='get' action='/admin/audit'>
           {category !== 'all' ? <input type='hidden' name='category' value={category} /> : null}
-          <label class={base.searchPill}>
-            <Icon name='magnifying-glass' size={14} />
-            <input
-              type='search'
-              name='q'
-              value={q}
-              placeholder='Search activity…'
-              aria-label='Search activity'
-            />
-          </label>
+          <SearchPill
+            name='q'
+            value={q}
+            placeholder='Search activity…'
+            ariaLabel='Search activity'
+          />
         </form>
 
         <nav class={css.tabRow} aria-label='Filter by category'>
@@ -120,12 +116,14 @@ export default async function AdminAuditView() {
       </div>
 
       {entries.length === 0 ? (
-        <div class={base.empty}>
-          <span class={base.emptyTitle}>No matching activity events</span>
-          {q || category !== 'all' ? (
-            <a href='/admin/audit' class={base.ghostBtn}>Reset filters</a>
-          ) : null}
-        </div>
+        <EmptyState
+          title='No matching activity events'
+          action={
+            q || category !== 'all' ? (
+              <Button variant='ghost' size='sm' href='/admin/audit'>Reset filters</Button>
+            ) : undefined
+          }
+        />
       ) : (
         <div class={css.timeline}>
           {entries.map((entry) => {
@@ -142,7 +140,7 @@ export default async function AdminAuditView() {
                     <span>·</span>
                     <span>{meta.label}</span>
                     <span>·</span>
-                    <span class={base.mono}>{entry.target_label}</span>
+                    <Mono>{entry.target_label}</Mono>
                   </div>
 
                   {metaPairs.length > 0 ? (

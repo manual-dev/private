@@ -1,0 +1,10 @@
+@layer sense.primitives {
+  .root {
+    margin: 0;
+    font-size: var(--text-md);
+    line-height: var(--leading-normal);
+    color: var(--ink-2);
+    max-width: 62ch;
+    text-align: start;
+  }
+}

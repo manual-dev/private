@@ -1,0 +1,73 @@
+@layer sense.primitives {
+  .root {
+    margin: 0;
+    font-weight: 600;
+    line-height: var(--leading-tight);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .balance {
+    text-wrap: balance;
+  }
+
+  .serif {
+    font-family: var(--font-serif);
+    letter-spacing: -0.015em;
+  }
+
+  .xs {
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    letter-spacing: -0.005em;
+  }
+
+  .sm {
+    font-size: var(--text-base);
+    line-height: var(--leading-snug);
+    letter-spacing: -0.01em;
+  }
+
+  .md {
+    font-size: var(--text-md);
+    line-height: var(--leading-snug);
+    letter-spacing: -0.012em;
+  }
+
+  .lg {
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    letter-spacing: -0.018em;
+  }
+
+  .xl {
+    font-size: var(--text-xl);
+    line-height: var(--leading-tight);
+    letter-spacing: -0.022em;
+  }
+
+  .xxl {
+    font-size: var(--text-2xl);
+    line-height: 1.12;
+    letter-spacing: -0.028em;
+  }
+
+  .metric {
+    font-size: var(--text-metric);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ink {
+    color: var(--ink);
+  }
+
+  .muted {
+    color: var(--ink-2);
+  }
+
+  .accent {
+    color: var(--accent-ink);
+  }
+}

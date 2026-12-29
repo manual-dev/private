@@ -236,11 +236,11 @@ export function Catalog({
           })}
         </div>
       ) : (
-        <div class={css.empty} id='mk-empty'>
+        <div class={css.emptyNotice} id='mk-empty'>
           <Icon name='storefront' size={24} />
           <h3>No listings match these filters</h3>
           <p>Try widening your category, city, or search text.</p>
-          <a href={resetHref} class={css.ghostBtn}>
+          <a href={resetHref} class={css.actionGhost}>
             Reset filters
           </a>
         </div>

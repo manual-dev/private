@@ -46,7 +46,7 @@
 }
 
 /* Buttons */
-.iconBtn {
+.ctrlBtn {
   width: 30px;
   height: 30px;
   border-radius: var(--r-inner);
@@ -62,7 +62,7 @@
   }
 }
 
-.primaryBtn {
+.actionPrimary {
   height: 30px;
   padding: 0 13px;
   border-radius: var(--r-ctrl);
@@ -71,7 +71,9 @@
   box-shadow: var(--btn-rim);
   font-size: 12.5px;
   font-weight: 600;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   justify-content: center;
   gap: 6px;
@@ -89,7 +91,7 @@
   }
 }
 
-.ghostBtn {
+.actionGhost {
   height: 30px;
   padding: 0 11px;
   border-radius: var(--r-ctrl);
@@ -97,7 +99,9 @@
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-2);
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   justify-content: center;
   gap: 6px;
@@ -154,7 +158,7 @@
   line-height: 1.45;
 }
 
-.avatar {
+.portrait {
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -177,9 +181,9 @@
 
 /* Sidebar */
 .sideHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   width: 100%;
 }
 
@@ -193,13 +197,14 @@
 .sideBody {
   height: 100%;
   padding: 12px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 14px;
 }
 
 .sideIdentity {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 10px;
   padding: 10px;
@@ -239,7 +244,9 @@
   height: 34px;
   padding: 0 10px;
   border-radius: var(--r-ctrl);
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 9px;
   font-size: 13px;
@@ -277,7 +284,9 @@
 }
 
 .sideLink {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 4px;
   font-size: 12px;
@@ -292,15 +301,17 @@
 /* Topbar */
 .topbar {
   width: 100%;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
 }
 
 .topbarLeft {
   min-width: 0;
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 10px;
 }
@@ -328,11 +339,12 @@
 }
 
 .topbarRight {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
-}
+  }
 
 .dirtyPill {
   padding: 2px 8px;
@@ -347,9 +359,9 @@
 
 /* Aside (Compact card preview + snapshot) */
 .asideHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   width: 100%;
   font-size: 12.5px;
   font-weight: 600;
@@ -373,7 +385,9 @@
 }
 
 .cpTop {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 11px;
 }
@@ -403,8 +417,8 @@
 }
 
 .cpMeta {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, max-content));
   align-items: center;
   gap: 5px;
   font-size: 11.5px;
@@ -414,15 +428,17 @@
 .cpFoot {
   padding-top: 9px;
   border-top: 1px solid var(--line-faint);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   font-size: 11px;
   color: var(--ink-3);
 }
 
 .statusDot {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
   gap: 5px;
   font-weight: 600;
@@ -462,9 +478,9 @@
 .kvRow {
   padding: 8px 11px;
   background: var(--row-tint);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   font-size: 12px;
 
@@ -548,15 +564,15 @@
 }
 
 .avatarPicker {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, max-content));
   align-items: center;
   gap: 10px;
 }
 
 .presetGrid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, max-content));
   gap: 8px;
 }
 
@@ -596,10 +612,10 @@
 }
 
 .labelRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-}
+  }
 
 .label {
   font-size: 11.5px;
@@ -614,9 +630,9 @@
 }
 
 .rowItem {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 14px;
   padding: 11px 0;
   border-top: 1px solid var(--line-faint);
@@ -647,7 +663,7 @@
   }
 }
 
-.switch {
+.toggleCtrl {
   appearance: none;
   position: relative;
   width: 34px;
@@ -683,9 +699,8 @@
 }
 
 .actionsRow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, max-content));
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
 }

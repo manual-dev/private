@@ -1,0 +1,59 @@
+@layer sense.primitives {
+  .root {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: var(--space-5) var(--space-4);
+    border: 1.5px dashed var(--line-strong);
+    border-radius: var(--r-card);
+    background: var(--row-tint);
+    text-align: center;
+    cursor: pointer;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease);
+  }
+
+  .root:hover:not(.disabled) {
+    border-color: var(--accent-ring);
+    background: var(--accent-soft);
+  }
+
+  .root:focus-within {
+    border-color: var(--accent);
+    outline: var(--focus-w) solid var(--focus-color);
+    outline-offset: var(--focus-offset);
+  }
+
+  .disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    cursor: inherit;
+  }
+
+  .icon {
+    color: var(--ink-2);
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .label {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .hint {
+    font-size: var(--text-xs);
+    color: var(--ink-2);
+  }
+}

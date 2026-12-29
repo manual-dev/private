@@ -1,0 +1,23 @@
+{
+  "raw-color": {
+    "src/app/views/_dev_examples/Assets/style.css": 3,
+    "src/app/views/_dev_examples/FormAction/style.css": 11,
+    "src/app/views/_dev_examples/Home/style.css": 1,
+    "src/app/views/_dev_examples/Images/Presets/style.css": 14,
+    "src/app/views/_dev_examples/Images/Previews/style.css": 19,
+    "src/app/views/_dev_examples/Images/style.css": 2,
+    "src/app/views/_dev_examples/Rqlite/HowItWorks/style.css": 24,
+    "src/app/views/_dev_examples/Rqlite/LiveTable/style.css": 35,
+    "src/app/views/_dev_examples/Rqlite/SafetyLab/style.css": 23,
+    "src/app/views/_dev_examples/Rqlite/SqlExplorer/style.css": 42,
+    "src/app/views/_dev_examples/Rqlite/Telemetry/style.css": 28,
+    "src/app/views/_dev_examples/Rqlite/style.css": 23,
+    "src/app/views/_dev_examples/Uploads/UploadCard/style.css": 8,
+    "src/app/views/_dev_examples/Uploads/UploadForm/style.css": 5,
+    "src/app/views/_dev_examples/Uploads/style.css": 4
+  },
+  "banned-class": {
+    "src/app/views/_dev_examples/Images/Previews/style.css": 1,
+    "src/app/views/_dev_examples/Uploads/style.css": 1
+  }
+}

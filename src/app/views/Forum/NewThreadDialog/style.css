@@ -1,54 +1,5 @@
-.modalBackdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 86;
-  background: rgba(0, 0, 0, 0.56);
-  display: grid;
-  place-items: center;
-  padding: 20px;
-
-  &[hidden] {
-    display: none;
-  }
-}
-
-.ntBox {
-  width: min(560px, 100%);
-  background: var(--panel-solid);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-win);
-  box-shadow:
-    var(--rim),
-    0 24px 60px -18px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-}
-
-.ntHead {
-  padding: 13px 16px;
-  border-bottom: 1px solid var(--line-soft);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-
-  h3 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 650;
-  }
-}
-
-.ntClose {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--r-inner);
-  color: var(--ink-2);
-  display: grid;
-  place-items: center;
-
-  &:hover {
-    background: var(--row-tint);
-    color: var(--ink);
-  }
+.modalForm {
+  display: contents;
 }
 
 .ntBody {

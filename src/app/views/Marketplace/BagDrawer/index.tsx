@@ -1,3 +1,4 @@
+import { handleDialogBackdropClick } from '#sense'
 import { Icon } from '#ui'
 import { listBagListings, toggleBagListing } from './api.ts'
 import * as browser from './browser.ts'
@@ -22,24 +23,19 @@ export async function BagDrawer() {
   const items = await listBagListings()
 
   return (
-    <div
-      class={css.drawerScrim}
+    <dialog
+      class={css.drawerDialog}
       id='mk-bag-drawer'
-      onclick={browser.dismissDrawer}
+      aria-label='Shopping bag'
+      onclick={handleDialogBackdropClick}
       onload={browser.setupBagDrawer}
-      hidden
     >
-      <aside
-        class={css.drawer}
-        role='dialog'
-        aria-modal='true'
-        aria-label='Shopping bag'
-      >
+      <aside class={css.drawer}>
         <header class={css.modalHead}>
           <h2>Bag</h2>
           <button
             type='button'
-            class={css.iconBtn}
+            class={css.actionIcon}
             data-size='sm'
             aria-label='Close bag'
             onclick={browser.closeDrawer}
@@ -61,7 +57,7 @@ export async function BagDrawer() {
                     listingId: item.id,
                     fulfillment: item.fulfillment
                   }}
-                  class={css.iconBtn}
+                  class={css.actionIcon}
                   data-size='sm'
                   aria-label={`Remove ${item.title} from bag`}
                 >
@@ -72,6 +68,6 @@ export async function BagDrawer() {
           )}
         </div>
       </aside>
-    </div>
+    </dialog>
   )
 }

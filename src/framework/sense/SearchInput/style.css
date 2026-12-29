@@ -1,0 +1,93 @@
+@layer sense.primitives {
+  .wrap {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    padding-inline: 10px 6px;
+    min-block-size: var(--ctrl-md);
+    border-radius: var(--r-ctrl);
+    border: 1px solid var(--line);
+    background: var(--input-well);
+    min-inline-size: 0;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease);
+  }
+
+  .wrap:hover {
+    border-color: var(--line-strong);
+  }
+
+  .wrap:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .sm {
+    min-block-size: var(--ctrl-sm);
+    font-size: var(--text-xs);
+  }
+
+  .lg {
+    min-block-size: var(--ctrl-lg);
+    font-size: var(--text-base);
+  }
+
+  .lead {
+    display: inline-grid;
+    place-items: center;
+    color: var(--ink-3);
+  }
+
+  .input {
+    inline-size: 100%;
+    min-inline-size: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    outline: none;
+  }
+
+  .input::placeholder {
+    color: var(--ink-3);
+  }
+
+  .input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .clear {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    border: 0;
+    border-radius: var(--r-inner);
+    background: transparent;
+    color: var(--ink-3);
+    cursor: pointer;
+  }
+
+  .clear:hover {
+    color: var(--ink);
+    background: var(--row-tint);
+  }
+
+  @media (max-width: 560px) {
+    .wrap {
+      min-block-size: var(--ctrl-touch);
+    }
+
+    .input {
+      font-size: 16px;
+    }
+
+    .clear {
+      inline-size: 32px;
+      block-size: 32px;
+    }
+  }
+}

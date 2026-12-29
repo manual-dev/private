@@ -58,7 +58,7 @@
   }
 }
 
-.primaryBtn {
+.actionPrimary {
   height: 32px;
   padding: 0 12px;
   border-radius: var(--r-ctrl);
@@ -87,7 +87,7 @@
   }
 }
 
-.ghostBtn {
+.actionGhost {
   height: 32px;
   padding: 0 11px;
   border-radius: var(--r-ctrl);
@@ -294,7 +294,7 @@
   }
 }
 
-.empty {
+.emptyNotice {
   display: grid;
   justify-items: center;
   align-content: center;

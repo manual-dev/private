@@ -1,4 +1,4 @@
-import { Avatar } from '#ui'
+import { Avatar } from '#sense'
 import * as css from './style.css'
 
 export interface UserCardUser {
@@ -46,8 +46,8 @@ export function UserCard({ user, profileHref }: UserCardProps) {
           <Avatar
             src={user.avatar}
             alt={user.name}
-            size={52}
-            class={css.avatar}
+            size='lg'
+            class={css.portrait}
           />
           <div class={css.id}>
             <strong>{user.name}</strong>
@@ -115,7 +115,7 @@ export function UserAvatarButton({
         <Avatar
           src={user.avatar}
           alt={user.name}
-          size={size}
+          size={size <= 24 ? 'xs' : size <= 32 ? 'sm' : size <= 40 ? 'md' : 'lg'}
           class={className}
         />
       </button>

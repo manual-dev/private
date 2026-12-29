@@ -1,9 +1,8 @@
 import { getContext, setCsrfCookie } from '#context'
-import { Icon } from '#ui'
+import { Card, EmptyState } from '#sense'
 import { listSettingRecords, listSettingSections } from '../../../lib/workspace.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
-import * as base from '../shared/layout.css'
 import { buildSectionStatus } from '../shared/settings.ts'
 import { ExportDataCard, SettingField } from './parts.tsx'
 import * as css from './style.css'
@@ -62,22 +61,22 @@ export async function renderSettingsSection({
       ) : null}
 
       {records.length === 0 ? (
-        <div class={base.card}>
-          <div class={base.empty}>
-            <Icon name='sliders-horizontal' size={24} />
-            <span class={base.emptyTitle}>No settings configured for this section</span>
-          </div>
-        </div>
+        <Card>
+          <EmptyState
+            icon='sliders-horizontal'
+            title='No settings configured for this section'
+          />
+        </Card>
       ) : (
         <div class={css.groupStack}>
           {groups.map((group) => (
             <section class={css.group}>
               <h2 class={css.groupTitle}>{group.label}</h2>
-              <div class={base.card}>
+              <Card>
                 <div class={css.rowList}>
                   {group.items.map((record) => <SettingField record={record} />)}
                 </div>
-              </div>
+              </Card>
             </section>
           ))}
         </div>

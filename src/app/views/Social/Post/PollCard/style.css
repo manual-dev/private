@@ -93,14 +93,14 @@
 
 .pollLabel {
   position: relative;
-  z-index: 1;
+  z-index: calc(var(--z-base) + 1);
   font-size: 13px;
   color: var(--ink);
 }
 
 .pollPct {
   position: relative;
-  z-index: 1;
+  z-index: calc(var(--z-base) + 1);
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;

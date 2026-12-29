@@ -1,14 +1,7 @@
-export function closeModal(): void {
-  const modal = document.getElementById('mk-offer-modal')
-  if (modal) {
-    modal.hidden = true
-  }
-}
+import { closeDialog, openDialog } from '#sense'
 
-export function dismissModal(ev: Event): void {
-  if (ev.target === ev.currentTarget && ev.currentTarget instanceof HTMLElement) {
-    ev.currentTarget.hidden = true
-  }
+export function closeModal(): void {
+  closeDialog('mk-offer-modal')
 }
 
 export function setupOfferDialog(): () => void {
@@ -20,7 +13,6 @@ export function setupOfferDialog(): () => void {
     const kindInput = document.getElementById('mk-offer-kind')
     const titleEl = document.getElementById('mk-offer-title')
     const amtWrap = document.getElementById('mk-offer-amt-wrap')
-    const modal = document.getElementById('mk-offer-modal')
 
     if (idInput instanceof HTMLInputElement) {
       idInput.value = listingId
@@ -41,22 +33,13 @@ export function setupOfferDialog(): () => void {
     if (amtWrap) {
       amtWrap.hidden = kind === 'message' || kind === 'trade'
     }
-    if (modal) {
-      modal.hidden = false
-    }
-  }
 
-  const onKeydown = (ev: KeyboardEvent) => {
-    if (ev.key === 'Escape') {
-      closeModal()
-    }
+    openDialog('mk-offer-modal')
   }
 
   document.addEventListener('marketplace:open-offer', onOpen)
-  document.addEventListener('keydown', onKeydown)
 
   return () => {
     document.removeEventListener('marketplace:open-offer', onOpen)
-    document.removeEventListener('keydown', onKeydown)
   }
 }

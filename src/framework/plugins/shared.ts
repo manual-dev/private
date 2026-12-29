@@ -37,3 +37,32 @@ export function scanFiles(dir: string, pattern: string): string[] {
     throw error
   }
 }
+
+export const defaultSenseDir = path.resolve(
+  import.meta.dir,
+  '../sense'
+)
+
+export function isSenseBenchEnabled(): boolean {
+  if (Bun.env.NODE_ENV === 'production') {
+    return false
+  }
+
+  return (
+    Bun.env.SENSE_BENCH === '1' ||
+    Bun.env.NODE_ENV === 'development'
+  )
+}
+
+export function isSenseDevOnlyFile(file: string): boolean {
+  const normalized = file.replaceAll('\\', '/')
+
+  return (
+    normalized.includes('/sense/bench/') ||
+    normalized.endsWith('/story.tsx') ||
+    normalized.endsWith('.unit.test.ts') ||
+    normalized.endsWith('.unit.test.tsx') ||
+    normalized.endsWith('.test.ts') ||
+    normalized.endsWith('.test.tsx')
+  )
+}

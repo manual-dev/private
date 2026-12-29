@@ -100,11 +100,11 @@ export async function EventDetail({
     return (
       <section class={css.stage}>
         <div class={css.agendaWrap}>
-          <div class={css.empty}>
+          <div class={css.emptyNotice}>
             <Icon name='calendar-blank' size={24} />
             <h3>Event not found</h3>
             <p>This gathering may have moved or been removed.</p>
-            <a href='/events' class={css.ghostBtn}>
+            <a href='/events' class={css.actionGhost}>
               Back to all events
             </a>
           </div>
@@ -123,7 +123,7 @@ export async function EventDetail({
     <section class={css.stage} aria-label={ev.title}>
       <div class={css.agendaWrap}>
         <div>
-          <a href='/events' class={css.ghostBtn}>
+          <a href='/events' class={css.actionGhost}>
             <Icon name='arrow-left' size={14} />
             <span>All events</span>
           </a>
@@ -177,7 +177,7 @@ export async function EventDetail({
               <button
                 action={toggleEventRsvp}
                 data={{ eventId: ev.id }}
-                class={css.primaryBtn}
+                class={css.actionPrimary}
                 data-active={isGoing ? 'true' : 'false'}
               >
                 <Icon name='check' size={14} />
@@ -186,7 +186,7 @@ export async function EventDetail({
               <button
                 action={toggleSavedEvent}
                 data={{ eventId: ev.id }}
-                class={css.ghostBtn}
+                class={css.actionGhost}
                 data-active={isSaved ? 'true' : 'false'}
               >
                 <Icon
@@ -236,7 +236,7 @@ export async function EventDetail({
                   <button
                     action={upvoteEventQuestion}
                     data={{ eventId: ev.id, questionId: item.id }}
-                    class={css.ghostBtn}
+                    class={css.actionGhost}
                   >
                     <Icon name='arrow-up' size={12} />
                     <span>{item.votes}</span>
@@ -270,7 +270,7 @@ export async function EventDetail({
               />{' '}
               Anonymous
             </label>
-            <button type='submit' class={css.primaryBtn}>
+            <button type='submit' class={css.actionPrimary}>
               Ask
             </button>
           </Form>

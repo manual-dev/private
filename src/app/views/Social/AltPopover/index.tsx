@@ -16,7 +16,7 @@ export function AltPopover() {
         <strong>Image description</strong>
         <button
           type='button'
-          class={css.iconBtn}
+          class={css.actionIcon}
           id='soc-alt-pop-close'
           aria-label='Close description'
           onclick={browser.closeAltPopover}

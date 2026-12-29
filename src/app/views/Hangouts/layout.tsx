@@ -1,4 +1,5 @@
 import { getContext } from '#context'
+import { CommandPalette } from '#sense'
 import Shell from '../Shell/index.tsx'
 import { Window } from '../Window/index.tsx'
 import {
@@ -6,7 +7,6 @@ import {
   listHangoutRooms,
   listSavedRoomIds
 } from './api.ts'
-import { CommandPalette } from './CommandPalette/index.tsx'
 import { CreatePollDialog } from './CreatePollDialog/index.tsx'
 import { CreateRoomDialog } from './CreateRoomDialog/index.tsx'
 import { Details } from './Details/index.tsx'
@@ -206,7 +206,18 @@ export async function HangoutsLayout({
         <StreamUrlDialog activeRoomId={activeRoom.id} />
         <CreateRoomDialog />
         <CreatePollDialog activeRoomId={activeRoom.id} />
-        <CommandPalette rooms={allRooms} />
+        <CommandPalette
+          id='hg-palette'
+          label='Hangout commands'
+          placeholder='Jump to room, layout, dim lights, or mark moment…'
+          openEvent='hangouts:open-palette'
+          items={allRooms.map((room) => ({
+            id: room.id,
+            label: room.name,
+            hint: room.vibe,
+            href: `/hangouts/${encodeURIComponent(room.id)}`
+          }))}
+        />
       </div>
     </Shell>
   )

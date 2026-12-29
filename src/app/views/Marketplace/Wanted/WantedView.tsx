@@ -132,7 +132,7 @@ export async function WantedView({
                   <strong>Up to {formatMoney(item.priceUsd, currency)}</strong>
                   <button
                     type='button'
-                    class={css.ghostBtn}
+                    class={css.actionGhost}
                     data-size='sm'
                     data-open-offer={`iso-reply:${item.id}`}
                     onclick={browser.openOfferModal}
@@ -146,11 +146,11 @@ export async function WantedView({
           })}
         </div>
       ) : (
-        <div class={css.empty} id='mk-empty'>
+        <div class={css.emptyNotice} id='mk-empty'>
           <Icon name='magnifying-glass' size={24} />
           <h3>No wanted posts match these filters</h3>
           <p>Try widening your category, city, or search text.</p>
-          <a href={resetHref} class={css.ghostBtn}>
+          <a href={resetHref} class={css.actionGhost}>
             Reset filters
           </a>
         </div>

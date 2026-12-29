@@ -1,0 +1,49 @@
+@layer sense.primitives {
+  .root {
+    --status-color: var(--ink-3);
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .dot {
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: var(--r-pill);
+    background: var(--status-color);
+  }
+
+  .neutral {
+    --status-color: var(--ink-3);
+  }
+
+  .accent {
+    --status-color: var(--accent);
+  }
+
+  .done {
+    --status-color: var(--done);
+    color: var(--done);
+  }
+
+  .warn {
+    --status-color: var(--warn);
+    color: var(--warn);
+  }
+
+  .del {
+    --status-color: var(--del);
+    color: var(--del);
+  }
+
+  .live {
+    --status-color: var(--live);
+    color: var(--live);
+  }
+}

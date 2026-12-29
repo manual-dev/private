@@ -82,7 +82,7 @@ export function QuoteCard({
             <Avatar
               src={quotedAuthor.avatar}
               alt={quotedAuthor.name}
-              class={css.avatar}
+              class={css.memberPortrait}
               data-illus={quotedAuthor.illustrated ? 'true' : 'false'}
               loading='lazy'
             />

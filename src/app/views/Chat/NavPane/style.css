@@ -282,7 +282,7 @@
   gap: 3px;
   font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--ok-color);
+  color: var(--done);
   font-variant-numeric: tabular-nums;
 }
 
@@ -378,7 +378,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.iconBtn {
+.actionIcon {
   width: 30px;
   height: 30px;
   border-radius: var(--r-inner);
@@ -408,7 +408,7 @@
   align-self: start;
 }
 
-.avatar {
+.memberPortrait {
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -442,7 +442,7 @@
   }
 
   &[data-presence='active'] {
-    background: var(--ok-color);
+    background: var(--done);
   }
 
   &[data-presence='focus'] {
@@ -450,7 +450,7 @@
   }
 
   &[data-presence='huddle'] {
-    background: var(--warn-color);
+    background: var(--warn);
   }
 
   &[data-presence='away'] {
@@ -458,6 +458,6 @@
   }
 }
 
-:global([data-theme='dark']) .avatar[data-illus='true'] {
+:global([data-theme='dark']) .memberPortrait[data-illus='true'] {
   filter: brightness(0.9) saturate(0.84);
 }

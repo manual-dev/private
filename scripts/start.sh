@@ -27,6 +27,10 @@ export PUBLIC_DIR="${PUBLIC_DIR:-${ROOT_DIR}/src/app/public}"
 export UPLOADS_DIR="${UPLOADS_DIR:-${ROOT_DIR}/data/uploads}"
 export RQLITE_DIR="${RQLITE_DIR:-${ROOT_DIR}/data/rqlite}"
 
+if [ "${NODE_ENV:-}" != "production" ]; then
+  export SENSE_BENCH="${SENSE_BENCH:-1}"
+fi
+
 export RQLITE_URL="${RQLITE_URL:-http://${HOST}:${RQLITE_PORT}}"
 export CENTRIFUGO_URL="${CENTRIFUGO_URL:-http://${HOST}:${CENTRIFUGO_PORT}}"
 export TUSD_URL="${TUSD_URL:-http://${HOST}:${TUSD_PORT}}"

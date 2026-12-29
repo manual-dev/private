@@ -112,7 +112,7 @@ export async function ContextPane() {
                 <UserAvatarButton
                   user={member}
                   size={28}
-                  class={css.avatar}
+                  class={css.memberPortrait}
                 />
                 <span class={css.pCopy}>
                   <strong>{member.name}</strong>

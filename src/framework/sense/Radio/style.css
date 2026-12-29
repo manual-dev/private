@@ -1,0 +1,90 @@
+@layer sense.primitives {
+  .root {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-2);
+    cursor: pointer;
+    position: relative;
+    user-select: none;
+  }
+
+  .disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .input {
+    position: absolute;
+    opacity: 0;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: 0;
+  }
+
+  .dot {
+    inline-size: 16px;
+    block-size: 16px;
+    margin-block-start: 2px;
+    border-radius: var(--r-pill);
+    border: 1.5px solid var(--line-strong);
+    background: var(--input-well);
+    position: relative;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease);
+  }
+
+  .dot::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border-radius: var(--r-pill);
+    background: var(--knob-fg);
+    transform: scale(0);
+    transition: transform var(--dur-fast) var(--ease);
+  }
+
+  .input:checked + .dot {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .input:checked + .dot::after {
+    transform: scale(1);
+  }
+
+  .input:focus-visible + .dot {
+    outline: var(--focus-w) solid var(--focus-color);
+    outline-offset: var(--focus-offset);
+  }
+
+  .copy {
+    display: grid;
+    gap: 2px;
+  }
+
+  .label {
+    font-size: var(--text-sm);
+    color: var(--ink);
+    line-height: var(--leading-snug);
+  }
+
+  .desc {
+    font-size: var(--text-xs);
+    color: var(--ink-2);
+    line-height: var(--leading-snug);
+  }
+
+  @media (max-width: 560px) {
+    .root {
+      min-block-size: var(--ctrl-touch);
+      align-items: center;
+    }
+
+    .dot {
+      margin-block-start: 0;
+    }
+  }
+}

@@ -1,161 +1,162 @@
-.center {
-  display: grid;
-  grid-template-columns: auto minmax(0, 340px);
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  min-width: 0;
+@layer app.chrome {
+  .center {
+    display: grid;
+    grid-template-columns: auto minmax(0, 340px);
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-width: 0;
 
-  @media (max-width: 900px) {
-    grid-template-columns: auto;
+    @media (max-width: 900px) {
+      grid-template-columns: auto;
+    }
   }
-}
 
-.transport {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: max-content;
-  align-items: center;
-  gap: 3px;
-}
+  .transport {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: 3px;
+  }
 
-.seek {
-  width: 100%;
-  min-width: 0;
-  max-width: 340px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 10px;
-  color: var(--ink-3, #968677);
-  font-variant-numeric: tabular-nums;
+  .seek {
+    width: 100%;
+    min-width: 0;
+    max-width: 340px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
 
-  @media (max-width: 900px) {
+    @media (max-width: 900px) {
+      display: none;
+    }
+  }
+
+  .playBtn {
+    width: var(--ctrl-md);
+    height: var(--ctrl-md);
+    border-radius: 50%;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    box-shadow: var(--btn-rim);
+    display: grid;
+    place-items: center;
+    transition: transform 160ms var(--spring);
+
+    &:hover {
+      transform: scale(1.06);
+    }
+  }
+
+  .tip {
+    position: fixed;
+    transform: translate(-50%, -100%);
+    z-index: var(--z-tooltip);
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--panel-solid, var(--panel-bg));
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    pointer-events: none;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .controlBtn {
+    width: var(--ctrl-sm);
+    height: var(--ctrl-sm);
+    border-radius: 50%;
+    color: var(--ink-2);
+    display: grid;
+    place-items: center;
+    transition:
+      background-color 140ms ease,
+      color 140ms ease;
+
+    &:hover {
+      background: var(--chip);
+      color: var(--ink);
+    }
+  }
+
+  .icPlay {
+    display: block;
+  }
+
+  .icPause {
     display: none;
   }
-}
 
-.playBtn {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--btn-bg, #e59c4c);
-  color: var(--btn-fg, #181008);
-  box-shadow: var(--btn-rim, none);
-  display: grid;
-  place-items: center;
-  transition: transform 160ms
-    var(--spring, cubic-bezier(0.2, 1.08, 0.32, 1));
-
-  &:hover {
-    transform: scale(1.06);
-  }
-}
-
-.tip {
-  position: fixed;
-  transform: translate(-50%, -100%);
-  z-index: 92;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: var(--panel-solid, #15110e);
-  border: 1px solid var(--line-strong, rgba(245, 234, 220, 0.16));
-  color: var(--ink, #f4efe8);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 9.5px;
-  pointer-events: none;
-
-  &[hidden] {
+  :global(#player[data-playing='true']) .icPlay {
     display: none;
   }
-}
 
-.iconBtn {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  color: var(--ink-2, #c9bbac);
-  display: grid;
-  place-items: center;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease;
-
-  &:hover {
-    background: var(--chip, #2b231e);
-    color: var(--ink, #f4efe8);
+  :global(#player[data-playing='true']) .icPause {
+    display: block;
   }
-}
 
-.icPlay {
-  display: block;
-}
+  .range {
+    position: relative;
+    min-width: 0;
+    height: 16px;
+    display: grid;
+    align-items: center;
 
-.icPause {
-  display: none;
-}
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      border-radius: var(--r-pill);
+      background: var(--line-strong);
+    }
 
-:global(#player[data-playing='true']) .icPlay {
-  display: none;
-}
+    input[type='range'] {
+      position: relative;
+      z-index: var(--z-base);
+      width: 100%;
+      height: 16px;
+      margin: 0;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
 
-:global(#player[data-playing='true']) .icPause {
-  display: block;
-}
+      &::-webkit-slider-thumb {
+        appearance: none;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--ink);
+      }
 
-.range {
-  position: relative;
-  min-width: 0;
-  height: 16px;
-  display: grid;
-  align-items: center;
+      &::-moz-range-thumb {
+        width: 10px;
+        height: 10px;
+        border: none;
+        border-radius: 50%;
+        background: var(--ink);
+      }
+    }
+  }
 
-  &::before {
-    content: '';
+  .fill {
     position: absolute;
     left: 0;
-    right: 0;
     height: 3px;
-    border-radius: 99px;
-    background: var(--line-strong, rgba(245, 234, 220, 0.16));
+    width: 0%;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+    pointer-events: none;
   }
-
-  input[type='range'] {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    height: 16px;
-    margin: 0;
-    appearance: none;
-    background: transparent;
-    cursor: pointer;
-
-    &::-webkit-slider-thumb {
-      appearance: none;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--ink, #f4efe8);
-    }
-
-    &::-moz-range-thumb {
-      width: 10px;
-      height: 10px;
-      border: none;
-      border-radius: 50%;
-      background: var(--ink, #f4efe8);
-    }
-  }
-}
-
-.fill {
-  position: absolute;
-  left: 0;
-  height: 3px;
-  width: 0%;
-  border-radius: 99px;
-  background: var(--accent, #e59c4c);
-  pointer-events: none;
 }

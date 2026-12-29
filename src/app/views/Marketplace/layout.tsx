@@ -2,11 +2,11 @@ import { getContext } from '#context'
 import { sql } from '#database'
 import { Icon } from '#ui'
 
+import { CommandPalette } from '#sense'
 import Shell from '../Shell/index.tsx'
 import { Window, WindowSidebar } from '../Window/index.tsx'
 import { BagDrawer } from './BagDrawer/index.tsx'
 import { Catalog } from './Catalog/index.tsx'
-import { CommandPalette } from './CommandPalette/index.tsx'
 import { CompareDialog } from './CompareDialog/index.tsx'
 import { DetailView } from './Detail/DetailView.tsx'
 import { LedgerView } from './Ledger/LedgerView.tsx'
@@ -510,7 +510,16 @@ export async function MarketLayout({
         <SellListingDialog />
         <OfferDialog />
         <CompareDialog />
-        <CommandPalette />
+        <CommandPalette
+          id='mk-palette'
+          label='Search marketplace and commands'
+          placeholder='Search items, flaws, cities, or actions…'
+          openEvent='marketplace:open-palette'
+          items={[
+            { id: 'post', label: 'Post a listing', hint: 'Action', event: 'marketplace:open-sell', searchText: 'post new listing create sell' },
+            { id: 'bag', label: 'Open bag', hint: 'Action', event: 'marketplace:open-bag', searchText: 'open shopping bag cart' }
+          ]}
+        />
 
         <div hidden aria-hidden='true'>
           {SPRITE_ICONS.map((name) => (

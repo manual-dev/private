@@ -1,8 +1,8 @@
 import { getRequestUrl } from '#context'
 
+import { CommandPalette } from '#sense'
 import Shell from '../Shell/index.tsx'
 import * as browser from './browser.ts'
-import { CommandPalette } from './CommandPalette/index.tsx'
 import { NewThreadDialog, NewThreadTrigger } from './NewThreadDialog/index.tsx'
 import * as css from './style.css'
 import { ThreadList } from './ThreadList/index.tsx'
@@ -32,7 +32,18 @@ export function ForumView() {
       >
         <ThreadList headerActions={<NewThreadTrigger />} />
         <NewThreadDialog />
-        <CommandPalette />
+        <CommandPalette
+          id='fr-palette'
+          label='Command palette'
+          placeholder='Jump to thread, channel, action, or audio…'
+          openEvent='forum:open-palette'
+          items={[
+            { id: 'new-thread', label: 'New thread', hint: 'N', event: 'forum:open-new-thread' },
+            { id: 'jump-solution', label: 'Jump to accepted answer', hint: 'H', event: 'forum:jump-solution' },
+            { id: 'toggle-player', label: 'Play / Pause audio', hint: 'Space', action: 'toggle-player' },
+            { id: 'themes', label: 'Appearance & themes', hint: 'T', href: '/themes' }
+          ]}
+        />
       </div>
     </Shell>
   )

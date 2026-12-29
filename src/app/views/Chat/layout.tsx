@@ -1,5 +1,6 @@
 import { getContext } from '#context'
 import { sql } from '#database'
+import { Lightbox } from '#sense'
 import Shell from '../Shell/index.tsx'
 import { Window } from '../Window/index.tsx'
 import * as browser from './browser.ts'
@@ -8,7 +9,6 @@ import { ContextPane } from './ContextPane/index.tsx'
 import { CreateChannelDialog } from './CreateChannelDialog/index.tsx'
 import { CreatePollDialog } from './CreatePollDialog/index.tsx'
 import { EmojiPopover } from './EmojiPopover/index.tsx'
-import { LightboxDialog } from './LightboxDialog/index.tsx'
 import { MessageStream } from './Message/index.tsx'
 import { NavPane } from './NavPane/index.tsx'
 import { StageBarHeader, StageBarStrips } from './StageBar/index.tsx'
@@ -101,7 +101,7 @@ export async function ChatLayout({ convId }: { convId?: string }) {
         <EmojiPopover />
         <CreateChannelDialog />
         <CreatePollDialog convId={resolvedId} />
-        <LightboxDialog />
+        <Lightbox id='ch-lightbox' label='Image preview' openEvent='chat:open-lightbox' />
       </div>
     </Shell>
   )

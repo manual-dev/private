@@ -1,0 +1,67 @@
+@layer sense.primitives {
+  .wrap {
+    display: grid;
+    gap: 4px;
+    min-inline-size: 0;
+  }
+
+  .root {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 88px;
+    padding: 9px 11px;
+    border-radius: var(--r-ctrl);
+    border: 1px solid var(--line);
+    background: var(--input-well);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    resize: vertical;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease);
+  }
+
+  .root::placeholder {
+    color: var(--ink-3);
+  }
+
+  .root:hover:not(:disabled) {
+    border-color: var(--line-strong);
+  }
+
+  .root:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .invalid {
+    border-color: var(--del);
+  }
+
+  .invalid:focus-visible {
+    border-color: var(--del);
+    box-shadow: 0 0 0 3px var(--del-soft);
+  }
+
+  .root:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .count {
+    justify-self: end;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 560px) {
+    .root {
+      font-size: 16px;
+    }
+  }
+}

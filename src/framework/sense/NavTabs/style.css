@@ -1,0 +1,75 @@
+@layer sense.primitives {
+  .root {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    gap: var(--space-1);
+    border-block-end: 1px solid var(--line-hair);
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+
+  .pillRoot {
+    border-block-end: 0;
+    padding: 3px;
+    border-radius: var(--r-pill);
+    background: var(--row-tint);
+    border: 1px solid var(--line-hair);
+  }
+
+  .tab {
+    position: relative;
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 34px;
+    padding-inline: var(--space-3);
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .tab:hover {
+    color: var(--ink);
+  }
+
+  .tab[aria-current='page'] {
+    color: var(--ink);
+  }
+
+  .tab:not(.pillTab)[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    inset-inline: var(--space-2);
+    inset-block-end: 0;
+    block-size: 2px;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+  }
+
+  .pillTab {
+    min-block-size: 26px;
+    border-radius: var(--r-pill);
+    font-size: var(--text-xs);
+  }
+
+  .pillTab[aria-current='page'] {
+    background: var(--panel-solid);
+    box-shadow: var(--elev-1);
+  }
+
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 560px) {
+    .tab {
+      min-block-size: var(--ctrl-touch);
+    }
+  }
+}

@@ -125,7 +125,7 @@ export async function Hero({
                 src={leadAuthor.avatar}
                 alt=''
                 referrerPolicy='no-referrer'
-                class={css.avatar}
+                class={css.memberPortrait}
                 data-size='xs'
                 data-illus={leadAuthor.illustrated ? 'true' : undefined}
               />
@@ -143,7 +143,7 @@ export async function Hero({
             <button
               action={toggleBlogSave}
               data={{ postId: lead.id }}
-              class={css.iconBtn}
+              class={css.actionIcon}
               data-size='sm'
               aria-pressed={lead.saved ? 'true' : 'false'}
               aria-label={lead.saved ? 'Remove bookmark' : 'Bookmark post'}
@@ -197,7 +197,7 @@ export async function Hero({
                     src={author.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
-                    class={css.avatar}
+                    class={css.memberPortrait}
                     data-size='xs'
                     data-illus={author.illustrated ? 'true' : undefined}
                   />
@@ -211,7 +211,7 @@ export async function Hero({
                 <button
                   action={toggleBlogSave}
                   data={{ postId: post.id }}
-                  class={css.iconBtn}
+                  class={css.actionIcon}
                   data-size='sm'
                   aria-pressed={post.saved ? 'true' : 'false'}
                   aria-label={

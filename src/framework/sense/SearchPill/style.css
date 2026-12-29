@@ -1,0 +1,71 @@
+@layer sense.primitives {
+  .root {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    min-block-size: var(--ctrl-md);
+    padding-inline: 12px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line-hair);
+    background: var(--row-tint);
+    min-inline-size: 0;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease);
+  }
+
+  .root:hover {
+    border-color: var(--line);
+  }
+
+  .root:focus-within {
+    background: var(--input-well);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .lg {
+    min-block-size: 40px;
+    padding-inline: 16px 12px;
+  }
+
+  .icon {
+    display: inline-grid;
+    place-items: center;
+    color: var(--ink-3);
+  }
+
+  .input {
+    inline-size: 100%;
+    min-inline-size: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    outline: none;
+  }
+
+  .input::placeholder {
+    color: var(--ink-3);
+  }
+
+  .trailing {
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  @media (max-width: 560px) {
+    .root {
+      min-block-size: var(--ctrl-touch);
+    }
+
+    .input {
+      font-size: 16px;
+    }
+  }
+}

@@ -243,7 +243,7 @@ export function History({
             <button
               action={restoreWikiRevision}
               data={{ pageId: page.id, revId: fromRev.id }}
-              class={css.ghostBtn}
+              class={css.actionGhost}
               id='wk-diff-restore-btn'
             >
               Restore From

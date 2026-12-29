@@ -1,0 +1,10 @@
+@layer sense.primitives {
+  .root {
+    display: grid;
+    min-width: 0;
+
+    & > details + details {
+      border-block-start: 0;
+    }
+  }
+}

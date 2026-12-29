@@ -117,8 +117,8 @@
   bottom: 12px;
   padding: 3px 8px;
   border-radius: 6px;
-  background: rgba(14, 12, 10, 0.68);
-  color: #f6f2ed;
+  background: var(--media-scrim);
+  color: var(--knob-fg);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   backdrop-filter: blur(6px);
@@ -230,7 +230,7 @@
 
   .icon {
     margin-top: 2px;
-    color: var(--tone-good);
+    color: var(--done);
   }
 }
 
@@ -378,7 +378,7 @@
     border: 2px solid var(--bg);
 
     &[data-tone='good'] {
-      background: var(--tone-good);
+      background: var(--done);
     }
   }
 }
@@ -400,7 +400,7 @@
   font-variant-numeric: tabular-nums;
 
   &[data-tone='good'] {
-    color: var(--tone-good);
+    color: var(--done);
     font-weight: 560;
   }
 }
@@ -527,7 +527,7 @@
   color: var(--ink-3);
 }
 
-.empty {
+.emptyNotice {
   display: grid;
   justify-items: center;
   align-content: center;
@@ -550,7 +550,7 @@
   }
 }
 
-.primaryBtn {
+.actionPrimary {
   height: 32px;
   padding: 0 12px;
   border-radius: var(--r-ctrl);
@@ -590,7 +590,7 @@
   }
 }
 
-.ghostBtn {
+.actionGhost {
   height: 32px;
   padding: 0 11px;
   border-radius: var(--r-ctrl);
@@ -755,7 +755,7 @@
   font-variant-numeric: tabular-nums;
 
   &[data-tone='good'] {
-    color: var(--tone-good);
+    color: var(--done);
     font-weight: 560;
   }
 }

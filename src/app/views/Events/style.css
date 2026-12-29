@@ -1,26 +1,16 @@
 .root {
   --hour-h: 56px;
   --row-hover: color-mix(in srgb, var(--ink) 5.5%, transparent);
-  --virt: #3ea88c;
-  --phys: #cf8438;
-  --hyb: #8272d8;
-  --warn: #d4653d;
-  --live: #d94c42;
-  --qr-fg: #18120c;
-  --qr-bg: #faf6f0;
+  --virt: var(--done);
+  --phys: var(--warn);
+  --hyb: var(--accent);
+  --qr-fg: var(--media-bg);
+  --qr-bg: var(--knob-fg);
   position: relative;
   width: 100%;
   height: 100%;
   min-width: 0;
   min-height: 0;
-}
-
-:global([data-theme='dark']) .root {
-  --virt: #5ec9a8;
-  --phys: #e5a055;
-  --hyb: #a899f5;
-  --warn: #f08454;
-  --live: #f06055;
 }
 
 .mobileOnly {
@@ -31,7 +21,7 @@
   }
 }
 
-.iconBtn {
+.actionIcon {
   width: 30px;
   height: 30px;
   border-radius: var(--r-inner);
@@ -53,7 +43,7 @@
   }
 }
 
-.primaryBtn {
+.actionPrimary {
   height: 32px;
   padding: 0 12px;
   border-radius: var(--r-ctrl);
@@ -86,7 +76,7 @@
   }
 }
 
-.ghostBtn {
+.actionGhost {
   height: 32px;
   padding: 0 11px;
   border-radius: var(--r-ctrl);

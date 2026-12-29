@@ -1,11 +1,10 @@
 import { getContext, getRefererPath } from '#context'
-
 import {
   THEME_COOKIE,
   THEME_FAVS_COOKIE,
   isThemeId,
   readThemePreferences
-} from '../themes.ts'
+} from '#sense'
 
 import { constants } from 'node:http2'
 

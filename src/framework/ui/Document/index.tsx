@@ -6,6 +6,7 @@ export interface DocumentProps {
   stylesheets: readonly string[]
   inlineStyles?: string
   inlineStyleUrls?: readonly string[]
+  senseBaseStyles?: string
   iconStyles?: string
   scripts: readonly string[]
   inlineScript?: string
@@ -23,6 +24,7 @@ export function Document({
   stylesheets,
   inlineStyles,
   inlineStyleUrls,
+  senseBaseStyles,
   iconStyles,
   scripts,
   inlineScript,
@@ -55,6 +57,9 @@ export function Document({
               name='x-subscriptions'
               content={subscriptions.join(' ')}
             />
+          ) : null}
+          {senseBaseStyles ? (
+            <style id='sense-base'>{rawHtml(senseBaseStyles)}</style>
           ) : null}
           {headString ? (
             rawHtml(headString)

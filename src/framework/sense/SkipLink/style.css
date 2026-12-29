@@ -1,0 +1,22 @@
+@layer sense.primitives {
+  .root {
+    position: fixed;
+    inset-block-start: var(--space-3);
+    inset-inline-start: var(--space-3);
+    z-index: var(--z-toast);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--r-ctrl);
+    background-color: var(--btn-bg);
+    color: var(--btn-fg);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    box-shadow: var(--elev-3);
+    transform: translateY(-200%);
+    transition: transform var(--dur-fast) var(--ease);
+
+    &:focus,
+    &:focus-visible {
+      transform: translateY(0);
+    }
+  }
+}

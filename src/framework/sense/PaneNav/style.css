@@ -1,0 +1,96 @@
+@layer sense.primitives {
+  .root {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    min-width: 0;
+  }
+
+  .group {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .groupLabel {
+    padding-inline: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  .groupItems {
+    display: grid;
+    gap: 1px;
+  }
+
+  .item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 32px;
+    padding-inline: var(--space-2);
+    border-radius: var(--r-inner);
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease);
+  }
+
+  .hasIcon {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .hasCount {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .hasIcon.hasCount {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .item:hover {
+    background: var(--row-tint);
+    color: var(--ink);
+  }
+
+  .active {
+    background: var(--row-active);
+    color: var(--ink);
+  }
+
+  .icon {
+    display: inline-grid;
+    place-items: center;
+    color: var(--ink-3);
+  }
+
+  .active .icon {
+    color: var(--accent-ink);
+  }
+
+  .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 560px) {
+    .item {
+      min-block-size: var(--ctrl-touch);
+    }
+  }
+}

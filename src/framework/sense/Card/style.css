@@ -1,0 +1,125 @@
+@layer sense.primitives {
+  .root {
+    display: grid;
+    min-width: 0;
+    border-radius: var(--r-card);
+    border: 1px solid var(--line-hair);
+    overflow: hidden;
+  }
+
+  .flat {
+    background: var(--surface);
+    box-shadow: var(--elev-0);
+  }
+
+  .raised {
+    background: var(--panel-bg);
+    box-shadow: var(--elev-1);
+  }
+
+  .interactive {
+    background: var(--panel-bg);
+    box-shadow: var(--elev-1);
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease),
+      transform var(--dur-fast) var(--ease);
+  }
+
+  .interactive:hover {
+    border-color: var(--line-strong);
+    background: var(--surface);
+  }
+
+  .ghost {
+    background: transparent;
+    border-color: var(--line-hair);
+    box-shadow: none;
+  }
+
+  .link {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .padNone {
+    padding: 0;
+  }
+
+  .padSm {
+    padding: var(--space-3);
+  }
+
+  .padMd {
+    padding: var(--space-4);
+  }
+
+  .padLg {
+    padding: var(--space-5);
+  }
+
+  .header {
+    padding: var(--space-4) var(--space-4) var(--space-2);
+    display: grid;
+    gap: var(--space-2);
+    align-items: start;
+  }
+
+  .headerSplit {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .headerCopy {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .headerAction {
+    display: inline-grid;
+    grid-auto-flow: column;
+    gap: var(--space-2);
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: 600;
+    line-height: var(--leading-snug);
+    color: var(--ink);
+  }
+
+  .desc {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--ink-2);
+  }
+
+  .body {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .footer {
+    padding: var(--space-3) var(--space-4);
+    border-block-start: 1px solid var(--line-hair);
+    background: var(--surface-foot);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: end;
+  }
+
+  .footStart {
+    justify-content: start;
+  }
+
+  .footBetween {
+    justify-content: space-between;
+  }
+}

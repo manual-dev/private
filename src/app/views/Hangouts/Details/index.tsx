@@ -202,7 +202,7 @@ export async function Details({
                   </button>
                 ))
               ) : (
-                <p class={css.empty}>
+                <p class={css.emptyNotice}>
                   Press Mark moment above to bookmark a scene.
                 </p>
               )}
@@ -237,7 +237,7 @@ export async function Details({
             placeholder='Short title (optional)'
             aria-label='Video title'
           />
-          <button type='submit' class={css.primaryBtn}>
+          <button type='submit' class={css.actionPrimary}>
             Add to queue
           </button>
         </Form>
@@ -270,7 +270,7 @@ export async function Details({
                   <button
                     action={playHangoutQueueItem}
                     data={{ roomId: initialRoom.id, queueId: q.id }}
-                    class={css.ghostBtn}
+                    class={css.actionGhost}
                     data-play-queue={q.id}
                   >
                     Play
@@ -279,7 +279,7 @@ export async function Details({
               </div>
             ))
           ) : (
-            <p class={css.empty}>Queue is open — add a YouTube link above.</p>
+            <p class={css.emptyNotice}>Queue is open — add a YouTube link above.</p>
           )}
         </div>
       </div>
@@ -323,7 +323,7 @@ export async function Details({
               )
             })
           ) : (
-            <p class={css.empty}>No active polls yet.</p>
+            <p class={css.emptyNotice}>No active polls yet.</p>
           )}
         </div>
       </div>
@@ -353,7 +353,7 @@ export async function Details({
             aria-label='Moment note'
             required
           />
-          <button type='submit' class={css.primaryBtn}>
+          <button type='submit' class={css.actionPrimary}>
             Save moment
           </button>
         </Form>
@@ -386,7 +386,7 @@ export async function Details({
               )
             })
           ) : (
-            <p class={css.empty}>
+            <p class={css.emptyNotice}>
               Mark a moment on the timeline or jot a note above.
             </p>
           )}

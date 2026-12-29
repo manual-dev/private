@@ -1,0 +1,55 @@
+@layer sense.primitives {
+  .root {
+    --dot-color: var(--ink-3);
+    display: inline-block;
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: var(--r-pill);
+    background: var(--dot-color);
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  .neutral {
+    --dot-color: var(--ink-3);
+  }
+
+  .accent {
+    --dot-color: var(--accent);
+  }
+
+  .done {
+    --dot-color: var(--done);
+  }
+
+  .warn {
+    --dot-color: var(--warn);
+  }
+
+  .del {
+    --dot-color: var(--del);
+  }
+
+  .live {
+    --dot-color: var(--live);
+  }
+
+  .halo {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot-color) 22%, transparent);
+  }
+
+  .pulse {
+    animation: sense-dot-pulse 1.8s var(--ease) infinite;
+  }
+
+  @keyframes sense-dot-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+
+    50% {
+      opacity: 0.45;
+    }
+  }
+}

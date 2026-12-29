@@ -333,7 +333,7 @@ export function Aside({
                   src={m.avatar}
                   alt=''
                   referrerPolicy='no-referrer'
-                  class={css.avatar}
+                  class={css.memberPortrait}
                   data-size='xs'
                   data-illus={m.illus ? 'true' : 'false'}
                 />
@@ -463,7 +463,7 @@ export function Aside({
                 <button
                   action={verifyWikiPage}
                   data={{ pageId: page.id }}
-                  class={css.ghostBtn}
+                  class={css.actionGhost}
                   data-full='true'
                   id='wk-verify-btn'
                 >
@@ -474,7 +474,7 @@ export function Aside({
               <button
                 action={duplicateWikiPage}
                 data={{ pageId: page.id }}
-                class={css.ghostBtn}
+                class={css.actionGhost}
                 data-full='true'
                 id='wk-duplicate-btn'
               >
@@ -483,7 +483,7 @@ export function Aside({
               </button>
               <button
                 type='button'
-                class={css.ghostBtn}
+                class={css.actionGhost}
                 data-full='true'
                 id='wk-print-btn'
                 onclick={asideBrowser.printPage}
@@ -495,7 +495,7 @@ export function Aside({
                 <button
                   action={deleteWikiPage}
                   data={{ pageId: page.id }}
-                  class={css.ghostBtn}
+                  class={css.actionGhost}
                   data-full='true'
                   data-tone='danger'
                   id='wk-delete-btn'

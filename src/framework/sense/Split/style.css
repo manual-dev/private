@@ -1,0 +1,30 @@
+@layer sense.primitives {
+  .root {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    min-width: 0;
+    align-items: start;
+
+    &[data-ratio='50/50'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    &[data-ratio='60/40'] { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+    &[data-ratio='40/60'] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+    &[data-ratio='70/30'] { grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr); }
+    &[data-ratio='30/70'] { grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr); }
+
+    &[data-align='center'] { align-items: center; }
+    &[data-align='stretch'] { align-items: stretch; }
+
+    &[data-gap='3'] { gap: var(--space-3); }
+    &[data-gap='4'] { gap: var(--space-4); }
+    &[data-gap='5'] { gap: var(--space-5); }
+    &[data-gap='6'] { gap: var(--space-6); }
+    &[data-gap='7'] { gap: var(--space-7); }
+
+    @media (max-width: 780px) {
+      &,
+      &[data-ratio] {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  }
+}

@@ -6,10 +6,10 @@
   color: var(--ink);
   width: min(600px, 92vw);
   max-height: 86dvh;
-  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.62);
+  box-shadow: var(--elev-4);
 
   &::backdrop {
-    background: rgba(0, 0, 0, 0.62);
+    background: var(--scrim-bg);
     backdrop-filter: blur(6px);
   }
 }
@@ -137,13 +137,13 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: rgba(12, 10, 9, 0.72);
-  color: #fff;
+  background: var(--media-scrim);
+  color: var(--knob-fg);
   display: grid;
   place-items: center;
 
   &:hover {
-    background: rgba(12, 10, 9, 0.92);
+    background: var(--media-scrim-strong);
   }
 }
 
@@ -328,7 +328,7 @@
   margin-left: -6px;
 }
 
-.iconBtn {
+.actionIcon {
   width: 29px;
   height: 29px;
   border-radius: var(--r-ctrl);

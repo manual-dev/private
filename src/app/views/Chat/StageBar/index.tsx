@@ -70,7 +70,7 @@ export async function StageBarHeader({
       <button
         action={toggleConvHuddle}
         data={{ convId: activeConv.id }}
-        class={css.ghostBtn}
+        class={css.actionGhost}
         id='ch-huddle-btn'
         aria-pressed={inHuddle ? 'true' : 'false'}
         title={inHuddle ? 'Leave desk huddle' : 'Start or join desk huddle'}
@@ -83,7 +83,7 @@ export async function StageBarHeader({
 
       <button
         type='button'
-        class={css.iconBtn}
+        class={css.actionIcon}
         id='ch-search-toggle-btn'
         aria-pressed={query.msgq ? 'true' : 'false'}
         title='Search in conversation'
@@ -95,7 +95,7 @@ export async function StageBarHeader({
 
       <a
         href={buildHref(activeConv.id, query, { density: nextDensity })}
-        class={css.iconBtn}
+        class={css.actionIcon}
         id='ch-density-btn'
         aria-pressed={query.density === 'compact' ? 'true' : 'false'}
         title='Toggle compact density'
@@ -238,7 +238,7 @@ export async function StageBarStrips({
         </span>
         <a
           href={buildHref(convId, query, { msgq: '' })}
-          class={css.iconBtn}
+          class={css.actionIcon}
           data-size='sm'
           id='ch-insearch-close'
           aria-label='Close search'
@@ -259,7 +259,7 @@ export async function StageBarStrips({
         <button
           action={markConvRead}
           data={{ convId: activeConv.id }}
-          class={css.ghostBtn}
+          class={css.actionGhost}
           data-size='sm'
           id='ch-cu-dismiss'
         >

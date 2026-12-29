@@ -169,7 +169,7 @@ export async function ContextPane({
                     src={threadAuthor.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
-                    class={css.avatar}
+                    class={css.memberPortrait}
                     data-size='xs'
                     data-illus={threadAuthor.illustrated ? 'true' : 'false'}
                   />
@@ -203,7 +203,7 @@ export async function ContextPane({
                       src={rm.avatar}
                       alt=''
                       referrerPolicy='no-referrer'
-                      class={css.avatar}
+                      class={css.memberPortrait}
                       data-size='xs'
                       data-illus={rm.illustrated ? 'true' : 'false'}
                     />
@@ -258,7 +258,7 @@ export async function ContextPane({
               <span>Enter to reply</span>
               <button
                 type='submit'
-                class={css.primaryBtn}
+                class={css.actionPrimary}
                 data-size='sm'
                 id='ch-thread-send-btn'
               >
@@ -400,7 +400,7 @@ export async function ContextPane({
                     src={m.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
-                    class={css.avatar}
+                    class={css.memberPortrait}
                     data-size='sm'
                     data-illus={m.illustrated ? 'true' : 'false'}
                   />
@@ -423,7 +423,7 @@ export async function ContextPane({
                       panel: 'thread',
                       thread: ''
                     })}
-                    class={css.ghostBtn}
+                    class={css.actionGhost}
                     data-size='sm'
                     data-conv-id={dmId}
                   >

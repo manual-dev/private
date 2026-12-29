@@ -1,7 +1,7 @@
 .arrivalAnchor {
   position: sticky;
   top: 0;
-  z-index: 8;
+  z-index: var(--z-sticky);
   height: 0;
   overflow: visible;
   display: grid;
@@ -17,9 +17,7 @@
   border-radius: 999px;
   background: var(--btn-bg);
   color: var(--btn-fg);
-  box-shadow:
-    var(--btn-rim),
-    0 10px 24px -8px rgba(0, 0, 0, 0.42);
+  box-shadow: var(--btn-rim), var(--elev-2);
   font-size: 12px;
   font-weight: 620;
   display: inline-grid;

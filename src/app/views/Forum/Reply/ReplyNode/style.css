@@ -20,8 +20,8 @@
   gap: 4px;
   padding: 2px 7px;
   border-radius: 5px;
-  background: var(--solved-soft);
-  color: var(--solved);
+  background: var(--done-soft);
+  color: var(--done);
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 580;
@@ -35,12 +35,12 @@
   &[data-solution='true'] {
     padding: 14px 16px;
     margin: 0 -16px;
-    box-shadow: inset 2.5px 0 0 var(--solved);
-    background: linear-gradient(90deg, var(--solved-soft) 0%, transparent 62%);
+    box-shadow: inset 2.5px 0 0 var(--done);
+    background: linear-gradient(90deg, var(--done-soft) 0%, transparent 62%);
   }
 
   &[data-flash='true'] {
-    background: var(--solved-soft);
+    background: var(--done-soft);
   }
 
   &[data-child='true'] > .nodeRow {
@@ -129,7 +129,7 @@
   border-radius: 50%;
 }
 
-.avatar {
+.memberPortrait {
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -144,11 +144,11 @@
   }
 }
 
-:global([data-theme='dark']) .avatar[data-illus='true'] {
+:global([data-theme='dark']) .memberPortrait[data-illus='true'] {
   filter: brightness(0.9) saturate(0.82);
 }
 
-:global([data-preset='oled']) .avatar[data-illus='true'] {
+:global([data-preset='oled']) .memberPortrait[data-illus='true'] {
   filter: brightness(0.88) grayscale(0.35);
 }
 
@@ -159,7 +159,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--solved);
+  background: var(--done);
   box-shadow: 0 0 0 2px var(--panel-bg);
 
   &[data-size='sm'] {
@@ -395,7 +395,8 @@
 }
 
 .inlineRef {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
   align-items: center;
   padding: 0 5px;
   border-radius: 5px;

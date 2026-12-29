@@ -1,4 +1,4 @@
-.iconBtn {
+.actionIcon {
   width: 30px;
   height: 30px;
   border-radius: var(--r-inner);
@@ -159,8 +159,8 @@
   border-radius: 6px;
   display: grid;
   place-items: center;
-  background: rgba(18, 14, 12, 0.62);
-  color: #fff;
+  background: var(--media-scrim);
+  color: var(--knob-fg);
 }
 
 .detBody {

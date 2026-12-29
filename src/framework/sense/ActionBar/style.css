@@ -1,0 +1,27 @@
+@layer sense.primitives {
+  .root {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .bordered {
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--line-hair);
+  }
+
+  .group {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .end {
+    justify-content: end;
+  }
+}

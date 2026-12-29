@@ -125,7 +125,7 @@ export function Topbar({
             <div id='blog-art-top-actions' style='display:contents'>
               <button
                 type='button'
-                class={css.iconBtn}
+                class={css.actionIcon}
                 id='blog-top-copy-btn'
                 aria-label='Copy link to post'
                 title='Copy link'
@@ -137,7 +137,7 @@ export function Topbar({
                 <button
                   action={toggleBlogSave}
                   data={{ postId: activePost.id }}
-                  class={css.iconBtn}
+                  class={css.actionIcon}
                   id='blog-top-save-btn'
                   aria-pressed={activePost.saved ? 'true' : 'false'}
                   aria-label={
@@ -155,7 +155,7 @@ export function Topbar({
 
           <button
             type='button'
-            class={css.primaryBtn}
+            class={css.actionPrimary}
             id='blog-open-composer'
             onclick={openComposer}
           >

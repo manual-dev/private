@@ -1,0 +1,13 @@
+@layer sense.primitives {
+  .root {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    padding-block: 1px;
+    padding-inline: 5px;
+    border-radius: 5px;
+    background: var(--code-bg);
+    color: var(--code-ink);
+    border: 1px solid var(--line-hair);
+    overflow-wrap: break-word;
+  }
+}

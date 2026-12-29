@@ -1,0 +1,57 @@
+@layer sense.primitives {
+  .root {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border-block: 1px solid var(--line-hair);
+    background: var(--row-tint);
+    color: var(--ink);
+    font-size: var(--text-xs);
+  }
+
+  .accent {
+    background: var(--accent-soft);
+    border-block-color: var(--accent-ring);
+  }
+
+  .warn {
+    background: color-mix(in srgb, var(--warn) 12%, transparent);
+    border-block-color: color-mix(in srgb, var(--warn) 35%, transparent);
+  }
+
+  .del {
+    background: var(--del-soft);
+    border-block-color: color-mix(in srgb, var(--del) 35%, transparent);
+  }
+
+  .icon {
+    display: grid;
+    place-items: center;
+    color: var(--ink-2);
+  }
+
+  .warn .icon {
+    color: var(--warn);
+  }
+
+  .del .icon {
+    color: var(--del);
+  }
+
+  .accent .icon {
+    color: var(--accent-ink);
+  }
+
+  .copy {
+    min-width: 0;
+    line-height: var(--leading-snug);
+  }
+
+  .action {
+    display: inline-grid;
+    grid-auto-flow: column;
+    gap: var(--space-2);
+  }
+}

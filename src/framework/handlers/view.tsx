@@ -134,6 +134,35 @@ async function readInlineScripts(
   }
 }
 
+const senseDir = resolve(rootDir, 'src/framework/sense')
+
+async function readSenseBaseStyles(): Promise<string | undefined> {
+  const key = 'sense-base'
+  const cached = staticAssetCache.get(key)
+
+  if (cached !== undefined) {
+    return cached
+  }
+
+  const [layersFile, tokensFile] = [
+    Bun.file(resolve(senseDir, 'layers.css')),
+    Bun.file(resolve(senseDir, 'tokens.css'))
+  ]
+
+  if (!(await layersFile.exists()) || !(await tokensFile.exists())) {
+    return undefined
+  }
+
+  const content = `${await layersFile.text()}\n${await tokensFile.text()}`.replaceAll(
+    styleClosePattern,
+    '\\3c /style'
+  )
+
+  staticAssetCache.set(key, content)
+
+  return content
+}
+
 export async function viewHandler(
   view: ViewEntry
 ): Promise<Response> {
@@ -144,6 +173,9 @@ export async function viewHandler(
     ? view.scripts
     : [...clientScripts, ...view.scripts]
   const stylesheets = isAppNav ? [] : view.stylesheets
+  const senseBaseStyles = isAppNav
+    ? undefined
+    : await readSenseBaseStyles()
   context.spriteUrl = view.sprite
   const body = await renderToString(view.render())
   const iconStyles = context.icons?.size
@@ -153,6 +185,7 @@ export async function viewHandler(
   const html = await renderToString(
     <Document
       stylesheets={stylesheets}
+      senseBaseStyles={senseBaseStyles}
       iconStyles={iconStyles}
       scripts={scripts}
       headString={headString}

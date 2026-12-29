@@ -102,7 +102,7 @@ export function StageBar({
 
       <button
         type='button'
-        class={css.ghostBtn}
+        class={css.actionGhost}
         data-admin-cta='true'
         id='hg-open-yt-modal-btn'
         title='Change stream link'
@@ -116,7 +116,7 @@ export function StageBar({
         href={buildHref(initialRoom.id, query, {
           lights: query.lights === 'dim' ? 'on' : 'dim'
         })}
-        class={css.iconBtn}
+        class={css.actionIcon}
         id='hg-lights-btn'
         aria-pressed={query.lights === 'dim' ? 'true' : 'false'}
         title='Dim lights (L)'
@@ -127,7 +127,7 @@ export function StageBar({
 
       <button
         type='button'
-        class={css.iconBtn}
+        class={css.actionIcon}
         id='hg-prefs-trigger'
         aria-expanded='false'
         aria-controls='hg-prefs-popover'

@@ -323,7 +323,7 @@
   top: 0;
   bottom: 0;
   width: var(--ctx-w);
-  z-index: 14;
+  z-index: calc(var(--z-sticky) + 4);
   background: var(--pane-tint);
   border-left: 1px solid var(--line);
   display: grid;
@@ -408,12 +408,12 @@
   }
 
   &[data-variant='solved'] {
-    color: var(--solved);
+    color: var(--done);
     font-weight: 560;
   }
 }
 
-.avatar {
+.memberPortrait {
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -428,10 +428,10 @@
   }
 }
 
-:global([data-theme='dark']) .avatar[data-illus='true'] {
+:global([data-theme='dark']) .memberPortrait[data-illus='true'] {
   filter: brightness(0.9) saturate(0.82);
 }
 
-:global([data-preset='oled']) .avatar[data-illus='true'] {
+:global([data-preset='oled']) .memberPortrait[data-illus='true'] {
   filter: brightness(0.88) grayscale(0.35);
 }

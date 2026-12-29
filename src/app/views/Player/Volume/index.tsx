@@ -8,7 +8,7 @@ export function Volume({ showHints = true }: { showHints?: boolean }) {
       <div class={css.vol}>
         <button
           type='button'
-          class={css.iconBtn}
+          class={css.controlBtn}
           data-mute='true'
           id='player-mute'
           aria-pressed='false'

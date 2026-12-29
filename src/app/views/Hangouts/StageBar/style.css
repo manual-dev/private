@@ -46,11 +46,11 @@
   font-weight: 650;
 
   &[data-kind='live'] {
-    color: var(--live-color);
+    color: var(--live);
   }
 
   &[data-kind='intermission'] {
-    color: var(--warn-color);
+    color: var(--warn);
   }
 
   &[data-kind='replay'] {
@@ -86,7 +86,7 @@
 
 .ltBtn {
   position: relative;
-  z-index: 1;
+  z-index: calc(var(--z-base) + 1);
   height: 24px;
   padding: 0 10px;
   border-radius: var(--r-inner);
@@ -104,7 +104,7 @@
 
   &[data-active='true'] {
     background: var(--surface);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    box-shadow: var(--elev-1);
     color: var(--ink);
     font-weight: 620;
   }
@@ -123,10 +123,10 @@
 
 :global(#hangouts[data-lights='dim']) .stageBar {
   position: relative;
-  z-index: 43;
+  z-index: calc(var(--z-scrim) + 2);
 }
 
-.iconBtn {
+.actionIcon {
   width: 30px;
   height: 30px;
   border-radius: var(--r-inner);
@@ -151,7 +151,7 @@
   }
 }
 
-.ghostBtn {
+.actionGhost {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-ctrl);
@@ -176,10 +176,10 @@
   }
 }
 
-.ghostBtn[data-admin-cta='true'] {
+.actionGhost[data-admin-cta='true'] {
   display: none;
 }
 
-:global(#hangouts[data-admin='true']) .ghostBtn[data-admin-cta='true'] {
+:global(#hangouts[data-admin='true']) .actionGhost[data-admin-cta='true'] {
   display: inline-grid;
 }

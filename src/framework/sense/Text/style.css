@@ -1,0 +1,77 @@
+@layer sense.primitives {
+  .root {
+    margin: 0;
+    line-height: var(--leading-normal);
+    text-align: start;
+  }
+
+  .ink {
+    color: var(--ink);
+  }
+
+  .muted {
+    color: var(--ink-2);
+  }
+
+  .subtle {
+    color: var(--ink-3);
+  }
+
+  .accent {
+    color: var(--accent-ink);
+  }
+
+  .done {
+    color: var(--done);
+  }
+
+  .warn {
+    color: var(--warn);
+  }
+
+  .del {
+    color: var(--del);
+  }
+
+  .xs {
+    font-size: var(--text-xs);
+  }
+
+  .sm {
+    font-size: var(--text-sm);
+  }
+
+  .base {
+    font-size: var(--text-base);
+  }
+
+  .md {
+    font-size: var(--text-md);
+  }
+
+  .lg {
+    font-size: var(--text-lg);
+  }
+
+  .regular {
+    font-weight: 400;
+  }
+
+  .medium {
+    font-weight: 500;
+  }
+
+  .semibold {
+    font-weight: 600;
+  }
+
+  .truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

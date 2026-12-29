@@ -1,0 +1,84 @@
+@layer sense.primitives {
+  .root {
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    border-radius: var(--r-ctrl);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-2);
+    text-decoration: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      border-color var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease);
+  }
+
+  .root:disabled,
+  .root[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .sm {
+    inline-size: var(--ctrl-sm);
+    block-size: var(--ctrl-sm);
+  }
+
+  .md {
+    inline-size: var(--ctrl-md);
+    block-size: var(--ctrl-md);
+  }
+
+  .lg {
+    inline-size: var(--ctrl-lg);
+    block-size: var(--ctrl-lg);
+  }
+
+  .subtle:hover:not(:disabled) {
+    background: var(--row-tint);
+    color: var(--ink);
+  }
+
+  .ghost {
+    border-color: var(--line);
+    color: var(--ink);
+  }
+
+  .ghost:hover:not(:disabled) {
+    background: var(--row-tint);
+    border-color: var(--line-strong);
+  }
+
+  .accent {
+    background: var(--accent-soft);
+    border-color: var(--accent-ring);
+    color: var(--accent-ink);
+  }
+
+  .primary {
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+  }
+
+  .danger {
+    color: var(--del);
+    background: var(--del-soft);
+  }
+
+  .root[aria-pressed='true'] {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    border-color: var(--accent-ring);
+  }
+
+  @media (max-width: 560px) {
+    .root {
+      inline-size: var(--ctrl-touch);
+      block-size: var(--ctrl-touch);
+    }
+  }
+}

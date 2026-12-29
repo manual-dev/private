@@ -1,7 +1,5 @@
 .root {
   --bar-h: 52px;
-  --ok-color: var(--done, #5ec98c);
-  --warn-color: var(--warn, #e4a948);
   position: relative;
   width: 100%;
   height: 100%;
@@ -25,7 +23,7 @@
   align-self: start;
 }
 
-.avatar {
+.memberPortrait {
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -64,7 +62,7 @@
   }
 
   &[data-presence='active'] {
-    background: var(--ok-color);
+    background: var(--done);
   }
 
   &[data-presence='focus'] {
@@ -72,7 +70,7 @@
   }
 
   &[data-presence='huddle'] {
-    background: var(--warn-color);
+    background: var(--warn);
   }
 
   &[data-presence='away'] {
@@ -80,7 +78,7 @@
   }
 }
 
-.iconBtn {
+.actionIcon {
   width: 30px;
   height: 30px;
   border-radius: var(--r-inner);
@@ -127,7 +125,7 @@
   }
 }
 
-.primaryBtn {
+.actionPrimary {
   height: 32px;
   padding: 0 14px;
   border-radius: var(--r-ctrl);
@@ -157,7 +155,7 @@
   }
 }
 
-.ghostBtn {
+.actionGhost {
   height: 29px;
   padding: 0 10px;
   border-radius: var(--r-ctrl);
@@ -265,7 +263,7 @@
   color: var(--accent);
 
   &[data-status='agreed'] {
-    color: var(--ok-color);
+    color: var(--done);
   }
 }
 

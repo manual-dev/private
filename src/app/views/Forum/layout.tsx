@@ -1,10 +1,10 @@
 import { getContext } from '#context'
 
+import { CommandPalette } from '#sense'
 import Shell from '../Shell/index.tsx'
 import { Window } from '../Window/index.tsx'
 import { AltPopover } from './AltPopover/index.tsx'
 import * as browser from './browser.ts'
-import { CommandPalette } from './CommandPalette/index.tsx'
 import { Composer } from './Composer/index.tsx'
 import { ContextPane } from './ContextPane/index.tsx'
 import { NewThreadDialog } from './NewThreadDialog/index.tsx'
@@ -66,7 +66,18 @@ export function ForumLayout() {
         </Window>
 
         <NewThreadDialog />
-        <CommandPalette />
+        <CommandPalette
+          id='fr-palette'
+          label='Command palette'
+          placeholder='Jump to thread, channel, action, or audio…'
+          openEvent='forum:open-palette'
+          items={[
+            { id: 'new-thread', label: 'New thread', hint: 'N', event: 'forum:open-new-thread' },
+            { id: 'jump-solution', label: 'Jump to accepted answer', hint: 'H', event: 'forum:jump-solution' },
+            { id: 'toggle-player', label: 'Play / Pause audio', hint: 'Space', action: 'toggle-player' },
+            { id: 'themes', label: 'Appearance & themes', hint: 'T', href: '/themes' }
+          ]}
+        />
         <ReactionPickerPopover />
         <AltPopover />
       </div>

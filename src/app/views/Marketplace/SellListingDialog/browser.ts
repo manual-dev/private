@@ -1,14 +1,7 @@
-export function closeModal(): void {
-  const modal = document.getElementById('mk-post-modal')
-  if (modal) {
-    modal.hidden = true
-  }
-}
+import { closeDialog, openDialog } from '#sense'
 
-export function dismissModal(ev: Event): void {
-  if (ev.target === ev.currentTarget && ev.currentTarget instanceof HTMLElement) {
-    ev.currentTarget.hidden = true
-  }
+export function closeModal(): void {
+  closeDialog('mk-post-modal')
 }
 
 export function selectFormMode(ev: Event): void {
@@ -39,23 +32,12 @@ export function selectFormMode(ev: Event): void {
 
 export function setupSellListingDialog(): () => void {
   const onOpen = () => {
-    const modal = document.getElementById('mk-post-modal')
-    if (modal) {
-      modal.hidden = false
-    }
-  }
-
-  const onKeydown = (ev: KeyboardEvent) => {
-    if (ev.key === 'Escape') {
-      closeModal()
-    }
+    openDialog('mk-post-modal')
   }
 
   document.addEventListener('marketplace:open-sell', onOpen)
-  document.addEventListener('keydown', onKeydown)
 
   return () => {
     document.removeEventListener('marketplace:open-sell', onOpen)
-    document.removeEventListener('keydown', onKeydown)
   }
 }

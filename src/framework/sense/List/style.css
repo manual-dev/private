@@ -1,0 +1,26 @@
+@layer sense.primitives {
+  .root {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    min-width: 0;
+  }
+
+  .gapSm {
+    gap: var(--space-1);
+  }
+
+  .gapMd {
+    gap: var(--space-2);
+  }
+
+  .divided > li + li,
+  .interactive > li + li {
+    border-block-start: 1px solid var(--line-hair);
+  }
+
+  .interactive > li:hover {
+    background: var(--row-tint);
+  }
+}
