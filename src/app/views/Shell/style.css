@@ -28,6 +28,7 @@
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --spring: cubic-bezier(0.2, 1.08, 0.32, 1);
+  view-transition-name: shell-root;
 }
 
 html,
@@ -200,6 +201,7 @@ body {
   min-width: 0;
   min-height: 0;
   height: 100%;
+  view-transition-name: shell-rail;
 
   @media (max-width: 560px) {
     height: auto;
@@ -214,12 +216,14 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
+  view-transition-name: shell-main;
 }
 
 .dockSlot {
   grid-area: dock;
   min-width: 0;
   min-height: 0;
+  view-transition-name: shell-dock;
 }
 
 .toast {
@@ -237,6 +241,7 @@ body {
   box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.44);
   opacity: 0;
   pointer-events: none;
+  view-transition-name: shell-toast;
   transition:
     opacity 180ms var(--ease),
     transform 220ms var(--spring);
@@ -247,9 +252,32 @@ body {
   }
 }
 
+::view-transition-old(shell-root),
+::view-transition-new(shell-root),
+::view-transition-old(shell-rail),
+::view-transition-new(shell-rail),
+::view-transition-old(shell-dock),
+::view-transition-new(shell-dock),
+::view-transition-old(shell-toast),
+::view-transition-new(shell-toast) {
+  animation: none;
+}
+
+::view-transition-old(shell-main),
+::view-transition-new(shell-main) {
+  animation-duration: 160ms;
+  animation-timing-function: var(--ease);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .atmosphere,
   .toast {
     transition-duration: 0.01ms !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
   }
 }

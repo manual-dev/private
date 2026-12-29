@@ -235,15 +235,76 @@ export interface MorphLifecycle {
   onAttributeChange?: (element: Element, name: string) => void
 }
 
+let activeTransition: ViewTransition | undefined
+
+function shouldAnimateTransition(animate: boolean): boolean {
+  return (
+    animate &&
+    typeof document.startViewTransition === 'function' &&
+    !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
+interface MorphCommitInput {
+  next: Document
+  nextSheets: CSSStyleSheet[]
+  nextUrls: string[]
+  skipStyleSwap: boolean
+  preservePosition: boolean
+  preserveHeadKeys?: ReadonlySet<string>
+  lifecycle?: MorphLifecycle
+}
+
+function commitMorph({
+  next,
+  nextSheets,
+  nextUrls,
+  skipStyleSwap,
+  preservePosition,
+  preserveHeadKeys,
+  lifecycle
+}: MorphCommitInput): void {
+  const previousSheets = activeSheets
+
+  if (!skipStyleSwap) {
+    const nextSet = new Set(nextSheets)
+    const toKeep = document.adoptedStyleSheets.filter(
+      (sheet) => !nextSet.has(sheet)
+    )
+
+    document.adoptedStyleSheets = [...toKeep, ...nextSheets]
+  }
+
+  patchDocument(document, next, {
+    getKey: (node) =>
+      node instanceof Element ? node.id || undefined : undefined,
+    preserveFormState: preservePosition,
+    preserveHeadKeys,
+    onMount: lifecycle?.onMount,
+    onUnmount: lifecycle?.onUnmount,
+    onAttributeChange: lifecycle?.onAttributeChange
+  })
+
+  if (!skipStyleSwap && (previousSheets.length > 0 || nextSheets.length > 0)) {
+    replaceAdoptedSheets(nextSheets, nextUrls)
+  }
+
+  if (!preservePosition) {
+    document.querySelector('main')?.focus({ preventScroll: true })
+  }
+}
+
 async function morphDocument({
   response,
   signal,
   preservePosition,
+  animate = false,
   lifecycle
 }: {
   response: Response
   signal: AbortSignal
   preservePosition: boolean
+  animate?: boolean
   lifecycle?: MorphLifecycle
 }) {
   signal.throwIfAborted()
@@ -295,34 +356,38 @@ async function morphDocument({
     signal.throwIfAborted()
   }
 
-  const previousSheets = activeSheets
-
-  if (!skipStyleSwap) {
-    const nextSet = new Set(nextSheets)
-    const toKeep = document.adoptedStyleSheets.filter(
-      (sheet) => !nextSet.has(sheet)
-    )
-
-    document.adoptedStyleSheets = [...toKeep, ...nextSheets]
+  const commitInput: MorphCommitInput = {
+    next,
+    nextSheets,
+    nextUrls,
+    skipStyleSwap,
+    preservePosition,
+    preserveHeadKeys: keepInlineStyles ? inlineState.headKeys : undefined,
+    lifecycle
   }
 
-  patchDocument(document, next, {
-    getKey: (node) =>
-      node instanceof Element ? node.id || undefined : undefined,
-    preserveFormState: preservePosition,
-    preserveHeadKeys: keepInlineStyles ? inlineState.headKeys : undefined,
-    onMount: lifecycle?.onMount,
-    onUnmount: lifecycle?.onUnmount,
-    onAttributeChange: lifecycle?.onAttributeChange
+  if (!shouldAnimateTransition(animate)) {
+    activeTransition?.skipTransition()
+    activeTransition = undefined
+    commitMorph(commitInput)
+    return
+  }
+
+  // WHY: Cancel any in-flight transition so rapid navigations morph cleanly without queueing.
+  activeTransition?.skipTransition()
+  const transition = document.startViewTransition(() => {
+    if (!signal.aborted) {
+      commitMorph(commitInput)
+    }
   })
 
-  if (!skipStyleSwap && (previousSheets.length > 0 || nextSheets.length > 0)) {
-    replaceAdoptedSheets(nextSheets, nextUrls)
-  }
-
-  if (!preservePosition) {
-    document.querySelector('main')?.focus({ preventScroll: true })
-  }
+  activeTransition = transition
+  void transition.finished.finally(() => {
+    if (activeTransition === transition) {
+      activeTransition = undefined
+    }
+  })
+  await transition.updateCallbackDone
 }
 
 export function refresh() {
@@ -360,6 +425,7 @@ export async function visit(
       response,
       signal: event.signal,
       preservePosition,
+      animate: !preservePosition && !background,
       lifecycle
     })
   } catch (error) {
