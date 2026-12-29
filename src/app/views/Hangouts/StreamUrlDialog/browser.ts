@@ -1,4 +1,4 @@
-import { closeDialog, openDialog } from '#sense'
+import { closeDialog, openDialog } from '#sense/browser'
 
 export function closeStreamUrlModal(): void {
   closeDialog('hg-yt-link-modal')

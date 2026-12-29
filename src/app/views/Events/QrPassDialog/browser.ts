@@ -1,4 +1,4 @@
-import { closeDialog, openDialog } from '#sense'
+import { closeDialog, openDialog } from '#sense/browser'
 import { showShellToast } from '../../Shell/browser.ts'
 
 export function closeModal(): void {

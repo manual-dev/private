@@ -6,9 +6,7 @@ import {
   DialogFooter,
   DialogHeader,
   EmptyState,
-  Field,
   Form,
-  Grid,
   Input,
   NumberInput,
   Select
@@ -187,33 +185,39 @@ export default async function AdminInvitesView() {
         <DialogHeader titleId='dlg-new-invite-title' title='New invite code' />
         <Form action={createInviteAction}>
           <DialogBody>
-            <Grid cols={2} gap={3}>
-              <Field label='Code (optional)' forId='inv-code'>
+            <div class={css.fieldRow}>
+              <div class={css.field}>
+                <label class={css.fieldLabel} for='inv-code'>Code (optional)</label>
                 <Input id='inv-code' name='code' placeholder='Auto-generated' />
-              </Field>
-              <Field label='Assigned role' forId='inv-role'>
+              </div>
+              <div class={css.field}>
+                <label class={css.fieldLabel} for='inv-role'>Assigned role</label>
                 <Select
                   id='inv-role'
                   name='role'
                   value={config.default_role}
                   options={roleOptions.map((role) => ({ value: role, label: role }))}
                 />
-              </Field>
-            </Grid>
-            <Grid cols={2} gap={3}>
-              <Field label='Max uses' forId='inv-max'>
+              </div>
+            </div>
+            <div class={css.fieldRow}>
+              <div class={css.field}>
+                <label class={css.fieldLabel} for='inv-max'>Max uses</label>
                 <NumberInput id='inv-max' name='max_uses' min={1} max={500} value={5} />
-              </Field>
-              <Field label='Expires in days' forId='inv-exp'>
+              </div>
+              <div class={css.field}>
+                <label class={css.fieldLabel} for='inv-exp'>Expires in days</label>
                 <NumberInput id='inv-exp' name='expires_days' min={1} max={3650} placeholder='Never' />
-              </Field>
-            </Grid>
-            <Field label='Restrict to email (optional)' forId='inv-email'>
+              </div>
+            </div>
+            <div class={css.field}>
+              <label class={css.fieldLabel} for='inv-email'>Restrict to email (optional)</label>
               <Input id='inv-email' type='email' name='email' placeholder='Leave blank for anyone with code' />
-            </Field>
-            <Field label='Note' forId='inv-note'>
+            </div>
+            <div class={css.field}>
+              <label class={css.fieldLabel} for='inv-note'>Note</label>
               <Input id='inv-note' name='note' placeholder='e.g. Spring studio cohort' />
-            </Field>
+            </div>
           </DialogBody>
           <DialogFooter>
             <Button variant='ghost' onclick={browser.closeDialog}>Cancel</Button>

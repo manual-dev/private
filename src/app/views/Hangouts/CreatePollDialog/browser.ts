@@ -1,4 +1,4 @@
-import { closeDialog, openDialog } from '#sense'
+import { closeDialog, openDialog } from '#sense/browser'
 
 export function closePollModal(): void {
   closeDialog('hg-poll-modal')

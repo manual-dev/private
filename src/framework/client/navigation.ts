@@ -139,6 +139,10 @@ function readInlineViewStyles():
       'link[rel="stylesheet"][href]'
     )
   ].filter((link) => {
+    if (link.id === 'theme-stylesheet') {
+      return false
+    }
+
     const rawHref = link.getAttribute('href')
 
     if (!rawHref) {
@@ -149,7 +153,8 @@ function readInlineViewStyles():
 
     return (
       resolved.origin === location.origin &&
-      resolved.pathname.startsWith('/static/')
+      resolved.pathname.startsWith('/static/') &&
+      !resolved.pathname.startsWith('/static/sense/themes/')
     )
   })
 

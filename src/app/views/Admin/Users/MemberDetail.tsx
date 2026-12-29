@@ -1,15 +1,11 @@
 import {
   Avatar,
   Button,
-  Cluster,
-  Field,
   Form,
-  Grid,
   Hint,
   Input,
   PasswordInput,
   Select,
-  Stack,
   Switch
 } from '#sense'
 import { Icon } from '#ui'
@@ -114,31 +110,35 @@ export function MemberDetailView({
               <h2 class={css.sectionTitle}>Profile & role</h2>
             </div>
             <Form action={updateMemberAction}>
-              <Stack gap={4}>
+              <div class={css.formStack}>
                 <input type='hidden' name='user_id' value={member.id} />
-                <Grid cols={2} gap={3}>
-                  <Field label='Display name' forId='md-name'>
+                <div class={css.fieldRow}>
+                  <div class={css.field}>
+                    <label class={css.fieldLabel} for='md-name'>Display name</label>
                     <Input id='md-name' name='name' required value={member.name} />
-                  </Field>
-                  <Field label='Role' forId='md-role'>
+                  </div>
+                  <div class={css.field}>
+                    <label class={css.fieldLabel} for='md-role'>Role</label>
                     <Select
                       id='md-role'
                       name='role'
                       value={member.role}
                       options={options.map((role) => ({ value: role, label: role }))}
                     />
-                  </Field>
-                </Grid>
-                <Grid cols={2} gap={3}>
-                  <Field label='Location' forId='md-loc'>
+                  </div>
+                </div>
+                <div class={css.fieldRow}>
+                  <div class={css.field}>
+                    <label class={css.fieldLabel} for='md-loc'>Location</label>
                     <Input id='md-loc' name='location' value={member.location || ''} placeholder='Optional' />
-                  </Field>
-                  <Field label='Timezone' forId='md-tz'>
+                  </div>
+                  <div class={css.field}>
+                    <label class={css.fieldLabel} for='md-tz'>Timezone</label>
                     <Input id='md-tz' value={member.tz || 'UTC'} disabled />
-                  </Field>
-                </Grid>
+                  </div>
+                </div>
                 <div class={css.formFoot}>
-                  <Cluster gap={2} align='center'>
+                  <div class={css.switchRow}>
                     <Switch
                       id='md-verified'
                       name='verified'
@@ -147,10 +147,10 @@ export function MemberDetailView({
                       ariaLabel='Verified badge'
                     />
                     <label for='md-verified'>Verified badge</label>
-                  </Cluster>
+                  </div>
                   <Button type='submit' variant='primary' size='sm'>Save profile</Button>
                 </div>
-              </Stack>
+              </div>
             </Form>
           </section>
 
@@ -206,9 +206,10 @@ export function MemberDetailView({
               <h2 class={css.sectionTitle}>Reset password</h2>
             </div>
             <Form action={resetMemberPasswordAction}>
-              <Stack gap={3}>
+              <div class={css.formStackTight}>
                 <input type='hidden' name='user_id' value={member.id} />
-                <Field label='New password' forId='md-pw'>
+                <div class={css.field}>
+                  <label class={css.fieldLabel} for='md-pw'>New password</label>
                   <PasswordInput
                     id='md-pw'
                     name='new_password'
@@ -216,7 +217,7 @@ export function MemberDetailView({
                     minlength={minPasswordLength}
                     placeholder={`At least ${minPasswordLength} characters`}
                   />
-                </Field>
+                </div>
                 <Hint>
                   {isSelf
                     ? 'Your current session stays signed in.'
@@ -225,7 +226,7 @@ export function MemberDetailView({
                 <div>
                   <Button type='submit' variant='ghost' size='sm'>Update password</Button>
                 </div>
-              </Stack>
+              </div>
             </Form>
           </section>
 
@@ -266,7 +267,8 @@ export function MemberDetailView({
             <Form action={deleteMemberAction}>
               <input type='hidden' name='user_id' value={member.id} />
               <div class={css.dangerRow}>
-                <Field label={`Confirm ${member.handle}`} forId='md-confirm'>
+                <div class={css.field}>
+                  <label class={css.fieldLabel} for='md-confirm'>{`Confirm ${member.handle}`}</label>
                   <Input
                     id='md-confirm'
                     name='confirm_handle'
@@ -276,7 +278,7 @@ export function MemberDetailView({
                     data-confirm-target='btn-delete-member'
                     oninput={browser.toggleDeleteConfirm}
                   />
-                </Field>
+                </div>
                 <Button
                   id='btn-delete-member'
                   type='submit'

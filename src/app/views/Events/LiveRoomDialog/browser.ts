@@ -1,4 +1,4 @@
-import { closeDialog, openDialog } from '#sense'
+import { closeDialog, openDialog } from '#sense/browser'
 
 function togglePressed(id: string, onLabel: string, offLabel: string): boolean {
   const btn = document.getElementById(id)

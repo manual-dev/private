@@ -1,0 +1,15 @@
+.canvas {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding: 24px;
+}
+
+@media (max-width: 560px) {
+  .canvas {
+    padding: 16px;
+  }
+}

@@ -9,7 +9,8 @@
     "#database": "./src/framework/database.ts",
     "#uploads": "./src/framework/uploads.ts",
     "#ui": "./src/framework/ui/index.ts",
-    "#sense": "./src/framework/sense/index.ts"
+    "#sense": "./src/framework/sense/index.ts",
+    "#sense/browser": "./src/framework/sense/browser.ts"
   },
   "scripts": {
     "dev": "sh scripts/start.sh",

@@ -1,4 +1,4 @@
-import { closeDialog, openDialog } from '#sense'
+import { closeDialog, openDialog } from '#sense/browser'
 
 export function closeModal(): void {
   closeDialog('mk-offer-modal')

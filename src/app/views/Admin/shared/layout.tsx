@@ -3,17 +3,17 @@ import { sql } from '#database'
 import {
   Breadcrumb,
   Button,
-  Canvas,
   GateScreen,
   NavGroup,
   NavItem,
   Notice,
   PaneNav
 } from '#sense'
-import { Head, Icon } from '#ui'
+import { Head } from '#ui'
 import { getWorkspaceConfig, listSettingSections } from '../../../lib/workspace.ts'
 import Shell from '../../Shell/index.tsx'
 import { Window, WindowHeader, WindowSidebar } from '../../Window/index.tsx'
+import * as css from './style.css'
 
 import type { AuthUser } from '../../../lib/auth.ts'
 
@@ -130,10 +130,11 @@ export async function AdminLayout({
               <NavItem
                 href={item.href}
                 icon={item.icon}
-                label={item.label}
                 count={item.count}
                 active={active}
-              />
+              >
+                {item.label}
+              </NavItem>
             )
           })}
         </NavGroup>
@@ -142,18 +143,20 @@ export async function AdminLayout({
           <NavItem
             href='/admin/settings'
             icon='magnifying-glass'
-            label='Settings'
             active={activePath === '/admin/settings'}
-          />
+          >
+            Settings
+          </NavItem>
           {sections.map((section) => {
             const href = `/admin/settings/${section.key}`
             return (
               <NavItem
                 href={href}
                 icon={section.icon}
-                label={section.title}
                 active={activePath === href}
-              />
+              >
+                {section.title}
+              </NavItem>
             )
           })}
         </NavGroup>
@@ -175,11 +178,11 @@ export async function AdminLayout({
           />
         }
       >
-        <Canvas width='wide' padded>
+        <div class={css.canvas}>
           {errorMsg ? <Notice tone='del'>{errorMsg}</Notice> : null}
           {savedMsg ? <Notice tone='done'>{savedMsg}</Notice> : null}
           {children}
-        </Canvas>
+        </div>
       </Window>
     </Shell>
   )

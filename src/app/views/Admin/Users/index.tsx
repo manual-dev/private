@@ -2,15 +2,12 @@ import { getContext } from '#context'
 import {
   Avatar,
   Button,
-  Cluster,
   Dialog,
   DialogBody,
   DialogFooter,
   DialogHeader,
   EmptyState,
-  Field,
   Form,
-  Grid,
   Input,
   PasswordInput,
   SearchPill,
@@ -203,27 +200,32 @@ export default async function AdminUsersView() {
         <DialogHeader titleId='dlg-add-member-title' title='Add member' />
         <Form action={createMemberAction}>
           <DialogBody>
-            <Grid cols={2} gap={3}>
-              <Field label='Full name' forId='mbr-name'>
+            <div class={css.fieldRow}>
+              <div class={css.field}>
+                <label class={css.fieldLabel} for='mbr-name'>Full name</label>
                 <Input id='mbr-name' name='name' required placeholder='Alex Rivera' />
-              </Field>
-              <Field label='Handle' forId='mbr-handle'>
+              </div>
+              <div class={css.field}>
+                <label class={css.fieldLabel} for='mbr-handle'>Handle</label>
                 <Input id='mbr-handle' name='handle' required placeholder='alex' />
-              </Field>
-            </Grid>
-            <Field label='Email address' forId='mbr-email'>
+              </div>
+            </div>
+            <div class={css.field}>
+              <label class={css.fieldLabel} for='mbr-email'>Email address</label>
               <Input id='mbr-email' type='email' name='email' required placeholder='alex@example.com' />
-            </Field>
-            <Grid cols={2} gap={3}>
-              <Field label='Role' forId='mbr-role'>
+            </div>
+            <div class={css.fieldRow}>
+              <div class={css.field}>
+                <label class={css.fieldLabel} for='mbr-role'>Role</label>
                 <Select
                   id='mbr-role'
                   name='role'
                   value={config.default_role}
                   options={roleOptions.map((role) => ({ value: role, label: role }))}
                 />
-              </Field>
-              <Field label='Password' forId='mbr-pw'>
+              </div>
+              <div class={css.field}>
+                <label class={css.fieldLabel} for='mbr-pw'>Password</label>
                 <PasswordInput
                   id='mbr-pw'
                   name='password'
@@ -231,12 +233,12 @@ export default async function AdminUsersView() {
                   minlength={config.min_password_length}
                   placeholder={`${config.min_password_length}+ characters`}
                 />
-              </Field>
-            </Grid>
-            <Cluster gap={2} align='center'>
+              </div>
+            </div>
+            <div class={css.switchRow}>
               <Switch id='mbr-admin' name='is_admin' value='true' ariaLabel='Grant administrator access' />
               <label for='mbr-admin'>Grant administrator access</label>
-            </Cluster>
+            </div>
           </DialogBody>
           <DialogFooter>
             <Button variant='ghost' onclick={browser.closeDialog}>Cancel</Button>

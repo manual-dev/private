@@ -1,4 +1,4 @@
-import { closeDialog, openDialog } from '#sense'
+import { closeDialog, openDialog } from '#sense/browser'
 
 export function closeDrawer(): void {
   closeDialog('mk-bag-drawer')
