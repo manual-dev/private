@@ -1,4 +1,10 @@
-import { THEMES } from '../themes/index.ts'
+import { getContext } from '../../context.ts'
+import { Head } from '../../ui/index.ts'
+import {
+  readThemePreferences,
+  THEMES,
+  themeStylesheetHref
+} from '../themes/index.ts'
 import {
   changeBenchTheme,
   filterBenchNav,
@@ -25,9 +31,24 @@ export function BenchLayout({
   children
 }: BenchLayoutProps): unknown {
   const groups = groupStories(stories)
+  const cookie = getContext().request.headers.get('cookie') ?? ''
+  const prefs = readThemePreferences(cookie)
+  const themeHref = themeStylesheetHref(prefs.active.id)
 
   return (
-    <div class={css.shell}>
+    <div
+      class={css.shell}
+      data-theme={prefs.active.mode}
+      data-preset={prefs.active.id}
+    >
+      <Head>
+        <title>Sense Bench</title>
+        <link
+          id='theme-stylesheet'
+          rel='stylesheet'
+          href={themeHref}
+        />
+      </Head>
       <aside class={css.sidebar}>
         <a href='/sense' class={css.brand}>
           <span class={css.brandTitle}>Sense Bench</span>
@@ -81,7 +102,11 @@ export function BenchLayout({
             class={css.select}
           >
             {THEMES.map((theme) => (
-              <option key={theme.id} value={theme.id}>
+              <option
+                key={theme.id}
+                value={theme.id}
+                selected={theme.id === prefs.active.id}
+              >
                 {theme.label} ({theme.mode})
               </option>
             ))}

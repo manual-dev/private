@@ -312,6 +312,31 @@ export async function discoverViewAssetGraph(
 
       const assets = await collectViewAssetFiles(file, root, senseRoot)
 
+      if (route === '/sense/:component') {
+        const cssSet = new Set(assets.stylesheets)
+        const jsSet = new Set(assets.scripts)
+        const skipDirs = new Set(['bench', 'themes', '_internal'])
+
+        for (const relCss of [...new Bun.Glob('*/style.css').scanSync(senseRoot)].sort()) {
+          const folder = relCss.split('/')[0]
+
+          if (folder && !skipDirs.has(folder)) {
+            cssSet.add(path.join(senseRoot, relCss))
+          }
+        }
+
+        for (const relJs of [...new Bun.Glob('*/browser.ts').scanSync(senseRoot)].sort()) {
+          const folder = relJs.split('/')[0]
+
+          if (folder && !skipDirs.has(folder)) {
+            jsSet.add(path.join(senseRoot, relJs))
+          }
+        }
+
+        assets.stylesheets = [...cssSet]
+        assets.scripts = [...jsSet]
+      }
+
       routes.push({
         rel: `sense/${senseRel}`,
         file,
