@@ -16,7 +16,7 @@ import { StageBar } from './StageBar/index.tsx'
 import * as css from './style.css'
 import { Theater } from './Theater/index.tsx'
 
-import type { HangoutsQueryState } from './query.ts'
+import type { HangoutsQueryState } from './href.ts'
 import type { HangoutRoom } from './types.ts'
 
 export function filterHangoutsRooms(

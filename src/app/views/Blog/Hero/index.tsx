@@ -1,12 +1,12 @@
 import { Icon } from '#ui'
 
 import { getBlogAuthors } from '../api.ts'
-import { blogPostHref, buildBlogHref } from '../query.ts'
+import { blogPostHref, buildBlogHref } from '../href.ts'
 import * as heroBrowser from './browser.ts'
 import * as css from './style.css'
 
 import type { BlogAuthor, BlogPost } from '../types.ts'
-import type { BlogQueryState } from '../query.ts'
+import type { BlogQueryState } from '../href.ts'
 
 export async function Hero({
   lead,

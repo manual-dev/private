@@ -1,7 +1,7 @@
 import { Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
 import { resolveChatConvId } from '../api.ts'
-import { buildChatHref, parseChatQuery, type ChatQueryState } from '../query.ts'
+import { buildChatHref, parseChatQuery, type ChatQueryState } from '../href.ts'
 import { getPresenceClass } from '../shared.tsx'
 import { getChatNavPaneData, markAllRead } from './api.ts'
 import * as browser from './browser.ts'

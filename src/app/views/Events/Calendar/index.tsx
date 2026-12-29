@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { eventDetailHref } from '../query.ts'
+import { eventDetailHref } from '../href.ts'
 import {
   addDaysKey,
   formatMonthTitle,

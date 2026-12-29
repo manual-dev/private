@@ -6,7 +6,7 @@ import {
 } from './layout.tsx'
 import { TODAY_REF_ISO } from './meta.ts'
 import { listEvents, listSavedEventIds } from './api.ts'
-import { parseEventsQuery } from './query.ts'
+import { parseEventsQuery } from './href.ts'
 import { getNextFeaturedEvent, getParts } from './utils.ts'
 
 import type { TempoEvent } from './types.ts'

@@ -6,10 +6,38 @@ import {
   type ChatConversationRow,
   type ChatMessageRow
 } from '../api.ts'
-import { matchesChatNavFilter, type ChatQueryState } from '../query.ts'
-
 import type { ActionContext } from '../../../../framework/jsx.ts'
+import type { ChatNavFilter, ChatQueryState } from '../href.ts'
 import type { ChatConversation, ChatMember, ChatMessage } from '../types.ts'
+
+function matchesChatNavFilter(
+  conv: ChatConversation,
+  filter: ChatNavFilter,
+  q: string
+): boolean {
+  const needle = q.trim().toLowerCase()
+  if (needle) {
+    const hay = `${conv.name} ${conv.topic}`.toLowerCase()
+    if (!hay.includes(needle)) {
+      return false
+    }
+  }
+  if (filter === 'unread') {
+    return conv.unread > 0
+  }
+  if (filter === 'mentions') {
+    return conv.messages.some(
+      (m) =>
+        m.mentionIds?.includes(CHAT_CURRENT_USER_ID) ||
+        m.text.toLowerCase().includes('@nalvarez') ||
+        m.text.toLowerCase().includes('@nina')
+    )
+  }
+  if (filter === 'saved') {
+    return conv.messages.some((m) => m.bookmarked)
+  }
+  return true
+}
 
 export async function getChatNavPaneData(query: ChatQueryState): Promise<{
   channels: ChatConversation[]

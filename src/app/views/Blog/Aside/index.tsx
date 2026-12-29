@@ -1,9 +1,9 @@
 import { getBlogAuthors, getBlogPosts, getBlogSeries } from '../api.ts'
-import { blogPostHref, buildBlogHref } from '../query.ts'
-import { getSeriesStats, getTagCounts, sortPosts } from '../utils.ts'
+import { blogPostHref, buildBlogHref } from '../href.ts'
+import { getSeriesStats, getTagCounts } from '../utils.ts'
 import * as css from './style.css'
 
-import type { BlogQueryState } from '../query.ts'
+import type { BlogQueryState } from '../href.ts'
 import type { BlogBlock, BlogPost } from '../types.ts'
 
 export async function Aside({
@@ -15,12 +15,11 @@ export async function Aside({
   query: BlogQueryState
   activePost?: BlogPost
 }) {
-  const [authors, allPosts, allSeries] = await Promise.all([
+  const [authors, ordered, allSeries] = await Promise.all([
     getBlogAuthors(),
     getBlogPosts(),
     getBlogSeries()
   ])
-  const ordered = sortPosts(allPosts, 'latest')
   const savedPosts = ordered.filter((post) => post.saved)
   const tagCounts = getTagCounts(ordered)
   const writers = Object.values(authors).filter((author) =>

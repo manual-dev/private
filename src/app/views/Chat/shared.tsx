@@ -1,8 +1,8 @@
-import { buildChatHref } from './query.ts'
+import { buildChatHref } from './href.ts'
 import * as css from './style.css'
 import { tokenizeMessageText } from './utils.ts'
 
-import type { ChatQueryState } from './query.ts'
+import type { ChatQueryState } from './href.ts'
 
 export function getPresenceClass(presence: string): string {
   if (presence === 'Active') {

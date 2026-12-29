@@ -1,11 +1,11 @@
 import { Icon } from '#ui'
 import { FALLBACK_LISTING_IMAGE, toggleSavedListing } from '../api.ts'
 import { CATEGORY_META, CONDITION_META, MODE_META } from '../meta.ts'
-import { buildMarketHref, listingHref } from '../query.ts'
+import { buildMarketHref, listingHref } from '../href.ts'
 import { assessPrice, formatListingPrice } from '../utils.ts'
 import * as css from './style.css'
 
-import type { MarketQueryState } from '../query.ts'
+import type { MarketQueryState } from '../href.ts'
 import type { Listing } from '../types.ts'
 
 export function secondaryMetaLabel(item: Listing): string {

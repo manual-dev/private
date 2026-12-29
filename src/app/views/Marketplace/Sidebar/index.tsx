@@ -1,11 +1,11 @@
 import { Icon } from '#ui'
 
 import { CATEGORY_META, CITIES } from '../meta.ts'
-import { buildMarketHref, hasActiveFilters } from '../query.ts'
+import { buildMarketHref, hasActiveFilters } from '../href.ts'
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { MarketQueryState } from '../query.ts'
+import type { MarketQueryState } from '../href.ts'
 import type { Listing, ListingCategory, MarketView } from '../types.ts'
 
 const MODE_FILTERS = [

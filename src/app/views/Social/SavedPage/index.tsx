@@ -3,7 +3,7 @@ import { filterSocialPosts, SocialLayout } from '../layout.tsx'
 import * as postBrowser from '../Post/browser.ts'
 import { PostEntry } from '../Post/index.tsx'
 import { getSocialMembers, getSocialPosts } from '../api.ts'
-import { parseSocialQuery } from '../query.ts'
+import { parseSocialQuery } from '../href.ts'
 import * as css from '../style.css'
 
 export const route = '/social/saved'

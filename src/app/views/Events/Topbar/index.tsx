@@ -1,12 +1,12 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
 import { TIMEZONES } from '../meta.ts'
-import { buildEventsHref, eventsViewBasePath } from '../query.ts'
+import { buildEventsHref, eventsViewBasePath } from '../href.ts'
 import { formatMonthShort } from '../utils.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { EventsQueryState } from '../query.ts'
+import type { EventsQueryState } from '../href.ts'
 import type { CalendarView } from '../types.ts'
 
 const VIEW_TABS = [

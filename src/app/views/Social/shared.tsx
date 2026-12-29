@@ -1,4 +1,4 @@
-import { socialProfileHref } from './query.ts'
+import { socialProfileHref } from './href.ts'
 import * as css from './style.css'
 
 import type { SocialMember, SocialPost } from './types.ts'

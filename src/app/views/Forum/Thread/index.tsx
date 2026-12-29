@@ -2,7 +2,7 @@ import { getContext } from '#context'
 import NotFoundView from '../../NotFound/index.tsx'
 import { forumThreadExists } from '../api.ts'
 import { ForumLayout } from '../layout.tsx'
-import { getForumThreadId } from '../query.ts'
+import { getForumThreadId } from '../href.ts'
 
 export const route = '/forum/:id'
 

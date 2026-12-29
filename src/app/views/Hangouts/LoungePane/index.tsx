@@ -9,13 +9,13 @@ import {
 } from '../api.ts'
 import { CURRENT_USER_ID } from '../constants.ts'
 import * as detailsCss from '../Details/style.css'
-import { buildHangoutsHref } from '../query.ts'
+import { buildHangoutsHref } from '../href.ts'
 import { renderChatText } from '../shared.tsx'
 import * as hgCss from '../style.css'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { HangoutsQueryState } from '../query.ts'
+import type { HangoutsQueryState } from '../href.ts'
 import type { ChatMessage, HangoutMember, HangoutRoom } from '../types.ts'
 
 function InitialMessages({
@@ -198,7 +198,7 @@ export async function LoungePane({
   const viewerMembers = initialRoom.viewers
     .map((id) => members[id])
     .filter((m): m is HangoutMember => Boolean(m))
-  const sortedQueue = [...initialRoom.queue].sort((a, b) => b.votes - a.votes)
+  const sortedQueue = initialRoom.queue
 
   const tabs = (
     <nav class={css.chatTabs} aria-label='Lounge panels'>

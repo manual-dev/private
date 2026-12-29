@@ -7,10 +7,10 @@ import {
   getSocialTopics,
   SOCIAL_CURRENT_USER_ID
 } from '../api.ts'
-import { socialProfileHref } from '../query.ts'
+import { socialProfileHref } from '../href.ts'
 import { MemberAvatar } from '../shared.tsx'
 
-import type { SocialQueryState } from '../query.ts'
+import type { SocialQueryState } from '../href.ts'
 
 const SUGGESTED_FOLLOW_IDS = ['hana', 'tomas', 'daniel']
 

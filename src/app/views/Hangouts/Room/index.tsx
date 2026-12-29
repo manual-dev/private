@@ -2,7 +2,7 @@ import { getContext } from '#context'
 import NotFoundView from '../../NotFound/index.tsx'
 import { HangoutsLayout } from '../layout.tsx'
 import { getHangoutRoomById } from '../api.ts'
-import { parseHangoutsQuery } from '../query.ts'
+import { parseHangoutsQuery } from '../href.ts'
 
 export const route = '/hangouts/:id'
 

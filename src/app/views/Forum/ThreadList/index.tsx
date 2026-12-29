@@ -7,7 +7,7 @@ import {
   type ForumQueryState,
   type ForumSort,
   type ForumStatusFilter
-} from '../query.ts'
+} from '../href.ts'
 import { getKindIcon, getKindLabel } from '../shared.tsx'
 import { getForumTopicListData, type ForumTopicListItem } from './api.ts'
 import * as browser from './browser.ts'

@@ -1,12 +1,12 @@
 import { Icon } from '#ui'
 
 import { WindowHeader } from '../../Window/index.tsx'
-import { buildBlogHref } from '../query.ts'
+import { buildBlogHref } from '../href.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
 import type { BlogFilter, BlogPost } from '../types.ts'
-import type { BlogQueryState } from '../query.ts'
+import type { BlogQueryState } from '../href.ts'
 
 const FILTER_TABS: Array<{ id: BlogFilter; label: string }> = [
   { id: 'all', label: 'All' },

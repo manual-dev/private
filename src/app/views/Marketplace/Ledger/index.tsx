@@ -10,11 +10,11 @@ import {
   buildMarketHref,
   listingHref,
   parseMarketQuery
-} from '../query.ts'
+} from '../href.ts'
 import { MarketLayout, partitionListings } from '../shared.tsx'
 import {
   assessPrice,
-  filterAndSortListings,
+  filterListings,
   formatListingPrice,
   formatRelativeTime
 } from '../utils.ts'
@@ -23,9 +23,9 @@ export const route = '/marketplace/ledger'
 
 export async function MarketplaceLedgerView() {
   const query = parseMarketQuery()
-  const allListings = await listMarketplaceListings()
+  const allListings = await listMarketplaceListings(query.sort)
   const { activeListings, isoListings } = partitionListings(allListings)
-  const listings = filterAndSortListings(activeListings, query, 'list')
+  const listings = filterListings(activeListings, query, 'list')
   const nowMs = new Date(TODAY_REF_ISO).getTime()
   const resetHref = buildMarketHref('/marketplace/ledger', {
     ...query,

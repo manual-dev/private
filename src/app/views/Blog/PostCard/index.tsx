@@ -1,9 +1,9 @@
 import { Icon } from '#ui'
 
-import { blogPostHref, buildBlogHref } from '../query.ts'
+import { blogPostHref, buildBlogHref } from '../href.ts'
 import * as css from './style.css'
 
-import type { BlogQueryState } from '../query.ts'
+import type { BlogQueryState } from '../href.ts'
 import type { BlogAuthor, BlogPost, BlogSeries } from '../types.ts'
 
 export function PostRowCard({

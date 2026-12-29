@@ -8,7 +8,7 @@ import {
   type ForumThreadRow
 } from '../api.ts'
 
-import type { ForumQueryState } from '../query.ts'
+import type { ForumQueryState } from '../href.ts'
 import type {
   ForumChannelMeta,
   ForumMember,
@@ -40,10 +40,20 @@ export async function getForumTopicListData(
     [replyRows, replyErr]
   ] = await Promise.all([
     listForumChannels(),
-    sql<ForumThreadRow>`
-      SELECT * FROM forum_threads
-      ORDER BY pinned DESC, created_at DESC
-    `,
+    query.sort === 'top'
+      ? sql<ForumThreadRow>`
+          SELECT * FROM forum_threads
+          ORDER BY votes DESC, created_at DESC
+        `
+      : query.sort === 'new'
+        ? sql<ForumThreadRow>`
+            SELECT * FROM forum_threads
+            ORDER BY created_at DESC
+          `
+        : sql<ForumThreadRow>`
+            SELECT * FROM forum_threads
+            ORDER BY pinned DESC, created_at DESC
+          `,
     sql<ForumMemberRow>`SELECT * FROM forum_members`,
     sql<{ thread_id: string; tag: string }>`
       SELECT thread_id, tag FROM forum_thread_tags
@@ -154,13 +164,6 @@ export async function getForumTopicListData(
     )
   })
 
-  const sorted =
-    query.sort === 'top'
-      ? [...filtered].sort((a, b) => b.votes - a.votes)
-      : query.sort === 'new'
-        ? [...filtered].sort((a, b) => b.createdAt - a.createdAt)
-        : filtered
-
   const activeAuthor = query.author ? membersById.get(query.author) : undefined
   const activeChannel = channels.find((c) => c.id === query.channel)
   const heading = activeAuthor
@@ -175,7 +178,7 @@ export async function getForumTopicListData(
     heading,
     channels,
     unreadTotal,
-    topics: sorted,
+    topics: filtered,
     activeAuthor
   }
 }

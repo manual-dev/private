@@ -1,9 +1,5 @@
 import { getContext } from '#context'
 
-import { CHAT_CURRENT_USER_ID } from './api.ts'
-
-import type { ChatConversation } from './types.ts'
-
 export type ChatNavFilter = 'all' | 'unread' | 'mentions' | 'saved'
 export type ChatPanel = 'thread' | 'decisions' | 'files' | 'people'
 
@@ -74,33 +70,4 @@ export function buildChatHref(
   const base = `/chat/${encodeURIComponent(convId)}`
   const qs = sp.toString()
   return qs ? `${base}?${qs}` : base
-}
-
-export function matchesChatNavFilter(
-  conv: ChatConversation,
-  filter: ChatNavFilter,
-  q: string
-): boolean {
-  const needle = q.trim().toLowerCase()
-  if (needle) {
-    const hay = `${conv.name} ${conv.topic}`.toLowerCase()
-    if (!hay.includes(needle)) {
-      return false
-    }
-  }
-  if (filter === 'unread') {
-    return conv.unread > 0
-  }
-  if (filter === 'mentions') {
-    return conv.messages.some(
-      (m) =>
-        m.mentionIds?.includes(CHAT_CURRENT_USER_ID) ||
-        m.text.toLowerCase().includes('@nalvarez') ||
-        m.text.toLowerCase().includes('@nina')
-    )
-  }
-  if (filter === 'saved') {
-    return conv.messages.some((m) => m.bookmarked)
-  }
-  return true
 }

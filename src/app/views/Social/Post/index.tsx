@@ -7,7 +7,7 @@ import {
 } from './api.ts'
 import * as css from './style.css'
 import { SOCIAL_CURRENT_USER_ID } from '../api.ts'
-import { socialPostHref, socialProfileHref } from '../query.ts'
+import { socialPostHref, socialProfileHref } from '../href.ts'
 import {
   extractInlineTags,
   MemberAvatar,

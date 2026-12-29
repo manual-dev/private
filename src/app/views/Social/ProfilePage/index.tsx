@@ -10,7 +10,7 @@ import {
   getSocialPosts,
   SOCIAL_CURRENT_USER_ID
 } from '../api.ts'
-import { parseSocialQuery } from '../query.ts'
+import { parseSocialQuery } from '../href.ts'
 import * as css from '../style.css'
 
 export const route = '/social/profile/:handle'

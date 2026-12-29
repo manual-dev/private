@@ -3,20 +3,20 @@ import {
   listMarketplaceListings,
   listSavedListingIds
 } from './api.ts'
-import { parseMarketQuery } from './query.ts'
+import { parseMarketQuery } from './href.ts'
 import { MarketLayout, partitionListings } from './shared.tsx'
-import { filterAndSortListings } from './utils.ts'
+import { filterListings } from './utils.ts'
 
 export const route = '/marketplace'
 
 export async function MarketplaceView() {
   const query = parseMarketQuery()
   const [allListings, savedIds] = await Promise.all([
-    listMarketplaceListings(),
+    listMarketplaceListings(query.sort),
     listSavedListingIds()
   ])
   const { activeListings, isoListings } = partitionListings(allListings)
-  const listings = filterAndSortListings(activeListings, query, 'grid')
+  const listings = filterListings(activeListings, query, 'grid')
 
   return (
     <MarketLayout

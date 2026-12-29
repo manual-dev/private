@@ -117,6 +117,16 @@ export async function listWikiPages(): Promise<WikiPage[]> {
   return pageRows.map((row) => mapPage(row, revMap.get(row.id) ?? []))
 }
 
+export async function listRecentWikiPages(limit = 5): Promise<WikiPage[]> {
+  const [pageRows, pageErr] = await sql<PageRow>`
+    SELECT * FROM wiki_pages ORDER BY updated_at DESC, title ASC LIMIT ${limit}
+  `
+  if (pageErr) {
+    throw pageErr
+  }
+  return pageRows.map((row) => mapPage(row, []))
+}
+
 export async function getWikiPageById(id: string): Promise<WikiPage | null> {
   const [[pageRows, pageErr], [revRows, revErr]] = await Promise.all([
     sql<PageRow>`SELECT * FROM wiki_pages WHERE id = ${id} LIMIT 1`,

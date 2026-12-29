@@ -2,7 +2,7 @@ import { Form, Icon } from '#ui'
 import { WindowContext } from '../../Window/index.tsx'
 import { CHAT_CURRENT_USER_ID, resolveChatConvId } from '../api.ts'
 import { togglePin } from '../Message/api.ts'
-import { buildChatHref, parseChatQuery } from '../query.ts'
+import { buildChatHref, parseChatQuery } from '../href.ts'
 import { getPresenceClass } from '../shared.tsx'
 import {
   getChatContextPaneData,

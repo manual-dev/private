@@ -4,7 +4,7 @@ import {
   buildForumHref,
   getForumThreadId,
   parseForumQuery
-} from '../query.ts'
+} from '../href.ts'
 import {
   getForumReadingBarMeta,
   toggleThreadBookmark,

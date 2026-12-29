@@ -4,7 +4,7 @@ import {
   getForumBasePath,
   getForumThreadId,
   parseForumQuery
-} from '../query.ts'
+} from '../href.ts'
 import {
   getKindIcon,
   getKindLabel,

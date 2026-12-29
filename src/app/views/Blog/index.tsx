@@ -12,10 +12,10 @@ import {
   buildBlogHref,
   describeBlogFilters,
   parseBlogQuery
-} from './query.ts'
+} from './href.ts'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
-import { filterPosts, sortPosts } from './utils.ts'
+import { filterPosts } from './utils.ts'
 
 export const route = '/blog'
 
@@ -23,21 +23,17 @@ export async function BlogView() {
   const query = parseBlogQuery()
   const [authors, allPosts, allSeries] = await Promise.all([
     getBlogAuthors(),
-    getBlogPosts(),
+    getBlogPosts(query.sort),
     getBlogSeries()
   ])
   const seriesById = new Map(allSeries.map((entry) => [entry.id, entry]))
-  const ordered = sortPosts(allPosts, 'latest')
-  const filtered = sortPosts(
-    filterPosts(
-      ordered,
-      query.filter,
-      query.q,
-      query.tag,
-      query.series,
-      query.author
-    ),
-    query.sort
+  const filtered = filterPosts(
+    allPosts,
+    query.filter,
+    query.q,
+    query.tag,
+    query.series,
+    query.author
   )
   const activeFilters = describeBlogFilters(query)
   const showHero = activeFilters.length === 0 && query.sort === 'latest'
@@ -47,7 +43,7 @@ export async function BlogView() {
     : undefined
   const secondary = showHero ? filtered.slice(1, 3) : []
   const feedPosts = showHero ? filtered.slice(3) : filtered
-  const savedPosts = ordered.filter((post) => post.saved)
+  const savedPosts = allPosts.filter((post) => post.saved)
 
   return (
     <Shell>

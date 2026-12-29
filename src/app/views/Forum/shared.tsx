@@ -1,6 +1,6 @@
 import { sql } from '#database'
 
-import { buildForumHref, type ForumQueryState } from './query.ts'
+import { buildForumHref, type ForumQueryState } from './href.ts'
 import * as css from './style.css'
 
 import type {

@@ -54,10 +54,18 @@ export function buildHangoutsHref(
   const tab = overrides.tab ?? query.tab
   const panel = overrides.panel ?? query.panel
 
-  if (vibe && vibe !== 'all') params.set('vibe', vibe)
-  if (layout && layout !== 'side') params.set('layout', layout)
-  if (tab && tab !== 'overview') params.set('tab', tab)
-  if (panel && panel !== 'chat') params.set('panel', panel)
+  if (vibe && vibe !== 'all') {
+    params.set('vibe', vibe)
+  }
+  if (layout && layout !== 'side') {
+    params.set('layout', layout)
+  }
+  if (tab && tab !== 'overview') {
+    params.set('tab', tab)
+  }
+  if (panel && panel !== 'chat') {
+    params.set('panel', panel)
+  }
 
   const qs = params.toString()
   const base = roomId ? `/hangouts/${encodeURIComponent(roomId)}` : '/hangouts'

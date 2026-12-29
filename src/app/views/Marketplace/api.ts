@@ -12,7 +12,8 @@ import type {
   ListingMode,
   OfferRecord,
   QaNote,
-  Seller
+  Seller,
+  SortMode
 } from './types.ts'
 
 export const FALLBACK_LISTING_IMAGE =
@@ -141,10 +142,38 @@ export async function listMarketplaceSellers(): Promise<
   return out
 }
 
-export async function listMarketplaceListings(): Promise<Listing[]> {
-  const [rows, err] = await sql<ListingRow>`
-    SELECT * FROM marketplace_listings ORDER BY posted_at DESC
-  `
+export async function listMarketplaceListings(
+  sort: SortMode = 'newest'
+): Promise<Listing[]> {
+  const [rows, err] = await (
+    sort === 'price-asc'
+      ? sql<ListingRow>`
+          SELECT * FROM marketplace_listings ORDER BY price_usd ASC, posted_at DESC
+        `
+      : sort === 'price-desc'
+        ? sql<ListingRow>`
+            SELECT * FROM marketplace_listings ORDER BY price_usd DESC, posted_at DESC
+          `
+        : sort === 'value'
+          ? sql<ListingRow>`
+              SELECT * FROM marketplace_listings
+              ORDER BY
+                CASE
+                  WHEN mode IN ('free', 'trade', 'iso')
+                    OR typical_low_usd IS NULL
+                    OR typical_high_usd IS NULL
+                    OR typical_high_usd <= typical_low_usd
+                  THEN 0
+                  WHEN price_usd < typical_low_usd THEN 2
+                  WHEN price_usd <= typical_high_usd THEN 1
+                  ELSE 0
+                END DESC,
+                posted_at DESC
+            `
+          : sql<ListingRow>`
+              SELECT * FROM marketplace_listings ORDER BY posted_at DESC
+            `
+  )
   if (err) {
     throw err
   }

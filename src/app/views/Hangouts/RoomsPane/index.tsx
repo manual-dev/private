@@ -2,12 +2,12 @@ import { Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
 import { VIBE_FILTERS } from '../constants.ts'
 import { getHangoutsMembersMap } from '../api.ts'
-import { buildHangoutsHref } from '../query.ts'
+import { buildHangoutsHref } from '../href.ts'
 import { getRoomTotal } from '../shared.tsx'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { HangoutsQueryState } from '../query.ts'
+import type { HangoutsQueryState } from '../href.ts'
 import type { HangoutMember, HangoutRoom } from '../types.ts'
 
 function RoomRow({

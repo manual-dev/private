@@ -1,9 +1,9 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import { buildHangoutsHref } from '../query.ts'
+import { buildHangoutsHref } from '../href.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
-import type { HangoutsLayoutMode, HangoutsQueryState } from '../query.ts'
+import type { HangoutsLayoutMode, HangoutsQueryState } from '../href.ts'
 import type { HangoutRoom } from '../types.ts'
 
 const LAYOUT_OPTIONS: Array<{ id: HangoutsLayoutMode; label: string }> = [

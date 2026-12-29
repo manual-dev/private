@@ -2,7 +2,7 @@ import { MonthView } from '../Calendar/index.tsx'
 import { EventsLayout, filterEventsByQuery } from '../layout.tsx'
 import { TODAY_REF_ISO } from '../meta.ts'
 import { listEvents, listSavedEventIds } from '../api.ts'
-import { parseEventsQuery } from '../query.ts'
+import { parseEventsQuery } from '../href.ts'
 import { getParts } from '../utils.ts'
 
 export const route = '/events/month'

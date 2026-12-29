@@ -14,8 +14,11 @@ const VALID_TABS = new Set<SocialTab>([
   'media',
   'saved'
 ])
+const LEADING_AT_RE = /^@/
 
-export function parseSocialQuery(defaultTab: SocialTab = 'for-you'): SocialQueryState {
+export function parseSocialQuery(
+  defaultTab: SocialTab = 'for-you'
+): SocialQueryState {
   const ctx = getContext()
   const url = new URL(ctx.request.url)
   const sp = url.searchParams
@@ -32,8 +35,12 @@ export function parseSocialQuery(defaultTab: SocialTab = 'for-you'): SocialQuery
 }
 
 export function socialTabHref(tab: SocialTab): string {
-  if (tab === 'saved') return '/social/saved'
-  if (tab === 'for-you') return '/social'
+  if (tab === 'saved') {
+    return '/social/saved'
+  }
+  if (tab === 'for-you') {
+    return '/social'
+  }
   return `/social?tab=${encodeURIComponent(tab)}`
 }
 
@@ -42,6 +49,6 @@ export function socialPostHref(id: string): string {
 }
 
 export function socialProfileHref(handle: string): string {
-  const clean = handle.replace(/^@/, '')
+  const clean = handle.replace(LEADING_AT_RE, '')
   return `/social/profile/${encodeURIComponent(clean)}`
 }

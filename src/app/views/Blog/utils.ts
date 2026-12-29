@@ -125,11 +125,12 @@ export function getAdjacentPosts(
   postId: string,
   posts: BlogPost[]
 ): { prev: BlogPost | null; next: BlogPost | null } {
-  const ordered = sortPosts(posts, 'latest')
-  const index = ordered.findIndex((p) => p.id === postId)
-  if (index === -1) return { prev: null, next: null }
+  const index = posts.findIndex((p) => p.id === postId)
+  if (index === -1) {
+    return { prev: null, next: null }
+  }
   return {
-    prev: index > 0 ? ordered[index - 1] : null,
-    next: index < ordered.length - 1 ? ordered[index + 1] : null
+    prev: index > 0 ? posts[index - 1] : null,
+    next: index < posts.length - 1 ? posts[index + 1] : null
   }
 }

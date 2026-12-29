@@ -3,9 +3,9 @@ import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 import { WindowHeader } from '../../Window/index.tsx'
 import { getSocialMembers } from '../api.ts'
-import { socialTabHref } from '../query.ts'
+import { socialTabHref } from '../href.ts'
 
-import type { SocialTab } from '../query.ts'
+import type { SocialTab } from '../href.ts'
 
 export async function Topbar({
   activeTab = 'for-you',

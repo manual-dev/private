@@ -1,5 +1,5 @@
 import { Form, Icon } from '#ui'
-import { getForumThreadId } from '../query.ts'
+import { getForumThreadId } from '../href.ts'
 import { getForumComposerUser, postReply } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'

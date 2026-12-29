@@ -10,12 +10,12 @@ import {
 import {
   buildMarketHref,
   describeActiveFilters
-} from './query.ts'
+} from './href.ts'
 import { Sidebar } from './Sidebar/index.tsx'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
-import type { MarketQueryState } from './query.ts'
+import type { MarketQueryState } from './href.ts'
 import type { Listing, MarketView } from './types.ts'
 
 export function partitionListings(listings: Listing[]): {

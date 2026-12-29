@@ -7,7 +7,7 @@ import { ContextPane } from './ContextPane/index.tsx'
 import { MessageStream } from './Message/index.tsx'
 import { NavPane } from './NavPane/index.tsx'
 import { Overlays } from './Overlays/index.tsx'
-import { parseChatQuery } from './query.ts'
+import { parseChatQuery } from './href.ts'
 import { StageBarHeader, StageBarStrips } from './StageBar/index.tsx'
 import * as css from './style.css'
 

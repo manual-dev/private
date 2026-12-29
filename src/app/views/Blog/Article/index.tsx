@@ -7,10 +7,10 @@ import { Aside } from '../Aside/index.tsx'
 import * as browser from '../browser.ts'
 import { Composer } from '../Composer/index.tsx'
 import { getBlogAuthors, getBlogPosts } from '../api.ts'
-import { blogPostHref, parseBlogQuery } from '../query.ts'
+import { blogPostHref, parseBlogQuery } from '../href.ts'
 import * as css from '../style.css'
 import { Topbar } from '../Topbar/index.tsx'
-import { getAdjacentPosts, getRelatedPosts, sortPosts } from '../utils.ts'
+import { getAdjacentPosts, getRelatedPosts } from '../utils.ts'
 import { submitBlogComment, toggleBlogLike, toggleBlogSave } from './api.ts'
 import * as articleBrowser from './browser.ts'
 import * as articleCss from './style.css'
@@ -82,11 +82,10 @@ export async function BlogArticleView() {
   const ctx = getContext()
   const query = parseBlogQuery()
   const slug = ctx.params.slug ?? ''
-  const [authors, allPosts] = await Promise.all([
+  const [authors, ordered] = await Promise.all([
     getBlogAuthors(),
     getBlogPosts()
   ])
-  const ordered = sortPosts(allPosts, 'latest')
   const savedPosts = ordered.filter((post) => post.saved)
   const post = ordered.find((entry) => entry.slug === slug)
 

@@ -7,7 +7,7 @@ import {
   toggleSavedEvent
 } from '../api.ts'
 import { ACCESS_META, FORMAT_META } from '../meta.ts'
-import { eventDetailHref } from '../query.ts'
+import { eventDetailHref } from '../href.ts'
 import {
   extractSummary,
   formatCountdown,

@@ -13,7 +13,7 @@ import {
 } from '../api.ts'
 import { EventsLayout } from '../layout.tsx'
 import { FORMAT_META, TODAY_REF_ISO } from '../meta.ts'
-import { parseEventsQuery } from '../query.ts'
+import { parseEventsQuery } from '../href.ts'
 import {
   formatCountdown,
   formatDuration,

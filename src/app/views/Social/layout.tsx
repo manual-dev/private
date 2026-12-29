@@ -8,7 +8,7 @@ import { extractInlineTags } from './shared.tsx'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
-import type { SocialQueryState, SocialTab } from './query.ts'
+import type { SocialQueryState, SocialTab } from './href.ts'
 import type { SocialMember, SocialPost } from './types.ts'
 
 export type SocialRouteKind = 'feed' | 'saved' | 'post' | 'profile'

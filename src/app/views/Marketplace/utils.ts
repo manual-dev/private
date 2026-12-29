@@ -100,13 +100,13 @@ export function assessPrice(
   }
 }
 
-export function filterAndSortListings(
+export function filterListings(
   listings: Listing[],
   filters: MarketFilters,
   view: MarketView
 ): Listing[] {
   const q = filters.search.trim().toLowerCase()
-  const filtered = listings.filter((item) => {
+  return listings.filter((item) => {
     if (view === 'iso') {
       if (item.mode !== 'iso') return false
     } else if (filters.mode !== 'all') {
@@ -148,6 +148,14 @@ export function filterAndSortListings(
     }
     return true
   })
+}
+
+export function filterAndSortListings(
+  listings: Listing[],
+  filters: MarketFilters,
+  view: MarketView
+): Listing[] {
+  const filtered = filterListings(listings, filters, view)
 
   return filtered.sort((a, b) => {
     if (filters.sort === 'price-asc') return a.priceUsd - b.priceUsd

@@ -5,7 +5,7 @@ import {
   getForumThreadId,
   parseForumQuery,
   type ForumQueryState
-} from '../query.ts'
+} from '../href.ts'
 import {
   countReplies,
   loadInlineRefContext,

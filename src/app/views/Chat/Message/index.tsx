@@ -6,7 +6,7 @@ import {
   getChatMembersMap,
   resolveChatConvId
 } from '../api.ts'
-import { buildChatHref, parseChatQuery } from '../query.ts'
+import { buildChatHref, parseChatQuery } from '../href.ts'
 import { getPresenceClass, renderRichText } from '../shared.tsx'
 import {
   deleteMessage,
@@ -18,7 +18,7 @@ import {
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { ChatQueryState } from '../query.ts'
+import type { ChatQueryState } from '../href.ts'
 import type { ChatMember, ChatMessage } from '../types.ts'
 
 function MessageItem({

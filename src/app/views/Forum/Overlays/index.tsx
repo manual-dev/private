@@ -1,5 +1,5 @@
 import { Form, Icon } from '#ui'
-import { forumThreadHref } from '../query.ts'
+import { forumThreadHref } from '../href.ts'
 import { createThread, getForumOverlaysData } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'

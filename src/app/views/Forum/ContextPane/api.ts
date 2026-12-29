@@ -28,21 +28,27 @@ export async function getForumContextPaneData(
   memberId?: string
 ): Promise<ForumContextPaneData> {
   const [
-    [threadAuthorRows, threadAuthorErr],
-    [replyAuthorRows, replyAuthorErr],
-    [memberRows, memberErr],
+    [participantRows, participantErr],
+    [replyCountRows, replyCountErr],
     [relatedRows, relatedErr],
     [tagRows, tagErr],
     [solRows, solErr],
     activeMember
   ] = await Promise.all([
-    sql<{ author_id: string }>`
-      SELECT author_id FROM forum_threads WHERE id = ${threadId} LIMIT 1
+    sql<ForumMemberRow & { post_count: number }>`
+      SELECT m.*, COUNT(*) AS post_count
+      FROM (
+        SELECT author_id FROM forum_threads WHERE id = ${threadId}
+        UNION ALL
+        SELECT author_id FROM forum_replies WHERE thread_id = ${threadId}
+      ) p
+      JOIN forum_members m ON m.id = p.author_id
+      GROUP BY m.id
+      ORDER BY post_count DESC, m.name ASC
     `,
-    sql<{ author_id: string }>`
-      SELECT author_id FROM forum_replies WHERE thread_id = ${threadId}
+    sql<{ cnt: number }>`
+      SELECT COUNT(*) AS cnt FROM forum_replies WHERE thread_id = ${threadId}
     `,
-    sql<ForumMemberRow>`SELECT * FROM forum_members`,
     sql<ForumRelatedThreadItem>`
       SELECT t.id, t.num, t.title
       FROM forum_thread_related r
@@ -61,14 +67,11 @@ export async function getForumContextPaneData(
     memberId ? getForumMemberById(memberId) : Promise.resolve(undefined)
   ])
 
-  if (threadAuthorErr) {
-    throw threadAuthorErr
+  if (participantErr) {
+    throw participantErr
   }
-  if (replyAuthorErr) {
-    throw replyAuthorErr
-  }
-  if (memberErr) {
-    throw memberErr
+  if (replyCountErr) {
+    throw replyCountErr
   }
   if (relatedErr) {
     throw relatedErr
@@ -80,33 +83,13 @@ export async function getForumContextPaneData(
     throw solErr
   }
 
-  const membersById = new Map<string, ForumMember>()
-  for (const row of memberRows) {
-    membersById.set(row.id, mapForumMember(row))
-  }
-
-  const counts = new Map<string, number>()
-  const opAuthorId = threadAuthorRows[0]?.author_id
-  if (opAuthorId) {
-    counts.set(opAuthorId, 1)
-  }
-  for (const row of replyAuthorRows) {
-    counts.set(row.author_id, (counts.get(row.author_id) ?? 0) + 1)
-  }
-
-  const participants: { member: ForumMember; count: number }[] = []
-  for (const [id, count] of counts.entries()) {
-    const member = membersById.get(id)
-    if (member) {
-      participants.push({ member, count })
-    }
-  }
-  participants.sort((a, b) => b.count - a.count)
-
   return {
-    totalReplies: replyAuthorRows.length,
+    totalReplies: Number(replyCountRows[0]?.cnt ?? 0),
     hasSolution: solRows.length > 0,
-    participants,
+    participants: participantRows.map((row) => ({
+      member: mapForumMember(row),
+      count: Number(row.post_count)
+    })),
     relatedThreads: relatedRows,
     tags: tagRows.map((r) => r.tag),
     activeMember

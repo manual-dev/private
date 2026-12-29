@@ -10,12 +10,12 @@ import {
 import { CURRENT_USER_ID } from '../constants.ts'
 import * as loungePaneCss from '../LoungePane/style.css'
 import * as overlaysCss from '../Overlays/style.css'
-import { buildHangoutsHref } from '../query.ts'
+import { buildHangoutsHref } from '../href.ts'
 import * as hgCss from '../style.css'
 import { formatTimestamp } from '../utils.ts'
 import * as css from './style.css'
 
-import type { HangoutsQueryState } from '../query.ts'
+import type { HangoutsQueryState } from '../href.ts'
 import type { HangoutRoom } from '../types.ts'
 
 export async function Details({
@@ -26,8 +26,8 @@ export async function Details({
   query: HangoutsQueryState
 }) {
   const members = await getHangoutsMembersMap()
-  const sortedQueue = [...initialRoom.queue].sort((a, b) => b.votes - a.votes)
-  const sortedMoments = [...initialRoom.moments].sort((a, b) => a.atSec - b.atSec)
+  const sortedQueue = initialRoom.queue
+  const sortedMoments = initialRoom.moments
 
   return (
     <section class={css.details} aria-label='Screening details'>

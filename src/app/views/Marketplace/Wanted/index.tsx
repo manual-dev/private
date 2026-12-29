@@ -6,11 +6,11 @@ import {
   listMarketplaceListings,
   listMarketplaceSellers
 } from '../api.ts'
-import { buildMarketHref, listingHref, parseMarketQuery } from '../query.ts'
+import { buildMarketHref, listingHref, parseMarketQuery } from '../href.ts'
 import { MarketLayout, partitionListings } from '../shared.tsx'
 import * as css from '../style.css'
 import {
-  filterAndSortListings,
+  filterListings,
   formatListingPrice,
   formatRelativeTime
 } from '../utils.ts'
@@ -20,11 +20,11 @@ export const route = '/marketplace/wanted'
 export async function MarketplaceWantedView() {
   const query = parseMarketQuery()
   const [allListings, sellers] = await Promise.all([
-    listMarketplaceListings(),
+    listMarketplaceListings(query.sort),
     listMarketplaceSellers()
   ])
   const { activeListings, isoListings } = partitionListings(allListings)
-  const listings = filterAndSortListings(
+  const listings = filterListings(
     isoListings,
     { ...query, mode: 'all' },
     'iso'

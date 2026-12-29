@@ -2,11 +2,11 @@ import { Icon } from '#ui'
 
 import { WindowHeader } from '../../Window/index.tsx'
 import { CURRENCY_META } from '../meta.ts'
-import { buildMarketHref } from '../query.ts'
+import { buildMarketHref } from '../href.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { MarketQueryState } from '../query.ts'
+import type { MarketQueryState } from '../href.ts'
 import type { MarketView } from '../types.ts'
 
 const VIEW_TABS = [

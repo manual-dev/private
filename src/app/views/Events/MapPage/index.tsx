@@ -2,7 +2,7 @@ import { EventsLayout, filterEventsByQuery } from '../layout.tsx'
 import { MapView } from '../Map/index.tsx'
 import { TODAY_REF_ISO } from '../meta.ts'
 import { listEvents, listSavedEventIds } from '../api.ts'
-import { parseEventsQuery } from '../query.ts'
+import { parseEventsQuery } from '../href.ts'
 
 export const route = '/events/map'
 

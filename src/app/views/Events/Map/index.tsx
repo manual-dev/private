@@ -1,13 +1,13 @@
 import * as detailCss from '../Detail/style.css'
 import { CITY_COORDS, CITY_NAMES } from '../meta.ts'
 import { listEvents } from '../api.ts'
-import { buildEventsHref, eventDetailHref } from '../query.ts'
+import { buildEventsHref, eventDetailHref } from '../href.ts'
 import { formatShortDate, formatTimeOnly, projectGeoPoint } from '../utils.ts'
 import * as mapBrowser from './browser.ts'
 import { WORLD_LANDMASS_PATHS } from './data.ts'
 import * as css from './style.css'
 
-import type { EventsQueryState } from '../query.ts'
+import type { EventsQueryState } from '../href.ts'
 import type { TempoEvent } from '../types.ts'
 
 const DEFAULT_QUERY: EventsQueryState = {

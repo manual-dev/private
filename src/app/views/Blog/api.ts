@@ -6,7 +6,8 @@ import type {
   BlogCategory,
   BlogComment,
   BlogPost,
-  BlogSeries
+  BlogSeries,
+  BlogSort
 } from './types.ts'
 
 export const BLOG_CURRENT_USER_ID = 'nina'
@@ -120,9 +121,26 @@ export async function getBlogSeries(): Promise<BlogSeries[]> {
   }))
 }
 
-export async function getBlogPosts(): Promise<BlogPost[]> {
+export async function getBlogPosts(
+  sort: BlogSort = 'latest'
+): Promise<BlogPost[]> {
   const [postRes, commentRes] = await Promise.all([
-    sql<BlogPostRow>`SELECT * FROM blog_posts ORDER BY published_at DESC`,
+    sort === 'popular'
+      ? sql<BlogPostRow>`
+          SELECT * FROM blog_posts
+          ORDER BY likes DESC, published_at DESC
+        `
+      : sort === 'discussed'
+        ? sql<BlogPostRow>`
+            SELECT p.* FROM blog_posts p
+            ORDER BY (
+              SELECT COUNT(*) FROM blog_comments c WHERE c.post_id = p.id
+            ) DESC, p.published_at DESC
+          `
+        : sql<BlogPostRow>`
+            SELECT * FROM blog_posts
+            ORDER BY published_at DESC
+          `,
     sql<BlogCommentRow>`SELECT * FROM blog_comments ORDER BY sort_order ASC`
   ])
   if (postRes[1]) {

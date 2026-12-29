@@ -53,13 +53,27 @@ export function buildBlogHref(
   const next: BlogQueryState = { ...query, ...overrides }
   const params = new URLSearchParams()
 
-  if (next.filter !== 'all') params.set('filter', next.filter)
-  if (next.tag) params.set('tag', next.tag)
-  if (next.series) params.set('series', next.series)
-  if (next.author) params.set('author', next.author)
-  if (next.sort !== 'latest') params.set('sort', next.sort)
-  if (next.q.trim()) params.set('q', next.q.trim())
-  if (next.layout !== 'list') params.set('layout', next.layout)
+  if (next.filter !== 'all') {
+    params.set('filter', next.filter)
+  }
+  if (next.tag) {
+    params.set('tag', next.tag)
+  }
+  if (next.series) {
+    params.set('series', next.series)
+  }
+  if (next.author) {
+    params.set('author', next.author)
+  }
+  if (next.sort !== 'latest') {
+    params.set('sort', next.sort)
+  }
+  if (next.q.trim()) {
+    params.set('q', next.q.trim())
+  }
+  if (next.layout !== 'list') {
+    params.set('layout', next.layout)
+  }
 
   const qs = params.toString()
   return qs ? `/blog?${qs}` : '/blog'
@@ -71,10 +85,20 @@ export function blogPostHref(slug: string): string {
 
 export function describeBlogFilters(query: BlogQueryState): string[] {
   const chips: string[] = []
-  if (query.filter !== 'all') chips.push(query.filter)
-  if (query.series) chips.push(query.series)
-  if (query.tag) chips.push(`#${query.tag}`)
-  if (query.author) chips.push(query.author)
-  if (query.q.trim()) chips.push(`“${query.q.trim()}”`)
+  if (query.filter !== 'all') {
+    chips.push(query.filter)
+  }
+  if (query.series) {
+    chips.push(query.series)
+  }
+  if (query.tag) {
+    chips.push(`#${query.tag}`)
+  }
+  if (query.author) {
+    chips.push(query.author)
+  }
+  if (query.q.trim()) {
+    chips.push(`“${query.q.trim()}”`)
+  }
   return chips
 }

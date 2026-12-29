@@ -13,7 +13,7 @@ import {
   listEventsRsvps,
   listSavedEventIds
 } from './api.ts'
-import { eventsViewBasePath } from './query.ts'
+import { eventsViewBasePath } from './href.ts'
 import { Sidebar } from './Sidebar/index.tsx'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
@@ -23,7 +23,7 @@ import {
   isEventPast
 } from './utils.ts'
 
-import type { EventsQueryState } from './query.ts'
+import type { EventsQueryState } from './href.ts'
 import type { CalendarView, TempoEvent } from './types.ts'
 
 export function filterEventsByQuery(
@@ -32,29 +32,24 @@ export function filterEventsByQuery(
   nowMs: number,
   savedIds: string[] = []
 ): TempoEvent[] {
-  return events
-    .filter((ev) => {
-      if (query.saved && !savedIds.includes(ev.id)) {
-        return false
-      }
-      if (query.format !== 'all' && ev.format !== query.format) {
-        return false
-      }
-      if (query.city !== 'all' && ev.city !== query.city) {
-        return false
-      }
-      if (query.topic !== 'all' && ev.topic !== query.topic) {
-        return false
-      }
-      if (!query.saved && isEventPast(ev, nowMs)) {
-        return false
-      }
-      return true
-    })
-    .sort(
-      (a, b) =>
-        new Date(a.start).getTime() - new Date(b.start).getTime()
-    )
+  return events.filter((ev) => {
+    if (query.saved && !savedIds.includes(ev.id)) {
+      return false
+    }
+    if (query.format !== 'all' && ev.format !== query.format) {
+      return false
+    }
+    if (query.city !== 'all' && ev.city !== query.city) {
+      return false
+    }
+    if (query.topic !== 'all' && ev.topic !== query.topic) {
+      return false
+    }
+    if (!query.saved && isEventPast(ev, nowMs)) {
+      return false
+    }
+    return true
+  })
 }
 
 export function hasEventsQuery(query: EventsQueryState): boolean {
@@ -88,12 +83,7 @@ export async function EventsLayout({
   ])
   const nowMs = new Date(TODAY_REF_ISO).getTime()
   const conflicts = detectConflicts(events, rsvps, nowMs)
-  const upcomingSorted = events
-    .filter((ev) => !isEventPast(ev, nowMs))
-    .sort(
-      (a, b) =>
-        new Date(a.start).getTime() - new Date(b.start).getTime()
-    )
+  const upcomingSorted = events.filter((ev) => !isEventPast(ev, nowMs))
   const featured =
     activeEvent ??
     getNextFeaturedEvent(events, nowMs) ??

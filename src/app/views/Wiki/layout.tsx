@@ -7,19 +7,16 @@ import {
 import { Aside, AsideTabs } from './Aside/index.tsx'
 import * as browser from './browser.ts'
 import { Overlays } from './Overlays/index.tsx'
-import { listWikiMembers, listWikiPages } from './api.ts'
+import {
+  listRecentWikiPages,
+  listWikiMembers,
+  listWikiPages
+} from './api.ts'
 import { Sidebar } from './Sidebar/index.tsx'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
 import type { WikiPage, WikiViewMode } from './types.ts'
-
-export function getRecentWikiPages(pages: WikiPage[]): WikiPage[] {
-  return pages
-    .slice()
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, 5)
-}
 
 export async function WikiLayout({
   activeView,
@@ -32,11 +29,11 @@ export async function WikiLayout({
   routeMode?: boolean
   children: unknown
 }) {
-  const [allPages, members] = await Promise.all([
+  const [allPages, members, recentPages] = await Promise.all([
     listWikiPages(),
-    listWikiMembers()
+    listWikiMembers(),
+    listRecentWikiPages(5)
   ])
-  const recentPages = getRecentWikiPages(allPages)
 
   return (
     <Shell>

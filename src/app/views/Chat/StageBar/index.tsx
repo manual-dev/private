@@ -6,7 +6,7 @@ import {
   getChatMembersMap,
   resolveChatConvId
 } from '../api.ts'
-import { buildChatHref, parseChatQuery } from '../query.ts'
+import { buildChatHref, parseChatQuery } from '../href.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 

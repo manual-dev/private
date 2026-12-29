@@ -5,7 +5,7 @@ import {
   getForumBasePath,
   getForumThreadId,
   parseForumQuery
-} from '../query.ts'
+} from '../href.ts'
 import * as forumCss from '../style.css'
 import { getForumContextPaneData } from './api.ts'
 import * as browser from './browser.ts'
