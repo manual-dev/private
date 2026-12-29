@@ -12,23 +12,23 @@ export default async function SenseBenchTokens(): Promise<unknown> {
 
   return (
     <BenchLayout stories={stories} activePath='/sense/tokens'>
-      <div style='display:grid;gap:6px'>
-        <h1 style='margin:0;font-size:22px;color:var(--ink)'>Tokens & Elevation Ladder</h1>
-        <p style='margin:0;color:var(--ink-2);font-size:13.5px'>
+      <header class={css.pageHead}>
+        <h1 class={css.pageTitle}>Tokens & Elevation Ladder</h1>
+        <p class={css.pageDesc}>
           Live preview of all 37 theme contract tokens and the DTCG structural specification.
         </p>
-      </div>
+      </header>
       <div class={css.swatchGrid}>
         {THEME_TOKEN_NAMES.map((token) => (
           <div key={token} class={css.swatchCard}>
             <div class={css.swatchBlock} style={`background:var(${token})`} />
-            <code style='font-size:11.5px;color:var(--ink)'>{token}</code>
+            <code class={css.swatchName}>{token}</code>
           </div>
         ))}
       </div>
-      <section class={css.storyCard}>
+      <section class={css.specSection}>
         <h2 class={css.storyTitle}>tokens.json (DTCG)</h2>
-        <pre style='margin:0;overflow:auto;font-size:11.5px;color:var(--ink-2)'>
+        <pre class={css.codeDump}>
           {JSON.stringify(tokensJson, null, 2)}
         </pre>
       </section>

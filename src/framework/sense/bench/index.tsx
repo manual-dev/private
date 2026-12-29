@@ -10,14 +10,12 @@ export default async function SenseBenchHome(): Promise<unknown> {
 
   return (
     <BenchLayout stories={stories} activePath='/sense'>
-      <div style='display:grid;gap:6px'>
-        <h1 style='margin:0;font-size:24px;letter-spacing:-0.02em;color:var(--ink)'>
-          Sense Component Catalog
-        </h1>
-        <p style='margin:0;color:var(--ink-2);font-size:14px'>
-          Dev-only workbench for {stories.length} isolated UI primitives across {groups.length} groups and 59 themes.
+      <header class={css.pageHead}>
+        <h1 class={css.pageTitle}>Sense Component Catalog</h1>
+        <p class={css.pageDesc}>
+          {stories.length} isolated UI primitives across {groups.length} groups and 59 themes.
         </p>
-      </div>
+      </header>
       <div class={css.catalogGrid}>
         {stories.map((item) => (
           <a key={item.meta.id} href={`/sense/${item.meta.id}`} class={css.tile}>

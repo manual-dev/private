@@ -14,8 +14,10 @@ export default async function SenseBenchComponent(): Promise<unknown> {
   if (!entry) {
     return (
       <BenchLayout stories={stories} activePath='/sense'>
-        <h1 style='margin:0;color:var(--ink)'>Component not found</h1>
-        <p style='margin:0;color:var(--ink-2)'>No Sense story matched "{id}".</p>
+        <div class={css.pageHead}>
+          <h1 class={css.pageTitle}>Component not found</h1>
+          <p class={css.pageDesc}>No Sense story matched "{id}".</p>
+        </div>
       </BenchLayout>
     )
   }
@@ -24,13 +26,14 @@ export default async function SenseBenchComponent(): Promise<unknown> {
 
   return (
     <BenchLayout stories={stories} activePath={`/sense/${entry.meta.id}`}>
-      <div style='display:grid;gap:8px'>
-        <div style='display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center'>
-          <h1 style='margin:0;font-size:22px;color:var(--ink)'>{entry.meta.title}</h1>
+      <header class={css.pageHead}>
+        <span class={css.pageMeta}>{entry.meta.group} · {entry.meta.pattern}</span>
+        <div class={css.pageHeadRow}>
+          <h1 class={css.pageTitle}>{entry.meta.title}</h1>
           <CopyButton value={importSnippet} label='Copy import' />
         </div>
-        <p style='margin:0;color:var(--ink-2);font-size:13.5px'>{entry.meta.summary}</p>
-      </div>
+        <p class={css.pageDesc}>{entry.meta.summary}</p>
+      </header>
       <Tabs
         id='bench-specimen-tabs'
         ariaLabel='Specimen view'
@@ -41,9 +44,9 @@ export default async function SenseBenchComponent(): Promise<unknown> {
             content: (
               <div class={css.storyGrid}>
                 {entry.stories.map((story) => (
-                  <section key={story.id} class={css.storyCard}>
+                  <section key={story.id} class={css.storyBlock}>
                     <h2 class={css.storyTitle}>{story.title}</h2>
-                    <div>{story.render()}</div>
+                    <div class={css.storyCanvas}>{story.render()}</div>
                   </section>
                 ))}
               </div>
@@ -53,21 +56,36 @@ export default async function SenseBenchComponent(): Promise<unknown> {
             id: 'spec',
             label: 'Spec',
             content: (
-              <div style='display:grid;gap:16px'>
-                <div class={css.storyCard}>
+              <div class={css.specStack}>
+                <section class={css.specSection}>
                   <h2 class={css.storyTitle}>Metadata</h2>
-                  <p style='margin:0;font-size:13px;color:var(--ink)'>APG Pattern: {entry.meta.pattern}</p>
-                  <p style='margin:0;font-size:13px;color:var(--ink-2)'>Import: <code>{importSnippet}</code></p>
-                  <p style='margin:0;font-size:13px;color:var(--ink-2)'>Tokens: {entry.meta.tokens.join(', ')}</p>
-                </div>
-                <div class={css.storyCard}>
+                  <dl class={css.specList}>
+                    <div class={css.specRow}>
+                      <dt class={css.specKey}>APG Pattern</dt>
+                      <dd class={css.specVal}>{entry.meta.pattern}</dd>
+                    </div>
+                    <div class={css.specRow}>
+                      <dt class={css.specKey}>Import</dt>
+                      <dd class={css.specVal}>
+                        <code class={css.specCode}>{importSnippet}</code>
+                      </dd>
+                    </div>
+                    <div class={css.specRow}>
+                      <dt class={css.specKey}>Tokens</dt>
+                      <dd class={css.specVal}>
+                        <code class={css.specCode}>{entry.meta.tokens.join(', ')}</code>
+                      </dd>
+                    </div>
+                  </dl>
+                </section>
+                <section class={css.specSection}>
                   <h2 class={css.storyTitle}>Accessibility Checklist</h2>
-                  <ul style='margin:0;padding-inline-start:18px;display:grid;gap:4px;font-size:13px;color:var(--ink)'>
+                  <ul class={css.a11yList}>
                     {entry.meta.a11y.map((line) => (
                       <li>{line}</li>
                     ))}
                   </ul>
-                </div>
+                </section>
               </div>
             )
           }

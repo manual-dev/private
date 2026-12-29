@@ -6,12 +6,14 @@
   }
 
   .list {
-    display: inline-grid;
+    display: grid;
     grid-auto-flow: column;
     grid-auto-columns: max-content;
+    justify-content: start;
     gap: var(--space-1);
     border-block-end: 1px solid var(--line-hair);
     overflow-x: auto;
+    inline-size: 100%;
     max-inline-size: 100%;
   }
 

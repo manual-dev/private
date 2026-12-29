@@ -41,19 +41,25 @@ export function changeBenchTheme(event: Event): void {
   }
 }
 
-export function toggleBenchDir(): void {
+export function toggleBenchDir(event: Event): void {
   const root = document.getElementById('bench-stage')
+  const btn = event.currentTarget
 
   if (!root) {
     return
   }
 
-  const next = root.getAttribute('dir') === 'rtl' ? 'ltr' : 'rtl'
-  root.setAttribute('dir', next)
+  const isRtl = root.getAttribute('dir') === 'rtl'
+  root.setAttribute('dir', isRtl ? 'ltr' : 'rtl')
+
+  if (btn instanceof HTMLElement) {
+    btn.dataset.active = isRtl ? 'false' : 'true'
+  }
 }
 
-export function toggleBenchStress(): void {
+export function toggleBenchStress(event: Event): void {
   const root = document.getElementById('bench-stage')
+  const btn = event.currentTarget
 
   if (!root) {
     return
@@ -61,6 +67,10 @@ export function toggleBenchStress(): void {
 
   const active = root.dataset.stress === 'true'
   root.dataset.stress = active ? 'false' : 'true'
+
+  if (btn instanceof HTMLElement) {
+    btn.dataset.active = active ? 'false' : 'true'
+  }
 }
 
 export function setBenchViewport(event: Event): void {
@@ -74,7 +84,11 @@ export function setBenchViewport(event: Event): void {
   const stage = document.getElementById('bench-stage')
 
   if (stage) {
-    stage.style.maxInlineSize = width
+    stage.style.maxInlineSize = width === '100%' ? '980px' : width
+  }
+
+  for (const item of document.querySelectorAll<HTMLElement>('[data-viewport]')) {
+    item.dataset.active = item === btn ? 'true' : 'false'
   }
 }
 
@@ -87,13 +101,27 @@ export function setBenchElevation(event: Event): void {
 
   const stage = document.getElementById('bench-stage')
 
-  if (stage) {
-    stage.dataset.layer = select.value
+  if (!stage) {
+    return
   }
+
+  if (select.value === 'canvas') {
+    delete stage.dataset.layer
+    delete stage.dataset.elevated
+    return
+  }
+
+  stage.dataset.layer = select.value
+  stage.dataset.elevated = 'true'
 }
 
-export function toggleBenchGlow(): void {
+export function toggleBenchGlow(event: Event): void {
   const root = document.documentElement
+  const btn = event.currentTarget
   const current = root.dataset.glow === 'off' ? 'on' : 'off'
   root.dataset.glow = current
+
+  if (btn instanceof HTMLElement) {
+    btn.dataset.active = current === 'on' ? 'true' : 'false'
+  }
 }
