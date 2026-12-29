@@ -235,7 +235,108 @@ export interface MorphLifecycle {
   onAttributeChange?: (element: Element, name: string) => void
 }
 
+type TransitionType =
+  | 'app-down'
+  | 'app-up'
+  | 'sheet-in'
+  | 'sheet-out'
+  | 'drill-in'
+  | 'drill-out'
+  | 'sibling'
+
 let activeTransition: ViewTransition | undefined
+
+const trailingSlashes = /\/+$/
+
+function normalizePath(pathname: string): string {
+  return pathname.replace(trailingSlashes, '') || '/'
+}
+
+function getRailOrder(pathname: string): number {
+  const clean = normalizePath(pathname)
+  const links = document.querySelectorAll<HTMLAnchorElement>('#rail a[href]')
+
+  for (let i = 0; i < links.length; i += 1) {
+    const href = normalizePath(new URL(links[i].href, location.href).pathname)
+    if (
+      href === '/'
+        ? clean === '/'
+        : clean === href || clean.startsWith(`${href}/`)
+    ) {
+      return i
+    }
+  }
+
+  return -1
+}
+
+function getAppRoot(pathname: string): string {
+  const clean = normalizePath(pathname)
+  if (clean === '/') {
+    return '/'
+  }
+
+  return `/${clean.split('/')[1]}`
+}
+
+function getPathDepth(pathname: string): number {
+  const clean = normalizePath(pathname)
+  return clean === '/' ? 0 : clean.split('/').filter(Boolean).length
+}
+
+function classifyTransition(
+  fromUrl: URL,
+  toUrl: URL,
+  navEvent?: { navigationType?: string; destination?: { index?: number } }
+): TransitionType {
+  const fromPath = normalizePath(fromUrl.pathname)
+  const toPath = normalizePath(toUrl.pathname)
+
+  if (toPath === '/themes' || toPath.startsWith('/themes/')) {
+    return 'sheet-in'
+  }
+
+  if (fromPath === '/themes' || fromPath.startsWith('/themes/')) {
+    return 'sheet-out'
+  }
+
+  const fromRoot = getAppRoot(fromPath)
+  const toRoot = getAppRoot(toPath)
+
+  if (fromRoot !== toRoot) {
+    const fromIdx = getRailOrder(fromPath)
+    const toIdx = getRailOrder(toPath)
+
+    if (fromIdx >= 0 && toIdx >= 0 && fromIdx !== toIdx) {
+      return toIdx > fromIdx ? 'app-down' : 'app-up'
+    }
+
+    return 'app-down'
+  }
+
+  const fromDepth = getPathDepth(fromPath)
+  const toDepth = getPathDepth(toPath)
+
+  if (toDepth > fromDepth) {
+    return 'drill-in'
+  }
+
+  if (toDepth < fromDepth) {
+    return 'drill-out'
+  }
+
+  if (
+    navEvent?.navigationType === 'traverse' &&
+    typeof navEvent.destination?.index === 'number' &&
+    typeof window.navigation?.currentEntry?.index === 'number'
+  ) {
+    return navEvent.destination.index < window.navigation.currentEntry.index
+      ? 'drill-out'
+      : 'drill-in'
+  }
+
+  return 'sibling'
+}
 
 function shouldAnimateTransition(animate: boolean): boolean {
   return (
@@ -244,6 +345,23 @@ function shouldAnimateTransition(animate: boolean): boolean {
     typeof document.startViewTransition === 'function' &&
     !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   )
+}
+
+function startTypedTransition(
+  update: () => void,
+  type: TransitionType
+): ViewTransition {
+  const doc = document as Document & {
+    startViewTransition: (
+      arg: (() => void) | { update: () => void; types?: string[] }
+    ) => ViewTransition
+  }
+
+  try {
+    return doc.startViewTransition({ update, types: [type] })
+  } catch {
+    return doc.startViewTransition(update)
+  }
 }
 
 interface MorphCommitInput {
@@ -299,13 +417,13 @@ async function morphDocument({
   response,
   signal,
   preservePosition,
-  animate = false,
+  transitionType,
   lifecycle
 }: {
   response: Response
   signal: AbortSignal
   preservePosition: boolean
-  animate?: boolean
+  transitionType?: TransitionType
   lifecycle?: MorphLifecycle
 }) {
   signal.throwIfAborted()
@@ -367,7 +485,7 @@ async function morphDocument({
     lifecycle
   }
 
-  if (!shouldAnimateTransition(animate)) {
+  if (!shouldAnimateTransition(transitionType !== undefined) || !transitionType) {
     activeTransition?.skipTransition()
     activeTransition = undefined
     commitMorph(commitInput)
@@ -376,11 +494,11 @@ async function morphDocument({
 
   // WHY: Cancel any in-flight transition so rapid navigations morph cleanly without queueing.
   activeTransition?.skipTransition()
-  const transition = document.startViewTransition(() => {
+  const transition = startTypedTransition(() => {
     if (!signal.aborted) {
       commitMorph(commitInput)
     }
-  })
+  }, transitionType)
 
   activeTransition = transition
   void transition.finished.finally(() => {
@@ -422,11 +540,16 @@ export async function visit(
       throw new Error(`Could not load ${url.pathname}`)
     }
 
+    const transitionType =
+      !preservePosition && !background
+        ? classifyTransition(new URL(location.href), url, event)
+        : undefined
+
     await morphDocument({
       response,
       signal: event.signal,
       preservePosition,
-      animate: !preservePosition && !background,
+      transitionType,
       lifecycle
     })
   } catch (error) {

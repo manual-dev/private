@@ -302,35 +302,229 @@ body {
   mix-blend-mode: normal;
 }
 
-::view-transition-old(shell-main) {
-  mix-blend-mode: normal;
-  animation: vtMainOut 90ms cubic-bezier(0.4, 0, 1, 1) both;
+/* Same-app transitions keep the window shell static so only Window body/panes transition. */
+:active-view-transition-type(sibling, drill-in, drill-out)::view-transition-old(
+  shell-main
+) {
+  display: none;
 }
 
-::view-transition-new(shell-main) {
+:active-view-transition-type(sibling, drill-in, drill-out)::view-transition-new(
+  shell-main
+) {
+  animation: none;
   mix-blend-mode: normal;
-  animation: vtMainIn 180ms var(--ease) 40ms both;
 }
 
-@keyframes vtMainOut {
+/* Rail vertical switch: moving down glides up subtly; moving up glides down. */
+:active-view-transition-type(app-down)::view-transition-old(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtAppOutUp 170ms var(--ease) both;
+}
+
+:active-view-transition-type(app-down)::view-transition-new(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtAppInFromBottom 220ms var(--ease) both;
+}
+
+:active-view-transition-type(app-up)::view-transition-old(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtAppOutDown 170ms var(--ease) both;
+}
+
+:active-view-transition-type(app-up)::view-transition-new(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtAppInFromTop 220ms var(--ease) both;
+}
+
+/* Utility sheet (/themes): subtle depth lift and settle. */
+:active-view-transition-type(sheet-in)::view-transition-old(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtSheetBackOut 180ms var(--ease) both;
+}
+
+:active-view-transition-type(sheet-in)::view-transition-new(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtSheetIn 220ms var(--ease) both;
+}
+
+:active-view-transition-type(sheet-out)::view-transition-old(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtSheetOut 180ms var(--ease) both;
+}
+
+:active-view-transition-type(sheet-out)::view-transition-new(shell-main) {
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtSheetBackIn 220ms var(--ease) both;
+}
+
+@keyframes vtAppOutUp {
   from {
     opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 
   to {
     opacity: 0;
+    transform: translate3d(0, -10px, 0);
   }
 }
 
-@keyframes vtMainIn {
+@keyframes vtAppInFromBottom {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translate3d(0, 12px, 0);
   }
 
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vtAppOutDown {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+}
+
+@keyframes vtAppInFromTop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vtSheetIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.988);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes vtSheetOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.988);
+  }
+}
+
+@keyframes vtSheetBackOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0.72;
+    transform: scale(0.99);
+  }
+}
+
+@keyframes vtSheetBackIn {
+  from {
+    opacity: 0.72;
+    transform: scale(0.99);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 560px) {
+  :active-view-transition-type(app-down)::view-transition-old(shell-main) {
+    animation-name: vtAppOutLeft;
+  }
+
+  :active-view-transition-type(app-down)::view-transition-new(shell-main) {
+    animation-name: vtAppInFromRight;
+  }
+
+  :active-view-transition-type(app-up)::view-transition-old(shell-main) {
+    animation-name: vtAppOutRight;
+  }
+
+  :active-view-transition-type(app-up)::view-transition-new(shell-main) {
+    animation-name: vtAppInFromLeft;
+  }
+
+  @keyframes vtAppOutLeft {
+    from {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    to {
+      opacity: 0;
+      transform: translate3d(-12px, 0, 0);
+    }
+  }
+
+  @keyframes vtAppInFromRight {
+    from {
+      opacity: 0;
+      transform: translate3d(14px, 0, 0);
+    }
+
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes vtAppOutRight {
+    from {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    to {
+      opacity: 0;
+      transform: translate3d(12px, 0, 0);
+    }
+  }
+
+  @keyframes vtAppInFromLeft {
+    from {
+      opacity: 0;
+      transform: translate3d(-14px, 0, 0);
+    }
+
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
   }
 }
 

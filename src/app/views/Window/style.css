@@ -579,6 +579,169 @@
   }
 }
 
+/* Same-app transitions: pin shared chrome panes and animate only body content. */
+:active-view-transition-type(sibling, drill-in, drill-out) {
+  .sidebar {
+    view-transition-name: win-sidebar;
+  }
+
+  .bar {
+    view-transition-name: win-header;
+  }
+
+  .aside {
+    view-transition-name: win-aside;
+  }
+
+  .body {
+    view-transition-name: win-body;
+  }
+}
+
+::view-transition-group(win-sidebar),
+::view-transition-group(win-header),
+::view-transition-group(win-aside) {
+  animation: none;
+  z-index: 2;
+}
+
+::view-transition-group(win-body) {
+  animation: none;
+  overflow: clip;
+  z-index: 1;
+}
+
+::view-transition-old(win-sidebar),
+::view-transition-old(win-header),
+::view-transition-old(win-aside) {
+  display: none;
+}
+
+::view-transition-new(win-sidebar),
+::view-transition-new(win-header),
+::view-transition-new(win-aside) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Smooth fade when a sidebar or context pane mounts or unmounts within the same app. */
+::view-transition-old(win-sidebar):only-child,
+::view-transition-old(win-aside):only-child {
+  display: block;
+  mix-blend-mode: normal;
+  animation: winFadeOut 120ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(win-sidebar):only-child,
+::view-transition-new(win-aside):only-child {
+  mix-blend-mode: normal;
+  animation: winFadeIn 170ms var(--ease) both;
+}
+
+:active-view-transition-type(sibling)::view-transition-old(win-body) {
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: winFadeOut 100ms var(--ease) both;
+}
+
+:active-view-transition-type(sibling)::view-transition-new(win-body) {
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: winFadeIn 140ms var(--ease) both;
+}
+
+:active-view-transition-type(drill-in)::view-transition-old(win-body) {
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: winPushOut 180ms var(--ease) both;
+}
+
+:active-view-transition-type(drill-in)::view-transition-new(win-body) {
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: winPushIn 220ms var(--ease) both;
+}
+
+:active-view-transition-type(drill-out)::view-transition-old(win-body) {
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: winPopOut 180ms var(--ease) both;
+}
+
+:active-view-transition-type(drill-out)::view-transition-new(win-body) {
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: winPopIn 220ms var(--ease) both;
+}
+
+@keyframes winFadeOut {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes winFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes winPushOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+}
+
+@keyframes winPushIn {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes winPopOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+}
+
+@keyframes winPopIn {
+  from {
+    opacity: 0.4;
+    transform: translate3d(-14px, 0, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sidebar,
   .aside,
