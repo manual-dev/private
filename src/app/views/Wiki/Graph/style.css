@@ -123,3 +123,66 @@
   height: 100%;
   max-height: 620px;
 }
+
+.gEdge {
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  opacity: 0.55;
+  transition:
+    opacity 160ms ease,
+    stroke 160ms ease;
+
+  &[data-state='dim'] {
+    opacity: 0.12;
+  }
+
+  &[data-state='hi'] {
+    stroke: var(--accent);
+    stroke-width: 2;
+    opacity: 1;
+  }
+}
+
+.gNode {
+  cursor: pointer;
+  transition: opacity 160ms ease;
+
+  &[data-dim='true'] {
+    opacity: 0.28;
+  }
+
+  &[data-status='stale'] .gCircle {
+    stroke: var(--warn);
+  }
+
+  &[data-status='draft'] .gCircle {
+    stroke: var(--ink-3);
+  }
+
+  &[data-orphan='true'] .gCircle {
+    stroke-dasharray: 4 3;
+  }
+
+  &[data-focus='true'] .gCircle {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+    stroke-width: 2.5;
+  }
+}
+
+.gCircle {
+  fill: var(--panel-solid);
+  stroke: var(--done);
+  stroke-width: 2;
+}
+
+.gLabel {
+  fill: var(--ink);
+  font-size: 11px;
+  font-weight: 500;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--pane-tint);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}

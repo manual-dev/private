@@ -1,5 +1,4 @@
-import { toggleEventRsvp } from '../../Events/api.ts'
-import { getLiveDuoData } from '../api.ts'
+import { getLiveDuoData, toggleEventRsvp } from './api.ts'
 import * as liveDuoBrowser from './browser.ts'
 import * as css from './style.css'
 

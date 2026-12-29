@@ -1,3 +1,7 @@
+export function openWikiPalette(): void {
+  document.dispatchEvent(new CustomEvent('wiki:open-palette'))
+}
+
 export function toggleFolder(ev: Event): void {
   const btn = ev.currentTarget as HTMLButtonElement | null
   const folder = btn?.closest<HTMLElement>('[data-folder]')

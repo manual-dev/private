@@ -1,5 +1,5 @@
 import { Form } from '#ui'
-import { uploadFile } from '../api.ts'
+import { uploadFile } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 

@@ -1,8 +1,8 @@
 import { sql } from '#database'
 
-import { BLOG_CURRENT_USER_ID } from '../api.ts'
-
 import type { ActionContext } from '../../../../framework/jsx.ts'
+
+const BLOG_CURRENT_USER_ID = 'nina'
 
 export async function toggleBlogLike({ data }: ActionContext): Promise<void> {
   const postId = typeof data.postId === 'string' ? data.postId : ''

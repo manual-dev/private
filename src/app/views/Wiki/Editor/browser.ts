@@ -1,11 +1,29 @@
-import { openCommitModal } from '../browser.ts'
-import { countWords, estimateReadMin } from '../markdownUtils.ts'
+const WIKI_LINK_RE = /\[\[([^\]]+)\]\]/g
+const CODE_BLOCK_RE = /```([\w-]*)\n([\s\S]*?)```/g
+const WORD_CHAR_RE = /[a-z0-9]/i
+const WORD_SPLIT_RE = /\s+/
+
+function countWords(markdown: string): number {
+  const cleaned = markdown
+    .replace(CODE_BLOCK_RE, ' ')
+    .replace(WIKI_LINK_RE, '$1')
+    .trim()
+  if (!cleaned) {
+    return 0
+  }
+  return cleaned
+    .split(WORD_SPLIT_RE)
+    .filter((tok) => WORD_CHAR_RE.test(tok)).length
+}
+
+function estimateReadMin(markdown: string): number {
+  return Math.max(1, Math.ceil(countWords(markdown) / 220))
+}
 
 const INSERT_SNIPPETS: Record<string, string> = {
   callout: '\n> [!NOTE]\n> Key detail here.\n',
   check: '\n- [ ] First step\n- [ ] Second step\n',
-  table:
-    '\n| Column | Detail |\n| --- | --- |\n| Item | Value |\n'
+  table: '\n| Column | Detail |\n| --- | --- |\n| Item | Value |\n'
 }
 
 function getEditorEls(): {
@@ -90,10 +108,7 @@ export function applyMdLine(ev: Event): void {
   const lineStart = val.lastIndexOf('\n', Math.max(0, start - 1)) + 1
   bodyEl.setRangeText(prefix, lineStart, lineStart, 'end')
   bodyEl.focus()
-  bodyEl.setSelectionRange(
-    start + prefix.length,
-    start + prefix.length
-  )
+  bodyEl.setSelectionRange(start + prefix.length, start + prefix.length)
   syncEditorStats()
 }
 
@@ -106,7 +121,12 @@ export function applyMdInsert(ev: Event): void {
     return
   }
   const start = bodyEl.selectionStart
-  replaceSelection(bodyEl, snippet, start + snippet.length, start + snippet.length)
+  replaceSelection(
+    bodyEl,
+    snippet,
+    start + snippet.length,
+    start + snippet.length
+  )
 }
 
 export function insertWikiLink(): void {
@@ -153,15 +173,12 @@ export function selectEditorPane(ev: Event): void {
 
 export function showCommitModal(): void {
   const { titleEl, bodyEl } = getEditorEls()
-  const cmTitle = document.getElementById('wk-cm-title')
-  const cmBody = document.getElementById('wk-cm-body')
-
-  if (titleEl && cmTitle instanceof HTMLInputElement) {
-    cmTitle.value = titleEl.value
-  }
-  if (bodyEl && cmBody instanceof HTMLInputElement) {
-    cmBody.value = bodyEl.value
-  }
-
-  openCommitModal()
+  document.dispatchEvent(
+    new CustomEvent('wiki:open-commit', {
+      detail: {
+        title: titleEl?.value ?? '',
+        body: bodyEl?.value ?? ''
+      }
+    })
+  )
 }

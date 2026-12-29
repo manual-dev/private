@@ -1,48 +1,85 @@
 import { sql } from '#database'
 
-import {
-  buildForumReplyTree,
-  getForumMembersMap,
-  type ForumReactionRow,
-  type ForumReplyRow
-} from '../api.ts'
+import type {
+  ReplyMemberView,
+  ReplyNodeData,
+  ReplyRefLookup
+} from './ReplyNode/index.tsx'
 
-import type { ActionContext } from '../../../../framework/jsx.ts'
-import type { ForumReplySort } from '../href.ts'
-import type { ForumMember, ForumReaction, ForumReply } from '../types.ts'
+export type ReplySort = 'oldest' | 'newest' | 'top'
 
-export interface ForumReplyListData {
-  opAuthorId: string
-  totalReplies: number
-  replies: ForumReply[]
-  members: Record<string, ForumMember>
+interface ReplyRow {
+  id: string
+  parent_id: string | null
+  author_id: string
+  time_label: string
+  created_at: number
+  votes: number
+  upvoted: number
+  is_solution: number
+  paragraphs_json: string
+  code_filename: string | null
+  code_language: string | null
+  code_body: string | null
+}
+
+function parseParagraphs(json: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(json)
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string')
+      : []
+  } catch {
+    return []
+  }
 }
 
 export async function getForumReplyListData(
   threadId: string,
-  replySort: ForumReplySort = 'oldest'
-): Promise<ForumReplyListData> {
+  replySort: ReplySort = 'oldest'
+): Promise<{
+  opAuthorId: string
+  totalReplies: number
+  replies: ReplyNodeData[]
+  members: Record<string, ReplyMemberView>
+  refs: ReplyRefLookup
+}> {
   const [
     [threadRows, threadErr],
     [replyRows, replyErr],
     [reactRows, reactErr],
-    members
+    [memberRows, memberErr],
+    [threadNumRows, threadNumErr]
   ] = await Promise.all([
     sql<{ author_id: string }>`
       SELECT author_id FROM forum_threads WHERE id = ${threadId} LIMIT 1
     `,
-    sql<ForumReplyRow>`
-      SELECT * FROM forum_replies
+    sql<ReplyRow>`
+      SELECT id, parent_id, author_id, time_label, created_at, votes, upvoted,
+             is_solution, paragraphs_json, code_filename, code_language, code_body
+      FROM forum_replies
       WHERE thread_id = ${threadId}
       ORDER BY created_at ASC
     `,
-    sql<ForumReactionRow>`
-      SELECT r.target_type, r.target_id, r.emoji, r.count, r.active
+    sql<{ target_id: string; emoji: string; count: number; active: number }>`
+      SELECT r.target_id, r.emoji, r.count, r.active
       FROM forum_reactions r
       JOIN forum_replies fr ON fr.id = r.target_id
       WHERE r.target_type = 'reply' AND fr.thread_id = ${threadId}
     `,
-    getForumMembersMap()
+    sql<{
+      id: string
+      name: string
+      handle: string
+      role: string | null
+      avatar: string
+      online: number
+      illustrated: number
+    }>`
+      SELECT id, name, handle, role, avatar, online, illustrated
+      FROM forum_members
+    `,
+    sql<{ id: string; num: string }>`SELECT id, num FROM forum_threads`
   ])
 
   if (threadErr) {
@@ -54,88 +91,93 @@ export async function getForumReplyListData(
   if (reactErr) {
     throw reactErr
   }
-
-  const reactionsByReply = new Map<string, ForumReaction[]>()
-  for (const row of reactRows) {
-    const list = reactionsByReply.get(row.target_id) ?? []
-    list.push({
-      emoji: row.emoji,
-      count: row.count,
-      active: row.active === 1
-    })
-    reactionsByReply.set(row.target_id, list)
+  if (memberErr) {
+    throw memberErr
+  }
+  if (threadNumErr) {
+    throw threadNumErr
   }
 
-  const replies = buildForumReplyTree(replyRows, reactionsByReply)
+  const members: Record<string, ReplyMemberView> = {}
+  const memberIdByHandle = new Map<string, string>()
+  for (const m of memberRows) {
+    members[m.id] = {
+      id: m.id,
+      name: m.name,
+      handle: m.handle,
+      role: m.role ?? undefined,
+      avatar: m.avatar,
+      online: m.online === 1,
+      illustrated: m.illustrated === 1
+    }
+    memberIdByHandle.set(m.handle.toLowerCase(), m.id)
+  }
+
+  const reactionsByReply = new Map<
+    string,
+    { emoji: string; count: number; active: boolean }[]
+  >()
+  for (const r of reactRows) {
+    const list = reactionsByReply.get(r.target_id) ?? []
+    list.push({ emoji: r.emoji, count: r.count, active: r.active === 1 })
+    reactionsByReply.set(r.target_id, list)
+  }
+
+  const byId = new Map<string, ReplyNodeData>()
+  const roots: ReplyNodeData[] = []
+
+  for (const row of replyRows) {
+    byId.set(row.id, {
+      id: row.id,
+      authorId: row.author_id,
+      time: row.time_label,
+      createdAt: row.created_at,
+      votes: row.votes,
+      upvoted: row.upvoted === 1,
+      isSolution: row.is_solution === 1,
+      paragraphs: parseParagraphs(row.paragraphs_json),
+      code:
+        row.code_filename && row.code_body
+          ? {
+              filename: row.code_filename,
+              language: row.code_language ?? 'text',
+              code: row.code_body
+            }
+          : undefined,
+      reactions: reactionsByReply.get(row.id) ?? [],
+      children: []
+    })
+  }
+
+  for (const row of replyRows) {
+    const node = byId.get(row.id)
+    if (!node) {
+      continue
+    }
+    if (row.parent_id) {
+      const parent = byId.get(row.parent_id)
+      if (parent) {
+        parent.children.push(node)
+        continue
+      }
+    }
+    roots.push(node)
+  }
+
   if (replySort === 'newest') {
-    replies.sort((a, b) => b.createdAt - a.createdAt)
+    roots.sort((a, b) => b.createdAt - a.createdAt)
   } else if (replySort === 'top') {
-    replies.sort((a, b) => b.votes - a.votes || a.createdAt - b.createdAt)
+    roots.sort((a, b) => b.votes - a.votes || a.createdAt - b.createdAt)
   }
 
   return {
     opAuthorId: threadRows[0]?.author_id ?? '',
     totalReplies: replyRows.length,
-    replies,
-    members
+    replies: roots,
+    members,
+    refs: {
+      threadIdByNum: new Map(threadNumRows.map((t) => [t.num, t.id])),
+      memberIdByHandle
+    }
   }
-}
-
-export async function toggleReplyVote({ data }: ActionContext): Promise<void> {
-  const replyId = typeof data.replyId === 'string' ? data.replyId : ''
-  if (!replyId) {
-    return
-  }
-
-  await sql`
-    UPDATE forum_replies
-    SET votes = CASE WHEN upvoted = 1 THEN MAX(0, votes - 1) ELSE votes + 1 END,
-        upvoted = CASE WHEN upvoted = 1 THEN 0 ELSE 1 END
-    WHERE id = ${replyId}
-  `
-}
-
-export async function toggleReplyReaction({ data }: ActionContext): Promise<void> {
-  const replyId = typeof data.replyId === 'string' ? data.replyId : ''
-  const emoji = typeof data.emoji === 'string' ? data.emoji : ''
-  if (!replyId || !emoji) {
-    return
-  }
-
-  await sql`
-    UPDATE forum_reactions
-    SET count = CASE WHEN active = 1 THEN MAX(0, count - 1) ELSE count + 1 END,
-        active = CASE WHEN active = 1 THEN 0 ELSE 1 END
-    WHERE target_type = 'reply' AND target_id = ${replyId} AND emoji = ${emoji}
-  `
-}
-
-export async function toggleReplySolution({ data }: ActionContext): Promise<void> {
-  const replyId = typeof data.replyId === 'string' ? data.replyId : ''
-  const threadId = typeof data.threadId === 'string' ? data.threadId : ''
-  if (!replyId || !threadId) {
-    return
-  }
-
-  const [rows, err] = await sql<{ is_solution: number }>`
-    SELECT is_solution FROM forum_replies WHERE id = ${replyId} LIMIT 1
-  `
-  if (err || !rows[0]) {
-    return
-  }
-
-  const mark = rows[0].is_solution !== 1
-
-  await sql`
-    UPDATE forum_replies SET is_solution = 0 WHERE thread_id = ${threadId}
-  `
-  if (mark) {
-    await sql`
-      UPDATE forum_replies SET is_solution = 1 WHERE id = ${replyId}
-    `
-  }
-
-  await sql`
-    UPDATE forum_threads SET solved = ${mark ? 1 : 0} WHERE id = ${threadId}
-  `
 }

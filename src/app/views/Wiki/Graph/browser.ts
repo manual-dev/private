@@ -1,8 +1,8 @@
-import * as wikiCss from '../style.css'
+import * as css from './style.css'
 
 function setGraphHighlight(svg: Element, focusId: string | null): void {
-  const edgeEls = svg.querySelectorAll<SVGLineElement>(`.${wikiCss.gEdge}`)
-  const nodeEls = svg.querySelectorAll<SVGGElement>(`.${wikiCss.gNode}`)
+  const edgeEls = svg.querySelectorAll<SVGLineElement>(`.${css.gEdge}`)
+  const nodeEls = svg.querySelectorAll<SVGGElement>(`.${css.gNode}`)
   if (!focusId) {
     for (const l of edgeEls) {
       delete l.dataset.state

@@ -1,18 +1,36 @@
 import { sql } from '#database'
 
-import {
-  CHAT_CURRENT_USER_ID,
-  getChatMembersMap,
-  type ChatConversationRow,
-  type ChatMessageRow
-} from '../api.ts'
 import type { ActionContext } from '../../../../framework/jsx.ts'
-import type { ChatNavFilter, ChatQueryState } from '../href.ts'
-import type { ChatConversation, ChatMember, ChatMessage } from '../types.ts'
 
-function matchesChatNavFilter(
-  conv: ChatConversation,
-  filter: ChatNavFilter,
+const CHAT_CURRENT_USER_ID = 'nina'
+
+export type NavFilter = 'all' | 'unread' | 'mentions' | 'saved'
+
+export interface NavMember {
+  id: string
+  name: string
+  avatar: string
+  presence: string
+  illustrated: boolean
+}
+
+export interface NavConversation {
+  id: string
+  kind: 'channel' | 'dm'
+  name: string
+  topic: string
+  memberId?: string
+  unread: number
+  typingText?: string
+  liveHuddleCount?: number
+  lastMessageText: string
+  hasMention: boolean
+  hasSaved: boolean
+}
+
+function matchesFilter(
+  conv: NavConversation,
+  filter: NavFilter,
   q: string
 ): boolean {
   const needle = q.trim().toLowerCase()
@@ -26,41 +44,59 @@ function matchesChatNavFilter(
     return conv.unread > 0
   }
   if (filter === 'mentions') {
-    return conv.messages.some(
-      (m) =>
-        m.mentionIds?.includes(CHAT_CURRENT_USER_ID) ||
-        m.text.toLowerCase().includes('@nalvarez') ||
-        m.text.toLowerCase().includes('@nina')
-    )
+    return conv.hasMention
   }
   if (filter === 'saved') {
-    return conv.messages.some((m) => m.bookmarked)
+    return conv.hasSaved
   }
   return true
 }
 
-export async function getChatNavPaneData(query: ChatQueryState): Promise<{
-  channels: ChatConversation[]
-  dms: ChatConversation[]
-  members: Record<string, ChatMember>
-  me: ChatMember
+export async function getChatNavPaneData(query: {
+  filter: NavFilter
+  q: string
+}): Promise<{
+  channels: NavConversation[]
+  dms: NavConversation[]
+  members: Record<string, NavMember>
+  me: NavMember
   activeCount: number
   totalUnread: number
 }> {
-  const [[convRows, convErr], [msgRows, msgErr], members] = await Promise.all([
-    sql<ChatConversationRow>`SELECT * FROM chat_conversations ORDER BY sort_order ASC`,
-    sql<
-      Pick<
-        ChatMessageRow,
-        'conv_id' | 'text' | 'mention_ids_json' | 'bookmarked' | 'sort_order'
-      >
-    >`
-      SELECT conv_id, text, mention_ids_json, bookmarked, sort_order
-      FROM chat_messages
-      ORDER BY sort_order ASC
-    `,
-    getChatMembersMap()
-  ])
+  const [[convRows, convErr], [msgRows, msgErr], [memberRows, memberErr]] =
+    await Promise.all([
+      sql<{
+        id: string
+        kind: 'channel' | 'dm'
+        name: string
+        topic: string
+        member_id: string | null
+        unread: number
+        typing_text: string | null
+        live_huddle_count: number
+      }>`
+        SELECT id, kind, name, topic, member_id, unread, typing_text, live_huddle_count
+        FROM chat_conversations
+        ORDER BY sort_order ASC
+      `,
+      sql<{
+        conv_id: string
+        text: string
+        mention_ids_json: string | null
+        bookmarked: number
+      }>`
+        SELECT conv_id, text, mention_ids_json, bookmarked
+        FROM chat_messages
+        ORDER BY sort_order ASC
+      `,
+      sql<{
+        id: string
+        name: string
+        avatar: string
+        presence: string
+        illustrated: number
+      }>`SELECT id, name, avatar, presence, illustrated FROM chat_members`
+    ])
 
   if (convErr) {
     throw convErr
@@ -68,44 +104,58 @@ export async function getChatNavPaneData(query: ChatQueryState): Promise<{
   if (msgErr) {
     throw msgErr
   }
-
-  const msgsByConv = new Map<string, ChatMessage[]>()
-  for (const row of msgRows) {
-    const list = msgsByConv.get(row.conv_id) ?? []
-    let mentionIds: string[] | undefined
-    if (row.mention_ids_json) {
-      try {
-        mentionIds = JSON.parse(row.mention_ids_json) as string[]
-      } catch {}
-    }
-    list.push({
-      id: '',
-      authorId: '',
-      time: '',
-      text: row.text,
-      mentionIds,
-      bookmarked: row.bookmarked === 1,
-      reactions: {},
-      replies: []
-    })
-    msgsByConv.set(row.conv_id, list)
+  if (memberErr) {
+    throw memberErr
   }
 
-  const all: ChatConversation[] = convRows.map((row) => ({
+  const lastByConv = new Map<string, string>()
+  const mentionByConv = new Set<string>()
+  const savedByConv = new Set<string>()
+
+  for (const row of msgRows) {
+    lastByConv.set(row.conv_id, row.text)
+    if (row.bookmarked === 1) {
+      savedByConv.add(row.conv_id)
+    }
+    const lower = row.text.toLowerCase()
+    if (lower.includes('@nalvarez') || lower.includes('@nina')) {
+      mentionByConv.add(row.conv_id)
+    } else if (row.mention_ids_json) {
+      try {
+        const ids = JSON.parse(row.mention_ids_json) as string[]
+        if (ids.includes(CHAT_CURRENT_USER_ID)) {
+          mentionByConv.add(row.conv_id)
+        }
+      } catch {
+        // ignore invalid JSON
+      }
+    }
+  }
+
+  const all: NavConversation[] = convRows.map((row) => ({
     id: row.id,
     kind: row.kind,
     name: row.name,
     topic: row.topic,
     memberId: row.member_id ?? undefined,
     unread: row.unread,
-    lastReadLabel: row.last_read_label ?? undefined,
-    catchupSummary: row.catchup_summary ?? undefined,
     typingText: row.typing_text ?? undefined,
-    muted: row.muted === 1,
     liveHuddleCount: row.live_huddle_count || undefined,
-    dateLabel: row.date_label,
-    messages: msgsByConv.get(row.id) ?? []
+    lastMessageText: lastByConv.get(row.id) ?? '',
+    hasMention: mentionByConv.has(row.id),
+    hasSaved: savedByConv.has(row.id)
   }))
+
+  const members: Record<string, NavMember> = {}
+  for (const row of memberRows) {
+    members[row.id] = {
+      id: row.id,
+      name: row.name,
+      avatar: row.avatar,
+      presence: row.presence,
+      illustrated: row.illustrated === 1
+    }
+  }
 
   const memberList = Object.values(members)
   const me = members[CHAT_CURRENT_USER_ID] ?? memberList[0]
@@ -114,10 +164,10 @@ export async function getChatNavPaneData(query: ChatQueryState): Promise<{
 
   return {
     channels: all.filter(
-      (c) => c.kind === 'channel' && matchesChatNavFilter(c, query.filter, query.q)
+      (c) => c.kind === 'channel' && matchesFilter(c, query.filter, query.q)
     ),
     dms: all.filter(
-      (c) => c.kind === 'dm' && matchesChatNavFilter(c, query.filter, query.q)
+      (c) => c.kind === 'dm' && matchesFilter(c, query.filter, query.q)
     ),
     members,
     me,

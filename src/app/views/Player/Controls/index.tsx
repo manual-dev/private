@@ -1,9 +1,5 @@
 import { Icon } from '#ui'
-import {
-  nextPlayerTrack,
-  prevPlayerTrack,
-  togglePlayer
-} from '../browser.ts'
+
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -15,20 +11,16 @@ export function Controls() {
           type='button'
           class={css.iconBtn}
           aria-label='Previous track'
-          onclick={prevPlayerTrack}
+          onclick={browser.prevTrack}
         >
-          <Icon
-            name='skip-back'
-            weight='fill'
-            size={15}
-          />
+          <Icon name='skip-back' weight='fill' size={15} />
         </button>
 
         <button
           type='button'
           class={css.playBtn}
           aria-label='Play or pause'
-          onclick={togglePlayer}
+          onclick={browser.togglePlayback}
         >
           <Icon
             name='play'
@@ -48,13 +40,9 @@ export function Controls() {
           type='button'
           class={css.iconBtn}
           aria-label='Next track'
-          onclick={nextPlayerTrack}
+          onclick={browser.nextTrack}
         >
-          <Icon
-            name='skip-forward'
-            weight='fill'
-            size={15}
-          />
+          <Icon name='skip-forward' weight='fill' size={15} />
         </button>
       </div>
 

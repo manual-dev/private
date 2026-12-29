@@ -352,3 +352,32 @@
   color: var(--ink-3);
   line-height: 1.45;
 }
+
+.textAction {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.link {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--accent) 38%,
+    transparent
+  );
+  text-underline-offset: 3px;
+
+  &:hover {
+    text-decoration-color: var(--accent);
+  }
+}

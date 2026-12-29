@@ -1,5 +1,11 @@
 import { showShellToast } from '../../Shell/browser.ts'
-import { formatTimestamp } from '../utils.ts'
+
+function formatTimestamp(totalSec: number): string {
+  const s = Math.max(0, Math.floor(totalSec))
+  const m = Math.floor(s / 60)
+  const rem = s % 60
+  return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`
+}
 
 function getEmbedOrigin(nocookie: boolean): string {
   return nocookie
@@ -7,12 +13,17 @@ function getEmbedOrigin(nocookie: boolean): string {
     : 'https://www.youtube.com'
 }
 
-function buildEmbedIframe(ytId: string, nocookie: boolean, startSec: number): HTMLIFrameElement {
+function buildEmbedIframe(
+  ytId: string,
+  nocookie: boolean,
+  startSec: number
+): HTMLIFrameElement {
   const iframe = document.createElement('iframe')
   const start = Math.max(0, Math.floor(startSec))
   iframe.src = `${getEmbedOrigin(nocookie)}/embed/${encodeURIComponent(ytId)}?autoplay=1&rel=0&start=${start}`
   iframe.title = 'Hangout screening player'
-  iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
+  iframe.allow =
+    'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
   iframe.allowFullscreen = true
   iframe.style.width = '100%'
   iframe.style.height = '100%'
@@ -27,7 +38,10 @@ function updateTimelineDisplay(sec: number): void {
   if (!rail) {
     return
   }
-  const duration = Math.max(1, Number(rail.getAttribute('aria-valuemax') ?? '1'))
+  const duration = Math.max(
+    1,
+    Number(rail.getAttribute('aria-valuemax') ?? '1')
+  )
   const clamped = Math.max(0, Math.min(duration, Math.floor(sec)))
   rail.setAttribute('aria-valuenow', String(clamped))
   if (timeEl) {
@@ -49,6 +63,27 @@ function seekPlayerTo(sec: number): void {
       host.replaceChildren(buildEmbedIframe(ytId, nocookie, sec))
     }
   }
+}
+
+export function setupTheater(): () => void {
+  const onSeek = (ev: Event) => {
+    const detail = (ev as CustomEvent<{ sec?: number }>).detail
+    if (typeof detail?.sec === 'number') {
+      seekPlayerTo(detail.sec)
+    }
+  }
+  document.addEventListener('hangouts:seek-sec', onSeek)
+  return () => {
+    document.removeEventListener('hangouts:seek-sec', onSeek)
+  }
+}
+
+export function openStreamUrlModal(): void {
+  document.dispatchEvent(new CustomEvent('hangouts:open-stream-url'))
+}
+
+export function openPollModal(): void {
+  document.dispatchEvent(new CustomEvent('hangouts:open-create-poll'))
 }
 
 export function tuneIn(): void {
@@ -138,8 +173,14 @@ export function seekByClick(event: Event): void {
   if (rect.width <= 0) {
     return
   }
-  const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width))
-  const duration = Math.max(1, Number(rail.getAttribute('aria-valuemax') ?? '1'))
+  const ratio = Math.max(
+    0,
+    Math.min(1, (event.clientX - rect.left) / rect.width)
+  )
+  const duration = Math.max(
+    1,
+    Number(rail.getAttribute('aria-valuemax') ?? '1')
+  )
   seekPlayerTo(ratio * duration)
 }
 
@@ -151,18 +192,6 @@ export function jumpToSec(event: Event): void {
   }
   const sec = Number(btn.dataset.jumpSec ?? '0') || 0
   seekPlayerTo(sec)
-}
-
-export function jumpToTimestamp(event: Event): void {
-  const btn = event.currentTarget
-  if (!(btn instanceof HTMLElement)) {
-    return
-  }
-  const raw = btn.dataset.jumpTs ?? ''
-  const [m, s] = raw.split(':').map((part) => Number(part))
-  if (Number.isFinite(m) && Number.isFinite(s)) {
-    seekPlayerTo(m * 60 + s)
-  }
 }
 
 export function sendReactionBurst(event: Event): void {

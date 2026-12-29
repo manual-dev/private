@@ -1,12 +1,72 @@
 import { Icon } from '#ui'
 
-import { getBlogAuthors } from '../api.ts'
-import { toggleBlogSave } from '../Article/api.ts'
-import { blogPostHref, buildBlogHref } from '../href.ts'
+import { getBlogAuthors, toggleBlogSave } from './api.ts'
 import * as css from './style.css'
 
-import type { BlogAuthor, BlogPost } from '../types.ts'
-import type { BlogQueryState } from '../href.ts'
+import type { HeroAuthor } from './api.ts'
+
+interface HeroPost {
+  id: string
+  slug: string
+  title: string
+  excerpt: string
+  category: string
+  authorId: string
+  date: string
+  readMin: number
+  image: string
+  alt: string
+  saved: boolean
+  likes: number
+  comments: unknown[]
+}
+
+interface HeroQueryState {
+  filter: string
+  tag: string | null
+  series: string | null
+  author: string | null
+  sort: string
+  q: string
+  layout: string
+}
+
+function blogPostHref(slug: string): string {
+  return `/blog/${encodeURIComponent(slug)}`
+}
+
+function buildBlogHref(
+  query: HeroQueryState,
+  overrides: Partial<HeroQueryState> = {}
+): string {
+  const next: HeroQueryState = { ...query, ...overrides }
+  const params = new URLSearchParams()
+
+  if (next.filter !== 'all') {
+    params.set('filter', next.filter)
+  }
+  if (next.tag) {
+    params.set('tag', next.tag)
+  }
+  if (next.series) {
+    params.set('series', next.series)
+  }
+  if (next.author) {
+    params.set('author', next.author)
+  }
+  if (next.sort !== 'latest') {
+    params.set('sort', next.sort)
+  }
+  if (next.q.trim()) {
+    params.set('q', next.q.trim())
+  }
+  if (next.layout !== 'list') {
+    params.set('layout', next.layout)
+  }
+
+  const qs = params.toString()
+  return qs ? `/blog?${qs}` : '/blog'
+}
 
 export async function Hero({
   lead,
@@ -14,10 +74,10 @@ export async function Hero({
   secondary,
   query
 }: {
-  lead: BlogPost
-  leadAuthor: BlogAuthor
-  secondary: BlogPost[]
-  query: BlogQueryState
+  lead: HeroPost
+  leadAuthor: HeroAuthor
+  secondary: HeroPost[]
+  query: HeroQueryState
 }) {
   const authors = await getBlogAuthors()
   const leadHref = blogPostHref(lead.slug)

@@ -1,17 +1,46 @@
 import { Icon } from '#ui'
-import { toggleFollowMember } from './api.ts'
-import * as css from './style.css'
 import {
-  getSocialMembers,
-  getSocialTopics,
-  SOCIAL_CURRENT_USER_ID
-} from '../api.ts'
-import { socialProfileHref } from '../href.ts'
-import { MemberAvatar } from '../shared.tsx'
+  CURRENT_USER_ID,
+  getAsideMembers,
+  getAsideTopics,
+  toggleFollowMember
+} from './api.ts'
+import * as css from './style.css'
 
-import type { SocialQueryState } from '../href.ts'
+import type { AsideMember } from './api.ts'
 
 const SUGGESTED_FOLLOW_IDS = ['hana', 'tomas', 'daniel']
+const LEADING_AT_RE = /^@/
+
+function profileHref(handle: string): string {
+  return `/social/profile/${encodeURIComponent(handle.replace(LEADING_AT_RE, ''))}`
+}
+
+function Avatar({
+  member,
+  size = 'md',
+  showOnline = false
+}: {
+  member: AsideMember
+  size?: 'sm' | 'md'
+  showOnline?: boolean
+}) {
+  return (
+    <span class={css.avWrap}>
+      <img
+        src={member.avatar}
+        alt={member.name}
+        class={css.avatar}
+        data-size={size}
+        data-illus={member.illustrated ? 'true' : 'false'}
+        loading='lazy'
+      />
+      {showOnline && member.online ? (
+        <span class={css.onlineDot} aria-hidden='true' />
+      ) : null}
+    </span>
+  )
+}
 
 export async function AsideTitle({
   activeProfileId = ''
@@ -19,8 +48,8 @@ export async function AsideTitle({
   activeProfileId?: string
 }) {
   const { byId } = activeProfileId
-    ? await getSocialMembers()
-    : { byId: {} }
+    ? await getAsideMembers()
+    : { byId: {} as Record<string, AsideMember> }
   const activeProfile = activeProfileId ? byId[activeProfileId] : undefined
 
   return (
@@ -42,18 +71,20 @@ export async function AsideTitle({
 }
 
 export async function Aside({
-  query,
+  topic: activeTopic,
+  q,
   activeProfileId = ''
 }: {
-  query: SocialQueryState
+  topic: string
+  q: string
   activeProfileId?: string
 }) {
   const [{ byId, onlineIds }, topics] = await Promise.all([
-    getSocialMembers(),
-    getSocialTopics()
+    getAsideMembers(),
+    getAsideTopics()
   ])
   const activeProfile = activeProfileId ? byId[activeProfileId] : undefined
-  const isMe = activeProfile?.id === SOCIAL_CURRENT_USER_ID
+  const isMe = activeProfile?.id === CURRENT_USER_ID
   const profileHandleLine = activeProfile
     ? `${activeProfile.handle}${activeProfile.role && activeProfile.role !== 'You' ? ` · ${activeProfile.role}` : ''}`
     : ''
@@ -77,7 +108,7 @@ export async function Aside({
             type='search'
             class={css.search}
             id='soc-search'
-            value={query.q}
+            value={q}
             placeholder='Search notes, @people, #topics'
             aria-label='Search social feed'
           />
@@ -92,17 +123,19 @@ export async function Aside({
           <div class={css.onlineRow}>
             {onlineIds.map((id) => {
               const member = byId[id]
-              if (!member) return null
+              if (!member) {
+                return null
+              }
               return (
                 <a
-                  href={socialProfileHref(member.handle)}
+                  href={profileHref(member.handle)}
                   class={css.onlineBtn}
                   data-open-profile={id}
                   data-selected={activeProfile?.id === id ? 'true' : 'false'}
                   title={`${member.name} (${member.handle})`}
                   aria-label={`View ${member.name}'s profile`}
                 >
-                  <MemberAvatar member={member} size='md' showOnline />
+                  <Avatar member={member} size='md' showOnline />
                   <span class={css.onlineFirst}>
                     {member.name.split(' ')[0]}
                   </span>
@@ -119,7 +152,7 @@ export async function Aside({
           </div>
           <div class={css.topics}>
             {topics.map((topic) => {
-              const isSelected = query.topic === topic.tag.toLowerCase()
+              const isSelected = activeTopic === topic.tag.toLowerCase()
               const href = isSelected
                 ? '/social'
                 : `/social?topic=${encodeURIComponent(topic.tag.toLowerCase())}`
@@ -154,15 +187,17 @@ export async function Aside({
           <div class={css.followList}>
             {SUGGESTED_FOLLOW_IDS.map((id) => {
               const member = byId[id]
-              if (!member) return null
+              if (!member) {
+                return null
+              }
               return (
                 <div class={css.followRow} data-follow-card={id}>
                   <a
-                    href={socialProfileHref(member.handle)}
+                    href={profileHref(member.handle)}
                     class={css.followInfo}
                     data-open-profile={id}
                   >
-                    <MemberAvatar member={member} size='sm' />
+                    <Avatar member={member} size='sm' />
                     <span class={css.followText}>
                       <strong>{member.name}</strong>
                       <span>{member.handle}</span>
@@ -258,7 +293,7 @@ export async function Aside({
 
               <div class={css.profActions}>
                 <a
-                  href={socialProfileHref(activeProfile.handle)}
+                  href={profileHref(activeProfile.handle)}
                   class={css.emptyBtn}
                   id='soc-prof-show-posts'
                 >

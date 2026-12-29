@@ -1,36 +1,168 @@
 import { Icon } from '#ui'
 import {
-  listEventsMembers,
-  listEventsRsvps,
-  listSavedEventIds,
+  listAgendaMembers,
+  listAgendaRsvps,
+  listAgendaSavedIds,
   toggleEventRsvp,
   toggleSavedEvent
-} from '../api.ts'
-import { ACCESS_META, FORMAT_META } from '../meta.ts'
-import { DEFAULT_EVENTS_QUERY, eventDetailHref } from '../href.ts'
-import {
-  extractSummary,
-  formatCountdown,
-  formatDayHeading,
-  formatDuration,
-  formatShortDate,
-  formatTimeOnly,
-  isEventFree,
-  isEventFull,
-  seatsRemaining,
-  tzShortLabel
-} from '../utils.ts'
+} from './api.ts'
 import * as css from './style.css'
 
-import type { EventsQueryState } from '../href.ts'
-import type { TempoEvent } from '../types.ts'
+import type { AgendaEvent } from './api.ts'
+
+interface AgendaQuery {
+  tz: string
+  hourFmt: '12' | '24'
+}
+
+const DEFAULT_QUERY: AgendaQuery = { tz: 'UTC', hourFmt: '24' }
+
+const FORMAT_LABELS = {
+  virtual: 'Virtual',
+  physical: 'In-person',
+  hybrid: 'Hybrid'
+} as const
+
+const ACCESS_LABELS: Record<string, string> = {
+  'step-free': 'Step-free access',
+  'captions': 'Live captions',
+  'quiet-corner': 'Quiet corner',
+  'child-friendly': 'Child-friendly'
+}
+
+function pad2(n: number): string {
+  return String(Math.floor(Math.abs(n))).padStart(2, '0')
+}
+
+function eventDetailHref(id: string): string {
+  return `/events/${encodeURIComponent(id)}`
+}
+
+function extractSummary(text: string, maxChars = 140): string {
+  const clean = text.trim().replaceAll(/\s+/g, ' ')
+  if (clean.length <= maxChars) {
+    return clean
+  }
+  const sliced = clean.slice(0, maxChars)
+  const lastSpace = sliced.lastIndexOf(' ')
+  return `${(lastSpace > 40 ? sliced.slice(0, lastSpace) : sliced).trim()}…`
+}
+
+function formatDuration(min: number): string {
+  if (min < 60) {
+    return `${min}m`
+  }
+  const h = Math.floor(min / 60)
+  const rem = min % 60
+  return rem === 0 ? `${h}h` : `${h}h ${rem}m`
+}
+
+function formatCountdown(ev: AgendaEvent, nowMs: number): string {
+  const startMs = new Date(ev.start).getTime()
+  const endMs = startMs + ev.durationMin * 60000
+  if (nowMs >= startMs && nowMs < endMs) {
+    return `Live · ${formatDuration(Math.max(1, Math.round((endMs - nowMs) / 60000)))} left`
+  }
+  if (nowMs >= endMs) {
+    return 'Ended'
+  }
+  const diffMin = Math.max(1, Math.round((startMs - nowMs) / 60000))
+  if (diffMin < 60) {
+    return `In ${diffMin}m`
+  }
+  const diffH = Math.floor(diffMin / 60)
+  const remM = diffMin % 60
+  if (diffH < 24) {
+    return remM > 0 ? `In ${diffH}h ${remM}m` : `In ${diffH}h`
+  }
+  const days = Math.floor(diffH / 24)
+  const remH = diffH % 24
+  return days <= 3 && remH > 0 ? `In ${days}d ${remH}h` : `In ${days}d`
+}
+
+function addDaysKey(dateKey: string, delta: number): string {
+  const [y = 2026, m = 1, d = 1] = dateKey.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d + delta, 12, 0, 0))
+  return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`
+}
+
+function formatDayHeading(dateKey: string, todayKey: string): string {
+  const [y = 2026, m = 1, d = 1] = dateKey.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0))
+  const label = new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC'
+  }).format(dt)
+  if (dateKey === todayKey) {
+    return `Today · ${label}`
+  }
+  if (dateKey === addDaysKey(todayKey, 1)) {
+    return `Tomorrow · ${label}`
+  }
+  if (dateKey === addDaysKey(todayKey, -1)) {
+    return `Yesterday · ${label}`
+  }
+  return label
+}
+
+function formatShortDate(date: Date, tz: string): string {
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: tz
+  }).format(date)
+}
+
+function formatTimeOnly(date: Date, tz: string, hourFmt: '12' | '24'): string {
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      hour: hourFmt === '12' ? 'numeric' : '2-digit',
+      minute: '2-digit',
+      hour12: hourFmt === '12'
+    }).format(date)
+  } catch {
+    return `${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())}`
+  }
+}
+
+function tzShortLabel(tz: string, date: Date): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      timeZoneName: 'short'
+    }).formatToParts(date)
+    const found = parts.find((p) => p.type === 'timeZoneName')?.value
+    return found || tz.split('/').pop()?.replaceAll('_', ' ') || 'UTC'
+  } catch {
+    return tz.split('/').pop()?.replaceAll('_', ' ') || 'UTC'
+  }
+}
+
+function isEventFree(ev: AgendaEvent): boolean {
+  return ev.price.toLowerCase().includes('free')
+}
+
+function isEventFull(ev: AgendaEvent): boolean {
+  return ev.capacity > 0 && ev.goingCount >= ev.capacity
+}
+
+function seatsRemaining(ev: AgendaEvent): number | null {
+  if (ev.capacity <= 0) {
+    return null
+  }
+  return Math.max(0, ev.capacity - ev.goingCount)
+}
 
 interface AgendaProps {
-  featured: TempoEvent | null
-  groupedAgenda: { key: string; items: TempoEvent[] }[]
+  featured: AgendaEvent | null
+  groupedAgenda: { key: string; items: AgendaEvent[] }[]
   nowMs: number
   todayKey: string
-  query?: EventsQueryState
+  query?: AgendaQuery
 }
 
 export async function Agenda({
@@ -38,12 +170,12 @@ export async function Agenda({
   groupedAgenda,
   nowMs,
   todayKey,
-  query = DEFAULT_EVENTS_QUERY
+  query = DEFAULT_QUERY
 }: AgendaProps) {
   const [members, rsvps, savedIds] = await Promise.all([
-    listEventsMembers(),
-    listEventsRsvps(),
-    listSavedEventIds()
+    listAgendaMembers(),
+    listAgendaRsvps(),
+    listAgendaSavedIds()
   ])
   const featuredCountdown = featured ? formatCountdown(featured, nowMs) : null
   const featuredStart = featured ? new Date(featured.start) : null
@@ -75,12 +207,12 @@ export async function Agenda({
             <div class={css.heroCopy}>
               <div class={css.eyebrow}>
                 <span class={css.fmtDot} data-format={featured.format} />
-                <span>{FORMAT_META[featured.format].label}</span>
+                <span>{FORMAT_LABELS[featured.format]}</span>
                 <span aria-hidden='true'>·</span>
                 <span>{featured.topic}</span>
                 <span aria-hidden='true'>·</span>
                 <span class={css.heroCountdown}>
-                  {featuredCountdown.label}
+                  {featuredCountdown}
                 </span>
               </div>
               <h1 class={css.heroTitle}>{featured.title}</h1>
@@ -167,7 +299,7 @@ export async function Agenda({
                       <div class={css.rowMain}>
                         <div class={css.rowEyebrow}>
                           <span class={css.fmtDot} data-format={ev.format} />
-                          <span>{FORMAT_META[ev.format].label}</span>
+                          <span>{FORMAT_LABELS[ev.format]}</span>
                           <span aria-hidden='true'>·</span>
                           <span>{ev.topic}</span>
                           {full ? (
@@ -187,7 +319,7 @@ export async function Agenda({
                           {ev.access.length > 0
                             ? ` · ${ev.access
                                 .slice(0, 2)
-                                .map((a) => ACCESS_META[a]?.label ?? a)
+                                .map((a) => ACCESS_LABELS[a] ?? a)
                                 .join(' · ')}`
                             : ''}
                         </p>

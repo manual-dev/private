@@ -1,13 +1,10 @@
 import { Form, Icon } from '#ui'
-import { getChatConvMeta, resolveChatConvId } from '../api.ts'
-import { openPoll } from '../Overlays/browser.ts'
-import { sendChatMessage } from './api.ts'
+import { getComposerConv, sendChatMessage } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-export async function Composer() {
-  const convId = await resolveChatConvId()
-  const activeConv = await getChatConvMeta(convId)
+export async function Composer({ convId }: { convId: string }) {
+  const activeConv = await getComposerConv(convId)
   if (!activeConv) {
     return null
   }
@@ -112,7 +109,7 @@ export async function Composer() {
               id='ch-tool-poll'
               title='Create a poll (/poll)'
               aria-label='Create a poll'
-              onclick={openPoll}
+              onclick={browser.openPollModal}
             >
               <Icon name='funnel' size={15} />
             </button>

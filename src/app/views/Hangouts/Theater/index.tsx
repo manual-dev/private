@@ -7,26 +7,61 @@ import {
   toggleHangoutIntermission,
   toggleSavedHangoutRoom,
   updateHangoutMood
-} from '../api.ts'
-import { PRESENCE_MOODS, QUICK_REACTIONS } from '../constants.ts'
-import { buildHangoutsHref } from '../href.ts'
-import { openPollModal, openYtModal } from '../Overlays/browser.ts'
-import { formatTimestamp } from '../utils.ts'
-import * as theaterBrowser from './browser.ts'
+} from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { HangoutsQueryState } from '../href.ts'
-import type { HangoutMember, HangoutRoom } from '../types.ts'
+const PRESENCE_MOODS = [
+  'Listening',
+  'Deep work',
+  'Tea break',
+  'Watching'
+] as const
+const QUICK_REACTIONS = ['👏', '❤️', '😂', '✨', '🔥', '🍿', '☕', '🎧']
 
-interface TheaterProps {
-  initialRoom: HangoutRoom
-  host: HangoutMember
-  meMood: string
-  totalViewers: number
-  pct: number
-  seatAvatars: HangoutMember[]
-  saved?: boolean
-  query: HangoutsQueryState
+function formatTimestamp(totalSec: number): string {
+  const s = Math.max(0, Math.floor(totalSec))
+  const m = Math.floor(s / 60)
+  const rem = s % 60
+  return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`
+}
+
+export interface TheaterQuery {
+  vibe: string
+  q: string
+  layout: 'side' | 'below' | 'cinema'
+  tab: 'overview' | 'queue' | 'polls' | 'moments'
+  panel: 'chat' | 'people' | 'queue'
+  lights: 'on' | 'dim'
+  admin: boolean
+  compact: boolean
+}
+
+function buildPeopleHref(roomId: string, query: TheaterQuery): string {
+  const params = new URLSearchParams()
+  if (query.vibe && query.vibe !== 'all') {
+    params.set('vibe', query.vibe)
+  }
+  if (query.q) {
+    params.set('q', query.q)
+  }
+  if (query.layout && query.layout !== 'side') {
+    params.set('layout', query.layout)
+  }
+  if (query.tab && query.tab !== 'overview') {
+    params.set('tab', query.tab)
+  }
+  params.set('panel', 'people')
+  if (query.lights === 'dim') {
+    params.set('lights', 'dim')
+  }
+  if (query.admin) {
+    params.set('admin', 'true')
+  }
+  if (query.compact) {
+    params.set('compact', 'true')
+  }
+  return `/hangouts/${encodeURIComponent(roomId)}?${params.toString()}`
 }
 
 export function Theater({
@@ -38,7 +73,30 @@ export function Theater({
   seatAvatars,
   saved = false,
   query
-}: TheaterProps) {
+}: {
+  initialRoom: {
+    id: string
+    name: string
+    ytId: string
+    nocookie: boolean
+    thumb: string
+    nowPlaying: string
+    durationSec: number
+    elapsedSec: number
+    intermission: boolean
+    intermissionNote: string
+    slowMode: number
+    emojiOnly: boolean
+    moments: Array<{ id: string; atSec: number; label: string; shared?: boolean }>
+  }
+  host: { name: string }
+  meMood: string
+  totalViewers: number
+  pct: number
+  seatAvatars: Array<{ id: string; avatar: string; illus?: boolean }>
+  saved?: boolean
+  query: TheaterQuery
+}) {
   return (
     <>
       <section
@@ -48,6 +106,7 @@ export function Theater({
         data-yt-id={initialRoom.ytId}
         data-nocookie={initialRoom.nocookie ? 'true' : 'false'}
         data-elapsed-sec={String(initialRoom.elapsedSec)}
+        onload={browser.setupTheater}
       >
         <div class={css.theaterGlow} aria-hidden='true' />
         <div class={css.screenBox} id='hg-screen-box'>
@@ -66,8 +125,8 @@ export function Theater({
               </p>
               <h2 id='hg-curtain-title'>{initialRoom.name}</h2>
               <p class={css.curtainSub} id='hg-curtain-sub'>
-                Loads directly from youtube-nocookie.com only when you
-                click tune in.
+                Loads directly from youtube-nocookie.com only when you click
+                tune in.
               </p>
               <div class={css.curtainActions}>
                 <button
@@ -75,7 +134,7 @@ export function Theater({
                   class={css.primaryBtn}
                   data-size='lg'
                   id='hg-tune-in-btn'
-                  onclick={theaterBrowser.tuneIn}
+                  onclick={browser.tuneIn}
                 >
                   <Icon name='play' size={15} weight='fill' />
                   <span>Tune in</span>
@@ -99,9 +158,7 @@ export function Theater({
             hidden={!initialRoom.intermission}
           >
             <strong>Intermission</strong>
-            <p id='hg-intermission-note'>
-              {initialRoom.intermissionNote}
-            </p>
+            <p id='hg-intermission-note'>{initialRoom.intermissionNote}</p>
             <button
               action={toggleHangoutIntermission}
               data={{ roomId: initialRoom.id }}
@@ -135,7 +192,7 @@ export function Theater({
               id='hg-sync-play-btn'
               aria-pressed='true'
               aria-label='Pause or resume room clock'
-              onclick={theaterBrowser.toggleClockPlay}
+              onclick={browser.toggleClockPlay}
             >
               <Icon name='pause' size={13} weight='fill' />
             </button>
@@ -158,7 +215,7 @@ export function Theater({
               class={css.tlBtn}
               id='hg-resync-btn'
               title='Resync with room'
-              onclick={theaterBrowser.resyncTimeline}
+              onclick={browser.resyncTimeline}
             >
               <Icon name='arrows-clockwise' size={13} />
               <span>Synced</span>
@@ -183,7 +240,7 @@ export function Theater({
               class={css.tlBtn}
               id='hg-reload-embed-btn'
               hidden
-              onclick={theaterBrowser.closeEmbed}
+              onclick={browser.closeEmbed}
             >
               Close player
             </button>
@@ -199,8 +256,8 @@ export function Theater({
           aria-valuemin={0}
           aria-valuemax={initialRoom.durationSec}
           aria-valuenow={initialRoom.elapsedSec}
-          onclick={theaterBrowser.seekByClick}
-          onkeydown={theaterBrowser.seekWithKeyboard}
+          onclick={browser.seekByClick}
+          onkeydown={browser.seekWithKeyboard}
         >
           <div
             class={css.tlFill}
@@ -223,7 +280,7 @@ export function Theater({
                   data-jump-sec={String(mo.atSec)}
                   title={`${formatTimestamp(mo.atSec)} — ${mo.label}`}
                   aria-label={`Jump to ${formatTimestamp(mo.atSec)}: ${mo.label}`}
-                  onclick={theaterBrowser.jumpToSec}
+                  onclick={browser.jumpToSec}
                 />
               )
             })}
@@ -237,16 +294,12 @@ export function Theater({
       >
         <div class={css.pdLeft}>
           <a
-            href={buildHangoutsHref(initialRoom.id, query, { panel: 'people' })}
+            href={buildPeopleHref(initialRoom.id, query)}
             class={css.presenceBtn}
             id='hg-stage-viewers-btn'
             title='See who is in the room'
           >
-            <div
-              class={css.avatarStack}
-              data-size='md'
-              aria-hidden='true'
-            >
+            <div class={css.avatarStack} data-size='md' aria-hidden='true'>
               {seatAvatars.map((m) => (
                 <img
                   key={m.id}
@@ -258,9 +311,7 @@ export function Theater({
               ))}
             </div>
             <span class={css.presenceText}>
-              <strong id='hg-stage-viewer-count'>
-                {totalViewers} here
-              </strong>
+              <strong id='hg-stage-viewer-count'>{totalViewers} here</strong>
               <span aria-hidden='true'>·</span>
               <span id='hg-stage-host-name'>Host: {host.name}</span>
             </span>
@@ -273,7 +324,7 @@ export function Theater({
                 id='hg-my-mood-select'
                 name='mood'
                 aria-label='Your room status'
-                onchange={theaterBrowser.submitMoodForm}
+                onchange={browser.submitMoodForm}
               >
                 {PRESENCE_MOODS.map((mood) => (
                   <option key={mood} value={mood} selected={meMood === mood}>
@@ -297,7 +348,7 @@ export function Theater({
               class={css.rxBtn}
               data-send-reaction={emoji}
               aria-label={`Send ${emoji}`}
-              onclick={theaterBrowser.sendReactionBurst}
+              onclick={browser.sendReactionBurst}
             >
               {emoji}
             </button>
@@ -312,7 +363,7 @@ export function Theater({
             aria-pressed='true'
             title='Toggle floating reactions'
             aria-label='Toggle floating reactions'
-            onclick={theaterBrowser.toggleBursts}
+            onclick={browser.toggleBursts}
           >
             <Icon name='smiley' size={16} />
           </button>
@@ -337,7 +388,7 @@ export function Theater({
             id='hg-copy-invite-btn'
             title='Copy invite link'
             aria-label='Copy invite link'
-            onclick={theaterBrowser.copyInviteLink}
+            onclick={browser.copyInviteLink}
           >
             <Icon name='link' size={16} />
           </button>
@@ -352,7 +403,7 @@ export function Theater({
             class={css.hsBtn}
             data-variant='primary'
             data-action='open-yt-modal'
-            onclick={openYtModal}
+            onclick={browser.openStreamUrlModal}
           >
             Change stream
           </button>
@@ -378,7 +429,7 @@ export function Theater({
             type='button'
             class={css.hsBtn}
             id='hg-admin-poll-btn'
-            onclick={openPollModal}
+            onclick={browser.openPollModal}
           >
             New poll
           </button>
@@ -392,7 +443,7 @@ export function Theater({
                 id='hg-admin-slow-select'
                 name='slowMode'
                 aria-label='Chat slow mode'
-                onchange={theaterBrowser.submitSlowModeForm}
+                onchange={browser.submitSlowModeForm}
               >
                 <option value='0' selected={initialRoom.slowMode === 0}>
                   Off

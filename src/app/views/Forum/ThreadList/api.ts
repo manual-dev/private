@@ -1,60 +1,85 @@
 import { sql } from '#database'
 
-import {
-  listForumChannels,
-  mapForumMember,
-  mapForumThreadBase,
-  type ForumMemberRow,
-  type ForumThreadRow
-} from '../api.ts'
+import type { ThreadRowTopic } from './ThreadRow/index.tsx'
 
-import type { ForumQueryState } from '../href.ts'
-import type {
-  ForumChannelMeta,
-  ForumMember,
-  ForumThread
-} from '../types.ts'
+export type ForumStatusFilter = 'all' | 'unread' | 'solved' | 'saved'
+export type ForumSort = 'active' | 'top' | 'new'
 
-export interface ForumTopicListItem extends ForumThread {
-  author?: ForumMember
-  participants: ForumMember[]
-  replyCount: number
+export interface ThreadListQuery {
+  channel: string
+  status: ForumStatusFilter
+  sort: ForumSort
+  q: string
+  tag: string
+  author: string
 }
 
-export interface ForumTopicListData {
+export interface ChannelMeta {
+  id: string
+  label: string
+}
+
+interface ThreadRowDb {
+  id: string
+  num: string
+  channel_id: string
+  kind: ThreadRowTopic['kind']
+  title: string
+  preview: string
+  author_id: string
+  time_label: string
+  pinned: number
+  solved: number
+  unread: number
+  saved: number
+  votes: number
+}
+
+interface MemberDb {
+  id: string
+  name: string
+  avatar: string
+  illustrated: number
+}
+
+export async function getForumTopicListData(query: ThreadListQuery): Promise<{
   heading: string
-  channels: ForumChannelMeta[]
+  channels: ChannelMeta[]
   unreadTotal: number
-  topics: ForumTopicListItem[]
-  activeAuthor?: ForumMember
-}
-
-export async function getForumTopicListData(
-  query: ForumQueryState
-): Promise<ForumTopicListData> {
+  topics: ThreadRowTopic[]
+  activeAuthorName?: string
+}> {
   const [
-    channels,
+    [channelRows, channelErr],
     [threadRows, threadErr],
     [memberRows, memberErr],
     [tagRows, tagErr],
     [replyRows, replyErr]
   ] = await Promise.all([
-    listForumChannels(),
+    sql<ChannelMeta>`
+      SELECT id, label FROM forum_channels ORDER BY sort_order ASC
+    `,
     query.sort === 'top'
-      ? sql<ForumThreadRow>`
-          SELECT * FROM forum_threads
+      ? sql<ThreadRowDb>`
+          SELECT id, num, channel_id, kind, title, preview, author_id, time_label,
+                 pinned, solved, unread, saved, votes
+          FROM forum_threads
           ORDER BY votes DESC, created_at DESC
         `
       : query.sort === 'new'
-        ? sql<ForumThreadRow>`
-            SELECT * FROM forum_threads
+        ? sql<ThreadRowDb>`
+            SELECT id, num, channel_id, kind, title, preview, author_id, time_label,
+                   pinned, solved, unread, saved, votes
+            FROM forum_threads
             ORDER BY created_at DESC
           `
-        : sql<ForumThreadRow>`
-            SELECT * FROM forum_threads
+        : sql<ThreadRowDb>`
+            SELECT id, num, channel_id, kind, title, preview, author_id, time_label,
+                   pinned, solved, unread, saved, votes
+            FROM forum_threads
             ORDER BY pinned DESC, created_at DESC
           `,
-    sql<ForumMemberRow>`SELECT * FROM forum_members`,
+    sql<MemberDb>`SELECT id, name, avatar, illustrated FROM forum_members`,
     sql<{ thread_id: string; tag: string }>`
       SELECT thread_id, tag FROM forum_thread_tags
     `,
@@ -63,6 +88,9 @@ export async function getForumTopicListData(
     `
   ])
 
+  if (channelErr) {
+    throw channelErr
+  }
   if (threadErr) {
     throw threadErr
   }
@@ -76,9 +104,9 @@ export async function getForumTopicListData(
     throw replyErr
   }
 
-  const membersById = new Map<string, ForumMember>()
+  const membersById = new Map<string, MemberDb>()
   for (const row of memberRows) {
-    membersById.set(row.id, mapForumMember(row))
+    membersById.set(row.id, row)
   }
 
   const tagsByThread = new Map<string, string[]>()
@@ -101,34 +129,44 @@ export async function getForumTopicListData(
   }
 
   let unreadTotal = 0
-  const allTopics: ForumTopicListItem[] = threadRows.map((row) => {
-    const base = mapForumThreadBase(row)
-    if (base.unread) {
-      unreadTotal += 1
-    }
-
-    const tags = tagsByThread.get(row.id) ?? []
-    const participantIds = new Set<string>([row.author_id])
-    for (const pid of participantIdsByThread.get(row.id) ?? []) {
-      participantIds.add(pid)
-    }
-
-    const participants: ForumMember[] = []
-    for (const pid of participantIds) {
-      const m = membersById.get(pid)
-      if (m) {
-        participants.push(m)
+  const allTopics: (ThreadRowTopic & { authorId: string })[] = threadRows.map(
+    (row) => {
+      if (row.unread === 1) {
+        unreadTotal += 1
+      }
+      const tags = tagsByThread.get(row.id) ?? []
+      const participantIds = new Set<string>([row.author_id])
+      for (const pid of participantIdsByThread.get(row.id) ?? []) {
+        participantIds.add(pid)
+      }
+      const participants: { avatar: string; illustrated: boolean }[] = []
+      for (const pid of participantIds) {
+        const m = membersById.get(pid)
+        if (m) {
+          participants.push({ avatar: m.avatar, illustrated: m.illustrated === 1 })
+        }
+      }
+      return {
+        id: row.id,
+        num: row.num,
+        channel: row.channel_id,
+        kind: row.kind,
+        title: row.title,
+        preview: row.preview,
+        time: row.time_label,
+        pinned: row.pinned === 1,
+        solved: row.solved === 1,
+        unread: row.unread === 1,
+        saved: row.saved === 1,
+        votes: row.votes,
+        replyCount: repliesByThread.get(row.id) ?? 0,
+        tags,
+        authorId: row.author_id,
+        authorName: membersById.get(row.author_id)?.name,
+        participants
       }
     }
-
-    return {
-      ...base,
-      tags,
-      author: membersById.get(row.author_id),
-      participants,
-      replyCount: repliesByThread.get(row.id) ?? 0
-    }
-  })
+  )
 
   const q = query.q.toLowerCase()
   const filtered = allTopics.filter((t) => {
@@ -153,8 +191,7 @@ export async function getForumTopicListData(
     if (!q) {
       return true
     }
-
-    const authorName = t.author?.name.toLowerCase() ?? ''
+    const authorName = t.authorName?.toLowerCase() ?? ''
     return (
       t.title.toLowerCase().includes(q) ||
       t.preview.toLowerCase().includes(q) ||
@@ -164,10 +201,12 @@ export async function getForumTopicListData(
     )
   })
 
-  const activeAuthor = query.author ? membersById.get(query.author) : undefined
-  const activeChannel = channels.find((c) => c.id === query.channel)
-  const heading = activeAuthor
-    ? activeAuthor.name
+  const activeAuthorName = query.author
+    ? membersById.get(query.author)?.name
+    : undefined
+  const activeChannel = channelRows.find((c) => c.id === query.channel)
+  const heading = activeAuthorName
+    ? activeAuthorName
     : query.tag
       ? `#${query.tag}`
       : query.channel !== 'all'
@@ -176,9 +215,9 @@ export async function getForumTopicListData(
 
   return {
     heading,
-    channels,
+    channels: channelRows,
     unreadTotal,
     topics: filtered,
-    activeAuthor
+    activeAuthorName
   }
 }

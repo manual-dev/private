@@ -1,8 +1,28 @@
 import { sql } from '#database'
 
-import { CHAT_CURRENT_USER_ID } from '../api.ts'
-
 import type { ActionContext } from '../../../../framework/jsx.ts'
+
+const CHAT_CURRENT_USER_ID = 'nina'
+
+export async function getComposerConv(
+  convId: string
+): Promise<{ id: string; name: string; typingText: string | null } | null> {
+  const [rows, err] = await sql<{
+    id: string
+    name: string
+    typing_text: string | null
+  }>`
+    SELECT id, name, typing_text FROM chat_conversations WHERE id = ${convId} LIMIT 1
+  `
+  if (err) {
+    throw err
+  }
+  const row = rows[0]
+  if (!row) {
+    return null
+  }
+  return { id: row.id, name: row.name, typingText: row.typing_text }
+}
 
 function safeMediaUrl(raw: string): string | null {
   try {

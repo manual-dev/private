@@ -1,12 +1,54 @@
 import { sql } from '#database'
 
-import {
-  getForumMemberById,
-  mapForumMember,
-  type ForumMemberRow
-} from '../api.ts'
+export interface ContextMember {
+  id: string
+  name: string
+  handle: string
+  role?: string
+  avatar: string
+  banner: string
+  illustrated: boolean
+  bio: string
+  location: string
+  joined: string
+  threadsCount: number
+  repliesCount: number
+  solutionsCount: number
+}
 
-import type { ForumMember } from '../types.ts'
+interface MemberRow {
+  id: string
+  name: string
+  handle: string
+  role: string | null
+  avatar: string
+  banner: string
+  illustrated: number
+  bio: string
+  location: string
+  joined: string
+  threads_count: number
+  replies_count: number
+  solutions_count: number
+}
+
+function mapMember(row: MemberRow): ContextMember {
+  return {
+    id: row.id,
+    name: row.name,
+    handle: row.handle,
+    role: row.role ?? undefined,
+    avatar: row.avatar,
+    banner: row.banner,
+    illustrated: row.illustrated === 1,
+    bio: row.bio,
+    location: row.location,
+    joined: row.joined,
+    threadsCount: row.threads_count,
+    repliesCount: row.replies_count,
+    solutionsCount: row.solutions_count
+  }
+}
 
 export interface ForumRelatedThreadItem {
   id: string
@@ -14,28 +56,26 @@ export interface ForumRelatedThreadItem {
   title: string
 }
 
-export interface ForumContextPaneData {
-  totalReplies: number
-  hasSolution: boolean
-  participants: { member: ForumMember; count: number }[]
-  relatedThreads: ForumRelatedThreadItem[]
-  tags: string[]
-  activeMember?: ForumMember
-}
-
 export async function getForumContextPaneData(
   threadId: string,
   memberId?: string
-): Promise<ForumContextPaneData> {
+): Promise<{
+  totalReplies: number
+  hasSolution: boolean
+  participants: { member: ContextMember; count: number }[]
+  relatedThreads: ForumRelatedThreadItem[]
+  tags: string[]
+  activeMember?: ContextMember
+}> {
   const [
     [participantRows, participantErr],
     [replyCountRows, replyCountErr],
     [relatedRows, relatedErr],
     [tagRows, tagErr],
     [solRows, solErr],
-    activeMember
+    activeRes
   ] = await Promise.all([
-    sql<ForumMemberRow & { post_count: number }>`
+    sql<MemberRow & { post_count: number }>`
       SELECT m.*, COUNT(*) AS post_count
       FROM (
         SELECT author_id FROM forum_threads WHERE id = ${threadId}
@@ -64,7 +104,9 @@ export async function getForumContextPaneData(
       WHERE thread_id = ${threadId} AND is_solution = 1
       LIMIT 1
     `,
-    memberId ? getForumMemberById(memberId) : Promise.resolve(undefined)
+    memberId
+      ? sql<MemberRow>`SELECT * FROM forum_members WHERE id = ${memberId} LIMIT 1`
+      : Promise.resolve([[] as MemberRow[], null] as const)
   ])
 
   if (participantErr) {
@@ -82,16 +124,19 @@ export async function getForumContextPaneData(
   if (solErr) {
     throw solErr
   }
+  if (activeRes[1]) {
+    throw activeRes[1]
+  }
 
   return {
     totalReplies: Number(replyCountRows[0]?.cnt ?? 0),
     hasSolution: solRows.length > 0,
     participants: participantRows.map((row) => ({
-      member: mapForumMember(row),
+      member: mapMember(row),
       count: Number(row.post_count)
     })),
     relatedThreads: relatedRows,
     tags: tagRows.map((r) => r.tag),
-    activeMember
+    activeMember: activeRes[0][0] ? mapMember(activeRes[0][0]) : undefined
   }
 }

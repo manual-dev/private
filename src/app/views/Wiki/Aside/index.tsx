@@ -5,34 +5,225 @@ import {
   linkWikiMention,
   updateWikiPageMeta,
   verifyWikiPage
-} from '../api.ts'
-import * as documentCss from '../Document/style.css'
-import * as homeCss from '../Home/style.css'
-import {
-  countWords,
-  estimateReadMin,
-  extractHeadings,
-  extractWikiLinks,
-  findBacklinks,
-  findUnlinkedMentions,
-  formatShortDate,
-  resolvePageByTitle
-} from '../markdownUtils.ts'
-import { FOLDERS } from '../meta.ts'
-import { STATUS_LABELS } from '../shared.tsx'
+} from './api.ts'
 import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { WikiMember, WikiPage, WikiViewMode } from '../types.ts'
+export type AsideViewMode = 'home' | 'read' | 'edit' | 'diff' | 'graph'
+type WikiStatus = 'verified' | 'stale' | 'draft'
+
+export interface AsideMember {
+  id: string
+  name: string
+  handle: string
+  role: string
+  bio: string
+  avatar: string
+  illus?: boolean
+}
+
+export interface AsideRevision {
+  id: string
+  date: string
+  authorId: string
+  note: string
+  body: string
+}
+
+export interface AsidePage {
+  id: string
+  title: string
+  folder: string
+  authorId: string
+  status: WikiStatus
+  pinned: boolean
+  banner: string
+  updatedAt: string
+  isCustom?: boolean
+  body: string
+  revisions: AsideRevision[]
+}
+
+const FOLDERS: string[] = [
+  'Start Here',
+  'Community Norms',
+  'Design System',
+  'Engineering',
+  'Events & Ops'
+]
+
+const STATUS_LABELS: Record<WikiStatus, string> = {
+  verified: 'Verified',
+  stale: 'Needs review',
+  draft: 'Draft'
+}
+
+const WIKI_LINK_RE = /\[\[([^\]]+)\]\]/g
+const CODE_BLOCK_RE = /```([\w-]*)\n([\s\S]*?)```/g
+const INLINE_CODE_RE = /`[^`]+`/g
+const WORD_CHAR_RE = /[a-z0-9]/i
+const HEADING_RE = /^(#{2,3})\s+(.+)$/
+const SLUG_NON_ALNUM_RE = /[^a-z0-9]+/g
+const SLUG_EDGE_RE = /^-+|-+$/g
+const WORD_SPLIT_RE = /\s+/
+
+function slugify(text: string): string {
+  return (
+    text
+      .toLowerCase()
+      .trim()
+      .replace(SLUG_NON_ALNUM_RE, '-')
+      .replace(SLUG_EDGE_RE, '') || 'section'
+  )
+}
+
+function countWords(markdown: string): number {
+  const cleaned = markdown
+    .replace(CODE_BLOCK_RE, ' ')
+    .replace(WIKI_LINK_RE, '$1')
+    .trim()
+  if (!cleaned) {
+    return 0
+  }
+  return cleaned
+    .split(WORD_SPLIT_RE)
+    .filter((tok) => WORD_CHAR_RE.test(tok)).length
+}
+
+function estimateReadMin(markdown: string): number {
+  return Math.max(1, Math.ceil(countWords(markdown) / 220))
+}
+
+function formatShortDate(iso: string): string {
+  const d = new Date(`${iso}T12:00:00`)
+  if (Number.isNaN(d.getTime())) {
+    return iso
+  }
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  })
+}
+
+function extractHeadings(markdown: string) {
+  const out: { id: string; level: 2 | 3; text: string }[] = []
+  const seen = new Map<string, number>()
+  const stripped = markdown.replace(CODE_BLOCK_RE, '')
+  for (const rawLine of stripped.split('\n')) {
+    const m = HEADING_RE.exec(rawLine.trim())
+    if (!m) {
+      continue
+    }
+    const level: 2 | 3 = m[1].length === 3 ? 3 : 2
+    const text = m[2].replace(WIKI_LINK_RE, '$1').trim()
+    const base = slugify(text)
+    const count = seen.get(base) ?? 0
+    seen.set(base, count + 1)
+    out.push({
+      id: count === 0 ? base : `${base}-${count}`,
+      level,
+      text
+    })
+  }
+  return out
+}
+
+function extractWikiLinks(markdown: string): string[] {
+  const stripped = markdown
+    .replace(CODE_BLOCK_RE, '')
+    .replace(INLINE_CODE_RE, '')
+  const out: string[] = []
+  const seen = new Set<string>()
+  WIKI_LINK_RE.lastIndex = 0
+  let match = WIKI_LINK_RE.exec(stripped)
+  while (match) {
+    const raw = match[1].split('|')[0].trim()
+    const key = raw.toLowerCase()
+    if (raw && !seen.has(key)) {
+      seen.add(key)
+      out.push(raw)
+    }
+    match = WIKI_LINK_RE.exec(stripped)
+  }
+  return out
+}
+
+function resolvePageByTitle(title: string, pages: AsidePage[]) {
+  const lower = title.trim().toLowerCase()
+  return pages.find(
+    (p) => p.title.toLowerCase() === lower || p.id === lower
+  )
+}
+
+function findBacklinks(target: AsidePage, pages: AsidePage[]) {
+  const targetTitle = target.title.toLowerCase()
+  const out: { pageId: string; title: string; folder: string; snippet: string }[] = []
+  for (const page of pages) {
+    if (page.id === target.id) {
+      continue
+    }
+    const lines = page.body.split('\n')
+    const hitLine = lines.find((line) => {
+      const links = extractWikiLinks(line)
+      return links.some((l) => l.toLowerCase() === targetTitle)
+    })
+    if (hitLine) {
+      out.push({
+        pageId: page.id,
+        title: page.title,
+        folder: page.folder,
+        snippet: hitLine
+          .replace(/^[-*>\s]+/, '')
+          .replace(/^\[[ xX]\]\s+/, '')
+          .replace(WIKI_LINK_RE, '$1')
+          .trim()
+      })
+    }
+  }
+  return out
+}
+
+function findUnlinkedMentions(target: AsidePage, pages: AsidePage[]) {
+  const title = target.title
+  if (title.length < 4) {
+    return []
+  }
+  const lowerTitle = title.toLowerCase()
+  const out: { pageId: string; title: string; folder: string; snippet: string }[] = []
+
+  for (const page of pages) {
+    if (page.id === target.id) {
+      continue
+    }
+    const stripped = page.body
+      .replace(CODE_BLOCK_RE, '')
+      .replace(INLINE_CODE_RE, '')
+      .replace(WIKI_LINK_RE, '')
+    const lines = stripped.split('\n')
+    const hitLine = lines.find((line) =>
+      line.toLowerCase().includes(lowerTitle)
+    )
+    if (hitLine) {
+      out.push({
+        pageId: page.id,
+        title: page.title,
+        folder: page.folder,
+        snippet: hitLine.trim().slice(0, 140)
+      })
+    }
+  }
+  return out
+}
 
 export function AsideTabs({
   activeView = 'home',
   page = null,
   allPages = []
 }: {
-  activeView?: WikiViewMode
-  page?: WikiPage | null
-  allPages?: WikiPage[]
+  activeView?: AsideViewMode
+  page?: AsidePage | null
+  allPages?: AsidePage[]
 }) {
   const showDocAside = Boolean(page) && activeView !== 'home'
   const linkCount =
@@ -90,11 +281,11 @@ export function Aside({
   allPages = [],
   members = {}
 }: {
-  recentPages: WikiPage[]
-  activeView?: WikiViewMode
-  page?: WikiPage | null
-  allPages?: WikiPage[]
-  members?: Record<string, WikiMember>
+  recentPages: AsidePage[]
+  activeView?: AsideViewMode
+  page?: AsidePage | null
+  allPages?: AsidePage[]
+  members?: Record<string, AsideMember>
 }) {
   const showDocAside = Boolean(page) && activeView !== 'home'
   const headings = page && showDocAside ? extractHeadings(page.body) : []
@@ -112,10 +303,7 @@ export function Aside({
       <div id='wk-aside-home' hidden={showDocAside}>
         <section class={css.asideSec}>
           <h3 class={css.asideLabel}>Recently updated</h3>
-          <div
-            class={css.asideList}
-            id='wk-aside-recent'
-          >
+          <div class={css.asideList} id='wk-aside-recent'>
             {recentPages.map((p) => {
               const rowAuthor = members[p.authorId]
               return (
@@ -188,10 +376,7 @@ export function Aside({
             </nav>
           </section>
 
-          <section
-            class={css.asideSec}
-            id='wk-doc-info'
-          >
+          <section class={css.asideSec} id='wk-doc-info'>
             {page ? (
               <div class={css.infoGrid}>
                 <div class={css.infoRow}>
@@ -323,10 +508,7 @@ export function Aside({
           ) : null}
         </div>
 
-        <div
-          id='wk-aside-links'
-          hidden
-        >
+        <div id='wk-aside-links' hidden>
           {showDocAside ? (
             <>
               <section class={css.asideSec}>
@@ -383,7 +565,7 @@ export function Aside({
                             <strong>{label}</strong>
                             <button
                               type='button'
-                              class={homeCss.textAction}
+                              class={css.textAction}
                               data-create-missing={label}
                               onclick={asideBrowser.createMissingPage}
                             >
@@ -413,7 +595,7 @@ export function Aside({
                         <div class={css.linkItemHead}>
                           <a
                             href={`/wiki/page/${encodeURIComponent(m.pageId)}`}
-                            class={documentCss.link}
+                            class={css.link}
                             data-open-page={m.pageId}
                           >
                             {m.title}
@@ -425,7 +607,7 @@ export function Aside({
                                 targetPageId: page.id,
                                 sourcePageId: m.pageId
                               }}
-                              class={homeCss.textAction}
+                              class={css.textAction}
                               data-link-mention={m.pageId}
                             >
                               Link it

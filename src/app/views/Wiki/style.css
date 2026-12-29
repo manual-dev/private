@@ -256,3 +256,26 @@
     display: inline-grid;
   }
 }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 95;
+  padding: 8px 14px;
+  border-radius: var(--r-ctrl);
+  background: var(--panel-solid);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.notFoundWrap {
+  max-width: 520px;
+  margin: 64px auto;
+  padding: 24px;
+  text-align: center;
+}

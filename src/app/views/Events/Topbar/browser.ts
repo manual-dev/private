@@ -12,3 +12,7 @@ export function changeTimezone(ev: Event): void {
   }
   window.location.assign(`${url.pathname}${url.search}`)
 }
+
+export function openHost(): void {
+  document.dispatchEvent(new CustomEvent('events:open-host'))
+}

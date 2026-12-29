@@ -1,15 +1,89 @@
 import { sql } from '#database'
 
-import type {
-  SocialMember,
-  SocialPost,
-  SocialReply,
-  TrendingTopic
-} from './types.ts'
-
 export const SOCIAL_CURRENT_USER_ID = 'nina'
 
-export interface SocialMemberRow {
+export interface SocialMember {
+  id: string
+  name: string
+  handle: string
+  role?: string
+  avatar: string
+  banner: string
+  online?: boolean
+  illustrated?: boolean
+  following: boolean
+  bio: string
+  location: string
+  joined: string
+  followers: number
+  followingCount: number
+  website?: string
+}
+
+export interface SocialPost {
+  id: string
+  authorId: string
+  time: string
+  text: string
+  likes: number
+  reposts: number
+  repostedBy?: string
+  pinned?: boolean
+  defaultLiked?: boolean
+  defaultReposted?: boolean
+  defaultSaved?: boolean
+  photos?: Array<{
+    src: string
+    alt: string
+    caption: string
+    meta?: string
+  }>
+  poll?: {
+    question: string
+    closesIn: string
+    options: Array<{ id: string; label: string; votes: number }>
+  }
+  quote?: {
+    postId?: string
+    authorId: string
+    time: string
+    text: string
+  }
+  link?: {
+    href: string
+    domain: string
+    title: string
+    excerpt: string
+    meta: string
+    image: string
+  }
+  code?: {
+    filename: string
+    language: string
+    code: string
+  }
+  swatches?: Array<{
+    id: string
+    name: string
+    bg: string
+    surface: string
+    accent: string
+    ink: string
+  }>
+  threadNotes?: Array<{
+    id: string
+    time: string
+    text: string
+  }>
+  replies: Array<{
+    id: string
+    authorId: string
+    time: string
+    text: string
+  }>
+}
+
+interface SocialMemberRow {
   id: string
   name: string
   handle: string
@@ -27,7 +101,7 @@ export interface SocialMemberRow {
   website: string | null
 }
 
-export interface SocialPostRow {
+interface SocialPostRow {
   id: string
   author_id: string
   time_label: string
@@ -50,7 +124,7 @@ export interface SocialPostRow {
   thread_notes_json: string | null
 }
 
-export interface SocialReplyRow {
+interface SocialReplyRow {
   id: string
   post_id: string
   author_id: string
@@ -70,8 +144,15 @@ function parseJson<T>(raw: string | null): T | undefined {
   }
 }
 
-export function mapSocialMember(row: SocialMemberRow): SocialMember {
-  return {
+export async function getSocialMembers(): Promise<{
+  list: SocialMember[]
+  byId: Record<string, SocialMember>
+}> {
+  const [rows, err] = await sql<SocialMemberRow>`SELECT * FROM social_members`
+  if (err) {
+    throw err
+  }
+  const list: SocialMember[] = rows.map((row) => ({
     id: row.id,
     name: row.name,
     handle: row.handle,
@@ -87,84 +168,15 @@ export function mapSocialMember(row: SocialMemberRow): SocialMember {
     followers: row.followers,
     followingCount: row.following_count,
     website: row.website ?? undefined
-  }
-}
-
-export function mapSocialPost(
-  row: SocialPostRow,
-  replies: SocialReply[]
-): SocialPost {
-  return {
-    id: row.id,
-    authorId: row.author_id,
-    time: row.time_label,
-    pinned: row.pinned === 1,
-    repostedBy: row.reposted_by ?? undefined,
-    text: row.text,
-    likes: row.likes,
-    reposts: row.reposts,
-    defaultLiked: row.liked === 1,
-    defaultReposted: row.reposted === 1,
-    defaultSaved: row.saved === 1,
-    photos: parseJson<SocialPost['photos']>(row.photos_json),
-    swatches: parseJson<SocialPost['swatches']>(row.swatches_json),
-    code: parseJson<SocialPost['code']>(row.code_json),
-    poll: parseJson<SocialPost['poll']>(row.poll_json),
-    quote: parseJson<SocialPost['quote']>(row.quote_json),
-    link: parseJson<SocialPost['link']>(row.link_json),
-    threadNotes: parseJson<SocialPost['threadNotes']>(row.thread_notes_json),
-    replies
-  }
-}
-
-export async function getSocialMembers(): Promise<{
-  list: SocialMember[]
-  byId: Record<string, SocialMember>
-  onlineIds: string[]
-}> {
-  const [rows, err] = await sql<SocialMemberRow>`SELECT * FROM social_members`
-  if (err) {
-    throw err
-  }
-  const list = rows.map(mapSocialMember)
+  }))
   const byId: Record<string, SocialMember> = {}
-  const onlineIds: string[] = []
   for (const m of list) {
     byId[m.id] = m
-    if (m.online) {
-      onlineIds.push(m.id)
-    }
   }
-  return { list, byId, onlineIds }
-}
-
-export async function findSocialMemberByHandleOrId(
-  raw: string
-): Promise<SocialMember | undefined> {
-  const cleaned = decodeURIComponent(raw).trim().replace(/^@/, '').toLowerCase()
-  if (!cleaned) {
-    return undefined
-  }
-  const { list } = await getSocialMembers()
-  return list.find(
-    (m) =>
-      m.id.toLowerCase() === cleaned ||
-      m.handle.replace(/^@/, '').toLowerCase() === cleaned
-  )
-}
-
-export async function getSocialTopics(): Promise<TrendingTopic[]> {
-  const [rows, err] = await sql<TrendingTopic>`
-    SELECT tag, category, posts, trend FROM social_topics ORDER BY trend DESC
-  `
-  if (err) {
-    throw err
-  }
-  return rows
+  return { list, byId }
 }
 
 export async function getSocialPosts(options?: {
-  includeArrivals?: boolean
   authorId?: string
   postId?: string
 }): Promise<{ posts: SocialPost[]; arrivals: SocialPost[] }> {
@@ -193,7 +205,7 @@ export async function getSocialPosts(options?: {
     throw replyRes[1]
   }
 
-  const repliesByPost = new Map<string, SocialReply[]>()
+  const repliesByPost = new Map<string, SocialPost['replies']>()
   for (const row of replyRes[0]) {
     const list = repliesByPost.get(row.post_id) ?? []
     list.push({
@@ -208,11 +220,29 @@ export async function getSocialPosts(options?: {
   const posts: SocialPost[] = []
   const arrivals: SocialPost[] = []
   for (const row of postRes[0]) {
-    const mapped = mapSocialPost(row, repliesByPost.get(row.id) ?? [])
+    const mapped: SocialPost = {
+      id: row.id,
+      authorId: row.author_id,
+      time: row.time_label,
+      pinned: row.pinned === 1,
+      repostedBy: row.reposted_by ?? undefined,
+      text: row.text,
+      likes: row.likes,
+      reposts: row.reposts,
+      defaultLiked: row.liked === 1,
+      defaultReposted: row.reposted === 1,
+      defaultSaved: row.saved === 1,
+      photos: parseJson<SocialPost['photos']>(row.photos_json),
+      swatches: parseJson<SocialPost['swatches']>(row.swatches_json),
+      code: parseJson<SocialPost['code']>(row.code_json),
+      poll: parseJson<SocialPost['poll']>(row.poll_json),
+      quote: parseJson<SocialPost['quote']>(row.quote_json),
+      link: parseJson<SocialPost['link']>(row.link_json),
+      threadNotes: parseJson<SocialPost['threadNotes']>(row.thread_notes_json),
+      replies: repliesByPost.get(row.id) ?? []
+    }
     if (row.is_arrival === 1 && !options?.authorId && !options?.postId) {
-      if (options?.includeArrivals !== false) {
-        arrivals.push(mapped)
-      }
+      arrivals.push(mapped)
     } else {
       posts.push(mapped)
     }

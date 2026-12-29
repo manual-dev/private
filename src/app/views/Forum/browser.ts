@@ -1,5 +1,4 @@
 import { toggleWindowZen } from '../Window/browser.ts'
-import { openNewThreadModal, openPalette } from './Overlays/browser.ts'
 
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
@@ -49,39 +48,24 @@ export function syncThreadScroll(event: Event): void {
 }
 
 export function setupForum(): () => void {
+  const onJumpSolution = () => {
+    jumpToSolution()
+  }
+
   const onKeydown = (event: KeyboardEvent) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault()
-      openPalette()
+      document.dispatchEvent(new CustomEvent('forum:open-palette'))
       return
     }
 
-    if (event.key === 'Escape') {
-      const palette = document.getElementById('fr-palette')
-      const modal = document.getElementById('fr-new-thread-modal')
-      const react = document.getElementById('fr-react-popover')
-      const alt = document.getElementById('fr-alt-popover')
-
-      if (palette && !palette.hidden) {
-        palette.hidden = true
-      }
-
-      if (modal && !modal.hidden) {
-        modal.hidden = true
-      }
-
-      if (react && !react.hidden) {
-        react.hidden = true
-      }
-
-      if (alt && !alt.hidden) {
-        alt.hidden = true
-      }
-
-      return
-    }
-
-    if (isTyping(event.target) || event.metaKey || event.ctrlKey || event.altKey) {
+    if (
+      event.key === 'Escape' ||
+      isTyping(event.target) ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey
+    ) {
       return
     }
 
@@ -99,13 +83,15 @@ export function setupForum(): () => void {
 
     if (key === 'n') {
       event.preventDefault()
-      openNewThreadModal()
+      document.dispatchEvent(new CustomEvent('forum:open-new-thread'))
     }
   }
 
+  document.addEventListener('forum:jump-solution', onJumpSolution)
   document.addEventListener('keydown', onKeydown)
 
   return () => {
+    document.removeEventListener('forum:jump-solution', onJumpSolution)
     document.removeEventListener('keydown', onKeydown)
   }
 }

@@ -1,25 +1,68 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
 import {
-  getChatConvMessages,
-  getChatConvMeta,
-  getChatMembersMap,
-  resolveChatConvId
-} from '../api.ts'
-import { buildChatHref, parseChatQuery } from '../href.ts'
-import { markConvRead, toggleConvHuddle } from './api.ts'
+  getStageBarConv,
+  getStageBarStripsData,
+  markConvRead,
+  toggleConvHuddle
+} from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-export async function StageBarHeader() {
-  const query = parseChatQuery()
-  const convId = await resolveChatConvId()
-  const activeConv = await getChatConvMeta(convId)
+export interface StageBarQuery {
+  filter: 'all' | 'unread' | 'mentions' | 'saved'
+  panel: 'thread' | 'decisions' | 'files' | 'people'
+  thread: string
+  q: string
+  msgq: string
+  density: 'balanced' | 'compact'
+}
+
+function buildHref(
+  convId: string,
+  query: StageBarQuery,
+  overrides: Partial<StageBarQuery> = {}
+): string {
+  const next: StageBarQuery = { ...query, ...overrides }
+  const sp = new URLSearchParams()
+
+  if (next.filter && next.filter !== 'all') {
+    sp.set('filter', next.filter)
+  }
+  if (next.panel && next.panel !== 'thread') {
+    sp.set('panel', next.panel)
+  }
+  if (next.thread && next.panel === 'thread') {
+    sp.set('thread', next.thread)
+  }
+  if (next.q) {
+    sp.set('q', next.q)
+  }
+  if (next.msgq) {
+    sp.set('msgq', next.msgq)
+  }
+  if (next.density === 'compact') {
+    sp.set('density', 'compact')
+  }
+
+  const base = `/chat/${encodeURIComponent(convId)}`
+  const qs = sp.toString()
+  return qs ? `${base}?${qs}` : base
+}
+
+export async function StageBarHeader({
+  convId,
+  query
+}: {
+  convId: string
+  query: StageBarQuery
+}) {
+  const activeConv = await getStageBarConv(convId)
   if (!activeConv) {
     return null
   }
 
-  const inHuddle = (activeConv.liveHuddleCount ?? 0) > 0
+  const inHuddle = activeConv.liveHuddleCount > 0
   const nextDensity = query.density === 'compact' ? 'balanced' : 'compact'
 
   const actions = (
@@ -51,7 +94,7 @@ export async function StageBarHeader() {
       </button>
 
       <a
-        href={buildChatHref(activeConv.id, query, { density: nextDensity })}
+        href={buildHref(activeConv.id, query, { density: nextDensity })}
         class={css.iconBtn}
         id='ch-density-btn'
         aria-pressed={query.density === 'compact' ? 'true' : 'false'}
@@ -78,26 +121,23 @@ export async function StageBarHeader() {
   )
 }
 
-export async function StageBarStrips() {
-  const query = parseChatQuery()
-  const convId = await resolveChatConvId()
-  const [activeConv, messages, members] = await Promise.all([
-    getChatConvMeta(convId),
-    getChatConvMessages(convId),
-    getChatMembersMap()
-  ])
+export async function StageBarStrips({
+  convId,
+  query
+}: {
+  convId: string
+  query: StageBarQuery
+}) {
+  const { activeConv, pinnedTexts, messageTexts, huddleAvatars } =
+    await getStageBarStripsData(convId)
   if (!activeConv) {
     return null
   }
 
-  const pinnedMsgs = messages.filter((m) => m.pinned || m.kind === 'decision')
-  const avatars = ['nina', 'claire', 'maya']
-    .map((id) => members[id]?.avatar)
-    .filter((v): v is string => Boolean(v))
-  const inHuddle = (activeConv.liveHuddleCount ?? 0) > 0
+  const inHuddle = activeConv.liveHuddleCount > 0
   const needle = query.msgq.toLowerCase()
   const matchCount = needle
-    ? messages.filter((m) => m.text.toLowerCase().includes(needle)).length
+    ? messageTexts.filter((t) => t.toLowerCase().includes(needle)).length
     : 0
   const searchAction = `/chat/${encodeURIComponent(convId)}`
 
@@ -111,12 +151,12 @@ export async function StageBarStrips() {
             {activeConv.name}
           </strong>
           <span class={css.hbTimer}>
-            {activeConv.liveHuddleCount ?? 0} active
+            {activeConv.liveHuddleCount} active
           </span>
         </div>
         <div class={css.hbRight}>
           <div class={css.avStack} aria-hidden='true'>
-            {avatars.map((src) => (
+            {huddleAvatars.map((src) => (
               <img src={src} alt='' referrerPolicy='no-referrer' />
             ))}
           </div>
@@ -145,16 +185,16 @@ export async function StageBarStrips() {
       <div
         class={css.pinStrip}
         id='ch-pin-strip'
-        hidden={pinnedMsgs.length === 0}
+        hidden={pinnedTexts.length === 0}
       >
         <Icon name='push-pin-simple' size={13} />
         <span id='ch-pin-summary'>
-          {pinnedMsgs.length}{' '}
-          {pinnedMsgs.length === 1 ? 'decision' : 'decisions'} pinned
-          — {pinnedMsgs[0]?.text.slice(0, 74)}…
+          {pinnedTexts.length}{' '}
+          {pinnedTexts.length === 1 ? 'decision' : 'decisions'} pinned —{' '}
+          {pinnedTexts[0]?.slice(0, 74)}…
         </span>
         <a
-          href={buildChatHref(convId, query, { panel: 'decisions' })}
+          href={buildHref(convId, query, { panel: 'decisions' })}
           class={css.pinOpen}
           data-action='open-decisions'
         >
@@ -197,7 +237,7 @@ export async function StageBarStrips() {
             : ''}
         </span>
         <a
-          href={buildChatHref(convId, query, { msgq: '' })}
+          href={buildHref(convId, query, { msgq: '' })}
           class={css.iconBtn}
           data-size='sm'
           id='ch-insearch-close'

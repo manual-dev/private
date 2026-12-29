@@ -1,21 +1,26 @@
 import { Icon } from '#ui'
+
 import { WindowHeader } from '../../Window/index.tsx'
-import { togglePinWikiPage, toggleWikiFont } from '../api.ts'
-import { openNewPageModal } from '../browser.ts'
+import { togglePinWikiPage, toggleWikiFont } from './api.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { WikiReaderFont } from '../api.ts'
-import type { WikiPage, WikiViewMode } from '../types.ts'
+export interface TopbarWikiPage {
+  id: string
+  title: string
+  folder: string
+  pinned: boolean
+  body: string
+}
 
 export function Topbar({
   activeView = 'home',
   page = null,
   readerFont = 'sans'
 }: {
-  activeView?: WikiViewMode
-  page?: WikiPage | null
-  readerFont?: WikiReaderFont
+  activeView?: string
+  page?: TopbarWikiPage | null
+  readerFont?: 'sans' | 'serif'
 }) {
   const showPageTabs = Boolean(page) && activeView !== 'home'
   const markdownHref = page
@@ -140,7 +145,7 @@ export function Topbar({
             class={css.primaryBtn}
             id='wk-top-new-btn'
             data-open-new-page=''
-            onclick={openNewPageModal}
+            onclick={topbarBrowser.openNewPageModal}
           >
             <Icon name='plus' size={14} />
             <span class={css.btnLabel}>New page</span>

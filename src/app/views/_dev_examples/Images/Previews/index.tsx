@@ -1,10 +1,24 @@
 import { Form, Image } from '#ui'
-import { seedSample } from '../api.ts'
-import { formatBytes } from '../Presets/index.tsx'
+import { seedSample } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { ImageUploadRow } from '../Presets/index.tsx'
+interface ImageUploadRow {
+  id: number
+  key: string
+  filename: string
+  size: number
+  width: number
+  height: number
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+  }
+
+  return `${(bytes / 1024).toFixed(1)} KB`
+}
 
 function formatSavings(bytes: number, originalBytes: number): string {
   if (originalBytes <= 0 || bytes >= originalBytes) {

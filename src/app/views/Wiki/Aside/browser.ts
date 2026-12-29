@@ -32,12 +32,7 @@ export function submitMetaForm(ev: Event): void {
 export function createMissingPage(ev: Event): void {
   const btn = ev.currentTarget as HTMLElement | null
   const title = btn?.dataset.createMissing ?? ''
-  const titleInput = document.getElementById('wk-np-title')
-  const modal = document.getElementById('wk-new-modal')
-  if (titleInput instanceof HTMLInputElement && title) {
-    titleInput.value = title
-  }
-  if (modal) {
-    modal.hidden = false
-  }
+  document.dispatchEvent(
+    new CustomEvent('wiki:open-new', { detail: { title } })
+  )
 }

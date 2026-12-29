@@ -1,17 +1,22 @@
 import { sql } from '#database'
 
-import {
-  FORUM_CURRENT_USER_ID,
-  getForumMemberById
-} from '../api.ts'
-
 import type { ActionContext } from '../../../../framework/jsx.ts'
-import type { ForumMember } from '../types.ts'
 
 const LINE_SPLIT_RE = /\r?\n/
+const CURRENT_USER_ID = 'nina'
 
-export async function getForumComposerUser(): Promise<ForumMember | undefined> {
-  return getForumMemberById(FORUM_CURRENT_USER_ID)
+export async function getForumComposerUser(): Promise<{
+  id: string
+  name: string
+  avatar: string
+} | null> {
+  const [rows, err] = await sql<{ id: string; name: string; avatar: string }>`
+    SELECT id, name, avatar FROM forum_members WHERE id = ${CURRENT_USER_ID} LIMIT 1
+  `
+  if (err) {
+    throw err
+  }
+  return rows[0] ?? null
 }
 
 export async function postReply({ data }: ActionContext): Promise<void> {
@@ -43,7 +48,7 @@ export async function postReply({ data }: ActionContext): Promise<void> {
       id, thread_id, parent_id, author_id, time_label, created_at,
       votes, upvoted, is_solution, paragraphs_json, is_own
     ) VALUES (
-      ${id}, ${threadId}, ${parentId}, ${FORUM_CURRENT_USER_ID}, 'Just now', ${nowSec},
+      ${id}, ${threadId}, ${parentId}, ${CURRENT_USER_ID}, 'Just now', ${nowSec},
       1, 1, 0, ${JSON.stringify(paragraphs)}, 1
     )
   `

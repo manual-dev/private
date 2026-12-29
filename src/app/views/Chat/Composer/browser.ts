@@ -1,4 +1,6 @@
-import { openEmoji, openPoll } from '../Overlays/browser.ts'
+export function openPollModal(): void {
+  document.dispatchEvent(new CustomEvent('chat:open-poll'))
+}
 
 export function handleComposerKeydown(event: Event): void {
   if (!(event instanceof KeyboardEvent)) {
@@ -22,7 +24,7 @@ export function handleComposerKeydown(event: Event): void {
 
   if (text === '/poll') {
     input.value = ''
-    openPoll()
+    openPollModal()
     return
   }
 
@@ -86,12 +88,17 @@ export function cancelDraftMode(): void {
 
 export function openEmojiPicker(event: Event): void {
   const btn = event.currentTarget
-
   if (!(btn instanceof HTMLElement)) {
     return
   }
-
-  openEmoji(btn, true)
+  const rect = btn.getBoundingClientRect()
+  const top = Math.max(12, rect.top - 220)
+  const left = Math.min(window.innerWidth - 280, Math.max(12, rect.left))
+  document.dispatchEvent(
+    new CustomEvent('chat:open-emoji', {
+      detail: { top, left, insert: true, messageId: '' }
+    })
+  )
 }
 
 export function toggleMediaAttachment(event: Event): void {

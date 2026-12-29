@@ -1,0 +1,56 @@
+.popover {
+  position: fixed;
+  z-index: 80;
+  width: 268px;
+  padding: 10px;
+  border-radius: var(--r-card);
+  background: var(--panel-solid);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.5);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.epCats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  justify-content: start;
+  gap: 10px;
+  border-bottom: 1px solid var(--line-hair);
+  padding-bottom: 6px;
+
+  button {
+    font-size: 11.5px;
+    font-weight: 560;
+    color: var(--ink-3);
+
+    &[data-active='true'] {
+      color: var(--accent);
+    }
+  }
+}
+
+.epGrid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+
+  button {
+    height: 34px;
+    border-radius: 6px;
+    font-size: 18px;
+    display: grid;
+    place-items: center;
+
+    &:hover {
+      background: var(--row-tint);
+    }
+  }
+}

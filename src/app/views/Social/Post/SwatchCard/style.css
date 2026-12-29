@@ -1,0 +1,92 @@
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 2px;
+
+  @media (max-width: 560px) {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 104px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .swatch {
+      scroll-snap-align: start;
+    }
+  }
+}
+
+.swatch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 5px;
+  padding: 7px;
+  border-radius: var(--r-row);
+  background: var(--sw-bg);
+  border: 1px solid var(--line);
+  text-align: left;
+  transition: transform 140ms var(--ease), border-color 140ms ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: var(--sw-accent);
+
+    .swatchArrow {
+      opacity: 1;
+    }
+  }
+}
+
+.swatchChip {
+  height: 36px;
+  border-radius: 6px;
+  background: var(--sw-surface);
+  padding: 7px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatchBar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--sw-ink);
+  opacity: 0.42;
+}
+
+.swatchDot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--sw-accent);
+}
+
+.swatchFoot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  color: var(--sw-ink);
+}
+
+.swatchName {
+  font-size: 11px;
+  font-weight: 560;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.swatchArrow {
+  opacity: 0.35;
+  transition: opacity 140ms ease;
+}

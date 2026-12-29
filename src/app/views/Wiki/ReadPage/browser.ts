@@ -40,15 +40,10 @@ export function handleClick(ev: Event): void {
   const missingBtn = target.closest<HTMLButtonElement>('[data-create-missing]')
 
   if (missingBtn?.dataset.createMissing) {
-    const titleInput = document.getElementById('wk-np-title')
-    const modal = document.getElementById('wk-new-modal')
-
-    if (titleInput instanceof HTMLInputElement) {
-      titleInput.value = missingBtn.dataset.createMissing
-    }
-
-    if (modal) {
-      modal.hidden = false
-    }
+    document.dispatchEvent(
+      new CustomEvent('wiki:open-new', {
+        detail: { title: missingBtn.dataset.createMissing }
+      })
+    )
   }
 }

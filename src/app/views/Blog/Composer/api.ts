@@ -1,10 +1,40 @@
 import { sql } from '#database'
 
-import { BLOG_CURRENT_USER_ID } from '../api.ts'
-import { blogPostHref } from '../href.ts'
-
 import type { ActionContext } from '../../../../framework/jsx.ts'
-import type { BlogBlock, BlogCategory } from '../types.ts'
+
+type BlogCategory = 'Engineering' | 'Design' | 'Product'
+
+type BlogBlock =
+  | { id: string; type: 'p'; text: string }
+  | { id: string; type: 'h2'; text: string }
+  | { id: string; type: 'quote'; text: string; cite?: string }
+  | {
+      id: string
+      type: 'code'
+      text: string
+      filename?: string
+      lang?: string
+    }
+  | { id: string; type: 'callout'; title: string; text: string }
+  | { id: string; type: 'ul'; items: string[] }
+
+const BLOG_CURRENT_USER_ID = 'nina'
+
+function blogPostHref(slug: string): string {
+  return `/blog/${encodeURIComponent(slug)}`
+}
+
+export async function getBlogSeries(): Promise<
+  Array<{ id: string; title: string }>
+> {
+  const [rows, err] = await sql<{ id: string; title: string }>`
+    SELECT id, title FROM blog_series ORDER BY sort_order ASC
+  `
+  if (err) {
+    throw err
+  }
+  return rows
+}
 
 const VALID_CATEGORIES = new Set<BlogCategory>([
   'Engineering',

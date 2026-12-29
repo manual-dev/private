@@ -1,0 +1,98 @@
+.paletteBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 86;
+  background: rgba(0, 0, 0, 0.56);
+  display: grid;
+  place-items: start center;
+  padding: 20px;
+  padding-top: 14vh;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.paletteBox {
+  width: min(520px, 100%);
+  background: var(--panel-solid);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-win);
+  box-shadow:
+    var(--rim),
+    0 24px 60px -18px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.palInputRow {
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--line-soft);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-3);
+
+  input {
+    min-width: 0;
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    color: var(--ink);
+
+    &::placeholder {
+      color: var(--ink-3);
+    }
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  kbd {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--input-well);
+    font-family: var(--font-mono);
+    font-size: 10px;
+  }
+}
+
+.palList {
+  max-height: 320px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1px;
+}
+
+.palItem {
+  padding: 9px 11px;
+  border-radius: var(--r-ctrl);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  text-align: left;
+  text-decoration: none;
+  color: var(--ink-2);
+
+  &[hidden] {
+    display: none;
+  }
+
+  span:last-child {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-3);
+  }
+
+  &:hover, &[data-selected='true'] {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+}

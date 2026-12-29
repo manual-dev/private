@@ -1,19 +1,36 @@
 import { Icon } from '#ui'
-import { openWikiPalette } from '../browser.ts'
-import { FOLDERS } from '../meta.ts'
-import { STATUS_LABELS } from '../shared.tsx'
+
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { WikiPage, WikiViewMode } from '../types.ts'
+const FOLDERS = [
+  'Start Here',
+  'Community Norms',
+  'Design System',
+  'Engineering',
+  'Events & Ops'
+]
+
+const STATUS_LABELS: Record<string, string> = {
+  verified: 'Verified',
+  stale: 'Needs review',
+  draft: 'Draft'
+}
+
+export interface SidebarWikiPage {
+  id: string
+  title: string
+  folder: string
+  status: string
+}
 
 export function Sidebar({
   pages: allPages,
   activeView = 'home',
   activePageId = null
 }: {
-  pages: WikiPage[]
-  activeView?: WikiViewMode
+  pages: SidebarWikiPage[]
+  activeView?: string
   activePageId?: string | null
 }) {
   const isHome = activeView === 'home'
@@ -28,7 +45,7 @@ export function Sidebar({
         type='button'
         class={css.searchTrigger}
         id='wk-open-palette-btn'
-        onclick={openWikiPalette}
+        onclick={sidebarBrowser.openWikiPalette}
       >
         <Icon name='magnifying-glass' size={14} />
         <span>Search wiki…</span>
@@ -116,7 +133,7 @@ export function Sidebar({
                         <span
                           class={css.flag}
                           data-status={page.status}
-                          title={STATUS_LABELS[page.status]}
+                          title={STATUS_LABELS[page.status] ?? page.status}
                         />
                       ) : null}
                     </a>

@@ -10,9 +10,15 @@ const defaultViewsDir = path.resolve(
 )
 const transpiler = new Bun.Transpiler({ loader: 'ts' })
 
-function scopeFor(viewDir: string, route?: string): string {
+function scopeFor(
+  viewDir: string,
+  viewsDir: string,
+  route?: string
+): string {
   if (!route) {
-    return path.basename(viewDir)
+    return (
+      relativeViewDir(viewsDir, viewDir) ?? path.basename(viewDir)
+    )
   }
 
   return route === '/'
@@ -67,7 +73,7 @@ export async function buildActionsModule(
       continue
     }
 
-    const scope = scopeFor(dir, route)
+    const scope = scopeFor(dir, root, route)
     const bindings = names.map((name) => {
       const id = `${scope}/${name}`
       const existing = seen.get(id)
@@ -117,7 +123,10 @@ export const actionsPlugin: Bun.BunPlugin = {
         const route = await readViewRoute(path.join(dir, 'index.tsx'))
 
         return {
-          contents: attachActionUrls(source, scopeFor(dir, route)),
+          contents: attachActionUrls(
+            source,
+            scopeFor(dir, defaultViewsDir, route)
+          ),
           loader: 'ts'
         }
       }

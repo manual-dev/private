@@ -1,0 +1,49 @@
+.iconBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-inner);
+  display: inline-grid;
+  place-items: center;
+  position: absolute;
+  top: -40px;
+  right: 0;
+  color: #fff;
+  transition:
+    color 140ms var(--ease),
+    background 140ms var(--ease);
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+}
+
+.modalScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(12, 10, 8, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+.lightboxInner {
+  position: relative;
+  max-width: min(900px, 94vw);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 10px;
+
+  img {
+    max-height: 78vh;
+    border-radius: var(--r-ctrl);
+  }
+
+  p {
+    margin: 0;
+    color: #f4eee8;
+    font-size: 13px;
+  }
+}

@@ -3,31 +3,115 @@ import {
   addHangoutMoment,
   addHangoutQueueItem,
   deleteHangoutMoment,
-  getHangoutsMembersMap,
+  getDetailsMembersMap,
   playHangoutQueueItem,
   voteHangoutPoll,
   voteHangoutQueue
-} from '../api.ts'
-import { CURRENT_USER_ID } from '../constants.ts'
-import * as loungePaneCss from '../LoungePane/style.css'
-import * as overlaysCss from '../Overlays/style.css'
-import { buildHangoutsHref } from '../href.ts'
-import * as hgCss from '../style.css'
-import { jumpToSec } from '../Theater/browser.ts'
-import { formatTimestamp } from '../utils.ts'
+} from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { HangoutsQueryState } from '../href.ts'
-import type { HangoutRoom } from '../types.ts'
+const CURRENT_USER_ID = 'nina'
+
+export interface DetailsQuery {
+  vibe: string
+  q: string
+  layout: 'side' | 'below' | 'cinema'
+  tab: 'overview' | 'queue' | 'polls' | 'moments'
+  panel: 'chat' | 'people' | 'queue'
+  lights: 'on' | 'dim'
+  admin: boolean
+  compact: boolean
+}
+
+export interface DetailsRoom {
+  id: string
+  desc: string
+  topics: string[]
+  nocookie: boolean
+  elapsedSec: number
+  queue: Array<{
+    id: string
+    title: string
+    by: string
+    duration: string
+    thumb: string
+    votes: number
+  }>
+  polls: Array<{
+    id: string
+    question: string
+    options: Array<{ label: string; votes: number }>
+  }>
+  moments: Array<{
+    id: string
+    atSec: number
+    label: string
+    authorId: string
+    shared?: boolean
+  }>
+}
+
+function formatTimestamp(totalSec: number): string {
+  const s = Math.max(0, Math.floor(totalSec))
+  const m = Math.floor(s / 60)
+  const rem = s % 60
+  return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`
+}
+
+function buildHref(
+  roomId: string,
+  query: DetailsQuery,
+  overrides: Partial<DetailsQuery> = {}
+): string {
+  const params = new URLSearchParams()
+  const vibe = overrides.vibe ?? query.vibe
+  const q = overrides.q ?? query.q
+  const layout = overrides.layout ?? query.layout
+  const tab = overrides.tab ?? query.tab
+  const panel = overrides.panel ?? query.panel
+  const lights = overrides.lights ?? query.lights
+  const admin = overrides.admin ?? query.admin
+  const compact = overrides.compact ?? query.compact
+
+  if (vibe && vibe !== 'all') {
+    params.set('vibe', vibe)
+  }
+  if (q) {
+    params.set('q', q)
+  }
+  if (layout && layout !== 'side') {
+    params.set('layout', layout)
+  }
+  if (tab && tab !== 'overview') {
+    params.set('tab', tab)
+  }
+  if (panel && panel !== 'chat') {
+    params.set('panel', panel)
+  }
+  if (lights === 'dim') {
+    params.set('lights', 'dim')
+  }
+  if (admin) {
+    params.set('admin', 'true')
+  }
+  if (compact) {
+    params.set('compact', 'true')
+  }
+
+  const qs = params.toString()
+  const base = `/hangouts/${encodeURIComponent(roomId)}`
+  return qs ? `${base}?${qs}` : base
+}
 
 export async function Details({
   initialRoom,
   query
 }: {
-  initialRoom: HangoutRoom
-  query: HangoutsQueryState
+  initialRoom: DetailsRoom
+  query: DetailsQuery
 }) {
-  const members = await getHangoutsMembersMap()
+  const members = await getDetailsMembersMap()
   const sortedQueue = initialRoom.queue
   const sortedMoments = initialRoom.moments
 
@@ -35,7 +119,7 @@ export async function Details({
     <section class={css.details} aria-label='Screening details'>
       <nav class={css.detailsTabs} aria-label='Screening sections'>
         <a
-          href={buildHangoutsHref(initialRoom.id, query, { tab: 'overview' })}
+          href={buildHref(initialRoom.id, query, { tab: 'overview' })}
           class={css.dtab}
           data-stage-tab='overview'
           data-active={query.tab === 'overview' ? 'true' : undefined}
@@ -44,7 +128,7 @@ export async function Details({
           Overview
         </a>
         <a
-          href={buildHangoutsHref(initialRoom.id, query, { tab: 'queue' })}
+          href={buildHref(initialRoom.id, query, { tab: 'queue' })}
           class={css.dtab}
           data-stage-tab='queue'
           data-active={query.tab === 'queue' ? 'true' : undefined}
@@ -56,7 +140,7 @@ export async function Details({
           </span>
         </a>
         <a
-          href={buildHangoutsHref(initialRoom.id, query, { tab: 'polls' })}
+          href={buildHref(initialRoom.id, query, { tab: 'polls' })}
           class={css.dtab}
           data-stage-tab='polls'
           data-active={query.tab === 'polls' ? 'true' : undefined}
@@ -65,7 +149,7 @@ export async function Details({
           Polls
         </a>
         <a
-          href={buildHangoutsHref(initialRoom.id, query, { tab: 'moments' })}
+          href={buildHref(initialRoom.id, query, { tab: 'moments' })}
           class={css.dtab}
           data-stage-tab='moments'
           data-active={query.tab === 'moments' ? 'true' : undefined}
@@ -109,7 +193,7 @@ export async function Details({
                     type='button'
                     class={css.momentRow}
                     data-jump-sec={String(mo.atSec)}
-                    onclick={jumpToSec}
+                    onclick={browser.jumpToSec}
                   >
                     <span class={css.moTs}>
                       {formatTimestamp(mo.atSec)}
@@ -118,7 +202,7 @@ export async function Details({
                   </button>
                 ))
               ) : (
-                <p class={hgCss.empty}>
+                <p class={css.empty}>
                   Press Mark moment above to bookmark a scene.
                 </p>
               )}
@@ -160,8 +244,8 @@ export async function Details({
         <div class={css.queueList} id='hg-queue-list'>
           {sortedQueue.length > 0 ? (
             sortedQueue.map((q) => (
-              <div key={q.id} class={loungePaneCss.qRow}>
-                <div class={loungePaneCss.qThumb}>
+              <div key={q.id} class={css.qRow}>
+                <div class={css.qThumb}>
                   <img
                     src={q.thumb}
                     alt=''
@@ -169,24 +253,24 @@ export async function Details({
                     loading='lazy'
                   />
                 </div>
-                <div class={loungePaneCss.qMain}>
+                <div class={css.qMain}>
                   <strong>{q.title}</strong>
                   <span>
                     {q.duration} · Suggested by {q.by}
                   </span>
                 </div>
-                <div class={loungePaneCss.qActions}>
+                <div class={css.qActions}>
                   <button
                     action={voteHangoutQueue}
                     data={{ queueId: q.id }}
-                    class={loungePaneCss.voteBtn}
+                    class={css.voteBtn}
                   >
                     ▲ {q.votes}
                   </button>
                   <button
                     action={playHangoutQueueItem}
                     data={{ roomId: initialRoom.id, queueId: q.id }}
-                    class={hgCss.ghostBtn}
+                    class={css.ghostBtn}
                     data-play-queue={q.id}
                   >
                     Play
@@ -195,7 +279,7 @@ export async function Details({
               </div>
             ))
           ) : (
-            <p class={hgCss.empty}>Queue is open — add a YouTube link above.</p>
+            <p class={css.empty}>Queue is open — add a YouTube link above.</p>
           )}
         </div>
       </div>
@@ -211,8 +295,8 @@ export async function Details({
               const total = poll.options.reduce((sum, o) => sum + o.votes, 0)
               const denom = Math.max(1, total)
               return (
-                <div key={poll.id} class={loungePaneCss.pollCard}>
-                  <div class={loungePaneCss.pcHead}>
+                <div key={poll.id} class={css.pollCard}>
+                  <div class={css.pcHead}>
                     <strong>{poll.question}</strong>
                     <span>{total} votes</span>
                   </div>
@@ -224,14 +308,14 @@ export async function Details({
                         key={o.label}
                         action={voteHangoutPoll}
                         data={{ pollId: poll.id, optionIdx: idx }}
-                        class={loungePaneCss.pollOpt}
+                        class={css.pollOpt}
                       >
                         <span
-                          class={loungePaneCss.poFill}
+                          class={css.poFill}
                           style={{ transform: `scaleX(${ratio})` }}
                         />
-                        <span class={loungePaneCss.poLbl}>{o.label}</span>
-                        <span class={loungePaneCss.poPct}>{pct}%</span>
+                        <span class={css.poLbl}>{o.label}</span>
+                        <span class={css.poPct}>{pct}%</span>
                       </button>
                     )
                   })}
@@ -239,7 +323,7 @@ export async function Details({
               )
             })
           ) : (
-            <p class={hgCss.empty}>No active polls yet.</p>
+            <p class={css.empty}>No active polls yet.</p>
           )}
         </div>
       </div>
@@ -276,8 +360,7 @@ export async function Details({
         <div class={css.momentsList} id='hg-stage-moments-list'>
           {sortedMoments.length > 0 ? (
             sortedMoments.map((mo) => {
-              const author =
-                members[mo.authorId] ?? members[CURRENT_USER_ID]
+              const author = members[mo.authorId] ?? members[CURRENT_USER_ID]
               const tag = mo.shared ? (author?.name ?? 'Member') : 'Private'
               return (
                 <div key={mo.id} class={css.momentRow}>
@@ -285,16 +368,16 @@ export async function Details({
                     type='button'
                     class={css.moTs}
                     data-jump-sec={String(mo.atSec)}
-                    onclick={jumpToSec}
+                    onclick={browser.jumpToSec}
                   >
                     {formatTimestamp(mo.atSec)}
                   </button>
                   <span class={css.moLbl}>{mo.label}</span>
-                  <span class={overlaysCss.moMeta}>{tag}</span>
+                  <span class={css.moMeta}>{tag}</span>
                   <button
                     action={deleteHangoutMoment}
                     data={{ momentId: mo.id }}
-                    class={overlaysCss.moDel}
+                    class={css.moDel}
                     aria-label='Remove moment'
                   >
                     ×
@@ -303,7 +386,7 @@ export async function Details({
               )
             })
           ) : (
-            <p class={hgCss.empty}>
+            <p class={css.empty}>
               Mark a moment on the timeline or jot a note above.
             </p>
           )}

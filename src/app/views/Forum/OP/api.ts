@@ -1,45 +1,93 @@
 import { sql } from '#database'
 
-import {
-  getForumMemberById,
-  getForumThreadPoll,
-  mapForumThreadBase,
-  type ForumReactionRow,
-  type ForumThreadRow
-} from '../api.ts'
+export interface OpAuthor {
+  id: string
+  name: string
+  handle: string
+  avatar: string
+  online: boolean
+  illustrated: boolean
+}
 
-import type { ActionContext } from '../../../../framework/jsx.ts'
-import type { ForumMember, ForumPoll, ForumReaction, ForumThread } from '../types.ts'
-
-export interface ForumOpData {
-  thread: ForumThread & { watching: boolean }
-  author: ForumMember
+export interface OpThreadData {
+  id: string
+  num: string
+  kind: 'discussion' | 'question' | 'rfc' | 'release'
+  title: string
+  views: string
+  readTime: string
+  updatedLabel: string
+  createdLabel: string
+  pinned: boolean
+  unread: boolean
+  votes: number
+  upvoted: boolean
   channelLabel: string
   totalReplies: number
+  author: OpAuthor
+  paragraphs: string[]
+  figure?: { src: string; alt: string; caption: string }
+  code?: { filename: string; language: string; code: string }
+  reactions: { emoji: string; count: number; active: boolean }[]
   solutionExcerpt?: string
   solutionAuthorName?: string
-  poll?: ForumPoll & { pickedOptionId: string | null }
+}
+
+function parseParagraphs(json: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(json)
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string')
+      : []
+  } catch {
+    return []
+  }
 }
 
 export async function getForumOpData(
   threadId: string
-): Promise<ForumOpData | null> {
+): Promise<OpThreadData | null> {
   const [
     [threadRows, threadErr],
     [reactRows, reactErr],
     [replyCountRows, replyCountErr],
-    [solRows, solErr],
-    poll
+    [solRows, solErr]
   ] = await Promise.all([
-    sql<ForumThreadRow & { channel_label: string }>`
-      SELECT t.*, c.label AS channel_label
+    sql<{
+      id: string
+      num: string
+      kind: OpThreadData['kind']
+      title: string
+      views: string
+      read_time: string
+      updated_label: string
+      created_label: string
+      pinned: number
+      unread: number
+      votes: number
+      upvoted: number
+      author_id: string
+      channel_label: string
+      op_paragraphs_json: string
+      figure_src: string | null
+      figure_alt: string | null
+      figure_caption: string | null
+      code_filename: string | null
+      code_language: string | null
+      code_body: string | null
+    }>`
+      SELECT t.id, t.num, t.kind, t.title, t.views, t.read_time, t.updated_label,
+             t.created_label, t.pinned, t.unread, t.votes, t.upvoted, t.author_id,
+             c.label AS channel_label, t.op_paragraphs_json,
+             t.figure_src, t.figure_alt, t.figure_caption,
+             t.code_filename, t.code_language, t.code_body
       FROM forum_threads t
       JOIN forum_channels c ON c.id = t.channel_id
       WHERE t.id = ${threadId}
       LIMIT 1
     `,
-    sql<ForumReactionRow>`
-      SELECT target_type, target_id, emoji, count, active
+    sql<{ emoji: string; count: number; active: number }>`
+      SELECT emoji, count, active
       FROM forum_reactions
       WHERE target_type = 'thread' AND target_id = ${threadId}
     `,
@@ -52,8 +100,7 @@ export async function getForumOpData(
       JOIN forum_members m ON m.id = r.author_id
       WHERE r.thread_id = ${threadId} AND r.is_solution = 1
       LIMIT 1
-    `,
-    getForumThreadPoll(threadId)
+    `
   ])
 
   if (threadErr) {
@@ -74,119 +121,79 @@ export async function getForumOpData(
     return null
   }
 
-  const author = await getForumMemberById(row.author_id)
-  if (!author) {
+  const [authorRows, authorErr] = await sql<{
+    id: string
+    name: string
+    handle: string
+    avatar: string
+    online: number
+    illustrated: number
+  }>`
+    SELECT id, name, handle, avatar, online, illustrated
+    FROM forum_members
+    WHERE id = ${row.author_id}
+    LIMIT 1
+  `
+  if (authorErr) {
+    throw authorErr
+  }
+  const a = authorRows[0]
+  if (!a) {
     return null
   }
 
-  const reactions: ForumReaction[] = reactRows.map((r) => ({
-    emoji: r.emoji,
-    count: r.count,
-    active: r.active === 1
-  }))
-
   let solutionExcerpt: string | undefined
   if (solRows[0]) {
-    try {
-      const parsed: unknown = JSON.parse(solRows[0].paragraphs_json)
-      if (Array.isArray(parsed) && typeof parsed[0] === 'string') {
-        solutionExcerpt = parsed[0]
-      }
-    } catch {}
+    const parsed = parseParagraphs(solRows[0].paragraphs_json)
+    solutionExcerpt = parsed[0]
   }
 
   return {
-    thread: {
-      ...mapForumThreadBase(row),
-      reactions,
-      poll
-    },
-    author,
+    id: row.id,
+    num: row.num,
+    kind: row.kind,
+    title: row.title,
+    views: row.views,
+    readTime: row.read_time,
+    updatedLabel: row.updated_label,
+    createdLabel: row.created_label,
+    pinned: row.pinned === 1,
+    unread: row.unread === 1,
+    votes: row.votes,
+    upvoted: row.upvoted === 1,
     channelLabel: row.channel_label,
     totalReplies: replyCountRows[0]?.total ?? 0,
+    author: {
+      id: a.id,
+      name: a.name,
+      handle: a.handle,
+      avatar: a.avatar,
+      online: a.online === 1,
+      illustrated: a.illustrated === 1
+    },
+    paragraphs: parseParagraphs(row.op_paragraphs_json),
+    figure:
+      row.figure_src && row.figure_alt && row.figure_caption
+        ? {
+            src: row.figure_src,
+            alt: row.figure_alt,
+            caption: row.figure_caption
+          }
+        : undefined,
+    code:
+      row.code_filename && row.code_body
+        ? {
+            filename: row.code_filename,
+            language: row.code_language ?? 'text',
+            code: row.code_body
+          }
+        : undefined,
+    reactions: reactRows.map((r) => ({
+      emoji: r.emoji,
+      count: r.count,
+      active: r.active === 1
+    })),
     solutionExcerpt,
-    solutionAuthorName: solRows[0]?.author_name,
-    poll
+    solutionAuthorName: solRows[0]?.author_name
   }
-}
-
-export async function toggleThreadVote({ data }: ActionContext): Promise<void> {
-  const threadId = typeof data.threadId === 'string' ? data.threadId : ''
-  if (!threadId) {
-    return
-  }
-
-  await sql`
-    UPDATE forum_threads
-    SET votes = CASE WHEN upvoted = 1 THEN MAX(0, votes - 1) ELSE votes + 1 END,
-        upvoted = CASE WHEN upvoted = 1 THEN 0 ELSE 1 END
-    WHERE id = ${threadId}
-  `
-}
-
-export async function toggleThreadReaction({ data }: ActionContext): Promise<void> {
-  const threadId = typeof data.threadId === 'string' ? data.threadId : ''
-  const emoji = typeof data.emoji === 'string' ? data.emoji : ''
-  if (!threadId || !emoji) {
-    return
-  }
-
-  await sql`
-    UPDATE forum_reactions
-    SET count = CASE WHEN active = 1 THEN MAX(0, count - 1) ELSE count + 1 END,
-        active = CASE WHEN active = 1 THEN 0 ELSE 1 END
-    WHERE target_type = 'thread' AND target_id = ${threadId} AND emoji = ${emoji}
-  `
-}
-
-export async function toggleThreadUnread({ data }: ActionContext): Promise<void> {
-  const threadId = typeof data.threadId === 'string' ? data.threadId : ''
-  if (!threadId) {
-    return
-  }
-
-  await sql`
-    UPDATE forum_threads
-    SET unread = CASE WHEN unread = 1 THEN 0 ELSE 1 END
-    WHERE id = ${threadId}
-  `
-}
-
-export async function votePollOption({ data }: ActionContext): Promise<void> {
-  const threadId = typeof data.threadId === 'string' ? data.threadId : ''
-  const optionId = typeof data.optionId === 'string' ? data.optionId : ''
-  if (!threadId || !optionId) {
-    return
-  }
-
-  const [rows, err] = await sql<{ picked_option_id: string | null }>`
-    SELECT picked_option_id FROM forum_polls WHERE thread_id = ${threadId} LIMIT 1
-  `
-  if (err || !rows[0]) {
-    return
-  }
-
-  const prev = rows[0].picked_option_id
-  if (prev === optionId) {
-    await sql`
-      UPDATE forum_poll_options SET votes = MAX(0, votes - 1) WHERE id = ${optionId} AND thread_id = ${threadId}
-    `
-    await sql`
-      UPDATE forum_polls SET picked_option_id = NULL WHERE thread_id = ${threadId}
-    `
-    return
-  }
-
-  if (prev) {
-    await sql`
-      UPDATE forum_poll_options SET votes = MAX(0, votes - 1) WHERE id = ${prev} AND thread_id = ${threadId}
-    `
-  }
-
-  await sql`
-    UPDATE forum_poll_options SET votes = votes + 1 WHERE id = ${optionId} AND thread_id = ${threadId}
-  `
-  await sql`
-    UPDATE forum_polls SET picked_option_id = ${optionId} WHERE thread_id = ${threadId}
-  `
 }

@@ -1,11 +1,81 @@
 import { Icon } from '#ui'
 
-import { toggleBlogSave } from '../Article/api.ts'
-import { blogPostHref, buildBlogHref } from '../href.ts'
+import { toggleBlogSave } from './api.ts'
 import * as css from './style.css'
 
-import type { BlogQueryState } from '../href.ts'
-import type { BlogAuthor, BlogPost, BlogSeries } from '../types.ts'
+interface PostCardQueryState {
+  filter: string
+  tag: string | null
+  series: string | null
+  author: string | null
+  sort: string
+  q: string
+  layout: string
+}
+
+interface PostCardAuthor {
+  id: string
+  name: string
+  avatar: string
+  illustrated?: boolean
+}
+
+interface PostCardSeries {
+  title: string
+}
+
+interface PostCardPost {
+  id: string
+  slug: string
+  title: string
+  excerpt: string
+  category: string
+  date: string
+  readMin: number
+  seriesPart?: number
+  image: string
+  alt: string
+  saved: boolean
+  likes: number
+  comments: unknown[]
+}
+
+function blogPostHref(slug: string): string {
+  return `/blog/${encodeURIComponent(slug)}`
+}
+
+function buildBlogHref(
+  query: PostCardQueryState,
+  overrides: Partial<PostCardQueryState> = {}
+): string {
+  const next: PostCardQueryState = { ...query, ...overrides }
+  const params = new URLSearchParams()
+
+  if (next.filter !== 'all') {
+    params.set('filter', next.filter)
+  }
+  if (next.tag) {
+    params.set('tag', next.tag)
+  }
+  if (next.series) {
+    params.set('series', next.series)
+  }
+  if (next.author) {
+    params.set('author', next.author)
+  }
+  if (next.sort !== 'latest') {
+    params.set('sort', next.sort)
+  }
+  if (next.q.trim()) {
+    params.set('q', next.q.trim())
+  }
+  if (next.layout !== 'list') {
+    params.set('layout', next.layout)
+  }
+
+  const qs = params.toString()
+  return qs ? `/blog?${qs}` : '/blog'
+}
 
 export function PostRowCard({
   post,
@@ -13,10 +83,10 @@ export function PostRowCard({
   series,
   query
 }: {
-  post: BlogPost
-  author: BlogAuthor
-  series?: BlogSeries
-  query?: BlogQueryState
+  post: PostCardPost
+  author: PostCardAuthor
+  series?: PostCardSeries
+  query?: PostCardQueryState
 }) {
   const href = blogPostHref(post.slug)
   const authorHref = query

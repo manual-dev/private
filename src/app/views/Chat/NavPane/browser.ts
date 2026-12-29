@@ -4,3 +4,7 @@ export function submitPresenceForm(event: Event): void {
     select.form.requestSubmit()
   }
 }
+
+export function openNewChannel(): void {
+  document.dispatchEvent(new CustomEvent('chat:open-new-channel'))
+}

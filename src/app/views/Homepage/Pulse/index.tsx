@@ -2,15 +2,19 @@ import {
   listHomeSavedIds,
   listPulseItems,
   toggleHomeSaved
-} from '../api.ts'
-import type { HomeQueryState } from '../href.ts'
+} from './api.ts'
 import * as pulseBrowser from './browser.ts'
 import * as css from './style.css'
+
+export interface PulseQueryState {
+  filter: 'all' | 'talk' | 'read' | 'gather' | 'editions'
+  q: string
+}
 
 export async function Pulse({
   query = { filter: 'all', q: '' }
 }: {
-  query?: HomeQueryState
+  query?: PulseQueryState
 }) {
   const [allItems, savedIds] = await Promise.all([
     listPulseItems(),

@@ -2,37 +2,144 @@ import { Form, Icon } from '#ui'
 import { WindowContext } from '../../Window/index.tsx'
 import {
   dismissHangoutPin,
-  getHangoutsMembersMap,
+  getLoungeMembersMap,
   playHangoutQueueItem,
   postHangoutMessage,
   reactHangoutMessage,
   voteHangoutPoll,
   voteHangoutQueue
-} from '../api.ts'
-import { CURRENT_USER_ID } from '../constants.ts'
-import * as detailsCss from '../Details/style.css'
-import { buildHangoutsHref } from '../href.ts'
-import { renderChatText } from '../shared.tsx'
-import * as hgCss from '../style.css'
+} from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { HangoutsQueryState } from '../href.ts'
-import type { ChatMessage, HangoutMember, HangoutRoom } from '../types.ts'
+import type { LoungeMember } from './api.ts'
+
+const CURRENT_USER_ID = 'nina'
+const TIMESTAMP_RE = /(\b\d{1,2}:\d{2}\b)/g
+
+export interface LoungeQuery {
+  vibe: string
+  q: string
+  layout: 'side' | 'below' | 'cinema'
+  tab: 'overview' | 'queue' | 'polls' | 'moments'
+  panel: 'chat' | 'people' | 'queue'
+  lights: 'on' | 'dim'
+  admin: boolean
+  compact: boolean
+}
+
+export interface LoungeMessage {
+  id: string
+  authorId?: string
+  time?: string
+  text: string
+  spoiler?: boolean
+  replyTo?: string | null
+  reactions?: Record<string, number>
+  system?: boolean
+}
+
+export interface LoungeRoom {
+  id: string
+  hostId: string
+  pinned: string
+  quietCount: number
+  viewers: string[]
+  queue: Array<{
+    id: string
+    title: string
+    by: string
+    duration: string
+    thumb: string
+    votes: number
+  }>
+  polls: Array<{
+    id: string
+    question: string
+    options: Array<{ label: string; votes: number }>
+  }>
+  messages: LoungeMessage[]
+}
+
+function buildHref(
+  roomId: string,
+  query: LoungeQuery,
+  overrides: Partial<LoungeQuery> = {}
+): string {
+  const params = new URLSearchParams()
+  const vibe = overrides.vibe ?? query.vibe
+  const q = overrides.q ?? query.q
+  const layout = overrides.layout ?? query.layout
+  const tab = overrides.tab ?? query.tab
+  const panel = overrides.panel ?? query.panel
+  const lights = overrides.lights ?? query.lights
+  const admin = overrides.admin ?? query.admin
+  const compact = overrides.compact ?? query.compact
+
+  if (vibe && vibe !== 'all') {
+    params.set('vibe', vibe)
+  }
+  if (q) {
+    params.set('q', q)
+  }
+  if (layout && layout !== 'side') {
+    params.set('layout', layout)
+  }
+  if (tab && tab !== 'overview') {
+    params.set('tab', tab)
+  }
+  if (panel && panel !== 'chat') {
+    params.set('panel', panel)
+  }
+  if (lights === 'dim') {
+    params.set('lights', 'dim')
+  }
+  if (admin) {
+    params.set('admin', 'true')
+  }
+  if (compact) {
+    params.set('compact', 'true')
+  }
+
+  const qs = params.toString()
+  const base = `/hangouts/${encodeURIComponent(roomId)}`
+  return qs ? `${base}?${qs}` : base
+}
+
+function renderChatText(text: string) {
+  const parts = text.split(TIMESTAMP_RE)
+  return parts.map((part, idx) => {
+    if (idx % 2 === 1) {
+      return (
+        <button
+          key={`${part}-${idx}`}
+          type='button'
+          class={css.tsLink}
+          data-jump-ts={part}
+          title={`Jump timeline to ${part}`}
+          onclick={browser.jumpToTimestamp}
+        >
+          {part}
+        </button>
+      )
+    }
+    return part
+  })
+}
 
 function InitialMessages({
   room,
   members
 }: {
-  room: HangoutRoom
-  members: Record<string, HangoutMember>
+  room: LoungeRoom
+  members: Record<string, LoungeMember>
 }) {
   const items = room.messages
   const fallback = members[CURRENT_USER_ID] ?? Object.values(members)[0]!
 
   return (
     <>
-      {items.map((msg: ChatMessage, idx: number) => {
+      {items.map((msg, idx) => {
         if (msg.system) {
           return (
             <div key={msg.id} class={css.msg} data-variant='system'>
@@ -183,9 +290,9 @@ function InitialMessages({
 }
 
 interface LoungePaneProps {
-  initialRoom: HangoutRoom
+  initialRoom: LoungeRoom
   totalViewers: number
-  query: HangoutsQueryState
+  query: LoungeQuery
 }
 
 export async function LoungePane({
@@ -193,7 +300,7 @@ export async function LoungePane({
   totalViewers,
   query
 }: LoungePaneProps) {
-  const members = await getHangoutsMembersMap()
+  const members = await getLoungeMembersMap()
   const initialPoll = initialRoom.polls[0]
   const pollTotal = initialPoll
     ? initialPoll.options.reduce((sum, o) => sum + o.votes, 0)
@@ -201,13 +308,13 @@ export async function LoungePane({
   const me = members[CURRENT_USER_ID]
   const viewerMembers = initialRoom.viewers
     .map((id) => members[id])
-    .filter((m): m is HangoutMember => Boolean(m))
+    .filter((m): m is LoungeMember => Boolean(m))
   const sortedQueue = initialRoom.queue
 
   const tabs = (
     <nav class={css.chatTabs} aria-label='Lounge panels'>
       <a
-        href={buildHangoutsHref(initialRoom.id, query, { panel: 'chat' })}
+        href={buildHref(initialRoom.id, query, { panel: 'chat' })}
         class={css.ctab}
         data-chat-tab='chat'
         data-active={query.panel === 'chat' ? 'true' : undefined}
@@ -216,7 +323,7 @@ export async function LoungePane({
         Lounge
       </a>
       <a
-        href={buildHangoutsHref(initialRoom.id, query, { panel: 'people' })}
+        href={buildHref(initialRoom.id, query, { panel: 'people' })}
         class={css.ctab}
         data-chat-tab='people'
         data-active={query.panel === 'people' ? 'true' : undefined}
@@ -228,7 +335,7 @@ export async function LoungePane({
         </span>
       </a>
       <a
-        href={buildHangoutsHref(initialRoom.id, query, { panel: 'queue' })}
+        href={buildHref(initialRoom.id, query, { panel: 'queue' })}
         class={css.ctab}
         data-chat-tab='queue'
         data-active={query.panel === 'queue' ? 'true' : undefined}
@@ -240,11 +347,7 @@ export async function LoungePane({
   )
 
   return (
-    <WindowContext
-      label='Lounge chat and participants'
-      head={tabs}
-      flush
-    >
+    <WindowContext label='Lounge chat and participants' head={tabs} flush>
       <div
         class={css.chatView}
         id='hg-chat-panel-chat'
@@ -330,7 +433,12 @@ export async function LoungePane({
           id='hg-chat-form'
         >
           <input type='hidden' name='roomId' value={initialRoom.id} />
-          <input type='hidden' name='spoiler' id='hg-chat-spoiler' value='false' />
+          <input
+            type='hidden'
+            name='spoiler'
+            id='hg-chat-spoiler'
+            value='false'
+          />
           <input type='hidden' name='replyTo' id='hg-chat-reply-to' value='' />
           <div class={css.composerBox}>
             <button
@@ -455,7 +563,7 @@ export async function LoungePane({
         hidden={query.panel !== 'queue'}
       >
         <div class={css.sideQueue} id='hg-side-queue-list'>
-          <div class={detailsCss.queueList}>
+          <div class={css.queueList}>
             {sortedQueue.length > 0 ? (
               sortedQueue.map((q) => (
                 <div key={q.id} class={css.qRow}>
@@ -484,7 +592,7 @@ export async function LoungePane({
                     <button
                       action={playHangoutQueueItem}
                       data={{ roomId: initialRoom.id, queueId: q.id }}
-                      class={hgCss.ghostBtn}
+                      class={css.ghostBtn}
                       data-play-queue={q.id}
                     >
                       Play
@@ -493,7 +601,7 @@ export async function LoungePane({
                 </div>
               ))
             ) : (
-              <p class={hgCss.empty}>
+              <p class={css.empty}>
                 Queue is open — add a YouTube link above.
               </p>
             )}

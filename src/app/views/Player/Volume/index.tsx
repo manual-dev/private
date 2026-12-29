@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { togglePlayerMute } from '../browser.ts'
+
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -14,7 +14,7 @@ export function Volume({ showHints = true }: { showHints?: boolean }) {
           id='player-mute'
           aria-pressed='false'
           aria-label='Mute audio'
-          onclick={togglePlayerMute}
+          onclick={browser.toggleMute}
         >
           <Icon
             name='speaker-high'

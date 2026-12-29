@@ -1,16 +1,63 @@
 import { Icon } from '#ui'
 
 import { WindowHeader } from '../../Window/index.tsx'
-import { copyCurrentPostLink } from '../browser.ts'
-import { toggleBlogSave } from '../Article/api.ts'
-import { openComposer } from '../Composer/browser.ts'
-import { buildBlogHref } from '../href.ts'
+import { toggleBlogSave } from './api.ts'
+import { copyCurrentPostLink, openComposer } from './browser.ts'
 import * as css from './style.css'
 
-import type { BlogFilter, BlogPost } from '../types.ts'
-import type { BlogQueryState } from '../href.ts'
+type TopbarFilter = 'all' | 'Engineering' | 'Design' | 'Product' | 'Saved'
 
-const FILTER_TABS: Array<{ id: BlogFilter; label: string }> = [
+interface TopbarQueryState {
+  filter: string
+  tag: string | null
+  series: string | null
+  author: string | null
+  sort: string
+  q: string
+  layout: string
+}
+
+interface TopbarPost {
+  id: string
+  category: string
+  readMin: number
+  saved: boolean
+}
+
+function buildBlogHref(
+  query: TopbarQueryState,
+  overrides: Partial<TopbarQueryState> = {}
+): string {
+  const next: TopbarQueryState = { ...query, ...overrides }
+  const params = new URLSearchParams()
+
+  if (next.filter !== 'all') {
+    params.set('filter', next.filter)
+  }
+  if (next.tag) {
+    params.set('tag', next.tag)
+  }
+  if (next.series) {
+    params.set('series', next.series)
+  }
+  if (next.author) {
+    params.set('author', next.author)
+  }
+  if (next.sort !== 'latest') {
+    params.set('sort', next.sort)
+  }
+  if (next.q.trim()) {
+    params.set('q', next.q.trim())
+  }
+  if (next.layout !== 'list') {
+    params.set('layout', next.layout)
+  }
+
+  const qs = params.toString()
+  return qs ? `/blog?${qs}` : '/blog'
+}
+
+const FILTER_TABS: Array<{ id: TopbarFilter; label: string }> = [
   { id: 'all', label: 'All' },
   { id: 'Engineering', label: 'Engineering' },
   { id: 'Design', label: 'Design' },
@@ -26,8 +73,8 @@ export function Topbar({
 }: {
   savedCount: number
   mode: 'index' | 'article'
-  query: BlogQueryState
-  activePost?: BlogPost
+  query: TopbarQueryState
+  activePost?: TopbarPost
 }) {
   return (
     <WindowHeader

@@ -1,0 +1,112 @@
+.poll {
+  padding: 14px 16px;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+
+  &[data-has-vote='true'] .pollFill {
+    width: var(--poll-pct, 0%);
+  }
+
+  &[data-has-vote='true'] .pollPct {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.pollHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 6px;
+
+  @media (max-width: 520px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pollQ {
+  font-size: 13.5px;
+  font-weight: 640;
+  color: var(--ink);
+}
+
+.pollMeta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.pollOpts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 6px;
+}
+
+.pollFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  transition: width 360ms var(--ease);
+  pointer-events: none;
+}
+
+.pollLabel {
+  position: relative;
+  z-index: 1;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.pollPct {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 200ms ease, visibility 200ms ease;
+}
+
+.pollOpt {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-height: 37px;
+  padding: 8px 12px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--line);
+  background: var(--panel-bg);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  transition: border-color 140ms ease;
+
+  &:hover {
+    border-color: var(--line-strong);
+  }
+
+  &[data-selected='true'] {
+    border-color: var(--accent-ring);
+
+    .pollFill {
+      background: var(--accent-soft);
+    }
+
+    .pollPct {
+      color: var(--accent);
+    }
+  }
+}

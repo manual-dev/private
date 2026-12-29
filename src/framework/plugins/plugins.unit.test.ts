@@ -49,6 +49,24 @@ test('attaches __actionUrl and builds virtual:actions with duplicate detection',
 
     expect(code).toContain('"live/refresh": a0')
 
+    mkdirSync(path.join(root, 'Forum', 'OP', 'Poll'), {
+      recursive: true
+    })
+    writeFileSync(
+      path.join(root, 'Forum', 'OP', 'Poll', 'api.ts'),
+      'export function vote() {}\n'
+    )
+    mkdirSync(path.join(root, 'Chat', 'Poll'), { recursive: true })
+    writeFileSync(
+      path.join(root, 'Chat', 'Poll', 'api.ts'),
+      'export function vote() {}\n'
+    )
+
+    const nestedCode = await buildActionsModule(root)
+
+    expect(nestedCode).toContain('"Forum/OP/Poll/vote":')
+    expect(nestedCode).toContain('"Chat/Poll/vote":')
+
     mkdirSync(path.join(root, 'Dup'), { recursive: true })
     writeFileSync(
       path.join(root, 'Dup', 'index.tsx'),

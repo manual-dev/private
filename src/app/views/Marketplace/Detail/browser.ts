@@ -1,5 +1,16 @@
 import { showShellToast } from '../../Shell/browser.ts'
 
+export function openOfferModal(ev: Event): void {
+  const btn = ev.currentTarget as HTMLElement | null
+  const spec = btn?.dataset.openOffer ?? ''
+  const [kind = 'offer', listingId = ''] = spec.split(':')
+  document.dispatchEvent(
+    new CustomEvent('marketplace:open-offer', {
+      detail: { kind, listingId }
+    })
+  )
+}
+
 export function handleDetailClick(event: Event): void {
   const target = event.target
 

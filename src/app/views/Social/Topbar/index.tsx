@@ -1,21 +1,29 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import { getSocialMembers } from '../api.ts'
-import { openComposeDialog } from '../browser.ts'
-import { socialTabHref } from '../href.ts'
-import { toggleSocialDensity } from '../Overlays/api.ts'
+import { getOnlineMemberCount, toggleSocialDensity } from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { SocialTab } from '../href.ts'
+export type SocialTopbarTab = 'for-you' | 'following' | 'media' | 'saved'
+
+function tabHref(tab: SocialTopbarTab): string {
+  if (tab === 'saved') {
+    return '/social/saved'
+  }
+  if (tab === 'for-you') {
+    return '/social'
+  }
+  return `/social?tab=${encodeURIComponent(tab)}`
+}
 
 export async function Topbar({
   activeTab = 'for-you',
   density = 'comfortable'
 }: {
-  activeTab?: SocialTab
+  activeTab?: SocialTopbarTab
   density?: 'comfortable' | 'compact'
 }) {
-  const { onlineIds } = await getSocialMembers()
+  const onlineCount = await getOnlineMemberCount()
   return (
     <WindowHeader
       leading={
@@ -23,7 +31,7 @@ export async function Topbar({
           <h1 class={css.title}>Social</h1>
           <span class={css.liveMeta}>
             <span class={css.liveDot} aria-hidden='true' />
-            <span>{String(onlineIds.length)} online</span>
+            <span>{String(onlineCount)} online</span>
           </span>
         </div>
       }
@@ -45,7 +53,7 @@ export async function Topbar({
             type='button'
             class={css.composeBtn}
             data-open-composer=''
-            onclick={openComposeDialog}
+            onclick={browser.openComposeDialog}
           >
             <Icon name='pencil-simple-line' size={14} />
             <span>New post</span>
@@ -60,7 +68,7 @@ export async function Topbar({
         data-soc-tabs=''
       >
         <a
-          href={socialTabHref('for-you')}
+          href={tabHref('for-you')}
           role='tab'
           class={css.tab}
           aria-selected={activeTab === 'for-you' ? 'true' : 'false'}
@@ -69,7 +77,7 @@ export async function Topbar({
           For You
         </a>
         <a
-          href={socialTabHref('following')}
+          href={tabHref('following')}
           role='tab'
           class={css.tab}
           aria-selected={activeTab === 'following' ? 'true' : 'false'}
@@ -78,7 +86,7 @@ export async function Topbar({
           Following
         </a>
         <a
-          href={socialTabHref('media')}
+          href={tabHref('media')}
           role='tab'
           class={css.tab}
           aria-selected={activeTab === 'media' ? 'true' : 'false'}
@@ -87,7 +95,7 @@ export async function Topbar({
           Media
         </a>
         <a
-          href={socialTabHref('saved')}
+          href={tabHref('saved')}
           role='tab'
           class={css.tab}
           aria-selected={activeTab === 'saved' ? 'true' : 'false'}

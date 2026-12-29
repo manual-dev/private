@@ -18,3 +18,11 @@ export function submitPrefForm(ev: Event): void {
 
   input.form?.requestSubmit()
 }
+
+export function openPalette(): void {
+  document.dispatchEvent(new CustomEvent('events:open-palette'))
+}
+
+export function openGoingTab(): void {
+  document.dispatchEvent(new CustomEvent('events:open-going-tab'))
+}

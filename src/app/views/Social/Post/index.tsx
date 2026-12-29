@@ -1,327 +1,149 @@
-import { Form, Icon } from '#ui'
-import {
-  submitSocialReply,
-  toggleSocialLike,
-  toggleSocialRepost,
-  toggleSocialSave,
-  voteSocialPoll
-} from './api.ts'
-import { setTheme } from '../../ThemePicker/api.ts'
+import { Icon } from '#ui'
+import { ActionBar } from './ActionBar/index.tsx'
+import { CodeSnippet } from './CodeSnippet/index.tsx'
+import { LinkCard } from './LinkCard/index.tsx'
+import { MediaGrid, MediaGridTile } from './MediaGrid/index.tsx'
+import { PollCard } from './PollCard/index.tsx'
+import { QuoteCard } from './QuoteCard/index.tsx'
+import { ReplyDrawer } from './ReplyDrawer/index.tsx'
+import { SwatchCard } from './SwatchCard/index.tsx'
 import * as css from './style.css'
-import { SOCIAL_CURRENT_USER_ID } from '../api.ts'
-import { socialPostHref, socialProfileHref } from '../href.ts'
-import {
-  extractInlineTags,
-  MemberAvatar,
-  renderRichText
-} from '../shared.tsx'
 
-import type { SocialMember, SocialPost } from '../types.ts'
+import type { CodeBlock } from './CodeSnippet/index.tsx'
+import type { LinkCardData } from './LinkCard/index.tsx'
+import type { MediaPhoto } from './MediaGrid/index.tsx'
+import type { PostPollData } from './PollCard/index.tsx'
+import type { QuoteData } from './QuoteCard/index.tsx'
+import type { ReplyItem } from './ReplyDrawer/index.tsx'
+import type { PostSwatch } from './SwatchCard/index.tsx'
 
-function PostMedia({
-  post,
-  authorName
-}: {
-  post: SocialPost
-  authorName: string
-}) {
-  const { photos } = post
-  if (!photos || photos.length === 0) {
-    return null
-  }
+export { MediaGridTile }
 
-  const layout =
-    photos.length >= 3
-      ? 'mosaic'
-      : photos.length === 2
-        ? 'duo'
-        : 'single'
-
-  return (
-    <div class={css.media} data-layout={layout} data-post-media={post.id}>
-      {photos.map((photo, index) => (
-        <div class={css.photoFrame}>
-          <button
-            type='button'
-            class={css.photoBtn}
-            data-lightbox-open=''
-            data-post-id={post.id}
-            data-photo-index={String(index)}
-            data-src={photo.src}
-            data-caption={photo.caption}
-            data-alt={photo.alt}
-            data-meta={photo.meta ?? ''}
-            data-author={authorName}
-            aria-label={`View photo: ${photo.caption}`}
-          >
-            <img src={photo.src} alt={photo.alt} loading='lazy' />
-          </button>
-          {photo.alt ? (
-            <button
-              type='button'
-              class={css.altBadge}
-              data-alt-open=''
-              data-alt-text={photo.alt}
-              aria-label='Read image description'
-              title='Image description'
-            >
-              ALT
-            </button>
-          ) : null}
-          {photos.length === 1 && photo.meta ? (
-            <span class={css.photoMeta}>{photo.meta}</span>
-          ) : null}
-        </div>
-      ))}
-    </div>
-  )
+export interface PostMember {
+  id: string
+  name: string
+  handle: string
+  avatar: string
+  online?: boolean
+  illustrated?: boolean
+  following: boolean
 }
 
-function PostSwatches({ post }: { post: SocialPost }) {
-  if (!post.swatches || post.swatches.length === 0) {
-    return null
-  }
-
-  return (
-    <div
-      class={css.swatches}
-      role='group'
-      aria-label='Preview live studio themes'
-    >
-      {post.swatches.map((swatch) => (
-        <button
-          action={setTheme}
-          data={{ theme: swatch.id }}
-          class={css.swatch}
-          title={`Switch workspace to ${swatch.name}`}
-          style={`--sw-bg:${swatch.bg};--sw-surface:${swatch.surface};--sw-accent:${swatch.accent};--sw-ink:${swatch.ink}`}
-        >
-          <span class={css.swatchChip}>
-            <span class={css.swatchBar} />
-            <span class={css.swatchDot} />
-          </span>
-          <span class={css.swatchFoot}>
-            <span class={css.swatchName}>{swatch.name}</span>
-            <Icon
-              name='arrow-up-right'
-              size={10}
-              class={css.swatchArrow}
-            />
-          </span>
-        </button>
-      ))}
-    </div>
-  )
+export interface PostThreadNote {
+  id: string
+  time: string
+  text: string
 }
 
-function PostCode({ post }: { post: SocialPost }) {
-  if (!post.code) {
-    return null
-  }
-
-  return (
-    <div class={css.code}>
-      <div class={css.codeBar}>
-        <span class={css.codeFile}>
-          <Icon name='code' size={13} />
-          <span>{post.code.filename}</span>
-        </span>
-        <button
-          type='button'
-          class={css.codeCopy}
-          data-copy-code=''
-        >
-          <Icon name='copy' size={13} />
-          <span data-copy-label=''>Copy</span>
-        </button>
-      </div>
-      <pre class={css.codePre}>
-        <code>{post.code.code}</code>
-      </pre>
-    </div>
-  )
+export interface PostItem {
+  id: string
+  authorId: string
+  time: string
+  text: string
+  likes: number
+  reposts: number
+  repostedBy?: string
+  pinned?: boolean
+  defaultLiked?: boolean
+  defaultReposted?: boolean
+  defaultSaved?: boolean
+  photos?: MediaPhoto[]
+  poll?: PostPollData
+  quote?: QuoteData
+  link?: LinkCardData
+  code?: CodeBlock
+  swatches?: PostSwatch[]
+  threadNotes?: PostThreadNote[]
+  replies: ReplyItem[]
 }
 
-function PostPoll({ post }: { post: SocialPost }) {
-  if (!post.poll) {
-    return null
-  }
+const CURRENT_USER_ID = 'nina'
+const TOKEN_SPLIT_RE = /([#@][a-zA-Z0-9_-]+)/g
+const TAG_EXTRACT_RE = /#([a-zA-Z0-9_-]+)/g
+const LEADING_AT_RE = /^@/
 
-  const totalVotes = post.poll.options.reduce(
-    (sum, option) => sum + option.votes,
-    0
-  )
-
-  return (
-    <div class={css.poll} data-poll={post.id} data-has-vote='false'>
-      <div class={css.pollHead}>
-        <span class={css.pollQ}>{post.poll.question}</span>
-        <span class={css.pollMeta}>
-          <span data-poll-total=''>{String(totalVotes)}</span> votes ·{' '}
-          {post.poll.closesIn}
-        </span>
-      </div>
-      <div class={css.pollOptions}>
-        {post.poll.options.map((option) => {
-          const pct =
-            totalVotes > 0
-              ? Math.round((option.votes / totalVotes) * 100)
-              : 0
-
-          return (
-            <button
-              action={voteSocialPoll}
-              data={{ postId: post.id, optionId: option.id }}
-              class={css.pollOpt}
-              style={`--poll-pct:${pct}%`}
-            >
-              <span class={css.pollFill} aria-hidden='true' />
-              <span class={css.pollLabel}>{option.label}</span>
-              <span class={css.pollPct} data-poll-pct=''>
-                {pct}%
-              </span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
+function profileHref(handle: string): string {
+  return `/social/profile/${encodeURIComponent(handle.replace(LEADING_AT_RE, ''))}`
 }
 
-function PostQuote({
-  post,
-  membersById,
-  memberList
-}: {
-  post: SocialPost
-  membersById: Record<string, SocialMember>
-  memberList: SocialMember[]
-}) {
-  if (!post.quote) {
-    return null
-  }
+function postHref(id: string): string {
+  return `/social/post/${encodeURIComponent(id)}`
+}
 
-  const quotedAuthor = membersById[post.quote.authorId]
-  if (!quotedAuthor) {
-    return null
+function extractTags(post: PostItem): string[] {
+  const tags = new Set<string>()
+  const sources = [
+    post.text,
+    ...(post.threadNotes?.map((note) => note.text) ?? [])
+  ]
+  for (const text of sources) {
+    TAG_EXTRACT_RE.lastIndex = 0
+    let match = TAG_EXTRACT_RE.exec(text)
+    while (match) {
+      tags.add(match[1].toLowerCase())
+      match = TAG_EXTRACT_RE.exec(text)
+    }
   }
+  return Array.from(tags)
+}
 
-  return (
-    <blockquote class={css.quote}>
-      <div class={css.quoteHead}>
+function renderRichText(text: string, members: PostMember[]): unknown[] {
+  return text.split(TOKEN_SPLIT_RE).map((part) => {
+    if (part.startsWith('#') && part.length > 1) {
+      const tag = part.slice(1).toLowerCase()
+      return (
         <a
-          href={socialProfileHref(quotedAuthor.handle)}
-          class={css.quoteAuthor}
-          data-open-profile={quotedAuthor.id}
+          href={`/social?topic=${encodeURIComponent(tag)}`}
+          class={css.inlineToken}
+          data-filter-tag={tag}
         >
-          <MemberAvatar member={quotedAuthor} size='xs' />
-          <strong class={css.quoteName}>{quotedAuthor.name}</strong>
-          <span class={css.quoteHandle}>{quotedAuthor.handle}</span>
+          {part}
         </a>
-        <span class={css.dot}>·</span>
-        <span class={css.quoteTime}>{post.quote.time}</span>
-      </div>
-      <p class={css.quoteText}>{renderRichText(post.quote.text, memberList)}</p>
-    </blockquote>
-  )
+      )
+    }
+    if (part.startsWith('@') && part.length > 1) {
+      const lower = part.toLowerCase()
+      const member = members.find((m) => m.handle.toLowerCase() === lower)
+      if (member) {
+        return (
+          <a
+            href={profileHref(member.handle)}
+            class={css.inlineToken}
+            data-kind='mention'
+            data-open-profile={member.id}
+          >
+            {part}
+          </a>
+        )
+      }
+    }
+    return part
+  })
 }
 
-function PostLink({ post }: { post: SocialPost }) {
-  if (!post.link) {
-    return null
-  }
-
-  return (
-    <a href={post.link.href} class={css.linkCard}>
-      <div class={css.linkThumb}>
-        <img
-          src={post.link.image}
-          alt={post.link.title}
-          loading='lazy'
-        />
-      </div>
-      <div class={css.linkBody}>
-        <span class={css.linkDomain}>
-          {post.link.domain}
-          <Icon name='arrow-up-right' size={12} />
-        </span>
-        <strong class={css.linkTitle}>{post.link.title}</strong>
-        <p class={css.linkExcerpt}>{post.link.excerpt}</p>
-        <span class={css.linkMeta}>{post.link.meta}</span>
-      </div>
-    </a>
-  )
-}
-
-function PostActions({
-  post,
-  author,
-  defaultRepliesOpen = false
+function Avatar({
+  member,
+  size = 'md',
+  showOnline = false
 }: {
-  post: SocialPost
-  author: SocialMember
-  defaultRepliesOpen?: boolean
+  member: PostMember
+  size?: 'sm' | 'md'
+  showOnline?: boolean
 }) {
   return (
-    <footer class={css.actions}>
-      <button
-        type='button'
-        class={css.act}
-        data-action='reply-toggle'
-        aria-expanded={defaultRepliesOpen ? 'true' : 'false'}
-        aria-label={`Replies (${post.replies.length})`}
-      >
-        <Icon name='chat-circle' size={16} />
-        <span data-count='reply'>{String(post.replies.length)}</span>
-      </button>
-
-      <div class={css.repostWrap}>
-        <button
-          action={toggleSocialRepost}
-          data={{ postId: post.id }}
-          class={css.act}
-          data-reposted={post.defaultReposted ? 'true' : 'false'}
-          aria-pressed={post.defaultReposted ? 'true' : 'false'}
-          aria-label='Repost'
-        >
-          <Icon name='repeat' size={16} />
-          <span data-count='repost'>{String(post.reposts)}</span>
-        </button>
-      </div>
-
-      <button
-        action={toggleSocialLike}
-        data={{ postId: post.id }}
-        class={css.act}
-        data-liked={post.defaultLiked ? 'true' : 'false'}
-        aria-pressed={post.defaultLiked ? 'true' : 'false'}
-        aria-label='Like'
-      >
-        <Icon name='heart' size={16} />
-        <span data-count='like'>{String(post.likes)}</span>
-      </button>
-
-      <button
-        action={toggleSocialSave}
-        data={{ postId: post.id }}
-        class={css.act}
-        data-saved={post.defaultSaved ? 'true' : 'false'}
-        aria-pressed={post.defaultSaved ? 'true' : 'false'}
-        aria-label='Bookmark post'
-      >
-        <Icon name='bookmark-simple' size={16} />
-      </button>
-
-      <button
-        type='button'
-        class={css.act}
-        data-variant='share'
-        data-action='share'
-        aria-label='Copy link to post'
-      >
-        <Icon name='share-network' size={16} />
-      </button>
-    </footer>
+    <span class={css.avWrap}>
+      <img
+        src={member.avatar}
+        alt={member.name}
+        class={css.avatar}
+        data-size={size}
+        data-illus={member.illustrated ? 'true' : 'false'}
+        loading='lazy'
+      />
+      {showOnline && member.online ? (
+        <span class={css.onlineDot} aria-hidden='true' />
+      ) : null}
+    </span>
   )
 }
 
@@ -332,9 +154,9 @@ export function PostEntry({
   isArrival = false,
   defaultRepliesOpen = false
 }: {
-  post: SocialPost
-  membersById: Record<string, SocialMember>
-  memberList: SocialMember[]
+  post: PostItem
+  membersById: Record<string, PostMember>
+  memberList: PostMember[]
   isArrival?: boolean
   defaultRepliesOpen?: boolean
 }) {
@@ -343,11 +165,9 @@ export function PostEntry({
     return null
   }
 
-  const tags = extractInlineTags(post)
+  const tags = extractTags(post)
   const hasMedia = Boolean(post.photos && post.photos.length > 0)
-  const hasThread = Boolean(
-    post.threadNotes && post.threadNotes.length > 0
-  )
+  const hasThread = Boolean(post.threadNotes && post.threadNotes.length > 0)
   const searchText = [
     author.name,
     author.handle,
@@ -359,6 +179,7 @@ export function PostEntry({
   ]
     .join(' ')
     .toLowerCase()
+  const currentUser = membersById[CURRENT_USER_ID] ?? memberList[0] ?? author
 
   return (
     <article
@@ -393,12 +214,12 @@ export function PostEntry({
       <div class={css.postRow}>
         <div class={css.spine}>
           <a
-            href={socialProfileHref(author.handle)}
+            href={profileHref(author.handle)}
             class={css.authorAv}
             data-open-profile={post.authorId}
             aria-label={`View ${author.name}'s profile`}
           >
-            <MemberAvatar member={author} size='md' showOnline />
+            <Avatar member={author} size='md' showOnline />
           </a>
           {hasThread ? (
             <span class={css.spineLine} aria-hidden='true' />
@@ -408,7 +229,7 @@ export function PostEntry({
         <div class={css.postMain}>
           <header class={css.postHead}>
             <a
-              href={socialProfileHref(author.handle)}
+              href={profileHref(author.handle)}
               class={css.authorName}
               data-open-profile={post.authorId}
             >
@@ -416,24 +237,39 @@ export function PostEntry({
             </a>
             <span class={css.handle}>{author.handle}</span>
             <span class={css.dot}>·</span>
-            <a href={socialPostHref(post.id)} class={css.time}>
+            <a href={postHref(post.id)} class={css.time}>
               {post.time}
             </a>
           </header>
 
           <p class={css.postText}>{renderRichText(post.text, memberList)}</p>
 
-          <PostMedia post={post} authorName={author.name} />
-          <PostSwatches post={post} />
-          <PostCode post={post} />
-          <PostPoll post={post} />
-          <PostQuote post={post} membersById={membersById} memberList={memberList} />
-          <PostLink post={post} />
+          <MediaGrid
+            postId={post.id}
+            photos={post.photos}
+            authorName={author.name}
+          />
+          <SwatchCard swatches={post.swatches} />
+          <CodeSnippet code={post.code} />
+          <PollCard postId={post.id} poll={post.poll} />
+          <QuoteCard
+            quote={post.quote}
+            quotedAuthor={
+              post.quote ? membersById[post.quote.authorId] : undefined
+            }
+            memberList={memberList}
+          />
+          <LinkCard link={post.link} />
 
           {!hasThread ? (
-            <PostActions
-              post={post}
-              author={author}
+            <ActionBar
+              postId={post.id}
+              replyCount={post.replies.length}
+              reposts={post.reposts}
+              likes={post.likes}
+              defaultLiked={post.defaultLiked}
+              defaultReposted={post.defaultReposted}
+              defaultSaved={post.defaultSaved}
               defaultRepliesOpen={defaultRepliesOpen}
             />
           ) : null}
@@ -452,12 +288,12 @@ export function PostEntry({
               >
                 <div class={css.spine}>
                   <a
-                    href={socialProfileHref(author.handle)}
+                    href={profileHref(author.handle)}
                     class={css.authorAv}
                     data-open-profile={post.authorId}
                     aria-label={`View ${author.name}'s profile`}
                   >
-                    <MemberAvatar member={author} size='sm' />
+                    <Avatar member={author} size='sm' />
                   </a>
                   {!isLast ? (
                     <span class={css.spineLine} aria-hidden='true' />
@@ -466,18 +302,17 @@ export function PostEntry({
                 <div class={css.postMain}>
                   <header class={css.postHead}>
                     <a
-                      href={socialProfileHref(author.handle)}
+                      href={profileHref(author.handle)}
                       class={css.authorName}
                       data-open-profile={post.authorId}
                     >
                       {author.name}
                     </a>
                     <span class={css.threadIndex}>
-                      {String(idx + 2)}/
-                      {String(post.threadNotes!.length + 1)}
+                      {String(idx + 2)}/{String(post.threadNotes!.length + 1)}
                     </span>
                     <span class={css.dot}>·</span>
-                    <a href={socialPostHref(post.id)} class={css.time}>
+                    <a href={postHref(post.id)} class={css.time}>
                       {note.time}
                     </a>
                   </header>
@@ -485,9 +320,14 @@ export function PostEntry({
                     {renderRichText(note.text, memberList)}
                   </p>
                   {isLast ? (
-                    <PostActions
-                      post={post}
-                      author={author}
+                    <ActionBar
+                      postId={post.id}
+                      replyCount={post.replies.length}
+                      reposts={post.reposts}
+                      likes={post.likes}
+                      defaultLiked={post.defaultLiked}
+                      defaultReposted={post.defaultReposted}
+                      defaultSaved={post.defaultSaved}
                       defaultRepliesOpen={defaultRepliesOpen}
                     />
                   ) : null}
@@ -498,104 +338,16 @@ export function PostEntry({
         </div>
       ) : null}
 
-      <section
-        class={css.replies}
-        data-replies-drawer=''
-        hidden={!defaultRepliesOpen}
-      >
-        <div class={css.replyList} data-reply-list=''>
-          {post.replies.map((reply) => {
-            const replyAuthor = membersById[reply.authorId]
-            if (!replyAuthor) {
-              return null
-            }
-
-            return (
-              <div class={css.reply} data-reply-id={reply.id}>
-                <div class={css.replySpine}>
-                  <a
-                    href={socialProfileHref(replyAuthor.handle)}
-                    class={css.authorAv}
-                    data-open-profile={reply.authorId}
-                    aria-label={`View ${replyAuthor.name}'s profile`}
-                  >
-                    <MemberAvatar member={replyAuthor} size='sm' />
-                  </a>
-                  <span class={css.spineLine} aria-hidden='true' />
-                </div>
-                <div class={css.replyBody}>
-                  <div class={css.replyHead}>
-                    <a
-                      href={socialProfileHref(replyAuthor.handle)}
-                      class={css.authorName}
-                      data-open-profile={reply.authorId}
-                    >
-                      {replyAuthor.name}
-                    </a>
-                    <span class={css.handle}>
-                      {replyAuthor.handle}
-                    </span>
-                    <span class={css.dot}>·</span>
-                    <span class={css.time}>{reply.time}</span>
-                  </div>
-                  <p class={css.replyText}>
-                    {renderRichText(reply.text, memberList)}
-                  </p>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-
-        <Form action={submitSocialReply} class={css.replyForm} data-reply-form=''>
-          <input type='hidden' name='postId' value={post.id} />
-          <MemberAvatar member={membersById[SOCIAL_CURRENT_USER_ID] ?? memberList[0]} size='sm' />
-          <input
-            type='text'
-            name='text'
-            class={css.replyInput}
-            placeholder={`Reply to ${author.handle}…`}
-            aria-label={`Reply to ${author.name}`}
-            maxlength={240}
-            required
-          />
-          <button type='submit' class={css.replySubmit}>
-            Reply
-          </button>
-        </Form>
-      </section>
+      <ReplyDrawer
+        postId={post.id}
+        authorName={author.name}
+        authorHandle={author.handle}
+        replies={post.replies}
+        membersById={membersById}
+        memberList={memberList}
+        currentUser={currentUser}
+        open={defaultRepliesOpen}
+      />
     </article>
-  )
-}
-
-export function MediaGridTile({
-  post,
-  photo,
-  authorName
-}: {
-  post: SocialPost
-  photo: NonNullable<SocialPost['photos']>[number]
-  authorName: string
-}) {
-  return (
-    <button
-      type='button'
-      class={css.gridTile}
-      data-lightbox-open=''
-      data-post-id={post.id}
-      data-photo-index='0'
-      data-src={photo.src}
-      data-caption={photo.caption}
-      data-alt={photo.alt}
-      data-meta={photo.meta ?? ''}
-      data-author={authorName}
-      aria-label={`${authorName}: ${photo.caption}`}
-    >
-      <img src={photo.src} alt={photo.alt} loading='lazy' />
-      <span class={css.gridOverlay}>
-        <strong>{authorName}</strong>
-        {photo.meta ? <span>{photo.meta}</span> : null}
-      </span>
-    </button>
   )
 }

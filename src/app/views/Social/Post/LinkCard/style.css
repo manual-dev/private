@@ -1,0 +1,81 @@
+.linkCard {
+  display: grid;
+  grid-template-columns: 146px minmax(0, 1fr);
+  border-radius: var(--r-card);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  margin-top: 2px;
+  transition: border-color 140ms ease, background 140ms ease;
+
+  &:hover {
+    border-color: var(--line-strong);
+    background: color-mix(in srgb, var(--ink) 3%, var(--surface));
+  }
+
+  @media (max-width: 520px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.linkThumb {
+  min-height: 112px;
+  background: var(--chip);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @media (max-width: 520px) {
+    height: 140px;
+  }
+}
+
+.linkBody {
+  padding: 11px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.linkDomain {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 620;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.linkTitle {
+  font-size: 14px;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.linkExcerpt {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.44;
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.linkMeta {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  margin-top: 2px;
+}

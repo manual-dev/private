@@ -1,8 +1,6 @@
 import { Form, Icon } from '#ui'
-import { getSocialMembers, SOCIAL_CURRENT_USER_ID } from '../api.ts'
-import { openComposeDialog } from '../browser.ts'
-import { MemberAvatar } from '../shared.tsx'
-import { createSocialPost } from './api.ts'
+import { createSocialPost, getCurrentSocialUser } from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 const MAX_POST_LENGTH = 280
@@ -10,9 +8,10 @@ const RING_RADIUS = 8.5
 const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 
 export async function Composer() {
-  const { byId, list } = await getSocialMembers()
-  const currentUser = byId[SOCIAL_CURRENT_USER_ID] ?? list[0]
-  if (!currentUser) return null
+  const currentUser = await getCurrentSocialUser()
+  if (!currentUser) {
+    return null
+  }
 
   return (
     <Form
@@ -22,7 +21,18 @@ export async function Composer() {
       autocomplete='off'
     >
       <div class={css.spine}>
-        <MemberAvatar member={currentUser} size='md' showOnline />
+        <span class={css.avWrap}>
+          <img
+            src={currentUser.avatar}
+            alt={currentUser.name}
+            class={css.avatar}
+            data-illus={currentUser.illustrated ? 'true' : 'false'}
+            loading='lazy'
+          />
+          {currentUser.online ? (
+            <span class={css.onlineDot} aria-hidden='true' />
+          ) : null}
+        </span>
       </div>
 
       <div class={css.composerMain}>
@@ -52,7 +62,7 @@ export async function Composer() {
               data-open-composer='photo'
               title='Add photo with alt text'
               aria-label='Add photo with alt text'
-              onclick={openComposeDialog}
+              onclick={browser.openComposeDialog}
             >
               <Icon name='image' size={17} />
             </button>
@@ -62,7 +72,7 @@ export async function Composer() {
               data-open-composer='poll'
               title='Create poll'
               aria-label='Create poll'
-              onclick={openComposeDialog}
+              onclick={browser.openComposeDialog}
             >
               <Icon name='chart-bar-horizontal' size={17} />
             </button>
@@ -72,7 +82,7 @@ export async function Composer() {
               data-open-composer='thread'
               title='Start a multi-post thread'
               aria-label='Start a multi-post thread'
-              onclick={openComposeDialog}
+              onclick={browser.openComposeDialog}
             >
               <Icon name='list-plus' size={17} />
             </button>

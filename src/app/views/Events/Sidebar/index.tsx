@@ -1,14 +1,33 @@
 import { getContext } from '#context'
 import { Form, Icon } from '#ui'
-import { CITY_NAMES, TOPICS } from '../meta.ts'
-import { listEvents, readEventsPrefs, toggleEventsPref } from '../api.ts'
-import { openEventsPalette, openGoingTabPanel } from '../browser.ts'
-import { DEFAULT_EVENTS_QUERY, buildEventsHref } from '../href.ts'
-import { buildIcs } from '../utils.ts'
+import { listSidebarEvents, readEventsPrefs, toggleEventsPref } from './api.ts'
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { EventsQueryState } from '../href.ts'
+import type { SidebarEventItem } from './api.ts'
+
+const TODAY_REF_ISO = '2026-12-20T02:51:00Z'
+const DEFAULT_YEAR = 2026
+const DEFAULT_MONTH = 12
+
+const CITY_NAMES = [
+  'Tbilisi',
+  'London',
+  'New York',
+  'Berlin',
+  'Lisbon',
+  'Tokyo'
+] as const
+
+const TOPICS = [
+  'design',
+  'engineering',
+  'typography',
+  'craft',
+  'community',
+  'audio',
+  'architecture'
+] as const
 
 const FORMAT_FILTERS = [
   { id: 'all', label: 'All formats' },
@@ -17,12 +36,141 @@ const FORMAT_FILTERS = [
   { id: 'hybrid', label: 'Hybrid' }
 ] as const
 
+interface SidebarQuery {
+  format: string
+  city: string
+  topic: string
+  saved: boolean
+  free: boolean
+  showPast: boolean
+  openOnly: boolean
+  weekStart: 0 | 1
+  hourFmt: '12' | '24'
+  year: number
+  month: number
+  tz: string
+  day: string
+}
+
+const DEFAULT_QUERY: SidebarQuery = {
+  format: 'all',
+  city: 'all',
+  topic: 'all',
+  saved: false,
+  free: false,
+  showPast: false,
+  openOnly: false,
+  weekStart: 1,
+  hourFmt: '24',
+  year: DEFAULT_YEAR,
+  month: DEFAULT_MONTH,
+  tz: 'UTC',
+  day: ''
+}
+
+function buildEventsHref(
+  query: SidebarQuery,
+  overrides: Partial<SidebarQuery> = {},
+  basePath = '/events'
+): string {
+  const next = { ...query, ...overrides }
+  const sp = new URLSearchParams()
+  if (next.format && next.format !== 'all') {
+    sp.set('format', next.format)
+  }
+  if (next.city && next.city !== 'all') {
+    sp.set('city', next.city)
+  }
+  if (next.topic && next.topic !== 'all') {
+    sp.set('topic', next.topic)
+  }
+  if (next.saved) {
+    sp.set('saved', '1')
+  }
+  if (next.free) {
+    sp.set('free', '1')
+  }
+  if (next.showPast) {
+    sp.set('past', '1')
+  }
+  if (next.openOnly) {
+    sp.set('open', '1')
+  }
+  if (next.weekStart === 0) {
+    sp.set('weekStart', '0')
+  }
+  if (next.hourFmt === '12') {
+    sp.set('hourFmt', '12')
+  }
+  if (next.year !== DEFAULT_YEAR) {
+    sp.set('year', String(next.year))
+  }
+  if (next.month !== DEFAULT_MONTH) {
+    sp.set('month', String(next.month))
+  }
+  if (next.tz && next.tz !== 'UTC') {
+    sp.set('tz', next.tz)
+  }
+  if (next.day && basePath === '/events/month') {
+    sp.set('day', next.day)
+  }
+  const qs = sp.toString()
+  return qs ? `${basePath}?${qs}` : basePath
+}
+
+function escapeIcs(text: string): string {
+  return String(text ?? '')
+    .replaceAll('\\', '\\\\')
+    .replaceAll(';', '\\;')
+    .replaceAll(',', '\\,')
+    .replaceAll('\n', '\\n')
+}
+
+function toIcsStamp(date: Date): string {
+  return date
+    .toISOString()
+    .replace(/\.\d{3}Z$/, 'Z')
+    .replaceAll(/[-:]/g, '')
+}
+
+function buildIcs(events: SidebarEventItem[]): string {
+  const nowStamp = toIcsStamp(new Date(TODAY_REF_ISO))
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Tempo//Events//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH'
+  ]
+  for (const ev of events) {
+    const start = new Date(ev.start)
+    const end = new Date(start.getTime() + ev.durationMin * 60000)
+    const loc =
+      ev.format === 'virtual'
+        ? ev.streamUrl || ev.platform || 'Online'
+        : [ev.venue, ev.address, ev.city].filter(Boolean).join(', ')
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${ev.id}@tempo.local`,
+      `DTSTAMP:${nowStamp}`,
+      `DTSTART:${toIcsStamp(start)}`,
+      `DTEND:${toIcsStamp(end)}`,
+      `SUMMARY:${escapeIcs(ev.title)}`,
+      `DESCRIPTION:${escapeIcs(ev.desc)}`,
+      `LOCATION:${escapeIcs(loc)}`,
+      'END:VEVENT'
+    )
+  }
+  lines.push('END:VCALENDAR')
+  return lines.join('\r\n')
+}
+
 export async function Sidebar({
   upcomingCount,
   goingCount,
   conflictCount,
   savedCount = 0,
-  query = DEFAULT_EVENTS_QUERY,
+  query = DEFAULT_QUERY,
   basePath = '/events',
   hasFilters = false
 }: {
@@ -30,12 +178,12 @@ export async function Sidebar({
   goingCount: number
   conflictCount: number
   savedCount?: number
-  query?: EventsQueryState
+  query?: SidebarQuery
   basePath?: string
   hasFilters?: boolean
 }) {
   const ctx = getContext()
-  const events = await listEvents()
+  const events = await listSidebarEvents()
   const prefs = readEventsPrefs(ctx.request.headers.get('cookie') ?? '')
   const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(buildIcs(events))}`
 
@@ -45,7 +193,7 @@ export async function Sidebar({
         type='button'
         class={css.searchTrigger}
         id='ev-open-palette-btn'
-        onclick={openEventsPalette}
+        onclick={sidebarBrowser.openPalette}
       >
         <Icon name='magnifying-glass' size={14} />
         <span>Search events…</span>
@@ -66,7 +214,7 @@ export async function Sidebar({
         <button
           type='button'
           class={css.navRow}
-          onclick={openGoingTabPanel}
+          onclick={sidebarBrowser.openGoingTab}
         >
           <Icon name='calendar-check' size={15} />
           <span>Going</span>
@@ -88,7 +236,7 @@ export async function Sidebar({
             class={css.navRow}
             data-tone='warn'
             id='ev-side-conflict-btn'
-            onclick={openGoingTabPanel}
+            onclick={sidebarBrowser.openGoingTab}
           >
             <Icon name='warning-circle' size={15} />
             <span>Overlaps</span>
@@ -100,7 +248,7 @@ export async function Sidebar({
             class={css.navRow}
             data-tone='warn'
             id='ev-side-conflict-btn'
-            onclick={openGoingTabPanel}
+            onclick={sidebarBrowser.openGoingTab}
             hidden
           >
             <Icon name='warning-circle' size={15} />

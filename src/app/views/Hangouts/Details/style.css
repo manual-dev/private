@@ -235,3 +235,232 @@
     transform: scale(0.98);
   }
 }
+
+.empty {
+  margin: 0;
+  padding: 14px 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.ghostBtn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 560;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+
+  &:hover {
+    background: var(--row-tint);
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+}
+
+.qRow {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-hair);
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.qThumb {
+  width: 72px;
+  height: 44px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--chip);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.qMain {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 2px;
+
+  strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  span {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.qActions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
+  gap: 6px;
+}
+
+.voteBtn {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--r-inner);
+  border: 1px solid var(--line-hair);
+  background: var(--input-well);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-2);
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+
+  &:hover {
+    border-color: var(--accent-ring);
+    color: var(--ink);
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--accent-soft);
+    border-color: var(--accent-ring);
+    color: var(--accent);
+    font-weight: 600;
+  }
+}
+
+.pollCard {
+  padding: 12px 14px;
+  border-radius: var(--r-ctrl);
+  background: var(--input-well);
+  border: 1px solid var(--line-hair);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 7px;
+}
+
+.pcHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+
+  strong {
+    font-size: 12.5px;
+    font-weight: 620;
+    color: var(--ink);
+  }
+
+  span {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.pollOpt {
+  position: relative;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--r-inner);
+  background: var(--panel-bg);
+  border: 1px solid var(--line-hair);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  text-align: left;
+  transition: border-color 140ms ease;
+
+  &:hover {
+    border-color: var(--accent-ring);
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--accent-ring);
+
+    .poLbl {
+      color: var(--ink);
+      font-weight: 620;
+    }
+  }
+}
+
+.poFill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent-soft);
+  transform-origin: left center;
+  transition: transform 240ms var(--ease);
+  pointer-events: none;
+}
+
+.poLbl,
+.poPct {
+  position: relative;
+  z-index: 1;
+}
+
+.poLbl {
+  color: var(--ink-2);
+}
+
+.poPct {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.moMeta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-3);
+}
+
+.moDel {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  color: var(--ink-3);
+  display: grid;
+  place-items: center;
+
+  &:hover {
+    color: var(--live-color);
+    background: var(--row-tint);
+  }
+}
+

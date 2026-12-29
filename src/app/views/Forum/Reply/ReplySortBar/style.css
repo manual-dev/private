@@ -1,0 +1,44 @@
+.repliesBar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.repliesLine {
+  height: 1px;
+  background: var(--line-soft);
+}
+
+.replySorts {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
+  gap: 2px;
+}
+
+.sortChip {
+  height: 25px;
+  padding: 0 8px;
+  border-radius: var(--r-inner);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &[data-active='true'] {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 0 0 1px var(--line-soft);
+  }
+}

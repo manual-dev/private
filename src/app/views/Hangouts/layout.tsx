@@ -1,29 +1,80 @@
+import { getContext } from '#context'
 import Shell from '../Shell/index.tsx'
 import { Window } from '../Window/index.tsx'
-import * as browser from './browser.ts'
-import { CURRENT_USER_ID } from './constants.ts'
-import { Details } from './Details/index.tsx'
-import { LoungePane } from './LoungePane/index.tsx'
-import { Overlays } from './Overlays/index.tsx'
 import {
   getHangoutsMembersMap,
   listHangoutRooms,
   listSavedRoomIds
 } from './api.ts'
+import { CommandPalette } from './CommandPalette/index.tsx'
+import { CreatePollDialog } from './CreatePollDialog/index.tsx'
+import { CreateRoomDialog } from './CreateRoomDialog/index.tsx'
+import { Details } from './Details/index.tsx'
+import { EmojiPopover } from './EmojiPopover/index.tsx'
+import { LoungePane } from './LoungePane/index.tsx'
+import { PrefsPopover } from './PrefsPopover/index.tsx'
 import { RoomsPane } from './RoomsPane/index.tsx'
-import { getRoomTotal } from './shared.tsx'
 import { StageBar } from './StageBar/index.tsx'
+import { StreamUrlDialog } from './StreamUrlDialog/index.tsx'
 import * as css from './style.css'
 import { Theater } from './Theater/index.tsx'
 
-import type { HangoutsQueryState } from './href.ts'
-import type { HangoutRoom } from './types.ts'
+import type { HangoutRoom } from './api.ts'
 
-export function filterHangoutsRooms(
+const CURRENT_USER_ID = 'nina'
+const VALID_VIBES = new Set([
+  'all',
+  'Live',
+  'Music',
+  'Cinema',
+  'Nature',
+  'Saved'
+])
+const VALID_LAYOUTS = new Set(['side', 'below', 'cinema'])
+const VALID_TABS = new Set(['overview', 'queue', 'polls', 'moments'])
+const VALID_PANELS = new Set(['chat', 'people', 'queue'])
+
+interface HangoutsQueryState {
+  vibe: string
+  q: string
+  layout: 'side' | 'below' | 'cinema'
+  tab: 'overview' | 'queue' | 'polls' | 'moments'
+  panel: 'chat' | 'people' | 'queue'
+  lights: 'on' | 'dim'
+  admin: boolean
+  compact: boolean
+}
+
+function parseQuery(urlString: string): HangoutsQueryState {
+  const sp = new URL(urlString).searchParams
+  const rawVibe = sp.get('vibe') ?? 'all'
+  const rawLayout = sp.get('layout') ?? 'side'
+  const rawTab = sp.get('tab') ?? 'overview'
+  const rawPanel = sp.get('panel') ?? 'chat'
+
+  return {
+    vibe: VALID_VIBES.has(rawVibe) ? rawVibe : 'all',
+    q: (sp.get('q') ?? '').trim(),
+    layout: VALID_LAYOUTS.has(rawLayout)
+      ? (rawLayout as HangoutsQueryState['layout'])
+      : 'side',
+    tab: VALID_TABS.has(rawTab)
+      ? (rawTab as HangoutsQueryState['tab'])
+      : 'overview',
+    panel: VALID_PANELS.has(rawPanel)
+      ? (rawPanel as HangoutsQueryState['panel'])
+      : 'chat',
+    lights: sp.get('lights') === 'dim' ? 'dim' : 'on',
+    admin: sp.get('admin') === 'true',
+    compact: sp.get('compact') === 'true'
+  }
+}
+
+function filterRooms(
   rooms: HangoutRoom[],
   vibe: string,
-  savedIds: string[] = [],
-  q = ''
+  savedIds: string[],
+  q: string
 ): HangoutRoom[] {
   const needle = q.trim().toLowerCase()
   return rooms.filter((r) => {
@@ -34,7 +85,8 @@ export function filterHangoutsRooms(
       return false
     }
     if (needle) {
-      const hay = `${r.name} ${r.nowPlaying} ${r.vibe} ${r.topics.join(' ')}`.toLowerCase()
+      const hay =
+        `${r.name} ${r.nowPlaying} ${r.vibe} ${r.topics.join(' ')}`.toLowerCase()
       if (!hay.includes(needle)) {
         return false
       }
@@ -44,23 +96,31 @@ export function filterHangoutsRooms(
 }
 
 export async function HangoutsLayout({
-  activeRoom,
-  query,
+  roomId,
   isRouteRoom
 }: {
-  activeRoom: HangoutRoom
-  query: HangoutsQueryState
+  roomId?: string
   isRouteRoom: boolean
 }) {
+  const ctx = getContext()
+  const query = parseQuery(ctx.request.url)
   const [allRooms, members, savedIds] = await Promise.all([
     listHangoutRooms(),
     getHangoutsMembersMap(),
     listSavedRoomIds()
   ])
-  const rooms = filterHangoutsRooms(allRooms, query.vibe, savedIds, query.q)
+  const rooms = filterRooms(allRooms, query.vibe, savedIds, query.q)
+  const activeRoom = roomId
+    ? allRooms.find((r) => r.id === roomId)
+    : (rooms[0] ?? allRooms[0])
+
+  if (!activeRoom) {
+    return null
+  }
+
   const host = members[activeRoom.hostId] ?? Object.values(members)[0]!
   const me = members[CURRENT_USER_ID] ?? Object.values(members)[0]!
-  const totalViewers = getRoomTotal(activeRoom)
+  const totalViewers = activeRoom.viewers.length + activeRoom.quietCount + 1
   const pct =
     activeRoom.durationSec > 0
       ? Math.min(1, activeRoom.elapsedSec / activeRoom.durationSec)
@@ -92,7 +152,6 @@ export async function HangoutsLayout({
         data-lights={query.lights}
         data-admin={String(query.admin)}
         data-compact={String(query.compact)}
-        onload={browser.setupHangouts}
       >
         <div
           class={css.lightsScrim}
@@ -142,12 +201,12 @@ export async function HangoutsLayout({
           </div>
         </Window>
 
-        <Overlays
-          me={me}
-          rooms={allRooms}
-          activeRoomId={activeRoom.id}
-          compact={query.compact}
-        />
+        <EmojiPopover />
+        <PrefsPopover me={me} compact={query.compact} />
+        <StreamUrlDialog activeRoomId={activeRoom.id} />
+        <CreateRoomDialog />
+        <CreatePollDialog activeRoomId={activeRoom.id} />
+        <CommandPalette rooms={allRooms} />
       </div>
     </Shell>
   )

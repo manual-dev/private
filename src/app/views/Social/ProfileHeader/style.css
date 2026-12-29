@@ -1,0 +1,104 @@
+.profileHeader {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.profileBanner {
+  height: 148px;
+  background-color: var(--surface);
+  background-size: cover;
+  background-position: center;
+  border-bottom: 1px solid var(--line);
+}
+
+.profileCardBody {
+  padding: 0 var(--pad-x) 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.profileCardTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-top: -36px;
+}
+
+.profileCardAvatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--chip);
+  border: 3px solid var(--panel-bg);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.profileCardIdentity {
+  display: grid;
+  gap: 2px;
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 680;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+}
+
+.handle {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.profileCardBio {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.profileCardMeta {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.profileCardCounts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  justify-content: start;
+  gap: 14px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    color: var(--ink);
+    font-weight: 640;
+  }
+}
+
+.profileFollowBtn {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+
+  &:hover {
+    border-color: var(--accent-ring);
+    color: var(--accent);
+  }
+
+  &[data-following='true'] {
+    background: var(--accent-soft);
+    border-color: var(--accent-ring);
+    color: var(--accent);
+  }
+}

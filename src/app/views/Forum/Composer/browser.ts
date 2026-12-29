@@ -1,31 +1,3 @@
-const LINE_SPLIT_RE = /\r?\n/
-
-function renderPreviewNodes(container: HTMLElement, text: string): void {
-  const trimmed = text.trim()
-  container.replaceChildren()
-
-  if (!trimmed) {
-    const empty = document.createElement('p')
-    const em = document.createElement('em')
-    em.textContent = 'Nothing to preview yet.'
-    empty.append(em)
-    container.append(empty)
-    return
-  }
-
-  for (const line of trimmed.split(LINE_SPLIT_RE)) {
-    if (!line.trim()) {
-      continue
-    }
-
-    const el = line.startsWith('> ')
-      ? document.createElement('blockquote')
-      : document.createElement('p')
-    el.textContent = line.startsWith('> ') ? line.slice(2) : line
-    container.append(el)
-  }
-}
-
 export function quoteInComposer(author: string, excerpt: string): void {
   const banner = document.getElementById('fr-quote-banner')
   const label = document.getElementById('fr-quote-label')
@@ -64,79 +36,6 @@ export function focusComposer(prefix?: string): void {
   input.focus()
 }
 
-export function applyMarkdownTool(event: Event): void {
-  const btn = event.currentTarget
-
-  if (!(btn instanceof HTMLElement)) {
-    return
-  }
-
-  const input = document.getElementById('fr-reply-input')
-
-  if (!(input instanceof HTMLTextAreaElement)) {
-    return
-  }
-
-  const wrap = btn.dataset.mdWrap
-  const prefix = btn.dataset.mdPrefix
-  const start = input.selectionStart ?? input.value.length
-  const end = input.selectionEnd ?? input.value.length
-  const selected = input.value.slice(start, end)
-
-  if (wrap) {
-    const next = `${input.value.slice(0, start)}${wrap}${selected || 'text'}${wrap}${input.value.slice(end)}`
-    input.value = next
-    input.focus()
-    input.setSelectionRange(
-      start + wrap.length,
-      start + wrap.length + (selected || 'text').length
-    )
-    return
-  }
-
-  if (prefix) {
-    const next = `${input.value.slice(0, start)}${prefix}${selected}${input.value.slice(end)}`
-    input.value = next
-    input.focus()
-  }
-}
-
-export function switchMode(event: Event): void {
-  const btn = event.currentTarget
-
-  if (!(btn instanceof HTMLButtonElement)) {
-    return
-  }
-
-  const mode = btn.dataset.compMode ?? 'write'
-  const tabs = btn.parentElement
-
-  if (tabs) {
-    for (const tab of tabs.querySelectorAll<HTMLElement>('[data-comp-mode]')) {
-      if (tab === btn) {
-        tab.dataset.active = 'true'
-      } else {
-        delete tab.dataset.active
-      }
-    }
-  }
-
-  const input = document.getElementById('fr-reply-input')
-  const preview = document.getElementById('fr-reply-preview')
-
-  if (!(input instanceof HTMLTextAreaElement) || !preview) {
-    return
-  }
-
-  const isPreview = mode === 'preview'
-  input.hidden = isPreview
-  preview.hidden = !isPreview
-
-  if (isPreview) {
-    renderPreviewNodes(preview, input.value)
-  }
-}
-
 export function dismissQuote(): void {
   const banner = document.getElementById('fr-quote-banner')
   const label = document.getElementById('fr-quote-label')
@@ -161,5 +60,27 @@ export function handleComposerKeydown(event: Event): void {
     if (form instanceof HTMLFormElement) {
       form.requestSubmit()
     }
+  }
+}
+
+export function setupComposer(): () => void {
+  const onFocus = (event: Event) => {
+    const detail = (event as CustomEvent<{ prefix?: string }>).detail
+    focusComposer(detail?.prefix)
+  }
+
+  const onQuote = (event: Event) => {
+    const detail = (
+      event as CustomEvent<{ author?: string; excerpt?: string }>
+    ).detail
+    quoteInComposer(detail?.author ?? 'member', detail?.excerpt ?? '')
+  }
+
+  document.addEventListener('forum:focus-composer', onFocus)
+  document.addEventListener('forum:quote-in-composer', onQuote)
+
+  return () => {
+    document.removeEventListener('forum:focus-composer', onFocus)
+    document.removeEventListener('forum:quote-in-composer', onQuote)
   }
 }

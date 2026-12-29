@@ -22,3 +22,11 @@ export function copyThreadLink(event: Event): void {
     delete btn.dataset.copied
   }, COPY_RESET_MS)
 }
+
+export function triggerNewThread(): void {
+  document.dispatchEvent(new CustomEvent('forum:open-new-thread'))
+}
+
+export function triggerJumpToSolution(): void {
+  document.dispatchEvent(new CustomEvent('forum:jump-solution'))
+}

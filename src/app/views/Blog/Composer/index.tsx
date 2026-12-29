@@ -1,6 +1,5 @@
 import { Form, Icon } from '#ui'
-import { getBlogSeries } from '../api.ts'
-import { publishBlogPost } from './api.ts'
+import { getBlogSeries, publishBlogPost } from './api.ts'
 import * as composerBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -31,6 +30,7 @@ export async function Composer() {
       class={css.modalScrim}
       id='blog-composer-modal'
       onclick={composerBrowser.dismissComposer}
+      onload={composerBrowser.setupComposer}
       hidden
     >
       <div

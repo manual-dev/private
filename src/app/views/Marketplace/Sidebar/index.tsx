@@ -1,17 +1,7 @@
 import { Icon } from '#ui'
 
-import { CATEGORY_META, CITIES } from '../meta.ts'
-import {
-  navigateFilterToggle,
-  openBagDrawer,
-  openCompareModal,
-  openMarketPalette
-} from '../browser.ts'
-import { buildMarketHref, hasActiveFilters } from '../href.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
-
-import type { MarketQueryState } from '../href.ts'
-import type { Listing, ListingCategory, MarketView } from '../types.ts'
 
 const MODE_FILTERS = [
   { id: 'all', label: 'All listings' },
@@ -20,6 +10,79 @@ const MODE_FILTERS = [
   { id: 'trade', label: 'Trade / Swap' },
   { id: 'free', label: 'Free shelf' }
 ] as const
+
+const CATEGORY_LABELS: Record<string, string> = {
+  keyboards: 'Keyboards',
+  audio: 'Audio',
+  cameras: 'Cameras',
+  displays: 'Displays',
+  desk: 'Desk & Light',
+  print: 'Print & Zines',
+  software: 'Indie Digital'
+}
+
+const CITIES = [
+  'Tbilisi',
+  'London',
+  'New York',
+  'Berlin',
+  'Lisbon',
+  'Tokyo'
+] as const
+
+export interface SidebarQueryState {
+  mode: string
+  category: string
+  city: string
+  fulfillment: string
+  search: string
+  belowTypicalOnly: boolean
+  oboOnly: boolean
+  sort: string
+  currency: string
+  seller: string
+}
+
+export interface SidebarListingSummary {
+  mode: string
+  city?: string
+}
+
+function buildMarketHref(
+  basePath: string,
+  query: SidebarQueryState,
+  overrides: Partial<SidebarQueryState> = {}
+): string {
+  const next: SidebarQueryState = { ...query, ...overrides }
+  const params = new URLSearchParams()
+
+  if (next.mode !== 'all') params.set('mode', next.mode)
+  if (next.category !== 'all') params.set('category', next.category)
+  if (next.city !== 'all') params.set('city', next.city)
+  if (next.fulfillment !== 'all') params.set('fulfillment', next.fulfillment)
+  if (next.search.trim()) params.set('q', next.search.trim())
+  if (next.belowTypicalOnly) params.set('value', '1')
+  if (next.oboOnly) params.set('obo', '1')
+  if (next.seller) params.set('seller', next.seller)
+  if (next.sort !== 'newest') params.set('sort', next.sort)
+  if (next.currency !== 'USD') params.set('currency', next.currency)
+
+  const qs = params.toString()
+  return qs ? `${basePath}?${qs}` : basePath
+}
+
+function hasActiveFilters(query: SidebarQueryState): boolean {
+  return (
+    query.mode !== 'all' ||
+    query.category !== 'all' ||
+    query.city !== 'all' ||
+    query.fulfillment !== 'all' ||
+    query.belowTypicalOnly ||
+    query.oboOnly ||
+    Boolean(query.seller) ||
+    Boolean(query.search.trim())
+  )
+}
 
 export function Sidebar({
   activeListings,
@@ -31,14 +94,14 @@ export function Sidebar({
   basePath,
   query
 }: {
-  activeListings: Listing[]
+  activeListings: SidebarListingSummary[]
   isoCount: number
   savedCount: number
   bagCount: number
   compareCount?: number
-  activeView: MarketView | 'detail'
+  activeView: string
   basePath: string
-  query: MarketQueryState
+  query: SidebarQueryState
 }) {
   const showReset = hasActiveFilters(query)
   const resetHref = buildMarketHref(basePath, {
@@ -59,7 +122,7 @@ export function Sidebar({
         type='button'
         class={css.searchTrigger}
         id='mk-open-palette-btn'
-        onclick={openMarketPalette}
+        onclick={browser.openMarketPalette}
       >
         <Icon name='magnifying-glass' size={14} />
         <span>Search listings…</span>
@@ -124,7 +187,7 @@ export function Sidebar({
           type='button'
           class={css.navRow}
           id='mk-open-bag-side'
-          onclick={openBagDrawer}
+          onclick={browser.openBagDrawer}
         >
           <Icon name='shopping-bag' size={15} />
           <span>Bag</span>
@@ -178,16 +241,16 @@ export function Sidebar({
           >
             All
           </a>
-          {Object.entries(CATEGORY_META).map(([key, meta]) => (
+          {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
             <a
               href={buildMarketHref(basePath, query, {
-                category: key as ListingCategory
+                category: key
               })}
               class={css.catBtn}
               data-category={key}
               data-active={query.category === key ? 'true' : 'false'}
             >
-              {meta.label}
+              {label}
             </a>
           ))}
         </div>
@@ -238,7 +301,7 @@ export function Sidebar({
             data-href={buildMarketHref(basePath, query, {
               belowTypicalOnly: !query.belowTypicalOnly
             })}
-            onchange={navigateFilterToggle}
+            onchange={browser.navigateFilterToggle}
           />
           <span>Below typical price</span>
         </label>
@@ -250,7 +313,7 @@ export function Sidebar({
             data-href={buildMarketHref(basePath, query, {
               oboOnly: !query.oboOnly
             })}
-            onchange={navigateFilterToggle}
+            onchange={browser.navigateFilterToggle}
           />
           <span>Open to offers / OBO</span>
         </label>
@@ -300,7 +363,7 @@ export function Sidebar({
           class={css.footBtn}
           id='mk-open-compare-btn'
           disabled={compareCount === 0}
-          onclick={openCompareModal}
+          onclick={browser.openCompareModal}
         >
           <Icon name='scales' size={14} />
           <span id='mk-compare-label'>Compare ({compareCount}/3)</span>

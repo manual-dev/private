@@ -187,3 +187,33 @@ export function updateComposerStats(): void {
   const mins = Math.max(1, Math.round(words / 200))
   statsEl.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${mins} min read`
 }
+
+export function setupComposer(_ev: Event): () => void {
+  const controller = new AbortController()
+  const { signal } = controller
+
+  document.addEventListener(
+    'blog:open-composer',
+    () => {
+      openComposer()
+    },
+    { signal }
+  )
+
+  document.addEventListener(
+    'keydown',
+    (ev) => {
+      if (ev.key === 'Escape') {
+        const modal = document.getElementById('blog-composer-modal')
+        if (modal && !modal.hidden) {
+          hideComposer()
+        }
+      }
+    },
+    { signal }
+  )
+
+  return () => {
+    controller.abort()
+  }
+}

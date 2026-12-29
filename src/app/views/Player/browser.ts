@@ -624,6 +624,68 @@ export function setupPlayer(event: Event): () => void {
     { passive: true, signal }
   )
 
+  document.addEventListener('player:prev', () => prevPlayerTrack(), { signal })
+  document.addEventListener('player:next', () => nextPlayerTrack(), { signal })
+  document.addEventListener('player:toggle', () => togglePlayer(), { signal })
+  document.addEventListener('player:mute', () => togglePlayerMute(), { signal })
+  document.addEventListener(
+    'player:volume',
+    (e) => {
+      const detail = (e as CustomEvent<{ volume?: number }>).detail
+      if (typeof detail?.volume === 'number') {
+        setPlayerVolume(detail.volume)
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'player:seek-preview',
+    (e) => {
+      const detail = (
+        e as CustomEvent<{
+          clientX: number
+          left: number
+          top: number
+          width: number
+        }>
+      ).detail
+      if (detail) {
+        previewPlayerSeek(detail)
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'player:seek-scrub',
+    (e) => {
+      const detail = (e as CustomEvent<{ pct?: number }>).detail
+      if (typeof detail?.pct === 'number') {
+        scrubPlayerSeek(detail.pct)
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'player:seek-commit',
+    (e) => {
+      const detail = (e as CustomEvent<{ pct?: number }>).detail
+      if (typeof detail?.pct === 'number') {
+        commitPlayerSeek(detail.pct)
+      }
+    },
+    { signal }
+  )
+  document.addEventListener(
+    'player:pick-track',
+    (e) => {
+      const detail = (e as CustomEvent<{ idx?: number }>).detail
+      if (typeof detail?.idx === 'number') {
+        pickPlayerTrack(detail.idx)
+      }
+    },
+    { signal }
+  )
+
   renderTrackList(rt)
   syncUI(rt)
 

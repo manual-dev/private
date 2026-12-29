@@ -1,32 +1,77 @@
 import { Form, Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
-import { resolveChatConvId } from '../api.ts'
-import { buildChatHref, parseChatQuery, type ChatQueryState } from '../href.ts'
-import { openNewChannel } from '../Overlays/browser.ts'
-import { getPresenceClass } from '../shared.tsx'
 import { getChatNavPaneData, markAllRead, updatePresence } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { ChatConversation, ChatMember, PresenceState } from '../types.ts'
+import type { NavConversation, NavMember } from './api.ts'
 
-const PRESENCE_OPTIONS: PresenceState[] = [
-  'Active',
-  'Deep focus',
-  'In a huddle',
-  'Away'
-]
+const PRESENCE_OPTIONS = ['Active', 'Deep focus', 'In a huddle', 'Away'] as const
+
+export interface NavPaneQuery {
+  filter: 'all' | 'unread' | 'mentions' | 'saved'
+  panel: 'thread' | 'decisions' | 'files' | 'people'
+  thread: string
+  q: string
+  msgq: string
+  density: 'balanced' | 'compact'
+}
+
+function getPresenceClass(presence: string): string {
+  if (presence === 'Active') {
+    return 'active'
+  }
+  if (presence === 'Deep focus') {
+    return 'focus'
+  }
+  if (presence === 'In a huddle') {
+    return 'huddle'
+  }
+  return 'away'
+}
+
+function buildHref(
+  convId: string,
+  query: NavPaneQuery,
+  overrides: Partial<NavPaneQuery> = {}
+): string {
+  const next: NavPaneQuery = { ...query, ...overrides }
+  const sp = new URLSearchParams()
+
+  if (next.filter && next.filter !== 'all') {
+    sp.set('filter', next.filter)
+  }
+  if (next.panel && next.panel !== 'thread') {
+    sp.set('panel', next.panel)
+  }
+  if (next.thread && next.panel === 'thread') {
+    sp.set('thread', next.thread)
+  }
+  if (next.q) {
+    sp.set('q', next.q)
+  }
+  if (next.msgq) {
+    sp.set('msgq', next.msgq)
+  }
+  if (next.density === 'compact') {
+    sp.set('density', 'compact')
+  }
+
+  const base = `/chat/${encodeURIComponent(convId)}`
+  const qs = sp.toString()
+  return qs ? `${base}?${qs}` : base
+}
 
 function ChannelRow({
   conv,
   isActive,
   query
 }: {
-  conv: ChatConversation
+  conv: NavConversation
   isActive: boolean
-  query: ChatQueryState
+  query: NavPaneQuery
 }) {
-  const href = buildChatHref(conv.id, query, { thread: '' })
+  const href = buildHref(conv.id, query, { thread: '' })
   return (
     <a
       key={conv.id}
@@ -63,17 +108,16 @@ function DmRow({
   isActive,
   query
 }: {
-  conv: ChatConversation
-  members: Record<string, ChatMember>
+  conv: NavConversation
+  members: Record<string, NavMember>
   isActive: boolean
-  query: ChatQueryState
+  query: NavPaneQuery
 }) {
   const m =
     (conv.memberId ? members[conv.memberId] : undefined) ??
     Object.values(members)[0]
-  const lastMsg = conv.messages[conv.messages.length - 1]
-  const preview = conv.typingText ? 'typing…' : (lastMsg?.text ?? '')
-  const href = buildChatHref(conv.id, query, { thread: '' })
+  const preview = conv.typingText ? 'typing…' : conv.lastMessageText
+  const href = buildHref(conv.id, query, { thread: '' })
   return (
     <a
       key={conv.id}
@@ -117,10 +161,15 @@ function DmRow({
   )
 }
 
-export async function NavPane() {
-  const query = parseChatQuery()
-  const [activeConvId, { channels, dms, members, me, activeCount, totalUnread }] =
-    await Promise.all([resolveChatConvId(), getChatNavPaneData(query)])
+export async function NavPane({
+  convId,
+  query
+}: {
+  convId: string
+  query: NavPaneQuery
+}) {
+  const { channels, dms, members, me, activeCount, totalUnread } =
+    await getChatNavPaneData(query)
 
   const headActions = (
     <>
@@ -139,14 +188,14 @@ export async function NavPane() {
         data-action='new-channel'
         title='New channel'
         aria-label='Create channel'
-        onclick={openNewChannel}
+        onclick={browser.openNewChannel}
       >
         <Icon name='note-pencil' size={15} />
       </button>
     </>
   )
 
-  const formAction = `/chat/${encodeURIComponent(activeConvId)}`
+  const formAction = `/chat/${encodeURIComponent(convId)}`
 
   const controls = (
     <div class={css.navControls}>
@@ -168,13 +217,9 @@ export async function NavPane() {
         />
       </form>
 
-      <div
-        class={css.filterTabs}
-        role='tablist'
-        aria-label='Filter inbox'
-      >
+      <div class={css.filterTabs} role='tablist' aria-label='Filter inbox'>
         <a
-          href={buildChatHref(activeConvId, query, { filter: 'all' })}
+          href={buildHref(convId, query, { filter: 'all' })}
           class={css.ftab}
           role='tab'
           data-nav-filter='all'
@@ -184,7 +229,7 @@ export async function NavPane() {
           All
         </a>
         <a
-          href={buildChatHref(activeConvId, query, { filter: 'unread' })}
+          href={buildHref(convId, query, { filter: 'unread' })}
           class={css.ftab}
           role='tab'
           data-nav-filter='unread'
@@ -197,7 +242,7 @@ export async function NavPane() {
           </span>
         </a>
         <a
-          href={buildChatHref(activeConvId, query, { filter: 'mentions' })}
+          href={buildHref(convId, query, { filter: 'mentions' })}
           class={css.ftab}
           role='tab'
           data-nav-filter='mentions'
@@ -207,7 +252,7 @@ export async function NavPane() {
           Mentions
         </a>
         <a
-          href={buildChatHref(activeConvId, query, { filter: 'saved' })}
+          href={buildHref(convId, query, { filter: 'saved' })}
           class={css.ftab}
           role='tab'
           data-nav-filter='saved'
@@ -286,7 +331,7 @@ export async function NavPane() {
               class={css.secAdd}
               data-action='new-channel'
               aria-label='Add channel'
-              onclick={openNewChannel}
+              onclick={browser.openNewChannel}
             >
               <Icon name='plus' size={13} />
             </button>
@@ -295,7 +340,7 @@ export async function NavPane() {
             {channels.map((ch) => (
               <ChannelRow
                 conv={ch}
-                isActive={ch.id === activeConvId}
+                isActive={ch.id === convId}
                 query={query}
               />
             ))}
@@ -315,7 +360,7 @@ export async function NavPane() {
               <DmRow
                 conv={dm}
                 members={members}
-                isActive={dm.id === activeConvId}
+                isActive={dm.id === convId}
                 query={query}
               />
             ))}

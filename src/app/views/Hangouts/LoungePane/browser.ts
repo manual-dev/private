@@ -1,4 +1,19 @@
-import { openEmoji } from '../Overlays/browser.ts'
+function parseTimestampToSec(token: string): number | null {
+  const parts = token
+    .trim()
+    .split(':')
+    .map((p) => Number(p))
+
+  if (
+    parts.length !== 2 ||
+    parts.some((n) => !Number.isFinite(n) || n < 0) ||
+    parts[1] >= 60
+  ) {
+    return null
+  }
+
+  return parts[0] * 60 + parts[1]
+}
 
 export function toggleSpoiler(event: Event): void {
   const btn = event.currentTarget
@@ -39,7 +54,9 @@ export function replyToMessage(event: Event): void {
   const replyInput = document.getElementById('hg-chat-reply-to')
   const chatInput = document.getElementById('hg-chat-input')
   const article = btn.closest('article')
-  const author = article?.querySelector('[data-open-member]')?.textContent?.trim() ?? 'member'
+  const author =
+    article?.querySelector('[data-open-member]')?.textContent?.trim() ??
+    'member'
   if (replyInput instanceof HTMLInputElement) {
     replyInput.value = msgId
   }
@@ -68,10 +85,27 @@ export function cancelReply(): void {
 
 export function openEmojiPicker(event: Event): void {
   const btn = event.currentTarget
-
   if (!(btn instanceof HTMLElement)) {
     return
   }
+  const rect = btn.getBoundingClientRect()
+  const top = Math.max(12, rect.top - 220)
+  const left = Math.max(12, Math.min(window.innerWidth - 280, rect.left))
+  document.dispatchEvent(
+    new CustomEvent('hangouts:open-emoji', { detail: { top, left } })
+  )
+}
 
-  openEmoji(btn)
+export function jumpToTimestamp(event: Event): void {
+  event.stopPropagation()
+  const btn = event.currentTarget
+  if (!(btn instanceof HTMLElement)) {
+    return
+  }
+  const sec = parseTimestampToSec(btn.dataset.jumpTs ?? '')
+  if (sec !== null) {
+    document.dispatchEvent(
+      new CustomEvent('hangouts:seek-sec', { detail: { sec } })
+    )
+  }
 }

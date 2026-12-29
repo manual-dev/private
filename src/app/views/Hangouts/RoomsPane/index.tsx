@@ -1,14 +1,85 @@
 import { Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
-import { VIBE_FILTERS } from '../constants.ts'
-import { getHangoutsMembersMap } from '../api.ts'
-import { buildHangoutsHref } from '../href.ts'
-import { openCreateRoomModal } from '../Overlays/browser.ts'
-import { getRoomTotal } from '../shared.tsx'
+import { getRoomsPaneMembers } from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { HangoutsQueryState } from '../href.ts'
-import type { HangoutMember, HangoutRoom } from '../types.ts'
+import type { RoomsPaneMember } from './api.ts'
+
+export interface RoomsPaneQuery {
+  vibe: string
+  q: string
+  layout: 'side' | 'below' | 'cinema'
+  tab: 'overview' | 'queue' | 'polls' | 'moments'
+  panel: 'chat' | 'people' | 'queue'
+  lights: 'on' | 'dim'
+  admin: boolean
+  compact: boolean
+}
+
+export interface RoomsPaneRoom {
+  id: string
+  name: string
+  vibe: string
+  status: 'live' | 'replay'
+  thumb: string
+  nowPlaying: string
+  intermission: boolean
+  viewers: string[]
+  quietCount: number
+}
+
+const VIBE_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'Live', label: 'Live' },
+  { id: 'Music', label: 'Music' },
+  { id: 'Cinema', label: 'Cinema' },
+  { id: 'Nature', label: 'Nature' },
+  { id: 'Saved', label: 'Saved' }
+] as const
+
+function buildHref(
+  roomId: string | null,
+  query: RoomsPaneQuery,
+  overrides: Partial<RoomsPaneQuery> = {}
+): string {
+  const params = new URLSearchParams()
+  const vibe = overrides.vibe ?? query.vibe
+  const q = overrides.q ?? query.q
+  const layout = overrides.layout ?? query.layout
+  const tab = overrides.tab ?? query.tab
+  const panel = overrides.panel ?? query.panel
+  const lights = overrides.lights ?? query.lights
+  const admin = overrides.admin ?? query.admin
+  const compact = overrides.compact ?? query.compact
+  if (vibe && vibe !== 'all') {
+    params.set('vibe', vibe)
+  }
+  if (q) {
+    params.set('q', q)
+  }
+  if (layout && layout !== 'side') {
+    params.set('layout', layout)
+  }
+  if (tab && tab !== 'overview') {
+    params.set('tab', tab)
+  }
+  if (panel && panel !== 'chat') {
+    params.set('panel', panel)
+  }
+  if (lights === 'dim') {
+    params.set('lights', 'dim')
+  }
+  if (admin) {
+    params.set('admin', 'true')
+  }
+  if (compact) {
+    params.set('compact', 'true')
+  }
+  const qs = params.toString()
+  const base = roomId ? `/hangouts/${encodeURIComponent(roomId)}` : '/hangouts'
+  return qs ? `${base}?${qs}` : base
+}
 
 function RoomRow({
   room,
@@ -16,12 +87,12 @@ function RoomRow({
   isActive,
   query
 }: {
-  room: HangoutRoom
-  members: Record<string, HangoutMember>
+  room: RoomsPaneRoom
+  members: Record<string, RoomsPaneMember>
   isActive: boolean
-  query: HangoutsQueryState
+  query: RoomsPaneQuery
 }) {
-  const total = getRoomTotal(room)
+  const total = room.viewers.length + room.quietCount + 1
   const statusLabel = room.intermission
     ? 'Intermission'
     : room.status === 'replay'
@@ -30,8 +101,8 @@ function RoomRow({
   const avatars = room.viewers
     .slice(0, 3)
     .map((id) => members[id])
-    .filter((m): m is HangoutMember => Boolean(m))
-  const href = buildHangoutsHref(room.id, query)
+    .filter((m): m is RoomsPaneMember => Boolean(m))
+  const href = buildHref(room.id, query)
 
   return (
     <a
@@ -55,9 +126,7 @@ function RoomRow({
           <span
             class={css.rStatus}
             data-status={
-              room.status === 'replay' || room.intermission
-                ? 'muted'
-                : 'live'
+              room.status === 'replay' || room.intermission ? 'muted' : 'live'
             }
           >
             {statusLabel}
@@ -96,15 +165,15 @@ export async function RoomsPane({
   activeRoomId,
   query
 }: {
-  rooms: HangoutRoom[]
+  rooms: RoomsPaneRoom[]
   activeRoomId: string
-  query: HangoutsQueryState
+  query: RoomsPaneQuery
 }) {
-  const members = await getHangoutsMembersMap()
+  const members = await getRoomsPaneMembers()
 
   const headActions = (
     <a
-      href={buildHangoutsHref(activeRoomId, query, { admin: !query.admin })}
+      href={buildHref(activeRoomId, query, { admin: !query.admin })}
       class={css.textBtn}
       id='hg-admin-mode-btn'
       aria-pressed={query.admin ? 'true' : 'false'}
@@ -158,7 +227,7 @@ export async function RoomsPane({
       >
         {VIBE_FILTERS.map((f) => {
           const active = f.id === query.vibe
-          const href = buildHangoutsHref(null, query, { vibe: f.id })
+          const href = buildHref(null, query, { vibe: f.id })
           return (
             <a
               key={f.id}
@@ -184,7 +253,7 @@ export async function RoomsPane({
         class={css.primaryBtn}
         data-full='true'
         data-action='create-room'
-        onclick={openCreateRoomModal}
+        onclick={browser.openCreateRoomModal}
       >
         <Icon name='plus' size={14} />
         <span>Start a room</span>

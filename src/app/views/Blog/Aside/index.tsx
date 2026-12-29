@@ -1,10 +1,79 @@
-import { getBlogAuthors, getBlogPosts, getBlogSeries } from '../api.ts'
-import { blogPostHref, buildBlogHref } from '../href.ts'
-import { getSeriesStats, getTagCounts } from '../utils.ts'
+import { getAsideData } from './api.ts'
 import * as css from './style.css'
 
-import type { BlogQueryState } from '../href.ts'
-import type { BlogBlock, BlogPost } from '../types.ts'
+import type { AsidePost, AsideSeries } from './api.ts'
+
+export interface AsideQueryState {
+  filter: string
+  tag: string | null
+  series: string | null
+  author: string | null
+  sort: string
+  q: string
+  layout: string
+}
+
+function blogPostHref(slug: string): string {
+  return `/blog/${encodeURIComponent(slug)}`
+}
+
+function buildBlogHref(
+  query: AsideQueryState,
+  overrides: Partial<AsideQueryState> = {}
+): string {
+  const next: AsideQueryState = { ...query, ...overrides }
+  const params = new URLSearchParams()
+
+  if (next.filter !== 'all') {
+    params.set('filter', next.filter)
+  }
+  if (next.tag) {
+    params.set('tag', next.tag)
+  }
+  if (next.series) {
+    params.set('series', next.series)
+  }
+  if (next.author) {
+    params.set('author', next.author)
+  }
+  if (next.sort !== 'latest') {
+    params.set('sort', next.sort)
+  }
+  if (next.q.trim()) {
+    params.set('q', next.q.trim())
+  }
+  if (next.layout !== 'list') {
+    params.set('layout', next.layout)
+  }
+
+  const qs = params.toString()
+  return qs ? `/blog?${qs}` : '/blog'
+}
+
+function getTagCounts(
+  posts: AsidePost[]
+): Array<{ tag: string; count: number }> {
+  const map = new Map<string, number>()
+  for (const post of posts) {
+    for (const tag of post.tags) {
+      map.set(tag, (map.get(tag) ?? 0) + 1)
+    }
+  }
+  return Array.from(map.entries())
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
+}
+
+function getSeriesStats(
+  series: AsideSeries,
+  posts: AsidePost[]
+): { count: number; totalMin: number } {
+  const members = series.postIds
+    .map((id) => posts.find((p) => p.id === id))
+    .filter((p): p is AsidePost => Boolean(p))
+  const totalMin = members.reduce((sum, p) => sum + p.readMin, 0)
+  return { count: members.length, totalMin }
+}
 
 export async function Aside({
   mode,
@@ -12,14 +81,10 @@ export async function Aside({
   activePost
 }: {
   mode: 'index' | 'article'
-  query: BlogQueryState
-  activePost?: BlogPost
+  query: AsideQueryState
+  activePost?: AsidePost
 }) {
-  const [authors, ordered, allSeries] = await Promise.all([
-    getBlogAuthors(),
-    getBlogPosts(),
-    getBlogSeries()
-  ])
+  const { authors, posts: ordered, series: allSeries } = await getAsideData()
   const savedPosts = ordered.filter((post) => post.saved)
   const tagCounts = getTagCounts(ordered)
   const writers = Object.values(authors).filter((author) =>
@@ -28,8 +93,8 @@ export async function Aside({
 
   if (mode === 'article' && activePost) {
     const headings = activePost.blocks.filter(
-      (block): block is Extract<BlogBlock, { type: 'h2' }> =>
-        block.type === 'h2'
+      (block): block is { id: string; type: 'h2'; text: string } =>
+        block.type === 'h2' && typeof block.text === 'string'
     )
     const author =
       authors[activePost.authorId] ?? Object.values(authors)[0]

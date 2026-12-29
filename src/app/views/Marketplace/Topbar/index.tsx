@@ -1,13 +1,14 @@
 import { Icon } from '#ui'
 
 import { WindowHeader } from '../../Window/index.tsx'
-import { CURRENCY_META } from '../meta.ts'
-import { openBagDrawer, openSellModal } from '../browser.ts'
-import { buildMarketHref } from '../href.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { MarketQueryState } from '../href.ts'
-import type { MarketView } from '../types.ts'
+const CURRENCY_LABELS: Record<string, string> = {
+  USD: 'USD · $',
+  EUR: 'EUR · €',
+  GBP: 'GBP · £'
+}
 
 const VIEW_TABS = [
   { id: 'grid', label: 'Browse', icon: 'grid-four', path: '/marketplace' },
@@ -25,13 +26,49 @@ const VIEW_TABS = [
   }
 ] as const
 
+export interface TopbarQueryState {
+  mode: string
+  category: string
+  city: string
+  fulfillment: string
+  search: string
+  belowTypicalOnly: boolean
+  oboOnly: boolean
+  sort: string
+  currency: string
+  seller: string
+}
+
+function buildMarketHref(
+  basePath: string,
+  query: TopbarQueryState,
+  overrides: Partial<TopbarQueryState> = {}
+): string {
+  const next: TopbarQueryState = { ...query, ...overrides }
+  const params = new URLSearchParams()
+
+  if (next.mode !== 'all') params.set('mode', next.mode)
+  if (next.category !== 'all') params.set('category', next.category)
+  if (next.city !== 'all') params.set('city', next.city)
+  if (next.fulfillment !== 'all') params.set('fulfillment', next.fulfillment)
+  if (next.search.trim()) params.set('q', next.search.trim())
+  if (next.belowTypicalOnly) params.set('value', '1')
+  if (next.oboOnly) params.set('obo', '1')
+  if (next.seller) params.set('seller', next.seller)
+  if (next.sort !== 'newest') params.set('sort', next.sort)
+  if (next.currency !== 'USD') params.set('currency', next.currency)
+
+  const qs = params.toString()
+  return qs ? `${basePath}?${qs}` : basePath
+}
+
 export function Topbar({
   activeView,
   query,
   bagCount
 }: {
-  activeView: MarketView | 'detail'
-  query: MarketQueryState
+  activeView: string
+  query: TopbarQueryState
   bagCount: number
 }) {
   return (
@@ -44,28 +81,16 @@ export function Topbar({
               class={css.select}
               aria-label='Sort listings'
             >
-              <option
-                value='newest'
-                selected={query.sort === 'newest'}
-              >
+              <option value='newest' selected={query.sort === 'newest'}>
                 Newest
               </option>
-              <option
-                value='value'
-                selected={query.sort === 'value'}
-              >
+              <option value='value' selected={query.sort === 'value'}>
                 Best value
               </option>
-              <option
-                value='price-asc'
-                selected={query.sort === 'price-asc'}
-              >
+              <option value='price-asc' selected={query.sort === 'price-asc'}>
                 Price: Low → High
               </option>
-              <option
-                value='price-desc'
-                selected={query.sort === 'price-desc'}
-              >
+              <option value='price-desc' selected={query.sort === 'price-desc'}>
                 Price: High → Low
               </option>
             </select>
@@ -81,12 +106,9 @@ export function Topbar({
               class={css.select}
               aria-label='Currency'
             >
-              {Object.entries(CURRENCY_META).map(([code, meta]) => (
-                <option
-                  value={code}
-                  selected={query.currency === code}
-                >
-                  {meta.label}
+              {Object.entries(CURRENCY_LABELS).map(([code, label]) => (
+                <option value={code} selected={query.currency === code}>
+                  {label}
                 </option>
               ))}
             </select>
@@ -99,7 +121,7 @@ export function Topbar({
             data-variant='bag'
             id='mk-open-bag-btn'
             aria-label='Open bag'
-            onclick={openBagDrawer}
+            onclick={browser.openBagDrawer}
           >
             <Icon name='shopping-bag' size={14} />
             <span class={css.bagBtnLabel}>Bag</span>
@@ -112,7 +134,7 @@ export function Topbar({
             type='button'
             class={css.primaryBtn}
             id='mk-post-btn'
-            onclick={openSellModal}
+            onclick={browser.openSellModal}
           >
             <Icon name='plus' size={14} />
             <span>Post</span>

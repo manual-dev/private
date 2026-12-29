@@ -1,3 +1,7 @@
+export function openNewPageModal(): void {
+  document.dispatchEvent(new CustomEvent('wiki:open-new'))
+}
+
 function showWikiToast(message: string): void {
   const el = document.getElementById('wk-toast')
   if (!el) {

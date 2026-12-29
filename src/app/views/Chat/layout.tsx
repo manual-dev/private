@@ -1,30 +1,78 @@
+import { getContext } from '#context'
+import { sql } from '#database'
 import Shell from '../Shell/index.tsx'
 import { Window } from '../Window/index.tsx'
-import { resolveChatConvId } from './api.ts'
 import * as browser from './browser.ts'
 import { Composer } from './Composer/index.tsx'
 import { ContextPane } from './ContextPane/index.tsx'
+import { CreateChannelDialog } from './CreateChannelDialog/index.tsx'
+import { CreatePollDialog } from './CreatePollDialog/index.tsx'
+import { EmojiPopover } from './EmojiPopover/index.tsx'
+import { LightboxDialog } from './LightboxDialog/index.tsx'
 import { MessageStream } from './Message/index.tsx'
 import { NavPane } from './NavPane/index.tsx'
-import { Overlays } from './Overlays/index.tsx'
-import { parseChatQuery } from './href.ts'
 import { StageBarHeader, StageBarStrips } from './StageBar/index.tsx'
 import * as css from './style.css'
 
-export function chatConvHref(id: string): string {
-  return `/chat/${encodeURIComponent(id)}`
+type ChatFilter = 'all' | 'unread' | 'mentions' | 'saved'
+type ChatPanel = 'thread' | 'decisions' | 'files' | 'people'
+
+const VALID_FILTERS = new Set<ChatFilter>([
+  'all',
+  'unread',
+  'mentions',
+  'saved'
+])
+const VALID_PANELS = new Set<ChatPanel>([
+  'thread',
+  'decisions',
+  'files',
+  'people'
+])
+
+function parseQuery(urlString: string) {
+  const sp = new URL(urlString).searchParams
+  const rawFilter = sp.get('filter') ?? 'all'
+  const rawPanel = sp.get('panel') ?? 'thread'
+
+  return {
+    filter: VALID_FILTERS.has(rawFilter as ChatFilter)
+      ? (rawFilter as ChatFilter)
+      : ('all' as ChatFilter),
+    panel: VALID_PANELS.has(rawPanel as ChatPanel)
+      ? (rawPanel as ChatPanel)
+      : ('thread' as ChatPanel),
+    thread: (sp.get('thread') ?? '').trim(),
+    q: (sp.get('q') ?? '').trim(),
+    msgq: (sp.get('msgq') ?? '').trim(),
+    density:
+      sp.get('density') === 'compact'
+        ? ('compact' as const)
+        : ('balanced' as const)
+  }
 }
 
-export async function ChatLayout() {
-  const query = parseChatQuery()
-  const convId = await resolveChatConvId()
+async function resolveDefaultConvId(): Promise<string> {
+  const [rows, err] = await sql<{ id: string }>`
+    SELECT id FROM chat_conversations ORDER BY sort_order ASC LIMIT 1
+  `
+  if (err) {
+    throw err
+  }
+  return rows[0]?.id ?? 'design-systems'
+}
+
+export async function ChatLayout({ convId }: { convId?: string }) {
+  const ctx = getContext()
+  const query = parseQuery(ctx.request.url)
+  const resolvedId = convId ?? (await resolveDefaultConvId())
 
   return (
     <Shell>
       <div
         class={css.root}
         id='chat'
-        data-conv-id={convId}
+        data-conv-id={resolvedId}
         data-route-conv='true'
         data-nav-filter={query.filter}
         data-nav-q={query.q}
@@ -36,21 +84,24 @@ export async function ChatLayout() {
       >
         <Window
           scroll='none'
-          sidebar={<NavPane />}
-          header={<StageBarHeader />}
-          context={<ContextPane />}
+          sidebar={<NavPane convId={resolvedId} query={query} />}
+          header={<StageBarHeader convId={resolvedId} query={query} />}
+          context={<ContextPane convId={resolvedId} query={query} />}
         >
           <div class={css.stageColumn}>
             <div class={css.stageStrips}>
-              <StageBarStrips />
+              <StageBarStrips convId={resolvedId} query={query} />
             </div>
 
-            <MessageStream />
-            <Composer />
+            <MessageStream convId={resolvedId} query={query} />
+            <Composer convId={resolvedId} />
           </div>
         </Window>
 
-        <Overlays convId={convId} />
+        <EmojiPopover />
+        <CreateChannelDialog />
+        <CreatePollDialog convId={resolvedId} />
+        <LightboxDialog />
       </div>
     </Shell>
   )

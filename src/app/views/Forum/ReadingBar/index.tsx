@@ -1,23 +1,20 @@
+import { getContext } from '#context'
 import { Icon } from '#ui'
+
 import { WindowHeader } from '../../Window/index.tsx'
-import {
-  buildForumHref,
-  getForumThreadId,
-  parseForumQuery
-} from '../href.ts'
 import {
   getForumReadingBarMeta,
   toggleThreadBookmark,
   toggleThreadWatch
 } from './api.ts'
-import { jumpToSolution } from '../browser.ts'
-import { openNewThreadModal } from '../Overlays/browser.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export async function ReadingBarHeader() {
-  const threadId = getForumThreadId()
-  const backHref = buildForumHref(parseForumQuery(), {}, '/forum')
+  const ctx = getContext()
+  const threadId = ctx.params?.id ?? ''
+  const qs = new URL(ctx.request.url).search
+  const backHref = qs ? `/forum${qs}` : '/forum'
   const thread = await getForumReadingBarMeta(threadId)
 
   if (!thread) {
@@ -32,7 +29,7 @@ export async function ReadingBarHeader() {
         id='fr-jump-solution'
         hidden={!thread.solved}
         title='Jump to accepted answer (H)'
-        onclick={jumpToSolution}
+        onclick={browser.triggerJumpToSolution}
       >
         <Icon
           name='check-circle'
@@ -49,7 +46,7 @@ export async function ReadingBarHeader() {
         data-action='new-thread'
         title='New thread (N)'
         aria-label='New thread'
-        onclick={openNewThreadModal}
+        onclick={browser.triggerNewThread}
       >
         <Icon
           name='plus'

@@ -1,15 +1,7 @@
 import { Icon } from '#ui'
 import {
-  CHAT_CURRENT_USER_ID,
-  getChatConvMessages,
-  getChatConvMeta,
-  getChatMembersMap,
-  resolveChatConvId
-} from '../api.ts'
-import { buildChatHref, parseChatQuery } from '../href.ts'
-import { getPresenceClass, renderRichText } from '../shared.tsx'
-import {
   deleteMessage,
+  getMessageStreamData,
   togglePin,
   toggleReaction,
   toggleSave,
@@ -18,8 +10,131 @@ import {
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { ChatQueryState } from '../href.ts'
-import type { ChatMember, ChatMessage } from '../types.ts'
+import type { StreamMember, StreamMessage } from './api.ts'
+
+const CHAT_CURRENT_USER_ID = 'nina'
+const INLINE_TOKEN_RE = /(`[^`]+`|@[a-z0-9_]+|#[a-z0-9-]+)/gi
+
+export interface MessageStreamQuery {
+  filter: 'all' | 'unread' | 'mentions' | 'saved'
+  panel: 'thread' | 'decisions' | 'files' | 'people'
+  thread: string
+  q: string
+  msgq: string
+  density: 'balanced' | 'compact'
+}
+
+function getPresenceClass(presence: string): string {
+  if (presence === 'Active') {
+    return 'active'
+  }
+  if (presence === 'Deep focus') {
+    return 'focus'
+  }
+  if (presence === 'In a huddle') {
+    return 'huddle'
+  }
+  return 'away'
+}
+
+function buildHref(
+  convId: string,
+  query: MessageStreamQuery,
+  overrides: Partial<MessageStreamQuery> = {}
+): string {
+  const next: MessageStreamQuery = { ...query, ...overrides }
+  const sp = new URLSearchParams()
+
+  if (next.filter && next.filter !== 'all') {
+    sp.set('filter', next.filter)
+  }
+  if (next.panel && next.panel !== 'thread') {
+    sp.set('panel', next.panel)
+  }
+  if (next.thread && next.panel === 'thread') {
+    sp.set('thread', next.thread)
+  }
+  if (next.q) {
+    sp.set('q', next.q)
+  }
+  if (next.msgq) {
+    sp.set('msgq', next.msgq)
+  }
+  if (next.density === 'compact') {
+    sp.set('density', 'compact')
+  }
+
+  const base = `/chat/${encodeURIComponent(convId)}`
+  const qs = sp.toString()
+  return qs ? `${base}?${qs}` : base
+}
+
+function renderRichText(
+  text: string,
+  convId: string,
+  query: MessageStreamQuery
+) {
+  const tokens: Array<{
+    type: 'text' | 'code' | 'mention' | 'channel'
+    value: string
+  }> = []
+  let lastIndex = 0
+  INLINE_TOKEN_RE.lastIndex = 0
+  let match = INLINE_TOKEN_RE.exec(text)
+
+  while (match !== null) {
+    if (match.index > lastIndex) {
+      tokens.push({ type: 'text', value: text.slice(lastIndex, match.index) })
+    }
+    const raw = match[0]
+    if (raw.startsWith('`') && raw.endsWith('`') && raw.length > 2) {
+      tokens.push({ type: 'code', value: raw.slice(1, -1) })
+    } else if (raw.startsWith('@')) {
+      tokens.push({ type: 'mention', value: raw })
+    } else if (raw.startsWith('#')) {
+      tokens.push({ type: 'channel', value: raw })
+    } else {
+      tokens.push({ type: 'text', value: raw })
+    }
+    lastIndex = match.index + raw.length
+    match = INLINE_TOKEN_RE.exec(text)
+  }
+  if (lastIndex < text.length) {
+    tokens.push({ type: 'text', value: text.slice(lastIndex) })
+  }
+
+  return tokens.map((tok, idx) => {
+    if (tok.type === 'code') {
+      return <code key={`c-${idx}`}>{tok.value}</code>
+    }
+    if (tok.type === 'mention') {
+      return (
+        <a
+          key={`m-${idx}`}
+          href={buildHref(convId, query, { panel: 'people' })}
+          class={css.inlineRef}
+          data-mention-handle={tok.value}
+        >
+          {tok.value}
+        </a>
+      )
+    }
+    if (tok.type === 'channel') {
+      const slug = tok.value.slice(1).toLowerCase()
+      return (
+        <a
+          key={`h-${idx}`}
+          href={`/chat/${encodeURIComponent(slug)}`}
+          class={css.inlineRef}
+          data-jump-channel={slug}
+        >
+          {tok.value}
+        </a>
+      )
+    }
+    return tok.value
+  })
+}
 
 function MessageItem({
   msg,
@@ -28,11 +143,11 @@ function MessageItem({
   convId,
   query
 }: {
-  msg: ChatMessage
-  members: Record<string, ChatMember>
+  msg: StreamMessage
+  members: Record<string, StreamMember>
   grouped: boolean
   convId: string
-  query: ChatQueryState
+  query: MessageStreamQuery
 }) {
   const author = members[msg.authorId] ?? Object.values(members)[0]
   const isMe = msg.authorId === CHAT_CURRENT_USER_ID
@@ -43,7 +158,7 @@ function MessageItem({
   const replyAvatars = msg.replies
     .map((r) => members[r.authorId])
     .filter(
-      (m, idx, arr): m is ChatMember =>
+      (m, idx, arr): m is StreamMember =>
         Boolean(m) && arr.findIndex((x) => x?.id === m?.id) === idx
     )
     .slice(0, 3)
@@ -107,7 +222,7 @@ function MessageItem({
             <Icon name='check-circle' size={13} />
             <span>Decision · {msg.decisionStatus ?? 'Agreed'}</span>
             <a
-              href={buildChatHref(convId, query, { panel: 'decisions' })}
+              href={buildHref(convId, query, { panel: 'decisions' })}
               class={css.decisionJump}
               data-action='open-decisions'
             >
@@ -251,7 +366,7 @@ function MessageItem({
 
         {replyCount > 0 && (
           <a
-            href={buildChatHref(convId, query, {
+            href={buildHref(convId, query, {
               panel: 'thread',
               thread: msg.id
             })}
@@ -288,7 +403,7 @@ function MessageItem({
           <Icon name='smiley' size={14} />
         </button>
         <a
-          href={buildChatHref(convId, query, {
+          href={buildHref(convId, query, {
             panel: 'thread',
             thread: msg.id
           })}
@@ -342,14 +457,14 @@ function MessageItem({
   )
 }
 
-export async function MessageStream() {
-  const query = parseChatQuery()
-  const convId = await resolveChatConvId()
-  const [activeConv, messages, members] = await Promise.all([
-    getChatConvMeta(convId),
-    getChatConvMessages(convId),
-    getChatMembersMap()
-  ])
+export async function MessageStream({
+  convId,
+  query
+}: {
+  convId: string
+  query: MessageStreamQuery
+}) {
+  const { activeConv, messages, members } = await getMessageStreamData(convId)
 
   if (!activeConv) {
     return null

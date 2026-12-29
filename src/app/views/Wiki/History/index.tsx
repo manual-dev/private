@@ -1,13 +1,116 @@
-import { restoreWikiRevision } from '../api.ts'
-import * as asideCss from '../Aside/style.css'
-import { computeLineDiff, getRevisionBody } from '../graphDiff.ts'
-import { formatShortDate } from '../markdownUtils.ts'
+import { restoreWikiRevision } from './api.ts'
 import * as historyBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { WikiMember, WikiPage } from '../types.ts'
-
 export type WikiDiffMode = 'unified' | 'side'
+
+export interface HistoryMember {
+  id: string
+  name: string
+}
+
+export interface HistoryRevision {
+  id: string
+  date: string
+  authorId: string
+  note: string
+  body: string
+}
+
+export interface HistoryPage {
+  id: string
+  body: string
+  revisions: HistoryRevision[]
+}
+
+interface DiffRow {
+  kind: 'add' | 'del' | 'ctx'
+  a: number | ''
+  b: number | ''
+  txt: string
+}
+
+function formatShortDate(iso: string): string {
+  const d = new Date(`${iso}T12:00:00`)
+  if (Number.isNaN(d.getTime())) {
+    return iso
+  }
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  })
+}
+
+function getRevisionBody(page: HistoryPage, revId: string): string {
+  const rev = page.revisions.find((r) => r.id === revId)
+  if (!rev) {
+    return page.body
+  }
+  return rev.body || page.body
+}
+
+function computeLineDiff(fromText: string, toText: string) {
+  const a = fromText.replaceAll('\r\n', '\n').split('\n')
+  const b = toText.replaceAll('\r\n', '\n').split('\n')
+  const n = a.length
+  const m = b.length
+
+  const dp: number[][] = Array.from({ length: n + 1 }, () =>
+    Array<number>(m + 1).fill(0)
+  )
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = m - 1; j >= 0; j -= 1) {
+      if (a[i] === b[j]) {
+        dp[i][j] = dp[i + 1][j + 1] + 1
+      } else {
+        dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1])
+      }
+    }
+  }
+
+  const rows: DiffRow[] = []
+  let i = 0
+  let j = 0
+  let lineA = 1
+  let lineB = 1
+  let added = 0
+  let removed = 0
+
+  while (i < n && j < m) {
+    if (a[i] === b[j]) {
+      rows.push({ kind: 'ctx', a: lineA, b: lineB, txt: a[i] })
+      i += 1
+      j += 1
+      lineA += 1
+      lineB += 1
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      rows.push({ kind: 'del', a: lineA, b: '', txt: a[i] })
+      i += 1
+      lineA += 1
+      removed += 1
+    } else {
+      rows.push({ kind: 'add', a: '', b: lineB, txt: b[j] })
+      j += 1
+      lineB += 1
+      added += 1
+    }
+  }
+  while (i < n) {
+    rows.push({ kind: 'del', a: lineA, b: '', txt: a[i] })
+    i += 1
+    lineA += 1
+    removed += 1
+  }
+  while (j < m) {
+    rows.push({ kind: 'add', a: '', b: lineB, txt: b[j] })
+    j += 1
+    lineB += 1
+    added += 1
+  }
+
+  return { rows, added, removed }
+}
 
 function buildDiffHref(
   pageId: string,
@@ -16,9 +119,15 @@ function buildDiffHref(
   mode: WikiDiffMode
 ): string {
   const params = new URLSearchParams()
-  if (fromId) params.set('from', fromId)
-  if (toId) params.set('to', toId)
-  if (mode === 'side') params.set('mode', 'side')
+  if (fromId) {
+    params.set('from', fromId)
+  }
+  if (toId) {
+    params.set('to', toId)
+  }
+  if (mode === 'side') {
+    params.set('mode', 'side')
+  }
   const qs = params.toString()
   return `/wiki/page/${encodeURIComponent(pageId)}/history${qs ? `?${qs}` : ''}`
 }
@@ -31,8 +140,8 @@ export function History({
   selectedTo = '',
   diffMode = 'unified'
 }: {
-  page?: WikiPage | null
-  members?: Record<string, WikiMember>
+  page?: HistoryPage | null
+  members?: Record<string, HistoryMember>
   visible?: boolean
   selectedFrom?: string
   selectedTo?: string
@@ -42,8 +151,7 @@ export function History({
   const defaultFrom =
     revs.length > 1 ? revs[revs.length - 2] : (revs[0] ?? null)
   const defaultTo = revs.length > 0 ? revs[revs.length - 1] : null
-  const fromRev =
-    revs.find((r) => r.id === selectedFrom) ?? defaultFrom
+  const fromRev = revs.find((r) => r.id === selectedFrom) ?? defaultFrom
   const toRev = revs.find((r) => r.id === selectedTo) ?? defaultTo
   const diff =
     page && fromRev && toRev
@@ -152,7 +260,7 @@ export function History({
               {formatShortDate(toRev.date)} — {toRev.note}
             </div>
             {diff.added === 0 && diff.removed === 0 ? (
-              <p class={asideCss.emptyNote}>
+              <p class={css.emptyNote}>
                 No differences between the selected revisions. Save a new
                 revision from the Edit view to compare changes.
               </p>

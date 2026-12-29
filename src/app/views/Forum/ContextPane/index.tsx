@@ -1,20 +1,36 @@
+import { getContext } from '#context'
+
 import { WindowContext } from '../../Window/index.tsx'
-import {
-  buildForumHref,
-  forumThreadHref,
-  getForumBasePath,
-  getForumThreadId,
-  parseForumQuery
-} from '../href.ts'
-import * as forumCss from '../style.css'
 import { getForumContextPaneData } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
+function buildHref(
+  sp: URLSearchParams,
+  overrides: Record<string, string>,
+  basePath: string
+): string {
+  const next = new URLSearchParams(sp)
+  for (const [key, val] of Object.entries(overrides)) {
+    if (!val) {
+      next.delete(key)
+    } else {
+      next.set(key, val)
+    }
+  }
+  const qs = next.toString()
+  return qs ? `${basePath}?${qs}` : basePath
+}
+
 export async function ContextPane() {
-  const threadId = getForumThreadId()
-  const query = parseForumQuery()
-  const basePath = getForumBasePath()
+  const ctx = getContext()
+  const threadId = ctx.params?.id ?? ''
+  const sp = new URL(ctx.request.url).searchParams
+  const basePath = threadId ? `/forum/${encodeURIComponent(threadId)}` : '/forum'
+  const memberParam = (sp.get('member') ?? '').trim()
+  const authorParam = (sp.get('author') ?? '').trim()
+  const tagParam = (sp.get('tag') ?? '').trim()
+
   const {
     totalReplies,
     hasSolution,
@@ -22,10 +38,10 @@ export async function ContextPane() {
     relatedThreads,
     tags,
     activeMember
-  } = await getForumContextPaneData(threadId, query.member)
+  } = await getForumContextPaneData(threadId, memberParam)
 
   const filteringThisMember = Boolean(
-    activeMember && query.author === activeMember.id
+    activeMember && authorParam === activeMember.id
   )
 
   return (
@@ -97,7 +113,7 @@ export async function ContextPane() {
           >
             {participants.map(({ member, count }) => (
               <a
-                href={buildForumHref(query, { member: member.id }, basePath)}
+                href={buildHref(sp, { member: member.id }, basePath)}
                 class={css.participantRow}
                 data-open-member={member.id}
               >
@@ -128,7 +144,7 @@ export async function ContextPane() {
           >
             {relatedThreads.map((target) => (
               <a
-                href={forumThreadHref(target.id, query)}
+                href={buildHref(sp, {}, `/forum/${encodeURIComponent(target.id)}`)}
                 class={css.relatedRow}
                 data-open-thread={target.id}
               >
@@ -149,9 +165,11 @@ export async function ContextPane() {
           >
             {tags.map((tag) => (
               <a
-                href={buildForumHref(query, {
-                  tag: query.tag === tag ? '' : tag
-                })}
+                href={buildHref(
+                  sp,
+                  { tag: tagParam === tag ? '' : tag },
+                  '/forum'
+                )}
                 class={css.tagChip}
                 data-filter-tag={tag}
               >
@@ -175,54 +193,54 @@ export async function ContextPane() {
         {activeMember ? (
           <>
             <a
-              href={buildForumHref(query, { member: '' }, basePath)}
-              class={forumCss.profileBack}
+              href={buildHref(sp, { member: '' }, basePath)}
+              class={css.profileBack}
               data-action='back-to-context'
             >
               ← Back to Context
             </a>
-            <div class={forumCss.profCard}>
-              <div class={forumCss.profBanner}>
+            <div class={css.profCard}>
+              <div class={css.profBanner}>
                 <img src={activeMember.banner} alt='' />
               </div>
               <img
                 src={activeMember.avatar}
                 alt={activeMember.name}
-                class={forumCss.profAvatar}
+                class={css.profAvatar}
                 data-illus={activeMember.illustrated ? 'true' : 'false'}
               />
               <div>
-                <h3 class={forumCss.profName}>{activeMember.name}</h3>
-                <div class={forumCss.profMeta}>
+                <h3 class={css.profName}>{activeMember.name}</h3>
+                <div class={css.profMeta}>
                   {activeMember.handle} · {activeMember.location} · Joined{' '}
                   {activeMember.joined}
                 </div>
               </div>
-              <p class={forumCss.profBio}>{activeMember.bio}</p>
-              <div class={forumCss.profStats}>
-                <div class={forumCss.profStat}>
+              <p class={css.profBio}>{activeMember.bio}</p>
+              <div class={css.profStats}>
+                <div class={css.profStat}>
                   <strong>{activeMember.threadsCount}</strong>
                   <span>Threads</span>
                 </div>
-                <div class={forumCss.profStat}>
+                <div class={css.profStat}>
                   <strong>{activeMember.repliesCount}</strong>
                   <span>Replies</span>
                 </div>
-                <div class={forumCss.profStat}>
+                <div class={css.profStat}>
                   <strong>{activeMember.solutionsCount}</strong>
                   <span>Answers</span>
                 </div>
               </div>
               <a
-                href={buildForumHref(
-                  query,
+                href={buildHref(
+                  sp,
                   {
                     author: filteringThisMember ? '' : activeMember.id,
                     member: ''
                   },
                   '/forum'
                 )}
-                class={forumCss.profFilter}
+                class={css.profFilter}
                 data-filter-author={activeMember.id}
               >
                 {filteringThisMember

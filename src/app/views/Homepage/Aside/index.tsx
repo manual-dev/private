@@ -4,10 +4,10 @@ import {
   listHomeDoneIds,
   listHomeMembers,
   listHomeSavedIds,
-  listPulseItems,
+  listSavedPulseItems,
   markHomeCatchupDone,
   toggleHomeSaved
-} from '../api.ts'
+} from './api.ts'
 import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -62,7 +62,7 @@ export async function Aside() {
       listCatchupItems(),
       listHomeDoneIds(),
       listHomeSavedIds(),
-      listPulseItems(),
+      listSavedPulseItems(),
       listHomeMembers()
     ])
   const visibleCatchup = catchupItems.filter((item) => !doneIds.has(item.id))

@@ -1,0 +1,140 @@
+.lightbox {
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-win);
+  background: var(--panel-solid);
+  color: var(--ink);
+  width: min(940px, 92vw);
+  max-height: 90dvh;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.65);
+
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(8px);
+  }
+}
+
+.lbInner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.lbBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lbCredit,
+.lbRight {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.lbCredit {
+  strong {
+    font-size: 13.5px;
+    font-weight: 640;
+  }
+
+  span {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+}
+
+.lbCounter {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.lbStage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--code-bg);
+  min-height: 280px;
+  max-height: 68dvh;
+  overflow: hidden;
+
+  img {
+    max-width: 100%;
+    max-height: 68dvh;
+    object-fit: contain;
+  }
+}
+
+.lbNav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(14, 11, 9, 0.72);
+  color: #f4efe8;
+  display: inline-grid;
+  place-items: center;
+  backdrop-filter: blur(6px);
+
+  &:hover {
+    background: rgba(14, 11, 9, 0.92);
+  }
+
+  &[hidden] {
+    display: none;
+  }
+
+  &[data-dir='prev'] {
+    left: 12px;
+  }
+
+  &[data-dir='next'] {
+    right: 12px;
+  }
+}
+
+.lbFoot {
+  padding: 11px 16px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 3px;
+}
+
+.lbCaption {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.lbAlt {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.iconBtn {
+  width: 29px;
+  height: 29px;
+  border-radius: var(--r-ctrl);
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-2);
+  transition: background 140ms ease, color 140ms ease;
+
+  &:hover {
+    background: var(--row-hover);
+    color: var(--ink);
+  }
+}

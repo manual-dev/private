@@ -1,7 +1,13 @@
 import { WindowHeader } from '../../Window/index.tsx'
-import { buildHomeHref, type HomeFilter, type HomeQueryState } from '../href.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
+
+export type HomeFilter = 'all' | 'talk' | 'read' | 'gather' | 'editions'
+
+export interface HomeQueryState {
+  filter: HomeFilter
+  q: string
+}
 
 const TABS: { id: HomeFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -10,6 +16,24 @@ const TABS: { id: HomeFilter; label: string }[] = [
   { id: 'gather', label: 'Gather' },
   { id: 'editions', label: 'Editions' }
 ]
+
+function buildHomeHref(
+  query: HomeQueryState,
+  overrides: Partial<HomeQueryState> = {}
+): string {
+  const next: HomeQueryState = { ...query, ...overrides }
+  const sp = new URLSearchParams()
+
+  if (next.filter && next.filter !== 'all') {
+    sp.set('filter', next.filter)
+  }
+  if (next.q) {
+    sp.set('q', next.q)
+  }
+
+  const qs = sp.toString()
+  return qs ? `/?${qs}` : '/'
+}
 
 export function Topbar({
   query = { filter: 'all', q: '' }

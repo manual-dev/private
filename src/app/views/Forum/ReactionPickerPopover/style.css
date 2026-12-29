@@ -1,0 +1,32 @@
+.popover {
+  position: fixed;
+  z-index: 90;
+  padding: 4px;
+  border-radius: var(--r-row);
+  background: var(--panel-solid);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.52);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  gap: 2px;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.emojiOpt {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-inner);
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  transition: transform 140ms var(--spring), background 120ms ease;
+
+  &:hover {
+    background: var(--accent-soft);
+    transform: scale(1.18);
+  }
+}

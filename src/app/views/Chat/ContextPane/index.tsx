@@ -1,22 +1,79 @@
 import { Form, Icon } from '#ui'
 import { WindowContext } from '../../Window/index.tsx'
-import { CHAT_CURRENT_USER_ID, resolveChatConvId } from '../api.ts'
-import { togglePin } from '../Message/api.ts'
-import { buildChatHref, parseChatQuery } from '../href.ts'
-import { getPresenceClass } from '../shared.tsx'
 import {
   getChatContextPaneData,
   sendThreadReply,
-  toggleDecisionStatus
+  toggleDecisionStatus,
+  togglePin
 } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { ChatCodeBlock, ChatFile, ChatMedia } from '../types.ts'
+import type { ContextCodeBlock, ContextFile, ContextMedia } from './api.ts'
 
-export async function ContextPane() {
-  const query = parseChatQuery()
-  const convId = await resolveChatConvId()
+const CHAT_CURRENT_USER_ID = 'nina'
+
+export interface ContextPaneQuery {
+  filter: 'all' | 'unread' | 'mentions' | 'saved'
+  panel: 'thread' | 'decisions' | 'files' | 'people'
+  thread: string
+  q: string
+  msgq: string
+  density: 'balanced' | 'compact'
+}
+
+function getPresenceClass(presence: string): string {
+  if (presence === 'Active') {
+    return 'active'
+  }
+  if (presence === 'Deep focus') {
+    return 'focus'
+  }
+  if (presence === 'In a huddle') {
+    return 'huddle'
+  }
+  return 'away'
+}
+
+function buildHref(
+  convId: string,
+  query: ContextPaneQuery,
+  overrides: Partial<ContextPaneQuery> = {}
+): string {
+  const next: ContextPaneQuery = { ...query, ...overrides }
+  const sp = new URLSearchParams()
+
+  if (next.filter && next.filter !== 'all') {
+    sp.set('filter', next.filter)
+  }
+  if (next.panel && next.panel !== 'thread') {
+    sp.set('panel', next.panel)
+  }
+  if (next.thread && next.panel === 'thread') {
+    sp.set('thread', next.thread)
+  }
+  if (next.q) {
+    sp.set('q', next.q)
+  }
+  if (next.msgq) {
+    sp.set('msgq', next.msgq)
+  }
+  if (next.density === 'compact') {
+    sp.set('density', 'compact')
+  }
+
+  const base = `/chat/${encodeURIComponent(convId)}`
+  const qs = sp.toString()
+  return qs ? `${base}?${qs}` : base
+}
+
+export async function ContextPane({
+  convId,
+  query
+}: {
+  convId: string
+  query: ContextPaneQuery
+}) {
   const { messages, members, dmByMember } = await getChatContextPaneData(convId)
   const pinnedMsgs = messages.filter((m) => m.pinned || m.kind === 'decision')
   const activeThreadMsg =
@@ -27,13 +84,19 @@ export async function ContextPane() {
     (activeThreadMsg ? members[activeThreadMsg.authorId] : undefined) ??
     memberList[0]
 
-  const mediaItems: ChatMedia[] = []
-  const fileItems: ChatFile[] = []
-  const codeItems: Array<{ id: string; code: ChatCodeBlock }> = []
+  const mediaItems: ContextMedia[] = []
+  const fileItems: ContextFile[] = []
+  const codeItems: Array<{ id: string; code: ContextCodeBlock }> = []
   for (const m of messages) {
-    if (m.media) mediaItems.push(...m.media)
-    if (m.file) fileItems.push(m.file)
-    if (m.code) codeItems.push({ id: m.id, code: m.code })
+    if (m.media) {
+      mediaItems.push(...m.media)
+    }
+    if (m.file) {
+      fileItems.push(m.file)
+    }
+    if (m.code) {
+      codeItems.push({ id: m.id, code: m.code })
+    }
   }
   const hasFiles =
     mediaItems.length > 0 || fileItems.length > 0 || codeItems.length > 0
@@ -41,7 +104,7 @@ export async function ContextPane() {
   const tabs = (
     <div class={css.ctxTabs} role='tablist'>
       <a
-        href={buildChatHref(convId, query, { panel: 'thread' })}
+        href={buildHref(convId, query, { panel: 'thread' })}
         class={css.ctab}
         role='tab'
         data-ctx-tab='thread'
@@ -51,7 +114,7 @@ export async function ContextPane() {
         Thread
       </a>
       <a
-        href={buildChatHref(convId, query, { panel: 'decisions' })}
+        href={buildHref(convId, query, { panel: 'decisions' })}
         class={css.ctab}
         role='tab'
         data-ctx-tab='decisions'
@@ -64,7 +127,7 @@ export async function ContextPane() {
         </span>
       </a>
       <a
-        href={buildChatHref(convId, query, { panel: 'files' })}
+        href={buildHref(convId, query, { panel: 'files' })}
         class={css.ctab}
         role='tab'
         data-ctx-tab='files'
@@ -74,7 +137,7 @@ export async function ContextPane() {
         Files
       </a>
       <a
-        href={buildChatHref(convId, query, { panel: 'people' })}
+        href={buildHref(convId, query, { panel: 'people' })}
         class={css.ctab}
         role='tab'
         data-ctx-tab='people'
@@ -118,9 +181,7 @@ export async function ContextPane() {
                 <p>{activeThreadMsg.text}</p>
               </>
             ) : (
-              <p class={css.ctxEmpty}>
-                Select any message to open a thread.
-              </p>
+              <p class={css.ctxEmpty}>Select any message to open a thread.</p>
             )}
           </div>
 
@@ -244,10 +305,7 @@ export async function ContextPane() {
                       {status === 'Agreed' ? 'Reopen' : 'Mark agreed'}
                     </button>
                     <span aria-hidden='true'>·</span>
-                    <button
-                      action={togglePin}
-                      data={{ messageId: m.id }}
-                    >
+                    <button action={togglePin} data={{ messageId: m.id }}>
                       Unpin
                     </button>
                   </div>
@@ -361,7 +419,7 @@ export async function ContextPane() {
                 </div>
                 {m.id !== CHAT_CURRENT_USER_ID && dmId ? (
                   <a
-                    href={buildChatHref(dmId, query, {
+                    href={buildHref(dmId, query, {
                       panel: 'thread',
                       thread: ''
                     })}

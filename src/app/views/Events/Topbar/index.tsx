@@ -1,19 +1,20 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import { TIMEZONES } from '../meta.ts'
-import {
-  DEFAULT_EVENTS_QUERY,
-  buildEventsHref,
-  eventsViewBasePath,
-  shiftMonth
-} from '../href.ts'
-import { formatMonthShort } from '../utils.ts'
-import { openHostModal } from '../browser.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
-import type { EventsQueryState } from '../href.ts'
-import type { CalendarView } from '../types.ts'
+const DEFAULT_YEAR = 2026
+const DEFAULT_MONTH = 12
+
+const TIMEZONES = [
+  { id: 'Asia/Tbilisi', label: 'Tbilisi · UTC+4' },
+  { id: 'UTC', label: 'UTC' },
+  { id: 'Europe/London', label: 'London · GMT' },
+  { id: 'Europe/Berlin', label: 'Berlin · CET' },
+  { id: 'Europe/Lisbon', label: 'Lisbon · WET' },
+  { id: 'America/New_York', label: 'New York · EST' },
+  { id: 'Asia/Tokyo', label: 'Tokyo · JST' }
+] as const
 
 const VIEW_TABS = [
   { id: 'agenda', label: 'Agenda', icon: 'list' },
@@ -22,12 +23,125 @@ const VIEW_TABS = [
   { id: 'map', label: 'Map', icon: 'map-trifold' }
 ] as const
 
+type CalendarView = 'agenda' | 'month' | 'week' | 'map'
+
+interface TopbarQuery {
+  format: string
+  city: string
+  topic: string
+  saved: boolean
+  free: boolean
+  showPast: boolean
+  openOnly: boolean
+  weekStart: 0 | 1
+  hourFmt: '12' | '24'
+  year: number
+  month: number
+  tz: string
+  day: string
+}
+
+const DEFAULT_QUERY: TopbarQuery = {
+  format: 'all',
+  city: 'all',
+  topic: 'all',
+  saved: false,
+  free: false,
+  showPast: false,
+  openOnly: false,
+  weekStart: 1,
+  hourFmt: '24',
+  year: DEFAULT_YEAR,
+  month: DEFAULT_MONTH,
+  tz: 'UTC',
+  day: ''
+}
+
+function eventsViewBasePath(view: CalendarView): string {
+  if (view === 'month') {
+    return '/events/month'
+  }
+  if (view === 'week') {
+    return '/events/week'
+  }
+  if (view === 'map') {
+    return '/events/map'
+  }
+  return '/events'
+}
+
+function shiftMonth(year: number, month: number, delta: number) {
+  const total = year * 12 + (month - 1) + delta
+  return {
+    year: Math.floor(total / 12),
+    month: ((total % 12) + 12) % 12 + 1
+  }
+}
+
+function formatMonthShort(year: number, month: number): string {
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC'
+  }).format(new Date(Date.UTC(year, month - 1, 1, 12, 0, 0)))
+}
+
+function buildEventsHref(
+  query: TopbarQuery,
+  overrides: Partial<TopbarQuery> = {},
+  basePath = '/events'
+): string {
+  const next = { ...query, ...overrides }
+  const sp = new URLSearchParams()
+  if (next.format && next.format !== 'all') {
+    sp.set('format', next.format)
+  }
+  if (next.city && next.city !== 'all') {
+    sp.set('city', next.city)
+  }
+  if (next.topic && next.topic !== 'all') {
+    sp.set('topic', next.topic)
+  }
+  if (next.saved) {
+    sp.set('saved', '1')
+  }
+  if (next.free) {
+    sp.set('free', '1')
+  }
+  if (next.showPast) {
+    sp.set('past', '1')
+  }
+  if (next.openOnly) {
+    sp.set('open', '1')
+  }
+  if (next.weekStart === 0) {
+    sp.set('weekStart', '0')
+  }
+  if (next.hourFmt === '12') {
+    sp.set('hourFmt', '12')
+  }
+  if (next.year !== DEFAULT_YEAR) {
+    sp.set('year', String(next.year))
+  }
+  if (next.month !== DEFAULT_MONTH) {
+    sp.set('month', String(next.month))
+  }
+  if (next.tz && next.tz !== 'UTC') {
+    sp.set('tz', next.tz)
+  }
+  if (next.day && basePath === '/events/month') {
+    sp.set('day', next.day)
+  }
+  const qs = sp.toString()
+  return qs ? `${basePath}?${qs}` : basePath
+}
+
 export function Topbar({
   activeView = 'agenda',
-  query = DEFAULT_EVENTS_QUERY
+  query = DEFAULT_QUERY
 }: {
   activeView?: CalendarView
-  query?: EventsQueryState
+  query?: TopbarQuery
 }) {
   const basePath = eventsViewBasePath(activeView)
   const prev = shiftMonth(query.year, query.month, -1)
@@ -45,7 +159,7 @@ export function Topbar({
               aria-label='Timezone'
               onchange={topbarBrowser.changeTimezone}
             >
-              {TIMEZONES.filter((tz) => tz.id !== 'local').map((tz) => (
+              {TIMEZONES.map((tz) => (
                 <option value={tz.id} selected={query.tz === tz.id}>
                   {tz.label}
                 </option>
@@ -57,7 +171,7 @@ export function Topbar({
             type='button'
             class={css.primaryBtn}
             id='ev-host-btn'
-            onclick={openHostModal}
+            onclick={topbarBrowser.openHost}
           >
             <Icon name='plus' size={14} />
             <span>Host</span>
@@ -105,11 +219,7 @@ export function Topbar({
         <a
           href={buildEventsHref(
             query,
-            {
-              year: DEFAULT_EVENTS_QUERY.year,
-              month: DEFAULT_EVENTS_QUERY.month,
-              day: ''
-            },
+            { year: DEFAULT_YEAR, month: DEFAULT_MONTH, day: '' },
             basePath
           )}
           class={css.todayBtn}

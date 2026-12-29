@@ -4,7 +4,7 @@ import {
   uploadUrl,
   uploadWidths
 } from '#uploads'
-import { removeUpload } from '../api.ts'
+import { removeUpload } from './api.ts'
 import * as css from './style.css'
 
 export interface UploadRow {

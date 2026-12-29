@@ -1,25 +1,159 @@
-import * as detailCss from '../Detail/style.css'
-import { CITY_COORDS, CITY_NAMES } from '../meta.ts'
-import { listEvents } from '../api.ts'
-import { DEFAULT_EVENTS_QUERY, buildEventsHref, eventDetailHref } from '../href.ts'
-import { formatShortDate, formatTimeOnly, projectGeoPoint } from '../utils.ts'
 import { WORLD_LANDMASS_PATHS } from './data.ts'
 import * as css from './style.css'
 
-import type { EventsQueryState } from '../href.ts'
-import type { TempoEvent } from '../types.ts'
+const DEFAULT_YEAR = 2026
+const DEFAULT_MONTH = 12
 
-export async function MapView({
-  events,
-  query = DEFAULT_EVENTS_QUERY,
+const CITY_COORDS: Record<string, { lat: number; lng: number }> = {
+  'Tbilisi': { lat: 41.7097, lng: 44.8037 },
+  'London': { lat: 51.5228, lng: -0.1045 },
+  'New York': { lat: 40.7033, lng: -73.9881 },
+  'Berlin': { lat: 52.5015, lng: 13.4184 },
+  'Lisbon': { lat: 38.7161, lng: -9.1489 },
+  'Tokyo': { lat: 35.6938, lng: 139.7034 }
+}
+
+const CITY_NAMES = Object.keys(CITY_COORDS)
+
+interface MapEvent {
+  id: string
+  title: string
+  format: 'virtual' | 'physical' | 'hybrid'
+  start: string
+  city?: string
+  venue?: string
+  lat: number | null
+  lng: number | null
+}
+
+interface MapQuery {
+  format: string
+  city: string
+  topic: string
+  saved: boolean
+  free: boolean
+  showPast: boolean
+  openOnly: boolean
+  weekStart: 0 | 1
+  hourFmt: '12' | '24'
+  year: number
+  month: number
+  tz: string
+  day: string
+}
+
+const DEFAULT_QUERY: MapQuery = {
+  format: 'all',
+  city: 'all',
+  topic: 'all',
+  saved: false,
+  free: false,
+  showPast: false,
+  openOnly: false,
+  weekStart: 1,
+  hourFmt: '24',
+  year: DEFAULT_YEAR,
+  month: DEFAULT_MONTH,
+  tz: 'UTC',
+  day: ''
+}
+
+function pad2(n: number): string {
+  return String(Math.floor(Math.abs(n))).padStart(2, '0')
+}
+
+function eventDetailHref(id: string): string {
+  return `/events/${encodeURIComponent(id)}`
+}
+
+function buildEventsHref(
+  query: MapQuery,
+  overrides: Partial<MapQuery> = {},
+  basePath = '/events/map'
+): string {
+  const next = { ...query, ...overrides }
+  const sp = new URLSearchParams()
+  if (next.format && next.format !== 'all') {
+    sp.set('format', next.format)
+  }
+  if (next.city && next.city !== 'all') {
+    sp.set('city', next.city)
+  }
+  if (next.topic && next.topic !== 'all') {
+    sp.set('topic', next.topic)
+  }
+  if (next.saved) {
+    sp.set('saved', '1')
+  }
+  if (next.free) {
+    sp.set('free', '1')
+  }
+  if (next.showPast) {
+    sp.set('past', '1')
+  }
+  if (next.openOnly) {
+    sp.set('open', '1')
+  }
+  if (next.weekStart === 0) {
+    sp.set('weekStart', '0')
+  }
+  if (next.hourFmt === '12') {
+    sp.set('hourFmt', '12')
+  }
+  if (next.year !== DEFAULT_YEAR) {
+    sp.set('year', String(next.year))
+  }
+  if (next.month !== DEFAULT_MONTH) {
+    sp.set('month', String(next.month))
+  }
+  if (next.tz && next.tz !== 'UTC') {
+    sp.set('tz', next.tz)
+  }
+  const qs = sp.toString()
+  return qs ? `${basePath}?${qs}` : basePath
+}
+
+function projectGeoPoint(lat: number, lng: number, width = 960, height = 480) {
+  const clampedLng = Math.max(-180, Math.min(180, lng))
+  const clampedLat = Math.max(-55, Math.min(75, lat))
+  return {
+    x: Math.round((((clampedLng + 180) / 360) * width) * 10) / 10,
+    y: Math.round((((75 - clampedLat) / 130) * height) * 10) / 10
+  }
+}
+
+function formatShortDate(date: Date, tz: string): string {
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: tz
+  }).format(date)
+}
+
+function formatTimeOnly(date: Date, tz: string, hourFmt: '12' | '24'): string {
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      hour: hourFmt === '12' ? 'numeric' : '2-digit',
+      minute: '2-digit',
+      hour12: hourFmt === '12'
+    }).format(date)
+  } catch {
+    return `${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())}`
+  }
+}
+
+export function MapView({
+  events = [],
+  query = DEFAULT_QUERY,
   visible = false
 }: {
-  events?: TempoEvent[]
-  query?: EventsQueryState
+  events?: MapEvent[]
+  query?: MapQuery
   visible?: boolean
 }) {
-  const allEvents = events ?? (await listEvents())
-  const geoEvents = allEvents.filter(
+  const geoEvents = events.filter(
     (e) => e.city && e.lat != null && e.lng != null
   )
 
@@ -121,10 +255,7 @@ export async function MapView({
           </svg>
         </div>
 
-        <div
-          class={css.venueStrip}
-          id='ev-venue-strip'
-        >
+        <div class={css.venueStrip} id='ev-venue-strip'>
           {visible
             ? geoEvents.map((ev) => {
                 const dt = new Date(ev.start)
@@ -132,7 +263,7 @@ export async function MapView({
                   <a
                     key={ev.id}
                     href={eventDetailHref(ev.id)}
-                    class={detailCss.venueCard}
+                    class={css.venueCard}
                     data-select-event={ev.id}
                   >
                     <div class={css.rowEyebrow}>

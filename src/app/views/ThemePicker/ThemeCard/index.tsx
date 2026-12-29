@@ -1,8 +1,16 @@
 import { Icon } from '#ui'
-import { setTheme, toggleFavorite } from '../api.ts'
+import { setTheme, toggleFavorite } from './api.ts'
 import * as css from './style.css'
 
-import type { ThemeDef } from '../themes.ts'
+interface ThemeDef {
+  id: string
+  label: string
+  mode: 'light' | 'dark'
+  origin: string
+  contrast: string
+  panel: string
+  accent: string
+}
 
 interface ThemeCardProps {
   t: ThemeDef

@@ -1,0 +1,28 @@
+.compTools {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
+  gap: 2px;
+}
+
+.toolBtn {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-inner);
+  display: grid;
+  place-items: center;
+  font-size: 12.5px;
+  font-weight: 660;
+  color: var(--ink-3);
+
+  &[data-variant='italic'] {
+    font-style: italic;
+    font-family: Georgia, serif;
+  }
+
+  &:hover {
+    background: var(--row-tint);
+    color: var(--ink);
+  }
+}

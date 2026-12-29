@@ -1,11 +1,14 @@
+import { getContext } from '#context'
 import { Form, Icon } from '#ui'
-import { getForumThreadId } from '../href.ts'
+
 import { getForumComposerUser, postReply } from './api.ts'
 import * as browser from './browser.ts'
+import { PreviewPane, PreviewTabs } from './Preview/index.tsx'
 import * as css from './style.css'
+import { ComposerToolbar } from './Toolbar/index.tsx'
 
 export async function Composer() {
-  const threadId = getForumThreadId()
+  const threadId = getContext().params?.id ?? ''
   const currentUser = await getForumComposerUser()
 
   if (!currentUser) {
@@ -18,6 +21,7 @@ export async function Composer() {
       class={css.composer}
       id='fr-composer'
       aria-label='Write a reply'
+      onload={browser.setupComposer}
     >
       <input type='hidden' name='threadId' value={threadId} />
       <input type='hidden' name='parentId' id='fr-reply-parent-id' value='' />
@@ -52,85 +56,14 @@ export async function Composer() {
             src={currentUser.avatar}
             alt={currentUser.name}
             class={css.avatar}
-            data-size='xs'
           />
           <span>
             Reply as <strong>{currentUser.name}</strong>
           </span>
         </div>
 
-        <div class={css.compTools}>
-          <button
-            type='button'
-            class={css.toolBtn}
-            data-md-wrap='**'
-            title='Bold'
-            aria-label='Bold'
-            onclick={browser.applyMarkdownTool}
-          >
-            B
-          </button>
-          <button
-            type='button'
-            class={css.toolBtn}
-            data-variant='italic'
-            data-md-wrap='*'
-            title='Italic'
-            aria-label='Italic'
-            onclick={browser.applyMarkdownTool}
-          >
-            I
-          </button>
-          <button
-            type='button'
-            class={css.toolBtn}
-            data-md-wrap='`'
-            title='Inline code'
-            aria-label='Inline code'
-            onclick={browser.applyMarkdownTool}
-          >
-            <Icon
-              name='code'
-              size={13}
-            />
-          </button>
-          <button
-            type='button'
-            class={css.toolBtn}
-            data-md-prefix='> '
-            title='Blockquote'
-            aria-label='Blockquote'
-            onclick={browser.applyMarkdownTool}
-          >
-            <Icon
-              name='quotes'
-              size={13}
-            />
-          </button>
-        </div>
-
-        <div
-          class={css.compTabs}
-          role='tablist'
-        >
-          <button
-            type='button'
-            class={css.ctBtn}
-            data-comp-mode='write'
-            data-active='true'
-            onclick={browser.switchMode}
-          >
-            Write
-          </button>
-          <button
-            type='button'
-            class={css.ctBtn}
-            data-comp-mode='preview'
-            onclick={browser.switchMode}
-          >
-            Preview
-          </button>
-        </div>
+        <ComposerToolbar />
+        <PreviewTabs />
       </div>
 
       <div class={css.compField}>
@@ -150,11 +83,7 @@ export async function Composer() {
         />
       </div>
 
-      <div
-        class={css.replyPreview}
-        id='fr-reply-preview'
-        hidden
-      />
+      <PreviewPane />
 
       <footer class={css.compFoot}>
         <span class={css.compHint}>

@@ -1,4 +1,6 @@
 import { getContext } from '#context'
+import { sql } from '#database'
+
 import Shell from '../Shell/index.tsx'
 import {
   Window,
@@ -6,49 +8,280 @@ import {
   WindowSidebar
 } from '../Window/index.tsx'
 import { Aside, AsideTabs } from './Aside/index.tsx'
-import * as browser from './browser.ts'
-import { Overlays } from './Overlays/index.tsx'
-import {
-  listRecentWikiPages,
-  listWikiMembers,
-  listWikiPages,
-  readWikiFont
-} from './api.ts'
+import { CommandPalette } from './CommandPalette/index.tsx'
+import { CommitRevisionDialog } from './CommitRevisionDialog/index.tsx'
+import { Editor } from './Editor/index.tsx'
+import { Graph } from './Graph/index.tsx'
+import { History } from './History/index.tsx'
+import { Home } from './Home/index.tsx'
+import { NewPageDialog } from './NewPageDialog/index.tsx'
+import { ReadView } from './ReadPage/ReadView.tsx'
 import { Sidebar } from './Sidebar/index.tsx'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
-import type { WikiPage, WikiViewMode } from './types.ts'
+import type { WikiDiffMode } from './History/index.tsx'
+
+type WikiStatus = 'verified' | 'stale' | 'draft'
+type WikiViewMode = 'home' | 'read' | 'edit' | 'diff' | 'graph'
+type WikiReaderFont = 'sans' | 'serif'
+
+interface MemberRow {
+  id: string
+  name: string
+  handle: string
+  role: string
+  bio: string
+  avatar: string
+  illus: number
+}
+
+interface PageRow {
+  id: string
+  title: string
+  folder: string
+  author_id: string
+  status: WikiStatus
+  pinned: number
+  banner: string
+  updated_at: string
+  is_custom: number
+  body: string
+}
+
+interface RevisionRow {
+  id: string
+  page_id: string
+  rev_order: number
+  date: string
+  author_id: string
+  note: string
+  body: string
+}
+
+interface WikiMember {
+  id: string
+  name: string
+  handle: string
+  role: string
+  bio: string
+  avatar: string
+  illus: boolean
+}
+
+interface WikiRevision {
+  id: string
+  date: string
+  authorId: string
+  note: string
+  body: string
+}
+
+interface WikiPage {
+  id: string
+  title: string
+  folder: string
+  authorId: string
+  status: WikiStatus
+  pinned: boolean
+  banner: string
+  updatedAt: string
+  isCustom: boolean
+  body: string
+  revisions: WikiRevision[]
+}
+
+const WIKI_FONT_COOKIE = 'wk_font'
+
+function readWikiFont(cookieHeader: string): WikiReaderFont {
+  const parts = cookieHeader.split(';')
+  for (const part of parts) {
+    const [rawKey, ...rest] = part.trim().split('=')
+    if (rawKey === WIKI_FONT_COOKIE) {
+      const val = decodeURIComponent(rest.join('='))
+      return val === 'serif' ? 'serif' : 'sans'
+    }
+  }
+  return 'sans'
+}
+
+function mapMember(row: MemberRow): WikiMember {
+  return {
+    id: row.id,
+    name: row.name,
+    handle: row.handle,
+    role: row.role,
+    bio: row.bio,
+    avatar: row.avatar,
+    illus: row.illus === 1
+  }
+}
+
+function mapRevision(row: RevisionRow): WikiRevision {
+  return {
+    id: row.id,
+    date: row.date,
+    authorId: row.author_id,
+    note: row.note,
+    body: row.body
+  }
+}
+
+function mapPage(row: PageRow, revisions: WikiRevision[]): WikiPage {
+  return {
+    id: row.id,
+    title: row.title,
+    folder: row.folder,
+    authorId: row.author_id,
+    status: row.status,
+    pinned: row.pinned === 1,
+    banner: row.banner,
+    updatedAt: row.updated_at,
+    isCustom: row.is_custom === 1,
+    body: row.body,
+    revisions
+  }
+}
+
+async function loadWikiData() {
+  const [
+    [pageRows, pageErr],
+    [revRows, revErr],
+    [memberRows, memberErr]
+  ] = await Promise.all([
+    sql<PageRow>`SELECT * FROM wiki_pages ORDER BY title ASC`,
+    sql<RevisionRow>`SELECT * FROM wiki_revisions ORDER BY page_id ASC, rev_order ASC`,
+    sql<MemberRow>`SELECT * FROM wiki_members`
+  ])
+  if (pageErr) {
+    throw pageErr
+  }
+  if (revErr) {
+    throw revErr
+  }
+  if (memberErr) {
+    throw memberErr
+  }
+
+  const revMap = new Map<string, WikiRevision[]>()
+  for (const rev of revRows) {
+    const list = revMap.get(rev.page_id) ?? []
+    list.push(mapRevision(rev))
+    revMap.set(rev.page_id, list)
+  }
+
+  const allPages = pageRows.map((row) => mapPage(row, revMap.get(row.id) ?? []))
+  const members: Record<string, WikiMember> = {}
+  for (const row of memberRows) {
+    members[row.id] = mapMember(row)
+  }
+  const recentPages = [...allPages]
+    .sort((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt) || a.title.localeCompare(b.title)
+    )
+    .slice(0, 5)
+
+  return { allPages, members, recentPages }
+}
 
 export async function WikiLayout({
-  activeView,
-  page = null,
-  routeMode = false,
-  children
+  mode,
+  pageId = ''
 }: {
-  activeView: WikiViewMode
-  page?: WikiPage | null
-  routeMode?: boolean
-  children: unknown
+  mode: WikiViewMode
+  pageId?: string
 }) {
-  const { request } = getContext()
-  const readerFont = readWikiFont(request.headers.get('cookie') ?? '')
-  const [allPages, members, recentPages] = await Promise.all([
-    listWikiPages(),
-    listWikiMembers(),
-    listRecentWikiPages(5)
-  ])
+  const ctx = getContext()
+  const url = new URL(ctx.request.url)
+  const readerFont = readWikiFont(ctx.request.headers.get('cookie') ?? '')
+  const { allPages, members, recentPages } = await loadWikiData()
+
+  const rawStatus = url.searchParams.get('status')
+  const statusFilter: 'stale' | 'draft' | null =
+    rawStatus === 'stale' || rawStatus === 'draft' ? rawStatus : null
+  const focusId = url.searchParams.get('focus') ?? ''
+  const rawScope = url.searchParams.get('scope')
+  const selectedFrom = url.searchParams.get('from') ?? ''
+  const selectedTo = url.searchParams.get('to') ?? ''
+  const diffMode: WikiDiffMode =
+    url.searchParams.get('mode') === 'side' ? 'side' : 'unified'
+
+  const requiresPage = mode === 'read' || mode === 'edit' || mode === 'diff'
+  const page = requiresPage
+    ? (allPages.find((p) => p.id === pageId) ?? null)
+    : mode === 'graph' && focusId
+      ? (allPages.find((p) => p.id === focusId) ?? null)
+      : null
+
+  const notFound = requiresPage && !page
+  if (notFound) {
+    ctx.statusCode = 404
+  }
+
+  const effectiveView: WikiViewMode = notFound ? 'home' : mode
+  const routeMode =
+    mode === 'home' ? Boolean(statusFilter) : true
+  const graphScope: 'global' | 'local' =
+    rawScope === 'global' ? 'global' : page ? 'local' : 'global'
+
+  let content: unknown = null
+  if (notFound) {
+    content = (
+      <div class={css.stage}>
+        <div class={css.notFoundWrap}>
+          <h2>Wiki page not found</h2>
+          <p>This handbook page may have been moved or removed.</p>
+          <a href='/wiki' class={css.ghostBtn}>
+            Back to overview
+          </a>
+        </div>
+      </div>
+    )
+  } else if (effectiveView === 'home') {
+    content = (
+      <Home
+        statusFilter={statusFilter}
+        allPages={allPages}
+        members={members}
+      />
+    )
+  } else if (effectiveView === 'read' && page) {
+    content = (
+      <ReadView page={page} allPages={allPages} members={members} />
+    )
+  } else if (effectiveView === 'edit' && page) {
+    content = <Editor page={page} allPages={allPages} visible />
+  } else if (effectiveView === 'diff' && page) {
+    content = (
+      <History
+        page={page}
+        members={members}
+        visible
+        selectedFrom={selectedFrom}
+        selectedTo={selectedTo}
+        diffMode={diffMode}
+      />
+    )
+  } else if (effectiveView === 'graph') {
+    content = (
+      <Graph
+        focusPage={page}
+        allPages={allPages}
+        visible
+        scope={graphScope}
+      />
+    )
+  }
 
   return (
     <Shell>
       <div
         class={css.root}
         id='wiki'
-        data-view={activeView}
+        data-view={effectiveView}
         data-page-id={page?.id ?? ''}
         data-route-mode={routeMode ? 'true' : undefined}
         data-reader-font={readerFont}
-        onload={browser.setupWiki}
       >
         <Window
           sidebar={
@@ -60,14 +293,14 @@ export async function WikiLayout({
             >
               <Sidebar
                 pages={allPages}
-                activeView={activeView}
+                activeView={effectiveView}
                 activePageId={page?.id ?? null}
               />
             </WindowSidebar>
           }
           header={
             <Topbar
-              activeView={activeView}
+              activeView={effectiveView}
               page={page}
               readerFont={readerFont}
             />
@@ -77,7 +310,7 @@ export async function WikiLayout({
               label='Page inspector'
               head={
                 <AsideTabs
-                  activeView={activeView}
+                  activeView={effectiveView}
                   page={page}
                   allPages={allPages}
                 />
@@ -85,7 +318,7 @@ export async function WikiLayout({
             >
               <Aside
                 recentPages={recentPages}
-                activeView={activeView}
+                activeView={effectiveView}
                 page={page}
                 allPages={allPages}
                 members={members}
@@ -93,29 +326,24 @@ export async function WikiLayout({
             </WindowContext>
           }
         >
-          {children}
+          {content}
         </Window>
 
-        <Overlays pages={allPages} activePage={page} />
+        <NewPageDialog />
+        <CommitRevisionDialog
+          pageId={page?.id ?? ''}
+          title={page?.title ?? ''}
+          body={page?.body ?? ''}
+        />
+        <CommandPalette />
+        <div
+          class={css.toast}
+          id='wk-toast'
+          role='status'
+          aria-live='polite'
+          hidden
+        />
       </div>
     </Shell>
-  )
-}
-
-export function WikiNotFound() {
-  return (
-    <WikiLayout activeView='home' routeMode>
-      <div class={css.stage}>
-        <div
-          style='max-width:520px;margin:64px auto;padding:24px;text-align:center'
-        >
-          <h2>Wiki page not found</h2>
-          <p>This handbook page may have been moved or removed.</p>
-          <a href='/wiki' class={css.ghostBtn}>
-            Back to overview
-          </a>
-        </div>
-      </div>
-    </WikiLayout>
   )
 }
