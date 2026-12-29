@@ -13,8 +13,8 @@ export function toggleLights(event: Event): void {
     return
   }
 
-  const dimmed = root.dataset.lights !== 'off'
-  root.dataset.lights = dimmed ? 'off' : 'on'
+  const dimmed = root.dataset.lights !== 'dim'
+  root.dataset.lights = dimmed ? 'dim' : 'on'
   btn.setAttribute('aria-pressed', String(dimmed))
   showShellToast(dimmed ? 'Room lights dimmed' : 'Room lights on')
 }

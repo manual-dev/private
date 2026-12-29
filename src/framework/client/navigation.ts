@@ -401,8 +401,10 @@ export async function submitForm(
         preservePosition: true,
         lifecycle
       })
+    } else if (response.status === 204) {
+      await refresh()
     }
-  } catch (error) {
+  } catch {
     if (controller.signal.aborted) {
       return
     }

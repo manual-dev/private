@@ -77,7 +77,7 @@ if [ -z "${CENTRIFUGO_API_KEY:-}" ]; then
 fi
 export CENTRIFUGO_API_KEY
 
-CSP_HASH=$("$BUN" -e "import { readAssetManifest } from './src/framework/plugins/assets.ts'; const m = await readAssetManifest('dist/manifest.json'); console.log(m['csp:client-script'] || '')")
+CSP_HASH=$("$BUN" -e "import { buildClientAssets } from './src/framework/plugins/assets.ts'; const m = await buildClientAssets(); console.log(m['csp:client-script'] || '')")
 if [ -n "$CSP_HASH" ]; then
   export CSP_HEADER_VALUE="frame-ancestors 'self'; script-src 'self' '${CSP_HASH}'"
 else
