@@ -255,7 +255,7 @@ export function Window({
       >
         {hasSidebar ? sidebar : null}
 
-        <main class={css.main}>
+        <main class={css.main} data-vt='win-main'>
           {hasHeader ? (
             <header class={css.bar} id='window-header' data-vt='win-header'>
               {hasSidebar ? (
