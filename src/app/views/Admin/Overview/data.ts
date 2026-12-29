@@ -1,7 +1,8 @@
 import { sql } from '#database'
-import { getWorkspaceConfig } from '../../../lib/workspace.ts'
+import { getWorkspaceConfig, listSettingRecords } from '../../../lib/workspace.ts'
 
 import type { AuditEntry } from '../shared/audit.ts'
+import type { SettingRecord } from '../../../lib/workspace.ts'
 
 export interface OverviewAdmin {
   id: string
@@ -21,7 +22,9 @@ export async function getOverviewData() {
     [inviteRows],
     [adminRows],
     [auditRows],
-    workspace
+    [auditTotalRows],
+    workspace,
+    allSettings
   ] = await Promise.all([
     sql<{ total: number; active: number; admins: number; suspended: number }>`
       SELECT
@@ -37,9 +40,10 @@ export async function getOverviewData() {
         SUM(CASE WHEN expires_at <= ${now} THEN 1 ELSE 0 END) AS expired
       FROM sessions
     `,
-    sql<{ open: number }>`
+    sql<{ open: number; total: number }>`
       SELECT
-        SUM(CASE WHEN revoked_at IS NULL AND uses < max_uses AND (expires_at IS NULL OR expires_at > ${now}) THEN 1 ELSE 0 END) AS open
+        SUM(CASE WHEN revoked_at IS NULL AND uses < max_uses AND (expires_at IS NULL OR expires_at > ${now}) THEN 1 ELSE 0 END) AS open,
+        COUNT(*) AS total
       FROM admin_invites
     `,
     sql<OverviewAdmin>`
@@ -56,8 +60,14 @@ export async function getOverviewData() {
       ORDER BY created_at DESC
       LIMIT 6
     `,
-    getWorkspaceConfig()
+    sql<{ total: number }>`SELECT COUNT(*) AS total FROM admin_audit_logs`,
+    getWorkspaceConfig(),
+    listSettingRecords()
   ])
+
+  const toggleControls: SettingRecord[] = allSettings.filter(
+    (setting) => setting.input_type === 'toggle'
+  )
 
   return {
     stats: {
@@ -67,10 +77,13 @@ export async function getOverviewData() {
       suspendedUsers: Number(userRows?.[0]?.suspended ?? 0),
       activeSessions: Number(sessionRows?.[0]?.active ?? 0),
       expiredSessions: Number(sessionRows?.[0]?.expired ?? 0),
-      openInvites: Number(inviteRows?.[0]?.open ?? 0)
+      openInvites: Number(inviteRows?.[0]?.open ?? 0),
+      totalInvites: Number(inviteRows?.[0]?.total ?? 0),
+      totalEvents: Number(auditTotalRows?.[0]?.total ?? 0)
     },
     admins: adminRows ?? [],
     recentActivity: auditRows ?? [],
+    toggleControls,
     config: workspace.config
   }
 }

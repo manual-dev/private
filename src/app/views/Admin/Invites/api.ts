@@ -1,6 +1,7 @@
 import { sql } from '#database'
 import { requireAdmin } from '../../../lib/auth.ts'
-import { logAuditEvent, redirectWithNotice, ROLE_OPTIONS } from '../shared/audit.ts'
+import { getSettingOptionsFromDb, getWorkspaceConfig } from '../../../lib/workspace.ts'
+import { logAuditEvent, redirectWithNotice } from '../shared/audit.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -22,6 +23,11 @@ export async function createInviteAction({ data }: ActionContext): Promise<Respo
     return redirectWithNotice('/admin/invites', { error: 'Administrator access required.' })
   }
 
+  const [{ config }, allowedRoles] = await Promise.all([
+    getWorkspaceConfig(),
+    getSettingOptionsFromDb('default_role')
+  ])
+
   const rawCode = str(data.code).toUpperCase().replace(/[^A-Z0-9-]/g, '')
   const code = rawCode || generateInviteCode()
   if (code.length < 4 || code.length > 32) {
@@ -35,8 +41,8 @@ export async function createInviteAction({ data }: ActionContext): Promise<Respo
     return redirectWithNotice('/admin/invites', { error: 'Restricted email must be valid.' })
   }
 
-  const roleInput = str(data.role) || 'Member'
-  const role = (ROLE_OPTIONS as readonly string[]).includes(roleInput) ? roleInput : 'Member'
+  const roleInput = str(data.role) || config.default_role
+  const role = allowedRoles.length === 0 || allowedRoles.includes(roleInput) ? roleInput : config.default_role
   const maxUses = Math.max(1, Math.min(500, Math.round(Number(str(data.max_uses)) || 1)))
   const expiresDaysRaw = Number(str(data.expires_days))
   const now = Math.floor(Date.now() / 1000)

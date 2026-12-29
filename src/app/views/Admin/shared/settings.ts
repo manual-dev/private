@@ -1,147 +1,139 @@
 import { sql, transaction } from '#database'
-import { getWorkspaceConfig } from '../../../lib/workspace.ts'
-import { isSafeUrl, ROLE_OPTIONS, TIMEZONE_OPTIONS } from './audit.ts'
+import {
+  listSettingRecords,
+  parseSettingOptions
+} from '../../../lib/workspace.ts'
+import { isSafeUrl } from './audit.ts'
 
-import type { WorkspaceConfig } from '../../../lib/workspace.ts'
-
-export type SettingsSectionKey = 'general' | 'access' | 'policies'
-
-export const SETTINGS_SECTIONS: ReadonlyArray<{
-  key: SettingsSectionKey
-  href: string
-  label: string
-  icon: string
-}> = [
-  { key: 'general', href: '/admin/settings', label: 'General', icon: 'sliders-horizontal' },
-  { key: 'access', href: '/admin/settings/access', label: 'Access', icon: 'key' },
-  { key: 'policies', href: '/admin/settings/policies', label: 'Policies & Media', icon: 'shield-check' }
-]
+import type { SettingRecord } from '../../../lib/workspace.ts'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-function asString(value: unknown): string {
+function readString(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-function asBool(value: unknown): string {
-  return value === 'true' || value === 'on' || value === '1' ? 'true' : 'false'
-}
-
-function asInt(value: unknown, fallback: number, min: number, max: number): string {
-  const num = Number(asString(value))
-  if (!Number.isFinite(num)) return String(fallback)
-  return String(Math.max(min, Math.min(max, Math.round(num))))
-}
-
-function pickAllowed(value: unknown, allowed: readonly string[], fallback: string): string {
-  const str = asString(value)
-  return allowed.includes(str) ? str : fallback
-}
-
-export function extractSettingsSection(
-  section: SettingsSectionKey,
-  data: Record<string, unknown>
-): { values: Record<string, string> } | { error: string } {
-  if (section === 'general') {
-    const siteName = asString(data.site_name)
-    if (!siteName) return { error: 'Workspace name is required.' }
-    const supportEmail = asString(data.support_email)
-    if (supportEmail && !EMAIL_PATTERN.test(supportEmail)) {
-      return { error: 'Enter a valid support email address.' }
-    }
+function validateRecordValue(
+  record: SettingRecord,
+  rawValue: unknown
+): { value: string } | { error: string } {
+  if (record.input_type === 'toggle') {
     return {
-      values: {
-        site_name: siteName.slice(0, 80),
-        site_tagline: asString(data.site_tagline).slice(0, 160),
-        site_description: asString(data.site_description).slice(0, 500),
-        support_email: supportEmail.slice(0, 160),
-        default_timezone: pickAllowed(data.default_timezone, TIMEZONE_OPTIONS, 'UTC'),
-        maintenance_mode: asBool(data.maintenance_mode),
-        maintenance_message: asString(data.maintenance_message).slice(0, 300)
-      }
+      value:
+        rawValue === 'true' || rawValue === 'on' || rawValue === '1'
+          ? 'true'
+          : 'false'
     }
   }
 
-  if (section === 'access') {
-    return {
-      values: {
-        allow_registration: asBool(data.allow_registration),
-        require_invite_code: asBool(data.require_invite_code),
-        default_role: pickAllowed(data.default_role, ROLE_OPTIONS, 'Member'),
-        min_password_length: asInt(data.min_password_length, 8, 6, 64),
-        session_ttl_days: asInt(data.session_ttl_days, 30, 1, 365),
-        max_sessions_per_user: asInt(data.max_sessions_per_user, 10, 1, 100)
-      }
-    }
+  const text = readString(rawValue)
+  if (record.is_required === 1 && !text) {
+    return { error: `${record.label} is required.` }
   }
 
-  const termsUrl = asString(data.terms_url)
-  const privacyUrl = asString(data.privacy_url)
-  const conductUrl = asString(data.code_of_conduct_url)
-  if (!isSafeUrl(termsUrl) || !isSafeUrl(privacyUrl) || !isSafeUrl(conductUrl)) {
-    return { error: 'Links must start with https://, http://, or /.' }
-  }
-  return {
-    values: {
-      terms_url: termsUrl.slice(0, 240),
-      privacy_url: privacyUrl.slice(0, 240),
-      code_of_conduct_url: conductUrl.slice(0, 240),
-      allow_custom_avatars: asBool(data.allow_custom_avatars),
-      allow_profile_banners: asBool(data.allow_profile_banners)
+  if (record.input_type === 'email') {
+    if (text && !EMAIL_PATTERN.test(text)) {
+      return { error: `${record.label} must be a valid email address.` }
     }
+    return { value: text.slice(0, 160) }
   }
+
+  if (record.input_type === 'url') {
+    if (!isSafeUrl(text)) {
+      return { error: `${record.label} must start with https://, http://, or /.` }
+    }
+    return { value: text.slice(0, 240) }
+  }
+
+  if (record.input_type === 'number') {
+    const parsed = Number(text)
+    if (!Number.isFinite(parsed)) {
+      return { error: `${record.label} must be a valid number.` }
+    }
+    const min = record.min_val ?? Number.MIN_SAFE_INTEGER
+    const max = record.max_val ?? Number.MAX_SAFE_INTEGER
+    return { value: String(Math.max(min, Math.min(max, Math.round(parsed)))) }
+  }
+
+  if (record.input_type === 'select') {
+    const allowed = parseSettingOptions(record.options_json)
+    if (allowed.length > 0 && !allowed.includes(text)) {
+      return { error: `Choose a valid option for ${record.label}.` }
+    }
+    return { value: text }
+  }
+
+  const maxLen = record.input_type === 'textarea' ? 500 : 300
+  return { value: text.slice(0, maxLen) }
 }
 
-function configValueString(config: WorkspaceConfig, key: string): string {
-  const val = (config as unknown as Record<string, unknown>)[key]
-  if (typeof val === 'boolean') return val ? 'true' : 'false'
-  return String(val ?? '')
-}
-
-export async function saveSettingsSection(
-  section: SettingsSectionKey,
-  values: Record<string, string>,
+export async function saveSettingsFromDb(
+  sectionKey: string,
+  data: Record<string, unknown>,
   actor: { id: string; name: string; handle: string }
-): Promise<{ changedKeys: string[] } | { error: string }> {
-  const { config } = await getWorkspaceConfig()
+): Promise<{ changedLabels: string[] } | { error: string }> {
+  const records = await listSettingRecords(
+    sectionKey ? { section: sectionKey } : undefined
+  )
+  if (records.length === 0) {
+    return { error: 'Unknown settings section.' }
+  }
+
+  const targetRecords = records.filter((record) =>
+    record.input_type === 'toggle'
+      ? `__present_${record.key}` in data || record.key in data
+      : record.key in data
+  )
+  if (targetRecords.length === 0) {
+    return { changedLabels: [] }
+  }
+
+  const updates: Array<{ record: SettingRecord; value: string }> = []
+  for (const record of targetRecords) {
+    const result = validateRecordValue(record, data[record.key])
+    if ('error' in result) {
+      return result
+    }
+    updates.push({ record, value: result.value })
+  }
+
+  const changed = updates.filter((u) => u.record.value !== u.value)
+  if (changed.length === 0) {
+    return { changedLabels: [] }
+  }
+
   const now = Math.floor(Date.now() / 1000)
-  const entries = Object.entries(values)
-  const changedKeys = entries
-    .filter(([key, val]) => configValueString(config, key) !== val)
-    .map(([key]) => key)
-
   const [, err] = await transaction(async () => {
-    for (const [key, value] of entries) {
+    for (const item of changed) {
       await sql`
-        INSERT INTO admin_settings (key, value, updated_at, updated_by)
-        VALUES (${key}, ${value}, ${now}, ${actor.id})
-        ON CONFLICT(key) DO UPDATE SET
-          value = excluded.value,
-          updated_at = excluded.updated_at,
-          updated_by = excluded.updated_by
+        UPDATE admin_settings
+        SET value = ${item.value}, updated_at = ${now}, updated_by = ${actor.id}
+        WHERE key = ${item.record.key}
       `
     }
 
-    if (changedKeys.length > 0) {
-      const id = `aud-${crypto.randomUUID()}`
-      const summary = `Updated ${section} settings: ${changedKeys.join(', ')}.`
-      const metadata = JSON.stringify({ section, changedKeys })
-      await sql`
-        INSERT INTO admin_audit_logs (
-          id, actor_id, actor_name, actor_handle, action, category,
-          target_type, target_id, target_label, summary, metadata, created_at
-        ) VALUES (
-          ${id}, ${actor.id}, ${actor.name}, ${actor.handle},
-          'settings.updated', 'settings', 'settings', ${section},
-          ${section}, ${summary}, ${metadata}, ${now}
-        )
-      `
-    }
+    const auditId = `aud-${crypto.randomUUID()}`
+    const labels = changed.map((c) => c.record.label)
+    const summary = `Updated ${labels.join(', ')}.`
+    const metadata = JSON.stringify({
+      section: sectionKey || 'search',
+      changedKeys: changed.map((c) => c.record.key)
+    })
+    await sql`
+      INSERT INTO admin_audit_logs (
+        id, actor_id, actor_name, actor_handle, action, category,
+        target_type, target_id, target_label, summary, metadata, created_at
+      ) VALUES (
+        ${auditId}, ${actor.id}, ${actor.name}, ${actor.handle},
+        'settings.updated', 'settings', 'settings', ${sectionKey || 'settings'},
+        ${sectionKey || 'Settings'}, ${summary}, ${metadata}, ${now}
+      )
+    `
   })
 
   if (err) {
-    return { error: 'Could not save settings. Please try again.' }
+    return { error: 'Could not save settings right now.' }
   }
 
-  return { changedKeys }
+  return { changedLabels: changed.map((c) => c.record.label) }
 }

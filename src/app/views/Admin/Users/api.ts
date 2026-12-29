@@ -1,7 +1,7 @@
 import { sql, transaction } from '#database'
 import { requireAdmin } from '../../../lib/auth.ts'
-import { getWorkspaceConfig } from '../../../lib/workspace.ts'
-import { logAuditEvent, redirectWithNotice, ROLE_OPTIONS } from '../shared/audit.ts'
+import { getSettingOptionsFromDb, getWorkspaceConfig } from '../../../lib/workspace.ts'
+import { logAuditEvent, redirectWithNotice } from '../shared/audit.ts'
 import { countActiveAdmins, getCurrentSessionIdHash } from '../shared/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -20,16 +20,19 @@ export async function createMemberAction({ data }: ActionContext): Promise<Respo
     return redirectWithNotice('/admin/users', { error: 'Administrator access required.' })
   }
 
+  const [{ config }, allowedRoles] = await Promise.all([
+    getWorkspaceConfig(),
+    getSettingOptionsFromDb('default_role')
+  ])
+
   const name = str(data.name)
   const email = str(data.email).toLowerCase()
   const rawHandle = str(data.handle).replace(/^@+/, '').toLowerCase()
   const handle = `@${rawHandle}`
-  const roleInput = str(data.role) || 'Member'
-  const role = (ROLE_OPTIONS as readonly string[]).includes(roleInput) ? roleInput : 'Member'
+  const roleInput = str(data.role) || config.default_role
+  const role = allowedRoles.length === 0 || allowedRoles.includes(roleInput) ? roleInput : config.default_role
   const password = typeof data.password === 'string' ? data.password : ''
   const grantAdmin = data.is_admin === 'true' || data.is_admin === 'on'
-
-  const { config } = await getWorkspaceConfig()
 
   if (!name) return redirectWithNotice('/admin/users', { error: 'Name is required.' })
   if (!email || !email.includes('@')) {
@@ -102,15 +105,18 @@ export async function updateMemberAction({ data }: ActionContext): Promise<Respo
   const userId = str(data.user_id)
   if (!userId) return redirectWithNotice('/admin/users', { error: 'Missing member ID.' })
 
-  const [rows] = await sql<{ id: string; name: string; handle: string; role: string }>`
-    SELECT id, name, handle, role FROM users WHERE id = ${userId} LIMIT 1
-  `
+  const [[rows], allowedRoles] = await Promise.all([
+    sql<{ id: string; name: string; handle: string; role: string }>`
+      SELECT id, name, handle, role FROM users WHERE id = ${userId} LIMIT 1
+    `,
+    getSettingOptionsFromDb('default_role')
+  ])
   const target = rows?.[0]
   if (!target) return redirectWithNotice('/admin/users', { error: 'Member not found.' })
 
   const name = (str(data.name) || target.name).slice(0, 80)
   const roleInput = str(data.role) || target.role
-  const role = (ROLE_OPTIONS as readonly string[]).includes(roleInput) ? roleInput : target.role
+  const role = allowedRoles.length === 0 || allowedRoles.includes(roleInput) ? roleInput : target.role
   const verified = data.verified === 'true' || data.verified === 'on' ? 1 : 0
   const location = str(data.location).slice(0, 80)
 

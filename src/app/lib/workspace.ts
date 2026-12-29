@@ -1,5 +1,41 @@
 import { sql } from '#database'
 
+export type SettingInputType =
+  | 'text'
+  | 'textarea'
+  | 'email'
+  | 'url'
+  | 'number'
+  | 'select'
+  | 'toggle'
+
+export interface SettingSectionRow {
+  key: string
+  title: string
+  subtitle: string
+  icon: string
+  sort_order: number
+}
+
+export interface SettingRecord {
+  key: string
+  value: string
+  updated_at: number
+  updated_by: string | null
+  section: string
+  group_label: string
+  label: string
+  description: string
+  input_type: SettingInputType
+  options_json: string
+  placeholder: string
+  icon: string
+  min_val: number | null
+  max_val: number | null
+  is_required: number
+  sort_order: number
+}
+
 export interface WorkspaceConfig {
   site_name: string
   site_tagline: string
@@ -21,36 +57,8 @@ export interface WorkspaceConfig {
   code_of_conduct_url: string
 }
 
-export const DEFAULT_WORKSPACE_CONFIG: WorkspaceConfig = {
-  site_name: 'dforum',
-  site_tagline: 'Calm software for curious communities.',
-  site_description:
-    'A quiet, high-signal workspace for discussions, rooms, writing, events, and shared notes.',
-  support_email: 'hello@example.com',
-  default_timezone: 'UTC',
-  maintenance_mode: false,
-  maintenance_message: 'Scheduled maintenance in progress. We will be back shortly.',
-  allow_registration: true,
-  require_invite_code: false,
-  default_role: 'Member',
-  min_password_length: 8,
-  session_ttl_days: 30,
-  max_sessions_per_user: 10,
-  allow_custom_avatars: true,
-  allow_profile_banners: true,
-  terms_url: '',
-  privacy_url: '',
-  code_of_conduct_url: ''
-}
-
-function clampInt(raw: string | undefined, fallback: number, min: number, max: number): number {
-  const num = Number(raw)
-  if (!Number.isFinite(num)) return fallback
-  return Math.max(min, Math.min(max, Math.round(num)))
-}
-
-function safePublicUrl(raw: string | undefined): string {
-  const value = (raw ?? '').trim()
+function safePublicUrl(raw: string): string {
+  const value = raw.trim()
   if (!value) return ''
   if (value.startsWith('/') && !value.startsWith('//')) return value
   try {
@@ -61,47 +69,96 @@ function safePublicUrl(raw: string | undefined): string {
   }
 }
 
+export function parseSettingOptions(raw: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export async function listSettingSections(): Promise<SettingSectionRow[]> {
+  const [rows, err] = await sql<SettingSectionRow>`
+    SELECT key, title, subtitle, icon, sort_order
+    FROM admin_setting_sections
+    ORDER BY sort_order ASC, title ASC
+  `
+  if (err || !rows) return []
+  return rows
+}
+
+export async function listSettingRecords(options?: {
+  section?: string
+  q?: string
+}): Promise<SettingRecord[]> {
+  const [rows, err] = await sql<SettingRecord>`
+    SELECT
+      key, value, updated_at, updated_by, section, group_label,
+      label, description, input_type, options_json, placeholder,
+      icon, min_val, max_val, is_required, sort_order
+    FROM admin_settings
+    ORDER BY section ASC, sort_order ASC, key ASC
+  `
+  if (err || !rows) return []
+  const section = options?.section?.trim() ?? ''
+  const q = options?.q?.trim().toLowerCase() ?? ''
+  return rows.filter((row) => {
+    if (section && row.section !== section) return false
+    if (q) {
+      const hay = `${row.label} ${row.description} ${row.group_label} ${row.section} ${row.key}`.toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+}
+
+export async function getSettingOptionsFromDb(key: string): Promise<string[]> {
+  const [rows] = await sql<{ options_json: string }>`
+    SELECT options_json FROM admin_settings WHERE key = ${key} LIMIT 1
+  `
+  return rows?.[0] ? parseSettingOptions(rows[0].options_json) : []
+}
+
 export async function getWorkspaceConfig(): Promise<{
   config: WorkspaceConfig
   lastUpdatedAt: number | null
 }> {
-  const [rows, err] = await sql<{ key: string; value: string; updated_at: number }>`
-    SELECT key, value, updated_at
-    FROM admin_settings
-  `
+  const rows = await listSettingRecords()
   const map = new Map<string, string>()
   let lastUpdatedAt: number | null = null
 
-  if (!err && rows) {
-    for (const row of rows) {
-      map.set(row.key, row.value)
-      if (row.updated_at && (lastUpdatedAt === null || row.updated_at > lastUpdatedAt)) {
-        lastUpdatedAt = row.updated_at
-      }
+  for (const row of rows) {
+    map.set(row.key, row.value)
+    if (row.updated_at && (lastUpdatedAt === null || row.updated_at > lastUpdatedAt)) {
+      lastUpdatedAt = row.updated_at
     }
   }
 
+  const text = (k: string) => map.get(k) ?? ''
+  const flag = (k: string) => map.get(k) === 'true'
+  const num = (k: string) => Number(map.get(k))
+
   return {
     config: {
-      site_name: map.get('site_name')?.trim() || DEFAULT_WORKSPACE_CONFIG.site_name,
-      site_tagline: map.get('site_tagline') ?? DEFAULT_WORKSPACE_CONFIG.site_tagline,
-      site_description: map.get('site_description') ?? DEFAULT_WORKSPACE_CONFIG.site_description,
-      support_email: map.get('support_email') ?? DEFAULT_WORKSPACE_CONFIG.support_email,
-      default_timezone: map.get('default_timezone') || DEFAULT_WORKSPACE_CONFIG.default_timezone,
-      maintenance_mode: map.get('maintenance_mode') === 'true',
-      maintenance_message:
-        map.get('maintenance_message') ?? DEFAULT_WORKSPACE_CONFIG.maintenance_message,
-      allow_registration: map.get('allow_registration') !== 'false',
-      require_invite_code: map.get('require_invite_code') === 'true',
-      default_role: map.get('default_role') || DEFAULT_WORKSPACE_CONFIG.default_role,
-      min_password_length: clampInt(map.get('min_password_length'), 8, 6, 64),
-      session_ttl_days: clampInt(map.get('session_ttl_days'), 30, 1, 365),
-      max_sessions_per_user: clampInt(map.get('max_sessions_per_user'), 10, 1, 100),
-      allow_custom_avatars: map.get('allow_custom_avatars') !== 'false',
-      allow_profile_banners: map.get('allow_profile_banners') !== 'false',
-      terms_url: safePublicUrl(map.get('terms_url')),
-      privacy_url: safePublicUrl(map.get('privacy_url')),
-      code_of_conduct_url: safePublicUrl(map.get('code_of_conduct_url'))
+      site_name: text('site_name').trim(),
+      site_tagline: text('site_tagline'),
+      site_description: text('site_description'),
+      support_email: text('support_email'),
+      default_timezone: text('default_timezone'),
+      maintenance_mode: flag('maintenance_mode'),
+      maintenance_message: text('maintenance_message'),
+      allow_registration: flag('allow_registration'),
+      require_invite_code: flag('require_invite_code'),
+      default_role: text('default_role'),
+      min_password_length: num('min_password_length'),
+      session_ttl_days: num('session_ttl_days'),
+      max_sessions_per_user: num('max_sessions_per_user'),
+      allow_custom_avatars: flag('allow_custom_avatars'),
+      allow_profile_banners: flag('allow_profile_banners'),
+      terms_url: safePublicUrl(text('terms_url')),
+      privacy_url: safePublicUrl(text('privacy_url')),
+      code_of_conduct_url: safePublicUrl(text('code_of_conduct_url'))
     },
     lastUpdatedAt
   }

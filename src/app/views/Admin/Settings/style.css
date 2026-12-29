@@ -1,62 +1,262 @@
-.form {
+/* Searchable Hub Hero */
+.hubHero {
   display: grid;
+  gap: 14px;
+  padding: 22px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 60%),
+    var(--surface-card);
+  box-shadow: var(--rim), 0 12px 28px -20px rgba(0, 0, 0, 0.55);
 }
 
-.row {
+.hubHead {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
-  align-items: start;
-  gap: 24px;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--line-faint);
+  gap: 4px;
 }
 
-.copy {
-  display: grid;
-  gap: 3px;
-}
-
-.title {
-  font-size: 13.5px;
-  font-weight: 550;
+.hubTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 680;
+  letter-spacing: -0.025em;
   color: var(--ink);
 }
 
-.desc {
+.hubSub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.searchForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.searchLarge {
+  height: 42px;
+  padding: 0 15px;
+}
+
+/* Section Drill-down Cards */
+.sectionGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 14px;
+}
+
+.sectionCard {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: var(--surface-card);
+  box-shadow: var(--rim), 0 8px 22px -18px rgba(0, 0, 0, 0.55);
+  transition: transform 150ms var(--ease), border-color 150ms var(--ease), background 150ms var(--ease);
+
+  &:hover {
+    transform: translateY(-1px);
+    border-color: var(--accent-ring);
+    background: var(--surface-hover);
+  }
+}
+
+.sectionCardTop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+
+.sectionCardBody {
+  display: grid;
+  gap: 4px;
+}
+
+.sectionCardTitle {
+  font-size: 15px;
+  font-weight: 660;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.sectionCardSub {
   font-size: 12.5px;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+.sectionCardFoot {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-faint);
+}
+
+.sectionCardCaret {
+  color: var(--ink-3);
+  transition: transform 140ms var(--ease), color 140ms var(--ease);
+}
+
+.sectionCard:hover .sectionCardCaret {
+  transform: translateX(2px);
+  color: var(--accent);
+}
+
+/* Grouped Settings Form */
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.rowList {
+  display: grid;
+}
+
+.settingRow {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 0.92fr) minmax(0, 1.08fr);
+  align-items: start;
+  gap: 14px;
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--line-faint);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.settingRowToggle {
+  align-items: center;
+}
+
+.settingCopy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.settingLabelLine {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
+  gap: 7px;
+}
+
+.settingLabel {
+  font-size: 13px;
+  font-weight: 620;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.settingDesc {
+  font-size: 12px;
   color: var(--ink-3);
   line-height: 1.45;
 }
 
-.control {
+.settingControl {
   display: grid;
-  align-content: start;
-  padding-top: 2px;
+  justify-items: stretch;
+  gap: 5px;
+  min-width: 0;
 }
 
-.footer {
+.toggleWrap {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  justify-content: end;
+  align-items: center;
+  gap: 10px;
+}
+
+.rangeHint {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.saveBar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
-  padding: 18px 0 6px;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: var(--surface-card);
+  box-shadow: var(--rim);
 }
 
-.exportRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+.saveMeta {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   align-items: center;
-  gap: 18px;
-  padding-top: 24px;
-  margin-top: 12px;
-  border-top: 1px solid var(--line-hair);
+  gap: 7px;
+  font-size: 12px;
+  color: var(--ink-3);
 }
 
-@media (max-width: 720px) {
-  .row,
-  .footer,
-  .exportRow {
+/* Export card */
+.exportCard {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: var(--surface-card);
+  box-shadow: var(--rim);
+}
+
+.exportBody {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.exportTitle {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.exportDesc {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 800px) {
+  .settingRow {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+
+  .settingControl {
+    grid-column: 2;
+  }
+
+  .toggleWrap {
+    justify-content: start;
+  }
+
+  .searchForm,
+  .exportCard,
+  .saveBar {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
   }
 }

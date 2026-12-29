@@ -1,39 +1,29 @@
 import { getContext } from '#context'
-import { Avatar, Head, Icon } from '#ui'
-import { getWorkspaceConfig } from '../../../lib/workspace.ts'
+import { sql } from '#database'
+import { Head, Icon } from '#ui'
+import { getWorkspaceConfig, listSettingSections } from '../../../lib/workspace.ts'
 import Shell from '../../Shell/index.tsx'
 import { Window, WindowHeader, WindowSidebar } from '../../Window/index.tsx'
-import { SETTINGS_SECTIONS } from './settings.ts'
 import * as css from './layout.css'
 
 import type { AuthUser } from '../../../lib/auth.ts'
 
-interface NavGroup {
-  label: string
-  items: Array<{ href: string; label: string; icon: string; exact?: boolean }>
-}
-
-const NAV_GROUPS: NavGroup[] = [
-  {
-    label: 'Workspace',
-    items: [
-      { href: '/admin', label: 'Overview', icon: 'house', exact: true },
-      { href: '/admin/users', label: 'Members', icon: 'users' },
-      { href: '/admin/invites', label: 'Invites', icon: 'user-plus' },
-      { href: '/admin/sessions', label: 'Sessions', icon: 'lock' },
-      { href: '/admin/audit', label: 'Activity', icon: 'clock-counter-clockwise' }
-    ]
-  },
-  {
-    label: 'Settings',
-    items: SETTINGS_SECTIONS.map((s) => ({
-      href: s.href,
-      label: s.label,
-      icon: s.icon,
-      exact: s.key === 'general'
-    }))
+async function getNavCounts() {
+  const now = Math.floor(Date.now() / 1000)
+  const [[users], [invites], [sessions]] = await Promise.all([
+    sql<{ c: number }>`SELECT COUNT(*) AS c FROM users`,
+    sql<{ c: number }>`
+      SELECT COUNT(*) AS c FROM admin_invites
+      WHERE revoked_at IS NULL AND uses < max_uses AND (expires_at IS NULL OR expires_at > ${now})
+    `,
+    sql<{ c: number }>`SELECT COUNT(*) AS c FROM sessions WHERE expires_at > ${now}`
+  ])
+  return {
+    users: Number(users?.[0]?.c ?? 0),
+    invites: Number(invites?.[0]?.c ?? 0),
+    sessions: Number(sessions?.[0]?.c ?? 0)
   }
-]
+}
 
 export function AdminGate({ signedInUser }: { signedInUser: AuthUser | null }) {
   if (!signedInUser) {
@@ -46,13 +36,16 @@ export function AdminGate({ signedInUser }: { signedInUser: AuthUser | null }) {
           <Window header={<WindowHeader title='Admin' />}>
             <div class={css.gateWrap}>
               <div class={css.gateCard}>
+                <div class={`${css.iconTileLg} ${css.iconTileAccent}`}>
+                  <Icon name='shield-check' size={20} />
+                </div>
                 <h1 class={css.gateTitle}>Sign in to Admin</h1>
                 <p class={css.gateText}>
                   Workspace administration is restricted to active administrator accounts.
                 </p>
                 <div class={css.gateActions}>
                   <a href='/login?next=/admin' class={css.primaryBtn}>Sign in</a>
-                  <a href='/' class={css.ghostBtn}>Back to app</a>
+                  <a href='/' class={css.ghostBtn}>Home</a>
                 </div>
               </div>
             </div>
@@ -71,14 +64,17 @@ export function AdminGate({ signedInUser }: { signedInUser: AuthUser | null }) {
         <Window header={<WindowHeader title='Admin' />}>
           <div class={css.gateWrap}>
             <div class={css.gateCard}>
+              <div class={`${css.iconTileLg} ${css.iconTileWarn}`}>
+                <Icon name='lock' size={20} />
+              </div>
               <h1 class={css.gateTitle}>Administrator access required</h1>
               <p class={css.gateText}>
                 You are signed in as {signedInUser.name} ({signedInUser.handle}),
-                which does not have admin access for this workspace.
+                which does not have admin access.
               </p>
               <div class={css.gateActions}>
                 <a href='/account' class={css.primaryBtn}>Account</a>
-                <a href='/' class={css.ghostBtn}>Back to app</a>
+                <a href='/' class={css.ghostBtn}>Home</a>
               </div>
             </div>
           </div>
@@ -93,7 +89,6 @@ export interface AdminLayoutProps {
   parent?: { label: string; href: string }
   activePath: string
   actions?: unknown
-  wide?: boolean
   admin: AuthUser
   children?: unknown
 }
@@ -103,60 +98,90 @@ export async function AdminLayout({
   parent,
   activePath,
   actions,
-  wide = false,
-  admin,
+  admin: _admin,
   children
 }: AdminLayoutProps) {
-  const [{ config }, url] = await Promise.all([
+  const [{ config }, sections, counts] = await Promise.all([
     getWorkspaceConfig(),
-    Promise.resolve(new URL(getContext().request.url))
+    listSettingSections(),
+    getNavCounts()
   ])
+  const url = new URL(getContext().request.url)
   const savedMsg = url.searchParams.get('saved')
   const errorMsg = url.searchParams.get('error')
+
+  const primaryItems = [
+    { href: '/admin', label: 'Overview', icon: 'house', exact: true, count: null as number | null },
+    { href: '/admin/users', label: 'Members', icon: 'users', exact: false, count: counts.users },
+    { href: '/admin/invites', label: 'Invites', icon: 'user-plus', exact: false, count: counts.invites },
+    { href: '/admin/sessions', label: 'Sessions', icon: 'lock', exact: false, count: counts.sessions },
+    { href: '/admin/audit', label: 'Activity', icon: 'clock-counter-clockwise', exact: false, count: null }
+  ]
 
   const sidebar = (
     <WindowSidebar
       label='Admin navigation'
       head={
-        <div class={css.sidebarTitle}>
-          <Icon name='shield-check' size={15} />
-          <span>Admin</span>
-        </div>
-      }
-      footer={
-        <div class={css.sidebarFoot}>
-          <div class={css.footUser}>
-            <Avatar src={admin.avatar} alt={admin.name} size={26} class={css.avatar} />
-            <span class={css.footUserName}>{admin.name}</span>
-          </div>
-          <a href='/' class={css.backLink}>
-            <Icon name='arrow-left' size={13} />
-            <span>Back to {config.site_name}</span>
-          </a>
+        <div class={css.sideHead}>
+          <span class={css.sideIcon}>
+            <Icon name='shield-check' size={14} />
+          </span>
+          <span class={css.sideTitle}>Admin</span>
         </div>
       }
     >
       <nav class={css.nav} aria-label='Admin sections'>
-        {NAV_GROUPS.map((group) => (
-          <div class={css.navGroup}>
-            <div class={css.navLabel}>{group.label}</div>
-            {group.items.map((item) => {
-              const active = item.exact
-                ? activePath === item.href
-                : activePath === item.href || activePath.startsWith(`${item.href}/`)
-              return (
-                <a
-                  href={item.href}
-                  class={active ? `${css.navLink} ${css.navLinkActive}` : css.navLink}
-                  aria-current={active ? 'page' : undefined}
-                >
-                  <Icon name={item.icon} size={15} />
-                  <span>{item.label}</span>
-                </a>
-              )
-            })}
-          </div>
-        ))}
+        <div class={css.navSection}>
+          <div class={css.navLabel}>Manage</div>
+          {primaryItems.map((item) => {
+            const active = item.exact
+              ? activePath === item.href
+              : activePath === item.href || activePath.startsWith(`${item.href}/`)
+            return (
+              <a
+                href={item.href}
+                class={active ? `${css.navItem} ${css.navItemActive}` : css.navItem}
+                aria-current={active ? 'page' : undefined}
+              >
+                <span class={css.navIconBox}>
+                  <Icon name={item.icon} size={13} />
+                </span>
+                <span>{item.label}</span>
+                {item.count !== null ? <span class={css.navCount}>{item.count}</span> : null}
+              </a>
+            )
+          })}
+        </div>
+
+        <div class={css.navSection}>
+          <div class={css.navLabel}>Configure</div>
+          <a
+            href='/admin/settings'
+            class={activePath === '/admin/settings' ? `${css.navItem} ${css.navItemActive}` : css.navItem}
+            aria-current={activePath === '/admin/settings' ? 'page' : undefined}
+          >
+            <span class={css.navIconBox}>
+              <Icon name='magnifying-glass' size={13} />
+            </span>
+            <span>Settings</span>
+          </a>
+          {sections.map((section) => {
+            const href = `/admin/settings/${section.key}`
+            const active = activePath === href
+            return (
+              <a
+                href={href}
+                class={active ? `${css.navItem} ${css.navItemActive}` : css.navItem}
+                aria-current={active ? 'page' : undefined}
+              >
+                <span class={css.navIconBox}>
+                  <Icon name={section.icon} size={13} />
+                </span>
+                <span>{section.title}</span>
+              </a>
+            )
+          })}
+        </div>
       </nav>
     </WindowSidebar>
   )
@@ -176,7 +201,7 @@ export async function AdminLayout({
                   {parent ? (
                     <>
                       <a href={parent.href}>{parent.label}</a>
-                      <span aria-hidden='true'>/</span>
+                      <Icon name='caret-right' size={12} />
                     </>
                   ) : null}
                   <span class={css.headerTitle}>{title}</span>
@@ -186,16 +211,20 @@ export async function AdminLayout({
             />
           }
         >
-          <div class={wide ? `${css.canvas} ${css.canvasWide}` : css.canvas}>
+          <div class={css.canvas}>
             {errorMsg ? (
               <div class={css.noticeErr} role='alert'>
-                <Icon name='warning' size={15} />
+                <span class={css.noticeIcon}>
+                  <Icon name='warning' size={14} />
+                </span>
                 <span>{errorMsg}</span>
               </div>
             ) : null}
             {savedMsg ? (
               <div class={css.noticeOk} role='status'>
-                <Icon name='check-circle' size={15} />
+                <span class={css.noticeIcon}>
+                  <Icon name='check-circle' size={14} />
+                </span>
                 <span>{savedMsg}</span>
               </div>
             ) : null}

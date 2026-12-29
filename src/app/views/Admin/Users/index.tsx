@@ -1,14 +1,14 @@
 import { getContext } from '#context'
-import { Avatar, Form, Icon } from '#ui'
-import { getWorkspaceConfig } from '../../../lib/workspace.ts'
-import { formatRelativeTime, ROLE_OPTIONS } from '../shared/audit.ts'
-import { resolveAdminGate } from '../shared/auth.ts'
+import { Form, Icon } from '#ui'
+import { getSettingOptionsFromDb, getWorkspaceConfig } from '../../../lib/workspace.ts'
+import { formatRelativeTime } from '../shared/audit.ts'
+import { getCurrentSessionIdHash, resolveAdminGate } from '../shared/auth.ts'
 import * as browser from '../shared/browser.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
 import * as base from '../shared/layout.css'
 import { createMemberAction } from './api.ts'
 import { getMemberDetail, listMembers } from './data.ts'
-import { MemberDetail } from './MemberDetail.tsx'
+import { MemberDetailView } from './MemberDetail.tsx'
 import * as css from './style.css'
 
 export const route = '/admin/users'
@@ -20,13 +20,14 @@ export default async function AdminUsersView() {
   }
 
   const url = new URL(getContext().request.url)
-  const memberId = (url.searchParams.get('member') ?? url.searchParams.get('selected') ?? '').trim()
+  const memberId = url.searchParams.get('member')?.trim() ?? ''
+  const [{ config }, roleOptions] = await Promise.all([
+    getWorkspaceConfig(),
+    getSettingOptionsFromDb('default_role')
+  ])
 
   if (memberId) {
-    const [detail, { config }] = await Promise.all([
-      getMemberDetail(memberId),
-      getWorkspaceConfig()
-    ])
+    const detail = await getMemberDetail(memberId)
     if (detail) {
       return (
         <AdminLayout
@@ -35,46 +36,51 @@ export default async function AdminUsersView() {
           activePath='/admin/users'
           admin={admin}
         >
-          <MemberDetail
+          <MemberDetailView
             member={detail.member}
             sessions={detail.sessions}
             history={detail.history}
-            admin={admin}
+            currentAdmin={admin}
+            currentSessionHash={getCurrentSessionIdHash()}
             minPasswordLength={config.min_password_length}
+            roleOptions={roleOptions}
           />
         </AdminLayout>
       )
     }
   }
 
-  const q = url.searchParams.get('q') ?? ''
-  const status = url.searchParams.get('status') ?? 'all'
-  const sort = url.searchParams.get('sort') ?? 'name'
-  const [{ members, counts }, { config }] = await Promise.all([
-    listMembers({ q, status, sort }),
-    getWorkspaceConfig()
-  ])
+  const q = url.searchParams.get('q')?.trim() ?? ''
+  const status = url.searchParams.get('status')?.trim() || 'all'
+  const sort = url.searchParams.get('sort')?.trim() || 'name'
+  const { members, counts } = await listMembers({ q, status, sort })
 
-  const tabHref = (nextStatus: string) => {
+  const filterHref = (nextStatus: string, nextSort = sort) => {
     const params = new URLSearchParams()
-    if (nextStatus !== 'all') params.set('status', nextStatus)
     if (q) params.set('q', q)
-    if (sort !== 'name') params.set('sort', sort)
+    if (nextStatus !== 'all') params.set('status', nextStatus)
+    if (nextSort !== 'name') params.set('sort', nextSort)
     const qs = params.toString()
     return qs ? `/admin/users?${qs}` : '/admin/users'
   }
+
+  const tabs = [
+    { key: 'all', label: 'All', count: counts.all },
+    { key: 'active', label: 'Active', count: counts.active },
+    { key: 'admins', label: 'Admins', count: counts.admins },
+    { key: 'suspended', label: 'Suspended', count: counts.suspended }
+  ]
 
   return (
     <AdminLayout
       title='Members'
       activePath='/admin/users'
       admin={admin}
-      wide
       actions={
         <button
           type='button'
           class={base.primaryBtn}
-          data-dialog='new-member-dialog'
+          data-dialog='dlg-add-member'
           onclick={browser.openDialog}
         >
           <Icon name='plus' size={13} />
@@ -82,147 +88,167 @@ export default async function AdminUsersView() {
         </button>
       }
     >
-      <div class={base.toolbar}>
-        <nav class={base.filterTabs} aria-label='Filter members'>
-          {[
-            { id: 'all', label: 'All', count: counts.all },
-            { id: 'active', label: 'Active', count: counts.active },
-            { id: 'admins', label: 'Admins', count: counts.admins },
-            { id: 'suspended', label: 'Suspended', count: counts.suspended }
-          ].map((tab) => (
+      <div class={base.card}>
+        <div class={css.cardBar}>
+          <form method='get' action='/admin/users'>
+            {status !== 'all' ? <input type='hidden' name='status' value={status} /> : null}
+            {sort !== 'name' ? <input type='hidden' name='sort' value={sort} /> : null}
+            <label class={base.searchPill}>
+              <Icon name='magnifying-glass' size={14} />
+              <input
+                type='search'
+                name='q'
+                value={q}
+                placeholder='Search members…'
+                aria-label='Search members'
+              />
+            </label>
+          </form>
+
+          <nav class={base.segBar} aria-label='Filter members'>
+            {tabs.map((tab) => (
+              <a
+                href={filterHref(tab.key)}
+                class={status === tab.key ? `${base.seg} ${base.segActive}` : base.seg}
+              >
+                <span>{tab.label}</span>
+                <span class={base.segCount}>{tab.count}</span>
+              </a>
+            ))}
+          </nav>
+
+          <div class={base.hideSm}>
             <a
-              href={tabHref(tab.id)}
-              class={status === tab.id ? `${base.filterTab} ${base.filterTabActive}` : base.filterTab}
+              href={filterHref(status, sort === 'name' ? 'newest' : sort === 'newest' ? 'seen' : 'name')}
+              class={base.ghostBtn}
+              title='Cycle sort order'
             >
-              <span>{tab.label}</span>
-              <span class={base.filterCount}>{tab.count}</span>
+              <Icon name='arrows-down-up' size={13} />
+              <span>{sort === 'newest' ? 'Newest' : sort === 'seen' ? 'Last seen' : 'Name'}</span>
             </a>
-          ))}
-        </nav>
-
-        <form method='get' action='/admin/users' class={base.searchForm}>
-          {status !== 'all' ? <input type='hidden' name='status' value={status} /> : null}
-          <label class={base.searchWrap}>
-            <Icon name='magnifying-glass' size={13} />
-            <input
-              type='search'
-              name='q'
-              value={q}
-              placeholder='Search members…'
-              class={base.searchInput}
-            />
-          </label>
-          <select name='sort' class={base.select} aria-label='Sort members'>
-            <option value='name' selected={sort === 'name'}>Name</option>
-            <option value='newest' selected={sort === 'newest'}>Newest</option>
-            <option value='seen' selected={sort === 'seen'}>Last seen</option>
-          </select>
-          <button type='submit' class={base.ghostBtn}>Apply</button>
-        </form>
-      </div>
-
-      <section class={base.ledger}>
-        <div class={`${base.ledgerHead} ${css.rowCols}`}>
-          <span>Member</span>
-          <span class={base.hideSm}>Role</span>
-          <span>Status</span>
-          <span class={base.hideSm}>Last seen</span>
+          </div>
         </div>
+
         {members.length === 0 ? (
           <div class={base.empty}>
+            <Icon name='users' size={24} />
             <span class={base.emptyTitle}>No matching members</span>
-            <span>Try another search or switch filters.</span>
+            {q || status !== 'all' ? (
+              <a href='/admin/users' class={base.ghostBtn}>Reset filters</a>
+            ) : null}
           </div>
         ) : (
-          members.map((member) => (
-            <a
-              href={`/admin/users?member=${encodeURIComponent(member.id)}`}
-              class={`${base.ledgerRow} ${css.rowCols}`}
-            >
-              <div class={base.personCell}>
-                <Avatar src={member.avatar} alt={member.name} size={32} class={base.avatar} />
-                <div class={base.personMeta}>
-                  <span class={base.personName}>{member.name}</span>
-                  <span class={base.personSub}>{member.handle} · {member.email}</span>
-                </div>
-              </div>
-              <span class={`${base.muted} ${base.hideSm}`}>
-                {member.is_admin === 1 ? 'Admin' : member.role}
-              </span>
-              <span class={member.status === 'active' ? base.statusOk : base.statusDanger}>
-                <span class={base.dot} aria-hidden='true' />
-                {member.status === 'active' ? 'Active' : 'Suspended'}
-              </span>
-              <span class={`${base.mono} ${base.hideSm}`}>
-                {formatRelativeTime(member.last_seen_at)}
-              </span>
-            </a>
-          ))
-        )}
-      </section>
+          <div class={css.dirList}>
+            {members.map((member) => (
+              <a
+                href={`/admin/users?member=${encodeURIComponent(member.id)}`}
+                class={css.dirRow}
+              >
+                <img src={member.avatar} alt='' width={40} height={40} class={base.avatar} />
 
-      <dialog id='new-member-dialog' class={base.dialog} onclick={browser.dismissDialog}>
+                <div class={css.rowIdentity}>
+                  <div class={css.rowNameLine}>
+                    <span class={css.rowName}>{member.name}</span>
+                    {member.verified === 1 ? (
+                      <Icon name='seal-check' size={13} class={base.eyebrow} />
+                    ) : null}
+                  </div>
+                  <span class={css.rowMeta}>{`${member.handle} · ${member.email}`}</span>
+                </div>
+
+                <div class={`${css.rowBadges} ${base.hideSm}`}>
+                  {member.is_admin === 1 ? (
+                    <span class={base.pillAccent}>
+                      <Icon name='shield-check' size={11} />
+                      <span>Admin</span>
+                    </span>
+                  ) : (
+                    <span class={base.pill}>{member.role}</span>
+                  )}
+                  {member.active_sessions > 0 ? (
+                    <span class={base.pill}>
+                      <Icon name='laptop' size={11} />
+                      <span>{member.active_sessions}</span>
+                    </span>
+                  ) : null}
+                </div>
+
+                <span class={member.status === 'suspended' ? base.pillWarn : base.pillDone}>
+                  <span class={base.dot} />
+                  <span>{member.status === 'suspended' ? 'Suspended' : 'Active'}</span>
+                </span>
+
+                <span class={`${css.rowSeen} ${base.hideSm}`}>
+                  {formatRelativeTime(member.last_seen_at)}
+                </span>
+
+                <Icon name='caret-right' size={14} class={css.rowCaret} />
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <dialog id='dlg-add-member' class={base.dialog} onclick={browser.dismissDialog}>
         <div class={base.dialogHead}>
+          <span class={`${base.iconTileSm} ${base.iconTileAccent}`}>
+            <Icon name='user-plus' size={14} />
+          </span>
           <h2 class={base.dialogTitle}>Add member</h2>
           <button
             type='button'
             class={base.iconBtn}
-            data-dialog='new-member-dialog'
             aria-label='Close'
             onclick={browser.closeDialog}
           >
-            <Icon name='x' size={15} />
+            <Icon name='x' size={16} />
           </button>
         </div>
         <Form action={createMemberAction}>
           <div class={base.dialogBody}>
             <div class={base.fieldGrid}>
-              <div class={base.field}>
-                <label class={base.label} htmlFor='new-name'>Name</label>
-                <input id='new-name' name='name' type='text' required placeholder='Alex Rivera' class={base.input} />
-              </div>
-              <div class={base.field}>
-                <label class={base.label} htmlFor='new-handle'>Handle</label>
-                <input id='new-handle' name='handle' type='text' required placeholder='alexr' class={base.input} />
-              </div>
+              <label class={base.field}>
+                <span class={base.label}>Full name</span>
+                <input type='text' name='name' required placeholder='Alex Rivera' class={base.input} />
+              </label>
+              <label class={base.field}>
+                <span class={base.label}>Handle</span>
+                <input type='text' name='handle' required placeholder='alex' class={base.input} />
+              </label>
             </div>
-            <div class={base.field}>
-              <label class={base.label} htmlFor='new-email'>Email</label>
-              <input id='new-email' name='email' type='email' required placeholder='alex@example.com' class={base.input} />
-            </div>
+            <label class={base.field}>
+              <span class={base.label}>Email address</span>
+              <input type='email' name='email' required placeholder='alex@example.com' class={base.input} />
+            </label>
             <div class={base.fieldGrid}>
-              <div class={base.field}>
-                <label class={base.label} htmlFor='new-role'>Role</label>
-                <select id='new-role' name='role' class={base.select}>
-                  {ROLE_OPTIONS.map((r) => (
-                    <option value={r} selected={r === config.default_role}>{r}</option>
+              <label class={base.field}>
+                <span class={base.label}>Role</span>
+                <select name='role' class={base.select}>
+                  {roleOptions.map((role) => (
+                    <option value={role} selected={role === config.default_role}>{role}</option>
                   ))}
                 </select>
-              </div>
-              <div class={base.field}>
-                <label class={base.label} htmlFor='new-pass'>Password</label>
+              </label>
+              <label class={base.field}>
+                <span class={base.label}>Password</span>
                 <input
-                  id='new-pass'
-                  name='password'
                   type='password'
+                  name='password'
                   required
-                  minLength={config.min_password_length}
-                  autoComplete='new-password'
-                  placeholder={`At least ${config.min_password_length} chars`}
+                  minlength={config.min_password_length}
+                  placeholder={`${config.min_password_length}+ characters`}
                   class={base.input}
                 />
-              </div>
+              </label>
             </div>
-            <label class={base.checkboxRow}>
-              <input type='checkbox' name='is_admin' class={base.checkbox} />
+            <label class={base.switchLabel}>
+              <input type='checkbox' name='is_admin' value='true' class={base.switch} />
               <span>Grant administrator access</span>
             </label>
           </div>
           <div class={base.dialogFoot}>
-            <button type='button' class={base.ghostBtn} data-dialog='new-member-dialog' onclick={browser.closeDialog}>
-              Cancel
-            </button>
-            <button type='submit' class={base.primaryBtn}>Add member</button>
+            <button type='button' class={base.ghostBtn} onclick={browser.closeDialog}>Cancel</button>
+            <button type='submit' class={base.primaryBtn}>Create member</button>
           </div>
         </Form>
       </dialog>

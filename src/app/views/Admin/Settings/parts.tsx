@@ -1,67 +1,188 @@
+import { sql } from '#database'
+import { Icon } from '#ui'
+import { parseSettingOptions } from '../../../lib/workspace.ts'
 import { formatRelativeTime } from '../shared/audit.ts'
+import * as browser from '../shared/browser.ts'
 import * as base from '../shared/layout.css'
 import * as css from './style.css'
 
-export function SettingRow({
-  title,
-  description,
-  htmlFor,
-  children
-}: {
-  title: string
-  description: string
-  htmlFor?: string
-  children?: unknown
-}) {
-  return (
-    <div class={css.row}>
-      <div class={css.copy}>
-        {htmlFor ? (
-          <label class={css.title} htmlFor={htmlFor}>{title}</label>
-        ) : (
-          <span class={css.title}>{title}</span>
-        )}
-        <span class={css.desc}>{description}</span>
-      </div>
-      <div class={css.control}>{children}</div>
-    </div>
-  )
-}
+import type { SettingRecord } from '../../../lib/workspace.ts'
 
-export function SettingToggle({
-  id,
-  name,
-  checked,
-  label
+export function SettingField({
+  record,
+  sectionBadge
 }: {
-  id: string
-  name: string
-  checked: boolean
-  label: string
+  record: SettingRecord
+  sectionBadge?: string
 }) {
-  return (
-    <label class={base.checkboxRow} htmlFor={id}>
-      <input
-        id={id}
-        name={name}
-        type='checkbox'
-        class={base.checkbox}
-        checked={checked}
-      />
-      <span>{label}</span>
-    </label>
-  )
-}
+  const inputId = `set-${record.key}`
+  const isToggle = record.input_type === 'toggle'
+  const isOn = record.value === 'true'
+  const options = record.input_type === 'select' ? parseSettingOptions(record.options_json) : []
+  const warnTile = record.key === 'maintenance_mode' && isOn
 
-export function SettingsFooter({ lastUpdatedAt }: { lastUpdatedAt: number | null }) {
   return (
-    <div class={css.footer}>
-      <span class={base.hint}>
-        {lastUpdatedAt
-          ? `Last saved ${formatRelativeTime(lastUpdatedAt)}.`
-          : 'Changes take effect immediately.'}
+    <div class={isToggle ? `${css.settingRow} ${css.settingRowToggle}` : css.settingRow}>
+      <span
+        class={`${base.iconTileSm} ${
+          warnTile ? base.iconTileWarn : isToggle && isOn ? base.iconTileDone : base.iconTile
+        }`}
+      >
+        <Icon name={record.icon || 'sliders-horizontal'} size={14} />
       </span>
-      <button type='submit' class={base.primaryBtn}>Save changes</button>
+
+      <div class={css.settingCopy}>
+        <div class={css.settingLabelLine}>
+          <label for={inputId} class={css.settingLabel}>{record.label}</label>
+          {sectionBadge ? <span class={base.pill}>{sectionBadge}</span> : null}
+        </div>
+        {record.description ? <span class={css.settingDesc}>{record.description}</span> : null}
+      </div>
+
+      <div class={css.settingControl}>
+        {isToggle ? (
+          <div class={css.toggleWrap}>
+            <input type='hidden' name={`__present_${record.key}`} value='1' />
+            <span class={warnTile ? base.pillWarn : isOn ? base.pillDone : base.pill}>
+              <span class={base.dot} />
+              <span>{isOn ? 'On' : 'Off'}</span>
+            </span>
+            <input
+              id={inputId}
+              name={record.key}
+              type='checkbox'
+              value='true'
+              checked={isOn}
+              class={base.switch}
+              aria-label={record.label}
+            />
+          </div>
+        ) : record.input_type === 'textarea' ? (
+          <textarea
+            id={inputId}
+            name={record.key}
+            required={record.is_required === 1}
+            placeholder={record.placeholder || undefined}
+            class={base.textarea}
+          >{record.value}</textarea>
+        ) : record.input_type === 'select' ? (
+          <select id={inputId} name={record.key} class={base.select}>
+            {(options.includes(record.value) || !record.value ? options : [record.value, ...options]).map((opt) => (
+              <option value={opt} selected={record.value === opt}>{opt}</option>
+            ))}
+          </select>
+        ) : record.input_type === 'number' ? (
+          <>
+            <input
+              id={inputId}
+              name={record.key}
+              type='number'
+              required={record.is_required === 1}
+              min={record.min_val ?? undefined}
+              max={record.max_val ?? undefined}
+              value={record.value}
+              placeholder={record.placeholder || undefined}
+              class={base.input}
+            />
+            {record.min_val !== null && record.max_val !== null ? (
+              <span class={css.rangeHint}>{`Range: ${record.min_val} – ${record.max_val}`}</span>
+            ) : null}
+          </>
+        ) : (
+          <input
+            id={inputId}
+            name={record.key}
+            type={record.input_type === 'email' ? 'email' : record.input_type === 'url' ? 'url' : 'text'}
+            required={record.is_required === 1}
+            value={record.value}
+            placeholder={record.placeholder || undefined}
+            class={base.input}
+          />
+        )}
+      </div>
     </div>
+  )
+}
+
+export function SettingsSaveBar({ lastUpdatedAt }: { lastUpdatedAt: number | null }) {
+  return (
+    <div class={css.saveBar}>
+      <span class={css.saveMeta}>
+        <Icon name='clock' size={13} />
+        <span>
+          {lastUpdatedAt
+            ? `Last updated ${formatRelativeTime(lastUpdatedAt)}`
+            : 'All values stored in workspace database'}
+        </span>
+      </span>
+      <button type='submit' class={base.primaryBtn}>
+        <Icon name='check' size={13} />
+        <span>Save changes</span>
+      </button>
+    </div>
+  )
+}
+
+async function buildWorkspaceExportJson(): Promise<string> {
+  const [[users], [invites], [settings], [activity]] = await Promise.all([
+    sql`
+      SELECT id, email, name, handle, role, location, tz, joined, verified, is_admin, status, created_at
+      FROM users
+      ORDER BY created_at ASC
+    `,
+    sql`
+      SELECT id, code, email, role, max_uses, uses, note, created_at, expires_at, revoked_at
+      FROM admin_invites
+      ORDER BY created_at DESC
+    `,
+    sql`SELECT key, section, value, updated_at FROM admin_settings ORDER BY section ASC, sort_order ASC`,
+    sql`
+      SELECT actor_name, actor_handle, action, category, target_label, summary, created_at
+      FROM admin_audit_logs
+      ORDER BY created_at DESC
+      LIMIT 500
+    `
+  ])
+
+  return JSON.stringify(
+    {
+      exportedAt: new Date().toISOString(),
+      users: users ?? [],
+      invites: invites ?? [],
+      settings: settings ?? [],
+      activity: activity ?? []
+    },
+    null,
+    2
+  )
+}
+
+export async function ExportDataCard() {
+  const exportJson = await buildWorkspaceExportJson()
+  return (
+    <>
+      <section class={css.exportCard}>
+        <span class={`${base.iconTile} ${base.iconTileAccent}`}>
+          <Icon name='download-simple' size={17} />
+        </span>
+        <div class={css.exportBody}>
+          <span class={css.exportTitle}>Export workspace data</span>
+          <span class={css.exportDesc}>
+            Download members, invites, settings, and activity log as JSON. Passwords and sessions are never included.
+          </span>
+        </div>
+        <button
+          type='button'
+          class={base.ghostBtn}
+          data-payload-id='workspace-export-json'
+          data-filename={`workspace-export-${new Date().toISOString().slice(0, 10)}.json`}
+          onclick={browser.downloadPayload}
+        >
+          <Icon name='download-simple' size={13} />
+          <span>Download JSON</span>
+        </button>
+      </section>
+      <pre id='workspace-export-json' hidden>{exportJson}</pre>
+    </>
   )
 }

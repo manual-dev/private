@@ -2,30 +2,6 @@ import { sql } from '#database'
 
 import type { AuthUser } from '../../../lib/auth.ts'
 
-export const ROLE_OPTIONS = [
-  'Member',
-  'Editorial',
-  'Themes',
-  'Design Lead',
-  'Steward',
-  'Maintainer'
-] as const
-
-export const TIMEZONE_OPTIONS = [
-  'UTC',
-  'America/Los_Angeles',
-  'America/Denver',
-  'America/Chicago',
-  'America/New_York',
-  'Europe/London',
-  'Europe/Paris',
-  'Europe/Berlin',
-  'Europe/Copenhagen',
-  'Asia/Tokyo',
-  'Asia/Singapore',
-  'Australia/Sydney'
-] as const
-
 export const AUDIT_CATEGORIES = [
   'security',
   'members',

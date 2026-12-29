@@ -1,61 +1,188 @@
-.rowCols {
-  grid-template-columns: minmax(200px, 1.8fr) 120px 100px 92px;
-}
-
-.sessionCols {
-  grid-template-columns: minmax(0, 1fr) 120px 110px auto;
-}
-
-.historyCols {
-  grid-template-columns: minmax(0, 1fr) 130px;
-}
-
-/* Main-canvas member detail */
-.detailHeader {
+/* Directory */
+.cardBar {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--line-hair);
+  gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line-faint);
+  background: color-mix(in srgb, var(--ink) 1.6%, transparent);
 }
 
-.detailMeta {
+.sortSelect {
+  width: auto;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 999px;
+}
+
+.dirList {
   display: grid;
-  gap: 4px;
+}
+
+.dirRow {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1.4fr) auto auto auto 16px;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line-faint);
+  transition: background 120ms var(--ease);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: var(--row-tint);
+  }
+}
+
+.rowIdentity {
+  display: grid;
+  gap: 2px;
   min-width: 0;
 }
 
-.detailName {
+.rowNameLine {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rowName {
+  font-size: 13.5px;
+  font-weight: 620;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowMeta {
+  font-size: 12px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowBadges {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
+  gap: 6px;
+}
+
+.rowSeen {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  min-width: 68px;
+  text-align: right;
+}
+
+.rowCaret {
+  color: var(--ink-3);
+  transition: transform 140ms var(--ease), color 140ms var(--ease);
+}
+
+.dirRow:hover .rowCaret {
+  transform: translateX(2px);
+  color: var(--accent);
+}
+
+/* Member Profile Hero */
+.profileHero {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 22px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(110% 140% at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 58%),
+    var(--surface-card);
+  box-shadow: var(--rim), 0 12px 28px -20px rgba(0, 0, 0, 0.55);
+}
+
+.heroInfo {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.heroNameRow {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
+  gap: 8px;
+}
+
+.heroName {
   margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: 21px;
+  font-weight: 680;
+  letter-spacing: -0.025em;
   color: var(--ink);
 }
 
-.detailSub {
+.heroHandle {
   font-size: 13px;
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 
-.detailFacts {
+.heroChips {
   display: grid;
   grid-auto-flow: column;
-  justify-content: start;
+  grid-auto-columns: max-content;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
   padding-top: 2px;
-  font-size: 12px;
-  color: var(--ink-3);
 }
 
-.controlRow {
+.heroActions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
+  gap: 8px;
+}
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.formFoot {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 18px;
-  padding: 13px 0;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+/* Sessions & Timeline inside Member Detail */
+.sessionList {
+  display: grid;
+}
+
+.sessionRow {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 16px;
   border-bottom: 1px solid var(--line-faint);
 
   &:last-child {
@@ -63,41 +190,97 @@
   }
 }
 
-.controlCopy {
+.sessionMeta {
   display: grid;
-  gap: 2px;
+  gap: 1px;
+  min-width: 0;
 }
 
-.controlTitle {
-  font-size: 13px;
+.sessionTitle {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.sessionSub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.timeline {
+  display: grid;
+  padding: 12px 16px 14px;
+}
+
+.timelineRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding-bottom: 13px;
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+
+  &:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    top: 28px;
+    bottom: 2px;
+    width: 1px;
+    background: var(--line-hair);
+  }
+}
+
+.timelineBody {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.timelineSummary {
+  font-size: 12.5px;
   font-weight: 550;
   color: var(--ink);
 }
 
-.controlDesc {
-  font-size: 12px;
+.timelineMeta {
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
-.passwordForm {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  max-width: 440px;
+.timelineTime {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  padding-top: 3px;
+  white-space: nowrap;
 }
 
-.dangerDetails {
-  border-top: 1px solid var(--line-faint);
-  padding-top: 12px;
+/* Collapsed danger disclosure */
+.dangerCard {
+  border-radius: var(--r-card);
+  border: 1px solid color-mix(in srgb, var(--del) 26%, transparent);
+  background: color-mix(in srgb, var(--del) 5%, var(--surface-card));
+  overflow: hidden;
 }
 
 .dangerSummary {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--del);
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 16px;
   cursor: pointer;
   list-style: none;
-  user-select: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--del);
 
   &::-webkit-details-marker {
     display: none;
@@ -106,32 +289,42 @@
 
 .dangerBody {
   display: grid;
-  gap: 10px;
-  padding-top: 12px;
-  max-width: 420px;
+  gap: 12px;
+  padding: 0 16px 16px;
+  border-top: 1px solid color-mix(in srgb, var(--del) 18%, transparent);
+  padding-top: 14px;
 }
 
-.saveRow {
+.dangerRow {
   display: grid;
-  justify-content: start;
-  padding-top: 4px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
 }
 
-@media (max-width: 720px) {
-  .rowCols {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .sessionCols,
-  .historyCols,
-  .controlRow,
-  .passwordForm {
+@media (max-width: 820px) {
+  .cardBar {
     grid-template-columns: minmax(0, 1fr);
-    justify-items: start;
   }
 
-  .detailFacts {
-    grid-auto-flow: row;
-    gap: 4px;
+  .dirRow {
+    grid-template-columns: 40px minmax(0, 1fr) auto 16px;
+  }
+
+  .profileHero {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .heroActions {
+    grid-column: 1 / -1;
+    justify-content: start;
+  }
+
+  .detailGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dangerRow {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
