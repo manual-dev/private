@@ -1,6 +1,7 @@
 import * as browser from './browser.ts'
 import { Controls } from './Controls/index.tsx'
 import * as css from './style.css'
+import { toggleTrackPopover } from './TrackPopover/browser.ts'
 import { TrackPopover } from './TrackPopover/index.tsx'
 import { DEFAULT_TRACKS } from './tracks.ts'
 import { Volume } from './Volume/index.tsx'
@@ -18,6 +19,7 @@ export function Player({ showHints = true }: PlayerProps) {
         class={css.root}
         id='player'
         data-playing='false'
+        data-morph-ignore=''
         aria-label='Audio player'
         onload={browser.setupPlayer}
       >
@@ -35,7 +37,7 @@ export function Player({ showHints = true }: PlayerProps) {
           aria-expanded='false'
           aria-controls='player-popover'
           title='Switch track'
-          onclick={browser.toggleTrackPopover}
+          onclick={toggleTrackPopover}
         >
           <span class={css.art}>
             <img

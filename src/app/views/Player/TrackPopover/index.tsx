@@ -9,6 +9,7 @@ export function TrackPopover() {
       id='player-popover'
       role='dialog'
       aria-label='Select track'
+      data-morph-ignore=''
       hidden
     >
       <div class={css.popHead}>

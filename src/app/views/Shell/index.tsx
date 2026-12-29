@@ -65,8 +65,9 @@ export function Shell({
 
         {hasDock ? (
           <div
+            id='shell-dock'
             class={css.dockSlot}
-            data-morph-persist='true'
+            data-morph-ignore=''
           >
             {dock}
           </div>
