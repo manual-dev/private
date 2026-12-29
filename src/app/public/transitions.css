@@ -1,28 +1,32 @@
-/* Global View Transitions choreography (vtbag.dev patterns).
+/* Global View Transitions choreography.
  *
  * Served un-hashed as global CSS (inlined into <style id="view-transitions">
  * on initial SSR and preserved across App-Navigation morphs) so ::view-transition-*
  * pseudo-elements, :active-view-transition-type(), view-transition-class, and
  * @keyframes are never mangled by CSS Modules.
+ *
+ * Motion principles:
+ * - Fast, calm, and native: 95–195ms durations, 2–12px displacement.
+ * - No gratuitous scaling, heavy dimming, or plus-lighter additive flash.
+ * - Outgoing layers stay solid underneath entering layers to prevent alpha dips.
+ * - Persistent chrome (rail, dock, header, matching sidebars/asides) stays locked.
  */
 
-/* Always allow clicks to pass through the overlay layer during transitions. */
 ::view-transition {
   pointer-events: none;
 }
 
-/* Disable smooth scrolling during snapshot capture so cam-shaft scroll
- * resets/restorations land instantaneously inside the new snapshot. */
+/* Disable smooth scrolling during snapshot capture so scroll resets/restores
+ * land instantaneously inside the new snapshot. */
 html[data-vt-swap='true'] * {
   scroll-behavior: auto !important;
 }
 
-/* Motion curves tuned for native desktop/mobile feel. */
+/* Taut native deceleration curves (no rubbery overshoot). */
 :root {
-  --vt-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --vt-ease-spring: cubic-bezier(0.18, 1.02, 0.32, 1);
+  --vt-ease-out: cubic-bezier(0.2, 0, 0, 1);
   --vt-ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --vt-ease-io: cubic-bezier(0.32, 0.72, 0, 1);
+  --vt-ease-io: cubic-bezier(0.28, 0.72, 0, 1);
   view-transition-name: shell-root;
 }
 
@@ -58,7 +62,7 @@ html[data-vt-swap='true'] * {
   view-transition-name: shell-toast;
 }
 
-/* Backdrop stays static and opaque so outgoing fade never reveals empty canvas. */
+/* Backdrop stays static and opaque so outgoing frames never expose empty canvas. */
 ::view-transition-group(shell-root) {
   animation: none;
   z-index: 0;
@@ -73,7 +77,7 @@ html[data-vt-swap='true'] * {
   mix-blend-mode: normal;
 }
 
-/* Outer main slot clips cleanly to the window card geometry during slides. */
+/* Outer main slot clips cleanly to the window card geometry. */
 ::view-transition-group(shell-main) {
   animation: none;
   overflow: clip;
@@ -101,7 +105,7 @@ html[data-vt-swap='true'] * {
   z-index: 7;
 }
 
-/* Keep persistent chrome rock-solid (no flash/double-blend). */
+/* Persistent chrome never flashes or blends. */
 ::view-transition-old(shell-rail),
 ::view-transition-old(shell-dock),
 ::view-transition-old(shell-toast),
@@ -125,7 +129,7 @@ html[data-vt-swap='true'] * {
   }
 }
 
-/* Same-app transitions keep outer shell-main still so only Window panes animate. */
+/* Same-app transitions keep outer shell-main still so only inner panes update. */
 :active-view-transition-type(
     drill-in,
     drill-out,
@@ -209,9 +213,9 @@ html[data-vt-swap='true'] * {
   view-transition-name: win-body;
 }
 
-/* Smoothly morph window body geometry when sidebar/aside mounts or unmounts. */
+/* Snappy geometry settle only when panes genuinely mount or unmount. */
 ::view-transition-group(win-body) {
-  animation-duration: 240ms;
+  animation-duration: 150ms;
   animation-timing-function: var(--vt-ease-io);
   overflow: clip;
   border-radius: 0;
@@ -223,15 +227,9 @@ html[data-vt-swap='true'] * {
 }
 
 ::view-transition-group(win-sidebar),
-::view-transition-group(win-aside) {
-  animation-duration: 220ms;
-  animation-timing-function: var(--vt-ease-io);
-  overflow: clip;
-  z-index: 3;
-}
-
+::view-transition-group(win-aside),
 ::view-transition-group(win-header) {
-  animation-duration: 220ms;
+  animation-duration: 150ms;
   animation-timing-function: var(--vt-ease-io);
   overflow: clip;
   z-index: 3;
@@ -243,18 +241,20 @@ html[data-vt-swap='true'] * {
   isolation: isolate;
 }
 
-/* Header melts smoothly via plus-lighter instead of snapping text in 1 frame. */
+/* Header updates quietly: outgoing stays solid behind incoming fade (no flash). */
 ::view-transition-old(win-header) {
-  animation: vtCrossOut 160ms var(--vt-ease-out) both;
-  mix-blend-mode: plus-lighter;
+  animation: vtHold 125ms linear both;
+  mix-blend-mode: normal;
+  z-index: 1;
 }
 
 ::view-transition-new(win-header) {
-  animation: vtCrossIn 190ms var(--vt-ease-out) both;
-  mix-blend-mode: plus-lighter;
+  animation: vtFadeIn 125ms var(--vt-ease-out) both;
+  mix-blend-mode: normal;
+  z-index: 2;
 }
 
-/* Keep persistent sidebar & aside crisp when present in both states. */
+/* Keep persistent sidebar & aside locked when present on both views. */
 ::view-transition-old(win-sidebar),
 ::view-transition-old(win-aside) {
   display: none;
@@ -266,30 +266,30 @@ html[data-vt-swap='true'] * {
   mix-blend-mode: normal;
 }
 
-/* Smooth glide when a sidebar or context aside mounts/unmounts inside an app. */
+/* Subtle glide when a sidebar or context aside mounts/unmounts inside an app. */
 ::view-transition-old(win-sidebar):only-child {
   display: block;
   mix-blend-mode: normal;
-  animation: vtSidebarOut 160ms var(--vt-ease-in) both;
+  animation: vtSidebarOut 110ms var(--vt-ease-in) both;
 }
 
 ::view-transition-new(win-sidebar):only-child {
   mix-blend-mode: normal;
-  animation: vtSidebarIn 220ms var(--vt-ease-out) both;
+  animation: vtSidebarIn 150ms var(--vt-ease-out) both;
 }
 
 ::view-transition-old(win-aside):only-child {
   display: block;
   mix-blend-mode: normal;
-  animation: vtAsideOut 160ms var(--vt-ease-in) both;
+  animation: vtAsideOut 110ms var(--vt-ease-in) both;
 }
 
 ::view-transition-new(win-aside):only-child {
   mix-blend-mode: normal;
-  animation: vtAsideIn 220ms var(--vt-ease-out) both;
+  animation: vtAsideIn 150ms var(--vt-ease-out) both;
 }
 
-/* On filter swaps keep header completely still (no pulse on same-page toggles). */
+/* On filter swaps keep header completely still. */
 :active-view-transition-type(filter-swap)::view-transition-old(win-header) {
   display: none;
 }
@@ -306,7 +306,7 @@ html[data-vt-swap='true'] * {
 
 ::view-transition-group(.vt-morph-media) {
   z-index: 4;
-  animation-duration: 300ms;
+  animation-duration: 195ms;
   animation-timing-function: var(--vt-ease-io);
   overflow: clip;
   border-radius: var(--r-media, 10px);
@@ -316,23 +316,21 @@ html[data-vt-swap='true'] * {
   isolation: isolate;
 }
 
-/* Lock cover framing so mismatched aspect ratios never stretch like silly putty. */
 ::view-transition-old(.vt-morph-media),
 ::view-transition-new(.vt-morph-media) {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
-  mix-blend-mode: plus-lighter;
-  animation-duration: 220ms;
+  mix-blend-mode: normal;
+  animation-duration: 140ms;
   animation-timing-function: var(--vt-ease-out);
 }
 
-/* Text morphology clinic recipe: fit height with auto width + plus-lighter fade
- * so headings glide between list/detail scales without horizontal stretching. */
+/* Text morph: fit height with auto width so headings never stretch horizontally. */
 ::view-transition-group(.vt-morph-title) {
   z-index: 4;
-  animation-duration: 270ms;
+  animation-duration: 185ms;
   animation-timing-function: var(--vt-ease-io);
   overflow: visible;
 }
@@ -348,14 +346,14 @@ html[data-vt-swap='true'] * {
   max-width: none;
   object-fit: contain;
   object-position: left center;
-  mix-blend-mode: plus-lighter;
-  animation-duration: 200ms;
+  mix-blend-mode: normal;
+  animation-duration: 135ms;
   animation-timing-function: var(--vt-ease-out);
 }
 
 ::view-transition-group(.vt-morph-avatar) {
   z-index: 4;
-  animation-duration: 260ms;
+  animation-duration: 180ms;
   animation-timing-function: var(--vt-ease-io);
   overflow: clip;
   border-radius: 50%;
@@ -374,168 +372,178 @@ html[data-vt-swap='true'] * {
   animation: none;
 }
 
-/* When a shared-element morph runs during drill-in/out, keep the body push
- * subtle so the eye follows the flying media/title cleanly. */
+/* Subtle native master-detail push/pop — confirms hierarchy without throwing content. */
 :active-view-transition-type(drill-in)::view-transition-old(win-body) {
   mix-blend-mode: normal;
   z-index: 1;
-  animation: vtPushBackOut 250ms var(--vt-ease-io) both;
+  animation: vtPushBackOut 165ms var(--vt-ease-io) both;
 }
 
 :active-view-transition-type(drill-in)::view-transition-new(win-body) {
   mix-blend-mode: normal;
   z-index: 2;
-  animation: vtPushIn 260ms var(--vt-ease-io) both;
+  animation: vtPushIn 180ms var(--vt-ease-out) both;
 }
 
 :active-view-transition-type(drill-out)::view-transition-old(win-body) {
   mix-blend-mode: normal;
   z-index: 2;
-  animation: vtPopOut 240ms var(--vt-ease-io) both;
+  animation: vtPopOut 150ms var(--vt-ease-in) both;
 }
 
 :active-view-transition-type(drill-out)::view-transition-new(win-body) {
   mix-blend-mode: normal;
   z-index: 1;
-  animation: vtPopBackIn 250ms var(--vt-ease-io) both;
+  animation: vtPopBackIn 170ms var(--vt-ease-io) both;
 }
 
 /* ============================================================================
- * 4. Sibling Tabs, Room Switches, Filter Swaps & Crossfade (Zero-flicker!)
- *    Uses isolation: isolate + mix-blend-mode: plus-lighter so combined alpha
- *    never dips below 1.0 mid-transition.
+ * 4. Sibling Tabs, Room Switches, Filter Swaps & Crossfade
+ *    Outgoing stays solid underneath; incoming settles with crisp opacity + tiny drift.
  * ============================================================================ */
 
 :active-view-transition-type(crossfade)::view-transition-old(win-body) {
-  mix-blend-mode: plus-lighter;
-  animation: vtCrossOut 160ms var(--vt-ease-out) both;
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtHold 140ms linear both;
 }
 
 :active-view-transition-type(crossfade)::view-transition-new(win-body) {
-  mix-blend-mode: plus-lighter;
-  animation: vtCrossIn 180ms var(--vt-ease-out) both;
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtFadeIn 140ms var(--vt-ease-out) both;
 }
 
 :active-view-transition-type(filter-swap)::view-transition-old(win-body) {
-  mix-blend-mode: plus-lighter;
-  animation: vtCrossOut 120ms var(--vt-ease-out) both;
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtHold 120ms linear both;
 }
 
 :active-view-transition-type(filter-swap)::view-transition-new(win-body) {
-  mix-blend-mode: plus-lighter;
-  animation: vtFilterIn 160ms var(--vt-ease-out) both;
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtFilterIn 120ms var(--vt-ease-out) both;
 }
 
 :active-view-transition-type(tab-forward)::view-transition-old(win-body) {
-  mix-blend-mode: plus-lighter;
-  animation: vtTabOutLeft 180ms var(--vt-ease-out) both;
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtTabOutLeft 125ms var(--vt-ease-io) both;
 }
 
 :active-view-transition-type(tab-forward)::view-transition-new(win-body) {
-  mix-blend-mode: plus-lighter;
-  animation: vtTabInRight 210ms var(--vt-ease-out) both;
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtTabInRight 145ms var(--vt-ease-out) both;
 }
 
 :active-view-transition-type(tab-back)::view-transition-old(win-body) {
-  mix-blend-mode: plus-lighter;
-  animation: vtTabOutRight 180ms var(--vt-ease-out) both;
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtTabOutRight 125ms var(--vt-ease-io) both;
 }
 
 :active-view-transition-type(tab-back)::view-transition-new(win-body) {
-  mix-blend-mode: plus-lighter;
-  animation: vtTabInLeft 210ms var(--vt-ease-out) both;
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtTabInLeft 145ms var(--vt-ease-out) both;
 }
 
 :active-view-transition-type(room-forward)::view-transition-old(win-body) {
-  mix-blend-mode: plus-lighter;
-  animation: vtRoomOutUp 140ms var(--vt-ease-out) both;
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtRoomOutUp 110ms var(--vt-ease-io) both;
 }
 
 :active-view-transition-type(room-forward)::view-transition-new(win-body) {
-  mix-blend-mode: plus-lighter;
-  animation: vtRoomInUp 180ms var(--vt-ease-out) both;
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtRoomInUp 130ms var(--vt-ease-out) both;
 }
 
 :active-view-transition-type(room-back)::view-transition-old(win-body) {
-  mix-blend-mode: plus-lighter;
-  animation: vtRoomOutDown 140ms var(--vt-ease-out) both;
+  mix-blend-mode: normal;
+  z-index: 1;
+  animation: vtRoomOutDown 110ms var(--vt-ease-io) both;
 }
 
 :active-view-transition-type(room-back)::view-transition-new(win-body) {
-  mix-blend-mode: plus-lighter;
-  animation: vtRoomInDown 180ms var(--vt-ease-out) both;
+  mix-blend-mode: normal;
+  z-index: 2;
+  animation: vtRoomInDown 130ms var(--vt-ease-out) both;
 }
 
 /* ============================================================================
- * 5. Outer Rail App Switching (Opaque depth deck — zero background bleed!)
+ * 5. Outer Rail App Switching (Calm vertical handoff, zero scaling or dim dip)
  * ============================================================================ */
 
 :active-view-transition-type(app-down)::view-transition-old(shell-main) {
   mix-blend-mode: normal;
   z-index: 1;
-  animation: vtAppRecedeUp 230ms var(--vt-ease-io) both;
+  animation: vtAppRecedeUp 150ms var(--vt-ease-io) both;
 }
 
 :active-view-transition-type(app-down)::view-transition-new(shell-main) {
   mix-blend-mode: normal;
   z-index: 2;
-  animation: vtAppRiseIn 260ms var(--vt-ease-out) both;
+  animation: vtAppRiseIn 175ms var(--vt-ease-out) both;
 }
 
 :active-view-transition-type(app-up)::view-transition-old(shell-main) {
   mix-blend-mode: normal;
   z-index: 1;
-  animation: vtAppRecedeDown 230ms var(--vt-ease-io) both;
+  animation: vtAppRecedeDown 150ms var(--vt-ease-io) both;
 }
 
 :active-view-transition-type(app-up)::view-transition-new(shell-main) {
   mix-blend-mode: normal;
   z-index: 2;
-  animation: vtAppDropIn 260ms var(--vt-ease-out) both;
+  animation: vtAppDropIn 175ms var(--vt-ease-out) both;
 }
 
 /* ============================================================================
- * 6. Theme Picker Sheet (/themes) — native modal depth card
+ * 6. Theme Picker Sheet (/themes) — restrained native sheet lift
  * ============================================================================ */
 
 :active-view-transition-type(sheet-in)::view-transition-old(shell-main) {
   mix-blend-mode: normal;
   z-index: 1;
-  animation: vtSheetBackOut 250ms var(--vt-ease-io) both;
+  animation: vtSheetBackOut 175ms var(--vt-ease-io) both;
 }
 
 :active-view-transition-type(sheet-in)::view-transition-new(shell-main) {
   mix-blend-mode: normal;
   z-index: 2;
-  animation: vtSheetIn 280ms var(--vt-ease-out) both;
+  animation: vtSheetIn 195ms var(--vt-ease-out) both;
 }
 
 :active-view-transition-type(sheet-out)::view-transition-old(shell-main) {
   mix-blend-mode: normal;
   z-index: 2;
-  animation: vtSheetOut 220ms var(--vt-ease-in) both;
+  animation: vtSheetOut 150ms var(--vt-ease-in) both;
 }
 
 :active-view-transition-type(sheet-out)::view-transition-new(shell-main) {
   mix-blend-mode: normal;
   z-index: 1;
-  animation: vtSheetBackIn 260ms var(--vt-ease-io) both;
+  animation: vtSheetBackIn 175ms var(--vt-ease-io) both;
 }
 
 /* ============================================================================
  * 7. Keyframes
  * ============================================================================ */
 
-@keyframes vtCrossOut {
+@keyframes vtHold {
   from {
     opacity: 1;
   }
   to {
-    opacity: 0;
+    opacity: 1;
   }
 }
 
-@keyframes vtCrossIn {
+@keyframes vtFadeIn {
   from {
     opacity: 0;
   }
@@ -547,7 +555,7 @@ html[data-vt-swap='true'] * {
 @keyframes vtFilterIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 4px, 0);
+    transform: translate3d(0, 2px, 0);
   }
   to {
     opacity: 1;
@@ -555,27 +563,24 @@ html[data-vt-swap='true'] * {
   }
 }
 
-/* Native master-detail push/pop: outgoing stays solid underneath & dims cleanly. */
+/* Master-detail push/pop: calm horizontal depth without jarring zoom. */
 @keyframes vtPushBackOut {
   from {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
     filter: brightness(1);
   }
   to {
     opacity: 1;
-    transform: translate3d(-24px, 0, 0) scale(0.99);
-    filter: brightness(0.84);
+    transform: translate3d(-10px, 0, 0);
+    filter: brightness(0.96);
   }
 }
 
 @keyframes vtPushIn {
   from {
     opacity: 0;
-    transform: translate3d(32px, 0, 0);
-  }
-  28% {
-    opacity: 1;
+    transform: translate3d(14px, 0, 0);
   }
   to {
     opacity: 1;
@@ -588,44 +593,41 @@ html[data-vt-swap='true'] * {
     opacity: 1;
     transform: translate3d(0, 0, 0);
   }
-  72% {
-    opacity: 1;
-  }
   to {
     opacity: 0;
-    transform: translate3d(32px, 0, 0);
+    transform: translate3d(12px, 0, 0);
   }
 }
 
 @keyframes vtPopBackIn {
   from {
     opacity: 1;
-    transform: translate3d(-24px, 0, 0) scale(0.99);
-    filter: brightness(0.84);
+    transform: translate3d(-10px, 0, 0);
+    filter: brightness(0.96);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
     filter: brightness(1);
   }
 }
 
-/* Directional tabs */
+/* Directional sibling tabs */
 @keyframes vtTabOutLeft {
   from {
     opacity: 1;
     transform: translate3d(0, 0, 0);
   }
   to {
-    opacity: 0;
-    transform: translate3d(-14px, 0, 0);
+    opacity: 1;
+    transform: translate3d(-5px, 0, 0);
   }
 }
 
 @keyframes vtTabInRight {
   from {
     opacity: 0;
-    transform: translate3d(14px, 0, 0);
+    transform: translate3d(6px, 0, 0);
   }
   to {
     opacity: 1;
@@ -639,15 +641,15 @@ html[data-vt-swap='true'] * {
     transform: translate3d(0, 0, 0);
   }
   to {
-    opacity: 0;
-    transform: translate3d(14px, 0, 0);
+    opacity: 1;
+    transform: translate3d(5px, 0, 0);
   }
 }
 
 @keyframes vtTabInLeft {
   from {
     opacity: 0;
-    transform: translate3d(-14px, 0, 0);
+    transform: translate3d(-6px, 0, 0);
   }
   to {
     opacity: 1;
@@ -655,22 +657,22 @@ html[data-vt-swap='true'] * {
   }
 }
 
-/* Chat / Hangouts conversation switches */
+/* Chat / Hangouts room switches */
 @keyframes vtRoomOutUp {
   from {
     opacity: 1;
     transform: translate3d(0, 0, 0);
   }
   to {
-    opacity: 0;
-    transform: translate3d(0, -6px, 0);
+    opacity: 1;
+    transform: translate3d(0, -3px, 0);
   }
 }
 
 @keyframes vtRoomInUp {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: translate3d(0, 4px, 0);
   }
   to {
     opacity: 1;
@@ -684,15 +686,15 @@ html[data-vt-swap='true'] * {
     transform: translate3d(0, 0, 0);
   }
   to {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0);
+    opacity: 1;
+    transform: translate3d(0, 3px, 0);
   }
 }
 
 @keyframes vtRoomInDown {
   from {
     opacity: 0;
-    transform: translate3d(0, -8px, 0);
+    transform: translate3d(0, -4px, 0);
   }
   to {
     opacity: 1;
@@ -708,14 +710,14 @@ html[data-vt-swap='true'] * {
   }
   to {
     opacity: 0;
-    transform: translate3d(-14px, 0, 0);
+    transform: translate3d(-6px, 0, 0);
   }
 }
 
 @keyframes vtSidebarIn {
   from {
     opacity: 0;
-    transform: translate3d(-14px, 0, 0);
+    transform: translate3d(-6px, 0, 0);
   }
   to {
     opacity: 1;
@@ -730,14 +732,14 @@ html[data-vt-swap='true'] * {
   }
   to {
     opacity: 0;
-    transform: translate3d(14px, 0, 0);
+    transform: translate3d(6px, 0, 0);
   }
 }
 
 @keyframes vtAsideIn {
   from {
     opacity: 0;
-    transform: translate3d(14px, 0, 0);
+    transform: translate3d(6px, 0, 0);
   }
   to {
     opacity: 1;
@@ -745,62 +747,52 @@ html[data-vt-swap='true'] * {
   }
 }
 
-/* Outer rail deck switches (desktop vertical) */
+/* Outer rail app switches (desktop vertical — calm 6–10px handoff) */
 @keyframes vtAppRecedeUp {
   from {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-    filter: brightness(1);
+    transform: translate3d(0, 0, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, -16px, 0) scale(0.986);
-    filter: brightness(0.84);
+    transform: translate3d(0, -6px, 0);
   }
 }
 
 @keyframes vtAppRiseIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 22px, 0) scale(0.994);
-  }
-  26% {
-    opacity: 1;
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes vtAppRecedeDown {
   from {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-    filter: brightness(1);
+    transform: translate3d(0, 0, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 16px, 0) scale(0.986);
-    filter: brightness(0.84);
+    transform: translate3d(0, 6px, 0);
   }
 }
 
 @keyframes vtAppDropIn {
   from {
     opacity: 0;
-    transform: translate3d(0, -22px, 0) scale(0.994);
-  }
-  26% {
-    opacity: 1;
+    transform: translate3d(0, -10px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-/* /themes modal sheet */
+/* /themes sheet — whisper of depth, never blacks out underlying app */
 @keyframes vtSheetBackOut {
   from {
     opacity: 1;
@@ -809,44 +801,38 @@ html[data-vt-swap='true'] * {
   }
   to {
     opacity: 1;
-    transform: scale(0.968);
-    filter: brightness(0.74);
+    transform: scale(0.992);
+    filter: brightness(0.95);
   }
 }
 
 @keyframes vtSheetIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 26px, 0) scale(0.978);
-  }
-  24% {
-    opacity: 1;
+    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes vtSheetOut {
   from {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  70% {
-    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
   to {
     opacity: 0;
-    transform: translate3d(0, 26px, 0) scale(0.978);
+    transform: translate3d(0, 10px, 0);
   }
 }
 
 @keyframes vtSheetBackIn {
   from {
     opacity: 1;
-    transform: scale(0.968);
-    filter: brightness(0.74);
+    transform: scale(0.992);
+    filter: brightness(0.95);
   }
   to {
     opacity: 1;
@@ -884,23 +870,18 @@ html[data-vt-swap='true'] * {
   @keyframes vtAppRecedeLeft {
     from {
       opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1);
-      filter: brightness(1);
+      transform: translate3d(0, 0, 0);
     }
     to {
       opacity: 1;
-      transform: translate3d(-22px, 0, 0) scale(0.99);
-      filter: brightness(0.84);
+      transform: translate3d(-10px, 0, 0);
     }
   }
 
   @keyframes vtAppInFromRight {
     from {
       opacity: 0;
-      transform: translate3d(28px, 0, 0);
-    }
-    25% {
-      opacity: 1;
+      transform: translate3d(14px, 0, 0);
     }
     to {
       opacity: 1;
@@ -911,23 +892,18 @@ html[data-vt-swap='true'] * {
   @keyframes vtAppRecedeRight {
     from {
       opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1);
-      filter: brightness(1);
+      transform: translate3d(0, 0, 0);
     }
     to {
       opacity: 1;
-      transform: translate3d(22px, 0, 0) scale(0.99);
-      filter: brightness(0.84);
+      transform: translate3d(10px, 0, 0);
     }
   }
 
   @keyframes vtAppInFromLeft {
     from {
       opacity: 0;
-      transform: translate3d(-28px, 0, 0);
-    }
-    25% {
-      opacity: 1;
+      transform: translate3d(-14px, 0, 0);
     }
     to {
       opacity: 1;

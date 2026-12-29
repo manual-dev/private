@@ -1,6 +1,4 @@
 .root {
-  --sidebar-w: 264px;
-  --aside-w: 324px;
   --bar-h: 52px;
   --ok-color: var(--done, #5ec98c);
   --warn-color: var(--warn, #e4a948);

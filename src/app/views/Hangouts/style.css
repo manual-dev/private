@@ -1,6 +1,4 @@
 .root {
-  --sidebar-w: 280px;
-  --aside-w: 344px;
   --bar-h: 52px;
   --live-color: var(--live, #e56a62);
   --ok-color: var(--done, #5ec98c);

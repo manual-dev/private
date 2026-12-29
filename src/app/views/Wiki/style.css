@@ -1,6 +1,4 @@
 .root {
-  --sidebar-w: 248px;
-  --aside-w: 288px;
   --doc-font: var(--font-sans, system-ui, sans-serif);
   position: relative;
   width: 100%;

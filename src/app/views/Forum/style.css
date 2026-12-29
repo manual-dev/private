@@ -1,6 +1,4 @@
 .root {
-  --sidebar-w: 304px;
-  --aside-w: 272px;
   --solved: var(--done, #5ec98c);
   --solved-soft: var(--done-soft, rgba(94, 201, 140, 0.13));
   --solved-ring: color-mix(in srgb, var(--solved) 38%, transparent);

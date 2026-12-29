@@ -1,5 +1,4 @@
 .root {
-  --sidebar-w: 226px;
   --row-hover: color-mix(in srgb, var(--ink) 5.5%, transparent);
   --tone-sale: #4b8f74;
   --tone-digital: #7f6ed4;

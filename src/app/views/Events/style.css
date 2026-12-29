@@ -1,6 +1,4 @@
 .root {
-  --sidebar-w: 226px;
-  --aside-w: 326px;
   --hour-h: 56px;
   --row-hover: color-mix(in srgb, var(--ink) 5.5%, transparent);
   --virt: #3ea88c;
