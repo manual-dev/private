@@ -1,11 +1,10 @@
-import { getContext } from '#context'
-import { Form, Icon } from '#ui'
+import { getContext, setCsrfCookie } from '#context'
+import { Icon } from '#ui'
 import { listSettingRecords, listSettingSections } from '../../../lib/workspace.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
 import * as base from '../shared/layout.css'
-import { saveSettingsAction } from './api.ts'
-import { ExportDataCard, SettingField, SettingsSaveBar } from './parts.tsx'
+import { ExportDataCard, SettingField } from './parts.tsx'
 import * as css from './style.css'
 
 export const route = '/admin/settings'
@@ -54,6 +53,8 @@ export default async function AdminSettingsHubView() {
   if (!admin) {
     return <AdminGate signedInUser={signedInUser} />
   }
+
+  setCsrfCookie(getContext())
 
   const url = new URL(getContext().request.url)
   const q = url.searchParams.get('q')?.trim() ?? ''
@@ -108,19 +109,9 @@ export default async function AdminSettingsHubView() {
             </div>
           </div>
         ) : (
-          <Form action={saveSettingsAction} class={css.form}>
-            <input type='hidden' name='section' value='' />
-            <input type='hidden' name='return_to' value={`/admin/settings?q=${encodeURIComponent(q)}`} />
-
-            <section class={base.card}>
-              <div class={base.cardHead}>
-                <span class={css.rowIcon}>
-                  <Icon name='magnifying-glass' size={14} />
-                </span>
-                <div class={base.cardHeadText}>
-                  <h2 class={base.cardTitle}>{`Results for "${q}"`}</h2>
-                </div>
-              </div>
+          <section class={css.group}>
+            <h2 class={css.groupTitle}>{`Results for "${q}"`}</h2>
+            <div class={base.card}>
               <div class={css.rowList}>
                 {matchedRecords.map((record) => (
                   <SettingField
@@ -129,10 +120,8 @@ export default async function AdminSettingsHubView() {
                   />
                 ))}
               </div>
-            </section>
-
-            <SettingsSaveBar />
-          </Form>
+            </div>
+          </section>
         )
       ) : (
         <>
@@ -142,9 +131,6 @@ export default async function AdminSettingsHubView() {
               return (
                 <a href={`/admin/settings/${section.key}`} class={css.sectionCard}>
                   <div class={css.sectionCardTop}>
-                    <span class={css.rowIcon}>
-                      <Icon name={section.icon || 'sliders-horizontal'} size={16} />
-                    </span>
                     <div class={css.sectionCardBody}>
                       <span class={css.sectionCardTitle}>{section.title}</span>
                       <span class={css.sectionCardPreview}>{sectionPreview(section.key, items)}</span>

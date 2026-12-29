@@ -1,31 +1,34 @@
+import { getContext, setCsrfCookie } from '#context'
 import { Form, Icon } from '#ui'
 import { formatRelativeTime } from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
+import * as browser from '../shared/browser.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
 import * as base from '../shared/layout.css'
 import { purgeExpiredSessionsAction } from '../Sessions/api.ts'
+import { saveSettingAction } from '../Settings/api.ts'
+import { actionUrl } from '../shared/settings.ts'
 import { getOverviewData } from './data.ts'
 import * as css from './style.css'
 
 export const route = '/admin'
 
-function registrationBadge(config: {
+function registrationState(config: {
   maintenance_mode: boolean
   allow_registration: boolean
   require_invite_code: boolean
-}): { label: string; cls: string } {
-  if (config.maintenance_mode) return { label: 'Maintenance', cls: base.pillWarn }
-  if (!config.allow_registration) return { label: 'Sign-ups paused', cls: base.pillDel }
-  if (config.require_invite_code) return { label: 'Invite only', cls: base.pillAccent }
-  return { label: 'Open sign-ups', cls: base.pillDone }
+}): { label: string; short: string; dot: string } {
+  if (config.maintenance_mode) return { label: 'Maintenance mode', short: 'Maintenance', dot: css.dotWarn }
+  if (!config.allow_registration) return { label: 'Sign-ups paused', short: 'Paused', dot: css.dotDel }
+  if (config.require_invite_code) return { label: 'Invite only', short: 'Invite only', dot: css.dotAccent }
+  return { label: 'Open sign-ups', short: 'Open', dot: css.dotDone }
 }
 
-function activityVisual(category: string): { icon: string; tone: string } {
-  if (category === 'security') return { icon: 'shield-warning', tone: base.iconTileWarn }
-  if (category === 'members') return { icon: 'users', tone: base.iconTileAccent }
-  if (category === 'invites') return { icon: 'user-plus', tone: base.iconTileDone }
-  if (category === 'sessions') return { icon: 'lock', tone: base.iconTile }
-  return { icon: 'sliders-horizontal', tone: base.iconTileAccent }
+function feedDotClass(category: string): string {
+  if (category === 'security') return `${css.feedDot} ${css.feedDotSecurity}`
+  if (category === 'members') return `${css.feedDot} ${css.feedDotMembers}`
+  if (category === 'invites') return `${css.feedDot} ${css.feedDotInvites}`
+  return css.feedDot
 }
 
 export default async function AdminOverviewView() {
@@ -34,12 +37,13 @@ export default async function AdminOverviewView() {
     return <AdminGate signedInUser={signedInUser} />
   }
 
+  setCsrfCookie(getContext())
+
   const { stats, admins, recentActivity, toggleControls, config } = await getOverviewData()
-  const regBadge = registrationBadge(config)
+  const regState = registrationState(config)
+  const saveUrl = actionUrl(saveSettingAction, '/api?fn=admin/settings/saveSettingAction')
 
   const attentionItems: Array<{
-    key: string
-    icon: string
     title: string
     sub: string
     actionHref?: string
@@ -49,8 +53,6 @@ export default async function AdminOverviewView() {
 
   if (config.maintenance_mode) {
     attentionItems.push({
-      key: 'maint',
-      icon: 'warning',
       title: 'Maintenance mode is active',
       sub: config.maintenance_message || 'New sign-ups are paused and sign-in shows a notice.',
       actionHref: '/admin/settings/general',
@@ -59,38 +61,27 @@ export default async function AdminOverviewView() {
   }
   if (stats.activeAdmins <= 1) {
     attentionItems.push({
-      key: 'admin-single',
-      icon: 'shield-warning',
       title: 'Only one active administrator',
-      sub: 'Promote a backup member to avoid losing workspace access.',
+      sub: 'Promote a backup member so access is never locked out.',
       actionHref: '/admin/users',
-      actionLabel: 'Open members'
+      actionLabel: 'Members'
     })
   }
   if (stats.expiredSessions > 0) {
     attentionItems.push({
-      key: 'expired',
-      icon: 'broom',
       title: `${stats.expiredSessions} expired session${stats.expiredSessions === 1 ? '' : 's'}`,
-      sub: 'Clear stale session records from the database.',
+      sub: 'Clear stale session rows from the database.',
       purgeForm: true
     })
   }
   if (stats.suspendedUsers > 0) {
     attentionItems.push({
-      key: 'suspended',
-      icon: 'prohibit',
       title: `${stats.suspendedUsers} suspended account${stats.suspendedUsers === 1 ? '' : 's'}`,
-      sub: 'Review suspended members and restore or remove them.',
+      sub: 'Review suspended members to restore or remove.',
       actionHref: '/admin/users?status=suspended',
       actionLabel: 'Inspect'
     })
   }
-
-  const headline =
-    attentionItems.length === 0
-      ? 'Everything looks calm'
-      : `${attentionItems.length} item${attentionItems.length === 1 ? '' : 's'} need a look`
 
   return (
     <AdminLayout
@@ -99,53 +90,75 @@ export default async function AdminOverviewView() {
       admin={admin}
       actions={
         <a href='/admin/invites' class={base.primaryBtn}>
-          <Icon name='user-plus' size={13} />
-          <span>Invite</span>
+          <Icon name='plus' size={13} />
+          <span>New invite</span>
         </a>
       }
     >
-      <section class={css.hero}>
-        <div class={css.heroText}>
-          <div class={css.heroMeta}>
-            <span class={base.eyebrow}>{`Workspace · ${config.site_name}`}</span>
-            <span class={regBadge.cls}>
-              <span class={base.dot} />
-              <span>{regBadge.label}</span>
+      <header class={css.masthead}>
+        <div class={css.mastheadCopy}>
+          <div class={css.mastheadTop}>
+            <h1 class={css.title}>{config.site_name}</h1>
+            <span class={css.statusLine}>
+              <span class={regState.dot} />
+              <span>{regState.label}</span>
             </span>
           </div>
-          <h1 class={css.heroTitle}>{headline}</h1>
-          <p class={css.heroSub}>
-            {`${stats.activeUsers} active members, ${stats.activeSessions} signed-in sessions, and ${stats.openInvites} open invite codes.`}
+          <p class={css.subtitle}>
+            {config.site_tagline || 'Workspace overview and live access controls.'}
           </p>
         </div>
 
-        <form method='get' action='/admin/settings' class={css.heroSearch}>
+        <form method='get' action='/admin/settings'>
           <label class={base.searchPill}>
             <Icon name='magnifying-glass' size={14} />
             <input
               type='search'
               name='q'
-              placeholder='Jump to a setting…'
+              placeholder='Find a setting…'
               aria-label='Search settings'
             />
           </label>
         </form>
-      </section>
+      </header>
+
+      <nav class={css.metricStrip} aria-label='Workspace totals'>
+        <a href='/admin/users' class={css.metricCell}>
+          <span class={css.metricLabel}>Members</span>
+          <span class={css.metricValue}>{stats.totalUsers}</span>
+          <span class={css.metricSub}>{`${stats.activeAdmins} admin${stats.activeAdmins === 1 ? '' : 's'}`}</span>
+        </a>
+        <a href='/admin/invites' class={css.metricCell}>
+          <span class={css.metricLabel}>Open invites</span>
+          <span class={css.metricValue}>{stats.openInvites}</span>
+          <span class={css.metricSub}>{`${stats.totalInvites} total`}</span>
+        </a>
+        <a href='/admin/sessions' class={css.metricCell}>
+          <span class={css.metricLabel}>Active sessions</span>
+          <span class={css.metricValue}>{stats.activeSessions}</span>
+          <span class={css.metricSub}>
+            {stats.expiredSessions > 0 ? `${stats.expiredSessions} expired` : 'signed in now'}
+          </span>
+        </a>
+        <a href='/admin/audit' class={css.metricCell}>
+          <span class={css.metricLabel}>Activity</span>
+          <span class={css.metricValue}>{stats.totalEvents}</span>
+          <span class={css.metricSub}>logged events</span>
+        </a>
+      </nav>
 
       {attentionItems.length > 0 ? (
-        <section class={css.attentionList} aria-label='Needs attention'>
+        <section class={css.attentionStack} aria-label='Needs attention'>
           {attentionItems.map((item) => (
-            <div class={css.attentionCard}>
-              <span class={`${base.iconTile} ${base.iconTileWarn}`}>
-                <Icon name={item.icon} size={16} />
-              </span>
-              <div class={css.attentionBody}>
+            <div class={css.attentionRow}>
+              <span class={css.dotWarn} />
+              <div class={css.attentionCopy}>
                 <span class={css.attentionTitle}>{item.title}</span>
                 <span class={css.attentionSub}>{item.sub}</span>
               </div>
               {item.purgeForm ? (
                 <Form action={purgeExpiredSessionsAction}>
-                  <button type='submit' class={base.ghostBtn}>Clear expired</button>
+                  <button type='submit' class={base.ghostBtn}>Clear</button>
                 </Form>
               ) : (
                 <a href={item.actionHref} class={base.ghostBtn}>{item.actionLabel}</a>
@@ -155,164 +168,118 @@ export default async function AdminOverviewView() {
         </section>
       ) : null}
 
-      <section class={css.drillGrid} aria-label='Workspace sections'>
-        <a href='/admin/users' class={css.drillCard}>
-          <span class={`${base.iconTileLg} ${base.iconTileAccent}`}>
-            <Icon name='users' size={18} />
-          </span>
-          <div class={css.drillBody}>
-            <span class={css.drillLabel}>Members</span>
-            <span class={css.drillValue}>{stats.totalUsers}</span>
-            <span class={css.drillSub}>
-              {`${stats.activeAdmins} admin${stats.activeAdmins === 1 ? '' : 's'} · ${stats.activeUsers} active`}
-            </span>
-          </div>
-          <Icon name='caret-right' size={15} class={css.drillCaret} />
-        </a>
+      <div class={css.layoutGrid}>
+        <div class={css.mainCol}>
+          <section class={css.section}>
+            <div class={css.sectionHead}>
+              <h2 class={css.sectionTitle}>Recent activity</h2>
+              <a href='/admin/audit' class={css.sectionLink}>View all</a>
+            </div>
+            {recentActivity.length === 0 ? (
+              <div class={css.emptyLine}>No activity recorded yet.</div>
+            ) : (
+              <div class={css.feed}>
+                {recentActivity.map((entry) => (
+                  <div class={css.feedRow}>
+                    <span class={feedDotClass(entry.category)} />
+                    <div class={css.feedBody}>
+                      <span class={css.feedSummary}>{entry.summary}</span>
+                      <span class={css.feedMeta}>{entry.actor_name}</span>
+                    </div>
+                    <span class={css.feedTime}>{formatRelativeTime(entry.created_at)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
 
-        <a href='/admin/invites' class={css.drillCard}>
-          <span class={`${base.iconTileLg} ${base.iconTileDone}`}>
-            <Icon name='ticket' size={18} />
-          </span>
-          <div class={css.drillBody}>
-            <span class={css.drillLabel}>Invites</span>
-            <span class={css.drillValue}>{stats.openInvites}</span>
-            <span class={css.drillSub}>
-              {`open of ${stats.totalInvites} total`}
-            </span>
-          </div>
-          <Icon name='caret-right' size={15} class={css.drillCaret} />
-        </a>
-
-        <a href='/admin/sessions' class={css.drillCard}>
-          <span class={`${base.iconTileLg} ${base.iconTile}`}>
-            <Icon name='devices' size={18} />
-          </span>
-          <div class={css.drillBody}>
-            <span class={css.drillLabel}>Sessions</span>
-            <span class={css.drillValue}>{stats.activeSessions}</span>
-            <span class={css.drillSub}>
-              {stats.expiredSessions > 0 ? `${stats.expiredSessions} expired` : 'No expired sessions'}
-            </span>
-          </div>
-          <Icon name='caret-right' size={15} class={css.drillCaret} />
-        </a>
-
-        <a href='/admin/audit' class={css.drillCard}>
-          <span class={`${base.iconTileLg} ${base.iconTileAccent}`}>
-            <Icon name='clock-counter-clockwise' size={18} />
-          </span>
-          <div class={css.drillBody}>
-            <span class={css.drillLabel}>Activity</span>
-            <span class={css.drillValue}>{stats.totalEvents}</span>
-            <span class={css.drillSub}>recorded admin events</span>
-          </div>
-          <Icon name='caret-right' size={15} class={css.drillCaret} />
-        </a>
-      </section>
-
-      {toggleControls.length > 0 ? (
-        <section class={css.controlsSection} aria-label='Live workspace controls'>
-          <div class={css.sectionBar}>
-            <h2 class={css.sectionTitle}>Live controls</h2>
-            <a href='/admin/settings' class={base.cardLink}>
-              <span>All settings</span>
-              <Icon name='arrow-right' size={12} />
-            </a>
-          </div>
-          <div class={css.controlsGrid}>
-            {toggleControls.map((ctrl) => {
-              const isOn = ctrl.value === 'true'
-              const warnOn = ctrl.key === 'maintenance_mode' && isOn
-              return (
-                <a href={`/admin/settings/${ctrl.section}`} class={css.controlTile}>
-                  <div class={css.controlTop}>
-                    <span class={`${base.iconTileSm} ${warnOn ? base.iconTileWarn : base.iconTile}`}>
-                      <Icon name={ctrl.icon || 'toggle-right'} size={14} />
-                    </span>
-                    <span
-                      class={warnOn ? css.statusDotWarn : isOn ? css.statusDotDone : css.statusDot}
-                      aria-label={isOn ? 'Enabled' : 'Disabled'}
+          {toggleControls.length > 0 ? (
+            <section class={css.section}>
+              <div class={css.sectionHead}>
+                <h2 class={css.sectionTitle}>Quick controls</h2>
+                <a href='/admin/settings' class={css.sectionLink}>All settings</a>
+              </div>
+              <div class={css.controlList}>
+                {toggleControls.map((ctrl) => (
+                  <div class={css.controlRow} data-setting-row=''>
+                    <div class={css.controlCopy}>
+                      <div class={css.controlLabelRow}>
+                        <label for={`ov-${ctrl.key}`} class={css.controlLabel}>{ctrl.label}</label>
+                        <span class={css.controlState} aria-hidden='true' />
+                      </div>
+                      <span class={css.controlError} data-setting-error='' hidden />
+                    </div>
+                    <input
+                      id={`ov-${ctrl.key}`}
+                      type='checkbox'
+                      checked={ctrl.value === 'true'}
+                      class={base.switch}
+                      aria-label={ctrl.label}
+                      data-setting-key={ctrl.key}
+                      data-save-url={saveUrl}
+                      onchange={browser.saveSettingControl}
                     />
                   </div>
-                  <span class={css.controlName}>{ctrl.label}</span>
-                </a>
-              )
-            })}
-          </div>
-        </section>
-      ) : null}
-
-      <section class={css.splitGrid}>
-        <div class={base.card}>
-          <div class={base.cardHead}>
-            <span class={`${base.iconTileSm} ${base.iconTile}`}>
-              <Icon name='shield-check' size={14} />
-            </span>
-            <div class={base.cardHeadText}>
-              <h2 class={base.cardTitle}>Administrators</h2>
-            </div>
-            <a href='/admin/users?status=admins' class={base.cardLink}>
-              <span>Manage</span>
-              <Icon name='caret-right' size={12} />
-            </a>
-          </div>
-          <div class={css.rosterList}>
-            {admins.map((member) => (
-              <a href={`/admin/users?member=${encodeURIComponent(member.id)}`} class={css.rosterRow}>
-                <img src={member.avatar} alt='' width={36} height={36} class={base.avatar} />
-                <div class={css.rosterMeta}>
-                  <span class={css.rosterName}>{member.name}</span>
-                  <span class={css.rosterSub}>{`${member.handle} · ${member.role}`}</span>
-                </div>
-                <span class={member.status === 'active' ? base.pillDone : base.pillWarn}>
-                  <span class={base.dot} />
-                  <span>{member.status === 'active' ? 'Active' : 'Suspended'}</span>
-                </span>
-              </a>
-            ))}
-          </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
         </div>
 
-        <div class={base.card}>
-          <div class={base.cardHead}>
-            <span class={`${base.iconTileSm} ${base.iconTile}`}>
-              <Icon name='clock-counter-clockwise' size={14} />
-            </span>
-            <div class={base.cardHeadText}>
-              <h2 class={base.cardTitle}>Recent activity</h2>
+        <div class={css.sideCol}>
+          <section class={css.section}>
+            <div class={css.sectionHead}>
+              <h2 class={css.sectionTitle}>Access posture</h2>
+              <a href='/admin/settings/access' class={css.sectionLink}>Configure</a>
             </div>
-            <a href='/admin/audit' class={base.cardLink}>
-              <span>Full log</span>
-              <Icon name='caret-right' size={12} />
-            </a>
-          </div>
-          {recentActivity.length === 0 ? (
-            <div class={base.empty}>
-              <Icon name='clock-counter-clockwise' size={22} />
-              <span class={base.emptyTitle}>No activity yet</span>
+            <div class={css.ledger}>
+              <div class={css.ledgerRow}>
+                <span class={css.ledgerKey}>Sign-ups</span>
+                <span class={css.ledgerVal}>{regState.short}</span>
+              </div>
+              <div class={css.ledgerRow}>
+                <span class={css.ledgerKey}>Default role</span>
+                <span class={css.ledgerVal}>{config.default_role}</span>
+              </div>
+              <div class={css.ledgerRow}>
+                <span class={css.ledgerKey}>Password min</span>
+                <span class={css.ledgerVal}>{`${config.min_password_length} chars`}</span>
+              </div>
+              <div class={css.ledgerRow}>
+                <span class={css.ledgerKey}>Session lifetime</span>
+                <span class={css.ledgerVal}>{`${config.session_ttl_days} days`}</span>
+              </div>
+              <div class={css.ledgerRow}>
+                <span class={css.ledgerKey}>Max sessions</span>
+                <span class={css.ledgerVal}>{config.max_sessions_per_user}</span>
+              </div>
+              <div class={css.ledgerRow}>
+                <span class={css.ledgerKey}>Timezone</span>
+                <span class={css.ledgerVal}>{config.default_timezone}</span>
+              </div>
             </div>
-          ) : (
-            <div class={css.timeline}>
-              {recentActivity.map((entry) => {
-                const vis = activityVisual(entry.category)
-                return (
-                  <div class={css.timelineRow}>
-                    <span class={`${base.iconTileSm} ${vis.tone}`}>
-                      <Icon name={vis.icon} size={13} />
-                    </span>
-                    <div class={css.timelineBody}>
-                      <span class={css.timelineSummary}>{entry.summary}</span>
-                      <span class={css.timelineActor}>{entry.actor_name}</span>
-                    </div>
-                    <span class={css.timelineTime}>{formatRelativeTime(entry.created_at)}</span>
+          </section>
+
+          <section class={css.section}>
+            <div class={css.sectionHead}>
+              <h2 class={css.sectionTitle}>Administrators</h2>
+              <a href='/admin/users?status=admins' class={css.sectionLink}>Manage</a>
+            </div>
+            <div class={css.roster}>
+              {admins.map((member) => (
+                <a href={`/admin/users?member=${encodeURIComponent(member.id)}`} class={css.rosterRow}>
+                  <img src={member.avatar} alt='' width={32} height={32} class={base.avatar} />
+                  <div class={css.rosterMeta}>
+                    <span class={css.rosterName}>{member.name}</span>
+                    <span class={css.rosterHandle}>{member.handle}</span>
                   </div>
-                )
-              })}
+                  <span class={member.status === 'active' ? css.dotDone : css.dotWarn} />
+                </a>
+              ))}
             </div>
-          )}
+          </section>
         </div>
-      </section>
+      </div>
     </AdminLayout>
   )
 }

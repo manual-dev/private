@@ -157,7 +157,6 @@ export default async function AdminSessionsView() {
           {currentSessions.length > 0 ? (
             <section class={css.group}>
               <div class={css.groupHead}>
-                <Icon name='laptop' size={14} class={base.eyebrow} />
                 <h2 class={css.groupTitle}>This device</h2>
               </div>
               <div class={css.sessionGrid}>
@@ -169,7 +168,6 @@ export default async function AdminSessionsView() {
           {otherActive.length > 0 ? (
             <section class={css.group}>
               <div class={css.groupHead}>
-                <Icon name='devices' size={14} class={base.muted} />
                 <h2 class={css.groupTitle}>{`Other active sessions (${otherActive.length})`}</h2>
               </div>
               <div class={css.sessionGrid}>
@@ -181,7 +179,6 @@ export default async function AdminSessionsView() {
           {expired.length > 0 ? (
             <section class={css.group}>
               <div class={css.groupHead}>
-                <Icon name='clock-countdown' size={14} class={base.muted} />
                 <h2 class={css.groupTitle}>{`Expired (${expired.length})`}</h2>
               </div>
               <div class={css.sessionGrid}>

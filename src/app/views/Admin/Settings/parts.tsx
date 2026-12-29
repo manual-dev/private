@@ -3,6 +3,8 @@ import { Icon } from '#ui'
 import { parseSettingOptions } from '../../../lib/workspace.ts'
 import * as browser from '../shared/browser.ts'
 import * as base from '../shared/layout.css'
+import { actionUrl } from '../shared/settings.ts'
+import { saveSettingAction } from './api.ts'
 import * as css from './style.css'
 
 import type { SettingRecord } from '../../../lib/workspace.ts'
@@ -35,9 +37,13 @@ export function SettingField({
     maxVal > minVal && Number.isFinite(numVal)
       ? Math.max(0, Math.min(100, ((numVal - minVal) / (maxVal - minVal)) * 100))
       : 0
+  const saveUrl = actionUrl(saveSettingAction, '/api?fn=admin/settings/saveSettingAction')
 
   return (
-    <div class={isTextarea ? `${css.settingRow} ${css.settingRowWide}` : css.settingRow}>
+    <div
+      data-setting-row=''
+      class={isTextarea ? `${css.settingRow} ${css.settingRowWide}` : css.settingRow}
+    >
       <span class={warnTile ? `${css.rowIcon} ${css.rowIconWarn}` : css.rowIcon}>
         <Icon name={record.icon || 'sliders-horizontal'} size={14} />
       </span>
@@ -46,35 +52,45 @@ export function SettingField({
         <div class={css.settingLabelLine}>
           <label for={inputId} class={css.settingLabel}>{record.label}</label>
           {sectionBadge ? <span class={base.pill}>{sectionBadge}</span> : null}
+          <span class={css.settingState} aria-hidden='true' />
         </div>
         {record.description ? <span class={css.settingDesc}>{record.description}</span> : null}
+        <span class={css.settingError} data-setting-error='' hidden />
       </div>
 
       <div class={css.settingControl}>
         {isToggle ? (
           <div class={css.toggleWrap}>
-            <input type='hidden' name={`__present_${record.key}`} value='1' />
             <input
               id={inputId}
-              name={record.key}
               type='checkbox'
-              value='true'
               checked={isOn}
               class={base.switch}
               aria-label={record.label}
+              data-setting-key={record.key}
+              data-save-url={saveUrl}
+              onchange={browser.saveSettingControl}
             />
           </div>
         ) : isTextarea ? (
           <textarea
             id={inputId}
-            name={record.key}
             required={record.is_required === 1}
             placeholder={record.placeholder || undefined}
             class={base.textarea}
+            data-setting-key={record.key}
+            data-save-url={saveUrl}
+            onchange={browser.saveSettingControl}
           >{record.value}</textarea>
         ) : record.input_type === 'select' ? (
           <div class={`${base.selectWrap} ${css.selectCompact}`}>
-            <select id={inputId} name={record.key} class={base.select}>
+            <select
+              id={inputId}
+              class={base.select}
+              data-setting-key={record.key}
+              data-save-url={saveUrl}
+              onchange={browser.saveSettingControl}
+            >
               {(options.includes(record.value) || !record.value ? options : [record.value, ...options]).map((opt) => (
                 <option value={opt} selected={record.value === opt}>{opt}</option>
               ))}
@@ -87,7 +103,6 @@ export function SettingField({
               <div class={css.rangeTrackGroup}>
                 <input
                   id={inputId}
-                  name={record.key}
                   type='range'
                   min={minVal}
                   max={maxVal}
@@ -96,7 +111,10 @@ export function SettingField({
                   style={`--pct: ${pct}%`}
                   data-output={`${inputId}-val`}
                   data-unit={unit}
+                  data-setting-key={record.key}
+                  data-save-url={saveUrl}
                   oninput={browser.syncRangeValue}
+                  onchange={browser.saveSettingControl}
                   class={css.rangeSlider}
                 />
                 <div class={css.rangeScale}>
@@ -111,37 +129,32 @@ export function SettingField({
           ) : (
             <input
               id={inputId}
-              name={record.key}
               type='number'
               required={record.is_required === 1}
               value={record.value}
               placeholder={record.placeholder || undefined}
               class={base.input}
+              data-setting-key={record.key}
+              data-save-url={saveUrl}
+              onchange={browser.saveSettingControl}
+              onkeydown={browser.handleSettingKeydown}
             />
           )
         ) : (
           <input
             id={inputId}
-            name={record.key}
             type={record.input_type === 'email' ? 'email' : record.input_type === 'url' ? 'url' : 'text'}
             required={record.is_required === 1}
             value={record.value}
             placeholder={record.placeholder || undefined}
             class={base.input}
+            data-setting-key={record.key}
+            data-save-url={saveUrl}
+            onchange={browser.saveSettingControl}
+            onkeydown={browser.handleSettingKeydown}
           />
         )}
       </div>
-    </div>
-  )
-}
-
-export function SettingsSaveBar() {
-  return (
-    <div class={css.saveBar}>
-      <button type='submit' class={base.primaryBtn}>
-        <Icon name='check' size={13} />
-        <span>Save changes</span>
-      </button>
     </div>
   )
 }
@@ -185,9 +198,6 @@ export async function ExportDataCard() {
   return (
     <>
       <section class={css.exportCard}>
-        <span class={css.rowIcon}>
-          <Icon name='download-simple' size={16} />
-        </span>
         <div class={css.exportBody}>
           <span class={css.exportTitle}>Export workspace data</span>
           <span class={css.exportDesc}>

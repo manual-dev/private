@@ -105,9 +105,6 @@ export function MemberDetailView({
       <section class={css.detailGrid}>
         <div class={base.card}>
           <div class={base.cardHead}>
-            <span class={`${base.iconTileSm} ${base.iconTile}`}>
-              <Icon name='user-circle' size={14} />
-            </span>
             <div class={base.cardHeadText}>
               <h2 class={base.cardTitle}>Profile & role</h2>
             </div>
@@ -161,9 +158,6 @@ export function MemberDetailView({
 
         <div class={base.card}>
           <div class={base.cardHead}>
-            <span class={`${base.iconTileSm} ${base.iconTile}`}>
-              <Icon name='key' size={14} />
-            </span>
             <div class={base.cardHeadText}>
               <h2 class={base.cardTitle}>Security</h2>
             </div>
@@ -200,9 +194,6 @@ export function MemberDetailView({
 
       <div class={base.card}>
         <div class={base.cardHead}>
-          <span class={`${base.iconTileSm} ${base.iconTile}`}>
-            <Icon name='devices' size={14} />
-          </span>
           <div class={base.cardHeadText}>
             <h2 class={base.cardTitle}>Active sessions</h2>
             <span class={base.cardSub}>{`${sessions.length} signed-in device${sessions.length === 1 ? '' : 's'}`}</span>
@@ -254,9 +245,6 @@ export function MemberDetailView({
 
       <div class={base.card}>
         <div class={base.cardHead}>
-          <span class={`${base.iconTileSm} ${base.iconTile}`}>
-            <Icon name='clock-counter-clockwise' size={14} />
-          </span>
           <div class={base.cardHeadText}>
             <h2 class={base.cardTitle}>Activity history</h2>
           </div>

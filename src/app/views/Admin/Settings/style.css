@@ -1,4 +1,4 @@
-/* Compact live status strip on subviews (replaces redundant hero card) */
+/* Compact live status strip on subviews */
 .statusStrip {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -12,27 +12,24 @@
   color: var(--ink-2);
 }
 
-.statusDot,
-.statusDotDone,
-.statusDotWarn,
-.statusDotAccent {
+.statusDot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--ink-3);
 }
 
-.statusDotDone {
+.statusDot[data-tone='done'] {
   background: var(--done);
   box-shadow: 0 0 0 3px var(--done-soft);
 }
 
-.statusDotWarn {
+.statusDot[data-tone='warn'] {
   background: var(--warn);
   box-shadow: 0 0 0 3px var(--warn-soft);
 }
 
-.statusDotAccent {
+.statusDot[data-tone='accent'] {
   background: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
@@ -81,14 +78,14 @@
 
 .sectionCardTop {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
 }
 
 .sectionCardBody {
   display: grid;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
@@ -117,10 +114,24 @@
   color: var(--accent);
 }
 
-/* Grouped Settings Form — consistent 290px control rail */
-.form {
+/* Settings groups — clean iconless section headings */
+.groupStack {
   display: grid;
-  gap: 14px;
+  gap: 24px;
+}
+
+.group {
+  display: grid;
+  gap: 8px;
+}
+
+.groupTitle {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 12px;
+  font-weight: 620;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
 }
 
 .rowList {
@@ -128,16 +139,26 @@
 }
 
 .settingRow {
+  position: relative;
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr) 290px;
   align-items: center;
   gap: 14px 22px;
   padding: 14px 18px;
   border-bottom: 1px solid var(--line-faint);
+  transition: background 180ms var(--ease);
 
   &:last-child {
     border-bottom: none;
   }
+}
+
+.settingRow[data-state='saved'] {
+  background: color-mix(in srgb, var(--done) 5%, transparent);
+}
+
+.settingRow[data-state='error'] {
+  background: color-mix(in srgb, var(--del) 5%, transparent);
 }
 
 .settingRowWide {
@@ -180,10 +201,39 @@
   cursor: pointer;
 }
 
+.settingState {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 180ms var(--ease);
+}
+
+.settingRow[data-state='saving'] .settingState {
+  opacity: 1;
+  background: var(--ink-3);
+}
+
+.settingRow[data-state='saved'] .settingState {
+  opacity: 1;
+  background: var(--done);
+}
+
+.settingRow[data-state='error'] .settingState {
+  opacity: 1;
+  background: var(--del);
+}
+
 .settingDesc {
   font-size: 12px;
   color: var(--ink-3);
   line-height: 1.42;
+}
+
+.settingError {
+  font-size: 11.5px;
+  color: var(--del);
+  padding-top: 2px;
 }
 
 .settingControl {
@@ -283,17 +333,10 @@
   opacity: 0.78;
 }
 
-/* Clean right-aligned save action */
-.saveBar {
-  display: grid;
-  justify-items: end;
-  padding-top: 2px;
-}
-
 /* Export card */
 .exportCard {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
   padding: 15px 18px;

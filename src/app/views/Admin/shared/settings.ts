@@ -9,6 +9,10 @@ import type { SettingRecord } from '../../../lib/workspace.ts'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+export function actionUrl(fn: unknown, fallback: string): string {
+  return (fn as { __actionUrl?: string } | null)?.__actionUrl ?? fallback
+}
+
 function readString(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
@@ -20,7 +24,10 @@ function validateRecordValue(
   if (record.input_type === 'toggle') {
     return {
       value:
-        rawValue === 'true' || rawValue === 'on' || rawValue === '1'
+        rawValue === true ||
+        rawValue === 'true' ||
+        rawValue === 'on' ||
+        rawValue === '1'
           ? 'true'
           : 'false'
     }
@@ -33,14 +40,14 @@ function validateRecordValue(
 
   if (record.input_type === 'email') {
     if (text && !EMAIL_PATTERN.test(text)) {
-      return { error: `${record.label} must be a valid email address.` }
+      return { error: 'Enter a valid email address.' }
     }
     return { value: text.slice(0, 160) }
   }
 
   if (record.input_type === 'url') {
     if (!isSafeUrl(text)) {
-      return { error: `${record.label} must start with https://, http://, or /.` }
+      return { error: 'URL must start with https://, http://, or /.' }
     }
     return { value: text.slice(0, 240) }
   }
@@ -48,7 +55,7 @@ function validateRecordValue(
   if (record.input_type === 'number') {
     const parsed = Number(text)
     if (!Number.isFinite(parsed)) {
-      return { error: `${record.label} must be a valid number.` }
+      return { error: 'Enter a valid number.' }
     }
     const min = record.min_val ?? Number.MIN_SAFE_INTEGER
     const max = record.max_val ?? Number.MAX_SAFE_INTEGER
@@ -58,7 +65,7 @@ function validateRecordValue(
   if (record.input_type === 'select') {
     const allowed = parseSettingOptions(record.options_json)
     if (allowed.length > 0 && !allowed.includes(text)) {
-      return { error: `Choose a valid option for ${record.label}.` }
+      return { error: 'Choose a valid option.' }
     }
     return { value: text }
   }
@@ -67,73 +74,110 @@ function validateRecordValue(
   return { value: text.slice(0, maxLen) }
 }
 
-export async function saveSettingsFromDb(
+export function buildSectionStatus(
   sectionKey: string,
-  data: Record<string, unknown>,
-  actor: { id: string; name: string; handle: string }
-): Promise<{ changedLabels: string[] } | { error: string }> {
-  const records = await listSettingRecords(
-    sectionKey ? { section: sectionKey } : undefined
-  )
-  if (records.length === 0) {
-    return { error: 'Unknown settings section.' }
-  }
-
-  const targetRecords = records.filter((record) =>
-    record.input_type === 'toggle'
-      ? `__present_${record.key}` in data || record.key in data
-      : record.key in data
-  )
-  if (targetRecords.length === 0) {
-    return { changedLabels: [] }
-  }
-
-  const updates: Array<{ record: SettingRecord; value: string }> = []
-  for (const record of targetRecords) {
-    const result = validateRecordValue(record, data[record.key])
-    if ('error' in result) {
-      return result
+  records: SettingRecord[]
+): { tone: 'done' | 'accent' | 'warn'; text: string } | null {
+  const map = new Map(records.map((r) => [r.key, r.value]))
+  if (sectionKey === 'access') {
+    if (map.get('allow_registration') !== 'true') {
+      return {
+        tone: 'warn',
+        text: 'New sign-ups are paused. Only existing members and admins can sign in.'
+      }
     }
-    updates.push({ record, value: result.value })
+    const role = map.get('default_role') || 'Member'
+    if (map.get('require_invite_code') === 'true') {
+      return {
+        tone: 'accent',
+        text: `Invite-only: visitors need an open code to join. Default role is ${role}.`
+      }
+    }
+    return {
+      tone: 'done',
+      text: `Open sign-ups: anyone can create an account as ${role} without an invite code.`
+    }
+  }
+  if (sectionKey === 'general') {
+    if (map.get('maintenance_mode') === 'true') {
+      return {
+        tone: 'warn',
+        text: 'Maintenance mode is active. Sign-in displays your notice and sign-ups are paused.'
+      }
+    }
+  }
+  return null
+}
+
+export async function saveSingleSettingFromDb(
+  key: string,
+  rawValue: unknown,
+  actor: { id: string; name: string; handle: string }
+): Promise<
+  | {
+      key: string
+      value: string
+      changed: boolean
+      section: string
+      status: { tone: 'done' | 'accent' | 'warn'; text: string } | null
+    }
+  | { error: string }
+> {
+  const cleanKey = key.trim()
+  if (!cleanKey) {
+    return { error: 'Missing setting key.' }
   }
 
-  const changed = updates.filter((u) => u.record.value !== u.value)
-  if (changed.length === 0) {
-    return { changedLabels: [] }
+  const all = await listSettingRecords()
+  const record = all.find((r) => r.key === cleanKey)
+  if (!record) {
+    return { error: 'Unknown setting.' }
   }
 
-  const now = Math.floor(Date.now() / 1000)
-  const [, err] = await transaction(async () => {
-    for (const item of changed) {
+  const validated = validateRecordValue(record, rawValue)
+  if ('error' in validated) {
+    return validated
+  }
+
+  const changed = record.value !== validated.value
+  if (changed) {
+    const now = Math.floor(Date.now() / 1000)
+    const [, err] = await transaction(async () => {
       await sql`
         UPDATE admin_settings
-        SET value = ${item.value}, updated_at = ${now}, updated_by = ${actor.id}
-        WHERE key = ${item.record.key}
+        SET value = ${validated.value}, updated_at = ${now}, updated_by = ${actor.id}
+        WHERE key = ${record.key}
       `
-    }
-
-    const auditId = `aud-${crypto.randomUUID()}`
-    const labels = changed.map((c) => c.record.label)
-    const summary = `Updated ${labels.join(', ')}.`
-    const metadata = JSON.stringify({
-      section: sectionKey || 'search',
-      changedKeys: changed.map((c) => c.record.key)
+      const auditId = `aud-${crypto.randomUUID()}`
+      const summary = `Updated ${record.label}.`
+      const metadata = JSON.stringify({
+        section: record.section,
+        key: record.key,
+        value: validated.value
+      })
+      await sql`
+        INSERT INTO admin_audit_logs (
+          id, actor_id, actor_name, actor_handle, action, category,
+          target_type, target_id, target_label, summary, metadata, created_at
+        ) VALUES (
+          ${auditId}, ${actor.id}, ${actor.name}, ${actor.handle},
+          'settings.updated', 'settings', 'settings', ${record.key},
+          ${record.label}, ${summary}, ${metadata}, ${now}
+        )
+      `
     })
-    await sql`
-      INSERT INTO admin_audit_logs (
-        id, actor_id, actor_name, actor_handle, action, category,
-        target_type, target_id, target_label, summary, metadata, created_at
-      ) VALUES (
-        ${auditId}, ${actor.id}, ${actor.name}, ${actor.handle},
-        'settings.updated', 'settings', 'settings', ${sectionKey || 'settings'},
-        ${sectionKey || 'Settings'}, ${summary}, ${metadata}, ${now}
-      )
-    `
-  })
-
-  if (err) {
-    return { error: 'Could not save settings right now.' }
+    if (err) {
+      return { error: 'Could not save setting right now.' }
+    }
+    record.value = validated.value
   }
 
-  return { changedLabels: changed.map((c) => c.record.label) }
+  const sectionRecords = all.filter((r) => r.section === record.section)
+  return {
+    key: record.key,
+    value: validated.value,
+    changed,
+    section: record.section,
+    status: buildSectionStatus(record.section, sectionRecords)
+  }
 }
