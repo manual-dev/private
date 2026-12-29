@@ -134,7 +134,6 @@ export async function EventDetail({
             <img
               src={ev.image}
               alt={ev.title}
-              data-vt-media={`event:${ev.id}`}
               loading='eager'
               referrerPolicy='no-referrer'
             />
@@ -148,7 +147,7 @@ export async function EventDetail({
               <span aria-hidden='true'>·</span>
               <span class={css.heroCountdown}>{countdownLabel}</span>
             </div>
-            <h1 class={css.heroTitle} data-vt-title={`event:${ev.id}`}>
+            <h1 class={css.heroTitle}>
               {ev.title}
             </h1>
             <p class={css.heroExcerpt}>{ev.desc}</p>

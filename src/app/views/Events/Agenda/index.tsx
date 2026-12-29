@@ -200,7 +200,6 @@ export async function Agenda({
               <img
                 src={featured.image}
                 alt={featured.title}
-                data-vt-media={`event:${featured.id}`}
                 loading='eager'
                 referrerPolicy='no-referrer'
               />
@@ -216,7 +215,7 @@ export async function Agenda({
                   {featuredCountdown}
                 </span>
               </div>
-              <h1 class={css.heroTitle} data-vt-title={`event:${featured.id}`}>
+              <h1 class={css.heroTitle}>
                 {featured.title}
               </h1>
               <p class={css.heroExcerpt}>
@@ -312,7 +311,7 @@ export async function Agenda({
                             </>
                           ) : null}
                         </div>
-                        <h3 class={css.rowTitle} data-vt-title={`event:${ev.id}`}>
+                        <h3 class={css.rowTitle}>
                           {ev.title}
                         </h3>
                         <p class={css.rowMeta}>

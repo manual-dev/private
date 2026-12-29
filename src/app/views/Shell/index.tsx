@@ -56,17 +56,16 @@ export function Shell({
       <div class={css.frame}>
         <div
           class={css.atmosphere}
-          data-vt='atmosphere'
           aria-hidden='true'
         />
 
         {hasRail ? (
-          <div class={css.railSlot} data-vt='rail'>
+          <div class={css.railSlot}>
             {rail}
           </div>
         ) : null}
 
-        <div class={css.mainSlot} data-vt='main'>
+        <div class={css.mainSlot}>
           {children}
         </div>
 
@@ -74,7 +73,6 @@ export function Shell({
           <div
             id='shell-dock'
             class={css.dockSlot}
-            data-vt='dock'
             data-morph-ignore=''
           >
             {dock}
@@ -85,7 +83,6 @@ export function Shell({
       <div
         class={css.toast}
         id='shell-toast'
-        data-vt='toast'
         role='status'
         aria-live='polite'
       />

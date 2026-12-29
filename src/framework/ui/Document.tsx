@@ -6,7 +6,6 @@ export interface DocumentProps {
   stylesheets: readonly string[]
   inlineStyles?: string
   inlineStyleUrls?: readonly string[]
-  transitionStyles?: string
   scripts: readonly string[]
   inlineScript?: string
   headString?: string
@@ -26,7 +25,6 @@ export function Document({
   stylesheets,
   inlineStyles,
   inlineStyleUrls,
-  transitionStyles,
   scripts,
   inlineScript,
   headString,
@@ -60,9 +58,6 @@ export function Document({
             />
           ) : null}
           <style>{rawHtml(BASE_STYLE)}</style>
-          {transitionStyles ? (
-            <style id='view-transitions'>{rawHtml(transitionStyles)}</style>
-          ) : null}
           {headString ? (
             rawHtml(headString)
           ) : (

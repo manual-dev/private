@@ -217,7 +217,6 @@ export function PostEntry({
             href={profileHref(author.handle)}
             class={css.authorAv}
             data-open-profile={post.authorId}
-            data-vt-avatar={`social:${post.id}`}
             aria-label={`View ${author.name}'s profile`}
           >
             <Avatar member={author} size='md' showOnline />

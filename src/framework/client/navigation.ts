@@ -1,14 +1,4 @@
 import { morphDocument as patchDocument } from './morph.ts'
-import {
-  applyMorphNames,
-  applyScrollForTransition,
-  classifyTransition,
-  predecodeMorphImages,
-  resolveMorphTargets,
-  saveCurrentScroll
-} from './transitions.ts'
-
-import type { AppliedMorphSet, TransitionType } from './transitions.ts'
 
 const sheetCache = new Map<string, CSSStyleSheet>()
 const loadedIconSprites = new Set<string>()
@@ -246,7 +236,6 @@ export interface MorphLifecycle {
 }
 
 let activeTransition: ViewTransition | undefined
-let activeCleanup: (() => void) | undefined
 
 function cancelActiveTransition(): void {
   if (activeTransition) {
@@ -257,34 +246,14 @@ function cancelActiveTransition(): void {
     }
     activeTransition = undefined
   }
-  activeCleanup?.()
-  activeCleanup = undefined
 }
 
-function shouldAnimateTransition(animate: boolean): boolean {
+function shouldUseViewTransition(): boolean {
   return (
-    animate &&
     document.visibilityState === 'visible' &&
     typeof document.startViewTransition === 'function' &&
     !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   )
-}
-
-function startTypedTransition(
-  update: () => void,
-  type: TransitionType
-): ViewTransition {
-  const doc = document as Document & {
-    startViewTransition: (
-      arg: (() => void) | { update: () => void; types?: string[] }
-    ) => ViewTransition
-  }
-
-  try {
-    return doc.startViewTransition({ update, types: [type] })
-  } catch {
-    return doc.startViewTransition(update)
-  }
 }
 
 interface MorphCommitInput {
@@ -336,23 +305,11 @@ async function morphDocument({
   response,
   signal,
   preservePosition,
-  transitionType,
-  fromUrl,
-  toUrl,
-  isTraverse = false,
-  fromEntryKey,
-  toEntryKey,
   lifecycle
 }: {
   response: Response
   signal: AbortSignal
   preservePosition: boolean
-  transitionType?: TransitionType
-  fromUrl?: URL
-  toUrl?: URL
-  isTraverse?: boolean
-  fromEntryKey?: string
-  toEntryKey?: string
   lifecycle?: MorphLifecycle
 }) {
   signal.throwIfAborted()
@@ -404,12 +361,9 @@ async function morphDocument({
     signal.throwIfAborted()
   }
 
-  const preserveHeadKeys = new Set<string>(['id:view-transitions'])
-  if (keepInlineStyles) {
-    for (const key of inlineState.headKeys) {
-      preserveHeadKeys.add(key)
-    }
-  }
+  const preserveHeadKeys = keepInlineStyles
+    ? inlineState.headKeys
+    : undefined
 
   const commitInput: MorphCommitInput = {
     next,
@@ -421,79 +375,35 @@ async function morphDocument({
     lifecycle
   }
 
-  if (
-    !shouldAnimateTransition(transitionType !== undefined) ||
-    !transitionType
-  ) {
-    cancelActiveTransition()
-    if (!preservePosition) {
-      saveCurrentScroll(fromEntryKey)
-    }
+  const apply = () => {
     commitMorph(commitInput)
-    applyScrollForTransition(isTraverse, toEntryKey, preservePosition)
     if (!preservePosition) {
-      document.querySelector('main')?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
     }
-    return
   }
 
-  const morphTargets =
-    fromUrl && toUrl
-      ? resolveMorphTargets(fromUrl, toUrl, transitionType)
-      : []
-
-  if (morphTargets.length > 0) {
-    await predecodeMorphImages(next, morphTargets)
-    signal.throwIfAborted()
-  }
-
-  // WHY: Cancel any in-flight transition cleanly so rapid navigations never queue or leak names.
   cancelActiveTransition()
-  saveCurrentScroll(fromEntryKey)
 
-  document.documentElement.dataset.vtSwap = 'true'
-  const oldMorphs = applyMorphNames(morphTargets, true)
-  let newMorphs: AppliedMorphSet | undefined
-
-  const cleanup = () => {
-    oldMorphs.clear()
-    newMorphs?.clear()
-    delete document.documentElement.dataset.vtSwap
-  }
-
-  activeCleanup = cleanup
-
-  let transition: ViewTransition
-  try {
-    transition = startTypedTransition(() => {
-      if (signal.aborted) {
-        return
-      }
-      commitMorph(commitInput)
-      applyScrollForTransition(isTraverse, toEntryKey, preservePosition)
-      oldMorphs.clear()
-      newMorphs = applyMorphNames(morphTargets, false)
-    }, transitionType)
-  } catch {
-    cleanup()
-    activeCleanup = undefined
-    commitMorph(commitInput)
-    applyScrollForTransition(isTraverse, toEntryKey, preservePosition)
+  if (!shouldUseViewTransition()) {
+    apply()
     if (!preservePosition) {
       document.querySelector('main')?.focus({ preventScroll: true })
     }
     return
   }
+
+  const transition = document.startViewTransition(() => {
+    if (signal.aborted) {
+      return
+    }
+    apply()
+  })
 
   activeTransition = transition
   void transition.ready.catch(() => {})
   void transition.finished
     .catch(() => {})
     .finally(() => {
-      if (activeCleanup === cleanup) {
-        cleanup()
-        activeCleanup = undefined
-      }
       if (activeTransition === transition) {
         activeTransition = undefined
       }
@@ -502,11 +412,7 @@ async function morphDocument({
       }
     })
 
-  try {
-    await transition.updateCallbackDone
-  } catch {
-    cleanup()
-  }
+  await transition.updateCallbackDone.catch(() => {})
 }
 
 export function refresh() {
@@ -525,7 +431,6 @@ export interface VisitOptions {
   preservePosition: boolean
   background: boolean
   lifecycle?: MorphLifecycle
-  allowFilterTransition?: boolean
 }
 
 export async function visit(
@@ -534,15 +439,9 @@ export async function visit(
   {
     preservePosition,
     background,
-    lifecycle,
-    allowFilterTransition = false
+    lifecycle
   }: VisitOptions
 ) {
-  const fromUrl = new URL(location.href)
-  const isTraverse = event?.navigationType === 'traverse'
-  const fromEntryKey = window.navigation?.currentEntry?.key
-  const toEntryKey = event?.destination?.key
-
   try {
     const response = await fetch(url, {
       signal: event.signal,
@@ -555,21 +454,10 @@ export async function visit(
       throw new Error(`Could not load ${url.pathname}`)
     }
 
-    const transitionType =
-      !background && (!preservePosition || allowFilterTransition)
-        ? classifyTransition(fromUrl, url, event)
-        : undefined
-
     await morphDocument({
       response,
       signal: event.signal,
       preservePosition,
-      transitionType,
-      fromUrl,
-      toUrl: url,
-      isTraverse,
-      fromEntryKey,
-      toEntryKey,
       lifecycle
     })
   } catch (error) {

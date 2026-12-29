@@ -77,8 +77,7 @@ function navigate(event) {
       return nav.visit(event, url, {
         preservePosition,
         background,
-        lifecycle: loadLifecycle,
-        allowFilterTransition: isSamePageFilter
+        lifecycle: loadLifecycle
       })
     }
   })

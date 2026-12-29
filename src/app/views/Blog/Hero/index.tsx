@@ -93,7 +93,6 @@ export async function Hero({
           <img
             src={lead.image}
             alt={lead.alt}
-            data-vt-media={`blog:${lead.slug}`}
             referrerPolicy='no-referrer'
           />
         </a>
@@ -111,7 +110,7 @@ export async function Hero({
             <span>{lead.readMin} min read</span>
           </div>
 
-          <h1 class={css.leadTitle} data-vt-title={`blog:${lead.slug}`}>
+          <h1 class={css.leadTitle}>
             <a href={leadHref}>{lead.title}</a>
           </h1>
 
@@ -171,7 +170,6 @@ export async function Hero({
                 <img
                   src={post.image}
                   alt={post.alt}
-                  data-vt-media={`blog:${post.slug}`}
                   referrerPolicy='no-referrer'
                 />
               </a>
@@ -186,7 +184,7 @@ export async function Hero({
                 </span>
                 <span>{post.readMin} min read</span>
               </div>
-              <h2 class={css.secTitle} data-vt-title={`blog:${post.slug}`}>
+              <h2 class={css.secTitle}>
                 <a href={href}>{post.title}</a>
               </h2>
               <p class={css.secExcerpt}>{post.excerpt}</p>

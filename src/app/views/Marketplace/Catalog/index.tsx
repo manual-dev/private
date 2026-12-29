@@ -176,7 +176,6 @@ export function Catalog({
                   <img
                     src={item.images[0] ?? FALLBACK_LISTING_IMAGE}
                     alt={item.title}
-                    data-vt-media={`market:${item.id}`}
                     loading='lazy'
                     referrerPolicy='no-referrer'
                   />
@@ -194,7 +193,7 @@ export function Catalog({
                       </>
                     ) : null}
                   </div>
-                  <h2 class={css.cardTitle} data-vt-title={`market:${item.id}`}>
+                  <h2 class={css.cardTitle}>
                     <a href={href}>{item.title}</a>
                   </h2>
                   <p class={css.cardFlaw}>{item.flaws}</p>

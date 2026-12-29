@@ -51,7 +51,6 @@ export function ForumLayout() {
               class={css.threadScroll}
               id={`fr-thread-scroll-${threadId}`}
               data-thread-scroll=''
-              data-vt-scroll='forum-thread-scroll'
               onscroll={browser.syncThreadScroll}
             >
               <div
