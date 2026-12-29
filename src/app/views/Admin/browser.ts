@@ -1,0 +1,87 @@
+export function openDialog(event: Event): void {
+  const trigger = event.currentTarget as HTMLElement | null
+  const id = trigger?.dataset.dialog
+  if (!id) return
+  const dialog = document.getElementById(id) as HTMLDialogElement | null
+  if (dialog && typeof dialog.showModal === 'function') {
+    dialog.showModal()
+  }
+}
+
+export function closeDialog(event: Event): void {
+  const trigger = event.currentTarget as HTMLElement | null
+  const id = trigger?.dataset.dialog
+  const dialog = id
+    ? (document.getElementById(id) as HTMLDialogElement | null)
+    : (trigger?.closest('dialog') as HTMLDialogElement | null)
+  dialog?.close()
+}
+
+export function dismissDialog(event: MouseEvent): void {
+  const dialog = event.currentTarget as HTMLDialogElement | null
+  if (dialog && event.target === dialog) {
+    dialog.close()
+  }
+}
+
+export async function copyValue(event: Event): Promise<void> {
+  const btn = event.currentTarget as HTMLButtonElement | null
+  const raw = btn?.dataset.copy ?? ''
+  if (!btn || !raw) return
+
+  const value = btn.dataset.copyMode === 'origin-path'
+    ? `${window.location.origin}${raw}`
+    : raw
+
+  const original = btn.dataset.label || btn.textContent || ''
+  if (!btn.dataset.label) {
+    btn.dataset.label = original
+  }
+
+  try {
+    await navigator.clipboard.writeText(value)
+    btn.textContent = 'Copied'
+    btn.dataset.copied = 'true'
+    window.setTimeout(() => {
+      btn.textContent = original
+      delete btn.dataset.copied
+    }, 1400)
+  } catch {
+    btn.textContent = 'Copy failed'
+    window.setTimeout(() => {
+      btn.textContent = original
+    }, 1600)
+  }
+}
+
+export function downloadPayload(event: Event): void {
+  const btn = event.currentTarget as HTMLButtonElement | null
+  const targetId = btn?.dataset.payloadId
+  const filename = btn?.dataset.filename || 'export.json'
+  if (!targetId) return
+
+  const el = document.getElementById(targetId)
+  const text = el?.textContent ?? ''
+  if (!text) return
+
+  const blob = new Blob([text], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export function toggleDeleteConfirm(event: Event): void {
+  const input = event.currentTarget as HTMLInputElement | null
+  const expected = (input?.dataset.confirmMatch ?? '').trim().toLowerCase()
+  const btnId = input?.dataset.confirmTarget
+  if (!input || !btnId) return
+  const btn = document.getElementById(btnId) as HTMLButtonElement | null
+  if (!btn) return
+  const current = input.value.trim().toLowerCase()
+  btn.disabled = !expected || (current !== expected && `@${current}` !== expected)
+}

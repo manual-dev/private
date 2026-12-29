@@ -29,6 +29,37 @@ export interface AuthUser {
   notify_mentions: number
   notify_events: number
   notify_wiki: number
+  is_admin: number
+  status: string
+  last_seen_at: number | null
+}
+
+export function isAdmin(user: AuthUser | null | undefined): boolean {
+  return Boolean(user && user.is_admin === 1 && user.status === 'active')
+}
+
+export async function requireAdmin(): Promise<AuthUser | null> {
+  const user = await getCurrentUser()
+  return isAdmin(user) ? user : null
+}
+
+async function readSettingMap(keys: readonly string[]): Promise<Map<string, string>> {
+  const map = new Map<string, string>()
+  if (keys.length === 0) {
+    return map
+  }
+  const [rows, err] = await sql<{ key: string; value: string }>`
+    SELECT key, value FROM admin_settings
+  `
+  if (err || !rows) {
+    return map
+  }
+  for (const row of rows) {
+    if (keys.includes(row.key)) {
+      map.set(row.key, row.value)
+    }
+  }
+  return map
 }
 
 function readCookie(name: string): string | undefined {
@@ -110,10 +141,10 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       u.location, u.city, u.tz, u.joined, u.website, u.online, u.presence,
       u.mood, u.illustrated, u.show_in_directory, u.show_city,
       u.auto_veil_spoilers, u.read_receipts, u.notify_mentions,
-      u.notify_events, u.notify_wiki
+      u.notify_events, u.notify_wiki, u.is_admin, u.status, u.last_seen_at
     FROM sessions s
     JOIN users u ON u.id = s.user_id
-    WHERE s.id = ${sessionId} AND s.expires_at > ${now}
+    WHERE s.id = ${sessionId} AND s.expires_at > ${now} AND u.status = 'active'
     LIMIT 1
   `
 
@@ -134,14 +165,14 @@ export async function authenticateUser(
       id, email, password_hash, name, handle, role, avatar, banner, bio,
       location, city, tz, joined, website, online, presence, mood, illustrated,
       show_in_directory, show_city, auto_veil_spoilers, read_receipts,
-      notify_mentions, notify_events, notify_wiki
+      notify_mentions, notify_events, notify_wiki, is_admin, status, last_seen_at
     FROM users
     WHERE lower(email) = ${normalizedEmail}
     LIMIT 1
   `
   const row = rows?.[0]
 
-  if (error || !row) {
+  if (error || !row || row.status !== 'active') {
     return null
   }
 
@@ -150,8 +181,11 @@ export async function authenticateUser(
     return null
   }
 
+  const now = Math.floor(Date.now() / 1000)
+  await sql`UPDATE users SET last_seen_at = ${now}, online = 1 WHERE id = ${row.id}`
+
   const { password_hash: _ignored, ...user } = row
-  return user
+  return { ...user, last_seen_at: now, online: 1 }
 }
 
 export async function registerUser(input: {
@@ -159,12 +193,31 @@ export async function registerUser(input: {
   password: string
   name: string
   handle: string
+  inviteCode?: string
 }): Promise<{ user: AuthUser } | { error: string }> {
   const email = input.email.trim().toLowerCase()
   const name = input.name.trim()
   const rawHandle = input.handle.trim().replace(/^@+/, '').toLowerCase()
   const handle = `@${rawHandle}`
+  const inviteCode = (input.inviteCode ?? '').trim().toUpperCase()
 
+  const settings = await readSettingMap([
+    'allow_registration',
+    'require_invite_code',
+    'default_role',
+    'min_password_length'
+  ])
+  const allowRegistration = settings.get('allow_registration') !== 'false'
+  const requireInvite = settings.get('require_invite_code') === 'true'
+  const defaultRole = settings.get('default_role') || 'Member'
+  const minPasswordLen = Math.max(
+    6,
+    Math.min(64, Number(settings.get('min_password_length') ?? 8) || 8)
+  )
+
+  if (!allowRegistration) {
+    return { error: 'New account registration is currently closed.' }
+  }
   if (!email || !email.includes('@')) {
     return { error: 'Please enter a valid email address.' }
   }
@@ -176,8 +229,50 @@ export async function registerUser(input: {
       error: 'Handle must be 2–32 characters (letters, numbers, _, ., or -).'
     }
   }
-  if (input.password.length < 8) {
-    return { error: 'Password must be at least 8 characters.' }
+  if (input.password.length < minPasswordLen) {
+    return {
+      error: `Password must be at least ${minPasswordLen} characters.`
+    }
+  }
+
+  const nowMs = Date.now()
+  const createdAt = Math.floor(nowMs / 1000)
+  let matchedInviteId: string | null = null
+  let assignedRole = defaultRole
+
+  if (requireInvite || inviteCode) {
+    if (!inviteCode) {
+      return { error: 'An invite code is required to join right now.' }
+    }
+    const [invRows] = await sql<{
+      id: string
+      email: string | null
+      role: string
+      max_uses: number
+      uses: number
+      expires_at: number | null
+      revoked_at: number | null
+    }>`
+      SELECT id, email, role, max_uses, uses, expires_at, revoked_at
+      FROM admin_invites
+      WHERE upper(code) = ${inviteCode}
+      LIMIT 1
+    `
+    const inv = invRows?.[0]
+    if (!inv || inv.revoked_at !== null) {
+      return { error: 'That invite code is invalid or revoked.' }
+    }
+    if (inv.expires_at !== null && inv.expires_at <= createdAt) {
+      return { error: 'That invite code has expired.' }
+    }
+    if (inv.uses >= inv.max_uses) {
+      return { error: 'That invite code has already reached its usage limit.' }
+    }
+    if (inv.email && inv.email.toLowerCase() !== email) {
+      return { error: 'That invite code is restricted to a different email.' }
+    }
+    matchedInviteId = inv.id
+    assignedRole = inv.role || defaultRole
   }
 
   const [existingRows] = await sql<{ id: string }>`
@@ -189,8 +284,6 @@ export async function registerUser(input: {
   }
 
   const id = rawHandle
-  const nowMs = Date.now()
-  const createdAt = Math.floor(nowMs / 1000)
   const joined = formatJoinedLabel(nowMs)
   const passwordHash = await Bun.password.hash(input.password)
   const avatar = `https://api.dicebear.com/11.x/notionists/svg?seed=${encodeURIComponent(name)}&backgroundColor=d8c3ab`
@@ -198,10 +291,10 @@ export async function registerUser(input: {
   const [, insertError] = await sql`
     INSERT INTO users (
       id, email, password_hash, name, handle, role, avatar, joined,
-      online, presence, illustrated, created_at
+      online, presence, illustrated, created_at, last_seen_at, status, is_admin
     ) VALUES (
-      ${id}, ${email}, ${passwordHash}, ${name}, ${handle}, 'Member', ${avatar},
-      ${joined}, 1, 'Active', 1, ${createdAt}
+      ${id}, ${email}, ${passwordHash}, ${name}, ${handle}, ${assignedRole}, ${avatar},
+      ${joined}, 1, 'Active', 1, ${createdAt}, ${createdAt}, 'active', 0
     )
   `
 
@@ -209,12 +302,18 @@ export async function registerUser(input: {
     return { error: 'Could not create account. Please try again.' }
   }
 
+  if (matchedInviteId) {
+    await sql`
+      UPDATE admin_invites SET uses = uses + 1 WHERE id = ${matchedInviteId}
+    `
+  }
+
   const [userRows] = await sql<AuthUser>`
     SELECT
       id, email, name, handle, role, avatar, banner, bio,
       location, city, tz, joined, website, online, presence, mood, illustrated,
       show_in_directory, show_city, auto_veil_spoilers, read_receipts,
-      notify_mentions, notify_events, notify_wiki
+      notify_mentions, notify_events, notify_wiki, is_admin, status, last_seen_at
     FROM users
     WHERE id = ${id}
     LIMIT 1
@@ -290,8 +389,13 @@ export async function updateUserPassword(
   currentPassword: string,
   newPassword: string
 ): Promise<{ ok: true } | { error: string }> {
-  if (newPassword.length < 8) {
-    return { error: 'New password must be at least 8 characters.' }
+  const settings = await readSettingMap(['min_password_length'])
+  const minPasswordLen = Math.max(
+    6,
+    Math.min(64, Number(settings.get('min_password_length') ?? 8) || 8)
+  )
+  if (newPassword.length < minPasswordLen) {
+    return { error: `New password must be at least ${minPasswordLen} characters.` }
   }
 
   const [rows, err] = await sql<{ password_hash: string }>`

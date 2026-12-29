@@ -12,6 +12,10 @@ export default async function LoginView() {
   const { request } = getContext()
   const url = new URL(request.url)
   const hasError = url.searchParams.get('error') === 'invalid'
+  const rawNext = (url.searchParams.get('next') ?? '').trim()
+  const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.includes('\\')
+    ? rawNext
+    : ''
   const currentUser = await getCurrentUser()
 
   return (
@@ -36,6 +40,7 @@ export default async function LoginView() {
               </p>
             ) : null}
             <Form action={loginAction} class={css.form}>
+              {safeNext ? <input type='hidden' name='next' value={safeNext} /> : null}
               <div class={css.field}>
                 <label class={css.label} htmlFor='login-email'>
                   Email

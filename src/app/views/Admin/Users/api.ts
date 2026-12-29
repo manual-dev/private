@@ -1,0 +1,382 @@
+import { sql, transaction } from '#database'
+import { requireAdmin } from '../../../lib/auth.ts'
+import { countActiveAdmins, logAuditEvent } from '../api.ts'
+import { loadAdminSettings } from '../settings.ts'
+import { redirectWithNotice, ROLE_OPTIONS } from '../types.ts'
+
+import type { ActionContext } from '../../../../framework/jsx.ts'
+
+function str(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function userBackUrl(selectedId: string, notice: { saved?: string; error?: string }): Response {
+  return redirectWithNotice('/admin/users', notice, selectedId ? { selected: selectedId } : undefined)
+}
+
+export async function createMemberAction({ data }: ActionContext): Promise<Response> {
+  const admin = await requireAdmin()
+  if (!admin) {
+    return redirectWithNotice('/admin/users', { error: 'Administrator access required.' })
+  }
+
+  const name = str(data.name)
+  const email = str(data.email).toLowerCase()
+  const rawHandle = str(data.handle).replace(/^@+/, '').toLowerCase()
+  const handle = `@${rawHandle}`
+  const roleInput = str(data.role) || 'Member'
+  const role = (ROLE_OPTIONS as readonly string[]).includes(roleInput) ? roleInput : 'Member'
+  const password = typeof data.password === 'string' ? data.password : ''
+  const grantAdmin = data.is_admin === 'true' || data.is_admin === 'on'
+
+  const { settings } = await loadAdminSettings()
+  const minPass = Math.max(6, Math.min(64, Number(settings.min_password_length || 8) || 8))
+
+  if (!name) return redirectWithNotice('/admin/users', { error: 'Name is required.' })
+  if (!email || !email.includes('@')) {
+    return redirectWithNotice('/admin/users', { error: 'Enter a valid email address.' })
+  }
+  if (!/^[a-z0-9_.-]{2,32}$/.test(rawHandle)) {
+    return redirectWithNotice('/admin/users', {
+      error: 'Handle must be 2–32 characters (letters, numbers, _, ., or -).'
+    })
+  }
+  if (password.length < minPass) {
+    return redirectWithNotice('/admin/users', {
+      error: `Password must be at least ${minPass} characters.`
+    })
+  }
+
+  const [existing] = await sql<{ id: string }>`
+    SELECT id FROM users WHERE lower(email) = ${email} OR lower(handle) = ${handle} OR id = ${rawHandle} LIMIT 1
+  `
+  if (existing?.[0]) {
+    return redirectWithNotice('/admin/users', {
+      error: 'An account with that email or handle already exists.'
+    })
+  }
+
+  const now = Math.floor(Date.now() / 1000)
+  const joined = new Date(now * 1000).toLocaleDateString('en-US', {
+    month: 'short',
+    year: 'numeric'
+  })
+  const passwordHash = await Bun.password.hash(password)
+  const avatar = `https://api.dicebear.com/11.x/notionists/svg?seed=${encodeURIComponent(name)}&backgroundColor=d8c3ab`
+
+  const [, err] = await sql`
+    INSERT INTO users (
+      id, email, password_hash, name, handle, role, avatar, joined,
+      online, presence, illustrated, verified, is_admin, status, created_at, last_seen_at
+    ) VALUES (
+      ${rawHandle}, ${email}, ${passwordHash}, ${name}, ${handle}, ${role}, ${avatar},
+      ${joined}, 0, 'Active', 1, 1, ${grantAdmin ? 1 : 0}, 'active', ${now}, ${now}
+    )
+  `
+  if (err) {
+    return redirectWithNotice('/admin/users', { error: 'Could not create member account.' })
+  }
+
+  await logAuditEvent({
+    actor: admin,
+    action: 'member.created',
+    category: 'members',
+    targetType: 'user',
+    targetId: rawHandle,
+    targetLabel: handle,
+    summary: `Created member account ${name} (${handle}) as ${role}${grantAdmin ? ' with admin access' : ''}.`,
+    metadata: { role, isAdmin: grantAdmin }
+  })
+
+  return userBackUrl(rawHandle, { saved: `Created ${name} (${handle}).` })
+}
+
+export async function updateMemberAction({ data }: ActionContext): Promise<Response> {
+  const admin = await requireAdmin()
+  if (!admin) {
+    return redirectWithNotice('/admin/users', { error: 'Administrator access required.' })
+  }
+
+  const userId = str(data.user_id)
+  if (!userId) return redirectWithNotice('/admin/users', { error: 'Missing member ID.' })
+
+  const [rows] = await sql<{
+    id: string
+    name: string
+    handle: string
+    role: string
+    verified: number
+    is_admin: number
+    status: string
+  }>`
+    SELECT id, name, handle, role, verified, is_admin, status
+    FROM users WHERE id = ${userId} LIMIT 1
+  `
+  const target = rows?.[0]
+  if (!target) return redirectWithNotice('/admin/users', { error: 'Member not found.' })
+
+  const name = str(data.name) || target.name
+  const roleInput = str(data.role) || target.role
+  const role = (ROLE_OPTIONS as readonly string[]).includes(roleInput) ? roleInput : target.role
+  const verified = data.verified === 'true' || data.verified === 'on' ? 1 : 0
+  const location = str(data.location).slice(0, 80)
+
+  await sql`
+    UPDATE users
+    SET name = ${name.slice(0, 80)}, role = ${role}, verified = ${verified}, location = ${location}
+    WHERE id = ${userId}
+  `
+
+  await logAuditEvent({
+    actor: admin,
+    action: 'member.updated',
+    category: 'members',
+    targetType: 'user',
+    targetId: target.id,
+    targetLabel: target.handle,
+    summary: `Updated profile details for ${name} (${target.handle}).`,
+    metadata: { role, verified: Boolean(verified), location }
+  })
+
+  return userBackUrl(userId, { saved: `Saved changes for ${name}.` })
+}
+
+export async function toggleMemberAdminAction({ data }: ActionContext): Promise<Response> {
+  const admin = await requireAdmin()
+  if (!admin) {
+    return redirectWithNotice('/admin/users', { error: 'Administrator access required.' })
+  }
+
+  const userId = str(data.user_id)
+  const [rows] = await sql<{
+    id: string
+    name: string
+    handle: string
+    is_admin: number
+    status: string
+  }>`
+    SELECT id, name, handle, is_admin, status FROM users WHERE id = ${userId} LIMIT 1
+  `
+  const target = rows?.[0]
+  if (!target) return redirectWithNotice('/admin/users', { error: 'Member not found.' })
+
+  const nextAdmin = target.is_admin === 1 ? 0 : 1
+  if (nextAdmin === 0) {
+    if (target.id === admin.id) {
+      return userBackUrl(userId, { error: 'You cannot revoke your own admin access.' })
+    }
+    const activeAdmins = await countActiveAdmins()
+    if (activeAdmins <= 1 && target.status === 'active') {
+      return userBackUrl(userId, { error: 'Cannot remove the last active administrator.' })
+    }
+  }
+
+  await sql`UPDATE users SET is_admin = ${nextAdmin} WHERE id = ${userId}`
+
+  await logAuditEvent({
+    actor: admin,
+    action: nextAdmin === 1 ? 'member.admin_granted' : 'member.admin_revoked',
+    category: 'security',
+    targetType: 'user',
+    targetId: target.id,
+    targetLabel: target.handle,
+    summary: nextAdmin === 1
+      ? `Granted administrator access to ${target.name} (${target.handle}).`
+      : `Revoked administrator access from ${target.name} (${target.handle}).`,
+    metadata: { isAdmin: Boolean(nextAdmin) }
+  })
+
+  return userBackUrl(userId, {
+    saved: nextAdmin === 1
+      ? `${target.name} is now an administrator.`
+      : `Removed admin access from ${target.name}.`
+  })
+}
+
+export async function toggleMemberStatusAction({ data }: ActionContext): Promise<Response> {
+  const admin = await requireAdmin()
+  if (!admin) {
+    return redirectWithNotice('/admin/users', { error: 'Administrator access required.' })
+  }
+
+  const userId = str(data.user_id)
+  const [rows] = await sql<{
+    id: string
+    name: string
+    handle: string
+    is_admin: number
+    status: string
+  }>`
+    SELECT id, name, handle, is_admin, status FROM users WHERE id = ${userId} LIMIT 1
+  `
+  const target = rows?.[0]
+  if (!target) return redirectWithNotice('/admin/users', { error: 'Member not found.' })
+
+  const nextStatus = target.status === 'suspended' ? 'active' : 'suspended'
+  if (nextStatus === 'suspended') {
+    if (target.id === admin.id) {
+      return userBackUrl(userId, { error: 'You cannot suspend your own account.' })
+    }
+    if (target.is_admin === 1) {
+      const activeAdmins = await countActiveAdmins()
+      if (activeAdmins <= 1) {
+        return userBackUrl(userId, { error: 'Cannot suspend the last active administrator.' })
+      }
+    }
+  }
+
+  await transaction(async () => {
+    await sql`
+      UPDATE users
+      SET status = ${nextStatus}, online = CASE WHEN ${nextStatus} = 'suspended' THEN 0 ELSE online END
+      WHERE id = ${userId}
+    `
+    if (nextStatus === 'suspended') {
+      await sql`DELETE FROM sessions WHERE user_id = ${userId}`
+    }
+  })
+
+  await logAuditEvent({
+    actor: admin,
+    action: nextStatus === 'suspended' ? 'member.suspended' : 'member.reactivated',
+    category: 'security',
+    targetType: 'user',
+    targetId: target.id,
+    targetLabel: target.handle,
+    summary: nextStatus === 'suspended'
+      ? `Suspended ${target.name} (${target.handle}) and revoked active sessions.`
+      : `Reactivated ${target.name} (${target.handle}).`,
+    metadata: { status: nextStatus }
+  })
+
+  return userBackUrl(userId, {
+    saved: nextStatus === 'suspended'
+      ? `${target.name} was suspended and signed out.`
+      : `${target.name} is active again.`
+  })
+}
+
+export async function signOutMemberSessionsAction({ data }: ActionContext): Promise<Response> {
+  const admin = await requireAdmin()
+  if (!admin) {
+    return redirectWithNotice('/admin/users', { error: 'Administrator access required.' })
+  }
+
+  const userId = str(data.user_id)
+  const [rows] = await sql<{ id: string; name: string; handle: string }>`
+    SELECT id, name, handle FROM users WHERE id = ${userId} LIMIT 1
+  `
+  const target = rows?.[0]
+  if (!target) return redirectWithNotice('/admin/users', { error: 'Member not found.' })
+
+  await sql`DELETE FROM sessions WHERE user_id = ${userId}`
+
+  await logAuditEvent({
+    actor: admin,
+    action: 'session.revoked_user',
+    category: 'sessions',
+    targetType: 'user',
+    targetId: target.id,
+    targetLabel: target.handle,
+    summary: `Revoked all active sessions for ${target.name} (${target.handle}).`
+  })
+
+  return userBackUrl(userId, { saved: `Signed out all sessions for ${target.name}.` })
+}
+
+export async function resetMemberPasswordAction({ data }: ActionContext): Promise<Response> {
+  const admin = await requireAdmin()
+  if (!admin) {
+    return redirectWithNotice('/admin/users', { error: 'Administrator access required.' })
+  }
+
+  const userId = str(data.user_id)
+  const newPassword = typeof data.new_password === 'string' ? data.new_password : ''
+  const { settings } = await loadAdminSettings()
+  const minPass = Math.max(6, Math.min(64, Number(settings.min_password_length || 8) || 8))
+
+  if (newPassword.length < minPass) {
+    return userBackUrl(userId, { error: `Password must be at least ${minPass} characters.` })
+  }
+
+  const [rows] = await sql<{ id: string; name: string; handle: string }>`
+    SELECT id, name, handle FROM users WHERE id = ${userId} LIMIT 1
+  `
+  const target = rows?.[0]
+  if (!target) return redirectWithNotice('/admin/users', { error: 'Member not found.' })
+
+  const nextHash = await Bun.password.hash(newPassword)
+  await transaction(async () => {
+    await sql`UPDATE users SET password_hash = ${nextHash} WHERE id = ${userId}`
+    if (userId !== admin.id) {
+      await sql`DELETE FROM sessions WHERE user_id = ${userId}`
+    }
+  })
+
+  await logAuditEvent({
+    actor: admin,
+    action: 'member.password_reset',
+    category: 'security',
+    targetType: 'user',
+    targetId: target.id,
+    targetLabel: target.handle,
+    summary: `Reset password for ${target.name} (${target.handle}).`
+  })
+
+  return userBackUrl(userId, { saved: `Password reset for ${target.name}.` })
+}
+
+export async function deleteMemberAction({ data }: ActionContext): Promise<Response> {
+  const admin = await requireAdmin()
+  if (!admin) {
+    return redirectWithNotice('/admin/users', { error: 'Administrator access required.' })
+  }
+
+  const userId = str(data.user_id)
+  const confirmation = str(data.confirm_handle).toLowerCase()
+
+  const [rows] = await sql<{
+    id: string
+    name: string
+    handle: string
+    is_admin: number
+    status: string
+  }>`
+    SELECT id, name, handle, is_admin, status FROM users WHERE id = ${userId} LIMIT 1
+  `
+  const target = rows?.[0]
+  if (!target) return redirectWithNotice('/admin/users', { error: 'Member not found.' })
+
+  if (target.id === admin.id) {
+    return userBackUrl(userId, { error: 'You cannot delete your own account.' })
+  }
+  if (target.is_admin === 1 && target.status === 'active') {
+    const activeAdmins = await countActiveAdmins()
+    if (activeAdmins <= 1) {
+      return userBackUrl(userId, { error: 'Cannot delete the last active administrator.' })
+    }
+  }
+  const expected = target.handle.toLowerCase()
+  if (confirmation !== expected && `@${confirmation}` !== expected) {
+    return userBackUrl(userId, { error: `Type ${target.handle} to confirm deletion.` })
+  }
+
+  const [, err] = await sql`DELETE FROM users WHERE id = ${userId}`
+  if (err) {
+    return userBackUrl(userId, {
+      error: 'Could not delete account because linked records still reference it.'
+    })
+  }
+
+  await logAuditEvent({
+    actor: admin,
+    action: 'member.deleted',
+    category: 'members',
+    targetType: 'user',
+    targetId: target.id,
+    targetLabel: target.handle,
+    summary: `Permanently deleted member account ${target.name} (${target.handle}).`
+  })
+
+  return redirectWithNotice('/admin/users', { saved: `Deleted ${target.name} (${target.handle}).` })
+}

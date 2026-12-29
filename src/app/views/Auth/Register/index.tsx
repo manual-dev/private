@@ -1,4 +1,5 @@
 import { getContext } from '#context'
+import { sql } from '#database'
 import { Form, Head } from '#ui'
 import Shell from '../../Shell/index.tsx'
 import { Window, WindowHeader } from '../../Window/index.tsx'
@@ -7,10 +8,23 @@ import * as css from '../style.css'
 
 export const route = '/register'
 
-export default function RegisterView() {
+export default async function RegisterView() {
   const { request } = getContext()
   const url = new URL(request.url)
   const error = url.searchParams.get('error')
+  const inviteParam = (url.searchParams.get('invite') ?? '').trim()
+
+  const [settingRows] = await sql<{ key: string; value: string }>`
+    SELECT key, value FROM admin_settings
+    WHERE key IN ('allow_registration', 'require_invite_code', 'min_password_length')
+  `
+  const settings = new Map((settingRows ?? []).map((r) => [r.key, r.value]))
+  const allowRegistration = settings.get('allow_registration') !== 'false'
+  const requireInvite = settings.get('require_invite_code') === 'true'
+  const minPasswordLen = Math.max(
+    6,
+    Math.min(64, Number(settings.get('min_password_length') ?? 8) || 8)
+  )
 
   return (
     <Shell>
@@ -23,7 +37,11 @@ export default function RegisterView() {
             <div class={css.authHead}>
               <h1 class={css.title}>Create account</h1>
               <p class={css.subtitle}>
-                Join with a local email, handle, and password.
+                {!allowRegistration
+                  ? 'New registrations are currently paused by an administrator.'
+                  : requireInvite
+                    ? 'An invite code is required to join right now.'
+                    : 'Join with a local email, handle, and password.'}
               </p>
             </div>
             {error ? (
@@ -85,13 +103,30 @@ export default function RegisterView() {
                   name='password'
                   type='password'
                   required
-                  minLength={8}
+                  minLength={minPasswordLen}
                   autoComplete='new-password'
-                  placeholder='At least 8 characters'
+                  placeholder={`At least ${minPasswordLen} characters`}
                   class={css.input}
                 />
               </div>
-              <button type='submit' class={css.btnPrimary}>
+              {requireInvite || inviteParam ? (
+                <div class={css.field}>
+                  <label class={css.label} htmlFor='reg-invite'>
+                    Invite code{requireInvite ? '' : ' (optional)'}
+                  </label>
+                  <input
+                    id='reg-invite'
+                    name='invite_code'
+                    type='text'
+                    required={requireInvite}
+                    value={inviteParam}
+                    placeholder='XXXX-XXXX'
+                    class={css.input}
+                    autocomplete='off'
+                  />
+                </div>
+              ) : null}
+              <button type='submit' class={css.btnPrimary} disabled={!allowRegistration}>
                 Create account
               </button>
             </Form>

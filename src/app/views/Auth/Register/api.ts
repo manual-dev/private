@@ -9,14 +9,19 @@ export async function registerAction({
   const name = typeof data.name === 'string' ? data.name : ''
   const handle = typeof data.handle === 'string' ? data.handle : ''
   const password = typeof data.password === 'string' ? data.password : ''
+  const inviteCode = typeof data.invite_code === 'string' ? data.invite_code : ''
 
-  const result = await registerUser({ email, name, handle, password })
+  const result = await registerUser({ email, name, handle, password, inviteCode })
 
   if ('error' in result) {
+    const params = new URLSearchParams({ error: result.error })
+    if (inviteCode.trim()) {
+      params.set('invite', inviteCode.trim())
+    }
     return new Response(null, {
       status: 303,
       headers: {
-        Location: `/register?error=${encodeURIComponent(result.error)}`
+        Location: `/register?${params.toString()}`
       }
     })
   }

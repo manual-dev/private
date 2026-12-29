@@ -34,6 +34,8 @@ export async function Rail({
   const resolvedActive = activeApp ?? resolveActiveApp(cleanPath)
   const isThemesActive =
     cleanPath === '/themes' || cleanPath.startsWith('/themes/')
+  const isAdminActive =
+    cleanPath === '/admin' || cleanPath.startsWith('/admin/')
   const isAccountActive =
     cleanPath === '/account' || cleanPath.startsWith('/account/')
   const isAuthActive =
@@ -154,6 +156,26 @@ export async function Rail({
               size={18}
             />
           </a>
+
+          {currentUser && 'is_admin' in currentUser && currentUser.is_admin === 1 ? (
+            <a
+              href='/admin'
+              class={css.btn}
+              data-rail-label='Admin'
+              data-active={isAdminActive ? 'true' : undefined}
+              aria-current={isAdminActive ? 'page' : undefined}
+              aria-label='Admin'
+              onpointerover={tooltipBrowser.showTooltip}
+              onpointerout={tooltipBrowser.hideTooltip}
+              onfocus={tooltipBrowser.showTooltip}
+              onblur={tooltipBrowser.hideTooltip}
+            >
+              <Icon
+                name='shield-check'
+                size={18}
+              />
+            </a>
+          ) : null}
 
           {currentUser ? (
             <a
