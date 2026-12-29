@@ -22,12 +22,14 @@ import type { LoadedStory } from './catalog.ts'
 export interface BenchLayoutProps {
   stories: readonly LoadedStory[]
   activePath: string
+  wide?: boolean
   children: unknown
 }
 
 export function BenchLayout({
   stories,
   activePath,
+  wide = false,
   children
 }: BenchLayoutProps): unknown {
   const groups = groupStories(stories)
@@ -102,51 +104,56 @@ export function BenchLayout({
       </aside>
       <div class={css.main}>
         <div class={css.toolbar} role='toolbar' aria-label='Bench controls'>
-          <div class={css.toolbarSelects}>
-            <select
-              aria-label='Active theme'
-              onchange={changeBenchTheme}
-              class={css.select}
-            >
-              {THEMES.map((theme) => (
-                <option
-                  key={theme.id}
-                  value={theme.id}
-                  selected={theme.id === prefs.active.id}
-                >
-                  {theme.label} ({theme.mode})
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label='Surface layer'
-              onchange={setBenchElevation}
-              class={css.select}
-            >
-              <option value='canvas' selected>Canvas (open)</option>
-              <option value='0'>Layer 0 (--bg)</option>
-              <option value='1'>Layer 1 (--pane-tint)</option>
-              <option value='2'>Layer 2 (--panel-bg)</option>
-              <option value='3'>Layer 3 (--surface)</option>
-              <option value='4'>Layer 4 (--surface-foot)</option>
-            </select>
+          <div class={css.toolbarLeft}>
+            <span class={css.selectWrap}>
+              <select
+                aria-label='Active theme'
+                onchange={changeBenchTheme}
+                class={css.select}
+              >
+                {THEMES.map((theme) => (
+                  <option
+                    key={theme.id}
+                    value={theme.id}
+                    selected={theme.id === prefs.active.id}
+                  >
+                    {theme.label} ({theme.mode})
+                  </option>
+                ))}
+              </select>
+            </span>
+            <span class={css.selectWrap}>
+              <select
+                aria-label='Surface layer'
+                onchange={setBenchElevation}
+                class={css.select}
+              >
+                <option value='canvas' selected>Canvas (open)</option>
+                <option value='0'>Layer 0 (--bg)</option>
+                <option value='1'>Layer 1 (--pane-tint)</option>
+                <option value='2'>Layer 2 (--panel-bg)</option>
+                <option value='3'>Layer 3 (--surface)</option>
+                <option value='4'>Layer 4 (--surface-foot)</option>
+              </select>
+            </span>
           </div>
-          <span class={css.toolbarSep} aria-hidden='true' />
-          <div class={css.toolbarGroup} role='group' aria-label='Viewport width'>
+          <div class={css.toolbarCenter} role='group' aria-label='Viewport width'>
             <button type='button' class={css.ctrl} data-viewport='100%' data-active='true' onclick={setBenchViewport}>Full</button>
             <button type='button' class={css.ctrl} data-viewport='780px' onclick={setBenchViewport}>780</button>
             <button type='button' class={css.ctrl} data-viewport='390px' onclick={setBenchViewport}>390</button>
             <button type='button' class={css.ctrl} data-viewport='320px' onclick={setBenchViewport}>320</button>
           </div>
-          <span class={css.toolbarSep} aria-hidden='true' />
-          <div class={css.toolbarGroup} role='group' aria-label='Display options'>
-            <button type='button' class={css.ctrl} onclick={toggleBenchDir}>RTL</button>
-            <button type='button' class={css.ctrl} onclick={toggleBenchGlow}>Glow</button>
-            <button type='button' class={css.ctrl} onclick={toggleBenchStress}>200%</button>
+          <div class={css.toolbarRight} role='group' aria-label='Display options'>
+            <button type='button' class={css.toggleBtn} onclick={toggleBenchDir}>RTL</button>
+            <button type='button' class={css.toggleBtn} onclick={toggleBenchGlow}>Glow</button>
+            <button type='button' class={css.toggleBtn} onclick={toggleBenchStress}>200%</button>
           </div>
         </div>
         <main class={css.content}>
-          <div id='bench-stage' class={css.stage}>
+          <div
+            id='bench-stage'
+            class={wide ? `${css.stage} ${css.stageWide}` : css.stage}
+          >
             {children}
           </div>
         </main>

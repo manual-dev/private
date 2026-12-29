@@ -1,3 +1,5 @@
+import { Button } from '../Button/index.tsx'
+import { Input } from '../Input/index.tsx'
 import { Form } from './index.tsx'
 
 export const meta = {
@@ -17,8 +19,16 @@ export const stories = [
     id: 'default',
     title: 'With Error Slot',
     render: () => (
-      <Form error='Please review the highlighted fields below.'>
-        <label style='color:var(--ink);font-size:13px'>Display name</label>
+      <Form
+        error='Please review the highlighted fields below.'
+        actions={<Button type='submit' variant='primary' size='sm'>Save changes</Button>}
+      >
+        <div style='display:grid;gap:6px;max-width:340px'>
+          <label for='story-form-name' style='color:var(--ink);font-size:13px;font-weight:500'>
+            Display name
+          </label>
+          <Input id='story-form-name' name='name' placeholder='Ada Lovelace' invalid />
+        </div>
       </Form>
     )
   }

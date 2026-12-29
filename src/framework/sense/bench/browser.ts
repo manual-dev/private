@@ -84,7 +84,11 @@ export function setBenchViewport(event: Event): void {
   const stage = document.getElementById('bench-stage')
 
   if (stage) {
-    stage.style.maxInlineSize = width === '100%' ? '980px' : width
+    if (width === '100%') {
+      stage.style.removeProperty('max-inline-size')
+    } else {
+      stage.style.maxInlineSize = width
+    }
   }
 
   for (const item of document.querySelectorAll<HTMLElement>('[data-viewport]')) {

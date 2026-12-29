@@ -1,3 +1,4 @@
+import { Checkbox } from '../Checkbox/index.tsx'
 import { Fieldset } from './index.tsx'
 
 export const meta = {
@@ -17,9 +18,13 @@ export const stories = [
     id: 'default',
     title: 'Default',
     render: () => (
-      <Fieldset legend='Notification Preferences' description='Choose which alerts arrive immediately.'>
-        <label style='color:var(--ink);font-size:13px'>Mentions</label>
-        <label style='color:var(--ink);font-size:13px'>Replies</label>
+      <Fieldset
+        legend='Notification Preferences'
+        description='Choose which alerts arrive immediately.'
+      >
+        <Checkbox name='fs-mentions' value='1' label='Mentions' checked />
+        <Checkbox name='fs-replies' value='1' label='Replies to my threads' checked />
+        <Checkbox name='fs-digest' value='1' label='Weekly summary email' />
       </Fieldset>
     )
   }

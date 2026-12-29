@@ -21,7 +21,7 @@ export default async function SenseBenchMatrix(): Promise<unknown> {
   const themes = THEMES.filter((theme) => MATRIX_IDS.has(theme.id))
 
   return (
-    <BenchLayout stories={stories} activePath='/sense/matrix'>
+    <BenchLayout stories={stories} activePath='/sense/matrix' wide>
       <header class={css.pageHead}>
         <h1 class={css.pageTitle}>Theme Matrix</h1>
         <p class={css.pageDesc}>

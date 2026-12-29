@@ -11,7 +11,7 @@ export default async function SenseBenchTokens(): Promise<unknown> {
   const stories = await loadAllStories()
 
   return (
-    <BenchLayout stories={stories} activePath='/sense/tokens'>
+    <BenchLayout stories={stories} activePath='/sense/tokens' wide>
       <header class={css.pageHead}>
         <h1 class={css.pageTitle}>Tokens & Elevation Ladder</h1>
         <p class={css.pageDesc}>

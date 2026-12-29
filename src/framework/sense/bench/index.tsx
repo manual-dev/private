@@ -9,7 +9,7 @@ export default async function SenseBenchHome(): Promise<unknown> {
   const groups = groupStories(stories)
 
   return (
-    <BenchLayout stories={stories} activePath='/sense'>
+    <BenchLayout stories={stories} activePath='/sense' wide>
       <header class={css.pageHead}>
         <h1 class={css.pageTitle}>Sense Component Catalog</h1>
         <p class={css.pageDesc}>
