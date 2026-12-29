@@ -319,7 +319,7 @@ export async function startImageproxy(
     ],
     {
       cwd: rootDir,
-      stdout: 'inherit',
+      stdout: 'ignore',
       stderr: 'inherit'
     }
   )

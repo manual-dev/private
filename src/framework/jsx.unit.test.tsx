@@ -268,8 +268,8 @@ test('renders Phosphor Icon references and deduplicates sprite symbols', async (
     )
   )
 
-  expect(html).toContain('<use href="#ph-house"></use>')
-  expect(html).toContain('<use href="#ph-house-duotone"></use>')
+  expect(html).toContain('class="icon ph-house"')
+  expect(html).toContain('class="icon ph-house-duotone"')
   expect(html).toContain('aria-label="Home"')
   expect(context.icons?.size).toBe(2)
 })

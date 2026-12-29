@@ -1,4 +1,4 @@
-import { getContext } from '#context'
+import { getRequestUrl } from '#context'
 
 import Shell from '../Shell/index.tsx'
 import * as browser from './browser.ts'
@@ -10,7 +10,7 @@ import { ThreadList } from './ThreadList/index.tsx'
 export const route = '/forum'
 
 export function ForumView() {
-  const sp = new URL(getContext().request.url).searchParams
+  const sp = getRequestUrl().searchParams
   const channel = (sp.get('channel') ?? 'all').trim() || 'all'
   const status = sp.get('status') ?? 'all'
   const sort = sp.get('sort') ?? 'active'

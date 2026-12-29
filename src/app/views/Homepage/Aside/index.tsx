@@ -148,20 +148,19 @@ export async function Aside() {
         </div>
         <div class={css.hpList}>
           {members.map((m) => (
-            <button
-              type='button'
+            <a
+              href={`/u/${encodeURIComponent(m.id)}`}
               class={css.hpChip}
-              data-member-card={JSON.stringify(m)}
-              onclick={asideBrowser.openMemberCard}
             >
               <Avatar
                 src={m.avatar}
-                alt=''
+                alt={m.name}
+                size={22}
                 class={css.hpAvatar}
                 data-illus={m.illus ? 'true' : undefined}
               />
               <span>{m.name.split(' ')[0]}</span>
-            </button>
+            </a>
           ))}
           <span class={css.hpPrivate}>+14 quiet</span>
         </div>

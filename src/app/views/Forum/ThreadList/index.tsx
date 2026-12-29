@@ -1,4 +1,4 @@
-import { getContext } from '#context'
+import { getRequestUrl } from '#context'
 import { Icon } from '#ui'
 
 import { Window, WindowHeader } from '../../Window/index.tsx'
@@ -26,7 +26,7 @@ const SORTS: { id: ForumSort; label: string }[] = [
 ]
 
 function parseQuery(): ThreadListQuery {
-  const sp = new URL(getContext().request.url).searchParams
+  const sp = getRequestUrl().searchParams
   const rawStatus = sp.get('status') ?? 'all'
   const rawSort = sp.get('sort') ?? 'active'
   return {

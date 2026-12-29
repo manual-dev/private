@@ -1,6 +1,6 @@
-import { getContext, setCsrfCookie } from '../context.ts'
+import { getContext, setCsrfCookie } from '../../context.ts'
 
-import type { ActionFunction, JsxProps } from '../jsx.ts'
+import type { ActionFunction, JsxProps } from '../../jsx.ts'
 
 export interface FormProps extends JsxProps {
   action?: string | ActionFunction

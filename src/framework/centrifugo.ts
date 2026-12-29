@@ -149,7 +149,7 @@ export async function startCentrifugo(
   const effectiveApiKey = apiKey || createApiKey()
   const child = Bun.spawn([binary], {
     cwd: rootDir,
-    stdout: 'inherit',
+    stdout: 'ignore',
     stderr: 'inherit',
     env: {
       ...Bun.env,

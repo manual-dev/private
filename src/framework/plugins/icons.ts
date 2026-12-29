@@ -2,12 +2,12 @@ import {
   iconSymbolId,
   loadSymbol,
   VALID_ICON_WEIGHTS
-} from '../ui/Icon.tsx'
+} from '../ui/Icon/index.tsx'
 
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import type { IconWeight } from '../ui/Icon.tsx'
+import type { IconWeight } from '../ui/Icon/index.tsx'
 
 const iconsDir = path.resolve(
   import.meta.dir,
@@ -98,8 +98,15 @@ export function buildIconSpriteForFiles(files: readonly string[]): {
     collectIconsFromSource(readFileSync(file, 'utf8'), icons)
   }
 
+  const stack = [...icons.values()]
+    .map((symbol) =>
+      symbol
+        .replace('<symbol ', '<g class="i" ')
+        .replace('</symbol>', '</g>')
+    )
+    .join('')
   const sprite = icons.size
-    ? `<svg id="icon-sprite" hidden aria-hidden="true" data-morph-ignore>${[...icons.values()].join('')}</svg>`
+    ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><style>.i{display:none}.i:target{display:inline}</style>${stack}</svg>`
     : ''
 
   return { sprite, count: icons.size }
@@ -122,11 +129,28 @@ export async function writeRouteIconSprite(
     .slice(0, 8)
   const relPath = `${rel}/sprite-${hash}.svg`
   const outputPath = path.join(staticDir, relPath)
+  const cssRelPath = `${rel}/icons-${hash}.css`
+  const cssOutputPath = path.join(staticDir, cssRelPath)
+  const spriteUrl = `/static/${relPath}`
+  const iconIds = [...result.sprite.matchAll(/<g class="i" id="([^"]+)"/g)].map(
+    (m) => m[1]
+  )
+  const baseCss =
+    '.icon{display:inline-block;vertical-align:-0.125em;pointer-events:none;width:20px;height:20px;background-color:currentColor;mask-size:contain;mask-repeat:no-repeat;mask-position:center}' +
+    '.i10{width:10px;height:10px}.i11{width:11px;height:11px}.i12{width:12px;height:12px}.i13{width:13px;height:13px}.i14{width:14px;height:14px}.i15{width:15px;height:15px}.i16{width:16px;height:16px}.i17{width:17px;height:17px}.i18{width:18px;height:18px}.i22{width:22px;height:22px}.i24{width:24px;height:24px}.i28{width:28px;height:28px}.i32{width:32px;height:32px}'
+  const css =
+    baseCss +
+    iconIds
+      .map((id) => `.${id}{mask-image:url('${spriteUrl}#${id}')}`)
+      .join('')
 
   mkdirSync(path.dirname(outputPath), { recursive: true })
-  await Bun.write(outputPath, result.sprite)
+  await Promise.all([
+    Bun.write(outputPath, result.sprite),
+    Bun.write(cssOutputPath, css)
+  ])
 
-  return `/static/${relPath}`
+  return spriteUrl
 }
 
 export function buildIconSprite(viewsDir: string): {
@@ -142,8 +166,15 @@ export function buildIconSprite(viewsDir: string): {
     collectIconsFromSource(source, icons)
   }
 
+  const stack = [...icons.values()]
+    .map((symbol) =>
+      symbol
+        .replace('<symbol ', '<g class="i" ')
+        .replace('</symbol>', '</g>')
+    )
+    .join('')
   const sprite = icons.size
-    ? `<svg id="icon-sprite" hidden aria-hidden="true" data-morph-ignore>${[...icons.values()].join('')}</svg>`
+    ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><style>.i{display:none}.i:target{display:inline}</style>${stack}</svg>`
     : ''
 
   return { sprite, count: icons.size }

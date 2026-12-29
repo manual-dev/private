@@ -1,4 +1,4 @@
-import { getContext } from '../context.ts'
+import { getContext } from '../../context.ts'
 
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -16,7 +16,7 @@ export interface IconProps {
 
 const ICONS_DIR = path.resolve(
   import.meta.dir,
-  '../../../node_modules/@phosphor-icons/core/assets'
+  '../../../../node_modules/@phosphor-icons/core/assets'
 )
 const ICON_NAME_PATTERN = /^[a-z0-9-]+$/
 const SVG_PATTERN = /<svg\b[^>]*>([\s\S]*?)<\/svg>/i
@@ -89,18 +89,20 @@ export function Icon({
 
   ;(context.icons ??= new Map()).set(symbolId, symbol)
 
-  const hasCustomSize = size !== 20 && size !== '20' && size !== '20px'
+  const sizeNum = typeof size === 'number' ? size : Number.parseInt(size, 10)
+  const COMMON_SIZES = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 22, 24, 28, 32])
+  const sizeClass =
+    sizeNum !== 20 && COMMON_SIZES.has(sizeNum) ? ` i${sizeNum}` : ''
+  const classes = className
+    ? `icon ${symbolId}${sizeClass} ${className}`
+    : `icon ${symbolId}${sizeClass}`
 
   return (
-    <svg
-      class={className ? `icon ${className}` : 'icon'}
-      width={hasCustomSize ? size : undefined}
-      height={hasCustomSize ? size : undefined}
+    <span
+      class={classes}
       aria-hidden={label ? undefined : 'true'}
       role={label ? 'img' : undefined}
       aria-label={label}
-    >
-      <use href={`#${symbolId}`} />
-    </svg>
+    />
   )
 }

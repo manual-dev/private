@@ -49,7 +49,7 @@ export async function startCaddy(
     [binary, 'run', '--config', configPath, '--adapter', 'caddyfile'],
     {
       cwd: rootDir,
-      stdout: 'inherit',
+      stdout: 'ignore',
       stderr: 'inherit',
       env: { ...Bun.env, ...env }
     }

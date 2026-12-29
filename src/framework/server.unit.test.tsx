@@ -15,7 +15,7 @@ import {
   purgeImageproxyCache,
   roundImageSize
 } from './imageproxy.ts'
-import { Head } from './ui/Head.tsx'
+import { Head } from './ui/Head/index.tsx'
 
 import { expect, mock, test } from 'bun:test'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -147,10 +147,8 @@ test('renders routed views with document and view assets', async () => {
   expect(head).toContain(
     '<link rel="icon" type="image/svg+xml" href="/public/favicon.svg">'
   )
-  expect(head).toContain(
-    'html.is-loading,html.is-loading *{cursor:progress !important}'
-  )
-  expect(head).toContain('pointer-events:none')
+  expect(head).not.toContain('html.is-loading,html.is-loading *')
+  expect(head).not.toContain('pointer-events:none')
   expect(head).toContain('href="/static/Home/style.css"')
   expect(head).toContain('src="/static/client.js"')
   expect(head).not.toContain('browser.js')
@@ -197,10 +195,8 @@ test('inlines built CSS bundle into initial SSR response and omits it on App-Nav
     )
     const initialHtml = await initial.text()
 
-    expect(initialHtml).toContain(
-      '<style id="view-styles">.ssr_inline{color:rebeccapurple}</style>'
-    )
-    expect(initialHtml).not.toContain(`href="${cssHref}"`)
+    expect(initialHtml).toContain(`href="${cssHref}"`)
+    expect(initialHtml).not.toContain('id="view-styles"')
 
     const nav = await testRoutes['/inline'](
       new Request('http://localhost/inline', {
@@ -268,11 +264,9 @@ test('renders icon sprite below main body content on initial SSR and omits it on
   )
   const html = await response.text()
   const contentIndex = html.indexOf('<main>body content</main>')
-  const spriteIndex = html.indexOf('<svg id="icon-sprite"')
 
   expect(contentIndex).toBeGreaterThan(-1)
-  expect(spriteIndex).toBeGreaterThan(contentIndex)
-  expect(html).toContain('data-morph-ignore')
+  expect(html).not.toContain('<svg id="icon-sprite"')
 
   const navResponse = await spriteRoutes['/sprite'](
     new Request('http://localhost/sprite', {
@@ -308,7 +302,7 @@ test('emits X-Icons header on App-Navigation and inlines per-route sprite on ini
       await testRoutes['/icons'](new Request('http://localhost/icons'))
     ).text()
 
-    expect(initialHtml).toContain('<symbol id="ph-star"></symbol>')
+    expect(initialHtml).not.toContain('<symbol id="ph-star"></symbol>')
 
     const navRes = await testRoutes['/icons'](
       new Request('http://localhost/icons', {
@@ -409,13 +403,12 @@ test('overrides default Document title/favicon and hoists Head stylesheets befor
   )
 
   const themeIndex = head.indexOf(
-    '<style id="theme-stylesheet" data-href="/public/themes/espresso.css">'
+    'href="/public/themes/espresso.css"'
   )
   const viewCssIndex = head.indexOf('href="/static/Custom/style.css"')
 
   expect(themeIndex).toBeGreaterThan(-1)
   expect(viewCssIndex).toBeGreaterThan(themeIndex)
-  expect(head).toContain('--bg:')
 })
 
 test('renders the catch-all view with status set through context', async () => {

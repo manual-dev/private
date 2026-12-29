@@ -1,4 +1,4 @@
-import { getContext } from '#context'
+import { getRequestUrl } from '#context'
 import { Avatar, Icon } from '#ui'
 import { getCurrentUser } from '../../lib/auth.ts'
 import { Badge } from './Badge/index.tsx'
@@ -29,7 +29,7 @@ export async function Rail({
   badges = {},
   user
 }: RailProps) {
-  const pathname = new URL(getContext().request.url).pathname
+  const pathname = getRequestUrl().pathname
   const cleanPath = pathname.replace(/\/+$/, '') || '/'
   const resolvedActive = activeApp ?? resolveActiveApp(cleanPath)
   const isThemesActive =

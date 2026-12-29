@@ -1,5 +1,5 @@
-import { DEFAULT_FAVICON, DEFAULT_TITLE } from './Head.tsx'
-import { rawHtml } from '../jsx.ts'
+import { DEFAULT_FAVICON, DEFAULT_TITLE } from '../Head/index.tsx'
+import { rawHtml } from '../../jsx.ts'
 
 export interface DocumentProps {
   locale?: string
@@ -16,9 +16,6 @@ export interface DocumentProps {
   favicon?: string
   children: unknown
 }
-
-const BASE_STYLE =
-  'svg[hidden]{display:none}.icon{display:inline-block;vertical-align:-0.125em;pointer-events:none;width:20px;height:20px;fill:currentColor}html.is-loading,html.is-loading *{cursor:progress !important}'
 
 export function Document({
   locale = 'en',
@@ -57,7 +54,6 @@ export function Document({
               content={subscriptions.join(' ')}
             />
           ) : null}
-          <style>{rawHtml(BASE_STYLE)}</style>
           {headString ? (
             rawHtml(headString)
           ) : (

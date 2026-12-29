@@ -1,7 +1,7 @@
-import { Image } from './Image.tsx'
-import { RESIZABLE_KEY_PATTERN } from '../uploads.ts'
+import { Image } from '../Image/index.tsx'
+import { RESIZABLE_KEY_PATTERN } from '../../uploads.ts'
 
-import type { JsxProps } from '../jsx.ts'
+import type { JsxProps } from '../../jsx.ts'
 
 const UPLOAD_PATH_PREFIX = '/uploads/'
 

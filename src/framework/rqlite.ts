@@ -130,7 +130,7 @@ export async function startRqlite(
     ],
     {
       cwd: rootDir,
-      stdout: 'inherit',
+      stdout: 'ignore',
       stderr: 'inherit'
     }
   )

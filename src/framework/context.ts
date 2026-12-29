@@ -9,11 +9,13 @@ export interface ScreenSize {
 
 export interface RequestContext {
   request: Request
+  url?: URL
   params: Record<string, string | undefined>
   statusCode: number
   headers: Headers
   csrfToken?: string
   headString?: string
+  spriteUrl?: string
   icons?: Map<string, string>
   subscriptions?: Set<string>
 }
@@ -120,6 +122,14 @@ export function getContext(): RequestContext {
   }
 
   return context
+}
+
+export function getRequestUrl(context: RequestContext = getContext()): URL {
+  if (!context.url) {
+    context.url = new URL(context.request.url)
+  }
+
+  return context.url
 }
 
 export function getRequestHost(request: Request): string | null {

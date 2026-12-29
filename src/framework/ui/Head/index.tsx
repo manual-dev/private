@@ -1,7 +1,7 @@
-import { getContext } from '../context.ts'
-import { renderToString } from '../jsx.ts'
+import { getContext } from '../../context.ts'
+import { renderToString } from '../../jsx.ts'
 
-import type { RequestContext } from '../context.ts'
+import type { RequestContext } from '../../context.ts'
 
 export interface HeadProps {
   children?: unknown

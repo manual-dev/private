@@ -3,7 +3,7 @@
   height: 100%;
   padding: 10px 0;
   border-radius: var(--r-win, 16px);
-  background-color: var(--panel-bg, #15110e);
+  /* background-color: var(--panel-bg, #15110e);
   border: 1px solid var(--line, rgba(245, 234, 220, 0.09));
   box-shadow:
     var(--rim, inset 0 1px 0 rgba(255, 245, 232, 0.07)),
@@ -11,7 +11,7 @@
       --shadow-panel,
       0 2px 6px rgba(0, 0, 0, 0.28),
       0 20px 44px -20px rgba(0, 0, 0, 0.65)
-    );
+    ); */
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;

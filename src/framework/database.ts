@@ -153,15 +153,22 @@ async function fetchRqlite<T>(
   statements: SqlStatement[],
   inTransaction: boolean
 ): Promise<DbTuple<RqliteResultEntry<T>[]>> {
-  const suffix = inTransaction ? '&transaction' : ''
-  const url = `${getRqliteUrl()}/db/request?associative${suffix}`
+  const isReadOnly =
+    !inTransaction &&
+    statements.every(
+      (statement) =>
+        readQueryStartPattern.test(statement[0]) &&
+        !cteWritePattern.test(statement[0])
+    )
+  const url = isReadOnly
+    ? `${getRqliteUrl()}/db/query?associative&level=none`
+    : `${getRqliteUrl()}/db/request?associative${inTransaction ? '&transaction' : ''}`
 
   try {
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(statements),
-      signal: AbortSignal.timeout(15_000)
+      body: JSON.stringify(statements)
     })
 
     if (!response.ok) {

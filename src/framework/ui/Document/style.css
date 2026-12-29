@@ -1,0 +1,8 @@
+svg[hidden] {
+  display: none;
+}
+
+html.is-loading,
+html.is-loading * {
+  cursor: progress !important;
+}

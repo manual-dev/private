@@ -1,8 +1,8 @@
-import { readScreenSize } from '../context.ts'
-import { roundImageSize } from '../imageproxy.ts'
-import { RESIZABLE_KEY_PATTERN, uploadUrl } from '../uploads.ts'
+import { readScreenSize } from '../../context.ts'
+import { roundImageSize } from '../../imageproxy.ts'
+import { RESIZABLE_KEY_PATTERN, uploadUrl } from '../../uploads.ts'
 
-import type { JsxProps } from '../jsx.ts'
+import type { JsxProps } from '../../jsx.ts'
 
 export interface ImageProps extends JsxProps {
   src?: string

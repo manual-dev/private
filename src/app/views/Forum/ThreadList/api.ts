@@ -83,8 +83,13 @@ export async function getForumTopicListData(query: ThreadListQuery): Promise<{
     sql<{ thread_id: string; tag: string }>`
       SELECT thread_id, tag FROM forum_thread_tags
     `,
-    sql<{ thread_id: string; author_id: string }>`
-      SELECT thread_id, author_id FROM forum_replies
+    sql<{ thread_id: string; reply_count: number; author_ids: string | null }>`
+      SELECT
+        thread_id,
+        COUNT(*) AS reply_count,
+        GROUP_CONCAT(DISTINCT author_id) AS author_ids
+      FROM forum_replies
+      GROUP BY thread_id
     `
   ])
 
@@ -117,15 +122,12 @@ export async function getForumTopicListData(query: ThreadListQuery): Promise<{
   }
 
   const repliesByThread = new Map<string, number>()
-  const participantIdsByThread = new Map<string, Set<string>>()
+  const participantIdsByThread = new Map<string, string[]>()
   for (const row of replyRows) {
-    repliesByThread.set(
-      row.thread_id,
-      (repliesByThread.get(row.thread_id) ?? 0) + 1
-    )
-    const set = participantIdsByThread.get(row.thread_id) ?? new Set<string>()
-    set.add(row.author_id)
-    participantIdsByThread.set(row.thread_id, set)
+    repliesByThread.set(row.thread_id, Number(row.reply_count))
+    if (row.author_ids) {
+      participantIdsByThread.set(row.thread_id, row.author_ids.split(','))
+    }
   }
 
   let unreadTotal = 0

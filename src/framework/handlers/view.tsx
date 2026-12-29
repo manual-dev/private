@@ -1,7 +1,7 @@
 import { appConfig } from '../config.ts'
 import { getBootId, getContext } from '../context.ts'
 import { rawHtml, renderToString } from '../jsx.ts'
-import { Document } from '../ui/Document.tsx'
+import { Document } from '../ui/Document/index.tsx'
 
 import { constants } from 'node:http2'
 import { resolve, sep } from 'node:path'
@@ -139,40 +139,25 @@ export async function viewHandler(
   const context = getContext()
   const isAppNav =
     context.request.headers.get('app-navigation') === '1'
-  const [inlineStyles, resolvedScripts] = isAppNav
-    ? [undefined, { inlineScript: undefined, scripts: view.scripts }]
-    : await Promise.all([
-        readInlineStyles(view.stylesheets),
-        readInlineScripts(clientScripts)
-      ])
   const scripts = isAppNav
     ? view.scripts
-    : [...resolvedScripts.scripts, ...view.scripts]
-  const stylesheets =
-    isAppNav || inlineStyles !== undefined ? [] : view.stylesheets
+    : [...clientScripts, ...view.scripts]
+  const iconStylesheet = view.sprite
+    ? view.sprite.replace('/sprite-', '/icons-').replace(/\.svg$/, '.css')
+    : undefined
+  const stylesheets = isAppNav
+    ? []
+    : iconStylesheet
+      ? [...view.stylesheets, iconStylesheet]
+      : view.stylesheets
+  context.spriteUrl = view.sprite
   const body = await renderToString(view.render())
-  const headString = await inlineThemeStylesheet(context.headString)
-  const routeSprite =
-    !isAppNav && view.sprite
-      ? await readCachedStatic(view.sprite, staticPrefix, staticDir)
-      : undefined
-  const sprite = isAppNav
-    ? undefined
-    : (routeSprite ??
-      (context.icons?.size
-        ? `<svg id="icon-sprite" hidden aria-hidden="true" data-morph-ignore>${[...context.icons.values()].join('')}</svg>`
-        : undefined))
+  const headString = context.headString
   const html = await renderToString(
     <Document
       stylesheets={stylesheets}
-      inlineStyles={inlineStyles}
-      inlineStyleUrls={
-        inlineStyles !== undefined ? view.stylesheets : undefined
-      }
       scripts={scripts}
-      inlineScript={resolvedScripts.inlineScript}
       headString={headString}
-      sprite={sprite}
       subscriptions={
         context.subscriptions?.size
           ? [...context.subscriptions]
@@ -187,8 +172,12 @@ export async function viewHandler(
   context.headers.set('Vary', 'Cookie')
   context.headers.set('Content-Type', 'text/html; charset=utf-8')
 
-  if (isAppNav && view.stylesheets.length > 0) {
-    context.headers.set('X-Preload', JSON.stringify(view.stylesheets))
+  const preloadStylesheets = iconStylesheet
+    ? [...view.stylesheets, iconStylesheet]
+    : view.stylesheets
+
+  if (isAppNav && preloadStylesheets.length > 0) {
+    context.headers.set('X-Preload', JSON.stringify(preloadStylesheets))
   }
 
   if (isAppNav && view.sprite) {
