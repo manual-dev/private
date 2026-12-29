@@ -37,6 +37,12 @@ export interface LoadedStory {
   hasTests: boolean
   storySnippets: Record<string, string>
   relatedTypes: readonly string[]
+  subparts: ReadonlyArray<{
+    name: string
+    hasCss: boolean
+    hasBrowser: boolean
+    hasStory: boolean
+  }>
 }
 
 const senseRoot = path.resolve(import.meta.dir, '..')
@@ -57,25 +63,25 @@ function findMatchingBrace(source: string, openIndex: number): number {
     }
 
     if (inSingle) {
-      if (ch === "'") inSingle = false
+      if (ch === "'") {inSingle = false}
       continue
     }
     if (inDouble) {
-      if (ch === '"') inDouble = false
+      if (ch === '"') {inDouble = false}
       continue
     }
     if (inTemplate) {
-      if (ch === '`') inTemplate = false
+      if (ch === '`') {inTemplate = false}
       continue
     }
 
-    if (ch === "'") inSingle = true
-    else if (ch === '"') inDouble = true
-    else if (ch === '`') inTemplate = true
-    else if (ch === '{') depth += 1
+    if (ch === "'") {inSingle = true}
+    else if (ch === '"') {inDouble = true}
+    else if (ch === '`') {inTemplate = true}
+    else if (ch === '{') {depth += 1}
     else if (ch === '}') {
       depth -= 1
-      if (depth === 0) return i
+      if (depth === 0) {return i}
     }
   }
 
@@ -97,7 +103,7 @@ function splitTopLevelProps(body: string): string[] {
 
     if (quote) {
       current += ch
-      if (ch === quote && prev !== '\\') quote = ''
+      if (ch === quote && prev !== '\\') {quote = ''}
       continue
     }
 
@@ -107,14 +113,14 @@ function splitTopLevelProps(body: string): string[] {
       continue
     }
 
-    if (ch === '{') brace += 1
-    else if (ch === '}') brace = Math.max(0, brace - 1)
-    else if (ch === '(') paren += 1
-    else if (ch === ')') paren = Math.max(0, paren - 1)
-    else if (ch === '[') bracket += 1
-    else if (ch === ']') bracket = Math.max(0, bracket - 1)
-    else if (ch === '<') angle += 1
-    else if (ch === '>' && prev !== '=') angle = Math.max(0, angle - 1)
+    if (ch === '{') {brace += 1}
+    else if (ch === '}') {brace = Math.max(0, brace - 1)}
+    else if (ch === '(') {paren += 1}
+    else if (ch === ')') {paren = Math.max(0, paren - 1)}
+    else if (ch === '[') {bracket += 1}
+    else if (ch === ']') {bracket = Math.max(0, bracket - 1)}
+    else if (ch === '<') {angle += 1}
+    else if (ch === '>' && prev !== '=') {angle = Math.max(0, angle - 1)}
 
     if ((ch === '\n' || ch === ';') && brace === 0 && paren === 0 && angle === 0 && bracket === 0) {
       const trimmed = current.trim()
@@ -161,9 +167,9 @@ function extractDefaultValues(source: string, componentName: string): Map<string
 
   const pushPart = (raw: string): void => {
     const part = raw.trim()
-    if (!part || part.startsWith('...')) return
+    if (!part || part.startsWith('...')) {return}
     const eqIdx = part.indexOf('=')
-    if (eqIdx === -1) return
+    if (eqIdx === -1) {return}
     const left = part.slice(0, eqIdx).trim()
     const key = left.split(':')[0]?.trim()
     const value = part.slice(eqIdx + 1).trim()
@@ -177,7 +183,7 @@ function extractDefaultValues(source: string, componentName: string): Map<string
     const prev = destructured[i - 1]
     if (quote) {
       current += ch
-      if (ch === quote && prev !== '\\') quote = ''
+      if (ch === quote && prev !== '\\') {quote = ''}
       continue
     }
     if (ch === "'" || ch === '"' || ch === '`') {
@@ -185,8 +191,8 @@ function extractDefaultValues(source: string, componentName: string): Map<string
       current += ch
       continue
     }
-    if (ch === '{' || ch === '(' || ch === '[') depth += 1
-    else if (ch === '}' || ch === ')' || ch === ']') depth = Math.max(0, depth - 1)
+    if (ch === '{' || ch === '(' || ch === '[') {depth += 1}
+    else if (ch === '}' || ch === ')' || ch === ']') {depth = Math.max(0, depth - 1)}
     else if (ch === ',' && depth === 0) {
       pushPart(current)
       current = ''
@@ -232,12 +238,12 @@ function parsePropsFromSource(
   const props: PropDoc[] = []
 
   for (const line of splitTopLevelProps(body)) {
-    const clean = line.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').trim()
+    const clean = line.replaceAll(/\/\*[\s\S]*?\*\//g, '').replaceAll(/\/\/[^\n]*/g, '').trim()
     const match = /^(['"]?[A-Za-z_$][\w$-]*['"]?)(\?)?\s*:\s*([\s\S]+)$/.exec(clean)
-    if (!match) continue
-    const name = match[1].replace(/^['"]|['"]$/g, '')
+    if (!match) {continue}
+    const name = match[1].replaceAll(/^['"]|['"]$/g, '')
     const optional = Boolean(match[2])
-    const type = match[3].replace(/\s+/g, ' ').replace(/,$/, '').trim()
+    const type = match[3].replaceAll(/\s+/g, ' ').replace(/,$/, '').trim()
     const defaultValue = defaults.get(name)
 
     props.push({
@@ -252,7 +258,7 @@ function parsePropsFromSource(
 }
 
 function dedent(text: string): string {
-  const lines = text.replace(/^\n+|\n+$/g, '').split('\n')
+  const lines = text.replaceAll(/^\n+|\n+$/g, '').split('\n')
   const indents = lines
     .filter((line) => line.trim().length > 0)
     .map((line) => line.match(/^(\s*)/)?.[1].length ?? 0)
@@ -267,12 +273,12 @@ function extractStorySnippets(
   const snippets: Record<string, string> = {}
 
   for (const id of storyIds) {
-    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const escaped = id.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
     const idMatch = new RegExp(`id\\s*:\\s*['"]${escaped}['"]`).exec(storySource)
-    if (!idMatch) continue
+    if (!idMatch) {continue}
     const fromId = storySource.slice(idMatch.index)
     const renderMatch = /render\s*:\s*\(\s*\)\s*=>\s*/.exec(fromId)
-    if (!renderMatch) continue
+    if (!renderMatch) {continue}
 
     const start = idMatch.index + renderMatch.index + renderMatch[0].length
     const first = storySource[start]
@@ -285,11 +291,11 @@ function extractStorySnippets(
         const ch = storySource[i]
         const prev = storySource[i - 1]
         if (quote) {
-          if (ch === quote && prev !== '\\') quote = ''
+          if (ch === quote && prev !== '\\') {quote = ''}
           continue
         }
-        if (ch === "'" || ch === '"' || ch === '`') quote = ch
-        else if (ch === '(') depth += 1
+        if (ch === "'" || ch === '"' || ch === '`') {quote = ch}
+        else if (ch === '(') {depth += 1}
         else if (ch === ')') {
           depth -= 1
           if (depth === 0) {
@@ -326,22 +332,25 @@ export async function loadAllStories(): Promise<readonly LoadedStory[]> {
 }
 
 async function discoverStories(): Promise<readonly LoadedStory[]> {
-  const files = [...new Bun.Glob('*/story.tsx').scanSync(senseRoot)].sort()
+  const files = [...new Bun.Glob('**/story.tsx').scanSync(senseRoot)].sort()
   const loaded: LoadedStory[] = []
 
   for (const rel of files) {
-    const folder = rel.split('/')[0]
+    const normalized = rel.replaceAll('\\', '/')
+    const topFolder = normalized.split('/')[0]
 
-    if (!folder || folder === 'bench' || folder === 'themes' || folder === '_internal') {
+    if (!topFolder || topFolder === 'bench' || topFolder === 'themes' || topFolder === '_internal') {
       continue
     }
 
-    const storyFile = path.join(senseRoot, rel)
-    const indexFile = path.join(senseRoot, folder, 'index.tsx')
-    const cssFile = path.join(senseRoot, folder, 'style.css')
-    const browserFile = path.join(senseRoot, folder, 'browser.ts')
-    const testFile = path.join(senseRoot, folder, 'index.test.ts')
-    const unitTestFile = path.join(senseRoot, folder, 'unit.test.ts')
+    const folder = path.posix.dirname(normalized)
+    const dirPath = path.join(senseRoot, folder)
+    const storyFile = path.join(senseRoot, normalized)
+    const indexFile = path.join(dirPath, 'index.tsx')
+    const cssFile = path.join(dirPath, 'style.css')
+    const browserFile = path.join(dirPath, 'browser.ts')
+    const testFile = path.join(dirPath, 'index.test.ts')
+    const unitTestFile = path.join(dirPath, 'unit.test.ts')
 
     const mod = (await import(storyFile)) as {
       meta: StoryMeta
@@ -372,6 +381,26 @@ async function discoverStories(): Promise<readonly LoadedStory[]> {
       relatedTypes = parsed.relatedTypes
     }
 
+    const subIndexFiles = [...new Bun.Glob('*/index.tsx').scanSync(dirPath)].sort()
+    const subparts = await Promise.all(
+      subIndexFiles.map(async (subRel) => {
+        const subName = subRel.split('/')[0]
+        const subDir = path.join(dirPath, subName)
+        const [subCss, subBrowser, subStory] = await Promise.all([
+          Bun.file(path.join(subDir, 'style.css')).exists(),
+          Bun.file(path.join(subDir, 'browser.ts')).exists(),
+          Bun.file(path.join(subDir, 'story.tsx')).exists()
+        ])
+
+        return {
+          name: subName,
+          hasCss: subCss,
+          hasBrowser: subBrowser,
+          hasStory: subStory
+        }
+      })
+    )
+
     const storySnippets = extractStorySnippets(
       storySource,
       mod.stories.map((story) => story.id)
@@ -388,7 +417,8 @@ async function discoverStories(): Promise<readonly LoadedStory[]> {
       hasBrowser,
       hasTests: hasTest || hasUnitTest,
       storySnippets,
-      relatedTypes
+      relatedTypes,
+      subparts
     })
   }
 

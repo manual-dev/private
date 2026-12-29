@@ -18,6 +18,7 @@
     font-size: var(--text-sm);
     font-weight: 500;
     cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease);
   }
 
   .trigger:hover {
@@ -38,71 +39,5 @@
   .menu:popover-open {
     display: grid;
     gap: 2px;
-  }
-
-  .item {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: max-content minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-2);
-    inline-size: 100%;
-    min-block-size: var(--ctrl-md);
-    padding-inline: 10px;
-    border: 0;
-    border-radius: var(--r-inner);
-    background: transparent;
-    color: var(--ink);
-    font-family: var(--font-sans);
-    font-size: var(--text-sm);
-    text-align: start;
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  .item:hover:not(:disabled),
-  .item:focus-visible {
-    background: var(--row-tint);
-    outline: none;
-  }
-
-  .item:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  .danger {
-    color: var(--del);
-  }
-
-  .danger:hover:not(:disabled) {
-    background: var(--del-soft);
-  }
-
-  .separator {
-    border: 0;
-    border-block-start: 1px solid var(--line-hair);
-    margin-block: 4px;
-    margin-inline: 6px;
-  }
-
-  .group {
-    display: grid;
-    gap: 2px;
-  }
-
-  .groupLabel {
-    padding: 4px 10px 2px;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--ink-3);
-  }
-
-  @media (max-width: 560px) {
-    .item {
-      min-block-size: var(--ctrl-touch);
-    }
   }
 }

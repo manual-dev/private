@@ -1,7 +1,19 @@
-import { cx } from '../_internal/cx.ts'
 import * as css from './style.css'
+import { cx } from '../_internal/cx.ts'
 
 import type { JsxProps } from '../../jsx.ts'
+
+export { CardBody } from './Body/index.tsx'
+export { CardDescription } from './Description/index.tsx'
+export { CardFooter } from './Footer/index.tsx'
+export { CardHeader } from './Header/index.tsx'
+export { CardTitle } from './Title/index.tsx'
+
+export type { CardBodyProps } from './Body/index.tsx'
+export type { CardDescriptionProps } from './Description/index.tsx'
+export type { CardFooterProps } from './Footer/index.tsx'
+export type { CardHeaderProps } from './Header/index.tsx'
+export type { CardTitleProps } from './Title/index.tsx'
 
 export type CardVariant = 'flat' | 'raised' | 'interactive' | 'ghost'
 
@@ -57,102 +69,5 @@ export function Card({
     <Tag {...rest} class={classes}>
       {children}
     </Tag>
-  )
-}
-
-export interface CardHeaderProps extends JsxProps {
-  action?: unknown
-  class?: string
-}
-
-export function CardHeader({
-  action,
-  class: className,
-  children,
-  ...rest
-}: CardHeaderProps): unknown {
-  return (
-    <div {...rest} class={cx(css.header, action ? css.headerSplit : undefined, className)}>
-      <div class={css.headerCopy}>{children}</div>
-      {action ? <div class={css.headerAction}>{action}</div> : null}
-    </div>
-  )
-}
-
-export interface CardTitleProps extends JsxProps {
-  as?: 'h2' | 'h3' | 'h4'
-  class?: string
-}
-
-export function CardTitle({
-  as = 'h3',
-  class: className,
-  children,
-  ...rest
-}: CardTitleProps): unknown {
-  const Tag = as
-
-  return (
-    <Tag {...rest} class={cx(css.title, className)}>
-      {children}
-    </Tag>
-  )
-}
-
-export interface CardDescriptionProps extends JsxProps {
-  class?: string
-}
-
-export function CardDescription({
-  class: className,
-  children,
-  ...rest
-}: CardDescriptionProps): unknown {
-  return (
-    <p {...rest} class={cx(css.desc, className)}>
-      {children}
-    </p>
-  )
-}
-
-export interface CardBodyProps extends JsxProps {
-  class?: string
-}
-
-export function CardBody({
-  class: className,
-  children,
-  ...rest
-}: CardBodyProps): unknown {
-  return (
-    <div {...rest} class={cx(css.body, className)}>
-      {children}
-    </div>
-  )
-}
-
-export interface CardFooterProps extends JsxProps {
-  align?: 'start' | 'end' | 'between'
-  class?: string
-}
-
-export function CardFooter({
-  align = 'end',
-  class: className,
-  children,
-  ...rest
-}: CardFooterProps): unknown {
-  return (
-    <div
-      {...rest}
-      class={cx(
-        css.footer,
-        align === 'start' && css.footStart,
-        align === 'between' && css.footBetween,
-        className
-      )}
-    >
-      {children}
-    </div>
   )
 }

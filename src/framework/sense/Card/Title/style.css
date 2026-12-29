@@ -1,0 +1,10 @@
+@layer sense.primitives {
+  .title {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: var(--leading-snug);
+    color: var(--ink);
+  }
+}

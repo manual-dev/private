@@ -1,0 +1,179 @@
+@layer sense.primitives {
+  .head {
+    display: grid;
+    gap: 10px;
+    max-inline-size: 72ch;
+  }
+
+  .section {
+    display: grid;
+    gap: 12px;
+  }
+
+  .groupHead {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ─── Elevation Ladder ──────────────────────────────────────────── */
+
+  .ladder {
+    border-radius: var(--r-win);
+    border: 1px solid var(--line);
+    background: var(--layer-0);
+    padding: 16px;
+    display: grid;
+    gap: 12px;
+  }
+
+  .ladderStep {
+    border-radius: var(--r-card);
+    border: 1px solid var(--line-hair);
+    padding: 14px;
+    display: grid;
+    gap: 12px;
+  }
+
+  .ladderL1 {
+    background: var(--layer-1);
+  }
+
+  .ladderL2 {
+    background: var(--layer-2);
+    box-shadow: var(--elev-1);
+  }
+
+  .ladderL3 {
+    background: var(--layer-3);
+    box-shadow: var(--elev-2);
+  }
+
+  .ladderL4 {
+    background: var(--layer-4);
+    border-color: var(--line-strong);
+  }
+
+  .ladderHead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .ladderSub {
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+  }
+
+  /* ─── Live Glow & RTL Showcase ──────────────────────────────────── */
+
+  .demoGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+  }
+
+  .demoCard {
+    gap: 12px;
+  }
+
+  .demoHead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .glowPreview {
+    position: relative;
+    border-radius: var(--r-card);
+    border: 1px solid var(--line-hair);
+    background: var(--bg);
+    overflow: hidden;
+    padding: 18px;
+    display: grid;
+    gap: 8px;
+  }
+
+  .glowSample {
+    position: absolute;
+    inset: 0;
+    background: var(--ambient);
+    pointer-events: none;
+  }
+
+  .glowCopy {
+    position: relative;
+    z-index: var(--z-sticky);
+  }
+
+  .rtlPreview {
+    border-radius: var(--r-card);
+    border: 1px solid var(--line-hair);
+    background: var(--layer-2);
+    padding: 16px;
+  }
+
+  .rtlRow {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ─── Swatch Grid ───────────────────────────────────────────────── */
+
+  .swatchGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 10px;
+  }
+
+  .swatchCard {
+    display: grid;
+    gap: 8px;
+    padding: 10px;
+    border-radius: var(--r-card);
+    border: 1px solid var(--line-hair);
+    background: var(--surface);
+  }
+
+  .swatchBlock {
+    block-size: 46px;
+    border-radius: var(--r-inner);
+    border: 1px solid var(--line-hair);
+  }
+
+  .detailsBox {
+    border-radius: var(--r-card);
+    border: 1px solid var(--line-hair);
+    background: var(--panel-bg);
+    overflow: hidden;
+  }
+
+  .detailsSummary {
+    padding: 12px 16px;
+    cursor: pointer;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .codeDump {
+    margin: 0;
+    padding: 16px;
+    border-block-start: 1px solid var(--line-hair);
+    background: var(--code-bg);
+    color: var(--code-ink);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-x: auto;
+  }
+}

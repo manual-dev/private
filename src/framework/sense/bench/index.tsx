@@ -1,6 +1,22 @@
+import * as css from './catalog.css'
 import { groupStories, loadAllStories } from './catalog.ts'
 import { BenchLayout } from './layout.tsx'
-import * as css from './style.css'
+import { Badge } from '../Badge/index.tsx'
+import { Card } from '../Card/index.tsx'
+import { Eyebrow } from '../Eyebrow/index.tsx'
+import { Heading } from '../Heading/index.tsx'
+import { Kbd } from '../Kbd/index.tsx'
+import { Lead } from '../Lead/index.tsx'
+import { MetricStrip } from '../MetricStrip/index.tsx'
+import { Stat } from '../Stat/index.tsx'
+import { Text } from '../Text/index.tsx'
+import { DARK_THEMES, LIGHT_THEMES } from '../themes/index.ts'
+
+const whitespaceRe = /\s+/g
+
+function groupSlug(group: string): string {
+  return group.toLowerCase().replaceAll(whitespaceRe, '-')
+}
 
 export const route = '/sense'
 
@@ -8,6 +24,8 @@ export default async function SenseBenchHome(): Promise<unknown> {
   const stories = await loadAllStories()
   const groups = groupStories(stories)
   const totalStories = stories.reduce((sum, item) => sum + item.stories.length, 0)
+  const totalSubparts = stories.reduce((sum, item) => sum + item.subparts.length, 0)
+  const totalThemes = DARK_THEMES.length + LIGHT_THEMES.length
 
   return (
     <BenchLayout
@@ -16,50 +34,55 @@ export default async function SenseBenchHome(): Promise<unknown> {
       breadcrumbs={[{ label: 'Catalog' }]}
       wide
     >
-      <header class={css.pageHead}>
-        <h1 class={css.pageTitle}>Sense Component Catalog</h1>
-        <p class={css.pageDesc}>
-          Isolated UI primitives built on pure CSS Grid and the 37-token theme contract. Press <kbd class={css.kbdCap}>/</kbd> to jump to any component.
-        </p>
+      <header class={css.hero}>
+        <Eyebrow tone='accent'>Design System · Single Source of Truth</Eyebrow>
+        <Heading as='h1' size='2xl'>Sense Component Library</Heading>
+        <Lead>
+          Co-located, theme-aware UI primitives built on pure CSS Grid and the 37-token theme contract. Press <Kbd>/</Kbd> to filter components, switch themes live with zero scroll reset, or test RTL, Glow, and L0–L4 elevation layers directly on the stage.
+        </Lead>
       </header>
 
-      <div class={css.statsStrip}>
-        <div class={css.statCell}>
-          <span class={css.statValue}>{stories.length}</span>
-          <span class={css.statLabel}>Primitives</span>
-        </div>
-        <div class={css.statCell}>
-          <span class={css.statValue}>{groups.length}</span>
-          <span class={css.statLabel}>Groups</span>
-        </div>
-        <div class={css.statCell}>
-          <span class={css.statValue}>{totalStories}</span>
-          <span class={css.statLabel}>Stories</span>
-        </div>
-        <div class={css.statCell}>
-          <span class={css.statValue}>59</span>
-          <span class={css.statLabel}>Themes</span>
-        </div>
-      </div>
+      <MetricStrip>
+        <Stat label='Primitives' value={stories.length} delta={`${groups.length} groups`} />
+        <Stat label='Subparts' value={totalSubparts} delta='co-located folders' />
+        <Stat label='Stories' value={totalStories} delta='live specimens' />
+        <Stat label='Themes' value={totalThemes} delta={`${DARK_THEMES.length} dark · ${LIGHT_THEMES.length} light`} />
+      </MetricStrip>
 
       {groups.map((group) => {
-        const slug = group.group.toLowerCase().replace(/\s+/g, '-')
+        const slug = groupSlug(group.group)
 
         return (
-          <section key={group.group} id={`group-${slug}`} class={css.catalogSection}>
-            <h2 class={css.sectionTitle}>
-              {group.group} · {group.items.length}
-            </h2>
-            <div class={css.catalogGrid}>
+          <section key={group.group} id={`group-${slug}`} class={css.groupSection}>
+            <div class={css.groupHeader}>
+              <Heading as='h2' size='md'>{group.group}</Heading>
+              <Badge tone='neutral'>{group.items.length}</Badge>
+            </div>
+            <div class={css.grid}>
               {group.items.map((item) => (
-                <a key={item.meta.id} href={`/sense/${item.meta.id}`} class={css.tile}>
-                  <div class={css.tileHead}>
+                <Card
+                  key={item.meta.id}
+                  href={`/sense/${item.meta.id}`}
+                  variant='interactive'
+                  padding='md'
+                  class={css.tile}
+                >
+                  <div class={css.tileTop}>
                     <span class={css.tileTitle}>{item.meta.title}</span>
-                    <span class={css.tileCount}>{item.stories.length} {item.stories.length === 1 ? 'story' : 'stories'}</span>
+                    <div class={css.tileBadges}>
+                      {item.subparts.length > 0 ? (
+                        <Badge tone='accent'>{item.subparts.length} parts</Badge>
+                      ) : null}
+                      {item.hasBrowser ? <Badge tone='neutral'>JS</Badge> : null}
+                    </div>
                   </div>
-                  <span class={css.tileMeta}>{item.meta.pattern}</span>
-                  <span class={css.tileDesc}>{item.meta.summary}</span>
-                </a>
+                  <Text as='span' size='xs' tone='subtle' class={css.tilePattern}>
+                    {item.meta.pattern}
+                  </Text>
+                  <Text as='span' size='sm' tone='muted' class={css.tileSummary}>
+                    {item.meta.summary}
+                  </Text>
+                </Card>
               ))}
             </div>
           </section>

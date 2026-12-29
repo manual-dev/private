@@ -1,11 +1,41 @@
 import { getContext } from '../../../context.ts'
-import { CopyButton, Tabs } from '../../index.ts'
-import { toggleStoryCode } from '../browser.ts'
+import { Badge } from '../../Badge/index.tsx'
+import { Card } from '../../Card/index.tsx'
+import { ColorSwatch } from '../../ColorSwatch/index.tsx'
+import { CopyButton } from '../../CopyButton/index.tsx'
+import { EmptyState } from '../../EmptyState/index.tsx'
+import { Eyebrow } from '../../Eyebrow/index.tsx'
+import { Heading } from '../../Heading/index.tsx'
+import { InlineCode } from '../../InlineCode/index.tsx'
+import { Kbd } from '../../Kbd/index.tsx'
+import { Table } from '../../Table/index.tsx'
+import { Tabs } from '../../Tabs/index.tsx'
+import { Tag } from '../../Tag/index.tsx'
+import { Text } from '../../Text/index.tsx'
+import { setBenchElevation, setBenchScale, setBenchViewport, toggleStoryCode } from '../browser.ts'
 import { findStory, loadAllStories } from '../catalog.ts'
 import { BenchLayout } from '../layout.tsx'
-import * as css from '../style.css'
+import * as css from './style.css'
+
+const whitespaceRe = /\s+/g
 
 export const route = '/sense/:component'
+
+const LAYERS = [
+  { value: '0', short: 'L0', name: 'Canvas', token: '--layer-0' },
+  { value: '1', short: 'L1', name: 'Pane', token: '--layer-1' },
+  { value: '2', short: 'L2', name: 'Panel', token: '--layer-2' },
+  { value: '3', short: 'L3', name: 'Surface', token: '--layer-3' },
+  { value: '4', short: 'L4', name: 'Foot', token: '--layer-4' }
+] as const
+
+const VIEWPORTS = [
+  { value: '100%', label: 'Full' },
+  { value: '1024px', label: '1024' },
+  { value: '780px', label: '780' },
+  { value: '390px', label: '390' },
+  { value: '320px', label: '320' }
+] as const
 
 export default async function SenseBenchComponent(): Promise<unknown> {
   const stories = await loadAllStories()
@@ -19,144 +49,160 @@ export default async function SenseBenchComponent(): Promise<unknown> {
         activePath='/sense'
         breadcrumbs={[{ label: 'Not found' }]}
       >
-        <div class={css.pageHead}>
-          <h1 class={css.pageTitle}>Component not found</h1>
-          <p class={css.pageDesc}>No Sense story matched "{id}".</p>
-        </div>
+        <EmptyState
+          icon='magnifying-glass'
+          title='Component not found'
+          description={`No Sense story matched "${id}".`}
+        />
       </BenchLayout>
     )
   }
 
   const importSnippet = `import { ${entry.meta.title} } from '#sense'`
 
-  const inspector = (
-    <>
-      <section class={css.inspectorSection}>
-        <span class={css.inspectorLabel}>Active Surface</span>
-        <div class={css.surfaceReadout}>
-          <span class={css.surfaceChip} data-layer-swatch='' />
-          <span class={css.surfaceText} data-layer-label=''>L2 · --panel-bg</span>
-        </div>
-      </section>
-
-      <section class={css.inspectorSection}>
-        <span class={css.inspectorLabel}>Stories ({entry.stories.length})</span>
-        <nav class={css.anchorList} aria-label='Stories on this page'>
-          {entry.stories.map((story) => (
-            <a key={story.id} href={`#story-${story.id}`} class={css.anchorLink}>
-              <span>{story.title}</span>
-              <span class={css.anchorHash}>#{story.id}</span>
-            </a>
-          ))}
-        </nav>
-      </section>
-
-      {entry.meta.tokens.length ? (
-        <section class={css.inspectorSection}>
-          <span class={css.inspectorLabel}>Tokens ({entry.meta.tokens.length})</span>
-          <div class={css.tokenList}>
-            {entry.meta.tokens.map((token) => (
-              <div key={token} class={css.tokenRow}>
-                <span
-                  class={css.tokenDot}
-                  style={`background:var(${token})`}
-                  aria-hidden='true'
-                />
-                <span>{token}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {entry.meta.keyboard.length ? (
-        <section class={css.inspectorSection}>
-          <span class={css.inspectorLabel}>Keyboard</span>
-          <div class={css.kbdList}>
-            {entry.meta.keyboard.map((item) => (
-              <div key={`${item.key}-${item.action}`} class={css.kbdRow}>
-                <kbd class={css.kbdCap}>{item.key}</kbd>
-                <span>{item.action}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {entry.meta.a11y.length ? (
-        <section class={css.inspectorSection}>
-          <span class={css.inspectorLabel}>Accessibility</span>
-          <ul class={css.checkList}>
-            {entry.meta.a11y.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <section class={css.inspectorSection}>
-        <span class={css.inspectorLabel}>Source</span>
-        <div class={css.fileFlags}>
-          {entry.hasCss ? <span class={css.filePill}>CSS</span> : null}
-          {entry.hasBrowser ? <span class={css.filePill}>JS</span> : null}
-          {entry.hasTests ? <span class={css.filePill}>TEST</span> : null}
-          <span class={css.filePill}>STORY</span>
-        </div>
-        <code class={css.filePath}>{entry.sourcePath}</code>
-      </section>
-    </>
-  )
-
   return (
     <BenchLayout
       stories={stories}
       activePath={`/sense/${entry.meta.id}`}
       breadcrumbs={[
-        { label: entry.meta.group, href: `/sense#group-${entry.meta.group.toLowerCase().replace(/\s+/g, '-')}` },
+        {
+          label: entry.meta.group,
+          href: `/sense#group-${entry.meta.group.toLowerCase().replaceAll(whitespaceRe, '-')}`
+        },
         { label: entry.meta.title }
       ]}
-      inspector={inspector}
     >
-      <header class={css.pageHead}>
-        <div class={css.pageMetaRow}>
-          <span class={css.pageMeta}>{entry.meta.group} · {entry.meta.pattern}</span>
-          <span class={entry.meta.status === 'stable' ? css.statusStable : css.statusDraft}>
+      <header class={css.head}>
+        <div class={css.headMeta}>
+          <Eyebrow tone='accent'>{entry.meta.group}</Eyebrow>
+          <Tag>{entry.meta.pattern}</Tag>
+          <Badge tone={entry.meta.status === 'stable' ? 'done' : 'warn'}>
             {entry.meta.status}
-          </span>
+          </Badge>
+          {entry.subparts.length > 0 ? (
+            <Badge tone='accent'>{entry.subparts.length} co-located parts</Badge>
+          ) : null}
         </div>
-        <div class={css.pageHeadRow}>
-          <h1 class={css.pageTitle}>{entry.meta.title}</h1>
+        <div class={css.headRow}>
+          <Heading as='h1' size='2xl'>{entry.meta.title}</Heading>
           <CopyButton value={importSnippet} label='Copy import' />
         </div>
-        <p class={css.pageDesc}>{entry.meta.summary}</p>
+        <Text size='md' tone='muted' class={css.summary}>
+          {entry.meta.summary}
+        </Text>
       </header>
+
+      <div class={css.stageStrip} role='toolbar' aria-label='Stage surface and viewport'>
+        <div class={css.stripGroup} role='group' aria-label='Elevation surface layer'>
+          <span class={css.stripLabel}>Surface</span>
+          <div class={css.layerRail}>
+            {LAYERS.map((layer) => (
+              <button
+                key={layer.value}
+                type='button'
+                class={css.layerChip}
+                data-layer-value={layer.value}
+                data-active={layer.value === '2' ? 'true' : 'false'}
+                aria-pressed={layer.value === '2' ? 'true' : 'false'}
+                title={`${layer.short} · ${layer.name} (${layer.token})`}
+                onclick={setBenchElevation}
+              >
+                <span
+                  class={css.layerSwatch}
+                  style={`background:var(${layer.token})`}
+                  aria-hidden='true'
+                />
+                <span class={css.layerCode}>{layer.short}</span>
+                <span class={css.layerName}>{layer.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div class={css.stripEnd}>
+          <div class={css.segGroup} role='group' aria-label='Viewport width'>
+            {VIEWPORTS.map((vp) => (
+              <button
+                key={vp.value}
+                type='button'
+                class={css.segBtn}
+                data-viewport={vp.value}
+                data-active={vp.value === '100%' ? 'true' : 'false'}
+                aria-pressed={vp.value === '100%' ? 'true' : 'false'}
+                onclick={setBenchViewport}
+              >
+                {vp.label}
+              </button>
+            ))}
+          </div>
+
+          <div class={css.segGroup} role='group' aria-label='Text scale'>
+            <button
+              type='button'
+              class={css.segBtn}
+              data-scale-value='100'
+              data-active='true'
+              aria-pressed='true'
+              onclick={setBenchScale}
+            >
+              100%
+            </button>
+            <button
+              type='button'
+              class={css.segBtn}
+              data-scale-value='200'
+              data-active='false'
+              aria-pressed='false'
+              title='Scale all --text-* tokens to 200% (WCAG text resize check)'
+              onclick={setBenchScale}
+            >
+              200%
+            </button>
+          </div>
+        </div>
+      </div>
 
       <Tabs
         id='bench-specimen-tabs'
-        ariaLabel='Component studio views'
+        ariaLabel='Component documentation views'
         items={[
           {
             id: 'canvas',
             label: 'Canvas',
             badge: entry.stories.length,
             content: (
-              <div class={css.storyGrid}>
+              <div class={css.canvasStack}>
+                {entry.stories.length > 1 ? (
+                  <nav class={css.jumpBar} aria-label='Stories on this page'>
+                    {entry.stories.map((story) => (
+                      <a key={story.id} href={`#story-${story.id}`} class={css.jumpLink}>
+                        {story.title}
+                      </a>
+                    ))}
+                  </nav>
+                ) : null}
+
                 {entry.stories.map((story) => {
                   const snippet = entry.storySnippets[story.id]
 
                   return (
                     <section key={story.id} id={`story-${story.id}`} class={css.storyCard}>
-                      <div class={css.storyBar}>
-                        <div class={css.storyBarLeft}>
-                          <a href={`#story-${story.id}`} class={css.storyTitle}>{story.title}</a>
-                          <span class={css.storyId}>#{story.id}</span>
+                      <header class={css.storyBar}>
+                        <div class={css.storyBarStart}>
+                          <a href={`#story-${story.id}`} class={css.storyTitle}>
+                            {story.title}
+                          </a>
+                          <InlineCode>#{story.id}</InlineCode>
                         </div>
-                        <div class={css.storyBarRight}>
-                          <span class={css.surfacePill} data-layer-label=''>L2 · --panel-bg</span>
+                        <div class={css.storyBarEnd}>
+                          <span class={css.layerReadout}>
+                            <span class={css.layerReadoutDot} data-layer-swatch='' aria-hidden='true' />
+                            <span data-layer-label=''>L2 · --panel-bg</span>
+                          </span>
                           {snippet ? (
                             <button
                               type='button'
-                              class={css.codeToggleBtn}
+                              class={css.codeToggle}
                               data-story-code-toggle={story.id}
                               data-active='false'
                               aria-expanded='false'
@@ -167,17 +213,21 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                             </button>
                           ) : null}
                         </div>
-                      </div>
+                      </header>
+
                       <div class={css.storyCanvas} data-bench-canvas='' dir='ltr'>
                         {story.render()}
                       </div>
+
                       {snippet ? (
-                        <div id={`story-code-${story.id}`} class={css.storyCodePane} hidden>
-                          <div class={css.storyCodeHead}>
-                            <span>{entry.storyPath} · #{story.id}</span>
+                        <div id={`story-code-${story.id}`} class={css.codePane} hidden>
+                          <div class={css.codeHead}>
+                            <span class={css.codeSource}>
+                              {entry.storyPath} · #{story.id}
+                            </span>
                             <CopyButton value={snippet} label='Copy JSX' />
                           </div>
-                          <pre class={css.storyCode}><code>{snippet}</code></pre>
+                          <pre class={css.codeBody}><code>{snippet}</code></pre>
                         </div>
                       ) : null}
                     </section>
@@ -187,19 +237,72 @@ export default async function SenseBenchComponent(): Promise<unknown> {
             )
           },
           {
-            id: 'props',
-            label: 'Props',
+            id: 'api',
+            label: 'API & Parts',
             badge: entry.props.length || undefined,
             content: (
-              <div class={css.propsWrap}>
-                {entry.props.length ? (
-                  <div class={css.apiTableWrap}>
-                    <table class={css.apiTable}>
+              <div class={css.specStack}>
+                <Card variant='raised' padding='md' class={css.infoCard}>
+                  <div class={css.infoGrid}>
+                    <div class={css.infoCell}>
+                      <Eyebrow>Import</Eyebrow>
+                      <InlineCode>{importSnippet}</InlineCode>
+                    </div>
+                    <div class={css.infoCell}>
+                      <Eyebrow>Source Module</Eyebrow>
+                      <InlineCode>{entry.sourcePath}</InlineCode>
+                    </div>
+                    <div class={css.infoCell}>
+                      <Eyebrow>Files</Eyebrow>
+                      <div class={css.badgeRow}>
+                        <Badge tone='done'>TSX</Badge>
+                        {entry.hasCss ? <Badge tone='done'>CSS</Badge> : null}
+                        {entry.hasBrowser ? <Badge tone='accent'>JS</Badge> : null}
+                        {entry.hasTests ? <Badge tone='done'>TEST</Badge> : null}
+                        <Badge tone='neutral'>STORY</Badge>
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+
+                {entry.subparts.length > 0 ? (
+                  <section class={css.section}>
+                    <Heading as='h2' size='md'>Co-located Subparts ({entry.subparts.length})</Heading>
+                    <div class={css.subpartGrid}>
+                      {entry.subparts.map((part) => (
+                        <Card key={part.name} variant='flat' padding='sm' class={css.subpartCard}>
+                          <div class={css.subpartTop}>
+                            <span class={css.subpartName}>{entry.folder}/{part.name}/</span>
+                            {part.hasStory ? (
+                              <a
+                                href={`/sense/${part.name.toLowerCase()}`}
+                                class={css.subpartLink}
+                              >
+                                Open →
+                              </a>
+                            ) : null}
+                          </div>
+                          <div class={css.badgeRow}>
+                            <Badge tone='neutral'>index.tsx</Badge>
+                            {part.hasCss ? <Badge tone='done'>style.css</Badge> : null}
+                            {part.hasBrowser ? <Badge tone='accent'>browser.ts</Badge> : null}
+                            {part.hasStory ? <Badge tone='neutral'>story.tsx</Badge> : null}
+                          </div>
+                        </Card>
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
+
+                <section class={css.section}>
+                  <Heading as='h2' size='md'>Props</Heading>
+                  {entry.props.length ? (
+                    <Table caption={`${entry.meta.title} component properties`}>
                       <thead>
                         <tr>
-                          <th>Prop</th>
-                          <th>Type</th>
-                          <th>Default</th>
+                          <th scope='col'>Prop</th>
+                          <th scope='col'>Type</th>
+                          <th scope='col'>Default</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -207,28 +310,28 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                           <tr key={prop.name}>
                             <td>
                               <span class={css.propName}>{prop.name}</span>
-                              {prop.required ? <span class={css.propReq} title='required'>*</span> : null}
+                              {prop.required ? <Badge tone='warn' class={css.reqBadge}>req</Badge> : null}
                             </td>
                             <td>
-                              <code class={css.propType}>{prop.type}</code>
+                              <InlineCode>{prop.type}</InlineCode>
                             </td>
                             <td>
-                              <code class={css.propDefault}>{prop.defaultValue ?? (prop.required ? 'required' : '—')}</code>
+                              <InlineCode>{prop.defaultValue ?? (prop.required ? 'required' : '—')}</InlineCode>
                             </td>
                           </tr>
                         ))}
                       </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p class={css.emptyNote}>
-                    No exported Props interface was found in <code>{entry.sourcePath}</code>.
-                  </p>
-                )}
+                    </Table>
+                  ) : (
+                    <Text size='sm' tone='muted'>
+                      No exported Props interface was found in <InlineCode>{entry.sourcePath}</InlineCode>.
+                    </Text>
+                  )}
+                </section>
 
                 {entry.relatedTypes.length ? (
-                  <section class={css.specSection}>
-                    <h2 class={css.sectionTitle}>Exported Types</h2>
+                  <section class={css.section}>
+                    <Heading as='h2' size='md'>Exported Types</Heading>
                     <pre class={css.codeDump}><code>{entry.relatedTypes.join('\n')}</code></pre>
                   </section>
                 ) : null}
@@ -236,47 +339,42 @@ export default async function SenseBenchComponent(): Promise<unknown> {
             )
           },
           {
-            id: 'spec',
-            label: 'Spec',
+            id: 'a11y',
+            label: 'Tokens & A11y',
+            badge: entry.meta.tokens.length || undefined,
             content: (
               <div class={css.specStack}>
-                <section class={css.specSection}>
-                  <h2 class={css.sectionTitle}>Component Metadata</h2>
-                  <dl class={css.specList}>
-                    <div class={css.specRow}>
-                      <dt class={css.specKey}>APG Pattern</dt>
-                      <dd class={css.specVal}>{entry.meta.pattern}</dd>
+                {entry.meta.tokens.length ? (
+                  <section class={css.section}>
+                    <Heading as='h2' size='md'>Design Tokens ({entry.meta.tokens.length})</Heading>
+                    <div class={css.tokenGrid}>
+                      {entry.meta.tokens.map((token) => (
+                        <div key={token} class={css.tokenCard}>
+                          <ColorSwatch color={`var(${token})`} label={token} size='md' />
+                          <InlineCode>{token}</InlineCode>
+                        </div>
+                      ))}
                     </div>
-                    <div class={css.specRow}>
-                      <dt class={css.specKey}>Import</dt>
-                      <dd class={css.specVal}>
-                        <code class={css.specCode}>{importSnippet}</code>
-                      </dd>
+                  </section>
+                ) : null}
+
+                {entry.meta.keyboard.length ? (
+                  <section class={css.section}>
+                    <Heading as='h2' size='md'>Keyboard Interaction</Heading>
+                    <div class={css.kbdGrid}>
+                      {entry.meta.keyboard.map((item) => (
+                        <div key={`${item.key}-${item.action}`} class={css.kbdRow}>
+                          <Kbd>{item.key}</Kbd>
+                          <Text as='span' size='sm' tone='muted'>{item.action}</Text>
+                        </div>
+                      ))}
                     </div>
-                    <div class={css.specRow}>
-                      <dt class={css.specKey}>Source</dt>
-                      <dd class={css.specVal}>
-                        <code class={css.specCode}>{entry.sourcePath}</code>
-                      </dd>
-                    </div>
-                    <div class={css.specRow}>
-                      <dt class={css.specKey}>Story</dt>
-                      <dd class={css.specVal}>
-                        <code class={css.specCode}>{entry.storyPath}</code>
-                      </dd>
-                    </div>
-                    <div class={css.specRow}>
-                      <dt class={css.specKey}>Tokens</dt>
-                      <dd class={css.specVal}>
-                        <code class={css.specCode}>{entry.meta.tokens.join(', ')}</code>
-                      </dd>
-                    </div>
-                  </dl>
-                </section>
+                  </section>
+                ) : null}
 
                 {entry.meta.a11y.length ? (
-                  <section class={css.specSection}>
-                    <h2 class={css.sectionTitle}>Accessibility Checklist</h2>
+                  <section class={css.section}>
+                    <Heading as='h2' size='md'>Accessibility Contract</Heading>
                     <ul class={css.a11yList}>
                       {entry.meta.a11y.map((line) => (
                         <li key={line}>{line}</li>

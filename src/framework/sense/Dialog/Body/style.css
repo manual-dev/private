@@ -1,0 +1,9 @@
+@layer sense.primitives {
+  .body {
+    padding: var(--space-4) var(--space-5);
+    overflow-y: auto;
+    display: grid;
+    gap: var(--space-4);
+    min-height: 0;
+  }
+}

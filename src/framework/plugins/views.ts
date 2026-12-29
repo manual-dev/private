@@ -317,7 +317,7 @@ export async function discoverViewAssetGraph(
         const jsSet = new Set(assets.scripts)
         const skipDirs = new Set(['bench', 'themes', '_internal'])
 
-        for (const relCss of [...new Bun.Glob('*/style.css').scanSync(senseRoot)].sort()) {
+        for (const relCss of [...new Bun.Glob('**/style.css').scanSync(senseRoot)].sort()) {
           const folder = relCss.split('/')[0]
 
           if (folder && !skipDirs.has(folder)) {
@@ -325,7 +325,7 @@ export async function discoverViewAssetGraph(
           }
         }
 
-        for (const relJs of [...new Bun.Glob('*/browser.ts').scanSync(senseRoot)].sort()) {
+        for (const relJs of [...new Bun.Glob('**/browser.ts').scanSync(senseRoot)].sort()) {
           const folder = relJs.split('/')[0]
 
           if (folder && !skipDirs.has(folder)) {

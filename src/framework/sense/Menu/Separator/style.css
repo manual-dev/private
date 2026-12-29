@@ -1,0 +1,8 @@
+@layer sense.primitives {
+  .separator {
+    border: 0;
+    border-block-start: 1px solid var(--line-hair);
+    margin-block: 4px;
+    margin-inline: 6px;
+  }
+}

@@ -37,80 +37,16 @@
     background: var(--panel-solid);
     box-shadow: var(--elev-4);
     overflow: hidden;
+    transition:
+      transform var(--dur-base) var(--ease),
+      opacity var(--dur-base) var(--ease);
   }
 
-  .header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-    gap: var(--space-3);
-    padding: var(--space-4) var(--space-5);
-    border-block-end: 1px solid var(--line-hair);
-  }
-
-  .headCopy {
-    display: grid;
-    gap: 3px;
-    min-width: 0;
-  }
-
-  .title {
-    margin: 0;
-    font-size: var(--text-md);
-    font-weight: 600;
-    color: var(--ink);
-  }
-
-  .desc {
-    margin: 0;
-    font-size: var(--text-xs);
-    color: var(--ink-2);
-    line-height: var(--leading-normal);
-  }
-
-  .close {
-    display: inline-grid;
-    place-items: center;
-    inline-size: var(--ctrl-sm);
-    block-size: var(--ctrl-sm);
-    border: 0;
-    border-radius: var(--r-ctrl);
-    background: transparent;
-    color: var(--ink-2);
-    cursor: pointer;
-  }
-
-  .close:hover {
-    background: var(--row-tint);
-    color: var(--ink);
-  }
-
-  .body {
-    padding: var(--space-4) var(--space-5);
-    overflow-y: auto;
-    display: grid;
-    gap: var(--space-4);
-    min-height: 0;
-  }
-
-  .footer {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: max-content;
-    justify-content: end;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-5);
-    border-block-start: 1px solid var(--line-hair);
-    background: var(--surface-foot);
-  }
-
-  .footStart {
-    justify-content: start;
-  }
-
-  .footBetween {
-    justify-content: space-between;
+  @starting-style {
+    .root[open] .surface {
+      transform: translateY(10px) scale(0.985);
+      opacity: 0;
+    }
   }
 
   @media (max-width: 560px) {
@@ -126,11 +62,6 @@
       block-size: 100dvh;
       max-block-size: 100dvh;
       border-radius: 0;
-    }
-
-    .close {
-      inline-size: var(--ctrl-touch);
-      block-size: var(--ctrl-touch);
     }
   }
 }

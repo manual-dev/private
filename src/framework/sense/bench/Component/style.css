@@ -1,0 +1,481 @@
+@layer sense.primitives {
+  .head {
+    display: grid;
+    gap: 10px;
+  }
+
+  .headMeta {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .headRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .summary {
+    max-inline-size: 68ch;
+  }
+
+  /* ─── Direct Stage Strip (L0-L4 Swatch Rail + Viewport + Scale) ─── */
+
+  .stageStrip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: var(--r-card);
+    border: 1px solid var(--line-hair);
+    background: var(--pane-tint);
+  }
+
+  .stripGroup {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: 10px;
+    min-inline-size: 0;
+  }
+
+  .stripLabel {
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding-inline-start: 4px;
+  }
+
+  .layerRail {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    gap: 4px;
+  }
+
+  .layerChip {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 28px;
+    padding-inline: 8px;
+    border-radius: var(--r-inner);
+    border: 1px solid var(--line-hair);
+    background: transparent;
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      border-color var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease);
+  }
+
+  .layerChip:hover {
+    background: var(--row-tint);
+    color: var(--ink);
+  }
+
+  .layerChip[data-active='true'] {
+    background: var(--panel-solid);
+    border-color: var(--accent-ring);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--elev-1);
+  }
+
+  .layerSwatch {
+    inline-size: 13px;
+    block-size: 13px;
+    border-radius: 4px;
+    border: 1px solid var(--line-strong);
+  }
+
+  .layerCode {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .layerName {
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+
+  .layerChip[data-active='true'] .layerName {
+    color: var(--ink-2);
+  }
+
+  .stripEnd {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .segGroup {
+    display: inline-grid;
+    grid-auto-flow: column;
+    padding: 2px;
+    border-radius: var(--r-inner);
+    border: 1px solid var(--line-hair);
+    background: var(--input-well);
+    gap: 2px;
+  }
+
+  .segBtn {
+    min-block-size: 24px;
+    padding-inline: 8px;
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease);
+  }
+
+  .segBtn:hover {
+    color: var(--ink);
+  }
+
+  .segBtn[data-active='true'] {
+    background: var(--panel-solid);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--elev-1);
+  }
+
+  /* ─── Story Cards ───────────────────────────────────────────────── */
+
+  .canvasStack {
+    display: grid;
+    gap: 18px;
+    padding-block-start: 14px;
+  }
+
+  .jumpBar {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    gap: 6px;
+    overflow-x: auto;
+    padding-block-end: 2px;
+  }
+
+  .jumpLink {
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line-hair);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease);
+  }
+
+  .jumpLink:hover {
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+
+  .storyCard {
+    border-radius: var(--r-card);
+    border: 1px solid var(--line);
+    background: var(--panel-bg);
+    overflow: hidden;
+    display: grid;
+  }
+
+  .storyBar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-block-end: 1px solid var(--line-hair);
+    background: var(--surface-foot);
+  }
+
+  .storyBarStart {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .storyTitle {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .storyTitle:hover {
+    color: var(--accent-ink);
+  }
+
+  .storyBarEnd {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .layerReadout {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-3);
+  }
+
+  .layerReadoutDot {
+    inline-size: 9px;
+    block-size: 9px;
+    border-radius: 3px;
+    border: 1px solid var(--line-strong);
+    background: var(--layer-2);
+  }
+
+  .codeToggle {
+    min-block-size: 24px;
+    padding-inline: 9px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      border-color var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease);
+  }
+
+  .codeToggle:hover {
+    background: var(--row-tint);
+    color: var(--ink);
+  }
+
+  .codeToggle[data-active='true'] {
+    background: var(--accent-soft);
+    border-color: var(--accent-ring);
+    color: var(--accent-ink);
+  }
+
+  .storyCanvas {
+    padding: 28px 24px;
+    min-block-size: 96px;
+    overflow-x: auto;
+    background: var(--layer-2);
+    transition: background-color var(--dur-base) var(--ease);
+  }
+
+  .codePane {
+    border-block-start: 1px solid var(--line-hair);
+    background: var(--code-bg);
+    color: var(--code-ink);
+  }
+
+  .codeHead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
+    background: var(--code-bar);
+    border-block-end: 1px solid var(--line-hair);
+  }
+
+  .codeSource {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--code-muted);
+  }
+
+  .codeBody {
+    margin: 0;
+    padding: 14px;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  /* ─── API, Subparts, Tokens & A11y Tabs ─────────────────────────── */
+
+  .specStack {
+    display: grid;
+    gap: 24px;
+    padding-block-start: 14px;
+  }
+
+  .infoCard {
+    gap: 12px;
+  }
+
+  .infoGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+
+  .infoCell {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+  }
+
+  .badgeRow {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .section {
+    display: grid;
+    gap: 12px;
+  }
+
+  .subpartGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 10px;
+  }
+
+  .subpartCard {
+    gap: 8px;
+  }
+
+  .subpartTop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .subpartName {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .subpartLink {
+    font-size: var(--text-xs);
+    color: var(--accent-ink);
+    text-decoration: none;
+  }
+
+  .subpartLink:hover {
+    text-decoration: underline;
+  }
+
+  .propName {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .reqBadge {
+    margin-inline-start: 6px;
+  }
+
+  .codeDump {
+    margin: 0;
+    padding: 14px 16px;
+    border-radius: var(--r-card);
+    border: 1px solid var(--line-hair);
+    background: var(--code-bg);
+    color: var(--code-ink);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.55;
+    overflow-x: auto;
+  }
+
+  .tokenGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px;
+  }
+
+  .tokenCard {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--r-inner);
+    border: 1px solid var(--line-hair);
+    background: var(--surface);
+  }
+
+  .kbdGrid {
+    display: grid;
+    gap: 8px;
+  }
+
+  .kbdRow {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border-radius: var(--r-inner);
+    border: 1px solid var(--line-hair);
+    background: var(--surface);
+  }
+
+  .a11yList {
+    margin: 0;
+    padding-inline-start: 18px;
+    display: grid;
+    gap: 6px;
+    font-size: var(--text-sm);
+    color: var(--ink-2);
+    line-height: var(--leading-normal);
+  }
+
+  @media (max-width: 900px) {
+    .stageStrip {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .layerName {
+      display: none;
+    }
+
+    .stripEnd {
+      justify-self: start;
+    }
+  }
+}

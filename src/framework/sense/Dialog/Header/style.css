@@ -1,0 +1,58 @@
+@layer sense.primitives {
+  .header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-block-end: 1px solid var(--line-hair);
+  }
+
+  .headCopy {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .desc {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--ink-2);
+    line-height: var(--leading-normal);
+  }
+
+  .close {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--ctrl-sm);
+    block-size: var(--ctrl-sm);
+    border: 0;
+    border-radius: var(--r-ctrl);
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease);
+  }
+
+  .close:hover {
+    background: var(--row-tint);
+    color: var(--ink);
+  }
+
+  @media (max-width: 560px) {
+    .close {
+      inline-size: var(--ctrl-touch);
+      block-size: var(--ctrl-touch);
+    }
+  }
+}

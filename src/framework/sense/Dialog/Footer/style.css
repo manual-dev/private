@@ -1,0 +1,21 @@
+@layer sense.primitives {
+  .footer {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    justify-content: end;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-5);
+    border-block-start: 1px solid var(--line-hair);
+    background: var(--surface-foot);
+  }
+
+  .footStart {
+    justify-content: start;
+  }
+
+  .footBetween {
+    justify-content: space-between;
+  }
+}

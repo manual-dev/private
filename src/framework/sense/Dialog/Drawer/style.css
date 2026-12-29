@@ -1,0 +1,108 @@
+@layer sense.primitives {
+  .root {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    block-size: 100dvh;
+    max-block-size: 100dvh;
+    inline-size: min(380px, 92vw);
+    max-inline-size: 92vw;
+    z-index: var(--z-drawer);
+  }
+
+  .start {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
+
+  .end {
+    inset-inline-end: 0;
+    inset-inline-start: auto;
+  }
+
+  .root::backdrop {
+    background: var(--scrim-bg);
+    backdrop-filter: blur(3px);
+  }
+
+  .surface {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    block-size: 100%;
+    background: var(--panel-solid);
+    border-inline-start: 1px solid var(--line-strong);
+    box-shadow: var(--elev-4);
+    transition:
+      transform var(--dur-slow) var(--ease),
+      opacity var(--dur-base) var(--ease);
+  }
+
+  .start .surface {
+    border-inline-start: 0;
+    border-inline-end: 1px solid var(--line-strong);
+  }
+
+  @starting-style {
+    .end[open] .surface {
+      transform: translateX(20px);
+      opacity: 0;
+    }
+
+    .start[open] .surface {
+      transform: translateX(-20px);
+      opacity: 0;
+    }
+  }
+
+  .header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-block-end: 1px solid var(--line-hair);
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .close {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--ctrl-sm);
+    block-size: var(--ctrl-sm);
+    border: 0;
+    border-radius: var(--r-ctrl);
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease);
+  }
+
+  .close:hover {
+    background: var(--row-tint);
+    color: var(--ink);
+  }
+
+  .body {
+    padding: var(--space-4);
+    overflow-y: auto;
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+  }
+
+  @media (max-width: 560px) {
+    .close {
+      inline-size: var(--ctrl-touch);
+      block-size: var(--ctrl-touch);
+    }
+  }
+}

@@ -1,0 +1,65 @@
+@layer sense.primitives {
+  .hero {
+    display: grid;
+    gap: 10px;
+    max-inline-size: 72ch;
+    padding-block-end: var(--space-2);
+  }
+
+  .groupSection {
+    display: grid;
+    gap: 12px;
+  }
+
+  .groupHeader {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block-end: 8px;
+    border-block-end: 1px solid var(--line-hair);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(256px, 1fr));
+    gap: 12px;
+  }
+
+  .tile {
+    gap: 6px;
+    align-content: start;
+  }
+
+  .tileTop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tileTitle {
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tileBadges {
+    display: inline-grid;
+    grid-auto-flow: column;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .tilePattern {
+    font-family: var(--font-mono);
+  }
+
+  .tileSummary {
+    line-height: var(--leading-normal);
+  }
+}

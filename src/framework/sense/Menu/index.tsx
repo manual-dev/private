@@ -1,9 +1,16 @@
-import { cx } from '../_internal/cx.ts'
-import { Icon } from '../../ui/index.ts'
 import { handleMenuKeydown } from './browser.ts'
 import * as css from './style.css'
+import { Icon } from '../../ui/index.ts'
+import { cx } from '../_internal/cx.ts'
 
-import type { ActionFunction, JsxProps } from '../../jsx.ts'
+import type { JsxProps } from '../../jsx.ts'
+
+export { MenuGroup } from './Group/index.tsx'
+export { MenuItem } from './Item/index.tsx'
+export { MenuSeparator } from './Separator/index.tsx'
+
+export type { MenuGroupProps } from './Group/index.tsx'
+export type { MenuItemProps } from './Item/index.tsx'
 
 export interface MenuProps extends JsxProps {
   id: string
@@ -50,76 +57,5 @@ export function Menu({
         {children}
       </div>
     </span>
-  )
-}
-
-export interface MenuItemProps extends JsxProps {
-  icon?: string
-  href?: string
-  action?: ActionFunction
-  data?: Record<string, unknown>
-  danger?: boolean
-  disabled?: boolean
-  class?: string
-}
-
-export function MenuItem({
-  icon,
-  href,
-  action,
-  data,
-  danger = false,
-  disabled = false,
-  class: className,
-  children,
-  ...rest
-}: MenuItemProps): unknown {
-  const classes = cx(css.item, danger && css.danger, className)
-
-  if (href) {
-    return (
-      <a
-        {...rest}
-        role='menuitem'
-        href={disabled ? undefined : href}
-        aria-disabled={disabled ? 'true' : undefined}
-        class={classes}
-      >
-        {icon ? <Icon name={icon} size={14} /> : null}
-        <span>{children}</span>
-      </a>
-    )
-  }
-
-  return (
-    <button
-      {...rest}
-      type={action ? undefined : 'button'}
-      role='menuitem'
-      action={action}
-      data={data}
-      disabled={disabled}
-      class={classes}
-    >
-      {icon ? <Icon name={icon} size={14} /> : null}
-      <span>{children}</span>
-    </button>
-  )
-}
-
-export function MenuSeparator(): unknown {
-  return <hr role='separator' class={css.separator} />
-}
-
-export interface MenuGroupProps extends JsxProps {
-  label: string
-}
-
-export function MenuGroup({ label, children }: MenuGroupProps): unknown {
-  return (
-    <div role='group' aria-label={label} class={css.group}>
-      <span class={css.groupLabel}>{label}</span>
-      {children}
-    </div>
   )
 }

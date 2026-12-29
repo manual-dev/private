@@ -1,0 +1,35 @@
+@layer sense.primitives {
+  .viewport {
+    position: fixed;
+    inset-block-end: var(--space-5);
+    inset-inline-end: var(--space-5);
+    z-index: var(--z-toast);
+    display: grid;
+    gap: var(--space-2);
+    max-inline-size: min(360px, calc(100vw - 24px));
+    pointer-events: none;
+  }
+
+  .viewport [data-sense-toast] {
+    pointer-events: auto;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--r-card);
+    border: 1px solid var(--line-strong);
+    background: var(--panel-solid);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    box-shadow: var(--elev-3);
+  }
+
+  .viewport [data-sense-toast='done'] {
+    border-color: var(--done);
+  }
+
+  .viewport [data-sense-toast='warn'] {
+    border-color: var(--warn);
+  }
+
+  .viewport [data-sense-toast='del'] {
+    border-color: var(--del);
+  }
+}

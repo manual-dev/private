@@ -23,6 +23,20 @@ export function closeDialog(id: string): void {
   restoreOpener(el)
 }
 
+export function openDialogFromTrigger(event: Event): void {
+  const trigger = event.currentTarget
+
+  if (!(trigger instanceof HTMLElement)) {
+    return
+  }
+
+  const targetId = trigger.dataset.dialogTarget
+
+  if (targetId) {
+    openDialog(targetId)
+  }
+}
+
 export function handleDialogBackdropClick(event: Event): void {
   const target = event.target
   const current = event.currentTarget
