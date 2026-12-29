@@ -16,7 +16,7 @@ function profileHref(handle: string): string {
   return `/social/profile/${encodeURIComponent(handle.replace(LEADING_AT_RE, ''))}`
 }
 
-function Avatar({
+function MemberAvatar({
   member,
   size = 'md',
   showOnline = false
@@ -154,7 +154,7 @@ export async function Aside({
                   title={`${member.name} (${member.handle})`}
                   aria-label={`View ${member.name}'s profile`}
                 >
-                  <Avatar
+                  <MemberAvatar
                     member={member}
                     size='md'
                     showOnline
@@ -231,7 +231,7 @@ export async function Aside({
                     class={css.followInfo}
                     data-open-profile={id}
                   >
-                    <Avatar
+                    <MemberAvatar
                       member={member}
                       size='sm'
                     />

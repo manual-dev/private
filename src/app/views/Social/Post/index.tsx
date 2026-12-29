@@ -121,7 +121,7 @@ function renderRichText(text: string, members: PostMember[]): unknown[] {
   })
 }
 
-function Avatar({
+function MemberAvatar({
   member,
   size = 'md',
   showOnline = false
@@ -219,7 +219,7 @@ export function PostEntry({
             data-open-profile={post.authorId}
             aria-label={`View ${author.name}'s profile`}
           >
-            <Avatar member={author} size='md' showOnline />
+            <MemberAvatar member={author} size='md' showOnline />
           </a>
           {hasThread ? (
             <span class={css.spineLine} aria-hidden='true' />
@@ -293,7 +293,7 @@ export function PostEntry({
                     data-open-profile={post.authorId}
                     aria-label={`View ${author.name}'s profile`}
                   >
-                    <Avatar member={author} size='sm' />
+                    <MemberAvatar member={author} size='sm' />
                   </a>
                   {!isLast ? (
                     <span class={css.spineLine} aria-hidden='true' />
