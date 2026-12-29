@@ -88,110 +88,105 @@ export default async function AdminUsersView() {
         </button>
       }
     >
-      <div class={base.card}>
-        <div class={css.cardBar}>
-          <form method='get' action='/admin/users'>
-            {status !== 'all' ? <input type='hidden' name='status' value={status} /> : null}
-            {sort !== 'name' ? <input type='hidden' name='sort' value={sort} /> : null}
-            <label class={base.searchPill}>
-              <Icon name='magnifying-glass' size={14} />
-              <input
-                type='search'
-                name='q'
-                value={q}
-                placeholder='Search members…'
-                aria-label='Search members'
-              />
-            </label>
-          </form>
+      <div class={css.filterBar}>
+        <form method='get' action='/admin/users'>
+          {status !== 'all' ? <input type='hidden' name='status' value={status} /> : null}
+          {sort !== 'name' ? <input type='hidden' name='sort' value={sort} /> : null}
+          <label class={base.searchPill}>
+            <Icon name='magnifying-glass' size={14} />
+            <input
+              type='search'
+              name='q'
+              value={q}
+              placeholder='Search members…'
+              aria-label='Search members'
+            />
+          </label>
+        </form>
 
-          <nav class={base.segBar} aria-label='Filter members'>
-            {tabs.map((tab) => (
-              <a
-                href={filterHref(tab.key)}
-                class={status === tab.key ? `${base.seg} ${base.segActive}` : base.seg}
-              >
-                <span>{tab.label}</span>
-                <span class={base.segCount}>{tab.count}</span>
-              </a>
-            ))}
-          </nav>
-
-          <div class={base.hideSm}>
+        <nav class={css.tabRow} aria-label='Filter members'>
+          {tabs.map((tab) => (
             <a
-              href={filterHref(status, sort === 'name' ? 'newest' : sort === 'newest' ? 'seen' : 'name')}
-              class={base.ghostBtn}
-              title='Cycle sort order'
+              href={filterHref(tab.key)}
+              class={status === tab.key ? `${css.tab} ${css.tabActive}` : css.tab}
             >
-              <Icon name='arrows-down-up' size={13} />
-              <span>{sort === 'newest' ? 'Newest' : sort === 'seen' ? 'Last seen' : 'Name'}</span>
+              <span>{tab.label}</span>
+              <span class={css.tabCount}>{tab.count}</span>
             </a>
-          </div>
+          ))}
+        </nav>
+
+        <div class={base.hideSm}>
+          <a
+            href={filterHref(status, sort === 'name' ? 'newest' : sort === 'newest' ? 'seen' : 'name')}
+            class={css.sortBtn}
+            title='Cycle sort order'
+          >
+            <Icon name='arrows-down-up' size={12} />
+            <span>{sort === 'newest' ? 'Newest' : sort === 'seen' ? 'Last seen' : 'Name'}</span>
+          </a>
         </div>
+      </div>
 
-        {members.length === 0 ? (
-          <div class={base.empty}>
-            <Icon name='users' size={24} />
-            <span class={base.emptyTitle}>No matching members</span>
-            {q || status !== 'all' ? (
-              <a href='/admin/users' class={base.ghostBtn}>Reset filters</a>
-            ) : null}
-          </div>
-        ) : (
-          <div class={css.dirList}>
-            {members.map((member) => (
-              <a
-                href={`/admin/users?member=${encodeURIComponent(member.id)}`}
-                class={css.dirRow}
-              >
-                <img src={member.avatar} alt='' width={40} height={40} class={base.avatar} />
+      {members.length === 0 ? (
+        <div class={base.empty}>
+          <span class={base.emptyTitle}>No matching members</span>
+          {q || status !== 'all' ? (
+            <a href='/admin/users' class={base.ghostBtn}>Reset filters</a>
+          ) : null}
+        </div>
+      ) : (
+        <div class={css.dirList}>
+          {members.map((member) => (
+            <a
+              href={`/admin/users?member=${encodeURIComponent(member.id)}`}
+              class={css.dirRow}
+            >
+              <img src={member.avatar} alt='' width={36} height={36} class={base.avatar} />
 
-                <div class={css.rowIdentity}>
-                  <div class={css.rowNameLine}>
-                    <span class={css.rowName}>{member.name}</span>
-                    {member.verified === 1 ? (
-                      <Icon name='seal-check' size={13} class={base.eyebrow} />
-                    ) : null}
-                  </div>
-                  <span class={css.rowMeta}>{`${member.handle} · ${member.email}`}</span>
-                </div>
-
-                <div class={`${css.rowBadges} ${base.hideSm}`}>
-                  {member.is_admin === 1 ? (
-                    <span class={base.pillAccent}>
-                      <Icon name='shield-check' size={11} />
-                      <span>Admin</span>
-                    </span>
-                  ) : (
-                    <span class={base.pill}>{member.role}</span>
-                  )}
-                  {member.active_sessions > 0 ? (
-                    <span class={base.pill}>
-                      <Icon name='laptop' size={11} />
-                      <span>{member.active_sessions}</span>
-                    </span>
+              <div class={css.rowIdentity}>
+                <div class={css.rowNameLine}>
+                  <span class={css.rowName}>{member.name}</span>
+                  {member.verified === 1 ? (
+                    <Icon name='seal-check' size={12} class={css.verifiedIcon} />
                   ) : null}
                 </div>
+                <span class={css.rowMeta}>{`${member.handle} · ${member.email}`}</span>
+              </div>
 
-                <span class={member.status === 'suspended' ? base.pillWarn : base.pillDone}>
-                  <span class={base.dot} />
-                  <span>{member.status === 'suspended' ? 'Suspended' : 'Active'}</span>
-                </span>
+              <div class={`${css.roleCol} ${base.hideSm}`}>
+                {member.is_admin === 1 ? (
+                  <span class={css.adminTag}>Admin</span>
+                ) : (
+                  <span class={css.roleText}>{member.role}</span>
+                )}
+              </div>
 
-                <span class={`${css.rowSeen} ${base.hideSm}`}>
-                  {formatRelativeTime(member.last_seen_at)}
-                </span>
+              <div class={css.statusCol}>
+                {member.active_sessions > 0 ? (
+                  <span class={css.sessionBadge}>{`${member.active_sessions} active`}</span>
+                ) : null}
+                {member.status === 'suspended' ? (
+                  <span class={css.statusSuspended}>
+                    <span class={css.dotWarn} />
+                    <span>Suspended</span>
+                  </span>
+                ) : null}
+              </div>
 
-                <Icon name='caret-right' size={14} class={css.rowCaret} />
-              </a>
-            ))}
-          </div>
-        )}
-      </div>
+              <span class={`${css.rowSeen} ${base.hideSm}`}>
+                {formatRelativeTime(member.last_seen_at)}
+              </span>
+
+              <Icon name='caret-right' size={13} class={css.rowCaret} />
+            </a>
+          ))}
+        </div>
+      )}
 
       <dialog id='dlg-add-member' class={base.dialog} onclick={browser.dismissDialog}>
         <div class={base.dialogHead}>
-          <span class={`${base.iconTileSm} ${base.iconTileAccent}`}>
+          <span class={`${base.iconTileSm} ${base.iconTile}`}>
             <Icon name='user-plus' size={14} />
           </span>
           <h2 class={base.dialogTitle}>Add member</h2>

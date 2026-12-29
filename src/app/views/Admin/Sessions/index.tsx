@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { Form, Icon } from '#ui'
+import { Form } from '#ui'
 import { formatRelativeTime, formatTimestamp } from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
@@ -16,55 +16,36 @@ import type { SessionRow } from './data.ts'
 
 export const route = '/admin/sessions'
 
-function SessionCard({ session }: { session: SessionRow }) {
-  const cardCls = session.is_current
-    ? `${css.sessionCard} ${css.sessionCurrent}`
-    : session.is_expired
-      ? `${css.sessionCard} ${css.sessionExpired}`
-      : css.sessionCard
-
+function SessionLine({ session }: { session: SessionRow }) {
   return (
-    <article class={cardCls}>
-      <div class={css.avatarWrap}>
-        <img src={session.user_avatar} alt='' width={42} height={42} class={base.avatar} />
-      </div>
+    <div class={session.is_expired ? `${css.row} ${css.rowExpired}` : css.row}>
+      <img src={session.user_avatar} alt='' width={36} height={36} class={base.avatar} />
 
-      <div class={css.info}>
-        <div class={css.nameRow}>
+      <div class={css.identity}>
+        <div class={css.nameLine}>
           <a href={`/admin/users?member=${encodeURIComponent(session.user_id)}`} class={css.nameLink}>
             {session.user_name}
           </a>
-          <span class={css.handle}>{session.user_handle}</span>
-          {session.user_is_admin === 1 ? (
-            <span class={base.pillAccent}>
-              <Icon name='shield-check' size={11} />
-              <span>Admin</span>
-            </span>
-          ) : (
-            <span class={base.pill}>{session.user_role}</span>
-          )}
+          {session.user_is_admin === 1 ? <span class={css.adminTag}>Admin</span> : null}
         </div>
+        <span class={css.sub}>
+          {`${session.user_handle} · ${session.user_role}`}
+        </span>
+      </div>
 
-        <div class={css.metaRow}>
-          <span class={css.metaItem}>
-            <Icon name='clock' size={13} />
-            <span>{`Started ${formatTimestamp(session.created_at)}`}</span>
-          </span>
-          <span class={css.metaItem}>
-            <Icon name={session.is_expired ? 'clock-countdown' : 'calendar-check'} size={13} />
-            <span>
-              {session.is_expired
-                ? `Expired ${formatRelativeTime(session.expires_at)}`
-                : `Expires ${formatRelativeTime(session.expires_at)}`}
-            </span>
-          </span>
-        </div>
+      <div class={css.times}>
+        <span>{`Started ${formatTimestamp(session.created_at)}`}</span>
+        <span>
+          {session.is_expired
+            ? `Expired ${formatRelativeTime(session.expires_at)}`
+            : `Expires ${formatRelativeTime(session.expires_at)}`}
+        </span>
       </div>
 
       <div>
         {session.is_current ? (
-          <span class={base.pillAccent}>
-            <span class={base.dot} />
+          <span class={css.currentTag}>
+            <span class={css.dotAccent} />
             <span>This device</span>
           </span>
         ) : (
@@ -76,7 +57,7 @@ function SessionCard({ session }: { session: SessionRow }) {
           </Form>
         )}
       </div>
-    </article>
+    </div>
   )
 }
 
@@ -102,17 +83,11 @@ export default async function AdminSessionsView() {
 
   const headerAction = counts.expired > 0 ? (
     <Form action={purgeExpiredSessionsAction}>
-      <button type='submit' class={base.ghostBtn}>
-        <Icon name='broom' size={13} />
-        <span>Clear expired</span>
-      </button>
+      <button type='submit' class={base.ghostBtn}>Clear expired</button>
     </Form>
   ) : counts.active > 1 ? (
     <Form action={revokeAllOtherSessionsAction}>
-      <button type='submit' class={base.dangerBtn}>
-        <Icon name='sign-out' size={13} />
-        <span>Sign out others</span>
-      </button>
+      <button type='submit' class={base.dangerBtn}>Sign out others</button>
     </Form>
   ) : null
 
@@ -123,15 +98,15 @@ export default async function AdminSessionsView() {
       admin={admin}
       actions={headerAction}
     >
-      <div class={base.toolbar}>
-        <nav class={base.segBar} aria-label='Filter sessions'>
+      <div class={css.toolbar}>
+        <nav class={css.tabRow} aria-label='Filter sessions'>
           {tabs.map((tab) => (
             <a
               href={tab.key === 'active' ? '/admin/sessions' : `/admin/sessions?status=${tab.key}`}
-              class={filter === tab.key ? `${base.seg} ${base.segActive}` : base.seg}
+              class={filter === tab.key ? `${css.tab} ${css.tabActive}` : css.tab}
             >
               <span>{tab.label}</span>
-              <span class={base.segCount}>{tab.count}</span>
+              <span class={css.tabCount}>{tab.count}</span>
             </a>
           ))}
         </nav>
@@ -144,45 +119,36 @@ export default async function AdminSessionsView() {
       </div>
 
       {sessions.length === 0 ? (
-        <div class={base.card}>
-          <div class={base.empty}>
-            <Icon name='devices' size={24} />
-            <span class={base.emptyTitle}>
-              {filter === 'expired' ? 'No expired sessions' : 'No sessions found'}
-            </span>
-          </div>
+        <div class={base.empty}>
+          <span class={base.emptyTitle}>
+            {filter === 'expired' ? 'No expired sessions' : 'No active sessions'}
+          </span>
         </div>
       ) : (
-        <div class={css.groupList}>
+        <div class={css.groups}>
           {currentSessions.length > 0 ? (
             <section class={css.group}>
-              <div class={css.groupHead}>
-                <h2 class={css.groupTitle}>This device</h2>
-              </div>
-              <div class={css.sessionGrid}>
-                {currentSessions.map((s) => <SessionCard session={s} />)}
+              <h2 class={css.groupTitle}>This device</h2>
+              <div class={css.list}>
+                {currentSessions.map((s) => <SessionLine session={s} />)}
               </div>
             </section>
           ) : null}
 
           {otherActive.length > 0 ? (
             <section class={css.group}>
-              <div class={css.groupHead}>
-                <h2 class={css.groupTitle}>{`Other active sessions (${otherActive.length})`}</h2>
-              </div>
-              <div class={css.sessionGrid}>
-                {otherActive.map((s) => <SessionCard session={s} />)}
+              <h2 class={css.groupTitle}>{`Other active (${otherActive.length})`}</h2>
+              <div class={css.list}>
+                {otherActive.map((s) => <SessionLine session={s} />)}
               </div>
             </section>
           ) : null}
 
           {expired.length > 0 ? (
             <section class={css.group}>
-              <div class={css.groupHead}>
-                <h2 class={css.groupTitle}>{`Expired (${expired.length})`}</h2>
-              </div>
-              <div class={css.sessionGrid}>
-                {expired.map((s) => <SessionCard session={s} />)}
+              <h2 class={css.groupTitle}>{`Expired (${expired.length})`}</h2>
+              <div class={css.list}>
+                {expired.map((s) => <SessionLine session={s} />)}
               </div>
             </section>
           ) : null}

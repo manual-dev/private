@@ -40,40 +40,32 @@ export function MemberDetailView({
 
   return (
     <>
-      <section class={css.profileHero}>
-        <img src={member.avatar} alt='' width={72} height={72} class={base.avatar} />
+      <header class={css.profileHead}>
+        <img src={member.avatar} alt='' width={56} height={56} class={base.avatar} />
 
-        <div class={css.heroInfo}>
-          <div class={css.heroNameRow}>
-            <h1 class={css.heroName}>{member.name}</h1>
+        <div class={css.headInfo}>
+          <div class={css.headNameRow}>
+            <h1 class={css.headName}>{member.name}</h1>
             {member.verified === 1 ? (
-              <span class={base.pillAccent} title='Verified member'>
-                <Icon name='seal-check' size={12} />
-                <span>Verified</span>
-              </span>
+              <Icon name='seal-check' size={15} class={css.verifiedIcon} />
             ) : null}
           </div>
-          <span class={css.heroHandle}>{`${member.handle} · ${member.email}`}</span>
-          <div class={css.heroChips}>
-            <span class={isSuspended ? base.pillWarn : base.pillDone}>
-              <span class={base.dot} />
+          <span class={css.headSub}>{`${member.handle} · ${member.email}`}</span>
+          <div class={css.headMeta}>
+            <span class={css.headStatus}>
+              <span class={isSuspended ? css.dotWarn : css.dotDone} />
               <span>{isSuspended ? 'Suspended' : 'Active'}</span>
             </span>
             {member.is_admin === 1 ? (
-              <span class={base.pillAccent}>
-                <Icon name='shield-check' size={11} />
-                <span>Admin</span>
-              </span>
+              <span class={css.adminTag}>Admin</span>
             ) : (
-              <span class={base.pill}>{member.role}</span>
+              <span>{member.role}</span>
             )}
-            <span class={base.muted}>
-              {`Joined ${member.joined} · Last seen ${formatRelativeTime(member.last_seen_at)}`}
-            </span>
+            <span>{`Joined ${member.joined} · Last seen ${formatRelativeTime(member.last_seen_at)}`}</span>
           </div>
         </div>
 
-        <div class={css.heroActions}>
+        <div class={css.headActions}>
           <Form action={toggleMemberAdminAction}>
             <input type='hidden' name='user_id' value={member.id} />
             <button
@@ -82,8 +74,7 @@ export function MemberDetailView({
               disabled={isSelf && member.is_admin === 1}
               title={isSelf && member.is_admin === 1 ? 'You cannot remove your own admin access' : undefined}
             >
-              <Icon name='shield-check' size={13} />
-              <span>{member.is_admin === 1 ? 'Remove admin' : 'Make admin'}</span>
+              {member.is_admin === 1 ? 'Remove admin' : 'Make admin'}
             </button>
           </Form>
 
@@ -95,21 +86,18 @@ export function MemberDetailView({
               disabled={isSelf && !isSuspended}
               title={isSelf ? 'You cannot suspend your own account' : undefined}
             >
-              <Icon name={isSuspended ? 'arrow-counter-clockwise' : 'prohibit'} size={13} />
-              <span>{isSuspended ? 'Reactivate' : 'Suspend'}</span>
+              {isSuspended ? 'Reactivate' : 'Suspend'}
             </button>
           </Form>
         </div>
-      </section>
+      </header>
 
-      <section class={css.detailGrid}>
-        <div class={base.card}>
-          <div class={base.cardHead}>
-            <div class={base.cardHeadText}>
-              <h2 class={base.cardTitle}>Profile & role</h2>
+      <div class={css.detailLayout}>
+        <div class={css.detailCol}>
+          <section class={css.section}>
+            <div class={css.sectionHead}>
+              <h2 class={css.sectionTitle}>Profile & role</h2>
             </div>
-          </div>
-          <div class={base.cardBody}>
             <Form action={updateMemberAction} class={base.form}>
               <input type='hidden' name='user_id' value={member.id} />
               <div class={base.fieldGrid}>
@@ -153,16 +141,59 @@ export function MemberDetailView({
                 <button type='submit' class={base.primaryBtn}>Save profile</button>
               </div>
             </Form>
-          </div>
+          </section>
+
+          <section class={css.section}>
+            <div class={css.sectionHead}>
+              <h2 class={css.sectionTitle}>Active sessions</h2>
+              {sessions.length > 0 ? (
+                <Form action={signOutMemberSessionsAction}>
+                  <input type='hidden' name='user_id' value={member.id} />
+                  <button type='submit' class={base.subtleBtn}>Sign out all</button>
+                </Form>
+              ) : null}
+            </div>
+            {sessions.length === 0 ? (
+              <div class={css.emptyLine}>No active sessions.</div>
+            ) : (
+              <div class={css.sessionList}>
+                {sessions.map((s) => {
+                  const isCurrent = currentSessionHash !== null && s.id === currentSessionHash
+                  return (
+                    <div class={css.sessionRow}>
+                      <div class={css.sessionMeta}>
+                        <span class={css.sessionTitle}>
+                          {isCurrent ? 'This device' : 'Signed-in session'}
+                        </span>
+                        <span class={css.sessionSub}>
+                          {`Started ${formatTimestamp(s.created_at)} · Expires ${formatRelativeTime(s.expires_at)}`}
+                        </span>
+                      </div>
+                      {isCurrent ? (
+                        <span class={css.currentTag}>
+                          <span class={css.dotAccent} />
+                          <span>Current</span>
+                        </span>
+                      ) : (
+                        <Form action={revokeSingleMemberSessionAction}>
+                          <input type='hidden' name='user_id' value={member.id} />
+                          <input type='hidden' name='session_id' value={s.id} />
+                          <button type='submit' class={base.subtleBtn}>Sign out</button>
+                        </Form>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </section>
         </div>
 
-        <div class={base.card}>
-          <div class={base.cardHead}>
-            <div class={base.cardHeadText}>
-              <h2 class={base.cardTitle}>Security</h2>
+        <div class={css.detailCol}>
+          <section class={css.section}>
+            <div class={css.sectionHead}>
+              <h2 class={css.sectionTitle}>Reset password</h2>
             </div>
-          </div>
-          <div class={base.cardBody}>
             <Form action={resetMemberPasswordAction} class={base.form}>
               <input type='hidden' name='user_id' value={member.id} />
               <label class={base.field}>
@@ -178,112 +209,48 @@ export function MemberDetailView({
               </label>
               <span class={base.hint}>
                 {isSelf
-                  ? 'Your current session will remain signed in.'
+                  ? 'Your current session stays signed in.'
                   : 'Existing sessions for this member will be signed out.'}
               </span>
               <div>
-                <button type='submit' class={base.ghostBtn}>
-                  <Icon name='key' size={13} />
-                  <span>Update password</span>
-                </button>
+                <button type='submit' class={base.ghostBtn}>Update password</button>
               </div>
             </Form>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      <div class={base.card}>
-        <div class={base.cardHead}>
-          <div class={base.cardHeadText}>
-            <h2 class={base.cardTitle}>Active sessions</h2>
-            <span class={base.cardSub}>{`${sessions.length} signed-in device${sessions.length === 1 ? '' : 's'}`}</span>
-          </div>
-          {sessions.length > 0 ? (
-            <Form action={signOutMemberSessionsAction}>
-              <input type='hidden' name='user_id' value={member.id} />
-              <button type='submit' class={base.subtleBtn}>Sign out all</button>
-            </Form>
-          ) : null}
-        </div>
-        {sessions.length === 0 ? (
-          <div class={base.empty}>
-            <Icon name='devices' size={20} />
-            <span class={base.emptyTitle}>No active sessions</span>
-          </div>
-        ) : (
-          <div class={css.sessionList}>
-            {sessions.map((s) => {
-              const isCurrent = currentSessionHash !== null && s.id === currentSessionHash
-              return (
-                <div class={css.sessionRow}>
-                  <span class={`${base.iconTileSm} ${isCurrent ? base.iconTileAccent : base.iconTile}`}>
-                    <Icon name={isCurrent ? 'laptop' : 'lock'} size={13} />
-                  </span>
-                  <div class={css.sessionMeta}>
-                    <span class={css.sessionTitle}>
-                      {isCurrent ? 'This device (current session)' : 'Signed-in session'}
-                    </span>
-                    <span class={css.sessionSub}>
-                      {`Started ${formatTimestamp(s.created_at)} · Expires ${formatRelativeTime(s.expires_at)}`}
-                    </span>
+          <section class={css.section}>
+            <div class={css.sectionHead}>
+              <h2 class={css.sectionTitle}>History</h2>
+            </div>
+            {history.length === 0 ? (
+              <div class={css.emptyLine}>No recorded changes yet.</div>
+            ) : (
+              <div class={css.timeline}>
+                {history.map((item) => (
+                  <div class={css.timelineRow}>
+                    <span class={item.category === 'security' ? `${css.timelineDot} ${css.timelineDotWarn}` : css.timelineDot} />
+                    <div class={css.timelineBody}>
+                      <span class={css.timelineSummary}>{item.summary}</span>
+                      <span class={css.timelineMeta}>{item.actor_name}</span>
+                    </div>
+                    <span class={css.timelineTime}>{formatRelativeTime(item.created_at)}</span>
                   </div>
-                  {isCurrent ? (
-                    <span class={base.pillAccent}>Current</span>
-                  ) : (
-                    <Form action={revokeSingleMemberSessionAction}>
-                      <input type='hidden' name='user_id' value={member.id} />
-                      <input type='hidden' name='session_id' value={s.id} />
-                      <button type='submit' class={base.subtleBtn}>Sign out</button>
-                    </Form>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
-
-      <div class={base.card}>
-        <div class={base.cardHead}>
-          <div class={base.cardHeadText}>
-            <h2 class={base.cardTitle}>Activity history</h2>
-          </div>
-        </div>
-        {history.length === 0 ? (
-          <div class={base.empty}>
-            <Icon name='clock-counter-clockwise' size={20} />
-            <span class={base.emptyTitle}>No recorded changes yet</span>
-          </div>
-        ) : (
-          <div class={css.timeline}>
-            {history.map((item) => (
-              <div class={css.timelineRow}>
-                <span class={`${base.iconTileSm} ${item.category === 'security' ? base.iconTileWarn : base.iconTileAccent}`}>
-                  <Icon name={item.category === 'security' ? 'shield-warning' : 'note-pencil'} size={12} />
-                </span>
-                <div class={css.timelineBody}>
-                  <span class={css.timelineSummary}>{item.summary}</span>
-                  <span class={css.timelineMeta}>{`By ${item.actor_name}`}</span>
-                </div>
-                <span class={css.timelineTime}>{formatRelativeTime(item.created_at)}</span>
+                ))}
               </div>
-            ))}
-          </div>
-        )}
+            )}
+          </section>
+        </div>
       </div>
 
       {!isSelf ? (
-        <details class={css.dangerCard}>
+        <details class={css.dangerDisclosure}>
           <summary class={css.dangerSummary}>
-            <span class={`${base.iconTileSm} ${base.iconTileDel}`}>
-              <Icon name='trash' size={14} />
-            </span>
-            <span>Delete member account permanently</span>
-            <Icon name='caret-down' size={14} />
+            <Icon name='caret-right' size={12} />
+            <span>Delete member permanently</span>
           </summary>
           <div class={css.dangerBody}>
             <span class={base.hint}>
-              {`This removes ${member.name}'s account and sessions permanently. Type ${member.handle} to unlock deletion.`}
+              {`Removes ${member.name}'s account and sessions permanently. Type ${member.handle} to unlock deletion.`}
             </span>
             <Form action={deleteMemberAction}>
               <input type='hidden' name='user_id' value={member.id} />
@@ -307,7 +274,7 @@ export function MemberDetailView({
                   class={base.dangerBtn}
                   disabled
                 >
-                  Delete permanently
+                  Delete
                 </button>
               </div>
             </Form>

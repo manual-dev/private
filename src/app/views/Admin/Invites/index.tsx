@@ -14,11 +14,11 @@ import type { InviteStatus } from './data.ts'
 
 export const route = '/admin/invites'
 
-const STATUS_META: Record<InviteStatus, { label: string; pill: string; fill: string }> = {
-  active: { label: 'Open', pill: base.pillDone, fill: css.progressFillDone },
-  exhausted: { label: 'Used up', pill: base.pill, fill: css.progressFill },
-  expired: { label: 'Expired', pill: base.pillWarn, fill: css.progressFillWarn },
-  revoked: { label: 'Revoked', pill: base.pillDel, fill: css.progressFillWarn }
+const STATUS_META: Record<InviteStatus, { label: string; dot: string; fill: string }> = {
+  active: { label: 'Open', dot: css.dotDone, fill: css.fillDone },
+  exhausted: { label: 'Used up', dot: css.dotMuted, fill: css.fill },
+  expired: { label: 'Expired', dot: css.dotWarn, fill: css.fillWarn },
+  revoked: { label: 'Revoked', dot: css.dotDel, fill: css.fillWarn }
 }
 
 export default async function AdminInvitesView() {
@@ -34,13 +34,13 @@ export default async function AdminInvitesView() {
     getSettingOptionsFromDb('default_role')
   ])
 
-  const modeInfo = config.maintenance_mode
-    ? { title: 'Maintenance mode', sub: 'New sign-ups are paused while maintenance is active.', pill: base.pillWarn, tile: base.iconTileWarn, icon: 'warning' }
+  const strip = config.maintenance_mode
+    ? { dot: css.dotWarn, text: 'Maintenance mode is active — sign-ups are paused.' }
     : !config.allow_registration
-      ? { title: 'Sign-ups paused', sub: 'Registration is closed. Existing invite codes are saved for later.', pill: base.pillDel, tile: base.iconTileDel, icon: 'lock' }
+      ? { dot: css.dotDel, text: 'Sign-ups are paused. Codes are kept ready for when registration reopens.' }
       : config.require_invite_code
-        ? { title: 'Invite-only registration', sub: 'Visitors must enter an open invite code to create an account.', pill: base.pillAccent, tile: base.iconTileAccent, icon: 'ticket' }
-        : { title: 'Open registration', sub: 'Anyone can register. Invite codes still assign roles automatically.', pill: base.pillDone, tile: base.iconTileDone, icon: 'globe' }
+        ? { dot: css.dotAccent, text: 'Invite-only: visitors must enter an open code to create an account.' }
+        : { dot: css.dotDone, text: 'Open registration: invite codes are optional and assign the specified role.' }
 
   const tabs = [
     { key: 'all', label: 'All', count: counts.all },
@@ -67,123 +67,85 @@ export default async function AdminInvitesView() {
         </button>
       }
     >
-      <section class={css.modeBanner}>
-        <span class={`${base.iconTile} ${modeInfo.tile}`}>
-          <Icon name={modeInfo.icon} size={17} />
-        </span>
-        <div class={css.modeBody}>
-          <div class={css.modeTitleRow}>
-            <span class={css.modeTitle}>{modeInfo.title}</span>
-            <span class={modeInfo.pill}>
-              <span class={base.dot} />
-              <span>{config.require_invite_code ? 'Code required' : config.allow_registration ? 'Optional' : 'Closed'}</span>
-            </span>
-          </div>
-          <span class={css.modeSub}>{modeInfo.sub}</span>
-        </div>
-        <a href='/admin/settings/access' class={base.ghostBtn}>
-          <Icon name='sliders-horizontal' size={13} />
-          <span>Access settings</span>
-        </a>
-      </section>
-
-      <div class={base.toolbar}>
-        <nav class={base.segBar} aria-label='Filter invites'>
-          {tabs.map((tab) => (
-            <a
-              href={tab.key === 'all' ? '/admin/invites' : `/admin/invites?status=${tab.key}`}
-              class={filter === tab.key ? `${base.seg} ${base.segActive}` : base.seg}
-            >
-              <span>{tab.label}</span>
-              <span class={base.segCount}>{tab.count}</span>
-            </a>
-          ))}
-        </nav>
+      <div class={css.statusStrip}>
+        <span class={strip.dot} />
+        <span>{strip.text}</span>
+        <a href='/admin/settings/access' class={css.stripLink}>Access settings</a>
       </div>
 
+      <nav class={css.tabBar} aria-label='Filter invites'>
+        {tabs.map((tab) => (
+          <a
+            href={tab.key === 'all' ? '/admin/invites' : `/admin/invites?status=${tab.key}`}
+            class={filter === tab.key ? `${css.tab} ${css.tabActive}` : css.tab}
+          >
+            <span>{tab.label}</span>
+            <span class={css.tabCount}>{tab.count}</span>
+          </a>
+        ))}
+      </nav>
+
       {invites.length === 0 ? (
-        <div class={base.card}>
-          <div class={base.empty}>
-            <Icon name='ticket' size={24} />
-            <span class={base.emptyTitle}>No invites in this view</span>
-            <button
-              type='button'
-              class={base.primaryBtn}
-              data-dialog='dlg-new-invite'
-              onclick={browser.openDialog}
-            >
-              Create invite code
-            </button>
-          </div>
+        <div class={base.empty}>
+          <span class={base.emptyTitle}>No invites in this view</span>
+          <button
+            type='button'
+            class={base.primaryBtn}
+            data-dialog='dlg-new-invite'
+            onclick={browser.openDialog}
+          >
+            Create invite code
+          </button>
         </div>
       ) : (
-        <section class={css.cardGrid}>
+        <div class={css.ledger}>
           {invites.map((inv) => {
             const status = classifyInvite(inv, now)
             const meta = STATUS_META[status]
             const pct = inv.max_uses > 0 ? Math.min(100, Math.round((inv.uses / inv.max_uses) * 100)) : 0
             const joinPath = `/register?invite=${encodeURIComponent(inv.code)}`
+            const metaParts = [
+              inv.email ? `Locked to ${inv.email}` : '',
+              inv.note || '',
+              inv.expires_at ? `Expires ${formatRelativeTime(inv.expires_at)}` : 'No expiry'
+            ].filter(Boolean)
+
             return (
-              <article class={status === 'active' ? css.inviteCard : `${css.inviteCard} ${css.inviteCardMuted}`}>
-                <div class={css.inviteTop}>
-                  <div class={css.codeBlock}>
+              <div class={status === 'active' ? css.row : `${css.row} ${css.rowMuted}`}>
+                <div class={css.codeCol}>
+                  <div class={css.codeLine}>
                     <span class={css.codeValue}>{inv.code}</span>
-                    <div class={css.tagRow}>
-                      <span class={base.pill}>{inv.role}</span>
-                      {inv.email ? (
-                        <span class={base.pillAccent}>
-                          <Icon name='envelope-simple' size={11} />
-                          <span>Locked</span>
-                        </span>
-                      ) : null}
-                    </div>
+                    <span class={css.roleText}>{inv.role}</span>
                   </div>
-                  <span class={meta.pill}>
-                    <span class={base.dot} />
-                    <span>{meta.label}</span>
-                  </span>
+                  <span class={css.metaText}>{metaParts.join(' · ')}</span>
                 </div>
 
-                <div class={css.progressWrap}>
-                  <div class={css.progressMeta}>
-                    <span>Redemptions</span>
-                    <span class={css.progressCount}>{`${inv.uses} / ${inv.max_uses}`}</span>
+                <div class={css.usageCol}>
+                  <div class={css.usageMeta}>
+                    <span>{`${inv.uses} of ${inv.max_uses}`}</span>
+                    <span>{`${pct}%`}</span>
                   </div>
-                  <div class={css.progressTrack} role='progressbar' aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                    <div class={`${css.progressFill} ${meta.fill}`} style={`width: ${pct}%`} />
+                  <div class={css.track} role='progressbar' aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                    <div class={`${css.fill} ${meta.fill}`} style={`width: ${pct}%`} />
                   </div>
                 </div>
 
-                <div class={css.metaList}>
-                  {inv.email ? (
-                    <div class={css.metaLine}>
-                      <Icon name='envelope-simple' size={13} />
-                      <span>{inv.email}</span>
-                    </div>
-                  ) : null}
-                  {inv.note ? (
-                    <div class={css.metaLine}>
-                      <Icon name='note' size={13} />
-                      <span>{inv.note}</span>
-                    </div>
-                  ) : null}
-                  <div class={css.metaLine}>
-                    <Icon name='clock' size={13} />
-                    <span>{inv.expires_at ? `Expires ${formatRelativeTime(inv.expires_at)}` : 'No expiry'}</span>
-                  </div>
-                </div>
+                <span class={css.statusCol}>
+                  <span class={meta.dot} />
+                  <span>{meta.label}</span>
+                </span>
 
-                <div class={css.inviteFoot}>
-                  <div class={css.footActions}>
-                    <button
-                      type='button'
-                      class={base.ghostBtn}
-                      data-copy={inv.code}
-                      onclick={browser.copyValue}
-                    >
-                      Copy code
-                    </button>
-                    {status === 'active' ? (
+                <div class={css.actions}>
+                  <button
+                    type='button'
+                    class={base.subtleBtn}
+                    data-copy={inv.code}
+                    onclick={browser.copyValue}
+                  >
+                    Copy
+                  </button>
+                  {status === 'active' ? (
+                    <>
                       <button
                         type='button'
                         class={base.subtleBtn}
@@ -191,26 +153,24 @@ export default async function AdminInvitesView() {
                         data-copy-mode='origin-path'
                         onclick={browser.copyValue}
                       >
-                        Copy link
+                        Link
                       </button>
-                    ) : null}
-                  </div>
-                  {status === 'active' ? (
-                    <Form action={revokeInviteAction}>
-                      <input type='hidden' name='invite_id' value={inv.id} />
-                      <button type='submit' class={base.dangerBtn}>Revoke</button>
-                    </Form>
+                      <Form action={revokeInviteAction}>
+                        <input type='hidden' name='invite_id' value={inv.id} />
+                        <button type='submit' class={base.dangerBtn}>Revoke</button>
+                      </Form>
+                    </>
                   ) : null}
                 </div>
-              </article>
+              </div>
             )
           })}
-        </section>
+        </div>
       )}
 
       <dialog id='dlg-new-invite' class={base.dialog} onclick={browser.dismissDialog}>
         <div class={base.dialogHead}>
-          <span class={`${base.iconTileSm} ${base.iconTileDone}`}>
+          <span class={`${base.iconTileSm} ${base.iconTile}`}>
             <Icon name='ticket' size={14} />
           </span>
           <h2 class={base.dialogTitle}>New invite code</h2>

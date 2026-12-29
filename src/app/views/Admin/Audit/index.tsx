@@ -10,12 +10,12 @@ import * as css from './style.css'
 
 export const route = '/admin/audit'
 
-const CATEGORY_VISUAL: Record<string, { label: string; icon: string; tile: string; pill: string }> = {
-  security: { label: 'Security', icon: 'shield-warning', tile: base.iconTileWarn, pill: base.pillWarn },
-  members: { label: 'Members', icon: 'users', tile: base.iconTileAccent, pill: base.pillAccent },
-  invites: { label: 'Invites', icon: 'user-plus', tile: base.iconTileDone, pill: base.pillDone },
-  sessions: { label: 'Sessions', icon: 'lock', tile: base.iconTile, pill: base.pill },
-  settings: { label: 'Settings', icon: 'sliders-horizontal', tile: base.iconTileAccent, pill: base.pillAccent }
+const CATEGORY_META: Record<string, { label: string; dot: string }> = {
+  security: { label: 'Security', dot: `${css.dot} ${css.dotSecurity}` },
+  members: { label: 'Members', dot: `${css.dot} ${css.dotMembers}` },
+  invites: { label: 'Invites', dot: `${css.dot} ${css.dotInvites}` },
+  sessions: { label: 'Sessions', dot: css.dot },
+  settings: { label: 'Settings', dot: `${css.dot} ${css.dotSettings}` }
 }
 
 function parseMetaPairs(raw: string): Array<[string, string]> {
@@ -96,23 +96,23 @@ export default async function AdminAuditView() {
           </label>
         </form>
 
-        <nav class={base.segBar} aria-label='Filter by category'>
+        <nav class={css.tabRow} aria-label='Filter by category'>
           <a
             href={filterHref('all')}
-            class={category === 'all' ? `${base.seg} ${base.segActive}` : base.seg}
+            class={category === 'all' ? `${css.tab} ${css.tabActive}` : css.tab}
           >
             <span>All</span>
-            <span class={base.segCount}>{counts.all ?? 0}</span>
+            <span class={css.tabCount}>{counts.all ?? 0}</span>
           </a>
           {AUDIT_CATEGORIES.map((cat) => {
-            const vis = CATEGORY_VISUAL[cat]
+            const meta = CATEGORY_META[cat]
             return (
               <a
                 href={filterHref(cat)}
-                class={category === cat ? `${base.seg} ${base.segActive}` : base.seg}
+                class={category === cat ? `${css.tab} ${css.tabActive}` : css.tab}
               >
-                <span>{vis?.label ?? cat}</span>
-                <span class={base.segCount}>{counts[cat] ?? 0}</span>
+                <span>{meta?.label ?? cat}</span>
+                <span class={css.tabCount}>{counts[cat] ?? 0}</span>
               </a>
             )
           })}
@@ -120,78 +120,63 @@ export default async function AdminAuditView() {
       </div>
 
       {entries.length === 0 ? (
-        <div class={base.card}>
-          <div class={base.empty}>
-            <Icon name='clock-counter-clockwise' size={24} />
-            <span class={base.emptyTitle}>No matching activity events</span>
-            {q || category !== 'all' ? (
-              <a href='/admin/audit' class={base.ghostBtn}>Reset filters</a>
-            ) : null}
-          </div>
+        <div class={base.empty}>
+          <span class={base.emptyTitle}>No matching activity events</span>
+          {q || category !== 'all' ? (
+            <a href='/admin/audit' class={base.ghostBtn}>Reset filters</a>
+          ) : null}
         </div>
       ) : (
-        <div class={`${base.card} ${css.timelineCard}`}>
-          <div class={css.timeline}>
-            {entries.map((entry) => {
-              const vis = CATEGORY_VISUAL[entry.category] ?? {
-                label: entry.category,
-                icon: 'clock-counter-clockwise',
-                tile: base.iconTile,
-                pill: base.pill
-              }
-              const metaPairs = parseMetaPairs(entry.metadata)
-              return (
-                <article class={css.event}>
-                  <span class={`${base.iconTile} ${vis.tile} ${css.eventNode}`}>
-                    <Icon name={vis.icon} size={15} />
-                  </span>
+        <div class={css.timeline}>
+          {entries.map((entry) => {
+            const meta = CATEGORY_META[entry.category] ?? { label: entry.category, dot: css.dot }
+            const metaPairs = parseMetaPairs(entry.metadata)
+            return (
+              <article class={css.event}>
+                <span class={meta.dot} />
 
-                  <div class={css.eventBody}>
-                    <div class={css.eventHead}>
-                      <span class={css.eventSummary}>{entry.summary}</span>
-                      <span class={css.eventTime} title={formatTimestamp(entry.created_at)}>
-                        {formatRelativeTime(entry.created_at)}
-                      </span>
-                    </div>
-
-                    <div class={css.eventMeta}>
-                      <span class={vis.pill}>{vis.label}</span>
-                      <span class={css.actorChip}>
-                        <Icon name='user' size={11} />
-                        <span>{entry.actor_name}</span>
-                      </span>
-                      <span class={base.mono}>{entry.target_label}</span>
-                    </div>
-
-                    {metaPairs.length > 0 ? (
-                      <details class={css.details}>
-                        <summary class={css.detailsToggle}>
-                          <Icon name='caret-right' size={11} />
-                          <span>Details</span>
-                        </summary>
-                        <div class={css.metaGrid}>
-                          <div class={css.metaCell}>
-                            <span class={css.metaKey}>Action</span>
-                            <span class={css.metaVal}>{entry.action}</span>
-                          </div>
-                          <div class={css.metaCell}>
-                            <span class={css.metaKey}>Timestamp</span>
-                            <span class={css.metaVal}>{formatTimestamp(entry.created_at)}</span>
-                          </div>
-                          {metaPairs.map(([key, value]) => (
-                            <div class={css.metaCell}>
-                              <span class={css.metaKey}>{key}</span>
-                              <span class={css.metaVal}>{value}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </details>
-                    ) : null}
+                <div class={css.eventBody}>
+                  <span class={css.eventSummary}>{entry.summary}</span>
+                  <div class={css.eventMeta}>
+                    <span>{entry.actor_name}</span>
+                    <span>·</span>
+                    <span>{meta.label}</span>
+                    <span>·</span>
+                    <span class={base.mono}>{entry.target_label}</span>
                   </div>
-                </article>
-              )
-            })}
-          </div>
+
+                  {metaPairs.length > 0 ? (
+                    <details class={css.details}>
+                      <summary class={css.detailsToggle}>
+                        <Icon name='caret-right' size={10} />
+                        <span>Details</span>
+                      </summary>
+                      <div class={css.metaGrid}>
+                        <div class={css.metaCell}>
+                          <span class={css.metaKey}>Action</span>
+                          <span class={css.metaVal}>{entry.action}</span>
+                        </div>
+                        <div class={css.metaCell}>
+                          <span class={css.metaKey}>Time</span>
+                          <span class={css.metaVal}>{formatTimestamp(entry.created_at)}</span>
+                        </div>
+                        {metaPairs.map(([key, value]) => (
+                          <div class={css.metaCell}>
+                            <span class={css.metaKey}>{key}</span>
+                            <span class={css.metaVal}>{value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  ) : null}
+                </div>
+
+                <span class={css.eventTime} title={formatTimestamp(entry.created_at)}>
+                  {formatRelativeTime(entry.created_at)}
+                </span>
+              </article>
+            )
+          })}
         </div>
       )}
 
