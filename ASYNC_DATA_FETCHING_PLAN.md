@@ -2,30 +2,32 @@
 
 ## Goal
 
-Move away from top-level data fetching and prop drilling across views by letting each self-contained async SSR component read its own route params/query from `AsyncLocalStorage` (`getContext()`) and fetch its own data directly from `rqlite`—while automatically collecting all concurrent `sql` calls during a render tick into **one HTTP fetch** to `rqlite`.
+Move away from top-level data fetching, prop drilling, and generic `queries.ts` files by giving components **colocated `api.ts` files** that export normal functions you call with explicit arguments to get data (or mutate data). Async SSR components read their own route params/query from `AsyncLocalStorage` (`getContext()`) and pass those arguments directly to their colocated `api.ts` functions—while `src/framework/database.ts` automatically collects all concurrent `sql` calls during a render tick into **one HTTP fetch** to `rqlite`.
 
 ## Core Principles
 
 1. **Batch at the database layer, not in components.**
-   - Components write normal `await sql\`...\`` calls (via colocated `queries.ts` files).
+   - Components call normal `async` functions from their colocated `api.ts` file (which run `await sql\`...\``).
    - `src/framework/database.ts` batches every concurrent `sql` call in the current render tick into a single `POST /db/request?associative` request.
    - `src/framework/jsx.ts` already resolves sibling async components concurrently with `Promise.all`, so sibling components automatically land in the same microtask batch.
 
-2. **Components read route state from request context instead of receiving drilled props.**
+2. **Components read route state from context and call colocated `api.ts` functions with arguments.**
    - `getContext()` (`src/framework/context.ts`) already exposes `request` (URL/search params) and `params` (route params like `:id`) anywhere inside an async SSR render via `AsyncLocalStorage`.
    - Page views (`index.tsx`, `Thread/index.tsx`, etc.) validate existence/404 and render the layout shell; they should not fetch page trees or pass `threadId`, `query`, or `basePath` down through `layout.tsx`.
+   - Inside each section component, read the params/query it needs from context and pass them as explicit arguments to its colocated `api.ts` function (e.g., `getOpData(threadId)`, `getReplies(threadId, sort)`). This keeps `api.ts` functions explicit, reusable, and easy to test without coupling them to `getContext()`.
 
 3. **Right-size query granularity (avoid N+1 fragmentation).**
    - Fetch at the **section / panel level**, not the individual item/row level.
    - Good boundaries: `OP`, `ReplyList`, `ContextPane`, `ReadingBarHeader`, `ThreadList`, `Overlays`, `MessageStream`, `NavPane`, `Feed`, `Sidebar`, `Aside`.
    - Too fine-grained (do **not** do this): querying per `<ReplyItem />`, `<MessageItem />`, `<PostCard />`, or `<ListingCard />` row. Each list component fetches its rows (and related reactions/authors via JOIN or a single `IN (...)` batch) once.
 
-4. **Keep read/write separation unchanged.**
-   - `queries.ts` = server-only `SELECT` helpers (never exposed as HTTP routes).
-   - `api.ts` = `POST` mutation handlers only (`actions.ts` registers every named export).
+4. **One colocated `api.ts` per component/section — retire generic `queries.ts` files.**
+   - Merge every `queries.ts` file into the owning component's colocated `api.ts` (creating one where it doesn't exist yet), keeping shared cross-section helpers in the view-level `api.ts` (e.g., `Forum/api.ts`) only when genuinely shared across siblings.
+   - Export normal functions with explicit arguments for data fetching (e.g., `export async function getOpData(threadId: string)`) and import/call them directly during SSR — no HTTP `GET` APIs and no wrappers.
+   - Form action handlers (`({ data }: ActionContext) => ...`) stay plain exported functions in the same colocated `api.ts` files and are only ever wired to `<Form action={...}>` and `<button action={...}>` / `formaction` (HTTP `POST` only). Server renders never call form action handlers directly.
 
 5. **Eliminate redundant fetches via in-tick deduplication.**
-   - If two sibling components call the exact same query (e.g. `getTopicListData(query)` in both header and list, or `getMembersMap()` in both feed and sidebar), dedupe identical `[query, ...params]` statements within the same batch so SQLite executes it once.
+   - If two sibling components call the exact same `api.ts` query (e.g. `getTopicListData(query)` in both header and list, or `getMembersMap()` in both feed and sidebar), dedupe identical `[query, ...params]` statements within the same batch so SQLite executes it once.
 
 ---
 
@@ -72,28 +74,43 @@ Move away from top-level data fetching and prop drilling across views by letting
 
 ---
 
-## Phase 2: Request-Scoped Param & Query Helpers
+## Phase 2: Request-Scoped Param & Query Helpers (No Wrappers)
 
+### `api.ts` Convention
+- No `action()` wrapper and no public API layer: this app only exposes `POST` form/button action calls via `<Form action={...}>` and `<button action={...}>` / `formaction`.
+- Colocated `api.ts` files simply export:
+  - Normal data-fetching functions with explicit arguments (imported and called directly by async SSR components — never exposed or called as HTTP `GET` endpoints).
+  - Form action handlers taking `ActionContext` (only passed to forms and `formaction` buttons — never called directly by server renders).
+- Note on `src/framework/plugins/actions.ts`: it already scans `**/api.ts` exports automatically without wrappers. Keep it wrapper-free; just give functions unique, descriptive names within the same directory/scope so exports don't collide. (If we later want `virtual:actions` to skip read helpers entirely without wrappers, we can filter to only functions referenced by `action=`/`formaction=` — not required for this refactor.)
+
+### Request-Scoped Param & Query Helpers
 Keep a small convention inside each view's `query.ts` (and/or shared helpers in `src/framework/context.ts`):
-
-- Add minimal helpers only where repeated:
-  - `getParam(name: string): string` (or continue reading `getContext().params[name] ?? ''`).
-  - Each view's `parse<View>Query()` already reads from `getContext().request.url` (standardize any that still take a `url` string argument so they default to `getContext().request.url`).
-- Deduplicate/avoid double-fetching route existence checks:
-  - Where a route view checks `if (!(await exists(id)))` before rendering `<Layout />`, that runs in wave 1 (before children mount). With a small per-request result cache (or fetching the core record once via the shared view query cached per request), wave 2 children read the already-fetched record for zero extra round-trips.
+- Standardize `parse<View>Query()` so it defaults to `getContext().request.url`.
+- Add tiny param helpers where repeated (e.g., `getForumThreadId()` reading `getContext().params.id ?? ''`).
+- Components read params/query from context and pass them as explicit arguments to their colocated `api.ts` functions.
+- Where a route view checks `if (!(await exists(id)))` before rendering `<Layout />`, that runs in wave 1 (before children mount). A small per-request result cache (or returning the core record once) lets wave 2 children reuse it without an extra round-trip.
 
 ---
 
 ## Phase 3: Pilot & Reference Implementation — **Forum**
 
-Use **Forum** first to prove out the pattern end to end before touching the other 8 views:
+Use **Forum** first to prove out both SQL batching and colocated `api.ts` files (removing all 7 `Forum/**/queries.ts` files):
 
-1. `src/app/views/Forum/query.ts`
+1. **Consolidate `queries.ts` → colocated `api.ts` across `Forum/`**
+   - `Forum/queries.ts` → `Forum/api.ts` (only truly shared helpers like `getMemberById`, `getThreadPoll`, `mapThreadBase`, row types).
+   - `Forum/OP/queries.ts` → merge into `Forum/OP/api.ts` (`getOpData(threadId)` alongside vote/reaction/poll actions).
+   - `Forum/Reply/queries.ts` → merge into `Forum/Reply/api.ts` (`getReplies(threadId, ...)` alongside reply actions).
+   - `Forum/ThreadList/queries.ts` → `Forum/ThreadList/api.ts` (`getTopicListData(query)`).
+   - `Forum/ContextPane/queries.ts` → `Forum/ContextPane/api.ts` (`getContextPaneData(threadId)`).
+   - `Forum/Composer/queries.ts` → merge into `Forum/Composer/api.ts`.
+   - `Forum/Overlays/queries.ts` → merge into `Forum/Overlays/api.ts`.
+   - Delete the 7 `Forum/**/queries.ts` files once imports are updated.
+2. `src/app/views/Forum/query.ts`
    - Add small context helpers: `getForumThreadId()` (from `getContext().params.id`), `getForumBasePath()` (derived from route/param), and ensure `parseForumQuery()` reads `getContext().request.url`.
-2. `src/app/views/Forum/index.tsx` & `src/app/views/Forum/ThreadList/index.tsx`
-   - Remove duplicate `getTopicListData(query)` call from `Forum/index.tsx` (or rely on per-request dedupe; better yet, move the heading/count inside a self-contained header/list or share the memoized query call).
-   - Remove `query={query}` prop from `<ThreadList />`.
-3. `src/app/views/Forum/layout.tsx`
+3. `src/app/views/Forum/index.tsx` & `src/app/views/Forum/ThreadList/index.tsx`
+   - Remove duplicate `getTopicListData(query)` call from `Forum/index.tsx` (or share it via per-request dedupe).
+   - Remove `query={query}` prop from `<ThreadList />`; `ThreadList` calls `parseForumQuery()` and passes `query` to its colocated `ThreadList/api.ts`.
+4. `src/app/views/Forum/layout.tsx`
    - Stop passing `threadId`, `query`, and `basePath` to:
      - `<ReadingBarHeader />`
      - `<ContextPane />`
@@ -101,38 +118,41 @@ Use **Forum** first to prove out the pattern end to end before touching the othe
      - `<ReplyList />`
      - `<Composer />`
    - Keep `ForumLayout` purely structural (only rendering `<Shell>`, `<Window>`, and slot components).
-4. `src/app/views/Forum/OP/index.tsx` & `src/app/views/Forum/Reply/index.tsx`
-   - Verify `OP` and `ReplyList` are completely independent async components that each read `threadId`/`query`/`basePath` from context and query only their own data (`OP/queries.ts` and `Reply/queries.ts`).
+5. `src/app/views/Forum/OP/index.tsx` & `src/app/views/Forum/Reply/index.tsx`
+   - `OP` reads `threadId` from context and calls `getOpData(threadId)` from `./api.ts`.
+   - `ReplyList` reads `threadId` / `query` from context and calls `getReplies(threadId, ...)` from `./api.ts`.
    - Confirm they fire concurrently in the **same single batch fetch** on `/forum/:id`.
-5. `src/app/views/Forum/ContextPane/index.tsx`, `ReadingBar/index.tsx`, `Composer/index.tsx`
-   - Read `threadId`/`query`/`basePath` from context directly instead of props.
-6. `src/app/views/Forum/Thread/index.tsx`
-   - Validate thread exists / 404, then render `<ForumLayout />` with no drilled data props.
+6. `src/app/views/Forum/ContextPane/index.tsx`, `ReadingBar/index.tsx`, `Composer/index.tsx`
+   - Read `threadId`/`query`/`basePath` from context and call their colocated `./api.ts` functions with arguments directly instead of receiving props.
+7. `src/app/views/Forum/Thread/index.tsx`
+   - Validate thread exists / 404 via `api.ts`, then render `<ForumLayout />` with no drilled data props.
 
 ---
 
 ## Phase 4: Roll Out Across Remaining Views
 
-Follow the same checklist for each view (one view at a time, keeping diffs small and easy to verify):
+Follow the same checklist for each view (one view at a time, keeping diffs small and easy to verify). Existing `queries.ts` files across `src/app/views/` (16 total) are listed so each gets folded into colocated `api.ts` files and removed:
 
-| Order | View | Current Prop-Drilling / Top-Level Fetch Hotspots | Target Self-Contained Async Components |
-| --- | --- | --- | --- |
-| 1 | **Forum** | `Forum/index.tsx` duplicates `getTopicListData`; `Forum/layout.tsx` drills `threadId`, `query`, `basePath` | `ThreadList`, `ReadingBarHeader`, `OP`, `ReplyList`, `ContextPane`, `Composer`, `Overlays` |
-| 2 | **Chat** | `Chat/index.tsx` fetches `getDefaultConvId()`; `Chat/layout.tsx` drills `convId`, `query` | `NavPane`, `StageBar`, `MessageStream`, `ContextPane`, `Composer`, `Overlays` |
-| 3 | **Social** | `Social/index.tsx` fetches `byId`, `list`, `posts`, `arrivals` at top level and drills down | `Feed`, `PostDetail`, `ProfileHeader`, `SavedList`, `Aside`, `Composer` |
-| 4 | **Blog** | `Blog/index.tsx` fetches `authors` and `allPosts` at top level and drills down | `Hero`, `PostFeed`, `Article`, `Aside`, `Topbar`, `Composer` |
-| 5 | **Events** | `Events/index.tsx` & `Events/layout.tsx` fetch `events`, `rsvps`, `savedIds` at top level | `Sidebar`, `Topbar`, `Calendar`, `Agenda`, `MapView`, `Detail`, `Aside` |
-| 6 | **Hangouts** | `Hangouts/index.tsx` & `Hangouts/layout.tsx` fetch `allRooms`, `members`, `savedIds` at top level | `RoomsPane`, `StageBar`, `Theater`, `LoungePane`, `Details`, `Overlays` |
-| 7 | **Marketplace** | `Marketplace/index.tsx` fetches `allListings` and `savedIds` at top level | `Sidebar`, `Topbar`, `Catalog`, `Detail`, `Saved`, `Wanted`, `Ledger`, `Overlays` |
-| 8 | **Wiki** | `Wiki/index.tsx` & `Wiki/layout.tsx` fetch `allPages` and `members` at top level | `Sidebar`, `Topbar`, `Home`, `ReadPage`, `Editor`, `Graph`, `History`, `Aside` |
-| 9 | **Homepage** | `Homepage/index.tsx` fetches `spaces` and passes down | `Spaces`, `LiveDuo`, `Pulse`, `Aside` |
+| Order | View | Existing `queries.ts` to Fold into Colocated `api.ts` | Prop-Drilling / Top-Level Fetch Hotspots | Target Self-Contained Async Components (with colocated `api.ts`) |
+| --- | --- | --- | --- | --- |
+| 1 | **Forum** | `Forum/`, `OP/`, `Reply/`, `ThreadList/`, `ContextPane/`, `Composer/`, `Overlays/` (7) | `Forum/index.tsx` duplicates `getTopicListData`; `Forum/layout.tsx` drills `threadId`, `query`, `basePath` | `ThreadList`, `ReadingBarHeader`, `OP`, `ReplyList`, `ContextPane`, `Composer`, `Overlays` |
+| 2 | **Chat** | `Chat/`, `Chat/NavPane/` (2) | `Chat/index.tsx` fetches `getDefaultConvId()`; `Chat/layout.tsx` drills `convId`, `query` | `NavPane`, `StageBar`, `MessageStream`, `ContextPane`, `Composer`, `Overlays` |
+| 3 | **Social** | `Social/` (1) | `Social/index.tsx` fetches `byId`, `list`, `posts`, `arrivals` at top level and drills down | `Feed`, `PostDetail`, `ProfileHeader`, `SavedList`, `Aside`, `Composer` |
+| 4 | **Blog** | `Blog/` (1) | `Blog/index.tsx` fetches `authors` and `allPosts` at top level and drills down | `Hero`, `PostFeed`, `Article`, `Aside`, `Topbar`, `Composer` |
+| 5 | **Events** | `Events/` (1) | `Events/index.tsx` & `Events/layout.tsx` fetch `events`, `rsvps`, `savedIds` at top level | `Sidebar`, `Topbar`, `Calendar`, `Agenda`, `MapView`, `Detail`, `Aside` |
+| 6 | **Hangouts** | `Hangouts/` (1) | `Hangouts/index.tsx` & `Hangouts/layout.tsx` fetch `allRooms`, `members`, `savedIds` at top level | `RoomsPane`, `StageBar`, `Theater`, `LoungePane`, `Details`, `Overlays` |
+| 7 | **Marketplace** | `Marketplace/` (1) | `Marketplace/index.tsx` fetches `allListings` and `savedIds` at top level | `Sidebar`, `Topbar`, `Catalog`, `Detail`, `Saved`, `Wanted`, `Ledger`, `Overlays` |
+| 8 | **Wiki** | `Wiki/` (1) | `Wiki/index.tsx` & `Wiki/layout.tsx` fetch `allPages` and `members` at top level | `Sidebar`, `Topbar`, `Home`, `ReadPage`, `Editor`, `Graph`, `History`, `Aside` |
+| 9 | **Homepage** | `Homepage/` (1) | `Homepage/index.tsx` fetches `spaces` and passes down | `Spaces`, `LiveDuo`, `Pulse`, `Aside` |
 
 ### Per-View Checklist
-1. Ensure view `query.ts` reads URL params and route params directly from `getContext()`.
-2. Move top-level `await` fetches out of `index.tsx` and `layout.tsx` into the owning section components' `queries.ts`.
-3. Remove drilled data/param props (`id`, `query`, `basePath`, `members`, `savedIds`, lists/maps) from `layout.tsx` and subview signatures.
-4. Confirm row/item subcomponents (e.g. `ReplyItem`, `MessageItem`, `PostCard`) remain pure presentational components receiving a single already-fetched item (no per-row SQL queries).
-5. Confirm all sibling section queries land in one batch fetch via a quick request counter / log check during verification.
+1. Split each view's `queries.ts` functions into colocated component `api.ts` files exporting plain functions with explicit arguments (keep only genuinely shared helpers in `<View>/api.ts`), then delete the `queries.ts` file(s).
+2. Ensure view `query.ts` reads URL params and route params directly from `getContext()`.
+3. Move top-level `await` fetches out of `index.tsx` and `layout.tsx` into the owning section components, calling their colocated `./api.ts` functions with arguments read from context.
+4. Remove drilled data/param props (`id`, `query`, `basePath`, `members`, `savedIds`, lists/maps) from `layout.tsx` and subview signatures.
+5. Confirm row/item subcomponents (e.g. `ReplyItem`, `MessageItem`, `PostCard`) remain pure presentational components receiving a single already-fetched item (no per-row SQL queries).
+6. Confirm server renders only import and call normal read functions from `api.ts`, and form action handlers are only wired to `<Form>` / `formaction` buttons.
+7. Confirm all sibling section queries land in one batch fetch via a quick request counter / log check during verification.
 
 ---
 
@@ -140,6 +160,7 @@ Follow the same checklist for each view (one view at a time, keeping diffs small
 
 - **Batching tests**: unit tests in `database` covering single-fetch batching, dedupe, write exclusion, per-entry error isolation, transaction isolation, and multi-wave behavior.
 - **Fetch count check**: temporarily log `statements.length` per `POST /db/request` call during a smoke pass across all 9 routes (and detail routes like `/forum/:id`, `/chat/:id`, `/wiki/page/:id`) to verify typical pages execute in **1–2 fetches** instead of 6–15, then remove the temporary log.
+- **Zero `queries.ts` left**: confirm no `**/queries.ts` files remain under `src/app/views/`.
 - **Regression checks**:
   - `bun check` — 0 type errors.
   - `bun test` — all unit tests pass.
