@@ -1,5 +1,4 @@
 type PaneName = 'sidebar' | 'aside'
-type AsideLayout = 'side' | 'below'
 
 const SIDEBAR_BP = 820
 const ASIDE_BP = 1080
@@ -92,7 +91,7 @@ export function closeWindowDrawers(): void {
   }
 }
 
-export function openWindowDrawer(pane: PaneName): void {
+function openWindowDrawer(pane: PaneName): void {
   const { win, sidebar, aside, scrim } = getEls()
   const target = pane === 'sidebar' ? sidebar : aside
   const other = pane === 'sidebar' ? aside : sidebar
@@ -104,7 +103,7 @@ export function openWindowDrawer(pane: PaneName): void {
   syncToggles()
 }
 
-export function toggleWindowPane(
+function toggleWindowPane(
   pane: PaneName,
   force?: boolean
 ): void {
@@ -133,25 +132,12 @@ export function toggleWindowPane(
   syncToggles()
 }
 
-export function openWindowSidebar(): void {
-  toggleWindowPane('sidebar', true)
-}
-
-export function openWindowAside(): void {
-  toggleWindowPane('aside', true)
-}
-
 export function toggleWindowSidebar(): void {
   toggleWindowPane('sidebar')
 }
 
 export function toggleWindowAside(): void {
   toggleWindowPane('aside')
-}
-
-export function scrollWindowTop(): void {
-  const { body } = getEls()
-  body?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
 }
 
 export function toggleWindowZen(force?: boolean | Event): void {
@@ -162,13 +148,6 @@ export function toggleWindowZen(force?: boolean | Event): void {
   win.dataset.zen = String(next)
   if (next) closeWindowDrawers()
   else syncToggles()
-}
-
-export function setWindowAsideLayout(layout: AsideLayout): void {
-  const { win } = getEls()
-  if (!win) return
-  win.dataset.asideLayout = layout
-  syncToggles()
 }
 
 function wireSheetDrag(signal: AbortSignal): void {

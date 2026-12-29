@@ -22,15 +22,25 @@ import type { HangoutRoom } from './types.ts'
 export function filterHangoutsRooms(
   rooms: HangoutRoom[],
   vibe: string,
-  savedIds: string[] = []
+  savedIds: string[] = [],
+  q = ''
 ): HangoutRoom[] {
-  if (vibe === 'all') {
-    return rooms
-  }
-  if (vibe === 'Saved') {
-    return rooms.filter((r) => savedIds.includes(r.id))
-  }
-  return rooms.filter((r) => r.vibe === vibe)
+  const needle = q.trim().toLowerCase()
+  return rooms.filter((r) => {
+    if (vibe === 'Saved' && !savedIds.includes(r.id)) {
+      return false
+    }
+    if (vibe !== 'all' && vibe !== 'Saved' && r.vibe !== vibe) {
+      return false
+    }
+    if (needle) {
+      const hay = `${r.name} ${r.nowPlaying} ${r.vibe} ${r.topics.join(' ')}`.toLowerCase()
+      if (!hay.includes(needle)) {
+        return false
+      }
+    }
+    return true
+  })
 }
 
 export async function HangoutsLayout({
@@ -47,7 +57,7 @@ export async function HangoutsLayout({
     getHangoutsMembersMap(),
     listSavedRoomIds()
   ])
-  const rooms = filterHangoutsRooms(allRooms, query.vibe, savedIds)
+  const rooms = filterHangoutsRooms(allRooms, query.vibe, savedIds, query.q)
   const host = members[activeRoom.hostId] ?? Object.values(members)[0]!
   const me = members[CURRENT_USER_ID] ?? Object.values(members)[0]!
   const totalViewers = getRoomTotal(activeRoom)
@@ -79,9 +89,9 @@ export async function HangoutsLayout({
         data-layout={query.layout}
         data-stage-tab={query.tab}
         data-chat-tab={query.panel}
-        data-lights='on'
-        data-admin='false'
-        data-compact='false'
+        data-lights={query.lights}
+        data-admin={String(query.admin)}
+        data-compact={String(query.compact)}
         onload={browser.setupHangouts}
       >
         <div
@@ -119,10 +129,12 @@ export async function HangoutsLayout({
               <Theater
                 initialRoom={activeRoom}
                 host={host}
+                meMood={me.mood}
                 totalViewers={totalViewers}
                 pct={pct}
                 seatAvatars={seatAvatars}
                 saved={savedIds.includes(activeRoom.id)}
+                query={query}
               />
 
               <Details initialRoom={activeRoom} query={query} />
@@ -130,7 +142,12 @@ export async function HangoutsLayout({
           </div>
         </Window>
 
-        <Overlays me={me} rooms={allRooms} activeRoomId={activeRoom.id} />
+        <Overlays
+          me={me}
+          rooms={allRooms}
+          activeRoomId={activeRoom.id}
+          compact={query.compact}
+        />
       </div>
     </Shell>
   )

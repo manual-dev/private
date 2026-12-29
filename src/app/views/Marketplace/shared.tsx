@@ -1,3 +1,4 @@
+import { getContext } from '#context'
 import * as browser from './browser.ts'
 import Shell from '../Shell/index.tsx'
 import { Window, WindowSidebar } from '../Window/index.tsx'
@@ -5,7 +6,8 @@ import { Overlays } from './Overlays/index.tsx'
 import {
   listMarketplaceBag,
   listMarketplaceListings,
-  listSavedListingIds
+  listSavedListingIds,
+  readCompareIds
 } from './api.ts'
 import {
   buildMarketHref,
@@ -46,6 +48,9 @@ export async function MarketLayout({
     listSavedListingIds(),
     listMarketplaceBag()
   ])
+  const compareIds = readCompareIds(
+    getContext().request.headers.get('cookie') ?? ''
+  )
   const { activeListings, isoListings } = partitionListings(allListings)
   const activeFilters = describeActiveFilters(query)
   const filterBasePath =
@@ -82,6 +87,7 @@ export async function MarketLayout({
                 isoCount={isoListings.length}
                 savedCount={savedIds.length}
                 bagCount={bagItems.length}
+                compareCount={compareIds.length}
                 activeView={activeView}
                 basePath={filterBasePath}
                 query={query}
@@ -113,7 +119,8 @@ export async function MarketLayout({
                   fulfillment: 'all',
                   search: '',
                   belowTypicalOnly: false,
-                  oboOnly: false
+                  oboOnly: false,
+                  seller: ''
                 })}
                 class={css.ribbonClear}
                 id='mk-ribbon-clear-btn'

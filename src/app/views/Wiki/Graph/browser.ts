@@ -53,7 +53,9 @@ export function openGraphNode(ev: Event): void {
     '[data-node-id]'
   )
   if (node?.dataset.nodeId) {
-    window.location.assign(`/wiki/${encodeURIComponent(node.dataset.nodeId)}`)
+    window.location.assign(
+      `/wiki/page/${encodeURIComponent(node.dataset.nodeId)}`
+    )
   }
 }
 
@@ -65,6 +67,8 @@ export function activateGraphNode(ev: Event): void {
   )
   if (node?.dataset.nodeId) {
     kev.preventDefault()
-    window.location.assign(`/wiki/${encodeURIComponent(node.dataset.nodeId)}`)
+    window.location.assign(
+      `/wiki/page/${encodeURIComponent(node.dataset.nodeId)}`
+    )
   }
 }

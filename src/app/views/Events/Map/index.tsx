@@ -1,25 +1,17 @@
 import * as detailCss from '../Detail/style.css'
 import { CITY_COORDS, CITY_NAMES } from '../meta.ts'
 import { listEvents } from '../api.ts'
-import { buildEventsHref, eventDetailHref } from '../href.ts'
+import { DEFAULT_EVENTS_QUERY, buildEventsHref, eventDetailHref } from '../href.ts'
 import { formatShortDate, formatTimeOnly, projectGeoPoint } from '../utils.ts'
-import { handleClick as handleEventsClick } from '../browser.ts'
 import { WORLD_LANDMASS_PATHS } from './data.ts'
 import * as css from './style.css'
 
 import type { EventsQueryState } from '../href.ts'
 import type { TempoEvent } from '../types.ts'
 
-const DEFAULT_QUERY: EventsQueryState = {
-  format: 'all',
-  city: 'all',
-  topic: 'all',
-  saved: false
-}
-
 export async function MapView({
   events,
-  query = DEFAULT_QUERY,
+  query = DEFAULT_EVENTS_QUERY,
   visible = false
 }: {
   events?: TempoEvent[]
@@ -91,32 +83,38 @@ export async function MapView({
                 <path d={d} />
               ))}
             </g>
-            <g id='ev-map-pins' onclick={handleEventsClick}>
+            <g id='ev-map-pins'>
               {CITY_NAMES.map((city) => {
                 const info = CITY_COORDS[city]!
                 const pt = projectGeoPoint(info.lat, info.lng, 960, 480)
                 const count = geoEvents.filter((e) => e.city === city).length
                 const dimmed = query.city !== 'all' && query.city !== city
                 const selected = query.city === city
+                const href = buildEventsHref(
+                  query,
+                  { city: selected ? 'all' : city },
+                  '/events/map'
+                )
                 return (
-                  <g
-                    key={city}
-                    class={css.pin}
-                    data-map-city={city}
-                    data-dimmed={dimmed ? 'true' : 'false'}
-                    data-selected={selected ? 'true' : 'false'}
-                    transform={`translate(${pt.x}, ${pt.y})`}
-                  >
-                    <circle class={css.pinHalo} r='14' />
-                    <circle class={css.pinDot} r='6' />
-                    <text
-                      class={css.pinLabel}
-                      y='-12'
-                      text-anchor='middle'
+                  <a key={city} href={href}>
+                    <g
+                      class={css.pin}
+                      data-map-city={city}
+                      data-dimmed={dimmed ? 'true' : 'false'}
+                      data-selected={selected ? 'true' : 'false'}
+                      transform={`translate(${pt.x}, ${pt.y})`}
                     >
-                      {city} ({count})
-                    </text>
-                  </g>
+                      <circle class={css.pinHalo} r='14' />
+                      <circle class={css.pinDot} r='6' />
+                      <text
+                        class={css.pinLabel}
+                        y='-12'
+                        text-anchor='middle'
+                      >
+                        {city} ({count})
+                      </text>
+                    </g>
+                  </a>
                 )
               })}
             </g>
@@ -126,7 +124,6 @@ export async function MapView({
         <div
           class={css.venueStrip}
           id='ev-venue-strip'
-          onclick={handleEventsClick}
         >
           {visible
             ? geoEvents.map((ev) => {
@@ -142,11 +139,11 @@ export async function MapView({
                       <span class={css.fmtDot} data-format={ev.format} />
                       <span>{ev.city ?? ''}</span>
                       <span aria-hidden='true'>·</span>
-                      <span>{formatShortDate(dt, 'UTC')}</span>
+                      <span>{formatShortDate(dt, query.tz)}</span>
                     </div>
                     <strong>{ev.title}</strong>
                     <small>
-                      {ev.venue ?? ''} · {formatTimeOnly(dt, 'UTC', '24')}
+                      {ev.venue ?? ''} · {formatTimeOnly(dt, query.tz, query.hourFmt)}
                     </small>
                   </a>
                 )

@@ -1,4 +1,5 @@
-import { Icon } from '#ui'
+import { Form, Icon } from '#ui'
+import { createSocialModalPost } from './api.ts'
 import * as overlaysBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -32,12 +33,18 @@ export function Overlays() {
         aria-label='Compose note or thread'
         onclick={overlaysBrowser.dismissComposeDialog}
       >
-        <form
+        <Form
+          action={createSocialModalPost}
           class={css.modalForm}
           id='soc-modal-form'
           autocomplete='off'
-          onsubmit={overlaysBrowser.submitModalPost}
         >
+          <input
+            type='hidden'
+            id='soc-photo-src-hidden'
+            name='photoSrc'
+            value=''
+          />
           <header class={css.modalBar}>
             <button
               type='button'
@@ -61,10 +68,16 @@ export function Overlays() {
           </header>
 
           <div class={css.modalBody} id='soc-modal-body'>
-            <div
-              class={css.threadDrafts}
-              id='soc-thread-drafts'
-            />
+            <div class={css.threadDrafts} id='soc-thread-drafts'>
+              <textarea
+                id='soc-modal-text'
+                name='text'
+                rows={3}
+                placeholder='Share a note, observation, or update…'
+                aria-label='Note text'
+                oninput={overlaysBrowser.syncSubmitState}
+              />
+            </div>
 
             <div class={css.quoteDraft} id='soc-quote-draft' hidden>
               <div class={css.quoteDraftHead}>
@@ -102,16 +115,13 @@ export function Overlays() {
                 type='text'
                 class={css.altInput}
                 id='soc-pd-alt'
+                name='photoAlt'
                 placeholder='Add alt text describing this image…'
                 aria-label='Image alt text'
               />
             </div>
 
-            <div
-              class={css.photoDrawer}
-              id='soc-photo-drawer'
-              hidden
-            >
+            <div class={css.photoDrawer} id='soc-photo-drawer' hidden>
               <div class={css.presets}>
                 {COMPOSER_PHOTO_PRESETS.map((preset) => (
                   <button
@@ -149,11 +159,7 @@ export function Overlays() {
               </div>
             </div>
 
-            <div
-              class={css.pollBuilder}
-              id='soc-poll-builder'
-              hidden
-            >
+            <div class={css.pollBuilder} id='soc-poll-builder' hidden>
               <div class={css.pbHead}>
                 <span>Interactive poll</span>
                 <button
@@ -169,24 +175,29 @@ export function Overlays() {
                 type='text'
                 class={css.altInput}
                 id='soc-pb-q'
+                name='pollQuestion'
                 placeholder='Ask a question…'
+                oninput={overlaysBrowser.syncSubmitState}
               />
               <div class={css.pbOpts}>
                 <input
                   type='text'
                   class={css.altInput}
+                  name='pollOpt1'
                   data-pb-opt=''
                   placeholder='Option 1'
                 />
                 <input
                   type='text'
                   class={css.altInput}
+                  name='pollOpt2'
                   data-pb-opt=''
                   placeholder='Option 2'
                 />
                 <input
                   type='text'
                   class={css.altInput}
+                  name='pollOpt3'
                   data-pb-opt=''
                   placeholder='Option 3 (optional)'
                 />
@@ -228,7 +239,7 @@ export function Overlays() {
               <span>Add to thread</span>
             </button>
           </footer>
-        </form>
+        </Form>
       </dialog>
 
       <div
@@ -286,6 +297,7 @@ export function Overlays() {
               id='soc-lb-prev'
               aria-label='Previous photo'
               hidden
+              onclick={overlaysBrowser.stepLightbox}
             >
               <Icon name='caret-left' size={18} />
             </button>
@@ -297,6 +309,7 @@ export function Overlays() {
               id='soc-lb-next'
               aria-label='Next photo'
               hidden
+              onclick={overlaysBrowser.stepLightbox}
             >
               <Icon name='caret-right' size={18} />
             </button>

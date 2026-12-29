@@ -259,6 +259,7 @@ export async function OP() {
                 class={css.actIcon}
                 data-action='open-react-picker'
                 data-target-op='true'
+                data-thread-id={thread.id}
                 aria-label='Add reaction'
                 title='Add reaction'
                 onclick={browser.openReactionPicker}

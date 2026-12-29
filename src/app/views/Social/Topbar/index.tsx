@@ -3,6 +3,7 @@ import { WindowHeader } from '../../Window/index.tsx'
 import { getSocialMembers } from '../api.ts'
 import { openComposeDialog } from '../browser.ts'
 import { socialTabHref } from '../href.ts'
+import { toggleSocialDensity } from '../Overlays/api.ts'
 import * as css from './style.css'
 
 import type { SocialTab } from '../href.ts'
@@ -29,7 +30,7 @@ export async function Topbar({
       actions={
         <div class={css.topbarRight}>
           <button
-            type='button'
+            action={toggleSocialDensity}
             class={css.iconBtn}
             data-variant='density'
             id='soc-density-toggle'

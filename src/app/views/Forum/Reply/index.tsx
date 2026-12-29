@@ -349,7 +349,10 @@ export async function ReplyList() {
   const query = parseForumQuery()
   const basePath = getForumBasePath()
   const [{ opAuthorId, totalReplies, replies, members }, refs] =
-    await Promise.all([getForumReplyListData(threadId), loadInlineRefContext()])
+    await Promise.all([
+      getForumReplyListData(threadId, query.replySort),
+      loadInlineRefContext()
+    ])
 
   return (
     <>
@@ -370,31 +373,30 @@ export async function ReplyList() {
           >
             Collapse all
           </button>
-          <button
-            type='button'
+          <a
+            href={buildForumHref(query, { replySort: 'oldest' }, basePath)}
             class={css.sortChip}
             data-reply-sort='oldest'
-            data-active='true'
-            onclick={browser.sortReplies}
+            data-active={query.replySort === 'oldest' ? 'true' : undefined}
           >
             Oldest
-          </button>
-          <button
-            type='button'
+          </a>
+          <a
+            href={buildForumHref(query, { replySort: 'newest' }, basePath)}
             class={css.sortChip}
             data-reply-sort='newest'
-            onclick={browser.sortReplies}
+            data-active={query.replySort === 'newest' ? 'true' : undefined}
           >
             Newest
-          </button>
-          <button
-            type='button'
+          </a>
+          <a
+            href={buildForumHref(query, { replySort: 'top' }, basePath)}
             class={css.sortChip}
             data-reply-sort='top'
-            onclick={browser.sortReplies}
+            data-active={query.replySort === 'top' ? 'true' : undefined}
           >
             Top
-          </button>
+          </a>
         </div>
       </div>
 

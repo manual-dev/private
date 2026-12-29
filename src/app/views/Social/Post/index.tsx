@@ -3,8 +3,10 @@ import {
   submitSocialReply,
   toggleSocialLike,
   toggleSocialRepost,
-  toggleSocialSave
+  toggleSocialSave,
+  voteSocialPoll
 } from './api.ts'
+import { setTheme } from '../../ThemePicker/api.ts'
 import * as css from './style.css'
 import { SOCIAL_CURRENT_USER_ID } from '../api.ts'
 import { socialPostHref, socialProfileHref } from '../href.ts'
@@ -88,9 +90,9 @@ function PostSwatches({ post }: { post: SocialPost }) {
     >
       {post.swatches.map((swatch) => (
         <button
-          type='button'
+          action={setTheme}
+          data={{ theme: swatch.id }}
           class={css.swatch}
-          data-theme-switch={swatch.id}
           title={`Switch workspace to ${swatch.name}`}
           style={`--sw-bg:${swatch.bg};--sw-surface:${swatch.surface};--sw-accent:${swatch.accent};--sw-ink:${swatch.ink}`}
         >
@@ -168,10 +170,9 @@ function PostPoll({ post }: { post: SocialPost }) {
 
           return (
             <button
-              type='button'
+              action={voteSocialPoll}
+              data={{ postId: post.id, optionId: option.id }}
               class={css.pollOpt}
-              data-poll-opt={option.id}
-              data-base-votes={String(option.votes)}
               style={`--poll-pct:${pct}%`}
             >
               <span class={css.pollFill} aria-hidden='true' />

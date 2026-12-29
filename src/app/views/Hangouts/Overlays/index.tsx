@@ -1,5 +1,9 @@
 import { Form, Icon } from '#ui'
-import { createHangoutPoll, createHangoutRoom } from '../api.ts'
+import {
+  createHangoutPoll,
+  createHangoutRoom,
+  updateHangoutStream
+} from '../api.ts'
 import { EMOJI_CATS, YT_PRESETS } from '../constants.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
@@ -9,11 +13,13 @@ import type { HangoutMember, HangoutRoom } from '../types.ts'
 export function Overlays({
   me,
   rooms,
-  activeRoomId
+  activeRoomId,
+  compact
 }: {
   me: HangoutMember
   rooms: HangoutRoom[]
   activeRoomId: string
+  compact: boolean
 }) {
   const categories = Object.keys(EMOJI_CATS) as Array<keyof typeof EMOJI_CATS>
   const firstCat = categories[0]
@@ -108,7 +114,8 @@ export function Overlays({
           <input
             type='checkbox'
             id='hg-pref-compact-chat'
-            onchange={browser.togglePref}
+            checked={compact}
+            onchange={browser.toggleCompactPref}
           />
         </label>
         <label class={css.toggleRow}>
@@ -125,11 +132,12 @@ export function Overlays({
         aria-modal='true'
         aria-labelledby='hg-ytm-heading'
       >
-        <form
+        <Form
+          action={updateHangoutStream}
           class={css.modalBox}
           id='hg-yt-link-form'
-          onsubmit={browser.submitYtStream}
         >
+          <input type='hidden' name='roomId' value={activeRoomId} />
           <div class={css.modalHead}>
             <h3 id='hg-ytm-heading'>Set screening stream</h3>
             <button
@@ -148,6 +156,7 @@ export function Overlays({
               <span>YouTube watch, live, or share link</span>
               <input
                 id='hg-yt-url-input'
+                name='ytUrl'
                 type='text'
                 placeholder='https://www.youtube.com/watch?v=…'
                 required
@@ -175,13 +184,19 @@ export function Overlays({
               <span>Intermission note</span>
               <input
                 id='hg-yt-note-input'
+                name='intermissionNote'
                 type='text'
                 placeholder='Short note shown when screening pauses'
               />
             </label>
             <label class={css.toggleRow}>
               <span>Use privacy-enhanced youtube-nocookie.com</span>
-              <input type='checkbox' id='hg-yt-nocookie-chk' checked />
+              <input
+                type='checkbox'
+                id='hg-yt-nocookie-chk'
+                name='nocookie'
+                checked
+              />
             </label>
           </div>
           <div class={css.modalFoot}>
@@ -198,7 +213,7 @@ export function Overlays({
               Update stream
             </button>
           </div>
-        </form>
+        </Form>
       </div>
 
       <div

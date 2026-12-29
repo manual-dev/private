@@ -2,11 +2,13 @@ import { getContext } from '#context'
 
 export type ForumStatusFilter = 'all' | 'unread' | 'solved' | 'saved'
 export type ForumSort = 'active' | 'top' | 'new'
+export type ForumReplySort = 'oldest' | 'newest' | 'top'
 
 export interface ForumQueryState {
   channel: string
   status: ForumStatusFilter
   sort: ForumSort
+  replySort: ForumReplySort
   q: string
   tag: string
   author: string
@@ -20,6 +22,7 @@ const VALID_STATUSES = new Set<ForumStatusFilter>([
   'saved'
 ])
 const VALID_SORTS = new Set<ForumSort>(['active', 'top', 'new'])
+const VALID_REPLY_SORTS = new Set<ForumReplySort>(['oldest', 'newest', 'top'])
 
 export function parseForumQuery(): ForumQueryState {
   const ctx = getContext()
@@ -37,10 +40,16 @@ export function parseForumQuery(): ForumQueryState {
     ? (rawSort as ForumSort)
     : 'active'
 
+  const rawReplySort = sp.get('replySort') ?? 'oldest'
+  const replySort = VALID_REPLY_SORTS.has(rawReplySort as ForumReplySort)
+    ? (rawReplySort as ForumReplySort)
+    : 'oldest'
+
   return {
     channel: rawChannel,
     status,
     sort,
+    replySort,
     q: (sp.get('q') ?? '').trim(),
     tag: (sp.get('tag') ?? '').trim(),
     author: (sp.get('author') ?? '').trim(),
@@ -64,6 +73,9 @@ export function buildForumHref(
   }
   if (next.sort && next.sort !== 'active') {
     sp.set('sort', next.sort)
+  }
+  if (next.replySort && next.replySort !== 'oldest') {
+    sp.set('replySort', next.replySort)
   }
   if (next.q) {
     sp.set('q', next.q)

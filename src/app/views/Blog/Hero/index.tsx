@@ -1,7 +1,7 @@
 import { Icon } from '#ui'
 
 import { getBlogAuthors } from '../api.ts'
-import { handleClick as handleBlogClick } from '../browser.ts'
+import { toggleBlogSave } from '../Article/api.ts'
 import { blogPostHref, buildBlogHref } from '../href.ts'
 import * as css from './style.css'
 
@@ -23,7 +23,7 @@ export async function Hero({
   const leadHref = blogPostHref(lead.slug)
 
   return (
-    <div id='blog-hero-slot' onclick={handleBlogClick}>
+    <div id='blog-hero-slot'>
       <section class={css.featured} aria-label='Featured post'>
         <a
           href={leadHref}
@@ -81,10 +81,10 @@ export async function Hero({
               {lead.comments.length}
             </span>
             <button
-              type='button'
+              action={toggleBlogSave}
+              data={{ postId: lead.id }}
               class={css.iconBtn}
               data-size='sm'
-              data-toggle-save={lead.id}
               aria-pressed={lead.saved ? 'true' : 'false'}
               aria-label={lead.saved ? 'Remove bookmark' : 'Bookmark post'}
             >
@@ -149,10 +149,10 @@ export async function Hero({
                   {post.likes}
                 </span>
                 <button
-                  type='button'
+                  action={toggleBlogSave}
+                  data={{ postId: post.id }}
                   class={css.iconBtn}
                   data-size='sm'
-                  data-toggle-save={post.id}
                   aria-pressed={post.saved ? 'true' : 'false'}
                   aria-label={
                     post.saved ? 'Remove bookmark' : 'Bookmark post'

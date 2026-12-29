@@ -1,5 +1,6 @@
 import { Icon } from '#ui'
 
+import { toggleBlogSave } from '../Article/api.ts'
 import { blogPostHref, buildBlogHref } from '../href.ts'
 import * as css from './style.css'
 
@@ -88,10 +89,10 @@ export function PostRowCard({
             {post.comments.length}
           </span>
           <button
-            type='button'
+            action={toggleBlogSave}
+            data={{ postId: post.id }}
             class={css.iconBtn}
             data-size='sm'
-            data-toggle-save={post.id}
             aria-pressed={post.saved ? 'true' : 'false'}
             aria-label={post.saved ? 'Remove bookmark' : 'Bookmark post'}
           >

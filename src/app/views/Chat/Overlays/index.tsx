@@ -1,5 +1,5 @@
 import { Form, Icon } from '#ui'
-import { createChannel } from './api.ts'
+import { addReaction, createChannel, createPoll } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -9,9 +9,14 @@ const EMOJI_CATS: Record<string, string[]> = {
   Studio: ['🎨', '📐', '🎧', '⌨️', '📝', '📎', '📌', '🗂️', '⚡', '🌙', '☀️', '🔍']
 }
 
-export function Overlays() {
+export function Overlays({ convId }: { convId: string }) {
   return (
     <div>
+      <Form action={addReaction} id='ch-react-form' hidden>
+        <input type='hidden' name='messageId' id='ch-react-message-id' value='' />
+        <input type='hidden' name='emoji' id='ch-react-emoji' value='' />
+      </Form>
+
       <div class={css.emojiPop} id='ch-emoji-pop' hidden>
         <div class={css.epQuick}>
           {QUICK_EMOJIS.map((em) => (
@@ -125,15 +130,17 @@ export function Overlays() {
               <Icon name='x' size={14} />
             </button>
           </header>
-          <form
+          <Form
+            action={createPoll}
             id='ch-poll-form'
             class={css.modalForm}
-            onsubmit={browser.submitPoll}
           >
+            <input type='hidden' name='convId' value={convId} />
             <label>
               <span>Question</span>
               <input
                 id='ch-pm-q'
+                name='question'
                 type='text'
                 placeholder='What should we decide?'
                 required
@@ -143,6 +150,7 @@ export function Overlays() {
               <span>Options (comma separated)</span>
               <input
                 id='ch-pm-opts'
+                name='options'
                 type='text'
                 placeholder='Option A, Option B, Option C'
                 required
@@ -161,7 +169,7 @@ export function Overlays() {
                 Post poll
               </button>
             </div>
-          </form>
+          </Form>
         </div>
       </div>
 

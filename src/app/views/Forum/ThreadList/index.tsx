@@ -10,7 +10,6 @@ import {
 } from '../href.ts'
 import { getKindIcon, getKindLabel } from '../shared.tsx'
 import { getForumTopicListData, type ForumTopicListItem } from './api.ts'
-import * as browser from './browser.ts'
 import * as css from './style.css'
 
 const SORTS: { id: ForumSort; label: string }[] = [
@@ -44,7 +43,6 @@ function TopicRow({
       data-solved={topic.solved ? 'true' : 'false'}
       data-unread={topic.unread ? 'true' : 'false'}
       data-saved={topic.saved ? 'true' : 'false'}
-      onclick={browser.rememberTopicClick}
     >
       <div class={css.qMain}>
         <div class={css.qTop}>
@@ -164,7 +162,6 @@ export async function ThreadList({
       <div
         class={css.page}
         id='fr-topics-page'
-        onload={browser.setupTopicsPage}
       >
       <div class={css.pageInner}>
         {activeFilters.length > 0 ? (
@@ -198,18 +195,32 @@ export async function ThreadList({
               ))}
             </nav>
 
-            <div class={css.search}>
+            <form class={css.search} method='get' action='/forum'>
+              {query.channel && query.channel !== 'all' ? (
+                <input type='hidden' name='channel' value={query.channel} />
+              ) : null}
+              {query.status && query.status !== 'all' ? (
+                <input type='hidden' name='status' value={query.status} />
+              ) : null}
+              {query.sort && query.sort !== 'active' ? (
+                <input type='hidden' name='sort' value={query.sort} />
+              ) : null}
+              {query.tag ? (
+                <input type='hidden' name='tag' value={query.tag} />
+              ) : null}
+              {query.author ? (
+                <input type='hidden' name='author' value={query.author} />
+              ) : null}
               <Icon name='magnifying-glass' size={12} />
               <input
                 id='fr-filter-input'
+                name='q'
                 type='search'
                 value={query.q}
                 placeholder='Filter…'
                 aria-label='Filter topics'
-                oninput={browser.filterThreads}
-                onkeydown={browser.handleSearchKeydown}
               />
-            </div>
+            </form>
           </div>
 
           <div class={css.listControls}>

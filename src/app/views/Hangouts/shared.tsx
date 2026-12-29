@@ -1,5 +1,8 @@
-import type { HangoutRoom } from './types.ts'
+import { jumpToTimestamp } from './Theater/browser.ts'
 import * as css from './style.css'
+
+import type { HangoutRoom } from './types.ts'
+
 const TIMESTAMP_RE = /(\b\d{1,2}:\d{2}\b)/g
 
 export function renderChatText(text: string) {
@@ -13,6 +16,7 @@ export function renderChatText(text: string) {
           class={css.tsLink}
           data-jump-ts={part}
           title={`Jump timeline to ${part}`}
+          onclick={jumpToTimestamp}
         >
           {part}
         </button>

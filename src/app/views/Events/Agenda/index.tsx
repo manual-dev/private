@@ -7,7 +7,7 @@ import {
   toggleSavedEvent
 } from '../api.ts'
 import { ACCESS_META, FORMAT_META } from '../meta.ts'
-import { eventDetailHref } from '../href.ts'
+import { DEFAULT_EVENTS_QUERY, eventDetailHref } from '../href.ts'
 import {
   extractSummary,
   formatCountdown,
@@ -22,6 +22,7 @@ import {
 } from '../utils.ts'
 import * as css from './style.css'
 
+import type { EventsQueryState } from '../href.ts'
 import type { TempoEvent } from '../types.ts'
 
 interface AgendaProps {
@@ -29,13 +30,15 @@ interface AgendaProps {
   groupedAgenda: { key: string; items: TempoEvent[] }[]
   nowMs: number
   todayKey: string
+  query?: EventsQueryState
 }
 
 export async function Agenda({
   featured,
   groupedAgenda,
   nowMs,
-  todayKey
+  todayKey,
+  query = DEFAULT_EVENTS_QUERY
 }: AgendaProps) {
   const [members, rsvps, savedIds] = await Promise.all([
     listEventsMembers(),
@@ -86,9 +89,9 @@ export async function Agenda({
               </p>
               <div class={css.heroMeta}>
                 <span>
-                  {formatShortDate(featuredStart, 'UTC')} ·{' '}
-                  {formatTimeOnly(featuredStart, 'UTC', '24')}{' '}
-                  {tzShortLabel('UTC', featuredStart)}
+                  {formatShortDate(featuredStart, query.tz)} ·{' '}
+                  {formatTimeOnly(featuredStart, query.tz, query.hourFmt)}{' '}
+                  {tzShortLabel(query.tz, featuredStart)}
                 </span>
                 {featured.city ? (
                   <>
@@ -157,7 +160,7 @@ export async function Agenda({
                     >
                       <div class={css.rowTime}>
                         <time dateTime={ev.start}>
-                          {formatTimeOnly(dt, 'UTC', '24')}
+                          {formatTimeOnly(dt, query.tz, query.hourFmt)}
                         </time>
                         <small>{formatDuration(ev.durationMin)}</small>
                       </div>

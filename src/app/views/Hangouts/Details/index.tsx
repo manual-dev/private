@@ -4,6 +4,7 @@ import {
   addHangoutQueueItem,
   deleteHangoutMoment,
   getHangoutsMembersMap,
+  playHangoutQueueItem,
   voteHangoutPoll,
   voteHangoutQueue
 } from '../api.ts'
@@ -12,6 +13,7 @@ import * as loungePaneCss from '../LoungePane/style.css'
 import * as overlaysCss from '../Overlays/style.css'
 import { buildHangoutsHref } from '../href.ts'
 import * as hgCss from '../style.css'
+import { jumpToSec } from '../Theater/browser.ts'
 import { formatTimestamp } from '../utils.ts'
 import * as css from './style.css'
 
@@ -107,6 +109,7 @@ export async function Details({
                     type='button'
                     class={css.momentRow}
                     data-jump-sec={String(mo.atSec)}
+                    onclick={jumpToSec}
                   >
                     <span class={css.moTs}>
                       {formatTimestamp(mo.atSec)}
@@ -181,7 +184,8 @@ export async function Details({
                     ▲ {q.votes}
                   </button>
                   <button
-                    type='button'
+                    action={playHangoutQueueItem}
+                    data={{ roomId: initialRoom.id, queueId: q.id }}
                     class={hgCss.ghostBtn}
                     data-play-queue={q.id}
                   >
@@ -281,6 +285,7 @@ export async function Details({
                     type='button'
                     class={css.moTs}
                     data-jump-sec={String(mo.atSec)}
+                    onclick={jumpToSec}
                   >
                     {formatTimestamp(mo.atSec)}
                   </button>

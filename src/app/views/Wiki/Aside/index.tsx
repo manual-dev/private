@@ -1,7 +1,9 @@
-import { Icon } from '#ui'
+import { Form, Icon } from '#ui'
 import {
   deleteWikiPage,
   duplicateWikiPage,
+  linkWikiMention,
+  updateWikiPageMeta,
   verifyWikiPage
 } from '../api.ts'
 import * as documentCss from '../Document/style.css'
@@ -53,6 +55,7 @@ export function AsideTabs({
           class={css.asideTab}
           data-aside-tab='outline'
           aria-pressed='true'
+          onclick={asideBrowser.selectAsideTab}
         >
           Outline
         </button>
@@ -61,6 +64,7 @@ export function AsideTabs({
           class={css.asideTab}
           data-aside-tab='links'
           aria-pressed='false'
+          onclick={asideBrowser.selectAsideTab}
         >
           Links
           <span class={css.asideTabNum} id='wk-links-badge'>
@@ -211,48 +215,58 @@ export function Aside({
                 </div>
                 <div class={css.infoRow}>
                   <span>Space</span>
-                  <select
-                    class={css.infoSelect}
-                    id='wk-meta-folder'
-                    aria-label='Page space'
-                  >
-                    {FOLDERS.map((folder) => (
-                      <option
-                        key={folder}
-                        value={folder}
-                        selected={folder === page.folder}
-                      >
-                        {folder}
-                      </option>
-                    ))}
-                  </select>
+                  <Form action={updateWikiPageMeta}>
+                    <input type='hidden' name='pageId' value={page.id} />
+                    <select
+                      class={css.infoSelect}
+                      id='wk-meta-folder'
+                      name='folder'
+                      aria-label='Page space'
+                      onchange={asideBrowser.submitMetaForm}
+                    >
+                      {FOLDERS.map((folder) => (
+                        <option
+                          key={folder}
+                          value={folder}
+                          selected={folder === page.folder}
+                        >
+                          {folder}
+                        </option>
+                      ))}
+                    </select>
+                  </Form>
                 </div>
                 <div class={css.infoRow}>
                   <span>Status</span>
-                  <select
-                    class={css.infoSelect}
-                    id='wk-meta-status'
-                    aria-label='Page status'
-                  >
-                    <option
-                      value='verified'
-                      selected={page.status === 'verified'}
+                  <Form action={updateWikiPageMeta}>
+                    <input type='hidden' name='pageId' value={page.id} />
+                    <select
+                      class={css.infoSelect}
+                      id='wk-meta-status'
+                      name='status'
+                      aria-label='Page status'
+                      onchange={asideBrowser.submitMetaForm}
                     >
-                      Verified
-                    </option>
-                    <option
-                      value='stale'
-                      selected={page.status === 'stale'}
-                    >
-                      Needs review
-                    </option>
-                    <option
-                      value='draft'
-                      selected={page.status === 'draft'}
-                    >
-                      Draft
-                    </option>
-                  </select>
+                      <option
+                        value='verified'
+                        selected={page.status === 'verified'}
+                      >
+                        Verified
+                      </option>
+                      <option
+                        value='stale'
+                        selected={page.status === 'stale'}
+                      >
+                        Needs review
+                      </option>
+                      <option
+                        value='draft'
+                        selected={page.status === 'draft'}
+                      >
+                        Draft
+                      </option>
+                    </select>
+                  </Form>
                 </div>
               </div>
             ) : null}
@@ -371,6 +385,7 @@ export function Aside({
                               type='button'
                               class={homeCss.textAction}
                               data-create-missing={label}
+                              onclick={asideBrowser.createMissingPage}
                             >
                               + Create
                             </button>
@@ -403,13 +418,19 @@ export function Aside({
                           >
                             {m.title}
                           </a>
-                          <button
-                            type='button'
-                            class={homeCss.textAction}
-                            data-link-mention={m.pageId}
-                          >
-                            Link it
-                          </button>
+                          {page ? (
+                            <button
+                              action={linkWikiMention}
+                              data={{
+                                targetPageId: page.id,
+                                sourcePageId: m.pageId
+                              }}
+                              class={homeCss.textAction}
+                              data-link-mention={m.pageId}
+                            >
+                              Link it
+                            </button>
+                          ) : null}
                         </div>
                         <p>{m.snippet}</p>
                       </div>

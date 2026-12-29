@@ -1,5 +1,3 @@
-import { showShellToast } from '../Shell/browser.ts'
-
 function toggleEl(id: string, force?: boolean): void {
   const el = document.getElementById(id)
 
@@ -27,6 +25,20 @@ export function openHostModal(): void {
   toggleEl('ev-event-modal', true)
 }
 
+export function openHostModalForDate(ev: Event): void {
+  const btn = ev.currentTarget instanceof HTMLElement
+    ? ev.currentTarget
+    : null
+  const dateKey = btn?.dataset.hostDate ?? ''
+  const dateInput = document.getElementById('ev-ne-date')
+
+  if (dateInput instanceof HTMLInputElement && dateKey) {
+    dateInput.value = dateKey
+  }
+
+  toggleEl('ev-event-modal', true)
+}
+
 export function openEventsPalette(): void {
   toggleEl('ev-palette', true)
   const input = document.getElementById('ev-pal-input')
@@ -47,28 +59,6 @@ export function openGoingTabPanel(): void {
 
   toggleEl('ev-panel-event', false)
   toggleEl('ev-panel-going', true)
-}
-
-export function handleClick(ev: Event): void {
-  const target = ev.target
-
-  if (!(target instanceof Element)) {
-    return
-  }
-
-  const rsvpBtn = target.closest<HTMLButtonElement>('[data-quick-rsvp]')
-
-  if (rsvpBtn) {
-    const active = rsvpBtn.dataset.active !== 'true'
-    rsvpBtn.dataset.active = String(active)
-    const label = rsvpBtn.querySelector('span')
-
-    if (label) {
-      label.textContent = active ? 'Going' : 'RSVP going'
-    }
-
-    showShellToast(active ? 'RSVP saved: Going' : 'RSVP removed')
-  }
 }
 
 export function setupEvents(): () => void {

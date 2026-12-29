@@ -1,15 +1,21 @@
-import { showShellToast } from '../../Shell/browser.ts'
 import { openEmoji, openPoll } from '../Overlays/browser.ts'
 
-export function sendMessage(): void {
-  const input = document.getElementById('ch-composer-input')
+export function handleComposerKeydown(event: Event): void {
+  if (!(event instanceof KeyboardEvent)) {
+    return
+  }
 
+  if (event.key !== 'Enter' || event.shiftKey) {
+    return
+  }
+
+  event.preventDefault()
+  const input = event.currentTarget
   if (!(input instanceof HTMLTextAreaElement)) {
     return
   }
 
   const text = input.value.trim()
-
   if (!text) {
     return
   }
@@ -20,21 +26,7 @@ export function sendMessage(): void {
     return
   }
 
-  const form = input.closest('form')
-  if (form instanceof HTMLFormElement) {
-    form.requestSubmit()
-  }
-}
-
-export function handleComposerKeydown(event: Event): void {
-  if (!(event instanceof KeyboardEvent)) {
-    return
-  }
-
-  if (event.key === 'Enter' && !event.shiftKey) {
-    event.preventDefault()
-    sendMessage()
-  }
+  input.form?.requestSubmit()
 }
 
 export function insertCode(): void {
@@ -102,6 +94,21 @@ export function openEmojiPicker(event: Event): void {
   openEmoji(btn, true)
 }
 
-export function attachSamplePhoto(): void {
-  showShellToast('Sample studio frame attached')
+export function toggleMediaAttachment(event: Event): void {
+  const btn = event.currentTarget
+  const row = document.getElementById('ch-media-row')
+  const urlInput = document.getElementById('ch-media-url')
+
+  if (!row) {
+    return
+  }
+
+  const show = row.hidden
+  row.hidden = !show
+  if (btn instanceof HTMLButtonElement) {
+    btn.setAttribute('aria-pressed', String(show))
+  }
+  if (show && urlInput instanceof HTMLInputElement) {
+    urlInput.focus()
+  }
 }

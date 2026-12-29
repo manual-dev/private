@@ -45,6 +45,24 @@ export async function Composer() {
           id='ch-composer-decision'
           value='false'
         />
+        <div id='ch-media-row' class={css.draftBar} hidden>
+          <input
+            id='ch-media-url'
+            name='mediaUrl'
+            type='url'
+            placeholder='Paste image URL (https://…)'
+            aria-label='Image URL'
+            class={css.mediaInput}
+          />
+          <input
+            id='ch-media-caption'
+            name='mediaCaption'
+            type='text'
+            placeholder='Caption (optional)'
+            aria-label='Image caption'
+            class={css.mediaCaptionInput}
+          />
+        </div>
         <textarea
           id='ch-composer-input'
           name='text'
@@ -60,9 +78,10 @@ export async function Composer() {
               type='button'
               class={css.toolBtn}
               id='ch-tool-photo'
-              title='Share sample frame'
-              aria-label='Attach sample photo'
-              onclick={browser.attachSamplePhoto}
+              aria-pressed='false'
+              title='Attach image URL'
+              aria-label='Attach image URL'
+              onclick={browser.toggleMediaAttachment}
             >
               <Icon name='image' size={15} />
             </button>

@@ -3,21 +3,39 @@ import {
   listPulseItems,
   toggleHomeSaved
 } from '../api.ts'
+import type { HomeQueryState } from '../href.ts'
 import * as pulseBrowser from './browser.ts'
 import * as css from './style.css'
 
-export async function Pulse() {
-  const [items, savedIds] = await Promise.all([
+export async function Pulse({
+  query = { filter: 'all', q: '' }
+}: {
+  query?: HomeQueryState
+}) {
+  const [allItems, savedIds] = await Promise.all([
     listPulseItems(),
     listHomeSavedIds()
   ])
+  const needle = query.q.trim().toLowerCase()
+  const items = allItems.filter((item) => {
+    if (query.filter !== 'all' && item.group !== query.filter) {
+      return false
+    }
+    if (needle) {
+      const hay = `${item.app} ${item.title} ${item.excerpt} ${item.author} ${item.meta}`.toLowerCase()
+      if (!hay.includes(needle)) {
+        return false
+      }
+    }
+    return true
+  })
 
   return (
     <section class={css.streamSection} aria-label='Recent updates'>
       <div class={css.hssHead}>
         <span class={css.label}>Chronological pulse</span>
         <span class={css.hssCount} id='home-pulse-count'>
-          {items.length} updates
+          {items.length} {items.length === 1 ? 'update' : 'updates'}
         </span>
       </div>
 
@@ -115,7 +133,7 @@ export async function Pulse() {
         ))}
       </div>
 
-      <p class={css.pulseEmpty} id='home-pulse-empty' hidden>
+      <p class={css.pulseEmpty} id='home-pulse-empty' hidden={items.length > 0}>
         No updates match that filter.
       </p>
     </section>

@@ -1,4 +1,3 @@
-import { showShellToast } from '../../Shell/browser.ts'
 import { openBagDrawer } from '../browser.ts'
 import * as overlaysCss from './style.css'
 
@@ -40,16 +39,6 @@ export function handleClick(ev: Event): void {
       openBagDrawer()
     }
   }
-}
-
-export function clearCompare(): void {
-  const body = document.getElementById('mk-compare-body')
-
-  if (body) {
-    body.textContent = 'No listings selected for comparison.'
-  }
-
-  showShellToast('Comparison cleared')
 }
 
 export function dismissModal(ev: Event): void {

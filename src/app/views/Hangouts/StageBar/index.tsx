@@ -56,17 +56,18 @@ export function StageBar({
         <span>Set stream</span>
       </button>
 
-      <button
-        type='button'
+      <a
+        href={buildHangoutsHref(initialRoom.id, query, {
+          lights: query.lights === 'dim' ? 'on' : 'dim'
+        })}
         class={css.iconBtn}
         id='hg-lights-btn'
-        aria-pressed='false'
+        aria-pressed={query.lights === 'dim' ? 'true' : 'false'}
         title='Dim lights (L)'
         aria-label='Dim room lights'
-        onclick={browser.toggleLights}
       >
         <Icon name='moon-stars' size={16} />
-      </button>
+      </a>
 
       <button
         type='button'

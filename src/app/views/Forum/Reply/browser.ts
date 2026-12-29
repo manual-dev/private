@@ -2,15 +2,7 @@ import { showShellToast } from '../../Shell/browser.ts'
 import { focusComposer, quoteInComposer } from '../Composer/browser.ts'
 import { openReactionPickerPopover } from '../Overlays/browser.ts'
 
-const POP_MS = 260
 const COPY_RESET_MS = 1400
-
-function popElement(el: HTMLElement): void {
-  el.dataset.pop = 'true'
-  window.setTimeout(() => {
-    delete el.dataset.pop
-  }, POP_MS)
-}
 
 export function toggleCollapse(event: Event): void {
   const trigger = event.currentTarget
@@ -61,101 +53,6 @@ export function collapseAll(event: Event): void {
   btn.textContent = shouldCollapse ? 'Expand all' : 'Collapse all'
 }
 
-export function sortReplies(event: Event): void {
-  const btn = event.currentTarget
-
-  if (!(btn instanceof HTMLButtonElement)) {
-    return
-  }
-
-  const mode = btn.dataset.replySort ?? 'oldest'
-  const container = document.getElementById('fr-replies-container')
-
-  if (!container) {
-    return
-  }
-
-  const bar = btn.parentElement
-
-  if (bar) {
-    for (const chip of bar.querySelectorAll<HTMLElement>('[data-reply-sort]')) {
-      if (chip === btn) {
-        chip.dataset.active = 'true'
-      } else {
-        delete chip.dataset.active
-      }
-    }
-  }
-
-  const items = Array.from(
-    container.querySelectorAll<HTMLElement>(':scope > [data-node]')
-  )
-
-  items.sort((a, b) => {
-    if (mode === 'top') {
-      const va = Number(a.dataset.votes ?? '0') || 0
-      const vb = Number(b.dataset.votes ?? '0') || 0
-      return vb - va
-    }
-
-    const ta = Number(a.dataset.createdAt ?? '0') || 0
-    const tb = Number(b.dataset.createdAt ?? '0') || 0
-    return mode === 'newest' ? tb - ta : ta - tb
-  })
-
-  for (const item of items) {
-    container.append(item)
-  }
-}
-
-export function toggleVote(event: Event): void {
-  const btn = event.currentTarget
-
-  if (!(btn instanceof HTMLButtonElement)) {
-    return
-  }
-
-  const countEl = btn.querySelector('span')
-  const pressed = btn.getAttribute('aria-pressed') === 'true'
-  const current = Number(countEl?.textContent ?? '0') || 0
-  const nextCount = pressed ? Math.max(0, current - 1) : current + 1
-
-  btn.setAttribute('aria-pressed', String(!pressed))
-
-  if (countEl) {
-    countEl.textContent = String(nextCount)
-  }
-
-  const node = btn.closest<HTMLElement>('[data-node]')
-
-  if (node) {
-    node.dataset.votes = String(nextCount)
-  }
-
-  popElement(btn)
-}
-
-export function toggleReaction(event: Event): void {
-  const btn = event.currentTarget
-
-  if (!(btn instanceof HTMLButtonElement)) {
-    return
-  }
-
-  const countEl = btn.querySelector('span')
-  const pressed = btn.getAttribute('aria-pressed') === 'true'
-  const current = Number(countEl?.textContent ?? '0') || 0
-  const nextCount = pressed ? Math.max(0, current - 1) : current + 1
-
-  btn.setAttribute('aria-pressed', String(!pressed))
-
-  if (countEl) {
-    countEl.textContent = String(nextCount)
-  }
-
-  popElement(btn)
-}
-
 export function openReactionPicker(event: Event): void {
   const btn = event.currentTarget
 
@@ -163,9 +60,10 @@ export function openReactionPicker(event: Event): void {
     return
   }
 
-  const container = btn.closest<HTMLElement>('[data-actions]')
-
-  openReactionPickerPopover(btn, container)
+  const replyId = btn.dataset.replyId ?? ''
+  if (replyId) {
+    openReactionPickerPopover(btn, 'reply', replyId)
+  }
 }
 
 export function quoteReply(event: Event): void {
@@ -196,48 +94,6 @@ export function inlineReply(event: Event): void {
     node?.querySelector('[data-author-name]')?.textContent?.trim() ?? 'member'
 
   focusComposer(`@${author.toLowerCase().replaceAll(' ', '')} `)
-}
-
-export function toggleSolution(event: Event): void {
-  const btn = event.currentTarget
-
-  if (!(btn instanceof HTMLButtonElement)) {
-    return
-  }
-
-  const node = btn.closest<HTMLElement>('[data-node]')
-
-  if (!node) {
-    return
-  }
-
-  const already = node.dataset.solution === 'true'
-  const container = document.getElementById('fr-replies-container')
-
-  if (container) {
-    for (const other of container.querySelectorAll<HTMLElement>(
-      '[data-solution="true"]'
-    )) {
-      other.dataset.solution = 'false'
-      const markBtn = other.querySelector<HTMLButtonElement>(
-        '[data-action="mark-solution"]'
-      )
-
-      if (markBtn) {
-        delete markBtn.dataset.variant
-        markBtn.textContent = 'Mark answer'
-      }
-    }
-  }
-
-  if (!already) {
-    node.dataset.solution = 'true'
-    btn.dataset.variant = 'solution'
-    btn.textContent = 'Unmark answer'
-    showShellToast('Marked as accepted answer')
-  } else {
-    showShellToast('Answer mark removed')
-  }
 }
 
 export function copyCode(event: Event): void {

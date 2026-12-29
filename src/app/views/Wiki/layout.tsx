@@ -1,3 +1,4 @@
+import { getContext } from '#context'
 import Shell from '../Shell/index.tsx'
 import {
   Window,
@@ -10,7 +11,8 @@ import { Overlays } from './Overlays/index.tsx'
 import {
   listRecentWikiPages,
   listWikiMembers,
-  listWikiPages
+  listWikiPages,
+  readWikiFont
 } from './api.ts'
 import { Sidebar } from './Sidebar/index.tsx'
 import * as css from './style.css'
@@ -29,6 +31,8 @@ export async function WikiLayout({
   routeMode?: boolean
   children: unknown
 }) {
+  const { request } = getContext()
+  const readerFont = readWikiFont(request.headers.get('cookie') ?? '')
   const [allPages, members, recentPages] = await Promise.all([
     listWikiPages(),
     listWikiMembers(),
@@ -43,7 +47,7 @@ export async function WikiLayout({
         data-view={activeView}
         data-page-id={page?.id ?? ''}
         data-route-mode={routeMode ? 'true' : undefined}
-        data-reader-font='sans'
+        data-reader-font={readerFont}
         onload={browser.setupWiki}
       >
         <Window
@@ -61,7 +65,13 @@ export async function WikiLayout({
               />
             </WindowSidebar>
           }
-          header={<Topbar activeView={activeView} page={page} />}
+          header={
+            <Topbar
+              activeView={activeView}
+              page={page}
+              readerFont={readerFont}
+            />
+          }
           context={
             <WindowContext
               label='Page inspector'

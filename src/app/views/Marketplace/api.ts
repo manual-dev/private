@@ -1,3 +1,5 @@
+import { constants } from 'node:http2'
+import { getContext, getRefererPath } from '#context'
 import { sql } from '#database'
 
 import { SAFE_PICKUP_SPOTS } from './meta.ts'
@@ -18,6 +20,56 @@ import type {
 
 export const FALLBACK_LISTING_IMAGE =
   'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=1100&q=82'
+
+const COMPARE_COOKIE = 'mk_compare'
+const MAX_COMPARE = 3
+const COOKIE_MAX_AGE = 31536000
+
+export function readCompareIds(cookieHeader: string): string[] {
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=')
+    if (idx === -1) continue
+    if (part.slice(0, idx).trim() === COMPARE_COOKIE) {
+      const raw = decodeURIComponent(part.slice(idx + 1).trim())
+      return raw
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean)
+        .slice(0, MAX_COMPARE)
+    }
+  }
+  return []
+}
+
+function redirectWithCompare(request: Request, ids: string[]): Response {
+  return new Response(null, {
+    status: constants.HTTP_STATUS_SEE_OTHER,
+    headers: {
+      'Location': getRefererPath(request),
+      'Set-Cookie': `${COMPARE_COOKIE}=${encodeURIComponent(ids.join(','))}; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax; HttpOnly`
+    }
+  })
+}
+
+export function toggleCompareListing({ data }: ActionContext): Response {
+  const { request } = getContext()
+  const listingId = str(data.listingId)
+  if (!listingId) {
+    return new Response(null, { status: constants.HTTP_STATUS_BAD_REQUEST })
+  }
+
+  const current = readCompareIds(request.headers.get('cookie') ?? '')
+  const next = current.includes(listingId)
+    ? current.filter((id) => id !== listingId)
+    : [...current, listingId].slice(-MAX_COMPARE)
+
+  return redirectWithCompare(request, next)
+}
+
+export function clearCompareListings(): Response {
+  const { request } = getContext()
+  return redirectWithCompare(request, [])
+}
 
 interface SellerRow {
   id: string

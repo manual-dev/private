@@ -24,7 +24,7 @@ export async function EventsWeekPageView() {
       routeMode
       filteredCount={filtered.length}
     >
-      <WeekView events={filtered} todayKey={todayKey} visible />
+      <WeekView events={filtered} todayKey={todayKey} query={query} visible />
     </EventsLayout>
   )
 }

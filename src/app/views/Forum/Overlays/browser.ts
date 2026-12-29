@@ -1,9 +1,6 @@
 import { togglePlayer } from '../../Player/browser.ts'
-import { showShellToast } from '../../Shell/browser.ts'
 import { toggleWindowZen } from '../../Window/browser.ts'
 import { jumpToSolution } from '../browser.ts'
-
-let activeReactionContainer: HTMLElement | null = null
 
 function positionNear(popover: HTMLElement, anchor: HTMLElement): void {
   const rect = anchor.getBoundingClientRect()
@@ -11,17 +8,29 @@ function positionNear(popover: HTMLElement, anchor: HTMLElement): void {
   popover.style.left = `${Math.min(window.innerWidth - 260, Math.max(12, rect.left))}px`
 }
 
+function closeReactionPopover(): void {
+  const el = document.getElementById('fr-react-popover')
+
+  if (el) {
+    el.hidden = true
+    delete el.dataset.targetType
+    delete el.dataset.targetId
+  }
+}
+
 export function openReactionPickerPopover(
   anchor: HTMLElement,
-  container?: HTMLElement | null
+  targetType: 'thread' | 'reply',
+  targetId: string
 ): void {
   const popover = document.getElementById('fr-react-popover')
 
-  if (!popover) {
+  if (!popover || !targetId) {
     return
   }
 
-  activeReactionContainer = container ?? null
+  popover.dataset.targetType = targetType
+  popover.dataset.targetId = targetId
   popover.hidden = false
   positionNear(popover, anchor)
 }
@@ -101,16 +110,6 @@ export function closeAltPopover(): void {
   }
 }
 
-export function closeReactionPopover(): void {
-  const el = document.getElementById('fr-react-popover')
-
-  if (el) {
-    el.hidden = true
-  }
-
-  activeReactionContainer = null
-}
-
 export function pickEmoji(event: Event): void {
   const btn = event.currentTarget
 
@@ -119,23 +118,30 @@ export function pickEmoji(event: Event): void {
   }
 
   const emoji = btn.dataset.pickEmoji
+  const popover = document.getElementById('fr-react-popover')
+  const targetType = popover?.dataset.targetType
+  const targetId = popover?.dataset.targetId
 
-  if (!emoji) {
+  if (!emoji || !targetType || !targetId) {
+    closeReactionPopover()
     return
   }
 
-  if (activeReactionContainer) {
-    const existing = Array.from(
-      activeReactionContainer.querySelectorAll<HTMLButtonElement>(
-        '[data-emoji]'
-      )
-    ).find((el) => el.dataset.emoji === emoji)
+  const form = document.getElementById('fr-react-form')
+  const typeInput = document.getElementById('fr-react-target-type')
+  const idInput = document.getElementById('fr-react-target-id')
+  const emojiInput = document.getElementById('fr-react-emoji')
 
-    if (existing) {
-      existing.click()
-    } else {
-      showShellToast(`Reacted with ${emoji}`)
-    }
+  if (
+    form instanceof HTMLFormElement &&
+    typeInput instanceof HTMLInputElement &&
+    idInput instanceof HTMLInputElement &&
+    emojiInput instanceof HTMLInputElement
+  ) {
+    typeInput.value = targetType
+    idInput.value = targetId
+    emojiInput.value = emoji
+    form.requestSubmit()
   }
 
   closeReactionPopover()
@@ -193,7 +199,6 @@ export function runPaletteAction(event: Event): void {
   if (action === 'focus-mode') {
     const next = document.getElementById('window')?.dataset.zen !== 'true'
     toggleWindowZen(next)
-    showShellToast(next ? 'Focus mode on (F to exit)' : 'Focus mode off')
     return
   }
 

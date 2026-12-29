@@ -2,22 +2,49 @@ import { restoreWikiRevision } from '../api.ts'
 import * as asideCss from '../Aside/style.css'
 import { computeLineDiff, getRevisionBody } from '../graphDiff.ts'
 import { formatShortDate } from '../markdownUtils.ts'
+import * as historyBrowser from './browser.ts'
 import * as css from './style.css'
 
 import type { WikiMember, WikiPage } from '../types.ts'
 
+export type WikiDiffMode = 'unified' | 'side'
+
+function buildDiffHref(
+  pageId: string,
+  fromId: string,
+  toId: string,
+  mode: WikiDiffMode
+): string {
+  const params = new URLSearchParams()
+  if (fromId) params.set('from', fromId)
+  if (toId) params.set('to', toId)
+  if (mode === 'side') params.set('mode', 'side')
+  const qs = params.toString()
+  return `/wiki/page/${encodeURIComponent(pageId)}/history${qs ? `?${qs}` : ''}`
+}
+
 export function History({
   page = null,
   members = {},
-  visible = false
+  visible = false,
+  selectedFrom = '',
+  selectedTo = '',
+  diffMode = 'unified'
 }: {
   page?: WikiPage | null
   members?: Record<string, WikiMember>
   visible?: boolean
+  selectedFrom?: string
+  selectedTo?: string
+  diffMode?: WikiDiffMode
 }) {
   const revs = page?.revisions ?? []
-  const fromRev = revs.length > 1 ? revs[revs.length - 2] : (revs[0] ?? null)
-  const toRev = revs.length > 0 ? revs[revs.length - 1] : null
+  const defaultFrom =
+    revs.length > 1 ? revs[revs.length - 2] : (revs[0] ?? null)
+  const defaultTo = revs.length > 0 ? revs[revs.length - 1] : null
+  const fromRev =
+    revs.find((r) => r.id === selectedFrom) ?? defaultFrom
+  const toRev = revs.find((r) => r.id === selectedTo) ?? defaultTo
   const diff =
     page && fromRev && toRev
       ? computeLineDiff(
@@ -26,6 +53,12 @@ export function History({
         )
       : null
   const toAuthor = toRev ? (members[toRev.authorId] ?? null) : null
+  const unifiedHref = page
+    ? buildDiffHref(page.id, fromRev?.id ?? '', toRev?.id ?? '', 'unified')
+    : '#'
+  const sideHref = page
+    ? buildDiffHref(page.id, fromRev?.id ?? '', toRev?.id ?? '', 'side')
+    : '#'
 
   return (
     <div
@@ -41,6 +74,7 @@ export function History({
             <select
               id='wk-diff-from'
               aria-label='Compare from revision'
+              onchange={historyBrowser.navigateHistoryDiff}
             >
               {revs.map((r) => (
                 <option
@@ -59,6 +93,7 @@ export function History({
             <select
               id='wk-diff-to'
               aria-label='Compare to revision'
+              onchange={historyBrowser.navigateHistoryDiff}
             >
               {revs.map((r) => (
                 <option
@@ -81,20 +116,20 @@ export function History({
             −{diff?.removed ?? 0}
           </span>
           <div class={css.seg} role='group' aria-label='Diff layout'>
-            <button
-              type='button'
+            <a
+              href={unifiedHref}
               data-diff-mode='unified'
-              aria-pressed='true'
+              aria-pressed={diffMode === 'unified' ? 'true' : 'false'}
             >
               Unified
-            </button>
-            <button
-              type='button'
+            </a>
+            <a
+              href={sideHref}
               data-diff-mode='side'
-              aria-pressed='false'
+              aria-pressed={diffMode === 'side' ? 'true' : 'false'}
             >
               Split
-            </button>
+            </a>
           </div>
           {page && fromRev ? (
             <button
@@ -121,6 +156,45 @@ export function History({
                 No differences between the selected revisions. Save a new
                 revision from the Edit view to compare changes.
               </p>
+            ) : diffMode === 'side' ? (
+              <div class={css.diffSide}>
+                <table class={css.diffTable}>
+                  <tbody>
+                    {diff.rows
+                      .filter((row) => row.kind !== 'add')
+                      .map((row, idx) => (
+                        <tr
+                          key={`l-${idx}-${row.kind}`}
+                          class={css.diffRow}
+                          data-kind={row.kind}
+                        >
+                          <td class={css.diffNum}>{row.a}</td>
+                          <td>
+                            {row.kind === 'del' ? '−' : ' '} {row.txt}
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+                <table class={css.diffTable}>
+                  <tbody>
+                    {diff.rows
+                      .filter((row) => row.kind !== 'del')
+                      .map((row, idx) => (
+                        <tr
+                          key={`r-${idx}-${row.kind}`}
+                          class={css.diffRow}
+                          data-kind={row.kind}
+                        >
+                          <td class={css.diffNum}>{row.b}</td>
+                          <td>
+                            {row.kind === 'add' ? '+' : ' '} {row.txt}
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               <table class={css.diffTable}>
                 <tbody>

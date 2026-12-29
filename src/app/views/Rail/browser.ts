@@ -61,7 +61,7 @@ export function emitRailAction(): void {
   tooltipBrowser.hideTooltip()
 }
 
-export function syncRailActive(pathname = location.pathname): void {
+function syncRailActive(pathname = location.pathname): void {
   const rail = document.getElementById('rail')
 
   if (!rail) {

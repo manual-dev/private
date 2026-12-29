@@ -5,7 +5,6 @@ import { getHangoutsMembersMap } from '../api.ts'
 import { buildHangoutsHref } from '../href.ts'
 import { openCreateRoomModal } from '../Overlays/browser.ts'
 import { getRoomTotal } from '../shared.tsx'
-import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { HangoutsQueryState } from '../href.ts'
@@ -104,30 +103,53 @@ export async function RoomsPane({
   const members = await getHangoutsMembersMap()
 
   const headActions = (
-    <button
-      type='button'
+    <a
+      href={buildHangoutsHref(activeRoomId, query, { admin: !query.admin })}
       class={css.textBtn}
       id='hg-admin-mode-btn'
-      aria-pressed='false'
+      aria-pressed={query.admin ? 'true' : 'false'}
       title='Toggle host moderation controls'
-      onclick={browser.toggleAdminMode}
     >
       Host mode
-    </button>
+    </a>
   )
 
   const controls = (
     <div class={css.roomsControls}>
-      <div class={css.search}>
+      <form
+        method='get'
+        action={`/hangouts/${encodeURIComponent(activeRoomId)}`}
+        class={css.search}
+      >
         <Icon name='magnifying-glass' size={14} />
+        {query.vibe !== 'all' ? (
+          <input type='hidden' name='vibe' value={query.vibe} />
+        ) : null}
+        {query.layout !== 'side' ? (
+          <input type='hidden' name='layout' value={query.layout} />
+        ) : null}
+        {query.tab !== 'overview' ? (
+          <input type='hidden' name='tab' value={query.tab} />
+        ) : null}
+        {query.panel !== 'chat' ? (
+          <input type='hidden' name='panel' value={query.panel} />
+        ) : null}
+        {query.lights === 'dim' ? (
+          <input type='hidden' name='lights' value='dim' />
+        ) : null}
+        {query.admin ? <input type='hidden' name='admin' value='true' /> : null}
+        {query.compact ? (
+          <input type='hidden' name='compact' value='true' />
+        ) : null}
         <input
           id='hg-room-search'
+          name='q'
           type='search'
+          value={query.q}
           placeholder='Search rooms, tracks, topics…'
           aria-label='Filter hangout rooms'
-          oninput={browser.filterRooms}
         />
-      </div>
+      </form>
 
       <nav
         class={css.filterTabs}

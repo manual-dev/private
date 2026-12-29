@@ -12,9 +12,11 @@ import {
   formatTimeOnly,
   seatsRemaining
 } from '../utils.ts'
+import { DEFAULT_EVENTS_QUERY } from '../href.ts'
 import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
 
+import type { EventsQueryState } from '../href.ts'
 import type { TempoEvent } from '../types.ts'
 
 export function AsideTabs({ goingCount }: { goingCount: number }) {
@@ -55,10 +57,12 @@ export function AsideTabs({ goingCount }: { goingCount: number }) {
 
 export async function Aside({
   featured,
-  nowMs
+  nowMs,
+  query = DEFAULT_EVENTS_QUERY
 }: {
   featured: TempoEvent
   nowMs: number
+  query?: EventsQueryState
 }) {
   const [featuredHost, events, rsvps] = await Promise.all([
     getEventsMember(featured.hostId),
@@ -105,8 +109,8 @@ export async function Aside({
           <div class={css.detMetaRow}>
             <Icon name='clock' size={14} />
             <span>
-              {formatShortDate(featuredStart, 'UTC')} ·{' '}
-              {formatTimeOnly(featuredStart, 'UTC', '24')} UTC (
+              {formatShortDate(featuredStart, query.tz)} ·{' '}
+              {formatTimeOnly(featuredStart, query.tz, query.hourFmt)} (
               {formatDuration(featured.durationMin)})
             </span>
           </div>

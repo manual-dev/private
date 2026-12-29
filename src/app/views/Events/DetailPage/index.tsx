@@ -6,6 +6,7 @@ import {
   getEventsMember,
   listEventsRsvps,
   listSavedEventIds,
+  readEventsPrefs,
   submitEventQuestion,
   toggleEventRsvp,
   toggleSavedEvent,
@@ -34,6 +35,7 @@ export async function EventDetailPageView() {
     listSavedEventIds()
   ])
   const nowMs = new Date(TODAY_REF_ISO).getTime()
+  const prefs = readEventsPrefs(ctx.request.headers.get('cookie') ?? '')
 
   if (!ev) {
     ctx.statusCode = 404
@@ -101,8 +103,8 @@ export async function EventDetailPageView() {
               <p class={agendaCss.heroExcerpt}>{ev.desc}</p>
               <div class={agendaCss.heroMeta}>
                 <span>
-                  {formatShortDate(startDt, 'UTC')} ·{' '}
-                  {formatTimeOnly(startDt, 'UTC', '24')} UTC (
+                  {formatShortDate(startDt, query.tz)} ·{' '}
+                  {formatTimeOnly(startDt, query.tz, query.hourFmt)} (
                   {formatDuration(ev.durationMin)})
                 </span>
                 {ev.venue ? (
@@ -210,7 +212,13 @@ export async function EventDetailPageView() {
                 maxLength={400}
               />
               <label>
-                <input type='checkbox' name='anon' value='true' /> Anonymous
+                <input
+                  type='checkbox'
+                  name='anon'
+                  value='true'
+                  checked={prefs.anonQa}
+                />{' '}
+                Anonymous
               </label>
               <button type='submit' class={agendaCss.primaryBtn}>
                 Ask

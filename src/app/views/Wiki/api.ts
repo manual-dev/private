@@ -1,4 +1,7 @@
+import { getContext, getRefererPath } from '#context'
 import { sql } from '#database'
+
+import { constants } from 'node:http2'
 
 import { slugify, toggleTaskInMarkdown } from './markdownUtils.ts'
 import { CURRENT_USER_ID, FOLDERS, PAGE_TEMPLATES } from './meta.ts'
@@ -365,3 +368,115 @@ export async function restoreWikiRevision({
     VALUES (${`r${nextOrder}`}, ${pageId}, ${nextOrder}, ${date}, ${CURRENT_USER_ID}, ${`Restored ${revId}`}, '')
   `
 }
+
+export type WikiReaderFont = 'sans' | 'serif'
+
+const WIKI_FONT_COOKIE = 'wk_font'
+const COOKIE_MAX_AGE = 31536000
+
+export function readWikiFont(cookieHeader: string): WikiReaderFont {
+  const parts = cookieHeader.split(';')
+  for (const part of parts) {
+    const [rawKey, ...rest] = part.trim().split('=')
+    if (rawKey === WIKI_FONT_COOKIE) {
+      const val = decodeURIComponent(rest.join('='))
+      return val === 'serif' ? 'serif' : 'sans'
+    }
+  }
+  return 'sans'
+}
+
+export function toggleWikiFont({ data }: ActionContext): Response {
+  const { request } = getContext()
+  const next: WikiReaderFont = data.current === 'serif' ? 'sans' : 'serif'
+  return new Response(null, {
+    status: constants.HTTP_STATUS_SEE_OTHER,
+    headers: {
+      'Location': getRefererPath(request),
+      'Set-Cookie': `${WIKI_FONT_COOKIE}=${next}; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax; HttpOnly`
+    }
+  })
+}
+
+function linkPlainMention(body: string, targetTitle: string): string | null {
+  if (!targetTitle || targetTitle.length < 2) {
+    return null
+  }
+  const needle = targetTitle.toLowerCase()
+  const lines = body.split('\n')
+  let inFence = false
+  let replaced = false
+
+  const nextLines = lines.map((line) => {
+    if (line.trim().startsWith('```')) {
+      inFence = !inFence
+      return line
+    }
+    if (replaced || inFence) {
+      return line
+    }
+
+    let out = ''
+    let idx = 0
+    while (idx < line.length) {
+      const ch = line[idx]
+      if (ch === '[' && line[idx + 1] === '[') {
+        const end = line.indexOf(']]', idx + 2)
+        if (end !== -1) {
+          out += line.slice(idx, end + 2)
+          idx = end + 2
+          continue
+        }
+      }
+      if (ch === '`') {
+        const end = line.indexOf('`', idx + 1)
+        if (end !== -1) {
+          out += line.slice(idx, end + 1)
+          idx = end + 1
+          continue
+        }
+      }
+      if (
+        !replaced &&
+        line.slice(idx, idx + targetTitle.length).toLowerCase() === needle
+      ) {
+        const matched = line.slice(idx, idx + targetTitle.length)
+        out +=
+          matched === targetTitle
+            ? `[[${targetTitle}]]`
+            : `[[${targetTitle}|${matched}]]`
+        idx += targetTitle.length
+        replaced = true
+        continue
+      }
+      out += ch
+      idx += 1
+    }
+    return out
+  })
+
+  return replaced ? nextLines.join('\n') : null
+}
+
+export async function linkWikiMention({
+  data
+}: ActionContext): Promise<void> {
+  const targetPageId = str(data.targetPageId)
+  const sourcePageId = str(data.sourcePageId)
+  if (!targetPageId || !sourcePageId || targetPageId === sourcePageId) return
+
+  const [[targetRows], [sourceRows]] = await Promise.all([
+    sql<{ title: string }>`SELECT title FROM wiki_pages WHERE id = ${targetPageId} LIMIT 1`,
+    sql<{ body: string }>`SELECT body FROM wiki_pages WHERE id = ${sourcePageId} LIMIT 1`
+  ])
+  if (!targetRows[0] || !sourceRows[0]) return
+
+  const nextBody = linkPlainMention(sourceRows[0].body, targetRows[0].title)
+  if (!nextBody) return
+
+  await sql`
+    UPDATE wiki_pages SET body = ${nextBody}, updated_at = ${todayIso()}
+    WHERE id = ${sourcePageId}
+  `
+}
+

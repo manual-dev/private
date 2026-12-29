@@ -1,0 +1,236 @@
+import { sql } from '#database'
+
+import { BLOG_CURRENT_USER_ID } from '../api.ts'
+import { blogPostHref } from '../href.ts'
+
+import type { ActionContext } from '../../../../framework/jsx.ts'
+import type { BlogBlock, BlogCategory } from '../types.ts'
+
+const VALID_CATEGORIES = new Set<BlogCategory>([
+  'Engineering',
+  'Design',
+  'Product'
+])
+
+const DEFAULT_COVER_URL =
+  'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=1400&q=84'
+const DEFAULT_COVER_ALT = 'Warm sunlit studio interior'
+const SLUG_NON_ALNUM = /[^a-z0-9]+/g
+const SLUG_TRIM = /^-+|-+$/g
+const WORD_SPLIT = /\s+/
+
+function slugify(value: string): string {
+  const base = value
+    .toLowerCase()
+    .replace(SLUG_NON_ALNUM, '-')
+    .replace(SLUG_TRIM, '')
+    .slice(0, 64)
+  return base || 'post'
+}
+
+function safeImageUrl(raw: string): string {
+  try {
+    const parsed = new URL(raw)
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString()
+    }
+  } catch {
+    // Fall through to default cover.
+  }
+  return DEFAULT_COVER_URL
+}
+
+function parseBodyBlocks(body: string, prefix: string): BlogBlock[] {
+  const lines = body.replace(/\r\n/g, '\n').split('\n')
+  const blocks: BlogBlock[] = []
+  let idx = 0
+  let i = 0
+
+  while (i < lines.length) {
+    const line = lines[i] ?? ''
+    const trimmed = line.trim()
+
+    if (!trimmed) {
+      i += 1
+      continue
+    }
+
+    if (trimmed.startsWith('```')) {
+      const lang = trimmed.slice(3).trim() || undefined
+      const codeLines: string[] = []
+      i += 1
+      while (i < lines.length && !(lines[i] ?? '').trim().startsWith('```')) {
+        codeLines.push(lines[i] ?? '')
+        i += 1
+      }
+      i += 1
+      idx += 1
+      blocks.push({
+        id: `${prefix}-c${idx}`,
+        type: 'code',
+        lang,
+        filename: lang ? `snippet.${lang}` : 'snippet.txt',
+        text: codeLines.join('\n')
+      })
+      continue
+    }
+
+    if (trimmed.startsWith('## ')) {
+      idx += 1
+      blocks.push({
+        id: `${prefix}-h${idx}`,
+        type: 'h2',
+        text: trimmed.slice(3).trim()
+      })
+      i += 1
+      continue
+    }
+
+    if (trimmed.startsWith('> ')) {
+      const quoteLines: string[] = []
+      while (i < lines.length && (lines[i] ?? '').trim().startsWith('> ')) {
+        quoteLines.push((lines[i] ?? '').trim().slice(2).trim())
+        i += 1
+      }
+      idx += 1
+      blocks.push({
+        id: `${prefix}-q${idx}`,
+        type: 'quote',
+        text: quoteLines.join(' ')
+      })
+      continue
+    }
+
+    if (trimmed.startsWith('- ')) {
+      const items: string[] = []
+      while (i < lines.length && (lines[i] ?? '').trim().startsWith('- ')) {
+        items.push((lines[i] ?? '').trim().slice(2).trim())
+        i += 1
+      }
+      idx += 1
+      blocks.push({
+        id: `${prefix}-u${idx}`,
+        type: 'ul',
+        items
+      })
+      continue
+    }
+
+    const paraLines: string[] = []
+    while (i < lines.length) {
+      const cur = (lines[i] ?? '').trim()
+      if (
+        !cur ||
+        cur.startsWith('```') ||
+        cur.startsWith('## ') ||
+        cur.startsWith('> ') ||
+        cur.startsWith('- ')
+      ) {
+        break
+      }
+      paraLines.push(cur)
+      i += 1
+    }
+    idx += 1
+    blocks.push({
+      id: `${prefix}-p${idx}`,
+      type: 'p',
+      text: paraLines.join(' ')
+    })
+  }
+
+  return blocks
+}
+
+export async function publishBlogPost({
+  data
+}: ActionContext): Promise<Response | void> {
+  const title = typeof data.title === 'string' ? data.title.trim() : ''
+  const excerpt = typeof data.excerpt === 'string' ? data.excerpt.trim() : ''
+  const body = typeof data.body === 'string' ? data.body.trim() : ''
+  if (!title || !excerpt || !body) {
+    return
+  }
+
+  const rawCategory =
+    typeof data.category === 'string' ? data.category.trim() : 'Engineering'
+  const category: BlogCategory = VALID_CATEGORIES.has(
+    rawCategory as BlogCategory
+  )
+    ? (rawCategory as BlogCategory)
+    : 'Engineering'
+
+  const rawSeries =
+    typeof data.seriesId === 'string' ? data.seriesId.trim() : ''
+  let seriesId: string | null = null
+  let seriesPart: number | null = null
+
+  if (rawSeries) {
+    const [seriesRows] = await sql<{ id: string }>`
+      SELECT id FROM blog_series WHERE id = ${rawSeries}
+    `
+    if (seriesRows?.length) {
+      seriesId = rawSeries
+      const [partRows] = await sql<{ max_part: number }>`
+        SELECT COALESCE(MAX(series_part), 0) AS max_part
+        FROM blog_posts
+        WHERE series_id = ${rawSeries}
+      `
+      seriesPart = (partRows?.[0]?.max_part ?? 0) + 1
+    }
+  }
+
+  const rawTags = typeof data.tags === 'string' ? data.tags : ''
+  const tags = rawTags
+    .split(',')
+    .map((tag) => slugify(tag.trim()))
+    .filter(Boolean)
+    .slice(0, 6)
+
+  const coverUrl =
+    typeof data.coverUrl === 'string' && data.coverUrl.trim()
+      ? safeImageUrl(data.coverUrl.trim())
+      : DEFAULT_COVER_URL
+  const coverAlt =
+    typeof data.coverAlt === 'string' && data.coverAlt.trim()
+      ? data.coverAlt.trim()
+      : DEFAULT_COVER_ALT
+
+  const stamp = Date.now().toString(36)
+  const id = `b-${stamp}`
+  const baseSlug = slugify(title)
+  const [existing] = await sql<{ id: string }>`
+    SELECT id FROM blog_posts WHERE slug = ${baseSlug}
+  `
+  const slug = existing?.length ? `${baseSlug}-${stamp.slice(-4)}` : baseSlug
+  const blocks = parseBodyBlocks(body, id)
+  const wordCount = body.split(WORD_SPLIT).filter(Boolean).length
+  const readMin = Math.max(1, Math.round(wordCount / 200))
+  const publishedAt = Math.floor(Date.now() / 1000)
+  const dateLabel = new Date().toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  })
+
+  const [, err] = await sql`
+    INSERT INTO blog_posts (
+      id, slug, title, excerpt, category, author_id, date_label, published_at,
+      read_min, series_id, series_part, featured, image, image_caption, alt,
+      tags_json, saved, likes, blocks_json
+    ) VALUES (
+      ${id}, ${slug}, ${title}, ${excerpt}, ${category}, ${BLOG_CURRENT_USER_ID},
+      ${dateLabel}, ${publishedAt}, ${readMin}, ${seriesId}, ${seriesPart}, 0,
+      ${coverUrl}, NULL, ${coverAlt}, ${JSON.stringify(tags)}, 0, 0,
+      ${JSON.stringify(blocks)}
+    )
+  `
+  if (err) {
+    throw err
+  }
+
+  return new Response(null, {
+    status: 303,
+    headers: { Location: blogPostHref(slug) }
+  })
+}

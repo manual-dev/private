@@ -31,7 +31,7 @@ export async function ChatLayout() {
         data-ctx-tab={query.panel}
         data-thread-id={query.thread}
         data-huddle='false'
-        data-density='balanced'
+        data-density={query.density}
         onload={browser.setupChat}
       >
         <Window
@@ -50,7 +50,7 @@ export async function ChatLayout() {
           </div>
         </Window>
 
-        <Overlays />
+        <Overlays convId={convId} />
       </div>
     </Shell>
   )

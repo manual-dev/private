@@ -4,9 +4,13 @@ export type HangoutsChatTab = 'chat' | 'people' | 'queue'
 
 export interface HangoutsQueryState {
   vibe: string
+  q: string
   layout: HangoutsLayoutMode
   tab: HangoutsStageTab
   panel: HangoutsChatTab
+  lights: 'on' | 'dim'
+  admin: boolean
+  compact: boolean
 }
 
 const VALID_VIBES = new Set([
@@ -31,6 +35,7 @@ export function parseHangoutsQuery(urlString: string): HangoutsQueryState {
 
   return {
     vibe: VALID_VIBES.has(rawVibe) ? rawVibe : 'all',
+    q: (sp.get('q') ?? '').trim(),
     layout: VALID_LAYOUTS.has(rawLayout)
       ? (rawLayout as HangoutsLayoutMode)
       : 'side',
@@ -39,7 +44,10 @@ export function parseHangoutsQuery(urlString: string): HangoutsQueryState {
       : 'overview',
     panel: VALID_PANELS.has(rawPanel)
       ? (rawPanel as HangoutsChatTab)
-      : 'chat'
+      : 'chat',
+    lights: sp.get('lights') === 'dim' ? 'dim' : 'on',
+    admin: sp.get('admin') === 'true',
+    compact: sp.get('compact') === 'true'
   }
 }
 
@@ -50,12 +58,19 @@ export function buildHangoutsHref(
 ): string {
   const params = new URLSearchParams()
   const vibe = overrides.vibe ?? query.vibe
+  const q = overrides.q ?? query.q
   const layout = overrides.layout ?? query.layout
   const tab = overrides.tab ?? query.tab
   const panel = overrides.panel ?? query.panel
+  const lights = overrides.lights ?? query.lights
+  const admin = overrides.admin ?? query.admin
+  const compact = overrides.compact ?? query.compact
 
   if (vibe && vibe !== 'all') {
     params.set('vibe', vibe)
+  }
+  if (q) {
+    params.set('q', q)
   }
   if (layout && layout !== 'side') {
     params.set('layout', layout)
@@ -65,6 +80,15 @@ export function buildHangoutsHref(
   }
   if (panel && panel !== 'chat') {
     params.set('panel', panel)
+  }
+  if (lights === 'dim') {
+    params.set('lights', 'dim')
+  }
+  if (admin) {
+    params.set('admin', 'true')
+  }
+  if (compact) {
+    params.set('compact', 'true')
   }
 
   const qs = params.toString()

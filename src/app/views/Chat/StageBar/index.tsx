@@ -7,35 +7,42 @@ import {
   resolveChatConvId
 } from '../api.ts'
 import { buildChatHref, parseChatQuery } from '../href.ts'
+import { markConvRead, toggleConvHuddle } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export async function StageBarHeader() {
+  const query = parseChatQuery()
   const convId = await resolveChatConvId()
   const activeConv = await getChatConvMeta(convId)
   if (!activeConv) {
     return null
   }
 
+  const inHuddle = (activeConv.liveHuddleCount ?? 0) > 0
+  const nextDensity = query.density === 'compact' ? 'balanced' : 'compact'
+
   const actions = (
     <>
       <button
-        type='button'
+        action={toggleConvHuddle}
+        data={{ convId: activeConv.id }}
         class={css.ghostBtn}
         id='ch-huddle-btn'
-        aria-pressed='false'
-        title='Start or join desk huddle'
-        onclick={browser.toggleHuddle}
+        aria-pressed={inHuddle ? 'true' : 'false'}
+        title={inHuddle ? 'Leave desk huddle' : 'Start or join desk huddle'}
       >
         <Icon name='headphones' size={14} />
-        <span>Huddle</span>
+        <span>
+          {inHuddle ? `Huddle (${activeConv.liveHuddleCount})` : 'Huddle'}
+        </span>
       </button>
 
       <button
         type='button'
         class={css.iconBtn}
         id='ch-search-toggle-btn'
-        aria-pressed='false'
+        aria-pressed={query.msgq ? 'true' : 'false'}
         title='Search in conversation'
         aria-label='Search in conversation'
         onclick={browser.toggleSearchBar}
@@ -43,17 +50,16 @@ export async function StageBarHeader() {
         <Icon name='magnifying-glass' size={15} />
       </button>
 
-      <button
-        type='button'
+      <a
+        href={buildChatHref(activeConv.id, query, { density: nextDensity })}
         class={css.iconBtn}
         id='ch-density-btn'
-        aria-pressed='false'
+        aria-pressed={query.density === 'compact' ? 'true' : 'false'}
         title='Toggle compact density'
         aria-label='Toggle compact density'
-        onclick={browser.toggleDensity}
       >
         <Icon name='sliders' size={15} />
-      </button>
+      </a>
     </>
   )
 
@@ -75,23 +81,37 @@ export async function StageBarHeader() {
 export async function StageBarStrips() {
   const query = parseChatQuery()
   const convId = await resolveChatConvId()
-  const [messages, members] = await Promise.all([
+  const [activeConv, messages, members] = await Promise.all([
+    getChatConvMeta(convId),
     getChatConvMessages(convId),
     getChatMembersMap()
   ])
+  if (!activeConv) {
+    return null
+  }
+
   const pinnedMsgs = messages.filter((m) => m.pinned || m.kind === 'decision')
   const avatars = ['nina', 'claire', 'maya']
     .map((id) => members[id]?.avatar)
     .filter((v): v is string => Boolean(v))
+  const inHuddle = (activeConv.liveHuddleCount ?? 0) > 0
+  const needle = query.msgq.toLowerCase()
+  const matchCount = needle
+    ? messages.filter((m) => m.text.toLowerCase().includes(needle)).length
+    : 0
+  const searchAction = `/chat/${encodeURIComponent(convId)}`
 
   return (
     <>
-      <div class={css.huddleBar} id='ch-huddle-bar' hidden>
+      <div class={css.huddleBar} id='ch-huddle-bar' hidden={!inHuddle}>
         <div class={css.hbLeft}>
           <span class={css.hbDot} aria-hidden='true' />
-          <strong id='ch-huddle-label'>Desk huddle</strong>
-          <span class={css.hbTimer} id='ch-huddle-timer'>
-            00:00
+          <strong id='ch-huddle-label'>
+            Desk huddle in {activeConv.kind === 'dm' ? '@' : '#'}
+            {activeConv.name}
+          </strong>
+          <span class={css.hbTimer}>
+            {activeConv.liveHuddleCount ?? 0} active
           </span>
         </div>
         <div class={css.hbRight}>
@@ -111,11 +131,11 @@ export async function StageBarStrips() {
             <span>Mic on</span>
           </button>
           <button
-            type='button'
+            action={toggleConvHuddle}
+            data={{ convId: activeConv.id }}
             class={css.hbBtn}
             data-variant='leave'
             id='ch-huddle-leave'
-            onclick={browser.leaveHuddle}
           >
             Leave
           </button>
@@ -142,39 +162,66 @@ export async function StageBarStrips() {
         </a>
       </div>
 
-      <div class={css.insearchBar} id='ch-insearch-bar' hidden>
+      <form
+        method='get'
+        action={searchAction}
+        class={css.insearchBar}
+        id='ch-insearch-bar'
+        hidden={!query.msgq}
+      >
         <Icon name='magnifying-glass' size={14} />
+        {query.filter !== 'all' ? (
+          <input type='hidden' name='filter' value={query.filter} />
+        ) : null}
+        {query.panel !== 'thread' ? (
+          <input type='hidden' name='panel' value={query.panel} />
+        ) : null}
+        {query.thread ? (
+          <input type='hidden' name='thread' value={query.thread} />
+        ) : null}
+        {query.q ? <input type='hidden' name='q' value={query.q} /> : null}
+        {query.density === 'compact' ? (
+          <input type='hidden' name='density' value='compact' />
+        ) : null}
         <input
           id='ch-insearch-input'
+          name='msgq'
           type='search'
+          value={query.msgq}
           placeholder='Search messages in this conversation…'
           aria-label='Search messages in current conversation'
-          oninput={browser.filterMessages}
         />
-        <span class={css.insearchCount} id='ch-insearch-count' />
-        <button
-          type='button'
+        <span class={css.insearchCount} id='ch-insearch-count'>
+          {query.msgq
+            ? `${matchCount} match${matchCount === 1 ? '' : 'es'}`
+            : ''}
+        </span>
+        <a
+          href={buildChatHref(convId, query, { msgq: '' })}
           class={css.iconBtn}
           data-size='sm'
           id='ch-insearch-close'
           aria-label='Close search'
-          onclick={browser.closeSearchBar}
         >
           <Icon name='x' size={14} />
-        </button>
-      </div>
+        </a>
+      </form>
 
-      <div class={css.catchupBar} id='ch-catchup-bar' hidden>
+      <div
+        class={css.catchupBar}
+        id='ch-catchup-bar'
+        hidden={!activeConv.catchupSummary}
+      >
         <div class={css.cuCopy}>
           <strong id='ch-cu-title'>Catch up</strong>
-          <span id='ch-cu-text' />
+          <span id='ch-cu-text'>{activeConv.catchupSummary ?? ''}</span>
         </div>
         <button
-          type='button'
+          action={markConvRead}
+          data={{ convId: activeConv.id }}
           class={css.ghostBtn}
           data-size='sm'
           id='ch-cu-dismiss'
-          onclick={browser.dismissCatchup}
         >
           Mark read
         </button>

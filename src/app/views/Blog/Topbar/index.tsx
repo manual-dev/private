@@ -1,10 +1,8 @@
 import { Icon } from '#ui'
 
 import { WindowHeader } from '../../Window/index.tsx'
-import {
-  copyCurrentPostLink,
-  toggleCurrentBlogSave
-} from '../browser.ts'
+import { copyCurrentPostLink } from '../browser.ts'
+import { toggleBlogSave } from '../Article/api.ts'
 import { openComposer } from '../Composer/browser.ts'
 import { buildBlogHref } from '../href.ts'
 import * as css from './style.css'
@@ -88,17 +86,23 @@ export function Topbar({
               >
                 <Icon name='link' size={16} />
               </button>
-              <button
-                type='button'
-                class={css.iconBtn}
-                id='blog-top-save-btn'
-                aria-pressed={activePost?.saved ? 'true' : 'false'}
-                aria-label='Bookmark post'
-                title='Bookmark post'
-                onclick={toggleCurrentBlogSave}
-              >
-                <Icon name='bookmark-simple' size={16} />
-              </button>
+              {activePost ? (
+                <button
+                  action={toggleBlogSave}
+                  data={{ postId: activePost.id }}
+                  class={css.iconBtn}
+                  id='blog-top-save-btn'
+                  aria-pressed={activePost.saved ? 'true' : 'false'}
+                  aria-label={
+                    activePost.saved ? 'Remove bookmark' : 'Bookmark post'
+                  }
+                  title={
+                    activePost.saved ? 'Remove bookmark' : 'Bookmark post'
+                  }
+                >
+                  <Icon name='bookmark-simple' size={16} />
+                </button>
+              ) : null}
             </div>
           )}
 

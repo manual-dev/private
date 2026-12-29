@@ -49,7 +49,7 @@ interface PlayerRuntime {
   seeking: boolean
 }
 
-type PlayerRoot = HTMLElement & { __playerRt?: PlayerRuntime }
+const playerRuntimes = new WeakMap<HTMLElement, PlayerRuntime>()
 
 function fmtSec(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) {
@@ -62,10 +62,9 @@ function fmtSec(sec: number): string {
 }
 
 function getRuntime(): PlayerRuntime | null {
-  return (
-    (document.getElementById('player') as PlayerRoot | null)
-      ?.__playerRt ?? null
-  )
+  const root = document.getElementById('player')
+
+  return root ? (playerRuntimes.get(root) ?? null) : null
 }
 
 function createRuntime(): PlayerRuntime {
@@ -518,12 +517,12 @@ function toggleMute(runtime: PlayerRuntime): void {
 }
 
 export function setupPlayer(event: Event): () => void {
-  const root = event.target as PlayerRoot
+  const root = event.target as HTMLElement
   const rt = createRuntime()
   const controller = new AbortController()
   const { signal } = controller
 
-  root.__playerRt = rt
+  playerRuntimes.set(root, rt)
 
   rt.audio.addEventListener('playing', () => syncUI(rt), { signal })
   rt.audio.addEventListener('pause', () => syncUI(rt), { signal })
@@ -633,8 +632,8 @@ export function setupPlayer(event: Event): () => void {
     rt.audio.pause()
     rt.audio.removeAttribute('src')
     rt.audio.load()
-    if (root.__playerRt === rt) {
-      delete root.__playerRt
+    if (playerRuntimes.get(root) === rt) {
+      playerRuntimes.delete(root)
     }
   }
 }

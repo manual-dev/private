@@ -2,15 +2,44 @@ import { ThemeCard } from '../ThemeCard/index.tsx'
 import { DARK_THEMES, LIGHT_THEMES } from '../themes.ts'
 import * as css from './style.css'
 
+import type { ThemeModeFilter } from '../Topbar/index.tsx'
 import type { ThemeDef } from '../themes.ts'
 
 interface GalleryProps {
   active: ThemeDef
   favorites: ThemeDef[]
   favIds: Set<string>
+  query?: string
+  mode?: ThemeModeFilter
 }
 
-export function Gallery({ active, favorites, favIds }: GalleryProps) {
+function matchesTheme(
+  theme: ThemeDef,
+  query: string,
+  mode: ThemeModeFilter
+): boolean {
+  if (mode !== 'all' && theme.mode !== mode) {
+    return false
+  }
+  if (!query) {
+    return true
+  }
+  const hay = `${theme.label} ${theme.id} ${theme.origin} ${theme.mode}`.toLowerCase()
+  return hay.includes(query.toLowerCase())
+}
+
+export function Gallery({
+  active,
+  favorites,
+  favIds,
+  query = '',
+  mode = 'all'
+}: GalleryProps) {
+  const filteredFavs = favorites.filter((t) => matchesTheme(t, query, mode))
+  const filteredDark = DARK_THEMES.filter((t) => matchesTheme(t, query, mode))
+  const filteredLight = LIGHT_THEMES.filter((t) => matchesTheme(t, query, mode))
+  const isEmpty = filteredDark.length === 0 && filteredLight.length === 0
+
   return (
     <div
       class={css.gallery}
@@ -19,14 +48,14 @@ export function Gallery({ active, favorites, favIds }: GalleryProps) {
       <section
         class={css.group}
         data-group='fav'
-        hidden={favorites.length === 0}
+        hidden={filteredFavs.length === 0}
       >
         <div class={css.groupHead}>
           <h2>Favorites</h2>
-          <span>{favorites.length}</span>
+          <span>{filteredFavs.length}</span>
         </div>
         <div class={css.grid}>
-          {favorites.map((t) => (
+          {filteredFavs.map((t) => (
             <ThemeCard
               t={t}
               active={t.id === active.id}
@@ -39,13 +68,14 @@ export function Gallery({ active, favorites, favIds }: GalleryProps) {
       <section
         class={css.group}
         data-group='dark'
+        hidden={filteredDark.length === 0}
       >
         <div class={css.groupHead}>
           <h2>Dark</h2>
-          <span>{DARK_THEMES.length}</span>
+          <span>{filteredDark.length}</span>
         </div>
         <div class={css.grid}>
-          {DARK_THEMES.map((t) => (
+          {filteredDark.map((t) => (
             <ThemeCard
               t={t}
               active={t.id === active.id}
@@ -58,13 +88,14 @@ export function Gallery({ active, favorites, favIds }: GalleryProps) {
       <section
         class={css.group}
         data-group='light'
+        hidden={filteredLight.length === 0}
       >
         <div class={css.groupHead}>
           <h2>Light</h2>
-          <span>{LIGHT_THEMES.length}</span>
+          <span>{filteredLight.length}</span>
         </div>
         <div class={css.grid}>
-          {LIGHT_THEMES.map((t) => (
+          {filteredLight.map((t) => (
             <ThemeCard
               t={t}
               active={t.id === active.id}
@@ -77,7 +108,7 @@ export function Gallery({ active, favorites, favIds }: GalleryProps) {
       <p
         class={css.empty}
         data-empty='true'
-        hidden
+        hidden={!isEmpty}
       >
         No themes match your search.
       </p>

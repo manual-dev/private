@@ -7,10 +7,12 @@ import * as browser from './browser.ts'
 import { LiveDuo } from './LiveDuo/index.tsx'
 import { Pulse } from './Pulse/index.tsx'
 import { getSpaceTiles } from './api.ts'
+import { parseHomeQuery } from './href.ts'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
 export async function HomeView() {
+  const query = parseHomeQuery()
   const spaces = await getSpaceTiles()
   const now = new Date()
   const hour = now.getHours()
@@ -30,7 +32,7 @@ export async function HomeView() {
   return (
     <Shell>
       <Window
-        header={<Topbar />}
+        header={<Topbar query={query} />}
         context={
           <WindowContext label='Catch up panel' head={<AsideTabs />}>
             <Aside />
@@ -55,7 +57,10 @@ export async function HomeView() {
               </p>
             </div>
 
-            <div class={css.hhSearchWrap}>
+            <form class={css.hhSearchWrap} method='get' action='/'>
+              {query.filter !== 'all' ? (
+                <input type='hidden' name='filter' value={query.filter} />
+              ) : null}
               <svg
                 width='14'
                 height='14'
@@ -71,12 +76,13 @@ export async function HomeView() {
               </svg>
               <input
                 id='home-filter-input'
+                name='q'
                 type='search'
+                value={query.q}
                 placeholder='Filter today’s updates…'
                 aria-label='Filter home updates'
-                oninput={browser.filterFeed}
               />
-            </div>
+            </form>
           </section>
 
           <LiveDuo />
@@ -102,7 +108,7 @@ export async function HomeView() {
             </div>
           </section>
 
-          <Pulse />
+          <Pulse query={query} />
         </div>
 
         <div

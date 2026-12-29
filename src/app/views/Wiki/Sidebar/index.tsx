@@ -2,6 +2,7 @@ import { Icon } from '#ui'
 import { openWikiPalette } from '../browser.ts'
 import { FOLDERS } from '../meta.ts'
 import { STATUS_LABELS } from '../shared.tsx'
+import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
 
 import type { WikiPage, WikiViewMode } from '../types.ts'
@@ -17,6 +18,9 @@ export function Sidebar({
 }) {
   const isHome = activeView === 'home'
   const isGraph = activeView === 'graph' && !activePageId
+  const backupHref = `data:application/json;charset=utf-8,${encodeURIComponent(
+    JSON.stringify(allPages, null, 2)
+  )}`
 
   return (
     <div class={css.sideBody}>
@@ -62,6 +66,7 @@ export function Sidebar({
           placeholder='Filter pages…'
           aria-label='Filter wiki pages'
           autoComplete='off'
+          oninput={sidebarBrowser.filterTree}
         />
       </div>
 
@@ -79,6 +84,7 @@ export function Sidebar({
                 class={css.folderBtn}
                 data-toggle-folder={folder}
                 aria-expanded='true'
+                onclick={sidebarBrowser.toggleFolder}
               >
                 <Icon
                   name='caret-down'
@@ -88,7 +94,7 @@ export function Sidebar({
                 <span>{folder}</span>
                 <small>{pages.length}</small>
               </button>
-              <div class={css.folderItems}>
+              <div class={css.folderItems} data-folder-items=''>
                 {pages.map((page) => {
                   const isActive =
                     activePageId === page.id && activeView !== 'home'
@@ -123,8 +129,9 @@ export function Sidebar({
       </nav>
 
       <div class={css.sideFoot}>
-        <button
-          type='button'
+        <a
+          href={backupHref}
+          download='tempo-wiki-backup.json'
           class={css.ghostBtn}
           data-full='true'
           id='wk-export-vault-btn'
@@ -132,7 +139,7 @@ export function Sidebar({
         >
           <Icon name='download-simple' size={14} />
           <span>Export backup JSON</span>
-        </button>
+        </a>
       </div>
     </div>
   )

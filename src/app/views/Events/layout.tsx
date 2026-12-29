@@ -20,6 +20,8 @@ import { Topbar } from './Topbar/index.tsx'
 import {
   detectConflicts,
   getNextFeaturedEvent,
+  isEventFree,
+  isEventFull,
   isEventPast
 } from './utils.ts'
 
@@ -45,7 +47,13 @@ export function filterEventsByQuery(
     if (query.topic !== 'all' && ev.topic !== query.topic) {
       return false
     }
-    if (!query.saved && isEventPast(ev, nowMs)) {
+    if (query.free && !isEventFree(ev)) {
+      return false
+    }
+    if (query.openOnly && isEventFull(ev)) {
+      return false
+    }
+    if (!query.saved && !query.showPast && isEventPast(ev, nowMs)) {
       return false
     }
     return true
@@ -57,7 +65,10 @@ export function hasEventsQuery(query: EventsQueryState): boolean {
     query.format !== 'all' ||
     query.city !== 'all' ||
     query.topic !== 'all' ||
-    query.saved
+    query.saved ||
+    query.free ||
+    query.showPast ||
+    query.openOnly
   )
 }
 
@@ -125,6 +136,7 @@ export async function EventsLayout({
                 savedCount={savedIds.length}
                 query={query}
                 basePath={basePath}
+                hasFilters={hasEventsQuery(query)}
               />
             </WindowSidebar>
           }
@@ -134,7 +146,7 @@ export async function EventsLayout({
               label='Event inspector'
               head={<AsideTabs goingCount={goingCount} />}
             >
-              <Aside featured={featured} nowMs={nowMs} />
+              <Aside featured={featured} nowMs={nowMs} query={query} />
             </WindowContext>
           }
         >

@@ -16,7 +16,10 @@ export async function MarketplaceView() {
     listSavedListingIds()
   ])
   const { activeListings, isoListings } = partitionListings(allListings)
-  const listings = filterListings(activeListings, query, 'grid')
+  const sellerScoped = query.seller
+    ? activeListings.filter((item) => item.sellerId === query.seller)
+    : activeListings
+  const listings = filterListings(sellerScoped, query, 'grid')
 
   return (
     <MarketLayout

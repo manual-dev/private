@@ -8,7 +8,9 @@ import {
   listMarketplaceListings,
   listMarketplaceSellers,
   listSavedListingIds,
+  readCompareIds,
   toggleBagListing,
+  toggleCompareListing,
   toggleSavedListing
 } from '../api.ts'
 import { openOfferModal } from '../browser.ts'
@@ -88,6 +90,7 @@ export async function MarketplaceDetailView() {
   const seller = sellers[item.sellerId]
   const assess = assessPrice(item, query.currency)
   const saved = savedIds.includes(item.id)
+  const inCompare = readCompareIds(ctx.request.headers.get('cookie') ?? '').includes(item.id)
   const inBag = bagItems.some((entry) => entry.listingId === item.id)
   const defaultFulfillment = item.fulfillment.includes('digital')
     ? 'digital'
@@ -142,14 +145,15 @@ export async function MarketplaceDetailView() {
               <span>{saved ? 'Saved' : 'Save'}</span>
             </button>
             <button
-              type='button'
+              action={toggleCompareListing}
+              data={{ listingId: item.id }}
               class={css.ghostBtn}
               data-size='sm'
-              data-active='false'
+              data-active={inCompare ? 'true' : 'false'}
               data-toggle-compare={item.id}
             >
               <Icon name='scales' size={13} />
-              <span>Compare</span>
+              <span>{inCompare ? 'Comparing' : 'Compare'}</span>
             </button>
             <button
               type='button'
@@ -395,8 +399,8 @@ export async function MarketplaceDetailView() {
                   <div class={sidebarCss.secHead}>
                     <span>Listed by</span>
                   </div>
-                  <button
-                    type='button'
+                  <a
+                    href={`/marketplace?seller=${encodeURIComponent(seller.id)}`}
                     class={detailCss.sellerBtn}
                     data-seller-id={seller.id}
                   >
@@ -413,7 +417,7 @@ export async function MarketplaceDetailView() {
                         {seller.responseTime}
                       </small>
                     </div>
-                  </button>
+                  </a>
                 </div>
               ) : null}
             </div>

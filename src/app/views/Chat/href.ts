@@ -2,12 +2,15 @@ import { getContext } from '#context'
 
 export type ChatNavFilter = 'all' | 'unread' | 'mentions' | 'saved'
 export type ChatPanel = 'thread' | 'decisions' | 'files' | 'people'
+export type ChatDensity = 'balanced' | 'compact'
 
 export interface ChatQueryState {
   filter: ChatNavFilter
   panel: ChatPanel
   thread: string
   q: string
+  msgq: string
+  density: ChatDensity
 }
 
 const VALID_FILTERS = new Set<ChatNavFilter>([
@@ -38,11 +41,16 @@ export function parseChatQuery(): ChatQueryState {
     ? (rawPanel as ChatPanel)
     : 'thread'
 
+  const density: ChatDensity =
+    sp.get('density') === 'compact' ? 'compact' : 'balanced'
+
   return {
     filter,
     panel,
     thread: (sp.get('thread') ?? '').trim(),
-    q: (sp.get('q') ?? '').trim()
+    q: (sp.get('q') ?? '').trim(),
+    msgq: (sp.get('msgq') ?? '').trim(),
+    density
   }
 }
 
@@ -65,6 +73,12 @@ export function buildChatHref(
   }
   if (next.q) {
     sp.set('q', next.q)
+  }
+  if (next.msgq) {
+    sp.set('msgq', next.msgq)
+  }
+  if (next.density === 'compact') {
+    sp.set('density', 'compact')
   }
 
   const base = `/chat/${encodeURIComponent(convId)}`

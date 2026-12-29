@@ -1,8 +1,10 @@
-import { Icon } from '#ui'
+import { getContext } from '#context'
+import { Form, Icon } from '#ui'
 import { CITY_NAMES, TOPICS } from '../meta.ts'
-import { listEvents } from '../api.ts'
+import { listEvents, readEventsPrefs, toggleEventsPref } from '../api.ts'
 import { openEventsPalette, openGoingTabPanel } from '../browser.ts'
-import { buildEventsHref } from '../href.ts'
+import { DEFAULT_EVENTS_QUERY, buildEventsHref } from '../href.ts'
+import { buildIcs } from '../utils.ts'
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -15,20 +17,14 @@ const FORMAT_FILTERS = [
   { id: 'hybrid', label: 'Hybrid' }
 ] as const
 
-const DEFAULT_QUERY: EventsQueryState = {
-  format: 'all',
-  city: 'all',
-  topic: 'all',
-  saved: false
-}
-
 export async function Sidebar({
   upcomingCount,
   goingCount,
   conflictCount,
   savedCount = 0,
-  query = DEFAULT_QUERY,
-  basePath = '/events'
+  query = DEFAULT_EVENTS_QUERY,
+  basePath = '/events',
+  hasFilters = false
 }: {
   upcomingCount: number
   goingCount: number
@@ -36,8 +32,12 @@ export async function Sidebar({
   savedCount?: number
   query?: EventsQueryState
   basePath?: string
+  hasFilters?: boolean
 }) {
+  const ctx = getContext()
   const events = await listEvents()
+  const prefs = readEventsPrefs(ctx.request.headers.get('cookie') ?? '')
+  const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(buildIcs(events))}`
 
   return (
     <div class={css.sideBody}>
@@ -211,7 +211,9 @@ export async function Sidebar({
           <input
             type='checkbox'
             id='ev-flt-free'
-            onchange={sidebarBrowser.toggleFreeOnly}
+            checked={query.free}
+            data-href={buildEventsHref(query, { free: !query.free }, basePath)}
+            onchange={sidebarBrowser.navigateToggle}
           />
           <span>Free events only</span>
         </label>
@@ -219,8 +221,9 @@ export async function Sidebar({
           <input
             type='checkbox'
             id='ev-flt-hide-past'
-            onchange={sidebarBrowser.toggleHidePast}
-            checked
+            checked={!query.showPast}
+            data-href={buildEventsHref(query, { showPast: !query.showPast }, basePath)}
+            onchange={sidebarBrowser.navigateToggle}
           />
           <span>Hide past events</span>
         </label>
@@ -228,101 +231,109 @@ export async function Sidebar({
           <input
             type='checkbox'
             id='ev-flt-hide-full'
-            onchange={sidebarBrowser.toggleHideFull}
+            checked={query.openOnly}
+            data-href={buildEventsHref(query, { openOnly: !query.openOnly }, basePath)}
+            onchange={sidebarBrowser.navigateToggle}
           />
           <span>Open seats only</span>
         </label>
         <div class={css.prefPair}>
-          <button
-            type='button'
+          <a
+            href={buildEventsHref(query, { weekStart: 1 }, basePath)}
             class={css.segMini}
             data-week-start='1'
-            data-active='true'
-            onclick={sidebarBrowser.setWeekStart}
+            data-active={query.weekStart === 1 ? 'true' : 'false'}
           >
             Mon first
-          </button>
-          <button
-            type='button'
+          </a>
+          <a
+            href={buildEventsHref(query, { weekStart: 0 }, basePath)}
             class={css.segMini}
             data-week-start='0'
-            data-active='false'
-            onclick={sidebarBrowser.setWeekStart}
+            data-active={query.weekStart === 0 ? 'true' : 'false'}
           >
             Sun first
-          </button>
+          </a>
         </div>
         <div class={css.prefPair}>
-          <button
-            type='button'
+          <a
+            href={buildEventsHref(query, { hourFmt: '24' }, basePath)}
             class={css.segMini}
             data-hour-fmt='24'
-            data-active='true'
-            onclick={sidebarBrowser.setHourFormat}
+            data-active={query.hourFmt === '24' ? 'true' : 'false'}
           >
             24h
-          </button>
-          <button
-            type='button'
+          </a>
+          <a
+            href={buildEventsHref(query, { hourFmt: '12' }, basePath)}
             class={css.segMini}
             data-hour-fmt='12'
-            data-active='false'
-            onclick={sidebarBrowser.setHourFormat}
+            data-active={query.hourFmt === '12' ? 'true' : 'false'}
           >
             12h
-          </button>
+          </a>
         </div>
       </div>
 
       <div class={css.sideGroup}>
         <div class={css.sideLabel}>Privacy defaults</div>
-        <label class={css.toggleRow}>
-          <input
-            type='checkbox'
-            id='ev-pref-show-card'
-            onchange={sidebarBrowser.togglePrefShowCard}
-            checked
-          />
-          <span>List my attendee card</span>
-        </label>
-        <label class={css.toggleRow}>
-          <input
-            type='checkbox'
-            id='ev-pref-show-city'
-            onchange={sidebarBrowser.togglePrefShowCity}
-          />
-          <span>Share city on card</span>
-        </label>
-        <label class={css.toggleRow}>
-          <input
-            type='checkbox'
-            id='ev-pref-anon-qa'
-            onchange={sidebarBrowser.togglePrefAnonQa}
-            checked
-          />
-          <span>Anonymous Q&amp;A default</span>
-        </label>
+        <Form action={toggleEventsPref}>
+          <input type='hidden' name='pref' value='showCard' />
+          <label class={css.toggleRow}>
+            <input
+              type='checkbox'
+              id='ev-pref-show-card'
+              checked={prefs.showCard}
+              onchange={sidebarBrowser.submitPrefForm}
+            />
+            <span>List my attendee card</span>
+          </label>
+        </Form>
+        <Form action={toggleEventsPref}>
+          <input type='hidden' name='pref' value='showCity' />
+          <label class={css.toggleRow}>
+            <input
+              type='checkbox'
+              id='ev-pref-show-city'
+              checked={prefs.showCity}
+              onchange={sidebarBrowser.submitPrefForm}
+            />
+            <span>Share city on card</span>
+          </label>
+        </Form>
+        <Form action={toggleEventsPref}>
+          <input type='hidden' name='pref' value='anonQa' />
+          <label class={css.toggleRow}>
+            <input
+              type='checkbox'
+              id='ev-pref-anon-qa'
+              checked={prefs.anonQa}
+              onchange={sidebarBrowser.submitPrefForm}
+            />
+            <span>Anonymous Q&amp;A default</span>
+          </label>
+        </Form>
       </div>
 
       <div class={css.sideFoot}>
-        <button
-          type='button'
+        <a
+          href={icsHref}
+          download='tempo-events.ics'
           class={css.footBtn}
           id='ev-export-all-btn'
-          onclick={sidebarBrowser.exportAllEvents}
         >
           <Icon name='download-simple' size={14} />
           <span>Export schedule .ics</span>
-        </button>
-        <button
-          type='button'
-          class={css.footLink}
-          id='ev-reset-filters-btn'
-          onclick={sidebarBrowser.resetFilters}
-          hidden
-        >
-          Reset filters
-        </button>
+        </a>
+        {hasFilters ? (
+          <a
+            href={basePath}
+            class={css.footLink}
+            id='ev-reset-filters-btn'
+          >
+            Reset filters
+          </a>
+        ) : null}
       </div>
     </div>
   )

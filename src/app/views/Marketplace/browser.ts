@@ -16,8 +16,24 @@ export function openSellModal(): void {
   toggleDrawer('mk-post-modal', true)
 }
 
+export function openCompareModal(): void {
+  toggleDrawer('mk-compare-modal', true)
+}
+
 export function openMarketPalette(): void {
   toggleDrawer('mk-palette', true)
+}
+
+export function navigateFilterToggle(ev: Event): void {
+  const input = ev.currentTarget
+  if (!(input instanceof HTMLInputElement)) {
+    return
+  }
+
+  const href = input.dataset.href
+  if (href) {
+    window.location.assign(href)
+  }
 }
 
 export function openOfferModal(ev: Event): void {
@@ -51,7 +67,7 @@ export function openOfferModal(ev: Event): void {
   toggleDrawer('mk-offer-modal', true)
 }
 
-export function closeMarketOverlays(): void {
+function closeMarketOverlays(): void {
   for (const id of [
     'mk-bag-drawer',
     'mk-post-modal',

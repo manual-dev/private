@@ -20,14 +20,14 @@ export async function EventsView() {
     listSavedEventIds()
   ])
   const nowMs = new Date(TODAY_REF_ISO).getTime()
-  const todayKey = getParts(new Date(TODAY_REF_ISO), 'UTC').key
+  const todayKey = getParts(new Date(TODAY_REF_ISO), query.tz).key
   const filtered = filterEventsByQuery(events, query, nowMs, savedIds)
   const featured =
     getNextFeaturedEvent(filtered, nowMs) ?? filtered[0] ?? null
 
   const groupedAgenda: { key: string; items: TempoEvent[] }[] = []
   for (const ev of filtered) {
-    const key = getParts(new Date(ev.start), 'UTC').key
+    const key = getParts(new Date(ev.start), query.tz).key
     const prev = groupedAgenda[groupedAgenda.length - 1]
     if (prev && prev.key === key) {
       prev.items.push(ev)
@@ -49,6 +49,7 @@ export async function EventsView() {
         groupedAgenda={groupedAgenda}
         nowMs={nowMs}
         todayKey={todayKey}
+        query={query}
       />
     </EventsLayout>
   )

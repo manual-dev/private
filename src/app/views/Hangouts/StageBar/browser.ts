@@ -1,19 +1,3 @@
-import { showShellToast } from '../../Shell/browser.ts'
-
-export function toggleLights(event: Event): void {
-  const btn = event.currentTarget
-  const root = document.getElementById('hangouts')
-
-  if (!(btn instanceof HTMLButtonElement) || !root) {
-    return
-  }
-
-  const dimmed = root.dataset.lights !== 'dim'
-  root.dataset.lights = dimmed ? 'dim' : 'on'
-  btn.setAttribute('aria-pressed', String(dimmed))
-  showShellToast(dimmed ? 'Room lights dimmed' : 'Room lights on')
-}
-
 export function togglePrefsPopover(event: Event): void {
   const btn = event.currentTarget
   const pop = document.getElementById('hg-prefs-popover')

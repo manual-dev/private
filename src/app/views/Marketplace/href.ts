@@ -12,6 +12,7 @@ import type {
 
 export interface MarketQueryState extends MarketFilters {
   currency: CurrencyCode
+  seller: string
 }
 
 const VALID_MODES = new Set<string>([
@@ -61,7 +62,8 @@ export function parseMarketQuery(): MarketQueryState {
     sort: VALID_SORTS.has(rawSort) ? (rawSort as SortMode) : 'newest',
     currency: VALID_CURRENCIES.has(rawCurrency)
       ? (rawCurrency as CurrencyCode)
-      : 'USD'
+      : 'USD',
+    seller: (sp.get('seller') ?? '').trim()
   }
 }
 
@@ -99,6 +101,10 @@ export function buildMarketHref(
 
   if (next.oboOnly) {
     params.set('obo', '1')
+  }
+
+  if (next.seller) {
+    params.set('seller', next.seller)
   }
 
   if (next.sort !== 'newest') {
@@ -152,6 +158,10 @@ export function describeActiveFilters(
 
   if (query.oboOnly) {
     chips.push('OBO')
+  }
+
+  if (query.seller) {
+    chips.push(`Seller: ${query.seller}`)
   }
 
   if (query.search.trim()) {

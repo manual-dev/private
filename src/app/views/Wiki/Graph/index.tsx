@@ -9,13 +9,20 @@ import type { WikiPage } from '../types.ts'
 export function Graph({
   focusPage = null,
   allPages = [],
-  visible = false
+  visible = false,
+  scope: requestedScope
 }: {
   focusPage?: WikiPage | null
   allPages?: WikiPage[]
   visible?: boolean
+  scope?: 'global' | 'local'
 }) {
-  const scope: 'global' | 'local' = focusPage ? 'local' : 'global'
+  const scope: 'global' | 'local' =
+    requestedScope === 'global'
+      ? 'global'
+      : focusPage
+        ? 'local'
+        : 'global'
   const { nodes, edges } = computeGraphLayout(
     allPages,
     focusPage?.id ?? null,
@@ -25,6 +32,12 @@ export function Graph({
   )
   const orphans = findOrphanPages(allPages).length
   const nodeMap = new Map(nodes.map((n) => [n.id, n]))
+  const globalHref = focusPage
+    ? `/wiki/graph?focus=${encodeURIComponent(focusPage.id)}&scope=global`
+    : '/wiki/graph'
+  const localHref = focusPage
+    ? `/wiki/graph?focus=${encodeURIComponent(focusPage.id)}&scope=local`
+    : ''
 
   return (
     <div
@@ -35,21 +48,31 @@ export function Graph({
     >
       <div class={css.graphBar}>
         <div class={css.seg} role='group' aria-label='Graph scope'>
-          <button
-            type='button'
+          <a
+            href={globalHref}
             data-graph-scope='global'
             aria-pressed={scope === 'global' ? 'true' : 'false'}
           >
             All pages
-          </button>
-          <button
-            type='button'
-            data-graph-scope='local'
-            aria-pressed={scope === 'local' ? 'true' : 'false'}
-            disabled={!focusPage}
-          >
-            Connected to current
-          </button>
+          </a>
+          {focusPage ? (
+            <a
+              href={localHref}
+              data-graph-scope='local'
+              aria-pressed={scope === 'local' ? 'true' : 'false'}
+            >
+              Connected to current
+            </a>
+          ) : (
+            <button
+              type='button'
+              data-graph-scope='local'
+              aria-pressed='false'
+              disabled
+            >
+              Connected to current
+            </button>
+          )}
         </div>
 
         <span class={css.graphStat} id='wk-graph-stat'>

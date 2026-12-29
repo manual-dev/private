@@ -433,7 +433,7 @@ export async function toggleSavedHangoutRoom({
 
 export async function createHangoutRoom({
   data
-}: ActionContext): Promise<void> {
+}: ActionContext): Promise<Response | void> {
   const name = str(data.name).slice(0, 100)
   if (!name) return
 
@@ -462,6 +462,11 @@ export async function createHangoutRoom({
       'Back shortly.', ${slowMode}, 0, '["nina"]', 1, '[]', 99
     )
   `
+
+  return new Response(null, {
+    status: 303,
+    headers: { Location: `/hangouts/${encodeURIComponent(id)}` }
+  })
 }
 
 export async function createHangoutPoll({
@@ -484,5 +489,133 @@ export async function createHangoutPoll({
   await sql`
     INSERT INTO hangouts_polls (id, room_id, question, options_json, created_at)
     VALUES (${id}, ${roomId}, ${question}, ${JSON.stringify(options)}, ${Date.now()})
+  `
+}
+
+export async function updateHangoutStream({
+  data
+}: ActionContext): Promise<void> {
+  const roomId = str(data.roomId)
+  const rawUrl = str(data.ytUrl)
+  if (!roomId || !rawUrl) {
+    return
+  }
+
+  const ytId = parseYouTubeId(rawUrl)
+  const note = str(data.intermissionNote).slice(0, 200)
+  const nocookie =
+    data.nocookie === 'on' || data.nocookie === 'true' || data.nocookie === '1'
+      ? 1
+      : 0
+
+  await sql`
+    UPDATE hangouts_rooms
+    SET yt_id = ${ytId},
+        nocookie = ${nocookie},
+        intermission_note = ${note || 'Back shortly.'},
+        elapsed_sec = 0,
+        started_label = 'Updated just now'
+    WHERE id = ${roomId}
+  `
+}
+
+export async function toggleHangoutIntermission({
+  data
+}: ActionContext): Promise<void> {
+  const roomId = str(data.roomId)
+  if (!roomId) {
+    return
+  }
+  await sql`
+    UPDATE hangouts_rooms
+    SET intermission = CASE WHEN intermission = 1 THEN 0 ELSE 1 END
+    WHERE id = ${roomId}
+  `
+}
+
+export async function toggleHangoutEmojiOnly({
+  data
+}: ActionContext): Promise<void> {
+  const roomId = str(data.roomId)
+  if (!roomId) {
+    return
+  }
+  await sql`
+    UPDATE hangouts_rooms
+    SET emoji_only = CASE WHEN emoji_only = 1 THEN 0 ELSE 1 END
+    WHERE id = ${roomId}
+  `
+}
+
+export async function setHangoutSlowMode({
+  data
+}: ActionContext): Promise<void> {
+  const roomId = str(data.roomId)
+  if (!roomId) {
+    return
+  }
+  const slowMode = Math.max(0, Math.min(60, Number(data.slowMode ?? 0) || 0))
+  await sql`
+    UPDATE hangouts_rooms SET slow_mode = ${slowMode} WHERE id = ${roomId}
+  `
+}
+
+export async function clearHangoutChat({
+  data
+}: ActionContext): Promise<void> {
+  const roomId = str(data.roomId)
+  if (!roomId) {
+    return
+  }
+  await sql`DELETE FROM hangouts_messages WHERE room_id = ${roomId}`
+}
+
+export async function dismissHangoutPin({
+  data
+}: ActionContext): Promise<void> {
+  const roomId = str(data.roomId)
+  if (!roomId) {
+    return
+  }
+  await sql`UPDATE hangouts_rooms SET pinned = '' WHERE id = ${roomId}`
+}
+
+export async function playHangoutQueueItem({
+  data
+}: ActionContext): Promise<void> {
+  const roomId = str(data.roomId)
+  const queueId = str(data.queueId)
+  if (!roomId || !queueId) {
+    return
+  }
+  const [rows] = await sql<{ title: string; yt_id: string; thumb: string }>`
+    SELECT title, yt_id, thumb FROM hangouts_queue WHERE id = ${queueId} AND room_id = ${roomId} LIMIT 1
+  `
+  const item = rows?.[0]
+  if (!item) {
+    return
+  }
+  await sql`
+    UPDATE hangouts_rooms
+    SET yt_id = ${item.yt_id},
+        now_playing = ${item.title},
+        thumb = ${item.thumb},
+        elapsed_sec = 0,
+        intermission = 0,
+        started_label = 'Just started'
+    WHERE id = ${roomId}
+  `
+  await sql`DELETE FROM hangouts_queue WHERE id = ${queueId}`
+}
+
+export async function updateHangoutMood({
+  data
+}: ActionContext): Promise<void> {
+  const mood = str(data.mood).slice(0, 40)
+  if (!mood) {
+    return
+  }
+  await sql`
+    UPDATE hangouts_members SET mood = ${mood} WHERE id = ${CURRENT_USER_ID}
   `
 }

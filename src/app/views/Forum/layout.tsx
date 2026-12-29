@@ -41,7 +41,6 @@ export function ForumLayout() {
               class={css.threadScroll}
               id={`fr-thread-scroll-${threadId}`}
               data-thread-scroll=''
-              onload={browser.setupThreadPage}
               onscroll={browser.syncThreadScroll}
             >
               <div

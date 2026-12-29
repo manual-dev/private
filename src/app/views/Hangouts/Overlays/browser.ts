@@ -1,7 +1,13 @@
-import { showShellToast } from '../../Shell/browser.ts'
-
 export function openYtModal(): void {
   const modal = document.getElementById('hg-yt-link-modal')
+
+  if (modal) {
+    modal.hidden = false
+  }
+}
+
+export function openPollModal(): void {
+  const modal = document.getElementById('hg-poll-modal')
 
   if (modal) {
     modal.hidden = false
@@ -39,7 +45,9 @@ function filterPaletteByQuery(query: string): void {
   const q = query.trim().toLowerCase()
 
   for (const item of list.querySelectorAll<HTMLElement>('[data-pal-item]')) {
-    item.hidden = Boolean(q && !(item.textContent?.toLowerCase().includes(q) ?? false))
+    item.hidden = Boolean(
+      q && !(item.textContent?.toLowerCase().includes(q) ?? false)
+    )
   }
 }
 
@@ -133,65 +141,6 @@ export function pickPreset(event: Event): void {
   }
 }
 
-export function submitYtStream(event: Event): void {
-  event.preventDefault()
-  const modal = document.getElementById('hg-yt-link-modal')
-
-  if (modal) {
-    modal.hidden = true
-  }
-
-  showShellToast('Stream updated')
-}
-
-export function submitCreateRoom(event: Event): void {
-  event.preventDefault()
-  const nameInput = document.getElementById('hg-cr-name')
-  const name = nameInput instanceof HTMLInputElement ? nameInput.value.trim() : ''
-
-  if (!name) {
-    return
-  }
-
-  const form = event.currentTarget
-
-  if (form instanceof HTMLFormElement) {
-    form.reset()
-  }
-
-  const modal = document.getElementById('hg-create-room-modal')
-
-  if (modal) {
-    modal.hidden = true
-  }
-
-  showShellToast(`Room drafted: ${name}`)
-}
-
-export function submitPoll(event: Event): void {
-  event.preventDefault()
-  const qInput = document.getElementById('hg-poll-q')
-  const q = qInput instanceof HTMLInputElement ? qInput.value.trim() : ''
-
-  if (!q) {
-    return
-  }
-
-  const form = event.currentTarget
-
-  if (form instanceof HTMLFormElement) {
-    form.reset()
-  }
-
-  const modal = document.getElementById('hg-poll-modal')
-
-  if (modal) {
-    modal.hidden = true
-  }
-
-  showShellToast(`Poll posted: ${q}`)
-}
-
 export function filterPalette(event: Event): void {
   const input = event.currentTarget
 
@@ -210,20 +159,16 @@ export function closePalette(): void {
   }
 }
 
-export function togglePref(event: Event): void {
+export function toggleCompactPref(event: Event): void {
   const input = event.currentTarget
-
   if (!(input instanceof HTMLInputElement)) {
     return
   }
-
-  const root = document.getElementById('hangouts')
-
-  if (!root) {
-    return
+  const url = new URL(window.location.href)
+  if (input.checked) {
+    url.searchParams.set('compact', 'true')
+  } else {
+    url.searchParams.delete('compact')
   }
-
-  if (input.id === 'hg-pref-compact-chat') {
-    root.dataset.compact = String(input.checked)
-  }
+  window.location.assign(`${url.pathname}${url.search}`)
 }

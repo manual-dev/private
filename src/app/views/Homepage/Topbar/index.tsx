@@ -1,8 +1,21 @@
 import { WindowHeader } from '../../Window/index.tsx'
+import { buildHomeHref, type HomeFilter, type HomeQueryState } from '../href.ts'
 import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
-export function Topbar() {
+const TABS: { id: HomeFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'talk', label: 'Talk' },
+  { id: 'read', label: 'Read' },
+  { id: 'gather', label: 'Gather' },
+  { id: 'editions', label: 'Editions' }
+]
+
+export function Topbar({
+  query = { filter: 'all', q: '' }
+}: {
+  query?: HomeQueryState
+}) {
   return (
     <WindowHeader
       actions={
@@ -19,54 +32,27 @@ export function Topbar() {
     >
       <div class={css.htLeft}>
         <span class={css.htHeading}>Home</span>
-        <div
+        <nav
           class={css.tabs}
           id='home-tabs'
-          role='tablist'
           aria-label='Filter community pulse'
         >
-          <button
-            type='button'
-            class={css.htTab}
-            data-home-filter='all'
-            data-active='true'
-            onclick={topbarBrowser.selectFilterTab}
-          >
-            All
-          </button>
-          <button
-            type='button'
-            class={css.htTab}
-            data-home-filter='talk'
-            onclick={topbarBrowser.selectFilterTab}
-          >
-            Talk
-          </button>
-          <button
-            type='button'
-            class={css.htTab}
-            data-home-filter='read'
-            onclick={topbarBrowser.selectFilterTab}
-          >
-            Read
-          </button>
-          <button
-            type='button'
-            class={css.htTab}
-            data-home-filter='gather'
-            onclick={topbarBrowser.selectFilterTab}
-          >
-            Gather
-          </button>
-          <button
-            type='button'
-            class={css.htTab}
-            data-home-filter='editions'
-            onclick={topbarBrowser.selectFilterTab}
-          >
-            Editions
-          </button>
-        </div>
+          {TABS.map((tab) => {
+            const active = query.filter === tab.id
+            return (
+              <a
+                key={tab.id}
+                href={buildHomeHref(query, { filter: tab.id })}
+                class={css.htTab}
+                data-home-filter={tab.id}
+                data-active={active ? 'true' : undefined}
+                aria-current={active ? 'page' : undefined}
+              >
+                {tab.label}
+              </a>
+            )
+          })}
+        </nav>
       </div>
     </WindowHeader>
   )

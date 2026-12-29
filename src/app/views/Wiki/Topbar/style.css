@@ -5,6 +5,7 @@
   display: inline-grid;
   place-items: center;
   color: var(--ink-3);
+  text-decoration: none;
   transition:
     color 140ms var(--ease),
     background 140ms var(--ease);

@@ -7,10 +7,18 @@ import { Gallery } from './Gallery/index.tsx'
 import { readThemePreferences } from './themes.ts'
 import { Topbar } from './Topbar/index.tsx'
 
+import type { ThemeModeFilter } from './Topbar/index.tsx'
+
 export const route = '/themes'
 
 export default function ThemesView() {
   const { request } = getContext()
+  const url = new URL(request.url)
+  const query = (url.searchParams.get('q') ?? '').trim()
+  const rawMode = url.searchParams.get('mode')
+  const mode: ThemeModeFilter =
+    rawMode === 'dark' || rawMode === 'light' ? rawMode : 'all'
+
   const cookie = request.headers.get('cookie') ?? ''
   const { active, favorites, glow } = readThemePreferences(cookie)
   const favIds = new Set(favorites.map((t) => t.id))
@@ -21,7 +29,7 @@ export default function ThemesView() {
         <title>Themes · dforum</title>
       </Head>
       <Window
-        header={<Topbar />}
+        header={<Topbar query={query} mode={mode} />}
         context={
           <WindowContext label='Theme inspector' title='Inspector'>
             <StudioAside
@@ -35,6 +43,8 @@ export default function ThemesView() {
           active={active}
           favorites={favorites}
           favIds={favIds}
+          query={query}
+          mode={mode}
         />
       </Window>
     </Shell>

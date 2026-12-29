@@ -1,7 +1,12 @@
 import { Icon } from '#ui'
 
 import { CATEGORY_META, CITIES } from '../meta.ts'
-import { openBagDrawer, openMarketPalette } from '../browser.ts'
+import {
+  navigateFilterToggle,
+  openBagDrawer,
+  openCompareModal,
+  openMarketPalette
+} from '../browser.ts'
 import { buildMarketHref, hasActiveFilters } from '../href.ts'
 import * as css from './style.css'
 
@@ -21,6 +26,7 @@ export function Sidebar({
   isoCount,
   savedCount,
   bagCount,
+  compareCount = 0,
   activeView,
   basePath,
   query
@@ -29,6 +35,7 @@ export function Sidebar({
   isoCount: number
   savedCount: number
   bagCount: number
+  compareCount?: number
   activeView: MarketView | 'detail'
   basePath: string
   query: MarketQueryState
@@ -42,7 +49,8 @@ export function Sidebar({
     fulfillment: 'all',
     search: '',
     belowTypicalOnly: false,
-    oboOnly: false
+    oboOnly: false,
+    seller: ''
   })
 
   return (
@@ -227,6 +235,10 @@ export function Sidebar({
             type='checkbox'
             id='mk-flt-value'
             checked={query.belowTypicalOnly}
+            data-href={buildMarketHref(basePath, query, {
+              belowTypicalOnly: !query.belowTypicalOnly
+            })}
+            onchange={navigateFilterToggle}
           />
           <span>Below typical price</span>
         </label>
@@ -235,6 +247,10 @@ export function Sidebar({
             type='checkbox'
             id='mk-flt-obo'
             checked={query.oboOnly}
+            data-href={buildMarketHref(basePath, query, {
+              oboOnly: !query.oboOnly
+            })}
+            onchange={navigateFilterToggle}
           />
           <span>Open to offers / OBO</span>
         </label>
@@ -283,10 +299,11 @@ export function Sidebar({
           type='button'
           class={css.footBtn}
           id='mk-open-compare-btn'
-          disabled
+          disabled={compareCount === 0}
+          onclick={openCompareModal}
         >
           <Icon name='scales' size={14} />
-          <span id='mk-compare-label'>Compare (0/3)</span>
+          <span id='mk-compare-label'>Compare ({compareCount}/3)</span>
         </button>
         {showReset ? (
           <a

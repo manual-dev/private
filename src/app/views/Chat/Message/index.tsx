@@ -167,6 +167,7 @@ function MessageItem({
             type='button'
             class={css.fileCard}
             data-copy-file={msg.file.summary}
+            onclick={browser.copyFileSummary}
           >
             <span class={css.fcExt}>{msg.file.ext}</span>
             <div class={css.fcCopy}>
@@ -302,6 +303,7 @@ function MessageItem({
           data-reply-quote={msg.id}
           title='Quote reply'
           aria-label='Quote reply'
+          onclick={browser.quoteMessage}
         >
           <Icon name='quotes' size={14} />
         </button>
@@ -353,6 +355,11 @@ export async function MessageStream() {
     return null
   }
 
+  const needle = query.msgq.toLowerCase()
+  const visibleMessages = needle
+    ? messages.filter((m) => m.text.toLowerCase().includes(needle))
+    : messages
+
   return (
     <div
       class={css.streamScroll}
@@ -375,8 +382,8 @@ export async function MessageStream() {
         </div>
 
         <div class={css.messages} id='ch-messages'>
-          {messages.map((msg, idx) => {
-            const prev = idx > 0 ? messages[idx - 1] : undefined
+          {visibleMessages.map((msg, idx) => {
+            const prev = idx > 0 ? visibleMessages[idx - 1] : undefined
             const grouped = Boolean(
               prev &&
                 !msg.quote &&

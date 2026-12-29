@@ -1,9 +1,15 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
 import { TIMEZONES } from '../meta.ts'
-import { buildEventsHref, eventsViewBasePath } from '../href.ts'
+import {
+  DEFAULT_EVENTS_QUERY,
+  buildEventsHref,
+  eventsViewBasePath,
+  shiftMonth
+} from '../href.ts'
 import { formatMonthShort } from '../utils.ts'
 import { openHostModal } from '../browser.ts'
+import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
 import type { EventsQueryState } from '../href.ts'
@@ -16,20 +22,17 @@ const VIEW_TABS = [
   { id: 'map', label: 'Map', icon: 'map-trifold' }
 ] as const
 
-const DEFAULT_QUERY: EventsQueryState = {
-  format: 'all',
-  city: 'all',
-  topic: 'all',
-  saved: false
-}
-
 export function Topbar({
   activeView = 'agenda',
-  query = DEFAULT_QUERY
+  query = DEFAULT_EVENTS_QUERY
 }: {
   activeView?: CalendarView
   query?: EventsQueryState
 }) {
+  const basePath = eventsViewBasePath(activeView)
+  const prev = shiftMonth(query.year, query.month, -1)
+  const next = shiftMonth(query.year, query.month, 1)
+
   return (
     <WindowHeader
       actions={
@@ -40,9 +43,12 @@ export function Topbar({
               id='ev-tz-select'
               class={css.tzSelect}
               aria-label='Timezone'
+              onchange={topbarBrowser.changeTimezone}
             >
-              {TIMEZONES.map((tz) => (
-                <option value={tz.id}>{tz.label}</option>
+              {TIMEZONES.filter((tz) => tz.id !== 'local').map((tz) => (
+                <option value={tz.id} selected={query.tz === tz.id}>
+                  {tz.label}
+                </option>
               ))}
             </select>
           </label>
@@ -83,33 +89,49 @@ export function Topbar({
       </nav>
 
       <div class={css.periodNav}>
-        <button
-          type='button'
+        <a
+          href={buildEventsHref(
+            query,
+            { year: prev.year, month: prev.month, day: '' },
+            basePath
+          )}
           class={css.iconBtn}
           data-size='sm'
           id='ev-prev-btn'
-          aria-label='Previous period'
+          aria-label='Previous month'
         >
           <Icon name='caret-left' size={14} />
-        </button>
-        <button
-          type='button'
+        </a>
+        <a
+          href={buildEventsHref(
+            query,
+            {
+              year: DEFAULT_EVENTS_QUERY.year,
+              month: DEFAULT_EVENTS_QUERY.month,
+              day: ''
+            },
+            basePath
+          )}
           class={css.todayBtn}
           id='ev-today-btn'
         >
           Today
-        </button>
-        <button
-          type='button'
+        </a>
+        <a
+          href={buildEventsHref(
+            query,
+            { year: next.year, month: next.month, day: '' },
+            basePath
+          )}
           class={css.iconBtn}
           data-size='sm'
           id='ev-next-btn'
-          aria-label='Next period'
+          aria-label='Next month'
         >
           <Icon name='caret-right' size={14} />
-        </button>
+        </a>
         <span class={css.periodLabel} id='ev-period-label'>
-          {formatMonthShort(2026, 12)}
+          {formatMonthShort(query.year, query.month)}
         </span>
       </div>
     </WindowHeader>

@@ -160,7 +160,6 @@ export async function BlogView() {
                   class={css.list}
                   id='blog-post-list'
                   data-layout={query.layout}
-                  onclick={browser.handleClick}
                 >
                   {feedPosts.map((post) => {
                     const author =

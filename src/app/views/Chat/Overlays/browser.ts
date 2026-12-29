@@ -1,7 +1,3 @@
-import { showShellToast } from '../../Shell/browser.ts'
-
-let insertTarget = false
-
 export function openNewChannel(): void {
   const modal = document.getElementById('ch-new-channel-modal')
   const input = document.getElementById('ch-nc-name')
@@ -28,14 +24,19 @@ export function openPoll(): void {
   }
 }
 
-export function openEmoji(anchor: HTMLElement, insert = false): void {
+export function openEmoji(
+  anchor: HTMLElement,
+  insert = false,
+  messageId = ''
+): void {
   const pop = document.getElementById('ch-emoji-pop')
 
   if (!pop) {
     return
   }
 
-  insertTarget = insert
+  pop.dataset.mode = insert ? 'insert' : 'react'
+  pop.dataset.messageId = messageId
   const rect = anchor.getBoundingClientRect()
   pop.style.top = `${Math.max(12, rect.top - 220)}px`
   pop.style.left = `${Math.min(window.innerWidth - 280, Math.max(12, rect.left))}px`
@@ -90,23 +91,40 @@ export function pickEmoji(event: Event): void {
 
   const emoji = btn.dataset.pickEmoji ?? ''
   const pop = document.getElementById('ch-emoji-pop')
+  const mode = pop?.dataset.mode ?? 'insert'
+  const messageId = pop?.dataset.messageId ?? ''
 
   if (pop) {
     pop.hidden = true
   }
 
-  if (insertTarget) {
+  if (mode === 'insert') {
     const input = document.getElementById('ch-composer-input')
 
-    if (input instanceof HTMLTextAreaElement) {
+    if (input instanceof HTMLTextAreaElement && emoji) {
       input.value += emoji
       input.focus()
     }
-  } else if (emoji) {
-    showShellToast(`Reacted with ${emoji}`)
+    return
   }
 
-  insertTarget = false
+  if (!messageId || !emoji) {
+    return
+  }
+
+  const form = document.getElementById('ch-react-form')
+  const msgInput = document.getElementById('ch-react-message-id')
+  const emojiInput = document.getElementById('ch-react-emoji')
+
+  if (
+    form instanceof HTMLFormElement &&
+    msgInput instanceof HTMLInputElement &&
+    emojiInput instanceof HTMLInputElement
+  ) {
+    msgInput.value = messageId
+    emojiInput.value = emoji
+    form.requestSubmit()
+  }
 }
 
 export function closeLightbox(): void {
@@ -115,52 +133,4 @@ export function closeLightbox(): void {
   if (box) {
     box.hidden = true
   }
-}
-
-export function submitNewChannel(event: Event): void {
-  event.preventDefault()
-  const input = document.getElementById('ch-nc-name')
-  const name = input instanceof HTMLInputElement ? input.value.trim() : ''
-
-  if (!name) {
-    return
-  }
-
-  const form = event.currentTarget
-
-  if (form instanceof HTMLFormElement) {
-    form.reset()
-  }
-
-  const modal = document.getElementById('ch-new-channel-modal')
-
-  if (modal) {
-    modal.hidden = true
-  }
-
-  showShellToast(`Channel #${name} drafted`)
-}
-
-export function submitPoll(event: Event): void {
-  event.preventDefault()
-  const qInput = document.getElementById('ch-pm-q')
-  const q = qInput instanceof HTMLInputElement ? qInput.value.trim() : ''
-
-  if (!q) {
-    return
-  }
-
-  const form = event.currentTarget
-
-  if (form instanceof HTMLFormElement) {
-    form.reset()
-  }
-
-  const modal = document.getElementById('ch-poll-modal')
-
-  if (modal) {
-    modal.hidden = true
-  }
-
-  showShellToast(`Poll posted: ${q}`)
 }

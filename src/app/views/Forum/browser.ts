@@ -1,9 +1,6 @@
 import { toggleWindowZen } from '../Window/browser.ts'
 import { openNewThreadModal, openPalette } from './Overlays/browser.ts'
 
-const LAST_THREAD_KEY = 'forum:last-thread'
-const RESTORE_SCROLL_KEY = 'forum:restore-topics-scroll'
-
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false
@@ -27,22 +24,6 @@ export function jumpToSolution(): void {
   }
 
   target.scrollIntoView({ behavior: 'smooth', block: 'center' })
-}
-
-export function setupThreadPage(): void {
-  const forum = document.getElementById('forum')
-  const threadId = forum?.dataset.threadId
-
-  if (!threadId) {
-    return
-  }
-
-  try {
-    window.sessionStorage.setItem(LAST_THREAD_KEY, threadId)
-    window.sessionStorage.setItem(RESTORE_SCROLL_KEY, '1')
-  } catch {
-    // Ignore storage errors
-  }
 }
 
 export function syncThreadScroll(event: Event): void {

@@ -12,7 +12,7 @@ export async function HangoutsView() {
     listHangoutRooms(),
     listSavedRoomIds()
   ])
-  const rooms = filterHangoutsRooms(allRooms, query.vibe, savedIds)
+  const rooms = filterHangoutsRooms(allRooms, query.vibe, savedIds, query.q)
   const activeRoom = rooms[0] ?? allRooms[0]
 
   if (!activeRoom) {

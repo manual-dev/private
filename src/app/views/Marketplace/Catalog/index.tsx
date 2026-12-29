@@ -1,5 +1,11 @@
+import { getContext } from '#context'
 import { Icon } from '#ui'
-import { FALLBACK_LISTING_IMAGE, toggleSavedListing } from '../api.ts'
+import {
+  FALLBACK_LISTING_IMAGE,
+  readCompareIds,
+  toggleCompareListing,
+  toggleSavedListing
+} from '../api.ts'
 import { CATEGORY_META, CONDITION_META, MODE_META } from '../meta.ts'
 import { buildMarketHref, listingHref } from '../href.ts'
 import { assessPrice, formatListingPrice } from '../utils.ts'
@@ -23,15 +29,21 @@ export function secondaryMetaLabel(item: Listing): string {
 export function ListingCard({
   item,
   query,
-  savedIds = []
+  savedIds = [],
+  compareIds
 }: {
   item: Listing
   query: MarketQueryState
   savedIds?: string[]
+  compareIds?: string[]
 }) {
   const priceInfo = assessPrice(item, query.currency)
   const href = listingHref(item.id, query)
   const saved = savedIds.includes(item.id)
+  const activeCompare = compareIds ?? readCompareIds(
+    getContext().request.headers.get('cookie') ?? ''
+  )
+  const inCompare = activeCompare.includes(item.id)
 
   return (
     <article class={css.card} data-listing-id={item.id}>
@@ -87,13 +99,14 @@ export function ListingCard({
             <span>{saved ? 'Saved' : 'Save'}</span>
           </button>
           <button
-            type='button'
+            action={toggleCompareListing}
+            data={{ listingId: item.id }}
             class={css.cardAct}
-            data-active='false'
+            data-active={inCompare ? 'true' : 'false'}
             data-toggle-compare={item.id}
           >
             <Icon name='scales' size={12} />
-            <span>Compare</span>
+            <span>{inCompare ? 'Comparing' : 'Compare'}</span>
           </button>
         </div>
       </div>
@@ -122,7 +135,8 @@ export function Catalog({
     fulfillment: 'all',
     search: '',
     belowTypicalOnly: false,
-    oboOnly: false
+    oboOnly: false,
+    seller: ''
   })
 
   return (

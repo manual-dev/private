@@ -8,6 +8,7 @@ import {
 } from '../api.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
+import type { ForumReplySort } from '../href.ts'
 import type { ForumMember, ForumReaction, ForumReply } from '../types.ts'
 
 export interface ForumReplyListData {
@@ -18,7 +19,8 @@ export interface ForumReplyListData {
 }
 
 export async function getForumReplyListData(
-  threadId: string
+  threadId: string,
+  replySort: ForumReplySort = 'oldest'
 ): Promise<ForumReplyListData> {
   const [
     [threadRows, threadErr],
@@ -64,10 +66,17 @@ export async function getForumReplyListData(
     reactionsByReply.set(row.target_id, list)
   }
 
+  const replies = buildForumReplyTree(replyRows, reactionsByReply)
+  if (replySort === 'newest') {
+    replies.sort((a, b) => b.createdAt - a.createdAt)
+  } else if (replySort === 'top') {
+    replies.sort((a, b) => b.votes - a.votes || a.createdAt - b.createdAt)
+  }
+
   return {
     opAuthorId: threadRows[0]?.author_id ?? '',
     totalReplies: replyRows.length,
-    replies: buildForumReplyTree(replyRows, reactionsByReply),
+    replies,
     members
   }
 }

@@ -38,45 +38,18 @@ export function handleArticleClick(event: Event): void {
     return
   }
 
-  const likeBtn = target.closest<HTMLButtonElement>('[data-like-post], [data-action="like-post"]')
+  const linkBtn = target.closest<HTMLButtonElement>('[data-copy-link]')
 
-  if (likeBtn) {
-    const pressed = likeBtn.getAttribute('aria-pressed') === 'true'
-    const countEl = likeBtn.querySelector('span')
-    const count = Number(countEl?.textContent ?? '0') || 0
-    likeBtn.setAttribute('aria-pressed', String(!pressed))
+  if (linkBtn) {
+    const slug = linkBtn.dataset.copyLink ?? ''
+    const url = slug
+      ? `${window.location.origin}/blog/${encodeURIComponent(slug)}`
+      : window.location.href
 
-    if (countEl) {
-      countEl.textContent = String(pressed ? Math.max(0, count - 1) : count + 1)
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(url).catch(() => {})
     }
 
-    return
+    showShellToast('Article link copied')
   }
-
-  const saveBtn = target.closest<HTMLButtonElement>('[data-save-post], [data-action="save-post"]')
-
-  if (saveBtn) {
-    const pressed = saveBtn.getAttribute('aria-pressed') !== 'true'
-    saveBtn.setAttribute('aria-pressed', String(pressed))
-    showShellToast(pressed ? 'Post saved' : 'Removed from saved')
-  }
-}
-
-export function handleCommentSubmit(event: Event): void {
-  event.preventDefault()
-  const form = event.currentTarget
-
-  if (!(form instanceof HTMLFormElement)) {
-    return
-  }
-
-  const textarea = form.querySelector('textarea')
-  const text = textarea?.value.trim() ?? ''
-
-  if (!text) {
-    return
-  }
-
-  form.reset()
-  showShellToast('Comment posted')
 }

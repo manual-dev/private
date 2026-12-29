@@ -33,15 +33,6 @@ export function handleDetailClick(event: Event): void {
     return
   }
 
-  const compareBtn = target.closest<HTMLButtonElement>('[data-toggle-compare]')
-
-  if (compareBtn) {
-    const active = compareBtn.dataset.active !== 'true'
-    compareBtn.dataset.active = String(active)
-    showShellToast(active ? 'Added to compare' : 'Removed from compare')
-    return
-  }
-
   const copyBtn = target.closest<HTMLButtonElement>('#mk-copy-link-btn')
 
   if (copyBtn) {

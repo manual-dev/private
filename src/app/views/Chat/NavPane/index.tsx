@@ -1,10 +1,10 @@
-import { Icon } from '#ui'
+import { Form, Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
 import { resolveChatConvId } from '../api.ts'
 import { buildChatHref, parseChatQuery, type ChatQueryState } from '../href.ts'
 import { openNewChannel } from '../Overlays/browser.ts'
 import { getPresenceClass } from '../shared.tsx'
-import { getChatNavPaneData, markAllRead } from './api.ts'
+import { getChatNavPaneData, markAllRead, updatePresence } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -165,7 +165,6 @@ export async function NavPane() {
           value={query.q}
           placeholder='Filter channels & people…'
           aria-label='Filter conversations'
-          oninput={browser.filterConversations}
         />
       </form>
 
@@ -242,18 +241,20 @@ export async function NavPane() {
         </span>
         <div class={css.meCopy}>
           <strong>{me.name}</strong>
-          <select
-            id='ch-my-presence'
-            aria-label='Your chat status'
-            defaultValue={me.presence}
-            onchange={browser.updatePresence}
-          >
-            {PRESENCE_OPTIONS.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
+          <Form action={updatePresence} style='display:contents'>
+            <select
+              id='ch-my-presence'
+              name='presence'
+              aria-label='Your chat status'
+              onchange={browser.submitPresenceForm}
+            >
+              {PRESENCE_OPTIONS.map((p) => (
+                <option key={p} value={p} selected={me.presence === p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          </Form>
         </div>
       </div>
     </div>

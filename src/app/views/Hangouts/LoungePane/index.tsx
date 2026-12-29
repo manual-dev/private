@@ -1,7 +1,9 @@
 import { Form, Icon } from '#ui'
 import { WindowContext } from '../../Window/index.tsx'
 import {
+  dismissHangoutPin,
   getHangoutsMembersMap,
+  playHangoutQueueItem,
   postHangoutMessage,
   reactHangoutMessage,
   voteHangoutPoll,
@@ -121,6 +123,7 @@ function InitialMessages({
                   data-spoiler='true'
                   data-reveal-spoiler={msg.id}
                   aria-label='Reveal spoiler message'
+                  onclick={browser.revealSpoiler}
                 >
                   {msg.text}
                 </button>
@@ -167,6 +170,7 @@ function InitialMessages({
                 data-reply-msg={msg.id}
                 title='Reply'
                 aria-label={`Reply to ${author.name}`}
+                onclick={browser.replyToMessage}
               >
                 <Icon name='chat-circle' size={13} />
               </button>
@@ -246,13 +250,18 @@ export async function LoungePane({
         id='hg-chat-panel-chat'
         hidden={query.panel !== 'chat'}
       >
-        <div class={css.pinnedBar} id='hg-pinned-msg-bar'>
+        <div
+          class={css.pinnedBar}
+          id='hg-pinned-msg-bar'
+          hidden={!initialRoom.pinned}
+        >
           <div class={css.pbCopy}>
             <span class={css.pbKicker}>Host note</span>
             <p>{initialRoom.pinned}</p>
           </div>
           <button
-            type='button'
+            action={dismissHangoutPin}
+            data={{ roomId: initialRoom.id }}
             class={css.iconBtn}
             data-size='sm'
             data-dismiss-pin='true'
@@ -321,6 +330,8 @@ export async function LoungePane({
           id='hg-chat-form'
         >
           <input type='hidden' name='roomId' value={initialRoom.id} />
+          <input type='hidden' name='spoiler' id='hg-chat-spoiler' value='false' />
+          <input type='hidden' name='replyTo' id='hg-chat-reply-to' value='' />
           <div class={css.composerBox}>
             <button
               type='button'
@@ -471,7 +482,8 @@ export async function LoungePane({
                       ▲ {q.votes}
                     </button>
                     <button
-                      type='button'
+                      action={playHangoutQueueItem}
+                      data={{ roomId: initialRoom.id, queueId: q.id }}
                       class={hgCss.ghostBtn}
                       data-play-queue={q.id}
                     >

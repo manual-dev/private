@@ -10,6 +10,7 @@ import * as postBrowser from './Post/browser.ts'
 import { MediaGridTile, PostEntry } from './Post/index.tsx'
 import { getSocialMembers, getSocialPosts } from './api.ts'
 import { parseSocialQuery } from './href.ts'
+import { revealSocialArrivals } from './Overlays/api.ts'
 import * as css from './style.css'
 
 export const route = '/social'
@@ -100,17 +101,17 @@ export async function SocialView() {
         })}
       </div>
 
-      {showArrivals ? (
+      {showArrivals && !arrivalsShown && arrivals.length > 0 ? (
         <div class={css.arrivalAnchor}>
           <button
-            type='button'
+            action={revealSocialArrivals}
             class={css.arrivalPill}
             id='soc-arrival-pill'
-            hidden
-            onclick={postBrowser.showNewArrivals}
           >
             <Icon name='arrow-up' size={13} />
-            <span>2 new notes from Hana &amp; Daniel</span>
+            <span>
+              {arrivals.length} new {arrivals.length === 1 ? 'note' : 'notes'}
+            </span>
           </button>
         </div>
       ) : null}
@@ -120,13 +121,12 @@ export async function SocialView() {
         id='soc-feed'
         onclick={postBrowser.handleFeed}
       >
-        {showArrivals
+        {showArrivals && arrivalsShown
           ? arrivals.map((post) => (
               <PostEntry
                 post={post}
                 membersById={byId}
                 memberList={list}
-                isArrival={!arrivalsShown}
               />
             ))
           : null}

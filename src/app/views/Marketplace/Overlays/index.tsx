@@ -1,10 +1,14 @@
+import { getContext } from '#context'
 import { Form, Icon } from '#ui'
 import {
+  clearCompareListings,
   createListing,
   listMarketplaceBag,
   listMarketplaceListings,
+  readCompareIds,
   submitMarketplaceOffer,
-  toggleBagListing
+  toggleBagListing,
+  toggleCompareListing
 } from '../api.ts'
 import {
   CATEGORY_META,
@@ -56,6 +60,11 @@ export async function Overlays() {
     listMarketplaceBag()
   ])
   const byId = new Map(listings.map((item) => [item.id, item]))
+  const compareItems = readCompareIds(
+    getContext().request.headers.get('cookie') ?? ''
+  )
+    .map((id) => byId.get(id))
+    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
 
   return (
     <>
@@ -405,14 +414,35 @@ export async function Overlays() {
           <div
             class={css.modalBody}
             id='mk-compare-body'
-            onclick={overlaysBrowser.handleClick}
-          />
+          >
+            {compareItems.length === 0 ? (
+              <p>No listings selected for comparison.</p>
+            ) : (
+              compareItems.map((item) => (
+                <article class={css.palItem} data-compare-item={item.id}>
+                  <a href={`/marketplace/item/${item.id}`}>{item.title}</a>
+                  <small>
+                    {formatListingPrice(item, 'USD')} · {item.condition} ·{' '}
+                    {item.city ?? 'Digital'} · {item.flaws}
+                  </small>
+                  <button
+                    action={toggleCompareListing}
+                    data={{ listingId: item.id }}
+                    class={css.iconBtn}
+                    data-size='sm'
+                    aria-label={`Remove ${item.title} from comparison`}
+                  >
+                    <Icon name='x' size={13} />
+                  </button>
+                </article>
+              ))
+            )}
+          </div>
           <footer class={css.modalFoot}>
             <button
-              type='button'
+              action={clearCompareListings}
               class={css.ghostBtn}
               id='mk-clear-compare-btn'
-              onclick={overlaysBrowser.clearCompare}
             >
               Clear selection
             </button>

@@ -1,18 +1,26 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import { togglePinWikiPage } from '../api.ts'
+import { togglePinWikiPage, toggleWikiFont } from '../api.ts'
 import { openNewPageModal } from '../browser.ts'
-import type { WikiPage, WikiViewMode } from '../types.ts'
+import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
+
+import type { WikiReaderFont } from '../api.ts'
+import type { WikiPage, WikiViewMode } from '../types.ts'
 
 export function Topbar({
   activeView = 'home',
-  page = null
+  page = null,
+  readerFont = 'sans'
 }: {
   activeView?: WikiViewMode
   page?: WikiPage | null
+  readerFont?: WikiReaderFont
 }) {
   const showPageTabs = Boolean(page) && activeView !== 'home'
+  const markdownHref = page
+    ? `data:text/markdown;charset=utf-8,${encodeURIComponent(`# ${page.title}\n\n${page.body}`)}`
+    : ''
   const pageBase = page ? `/wiki/page/${encodeURIComponent(page.id)}` : '/wiki'
   const crumbTitle =
     activeView === 'home'
@@ -80,6 +88,7 @@ export function Topbar({
             title='Copy link'
             aria-label='Copy link to page'
             hidden={!showPageTabs}
+            onclick={topbarBrowser.copyPageLink}
           >
             <Icon name='link' size={15} />
           </button>
@@ -100,9 +109,11 @@ export function Topbar({
           ) : null}
 
           <button
-            type='button'
+            action={toggleWikiFont}
+            data={{ current: readerFont }}
             class={css.iconBtn}
             id='wk-font-toggle-btn'
+            aria-pressed={readerFont === 'serif' ? 'true' : 'false'}
             title='Toggle serif / sans reading font'
             aria-label='Toggle reading typeface'
             hidden={!showPageTabs}
@@ -110,16 +121,19 @@ export function Topbar({
             <Icon name='text-aa' size={15} />
           </button>
 
-          <button
-            type='button'
-            class={css.iconBtn}
-            id='wk-export-md-btn'
-            title='Download Markdown'
-            aria-label='Download Markdown'
-            hidden={!showPageTabs}
-          >
-            <Icon name='download-simple' size={15} />
-          </button>
+          {page ? (
+            <a
+              href={markdownHref}
+              download={`${page.id}.md`}
+              class={css.iconBtn}
+              id='wk-export-md-btn'
+              title='Download Markdown'
+              aria-label='Download Markdown'
+              hidden={!showPageTabs}
+            >
+              <Icon name='download-simple' size={15} />
+            </a>
+          ) : null}
 
           <button
             type='button'

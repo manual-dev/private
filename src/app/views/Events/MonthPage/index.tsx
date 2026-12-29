@@ -27,8 +27,9 @@ export async function EventsMonthPageView() {
       <MonthView
         events={filtered}
         todayKey={todayKey}
-        year={2026}
-        month={12}
+        year={query.year}
+        month={query.month}
+        query={query}
         visible
       />
     </EventsLayout>

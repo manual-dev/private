@@ -1,6 +1,10 @@
 import { Form, Icon } from '#ui'
 import { forumThreadHref } from '../href.ts'
-import { createThread, getForumOverlaysData } from './api.ts'
+import {
+  addForumReaction,
+  createThread,
+  getForumOverlaysData
+} from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -30,6 +34,27 @@ export async function Overlays() {
           </button>
         ))}
       </div>
+
+      <Form action={addForumReaction} id='fr-react-form' hidden>
+        <input
+          type='hidden'
+          name='targetType'
+          id='fr-react-target-type'
+          value='thread'
+        />
+        <input
+          type='hidden'
+          name='targetId'
+          id='fr-react-target-id'
+          value=''
+        />
+        <input
+          type='hidden'
+          name='emoji'
+          id='fr-react-emoji'
+          value=''
+        />
+      </Form>
 
       <div
         class={css.altPopover}
