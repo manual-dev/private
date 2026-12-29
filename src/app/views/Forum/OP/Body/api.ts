@@ -8,7 +8,7 @@ export interface OpBodyRefs {
 export async function loadOpBodyRefs(): Promise<OpBodyRefs> {
   const [[threadRows, threadErr], [memberRows, memberErr]] = await Promise.all([
     sql<{ id: string; num: string }>`SELECT id, num FROM forum_threads`,
-    sql<{ id: string; handle: string }>`SELECT id, handle FROM forum_members`
+    sql<{ id: string; handle: string }>`SELECT id, handle FROM users`
   ])
 
   if (threadErr) {

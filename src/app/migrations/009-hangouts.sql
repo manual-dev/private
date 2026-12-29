@@ -1,20 +1,9 @@
-CREATE TABLE hangouts_members (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  handle TEXT NOT NULL UNIQUE,
-  role TEXT NOT NULL,
-  mood TEXT NOT NULL,
-  bio TEXT NOT NULL,
-  avatar TEXT NOT NULL,
-  illus INTEGER NOT NULL DEFAULT 0
-) STRICT;
-
 CREATE TABLE hangouts_rooms (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   vibe TEXT NOT NULL CHECK (vibe IN ('Live', 'Music', 'Cinema', 'Nature')),
   status TEXT NOT NULL CHECK (status IN ('live', 'replay')) DEFAULT 'live',
-  host_id TEXT NOT NULL REFERENCES hangouts_members(id),
+  host_id TEXT NOT NULL REFERENCES users(id),
   yt_id TEXT NOT NULL,
   nocookie INTEGER NOT NULL DEFAULT 1,
   thumb TEXT NOT NULL,
@@ -65,7 +54,7 @@ CREATE TABLE hangouts_moments (
   room_id TEXT NOT NULL REFERENCES hangouts_rooms(id) ON DELETE CASCADE,
   at_sec INTEGER NOT NULL DEFAULT 0,
   label TEXT NOT NULL,
-  author_id TEXT NOT NULL REFERENCES hangouts_members(id),
+  author_id TEXT NOT NULL REFERENCES users(id),
   shared INTEGER NOT NULL DEFAULT 1
 ) STRICT;
 
@@ -74,7 +63,7 @@ CREATE INDEX idx_hangouts_moments_room ON hangouts_moments(room_id, at_sec ASC);
 CREATE TABLE hangouts_messages (
   id TEXT PRIMARY KEY,
   room_id TEXT NOT NULL REFERENCES hangouts_rooms(id) ON DELETE CASCADE,
-  author_id TEXT REFERENCES hangouts_members(id),
+  author_id TEXT REFERENCES users(id),
   time_label TEXT NOT NULL DEFAULT '',
   text TEXT NOT NULL,
   spoiler INTEGER NOT NULL DEFAULT 0,
@@ -89,14 +78,6 @@ CREATE INDEX idx_hangouts_messages_room ON hangouts_messages(room_id, sort_order
 CREATE TABLE hangouts_saved (
   room_id TEXT PRIMARY KEY REFERENCES hangouts_rooms(id) ON DELETE CASCADE
 ) STRICT;
-
-INSERT INTO hangouts_members (id, name, handle, role, mood, bio, avatar, illus) VALUES
-  ('maya', 'Maya Lin', '@mayalin', 'Design Lead', 'Deep work', 'Late-night lo-fi host, dark UI nerd, and afternoon oolong enthusiast.', 'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0),
-  ('daniel', 'Daniel Okafor', '@dokafor', 'Maintainer', 'Watching', 'Space feeds, rendering pipelines, and clean browser tooling.', 'https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0),
-  ('hana', 'Hana Sato', '@hsato', 'Editorial', 'Listening', 'Hosting rainy Tokyo walks and indie animation evenings.', 'https://api.dicebear.com/11.x/lorelei/svg?seed=HanaSato&backgroundColor=d8c3ab', 1),
-  ('claire', 'Claire Moreau', '@cmoreau', 'Steward', 'Tea break', 'Slow TV, architecture docs, and quiet background rooms.', 'https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0),
-  ('tomas', 'Tomas Lind', '@tlind', 'Themes', 'Listening', 'Synthwave streams, palette math, and cinema soundtracks.', 'https://api.dicebear.com/11.x/notionists/svg?seed=TomasLind&backgroundColor=c5b29e', 1),
-  ('nina', 'Nina Alvarez', '@nalvarez', 'Editor', 'Listening', 'Curating shared screenings and calm late-night rooms.', 'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200', 0);
 
 INSERT INTO hangouts_rooms (
   id, name, vibe, status, host_id, yt_id, nocookie, thumb, now_playing,

@@ -1,4 +1,4 @@
-import { Icon } from '#ui'
+import { Avatar, Icon } from '#ui'
 
 import * as css from './style.css'
 
@@ -102,7 +102,7 @@ export function ThreadRow({
         <div class={css.qFoot}>
           <div class={css.qStack} aria-hidden='true'>
             {topic.participants.slice(0, 4).map((member) => (
-              <img
+              <Avatar
                 src={member.avatar}
                 alt=''
                 data-illus={member.illustrated ? 'true' : 'false'}

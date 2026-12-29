@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { Form, Icon } from '#ui'
+import { Avatar, Form, Icon } from '#ui'
 
 import {
   askListingQuestion,
@@ -511,7 +511,7 @@ export async function DetailView({
                   class={css.sellerBtn}
                   data-seller-id={seller.id}
                 >
-                  <img
+                  <Avatar
                     src={seller.avatar}
                     alt=''
                     data-illus={seller.illus ? 'true' : 'false'}

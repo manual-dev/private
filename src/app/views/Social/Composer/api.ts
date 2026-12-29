@@ -21,7 +21,7 @@ export async function getCurrentSocialUser(): Promise<ComposerMember | undefined
     illustrated: number
   }>`
     SELECT id, name, avatar, online, illustrated
-    FROM social_members
+    FROM users
     WHERE id = ${CURRENT_USER_ID}
     LIMIT 1
   `

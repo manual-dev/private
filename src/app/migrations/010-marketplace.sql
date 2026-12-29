@@ -1,18 +1,3 @@
-CREATE TABLE marketplace_sellers (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  handle TEXT NOT NULL UNIQUE,
-  role TEXT NOT NULL,
-  city TEXT NOT NULL,
-  response_time TEXT NOT NULL,
-  completed INTEGER NOT NULL DEFAULT 0,
-  mutual INTEGER NOT NULL DEFAULT 0,
-  verified INTEGER NOT NULL DEFAULT 1,
-  avatar TEXT NOT NULL,
-  illus INTEGER NOT NULL DEFAULT 0,
-  bio TEXT NOT NULL
-) STRICT;
-
 CREATE TABLE marketplace_listings (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
@@ -27,7 +12,7 @@ CREATE TABLE marketplace_listings (
   fulfillment_json TEXT NOT NULL DEFAULT '[]',
   city TEXT,
   pickup_spot TEXT,
-  seller_id TEXT NOT NULL REFERENCES marketplace_sellers(id),
+  seller_id TEXT NOT NULL REFERENCES users(id),
   posted_at TEXT NOT NULL,
   year INTEGER,
   usage_note TEXT,
@@ -62,14 +47,6 @@ CREATE TABLE marketplace_offers (
   text TEXT NOT NULL,
   created_at TEXT NOT NULL
 ) STRICT;
-
-INSERT INTO marketplace_sellers (id, name, handle, role, city, response_time, completed, mutual, verified, avatar, illus, bio) VALUES
-  ('maya', 'Maya Lin', '@mayalin', 'Design Lead', 'Lisbon', 'Usually ~1h', 14, 6, 1, 'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0, 'Rotating through calm desk hardware, mechanical boards, and 35mm film bodies.'),
-  ('daniel', 'Daniel Okafor', '@dokafor', 'Staff Engineer', 'Berlin', 'Usually ~2h', 9, 4, 1, 'https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0, 'Building offline-first software and keeping repairable hardware in circulation.'),
-  ('hana', 'Hana Sato', '@hsato', 'Color & Motion', 'Tokyo', 'Usually ~3h', 19, 5, 1, 'https://api.dicebear.com/11.x/lorelei/svg?seed=HanaSato&backgroundColor=d8c3ab', 1, 'Camera gear, variable type specimens, and carefully kept studio optics.'),
-  ('claire', 'Claire Moreau', '@cmoreau', 'Systems', 'London', 'Usually ~1h', 11, 3, 1, 'https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0, 'Auditing reference audio gear and collecting small-press architecture books.'),
-  ('tomas', 'Tomas Lind', '@tlind', 'Frontend', 'New York', 'Usually ~4h', 7, 2, 1, 'https://api.dicebear.com/11.x/notionists/svg?seed=TomasLind&backgroundColor=c5b29e', 1, 'Trading pocket synthesizers, risograph prints, and CSS typography zines.'),
-  ('nina', 'Nina Alvarez', '@nalvarez', 'Editor', 'Tbilisi', 'Usually ~30m', 22, 9, 1, 'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200', 0, 'Curating listening rooms, tape loop libraries, and matte studio monitors.');
 
 INSERT INTO marketplace_listings (
   id, title, mode, category, price_usd, original_price_usd, typical_low_usd, typical_high_usd,

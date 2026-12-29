@@ -95,7 +95,7 @@ export async function getChatNavPaneData(query: {
         avatar: string
         presence: string
         illustrated: number
-      }>`SELECT id, name, avatar, presence, illustrated FROM chat_members`
+      }>`SELECT id, name, avatar, presence, illustrated FROM users`
     ])
 
   if (convErr) {
@@ -186,6 +186,6 @@ export async function updatePresence({ data }: ActionContext): Promise<void> {
     return
   }
   await sql`
-    UPDATE chat_members SET presence = ${presence} WHERE id = ${CHAT_CURRENT_USER_ID}
+    UPDATE users SET presence = ${presence} WHERE id = ${CHAT_CURRENT_USER_ID}
   `
 }

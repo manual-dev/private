@@ -1,18 +1,8 @@
-CREATE TABLE IF NOT EXISTS wiki_members (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  handle TEXT NOT NULL,
-  role TEXT NOT NULL,
-  bio TEXT NOT NULL,
-  avatar TEXT NOT NULL,
-  illus INTEGER NOT NULL DEFAULT 0
-) STRICT;
-
 CREATE TABLE IF NOT EXISTS wiki_pages (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
   folder TEXT NOT NULL,
-  author_id TEXT NOT NULL REFERENCES wiki_members(id),
+  author_id TEXT NOT NULL REFERENCES users(id),
   status TEXT NOT NULL DEFAULT 'draft',
   pinned INTEGER NOT NULL DEFAULT 0,
   banner TEXT NOT NULL DEFAULT '',
@@ -26,7 +16,7 @@ CREATE TABLE IF NOT EXISTS wiki_revisions (
   page_id TEXT NOT NULL REFERENCES wiki_pages(id) ON DELETE CASCADE,
   rev_order INTEGER NOT NULL,
   date TEXT NOT NULL,
-  author_id TEXT NOT NULL REFERENCES wiki_members(id),
+  author_id TEXT NOT NULL REFERENCES users(id),
   note TEXT NOT NULL,
   body TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (page_id, id)
@@ -35,13 +25,6 @@ CREATE TABLE IF NOT EXISTS wiki_revisions (
 CREATE INDEX IF NOT EXISTS idx_wiki_pages_folder ON wiki_pages(folder);
 CREATE INDEX IF NOT EXISTS idx_wiki_pages_status ON wiki_pages(status);
 CREATE INDEX IF NOT EXISTS idx_wiki_revisions_page_order ON wiki_revisions(page_id, rev_order);
-
-INSERT OR IGNORE INTO wiki_members (id, name, handle, role, bio, avatar, illus) VALUES
-  ('maya', 'Maya Lin', '@mayalin', 'Design Lead', 'Low-fatigue reading systems, color polarity, and calm tokens.', 'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0),
-  ('daniel', 'Daniel Okafor', '@dokafor', 'Staff Engineer', 'Local-first storage, browser compositors, and fast interfaces.', 'https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0),
-  ('hana', 'Hana Sato', '@hsato', 'Color & Motion', 'Optical typography, theme audits, and daylight legibility.', 'https://api.dicebear.com/11.x/lorelei/svg?seed=HanaSato&backgroundColor=d8c3ab', 1),
-  ('claire', 'Claire Moreau', '@cmoreau', 'Systems', 'Accessibility, event checklists, and community governance.', 'https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0),
-  ('nina', 'Nina Alvarez', '@nalvarez', 'Editor', 'Curating handbooks, listening rooms, and community guides.', 'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200', 0);
 
 INSERT OR IGNORE INTO wiki_pages (id, title, folder, author_id, status, pinned, banner, updated_at, is_custom, body) VALUES
   ('welcome', 'Welcome to Tempo Handbook', 'Start Here', 'nina', 'verified', 1, 'https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1400&q=82', '2026-12-18', 0, '> [!TIP]

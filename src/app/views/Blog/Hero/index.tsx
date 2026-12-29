@@ -1,4 +1,4 @@
-import { Icon } from '#ui'
+import { Avatar, Icon } from '#ui'
 
 import { getBlogAuthors, toggleBlogSave } from './api.ts'
 import * as css from './style.css'
@@ -121,7 +121,7 @@ export async function Hero({
               href={buildBlogHref(query, { author: leadAuthor.id })}
               class={css.authorBtn}
             >
-              <img
+              <Avatar
                 src={leadAuthor.avatar}
                 alt=''
                 referrerPolicy='no-referrer'
@@ -193,7 +193,7 @@ export async function Hero({
                   href={buildBlogHref(query, { author: author.id })}
                   class={css.authorBtn}
                 >
-                  <img
+                  <Avatar
                     src={author.avatar}
                     alt=''
                     referrerPolicy='no-referrer'

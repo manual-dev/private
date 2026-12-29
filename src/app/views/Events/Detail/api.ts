@@ -138,7 +138,7 @@ export async function getEventById(id: string): Promise<DetailEvent | null> {
 
 export async function getEventHost(id: string): Promise<DetailMember | null> {
   const [rows, err] = await sql<DetailMember>`
-    SELECT id, name FROM events_members WHERE id = ${id} LIMIT 1
+    SELECT id, name FROM users WHERE id = ${id} LIMIT 1
   `
   if (err) {
     throw err

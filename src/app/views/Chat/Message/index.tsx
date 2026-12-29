@@ -1,4 +1,5 @@
-import { Icon } from '#ui'
+import { UserAvatarButton } from '../../UserCard/index.tsx'
+import { Avatar, Icon } from '#ui'
 import {
   deleteMessage,
   getMessageStreamData,
@@ -179,12 +180,10 @@ function MessageItem({
           </time>
         ) : (
           <div class={css.avWrap}>
-            <img
-              src={author.avatar}
-              alt={author.name}
-              referrerPolicy='no-referrer'
+            <UserAvatarButton
+              user={author}
+              size={34}
               class={css.avatar}
-              data-illus={author.illustrated ? 'true' : 'false'}
             />
             <span
               class={css.dot}
@@ -375,7 +374,7 @@ function MessageItem({
           >
             <span class={css.threadAvs} aria-hidden='true'>
               {replyAvatars.map((m) => (
-                <img
+                <Avatar
                   key={m.id}
                   src={m.avatar}
                   alt=''

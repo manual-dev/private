@@ -1,0 +1,166 @@
+.authPage {
+  --line-hair: color-mix(in srgb, var(--ink) 10%, transparent);
+  --line-faint: color-mix(in srgb, var(--ink) 6%, transparent);
+  --row-tint: color-mix(in srgb, var(--ink) 2.8%, transparent);
+
+  min-height: 100%;
+  padding: 40px 24px 64px;
+  display: grid;
+  place-items: start center;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+
+  :where(*, *::before, *::after) {
+    box-sizing: border-box;
+  }
+
+  :where(a) {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :where(button, input) {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+.authCard {
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+  border-radius: var(--r-card);
+  background: var(--row-tint);
+  border: 1px solid var(--line-hair);
+  display: grid;
+  gap: 18px;
+}
+
+.authHead {
+  display: grid;
+  gap: 4px;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  line-height: 1.45;
+}
+
+.alertError {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--accent-ring);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+.form {
+  display: grid;
+  gap: 13px;
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+
+  @media (max-width: 520px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+}
+
+.label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--line-hair);
+  background: var(--input-well);
+  color: var(--ink);
+  font-size: 13px;
+  transition: border-color 140ms var(--ease);
+
+  &:focus {
+    outline: none;
+    border-color: var(--accent-ring);
+  }
+}
+
+.btnPrimary {
+  height: 34px;
+  margin-top: 2px;
+  padding: 0 14px;
+  border-radius: var(--r-ctrl);
+  border: none;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  box-shadow: var(--btn-rim);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: opacity 140ms var(--ease);
+
+  &:hover {
+    opacity: 0.92;
+  }
+}
+
+.hint {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-faint);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  line-height: 1.5;
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--input-well);
+    border: 1px solid var(--line-faint);
+    color: var(--ink-2);
+  }
+}
+
+.footer {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  text-align: center;
+
+  a {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+  }
+}

@@ -1,4 +1,4 @@
-import { Form, Icon } from '#ui'
+import { Avatar, Form, Icon } from '#ui'
 
 import { submitBlogComment, toggleBlogLike, toggleBlogSave } from './api.ts'
 import * as articleBrowser from './browser.ts'
@@ -222,7 +222,7 @@ export function ArticleView({
           <p class={articleCss.artSub}>{post.excerpt}</p>
 
           <div class={articleCss.artByline}>
-            <img
+            <Avatar
               src={author.avatar}
               alt=''
               referrerPolicy='no-referrer'
@@ -294,7 +294,7 @@ export function ArticleView({
         </div>
 
         <div class={articleCss.authorCard}>
-          <img
+          <Avatar
             src={author.avatar}
             alt=''
             referrerPolicy='no-referrer'
@@ -402,7 +402,7 @@ export function ArticleView({
 
               return (
                 <div key={comment.id} class={articleCss.commentRow}>
-                  <img
+                  <Avatar
                     src={commenter.avatar}
                     alt=''
                     referrerPolicy='no-referrer'

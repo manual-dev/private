@@ -140,7 +140,7 @@ export async function getMessageStreamData(convId: string): Promise<{
       avatar: string
       presence: string
       illustrated: number
-    }>`SELECT id, name, role, avatar, presence, illustrated FROM chat_members`
+    }>`SELECT id, name, role, avatar, presence, illustrated FROM users`
   ])
 
   if (convErr) {

@@ -1,19 +1,9 @@
-CREATE TABLE chat_members (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  handle TEXT NOT NULL UNIQUE,
-  role TEXT NOT NULL,
-  avatar TEXT NOT NULL,
-  presence TEXT NOT NULL DEFAULT 'Active' CHECK (presence IN ('Active', 'Deep focus', 'In a huddle', 'Away')),
-  illustrated INTEGER NOT NULL DEFAULT 0
-) STRICT;
-
 CREATE TABLE chat_conversations (
   id TEXT PRIMARY KEY,
   kind TEXT NOT NULL CHECK (kind IN ('channel', 'dm')),
   name TEXT NOT NULL,
   topic TEXT NOT NULL,
-  member_id TEXT REFERENCES chat_members(id),
+  member_id TEXT REFERENCES users(id),
   unread INTEGER NOT NULL DEFAULT 0,
   last_read_label TEXT,
   catchup_summary TEXT,
@@ -27,7 +17,7 @@ CREATE TABLE chat_conversations (
 CREATE TABLE chat_messages (
   id TEXT PRIMARY KEY,
   conv_id TEXT NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
-  author_id TEXT NOT NULL REFERENCES chat_members(id),
+  author_id TEXT NOT NULL REFERENCES users(id),
   time_label TEXT NOT NULL,
   sort_order INTEGER NOT NULL DEFAULT 0,
   text TEXT NOT NULL,
@@ -54,7 +44,7 @@ CREATE INDEX idx_chat_messages_conv ON chat_messages(conv_id, sort_order ASC);
 CREATE TABLE chat_replies (
   id TEXT PRIMARY KEY,
   message_id TEXT NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
-  author_id TEXT NOT NULL REFERENCES chat_members(id),
+  author_id TEXT NOT NULL REFERENCES users(id),
   time_label TEXT NOT NULL,
   sort_order INTEGER NOT NULL DEFAULT 0,
   text TEXT NOT NULL,
@@ -85,26 +75,6 @@ CREATE TABLE chat_poll_options (
   votes INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (poll_id, idx)
 ) STRICT;
-
-INSERT INTO chat_members (id, name, handle, role, avatar, presence, illustrated) VALUES
-  ('maya', 'Maya Lin', '@mayalin', 'Design Lead',
-   'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
-   'Active', 0),
-  ('daniel', 'Daniel Okafor', '@dokafor', 'Maintainer',
-   'https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
-   'Deep focus', 0),
-  ('hana', 'Hana Sato', '@hsato', 'Editorial',
-   'https://api.dicebear.com/11.x/lorelei/svg?seed=HanaSato&backgroundColor=d8c3ab',
-   'Active', 1),
-  ('claire', 'Claire Moreau', '@cmoreau', 'Systems',
-   'https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
-   'In a huddle', 0),
-  ('tomas', 'Tomas Lind', '@tlind', 'Themes',
-   'https://api.dicebear.com/11.x/notionists/svg?seed=TomasLind&backgroundColor=c5b29e',
-   'Away', 1),
-  ('nina', 'Nina Alvarez', '@nalvarez', 'Product',
-   'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200',
-   'Active', 0);
 
 INSERT INTO chat_conversations (
   id, kind, name, topic, member_id, unread, last_read_label,

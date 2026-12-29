@@ -7,7 +7,7 @@ export interface WantedSeller {
 
 export async function listWantedSellers(): Promise<Record<string, WantedSeller>> {
   const [rows, err] = await sql<{ id: string; name: string }>`
-    SELECT id, name FROM marketplace_sellers
+    SELECT id, name FROM users
   `
   if (err) {
     throw err

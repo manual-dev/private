@@ -11,7 +11,7 @@ export async function getForumComposerUser(): Promise<{
   avatar: string
 } | null> {
   const [rows, err] = await sql<{ id: string; name: string; avatar: string }>`
-    SELECT id, name, avatar FROM forum_members WHERE id = ${CURRENT_USER_ID} LIMIT 1
+    SELECT id, name, avatar FROM users WHERE id = ${CURRENT_USER_ID} LIMIT 1
   `
   if (err) {
     throw err

@@ -213,7 +213,7 @@ function filterPosts(posts: BlogPost[], query: BlogQueryState): BlogPost[] {
 }
 
 async function getBlogAuthors(): Promise<Record<string, BlogAuthor>> {
-  const [rows, err] = await sql<BlogAuthorRow>`SELECT * FROM blog_authors`
+  const [rows, err] = await sql<BlogAuthorRow>`SELECT * FROM users`
   if (err) {
     throw err
   }

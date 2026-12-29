@@ -1,4 +1,5 @@
 import { Icon } from '#ui'
+import { UserAvatarButton } from '../../../UserCard/index.tsx'
 
 import { ReplyActions } from '../ReplyActions/index.tsx'
 import * as browser from './browser.ts'
@@ -164,12 +165,10 @@ export function ReplyNode({
             data-open-member={author.id}
             aria-label={`View ${author.name}'s profile`}
           >
-            <img
-              src={author.avatar}
-              alt={author.name}
+            <UserAvatarButton
+              user={author}
+              size={isChild ? 26 : 32}
               class={css.avatar}
-              data-size={isChild ? 'sm' : undefined}
-              data-illus={author.illustrated ? 'true' : 'false'}
             />
             {author.online ? (
               <span

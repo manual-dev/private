@@ -1,4 +1,4 @@
-import { Icon } from '#ui'
+import { Avatar, Icon } from '#ui'
 
 import { toggleBlogSave } from './api.ts'
 import * as css from './style.css'
@@ -139,7 +139,7 @@ export function PostRowCard({
 
         <div class={css.cardFoot}>
           <a href={authorHref} class={css.authorBtn}>
-            <img
+            <Avatar
               src={author.avatar}
               alt=''
               referrerPolicy='no-referrer'

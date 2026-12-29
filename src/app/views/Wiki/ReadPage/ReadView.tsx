@@ -1,3 +1,4 @@
+import { Avatar } from '#ui'
 import { verifyWikiPage } from './api.ts'
 import * as readBrowser from './browser.ts'
 import * as css from './style.css'
@@ -550,7 +551,7 @@ export function ReadView({
           <h1 class={css.docTitle}>{page.title}</h1>
           <div class={css.docByline}>
             {author ? (
-              <img
+              <Avatar
                 src={author.avatar}
                 alt=''
                 referrerPolicy='no-referrer'

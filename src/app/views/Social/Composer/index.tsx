@@ -1,4 +1,4 @@
-import { Form, Icon } from '#ui'
+import { Avatar, Form, Icon } from '#ui'
 import { createSocialPost, getCurrentSocialUser } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
@@ -22,7 +22,7 @@ export async function Composer() {
     >
       <div class={css.spine}>
         <span class={css.avWrap}>
-          <img
+          <Avatar
             src={currentUser.avatar}
             alt={currentUser.name}
             class={css.avatar}

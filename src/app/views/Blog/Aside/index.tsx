@@ -1,3 +1,4 @@
+import { Avatar } from '#ui'
 import { getAsideData } from './api.ts'
 import * as css from './style.css'
 
@@ -231,7 +232,7 @@ export async function Aside({
                   class={css.writerBtn}
                   aria-pressed={active ? 'true' : 'false'}
                 >
-                  <img
+                  <Avatar
                     src={author.avatar}
                     alt=''
                     referrerPolicy='no-referrer'

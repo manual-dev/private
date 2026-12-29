@@ -1,3 +1,4 @@
+import { Avatar } from '#ui'
 import {
   listHomeSavedIds,
   listPulseItems,
@@ -82,7 +83,7 @@ export async function Pulse({
 
               <div class={css.prFoot}>
                 <span class={css.prAuthor}>
-                  <img
+                  <Avatar
                     src={item.avatar}
                     alt=''
                     class={css.prAvatar}

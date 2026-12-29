@@ -43,7 +43,7 @@ export async function getDetailsMembersMap(): Promise<
   Record<string, DetailsMember>
 > {
   const [rows, err] = await sql<DetailsMember>`
-    SELECT id, name FROM hangouts_members
+    SELECT id, name FROM users
   `
   if (err) {
     throw err

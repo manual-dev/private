@@ -1,4 +1,4 @@
-import { Form, Icon } from '#ui'
+import { Avatar, Form, Icon } from '#ui'
 import {
   deleteWikiPage,
   duplicateWikiPage,
@@ -329,7 +329,7 @@ export function Aside({
           <div class={css.asideList}>
             {Object.values(members).map((m) => (
               <div key={m.id} class={css.contribRow}>
-                <img
+                <Avatar
                   src={m.avatar}
                   alt=''
                   referrerPolicy='no-referrer'

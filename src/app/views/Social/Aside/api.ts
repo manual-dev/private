@@ -71,7 +71,7 @@ export async function getAsideMembers(): Promise<{
   byId: Record<string, AsideMember>
   onlineIds: string[]
 }> {
-  const [rows, err] = await sql<SocialMemberRow>`SELECT * FROM social_members`
+  const [rows, err] = await sql<SocialMemberRow>`SELECT * FROM users`
   if (err) {
     throw err
   }
@@ -105,7 +105,7 @@ export async function toggleFollowMember({
     return
   }
   await sql`
-    UPDATE social_members
+    UPDATE users
     SET following = CASE WHEN following = 1 THEN 0 ELSE 1 END
     WHERE id = ${memberId}
   `

@@ -1,3 +1,5 @@
+import { UserAvatarButton } from '../../UserCard/index.tsx'
+import { Avatar } from '#ui'
 import { getContext } from '#context'
 
 import { OpActionBar } from './ActionBar/index.tsx'
@@ -48,17 +50,11 @@ export async function OP() {
           data-node-row='true'
         >
           <div class={css.nodeGutter}>
-            <a
-              href={memberHref}
-              class={css.avBtn}
-              data-open-member={data.author.id}
-              aria-label={`View ${data.author.name}'s profile`}
-            >
-              <img
-                src={data.author.avatar}
-                alt={data.author.name}
+            <div class={css.avBtn}>
+              <UserAvatarButton
+                user={data.author}
+                size={36}
                 class={css.avatar}
-                data-illus={data.author.illustrated ? 'true' : 'false'}
               />
               {data.author.online ? (
                 <span
@@ -66,7 +62,7 @@ export async function OP() {
                   aria-hidden='true'
                 />
               ) : null}
-            </a>
+            </div>
           </div>
 
           <div

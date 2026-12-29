@@ -18,7 +18,7 @@ export interface AsideRsvp {
 
 export async function getAsideHost(id: string): Promise<AsideMember | null> {
   const [rows, err] = await sql<AsideMember>`
-    SELECT id, name FROM events_members WHERE id = ${id} LIMIT 1
+    SELECT id, name FROM users WHERE id = ${id} LIMIT 1
   `
   if (err) {
     throw err

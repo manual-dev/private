@@ -1,4 +1,4 @@
-import { Form, Icon } from '#ui'
+import { Avatar, Form, Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
 import { getChatNavPaneData, markAllRead, updatePresence } from './api.ts'
 import * as browser from './browser.ts'
@@ -130,7 +130,7 @@ function DmRow({
       aria-current={isActive ? 'page' : undefined}
     >
       <span class={css.avWrap}>
-        <img
+        <Avatar
           src={m.avatar}
           alt=''
           referrerPolicy='no-referrer'
@@ -269,7 +269,7 @@ export async function NavPane({
     <div class={css.navFoot}>
       <div class={css.meRow}>
         <span class={css.avWrap}>
-          <img
+          <Avatar
             src={me.avatar}
             alt={me.name}
             referrerPolicy='no-referrer'

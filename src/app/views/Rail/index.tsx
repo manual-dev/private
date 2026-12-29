@@ -1,10 +1,10 @@
 import { getContext } from '#context'
-import { Icon } from '#ui'
+import { Avatar, Icon } from '#ui'
+import { getCurrentUser } from '../../lib/auth.ts'
 import { Badge } from './Badge/index.tsx'
 import * as browser from './browser.ts'
 import {
   APP_ICONS,
-  DEFAULT_USER,
   GROUPS,
   resolveActiveApp,
   TOP_NAV
@@ -24,16 +24,21 @@ export interface RailProps {
   user?: RailUser
 }
 
-export function Rail({
+export async function Rail({
   activeApp,
   badges = {},
-  user = DEFAULT_USER
+  user
 }: RailProps) {
   const pathname = new URL(getContext().request.url).pathname
   const cleanPath = pathname.replace(/\/+$/, '') || '/'
   const resolvedActive = activeApp ?? resolveActiveApp(cleanPath)
   const isThemesActive =
     cleanPath === '/themes' || cleanPath.startsWith('/themes/')
+  const isAccountActive =
+    cleanPath === '/account' || cleanPath.startsWith('/account/')
+  const isAuthActive =
+    cleanPath === '/login' || cleanPath === '/register'
+  const currentUser = user ?? (await getCurrentUser())
 
   return (
     <>
@@ -150,25 +155,45 @@ export function Rail({
             />
           </a>
 
-          <button
-            type='button'
-            class={css.avatarBtn}
-            data-rail-emit='rail:account'
-            data-rail-label={user.name}
-            aria-expanded='false'
-            aria-label={user.name}
-            onpointerover={tooltipBrowser.showTooltip}
-            onpointerout={tooltipBrowser.hideTooltip}
-            onfocus={tooltipBrowser.showTooltip}
-            onblur={tooltipBrowser.hideTooltip}
-            onclick={browser.emitRailAction}
-          >
-            <img
-              src={user.avatar}
-              alt={user.name}
-              class={css.avatar}
-            />
-          </button>
+          {currentUser ? (
+            <a
+              href='/account'
+              class={css.avatarBtn}
+              data-rail-label={currentUser.name}
+              data-active={isAccountActive ? 'true' : undefined}
+              aria-current={isAccountActive ? 'page' : undefined}
+              aria-label={currentUser.name}
+              onpointerover={tooltipBrowser.showTooltip}
+              onpointerout={tooltipBrowser.hideTooltip}
+              onfocus={tooltipBrowser.showTooltip}
+              onblur={tooltipBrowser.hideTooltip}
+            >
+              <Avatar
+                src={currentUser.avatar}
+                alt={currentUser.name}
+                size={32}
+                class={css.avatar}
+              />
+            </a>
+          ) : (
+            <a
+              href='/login'
+              class={css.btn}
+              data-rail-label='Sign in'
+              data-active={isAuthActive ? 'true' : undefined}
+              aria-current={isAuthActive ? 'page' : undefined}
+              aria-label='Sign in'
+              onpointerover={tooltipBrowser.showTooltip}
+              onpointerout={tooltipBrowser.hideTooltip}
+              onfocus={tooltipBrowser.showTooltip}
+              onblur={tooltipBrowser.hideTooltip}
+            >
+              <Icon
+                name='sign-in'
+                size={18}
+              />
+            </a>
+          )}
         </div>
       </aside>
 

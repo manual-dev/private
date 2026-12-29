@@ -1,4 +1,4 @@
-import { Icon } from '#ui'
+import { Avatar, Icon } from '#ui'
 import { ActionBar } from './ActionBar/index.tsx'
 import { CodeSnippet } from './CodeSnippet/index.tsx'
 import { LinkCard } from './LinkCard/index.tsx'
@@ -132,7 +132,7 @@ function Avatar({
 }) {
   return (
     <span class={css.avWrap}>
-      <img
+      <Avatar
         src={member.avatar}
         alt={member.name}
         class={css.avatar}

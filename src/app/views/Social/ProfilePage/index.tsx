@@ -12,7 +12,7 @@ export async function SocialProfileView() {
     .replace(/^@/, '')
     .toLowerCase()
   const [rows, err] = await sql<{ id: string; handle: string }>`
-    SELECT id, handle FROM social_members
+    SELECT id, handle FROM users
   `
   if (err) {
     throw err

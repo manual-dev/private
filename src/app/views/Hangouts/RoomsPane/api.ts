@@ -10,7 +10,7 @@ export async function getRoomsPaneMembers(): Promise<
   Record<string, RoomsPaneMember>
 > {
   const [rows, err] = await sql<{ id: string; avatar: string; illus: number }>`
-    SELECT id, avatar, illus FROM hangouts_members
+    SELECT id, avatar, illustrated AS illus FROM users
   `
   if (err) {
     throw err

@@ -77,7 +77,7 @@ export async function getForumReplyListData(
       illustrated: number
     }>`
       SELECT id, name, handle, role, avatar, online, illustrated
-      FROM forum_members
+      FROM users
     `,
     sql<{ id: string; num: string }>`SELECT id, num FROM forum_threads`
   ])

@@ -119,7 +119,7 @@ export async function getChatContextPaneData(convId: string): Promise<{
       avatar: string
       presence: string
       illustrated: number
-    }>`SELECT id, name, role, avatar, presence, illustrated FROM chat_members`,
+    }>`SELECT id, name, role, avatar, presence, illustrated FROM users`,
     sql<{ id: string; member_id: string }>`
       SELECT id, member_id FROM chat_conversations WHERE kind = 'dm' AND member_id IS NOT NULL
     `

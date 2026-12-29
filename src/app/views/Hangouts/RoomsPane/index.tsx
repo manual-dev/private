@@ -1,4 +1,4 @@
-import { Icon } from '#ui'
+import { Avatar, Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
 import { getRoomsPaneMembers } from './api.ts'
 import * as browser from './browser.ts'
@@ -144,7 +144,7 @@ function RoomRow({
         <div class={css.rFoot}>
           <div class={css.avatarStack} data-size='sm' aria-hidden='true'>
             {avatars.map((m) => (
-              <img
+              <Avatar
                 key={m.id}
                 src={m.avatar}
                 alt=''

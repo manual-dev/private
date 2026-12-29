@@ -10,7 +10,7 @@ export async function toggleProfileFollow({
     return
   }
   await sql`
-    UPDATE social_members
+    UPDATE users
     SET following = CASE WHEN following = 1 THEN 0 ELSE 1 END
     WHERE id = ${memberId}
   `

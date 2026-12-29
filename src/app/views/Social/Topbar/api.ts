@@ -5,7 +5,7 @@ const COOKIE_MAX_AGE = 31536000
 
 export async function getOnlineMemberCount(): Promise<number> {
   const [rows, err] = await sql<{ count: number }>`
-    SELECT COUNT(*) AS count FROM social_members WHERE online = 1
+    SELECT COUNT(*) AS count FROM users WHERE online = 1
   `
   if (err) {
     throw err

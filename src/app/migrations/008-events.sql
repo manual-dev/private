@@ -1,16 +1,3 @@
-CREATE TABLE events_members (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  handle TEXT NOT NULL UNIQUE,
-  role TEXT NOT NULL,
-  city TEXT NOT NULL,
-  tz TEXT NOT NULL,
-  bio TEXT NOT NULL,
-  mutual INTEGER NOT NULL DEFAULT 0,
-  avatar TEXT NOT NULL,
-  illus INTEGER NOT NULL DEFAULT 0
-) STRICT;
-
 CREATE TABLE events_items (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
@@ -18,7 +5,7 @@ CREATE TABLE events_items (
   topic TEXT NOT NULL,
   start_iso TEXT NOT NULL,
   duration_min INTEGER NOT NULL DEFAULT 60,
-  host_id TEXT NOT NULL REFERENCES events_members(id),
+  host_id TEXT NOT NULL REFERENCES users(id),
   city TEXT,
   venue TEXT,
   address TEXT,
@@ -54,26 +41,6 @@ CREATE TABLE events_rsvps (
 CREATE TABLE events_saved (
   event_id TEXT PRIMARY KEY REFERENCES events_items(id) ON DELETE CASCADE
 ) STRICT;
-
-INSERT INTO events_members (id, name, handle, role, city, tz, bio, mutual, avatar, illus) VALUES
-  ('maya', 'Maya Lin', '@mayalin', 'Design Lead', 'Lisbon', 'Europe/Lisbon',
-   'Working on low-fatigue reading interfaces and calm color systems.', 6,
-   'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0),
-  ('daniel', 'Daniel Okafor', '@dokafor', 'Staff Engineer', 'Berlin', 'Europe/Berlin',
-   'Browser layout performance, local-first sync, and crisp tooling.', 4,
-   'https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0),
-  ('hana', 'Hana Sato', '@hsato', 'Color & Motion', 'Tokyo', 'Asia/Tokyo',
-   'Variable typography, optical balance, and night photography.', 5,
-   'https://api.dicebear.com/11.x/lorelei/svg?seed=HanaSato&backgroundColor=d8c3ab', 1),
-  ('claire', 'Claire Moreau', '@cmoreau', 'Systems', 'London', 'Europe/London',
-   'Print architecture, accessibility audits, and quiet coffee walks.', 3,
-   'https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0),
-  ('tomas', 'Tomas Lind', '@tlind', 'Frontend', 'New York', 'America/New_York',
-   'Independent zines, CSS grid geometry, and camera gear.', 2,
-   'https://api.dicebear.com/11.x/notionists/svg?seed=TomasLind&backgroundColor=c5b29e', 1),
-  ('nina', 'Nina Alvarez', '@nalvarez', 'Editor', 'Tbilisi', 'Asia/Tbilisi',
-   'Curating Tempo community gatherings and listening rooms.', 9,
-   'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200', 0);
 
 INSERT INTO events_items (
   id, title, format, topic, start_iso, duration_min, host_id,

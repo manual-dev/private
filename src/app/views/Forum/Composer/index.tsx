@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { Form, Icon } from '#ui'
+import { Avatar, Form, Icon } from '#ui'
 
 import { getForumComposerUser, postReply } from './api.ts'
 import * as browser from './browser.ts'
@@ -52,7 +52,7 @@ export async function Composer() {
 
       <div class={css.compTop}>
         <div class={css.compWho}>
-          <img
+          <Avatar
             src={currentUser.avatar}
             alt={currentUser.name}
             class={css.avatar}

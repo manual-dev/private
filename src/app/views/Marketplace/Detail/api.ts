@@ -103,8 +103,7 @@ export async function getDetailSeller(id: string): Promise<DetailSeller | null> 
     avatar: string
     illus: number
   }>`
-    SELECT id, name, city, response_time, completed, avatar, illus
-    FROM marketplace_sellers
+    SELECT id, name, city, response_time, completed, avatar, illustrated AS illus FROM users
     WHERE id = ${id}
     LIMIT 1
   `

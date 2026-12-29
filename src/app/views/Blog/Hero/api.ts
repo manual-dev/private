@@ -18,7 +18,7 @@ interface BlogAuthorRow {
 
 export async function getBlogAuthors(): Promise<Record<string, HeroAuthor>> {
   const [rows, err] = await sql<BlogAuthorRow>`
-    SELECT id, name, avatar, illustrated FROM blog_authors
+    SELECT id, name, avatar, illustrated FROM users
   `
   if (err) {
     throw err

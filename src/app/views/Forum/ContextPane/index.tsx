@@ -1,3 +1,5 @@
+import { UserAvatarButton } from '../../UserCard/index.tsx'
+import { Avatar } from '#ui'
 import { getContext } from '#context'
 
 import { WindowContext } from '../../Window/index.tsx'
@@ -36,25 +38,19 @@ export async function ContextPane() {
     hasSolution,
     participants,
     relatedThreads,
-    tags,
-    activeMember
+    tags
   } = await getForumContextPaneData(threadId, memberParam)
-
-  const filteringThisMember = Boolean(
-    activeMember && authorParam === activeMember.id
-  )
 
   return (
     <WindowContext
       label='Thread context'
-      title={activeMember ? 'Member profile' : 'Thread context'}
+      title='Thread context'
       titleId='fr-ctx-title'
       flush
     >
       <div
         class={css.ctxBody}
         id='fr-ctx-overview'
-        hidden={Boolean(activeMember)}
       >
         <section class={css.ctxSection}>
           <div class={css.ctxLabelRow}>
@@ -112,24 +108,18 @@ export async function ContextPane() {
             id='fr-participants'
           >
             {participants.map(({ member, count }) => (
-              <a
-                href={buildHref(sp, { member: member.id }, basePath)}
-                class={css.participantRow}
-                data-open-member={member.id}
-              >
-                <img
-                  src={member.avatar}
-                  alt={member.name}
+              <div class={css.participantRow}>
+                <UserAvatarButton
+                  user={member}
+                  size={28}
                   class={css.avatar}
-                  data-size='sm'
-                  data-illus={member.illustrated ? 'true' : 'false'}
                 />
                 <span class={css.pCopy}>
                   <strong>{member.name}</strong>
                   <span>{member.role ?? member.handle}</span>
                 </span>
                 <span class={css.pCount}>{count}</span>
-              </a>
+              </div>
             ))}
           </div>
         </section>
@@ -183,73 +173,6 @@ export async function ContextPane() {
           Press <code>F</code> for focus mode, <code>H</code> for
           answer, or <code>⌘K</code> for commands.
         </p>
-      </div>
-
-      <div
-        class={css.ctxBody}
-        id='fr-ctx-profile'
-        hidden={!activeMember}
-      >
-        {activeMember ? (
-          <>
-            <a
-              href={buildHref(sp, { member: '' }, basePath)}
-              class={css.profileBack}
-              data-action='back-to-context'
-            >
-              ← Back to Context
-            </a>
-            <div class={css.profCard}>
-              <div class={css.profBanner}>
-                <img src={activeMember.banner} alt='' />
-              </div>
-              <img
-                src={activeMember.avatar}
-                alt={activeMember.name}
-                class={css.profAvatar}
-                data-illus={activeMember.illustrated ? 'true' : 'false'}
-              />
-              <div>
-                <h3 class={css.profName}>{activeMember.name}</h3>
-                <div class={css.profMeta}>
-                  {activeMember.handle} · {activeMember.location} · Joined{' '}
-                  {activeMember.joined}
-                </div>
-              </div>
-              <p class={css.profBio}>{activeMember.bio}</p>
-              <div class={css.profStats}>
-                <div class={css.profStat}>
-                  <strong>{activeMember.threadsCount}</strong>
-                  <span>Threads</span>
-                </div>
-                <div class={css.profStat}>
-                  <strong>{activeMember.repliesCount}</strong>
-                  <span>Replies</span>
-                </div>
-                <div class={css.profStat}>
-                  <strong>{activeMember.solutionsCount}</strong>
-                  <span>Answers</span>
-                </div>
-              </div>
-              <a
-                href={buildHref(
-                  sp,
-                  {
-                    author: filteringThisMember ? '' : activeMember.id,
-                    member: ''
-                  },
-                  '/forum'
-                )}
-                class={css.profFilter}
-                data-filter-author={activeMember.id}
-              >
-                {filteringThisMember
-                  ? 'Show all authors'
-                  : `Filter threads by ${activeMember.name.split(' ')[0]}`}
-              </a>
-            </div>
-          </>
-        ) : null}
       </div>
     </WindowContext>
   )

@@ -1,4 +1,4 @@
-import { Form, Icon } from '#ui'
+import { Avatar, Form, Icon } from '#ui'
 import {
   addHangoutMoment,
   clearHangoutChat,
@@ -301,7 +301,7 @@ export function Theater({
           >
             <div class={css.avatarStack} data-size='md' aria-hidden='true'>
               {seatAvatars.map((m) => (
-                <img
+                <Avatar
                   key={m.id}
                   src={m.avatar}
                   alt=''

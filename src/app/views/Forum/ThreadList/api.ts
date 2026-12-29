@@ -79,7 +79,7 @@ export async function getForumTopicListData(query: ThreadListQuery): Promise<{
             FROM forum_threads
             ORDER BY pinned DESC, created_at DESC
           `,
-    sql<MemberDb>`SELECT id, name, avatar, illustrated FROM forum_members`,
+    sql<MemberDb>`SELECT id, name, avatar, illustrated FROM users`,
     sql<{ thread_id: string; tag: string }>`
       SELECT thread_id, tag FROM forum_thread_tags
     `,

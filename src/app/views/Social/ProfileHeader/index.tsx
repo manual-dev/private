@@ -1,3 +1,4 @@
+import { Avatar } from '#ui'
 import { toggleProfileFollow } from './api.ts'
 import * as css from './style.css'
 
@@ -34,7 +35,7 @@ export function ProfileHeader({
       />
       <div class={css.profileCardBody}>
         <div class={css.profileCardTop}>
-          <img
+          <Avatar
             src={member.avatar}
             alt={member.name}
             class={css.profileCardAvatar}

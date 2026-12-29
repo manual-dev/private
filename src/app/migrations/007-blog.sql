@@ -1,13 +1,3 @@
-CREATE TABLE blog_authors (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  handle TEXT NOT NULL UNIQUE,
-  role TEXT NOT NULL,
-  bio TEXT NOT NULL,
-  avatar TEXT NOT NULL,
-  illustrated INTEGER NOT NULL DEFAULT 0
-) STRICT;
-
 CREATE TABLE blog_series (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
@@ -21,7 +11,7 @@ CREATE TABLE blog_posts (
   title TEXT NOT NULL,
   excerpt TEXT NOT NULL,
   category TEXT NOT NULL CHECK (category IN ('Engineering', 'Design', 'Product')),
-  author_id TEXT NOT NULL REFERENCES blog_authors(id),
+  author_id TEXT NOT NULL REFERENCES users(id),
   date_label TEXT NOT NULL,
   published_at INTEGER NOT NULL,
   read_min INTEGER NOT NULL DEFAULT 4,
@@ -43,7 +33,7 @@ CREATE INDEX idx_blog_posts_category ON blog_posts(category);
 CREATE TABLE blog_comments (
   id TEXT PRIMARY KEY,
   post_id TEXT NOT NULL REFERENCES blog_posts(id) ON DELETE CASCADE,
-  author_id TEXT NOT NULL REFERENCES blog_authors(id),
+  author_id TEXT NOT NULL REFERENCES users(id),
   time_label TEXT NOT NULL,
   sort_order INTEGER NOT NULL DEFAULT 0,
   text TEXT NOT NULL,
@@ -51,26 +41,6 @@ CREATE TABLE blog_comments (
 ) STRICT;
 
 CREATE INDEX idx_blog_comments_post ON blog_comments(post_id, sort_order ASC);
-
-INSERT INTO blog_authors (id, name, handle, role, bio, avatar, illustrated) VALUES
-  ('maya', 'Maya Lin', '@mayalin', 'Design Lead',
-   'Writing about surface contrast, dark and light theme calibration, and calm reading interfaces.',
-   'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0),
-  ('daniel', 'Daniel Okafor', '@dokafor', 'Staff Engineer',
-   'Browser rendering internals, compositor animations, and keeping interactive apps fast.',
-   'https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0),
-  ('hana', 'Hana Sato', '@hsato', 'Editor',
-   'Shaping product stories, release posts, and photography across the community.',
-   'https://api.dicebear.com/11.x/lorelei/svg?seed=HanaSato&backgroundColor=d8c3ab', 1),
-  ('claire', 'Claire Moreau', '@cmoreau', 'Type & Systems',
-   'Typography rhythm, accessible contrast scales, and shared CSS token contracts.',
-   'https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160', 0),
-  ('tomas', 'Tomas Lind', '@tlind', 'Frontend Engineer',
-   'Theme architecture, syntax-well polarity, and testing UIs across 59 palettes.',
-   'https://api.dicebear.com/11.x/notionists/svg?seed=TomasLind&backgroundColor=c5b29e', 1),
-  ('nina', 'Nina Alvarez', '@nalvarez', 'Product Lead',
-   'Publishing product notes, community updates, and practical engineering write-ups.',
-   'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200', 0);
 
 INSERT INTO blog_series (id, title, description, sort_order) VALUES
   ('surface-craft', 'Surface Craft', 'Dark rooms, light paper themes, and disciplined accent color.', 0),

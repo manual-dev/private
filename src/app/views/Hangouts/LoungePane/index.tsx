@@ -1,4 +1,4 @@
-import { Form, Icon } from '#ui'
+import { Avatar, Form, Icon } from '#ui'
 import { WindowContext } from '../../Window/index.tsx'
 import {
   dismissHangoutPin,
@@ -187,7 +187,7 @@ function InitialMessages({
                   data-open-member={author.id}
                   aria-label={`View ${author.name}'s card`}
                 >
-                  <img
+                  <Avatar
                     src={author.avatar}
                     alt={author.name}
                     referrerPolicy='no-referrer'
@@ -513,7 +513,7 @@ export async function LoungePane({
                 class={css.personRow}
                 data-open-member={me.id}
               >
-                <img
+                <Avatar
                   src={me.avatar}
                   alt=''
                   referrerPolicy='no-referrer'
@@ -533,7 +533,7 @@ export async function LoungePane({
                 class={css.personRow}
                 data-open-member={m.id}
               >
-                <img
+                <Avatar
                   src={m.avatar}
                   alt=''
                   referrerPolicy='no-referrer'

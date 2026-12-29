@@ -1,4 +1,4 @@
-import { Icon } from '#ui'
+import { Avatar, Icon } from '#ui'
 import {
   CURRENT_USER_ID,
   getAsideMembers,
@@ -27,7 +27,7 @@ function Avatar({
 }) {
   return (
     <span class={css.avWrap}>
-      <img
+      <Avatar
         src={member.avatar}
         alt={member.name}
         class={css.avatar}
@@ -36,7 +36,10 @@ function Avatar({
         loading='lazy'
       />
       {showOnline && member.online ? (
-        <span class={css.onlineDot} aria-hidden='true' />
+        <span
+          class={css.onlineDot}
+          aria-hidden='true'
+        />
       ) : null}
     </span>
   )
@@ -50,7 +53,9 @@ export async function AsideTitle({
   const { byId } = activeProfileId
     ? await getAsideMembers()
     : { byId: {} as Record<string, AsideMember> }
-  const activeProfile = activeProfileId ? byId[activeProfileId] : undefined
+  const activeProfile = activeProfileId
+    ? byId[activeProfileId]
+    : undefined
 
   return (
     <div class={css.asideTitleGroup}>
@@ -61,9 +66,15 @@ export async function AsideTitle({
         aria-label='Back to Discover'
         hidden={!activeProfile}
       >
-        <Icon name='arrow-left' size={15} />
+        <Icon
+          name='arrow-left'
+          size={15}
+        />
       </a>
-      <span class={css.asideTitle} id='soc-aside-title'>
+      <span
+        class={css.asideTitle}
+        id='soc-aside-title'
+      >
         {activeProfile ? activeProfile.name : 'Discover'}
       </span>
     </div>
@@ -83,7 +94,9 @@ export async function Aside({
     getAsideMembers(),
     getAsideTopics()
   ])
-  const activeProfile = activeProfileId ? byId[activeProfileId] : undefined
+  const activeProfile = activeProfileId
+    ? byId[activeProfileId]
+    : undefined
   const isMe = activeProfile?.id === CURRENT_USER_ID
   const profileHandleLine = activeProfile
     ? `${activeProfile.handle}${activeProfile.role && activeProfile.role !== 'You' ? ` · ${activeProfile.role}` : ''}`
@@ -103,7 +116,11 @@ export async function Aside({
         hidden={Boolean(activeProfile)}
       >
         <div class={css.searchWrap}>
-          <Icon name='magnifying-glass' size={15} class={css.searchIc} />
+          <Icon
+            name='magnifying-glass'
+            size={15}
+            class={css.searchIc}
+          />
           <input
             type='search'
             class={css.search}
@@ -131,11 +148,17 @@ export async function Aside({
                   href={profileHref(member.handle)}
                   class={css.onlineBtn}
                   data-open-profile={id}
-                  data-selected={activeProfile?.id === id ? 'true' : 'false'}
+                  data-selected={
+                    activeProfile?.id === id ? 'true' : 'false'
+                  }
                   title={`${member.name} (${member.handle})`}
                   aria-label={`View ${member.name}'s profile`}
                 >
-                  <Avatar member={member} size='md' showOnline />
+                  <Avatar
+                    member={member}
+                    size='md'
+                    showOnline
+                  />
                   <span class={css.onlineFirst}>
                     {member.name.split(' ')[0]}
                   </span>
@@ -152,7 +175,8 @@ export async function Aside({
           </div>
           <div class={css.topics}>
             {topics.map((topic) => {
-              const isSelected = activeTopic === topic.tag.toLowerCase()
+              const isSelected =
+                activeTopic === topic.tag.toLowerCase()
               const href = isSelected
                 ? '/social'
                 : `/social?topic=${encodeURIComponent(topic.tag.toLowerCase())}`
@@ -165,14 +189,21 @@ export async function Aside({
                   data-selected={isSelected ? 'true' : 'false'}
                 >
                   <span class={css.topicMain}>
-                    <strong class={css.topicName}>#{topic.tag}</strong>
+                    <strong class={css.topicName}>
+                      #{topic.tag}
+                    </strong>
                     <span class={css.topicCat}>{topic.category}</span>
                   </span>
                   <span class={css.topicRight}>
-                    <span class={css.spark} aria-hidden='true'>
+                    <span
+                      class={css.spark}
+                      aria-hidden='true'
+                    >
                       <span style={`width:${topic.trend}%`} />
                     </span>
-                    <span class={css.topicCount}>{String(topic.posts)}</span>
+                    <span class={css.topicCount}>
+                      {String(topic.posts)}
+                    </span>
                   </span>
                 </a>
               )
@@ -191,13 +222,19 @@ export async function Aside({
                 return null
               }
               return (
-                <div class={css.followRow} data-follow-card={id}>
+                <div
+                  class={css.followRow}
+                  data-follow-card={id}
+                >
                   <a
                     href={profileHref(member.handle)}
                     class={css.followInfo}
                     data-open-profile={id}
                   >
-                    <Avatar member={member} size='sm' />
+                    <Avatar
+                      member={member}
+                      size='sm'
+                    />
                     <span class={css.followText}>
                       <strong>{member.name}</strong>
                       <span>{member.handle}</span>
@@ -207,7 +244,9 @@ export async function Aside({
                     action={toggleFollowMember}
                     data={{ memberId: id }}
                     class={css.followBtn}
-                    data-following={member.following ? 'true' : 'false'}
+                    data-following={
+                      member.following ? 'true' : 'false'
+                    }
                     data-follow-btn={id}
                     aria-pressed={member.following ? 'true' : 'false'}
                   >
@@ -240,7 +279,7 @@ export async function Aside({
             />
             <div class={css.profBody}>
               <div class={css.profTop}>
-                <img
+                <Avatar
                   class={css.profAvatar}
                   id='soc-prof-avatar'
                   src={activeProfile.avatar}
@@ -253,8 +292,12 @@ export async function Aside({
                     class={css.followBtn}
                     id='soc-prof-follow'
                     data-follow-btn={activeProfile.id}
-                    data-following={activeProfile.following ? 'true' : 'false'}
-                    aria-pressed={activeProfile.following ? 'true' : 'false'}
+                    data-following={
+                      activeProfile.following ? 'true' : 'false'
+                    }
+                    aria-pressed={
+                      activeProfile.following ? 'true' : 'false'
+                    }
                   >
                     {activeProfile.following ? 'Following' : 'Follow'}
                   </button>
@@ -262,17 +305,28 @@ export async function Aside({
               </div>
 
               <div class={css.profIdentity}>
-                <strong id='soc-prof-name'>{activeProfile.name}</strong>
-                <span class={css.handle} id='soc-prof-handle'>
+                <strong id='soc-prof-name'>
+                  {activeProfile.name}
+                </strong>
+                <span
+                  class={css.handle}
+                  id='soc-prof-handle'
+                >
                   {profileHandleLine}
                 </span>
               </div>
 
-              <p class={css.profBio} id='soc-prof-bio'>
+              <p
+                class={css.profBio}
+                id='soc-prof-bio'
+              >
                 {activeProfile.bio}
               </p>
 
-              <div class={css.profMeta} id='soc-prof-meta'>
+              <div
+                class={css.profMeta}
+                id='soc-prof-meta'
+              >
                 {profileMetaLine}
               </div>
 
@@ -299,7 +353,11 @@ export async function Aside({
                 >
                   View profile
                 </a>
-                <a href='/social' class={css.emptyBtn} id='soc-prof-clear'>
+                <a
+                  href='/social'
+                  class={css.emptyBtn}
+                  id='soc-prof-clear'
+                >
                   All posts
                 </a>
               </div>

@@ -1,21 +1,3 @@
-CREATE TABLE social_members (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  handle TEXT NOT NULL UNIQUE,
-  role TEXT,
-  avatar TEXT NOT NULL,
-  banner TEXT NOT NULL,
-  online INTEGER NOT NULL DEFAULT 0,
-  illustrated INTEGER NOT NULL DEFAULT 0,
-  following INTEGER NOT NULL DEFAULT 0,
-  bio TEXT NOT NULL,
-  location TEXT NOT NULL,
-  joined TEXT NOT NULL,
-  followers INTEGER NOT NULL DEFAULT 0,
-  following_count INTEGER NOT NULL DEFAULT 0,
-  website TEXT
-) STRICT;
-
 CREATE TABLE social_topics (
   tag TEXT PRIMARY KEY,
   category TEXT NOT NULL,
@@ -25,7 +7,7 @@ CREATE TABLE social_topics (
 
 CREATE TABLE social_posts (
   id TEXT PRIMARY KEY,
-  author_id TEXT NOT NULL REFERENCES social_members(id),
+  author_id TEXT NOT NULL REFERENCES users(id),
   time_label TEXT NOT NULL,
   sort_order INTEGER NOT NULL DEFAULT 0,
   is_arrival INTEGER NOT NULL DEFAULT 0,
@@ -52,48 +34,13 @@ CREATE INDEX idx_social_posts_author ON social_posts(author_id);
 CREATE TABLE social_replies (
   id TEXT PRIMARY KEY,
   post_id TEXT NOT NULL REFERENCES social_posts(id) ON DELETE CASCADE,
-  author_id TEXT NOT NULL REFERENCES social_members(id),
+  author_id TEXT NOT NULL REFERENCES users(id),
   time_label TEXT NOT NULL,
   sort_order INTEGER NOT NULL DEFAULT 0,
   text TEXT NOT NULL
 ) STRICT;
 
 CREATE INDEX idx_social_replies_post ON social_replies(post_id, sort_order ASC);
-
-INSERT INTO social_members (
-  id, name, handle, role, avatar, banner, online, illustrated,
-  following, bio, location, joined, followers, following_count, website
-) VALUES
-  ('maya', 'Maya Lin', '@mayalin', 'Design',
-   'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
-   'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=900&q=75',
-   1, 0, 1, 'Type systems, quiet interfaces, and afternoon drafting room light.',
-   'San Francisco', 'Mar 2024', 418, 92, 'mayalin.design'),
-  ('daniel', 'Daniel Okafor', '@dokafor', 'Maintainer',
-   'https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
-   'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=900&q=75',
-   1, 0, 1, 'CSS architecture, rendering engines, and fast defaults that age well.',
-   'London', 'Jan 2024', 604, 141, 'dokafor.dev'),
-  ('hana', 'Hana Sato', '@hsato', 'Editorial',
-   'https://api.dicebear.com/11.x/lorelei/svg?seed=HanaSato&backgroundColor=d8c3ab',
-   'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=75',
-   1, 1, 0, 'Curating the weekly Blog digest, slow reads, and community salons.',
-   'Kyoto', 'May 2024', 356, 78, NULL),
-  ('claire', 'Claire Moreau', '@cmoreau', 'Steward',
-   'https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
-   'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=75',
-   0, 0, 1, 'Community handbooks, architecture walks, and medium-format film rolls.',
-   'Lyon', 'Feb 2024', 512, 118, NULL),
-  ('tomas', 'Tomas Lind', '@tlind', 'Themes',
-   'https://api.dicebear.com/11.x/notionists/svg?seed=TomasLind&backgroundColor=c5b29e',
-   'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=900&q=75',
-   1, 1, 0, 'Palette math, contrast budgets, and 59 themes and counting.',
-   'Copenhagen', 'Apr 2024', 489, 64, NULL),
-  ('nina', 'Nina Alvarez', '@nalvarez', 'You',
-   'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200',
-   'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=900&q=75',
-   1, 0, 1, 'Building calm software for curious teams.',
-   'Seattle', 'Jan 2024', 294, 83, NULL);
 
 INSERT INTO social_topics (tag, category, posts, trend) VALUES
   ('themes', 'Release', 42, 94),

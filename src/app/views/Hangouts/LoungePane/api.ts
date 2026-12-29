@@ -33,7 +33,7 @@ export async function getLoungeMembersMap(): Promise<
   Record<string, LoungeMember>
 > {
   const [rows, err] = await sql<MemberRow>`
-    SELECT id, name, mood, avatar, illus FROM hangouts_members
+    SELECT id, name, mood, avatar, illustrated AS illus FROM users
   `
   if (err) {
     throw err

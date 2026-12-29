@@ -1,4 +1,4 @@
-import { Form } from '#ui'
+import { Avatar, Form } from '#ui'
 import { submitSocialReply } from './api.ts'
 import * as css from './style.css'
 
@@ -100,7 +100,7 @@ export function ReplyDrawer({
                   aria-label={`View ${replyAuthor.name}'s profile`}
                 >
                   <span class={css.avWrap}>
-                    <img
+                    <Avatar
                       src={replyAuthor.avatar}
                       alt={replyAuthor.name}
                       class={css.avatar}
@@ -136,7 +136,7 @@ export function ReplyDrawer({
       <Form action={submitSocialReply} class={css.replyForm} data-reply-form=''>
         <input type='hidden' name='postId' value={postId} />
         <span class={css.avWrap}>
-          <img
+          <Avatar
             src={currentUser.avatar}
             alt={currentUser.name}
             class={css.avatar}

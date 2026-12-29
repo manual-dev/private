@@ -125,7 +125,7 @@ export async function listSavedPulseItems(): Promise<SavedPulseItem[]> {
     sql<{ id: string; author_name: string }>`
       SELECT p.id, m.name AS author_name
       FROM social_posts p
-      JOIN social_members m ON m.id = p.author_id
+      JOIN users m ON m.id = p.author_id
       ORDER BY p.sort_order ASC
       LIMIT 1
     `,
@@ -204,7 +204,7 @@ export async function listHomeMembers(): Promise<MemberMini[]> {
     bio: string
     avatar: string
     illus: number
-  }>`SELECT id, name, handle, role, bio, avatar, illus FROM wiki_members LIMIT 6`
+  }>`SELECT id, name, handle, role, bio, avatar, illustrated AS illus FROM users LIMIT 6`
   if (err) {
     throw err
   }

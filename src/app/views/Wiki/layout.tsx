@@ -151,7 +151,7 @@ async function loadWikiData() {
   ] = await Promise.all([
     sql<PageRow>`SELECT * FROM wiki_pages ORDER BY title ASC`,
     sql<RevisionRow>`SELECT * FROM wiki_revisions ORDER BY page_id ASC, rev_order ASC`,
-    sql<MemberRow>`SELECT * FROM wiki_members`
+    sql<MemberRow>`SELECT * FROM users`
   ])
   if (pageErr) {
     throw pageErr

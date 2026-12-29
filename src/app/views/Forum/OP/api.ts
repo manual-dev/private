@@ -97,7 +97,7 @@ export async function getForumOpData(
     sql<{ paragraphs_json: string; author_name: string }>`
       SELECT r.paragraphs_json, m.name AS author_name
       FROM forum_replies r
-      JOIN forum_members m ON m.id = r.author_id
+      JOIN users m ON m.id = r.author_id
       WHERE r.thread_id = ${threadId} AND r.is_solution = 1
       LIMIT 1
     `
@@ -130,7 +130,7 @@ export async function getForumOpData(
     illustrated: number
   }>`
     SELECT id, name, handle, avatar, online, illustrated
-    FROM forum_members
+    FROM users
     WHERE id = ${row.author_id}
     LIMIT 1
   `

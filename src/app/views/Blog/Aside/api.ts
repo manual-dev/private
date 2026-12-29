@@ -70,7 +70,7 @@ export async function getAsideData(): Promise<{
   series: AsideSeries[]
 }> {
   const [authorRes, postRes, seriesRes] = await Promise.all([
-    sql<BlogAuthorRow>`SELECT id, name, role, avatar, illustrated FROM blog_authors`,
+    sql<BlogAuthorRow>`SELECT id, name, role, avatar, illustrated FROM users`,
     sql<BlogPostRow>`
       SELECT id, slug, title, category, author_id, date_label, read_min,
              series_id, series_part, tags_json, saved, blocks_json

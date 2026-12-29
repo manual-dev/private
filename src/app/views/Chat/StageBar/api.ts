@@ -61,7 +61,7 @@ export async function getStageBarStripsData(convId: string): Promise<{
         ORDER BY sort_order ASC
       `,
       sql<{ id: string; avatar: string }>`
-        SELECT id, avatar FROM chat_members WHERE id IN ('nina', 'claire', 'maya')
+        SELECT id, avatar FROM users WHERE id IN ('nina', 'claire', 'maya')
       `
     ])
   if (msgErr) {

@@ -101,6 +101,6 @@ export async function updateHangoutMood({
     return
   }
   await sql`
-    UPDATE hangouts_members SET mood = ${mood} WHERE id = ${CURRENT_USER_ID}
+    UPDATE users SET mood = ${mood} WHERE id = ${CURRENT_USER_ID}
   `
 }

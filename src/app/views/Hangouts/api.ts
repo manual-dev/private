@@ -154,7 +154,7 @@ function parseJson<T>(raw: string, fallback: T): T {
 export async function getHangoutsMembersMap(): Promise<
   Record<string, HangoutMember>
 > {
-  const [rows, err] = await sql<MemberRow>`SELECT * FROM hangouts_members`
+  const [rows, err] = await sql<MemberRow>`SELECT * FROM users`
   if (err) {
     throw err
   }

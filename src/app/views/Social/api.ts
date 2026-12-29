@@ -148,7 +148,7 @@ export async function getSocialMembers(): Promise<{
   list: SocialMember[]
   byId: Record<string, SocialMember>
 }> {
-  const [rows, err] = await sql<SocialMemberRow>`SELECT * FROM social_members`
+  const [rows, err] = await sql<SocialMemberRow>`SELECT * FROM users`
   if (err) {
     throw err
   }

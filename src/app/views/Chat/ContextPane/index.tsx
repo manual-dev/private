@@ -1,4 +1,4 @@
-import { Form, Icon } from '#ui'
+import { Avatar, Form, Icon } from '#ui'
 import { WindowContext } from '../../Window/index.tsx'
 import {
   getChatContextPaneData,
@@ -165,7 +165,7 @@ export async function ContextPane({
             {activeThreadMsg ? (
               <>
                 <div class={css.trHead}>
-                  <img
+                  <Avatar
                     src={threadAuthor.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
@@ -199,7 +199,7 @@ export async function ContextPane({
                 const rm = members[rep.authorId] ?? memberList[0]
                 return (
                   <div key={rep.id} class={css.tReply}>
-                    <img
+                    <Avatar
                       src={rm.avatar}
                       alt=''
                       referrerPolicy='no-referrer'
@@ -396,7 +396,7 @@ export async function ContextPane({
             return (
               <div key={m.id} class={css.personRow}>
                 <span class={css.avWrap}>
-                  <img
+                  <Avatar
                     src={m.avatar}
                     alt=''
                     referrerPolicy='no-referrer'

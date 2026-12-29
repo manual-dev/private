@@ -1,3 +1,4 @@
+import { Avatar } from '#ui'
 import {
   clearHomeCatchup,
   listCatchupItems,
@@ -153,7 +154,7 @@ export async function Aside() {
               data-member-card={JSON.stringify(m)}
               onclick={asideBrowser.openMemberCard}
             >
-              <img
+              <Avatar
                 src={m.avatar}
                 alt=''
                 class={css.hpAvatar}

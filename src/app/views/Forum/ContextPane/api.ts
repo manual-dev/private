@@ -82,7 +82,7 @@ export async function getForumContextPaneData(
         UNION ALL
         SELECT author_id FROM forum_replies WHERE thread_id = ${threadId}
       ) p
-      JOIN forum_members m ON m.id = p.author_id
+      JOIN users m ON m.id = p.author_id
       GROUP BY m.id
       ORDER BY post_count DESC, m.name ASC
     `,
@@ -105,7 +105,7 @@ export async function getForumContextPaneData(
       LIMIT 1
     `,
     memberId
-      ? sql<MemberRow>`SELECT * FROM forum_members WHERE id = ${memberId} LIMIT 1`
+      ? sql<MemberRow>`SELECT * FROM users WHERE id = ${memberId} LIMIT 1`
       : Promise.resolve([[] as MemberRow[], null] as const)
   ])
 

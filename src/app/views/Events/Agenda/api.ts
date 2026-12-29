@@ -43,7 +43,7 @@ function validStatus(val: string): val is RsvpStatus {
 
 export async function listAgendaMembers(): Promise<Record<string, AgendaMember>> {
   const [rows, err] = await sql<AgendaMember>`
-    SELECT id, name FROM events_members
+    SELECT id, name FROM users
   `
   if (err) {
     throw err

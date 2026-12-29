@@ -61,7 +61,7 @@ export async function listPulseItems(): Promise<PulseItem[]> {
       SELECT t.id, t.title, t.preview, t.time_label, t.kind,
              m.name AS author_name, m.avatar, m.illustrated
       FROM forum_threads t
-      JOIN forum_members m ON m.id = t.author_id
+      JOIN users m ON m.id = t.author_id
       ORDER BY t.created_at DESC
       LIMIT 2
     `,
@@ -81,7 +81,7 @@ export async function listPulseItems(): Promise<PulseItem[]> {
       SELECT p.id, p.slug, p.title, p.excerpt, p.date_label, p.read_min,
              p.category, p.image, a.name AS author_name, a.avatar, a.illustrated
       FROM blog_posts p
-      JOIN blog_authors a ON a.id = p.author_id
+      JOIN users a ON a.id = p.author_id
       ORDER BY p.published_at DESC
       LIMIT 2
     `,
@@ -96,7 +96,7 @@ export async function listPulseItems(): Promise<PulseItem[]> {
       SELECT p.id, p.text, p.time_label,
              m.name AS author_name, m.avatar, m.illustrated
       FROM social_posts p
-      JOIN social_members m ON m.id = p.author_id
+      JOIN users m ON m.id = p.author_id
       ORDER BY p.sort_order ASC
       LIMIT 1
     `,
@@ -111,9 +111,9 @@ export async function listPulseItems(): Promise<PulseItem[]> {
       illus: number
     }>`
       SELECT p.id, p.title, p.folder, p.status, p.updated_at,
-             m.name AS author_name, m.avatar, m.illus
+             m.name AS author_name, m.avatar, m.illustrated AS illus
       FROM wiki_pages p
-      JOIN wiki_members m ON m.id = p.author_id
+      JOIN users m ON m.id = p.author_id
       ORDER BY CASE WHEN p.status = 'stale' THEN 0 ELSE 1 END, p.updated_at DESC
       LIMIT 1
     `,
@@ -129,9 +129,9 @@ export async function listPulseItems(): Promise<PulseItem[]> {
       illus: number
     }>`
       SELECT l.id, l.title, l.flaws, l.mode, l.price_usd, l.images_json,
-             s.name AS seller_name, s.avatar, s.illus
+             s.name AS seller_name, s.avatar, s.illustrated AS illus
       FROM marketplace_listings l
-      JOIN marketplace_sellers s ON s.id = l.seller_id
+      JOIN users s ON s.id = l.seller_id
       WHERE l.mode != 'iso'
       ORDER BY l.posted_at DESC
       LIMIT 1
@@ -149,9 +149,9 @@ export async function listPulseItems(): Promise<PulseItem[]> {
       illus: number
     }>`
       SELECT e.id, e.title, e.desc, e.format, e.price, e.image, e.start_iso,
-             m.name AS host_name, m.avatar, m.illus
+             m.name AS host_name, m.avatar, m.illustrated AS illus
       FROM events_items e
-      JOIN events_members m ON m.id = e.host_id
+      JOIN users m ON m.id = e.host_id
       ORDER BY e.start_iso ASC
       LIMIT 1
     `

@@ -1,20 +1,3 @@
-CREATE TABLE forum_members (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  handle TEXT NOT NULL UNIQUE,
-  role TEXT,
-  avatar TEXT NOT NULL,
-  banner TEXT NOT NULL,
-  online INTEGER NOT NULL DEFAULT 0,
-  illustrated INTEGER NOT NULL DEFAULT 0,
-  bio TEXT NOT NULL,
-  location TEXT NOT NULL,
-  joined TEXT NOT NULL,
-  threads_count INTEGER NOT NULL DEFAULT 0,
-  replies_count INTEGER NOT NULL DEFAULT 0,
-  solutions_count INTEGER NOT NULL DEFAULT 0
-) STRICT;
-
 CREATE TABLE forum_channels (
   id TEXT PRIMARY KEY,
   label TEXT NOT NULL,
@@ -28,7 +11,7 @@ CREATE TABLE forum_threads (
   kind TEXT NOT NULL CHECK (kind IN ('discussion', 'question', 'rfc', 'release')),
   title TEXT NOT NULL,
   preview TEXT NOT NULL,
-  author_id TEXT NOT NULL REFERENCES forum_members(id),
+  author_id TEXT NOT NULL REFERENCES users(id),
   time_label TEXT NOT NULL,
   updated_label TEXT NOT NULL,
   created_label TEXT NOT NULL,
@@ -73,7 +56,7 @@ CREATE TABLE forum_replies (
   id TEXT PRIMARY KEY,
   thread_id TEXT NOT NULL REFERENCES forum_threads(id) ON DELETE CASCADE,
   parent_id TEXT REFERENCES forum_replies(id) ON DELETE CASCADE,
-  author_id TEXT NOT NULL REFERENCES forum_members(id),
+  author_id TEXT NOT NULL REFERENCES users(id),
   time_label TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   votes INTEGER NOT NULL DEFAULT 0,
@@ -120,41 +103,6 @@ INSERT INTO forum_channels (id, label, sort_order) VALUES
   ('rfcs', 'RFCs', 3),
   ('questions', 'Questions', 4),
   ('releases', 'Releases', 5);
-
-INSERT INTO forum_members (
-  id, name, handle, role, avatar, banner, online, illustrated,
-  bio, location, joined, threads_count, replies_count, solutions_count
-) VALUES
-  ('maya', 'Maya Lin', '@mayalin', 'Design Lead',
-   'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
-   'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=900&q=75',
-   1, 0, 'Type systems, quiet interfaces, and afternoon drafting room light.',
-   'San Francisco', 'Mar 2024', 18, 94, 11),
-  ('daniel', 'Daniel Okafor', '@dokafor', 'Maintainer',
-   'https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
-   'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=900&q=75',
-   1, 0, 'CSS architecture, rendering engines, and fast defaults that age well.',
-   'London', 'Jan 2024', 24, 162, 19),
-  ('hana', 'Hana Sato', '@hsato', 'Editorial',
-   'https://api.dicebear.com/11.x/lorelei/svg?seed=HanaSato&backgroundColor=d8c3ab',
-   'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=75',
-   1, 1, 'Curating the weekly Blog digest, light-theme calibration, and community salons.',
-   'Kyoto', 'May 2024', 14, 73, 13),
-  ('claire', 'Claire Moreau', '@cmoreau', 'Steward',
-   'https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=160&h=160',
-   'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=75',
-   0, 0, 'Community handbooks, matte monitor testing, and medium-format film rolls.',
-   'Lyon', 'Feb 2024', 16, 88, 8),
-  ('tomas', 'Tomas Lind', '@tlind', 'Themes',
-   'https://api.dicebear.com/11.x/notionists/svg?seed=TomasLind&backgroundColor=c5b29e',
-   'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=900&q=75',
-   1, 1, 'Palette math, contrast budgets, and 59 themes and counting.',
-   'Copenhagen', 'Apr 2024', 21, 117, 14),
-  ('nina', 'Nina Alvarez', '@nalvarez', 'You',
-   'https://images.pexels.com/photos/6832641/pexels-photo-6832641.jpeg?auto=compress&cs=tinysrgb&w=200',
-   'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=900&q=75',
-   1, 0, 'Building calm software for curious teams.',
-   'Seattle', 'Jan 2024', 12, 64, 6);
 
 INSERT INTO forum_threads (
   id, num, channel_id, kind, title, preview, author_id,

@@ -1,3 +1,4 @@
+import { Avatar } from '#ui'
 import * as css from './style.css'
 
 const TOKEN_SPLIT_RE = /([#@][a-zA-Z0-9_-]+)/g
@@ -78,7 +79,7 @@ export function QuoteCard({
           data-open-profile={quotedAuthor.id}
         >
           <span class={css.avWrap}>
-            <img
+            <Avatar
               src={quotedAuthor.avatar}
               alt={quotedAuthor.name}
               class={css.avatar}
