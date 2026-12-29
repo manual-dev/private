@@ -68,5 +68,3 @@ export function activateGraphNode(ev: Event): void {
     window.location.assign(`/wiki/${encodeURIComponent(node.dataset.nodeId)}`)
   }
 }
-
-export function selectGraphScope(_ev: Event): void {}

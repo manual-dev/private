@@ -2,8 +2,8 @@ import { Icon } from '#ui'
 
 import { WindowHeader } from '../../Window/index.tsx'
 import { CURRENCY_META } from '../meta.ts'
+import { openBagDrawer, openSellModal } from '../browser.ts'
 import { buildMarketHref } from '../href.ts'
-import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
 import type { MarketQueryState } from '../href.ts'
@@ -43,7 +43,6 @@ export function Topbar({
               id='mk-sort-select'
               class={css.select}
               aria-label='Sort listings'
-              onchange={topbarBrowser.sortListings}
             >
               <option
                 value='newest'
@@ -81,7 +80,6 @@ export function Topbar({
               id='mk-currency-select'
               class={css.select}
               aria-label='Currency'
-              onchange={topbarBrowser.changeCurrency}
             >
               {Object.entries(CURRENCY_META).map(([code, meta]) => (
                 <option
@@ -101,7 +99,7 @@ export function Topbar({
             data-variant='bag'
             id='mk-open-bag-btn'
             aria-label='Open bag'
-            onclick={topbarBrowser.openBag}
+            onclick={openBagDrawer}
           >
             <Icon name='shopping-bag' size={14} />
             <span class={css.bagBtnLabel}>Bag</span>
@@ -114,7 +112,7 @@ export function Topbar({
             type='button'
             class={css.primaryBtn}
             id='mk-post-btn'
-            onclick={topbarBrowser.showPostModal}
+            onclick={openSellModal}
           >
             <Icon name='plus' size={14} />
             <span>Post</span>

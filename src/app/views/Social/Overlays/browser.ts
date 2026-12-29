@@ -8,10 +8,6 @@ function closeDialog(id: string): void {
   }
 }
 
-export function handleDrafts(): void {}
-
-export function updateDrafts(): void {}
-
 export function closeComposeModal(): void {
   closeDialog('soc-compose-dialog')
 }
@@ -45,8 +41,6 @@ export function removePoll(): void {
   const builder = document.getElementById('soc-poll-builder')
   if (builder) builder.hidden = true
 }
-
-export function updatePollBuilder(): void {}
 
 export function addPresetPhoto(ev: Event): void {
   const btn = ev.currentTarget as HTMLButtonElement | null
@@ -99,10 +93,6 @@ export function dismissLightbox(ev: Event): void {
     closeDialog('soc-lightbox')
   }
 }
-
-export function prevLightboxSlide(): void {}
-
-export function nextLightboxSlide(): void {}
 
 export function submitModalPost(ev: Event): void {
   ev.preventDefault()

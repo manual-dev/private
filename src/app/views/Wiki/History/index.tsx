@@ -2,7 +2,6 @@ import { restoreWikiRevision } from '../api.ts'
 import * as asideCss from '../Aside/style.css'
 import { computeLineDiff, getRevisionBody } from '../graphDiff.ts'
 import { formatShortDate } from '../markdownUtils.ts'
-import * as historyBrowser from './browser.ts'
 import * as css from './style.css'
 
 import type { WikiMember, WikiPage } from '../types.ts'
@@ -42,7 +41,6 @@ export function History({
             <select
               id='wk-diff-from'
               aria-label='Compare from revision'
-              onchange={historyBrowser.selectDiffFrom}
             >
               {revs.map((r) => (
                 <option
@@ -61,7 +59,6 @@ export function History({
             <select
               id='wk-diff-to'
               aria-label='Compare to revision'
-              onchange={historyBrowser.selectDiffTo}
             >
               {revs.map((r) => (
                 <option
@@ -88,7 +85,6 @@ export function History({
               type='button'
               data-diff-mode='unified'
               aria-pressed='true'
-              onclick={historyBrowser.selectDiffMode}
             >
               Unified
             </button>
@@ -96,7 +92,6 @@ export function History({
               type='button'
               data-diff-mode='side'
               aria-pressed='false'
-              onclick={historyBrowser.selectDiffMode}
             >
               Split
             </button>

@@ -1,23 +1,8 @@
 import {
   commitPlayerSeek,
-  nextPlayerTrack,
-  prevPlayerTrack,
   previewPlayerSeek,
-  scrubPlayerSeek,
-  togglePlayer
+  scrubPlayerSeek
 } from '../browser.ts'
-
-export function prevTrack(): void {
-  prevPlayerTrack()
-}
-
-export function togglePlay(): void {
-  togglePlayer()
-}
-
-export function nextTrack(): void {
-  nextPlayerTrack()
-}
 
 export function previewSeek(event: Event): void {
   const pointer = event as PointerEvent

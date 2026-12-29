@@ -45,10 +45,6 @@ export function setupThreadPage(): void {
   }
 }
 
-export function openNewThread(): void {
-  openNewThreadModal()
-}
-
 export function syncThreadScroll(event: Event): void {
   const scroller = event.currentTarget
 

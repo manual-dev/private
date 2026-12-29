@@ -1,23 +1,7 @@
 import { showShellToast } from '../../Shell/browser.ts'
-import { closeWindowDrawers } from '../../Window/browser.ts'
-import { openEventsPalette, openGoingTabPanel } from '../browser.ts'
-
-export function closeDrawers(): void {
-  closeWindowDrawers()
-}
-
-export function selectCity(_ev: Event): void {}
 
 export function resetFilters(): void {
   window.location.assign('/events')
-}
-
-export function openPalette(): void {
-  openEventsPalette()
-}
-
-export function openGoingTab(): void {
-  openGoingTabPanel()
 }
 
 export function selectQuickFilter(ev: Event): void {

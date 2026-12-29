@@ -92,10 +92,6 @@ export function cancelDraftMode(): void {
   }
 }
 
-export function openPollModal(): void {
-  openPoll()
-}
-
 export function openEmojiPicker(event: Event): void {
   const btn = event.currentTarget
 

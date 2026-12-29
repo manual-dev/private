@@ -3,7 +3,7 @@ import { CITY_COORDS, CITY_NAMES } from '../meta.ts'
 import { listEvents } from '../api.ts'
 import { buildEventsHref, eventDetailHref } from '../href.ts'
 import { formatShortDate, formatTimeOnly, projectGeoPoint } from '../utils.ts'
-import * as mapBrowser from './browser.ts'
+import { handleClick as handleEventsClick } from '../browser.ts'
 import { WORLD_LANDMASS_PATHS } from './data.ts'
 import * as css from './style.css'
 
@@ -91,7 +91,7 @@ export async function MapView({
                 <path d={d} />
               ))}
             </g>
-            <g id='ev-map-pins' onclick={mapBrowser.handleClick}>
+            <g id='ev-map-pins' onclick={handleEventsClick}>
               {CITY_NAMES.map((city) => {
                 const info = CITY_COORDS[city]!
                 const pt = projectGeoPoint(info.lat, info.lng, 960, 480)
@@ -126,7 +126,7 @@ export async function MapView({
         <div
           class={css.venueStrip}
           id='ev-venue-strip'
-          onclick={mapBrowser.handleClick}
+          onclick={handleEventsClick}
         >
           {visible
             ? geoEvents.map((ev) => {

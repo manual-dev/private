@@ -1,6 +1,5 @@
 import { Icon } from '#ui'
 import { toggleFollowMember } from './api.ts'
-import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
 import {
   getSocialMembers,
@@ -81,7 +80,6 @@ export async function Aside({
             value={query.q}
             placeholder='Search notes, @people, #topics'
             aria-label='Search social feed'
-            oninput={asideBrowser.searchFeed}
           />
           <kbd class={css.searchKbd}>/</kbd>
         </div>

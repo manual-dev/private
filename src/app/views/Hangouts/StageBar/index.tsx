@@ -1,6 +1,7 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
 import { buildHangoutsHref } from '../href.ts'
+import { openYtModal } from '../Overlays/browser.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 import type { HangoutsLayoutMode, HangoutsQueryState } from '../href.ts'
@@ -49,7 +50,7 @@ export function StageBar({
         data-admin-cta='true'
         id='hg-open-yt-modal-btn'
         title='Change stream link'
-        onclick={browser.openStreamModal}
+        onclick={openYtModal}
       >
         <Icon name='link' size={14} />
         <span>Set stream</span>

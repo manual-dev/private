@@ -1,8 +1,8 @@
 import { Icon } from '#ui'
 
 import { CATEGORY_META, CITIES } from '../meta.ts'
+import { openBagDrawer, openMarketPalette } from '../browser.ts'
 import { buildMarketHref, hasActiveFilters } from '../href.ts'
-import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
 
 import type { MarketQueryState } from '../href.ts'
@@ -51,7 +51,7 @@ export function Sidebar({
         type='button'
         class={css.searchTrigger}
         id='mk-open-palette-btn'
-        onclick={sidebarBrowser.openPalette}
+        onclick={openMarketPalette}
       >
         <Icon name='magnifying-glass' size={14} />
         <span>Search listings…</span>
@@ -116,7 +116,7 @@ export function Sidebar({
           type='button'
           class={css.navRow}
           id='mk-open-bag-side'
-          onclick={sidebarBrowser.openBag}
+          onclick={openBagDrawer}
         >
           <Icon name='shopping-bag' size={15} />
           <span>Bag</span>
@@ -227,7 +227,6 @@ export function Sidebar({
             type='checkbox'
             id='mk-flt-value'
             checked={query.belowTypicalOnly}
-            onchange={sidebarBrowser.filterByValue}
           />
           <span>Below typical price</span>
         </label>
@@ -236,7 +235,6 @@ export function Sidebar({
             type='checkbox'
             id='mk-flt-obo'
             checked={query.oboOnly}
-            onchange={sidebarBrowser.toggleOboFilter}
           />
           <span>Open to offers / OBO</span>
         </label>
@@ -285,7 +283,6 @@ export function Sidebar({
           type='button'
           class={css.footBtn}
           id='mk-open-compare-btn'
-          onclick={sidebarBrowser.openCompare}
           disabled
         >
           <Icon name='scales' size={14} />

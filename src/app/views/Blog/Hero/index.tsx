@@ -1,8 +1,8 @@
 import { Icon } from '#ui'
 
 import { getBlogAuthors } from '../api.ts'
+import { handleClick as handleBlogClick } from '../browser.ts'
 import { blogPostHref, buildBlogHref } from '../href.ts'
-import * as heroBrowser from './browser.ts'
 import * as css from './style.css'
 
 import type { BlogAuthor, BlogPost } from '../types.ts'
@@ -23,7 +23,7 @@ export async function Hero({
   const leadHref = blogPostHref(lead.slug)
 
   return (
-    <div id='blog-hero-slot' onclick={heroBrowser.handleClick}>
+    <div id='blog-hero-slot' onclick={handleBlogClick}>
       <section class={css.featured} aria-label='Featured post'>
         <a
           href={leadHref}

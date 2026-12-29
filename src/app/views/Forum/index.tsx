@@ -1,6 +1,7 @@
 import { Icon } from '#ui'
 import Shell from '../Shell/index.tsx'
 import * as browser from './browser.ts'
+import { openNewThreadModal } from './Overlays/browser.ts'
 import { Overlays } from './Overlays/index.tsx'
 import { parseForumQuery } from './href.ts'
 import * as css from './style.css'
@@ -19,7 +20,7 @@ export function ForumView() {
       data-action='new-thread'
       title='New thread (N)'
       aria-label='New thread'
-      onclick={browser.openNewThread}
+      onclick={openNewThreadModal}
     >
       <Icon name='plus' size={14} />
       <span>New thread</span>

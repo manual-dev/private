@@ -1,8 +1,8 @@
 import { Form, Icon } from '#ui'
 import { getSocialMembers, SOCIAL_CURRENT_USER_ID } from '../api.ts'
+import { openComposeDialog } from '../browser.ts'
 import { MemberAvatar } from '../shared.tsx'
 import { createSocialPost } from './api.ts'
-import * as browser from './browser.ts'
 import * as css from './style.css'
 
 const MAX_POST_LENGTH = 280
@@ -35,15 +35,12 @@ export async function Composer() {
             placeholder='What’s unfolding? Type #topic or @mention naturally…'
             aria-label='Write a note'
             required
-            oninput={browser.updateInlineComposer}
-            onkeydown={browser.handleInlineKeydown}
           />
           <div
             class={css.autocomplete}
             id='soc-inline-ac'
             role='listbox'
             hidden
-            onclick={browser.handleAcList}
           />
         </div>
 
@@ -55,7 +52,7 @@ export async function Composer() {
               data-open-composer='photo'
               title='Add photo with alt text'
               aria-label='Add photo with alt text'
-              onclick={browser.openComposer}
+              onclick={openComposeDialog}
             >
               <Icon name='image' size={17} />
             </button>
@@ -65,7 +62,7 @@ export async function Composer() {
               data-open-composer='poll'
               title='Create poll'
               aria-label='Create poll'
-              onclick={browser.openComposer}
+              onclick={openComposeDialog}
             >
               <Icon name='chart-bar-horizontal' size={17} />
             </button>
@@ -75,7 +72,7 @@ export async function Composer() {
               data-open-composer='thread'
               title='Start a multi-post thread'
               aria-label='Start a multi-post thread'
-              onclick={browser.openComposer}
+              onclick={openComposeDialog}
             >
               <Icon name='list-plus' size={17} />
             </button>

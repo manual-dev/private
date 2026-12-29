@@ -1,6 +1,7 @@
 import { Icon } from '#ui'
 import { CITY_NAMES, TOPICS } from '../meta.ts'
 import { listEvents } from '../api.ts'
+import { openEventsPalette, openGoingTabPanel } from '../browser.ts'
 import { buildEventsHref } from '../href.ts'
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
@@ -44,7 +45,7 @@ export async function Sidebar({
         type='button'
         class={css.searchTrigger}
         id='ev-open-palette-btn'
-        onclick={sidebarBrowser.openPalette}
+        onclick={openEventsPalette}
       >
         <Icon name='magnifying-glass' size={14} />
         <span>Search events…</span>
@@ -65,7 +66,7 @@ export async function Sidebar({
         <button
           type='button'
           class={css.navRow}
-          onclick={sidebarBrowser.openGoingTab}
+          onclick={openGoingTabPanel}
         >
           <Icon name='calendar-check' size={15} />
           <span>Going</span>
@@ -87,7 +88,7 @@ export async function Sidebar({
             class={css.navRow}
             data-tone='warn'
             id='ev-side-conflict-btn'
-            onclick={sidebarBrowser.openGoingTab}
+            onclick={openGoingTabPanel}
           >
             <Icon name='warning-circle' size={15} />
             <span>Overlaps</span>
@@ -99,7 +100,7 @@ export async function Sidebar({
             class={css.navRow}
             data-tone='warn'
             id='ev-side-conflict-btn'
-            onclick={sidebarBrowser.openGoingTab}
+            onclick={openGoingTabPanel}
             hidden
           >
             <Icon name='warning-circle' size={15} />

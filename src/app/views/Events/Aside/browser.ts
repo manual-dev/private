@@ -1,5 +1,4 @@
 import { showShellToast } from '../../Shell/browser.ts'
-import { closeWindowDrawers } from '../../Window/browser.ts'
 
 export function handleClick(ev: Event): void {
   const target = ev.target
@@ -15,10 +14,6 @@ export function handleClick(ev: Event): void {
     rsvpBtn.dataset.active = String(active)
     showShellToast(active ? 'RSVP saved: Going' : 'RSVP removed')
   }
-}
-
-export function closeDrawers(): void {
-  closeWindowDrawers()
 }
 
 export function openLightbox(ev: Event): void {
@@ -85,8 +80,6 @@ export function handleChange(ev: Event): void {
     }
   }
 }
-
-export function handleInput(): void {}
 
 export function handleSubmit(ev: Event): void {
   const form = (ev.target as Element | null)?.closest<HTMLFormElement>(

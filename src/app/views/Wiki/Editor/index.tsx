@@ -31,7 +31,6 @@ export function Editor({
             class={css.toolBtn}
             data-md-wrap='**'
             title='Bold'
-            onclick={browser.wrapMarkdown}
           >
             <strong>B</strong>
           </button>
@@ -40,7 +39,6 @@ export function Editor({
             class={css.toolBtn}
             data-md-wrap='*'
             title='Italic'
-            onclick={browser.wrapMarkdown}
           >
             <em>I</em>
           </button>
@@ -49,7 +47,6 @@ export function Editor({
             class={css.toolBtn}
             data-md-line='## '
             title='Heading 2'
-            onclick={browser.prefixMarkdownLine}
           >
             H2
           </button>
@@ -58,7 +55,6 @@ export function Editor({
             class={css.toolBtn}
             data-md-wrap='`'
             title='Inline code'
-            onclick={browser.wrapMarkdown}
           >
             Code
           </button>
@@ -67,7 +63,6 @@ export function Editor({
             class={css.toolBtn}
             data-md-insert='callout'
             title='Insert callout'
-            onclick={browser.insertMarkdownSnippet}
           >
             Callout
           </button>
@@ -76,7 +71,6 @@ export function Editor({
             class={css.toolBtn}
             data-md-insert='check'
             title='Insert checklist'
-            onclick={browser.insertMarkdownSnippet}
           >
             Checklist
           </button>
@@ -85,7 +79,6 @@ export function Editor({
             class={css.toolBtn}
             data-md-insert='table'
             title='Insert table'
-            onclick={browser.insertMarkdownSnippet}
           >
             Table
           </button>
@@ -95,7 +88,6 @@ export function Editor({
             data-accent='true'
             id='wk-insert-link-btn'
             title='Insert [[Wiki Link]]'
-            onclick={browser.insertWikiLink}
           >
             [[Link]]
           </button>
@@ -137,13 +129,11 @@ export function Editor({
             value={page?.title ?? ''}
             placeholder='Page title…'
             aria-label='Page title'
-            oninput={browser.updateDraftTitle}
           />
           <textarea
             id='wk-ed-body'
             placeholder='Write Markdown here… type [[ to link another page'
             aria-label='Markdown content'
-            oninput={browser.updateDraftBody}
           >
             {page?.body ?? ''}
           </textarea>
@@ -152,7 +142,6 @@ export function Editor({
             id='wk-suggest'
             role='listbox'
             aria-label='Link a page'
-            onclick={browser.handleSuggestClick}
             hidden
           />
         </div>
@@ -184,7 +173,6 @@ export function Editor({
           type='button'
           class={css.ghostBtn}
           id='wk-ed-revert-btn'
-          onclick={browser.revertDraft}
         >
           Revert
         </button>

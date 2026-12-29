@@ -10,6 +10,8 @@ import {
   toggleThreadBookmark,
   toggleThreadWatch
 } from './api.ts'
+import { jumpToSolution } from '../browser.ts'
+import { openNewThreadModal } from '../Overlays/browser.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -30,7 +32,7 @@ export async function ReadingBarHeader() {
         id='fr-jump-solution'
         hidden={!thread.solved}
         title='Jump to accepted answer (H)'
-        onclick={browser.jumpToSolution}
+        onclick={jumpToSolution}
       >
         <Icon
           name='check-circle'
@@ -47,7 +49,7 @@ export async function ReadingBarHeader() {
         data-action='new-thread'
         title='New thread (N)'
         aria-label='New thread'
-        onclick={browser.openNewThread}
+        onclick={openNewThreadModal}
       >
         <Icon
           name='plus'

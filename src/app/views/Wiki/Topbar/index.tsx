@@ -1,8 +1,8 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
 import { togglePinWikiPage } from '../api.ts'
+import { openNewPageModal } from '../browser.ts'
 import type { WikiPage, WikiViewMode } from '../types.ts'
-import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
 export function Topbar({
@@ -79,7 +79,6 @@ export function Topbar({
             id='wk-copy-link-btn'
             title='Copy link'
             aria-label='Copy link to page'
-            onclick={topbarBrowser.copyPageLink}
             hidden={!showPageTabs}
           >
             <Icon name='link' size={15} />
@@ -106,7 +105,6 @@ export function Topbar({
             id='wk-font-toggle-btn'
             title='Toggle serif / sans reading font'
             aria-label='Toggle reading typeface'
-            onclick={topbarBrowser.toggleFont}
             hidden={!showPageTabs}
           >
             <Icon name='text-aa' size={15} />
@@ -118,7 +116,6 @@ export function Topbar({
             id='wk-export-md-btn'
             title='Download Markdown'
             aria-label='Download Markdown'
-            onclick={topbarBrowser.exportMarkdown}
             hidden={!showPageTabs}
           >
             <Icon name='download-simple' size={15} />
@@ -129,7 +126,7 @@ export function Topbar({
             class={css.primaryBtn}
             id='wk-top-new-btn'
             data-open-new-page=''
-            onclick={topbarBrowser.showNewPageModal}
+            onclick={openNewPageModal}
           >
             <Icon name='plus' size={14} />
             <span class={css.btnLabel}>New page</span>

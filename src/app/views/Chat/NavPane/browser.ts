@@ -1,5 +1,4 @@
 import { showShellToast } from '../../Shell/browser.ts'
-import { openNewChannel } from '../Overlays/browser.ts'
 
 function presenceKey(value: string): string {
   if (value === 'Deep focus') {
@@ -57,10 +56,6 @@ export function markAllRead(): void {
   }
 
   showShellToast('All conversations marked read')
-}
-
-export function openNewChannelModal(): void {
-  openNewChannel()
 }
 
 export function updatePresence(event: Event): void {

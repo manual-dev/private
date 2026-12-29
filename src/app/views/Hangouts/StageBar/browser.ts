@@ -1,9 +1,4 @@
 import { showShellToast } from '../../Shell/browser.ts'
-import { openYtModal } from '../Overlays/browser.ts'
-
-export function openStreamModal(): void {
-  openYtModal()
-}
 
 export function toggleLights(event: Event): void {
   const btn = event.currentTarget

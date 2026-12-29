@@ -39,7 +39,6 @@ export function Graph({
             type='button'
             data-graph-scope='global'
             aria-pressed={scope === 'global' ? 'true' : 'false'}
-            onclick={graphBrowser.selectGraphScope}
           >
             All pages
           </button>
@@ -48,7 +47,6 @@ export function Graph({
             data-graph-scope='local'
             aria-pressed={scope === 'local' ? 'true' : 'false'}
             disabled={!focusPage}
-            onclick={graphBrowser.selectGraphScope}
           >
             Connected to current
           </button>

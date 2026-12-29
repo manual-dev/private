@@ -3,6 +3,7 @@ import { WindowSidebar } from '../../Window/index.tsx'
 import { VIBE_FILTERS } from '../constants.ts'
 import { getHangoutsMembersMap } from '../api.ts'
 import { buildHangoutsHref } from '../href.ts'
+import { openCreateRoomModal } from '../Overlays/browser.ts'
 import { getRoomTotal } from '../shared.tsx'
 import * as browser from './browser.ts'
 import * as css from './style.css'
@@ -161,7 +162,7 @@ export async function RoomsPane({
         class={css.primaryBtn}
         data-full='true'
         data-action='create-room'
-        onclick={browser.openCreateRoom}
+        onclick={openCreateRoomModal}
       >
         <Icon name='plus' size={14} />
         <span>Start a room</span>

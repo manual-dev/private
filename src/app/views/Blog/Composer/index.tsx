@@ -1,5 +1,6 @@
 import { Icon } from '#ui'
 import { getBlogSeries } from '../api.ts'
+import { handleClick as handleBlogClick } from '../browser.ts'
 import * as composerBrowser from './browser.ts'
 import * as css from './style.css'
 
@@ -49,7 +50,6 @@ export async function Composer() {
                 type='button'
                 data-composer-mode='edit'
                 aria-pressed='true'
-                onclick={composerBrowser.switchComposerMode}
               >
                 Write
               </button>
@@ -57,7 +57,6 @@ export async function Composer() {
                 type='button'
                 data-composer-mode='preview'
                 aria-pressed='false'
-                onclick={composerBrowser.switchComposerMode}
               >
                 Preview
               </button>
@@ -86,7 +85,6 @@ export async function Composer() {
                     type='text'
                     required
                     placeholder='Give your post a clear headline'
-                    oninput={composerBrowser.refreshComposerStats}
                   />
                 </div>
 
@@ -147,7 +145,6 @@ export async function Composer() {
                         aria-pressed={idx === 0 ? 'true' : 'false'}
                         aria-label={preset.label}
                         title={preset.label}
-                        onclick={composerBrowser.chooseCover}
                       >
                         <img
                           src={preset.url}
@@ -168,7 +165,6 @@ export async function Composer() {
                     id='blog-in-body'
                     required
                     placeholder='Start writing your post…'
-                    oninput={composerBrowser.refreshComposerStats}
                   />
                 </div>
               </div>
@@ -176,7 +172,7 @@ export async function Composer() {
               <div
                 id='blog-composer-preview'
                 class={css.previewPane}
-                onclick={composerBrowser.handleClick}
+                onclick={handleBlogClick}
                 hidden
               />
             </div>

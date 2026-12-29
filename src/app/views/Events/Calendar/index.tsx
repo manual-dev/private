@@ -10,7 +10,7 @@ import {
   layoutOverlaps
 } from '../utils.ts'
 import { HOUR_PX } from '../meta.ts'
-import * as calendarBrowser from './browser.ts'
+import { handleClick as handleEventsClick } from '../browser.ts'
 import * as css from './style.css'
 
 import type { TempoEvent } from '../types.ts'
@@ -83,7 +83,7 @@ export function MonthView({
         <div
           class={css.monthGrid}
           id='ev-month-grid'
-          onclick={calendarBrowser.handleClick}
+          onclick={handleEventsClick}
         >
           {visible
             ? cells.map((cell) => {
@@ -143,7 +143,7 @@ export function MonthView({
         <div
           class={css.dayStrip}
           id='ev-day-strip'
-          onclick={calendarBrowser.handleClick}
+          onclick={handleEventsClick}
           hidden
         />
       </div>
@@ -214,7 +214,7 @@ export function WeekView({
             <div
               class={css.weekCols}
               id='ev-week-cols'
-              onclick={calendarBrowser.handleClick}
+              onclick={handleEventsClick}
             >
               {visible
                 ? weekKeys.map((key) => {

@@ -53,7 +53,6 @@ export function AsideTabs({
           class={css.asideTab}
           data-aside-tab='outline'
           aria-pressed='true'
-          onclick={asideBrowser.selectAsideTab}
         >
           Outline
         </button>
@@ -62,7 +61,6 @@ export function AsideTabs({
           class={css.asideTab}
           data-aside-tab='links'
           aria-pressed='false'
-          onclick={asideBrowser.selectAsideTab}
         >
           Links
           <span class={css.asideTabNum} id='wk-links-badge'>
@@ -113,7 +111,6 @@ export function Aside({
           <div
             class={css.asideList}
             id='wk-aside-recent'
-            onclick={asideBrowser.handleClick}
           >
             {recentPages.map((p) => {
               const rowAuthor = members[p.authorId]
@@ -166,7 +163,6 @@ export function Aside({
               class={css.toc}
               id='wk-toc-list'
               aria-label='Table of contents'
-              onclick={asideBrowser.handleClick}
             >
               {showDocAside ? (
                 headings.length > 0 ? (
@@ -191,7 +187,6 @@ export function Aside({
           <section
             class={css.asideSec}
             id='wk-doc-info'
-            onchange={asideBrowser.handleChange}
           >
             {page ? (
               <div class={css.infoGrid}>
@@ -316,7 +311,6 @@ export function Aside({
 
         <div
           id='wk-aside-links'
-          onclick={asideBrowser.handleClick}
           hidden
         >
           {showDocAside ? (

@@ -1,6 +1,4 @@
 import { showShellToast } from '../../Shell/browser.ts'
-import { jumpToSolution as scrollToSolution } from '../browser.ts'
-import { focusComposer } from '../Composer/browser.ts'
 import {
   openAltPopoverModal,
   openReactionPickerPopover
@@ -117,14 +115,6 @@ export function toggleUnread(event: Event): void {
   btn.dataset.unread = isUnread ? 'false' : 'true'
   btn.textContent = isUnread ? 'Mark unread' : 'Mark read'
   showShellToast(isUnread ? 'Marked as read' : 'Marked as unread')
-}
-
-export function replyToThread(): void {
-  focusComposer()
-}
-
-export function jumpToSolution(): void {
-  scrollToSolution()
 }
 
 export function votePollOption(event: Event): void {

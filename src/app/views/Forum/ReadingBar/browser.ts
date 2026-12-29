@@ -1,6 +1,4 @@
 import { showShellToast } from '../../Shell/browser.ts'
-import { jumpToSolution as scrollToSolution } from '../browser.ts'
-import { openNewThreadModal } from '../Overlays/browser.ts'
 
 const COPY_RESET_MS = 1400
 
@@ -72,12 +70,4 @@ export function copyThreadLink(event: Event): void {
   window.setTimeout(() => {
     delete btn.dataset.copied
   }, COPY_RESET_MS)
-}
-
-export function jumpToSolution(): void {
-  scrollToSolution()
-}
-
-export function openNewThread(): void {
-  openNewThreadModal()
 }

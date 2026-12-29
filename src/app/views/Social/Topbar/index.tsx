@@ -1,9 +1,9 @@
 import { Icon } from '#ui'
-import * as topbarBrowser from './browser.ts'
-import * as css from './style.css'
 import { WindowHeader } from '../../Window/index.tsx'
 import { getSocialMembers } from '../api.ts'
+import { openComposeDialog } from '../browser.ts'
 import { socialTabHref } from '../href.ts'
+import * as css from './style.css'
 
 import type { SocialTab } from '../href.ts'
 
@@ -36,7 +36,6 @@ export async function Topbar({
             title='Toggle compact density'
             aria-label='Toggle compact density'
             aria-pressed={density === 'compact' ? 'true' : 'false'}
-            onclick={topbarBrowser.toggleDensity}
           >
             <Icon name='rows' size={16} />
           </button>
@@ -45,7 +44,7 @@ export async function Topbar({
             type='button'
             class={css.composeBtn}
             data-open-composer=''
-            onclick={topbarBrowser.openComposer}
+            onclick={openComposeDialog}
           >
             <Icon name='pencil-simple-line' size={14} />
             <span>New post</span>

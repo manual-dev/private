@@ -18,6 +18,8 @@ import {
   toggleThreadVote,
   votePollOption
 } from './api.ts'
+import { jumpToSolution } from '../browser.ts'
+import { focusComposer } from '../Composer/browser.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -270,7 +272,7 @@ export async function OP() {
                 type='button'
                 class={css.actPlain}
                 data-action='reply-top'
-                onclick={browser.replyToThread}
+                onclick={focusComposer}
               >
                 Reply
               </button>
@@ -346,7 +348,7 @@ export async function OP() {
             type='button'
             class={css.solJump}
             data-action='jump-solution'
-            onclick={browser.jumpToSolution}
+            onclick={jumpToSolution}
           >
             Jump to reply
             <Icon

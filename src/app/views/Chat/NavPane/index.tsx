@@ -2,6 +2,7 @@ import { Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
 import { resolveChatConvId } from '../api.ts'
 import { buildChatHref, parseChatQuery, type ChatQueryState } from '../href.ts'
+import { openNewChannel } from '../Overlays/browser.ts'
 import { getPresenceClass } from '../shared.tsx'
 import { getChatNavPaneData, markAllRead } from './api.ts'
 import * as browser from './browser.ts'
@@ -138,7 +139,7 @@ export async function NavPane() {
         data-action='new-channel'
         title='New channel'
         aria-label='Create channel'
-        onclick={browser.openNewChannelModal}
+        onclick={openNewChannel}
       >
         <Icon name='note-pencil' size={15} />
       </button>
@@ -284,7 +285,7 @@ export async function NavPane() {
               class={css.secAdd}
               data-action='new-channel'
               aria-label='Add channel'
-              onclick={browser.openNewChannelModal}
+              onclick={openNewChannel}
             >
               <Icon name='plus' size={13} />
             </button>

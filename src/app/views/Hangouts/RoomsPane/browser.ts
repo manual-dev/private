@@ -1,5 +1,4 @@
 import { showShellToast } from '../../Shell/browser.ts'
-import { openCreateRoomModal } from '../Overlays/browser.ts'
 
 export function toggleAdminMode(event: Event): void {
   const btn = event.currentTarget
@@ -33,8 +32,4 @@ export function filterRooms(event: Event): void {
   for (const row of list.querySelectorAll<HTMLElement>('[data-room-id]')) {
     row.hidden = Boolean(q && !(row.textContent?.toLowerCase().includes(q) ?? false))
   }
-}
-
-export function openCreateRoom(): void {
-  openCreateRoomModal()
 }

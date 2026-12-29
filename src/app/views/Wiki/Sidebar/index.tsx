@@ -1,7 +1,7 @@
 import { Icon } from '#ui'
+import { openWikiPalette } from '../browser.ts'
 import { FOLDERS } from '../meta.ts'
 import { STATUS_LABELS } from '../shared.tsx'
-import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'
 
 import type { WikiPage, WikiViewMode } from '../types.ts'
@@ -24,7 +24,7 @@ export function Sidebar({
         type='button'
         class={css.searchTrigger}
         id='wk-open-palette-btn'
-        onclick={sidebarBrowser.showPalette}
+        onclick={openWikiPalette}
       >
         <Icon name='magnifying-glass' size={14} />
         <span>Search wiki…</span>
@@ -62,7 +62,6 @@ export function Sidebar({
           placeholder='Filter pages…'
           aria-label='Filter wiki pages'
           autoComplete='off'
-          oninput={sidebarBrowser.searchTree}
         />
       </div>
 
@@ -70,7 +69,6 @@ export function Sidebar({
         class={css.tree}
         id='wk-tree-list'
         aria-label='Wiki spaces'
-        onclick={sidebarBrowser.handleClick}
       >
         {FOLDERS.map((folder) => {
           const pages = allPages.filter((p) => p.folder === folder)
@@ -131,7 +129,6 @@ export function Sidebar({
           data-full='true'
           id='wk-export-vault-btn'
           title='Export backup JSON'
-          onclick={sidebarBrowser.exportVault}
         >
           <Icon name='download-simple' size={14} />
           <span>Export backup JSON</span>

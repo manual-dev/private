@@ -64,8 +64,6 @@ export function Overlays() {
             <div
               class={css.threadDrafts}
               id='soc-thread-drafts'
-              onclick={overlaysBrowser.handleDrafts}
-              oninput={overlaysBrowser.updateDrafts}
             />
 
             <div class={css.quoteDraft} id='soc-quote-draft' hidden>
@@ -155,7 +153,6 @@ export function Overlays() {
               class={css.pollBuilder}
               id='soc-poll-builder'
               hidden
-              oninput={overlaysBrowser.updatePollBuilder}
             >
               <div class={css.pbHead}>
                 <span>Interactive poll</span>
@@ -289,7 +286,6 @@ export function Overlays() {
               id='soc-lb-prev'
               aria-label='Previous photo'
               hidden
-              onclick={overlaysBrowser.prevLightboxSlide}
             >
               <Icon name='caret-left' size={18} />
             </button>
@@ -301,7 +297,6 @@ export function Overlays() {
               id='soc-lb-next'
               aria-label='Next photo'
               hidden
-              onclick={overlaysBrowser.nextLightboxSlide}
             >
               <Icon name='caret-right' size={18} />
             </button>

@@ -1,4 +1,3 @@
-import { closeWindowDrawers } from '../../Window/browser.ts'
 import * as homeCss from '../style.css'
 
 function safeAvatarUrl(raw: unknown): string {
@@ -36,10 +35,6 @@ export function selectAsideTab(event: Event): void {
   if (savedPanel) {
     savedPanel.hidden = tab !== 'saved'
   }
-}
-
-export function closeDrawers(): void {
-  closeWindowDrawers()
 }
 
 export function openMemberCard(event: Event): void {

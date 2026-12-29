@@ -3,7 +3,7 @@ import { WindowHeader } from '../../Window/index.tsx'
 import { TIMEZONES } from '../meta.ts'
 import { buildEventsHref, eventsViewBasePath } from '../href.ts'
 import { formatMonthShort } from '../utils.ts'
-import * as topbarBrowser from './browser.ts'
+import { openHostModal } from '../browser.ts'
 import * as css from './style.css'
 
 import type { EventsQueryState } from '../href.ts'
@@ -40,7 +40,6 @@ export function Topbar({
               id='ev-tz-select'
               class={css.tzSelect}
               aria-label='Timezone'
-              onchange={topbarBrowser.changeTimezone}
             >
               {TIMEZONES.map((tz) => (
                 <option value={tz.id}>{tz.label}</option>
@@ -52,7 +51,7 @@ export function Topbar({
             type='button'
             class={css.primaryBtn}
             id='ev-host-btn'
-            onclick={topbarBrowser.showHostModal}
+            onclick={openHostModal}
           >
             <Icon name='plus' size={14} />
             <span>Host</span>
@@ -90,7 +89,6 @@ export function Topbar({
           data-size='sm'
           id='ev-prev-btn'
           aria-label='Previous period'
-          onclick={topbarBrowser.prevPeriod}
         >
           <Icon name='caret-left' size={14} />
         </button>
@@ -98,7 +96,6 @@ export function Topbar({
           type='button'
           class={css.todayBtn}
           id='ev-today-btn'
-          onclick={topbarBrowser.jumpToToday}
         >
           Today
         </button>
@@ -108,7 +105,6 @@ export function Topbar({
           data-size='sm'
           id='ev-next-btn'
           aria-label='Next period'
-          onclick={topbarBrowser.nextPeriod}
         >
           <Icon name='caret-right' size={14} />
         </button>

@@ -1,8 +1,12 @@
 import { Icon } from '#ui'
 
 import { WindowHeader } from '../../Window/index.tsx'
+import {
+  copyCurrentPostLink,
+  toggleCurrentBlogSave
+} from '../browser.ts'
+import { openComposer } from '../Composer/browser.ts'
 import { buildBlogHref } from '../href.ts'
-import * as topbarBrowser from './browser.ts'
 import * as css from './style.css'
 
 import type { BlogFilter, BlogPost } from '../types.ts'
@@ -69,7 +73,6 @@ export function Topbar({
                   placeholder='Search posts…'
                   value={query.q}
                   autoComplete='off'
-                  oninput={topbarBrowser.searchPosts}
                 />
               </label>
             </form>
@@ -81,7 +84,7 @@ export function Topbar({
                 id='blog-top-copy-btn'
                 aria-label='Copy link to post'
                 title='Copy link'
-                onclick={topbarBrowser.copyPostLink}
+                onclick={copyCurrentPostLink}
               >
                 <Icon name='link' size={16} />
               </button>
@@ -92,7 +95,7 @@ export function Topbar({
                 aria-pressed={activePost?.saved ? 'true' : 'false'}
                 aria-label='Bookmark post'
                 title='Bookmark post'
-                onclick={topbarBrowser.toggleCurrentSave}
+                onclick={toggleCurrentBlogSave}
               >
                 <Icon name='bookmark-simple' size={16} />
               </button>
@@ -103,7 +106,7 @@ export function Topbar({
             type='button'
             class={css.primaryBtn}
             id='blog-open-composer'
-            onclick={topbarBrowser.showComposer}
+            onclick={openComposer}
           >
             <Icon name='pencil-simple' size={14} />
             <span class={css.primaryLabel}>Write post</span>
