@@ -6,6 +6,7 @@ export interface DocumentProps {
   stylesheets: readonly string[]
   inlineStyles?: string
   inlineStyleUrls?: readonly string[]
+  iconStyles?: string
   scripts: readonly string[]
   inlineScript?: string
   headString?: string
@@ -22,6 +23,7 @@ export function Document({
   stylesheets,
   inlineStyles,
   inlineStyleUrls,
+  iconStyles,
   scripts,
   inlineScript,
   headString,
@@ -74,6 +76,9 @@ export function Document({
           ) : null}
           {inlineStyles ? (
             <style id='view-styles'>{rawHtml(inlineStyles)}</style>
+          ) : null}
+          {iconStyles ? (
+            <style id='icon-styles'>{rawHtml(iconStyles)}</style>
           ) : null}
           {stylesheets.map((href) => (
             <link

@@ -183,32 +183,88 @@
   gap: 10px;
 }
 
-.rangeHint {
+.rangeWrap {
+  display: grid;
+  gap: 7px;
+}
+
+.rangeControl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.rangeSlider {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--input-well);
+  border: 1px solid var(--line-strong);
+  outline: none;
+  cursor: pointer;
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--surface-card);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: transform 120ms var(--ease);
+  }
+
+  &::-webkit-slider-thumb:hover {
+    transform: scale(1.08);
+  }
+
+  &::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--surface-card);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+  }
+}
+
+.rangeValue {
+  min-width: 44px;
+  padding: 4px 10px;
+  border-radius: var(--r-inner);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-ring);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.rangeScale {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--ink-3);
+  padding-right: 56px;
 }
 
 .saveBar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
+  justify-items: end;
   padding: 14px 18px;
   border-radius: var(--r-card);
   border: 1px solid var(--line);
   background: var(--surface-card);
   box-shadow: var(--rim);
-}
-
-.saveMeta {
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-auto-columns: max-content;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: var(--ink-3);
 }
 
 /* Export card */

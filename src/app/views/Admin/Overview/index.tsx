@@ -230,10 +230,10 @@ export default async function AdminOverviewView() {
                     <span class={`${base.iconTileSm} ${warnOn ? base.iconTileWarn : isOn ? base.iconTileDone : base.iconTile}`}>
                       <Icon name={ctrl.icon || 'toggle-right'} size={14} />
                     </span>
-                    <span class={warnOn ? base.pillWarn : isOn ? base.pillDone : base.pill}>
-                      <span class={base.dot} />
-                      <span>{isOn ? 'On' : 'Off'}</span>
-                    </span>
+                    <span
+                      class={warnOn ? css.statusDotWarn : isOn ? css.statusDotDone : css.statusDot}
+                      aria-label={isOn ? 'Enabled' : 'Disabled'}
+                    />
                   </div>
                   <span class={css.controlName}>{ctrl.label}</span>
                 </a>

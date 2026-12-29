@@ -44,13 +44,6 @@ export async function renderSettingsSection({
   const subtitle = section?.subtitle ?? ''
   const groups = groupSettings(records)
 
-  let lastUpdatedAt: number | null = null
-  for (const rec of records) {
-    if (rec.updated_at && (lastUpdatedAt === null || rec.updated_at > lastUpdatedAt)) {
-      lastUpdatedAt = rec.updated_at
-    }
-  }
-
   return (
     <AdminLayout
       title={title}
@@ -97,7 +90,7 @@ export async function renderSettingsSection({
             </section>
           ))}
 
-          <SettingsSaveBar lastUpdatedAt={lastUpdatedAt} />
+          <SettingsSaveBar />
         </Form>
       )}
 

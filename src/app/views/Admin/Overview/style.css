@@ -193,6 +193,28 @@
   gap: 8px;
 }
 
+.statusDot,
+.statusDotDone,
+.statusDotWarn {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  opacity: 0.45;
+}
+
+.statusDotDone {
+  background: var(--done);
+  opacity: 1;
+  box-shadow: 0 0 0 3px var(--done-soft);
+}
+
+.statusDotWarn {
+  background: var(--warn);
+  opacity: 1;
+  box-shadow: 0 0 0 3px var(--warn-soft);
+}
+
 .controlName {
   font-size: 12.5px;
   font-weight: 600;

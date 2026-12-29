@@ -128,7 +128,7 @@ export default async function AdminSettingsHubView() {
               </div>
             </section>
 
-            <SettingsSaveBar lastUpdatedAt={null} />
+            <SettingsSaveBar />
           </Form>
         )
       ) : (

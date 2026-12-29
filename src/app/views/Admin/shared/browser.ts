@@ -79,3 +79,12 @@ export function toggleDeleteConfirm(event: Event): void {
   const current = input.value.trim().toLowerCase()
   btn.disabled = !expected || (current !== expected && `@${current}` !== expected)
 }
+
+export function syncRangeValue(event: Event): void {
+  const input = event.currentTarget as HTMLInputElement | null
+  const outputId = input?.dataset.output
+  if (!input || !outputId) return
+  const output = document.getElementById(outputId)
+  if (!output) return
+  output.textContent = input.value
+}

@@ -22,6 +22,58 @@ const ICON_NAME_PATTERN = /^[a-z0-9-]+$/
 const SVG_PATTERN = /<svg\b[^>]*>([\s\S]*?)<\/svg>/i
 const VIEWBOX_PATTERN = /viewBox="([^"]+)"/i
 const symbolCache = new Map<string, string>()
+const ruleCache = new Map<string, string>()
+const BASE_ICON_CSS =
+  '.icon{display:inline-block;vertical-align:-0.125em;pointer-events:none;width:20px;height:20px;background-color:currentColor;mask-size:contain;mask-repeat:no-repeat;mask-position:center}' +
+  '.i10{width:10px;height:10px}.i11{width:11px;height:11px}.i12{width:12px;height:12px}.i13{width:13px;height:13px}.i14{width:14px;height:14px}.i15{width:15px;height:15px}.i16{width:16px;height:16px}.i17{width:17px;height:17px}.i18{width:18px;height:18px}.i22{width:22px;height:22px}.i24{width:24px;height:24px}.i28{width:28px;height:28px}.i32{width:32px;height:32px}'
+const SYMBOL_BODY_PATTERN = /^<symbol\b[^>]*>([\s\S]*?)<\/symbol>$/i
+
+export function buildIconStylesCss(
+  icons: ReadonlyMap<string, string>
+): string {
+  if (icons.size === 0) {
+    return ''
+  }
+
+  const rules: string[] = [BASE_ICON_CSS]
+
+  for (const [symbolId, symbol] of icons) {
+    if (!/^[a-z0-9-]+$/i.test(symbolId)) {
+      continue
+    }
+
+    const cached = ruleCache.get(symbolId)
+
+    if (cached !== undefined) {
+      if (cached) {
+        rules.push(cached)
+      }
+      continue
+    }
+
+    const body = SYMBOL_BODY_PATTERN.exec(symbol)?.[1]?.trim() ?? ''
+
+    if (!body) {
+      ruleCache.set(symbolId, '')
+      continue
+    }
+
+    const viewBox = VIEWBOX_PATTERN.exec(symbol)?.[1] ?? '0 0 256 256'
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${body}</svg>`
+    const encoded = svg
+      .replaceAll('%', '%25')
+      .replaceAll('#', '%23')
+      .replaceAll('<', '%3C')
+      .replaceAll('>', '%3E')
+      .replaceAll('"', "'")
+    const rule = `.${symbolId}{mask-image:url("data:image/svg+xml,${encoded}")}`
+
+    ruleCache.set(symbolId, rule)
+    rules.push(rule)
+  }
+
+  return rules.length > 1 ? rules.join('') : ''
+}
 
 export const VALID_ICON_WEIGHTS = new Set<IconWeight>([
   'regular',

@@ -2,6 +2,7 @@ import { appConfig } from '../config.ts'
 import { getBootId, getContext } from '../context.ts'
 import { rawHtml, renderToString } from '../jsx.ts'
 import { Document } from '../ui/Document/index.tsx'
+import { buildIconStylesCss } from '../ui/Icon/index.tsx'
 
 import { constants } from 'node:http2'
 import { resolve, sep } from 'node:path'
@@ -142,20 +143,17 @@ export async function viewHandler(
   const scripts = isAppNav
     ? view.scripts
     : [...clientScripts, ...view.scripts]
-  const iconStylesheet = view.sprite
-    ? view.sprite.replace('/sprite-', '/icons-').replace(/\.svg$/, '.css')
-    : undefined
-  const stylesheets = isAppNav
-    ? []
-    : iconStylesheet
-      ? [...view.stylesheets, iconStylesheet]
-      : view.stylesheets
+  const stylesheets = isAppNav ? [] : view.stylesheets
   context.spriteUrl = view.sprite
   const body = await renderToString(view.render())
+  const iconStyles = context.icons?.size
+    ? buildIconStylesCss(context.icons) || undefined
+    : undefined
   const headString = context.headString
   const html = await renderToString(
     <Document
       stylesheets={stylesheets}
+      iconStyles={iconStyles}
       scripts={scripts}
       headString={headString}
       subscriptions={
@@ -172,12 +170,8 @@ export async function viewHandler(
   context.headers.set('Vary', 'Cookie')
   context.headers.set('Content-Type', 'text/html; charset=utf-8')
 
-  const preloadStylesheets = iconStylesheet
-    ? [...view.stylesheets, iconStylesheet]
-    : view.stylesheets
-
-  if (isAppNav && preloadStylesheets.length > 0) {
-    context.headers.set('X-Preload', JSON.stringify(preloadStylesheets))
+  if (isAppNav && view.stylesheets.length > 0) {
+    context.headers.set('X-Preload', JSON.stringify(view.stylesheets))
   }
 
   if (isAppNav && view.sprite) {

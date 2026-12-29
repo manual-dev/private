@@ -1,7 +1,6 @@
 import { sql } from '#database'
 import { Icon } from '#ui'
 import { parseSettingOptions } from '../../../lib/workspace.ts'
-import { formatRelativeTime } from '../shared/audit.ts'
 import * as browser from '../shared/browser.ts'
 import * as base from '../shared/layout.css'
 import * as css from './style.css'
@@ -43,10 +42,6 @@ export function SettingField({
         {isToggle ? (
           <div class={css.toggleWrap}>
             <input type='hidden' name={`__present_${record.key}`} value='1' />
-            <span class={warnTile ? base.pillWarn : isOn ? base.pillDone : base.pill}>
-              <span class={base.dot} />
-              <span>{isOn ? 'On' : 'Off'}</span>
-            </span>
             <input
               id={inputId}
               name={record.key}
@@ -72,22 +67,41 @@ export function SettingField({
             ))}
           </select>
         ) : record.input_type === 'number' ? (
-          <>
+          record.min_val !== null && record.max_val !== null ? (
+            <div class={css.rangeWrap}>
+              <div class={css.rangeControl}>
+                <input
+                  id={inputId}
+                  name={record.key}
+                  type='range'
+                  min={record.min_val}
+                  max={record.max_val}
+                  step={1}
+                  value={record.value}
+                  data-output={`${inputId}-val`}
+                  oninput={browser.syncRangeValue}
+                  class={css.rangeSlider}
+                />
+                <output id={`${inputId}-val`} for={inputId} class={css.rangeValue}>
+                  {record.value}
+                </output>
+              </div>
+              <div class={css.rangeScale}>
+                <span>{record.min_val}</span>
+                <span>{record.max_val}</span>
+              </div>
+            </div>
+          ) : (
             <input
               id={inputId}
               name={record.key}
               type='number'
               required={record.is_required === 1}
-              min={record.min_val ?? undefined}
-              max={record.max_val ?? undefined}
               value={record.value}
               placeholder={record.placeholder || undefined}
               class={base.input}
             />
-            {record.min_val !== null && record.max_val !== null ? (
-              <span class={css.rangeHint}>{`Range: ${record.min_val} – ${record.max_val}`}</span>
-            ) : null}
-          </>
+          )
         ) : (
           <input
             id={inputId}
@@ -104,17 +118,9 @@ export function SettingField({
   )
 }
 
-export function SettingsSaveBar({ lastUpdatedAt }: { lastUpdatedAt: number | null }) {
+export function SettingsSaveBar() {
   return (
     <div class={css.saveBar}>
-      <span class={css.saveMeta}>
-        <Icon name='clock' size={13} />
-        <span>
-          {lastUpdatedAt
-            ? `Last updated ${formatRelativeTime(lastUpdatedAt)}`
-            : 'All values stored in workspace database'}
-        </span>
-      </span>
       <button type='submit' class={base.primaryBtn}>
         <Icon name='check' size={13} />
         <span>Save changes</span>
