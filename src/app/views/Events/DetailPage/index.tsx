@@ -2,6 +2,10 @@ import { getContext } from '#context'
 import { Form, Icon } from '#ui'
 import * as agendaCss from '../Agenda/style.css'
 import {
+  getEventById,
+  getEventsMember,
+  listEventsRsvps,
+  listSavedEventIds,
   submitEventQuestion,
   toggleEventRsvp,
   toggleSavedEvent,
@@ -9,12 +13,6 @@ import {
 } from '../api.ts'
 import { EventsLayout } from '../layout.tsx'
 import { FORMAT_META, TODAY_REF_ISO } from '../meta.ts'
-import {
-  getEventById,
-  getEventsMember,
-  listEventsRsvps,
-  listSavedEventIds
-} from '../queries.ts'
 import { parseEventsQuery } from '../query.ts'
 import {
   formatCountdown,

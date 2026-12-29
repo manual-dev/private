@@ -1,5 +1,10 @@
 import { getContext } from '#context'
-import { verifyWikiPage } from '../api.ts'
+import {
+  getWikiPageById,
+  listWikiMembers,
+  listWikiPages,
+  verifyWikiPage
+} from '../api.ts'
 import * as asideCss from '../Aside/style.css'
 import * as documentCss from '../Document/style.css'
 import * as editorCss from '../Editor/style.css'
@@ -11,7 +16,6 @@ import {
   findBacklinks,
   formatShortDate
 } from '../markdownUtils.ts'
-import { getWikiPageById, listWikiMembers, listWikiPages } from '../queries.ts'
 import { STATUS_LABELS } from '../shared.tsx'
 import * as css from '../style.css'
 import * as readBrowser from './browser.ts'

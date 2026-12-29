@@ -3,13 +3,13 @@ import {
   addHangoutMoment,
   addHangoutQueueItem,
   deleteHangoutMoment,
+  getHangoutsMembersMap,
   voteHangoutPoll,
   voteHangoutQueue
 } from '../api.ts'
 import { CURRENT_USER_ID } from '../constants.ts'
 import * as loungePaneCss from '../LoungePane/style.css'
 import * as overlaysCss from '../Overlays/style.css'
-import { getHangoutsMembersMap } from '../queries.ts'
 import { buildHangoutsHref } from '../query.ts'
 import * as hgCss from '../style.css'
 import { formatTimestamp } from '../utils.ts'

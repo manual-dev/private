@@ -1,6 +1,6 @@
 import { Icon } from '#ui'
 
-import { getBlogAuthors } from '../queries.ts'
+import { getBlogAuthors } from '../api.ts'
 import { blogPostHref, buildBlogHref } from '../query.ts'
 import * as heroBrowser from './browser.ts'
 import * as css from './style.css'

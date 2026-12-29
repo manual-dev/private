@@ -2,22 +2,19 @@ import { WindowContext } from '../../Window/index.tsx'
 import {
   buildForumHref,
   forumThreadHref,
-  type ForumQueryState
+  getForumBasePath,
+  getForumThreadId,
+  parseForumQuery
 } from '../query.ts'
 import * as forumCss from '../style.css'
+import { getForumContextPaneData } from './api.ts'
 import * as browser from './browser.ts'
-import { getContextPaneData } from './queries.ts'
 import * as css from './style.css'
 
-export async function ContextPane({
-  threadId,
-  query,
-  basePath = '/forum'
-}: {
-  threadId: string
-  query: ForumQueryState
-  basePath?: string
-}) {
+export async function ContextPane() {
+  const threadId = getForumThreadId()
+  const query = parseForumQuery()
+  const basePath = getForumBasePath()
   const {
     totalReplies,
     hasSolution,
@@ -25,7 +22,7 @@ export async function ContextPane({
     relatedThreads,
     tags,
     activeMember
-  } = await getContextPaneData(threadId, query.member)
+  } = await getForumContextPaneData(threadId, query.member)
 
   const filteringThisMember = Boolean(
     activeMember && query.author === activeMember.id

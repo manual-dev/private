@@ -1,15 +1,21 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import { getChatMembersMap, getConvMessages, getConvMeta } from '../queries.ts'
-import { buildChatHref } from '../query.ts'
+import {
+  getChatConvMessages,
+  getChatConvMeta,
+  getChatMembersMap,
+  resolveChatConvId
+} from '../api.ts'
+import { buildChatHref, parseChatQuery } from '../query.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { ChatQueryState } from '../query.ts'
-
-export async function StageBarHeader({ convId }: { convId: string }) {
-  const activeConv = await getConvMeta(convId)
-  if (!activeConv) return null
+export async function StageBarHeader() {
+  const convId = await resolveChatConvId()
+  const activeConv = await getChatConvMeta(convId)
+  if (!activeConv) {
+    return null
+  }
 
   const actions = (
     <>
@@ -66,15 +72,11 @@ export async function StageBarHeader({ convId }: { convId: string }) {
   )
 }
 
-export async function StageBarStrips({
-  convId,
-  query
-}: {
-  convId: string
-  query: ChatQueryState
-}) {
+export async function StageBarStrips() {
+  const query = parseChatQuery()
+  const convId = await resolveChatConvId()
   const [messages, members] = await Promise.all([
-    getConvMessages(convId),
+    getChatConvMessages(convId),
     getChatMembersMap()
   ])
   const pinnedMsgs = messages.filter((m) => m.pinned || m.kind === 'decision')

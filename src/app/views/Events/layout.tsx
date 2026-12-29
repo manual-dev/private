@@ -12,7 +12,7 @@ import {
   listEvents,
   listEventsRsvps,
   listSavedEventIds
-} from './queries.ts'
+} from './api.ts'
 import { eventsViewBasePath } from './query.ts'
 import { Sidebar } from './Sidebar/index.tsx'
 import * as css from './style.css'

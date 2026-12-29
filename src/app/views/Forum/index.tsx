@@ -1,19 +1,16 @@
 import { Icon } from '#ui'
 import Shell from '../Shell/index.tsx'
-import { Window, WindowHeader } from '../Window/index.tsx'
 import * as browser from './browser.ts'
 import { Overlays } from './Overlays/index.tsx'
 import { parseForumQuery } from './query.ts'
 import * as css from './style.css'
 import { ThreadList } from './ThreadList/index.tsx'
-import { getTopicListData } from './ThreadList/queries.ts'
 import * as listCss from './ThreadList/style.css'
 
 export const route = '/forum'
 
-export async function ForumView() {
+export function ForumView() {
   const query = parseForumQuery()
-  const meta = await getTopicListData(query)
 
   const headerActions = (
     <button
@@ -42,23 +39,7 @@ export async function ForumView() {
         data-author={query.author}
         onload={browser.setupForum}
       >
-        <Window
-          scroll='auto'
-          header={
-            <WindowHeader
-              title={meta.heading}
-              titleId='fr-list-heading'
-              actions={headerActions}
-            >
-              <span class={listCss.listCount} id='fr-list-count'>
-                {meta.topics.length}
-              </span>
-            </WindowHeader>
-          }
-        >
-          <ThreadList query={query} />
-        </Window>
-
+        <ThreadList headerActions={headerActions} />
         <Overlays />
       </div>
     </Shell>

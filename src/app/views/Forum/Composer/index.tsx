@@ -1,11 +1,12 @@
 import { Form, Icon } from '#ui'
-import { postReply } from './api.ts'
+import { getForumThreadId } from '../query.ts'
+import { getForumComposerUser, postReply } from './api.ts'
 import * as browser from './browser.ts'
-import { getCurrentComposerUser } from './queries.ts'
 import * as css from './style.css'
 
-export async function Composer({ threadId }: { threadId: string }) {
-  const currentUser = await getCurrentComposerUser()
+export async function Composer() {
+  const threadId = getForumThreadId()
+  const currentUser = await getForumComposerUser()
 
   if (!currentUser) {
     return null

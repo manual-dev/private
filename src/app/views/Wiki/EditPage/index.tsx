@@ -1,7 +1,7 @@
 import { getContext } from '#context'
 import { Editor } from '../Editor/index.tsx'
 import { WikiLayout, WikiNotFound } from '../layout.tsx'
-import { getWikiPageById, listWikiPages } from '../queries.ts'
+import { getWikiPageById, listWikiPages } from '../api.ts'
 
 export const route = '/wiki/page/:id/edit'
 

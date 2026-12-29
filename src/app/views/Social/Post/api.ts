@@ -1,5 +1,7 @@
 import { sql } from '#database'
-import { CURRENT_USER_ID } from '../queries.ts'
+
+import { SOCIAL_CURRENT_USER_ID } from '../api.ts'
+
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
 export async function toggleSocialLike({ data }: ActionContext): Promise<void> {
@@ -45,6 +47,6 @@ export async function submitSocialReply({ data }: ActionContext): Promise<void> 
   const id = `r-${Date.now().toString(36)}`
   await sql`
     INSERT INTO social_replies (id, post_id, author_id, time_label, sort_order, text)
-    VALUES (${id}, ${postId}, ${CURRENT_USER_ID}, 'Just now', ${(rows?.[0]?.max_order ?? 0) + 1}, ${text})
+    VALUES (${id}, ${postId}, ${SOCIAL_CURRENT_USER_ID}, 'Just now', ${(rows?.[0]?.max_order ?? 0) + 1}, ${text})
   `
 }

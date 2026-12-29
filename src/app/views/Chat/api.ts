@@ -1,3 +1,4 @@
+import { getContext } from '#context'
 import { sql } from '#database'
 
 import type {
@@ -12,7 +13,7 @@ import type {
   PresenceState
 } from './types.ts'
 
-export const CURRENT_USER_ID = 'nina'
+export const CHAT_CURRENT_USER_ID = 'nina'
 
 export interface ChatMemberRow {
   id: string
@@ -76,7 +77,9 @@ export interface ChatReplyRow {
 }
 
 function parseJson<T>(raw: string | null): T | undefined {
-  if (!raw) return undefined
+  if (!raw) {
+    return undefined
+  }
   try {
     return JSON.parse(raw) as T
   } catch {
@@ -84,7 +87,7 @@ function parseJson<T>(raw: string | null): T | undefined {
   }
 }
 
-export function mapMember(row: ChatMemberRow): ChatMember {
+export function mapChatMember(row: ChatMemberRow): ChatMember {
   return {
     id: row.id,
     name: row.name,
@@ -96,7 +99,7 @@ export function mapMember(row: ChatMemberRow): ChatMember {
   }
 }
 
-export function mapReply(row: ChatReplyRow): ChatReply {
+export function mapChatReply(row: ChatReplyRow): ChatReply {
   return {
     id: row.id,
     authorId: row.author_id,
@@ -106,7 +109,7 @@ export function mapReply(row: ChatReplyRow): ChatReply {
   }
 }
 
-export function mapMessage(
+export function mapChatMessage(
   row: ChatMessageRow,
   reactions: Record<string, number>,
   replies: ChatReply[],
@@ -153,39 +156,57 @@ export function mapMessage(
 
 export async function getChatMembersMap(): Promise<Record<string, ChatMember>> {
   const [rows, err] = await sql<ChatMemberRow>`SELECT * FROM chat_members`
-  if (err) throw err
+  if (err) {
+    throw err
+  }
   const out: Record<string, ChatMember> = {}
   for (const row of rows) {
-    out[row.id] = mapMember(row)
+    out[row.id] = mapChatMember(row)
   }
   return out
 }
 
-export async function getDefaultConvId(): Promise<string> {
+export async function getChatDefaultConvId(): Promise<string> {
   const [rows, err] = await sql<{ id: string }>`
     SELECT id FROM chat_conversations ORDER BY sort_order ASC LIMIT 1
   `
-  if (err) throw err
+  if (err) {
+    throw err
+  }
   return rows[0]?.id ?? 'design-systems'
 }
 
-export async function convExists(id: string): Promise<boolean> {
+export async function resolveChatConvId(): Promise<string> {
+  const paramId = getContext().params?.id
+  if (paramId) {
+    return paramId
+  }
+  return getChatDefaultConvId()
+}
+
+export async function chatConvExists(id: string): Promise<boolean> {
   const [rows, err] = await sql<{ id: string }>`
     SELECT id FROM chat_conversations WHERE id = ${id} LIMIT 1
   `
-  if (err) throw err
+  if (err) {
+    throw err
+  }
   return rows.length > 0
 }
 
-export async function getConvMeta(
+export async function getChatConvMeta(
   id: string
 ): Promise<Omit<ChatConversation, 'messages'> | null> {
   const [rows, err] = await sql<ChatConversationRow>`
     SELECT * FROM chat_conversations WHERE id = ${id} LIMIT 1
   `
-  if (err) throw err
+  if (err) {
+    throw err
+  }
   const row = rows[0]
-  if (!row) return null
+  if (!row) {
+    return null
+  }
   return {
     id: row.id,
     kind: row.kind,
@@ -202,7 +223,7 @@ export async function getConvMeta(
   }
 }
 
-export async function getConvMessages(convId: string): Promise<ChatMessage[]> {
+export async function getChatConvMessages(convId: string): Promise<ChatMessage[]> {
   const [
     [msgRows, msgErr],
     [replyRows, replyErr],
@@ -241,16 +262,26 @@ export async function getConvMessages(convId: string): Promise<ChatMessage[]> {
     `
   ])
 
-  if (msgErr) throw msgErr
-  if (replyErr) throw replyErr
-  if (reactErr) throw reactErr
-  if (pollErr) throw pollErr
-  if (optErr) throw optErr
+  if (msgErr) {
+    throw msgErr
+  }
+  if (replyErr) {
+    throw replyErr
+  }
+  if (reactErr) {
+    throw reactErr
+  }
+  if (pollErr) {
+    throw pollErr
+  }
+  if (optErr) {
+    throw optErr
+  }
 
   const repliesByMsg = new Map<string, ChatReply[]>()
   for (const row of replyRows) {
     const list = repliesByMsg.get(row.message_id) ?? []
-    list.push(mapReply(row))
+    list.push(mapChatReply(row))
     repliesByMsg.set(row.message_id, list)
   }
 
@@ -278,7 +309,7 @@ export async function getConvMessages(convId: string): Promise<ChatMessage[]> {
   }
 
   return msgRows.map((row) =>
-    mapMessage(
+    mapChatMessage(
       row,
       reactsByMsg.get(row.id) ?? {},
       repliesByMsg.get(row.id) ?? [],

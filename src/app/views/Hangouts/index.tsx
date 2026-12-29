@@ -1,6 +1,6 @@
 import { getContext } from '#context'
 import { filterHangoutsRooms, HangoutsLayout } from './layout.tsx'
-import { listHangoutRooms, listSavedRoomIds } from './queries.ts'
+import { listHangoutRooms, listSavedRoomIds } from './api.ts'
 import { parseHangoutsQuery } from './query.ts'
 
 export const route = '/hangouts'

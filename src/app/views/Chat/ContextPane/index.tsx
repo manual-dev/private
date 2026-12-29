@@ -1,38 +1,23 @@
-import { sql } from '#database'
 import { Form, Icon } from '#ui'
 import { WindowContext } from '../../Window/index.tsx'
+import { CHAT_CURRENT_USER_ID, resolveChatConvId } from '../api.ts'
 import { togglePin } from '../Message/api.ts'
-import {
-  CURRENT_USER_ID,
-  getChatMembersMap,
-  getConvMessages
-} from '../queries.ts'
-import { buildChatHref } from '../query.ts'
+import { buildChatHref, parseChatQuery } from '../query.ts'
 import { getPresenceClass } from '../shared.tsx'
-import { sendThreadReply, toggleDecisionStatus } from './api.ts'
+import {
+  getChatContextPaneData,
+  sendThreadReply,
+  toggleDecisionStatus
+} from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { ChatQueryState } from '../query.ts'
 import type { ChatCodeBlock, ChatFile, ChatMedia } from '../types.ts'
 
-export async function ContextPane({
-  convId,
-  query
-}: {
-  convId: string
-  query: ChatQueryState
-}) {
-  const [messages, members, [dmRows, dmErr]] = await Promise.all([
-    getConvMessages(convId),
-    getChatMembersMap(),
-    sql<{ id: string; member_id: string }>`
-      SELECT id, member_id FROM chat_conversations WHERE kind = 'dm' AND member_id IS NOT NULL
-    `
-  ])
-  if (dmErr) throw dmErr
-
-  const dmByMember = new Map(dmRows.map((r) => [r.member_id, r.id]))
+export async function ContextPane() {
+  const query = parseChatQuery()
+  const convId = await resolveChatConvId()
+  const { messages, members, dmByMember } = await getChatContextPaneData(convId)
   const pinnedMsgs = messages.filter((m) => m.pinned || m.kind === 'decision')
   const activeThreadMsg =
     (query.thread ? messages.find((m) => m.id === query.thread) : undefined) ??
@@ -374,7 +359,7 @@ export async function ContextPane({
                     {m.presence} · {m.role}
                   </span>
                 </div>
-                {m.id !== CURRENT_USER_ID && dmId ? (
+                {m.id !== CHAT_CURRENT_USER_ID && dmId ? (
                   <a
                     href={buildChatHref(dmId, query, {
                       panel: 'thread',

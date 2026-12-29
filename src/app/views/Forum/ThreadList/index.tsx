@@ -1,14 +1,16 @@
 import { Icon } from '#ui'
+import { Window, WindowHeader } from '../../Window/index.tsx'
 import {
   buildForumHref,
   forumThreadHref,
+  parseForumQuery,
   type ForumQueryState,
   type ForumSort,
   type ForumStatusFilter
 } from '../query.ts'
 import { getKindIcon, getKindLabel } from '../shared.tsx'
+import { getForumTopicListData, type ForumTopicListItem } from './api.ts'
 import * as browser from './browser.ts'
-import { getTopicListData, type TopicListItem } from './queries.ts'
 import * as css from './style.css'
 
 const SORTS: { id: ForumSort; label: string }[] = [
@@ -22,7 +24,7 @@ function TopicRow({
   channelLabel,
   query
 }: {
-  topic: TopicListItem
+  topic: ForumTopicListItem
   channelLabel: string
   query: ForumQueryState
 }) {
@@ -113,9 +115,14 @@ function TopicRow({
   )
 }
 
-export async function ThreadList({ query }: { query: ForumQueryState }) {
-  const { channels, unreadTotal, topics, activeAuthor } =
-    await getTopicListData(query)
+export async function ThreadList({
+  headerActions
+}: {
+  headerActions?: unknown
+}) {
+  const query = parseForumQuery()
+  const { heading, channels, unreadTotal, topics, activeAuthor } =
+    await getForumTopicListData(query)
   const channelLabels = new Map(channels.map((ch) => [ch.id, ch.label]))
 
   const statuses: { id: ForumStatusFilter; label: string }[] = [
@@ -140,11 +147,25 @@ export async function ThreadList({ query }: { query: ForumQueryState }) {
   }
 
   return (
-    <div
-      class={css.page}
-      id='fr-topics-page'
-      onload={browser.setupTopicsPage}
+    <Window
+      scroll='auto'
+      header={
+        <WindowHeader
+          title={heading}
+          titleId='fr-list-heading'
+          actions={headerActions}
+        >
+          <span class={css.listCount} id='fr-list-count'>
+            {topics.length}
+          </span>
+        </WindowHeader>
+      }
     >
+      <div
+        class={css.page}
+        id='fr-topics-page'
+        onload={browser.setupTopicsPage}
+      >
       <div class={css.pageInner}>
         {activeFilters.length > 0 ? (
           <div class={css.filterBar} id='fr-filter-bar'>
@@ -250,8 +271,9 @@ export async function ThreadList({ query }: { query: ForumQueryState }) {
           <a href='/forum' class={css.resetBtn} id='fr-reset-filters'>
             Reset filters
           </a>
+          </div>
         </div>
       </div>
-    </div>
+    </Window>
   )
 }

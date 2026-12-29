@@ -1,6 +1,6 @@
 import { Icon } from '#ui'
 import { CITY_NAMES, TOPICS } from '../meta.ts'
-import { listEvents } from '../queries.ts'
+import { listEvents } from '../api.ts'
 import { buildEventsHref } from '../query.ts'
 import * as sidebarBrowser from './browser.ts'
 import * as css from './style.css'

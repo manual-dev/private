@@ -2,7 +2,7 @@ import { getContext } from '#context'
 import { getHealthStats } from './graphDiff.ts'
 import { Home } from './Home/index.tsx'
 import { WikiLayout } from './layout.tsx'
-import { listWikiMembers, listWikiPages } from './queries.ts'
+import { listWikiMembers, listWikiPages } from './api.ts'
 
 import type { WikiStatus } from './types.ts'
 

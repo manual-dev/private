@@ -1,18 +1,22 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import { getThreadMeta } from '../queries.ts'
-import { toggleThreadBookmark, toggleThreadWatch } from './api.ts'
+import {
+  buildForumHref,
+  getForumThreadId,
+  parseForumQuery
+} from '../query.ts'
+import {
+  getForumReadingBarMeta,
+  toggleThreadBookmark,
+  toggleThreadWatch
+} from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-export async function ReadingBarHeader({
-  threadId,
-  backHref = '/forum'
-}: {
-  threadId: string
-  backHref?: string
-}) {
-  const thread = await getThreadMeta(threadId)
+export async function ReadingBarHeader() {
+  const threadId = getForumThreadId()
+  const backHref = buildForumHref(parseForumQuery(), {}, '/forum')
+  const thread = await getForumReadingBarMeta(threadId)
 
   if (!thread) {
     return null

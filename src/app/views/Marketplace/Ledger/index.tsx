@@ -5,7 +5,7 @@ import { MODE_META, TODAY_REF_ISO } from '../meta.ts'
 import {
   FALLBACK_LISTING_IMAGE,
   listMarketplaceListings
-} from '../queries.ts'
+} from '../api.ts'
 import {
   buildMarketHref,
   listingHref,

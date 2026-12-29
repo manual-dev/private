@@ -1,4 +1,5 @@
 import { sql } from '#database'
+
 import type {
   BlogAuthor,
   BlogBlock,
@@ -8,7 +9,7 @@ import type {
   BlogSeries
 } from './types.ts'
 
-export const CURRENT_USER_ID = 'nina'
+export const BLOG_CURRENT_USER_ID = 'nina'
 
 interface BlogPostRow {
   id: string
@@ -69,7 +70,9 @@ function parseJson<T>(raw: string, fallback: T): T {
 
 export async function getBlogAuthors(): Promise<Record<string, BlogAuthor>> {
   const [rows, err] = await sql<BlogAuthorRow>`SELECT * FROM blog_authors`
-  if (err) throw err
+  if (err) {
+    throw err
+  }
   const out: Record<string, BlogAuthor> = {}
   for (const row of rows) {
     out[row.id] = {
@@ -92,12 +95,18 @@ export async function getBlogSeries(): Promise<BlogSeries[]> {
       SELECT id, series_id, series_part FROM blog_posts WHERE series_id IS NOT NULL ORDER BY series_part ASC
     `
   ])
-  if (seriesRes[1]) throw seriesRes[1]
-  if (postRes[1]) throw postRes[1]
+  if (seriesRes[1]) {
+    throw seriesRes[1]
+  }
+  if (postRes[1]) {
+    throw postRes[1]
+  }
 
   const postIdsBySeries = new Map<string, string[]>()
   for (const row of postRes[0]) {
-    if (!row.series_id) continue
+    if (!row.series_id) {
+      continue
+    }
     const list = postIdsBySeries.get(row.series_id) ?? []
     list.push(row.id)
     postIdsBySeries.set(row.series_id, list)
@@ -116,8 +125,12 @@ export async function getBlogPosts(): Promise<BlogPost[]> {
     sql<BlogPostRow>`SELECT * FROM blog_posts ORDER BY published_at DESC`,
     sql<BlogCommentRow>`SELECT * FROM blog_comments ORDER BY sort_order ASC`
   ])
-  if (postRes[1]) throw postRes[1]
-  if (commentRes[1]) throw commentRes[1]
+  if (postRes[1]) {
+    throw postRes[1]
+  }
+  if (commentRes[1]) {
+    throw commentRes[1]
+  }
 
   const commentsByPost = new Map<string, BlogComment[]>()
   for (const row of commentRes[0]) {

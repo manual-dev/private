@@ -7,7 +7,7 @@ import type {
   TrendingTopic
 } from './types.ts'
 
-export const CURRENT_USER_ID = 'nina'
+export const SOCIAL_CURRENT_USER_ID = 'nina'
 
 export interface SocialMemberRow {
   id: string
@@ -60,7 +60,9 @@ export interface SocialReplyRow {
 }
 
 function parseJson<T>(raw: string | null): T | undefined {
-  if (!raw) return undefined
+  if (!raw) {
+    return undefined
+  }
   try {
     return JSON.parse(raw) as T
   } catch {
@@ -68,7 +70,7 @@ function parseJson<T>(raw: string | null): T | undefined {
   }
 }
 
-export function mapMember(row: SocialMemberRow): SocialMember {
+export function mapSocialMember(row: SocialMemberRow): SocialMember {
   return {
     id: row.id,
     name: row.name,
@@ -88,7 +90,10 @@ export function mapMember(row: SocialMemberRow): SocialMember {
   }
 }
 
-export function mapPost(row: SocialPostRow, replies: SocialReply[]): SocialPost {
+export function mapSocialPost(
+  row: SocialPostRow,
+  replies: SocialReply[]
+): SocialPost {
   return {
     id: row.id,
     authorId: row.author_id,
@@ -118,13 +123,17 @@ export async function getSocialMembers(): Promise<{
   onlineIds: string[]
 }> {
   const [rows, err] = await sql<SocialMemberRow>`SELECT * FROM social_members`
-  if (err) throw err
-  const list = rows.map(mapMember)
+  if (err) {
+    throw err
+  }
+  const list = rows.map(mapSocialMember)
   const byId: Record<string, SocialMember> = {}
   const onlineIds: string[] = []
   for (const m of list) {
     byId[m.id] = m
-    if (m.online) onlineIds.push(m.id)
+    if (m.online) {
+      onlineIds.push(m.id)
+    }
   }
   return { list, byId, onlineIds }
 }
@@ -133,7 +142,9 @@ export async function findSocialMemberByHandleOrId(
   raw: string
 ): Promise<SocialMember | undefined> {
   const cleaned = decodeURIComponent(raw).trim().replace(/^@/, '').toLowerCase()
-  if (!cleaned) return undefined
+  if (!cleaned) {
+    return undefined
+  }
   const { list } = await getSocialMembers()
   return list.find(
     (m) =>
@@ -146,7 +157,9 @@ export async function getSocialTopics(): Promise<TrendingTopic[]> {
   const [rows, err] = await sql<TrendingTopic>`
     SELECT tag, category, posts, trend FROM social_topics ORDER BY trend DESC
   `
-  if (err) throw err
+  if (err) {
+    throw err
+  }
   return rows
 }
 
@@ -173,8 +186,12 @@ export async function getSocialPosts(options?: {
     `
   ])
 
-  if (postRes[1]) throw postRes[1]
-  if (replyRes[1]) throw replyRes[1]
+  if (postRes[1]) {
+    throw postRes[1]
+  }
+  if (replyRes[1]) {
+    throw replyRes[1]
+  }
 
   const repliesByPost = new Map<string, SocialReply[]>()
   for (const row of replyRes[0]) {
@@ -191,7 +208,7 @@ export async function getSocialPosts(options?: {
   const posts: SocialPost[] = []
   const arrivals: SocialPost[] = []
   for (const row of postRes[0]) {
-    const mapped = mapPost(row, repliesByPost.get(row.id) ?? [])
+    const mapped = mapSocialPost(row, repliesByPost.get(row.id) ?? [])
     if (row.is_arrival === 1 && !options?.authorId && !options?.postId) {
       if (options?.includeArrivals !== false) {
         arrivals.push(mapped)

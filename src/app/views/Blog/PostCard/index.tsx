@@ -1,27 +1,22 @@
 import { Icon } from '#ui'
 
-import { getBlogAuthors, getBlogSeries } from '../queries.ts'
 import { blogPostHref, buildBlogHref } from '../query.ts'
 import * as css from './style.css'
 
-import type { BlogPost } from '../types.ts'
 import type { BlogQueryState } from '../query.ts'
+import type { BlogAuthor, BlogPost, BlogSeries } from '../types.ts'
 
-export async function PostRowCard({
+export function PostRowCard({
   post,
+  author,
+  series,
   query
 }: {
   post: BlogPost
+  author: BlogAuthor
+  series?: BlogSeries
   query?: BlogQueryState
 }) {
-  const [authors, allSeries] = await Promise.all([
-    getBlogAuthors(),
-    getBlogSeries()
-  ])
-  const author = authors[post.authorId] ?? Object.values(authors)[0]
-  const series = post.seriesId
-    ? allSeries.find((entry) => entry.id === post.seriesId)
-    : undefined
   const href = blogPostHref(post.slug)
   const authorHref = query
     ? buildBlogHref(query, { author: author.id })

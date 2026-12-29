@@ -1,7 +1,7 @@
 import { getContext } from '#context'
 import { Graph } from '../Graph/index.tsx'
 import { WikiLayout } from '../layout.tsx'
-import { listWikiPages } from '../queries.ts'
+import { listWikiPages } from '../api.ts'
 
 export const route = '/wiki/graph'
 

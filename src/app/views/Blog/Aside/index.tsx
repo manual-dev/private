@@ -1,4 +1,4 @@
-import { getBlogAuthors, getBlogPosts, getBlogSeries } from '../queries.ts'
+import { getBlogAuthors, getBlogPosts, getBlogSeries } from '../api.ts'
 import { blogPostHref, buildBlogHref } from '../query.ts'
 import { getSeriesStats, getTagCounts, sortPosts } from '../utils.ts'
 import * as css from './style.css'

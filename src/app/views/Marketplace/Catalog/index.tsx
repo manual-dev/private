@@ -1,7 +1,6 @@
 import { Icon } from '#ui'
-import { toggleSavedListing } from '../api.ts'
+import { FALLBACK_LISTING_IMAGE, toggleSavedListing } from '../api.ts'
 import { CATEGORY_META, CONDITION_META, MODE_META } from '../meta.ts'
-import { FALLBACK_LISTING_IMAGE } from '../queries.ts'
 import { buildMarketHref, listingHref } from '../query.ts'
 import { assessPrice, formatListingPrice } from '../utils.ts'
 import * as css from './style.css'

@@ -1,8 +1,47 @@
 import { sql } from '#database'
-import { CURRENT_USER_ID } from '../queries.ts'
+
+import { FORUM_CURRENT_USER_ID, listForumChannels } from '../api.ts'
+
 import type { ActionContext } from '../../../../framework/jsx.ts'
+import type { ForumChannelMeta } from '../types.ts'
 
 const LINE_SPLIT_RE = /\r?\n/
+
+export interface ForumPaletteThreadItem {
+  id: string
+  num: string
+  title: string
+  channelLabel: string
+}
+
+export async function getForumOverlaysData(): Promise<{
+  channels: ForumChannelMeta[]
+  threads: ForumPaletteThreadItem[]
+}> {
+  const [channels, [rows, err]] = await Promise.all([
+    listForumChannels(),
+    sql<{ id: string; num: string; title: string; channel_label: string }>`
+      SELECT t.id, t.num, t.title, c.label AS channel_label
+      FROM forum_threads t
+      JOIN forum_channels c ON c.id = t.channel_id
+      ORDER BY t.pinned DESC, t.created_at DESC
+    `
+  ])
+
+  if (err) {
+    throw err
+  }
+
+  return {
+    channels: channels.filter((c) => c.id !== 'all'),
+    threads: rows.map((r) => ({
+      id: r.id,
+      num: r.num,
+      title: r.title,
+      channelLabel: r.channel_label
+    }))
+  }
+}
 
 export async function createThread({ data }: ActionContext): Promise<Response> {
   const channel = typeof data.channel === 'string' ? data.channel.trim() : 'design'
@@ -42,7 +81,7 @@ export async function createThread({ data }: ActionContext): Promise<Response> {
       views, read_time, pinned, solved, unread, saved, watching, votes, upvoted,
       op_paragraphs_json, code_filename, code_language, code_body
     ) VALUES (
-      ${id}, ${num}, ${channel}, ${kind}, ${title}, ${preview}, ${CURRENT_USER_ID},
+      ${id}, ${num}, ${channel}, ${kind}, ${title}, ${preview}, ${FORUM_CURRENT_USER_ID},
       'Just now', 'Updated just now', 'Just now', ${nowSec},
       '1', '1 min', 0, 0, 0, 0, 1, 1, 1,
       ${JSON.stringify(paragraphs)},

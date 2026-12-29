@@ -4,7 +4,7 @@ import {
   getEventsMember,
   listEvents,
   listEventsRsvps
-} from '../queries.ts'
+} from '../api.ts'
 import {
   formatCountdown,
   formatDuration,

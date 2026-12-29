@@ -1,15 +1,13 @@
 import {
   clearHomeCatchup,
-  markHomeCatchupDone,
-  toggleHomeSaved
-} from '../api.ts'
-import {
   listCatchupItems,
   listHomeDoneIds,
   listHomeMembers,
   listHomeSavedIds,
-  listPulseItems
-} from '../queries.ts'
+  listPulseItems,
+  markHomeCatchupDone,
+  toggleHomeSaved
+} from '../api.ts'
 import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
 

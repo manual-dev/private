@@ -1,7 +1,7 @@
 import { Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
 import { VIBE_FILTERS } from '../constants.ts'
-import { getHangoutsMembersMap } from '../queries.ts'
+import { getHangoutsMembersMap } from '../api.ts'
 import { buildHangoutsHref } from '../query.ts'
 import { getRoomTotal } from '../shared.tsx'
 import * as browser from './browser.ts'

@@ -1,12 +1,13 @@
 import { sql } from '#database'
 
 import {
-  listChannels,
-  mapMember,
-  mapThreadBase,
-  type MemberRow,
-  type ThreadRow
-} from '../queries.ts'
+  listForumChannels,
+  mapForumMember,
+  mapForumThreadBase,
+  type ForumMemberRow,
+  type ForumThreadRow
+} from '../api.ts'
+
 import type { ForumQueryState } from '../query.ts'
 import type {
   ForumChannelMeta,
@@ -14,23 +15,23 @@ import type {
   ForumThread
 } from '../types.ts'
 
-export interface TopicListItem extends ForumThread {
+export interface ForumTopicListItem extends ForumThread {
   author?: ForumMember
   participants: ForumMember[]
   replyCount: number
 }
 
-export interface TopicListData {
+export interface ForumTopicListData {
   heading: string
   channels: ForumChannelMeta[]
   unreadTotal: number
-  topics: TopicListItem[]
+  topics: ForumTopicListItem[]
   activeAuthor?: ForumMember
 }
 
-export async function getTopicListData(
+export async function getForumTopicListData(
   query: ForumQueryState
-): Promise<TopicListData> {
+): Promise<ForumTopicListData> {
   const [
     channels,
     [threadRows, threadErr],
@@ -38,12 +39,12 @@ export async function getTopicListData(
     [tagRows, tagErr],
     [replyRows, replyErr]
   ] = await Promise.all([
-    listChannels(),
-    sql<ThreadRow>`
+    listForumChannels(),
+    sql<ForumThreadRow>`
       SELECT * FROM forum_threads
       ORDER BY pinned DESC, created_at DESC
     `,
-    sql<MemberRow>`SELECT * FROM forum_members`,
+    sql<ForumMemberRow>`SELECT * FROM forum_members`,
     sql<{ thread_id: string; tag: string }>`
       SELECT thread_id, tag FROM forum_thread_tags
     `,
@@ -67,7 +68,7 @@ export async function getTopicListData(
 
   const membersById = new Map<string, ForumMember>()
   for (const row of memberRows) {
-    membersById.set(row.id, mapMember(row))
+    membersById.set(row.id, mapForumMember(row))
   }
 
   const tagsByThread = new Map<string, string[]>()
@@ -90,8 +91,8 @@ export async function getTopicListData(
   }
 
   let unreadTotal = 0
-  const allTopics: TopicListItem[] = threadRows.map((row) => {
-    const base = mapThreadBase(row)
+  const allTopics: ForumTopicListItem[] = threadRows.map((row) => {
+    const base = mapForumThreadBase(row)
     if (base.unread) {
       unreadTotal += 1
     }

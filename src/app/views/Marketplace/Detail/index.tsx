@@ -2,6 +2,12 @@ import { getContext } from '#context'
 import { Form, Icon } from '#ui'
 import {
   askListingQuestion,
+  FALLBACK_LISTING_IMAGE,
+  getMarketplaceListingById,
+  listMarketplaceBag,
+  listMarketplaceListings,
+  listMarketplaceSellers,
+  listSavedListingIds,
   toggleBagListing,
   toggleSavedListing
 } from '../api.ts'
@@ -9,14 +15,6 @@ import { openOfferModal } from '../browser.ts'
 import { ListingCard, secondaryMetaLabel } from '../Catalog/index.tsx'
 import * as catalogCss from '../Catalog/style.css'
 import { CATEGORY_META, MODE_META, TODAY_REF_ISO } from '../meta.ts'
-import {
-  FALLBACK_LISTING_IMAGE,
-  getMarketplaceListingById,
-  listMarketplaceBag,
-  listMarketplaceListings,
-  listMarketplaceSellers,
-  listSavedListingIds
-} from '../queries.ts'
 import { parseMarketQuery } from '../query.ts'
 import { MarketLayout } from '../shared.tsx'
 import * as sidebarCss from '../Sidebar/style.css'

@@ -6,7 +6,7 @@ import {
   listMarketplaceBag,
   listMarketplaceListings,
   listSavedListingIds
-} from './queries.ts'
+} from './api.ts'
 import {
   buildMarketHref,
   describeActiveFilters

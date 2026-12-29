@@ -1,7 +1,7 @@
 import { getContext } from '#context'
 import { History } from '../History/index.tsx'
 import { WikiLayout, WikiNotFound } from '../layout.tsx'
-import { getWikiPageById, listWikiMembers } from '../queries.ts'
+import { getWikiPageById, listWikiMembers } from '../api.ts'
 
 export const route = '/wiki/page/:id/history'
 

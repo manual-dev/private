@@ -1,5 +1,10 @@
 import { Icon } from '#ui'
-import { buildForumHref, type ForumQueryState } from '../query.ts'
+import {
+  buildForumHref,
+  getForumBasePath,
+  getForumThreadId,
+  parseForumQuery
+} from '../query.ts'
 import {
   getKindIcon,
   getKindLabel,
@@ -7,26 +12,21 @@ import {
   renderInlineText
 } from '../shared.tsx'
 import {
+  getForumOpData,
   toggleThreadReaction,
   toggleThreadUnread,
   toggleThreadVote,
   votePollOption
 } from './api.ts'
 import * as browser from './browser.ts'
-import { getOpData } from './queries.ts'
 import * as css from './style.css'
 
-export async function OP({
-  threadId,
-  query,
-  basePath = '/forum'
-}: {
-  threadId: string
-  query: ForumQueryState
-  basePath?: string
-}) {
+export async function OP() {
+  const threadId = getForumThreadId()
+  const query = parseForumQuery()
+  const basePath = getForumBasePath()
   const [data, refs] = await Promise.all([
-    getOpData(threadId),
+    getForumOpData(threadId),
     loadInlineRefContext()
   ])
 

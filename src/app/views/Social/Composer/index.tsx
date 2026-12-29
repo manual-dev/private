@@ -1,5 +1,5 @@
 import { Form, Icon } from '#ui'
-import { CURRENT_USER_ID, getSocialMembers } from '../queries.ts'
+import { getSocialMembers, SOCIAL_CURRENT_USER_ID } from '../api.ts'
 import { MemberAvatar } from '../shared.tsx'
 import { createSocialPost } from './api.ts'
 import * as browser from './browser.ts'
@@ -11,7 +11,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 
 export async function Composer() {
   const { byId, list } = await getSocialMembers()
-  const currentUser = byId[CURRENT_USER_ID] ?? list[0]
+  const currentUser = byId[SOCIAL_CURRENT_USER_ID] ?? list[0]
   if (!currentUser) return null
 
   return (

@@ -3,10 +3,10 @@ import { toggleFollowMember } from './api.ts'
 import * as asideBrowser from './browser.ts'
 import * as css from './style.css'
 import {
-  CURRENT_USER_ID,
   getSocialMembers,
-  getSocialTopics
-} from '../queries.ts'
+  getSocialTopics,
+  SOCIAL_CURRENT_USER_ID
+} from '../api.ts'
 import { socialProfileHref } from '../query.ts'
 import { MemberAvatar } from '../shared.tsx'
 
@@ -54,7 +54,7 @@ export async function Aside({
     getSocialTopics()
   ])
   const activeProfile = activeProfileId ? byId[activeProfileId] : undefined
-  const isMe = activeProfile?.id === CURRENT_USER_ID
+  const isMe = activeProfile?.id === SOCIAL_CURRENT_USER_ID
   const profileHandleLine = activeProfile
     ? `${activeProfile.handle}${activeProfile.role && activeProfile.role !== 'You' ? ` · ${activeProfile.role}` : ''}`
     : ''

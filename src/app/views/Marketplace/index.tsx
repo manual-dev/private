@@ -2,7 +2,7 @@ import { Catalog } from './Catalog/index.tsx'
 import {
   listMarketplaceListings,
   listSavedListingIds
-} from './queries.ts'
+} from './api.ts'
 import { parseMarketQuery } from './query.ts'
 import { MarketLayout, partitionListings } from './shared.tsx'
 import { filterAndSortListings } from './utils.ts'

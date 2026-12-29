@@ -5,11 +5,11 @@ import { SocialLayout } from '../layout.tsx'
 import * as postBrowser from '../Post/browser.ts'
 import { PostEntry } from '../Post/index.tsx'
 import {
-  CURRENT_USER_ID,
   findSocialMemberByHandleOrId,
   getSocialMembers,
-  getSocialPosts
-} from '../queries.ts'
+  getSocialPosts,
+  SOCIAL_CURRENT_USER_ID
+} from '../api.ts'
 import { parseSocialQuery } from '../query.ts'
 import * as css from '../style.css'
 
@@ -45,7 +45,7 @@ export async function SocialProfileView() {
     getSocialMembers(),
     getSocialPosts({ authorId: member.id })
   ])
-  const isMe = member.id === CURRENT_USER_ID
+  const isMe = member.id === SOCIAL_CURRENT_USER_ID
   const followerTotal = member.followers + (member.following ? 1 : 0)
 
   return (

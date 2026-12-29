@@ -5,7 +5,7 @@ import { CATEGORY_META, TODAY_REF_ISO } from '../meta.ts'
 import {
   listMarketplaceListings,
   listMarketplaceSellers
-} from '../queries.ts'
+} from '../api.ts'
 import { buildMarketHref, listingHref, parseMarketQuery } from '../query.ts'
 import { MarketLayout, partitionListings } from '../shared.tsx'
 import * as css from '../style.css'

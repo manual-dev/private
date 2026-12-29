@@ -4,7 +4,7 @@ import {
   listMarketplaceListings,
   listMarketplaceOffers,
   listSavedListingIds
-} from '../queries.ts'
+} from '../api.ts'
 import { listingHref, parseMarketQuery } from '../query.ts'
 import { MarketLayout } from '../shared.tsx'
 import * as sidebarCss from '../Sidebar/style.css'

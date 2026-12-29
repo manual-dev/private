@@ -1,13 +1,12 @@
 import { Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
-import { buildChatHref } from '../query.ts'
+import { resolveChatConvId } from '../api.ts'
+import { buildChatHref, parseChatQuery, type ChatQueryState } from '../query.ts'
 import { getPresenceClass } from '../shared.tsx'
-import { markAllRead } from './api.ts'
+import { getChatNavPaneData, markAllRead } from './api.ts'
 import * as browser from './browser.ts'
-import { getNavPaneData } from './queries.ts'
 import * as css from './style.css'
 
-import type { ChatQueryState } from '../query.ts'
 import type { ChatConversation, ChatMember, PresenceState } from '../types.ts'
 
 const PRESENCE_OPTIONS: PresenceState[] = [
@@ -117,15 +116,10 @@ function DmRow({
   )
 }
 
-export async function NavPane({
-  activeConvId,
-  query
-}: {
-  activeConvId: string
-  query: ChatQueryState
-}) {
-  const { channels, dms, members, me, activeCount, totalUnread } =
-    await getNavPaneData(query)
+export async function NavPane() {
+  const query = parseChatQuery()
+  const [activeConvId, { channels, dms, members, me, activeCount, totalUnread }] =
+    await Promise.all([resolveChatConvId(), getChatNavPaneData(query)])
 
   const headActions = (
     <>

@@ -6,7 +6,7 @@ import {
   toggleSocialSave
 } from './api.ts'
 import * as css from './style.css'
-import { CURRENT_USER_ID } from '../queries.ts'
+import { SOCIAL_CURRENT_USER_ID } from '../api.ts'
 import { socialPostHref, socialProfileHref } from '../query.ts'
 import {
   extractInlineTags,
@@ -548,7 +548,7 @@ export function PostEntry({
 
         <Form action={submitSocialReply} class={css.replyForm} data-reply-form=''>
           <input type='hidden' name='postId' value={post.id} />
-          <MemberAvatar member={membersById[CURRENT_USER_ID] ?? memberList[0]} size='sm' />
+          <MemberAvatar member={membersById[SOCIAL_CURRENT_USER_ID] ?? memberList[0]} size='sm' />
           <input
             type='text'
             name='text'

@@ -7,7 +7,7 @@ import {
 import { Aside, AsideTabs } from './Aside/index.tsx'
 import * as browser from './browser.ts'
 import { Overlays } from './Overlays/index.tsx'
-import { listWikiMembers, listWikiPages } from './queries.ts'
+import { listWikiMembers, listWikiPages } from './api.ts'
 import { Sidebar } from './Sidebar/index.tsx'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'

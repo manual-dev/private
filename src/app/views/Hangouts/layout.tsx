@@ -9,7 +9,7 @@ import {
   getHangoutsMembersMap,
   listHangoutRooms,
   listSavedRoomIds
-} from './queries.ts'
+} from './api.ts'
 import { RoomsPane } from './RoomsPane/index.tsx'
 import { getRoomTotal } from './shared.tsx'
 import { StageBar } from './StageBar/index.tsx'

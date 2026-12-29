@@ -1,5 +1,11 @@
 import { Icon } from '#ui'
-import { buildForumHref, type ForumQueryState } from '../query.ts'
+import {
+  buildForumHref,
+  getForumBasePath,
+  getForumThreadId,
+  parseForumQuery,
+  type ForumQueryState
+} from '../query.ts'
 import {
   countReplies,
   loadInlineRefContext,
@@ -8,12 +14,12 @@ import {
 } from '../shared.tsx'
 import type { ForumMember, ForumReply } from '../types.ts'
 import {
+  getForumReplyListData,
   toggleReplyReaction,
   toggleReplySolution,
   toggleReplyVote
 } from './api.ts'
 import * as browser from './browser.ts'
-import { getReplyListData } from './queries.ts'
 import * as css from './style.css'
 
 export function ReplyNode({
@@ -338,17 +344,12 @@ export function ReplyNode({
   )
 }
 
-export async function ReplyList({
-  threadId,
-  query,
-  basePath = '/forum'
-}: {
-  threadId: string
-  query: ForumQueryState
-  basePath?: string
-}) {
+export async function ReplyList() {
+  const threadId = getForumThreadId()
+  const query = parseForumQuery()
+  const basePath = getForumBasePath()
   const [{ opAuthorId, totalReplies, replies, members }, refs] =
-    await Promise.all([getReplyListData(threadId), loadInlineRefContext()])
+    await Promise.all([getForumReplyListData(threadId), loadInlineRefContext()])
 
   return (
     <>

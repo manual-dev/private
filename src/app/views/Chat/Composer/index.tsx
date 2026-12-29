@@ -1,12 +1,15 @@
 import { Form, Icon } from '#ui'
-import { getConvMeta } from '../queries.ts'
+import { getChatConvMeta, resolveChatConvId } from '../api.ts'
 import { sendChatMessage } from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-export async function Composer({ convId }: { convId: string }) {
-  const activeConv = await getConvMeta(convId)
-  if (!activeConv) return null
+export async function Composer() {
+  const convId = await resolveChatConvId()
+  const activeConv = await getChatConvMeta(convId)
+  if (!activeConv) {
+    return null
+  }
 
   return (
     <div class={css.composerDock}>

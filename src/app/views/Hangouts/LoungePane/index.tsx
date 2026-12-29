@@ -1,6 +1,7 @@
 import { Form, Icon } from '#ui'
 import { WindowContext } from '../../Window/index.tsx'
 import {
+  getHangoutsMembersMap,
   postHangoutMessage,
   reactHangoutMessage,
   voteHangoutPoll,
@@ -8,7 +9,6 @@ import {
 } from '../api.ts'
 import { CURRENT_USER_ID } from '../constants.ts'
 import * as detailsCss from '../Details/style.css'
-import { getHangoutsMembersMap } from '../queries.ts'
 import { buildHangoutsHref } from '../query.ts'
 import { renderChatText } from '../shared.tsx'
 import * as hgCss from '../style.css'

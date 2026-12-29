@@ -1,6 +1,8 @@
 import { Form, Icon } from '#ui'
 import {
   createListing,
+  listMarketplaceBag,
+  listMarketplaceListings,
   submitMarketplaceOffer,
   toggleBagListing
 } from '../api.ts'
@@ -10,10 +12,6 @@ import {
   CONDITION_META,
   MODE_META
 } from '../meta.ts'
-import {
-  listMarketplaceBag,
-  listMarketplaceListings
-} from '../queries.ts'
 import { formatListingPrice } from '../utils.ts'
 import * as overlaysBrowser from './browser.ts'
 import * as css from './style.css'

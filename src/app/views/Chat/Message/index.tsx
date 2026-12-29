@@ -1,11 +1,12 @@
 import { Icon } from '#ui'
 import {
-  CURRENT_USER_ID,
+  CHAT_CURRENT_USER_ID,
+  getChatConvMessages,
+  getChatConvMeta,
   getChatMembersMap,
-  getConvMessages,
-  getConvMeta
-} from '../queries.ts'
-import { buildChatHref } from '../query.ts'
+  resolveChatConvId
+} from '../api.ts'
+import { buildChatHref, parseChatQuery } from '../query.ts'
 import { getPresenceClass, renderRichText } from '../shared.tsx'
 import {
   deleteMessage,
@@ -34,7 +35,7 @@ function MessageItem({
   query: ChatQueryState
 }) {
   const author = members[msg.authorId] ?? Object.values(members)[0]
-  const isMe = msg.authorId === CURRENT_USER_ID
+  const isMe = msg.authorId === CHAT_CURRENT_USER_ID
   const reactions = Object.entries(msg.reactions).filter(
     ([, count]) => count > 0
   )
@@ -339,20 +340,18 @@ function MessageItem({
   )
 }
 
-export async function MessageStream({
-  convId,
-  query
-}: {
-  convId: string
-  query: ChatQueryState
-}) {
+export async function MessageStream() {
+  const query = parseChatQuery()
+  const convId = await resolveChatConvId()
   const [activeConv, messages, members] = await Promise.all([
-    getConvMeta(convId),
-    getConvMessages(convId),
+    getChatConvMeta(convId),
+    getChatConvMessages(convId),
     getChatMembersMap()
   ])
 
-  if (!activeConv) return null
+  if (!activeConv) {
+    return null
+  }
 
   return (
     <div

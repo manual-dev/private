@@ -11,9 +11,9 @@ import type {
   ForumThreadKind
 } from './types.ts'
 
-export const CURRENT_USER_ID = 'nina'
+export const FORUM_CURRENT_USER_ID = 'nina'
 
-export interface MemberRow {
+export interface ForumMemberRow {
   id: string
   name: string
   handle: string
@@ -30,13 +30,13 @@ export interface MemberRow {
   solutions_count: number
 }
 
-export interface ChannelRow {
+export interface ForumChannelRow {
   id: string
   label: string
   sort_order: number
 }
 
-export interface ThreadRow {
+export interface ForumThreadRow {
   id: string
   num: string
   channel_id: string
@@ -66,7 +66,7 @@ export interface ThreadRow {
   code_body: string | null
 }
 
-export interface ReplyRow {
+export interface ForumReplyRow {
   id: string
   thread_id: string
   parent_id: string | null
@@ -83,7 +83,7 @@ export interface ReplyRow {
   is_own: number
 }
 
-export interface ReactionRow {
+export interface ForumReactionRow {
   target_type: 'thread' | 'reply'
   target_id: string
   emoji: string
@@ -91,7 +91,7 @@ export interface ReactionRow {
   active: number
 }
 
-export function mapMember(row: MemberRow): ForumMember {
+export function mapForumMember(row: ForumMemberRow): ForumMember {
   return {
     id: row.id,
     name: row.name,
@@ -110,7 +110,7 @@ export function mapMember(row: MemberRow): ForumMember {
   }
 }
 
-export function parseParagraphs(json: string): string[] {
+export function parseForumParagraphs(json: string): string[] {
   try {
     const parsed: unknown = JSON.parse(json)
     return Array.isArray(parsed)
@@ -121,8 +121,8 @@ export function parseParagraphs(json: string): string[] {
   }
 }
 
-export function buildReplyTree(
-  rows: ReplyRow[],
+export function buildForumReplyTree(
+  rows: ForumReplyRow[],
   reactionsByReply: Map<string, ForumReaction[]>
 ): ForumReply[] {
   const byId = new Map<string, ForumReply>()
@@ -137,7 +137,7 @@ export function buildReplyTree(
       votes: row.votes,
       upvoted: row.upvoted === 1,
       isSolution: row.is_solution === 1,
-      paragraphs: parseParagraphs(row.paragraphs_json),
+      paragraphs: parseForumParagraphs(row.paragraphs_json),
       code:
         row.code_filename && row.code_body
           ? {
@@ -175,7 +175,9 @@ export function buildReplyTree(
   return roots
 }
 
-export function mapThreadBase(row: ThreadRow): ForumThread & { watching: boolean } {
+export function mapForumThreadBase(
+  row: ForumThreadRow
+): ForumThread & { watching: boolean } {
   return {
     id: row.id,
     num: row.num,
@@ -199,7 +201,7 @@ export function mapThreadBase(row: ThreadRow): ForumThread & { watching: boolean
     upvoted: row.upvoted === 1,
     tags: [],
     relatedIds: [],
-    opParagraphs: parseParagraphs(row.op_paragraphs_json),
+    opParagraphs: parseForumParagraphs(row.op_paragraphs_json),
     figure:
       row.figure_src && row.figure_alt && row.figure_caption
         ? {
@@ -221,8 +223,8 @@ export function mapThreadBase(row: ThreadRow): ForumThread & { watching: boolean
   }
 }
 
-export async function listChannels(): Promise<ForumChannelMeta[]> {
-  const [rows, err] = await sql<ChannelRow>`
+export async function listForumChannels(): Promise<ForumChannelMeta[]> {
+  const [rows, err] = await sql<ForumChannelRow>`
     SELECT id, label, sort_order
     FROM forum_channels
     ORDER BY sort_order ASC
@@ -238,10 +240,10 @@ export async function listChannels(): Promise<ForumChannelMeta[]> {
   }))
 }
 
-export async function getMemberById(
+export async function getForumMemberById(
   id: string
 ): Promise<ForumMember | undefined> {
-  const [rows, err] = await sql<MemberRow>`
+  const [rows, err] = await sql<ForumMemberRow>`
     SELECT * FROM forum_members WHERE id = ${id} LIMIT 1
   `
 
@@ -249,11 +251,11 @@ export async function getMemberById(
     throw err
   }
 
-  return rows[0] ? mapMember(rows[0]) : undefined
+  return rows[0] ? mapForumMember(rows[0]) : undefined
 }
 
-export async function getMembersMap(): Promise<Record<string, ForumMember>> {
-  const [rows, err] = await sql<MemberRow>`SELECT * FROM forum_members`
+export async function getForumMembersMap(): Promise<Record<string, ForumMember>> {
+  const [rows, err] = await sql<ForumMemberRow>`SELECT * FROM forum_members`
 
   if (err) {
     throw err
@@ -262,13 +264,13 @@ export async function getMembersMap(): Promise<Record<string, ForumMember>> {
   const out: Record<string, ForumMember> = {}
 
   for (const row of rows) {
-    out[row.id] = mapMember(row)
+    out[row.id] = mapForumMember(row)
   }
 
   return out
 }
 
-export async function getThreadNumMap(): Promise<Map<string, string>> {
+export async function getForumThreadNumMap(): Promise<Map<string, string>> {
   const [rows, err] = await sql<{ id: string; num: string }>`
     SELECT id, num FROM forum_threads
   `
@@ -280,7 +282,7 @@ export async function getThreadNumMap(): Promise<Map<string, string>> {
   return new Map(rows.map((row) => [row.num, row.id]))
 }
 
-export async function threadExists(id: string): Promise<boolean> {
+export async function forumThreadExists(id: string): Promise<boolean> {
   const [rows, err] = await sql<{ id: string }>`
     SELECT id FROM forum_threads WHERE id = ${id} LIMIT 1
   `
@@ -292,57 +294,7 @@ export async function threadExists(id: string): Promise<boolean> {
   return rows.length > 0
 }
 
-export async function getThreadMeta(id: string): Promise<{
-  id: string
-  num: string
-  title: string
-  channel: string
-  channelLabel: string
-  solved: boolean
-  saved: boolean
-  watching: boolean
-} | null> {
-  const [rows, err] = await sql<{
-    id: string
-    num: string
-    title: string
-    channel_id: string
-    channel_label: string
-    solved: number
-    saved: number
-    watching: number
-  }>`
-    SELECT t.id, t.num, t.title, t.channel_id, c.label AS channel_label,
-           t.solved, t.saved, t.watching
-    FROM forum_threads t
-    JOIN forum_channels c ON c.id = t.channel_id
-    WHERE t.id = ${id}
-    LIMIT 1
-  `
-
-  if (err) {
-    throw err
-  }
-
-  const row = rows[0]
-
-  if (!row) {
-    return null
-  }
-
-  return {
-    id: row.id,
-    num: row.num,
-    title: row.title,
-    channel: row.channel_id,
-    channelLabel: row.channel_label,
-    solved: row.solved === 1,
-    saved: row.saved === 1,
-    watching: row.watching === 1
-  }
-}
-
-export async function getThreadPoll(
+export async function getForumThreadPoll(
   threadId: string
 ): Promise<(ForumPoll & { pickedOptionId: string | null }) | undefined> {
   const [pollRows, pollErr] = await sql<{

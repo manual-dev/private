@@ -7,7 +7,7 @@ import * as browser from './browser.ts'
 import { Composer } from './Composer/index.tsx'
 import { Hero } from './Hero/index.tsx'
 import { PostRowCard } from './PostCard/index.tsx'
-import { getBlogAuthors, getBlogPosts } from './queries.ts'
+import { getBlogAuthors, getBlogPosts, getBlogSeries } from './api.ts'
 import {
   buildBlogHref,
   describeBlogFilters,
@@ -21,10 +21,12 @@ export const route = '/blog'
 
 export async function BlogView() {
   const query = parseBlogQuery()
-  const [authors, allPosts] = await Promise.all([
+  const [authors, allPosts, allSeries] = await Promise.all([
     getBlogAuthors(),
-    getBlogPosts()
+    getBlogPosts(),
+    getBlogSeries()
   ])
+  const seriesById = new Map(allSeries.map((entry) => [entry.id, entry]))
   const ordered = sortPosts(allPosts, 'latest')
   const filtered = sortPosts(
     filterPosts(
@@ -164,9 +166,21 @@ export async function BlogView() {
                   data-layout={query.layout}
                   onclick={browser.handleClick}
                 >
-                  {feedPosts.map((post) => (
-                    <PostRowCard post={post} query={query} />
-                  ))}
+                  {feedPosts.map((post) => {
+                    const author =
+                      authors[post.authorId] ?? Object.values(authors)[0]
+                    const series = post.seriesId
+                      ? seriesById.get(post.seriesId)
+                      : undefined
+                    return (
+                      <PostRowCard
+                        post={post}
+                        author={author}
+                        series={series}
+                        query={query}
+                      />
+                    )
+                  })}
                 </div>
               ) : (
                 <div class={css.empty} id='blog-empty'>

@@ -1,6 +1,6 @@
 import * as detailCss from '../Detail/style.css'
 import { CITY_COORDS, CITY_NAMES } from '../meta.ts'
-import { listEvents } from '../queries.ts'
+import { listEvents } from '../api.ts'
 import { buildEventsHref, eventDetailHref } from '../query.ts'
 import { formatShortDate, formatTimeOnly, projectGeoPoint } from '../utils.ts'
 import * as mapBrowser from './browser.ts'

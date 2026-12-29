@@ -5,7 +5,7 @@ import {
   hasEventsQuery
 } from './layout.tsx'
 import { TODAY_REF_ISO } from './meta.ts'
-import { listEvents, listSavedEventIds } from './queries.ts'
+import { listEvents, listSavedEventIds } from './api.ts'
 import { parseEventsQuery } from './query.ts'
 import { getNextFeaturedEvent, getParts } from './utils.ts'
 

@@ -1,14 +1,13 @@
 import { Form, Icon } from '#ui'
 import { forumThreadHref } from '../query.ts'
-import { createThread } from './api.ts'
+import { createThread, getForumOverlaysData } from './api.ts'
 import * as browser from './browser.ts'
-import { getOverlaysData } from './queries.ts'
 import * as css from './style.css'
 
 const REACTION_CHOICES = ['☕', '✨', '👍', '💡', '🎯', '🔥']
 
 export async function Overlays() {
-  const { channels, threads } = await getOverlaysData()
+  const { channels, threads } = await getForumOverlaysData()
 
   return (
     <div onload={browser.setupOverlays}>

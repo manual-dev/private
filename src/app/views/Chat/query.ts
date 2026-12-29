@@ -1,5 +1,6 @@
 import { getContext } from '#context'
-import { CURRENT_USER_ID } from './queries.ts'
+
+import { CHAT_CURRENT_USER_ID } from './api.ts'
 
 import type { ChatConversation } from './types.ts'
 
@@ -93,7 +94,7 @@ export function matchesChatNavFilter(
   if (filter === 'mentions') {
     return conv.messages.some(
       (m) =>
-        m.mentionIds?.includes(CURRENT_USER_ID) ||
+        m.mentionIds?.includes(CHAT_CURRENT_USER_ID) ||
         m.text.toLowerCase().includes('@nalvarez') ||
         m.text.toLowerCase().includes('@nina')
     )

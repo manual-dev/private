@@ -1,7 +1,6 @@
 import { Form, Icon } from '#ui'
-import { createEvent } from '../api.ts'
+import { createEvent, listEvents } from '../api.ts'
 import { ACCESS_META, CITY_NAMES, FORMAT_META, TOPICS } from '../meta.ts'
-import { listEvents } from '../queries.ts'
 import * as overlaysBrowser from './browser.ts'
 import * as css from './style.css'
 

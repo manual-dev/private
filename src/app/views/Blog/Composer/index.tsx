@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { getBlogSeries } from '../queries.ts'
+import { getBlogSeries } from '../api.ts'
 import * as composerBrowser from './browser.ts'
 import * as css from './style.css'
 

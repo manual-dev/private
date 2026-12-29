@@ -1,7 +1,12 @@
 import { Icon } from '#ui'
-import { toggleEventRsvp, toggleSavedEvent } from '../api.ts'
+import {
+  listEventsMembers,
+  listEventsRsvps,
+  listSavedEventIds,
+  toggleEventRsvp,
+  toggleSavedEvent
+} from '../api.ts'
 import { ACCESS_META, FORMAT_META } from '../meta.ts'
-import { listEventsMembers, listEventsRsvps, listSavedEventIds } from '../queries.ts'
 import { eventDetailHref } from '../query.ts'
 import {
   extractSummary,

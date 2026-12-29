@@ -6,7 +6,7 @@ import { Aside, AsideTabs } from './Aside/index.tsx'
 import * as browser from './browser.ts'
 import { LiveDuo } from './LiveDuo/index.tsx'
 import { Pulse } from './Pulse/index.tsx'
-import { getSpaceTiles } from './queries.ts'
+import { getSpaceTiles } from './api.ts'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 

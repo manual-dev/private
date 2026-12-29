@@ -1,8 +1,18 @@
 import { sql } from '#database'
-import { CURRENT_USER_ID } from '../queries.ts'
+
+import {
+  FORUM_CURRENT_USER_ID,
+  getForumMemberById
+} from '../api.ts'
+
 import type { ActionContext } from '../../../../framework/jsx.ts'
+import type { ForumMember } from '../types.ts'
 
 const LINE_SPLIT_RE = /\r?\n/
+
+export async function getForumComposerUser(): Promise<ForumMember | undefined> {
+  return getForumMemberById(FORUM_CURRENT_USER_ID)
+}
 
 export async function postReply({ data }: ActionContext): Promise<void> {
   const threadId = typeof data.threadId === 'string' ? data.threadId : ''
@@ -33,7 +43,7 @@ export async function postReply({ data }: ActionContext): Promise<void> {
       id, thread_id, parent_id, author_id, time_label, created_at,
       votes, upvoted, is_solution, paragraphs_json, is_own
     ) VALUES (
-      ${id}, ${threadId}, ${parentId}, ${CURRENT_USER_ID}, 'Just now', ${nowSec},
+      ${id}, ${threadId}, ${parentId}, ${FORUM_CURRENT_USER_ID}, 'Just now', ${nowSec},
       1, 1, 0, ${JSON.stringify(paragraphs)}, 1
     )
   `

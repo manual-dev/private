@@ -82,6 +82,15 @@ export function buildForumHref(
   return qs ? `${basePath}?${qs}` : basePath
 }
 
+export function getForumThreadId(): string {
+  return getContext().params?.id ?? ''
+}
+
+export function getForumBasePath(): string {
+  const threadId = getForumThreadId()
+  return threadId ? `/forum/${encodeURIComponent(threadId)}` : '/forum'
+}
+
 export function forumThreadHref(
   id: string,
   query?: ForumQueryState
