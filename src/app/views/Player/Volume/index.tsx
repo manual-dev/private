@@ -1,5 +1,4 @@
 import { Icon } from '#ui'
-
 import * as browser from './browser.ts'
 import * as css from './style.css'
 

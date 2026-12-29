@@ -2,16 +2,16 @@ import * as browser from './browser.ts'
 import { Controls } from './Controls/index.tsx'
 import * as css from './style.css'
 import { TrackPopover } from './TrackPopover/index.tsx'
+import { DEFAULT_TRACKS } from './tracks.ts'
 import { Volume } from './Volume/index.tsx'
 
 export interface PlayerProps {
   showHints?: boolean
 }
 
-const DEFAULT_COVER =
-  'https://images.unsplash.com/photo-1752867494503-4d536bc665f1?auto=format&fit=crop&w=200&h=200&q=80'
-
 export function Player({ showHints = true }: PlayerProps) {
+  const initialTrack = DEFAULT_TRACKS[0]
+
   return (
     <>
       <footer
@@ -21,6 +21,13 @@ export function Player({ showHints = true }: PlayerProps) {
         aria-label='Audio player'
         onload={browser.setupPlayer}
       >
+        <audio
+          id='player-audio'
+          preload='none'
+          data-track-idx='0'
+          hidden
+        />
+
         <button
           type='button'
           class={css.track}
@@ -33,7 +40,7 @@ export function Player({ showHints = true }: PlayerProps) {
           <span class={css.art}>
             <img
               id='player-cover'
-              src={DEFAULT_COVER}
+              src={initialTrack.cover}
               alt='Track artwork'
             />
             <span
@@ -47,8 +54,8 @@ export function Player({ showHints = true }: PlayerProps) {
           </span>
 
           <span class={css.meta}>
-            <strong id='player-title'>Forgive Me</strong>
-            <span id='player-artist'>Eva &amp; Manu</span>
+            <strong id='player-title'>{initialTrack.title}</strong>
+            <span id='player-artist'>{initialTrack.artist}</span>
           </span>
         </button>
 
