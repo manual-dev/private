@@ -1,6 +1,6 @@
 import { getContext } from '#context'
-import { sql } from '#database'
 import { Form, Head } from '#ui'
+import { getWorkspaceConfig } from '../../../lib/workspace.ts'
 import Shell from '../../Shell/index.tsx'
 import { Window, WindowHeader } from '../../Window/index.tsx'
 import { registerAction } from './api.ts'
@@ -14,22 +14,18 @@ export default async function RegisterView() {
   const error = url.searchParams.get('error')
   const inviteParam = (url.searchParams.get('invite') ?? '').trim()
 
-  const [settingRows] = await sql<{ key: string; value: string }>`
-    SELECT key, value FROM admin_settings
-    WHERE key IN ('allow_registration', 'require_invite_code', 'min_password_length')
-  `
-  const settings = new Map((settingRows ?? []).map((r) => [r.key, r.value]))
-  const allowRegistration = settings.get('allow_registration') !== 'false'
-  const requireInvite = settings.get('require_invite_code') === 'true'
-  const minPasswordLen = Math.max(
-    6,
-    Math.min(64, Number(settings.get('min_password_length') ?? 8) || 8)
-  )
+  const { config } = await getWorkspaceConfig()
+  const canRegister = config.allow_registration && !config.maintenance_mode
+  const legalLinks = [
+    config.terms_url ? { href: config.terms_url, label: 'Terms' } : null,
+    config.privacy_url ? { href: config.privacy_url, label: 'Privacy' } : null,
+    config.code_of_conduct_url ? { href: config.code_of_conduct_url, label: 'Code of conduct' } : null
+  ].filter(Boolean) as Array<{ href: string; label: string }>
 
   return (
     <Shell>
       <Head>
-        <title>Create account · dforum</title>
+        <title>{`Create account · ${config.site_name}`}</title>
       </Head>
       <Window header={<WindowHeader title='Create account' />}>
         <div class={css.authPage}>
@@ -37,11 +33,13 @@ export default async function RegisterView() {
             <div class={css.authHead}>
               <h1 class={css.title}>Create account</h1>
               <p class={css.subtitle}>
-                {!allowRegistration
-                  ? 'New registrations are currently paused by an administrator.'
-                  : requireInvite
-                    ? 'An invite code is required to join right now.'
-                    : 'Join with a local email, handle, and password.'}
+                {config.maintenance_mode
+                  ? config.maintenance_message
+                  : !config.allow_registration
+                    ? 'New registrations are currently paused by an administrator.'
+                    : config.require_invite_code
+                      ? 'An invite code is required to join right now.'
+                      : config.site_description || `Join ${config.site_name}.`}
               </p>
             </div>
             {error ? (
@@ -103,22 +101,22 @@ export default async function RegisterView() {
                   name='password'
                   type='password'
                   required
-                  minLength={minPasswordLen}
+                  minLength={config.min_password_length}
                   autoComplete='new-password'
-                  placeholder={`At least ${minPasswordLen} characters`}
+                  placeholder={`At least ${config.min_password_length} characters`}
                   class={css.input}
                 />
               </div>
-              {requireInvite || inviteParam ? (
+              {config.require_invite_code || inviteParam ? (
                 <div class={css.field}>
                   <label class={css.label} htmlFor='reg-invite'>
-                    Invite code{requireInvite ? '' : ' (optional)'}
+                    Invite code{config.require_invite_code ? '' : ' (optional)'}
                   </label>
                   <input
                     id='reg-invite'
                     name='invite_code'
                     type='text'
-                    required={requireInvite}
+                    required={config.require_invite_code}
                     value={inviteParam}
                     placeholder='XXXX-XXXX'
                     class={css.input}
@@ -126,13 +124,29 @@ export default async function RegisterView() {
                   />
                 </div>
               ) : null}
-              <button type='submit' class={css.btnPrimary} disabled={!allowRegistration}>
+              <button type='submit' class={css.btnPrimary} disabled={!canRegister}>
                 Create account
               </button>
             </Form>
             <p class={css.footer}>
               Already have an account? <a href='/login'>Sign in</a>
+              {config.support_email ? (
+                <>
+                  {' · '}
+                  <a href={`mailto:${config.support_email}`}>Support</a>
+                </>
+              ) : null}
             </p>
+            {legalLinks.length > 0 ? (
+              <p class={css.hint}>
+                {legalLinks.map((item, idx) => (
+                  <>
+                    {idx > 0 ? ' · ' : null}
+                    <a href={item.href}>{item.label}</a>
+                  </>
+                ))}
+              </p>
+            ) : null}
           </div>
         </div>
       </Window>

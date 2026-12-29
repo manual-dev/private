@@ -1,9 +1,11 @@
 import { Form } from '#ui'
-import { AdminGate, AdminLayout, resolveAdminGate } from '../../layout.tsx'
-import { loadAdminSettings } from '../../settings.ts'
+import { getWorkspaceConfig } from '../../../../lib/workspace.ts'
+import { resolveAdminGate } from '../../shared/auth.ts'
+import { AdminGate, AdminLayout } from '../../shared/layout.tsx'
+import * as base from '../../shared/layout.css'
 import { saveSettingsAction } from '../api.ts'
-import { SettingRow, SettingsSaveBar, SettingsTabs, SettingToggle } from '../shared.tsx'
-import * as css from '../../style.css'
+import { SettingRow, SettingsFooter, SettingToggle } from '../parts.tsx'
+import * as css from '../style.css'
 
 export const route = '/admin/settings/policies'
 
@@ -13,104 +15,90 @@ export default async function AdminSettingsPoliciesView() {
     return <AdminGate signedInUser={signedInUser} />
   }
 
-  const { settings, lastUpdatedAt } = await loadAdminSettings()
+  const { config, lastUpdatedAt } = await getWorkspaceConfig()
 
   return (
     <AdminLayout
-      title='Settings'
-      subtitle='Policies'
+      title='Policies & Media'
+      parent={{ label: 'Settings', href: '/admin/settings' }}
       activePath='/admin/settings/policies'
       admin={admin}
     >
-      <div class={css.pageHead}>
-        <div class={css.pageHeadText}>
-          <h1 class={css.pageTitle}>Policies & retention</h1>
-          <p class={css.pageSubtitle}>
-            Maintain legal links, community guidelines, audit retention horizons, and acknowledgement rules.
-          </p>
-        </div>
-      </div>
-
-      <SettingsTabs active='policies' />
-
-      <Form action={saveSettingsAction} class={css.card}>
+      <Form action={saveSettingsAction} class={css.form}>
         <input type='hidden' name='section' value='policies' />
 
         <SettingRow
-          title='Terms of service URL'
-          description='Accepts https://, http://, or a relative / path.'
+          title='Terms URL'
+          description='Shown on sign-in and sign-up when filled in. Accepts https://, http://, or /.'
           htmlFor='set-terms'
         >
           <input
             id='set-terms'
             name='terms_url'
             type='text'
-            value={settings.terms_url}
-            placeholder='/terms or https://...'
-            class={css.input}
+            value={config.terms_url}
+            placeholder='/terms or https://…'
+            class={base.input}
           />
         </SettingRow>
 
         <SettingRow
           title='Privacy policy URL'
-          description='Link to your data handling and privacy notice.'
+          description='Shown on sign-in and sign-up when filled in.'
           htmlFor='set-privacy'
         >
           <input
             id='set-privacy'
             name='privacy_url'
             type='text'
-            value={settings.privacy_url}
-            placeholder='/privacy or https://...'
-            class={css.input}
+            value={config.privacy_url}
+            placeholder='/privacy or https://…'
+            class={base.input}
           />
         </SettingRow>
 
         <SettingRow
           title='Code of conduct URL'
-          description='Community standards shown to new members during onboarding.'
+          description='Community guidelines linked during sign-in and onboarding.'
           htmlFor='set-conduct'
         >
           <input
             id='set-conduct'
             name='code_of_conduct_url'
             type='text'
-            value={settings.code_of_conduct_url}
-            placeholder='/conduct or https://...'
-            class={css.input}
+            value={config.code_of_conduct_url}
+            placeholder='/conduct or https://…'
+            class={base.input}
           />
         </SettingRow>
 
         <SettingRow
-          title='Log retention (days)'
-          description='Target retention window for audit entries and expired sessions (7–3650 days).'
-          htmlFor='set-retention'
-        >
-          <input
-            id='set-retention'
-            name='data_retention_days'
-            type='number'
-            min={7}
-            max={3650}
-            value={settings.data_retention_days}
-            class={css.input}
-          />
-        </SettingRow>
-
-        <SettingRow
-          title='Require policy acknowledgement'
-          description='Prompt members to acknowledge updated terms before joining.'
-          htmlFor='set-ack'
+          title='Custom avatar uploads'
+          description='Allow members to upload a custom profile avatar from Account settings.'
+          htmlFor='set-avatars'
         >
           <SettingToggle
-            id='set-ack'
-            name='require_policy_ack'
-            checked={settings.require_policy_ack === 'true'}
-            label='Require acknowledgement on sign-up'
+            id='set-avatars'
+            name='allow_custom_avatars'
+            checked={config.allow_custom_avatars}
+            label='Allow avatar uploads'
           />
         </SettingRow>
 
-        <SettingsSaveBar lastUpdatedAt={lastUpdatedAt} />
+        <SettingRow
+          title='Profile banner uploads'
+          description='Allow members to upload a custom banner image from Account settings.'
+          htmlFor='set-banners'
+        >
+          <SettingToggle
+            id='set-banners'
+            name='allow_profile_banners'
+            checked={config.allow_profile_banners}
+            label='Allow banner uploads'
+          />
+        </SettingRow>
+
+        <SettingsFooter lastUpdatedAt={lastUpdatedAt} />
       </Form>
     </AdminLayout>
   )

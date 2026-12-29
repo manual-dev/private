@@ -1,10 +1,12 @@
 import { Form } from '#ui'
-import { AdminGate, AdminLayout, resolveAdminGate } from '../../layout.tsx'
-import { loadAdminSettings } from '../../settings.ts'
-import { ROLE_OPTIONS } from '../../types.ts'
+import { getWorkspaceConfig } from '../../../../lib/workspace.ts'
+import { ROLE_OPTIONS } from '../../shared/audit.ts'
+import { resolveAdminGate } from '../../shared/auth.ts'
+import { AdminGate, AdminLayout } from '../../shared/layout.tsx'
+import * as base from '../../shared/layout.css'
 import { saveSettingsAction } from '../api.ts'
-import { SettingRow, SettingsSaveBar, SettingsTabs, SettingToggle } from '../shared.tsx'
-import * as css from '../../style.css'
+import { SettingRow, SettingsFooter, SettingToggle } from '../parts.tsx'
+import * as css from '../style.css'
 
 export const route = '/admin/settings/access'
 
@@ -14,70 +16,59 @@ export default async function AdminSettingsAccessView() {
     return <AdminGate signedInUser={signedInUser} />
   }
 
-  const { settings, lastUpdatedAt } = await loadAdminSettings()
+  const { config, lastUpdatedAt } = await getWorkspaceConfig()
 
   return (
     <AdminLayout
-      title='Settings'
-      subtitle='Access'
+      title='Access'
+      parent={{ label: 'Settings', href: '/admin/settings' }}
       activePath='/admin/settings/access'
       admin={admin}
     >
-      <div class={css.pageHead}>
-        <div class={css.pageHeadText}>
-          <h1 class={css.pageTitle}>Access & registration</h1>
-          <p class={css.pageSubtitle}>
-            Control who can create accounts, invite-only onboarding, password requirements, and session limits.
-          </p>
-        </div>
-      </div>
-
-      <SettingsTabs active='access' />
-
-      <Form action={saveSettingsAction} class={css.card}>
+      <Form action={saveSettingsAction} class={css.form}>
         <input type='hidden' name='section' value='access' />
 
         <SettingRow
-          title='Allow new registrations'
-          description='Turn off to pause all self-service sign-ups immediately.'
+          title='Open registration'
+          description='Allow visitors to create new local accounts from the sign-up page.'
           htmlFor='set-allow-reg'
         >
           <SettingToggle
             id='set-allow-reg'
             name='allow_registration'
-            checked={settings.allow_registration !== 'false'}
-            label='Accept new local accounts'
+            checked={config.allow_registration}
+            label='Allow new sign-ups'
           />
         </SettingRow>
 
         <SettingRow
           title='Require invite code'
-          description='Enforce invite-only registration using active codes from the Invites view.'
+          description='When enabled, new members must enter an active invite code to join.'
           htmlFor='set-req-invite'
         >
           <SettingToggle
             id='set-req-invite'
             name='require_invite_code'
-            checked={settings.require_invite_code === 'true'}
-            label='Require valid invite on sign-up'
+            checked={config.require_invite_code}
+            label='Invite-only registration'
           />
         </SettingRow>
 
         <SettingRow
           title='Default member role'
-          description='Assigned automatically to new accounts without a role-specific invite.'
+          description='Role assigned when someone joins without a role-specific invite.'
           htmlFor='set-default-role'
         >
-          <select id='set-default-role' name='default_role' class={css.select}>
+          <select id='set-default-role' name='default_role' class={base.select}>
             {ROLE_OPTIONS.map((role) => (
-              <option value={role} selected={settings.default_role === role}>{role}</option>
+              <option value={role} selected={config.default_role === role}>{role}</option>
             ))}
           </select>
         </SettingRow>
 
         <SettingRow
           title='Minimum password length'
-          description='Enforced during registration and password changes (6–64 characters).'
+          description='Enforced on sign-up, password changes, and admin password resets (6–64).'
           htmlFor='set-min-pw'
         >
           <input
@@ -86,14 +77,14 @@ export default async function AdminSettingsAccessView() {
             type='number'
             min={6}
             max={64}
-            value={settings.min_password_length}
-            class={css.input}
+            value={String(config.min_password_length)}
+            class={base.input}
           />
         </SettingRow>
 
         <SettingRow
           title='Session lifetime (days)'
-          description='Duration before signed-in sessions expire (1–365 days).'
+          description='How long new sign-ins remain valid before expiring (1–365).'
           htmlFor='set-sess-ttl'
         >
           <input
@@ -102,14 +93,14 @@ export default async function AdminSettingsAccessView() {
             type='number'
             min={1}
             max={365}
-            value={settings.session_ttl_days}
-            class={css.input}
+            value={String(config.session_ttl_days)}
+            class={base.input}
           />
         </SettingRow>
 
         <SettingRow
           title='Max sessions per member'
-          description='Upper target for simultaneous active devices per account.'
+          description='Oldest sessions are automatically signed out once a member exceeds this cap.'
           htmlFor='set-max-sess'
         >
           <input
@@ -118,25 +109,12 @@ export default async function AdminSettingsAccessView() {
             type='number'
             min={1}
             max={100}
-            value={settings.max_sessions_per_user}
-            class={css.input}
+            value={String(config.max_sessions_per_user)}
+            class={base.input}
           />
         </SettingRow>
 
-        <SettingRow
-          title='Allow handle changes'
-          description='Permit members to rename their @handle from account settings.'
-          htmlFor='set-handles'
-        >
-          <SettingToggle
-            id='set-handles'
-            name='allow_handle_changes'
-            checked={settings.allow_handle_changes !== 'false'}
-            label='Members may update their handle'
-          />
-        </SettingRow>
-
-        <SettingsSaveBar lastUpdatedAt={lastUpdatedAt} />
+        <SettingsFooter lastUpdatedAt={lastUpdatedAt} />
       </Form>
     </AdminLayout>
   )

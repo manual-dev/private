@@ -1,16 +1,12 @@
 import { getContext } from '#context'
 import { Icon } from '#ui'
-import { WindowContext } from '../../Window/index.tsx'
-import { getAdminAuditData } from '../api.ts'
-import * as browser from '../browser.ts'
-import { AdminGate, AdminLayout, resolveAdminGate } from '../layout.tsx'
-import {
-  AUDIT_CATEGORIES,
-  formatRelativeTime,
-  formatTimestamp,
-  safeJsonPretty
-} from '../types.ts'
-import * as css from '../style.css'
+import { AUDIT_CATEGORIES, formatRelativeTime, formatTimestamp } from '../shared/audit.ts'
+import { resolveAdminGate } from '../shared/auth.ts'
+import * as browser from '../shared/browser.ts'
+import { AdminGate, AdminLayout } from '../shared/layout.tsx'
+import * as base from '../shared/layout.css'
+import { listAuditEntries } from './data.ts'
+import * as css from './style.css'
 
 export const route = '/admin/audit'
 
@@ -23,189 +19,132 @@ export default async function AdminAuditView() {
   const url = new URL(getContext().request.url)
   const q = url.searchParams.get('q') ?? ''
   const category = url.searchParams.get('category') ?? 'all'
-  const selectedId = url.searchParams.get('entry') ?? ''
+  const openEntryId = url.searchParams.get('entry') ?? ''
 
-  const { entries, categoryCounts, total } = await getAdminAuditData({ q, category })
-  const selected = selectedId
-    ? entries.find((e) => e.id === selectedId) ?? null
-    : entries[0] ?? null
+  const { entries, counts } = await listAuditEntries({ q, category })
 
-  const exportPayload = JSON.stringify(
+  const tabHref = (nextCat: string) => {
+    const params = new URLSearchParams()
+    if (nextCat !== 'all') params.set('category', nextCat)
+    if (q) params.set('q', q)
+    const qs = params.toString()
+    return qs ? `/admin/audit?${qs}` : '/admin/audit'
+  }
+
+  const exportJson = JSON.stringify(
     {
       exportedAt: new Date().toISOString(),
-      filter: { category, q: q || null },
-      count: entries.length,
-      entries
+      filter: { category, query: q || null },
+      entries: entries.map((e) => ({
+        at: new Date(e.created_at * 1000).toISOString(),
+        actor: `${e.actor_name} (${e.actor_handle})`,
+        category: e.category,
+        action: e.action,
+        target: e.target_label,
+        summary: e.summary
+      }))
     },
     null,
     2
   )
 
-  const buildHref = (nextCat: string, entryId?: string) => {
-    const params = new URLSearchParams()
-    if (nextCat !== 'all') params.set('category', nextCat)
-    if (q) params.set('q', q)
-    if (entryId) params.set('entry', entryId)
-    const qs = params.toString()
-    return qs ? `/admin/audit?${qs}` : '/admin/audit'
-  }
-
-  const context = selected ? (
-    <WindowContext title='Event Details' label='Audit event details'>
-      <div class={css.asideBody}>
-        <div class={css.asideSection}>
-          <div class={css.asideLabel}>Summary</div>
-          <p class={css.cardTitle}>{selected.summary}</p>
-          <div class={css.inlineBadges}>
-            <span class={css.badgeAccent}>{selected.category}</span>
-            <span class={css.mono}>{selected.action}</span>
-          </div>
-        </div>
-
-        <div class={css.asideSection}>
-          <div class={css.asideLabel}>Metadata</div>
-          <div class={css.kvList}>
-            <div class={css.kvRow}>
-              <span class={css.kvKey}>Actor</span>
-              <span class={css.kvVal}>{selected.actor_name}</span>
-            </div>
-            <div class={css.kvRow}>
-              <span class={css.kvKey}>Handle</span>
-              <span class={css.kvVal}>{selected.actor_handle}</span>
-            </div>
-            <div class={css.kvRow}>
-              <span class={css.kvKey}>Target type</span>
-              <span class={css.kvVal}>{selected.target_type}</span>
-            </div>
-            <div class={css.kvRow}>
-              <span class={css.kvKey}>Target</span>
-              <span class={css.kvVal}>{selected.target_label}</span>
-            </div>
-            <div class={css.kvRow}>
-              <span class={css.kvKey}>Timestamp</span>
-              <span class={css.kvVal}>{formatTimestamp(selected.created_at)}</span>
-            </div>
-            <div class={css.kvRow}>
-              <span class={css.kvKey}>Event ID</span>
-              <span class={css.mono}>{selected.id.slice(0, 14)}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class={css.asideSection}>
-          <div class={css.asideLabel}>JSON payload</div>
-          <pre class={css.codeBlock}>{safeJsonPretty(selected.metadata)}</pre>
-        </div>
-      </div>
-    </WindowContext>
-  ) : undefined
-
   return (
     <AdminLayout
-      title='Audit Log'
-      subtitle={`${total} recorded events`}
+      title='Activity'
       activePath='/admin/audit'
       admin={admin}
-      context={context}
       wide
-      headerActions={
+      actions={
         <button
           type='button'
-          class={css.ghostBtn}
-          data-payload-id='audit-export-payload'
-          data-filename={`dforum-audit-${new Date().toISOString().slice(0, 10)}.json`}
+          class={base.ghostBtn}
+          data-payload-id='activity-export-data'
+          data-filename={`activity-${new Date().toISOString().slice(0, 10)}.json`}
           onclick={browser.downloadPayload}
         >
-          <Icon name='download-simple' size={14} />
-          <span>Export JSON</span>
+          Export
         </button>
       }
     >
-      <div class={css.pageHead}>
-        <div class={css.pageHeadText}>
-          <h1 class={css.pageTitle}>Audit log</h1>
-          <p class={css.pageSubtitle}>
-            Chronological record of member changes, invites, sessions, storage actions, and settings updates.
-          </p>
-        </div>
-      </div>
-
-      <div class={css.toolbar}>
-        <nav class={css.tabBar} aria-label='Audit category filters'>
+      <div class={base.toolbar}>
+        <nav class={base.filterTabs} aria-label='Filter activity'>
           <a
-            href={buildHref('all')}
-            class={category === 'all' ? `${css.tab} ${css.tabActive}` : css.tab}
+            href={tabHref('all')}
+            class={category === 'all' ? `${base.filterTab} ${base.filterTabActive}` : base.filterTab}
           >
             <span>All</span>
-            <span class={css.tabCount}>{categoryCounts.all ?? 0}</span>
+            <span class={base.filterCount}>{counts.all ?? 0}</span>
           </a>
-          {AUDIT_CATEGORIES.filter((c) => (categoryCounts[c] ?? 0) > 0 || category === c).map((cat) => (
+          {AUDIT_CATEGORIES.filter((cat) => (counts[cat] ?? 0) > 0 || category === cat).map((cat) => (
             <a
-              href={buildHref(cat)}
-              class={category === cat ? `${css.tab} ${css.tabActive}` : css.tab}
+              href={tabHref(cat)}
+              class={category === cat ? `${base.filterTab} ${base.filterTabActive}` : base.filterTab}
             >
-              <span>{cat}</span>
-              <span class={css.tabCount}>{categoryCounts[cat] ?? 0}</span>
+              <span>{cat[0]!.toUpperCase() + cat.slice(1)}</span>
+              <span class={base.filterCount}>{counts[cat] ?? 0}</span>
             </a>
           ))}
         </nav>
 
-        <form method='get' action='/admin/audit' class={css.searchForm}>
+        <form method='get' action='/admin/audit' class={base.searchForm}>
           {category !== 'all' ? <input type='hidden' name='category' value={category} /> : null}
-          <label class={css.searchWrap}>
-            <Icon name='magnifying-glass' size={14} />
+          <label class={base.searchWrap}>
+            <Icon name='magnifying-glass' size={13} />
             <input
               type='search'
               name='q'
               value={q}
-              placeholder='Search events...'
-              class={css.searchInput}
+              placeholder='Search activity…'
+              class={base.searchInput}
             />
           </label>
-          <button type='submit' class={css.ghostBtn}>Search</button>
+          <button type='submit' class={base.ghostBtn}>Search</button>
         </form>
       </div>
 
-      <section class={css.card}>
-        <div class={`${css.listHead} ${css.auditRowCols}`}>
-          <span>Actor</span>
+      <section class={base.ledger}>
+        <div class={`${base.ledgerHead} ${css.entrySummary}`}>
           <span>Event</span>
-          <span class={css.hideMd}>Category</span>
-          <span class={css.hideMd}>When</span>
+          <span class={base.hideSm}>By</span>
+          <span>When</span>
         </div>
-        <div class={css.list}>
-          {entries.length === 0 ? (
-            <div class={css.empty}>
-              <Icon name='clock-counter-clockwise' size={22} />
-              <div class={css.emptyTitle}>No matching events</div>
-              <span class={css.hint}>Adjust your search or category filter.</span>
-            </div>
-          ) : (
-            entries.map((entry) => {
-              const active = selected?.id === entry.id
-              return (
-                <a
-                  href={buildHref(category, entry.id)}
-                  class={active ? `${css.listRow} ${css.listRowActive} ${css.auditRowCols}` : `${css.listRow} ${css.auditRowCols}`}
-                >
-                  <div class={css.personMeta}>
-                    <span class={css.personName}>{entry.actor_name}</span>
-                    <span class={css.personSub}>{entry.actor_handle}</span>
-                  </div>
-                  <div class={css.personMeta}>
-                    <span class={css.personName}>{entry.summary}</span>
-                    <span class={css.mono}>{entry.action}</span>
-                  </div>
-                  <span class={`${css.badge} ${css.hideMd}`}>{entry.category}</span>
-                  <span class={`${css.mono} ${css.hideMd}`}>{formatRelativeTime(entry.created_at)}</span>
-                </a>
-              )
-            })
-          )}
-        </div>
+        {entries.length === 0 ? (
+          <div class={base.empty}>
+            <span class={base.emptyTitle}>No matching events</span>
+            <span>Try broadening your search or choosing another filter.</span>
+          </div>
+        ) : (
+          entries.map((entry) => (
+            <details class={css.entry} open={openEntryId === entry.id}>
+              <summary class={css.entrySummary}>
+                <span class={css.entryTitle}>{entry.summary}</span>
+                <span class={`${css.entryActor} ${base.hideSm}`}>{entry.actor_name}</span>
+                <span class={base.mono}>{formatRelativeTime(entry.created_at)}</span>
+              </summary>
+              <div class={css.entryBody}>
+                <div class={css.metaItem}>
+                  <span class={css.metaKey}>Changed by</span>
+                  <span>{entry.actor_name} ({entry.actor_handle})</span>
+                </div>
+                <div class={css.metaItem}>
+                  <span class={css.metaKey}>Category</span>
+                  <span>{entry.category[0]!.toUpperCase() + entry.category.slice(1)}</span>
+                </div>
+                <div class={css.metaItem}>
+                  <span class={css.metaKey}>Target</span>
+                  <span>{entry.target_label}</span>
+                </div>
+                <div class={css.metaItem}>
+                  <span class={css.metaKey}>Exact time</span>
+                  <span>{formatTimestamp(entry.created_at)}</span>
+                </div>
+              </div>
+            </details>
+          ))
+        )}
       </section>
 
-      <pre id='audit-export-payload' hidden>{exportPayload}</pre>
+      <pre id='activity-export-data' hidden>{exportJson}</pre>
     </AdminLayout>
   )
 }

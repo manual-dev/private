@@ -1,7 +1,7 @@
 import { sql } from '#database'
 import { requireAdmin } from '../../../lib/auth.ts'
-import { getCurrentSessionIdHash, logAuditEvent } from '../api.ts'
-import { redirectWithNotice } from '../types.ts'
+import { logAuditEvent, redirectWithNotice } from '../shared/audit.ts'
+import { getCurrentSessionIdHash } from '../shared/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -23,8 +23,8 @@ export async function revokeSessionAction({ data }: ActionContext): Promise<Resp
     })
   }
 
-  const [rows] = await sql<{ id: string; user_id: string; handle: string }>`
-    SELECT s.id, s.user_id, u.handle
+  const [rows] = await sql<{ id: string; handle: string }>`
+    SELECT s.id, u.handle
     FROM sessions s
     JOIN users u ON u.id = s.user_id
     WHERE s.id = ${sessionId}
@@ -32,7 +32,7 @@ export async function revokeSessionAction({ data }: ActionContext): Promise<Resp
   `
   const target = rows?.[0]
   if (!target) {
-    return redirectWithNotice('/admin/sessions', { saved: 'Session already removed.' })
+    return redirectWithNotice('/admin/sessions', { saved: 'Session was already ended.' })
   }
 
   await sql`DELETE FROM sessions WHERE id = ${sessionId}`
@@ -44,10 +44,10 @@ export async function revokeSessionAction({ data }: ActionContext): Promise<Resp
     targetType: 'session',
     targetId: target.id.slice(0, 12),
     targetLabel: target.handle,
-    summary: `Revoked an active session for ${target.handle}.`
+    summary: `Signed out a session for ${target.handle}.`
   })
 
-  return redirectWithNotice('/admin/sessions', { saved: `Revoked session for ${target.handle}.` })
+  return redirectWithNotice('/admin/sessions', { saved: `Ended session for ${target.handle}.` })
 }
 
 export async function purgeExpiredSessionsAction(): Promise<Response> {
@@ -57,10 +57,10 @@ export async function purgeExpiredSessionsAction(): Promise<Response> {
   }
 
   const now = Math.floor(Date.now() / 1000)
-  const [countRows] = await sql<{ c: number }>`
+  const [rows] = await sql<{ c: number }>`
     SELECT COUNT(*) AS c FROM sessions WHERE expires_at <= ${now}
   `
-  const removed = Number(countRows?.[0]?.c ?? 0)
+  const removed = Number(rows?.[0]?.c ?? 0)
   await sql`DELETE FROM sessions WHERE expires_at <= ${now}`
 
   await logAuditEvent({
@@ -70,12 +70,12 @@ export async function purgeExpiredSessionsAction(): Promise<Response> {
     targetType: 'sessions',
     targetId: 'expired',
     targetLabel: 'Expired sessions',
-    summary: `Purged ${removed} expired session${removed === 1 ? '' : 's'}.`,
+    summary: `Cleared ${removed} expired session${removed === 1 ? '' : 's'}.`,
     metadata: { removed }
   })
 
   return redirectWithNotice('/admin/sessions', {
-    saved: `Purged ${removed} expired session${removed === 1 ? '' : 's'}.`
+    saved: `Cleared ${removed} expired session${removed === 1 ? '' : 's'}.`
   })
 }
 
@@ -90,10 +90,10 @@ export async function revokeAllOtherSessionsAction(): Promise<Response> {
     return redirectWithNotice('/admin/sessions', { error: 'Could not identify current session.' })
   }
 
-  const [countRows] = await sql<{ c: number }>`
+  const [rows] = await sql<{ c: number }>`
     SELECT COUNT(*) AS c FROM sessions WHERE id != ${currentHash}
   `
-  const removed = Number(countRows?.[0]?.c ?? 0)
+  const removed = Number(rows?.[0]?.c ?? 0)
   await sql`DELETE FROM sessions WHERE id != ${currentHash}`
 
   await logAuditEvent({
@@ -101,9 +101,9 @@ export async function revokeAllOtherSessionsAction(): Promise<Response> {
     action: 'session.revoked_others',
     category: 'security',
     targetType: 'sessions',
-    targetId: 'all-other',
-    targetLabel: 'All other sessions',
-    summary: `Signed out ${removed} other session${removed === 1 ? '' : 's'} across the workspace.`,
+    targetId: 'others',
+    targetLabel: 'Other sessions',
+    summary: `Signed out ${removed} other session${removed === 1 ? '' : 's'}.`,
     metadata: { removed }
   })
 

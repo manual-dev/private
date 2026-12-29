@@ -1,6 +1,5 @@
 export function openDialog(event: Event): void {
-  const trigger = event.currentTarget as HTMLElement | null
-  const id = trigger?.dataset.dialog
+  const id = (event.currentTarget as HTMLElement | null)?.dataset.dialog
   if (!id) return
   const dialog = document.getElementById(id) as HTMLDialogElement | null
   if (dialog && typeof dialog.showModal === 'function') {
@@ -34,20 +33,16 @@ export async function copyValue(event: Event): Promise<void> {
     : raw
 
   const original = btn.dataset.label || btn.textContent || ''
-  if (!btn.dataset.label) {
-    btn.dataset.label = original
-  }
+  if (!btn.dataset.label) btn.dataset.label = original
 
   try {
     await navigator.clipboard.writeText(value)
     btn.textContent = 'Copied'
-    btn.dataset.copied = 'true'
     window.setTimeout(() => {
       btn.textContent = original
-      delete btn.dataset.copied
     }, 1400)
   } catch {
-    btn.textContent = 'Copy failed'
+    btn.textContent = 'Failed'
     window.setTimeout(() => {
       btn.textContent = original
     }, 1600)
@@ -60,8 +55,7 @@ export function downloadPayload(event: Event): void {
   const filename = btn?.dataset.filename || 'export.json'
   if (!targetId) return
 
-  const el = document.getElementById(targetId)
-  const text = el?.textContent ?? ''
+  const text = document.getElementById(targetId)?.textContent ?? ''
   if (!text) return
 
   const blob = new Blob([text], { type: 'application/json' })

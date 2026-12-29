@@ -83,13 +83,16 @@ function formatJoinedLabel(nowMs: number): string {
   })
 }
 
-export function setSessionCookie(token: string): void {
+export function setSessionCookie(
+  token: string,
+  maxAgeSeconds: number = SESSION_TTL_SECONDS
+): void {
   const context = getContext()
   const secure =
     new URL(context.request.url).protocol === 'https:' ? '; Secure' : ''
   context.headers.append(
     'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${SESSION_TTL_SECONDS}; SameSite=Lax; HttpOnly${secure}`
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${maxAgeSeconds}; SameSite=Lax; HttpOnly${secure}`
   )
 }
 
@@ -104,17 +107,43 @@ export function clearSessionCookie(): void {
 }
 
 export async function createSession(userId: string): Promise<string> {
+  const settings = await readSettingMap([
+    'session_ttl_days',
+    'max_sessions_per_user'
+  ])
+  const ttlDays = Math.max(
+    1,
+    Math.min(365, Number(settings.get('session_ttl_days') ?? 30) || 30)
+  )
+  const maxSessions = Math.max(
+    1,
+    Math.min(100, Number(settings.get('max_sessions_per_user') ?? 10) || 10)
+  )
+  const ttlSeconds = Math.round(ttlDays * 86400)
+
   const token = crypto.randomUUID() + crypto.randomUUID().replaceAll('-', '')
   const sessionId = hashToken(token)
   const now = Math.floor(Date.now() / 1000)
-  const expiresAt = now + SESSION_TTL_SECONDS
+  const expiresAt = now + ttlSeconds
 
   await sql`
     INSERT INTO sessions (id, user_id, created_at, expires_at)
     VALUES (${sessionId}, ${userId}, ${now}, ${expiresAt})
   `
 
-  setSessionCookie(token)
+  // Enforce per-member active session cap by pruning oldest sessions beyond limit
+  await sql`
+    DELETE FROM sessions
+    WHERE user_id = ${userId}
+      AND id NOT IN (
+        SELECT id FROM sessions
+        WHERE user_id = ${userId} AND expires_at > ${now}
+        ORDER BY created_at DESC
+        LIMIT ${maxSessions}
+      )
+  `
+
+  setSessionCookie(token, ttlSeconds)
   return token
 }
 
@@ -205,16 +234,23 @@ export async function registerUser(input: {
     'allow_registration',
     'require_invite_code',
     'default_role',
-    'min_password_length'
+    'default_timezone',
+    'min_password_length',
+    'maintenance_mode'
   ])
+  const maintenanceMode = settings.get('maintenance_mode') === 'true'
   const allowRegistration = settings.get('allow_registration') !== 'false'
   const requireInvite = settings.get('require_invite_code') === 'true'
   const defaultRole = settings.get('default_role') || 'Member'
+  const defaultTz = settings.get('default_timezone') || 'UTC'
   const minPasswordLen = Math.max(
     6,
     Math.min(64, Number(settings.get('min_password_length') ?? 8) || 8)
   )
 
+  if (maintenanceMode) {
+    return { error: 'Registration is paused while maintenance is in progress.' }
+  }
   if (!allowRegistration) {
     return { error: 'New account registration is currently closed.' }
   }
@@ -290,10 +326,10 @@ export async function registerUser(input: {
 
   const [, insertError] = await sql`
     INSERT INTO users (
-      id, email, password_hash, name, handle, role, avatar, joined,
+      id, email, password_hash, name, handle, role, tz, avatar, joined,
       online, presence, illustrated, created_at, last_seen_at, status, is_admin
     ) VALUES (
-      ${id}, ${email}, ${passwordHash}, ${name}, ${handle}, ${assignedRole}, ${avatar},
+      ${id}, ${email}, ${passwordHash}, ${name}, ${handle}, ${assignedRole}, ${defaultTz}, ${avatar},
       ${joined}, 1, 'Active', 1, ${createdAt}, ${createdAt}, 'active', 0
     )
   `

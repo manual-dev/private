@@ -1,7 +1,6 @@
 import { sql } from '#database'
 import { requireAdmin } from '../../../lib/auth.ts'
-import { logAuditEvent } from '../api.ts'
-import { redirectWithNotice, ROLE_OPTIONS } from '../types.ts'
+import { logAuditEvent, redirectWithNotice, ROLE_OPTIONS } from '../shared/audit.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -27,7 +26,7 @@ export async function createInviteAction({ data }: ActionContext): Promise<Respo
   const code = rawCode || generateInviteCode()
   if (code.length < 4 || code.length > 32) {
     return redirectWithNotice('/admin/invites', {
-      error: 'Invite code must be between 4 and 32 letters, numbers, or dashes.'
+      error: 'Invite code must be 4–32 letters, numbers, or dashes.'
     })
   }
 
@@ -50,9 +49,7 @@ export async function createInviteAction({ data }: ActionContext): Promise<Respo
     SELECT id FROM admin_invites WHERE upper(code) = ${code} LIMIT 1
   `
   if (existing?.[0]) {
-    return redirectWithNotice('/admin/invites', {
-      error: `Invite code ${code} already exists.`
-    })
+    return redirectWithNotice('/admin/invites', { error: `Code ${code} already exists.` })
   }
 
   const id = `inv-${crypto.randomUUID()}`
@@ -74,11 +71,11 @@ export async function createInviteAction({ data }: ActionContext): Promise<Respo
     targetType: 'invite',
     targetId: id,
     targetLabel: code,
-    summary: `Created invite code ${code} for ${role} (${maxUses} max uses).`,
+    summary: `Created invite code ${code} (${role}, ${maxUses} max uses).`,
     metadata: { role, maxUses, email, expiresAt }
   })
 
-  return redirectWithNotice('/admin/invites', { saved: `Created invite code ${code}.` })
+  return redirectWithNotice('/admin/invites', { saved: `Created invite ${code}.` })
 }
 
 export async function revokeInviteAction({ data }: ActionContext): Promise<Response> {
@@ -112,5 +109,5 @@ export async function revokeInviteAction({ data }: ActionContext): Promise<Respo
     summary: `Revoked invite code ${inv.code}.`
   })
 
-  return redirectWithNotice('/admin/invites', { saved: `Revoked invite code ${inv.code}.` })
+  return redirectWithNotice('/admin/invites', { saved: `Revoked invite ${inv.code}.` })
 }

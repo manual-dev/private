@@ -1,0 +1,9 @@
+.rowCols {
+  grid-template-columns: minmax(190px, 1.7fr) 110px 110px auto;
+}
+
+@media (max-width: 720px) {
+  .rowCols {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

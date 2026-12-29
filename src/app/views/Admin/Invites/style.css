@@ -1,0 +1,19 @@
+.rowCols {
+  grid-template-columns: minmax(170px, 1.4fr) 100px 76px 96px 88px auto;
+}
+
+.policyLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+  padding-bottom: 4px;
+}
+
+@media (max-width: 760px) {
+  .rowCols {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

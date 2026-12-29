@@ -1,8 +1,8 @@
 import { sql, transaction } from '#database'
 import { requireAdmin } from '../../../lib/auth.ts'
-import { countActiveAdmins, logAuditEvent } from '../api.ts'
-import { loadAdminSettings } from '../settings.ts'
-import { redirectWithNotice, ROLE_OPTIONS } from '../types.ts'
+import { getWorkspaceConfig } from '../../../lib/workspace.ts'
+import { logAuditEvent, redirectWithNotice, ROLE_OPTIONS } from '../shared/audit.ts'
+import { countActiveAdmins, getCurrentSessionIdHash } from '../shared/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -10,8 +10,8 @@ function str(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-function userBackUrl(selectedId: string, notice: { saved?: string; error?: string }): Response {
-  return redirectWithNotice('/admin/users', notice, selectedId ? { selected: selectedId } : undefined)
+function memberRedirect(userId: string, notice: { saved?: string; error?: string }): Response {
+  return redirectWithNotice('/admin/users', notice, userId ? { member: userId } : undefined)
 }
 
 export async function createMemberAction({ data }: ActionContext): Promise<Response> {
@@ -29,8 +29,7 @@ export async function createMemberAction({ data }: ActionContext): Promise<Respo
   const password = typeof data.password === 'string' ? data.password : ''
   const grantAdmin = data.is_admin === 'true' || data.is_admin === 'on'
 
-  const { settings } = await loadAdminSettings()
-  const minPass = Math.max(6, Math.min(64, Number(settings.min_password_length || 8) || 8))
+  const { config } = await getWorkspaceConfig()
 
   if (!name) return redirectWithNotice('/admin/users', { error: 'Name is required.' })
   if (!email || !email.includes('@')) {
@@ -41,14 +40,16 @@ export async function createMemberAction({ data }: ActionContext): Promise<Respo
       error: 'Handle must be 2–32 characters (letters, numbers, _, ., or -).'
     })
   }
-  if (password.length < minPass) {
+  if (password.length < config.min_password_length) {
     return redirectWithNotice('/admin/users', {
-      error: `Password must be at least ${minPass} characters.`
+      error: `Password must be at least ${config.min_password_length} characters.`
     })
   }
 
   const [existing] = await sql<{ id: string }>`
-    SELECT id FROM users WHERE lower(email) = ${email} OR lower(handle) = ${handle} OR id = ${rawHandle} LIMIT 1
+    SELECT id FROM users
+    WHERE lower(email) = ${email} OR lower(handle) = ${handle} OR id = ${rawHandle}
+    LIMIT 1
   `
   if (existing?.[0]) {
     return redirectWithNotice('/admin/users', {
@@ -66,11 +67,12 @@ export async function createMemberAction({ data }: ActionContext): Promise<Respo
 
   const [, err] = await sql`
     INSERT INTO users (
-      id, email, password_hash, name, handle, role, avatar, joined,
+      id, email, password_hash, name, handle, role, tz, avatar, joined,
       online, presence, illustrated, verified, is_admin, status, created_at, last_seen_at
     ) VALUES (
-      ${rawHandle}, ${email}, ${passwordHash}, ${name}, ${handle}, ${role}, ${avatar},
-      ${joined}, 0, 'Active', 1, 1, ${grantAdmin ? 1 : 0}, 'active', ${now}, ${now}
+      ${rawHandle}, ${email}, ${passwordHash}, ${name}, ${handle}, ${role},
+      ${config.default_timezone}, ${avatar}, ${joined}, 0, 'Active', 1, 1,
+      ${grantAdmin ? 1 : 0}, 'active', ${now}, ${now}
     )
   `
   if (err) {
@@ -84,11 +86,11 @@ export async function createMemberAction({ data }: ActionContext): Promise<Respo
     targetType: 'user',
     targetId: rawHandle,
     targetLabel: handle,
-    summary: `Created member account ${name} (${handle}) as ${role}${grantAdmin ? ' with admin access' : ''}.`,
+    summary: `Added ${name} (${handle}) as ${role}${grantAdmin ? ' with admin access' : ''}.`,
     metadata: { role, isAdmin: grantAdmin }
   })
 
-  return userBackUrl(rawHandle, { saved: `Created ${name} (${handle}).` })
+  return memberRedirect(rawHandle, { saved: `Created ${name} (${handle}).` })
 }
 
 export async function updateMemberAction({ data }: ActionContext): Promise<Response> {
@@ -100,22 +102,13 @@ export async function updateMemberAction({ data }: ActionContext): Promise<Respo
   const userId = str(data.user_id)
   if (!userId) return redirectWithNotice('/admin/users', { error: 'Missing member ID.' })
 
-  const [rows] = await sql<{
-    id: string
-    name: string
-    handle: string
-    role: string
-    verified: number
-    is_admin: number
-    status: string
-  }>`
-    SELECT id, name, handle, role, verified, is_admin, status
-    FROM users WHERE id = ${userId} LIMIT 1
+  const [rows] = await sql<{ id: string; name: string; handle: string; role: string }>`
+    SELECT id, name, handle, role FROM users WHERE id = ${userId} LIMIT 1
   `
   const target = rows?.[0]
   if (!target) return redirectWithNotice('/admin/users', { error: 'Member not found.' })
 
-  const name = str(data.name) || target.name
+  const name = (str(data.name) || target.name).slice(0, 80)
   const roleInput = str(data.role) || target.role
   const role = (ROLE_OPTIONS as readonly string[]).includes(roleInput) ? roleInput : target.role
   const verified = data.verified === 'true' || data.verified === 'on' ? 1 : 0
@@ -123,7 +116,7 @@ export async function updateMemberAction({ data }: ActionContext): Promise<Respo
 
   await sql`
     UPDATE users
-    SET name = ${name.slice(0, 80)}, role = ${role}, verified = ${verified}, location = ${location}
+    SET name = ${name}, role = ${role}, verified = ${verified}, location = ${location}
     WHERE id = ${userId}
   `
 
@@ -138,7 +131,7 @@ export async function updateMemberAction({ data }: ActionContext): Promise<Respo
     metadata: { role, verified: Boolean(verified), location }
   })
 
-  return userBackUrl(userId, { saved: `Saved changes for ${name}.` })
+  return memberRedirect(userId, { saved: `Saved changes for ${name}.` })
 }
 
 export async function toggleMemberAdminAction({ data }: ActionContext): Promise<Response> {
@@ -163,11 +156,11 @@ export async function toggleMemberAdminAction({ data }: ActionContext): Promise<
   const nextAdmin = target.is_admin === 1 ? 0 : 1
   if (nextAdmin === 0) {
     if (target.id === admin.id) {
-      return userBackUrl(userId, { error: 'You cannot revoke your own admin access.' })
+      return memberRedirect(userId, { error: 'You cannot remove your own admin access.' })
     }
     const activeAdmins = await countActiveAdmins()
     if (activeAdmins <= 1 && target.status === 'active') {
-      return userBackUrl(userId, { error: 'Cannot remove the last active administrator.' })
+      return memberRedirect(userId, { error: 'At least one active administrator is required.' })
     }
   }
 
@@ -182,13 +175,12 @@ export async function toggleMemberAdminAction({ data }: ActionContext): Promise<
     targetLabel: target.handle,
     summary: nextAdmin === 1
       ? `Granted administrator access to ${target.name} (${target.handle}).`
-      : `Revoked administrator access from ${target.name} (${target.handle}).`,
-    metadata: { isAdmin: Boolean(nextAdmin) }
+      : `Removed administrator access from ${target.name} (${target.handle}).`
   })
 
-  return userBackUrl(userId, {
+  return memberRedirect(userId, {
     saved: nextAdmin === 1
-      ? `${target.name} is now an administrator.`
+      ? `${target.name} now has admin access.`
       : `Removed admin access from ${target.name}.`
   })
 }
@@ -215,13 +207,10 @@ export async function toggleMemberStatusAction({ data }: ActionContext): Promise
   const nextStatus = target.status === 'suspended' ? 'active' : 'suspended'
   if (nextStatus === 'suspended') {
     if (target.id === admin.id) {
-      return userBackUrl(userId, { error: 'You cannot suspend your own account.' })
+      return memberRedirect(userId, { error: 'You cannot suspend your own account.' })
     }
-    if (target.is_admin === 1) {
-      const activeAdmins = await countActiveAdmins()
-      if (activeAdmins <= 1) {
-        return userBackUrl(userId, { error: 'Cannot suspend the last active administrator.' })
-      }
+    if (target.is_admin === 1 && (await countActiveAdmins()) <= 1) {
+      return memberRedirect(userId, { error: 'Cannot suspend the last active administrator.' })
     }
   }
 
@@ -244,12 +233,11 @@ export async function toggleMemberStatusAction({ data }: ActionContext): Promise
     targetId: target.id,
     targetLabel: target.handle,
     summary: nextStatus === 'suspended'
-      ? `Suspended ${target.name} (${target.handle}) and revoked active sessions.`
-      : `Reactivated ${target.name} (${target.handle}).`,
-    metadata: { status: nextStatus }
+      ? `Suspended ${target.name} (${target.handle}) and signed out active sessions.`
+      : `Reactivated ${target.name} (${target.handle}).`
   })
 
-  return userBackUrl(userId, {
+  return memberRedirect(userId, {
     saved: nextStatus === 'suspended'
       ? `${target.name} was suspended and signed out.`
       : `${target.name} is active again.`
@@ -278,10 +266,42 @@ export async function signOutMemberSessionsAction({ data }: ActionContext): Prom
     targetType: 'user',
     targetId: target.id,
     targetLabel: target.handle,
-    summary: `Revoked all active sessions for ${target.name} (${target.handle}).`
+    summary: `Signed out all sessions for ${target.name} (${target.handle}).`
   })
 
-  return userBackUrl(userId, { saved: `Signed out all sessions for ${target.name}.` })
+  return memberRedirect(userId, { saved: `Signed out all sessions for ${target.name}.` })
+}
+
+export async function revokeSingleMemberSessionAction({ data }: ActionContext): Promise<Response> {
+  const admin = await requireAdmin()
+  if (!admin) {
+    return redirectWithNotice('/admin/users', { error: 'Administrator access required.' })
+  }
+
+  const userId = str(data.user_id)
+  const sessionId = str(data.session_id)
+  if (!sessionId) return memberRedirect(userId, { error: 'Missing session.' })
+
+  const currentHash = getCurrentSessionIdHash()
+  if (currentHash && sessionId === currentHash) {
+    return memberRedirect(userId, {
+      error: 'Use Sign out in your account menu to end your current session.'
+    })
+  }
+
+  await sql`DELETE FROM sessions WHERE id = ${sessionId} AND user_id = ${userId}`
+
+  await logAuditEvent({
+    actor: admin,
+    action: 'session.revoked',
+    category: 'sessions',
+    targetType: 'user',
+    targetId: userId,
+    targetLabel: userId,
+    summary: `Ended a signed-in session for @${userId}.`
+  })
+
+  return memberRedirect(userId, { saved: 'Session ended.' })
 }
 
 export async function resetMemberPasswordAction({ data }: ActionContext): Promise<Response> {
@@ -292,11 +312,12 @@ export async function resetMemberPasswordAction({ data }: ActionContext): Promis
 
   const userId = str(data.user_id)
   const newPassword = typeof data.new_password === 'string' ? data.new_password : ''
-  const { settings } = await loadAdminSettings()
-  const minPass = Math.max(6, Math.min(64, Number(settings.min_password_length || 8) || 8))
+  const { config } = await getWorkspaceConfig()
 
-  if (newPassword.length < minPass) {
-    return userBackUrl(userId, { error: `Password must be at least ${minPass} characters.` })
+  if (newPassword.length < config.min_password_length) {
+    return memberRedirect(userId, {
+      error: `Password must be at least ${config.min_password_length} characters.`
+    })
   }
 
   const [rows] = await sql<{ id: string; name: string; handle: string }>`
@@ -323,7 +344,7 @@ export async function resetMemberPasswordAction({ data }: ActionContext): Promis
     summary: `Reset password for ${target.name} (${target.handle}).`
   })
 
-  return userBackUrl(userId, { saved: `Password reset for ${target.name}.` })
+  return memberRedirect(userId, { saved: `Password updated for ${target.name}.` })
 }
 
 export async function deleteMemberAction({ data }: ActionContext): Promise<Response> {
@@ -348,23 +369,20 @@ export async function deleteMemberAction({ data }: ActionContext): Promise<Respo
   if (!target) return redirectWithNotice('/admin/users', { error: 'Member not found.' })
 
   if (target.id === admin.id) {
-    return userBackUrl(userId, { error: 'You cannot delete your own account.' })
+    return memberRedirect(userId, { error: 'You cannot delete your own account.' })
   }
-  if (target.is_admin === 1 && target.status === 'active') {
-    const activeAdmins = await countActiveAdmins()
-    if (activeAdmins <= 1) {
-      return userBackUrl(userId, { error: 'Cannot delete the last active administrator.' })
-    }
+  if (target.is_admin === 1 && target.status === 'active' && (await countActiveAdmins()) <= 1) {
+    return memberRedirect(userId, { error: 'Cannot delete the last active administrator.' })
   }
   const expected = target.handle.toLowerCase()
   if (confirmation !== expected && `@${confirmation}` !== expected) {
-    return userBackUrl(userId, { error: `Type ${target.handle} to confirm deletion.` })
+    return memberRedirect(userId, { error: `Type ${target.handle} to confirm deletion.` })
   }
 
   const [, err] = await sql`DELETE FROM users WHERE id = ${userId}`
   if (err) {
-    return userBackUrl(userId, {
-      error: 'Could not delete account because linked records still reference it.'
+    return memberRedirect(userId, {
+      error: 'Could not delete this account while linked records still reference it.'
     })
   }
 
@@ -375,7 +393,7 @@ export async function deleteMemberAction({ data }: ActionContext): Promise<Respo
     targetType: 'user',
     targetId: target.id,
     targetLabel: target.handle,
-    summary: `Permanently deleted member account ${target.name} (${target.handle}).`
+    summary: `Deleted account ${target.name} (${target.handle}).`
   })
 
   return redirectWithNotice('/admin/users', { saved: `Deleted ${target.name} (${target.handle}).` })

@@ -1,5 +1,6 @@
 import { sql, transaction } from '#database'
 import { upload } from '#uploads'
+import { getWorkspaceConfig } from '../../../lib/workspace.ts'
 import {
   destroySession,
   getCurrentUser,
@@ -202,6 +203,16 @@ export async function uploadAvatarAction({
     })
   }
 
+  const { config } = await getWorkspaceConfig()
+  if (!config.allow_custom_avatars) {
+    return new Response(null, {
+      status: 303,
+      headers: {
+        Location: '/account?error=Custom+avatar+uploads+are+currently+disabled.'
+      }
+    })
+  }
+
   const raw = Array.isArray(data.avatar) ? data.avatar[0] : data.avatar
   if (!(raw instanceof File) || raw.size <= 0) {
     return new Response(null, {
@@ -262,6 +273,16 @@ export async function uploadBannerAction({
     return new Response(null, {
       status: 303,
       headers: { Location: '/login' }
+    })
+  }
+
+  const { config } = await getWorkspaceConfig()
+  if (!config.allow_profile_banners) {
+    return new Response(null, {
+      status: 303,
+      headers: {
+        Location: '/account?error=Profile+banner+uploads+are+currently+disabled.'
+      }
     })
   }
 

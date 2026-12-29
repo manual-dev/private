@@ -1,6 +1,7 @@
 import { getContext } from '#context'
 import { Form, Head } from '#ui'
 import { getCurrentUser } from '../../../lib/auth.ts'
+import { getWorkspaceConfig } from '../../../lib/workspace.ts'
 import Shell from '../../Shell/index.tsx'
 import { Window, WindowHeader } from '../../Window/index.tsx'
 import { loginAction } from './api.ts'
@@ -16,12 +17,20 @@ export default async function LoginView() {
   const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.includes('\\')
     ? rawNext
     : ''
-  const currentUser = await getCurrentUser()
+  const [currentUser, { config }] = await Promise.all([
+    getCurrentUser(),
+    getWorkspaceConfig()
+  ])
+  const legalLinks = [
+    config.terms_url ? { href: config.terms_url, label: 'Terms' } : null,
+    config.privacy_url ? { href: config.privacy_url, label: 'Privacy' } : null,
+    config.code_of_conduct_url ? { href: config.code_of_conduct_url, label: 'Code of conduct' } : null
+  ].filter(Boolean) as Array<{ href: string; label: string }>
 
   return (
     <Shell>
       <Head>
-        <title>Sign in · dforum</title>
+        <title>{`Sign in · ${config.site_name}`}</title>
       </Head>
       <Window header={<WindowHeader title='Sign in' />}>
         <div class={css.authPage}>
@@ -31,9 +40,14 @@ export default async function LoginView() {
               <p class={css.subtitle}>
                 {currentUser
                   ? `Signed in as ${currentUser.name} (${currentUser.handle}).`
-                  : 'Use your local account email and password.'}
+                  : config.site_tagline || `Sign in to ${config.site_name}.`}
               </p>
             </div>
+            {config.maintenance_mode ? (
+              <p class={css.alertError} role='status'>
+                {config.maintenance_message}
+              </p>
+            ) : null}
             {hasError ? (
               <p class={css.alertError} role='alert'>
                 Invalid email or password. Please try again.
@@ -80,7 +94,23 @@ export default async function LoginView() {
             </p>
             <p class={css.footer}>
               Need an account? <a href='/register'>Create one</a>
+              {config.support_email ? (
+                <>
+                  {' · '}
+                  <a href={`mailto:${config.support_email}`}>Support</a>
+                </>
+              ) : null}
             </p>
+            {legalLinks.length > 0 ? (
+              <p class={css.hint}>
+                {legalLinks.map((item, idx) => (
+                  <>
+                    {idx > 0 ? ' · ' : null}
+                    <a href={item.href}>{item.label}</a>
+                  </>
+                ))}
+              </p>
+            ) : null}
           </div>
         </div>
       </Window>
