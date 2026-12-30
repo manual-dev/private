@@ -6,22 +6,22 @@ export const meta = {
   group: 'Forms',
   status: 'stable',
   pattern: 'Slider',
-  summary: 'Filled scrubber range slider with unit <output> readout and aria-valuetext.',
-  tokens: ['--accent', '--line', '--knob-fg', '--font-mono', '--ink-2'],
-  a11y: ['Syncs aria-valuetext and <output> element for bounded numeric values'],
-  keyboard: [
-    { key: 'ArrowLeft / ArrowRight', action: 'Adjust value by step' },
-    { key: 'Home / End', action: 'Jump to minimum or maximum' }
-  ]
+  summary: 'Native range input with synchronized <output> readout and zero inline styles.',
+  tokens: ['--accent', '--input-well', '--line-strong', '--ink'],
+  a11y: ['Sets aria-valuetext with unit and pairs native <input type="range"> with <output>'],
+  keyboard: [{ key: 'Arrow keys', action: 'Adjust slider value' }]
 }
 
 export const stories = [
   {
     id: 'default',
-    title: 'Default',
+    title: 'Volume & Opacity',
     render: () => (
-      <div style='max-width:340px'>
-        <RangeSlider id='demo-range' min={0} max={100} value={65} unit='%' ariaLabel='Upload quality' />
+      <div data-s='mid'>
+        <div data-s='stack'>
+          <RangeSlider id='rs-vol' value={65} min={0} max={100} unit='%' ariaLabel='Volume' />
+          <RangeSlider id='rs-dis' value={30} min={0} max={100} unit='%' ariaLabel='Locked gain' disabled />
+        </div>
       </div>
     )
   }

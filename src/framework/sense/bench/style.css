@@ -1,166 +1,4 @@
 @layer sense.primitives {
-  .shell {
-    position: relative;
-    block-size: 100dvh;
-    background-color: var(--bg);
-    color: var(--ink);
-    font-family: var(--font-sans);
-    font-size: var(--text-base);
-    line-height: var(--leading-normal);
-    overflow: hidden;
-  }
-
-  .atmosphere {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-base);
-    pointer-events: none;
-    background: var(--ambient);
-    opacity: 1;
-    transition: opacity var(--dur-slow) var(--ease);
-  }
-
-  .shell[data-glow='false'] .atmosphere {
-    opacity: 0;
-  }
-
-  .frame {
-    position: relative;
-    z-index: var(--z-sticky);
-    block-size: 100%;
-    padding: var(--frame-gap);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .window {
-    position: relative;
-    inline-size: 100%;
-    block-size: 100%;
-    min-inline-size: 0;
-    min-block-size: 0;
-    border-radius: var(--r-win);
-    background-color: var(--panel-bg);
-    border: 1px solid var(--line);
-    box-shadow: var(--rim), var(--shadow-panel);
-    display: grid;
-    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-    grid-template-areas: 'sidebar main';
-    overflow: hidden;
-    transition:
-      background-color var(--dur-base) var(--ease),
-      border-color var(--dur-base) var(--ease),
-      box-shadow var(--dur-base) var(--ease);
-  }
-
-  .shell[data-glow='true'] .window {
-    box-shadow:
-      var(--rim),
-      var(--shadow-panel),
-      0 0 80px -36px var(--accent-soft);
-  }
-
-  .shell[data-sidebar-collapsed='true'] .window {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'main';
-  }
-
-  .shell[data-sidebar-collapsed='true'] .sidebar {
-    display: none;
-  }
-
-  /* ─── Sidebar (matches app WindowSidebar) ───────────────────────── */
-
-  .sidebar {
-    grid-area: sidebar;
-    background-color: var(--pane-tint);
-    border-inline-end: 1px solid var(--line);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--bar-h) auto minmax(0, 1fr) auto;
-    min-inline-size: 0;
-    min-block-size: 0;
-    overflow: hidden;
-    transition: background-color var(--dur-base) var(--ease);
-  }
-
-  .paneHead {
-    block-size: var(--bar-h);
-    padding-inline: 14px 10px;
-    border-block-end: 1px solid var(--line);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-2);
-    user-select: none;
-  }
-
-  .brand {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 10px;
-    color: inherit;
-    text-decoration: none;
-    min-inline-size: 0;
-  }
-
-  .brandMark {
-    inline-size: 22px;
-    block-size: 22px;
-    border-radius: 7px;
-    background: var(--accent);
-    box-shadow:
-      inset 0 0 0 4px color-mix(in srgb, var(--panel-bg) 72%, transparent),
-      0 0 0 1px var(--accent-ring);
-  }
-
-  .brandCopy {
-    display: grid;
-    gap: 1px;
-    min-inline-size: 0;
-  }
-
-  .brandTitle {
-    font-size: 13.5px;
-    font-weight: 650;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    color: var(--ink);
-  }
-
-  .brandSub {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--ink-3);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .paneClose {
-    display: none;
-    inline-size: 30px;
-    block-size: 30px;
-    border-radius: var(--r-inner);
-    color: var(--ink-3);
-    place-items: center;
-    cursor: pointer;
-    transition:
-      background-color var(--dur-fast) var(--ease),
-      color var(--dur-fast) var(--ease);
-  }
-
-  .paneClose:hover {
-    background: var(--row-tint);
-    color: var(--ink);
-  }
-
-  .sidebarControls {
-    padding: 10px 10px 6px;
-  }
-
   .searchHint {
     display: grid;
     place-items: center;
@@ -174,14 +12,6 @@
     font-family: var(--font-mono);
     font-size: 10px;
     line-height: 1;
-  }
-
-  .sidebarScroll {
-    min-block-size: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-    padding: 8px 8px 24px;
   }
 
   .draftDot {
@@ -199,11 +29,6 @@
     border-radius: var(--r-pill);
     background: var(--chip);
     color: var(--ink-2);
-  }
-
-  .paneFoot {
-    border-block-start: 1px solid var(--line);
-    padding: 8px 10px;
   }
 
   .appBackLink {
@@ -228,58 +53,7 @@
     color: var(--ink);
   }
 
-  /* ─── Main Area & Window Header Bar ─────────────────────────────── */
-
-  .main {
-    grid-area: main;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--bar-h) minmax(0, 1fr);
-    min-inline-size: 0;
-    min-block-size: 0;
-    overflow: hidden;
-  }
-
-  .bar {
-    position: relative;
-    z-index: var(--z-sticky);
-    block-size: var(--bar-h);
-    padding-inline: 12px 14px;
-    border-block-end: 1px solid var(--line);
-    background-color: var(--bar-bg);
-    backdrop-filter: blur(12px);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-3);
-    user-select: none;
-  }
-
-  .barStart {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-2);
-    min-inline-size: 0;
-  }
-
-  .paneToggle {
-    inline-size: 30px;
-    block-size: 30px;
-    border-radius: var(--r-inner);
-    color: var(--ink-3);
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    transition:
-      background-color var(--dur-fast) var(--ease),
-      color var(--dur-fast) var(--ease);
-  }
-
-  .paneToggle:hover {
-    background: var(--row-tint);
-    color: var(--ink);
-  }
+  /* ─── Header Controls ───────────────────────────────────────────── */
 
   .barEnd {
     display: inline-grid;
@@ -288,8 +62,6 @@
     align-items: center;
     gap: var(--space-2);
   }
-
-  /* ─── Direction Switch (LTR | RTL) ──────────────────────────────── */
 
   .dirSwitch {
     display: inline-grid;
@@ -325,8 +97,6 @@
     color: var(--ink);
     box-shadow: var(--elev-1);
   }
-
-  /* ─── First-Class Glow Toggle ───────────────────────────────────── */
 
   .glowBtn {
     display: inline-grid;
@@ -375,7 +145,7 @@
     box-shadow: 0 0 0 3px var(--accent-soft), 0 0 10px var(--accent);
   }
 
-  /* ─── Tactile Theme Picker Popover ──────────────────────────────── */
+  /* ─── Native Anchored Theme Picker Popover ──────────────────────── */
 
   .themeTrigger {
     display: inline-grid;
@@ -439,8 +209,11 @@
   }
 
   .themePopover {
-    margin: auto;
-    inset: 58px 18px auto auto;
+    inset: auto;
+    margin: 0;
+    margin-block-start: var(--space-2);
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
     inline-size: min(460px, calc(100vw - 24px));
     max-block-size: min(72dvh, 560px);
     padding: 0;
@@ -451,11 +224,27 @@
     box-shadow: var(--elev-4);
     overflow: hidden;
     z-index: var(--z-popover);
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transition:
+      opacity var(--dur-fast) var(--ease),
+      transform var(--dur-fast) var(--ease),
+      overlay var(--dur-fast) var(--ease) allow-discrete,
+      display var(--dur-fast) var(--ease) allow-discrete;
   }
 
   .themePopover:popover-open {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    .themePopover:popover-open {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
   }
 
   .themePopHead {
@@ -551,14 +340,11 @@
     white-space: nowrap;
   }
 
-  /* ─── Content Stage ─────────────────────────────────────────────── */
+  /* ─── Stage Environment inside App Window ───────────────────────── */
 
-  .content {
-    min-block-size: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
+  .env {
     padding: 24px 28px 64px;
+    min-inline-size: 0;
   }
 
   .stage {
@@ -572,6 +358,22 @@
 
   .stageWide {
     max-inline-size: 1280px;
+  }
+
+  .stage[data-viewport='1024px'] {
+    max-inline-size: 1024px;
+  }
+
+  .stage[data-viewport='780px'] {
+    max-inline-size: 780px;
+  }
+
+  .stage[data-viewport='390px'] {
+    max-inline-size: 390px;
+  }
+
+  .stage[data-viewport='320px'] {
+    max-inline-size: 320px;
   }
 
   .stage[data-constrained='true'] {
@@ -600,9 +402,7 @@
     color: var(--accent-ink);
   }
 
-  /* ─── 200% WCAG Text Resize Stress Mode ─────────────────────────── */
-
-  .shell[data-stress='true'] [data-bench-canvas] {
+  .env[data-stress='true'] [data-bench-canvas] {
     --text-xs: 23px;
     --text-eyebrow: 21px;
     --text-sm: 25px;
@@ -615,80 +415,19 @@
     font-size: 200%;
   }
 
-  /* ─── Layer Preview Tokens Applied to Specimen Canvases ─────────── */
-
-  .shell[data-layer='0'] [data-bench-canvas] {
-    background: var(--layer-0);
-  }
-
-  .shell[data-layer='1'] [data-bench-canvas] {
-    background: var(--layer-1);
-  }
-
-  .shell[data-layer='2'] [data-bench-canvas] {
-    background: var(--layer-2);
-  }
-
-  .shell[data-layer='3'] [data-bench-canvas] {
-    background: var(--layer-3);
-  }
-
-  .shell[data-layer='4'] [data-bench-canvas] {
-    background: var(--layer-4);
-  }
-
-  /* ─── Mobile Drawer Responsive ──────────────────────────────────── */
-
-  .scrim {
-    display: none;
-  }
+  .env[data-layer='0'] [data-bench-canvas] { background: var(--layer-0); }
+  .env[data-layer='1'] [data-bench-canvas] { background: var(--layer-1); }
+  .env[data-layer='2'] [data-bench-canvas] { background: var(--layer-2); }
+  .env[data-layer='3'] [data-bench-canvas] { background: var(--layer-3); }
+  .env[data-layer='4'] [data-bench-canvas] { background: var(--layer-4); }
 
   @media (max-width: 820px) {
-    .frame {
-      padding: 0;
-    }
-
-    .window {
-      border-radius: 0;
-      border: 0;
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'main';
-    }
-
-    .sidebar {
-      position: fixed;
-      inset-block: 0;
-      inset-inline-start: 0;
-      z-index: var(--z-drawer);
-      inline-size: min(var(--sidebar-w), 86vw);
-      background-color: var(--panel-solid);
-      box-shadow: var(--elev-4);
-      transform: translateX(-100%);
-      transition: transform var(--dur-slow) var(--ease);
-    }
-
-    .shell[data-drawer-open='true'] .sidebar {
-      transform: translateX(0);
-    }
-
-    .shell[data-drawer-open='true'] .scrim {
-      display: block;
-      position: fixed;
-      inset: 0;
-      z-index: var(--z-scrim);
-      background: var(--scrim-bg);
-    }
-
-    .paneClose {
-      display: grid;
-    }
-
     .themeTriggerLabel,
     .themeTriggerMode {
       display: none;
     }
 
-    .content {
+    .env {
       padding: 16px 14px 48px;
     }
   }

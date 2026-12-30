@@ -6,10 +6,10 @@ export const meta = {
   group: 'Forms',
   status: 'stable',
   pattern: 'Checkbox',
-  summary: 'Tactile custom-styled native checkbox with mixed/indeterminate support.',
-  tokens: ['--accent', '--knob-fg', '--line-strong', '--input-well'],
-  a11y: ['Sets aria-checked="mixed" when indeterminate', 'Forced-colors safe'],
-  keyboard: [{ key: 'Space', action: 'Toggle checkbox state' }]
+  summary: 'Accessible checkbox with label, helper description, indeterminate state, and disabled styling.',
+  tokens: ['--accent', '--line-strong', '--input-well', '--ink', '--ink-2'],
+  a11y: ['Uses native <input type="checkbox"> with explicit label association'],
+  keyboard: [{ key: 'Space', action: 'Toggle checked state' }]
 }
 
 export const stories = [
@@ -17,11 +17,31 @@ export const stories = [
     id: 'states',
     title: 'States',
     render: () => (
-      <div style='display:grid;gap:10px'>
-        <Checkbox label='Unchecked option' description='Optional supplementary detail.' />
-        <Checkbox label='Checked option' checked />
-        <Checkbox label='Indeterminate option' indeterminate />
-        <Checkbox label='Disabled option' disabled />
+      <div data-s='stack'>
+        <Checkbox
+          id='cb-digest'
+          label='Weekly digest'
+          description='Receive a concise Monday summary of active threads.'
+          checked
+        />
+        <Checkbox
+          id='cb-mentions'
+          label='Direct mentions'
+          description='Instant notification when someone tags your handle.'
+        />
+        <Checkbox
+          id='cb-mixed'
+          label='Select all moderators'
+          description='Partially selected group state.'
+          indeterminate
+        />
+        <Checkbox
+          id='cb-locked'
+          label='Require audit logging'
+          description='Enforced by workspace policy.'
+          checked
+          disabled
+        />
       </div>
     )
   }

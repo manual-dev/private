@@ -18,7 +18,7 @@ export const route = '/admin/sessions'
 function SessionLine({ session }: { session: SessionRow }) {
   return (
     <div class={session.is_expired ? `${css.row} ${css.rowExpired}` : css.row}>
-      <Avatar src={session.user_avatar} alt={session.user_name} size='md' />
+      <Avatar src={session.user_avatar} alt={session.user_name} md />
 
       <div class={css.identity}>
         <div class={css.nameLine}>
@@ -52,8 +52,9 @@ function SessionLine({ session }: { session: SessionRow }) {
             <input type='hidden' name='session_id' value={session.id} />
             <Button
               type='submit'
-              variant={session.is_expired ? 'subtle' : 'danger'}
-              size='sm'
+              subtle={session.is_expired}
+              danger={!session.is_expired}
+              sm
             >
               {session.is_expired ? 'Remove' : 'Sign out'}
             </Button>
@@ -86,11 +87,11 @@ export default async function AdminSessionsView() {
 
   const headerAction = counts.expired > 0 ? (
     <Form action={purgeExpiredSessionsAction}>
-      <Button type='submit' variant='ghost' size='sm'>Clear expired</Button>
+      <Button type='submit' ghost sm>Clear expired</Button>
     </Form>
   ) : counts.active > 1 ? (
     <Form action={revokeAllOtherSessionsAction}>
-      <Button type='submit' variant='danger' size='sm'>Sign out others</Button>
+      <Button type='submit' danger sm>Sign out others</Button>
     </Form>
   ) : null
 
@@ -116,7 +117,7 @@ export default async function AdminSessionsView() {
 
         {counts.expired > 0 && counts.active > 1 ? (
           <Form action={revokeAllOtherSessionsAction}>
-            <Button type='submit' variant='danger' size='sm'>Sign out others</Button>
+            <Button type='submit' danger sm>Sign out others</Button>
           </Form>
         ) : null}
       </div>

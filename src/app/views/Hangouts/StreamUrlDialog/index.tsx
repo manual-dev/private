@@ -18,7 +18,7 @@ export function StreamUrlDialog({ activeRoomId }: { activeRoomId: string }) {
     <Dialog
       id='hg-yt-link-modal'
       labelledBy='hg-ytm-heading'
-      size='md'
+      md
       onload={browser.setupStreamUrlDialog}
     >
       <DialogHeader titleId='hg-ytm-heading' title='Set screening stream' />
@@ -79,13 +79,13 @@ export function StreamUrlDialog({ activeRoomId }: { activeRoomId: string }) {
         <DialogFooter>
           <Button
             type='button'
-            variant='ghost'
-            size='sm'
+            ghost
+            sm
             onclick={browser.closeStreamUrlModal}
           >
             Cancel
           </Button>
-          <Button type='submit' variant='primary' size='sm'>
+          <Button type='submit' primary sm>
             Update stream
           </Button>
         </DialogFooter>

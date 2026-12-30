@@ -1,3 +1,5 @@
+import { Avatar } from '../Avatar/index.tsx'
+import { Text } from '../Text/index.tsx'
 import { AvatarBadge } from './index.tsx'
 
 export const meta = {
@@ -5,23 +7,35 @@ export const meta = {
   title: 'AvatarBadge',
   group: 'Identity',
   status: 'stable',
-  pattern: 'Status',
-  summary: 'Presence dot designed for the corner badge slot of Avatar.',
-  tokens: ['--live', '--warn', '--del', '--ink-3', '--panel-solid'],
-  a11y: ['Accepts label for screen-reader presence description'],
+  pattern: 'Presence',
+  summary: 'Positioned presence indicator dot anchored to an Avatar corner using boolean state props.',
+  tokens: ['--done', '--warn', '--del', '--ink-3', '--panel-bg'],
+  a11y: ['Uses role="img" with label when presence is meaningful'],
   keyboard: []
 }
 
 export const stories = [
   {
-    id: 'tones',
+    id: 'states',
     title: 'Presence States',
     render: () => (
-      <div style='display:grid;grid-auto-flow:column;gap:12px;width:fit-content'>
-        <AvatarBadge tone='online' label='Online' />
-        <AvatarBadge tone='away' label='Away' />
-        <AvatarBadge tone='busy' label='Busy' />
-        <AvatarBadge tone='offline' label='Offline' />
+      <div data-s='row-lg'>
+        <div data-s='stack-sm'>
+          <Avatar md alt='Ada Lovelace' badge={<AvatarBadge online label='Online' />} />
+          <Text muted xs>Online</Text>
+        </div>
+        <div data-s='stack-sm'>
+          <Avatar md alt='Grace Hopper' badge={<AvatarBadge away label='Away' />} />
+          <Text muted xs>Away</Text>
+        </div>
+        <div data-s='stack-sm'>
+          <Avatar md alt='Alan Turing' badge={<AvatarBadge busy label='Busy' />} />
+          <Text muted xs>Busy</Text>
+        </div>
+        <div data-s='stack-sm'>
+          <Avatar md alt='Linus Torvalds' badge={<AvatarBadge offline label='Offline' />} />
+          <Text muted xs>Offline</Text>
+        </div>
       </div>
     )
   }

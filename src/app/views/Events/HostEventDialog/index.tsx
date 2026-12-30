@@ -41,7 +41,7 @@ export function HostEventDialog() {
     <Dialog
       id='ev-event-modal'
       labelledBy='ev-modal-title'
-      size='md'
+      md
       onload={browser.setupHostEventDialog}
     >
       <DialogHeader titleId='ev-modal-title' title='Host an event' />
@@ -226,16 +226,16 @@ export function HostEventDialog() {
         <DialogFooter>
           <Button
             type='button'
-            variant='ghost'
-            size='sm'
+            ghost
+            sm
             onclick={browser.closeModal}
           >
             Cancel
           </Button>
           <Button
             type='submit'
-            variant='primary'
-            size='sm'
+            primary
+            sm
             id='ev-ne-submit-btn'
           >
             Publish event

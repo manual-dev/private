@@ -4,34 +4,19 @@ import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
 
-export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
-export type AvatarShape = 'circle' | 'rounded'
-
 export interface AvatarProps extends JsxProps {
   src?: string
   upload?: string
   alt: string
   initials?: string
-  size?: AvatarSize
-  shape?: AvatarShape
+  xs?: boolean
+  sm?: boolean
+  md?: boolean
+  lg?: boolean
+  xl?: boolean
+  rounded?: boolean
   badge?: unknown
   class?: string
-}
-
-const PIXEL_SIZE: Record<AvatarSize, number> = {
-  xs: 20,
-  sm: 28,
-  md: 36,
-  lg: 48,
-  xl: 72
-}
-
-const SIZE_CLASS: Record<AvatarSize, string> = {
-  xs: css.xs,
-  sm: css.sm,
-  md: css.md,
-  lg: css.lg,
-  xl: css.xl
 }
 
 function deriveInitials(alt: string): string {
@@ -53,12 +38,36 @@ export function Avatar({
   upload,
   alt,
   initials,
-  size = 'md',
-  shape = 'circle',
+  xs = false,
+  sm = false,
+  md = false,
+  lg = false,
+  xl = false,
+  rounded = false,
   badge,
   class: className,
   ...rest
 }: AvatarProps): unknown {
+  let sizeClass = css.md
+  let pixelSize = 36
+
+  if (xs) {
+    sizeClass = css.xs
+    pixelSize = 20
+  } else if (sm) {
+    sizeClass = css.sm
+    pixelSize = 28
+  } else if (lg) {
+    sizeClass = css.lg
+    pixelSize = 48
+  } else if (xl) {
+    sizeClass = css.xl
+    pixelSize = 72
+  } else if (md) {
+    sizeClass = css.md
+    pixelSize = 36
+  }
+
   const hasMedia = Boolean(src || upload)
   const fallback = initials ?? deriveInitials(alt)
 
@@ -67,8 +76,8 @@ export function Avatar({
       {...rest}
       class={cx(
         css.root,
-        SIZE_CLASS[size],
-        shape === 'rounded' && css.rounded,
+        sizeClass,
+        rounded && css.rounded,
         className
       )}
     >
@@ -77,7 +86,7 @@ export function Avatar({
           src={src}
           upload={upload}
           alt={alt}
-          size={PIXEL_SIZE[size]}
+          size={pixelSize}
           class={css.img}
         />
       ) : (

@@ -70,8 +70,8 @@ export default async function AdminAuditView() {
       admin={admin}
       actions={
         <Button
-          variant='ghost'
-          size='sm'
+          ghost
+          sm
           leading={<Icon name='download-simple' size={13} />}
           data-payload-id='audit-export-json'
           data-filename={`admin-activity-${new Date().toISOString().slice(0, 10)}.json`}
@@ -120,7 +120,7 @@ export default async function AdminAuditView() {
           title='No matching activity events'
           action={
             q || category !== 'all' ? (
-              <Button variant='ghost' size='sm' href='/admin/audit'>Reset filters</Button>
+              <Button ghost sm href='/admin/audit'>Reset filters</Button>
             ) : undefined
           }
         />

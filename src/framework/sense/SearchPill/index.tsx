@@ -10,7 +10,8 @@ export interface SearchPillProps extends JsxProps {
   value?: string
   placeholder?: string
   ariaLabel?: string
-  size?: 'md' | 'lg'
+  md?: boolean
+  lg?: boolean
   trailing?: unknown
   class?: string
 }
@@ -21,15 +22,18 @@ export function SearchPill({
   value,
   placeholder = 'Search…',
   ariaLabel = 'Search',
-  size = 'md',
+  md = false,
+  lg = false,
   trailing,
   class: className,
   ...rest
 }: SearchPillProps): unknown {
+  const isLg = lg && !md
+
   return (
-    <div class={cx(css.root, size === 'lg' && css.lg, className)}>
+    <div class={cx(css.root, isLg && css.lg, className)}>
       <span class={css.icon} aria-hidden='true'>
-        <Icon name='magnifying-glass' size={size === 'lg' ? 16 : 14} />
+        <Icon name='magnifying-glass' size={isLg ? 16 : 14} />
       </span>
       <input
         {...rest}

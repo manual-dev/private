@@ -20,7 +20,11 @@ const LAYER_TOKENS: Record<string, string> = {
 }
 
 function getShell(): HTMLElement | null {
-  return document.getElementById('bench-shell')
+  return document.getElementById('shell')
+}
+
+function getEnv(): HTMLElement | null {
+  return document.getElementById('bench-env')
 }
 
 function setCookie(name: string, value: string): void {
@@ -29,13 +33,17 @@ function setCookie(name: string, value: string): void {
 
 function snapshotScrollPositions(): Array<[HTMLElement, number]> {
   const saved: Array<[HTMLElement, number]> = []
-  const ids = ['bench-sidebar-scroll', 'bench-main-scroll']
+  const body = document.getElementById('window-body')
 
-  for (const id of ids) {
-    const el = document.getElementById(id)
-    if (el) {
-      saved.push([el, el.scrollTop])
-    }
+  if (body) {
+    saved.push([body, body.scrollTop])
+  }
+
+  const sidebar = document.getElementById('window-sidebar')
+  const sidebarScroll = sidebar?.querySelector<HTMLElement>('[class*="paneScroll"]')
+
+  if (sidebarScroll) {
+    saved.push([sidebarScroll, sidebarScroll.scrollTop])
   }
 
   return saved
@@ -49,6 +57,7 @@ function restoreScrollPositions(saved: Array<[HTMLElement, number]>): void {
 
 function getOrCreateLiveThemeStyle(): HTMLStyleElement {
   const existing = document.getElementById('theme-live-override')
+
   if (existing instanceof HTMLStyleElement) {
     return existing
   }
@@ -56,6 +65,7 @@ function getOrCreateLiveThemeStyle(): HTMLStyleElement {
   const style = document.createElement('style')
   style.id = 'theme-live-override'
   document.head.appendChild(style)
+
   return style
 }
 
@@ -66,9 +76,11 @@ async function swapThemeStylesheet(themeId: string): Promise<void> {
 
   if (!cssText) {
     const res = await fetch(href, { cache: 'force-cache' })
+
     if (!res.ok) {
       return
     }
+
     cssText = await res.text()
     themeCssCache.set(themeId, cssText)
   }
@@ -79,17 +91,9 @@ async function swapThemeStylesheet(themeId: string): Promise<void> {
   requestAnimationFrame(() => restoreScrollPositions(savedScroll))
 }
 
-interface ThemeInfo {
-  themeId: string
-  mode: string
-  label: string
-  panel?: string
-  accent?: string
-}
-
-function updateThemeUI(info: ThemeInfo): void {
-  const { themeId, mode, label, panel, accent } = info
+function updateThemeUI(themeId: string, mode: string, label: string): void {
   const shell = getShell()
+
   if (shell) {
     shell.dataset.preset = themeId
     shell.dataset.theme = mode
@@ -104,15 +108,11 @@ function updateThemeUI(info: ThemeInfo): void {
   }
 
   for (const dot of document.querySelectorAll<HTMLElement>('[data-theme-accent-dot]')) {
-    if (accent) {
-      dot.style.background = accent
-    }
+    dot.dataset.swatchAccent = themeId
   }
 
   for (const dot of document.querySelectorAll<HTMLElement>('[data-theme-panel-dot]')) {
-    if (panel) {
-      dot.style.background = panel
-    }
+    dot.dataset.swatchPanel = themeId
   }
 
   for (const option of document.querySelectorAll<HTMLElement>('[data-apply-theme]')) {
@@ -123,27 +123,33 @@ function updateThemeUI(info: ThemeInfo): void {
 }
 
 function syncStageFlags(): void {
-  const shell = getShell()
+  const env = getEnv()
   const stage = document.getElementById('bench-stage')
   const bar = document.querySelector<HTMLElement>('[data-stage-flags]')
-  if (!shell || !stage || !bar) {return}
 
-  const vp = stage.dataset.viewportLabel ?? '100%'
-  const stress = shell.dataset.stress === 'true'
-  const rtl = shell.dataset.dir === 'rtl'
+  if (!env || !stage || !bar) {
+    return
+  }
+
+  const vp = stage.dataset.viewport ?? '100%'
+  const stress = env.dataset.stress === 'true'
+  const rtl = env.dataset.dir === 'rtl'
 
   const vpBadge = bar.querySelector<HTMLElement>('[data-viewport-badge]')
   const stressBadge = bar.querySelector<HTMLElement>('[data-stress-badge]')
   const dirBadge = bar.querySelector<HTMLElement>('[data-dir-badge]')
 
   const showVp = vp !== '100%'
+
   if (vpBadge) {
     vpBadge.textContent = `Viewport · ${vp}`
     vpBadge.hidden = !showVp
   }
+
   if (stressBadge) {
     stressBadge.hidden = !stress
   }
+
   if (dirBadge) {
     dirBadge.hidden = !rtl
   }
@@ -153,7 +159,10 @@ function syncStageFlags(): void {
 
 export function filterBenchNav(event: Event): void {
   const input = event.currentTarget
-  if (!(input instanceof HTMLInputElement)) {return}
+
+  if (!(input instanceof HTMLInputElement)) {
+    return
+  }
 
   const query = input.value.trim().toLowerCase()
 
@@ -166,58 +175,34 @@ export function filterBenchNav(event: Event): void {
     const visible = group.querySelectorAll('[data-bench-item]:not([hidden])').length
     group.hidden = visible === 0
     const countEl = group.querySelector<HTMLElement>('[data-group-count]')
+
     if (countEl) {
       countEl.textContent = String(visible)
     }
   }
 }
 
-export function toggleBenchSidebar(event: Event): void {
-  const shell = getShell()
-  const btn = event.currentTarget
-  if (!shell) {return}
-
-  const isNarrow = window.matchMedia('(max-width: 820px)').matches
-
-  if (isNarrow) {
-    const nextOpen = shell.dataset.drawerOpen !== 'true'
-    shell.dataset.drawerOpen = String(nextOpen)
-    if (btn instanceof HTMLElement) {
-      btn.setAttribute('aria-expanded', String(nextOpen))
-    }
-    return
-  }
-
-  const nextCollapsed = shell.dataset.sidebarCollapsed !== 'true'
-  shell.dataset.sidebarCollapsed = String(nextCollapsed)
-  if (btn instanceof HTMLElement) {
-    btn.setAttribute('aria-expanded', String(!nextCollapsed))
-  }
-}
-
-export function closeBenchDrawer(): void {
-  const shell = getShell()
-  if (shell) {
-    shell.dataset.drawerOpen = 'false'
-  }
-}
-
 export function applyBenchTheme(event: Event): void {
   const btn = event.currentTarget
-  if (!(btn instanceof HTMLElement)) {return}
+
+  if (!(btn instanceof HTMLElement)) {
+    return
+  }
 
   const themeId = btn.dataset.applyTheme
   const mode = btn.dataset.applyMode ?? 'dark'
   const label = btn.dataset.applyLabel ?? themeId ?? ''
-  const panel = btn.dataset.applyPanel
-  const accent = btn.dataset.applyAccent
-  if (!themeId) {return}
 
-  updateThemeUI({ themeId, mode, label, panel, accent })
+  if (!themeId) {
+    return
+  }
+
+  updateThemeUI(themeId, mode, label)
   setCookie(THEME_COOKIE, themeId)
   void swapThemeStylesheet(themeId)
 
   const popover = btn.closest<HTMLElement>('[popover]')
+
   if (popover && typeof popover.hidePopover === 'function') {
     popover.hidePopover()
   }
@@ -225,13 +210,19 @@ export function applyBenchTheme(event: Event): void {
 
 export function setBenchElevation(event: Event): void {
   const btn = event.currentTarget
-  if (!(btn instanceof HTMLElement)) {return}
+
+  if (!(btn instanceof HTMLElement)) {
+    return
+  }
 
   const layer = btn.dataset.layerValue ?? '2'
-  const shell = getShell()
-  if (!shell) {return}
+  const env = getEnv()
 
-  shell.dataset.layer = layer
+  if (!env) {
+    return
+  }
+
+  env.dataset.layer = layer
 
   const label = LAYER_LABELS[layer] ?? `L${layer}`
   const token = LAYER_TOKENS[layer] ?? '--layer-2'
@@ -247,17 +238,20 @@ export function setBenchElevation(event: Event): void {
   }
 
   for (const el of document.querySelectorAll<HTMLElement>('[data-layer-swatch]')) {
-    el.style.background = `var(${token})`
+    el.dataset.tokenPreview = token
   }
 }
 
 export function setBenchDir(event: Event): void {
-  const shell = getShell()
+  const env = getEnv()
   const btn = event.currentTarget
-  if (!shell || !(btn instanceof HTMLElement)) {return}
+
+  if (!env || !(btn instanceof HTMLElement)) {
+    return
+  }
 
   const dir = btn.dataset.dirValue === 'rtl' ? 'rtl' : 'ltr'
-  shell.dataset.dir = dir
+  env.dataset.dir = dir
 
   for (const canvas of document.querySelectorAll<HTMLElement>('[data-bench-canvas]')) {
     canvas.setAttribute('dir', dir)
@@ -272,10 +266,12 @@ export function setBenchDir(event: Event): void {
   syncStageFlags()
 }
 
-export function toggleBenchGlow(event: Event): void {
+export function toggleBenchGlow(): void {
   const shell = getShell()
-  const btn = event.currentTarget
-  if (!shell) {return}
+
+  if (!shell) {
+    return
+  }
 
   const nextGlow = shell.dataset.glow !== 'true'
   shell.dataset.glow = String(nextGlow)
@@ -285,21 +281,19 @@ export function toggleBenchGlow(event: Event): void {
     el.setAttribute('aria-pressed', String(nextGlow))
   }
 
-  if (btn instanceof HTMLElement) {
-    btn.dataset.active = String(nextGlow)
-    btn.setAttribute('aria-pressed', String(nextGlow))
-  }
-
   setCookie(GLOW_COOKIE, String(nextGlow))
 }
 
 export function setBenchScale(event: Event): void {
-  const shell = getShell()
+  const env = getEnv()
   const btn = event.currentTarget
-  if (!shell || !(btn instanceof HTMLElement)) {return}
+
+  if (!env || !(btn instanceof HTMLElement)) {
+    return
+  }
 
   const stress = btn.dataset.scaleValue === '200'
-  shell.dataset.stress = String(stress)
+  env.dataset.stress = String(stress)
 
   for (const item of document.querySelectorAll<HTMLElement>('[data-scale-value]')) {
     const active = item.dataset.scaleValue === (stress ? '200' : '100')
@@ -312,20 +306,17 @@ export function setBenchScale(event: Event): void {
 
 export function setBenchViewport(event: Event): void {
   const btn = event.currentTarget
-  if (!(btn instanceof HTMLElement)) {return}
+
+  if (!(btn instanceof HTMLElement)) {
+    return
+  }
 
   const width = btn.dataset.viewport ?? '100%'
   const stage = document.getElementById('bench-stage')
 
   if (stage) {
-    stage.dataset.viewportLabel = width
-    if (width === '100%') {
-      stage.style.removeProperty('max-inline-size')
-      stage.dataset.constrained = 'false'
-    } else {
-      stage.style.maxInlineSize = width
-      stage.dataset.constrained = 'true'
-    }
+    stage.dataset.viewport = width
+    stage.dataset.constrained = width === '100%' ? 'false' : 'true'
   }
 
   for (const item of document.querySelectorAll<HTMLElement>('[data-viewport]')) {
@@ -339,13 +330,22 @@ export function setBenchViewport(event: Event): void {
 
 export function toggleStoryCode(event: Event): void {
   const btn = event.currentTarget
-  if (!(btn instanceof HTMLElement)) {return}
+
+  if (!(btn instanceof HTMLElement)) {
+    return
+  }
 
   const id = btn.dataset.storyCodeToggle
-  if (!id) {return}
+
+  if (!id) {
+    return
+  }
 
   const panel = document.getElementById(`story-code-${id}`)
-  if (!panel) {return}
+
+  if (!panel) {
+    return
+  }
 
   const nextOpen = panel.hidden
   panel.hidden = !nextOpen
@@ -355,6 +355,7 @@ export function toggleStoryCode(event: Event): void {
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   const w = window as unknown as { __senseStudioKeys?: boolean }
+
   if (!w.__senseStudioKeys) {
     w.__senseStudioKeys = true
     document.addEventListener('keydown', (event: KeyboardEvent) => {
@@ -368,6 +369,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
       if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !isEditable) {
         const search = document.getElementById('bench-search')
+
         if (search instanceof HTMLInputElement) {
           event.preventDefault()
           search.focus()
@@ -375,6 +377,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         }
       } else if (event.key === 'Escape' && target?.id === 'bench-search') {
         const search = target as HTMLInputElement
+
         if (search.value) {
           search.value = ''
           search.dispatchEvent(new Event('input', { bubbles: true }))

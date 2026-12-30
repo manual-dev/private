@@ -5,31 +5,43 @@ import * as css from './style.css'
 import type { JsxProps } from '../../jsx.ts'
 
 export interface BannerProps extends JsxProps {
-  tone?: 'neutral' | 'accent' | 'warn' | 'del'
+  neutral?: boolean
+  accent?: boolean
+  warn?: boolean
+  del?: boolean
   icon?: string
   action?: unknown
   class?: string
 }
 
 export function Banner({
-  tone = 'neutral',
+  neutral = false,
+  accent = false,
+  warn = false,
+  del = false,
   icon = 'info',
   action,
   class: className,
   children,
   ...rest
 }: BannerProps): unknown {
+  let toneClass: string | undefined
+
+  if (accent) {
+    toneClass = css.accent
+  } else if (warn) {
+    toneClass = css.warn
+  } else if (del) {
+    toneClass = css.del
+  } else if (neutral) {
+    toneClass = undefined
+  }
+
   return (
     <div
       {...rest}
-      role={tone === 'del' ? 'alert' : 'status'}
-      class={cx(
-        css.root,
-        tone === 'accent' && css.accent,
-        tone === 'warn' && css.warn,
-        tone === 'del' && css.del,
-        className
-      )}
+      role={del ? 'alert' : 'status'}
+      class={cx(css.root, toneClass, className)}
     >
       <span class={css.icon} aria-hidden='true'>
         <Icon name={icon} size={15} />

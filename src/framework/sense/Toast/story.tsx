@@ -6,20 +6,24 @@ export const meta = {
   group: 'Feedback',
   status: 'stable',
   pattern: 'Status / Alert',
-  summary: 'Accessible transient toast viewport and notification item using --z-toast.',
-  tokens: ['--z-toast', '--panel-solid', '--elev-3', '--done', '--warn', '--del'],
-  a11y: ['Sets role="status" for neutral/done/warn and role="alert" for errors'],
+  summary: 'Transient floating confirmation message using bare boolean neutral, done, warn, and del tones.',
+  tokens: ['--panel-bg', '--done', '--warn', '--del', '--sh-float'],
+  a11y: ['Announces status updates politely or errors assertively'],
   keyboard: []
 }
 
 export const stories = [
   {
-    id: 'default',
-    title: 'Static Preview',
+    id: 'tones',
+    title: 'All Tones',
     render: () => (
-      <div style='display:grid;gap:8px;max-width:320px'>
-        <Toast tone='done'>Settings saved</Toast>
-        <Toast tone='del'>Unable to connect</Toast>
+      <div data-s='narrow'>
+        <div data-s='stack'>
+          <Toast neutral>Copied link to clipboard.</Toast>
+          <Toast done>Theme preference saved.</Toast>
+          <Toast warn>Connection unstable. Retrying…</Toast>
+          <Toast del>Could not delete message.</Toast>
+        </div>
       </div>
     )
   }

@@ -3,24 +3,37 @@ import { Skeleton } from './index.tsx'
 export const meta = {
   id: 'skeleton',
   title: 'Skeleton',
-  group: 'Data',
+  group: 'Feedback',
   status: 'stable',
-  pattern: 'Placeholder',
-  summary: 'Reduced-motion-safe loading placeholder matching line, circle, or card geometry.',
-  tokens: ['--row-tint', '--line-hair', '--r-card', '--r-pill'],
-  a11y: ['Hidden from assistive technology with aria-hidden="true"'],
+  pattern: 'Loading Placeholder',
+  summary: 'Theme-matched shimmering loading placeholder using boolean shape and size props with zero inline styles.',
+  tokens: ['--surface-2', '--line-faint', '--ease-snappy'],
+  a11y: ['Hidden from screen readers; pair with aria-busy="true" on the loading region'],
   keyboard: []
 }
 
 export const stories = [
   {
-    id: 'default',
-    title: 'Shapes',
+    id: 'shapes',
+    title: 'Shapes & Card Skeleton',
     render: () => (
-      <div style='display:grid;gap:10px;max-width:300px'>
-        <Skeleton shape='circle' />
-        <Skeleton width='70%' />
-        <Skeleton shape='block' />
+      <div data-s='narrow'>
+        <div data-s='panel-box'>
+          <div data-s='stack'>
+            <div data-s='pop-head'>
+              <Skeleton circle md />
+              <div data-s='stack-sm'>
+                <Skeleton line sm />
+                <Skeleton line short sm />
+              </div>
+            </div>
+            <Skeleton block md />
+            <div data-s='stack-sm'>
+              <Skeleton line />
+              <Skeleton line short />
+            </div>
+          </div>
+        </div>
       </div>
     )
   }

@@ -11,7 +11,8 @@ export interface AlertDialogProps extends JsxProps {
   describedBy: string
   title: string
   description: string
-  tone?: 'danger' | 'warn'
+  danger?: boolean
+  warn?: boolean
   cancelLabel?: string
   confirmAction?: unknown
   class?: string
@@ -23,17 +24,21 @@ export function AlertDialog({
   describedBy,
   title,
   description,
-  tone = 'danger',
+  danger = false,
+  warn = false,
   cancelLabel = 'Cancel',
   confirmAction,
   class: className,
   ...rest
 }: AlertDialogProps): unknown {
+  const isWarn = warn && !danger
+
   return (
     <dialog
       {...rest}
       id={id}
       role='alertdialog'
+      closedby='none'
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       oncancel={blockAlertEscape}
@@ -42,10 +47,10 @@ export function AlertDialog({
       <div class={css.surface}>
         <div class={css.head}>
           <span
-            class={cx(css.icon, tone === 'warn' && css.warn)}
+            class={cx(css.icon, isWarn && css.warn)}
             aria-hidden='true'
           >
-            <Icon name={tone === 'warn' ? 'warning' : 'warning-circle'} size={20} />
+            <Icon name={isWarn ? 'warning' : 'warning-circle'} size={20} />
           </span>
           <div class={css.copy}>
             <h2 id={labelledBy} class={css.title}>

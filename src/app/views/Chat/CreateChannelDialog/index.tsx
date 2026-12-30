@@ -9,7 +9,7 @@ export function CreateChannelDialog() {
     <Dialog
       id='ch-new-channel-modal'
       labelledBy='ch-nc-title'
-      size='sm'
+      sm
       onload={browser.setupCreateChannelDialog}
     >
       <DialogHeader titleId='ch-nc-title' title='Create channel' />
@@ -38,13 +38,13 @@ export function CreateChannelDialog() {
         <DialogFooter>
           <Button
             type='button'
-            variant='ghost'
-            size='sm'
+            ghost
+            sm
             onclick={browser.closeModal}
           >
             Cancel
           </Button>
-          <Button type='submit' variant='primary' size='sm'>
+          <Button type='submit' primary sm>
             Create channel
           </Button>
         </DialogFooter>

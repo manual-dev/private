@@ -35,8 +35,8 @@ export default async function SenseBenchHome(): Promise<unknown> {
       wide
     >
       <header class={css.hero}>
-        <Eyebrow tone='accent'>Design System · Single Source of Truth</Eyebrow>
-        <Heading as='h1' size='2xl'>Sense Component Library</Heading>
+        <Eyebrow accent>Design System · Single Source of Truth</Eyebrow>
+        <Heading as='h1' xxl>Sense Component Library</Heading>
         <Lead>
           Co-located, theme-aware UI primitives built on pure CSS Grid and the 37-token theme contract. Press <Kbd>/</Kbd> to filter components, switch themes live with zero scroll reset, or test RTL, Glow, and L0–L4 elevation layers directly on the stage.
         </Lead>
@@ -55,31 +55,31 @@ export default async function SenseBenchHome(): Promise<unknown> {
         return (
           <section key={group.group} id={`group-${slug}`} class={css.groupSection}>
             <div class={css.groupHeader}>
-              <Heading as='h2' size='md'>{group.group}</Heading>
-              <Badge tone='neutral'>{group.items.length}</Badge>
+              <Heading as='h2' md>{group.group}</Heading>
+              <Badge neutral>{group.items.length}</Badge>
             </div>
             <div class={css.grid}>
               {group.items.map((item) => (
                 <Card
                   key={item.meta.id}
                   href={`/sense/${item.meta.id}`}
-                  variant='interactive'
-                  padding='md'
+                  interactive
+                  padMd
                   class={css.tile}
                 >
                   <div class={css.tileTop}>
                     <span class={css.tileTitle}>{item.meta.title}</span>
                     <div class={css.tileBadges}>
                       {item.subparts.length > 0 ? (
-                        <Badge tone='accent'>{item.subparts.length} parts</Badge>
+                        <Badge accent>{item.subparts.length} parts</Badge>
                       ) : null}
-                      {item.hasBrowser ? <Badge tone='neutral'>JS</Badge> : null}
+                      {item.hasBrowser ? <Badge neutral>JS</Badge> : null}
                     </div>
                   </div>
-                  <Text as='span' size='xs' tone='subtle' class={css.tilePattern}>
+                  <Text as='span' xs subtle class={css.tilePattern}>
                     {item.meta.pattern}
                   </Text>
-                  <Text as='span' size='sm' tone='muted' class={css.tileSummary}>
+                  <Text as='span' sm muted class={css.tileSummary}>
                     {item.meta.summary}
                   </Text>
                 </Card>

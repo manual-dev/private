@@ -5,30 +5,36 @@ import type { JsxProps } from '../../jsx.ts'
 
 export interface MonoProps extends JsxProps {
   as?: 'span' | 'p' | 'div' | 'td'
-  tone?: 'ink' | 'muted' | 'subtle' | 'accent'
+  muted?: boolean
+  subtle?: boolean
+  accent?: boolean
   class?: string
-}
-
-const TONE_CLASS = {
-  ink: css.ink,
-  muted: css.muted,
-  subtle: css.subtle,
-  accent: css.accent
 }
 
 export function Mono({
   as = 'span',
-  tone = 'ink',
+  muted = false,
+  subtle = false,
+  accent = false,
   class: className,
   children,
   ...rest
 }: MonoProps): unknown {
   const Tag = as
+  let toneClass = css.ink
+
+  if (muted) {
+    toneClass = css.muted
+  } else if (subtle) {
+    toneClass = css.subtle
+  } else if (accent) {
+    toneClass = css.accent
+  }
 
   return (
     <Tag
       {...rest}
-      class={cx(css.root, TONE_CLASS[tone], className)}
+      class={cx(css.root, toneClass, className)}
     >
       {children}
     </Tag>

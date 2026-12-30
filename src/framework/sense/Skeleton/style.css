@@ -14,15 +14,49 @@
     animation: sense-skeleton 1.4s var(--ease) infinite;
   }
 
+  .line {
+    block-size: 12px;
+  }
+
+  .line.sm {
+    block-size: 9px;
+  }
+
+  .line.lg {
+    block-size: 18px;
+  }
+
+  .short {
+    inline-size: 62%;
+  }
+
   .circle {
     inline-size: 36px;
     block-size: 36px;
     border-radius: var(--r-pill);
   }
 
+  .circle.sm {
+    inline-size: 24px;
+    block-size: 24px;
+  }
+
+  .circle.lg {
+    inline-size: 52px;
+    block-size: 52px;
+  }
+
   .block {
     block-size: 84px;
     border-radius: var(--r-card);
+  }
+
+  .block.sm {
+    block-size: 48px;
+  }
+
+  .block.lg {
+    block-size: 148px;
   }
 
   @keyframes sense-skeleton {

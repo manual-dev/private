@@ -1,3 +1,4 @@
+import { Text } from '../Text/index.tsx'
 import { InlineCode } from './index.tsx'
 
 export const meta = {
@@ -15,11 +16,15 @@ export const meta = {
 export const stories = [
   {
     id: 'default',
-    title: 'Default',
+    title: 'In Running Prose',
     render: () => (
-      <p style='margin:0;color:var(--ink)'>
-        Import primitives from <InlineCode>#sense</InlineCode> in any view.
-      </p>
+      <div data-s='wide'>
+        <Text sm>
+          Import primitives directly from <InlineCode>#sense</InlineCode> and pass bare boolean modifiers like{' '}
+          <InlineCode>primary</InlineCode>, <InlineCode>sm</InlineCode>, or <InlineCode>raised</InlineCode> instead
+          of string variant props.
+        </Text>
+      </div>
     )
   }
 ]

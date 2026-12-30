@@ -9,7 +9,7 @@ export function CreateRoomDialog() {
     <Dialog
       id='hg-create-room-modal'
       labelledBy='hg-crm-heading'
-      size='md'
+      md
       onload={browser.setupCreateRoomDialog}
     >
       <DialogHeader titleId='hg-crm-heading' title='Start a hangout room' />
@@ -71,13 +71,13 @@ export function CreateRoomDialog() {
         <DialogFooter>
           <Button
             type='button'
-            variant='ghost'
-            size='sm'
+            ghost
+            sm
             onclick={browser.closeCreateRoomModal}
           >
             Cancel
           </Button>
-          <Button type='submit' variant='primary' size='sm'>
+          <Button type='submit' primary sm>
             Open room
           </Button>
         </DialogFooter>

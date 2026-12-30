@@ -1,7 +1,7 @@
 @layer sense.primitives {
   .wrap {
     display: inline-grid;
-    position: relative;
+    inline-size: fit-content;
   }
 
   .target {
@@ -9,17 +9,39 @@
   }
 
   .menu {
-    padding: var(--space-1);
-    min-inline-size: 180px;
+    inset: auto;
+    margin: 0;
+    margin-block-start: var(--space-1);
+    padding: 5px;
+    min-inline-size: 196px;
+    max-inline-size: min(300px, calc(100vw - 24px));
     border-radius: var(--r-card);
     border: 1px solid var(--line-strong);
     background: var(--panel-solid);
     box-shadow: var(--elev-3);
     z-index: var(--z-popover);
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transition:
+      opacity var(--dur-fast) var(--ease),
+      transform var(--dur-fast) var(--ease),
+      overlay var(--dur-fast) var(--ease) allow-discrete,
+      display var(--dur-fast) var(--ease) allow-discrete;
   }
 
   .menu:popover-open {
     display: grid;
     gap: 2px;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    .menu:popover-open {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
   }
 }

@@ -3,15 +3,15 @@ import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
 
-export type InputSize = 'sm' | 'md' | 'lg'
-
 export interface InputProps extends JsxProps {
   id?: string
   name?: string
   type?: 'text' | 'email' | 'url' | 'tel' | 'date' | 'time' | 'datetime-local'
   value?: string
   placeholder?: string
-  size?: InputSize
+  sm?: boolean
+  md?: boolean
+  lg?: boolean
   invalid?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -22,19 +22,15 @@ export interface InputProps extends JsxProps {
   class?: string
 }
 
-const SIZE_CLASS: Record<InputSize, string> = {
-  sm: css.sm,
-  md: css.md,
-  lg: css.lg
-}
-
 export function Input({
   id,
   name,
   type = 'text',
   value,
   placeholder,
-  size = 'md',
+  sm = false,
+  md = false,
+  lg = false,
   invalid = false,
   disabled = false,
   readOnly = false,
@@ -45,6 +41,16 @@ export function Input({
   class: className,
   ...rest
 }: InputProps): unknown {
+  let sizeClass = css.md
+
+  if (sm) {
+    sizeClass = css.sm
+  } else if (lg) {
+    sizeClass = css.lg
+  } else if (md) {
+    sizeClass = css.md
+  }
+
   return (
     <input
       {...rest}
@@ -60,7 +66,7 @@ export function Input({
       aria-label={ariaLabel}
       aria-invalid={invalid ? 'true' : undefined}
       aria-describedby={describedBy}
-      class={cx(css.root, SIZE_CLASS[size], invalid && css.invalid, className)}
+      class={cx(css.root, sizeClass, invalid && css.invalid, className)}
     />
   )
 }

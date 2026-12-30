@@ -3,12 +3,15 @@ import * as css from './style.css'
 
 import type { ActionFunction, JsxProps } from '../../jsx.ts'
 
-export type ButtonVariant = 'primary' | 'accent' | 'ghost' | 'subtle' | 'danger'
-export type ButtonSize = 'sm' | 'md' | 'lg'
-
 export interface ButtonProps extends JsxProps {
-  variant?: ButtonVariant
-  size?: ButtonSize
+  primary?: boolean
+  accent?: boolean
+  ghost?: boolean
+  subtle?: boolean
+  danger?: boolean
+  sm?: boolean
+  md?: boolean
+  lg?: boolean
   href?: string
   type?: 'button' | 'submit' | 'reset'
   action?: ActionFunction
@@ -21,23 +24,15 @@ export interface ButtonProps extends JsxProps {
   class?: string
 }
 
-const VARIANT_CLASS: Record<ButtonVariant, string> = {
-  primary: css.primary,
-  accent: css.accent,
-  ghost: css.ghost,
-  subtle: css.subtle,
-  danger: css.danger
-}
-
-const SIZE_CLASS: Record<ButtonSize, string> = {
-  sm: css.sm,
-  md: css.md,
-  lg: css.lg
-}
-
 export function Button({
-  variant = 'ghost',
-  size = 'md',
+  primary = false,
+  accent = false,
+  ghost = false,
+  subtle = false,
+  danger = false,
+  sm = false,
+  md = false,
+  lg = false,
   href,
   type = 'button',
   action,
@@ -51,10 +46,34 @@ export function Button({
   children,
   ...rest
 }: ButtonProps): unknown {
+  let variantClass = css.ghost
+
+  if (primary) {
+    variantClass = css.primary
+  } else if (accent) {
+    variantClass = css.accent
+  } else if (subtle) {
+    variantClass = css.subtle
+  } else if (danger) {
+    variantClass = css.danger
+  } else if (ghost) {
+    variantClass = css.ghost
+  }
+
+  let sizeClass = css.md
+
+  if (sm) {
+    sizeClass = css.sm
+  } else if (lg) {
+    sizeClass = css.lg
+  } else if (md) {
+    sizeClass = css.md
+  }
+
   const classes = cx(
     css.root,
-    VARIANT_CLASS[variant],
-    SIZE_CLASS[size],
+    variantClass,
+    sizeClass,
     fullWidth && css.fullWidth,
     loading && css.loading,
     className

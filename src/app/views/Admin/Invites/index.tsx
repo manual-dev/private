@@ -68,8 +68,8 @@ export default async function AdminInvitesView() {
       admin={admin}
       actions={
         <Button
-          variant='primary'
-          size='sm'
+          primary
+          sm
           leading={<Icon name='plus' size={13} />}
           data-dialog='dlg-new-invite'
           onclick={browser.openDialog}
@@ -101,8 +101,8 @@ export default async function AdminInvitesView() {
           title='No invites in this view'
           action={
             <Button
-              variant='primary'
-              size='sm'
+              primary
+              sm
               data-dialog='dlg-new-invite'
               onclick={browser.openDialog}
             >
@@ -150,8 +150,8 @@ export default async function AdminInvitesView() {
 
                 <div class={css.actions}>
                   <Button
-                    variant='subtle'
-                    size='sm'
+                    subtle
+                    sm
                     data-copy={inv.code}
                     onclick={browser.copyValue}
                   >
@@ -160,8 +160,8 @@ export default async function AdminInvitesView() {
                   {status === 'active' ? (
                     <>
                       <Button
-                        variant='subtle'
-                        size='sm'
+                        subtle
+                        sm
                         data-copy={joinPath}
                         data-copy-mode='origin-path'
                         onclick={browser.copyValue}
@@ -170,7 +170,7 @@ export default async function AdminInvitesView() {
                       </Button>
                       <Form action={revokeInviteAction}>
                         <input type='hidden' name='invite_id' value={inv.id} />
-                        <Button type='submit' variant='danger' size='sm'>Revoke</Button>
+                        <Button type='submit' danger sm>Revoke</Button>
                       </Form>
                     </>
                   ) : null}
@@ -181,7 +181,7 @@ export default async function AdminInvitesView() {
         </div>
       )}
 
-      <Dialog id='dlg-new-invite' labelledBy='dlg-new-invite-title' size='md'>
+      <Dialog id='dlg-new-invite' labelledBy='dlg-new-invite-title' md>
         <DialogHeader titleId='dlg-new-invite-title' title='New invite code' />
         <Form action={createInviteAction}>
           <DialogBody>
@@ -220,8 +220,8 @@ export default async function AdminInvitesView() {
             </div>
           </DialogBody>
           <DialogFooter>
-            <Button variant='ghost' onclick={browser.closeDialog}>Cancel</Button>
-            <Button type='submit' variant='primary'>Create invite</Button>
+            <Button ghost onclick={browser.closeDialog}>Cancel</Button>
+            <Button type='submit' primary>Create invite</Button>
           </DialogFooter>
         </Form>
       </Dialog>

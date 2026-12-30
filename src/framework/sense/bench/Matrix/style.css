@@ -62,6 +62,10 @@
     border-radius: var(--r-pill);
   }
 
+  .barWide {
+    inline-size: 86%;
+  }
+
   .dot {
     inline-size: 10px;
     block-size: 10px;

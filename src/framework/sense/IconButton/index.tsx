@@ -5,16 +5,19 @@ import * as css from './style.css'
 import type { ActionFunction, JsxProps } from '../../jsx.ts'
 import type { IconWeight } from '../../ui/index.ts'
 
-export type IconButtonVariant = 'subtle' | 'ghost' | 'accent' | 'primary' | 'danger'
-export type IconButtonSize = 'sm' | 'md' | 'lg'
-
 export interface IconButtonProps extends JsxProps {
   icon: string
   weight?: IconWeight
   ariaLabel: string
   title?: string
-  variant?: IconButtonVariant
-  size?: IconButtonSize
+  subtle?: boolean
+  ghost?: boolean
+  accent?: boolean
+  primary?: boolean
+  danger?: boolean
+  sm?: boolean
+  md?: boolean
+  lg?: boolean
   href?: string
   type?: 'button' | 'submit' | 'reset'
   action?: ActionFunction
@@ -24,33 +27,19 @@ export interface IconButtonProps extends JsxProps {
   class?: string
 }
 
-const VARIANT_CLASS: Record<IconButtonVariant, string> = {
-  subtle: css.subtle,
-  ghost: css.ghost,
-  accent: css.accent,
-  primary: css.primary,
-  danger: css.danger
-}
-
-const SIZE_CLASS: Record<IconButtonSize, string> = {
-  sm: css.sm,
-  md: css.md,
-  lg: css.lg
-}
-
-const ICON_SIZE: Record<IconButtonSize, number> = {
-  sm: 14,
-  md: 16,
-  lg: 18
-}
-
 export function IconButton({
   icon,
   weight = 'regular',
   ariaLabel,
   title,
-  variant = 'subtle',
-  size = 'md',
+  subtle = false,
+  ghost = false,
+  accent = false,
+  primary = false,
+  danger = false,
+  sm = false,
+  md = false,
+  lg = false,
   href,
   type = 'button',
   action,
@@ -60,8 +49,36 @@ export function IconButton({
   class: className,
   ...rest
 }: IconButtonProps): unknown {
-  const classes = cx(css.root, VARIANT_CLASS[variant], SIZE_CLASS[size], className)
-  const glyph = <Icon name={icon} weight={weight} size={ICON_SIZE[size]} />
+  let variantClass = css.subtle
+
+  if (primary) {
+    variantClass = css.primary
+  } else if (accent) {
+    variantClass = css.accent
+  } else if (ghost) {
+    variantClass = css.ghost
+  } else if (danger) {
+    variantClass = css.danger
+  } else if (subtle) {
+    variantClass = css.subtle
+  }
+
+  let sizeClass = css.md
+  let iconSize = 16
+
+  if (sm) {
+    sizeClass = css.sm
+    iconSize = 14
+  } else if (lg) {
+    sizeClass = css.lg
+    iconSize = 18
+  } else if (md) {
+    sizeClass = css.md
+    iconSize = 16
+  }
+
+  const classes = cx(css.root, variantClass, sizeClass, className)
+  const glyph = <Icon name={icon} weight={weight} size={iconSize} />
 
   if (href) {
     return (

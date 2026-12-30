@@ -6,19 +6,23 @@ export const meta = {
   group: 'Data',
   status: 'stable',
   pattern: 'Meter',
-  summary: 'Native <meter> scalar gauge with optimum/low/high thresholds.',
-  tokens: ['--done', '--warn', '--del', '--line-hair'],
-  a11y: ['Uses native <meter> element with accessible label'],
+  summary: 'Scalar gauge backed by native <meter> with semantic low/high/optimum ranges.',
+  tokens: ['--done', '--warn', '--del', '--input-well', '--line-hair'],
+  a11y: ['Uses native <meter> with explicit label and formatted readout'],
   keyboard: []
 }
 
 export const stories = [
   {
-    id: 'default',
-    title: 'Default',
+    id: 'ranges',
+    title: 'Threshold Ranges',
     render: () => (
-      <div style='max-width:340px'>
-        <Meter label='Storage used' value={72} low={60} high={85} optimum={30} readout='7.2 / 10 GB' />
+      <div data-s='mid'>
+        <div data-s='stack'>
+          <Meter value={28} min={0} max={100} low={40} high={80} optimum={20} label='Storage usage' readout='28 GB / 100 GB' />
+          <Meter value={68} min={0} max={100} low={40} high={80} optimum={20} label='Memory allocation' readout='68%' />
+          <Meter value={92} min={0} max={100} low={40} high={80} optimum={20} label='Rate limit budget' readout='92%' />
+        </div>
       </div>
     )
   }

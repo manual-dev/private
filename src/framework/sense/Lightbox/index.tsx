@@ -39,6 +39,7 @@ export function Lightbox({
     <dialog
       {...rest}
       id={id}
+      closedby='any'
       aria-label={label}
       data-open-event={openEvent}
       onload={setupLightbox}

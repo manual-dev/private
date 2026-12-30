@@ -1,28 +1,39 @@
+import { Text } from '../Text/index.tsx'
 import { Layer } from './index.tsx'
 
 export const meta = {
   id: 'layer',
   title: 'Layer',
-  group: 'Foundations',
+  group: 'Surfaces',
   status: 'stable',
-  pattern: 'Structural',
-  summary: 'Semantic background elevation tier mapping cleanly onto theme surface tokens.',
-  tokens: ['--layer-0', '--layer-1', '--layer-2', '--layer-3', '--layer-4'],
-  a11y: ['Maintains ink contrast across all five surface tiers in all 59 themes'],
+  pattern: 'Surface Stack',
+  summary: 'Five nested elevation planes using bare boolean l0 through l4 props.',
+  tokens: ['--bg-app', '--panel-bg', '--surface', '--surface-2', '--line-hair'],
+  a11y: ['Contrast tokens remain WCAG AA across all five planes'],
   keyboard: []
 }
 
 export const stories = [
   {
-    id: 'tiers',
-    title: 'Elevation Tiers (0–4)',
+    id: 'nested',
+    title: 'Nested Depth Stack (L0 → L4)',
     render: () => (
-      <div style='display:grid;gap:8px'>
-        <Layer level={0} style='padding:12px'>Layer 0 (--bg)</Layer>
-        <Layer level={1} style='padding:12px'>Layer 1 (--pane-tint)</Layer>
-        <Layer level={2} style='padding:12px'>Layer 2 (--panel-bg)</Layer>
-        <Layer level={3} style='padding:12px'>Layer 3 (--surface)</Layer>
-        <Layer level={4} style='padding:12px'>Layer 4 (--surface-foot)</Layer>
+      <div data-s='wide'>
+        <Layer l0 data-s='layer-pad'>
+          <Text xs semibold muted>L0 · App Canvas</Text>
+          <Layer l1 data-s='layer-pad'>
+            <Text xs semibold muted>L1 · Window Panel</Text>
+            <Layer l2 data-s='layer-pad'>
+              <Text xs semibold muted>L2 · Primary Surface</Text>
+              <Layer l3 data-s='layer-pad'>
+                <Text xs semibold muted>L3 · Elevated Control</Text>
+                <Layer l4 data-s='layer-pad'>
+                  <Text xs semibold>L4 · Floating Overlay</Text>
+                </Layer>
+              </Layer>
+            </Layer>
+          </Layer>
+        </Layer>
       </div>
     )
   }

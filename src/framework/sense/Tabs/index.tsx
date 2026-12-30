@@ -17,7 +17,8 @@ export interface TabsProps extends JsxProps {
   ariaLabel: string
   items: readonly TabItem[]
   defaultActiveId?: string
-  variant?: 'underline' | 'pill'
+  underline?: boolean
+  pill?: boolean
   class?: string
 }
 
@@ -26,11 +27,13 @@ export function Tabs({
   ariaLabel,
   items,
   defaultActiveId,
-  variant = 'underline',
+  underline = false,
+  pill = false,
   class: className,
   ...rest
 }: TabsProps): unknown {
   const activeId = defaultActiveId ?? items[0]?.id
+  const isPill = pill && !underline
 
   return (
     <div
@@ -41,7 +44,7 @@ export function Tabs({
       <div
         role='tablist'
         aria-label={ariaLabel}
-        class={cx(css.list, variant === 'pill' && css.pillList)}
+        class={cx(css.list, isPill && css.pillList)}
       >
         {items.map((item) => {
           const selected = item.id === activeId
@@ -60,7 +63,7 @@ export function Tabs({
               disabled={item.disabled}
               onclick={handleTabClick}
               onkeydown={handleTabKeydown}
-              class={cx(css.tab, variant === 'pill' && css.pillTab)}
+              class={cx(css.tab, isPill && css.pillTab)}
             >
               <span>{item.label}</span>
               {item.badge !== undefined ? <span class={css.badge}>{item.badge}</span> : null}

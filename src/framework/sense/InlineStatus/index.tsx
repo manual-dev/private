@@ -4,34 +4,51 @@ import * as css from './style.css'
 import type { JsxProps } from '../../jsx.ts'
 
 export interface InlineStatusProps extends JsxProps {
-  tone?: 'neutral' | 'accent' | 'done' | 'warn' | 'del' | 'live'
-  label: string
+  neutral?: boolean
+  accent?: boolean
+  done?: boolean
+  warn?: boolean
+  del?: boolean
   live?: boolean
+  label: string
+  announce?: boolean
   class?: string
 }
 
-const TONE_CLASS = {
-  neutral: css.neutral,
-  accent: css.accent,
-  done: css.done,
-  warn: css.warn,
-  del: css.del,
-  live: css.live
-}
-
 export function InlineStatus({
-  tone = 'neutral',
+  neutral = false,
+  accent = false,
+  done = false,
+  warn = false,
+  del = false,
+  live = false,
   label,
-  live = true,
+  announce = true,
   class: className,
   ...rest
 }: InlineStatusProps): unknown {
+  let toneClass = css.neutral
+
+  if (accent) {
+    toneClass = css.accent
+  } else if (done) {
+    toneClass = css.done
+  } else if (warn) {
+    toneClass = css.warn
+  } else if (del) {
+    toneClass = css.del
+  } else if (live) {
+    toneClass = css.live
+  } else if (neutral) {
+    toneClass = css.neutral
+  }
+
   return (
     <span
       {...rest}
-      role={live ? (tone === 'del' ? 'alert' : 'status') : undefined}
-      aria-live={live ? (tone === 'del' ? 'assertive' : 'polite') : undefined}
-      class={cx(css.root, TONE_CLASS[tone], className)}
+      role={announce ? (del ? 'alert' : 'status') : undefined}
+      aria-live={announce ? (del ? 'assertive' : 'polite') : undefined}
+      class={cx(css.root, toneClass, className)}
     >
       <span class={css.dot} aria-hidden='true' />
       <span>{label}</span>

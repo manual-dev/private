@@ -84,14 +84,14 @@ export default async function AdminSettingsHubView() {
           <SearchPill
             name='q'
             value={q}
-            size='lg'
+            lg
             placeholder='Find a setting (invite, password, timezone, avatar)…'
             ariaLabel='Search all settings'
           />
           {q ? (
-            <Button variant='ghost' href='/admin/settings'>Clear</Button>
+            <Button ghost href='/admin/settings'>Clear</Button>
           ) : (
-            <Button type='submit' variant='primary'>Search</Button>
+            <Button type='submit' primary>Search</Button>
           )}
         </form>
       </div>
@@ -102,7 +102,7 @@ export default async function AdminSettingsHubView() {
             <EmptyState
               icon='magnifying-glass'
               title={`No settings match "${q}"`}
-              action={<Button variant='ghost' size='sm' href='/admin/settings'>All settings</Button>}
+              action={<Button ghost sm href='/admin/settings'>All settings</Button>}
             />
           </Card>
         ) : (

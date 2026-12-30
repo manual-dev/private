@@ -15,7 +15,9 @@ export interface SelectProps extends JsxProps {
   name?: string
   value?: string
   options?: readonly SelectOption[]
-  size?: 'sm' | 'md' | 'lg'
+  sm?: boolean
+  md?: boolean
+  lg?: boolean
   invalid?: boolean
   disabled?: boolean
   required?: boolean
@@ -29,7 +31,9 @@ export function Select({
   name,
   value,
   options,
-  size = 'md',
+  sm = false,
+  md = false,
+  lg = false,
   invalid = false,
   disabled = false,
   required = false,
@@ -39,6 +43,16 @@ export function Select({
   children,
   ...rest
 }: SelectProps): unknown {
+  let sizeClass: string | undefined
+
+  if (sm) {
+    sizeClass = css.sm
+  } else if (lg) {
+    sizeClass = css.lg
+  } else if (md) {
+    sizeClass = undefined
+  }
+
   return (
     <div class={cx(css.wrap, className)}>
       <select
@@ -50,12 +64,7 @@ export function Select({
         aria-label={ariaLabel}
         aria-invalid={invalid ? 'true' : undefined}
         aria-describedby={describedBy}
-        class={cx(
-          css.root,
-          size === 'sm' && css.sm,
-          size === 'lg' && css.lg,
-          invalid && css.invalid
-        )}
+        class={cx(css.root, sizeClass, invalid && css.invalid)}
       >
         {options
           ? options.map((opt) => (

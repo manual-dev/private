@@ -6,33 +6,35 @@ export const meta = {
   group: 'Navigation',
   status: 'stable',
   pattern: 'Navigation',
-  summary: 'Route-link tab bar using <nav aria-label> and aria-current="page" (separate from in-page Tabs).',
-  tokens: ['--line-hair', '--accent', '--panel-solid', '--row-tint'],
-  a11y: ['Distinct navigation landmark semantics rather than tablist ARIA'],
-  keyboard: [{ key: 'Enter', action: 'Navigate to linked route' }]
+  summary: 'Route-driven tab bar rendered as semantic <nav> links using underline or pill boolean props.',
+  tokens: ['--accent', '--accent-soft', '--line-hair', '--ink', '--ink-2'],
+  a11y: ['Marks the active route with aria-current="page"'],
+  keyboard: [{ key: 'Tab / Enter', action: 'Navigate between route tabs' }]
 }
 
 export const stories = [
   {
     id: 'variants',
-    title: 'Underline & Pill',
+    title: 'Underline & Pill Styles',
     render: () => (
-      <div style='display:grid;gap:14px;justify-items:start'>
+      <div data-s='stack-lg'>
         <NavTabs
-          ariaLabel='Admin sections'
+          ariaLabel='Workspace sections'
+          underline
           items={[
-            { label: 'Overview', href: '#ov', active: true },
-            { label: 'Members', href: '#mem', badge: 128 },
-            { label: 'Audit', href: '#aud' }
+            { label: 'Overview', href: '#overview', active: true },
+            { label: 'Members', href: '#members', badge: 24 },
+            { label: 'Invites', href: '#invites', badge: 3 },
+            { label: 'Audit log', href: '#audit' }
           ]}
         />
         <NavTabs
-          variant='pill'
-          ariaLabel='Theme filter'
+          ariaLabel='Filter view'
+          pill
           items={[
             { label: 'All', href: '#all', active: true },
-            { label: 'Dark', href: '#dark' },
-            { label: 'Light', href: '#light' }
+            { label: 'Published', href: '#published' },
+            { label: 'Drafts', href: '#drafts', badge: 5 }
           ]}
         />
       </div>

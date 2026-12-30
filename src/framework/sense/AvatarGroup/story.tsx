@@ -6,21 +6,29 @@ export const meta = {
   group: 'Identity',
   status: 'stable',
   pattern: 'Group',
-  summary: 'Overlapping avatar cluster with optional +N overflow indicator.',
-  tokens: ['--surface', '--ink-2', '--line-strong', '--r-pill'],
-  a11y: ['Provides accessible label for overflow count'],
+  summary: 'Overlapping avatar stack with crisp cutout borders and optional +N overflow chip.',
+  tokens: ['--panel-bg', '--surface-2', '--line-strong', '--ink-2'],
+  a11y: ['Include member names nearby or in an aria-label when showing presence'],
   keyboard: []
 }
 
 export const stories = [
   {
     id: 'default',
-    title: 'Default',
+    title: 'With Overflow Counter',
     render: () => (
-      <AvatarGroup overflow={6} ariaLabel='Active participants'>
-        <span style='inline-size:28px;block-size:28px;border-radius:999px;background:var(--accent-soft);display:inline-grid;place-items:center;border:1px solid var(--line-strong);font-size:11px'>AL</span>
-        <span style='inline-size:28px;block-size:28px;border-radius:999px;background:var(--done-soft);display:inline-grid;place-items:center;border:1px solid var(--line-strong);font-size:11px'>GH</span>
-      </AvatarGroup>
+      <div data-s='stack'>
+        <AvatarGroup overflow={14}>
+          <span data-s='avatar-chip'>AL</span>
+          <span data-s='avatar-chip-done'>GH</span>
+          <span data-s='avatar-chip-warn'>AT</span>
+          <span data-s='avatar-chip'>MH</span>
+        </AvatarGroup>
+        <AvatarGroup overflow={3}>
+          <span data-s='avatar-chip-done'>KJ</span>
+          <span data-s='avatar-chip'>BL</span>
+        </AvatarGroup>
+      </div>
     )
   }
 ]

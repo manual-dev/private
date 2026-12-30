@@ -9,7 +9,7 @@ export function CreatePollDialog({ convId }: { convId: string }) {
     <Dialog
       id='ch-poll-modal'
       labelledBy='ch-pm-title'
-      size='sm'
+      sm
       onload={browser.setupCreatePollDialog}
     >
       <DialogHeader titleId='ch-pm-title' title='New team poll' />
@@ -40,13 +40,13 @@ export function CreatePollDialog({ convId }: { convId: string }) {
         <DialogFooter>
           <Button
             type='button'
-            variant='ghost'
-            size='sm'
+            ghost
+            sm
             onclick={browser.closeModal}
           >
             Cancel
           </Button>
-          <Button type='submit' variant='primary' size='sm'>
+          <Button type='submit' primary sm>
             Post poll
           </Button>
         </DialogFooter>

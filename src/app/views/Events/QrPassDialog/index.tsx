@@ -8,7 +8,7 @@ export function QrPassDialog() {
     <Dialog
       id='ev-pass-modal'
       labelledBy='ev-pass-heading'
-      size='sm'
+      sm
       onload={browser.setupQrPassDialog}
     >
       <DialogHeader titleId='ev-pass-heading' title='Check-in pass' />
@@ -19,8 +19,8 @@ export function QrPassDialog() {
           <code id='ev-pass-code' />
           <Button
             type='button'
-            variant='ghost'
-            size='sm'
+            ghost
+            sm
             id='ev-pass-copy-btn'
             onclick={browser.copyPassCode}
           >
@@ -36,8 +36,8 @@ export function QrPassDialog() {
       <DialogFooter>
         <Button
           type='button'
-          variant='ghost'
-          size='sm'
+          ghost
+          sm
           id='ev-pass-dl-btn'
           onclick={browser.downloadPass}
         >
@@ -46,8 +46,8 @@ export function QrPassDialog() {
         </Button>
         <Button
           type='button'
-          variant='primary'
-          size='sm'
+          primary
+          sm
           onclick={browser.closeModal}
         >
           Done

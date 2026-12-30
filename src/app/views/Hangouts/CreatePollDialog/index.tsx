@@ -9,7 +9,7 @@ export function CreatePollDialog({ activeRoomId }: { activeRoomId: string }) {
     <Dialog
       id='hg-poll-modal'
       labelledBy='hg-pm-heading'
-      size='sm'
+      sm
       onload={browser.setupCreatePollDialog}
     >
       <DialogHeader titleId='hg-pm-heading' title='New room poll' />
@@ -46,13 +46,13 @@ export function CreatePollDialog({ activeRoomId }: { activeRoomId: string }) {
         <DialogFooter>
           <Button
             type='button'
-            variant='ghost'
-            size='sm'
+            ghost
+            sm
             onclick={browser.closePollModal}
           >
             Cancel
           </Button>
-          <Button type='submit' variant='primary' size='sm'>
+          <Button type='submit' primary sm>
             Post poll
           </Button>
         </DialogFooter>

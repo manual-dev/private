@@ -18,7 +18,7 @@ export function CommitRevisionDialog({
     <Dialog
       id='wk-commit-modal'
       labelledBy='wk-commit-heading'
-      size='sm'
+      sm
       onload={browser.setupCommitRevisionDialog}
     >
       <DialogHeader titleId='wk-commit-heading' title='Save revision' />
@@ -47,13 +47,13 @@ export function CommitRevisionDialog({
         <DialogFooter>
           <Button
             type='button'
-            variant='ghost'
-            size='sm'
+            ghost
+            sm
             onclick={browser.closeModal}
           >
             Cancel
           </Button>
-          <Button type='submit' variant='primary' size='sm'>
+          <Button type='submit' primary sm>
             Save snapshot
           </Button>
         </DialogFooter>

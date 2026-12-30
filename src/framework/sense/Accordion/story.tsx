@@ -3,13 +3,13 @@ import { Accordion } from './index.tsx'
 export const meta = {
   id: 'accordion',
   title: 'Accordion',
-  group: 'Navigation',
+  group: 'Disclosure',
   status: 'stable',
   pattern: 'Accordion',
-  summary: 'Hairline-collapsed stack of native <details> disclosures (use name for exclusive groups).',
-  tokens: ['--line-hair'],
-  a11y: ['Supports native HTML name attribute for mutually exclusive sections'],
-  keyboard: [{ key: 'Enter / Space', action: 'Toggle focused panel' }]
+  summary: 'Mutually exclusive disclosure stack built on native <details name> with zero client JS.',
+  tokens: ['--line-hair', '--ink', '--ink-2', '--accent'],
+  a11y: ['Native <details name> links sections into an exclusive group', 'Full keyboard Enter/Space toggle'],
+  keyboard: [{ key: 'Enter / Space', action: 'Expand or collapse section' }]
 }
 
 export const stories = [
@@ -17,16 +17,31 @@ export const stories = [
     id: 'default',
     title: 'Exclusive Group',
     render: () => (
-      <Accordion>
-        <details name='story-acc' open style='padding:10px 0;border-block:1px solid var(--line-hair);color:var(--ink)'>
-          <summary style='cursor:pointer;font-weight:500'>First section</summary>
-          <p style='margin:8px 0 0;color:var(--ink-2);font-size:13px'>Content for section one.</p>
-        </details>
-        <details name='story-acc' style='padding:10px 0;border-block-end:1px solid var(--line-hair);color:var(--ink)'>
-          <summary style='cursor:pointer;font-weight:500'>Second section</summary>
-          <p style='margin:8px 0 0;color:var(--ink-2);font-size:13px'>Content for section two.</p>
-        </details>
-      </Accordion>
+      <div data-s='wide'>
+        <Accordion>
+          <details name='sense-acc-demo' data-s='acc-item' open>
+            <summary data-s='acc-summary'>How do themes preserve contrast?</summary>
+            <p data-s='acc-body'>
+              Every theme defines all 37 semantic tokens and is automatically verified for WCAG 2.2 AA contrast
+              across primary text, secondary text, and filled button pairs.
+            </p>
+          </details>
+          <details name='sense-acc-demo' data-s='acc-item'>
+            <summary data-s='acc-summary'>Why native details instead of JS state?</summary>
+            <p data-s='acc-body'>
+              Using the native HTML name attribute lets browsers coordinate exclusive expansion, in-page find
+              matches, and screen reader announcements with zero hydration cost.
+            </p>
+          </details>
+          <details name='sense-acc-demo' data-s='acc-item'>
+            <summary data-s='acc-summary'>Can multiple groups live on one page?</summary>
+            <p data-s='acc-body'>
+              Yes. Give each Accordion its own distinct name attribute on child details elements so groups
+              operate independently.
+            </p>
+          </details>
+        </Accordion>
+      </div>
     )
   }
 ]

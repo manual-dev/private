@@ -1,23 +1,15 @@
-import { Icon } from '../../ui/index.ts'
 import { Button } from './index.tsx'
+import { Icon } from '../../ui/index.ts'
 
 export const meta = {
   id: 'button',
   title: 'Button',
   group: 'Actions',
+  pattern: 'Boolean Modifier Button',
   status: 'stable',
-  pattern: 'Button',
-  summary: 'Action trigger across primary, accent, ghost, subtle, and danger variants.',
-  tokens: ['--btn-bg', '--btn-fg', '--accent-soft', '--accent-ring', '--line', '--del-soft'],
-  a11y: [
-    'Defaults to type="button" unless action or href is set',
-    '44px minimum hit target inside <=560px viewports',
-    'Marks aria-busy while loading'
-  ],
-  keyboard: [
-    { key: 'Enter / Space', action: 'Activate button' },
-    { key: 'Tab', action: 'Move focus with visible outline' }
-  ]
+  summary: 'Action button or styled link using bare boolean props for variant, size, and state.',
+  tokens: ['--btn-bg', '--btn-fg', '--accent', '--del', '--r-ctrl', '--ctrl-sm', '--ctrl-md', '--ctrl-lg'],
+  a11y: ['Renders native <button> or <a> when href is provided.', 'Loading state sets aria-busy="true" and disables double submits.']
 }
 
 export const stories = [
@@ -25,12 +17,12 @@ export const stories = [
     id: 'variants',
     title: 'Variants',
     render: () => (
-      <div style='display:grid;grid-auto-flow:column;gap:8px;width:fit-content;align-items:center'>
-        <Button variant='primary'>Primary</Button>
-        <Button variant='accent'>Accent</Button>
-        <Button variant='ghost'>Ghost</Button>
-        <Button variant='subtle'>Subtle</Button>
-        <Button variant='danger'>Danger</Button>
+      <div data-s='row-wrap'>
+        <Button primary>Primary</Button>
+        <Button accent>Accent</Button>
+        <Button ghost>Ghost</Button>
+        <Button subtle>Subtle</Button>
+        <Button danger>Danger</Button>
       </div>
     )
   },
@@ -38,21 +30,28 @@ export const stories = [
     id: 'sizes',
     title: 'Sizes',
     render: () => (
-      <div style='display:grid;grid-auto-flow:column;gap:8px;width:fit-content;align-items:center'>
-        <Button size='sm' variant='ghost'>Small</Button>
-        <Button size='md' variant='ghost'>Medium</Button>
-        <Button size='lg' variant='ghost'>Large</Button>
+      <div data-s='row'>
+        <Button primary sm>Small</Button>
+        <Button primary>Medium</Button>
+        <Button primary lg>Large</Button>
       </div>
     )
   },
   {
     id: 'states',
-    title: 'Disabled & Loading',
+    title: 'Icons, States & Full Width',
     render: () => (
-      <div style='display:grid;grid-auto-flow:column;gap:8px;width:fit-content;align-items:center'>
-        <Button variant='primary' disabled>Disabled</Button>
-        <Button variant='ghost' loading>Saving</Button>
-        <Button variant='accent' leading={<Icon name='plus' size={14} />}>New item</Button>
+      <div data-s='stack'>
+        <div data-s='row-wrap'>
+          <Button primary leading={<Icon name='plus' size={14} />}>New item</Button>
+          <Button ghost trailing={<Icon name='arrow-right' size={14} />}>Continue</Button>
+          <Button primary loading>Saving…</Button>
+          <Button ghost disabled>Disabled</Button>
+          <Button accent href='#demo'>Link button</Button>
+        </div>
+        <div data-s='narrow'>
+          <Button primary fullWidth>Full width action</Button>
+        </div>
       </div>
     )
   }

@@ -31,7 +31,7 @@ export async function NewThreadDialog() {
     <Dialog
       id='fr-new-thread-modal'
       labelledBy='fr-nt-heading'
-      size='md'
+      md
       onload={browser.setupNewThreadDialog}
     >
       <DialogHeader titleId='fr-nt-heading' title='New thread' />
@@ -115,13 +115,13 @@ export async function NewThreadDialog() {
         <DialogFooter>
           <Button
             type='button'
-            variant='ghost'
-            size='sm'
+            ghost
+            sm
             onclick={browser.closeNewThreadModal}
           >
             Cancel
           </Button>
-          <Button type='submit' variant='primary' size='sm'>
+          <Button type='submit' primary sm>
             Publish thread
           </Button>
         </DialogFooter>

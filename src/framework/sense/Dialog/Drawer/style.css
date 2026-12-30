@@ -6,9 +6,18 @@
     background: transparent;
     block-size: 100dvh;
     max-block-size: 100dvh;
-    inline-size: min(380px, 92vw);
+    inline-size: min(400px, 92vw);
     max-inline-size: 92vw;
     z-index: var(--z-drawer);
+    opacity: 0;
+    transition:
+      opacity var(--dur-slow) var(--ease),
+      overlay var(--dur-slow) var(--ease) allow-discrete,
+      display var(--dur-slow) var(--ease) allow-discrete;
+  }
+
+  .root[open] {
+    opacity: 1;
   }
 
   .start {
@@ -22,6 +31,16 @@
   }
 
   .root::backdrop {
+    background: transparent;
+    backdrop-filter: blur(0px);
+    transition:
+      background-color var(--dur-base) var(--ease),
+      backdrop-filter var(--dur-base) var(--ease),
+      overlay var(--dur-base) var(--ease) allow-discrete,
+      display var(--dur-base) var(--ease) allow-discrete;
+  }
+
+  .root[open]::backdrop {
     background: var(--scrim-bg);
     backdrop-filter: blur(3px);
   }
@@ -33,6 +52,8 @@
     background: var(--panel-solid);
     border-inline-start: 1px solid var(--line-strong);
     box-shadow: var(--elev-4);
+    transform: translateX(28px);
+    opacity: 0;
     transition:
       transform var(--dur-slow) var(--ease),
       opacity var(--dur-base) var(--ease);
@@ -41,16 +62,31 @@
   .start .surface {
     border-inline-start: 0;
     border-inline-end: 1px solid var(--line-strong);
+    transform: translateX(-28px);
+  }
+
+  .root[open] .surface {
+    transform: translateX(0);
+    opacity: 1;
   }
 
   @starting-style {
+    .root[open] {
+      opacity: 0;
+    }
+
+    .root[open]::backdrop {
+      background: transparent;
+      backdrop-filter: blur(0px);
+    }
+
     .end[open] .surface {
-      transform: translateX(20px);
+      transform: translateX(28px);
       opacity: 0;
     }
 
     .start[open] .surface {
-      transform: translateX(-20px);
+      transform: translateX(-28px);
       opacity: 0;
     }
   }

@@ -4,46 +4,62 @@ import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
 
-export type LinkVariant = 'inline' | 'subtle' | 'muted' | 'accent'
-
 export interface LinkProps extends JsxProps {
   href: string
-  variant?: LinkVariant
+  inline?: boolean
+  subtle?: boolean
+  muted?: boolean
+  accent?: boolean
   external?: boolean
-  underline?: 'always' | 'hover' | 'none'
+  underlineAlways?: boolean
+  underlineHover?: boolean
+  plain?: boolean
   class?: string
-}
-
-const VARIANT_CLASS: Record<LinkVariant, string> = {
-  inline: css.inline,
-  subtle: css.subtle,
-  muted: css.muted,
-  accent: css.accent
 }
 
 export function Link({
   href,
-  variant = 'inline',
+  inline = false,
+  subtle = false,
+  muted = false,
+  accent = false,
   external = false,
-  underline,
+  underlineAlways = false,
+  underlineHover = false,
+  plain = false,
   class: className,
   children,
   ...rest
 }: LinkProps): unknown {
+  let variantClass = css.inline
+
+  if (subtle) {
+    variantClass = css.subtle
+  } else if (muted) {
+    variantClass = css.muted
+  } else if (accent) {
+    variantClass = css.accent
+  } else if (inline) {
+    variantClass = css.inline
+  }
+
+  let underlineClass: string | undefined
+
+  if (plain) {
+    underlineClass = css.uNone
+  } else if (underlineAlways) {
+    underlineClass = css.uAlways
+  } else if (underlineHover) {
+    underlineClass = css.uHover
+  }
+
   return (
     <a
       {...rest}
       href={href}
       rel={external ? 'noopener noreferrer' : rest.rel}
       target={external ? '_blank' : rest.target}
-      class={cx(
-        css.root,
-        VARIANT_CLASS[variant],
-        underline === 'always' && css.uAlways,
-        underline === 'hover' && css.uHover,
-        underline === 'none' && css.uNone,
-        className
-      )}
+      class={cx(css.root, variantClass, underlineClass, className)}
     >
       {children}
       {external ? (

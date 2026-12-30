@@ -5,21 +5,29 @@ export const meta = {
   title: 'Banner',
   group: 'Feedback',
   status: 'stable',
-  pattern: 'Status / Alert',
-  summary: 'Full-width subtle strip for workspace-wide states like maintenance or offline mode.',
-  tokens: ['--row-tint', '--line-hair', '--accent-soft', '--warn', '--del-soft'],
-  a11y: ['Announces status politely and errors assertively'],
+  pattern: 'Alert / Status',
+  summary: 'Full-width contextual strip for announcements, warnings, and critical alerts with an optional action link.',
+  tokens: ['--accent-soft', '--warn-soft', '--del-soft', '--line-hair', '--ink'],
+  a11y: ['Uses role="alert" for destructive del tone and role="status" otherwise'],
   keyboard: []
 }
 
 export const stories = [
   {
-    id: 'default',
-    title: 'Default',
+    id: 'tones',
+    title: 'Contextual Tones',
     render: () => (
-      <Banner tone='warn' icon='warning' action={<a href='#settings' style='color:var(--accent-ink)'>Review</a>}>
-        Read-only maintenance begins tonight at 02:00 UTC.
-      </Banner>
+      <div data-s='stack'>
+        <Banner accent icon='info' action={<a data-s='accent-link' href='#release'>Notes</a>}>
+          Sense Studio now renders directly inside the real application shell.
+        </Banner>
+        <Banner warn icon='warning' action={<a data-s='accent-link' href='#settings'>Review</a>}>
+          Scheduled maintenance starts Sunday at 02:00 UTC (15 minutes).
+        </Banner>
+        <Banner del icon='warning-circle' action={<a data-s='accent-link' href='#billing'>Fix now</a>}>
+          Outbound SMTP credentials expired. Member invites are paused.
+        </Banner>
+      </div>
     )
   }
 ]

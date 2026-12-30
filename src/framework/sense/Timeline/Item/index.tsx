@@ -4,7 +4,11 @@ import { cx } from '../../_internal/cx.ts'
 import type { JsxProps } from '../../../jsx.ts'
 
 export interface TimelineItemProps extends JsxProps {
-  tone?: 'neutral' | 'accent' | 'done' | 'warn' | 'del'
+  neutral?: boolean
+  accent?: boolean
+  done?: boolean
+  warn?: boolean
+  del?: boolean
   timestamp?: string
   dateTime?: string
   title: string
@@ -12,16 +16,12 @@ export interface TimelineItemProps extends JsxProps {
   class?: string
 }
 
-const TONE_CLASS = {
-  neutral: css.neutral,
-  accent: css.accent,
-  done: css.done,
-  warn: css.warn,
-  del: css.del
-}
-
 export function TimelineItem({
-  tone = 'neutral',
+  neutral = false,
+  accent = false,
+  done = false,
+  warn = false,
+  del = false,
   timestamp,
   dateTime,
   title,
@@ -30,9 +30,23 @@ export function TimelineItem({
   children,
   ...rest
 }: TimelineItemProps): unknown {
+  let toneClass = css.neutral
+
+  if (accent) {
+    toneClass = css.accent
+  } else if (done) {
+    toneClass = css.done
+  } else if (warn) {
+    toneClass = css.warn
+  } else if (del) {
+    toneClass = css.del
+  } else if (neutral) {
+    toneClass = css.neutral
+  }
+
   return (
     <li {...rest} class={cx(css.item, className)}>
-      <span class={cx(css.dot, TONE_CLASS[tone])} aria-hidden='true' />
+      <span class={cx(css.dot, toneClass)} aria-hidden='true' />
       <div class={css.body}>
         <div class={css.head}>
           <span class={css.title}>{title}</span>

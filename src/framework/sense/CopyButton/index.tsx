@@ -10,7 +10,8 @@ export interface CopyButtonProps extends JsxProps {
   label?: string
   copiedLabel?: string
   ariaLabel?: string
-  size?: 'sm' | 'md'
+  sm?: boolean
+  md?: boolean
   class?: string
 }
 
@@ -19,16 +20,19 @@ export function CopyButton({
   label = 'Copy',
   copiedLabel = 'Copied',
   ariaLabel,
-  size = 'sm',
+  sm = false,
+  md = false,
   class: className,
   ...rest
 }: CopyButtonProps): unknown {
+  const isMd = md && !sm
+
   return (
     <span class={css.wrap}>
       <button
         {...rest}
         type='button'
-        class={cx(css.root, size === 'md' && css.md, className)}
+        class={cx(css.root, isMd && css.md, className)}
         data-copy-value={value}
         data-copy-label={label}
         data-copied-label={copiedLabel}

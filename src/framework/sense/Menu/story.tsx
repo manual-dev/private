@@ -4,31 +4,49 @@ export const meta = {
   id: 'menu',
   title: 'Menu',
   group: 'Overlays',
+  pattern: 'APG Menu Button + Native CSS Anchor',
   status: 'stable',
-  pattern: 'Menu Button',
-  summary: 'APG popover menu with ArrowUp/ArrowDown/Home/End keyboard navigation.',
-  tokens: ['--panel-solid', '--line-strong', '--elev-3', '--z-popover', '--del-soft'],
-  a11y: ['Implements role="menu" / role="menuitem" / role="separator" / role="group"'],
+  summary: 'Anchored action menu with native popovertop-layer rendering, arrow-key navigation, grouped items, and destructive actions.',
+  tokens: ['--panel-solid', '--line-strong', '--elev-3', '--del', '--del-soft', '--row-tint'],
   keyboard: [
-    { key: 'ArrowUp / ArrowDown', action: 'Move between menu items' },
-    { key: 'Home / End', action: 'Jump to first or last item' },
-    { key: 'Escape', action: 'Dismiss menu' }
-  ]
+    { key: 'ArrowDown / ArrowUp', action: 'Move focus between enabled menu items' },
+    { key: 'Home / End', action: 'Jump to first or last menu item' },
+    { key: 'Esc', action: 'Dismiss menu and restore focus' }
+  ],
+  a11y: ['Triggers declare aria-haspopup="menu" and aria-controls.', 'Uses implicit popovertarget anchor with flip fallbacks.']
 }
 
 export const stories = [
   {
     id: 'default',
-    title: 'Default',
+    title: 'Grouped Actions Menu',
     render: () => (
-      <Menu id='story-menu' triggerLabel='Actions'>
-        <MenuGroup label='Member'>
-          <MenuItem icon='user'>View profile</MenuItem>
-          <MenuItem icon='copy'>Copy handle</MenuItem>
-        </MenuGroup>
-        <MenuSeparator />
-        <MenuItem icon='trash' danger>Suspend account</MenuItem>
-      </Menu>
+      <div data-s='row'>
+        <Menu id='story-menu-actions' triggerLabel='Thread Actions'>
+          <MenuGroup label='Manage'>
+            <MenuItem icon='pencil-simple'>Edit thread</MenuItem>
+            <MenuItem icon='push-pin'>Pin to top</MenuItem>
+            <MenuItem icon='copy'>Copy permalink</MenuItem>
+          </MenuGroup>
+          <MenuSeparator />
+          <MenuGroup label='Status'>
+            <MenuItem icon='lock' disabled>Lock replies (admin)</MenuItem>
+            <MenuItem icon='trash' danger>Delete thread</MenuItem>
+          </MenuGroup>
+        </Menu>
+
+        <Menu id='story-menu-end' end triggerLabel='End Aligned'>
+          <MenuItem icon='download-simple'>Export JSON</MenuItem>
+          <MenuItem icon='share-network'>Share link</MenuItem>
+          <MenuSeparator />
+          <MenuItem icon='archive'>Archive item</MenuItem>
+        </Menu>
+
+        <Menu id='story-menu-top' top triggerLabel='Open Above'>
+          <MenuItem icon='check'>Mark as read</MenuItem>
+          <MenuItem icon='bell-slash'>Mute notifications</MenuItem>
+        </Menu>
+      </div>
     )
   }
 ]

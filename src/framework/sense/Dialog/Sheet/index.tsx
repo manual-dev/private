@@ -24,6 +24,7 @@ export function Sheet({
     <dialog
       {...rest}
       id={id}
+      closedby='any'
       aria-labelledby={labelledBy}
       onclick={handleSheetBackdrop}
       class={cx(css.root, className)}

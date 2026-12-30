@@ -48,8 +48,8 @@ export function AdminGate({ signedInUser }: { signedInUser: AuthUser | null }) {
             description='Workspace administration is restricted to active administrator accounts.'
             actions={
               <>
-                <Button variant='primary' href='/login?next=/admin'>Sign in</Button>
-                <Button variant='ghost' href='/'>Home</Button>
+                <Button primary href='/login?next=/admin'>Sign in</Button>
+                <Button ghost href='/'>Home</Button>
               </>
             }
           />
@@ -70,8 +70,8 @@ export function AdminGate({ signedInUser }: { signedInUser: AuthUser | null }) {
           description={`You are signed in as ${signedInUser.name} (${signedInUser.handle}), which does not have admin access.`}
           actions={
             <>
-              <Button variant='primary' href='/account'>Account</Button>
-              <Button variant='ghost' href='/'>Home</Button>
+              <Button primary href='/account'>Account</Button>
+              <Button ghost href='/'>Home</Button>
             </>
           }
         />
@@ -179,8 +179,8 @@ export async function AdminLayout({
         }
       >
         <div class={css.canvas}>
-          {errorMsg ? <Notice tone='del'>{errorMsg}</Notice> : null}
-          {savedMsg ? <Notice tone='done'>{savedMsg}</Notice> : null}
+          {errorMsg ? <Notice del>{errorMsg}</Notice> : null}
+          {savedMsg ? <Notice done>{savedMsg}</Notice> : null}
           {children}
         </div>
       </Window>

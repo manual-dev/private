@@ -90,8 +90,8 @@ export default async function AdminOverviewView() {
       admin={admin}
       actions={
         <Button
-          variant='primary'
-          size='sm'
+          primary
+          sm
           href='/admin/invites'
           leading={<Icon name='plus' size={13} />}
         >
@@ -158,10 +158,10 @@ export default async function AdminOverviewView() {
               </div>
               {item.purgeForm ? (
                 <Form action={purgeExpiredSessionsAction}>
-                  <Button type='submit' variant='ghost' size='sm'>Clear</Button>
+                  <Button type='submit' ghost sm>Clear</Button>
                 </Form>
               ) : (
-                <Button variant='ghost' size='sm' href={item.actionHref}>{item.actionLabel}</Button>
+                <Button ghost sm href={item.actionHref}>{item.actionLabel}</Button>
               )}
             </div>
           ))}
@@ -266,7 +266,7 @@ export default async function AdminOverviewView() {
             <div class={css.roster}>
               {admins.map((member) => (
                 <a href={`/admin/users?member=${encodeURIComponent(member.id)}`} class={css.rosterRow}>
-                  <Avatar src={member.avatar} alt={member.name} size='sm' />
+                  <Avatar src={member.avatar} alt={member.name} sm />
                   <div class={css.rosterMeta}>
                     <span class={css.rosterName}>{member.name}</span>
                     <span class={css.rosterHandle}>{member.handle}</span>

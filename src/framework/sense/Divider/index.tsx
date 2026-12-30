@@ -4,24 +4,41 @@ import * as css from './style.css'
 import type { JsxProps } from '../../jsx.ts'
 
 export interface DividerProps extends JsxProps {
-  orientation?: 'horizontal' | 'vertical'
-  tone?: 'hair' | 'faint' | 'strong'
+  horizontal?: boolean
+  vertical?: boolean
+  hair?: boolean
+  faint?: boolean
+  strong?: boolean
   class?: string
 }
 
 export function Divider({
-  orientation = 'horizontal',
-  tone = 'hair',
+  horizontal = false,
+  vertical = false,
+  hair = false,
+  faint = false,
+  strong = false,
   class: className,
   ...rest
 }: DividerProps): unknown {
+  const isVertical = vertical && !horizontal
+  let tone = 'hair'
+
+  if (faint) {
+    tone = 'faint'
+  } else if (strong) {
+    tone = 'strong'
+  } else if (hair) {
+    tone = 'hair'
+  }
+
   return (
     <hr
       {...rest}
       class={cx(css.root, className)}
-      data-orientation={orientation}
+      data-orientation={isVertical ? 'vertical' : 'horizontal'}
       data-tone={tone}
-      aria-orientation={orientation === 'vertical' ? 'vertical' : undefined}
+      aria-orientation={isVertical ? 'vertical' : undefined}
     />
   )
 }

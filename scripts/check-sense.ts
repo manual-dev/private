@@ -119,7 +119,10 @@ function checkSenseCss(): Finding[] {
       findings.push({ gate: 'sense-flex', file: rel, detail: 'display: flex forbidden in Sense' })
     }
 
-    if (rel !== 'src/framework/sense/tokens.css') {
+    if (
+      rel !== 'src/framework/sense/tokens.css' &&
+      rel !== 'src/framework/sense/bench/swatches.css'
+    ) {
       if (lineCount(source, hexOrRgbPattern) > 0) {
         findings.push({ gate: 'sense-raw-color', file: rel, detail: 'Raw color outside tokens/themes' })
       }
@@ -138,6 +141,26 @@ function checkSenseCss(): Finding[] {
       lineCount(source, importantPattern) > 0
     ) {
       findings.push({ gate: 'important', file: rel, detail: 'Unexpected !important in Sense CSS' })
+    }
+  }
+
+  const inlineStylePattern = /\bstyle=/g
+
+  for (const rel of new Bun.Glob('**/*.tsx').scanSync(senseDir)) {
+    if (rel.includes('.test.')) {
+      continue
+    }
+
+    const file = path.join(senseDir, rel)
+    const source = readFileSync(file, 'utf8')
+    const count = lineCount(source, inlineStylePattern)
+
+    if (count > 0) {
+      findings.push({
+        gate: 'sense-inline-style',
+        file: relPath(file),
+        detail: `${count} inline style= attribute(s) forbidden in Sense`
+      })
     }
   }
 

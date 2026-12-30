@@ -187,8 +187,8 @@ export async function ExportDataCard() {
           </span>
         </div>
         <Button
-          variant='ghost'
-          size='sm'
+          ghost
+          sm
           leading={<Icon name='download-simple' size={13} />}
           data-payload-id='workspace-export-json'
           data-filename={`workspace-export-${new Date().toISOString().slice(0, 10)}.json`}

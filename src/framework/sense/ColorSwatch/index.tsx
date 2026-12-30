@@ -4,42 +4,92 @@ import * as css from './style.css'
 import type { JsxProps } from '../../jsx.ts'
 
 export interface ColorSwatchProps extends JsxProps {
-  color: string
+  /** CSS custom property name like '--accent' or '--bg-app' rendered via token CSS rules. */
+  token?: string
   label: string
   selected?: boolean
-  size?: 'sm' | 'md' | 'lg'
+  sm?: boolean
+  md?: boolean
+  lg?: boolean
+  accent?: boolean
+  done?: boolean
+  warn?: boolean
+  del?: boolean
+  surface?: boolean
+  panel?: boolean
+  canvas?: boolean
+  ink?: boolean
   href?: string
   class?: string
 }
 
 export function ColorSwatch({
-  color,
+  token,
   label,
   selected = false,
-  size = 'md',
+  sm = false,
+  md = false,
+  lg = false,
+  accent = false,
+  done = false,
+  warn = false,
+  del = false,
+  surface = false,
+  panel = false,
+  canvas = false,
+  ink = false,
   href,
   class: className,
   ...rest
 }: ColorSwatchProps): unknown {
+  let presetClass: string | undefined
+
+  if (accent) {
+    presetClass = css.accent
+  } else if (done) {
+    presetClass = css.done
+  } else if (warn) {
+    presetClass = css.warn
+  } else if (del) {
+    presetClass = css.del
+  } else if (surface) {
+    presetClass = css.surface
+  } else if (panel) {
+    presetClass = css.panel
+  } else if (canvas) {
+    presetClass = css.canvas
+  } else if (ink) {
+    presetClass = css.ink
+  }
+
+  let sizeClass: string | undefined
+
+  if (sm) {
+    sizeClass = css.sm
+  } else if (lg) {
+    sizeClass = css.lg
+  } else if (md) {
+    sizeClass = css.md
+  }
+
   const classes = cx(
     css.root,
-    size === 'sm' && css.sm,
-    size === 'lg' && css.lg,
+    sizeClass,
+    presetClass,
     selected && css.selected,
     className
   )
-  const style = `background:${color}`
 
   if (href) {
     return (
       <a
         {...rest}
         href={href}
+        data-swatch-token={token}
         aria-label={label}
         aria-current={selected ? 'true' : undefined}
         title={label}
         class={classes}
-        style={style}
       />
     )
   }
@@ -48,10 +98,10 @@ export function ColorSwatch({
     <span
       {...rest}
       role='img'
+      data-swatch-token={token}
       aria-label={label}
       title={label}
       class={classes}
-      style={style}
     />
   )
 }

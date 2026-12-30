@@ -3,34 +3,43 @@ import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
 
-export type AvatarBadgeTone = 'online' | 'away' | 'busy' | 'offline'
-
 export interface AvatarBadgeProps extends JsxProps {
-  tone?: AvatarBadgeTone
+  online?: boolean
+  away?: boolean
+  busy?: boolean
+  offline?: boolean
   label?: string
   class?: string
 }
 
-const TONE_CLASS: Record<AvatarBadgeTone, string> = {
-  online: css.online,
-  away: css.away,
-  busy: css.busy,
-  offline: css.offline
-}
-
 export function AvatarBadge({
-  tone = 'online',
+  online = false,
+  away = false,
+  busy = false,
+  offline = false,
   label,
   class: className,
   ...rest
 }: AvatarBadgeProps): unknown {
+  let toneClass = css.online
+
+  if (away) {
+    toneClass = css.away
+  } else if (busy) {
+    toneClass = css.busy
+  } else if (offline) {
+    toneClass = css.offline
+  } else if (online) {
+    toneClass = css.online
+  }
+
   return (
     <span
       {...rest}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : 'true'}
-      class={cx(css.root, TONE_CLASS[tone], className)}
+      class={cx(css.root, toneClass, className)}
     />
   )
 }

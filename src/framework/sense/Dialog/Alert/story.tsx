@@ -7,31 +7,48 @@ export const meta = {
   title: 'AlertDialog',
   group: 'Overlays',
   status: 'stable',
-  pattern: 'Alert Dialog',
-  summary: 'Destructive confirmation dialog co-located under Dialog requiring explicit cancel or confirm action.',
+  pattern: 'Native <dialog> closedby="none"',
+  summary: 'Destructive and warning confirmation dialog requiring an explicit cancel or confirm action.',
   tokens: ['--del-soft', '--del', '--warn', '--warn-soft', '--panel-solid', '--elev-4', '--z-dialog'],
-  a11y: ['Uses role="alertdialog", requires labelledBy + describedBy, defaults focus to Cancel'],
+  a11y: ['Uses role="alertdialog" and closedby="none" to block accidental backdrop/Escape dismissal', 'Defaults focus to Cancel button'],
   keyboard: [{ key: 'Tab', action: 'Move between Cancel and Confirm' }]
 }
 
 export const stories = [
   {
     id: 'default',
-    title: 'Destructive Confirmation',
+    title: 'Danger & Warning Confirmations',
     render: () => (
-      <div style='display:grid;grid-auto-flow:column;grid-auto-columns:max-content;gap:8px'>
-        <Button variant='danger' data-dialog-target='story-alert' onclick={openAlertDialog}>
+      <div data-s='row'>
+        <Button danger data-dialog-target='story-alert-danger' onclick={openAlertDialog}>
           Revoke all sessions
         </Button>
+        <Button ghost data-dialog-target='story-alert-warn' onclick={openAlertDialog}>
+          Archive workspace
+        </Button>
         <AlertDialog
-          id='story-alert'
-          labelledBy='story-alert-title'
-          describedBy='story-alert-desc'
+          id='story-alert-danger'
+          danger
+          labelledBy='story-alert-danger-title'
+          describedBy='story-alert-danger-desc'
           title='Revoke all sessions?'
-          description='Every signed-in browser will be signed out immediately.'
+          description='Every signed-in browser will be signed out immediately and require re-authentication.'
           confirmAction={
-            <Button variant='danger' onclick={closeAlertDialog}>
-              Revoke
+            <Button danger onclick={closeAlertDialog}>
+              Revoke sessions
+            </Button>
+          }
+        />
+        <AlertDialog
+          id='story-alert-warn'
+          warn
+          labelledBy='story-alert-warn-title'
+          describedBy='story-alert-warn-desc'
+          title='Archive this workspace?'
+          description='Members will have read-only access until an administrator restores it.'
+          confirmAction={
+            <Button primary onclick={closeAlertDialog}>
+              Archive
             </Button>
           }
         />

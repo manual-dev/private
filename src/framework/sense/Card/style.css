@@ -5,6 +5,7 @@
     border-radius: var(--r-card);
     border: 1px solid var(--line-hair);
     overflow: hidden;
+    align-content: start;
   }
 
   .flat {
@@ -23,18 +24,50 @@
     transition:
       border-color var(--dur-fast) var(--ease),
       background-color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease),
       transform var(--dur-fast) var(--ease);
   }
 
   .interactive:hover {
     border-color: var(--line-strong);
     background: var(--surface);
+    box-shadow: var(--elev-2);
+  }
+
+  .interactive:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   .ghost {
     background: transparent;
     border-color: var(--line-hair);
     box-shadow: none;
+  }
+
+  .featured {
+    background: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--accent-soft) 60%, var(--panel-solid)),
+      var(--panel-solid)
+    );
+    border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+    box-shadow: var(--elev-2);
+  }
+
+  .horizontal {
+    grid-template-columns: minmax(180px, 38%) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  @media (max-width: 640px) {
+    .horizontal {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .compact {
+    border-radius: var(--r-inner);
   }
 
   .link {

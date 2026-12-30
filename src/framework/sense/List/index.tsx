@@ -5,30 +5,44 @@ import type { JsxProps } from '../../jsx.ts'
 
 export interface ListProps extends JsxProps {
   as?: 'ul' | 'ol'
-  variant?: 'plain' | 'divided' | 'interactive'
-  gap?: 'none' | 'sm' | 'md'
+  plain?: boolean
+  divided?: boolean
+  interactive?: boolean
+  gapSm?: boolean
+  gapMd?: boolean
   class?: string
 }
 
 export function List({
   as = 'ul',
-  variant = 'plain',
-  gap = 'none',
+  plain = false,
+  divided = false,
+  interactive = false,
+  gapSm = false,
+  gapMd = false,
   class: className,
   children,
   ...rest
 }: ListProps): unknown {
   const Tag = as
+  let variantClass: string | undefined
+
+  if (divided) {
+    variantClass = css.divided
+  } else if (interactive) {
+    variantClass = css.interactive
+  } else if (plain) {
+    variantClass = undefined
+  }
 
   return (
     <Tag
       {...rest}
       class={cx(
         css.root,
-        variant === 'divided' && css.divided,
-        variant === 'interactive' && css.interactive,
-        gap === 'sm' && css.gapSm,
-        gap === 'md' && css.gapMd,
+        variantClass,
+        gapSm && css.gapSm,
+        gapMd && css.gapMd,
         className
       )}
     >

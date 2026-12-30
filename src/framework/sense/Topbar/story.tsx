@@ -1,3 +1,6 @@
+import { Button } from '../Button/index.tsx'
+import { IconButton } from '../IconButton/index.tsx'
+import { Text } from '../Text/index.tsx'
 import { Topbar } from './index.tsx'
 
 export const meta = {
@@ -5,23 +8,31 @@ export const meta = {
   title: 'Topbar',
   group: 'Navigation',
   status: 'stable',
-  pattern: 'Banner / Header',
-  summary: 'Sticky 52px header bar dividing start, center, and end slots.',
-  tokens: ['--bar-h', '--bar-bg', '--line-hair', '--z-sticky'],
-  a11y: ['Renders semantic <header> element'],
+  pattern: 'Header',
+  summary: 'Three-slot header strip with start, center, and end regions matching WindowHeader proportions.',
+  tokens: ['--bar-bg', '--line-hair', '--ink', '--space-3'],
+  a11y: ['Keep actions focused and ensure mobile touch targets stay 44px'],
   keyboard: []
 }
 
 export const stories = [
   {
     id: 'default',
-    title: 'Default',
+    title: 'Bordered Header Bar',
     render: () => (
-      <Topbar
-        sticky={false}
-        start={<strong style='color:var(--ink);font-size:14px'>Members</strong>}
-        end={<button type='button'>Invite</button>}
-      />
+      <div data-s='wide'>
+        <Topbar
+          bordered
+          start={<Text sm semibold>Members</Text>}
+          center={<Text muted xs>1,284 total</Text>}
+          end={
+            <div data-s='row-sm'>
+              <IconButton icon='magnifying-glass' ariaLabel='Search members' ghost sm />
+              <Button primary sm>Invite</Button>
+            </div>
+          }
+        />
+      </div>
     )
   }
 ]

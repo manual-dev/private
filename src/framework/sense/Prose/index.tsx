@@ -4,13 +4,15 @@ import * as css from './style.css'
 import type { JsxProps } from '../../jsx.ts'
 
 export interface ProseProps extends JsxProps {
-  size?: 'sm' | 'base' | 'lg'
+  sm?: boolean
+  lg?: boolean
   serif?: boolean
   class?: string
 }
 
 export function Prose({
-  size = 'base',
+  sm = false,
+  lg = false,
   serif = false,
   class: className,
   children,
@@ -21,8 +23,8 @@ export function Prose({
       {...rest}
       class={cx(
         css.root,
-        size === 'sm' && css.sm,
-        size === 'lg' && css.lg,
+        sm && css.sm,
+        lg && css.lg,
         serif && css.serif,
         className
       )}

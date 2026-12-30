@@ -1,3 +1,4 @@
+import { Input } from '../Input/index.tsx'
 import { Field } from './index.tsx'
 
 export const meta = {
@@ -15,15 +16,35 @@ export const meta = {
 export const stories = [
   {
     id: 'states',
-    title: 'States',
+    title: 'Validation & Save States',
     render: () => (
-      <div style='display:grid;gap:14px;max-width:420px'>
-        <Field label='Workspace title' htmlFor='demo-title' hint='Shown in the sidebar and page title.' state='saved'>
-          <input id='demo-title' type='text' value='Northwind' style='padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--input-well);color:var(--ink)' />
-        </Field>
-        <Field label='Subdomain' htmlFor='demo-sub' error='Only lowercase letters, numbers, and hyphens are allowed.'>
-          <input id='demo-sub' type='text' value='Bad!' aria-invalid='true' style='padding:8px 10px;border:1px solid var(--del);border-radius:9px;background:var(--input-well);color:var(--ink)' />
-        </Field>
+      <div data-s='mid'>
+        <div data-s='stack'>
+          <Field
+            label='Workspace title'
+            htmlFor='demo-title'
+            hint='Shown in the sidebar and browser title.'
+            saved
+          >
+            <Input id='demo-title' value='Northwind Studio' />
+          </Field>
+          <Field
+            label='Display handle'
+            htmlFor='demo-handle'
+            hint='Syncing availability…'
+            saving
+          >
+            <Input id='demo-handle' value='northwind' />
+          </Field>
+          <Field
+            label='Subdomain'
+            htmlFor='demo-sub'
+            error='Only lowercase letters, numbers, and hyphens are allowed.'
+            required
+          >
+            <Input id='demo-sub' value='Bad Subdomain!' invalid />
+          </Field>
+        </div>
       </div>
     )
   }

@@ -74,20 +74,20 @@ export default async function SenseBenchComponent(): Promise<unknown> {
     >
       <header class={css.head}>
         <div class={css.headMeta}>
-          <Eyebrow tone='accent'>{entry.meta.group}</Eyebrow>
+          <Eyebrow accent>{entry.meta.group}</Eyebrow>
           <Tag>{entry.meta.pattern}</Tag>
-          <Badge tone={entry.meta.status === 'stable' ? 'done' : 'warn'}>
+          <Badge done={entry.meta.status === 'stable'} warn={entry.meta.status !== 'stable'}>
             {entry.meta.status}
           </Badge>
           {entry.subparts.length > 0 ? (
-            <Badge tone='accent'>{entry.subparts.length} co-located parts</Badge>
+            <Badge accent>{entry.subparts.length} co-located parts</Badge>
           ) : null}
         </div>
         <div class={css.headRow}>
-          <Heading as='h1' size='2xl'>{entry.meta.title}</Heading>
+          <Heading as='h1' xxl>{entry.meta.title}</Heading>
           <CopyButton value={importSnippet} label='Copy import' />
         </div>
-        <Text size='md' tone='muted' class={css.summary}>
+        <Text md muted class={css.summary}>
           {entry.meta.summary}
         </Text>
       </header>
@@ -109,7 +109,7 @@ export default async function SenseBenchComponent(): Promise<unknown> {
               >
                 <span
                   class={css.layerSwatch}
-                  style={`background:var(${layer.token})`}
+                  data-token-preview={layer.token}
                   aria-hidden='true'
                 />
                 <span class={css.layerCode}>{layer.short}</span>
@@ -196,7 +196,12 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                         </div>
                         <div class={css.storyBarEnd}>
                           <span class={css.layerReadout}>
-                            <span class={css.layerReadoutDot} data-layer-swatch='' aria-hidden='true' />
+                            <span
+                              class={css.layerReadoutDot}
+                              data-layer-swatch=''
+                              data-token-preview='--layer-2'
+                              aria-hidden='true'
+                            />
                             <span data-layer-label=''>L2 · --panel-bg</span>
                           </span>
                           {snippet ? (
@@ -242,7 +247,7 @@ export default async function SenseBenchComponent(): Promise<unknown> {
             badge: entry.props.length || undefined,
             content: (
               <div class={css.specStack}>
-                <Card variant='raised' padding='md' class={css.infoCard}>
+                <Card raised padMd class={css.infoCard}>
                   <div class={css.infoGrid}>
                     <div class={css.infoCell}>
                       <Eyebrow>Import</Eyebrow>
@@ -255,11 +260,11 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                     <div class={css.infoCell}>
                       <Eyebrow>Files</Eyebrow>
                       <div class={css.badgeRow}>
-                        <Badge tone='done'>TSX</Badge>
-                        {entry.hasCss ? <Badge tone='done'>CSS</Badge> : null}
-                        {entry.hasBrowser ? <Badge tone='accent'>JS</Badge> : null}
-                        {entry.hasTests ? <Badge tone='done'>TEST</Badge> : null}
-                        <Badge tone='neutral'>STORY</Badge>
+                        <Badge done>TSX</Badge>
+                        {entry.hasCss ? <Badge done>CSS</Badge> : null}
+                        {entry.hasBrowser ? <Badge accent>JS</Badge> : null}
+                        {entry.hasTests ? <Badge done>TEST</Badge> : null}
+                        <Badge neutral>STORY</Badge>
                       </div>
                     </div>
                   </div>
@@ -267,10 +272,10 @@ export default async function SenseBenchComponent(): Promise<unknown> {
 
                 {entry.subparts.length > 0 ? (
                   <section class={css.section}>
-                    <Heading as='h2' size='md'>Co-located Subparts ({entry.subparts.length})</Heading>
+                    <Heading as='h2' md>Co-located Subparts ({entry.subparts.length})</Heading>
                     <div class={css.subpartGrid}>
                       {entry.subparts.map((part) => (
-                        <Card key={part.name} variant='flat' padding='sm' class={css.subpartCard}>
+                        <Card key={part.name} flat padSm class={css.subpartCard}>
                           <div class={css.subpartTop}>
                             <span class={css.subpartName}>{entry.folder}/{part.name}/</span>
                             {part.hasStory ? (
@@ -283,10 +288,10 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                             ) : null}
                           </div>
                           <div class={css.badgeRow}>
-                            <Badge tone='neutral'>index.tsx</Badge>
-                            {part.hasCss ? <Badge tone='done'>style.css</Badge> : null}
-                            {part.hasBrowser ? <Badge tone='accent'>browser.ts</Badge> : null}
-                            {part.hasStory ? <Badge tone='neutral'>story.tsx</Badge> : null}
+                            <Badge neutral>index.tsx</Badge>
+                            {part.hasCss ? <Badge done>style.css</Badge> : null}
+                            {part.hasBrowser ? <Badge accent>browser.ts</Badge> : null}
+                            {part.hasStory ? <Badge neutral>story.tsx</Badge> : null}
                           </div>
                         </Card>
                       ))}
@@ -295,7 +300,7 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                 ) : null}
 
                 <section class={css.section}>
-                  <Heading as='h2' size='md'>Props</Heading>
+                  <Heading as='h2' md>Props</Heading>
                   {entry.props.length ? (
                     <Table caption={`${entry.meta.title} component properties`}>
                       <thead>
@@ -310,7 +315,7 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                           <tr key={prop.name}>
                             <td>
                               <span class={css.propName}>{prop.name}</span>
-                              {prop.required ? <Badge tone='warn' class={css.reqBadge}>req</Badge> : null}
+                              {prop.required ? <Badge warn class={css.reqBadge}>req</Badge> : null}
                             </td>
                             <td>
                               <InlineCode>{prop.type}</InlineCode>
@@ -323,7 +328,7 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                       </tbody>
                     </Table>
                   ) : (
-                    <Text size='sm' tone='muted'>
+                    <Text sm muted>
                       No exported Props interface was found in <InlineCode>{entry.sourcePath}</InlineCode>.
                     </Text>
                   )}
@@ -331,7 +336,7 @@ export default async function SenseBenchComponent(): Promise<unknown> {
 
                 {entry.relatedTypes.length ? (
                   <section class={css.section}>
-                    <Heading as='h2' size='md'>Exported Types</Heading>
+                    <Heading as='h2' md>Exported Types</Heading>
                     <pre class={css.codeDump}><code>{entry.relatedTypes.join('\n')}</code></pre>
                   </section>
                 ) : null}
@@ -341,16 +346,16 @@ export default async function SenseBenchComponent(): Promise<unknown> {
           {
             id: 'a11y',
             label: 'Tokens & A11y',
-            badge: entry.meta.tokens.length || undefined,
+            badge: entry.meta.tokens?.length || undefined,
             content: (
               <div class={css.specStack}>
-                {entry.meta.tokens.length ? (
+                {entry.meta.tokens?.length ? (
                   <section class={css.section}>
-                    <Heading as='h2' size='md'>Design Tokens ({entry.meta.tokens.length})</Heading>
+                    <Heading as='h2' md>Design Tokens ({entry.meta.tokens.length})</Heading>
                     <div class={css.tokenGrid}>
                       {entry.meta.tokens.map((token) => (
                         <div key={token} class={css.tokenCard}>
-                          <ColorSwatch color={`var(${token})`} label={token} size='md' />
+                          <ColorSwatch token={token} label={token} md />
                           <InlineCode>{token}</InlineCode>
                         </div>
                       ))}
@@ -358,23 +363,23 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                   </section>
                 ) : null}
 
-                {entry.meta.keyboard.length ? (
+                {entry.meta.keyboard?.length ? (
                   <section class={css.section}>
-                    <Heading as='h2' size='md'>Keyboard Interaction</Heading>
+                    <Heading as='h2' md>Keyboard Interaction</Heading>
                     <div class={css.kbdGrid}>
                       {entry.meta.keyboard.map((item) => (
                         <div key={`${item.key}-${item.action}`} class={css.kbdRow}>
                           <Kbd>{item.key}</Kbd>
-                          <Text as='span' size='sm' tone='muted'>{item.action}</Text>
+                          <Text as='span' sm muted>{item.action}</Text>
                         </div>
                       ))}
                     </div>
                   </section>
                 ) : null}
 
-                {entry.meta.a11y.length ? (
+                {entry.meta.a11y?.length ? (
                   <section class={css.section}>
-                    <Heading as='h2' size='md'>Accessibility Contract</Heading>
+                    <Heading as='h2' md>Accessibility Contract</Heading>
                     <ul class={css.a11yList}>
                       {entry.meta.a11y.map((line) => (
                         <li key={line}>{line}</li>

@@ -46,7 +46,7 @@ export function UserCard({ user, profileHref }: UserCardProps) {
           <Avatar
             src={user.avatar}
             alt={user.name}
-            size='lg'
+            lg
             class={css.portrait}
           />
           <div class={css.id}>
@@ -115,7 +115,10 @@ export function UserAvatarButton({
         <Avatar
           src={user.avatar}
           alt={user.name}
-          size={size <= 24 ? 'xs' : size <= 32 ? 'sm' : size <= 40 ? 'md' : 'lg'}
+          xs={size <= 24}
+          sm={size > 24 && size <= 32}
+          md={size > 32 && size <= 40}
+          lg={size > 40}
           class={className}
         />
       </button>

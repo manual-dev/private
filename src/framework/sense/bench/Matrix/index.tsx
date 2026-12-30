@@ -17,55 +17,42 @@ import type { ThemeDef } from '../../themes/index.ts'
 export const route = '/sense/matrix'
 
 function renderThemeCard(theme: ThemeDef, activeId: string): unknown {
-  const isDark = theme.mode === 'dark'
   const isActive = theme.id === activeId
-  const ink = isDark ? 'rgba(255,255,255,0.82)' : 'rgba(15,15,18,0.78)'
-  const inkMuted = isDark ? 'rgba(255,255,255,0.2)' : 'rgba(15,15,18,0.16)'
-  const btnFg = isDark ? '#0e0f12' : '#ffffff'
 
   return (
     <Card
       key={theme.id}
-      variant='raised'
-      padding='sm'
+      raised
+      padSm
       class={isActive ? `${css.card} ${css.cardActive}` : css.card}
     >
-      <div
-        class={css.preview}
-        style={`background:${theme.panel};border-color:${inkMuted}`}
-      >
+      <div class={css.preview} data-preview-theme={theme.id}>
         <div class={css.previewTop}>
-          <span class={css.bar} style={`background:${ink}`} />
-          <span class={css.dot} style={`background:${theme.accent}`} />
+          <span class={css.bar} data-p-bar='' />
+          <span class={css.dot} data-p-dot='' />
         </div>
         <div class={css.previewFoot}>
-          <span
-            class={css.miniBtn}
-            style={`background:${theme.accent};color:${btnFg}`}
-          >
-            Aa
-          </span>
-          <span class={css.bar} style={`background:${inkMuted};inline-size:86%`} />
+          <span class={css.miniBtn} data-p-btn=''>Aa</span>
+          <span class={`${css.bar} ${css.barWide}`} data-p-bar-muted='' />
         </div>
       </div>
 
       <div class={css.meta}>
         <div class={css.metaTop}>
           <strong class={css.name}>{theme.label}</strong>
-          <Badge tone={isActive ? 'accent' : 'neutral'}>{theme.origin}</Badge>
+          <Badge accent={isActive} neutral={!isActive}>{theme.origin}</Badge>
         </div>
-        <Text as='span' size='xs' tone='subtle'>{theme.contrast}</Text>
+        <Text as='span' xs subtle>{theme.contrast}</Text>
       </div>
 
       <div class={css.actions}>
         <Button
-          variant={isActive ? 'accent' : 'ghost'}
-          size='sm'
+          accent={isActive}
+          ghost={!isActive}
+          sm
           data-apply-theme={theme.id}
           data-apply-mode={theme.mode}
           data-apply-label={theme.label}
-          data-apply-panel={theme.panel}
-          data-apply-accent={theme.accent}
           data-active={String(isActive)}
           aria-pressed={String(isActive)}
           onclick={applyBenchTheme}
@@ -93,8 +80,8 @@ export default async function SenseBenchMatrix(): Promise<unknown> {
       wide
     >
       <header class={css.head}>
-        <Eyebrow tone='accent'>WCAG 2.2 AA · 37-Token Parity</Eyebrow>
-        <Heading as='h1' size='2xl'>Theme Matrix</Heading>
+        <Eyebrow accent>WCAG 2.2 AA · 37-Token Parity</Eyebrow>
+        <Heading as='h1' xxl>Theme Matrix</Heading>
         <Lead>
           All {DARK_THEMES.length + LIGHT_THEMES.length} themes ({DARK_THEMES.length} dark, {LIGHT_THEMES.length} light). Applying any theme swaps tokens atomically in place with zero flash or scroll reset.
         </Lead>
@@ -102,8 +89,8 @@ export default async function SenseBenchMatrix(): Promise<unknown> {
 
       <section class={css.section}>
         <div class={css.groupHead}>
-          <Heading as='h2' size='md'>Dark Themes</Heading>
-          <Badge tone='neutral'>{DARK_THEMES.length}</Badge>
+          <Heading as='h2' md>Dark Themes</Heading>
+          <Badge neutral>{DARK_THEMES.length}</Badge>
         </div>
         <div class={css.grid}>
           {DARK_THEMES.map((theme) => renderThemeCard(theme, prefs.active.id))}
@@ -112,8 +99,8 @@ export default async function SenseBenchMatrix(): Promise<unknown> {
 
       <section class={css.section}>
         <div class={css.groupHead}>
-          <Heading as='h2' size='md'>Light Themes</Heading>
-          <Badge tone='neutral'>{LIGHT_THEMES.length}</Badge>
+          <Heading as='h2' md>Light Themes</Heading>
+          <Badge neutral>{LIGHT_THEMES.length}</Badge>
         </div>
         <div class={css.grid}>
           {LIGHT_THEMES.map((theme) => renderThemeCard(theme, prefs.active.id))}

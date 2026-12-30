@@ -4,38 +4,34 @@ import * as css from './style.css'
 import type { JsxProps } from '../../jsx.ts'
 
 export type HeadingLevel = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
-export type HeadingSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'metric'
-export type HeadingTone = 'ink' | 'muted' | 'accent'
 
 export interface HeadingProps extends JsxProps {
   as?: HeadingLevel
-  size?: HeadingSize
-  tone?: HeadingTone
+  xs?: boolean
+  sm?: boolean
+  md?: boolean
+  lg?: boolean
+  xl?: boolean
+  xxl?: boolean
+  metric?: boolean
+  muted?: boolean
+  accent?: boolean
   serif?: boolean
   balance?: boolean
   class?: string
 }
 
-const SIZE_CLASS: Record<HeadingSize, string> = {
-  xs: css.xs,
-  sm: css.sm,
-  md: css.md,
-  lg: css.lg,
-  xl: css.xl,
-  '2xl': css.xxl,
-  metric: css.metric
-}
-
-const TONE_CLASS: Record<HeadingTone, string> = {
-  ink: css.ink,
-  muted: css.muted,
-  accent: css.accent
-}
-
 export function Heading({
   as = 'h2',
-  size = 'lg',
-  tone = 'ink',
+  xs = false,
+  sm = false,
+  md = false,
+  lg = false,
+  xl = false,
+  xxl = false,
+  metric = false,
+  muted = false,
+  accent = false,
   serif = false,
   balance = true,
   class: className,
@@ -43,14 +39,39 @@ export function Heading({
   ...rest
 }: HeadingProps): unknown {
   const Tag = as
+  let sizeClass = css.lg
+
+  if (xs) {
+    sizeClass = css.xs
+  } else if (sm) {
+    sizeClass = css.sm
+  } else if (md) {
+    sizeClass = css.md
+  } else if (xl) {
+    sizeClass = css.xl
+  } else if (xxl) {
+    sizeClass = css.xxl
+  } else if (metric) {
+    sizeClass = css.metric
+  } else if (lg) {
+    sizeClass = css.lg
+  }
+
+  let toneClass = css.ink
+
+  if (muted) {
+    toneClass = css.muted
+  } else if (accent) {
+    toneClass = css.accent
+  }
 
   return (
     <Tag
       {...rest}
       class={cx(
         css.root,
-        SIZE_CLASS[size],
-        TONE_CLASS[tone],
+        sizeClass,
+        toneClass,
         serif && css.serif,
         balance && css.balance,
         className

@@ -3,27 +3,40 @@ import { Badge } from './index.tsx'
 export const meta = {
   id: 'badge',
   title: 'Badge',
-  group: 'Data',
+  group: 'Status',
   status: 'stable',
-  pattern: 'Status',
-  summary: 'Compact tabular numeric count indicator for tabs, channels, and queues.',
-  tokens: ['--row-tint', '--accent-soft', '--done-soft', '--del-soft', '--warn', '--live'],
-  a11y: ['Include context text for screen readers when a count stands alone'],
+  pattern: 'Status Pill',
+  summary: 'Compact semantic status pill using bare boolean tone props for counts, states, and live indicators.',
+  tokens: ['--accent-soft', '--done-soft', '--warn-soft', '--del-soft', '--live-soft'],
+  a11y: ['Pair color tones with concise text labels for non-color readability'],
   keyboard: []
 }
 
 export const stories = [
   {
     id: 'tones',
-    title: 'Tones',
+    title: 'Semantic Tones',
     render: () => (
-      <div style='display:grid;grid-auto-flow:column;gap:8px;width:fit-content'>
-        <Badge>12</Badge>
-        <Badge tone='accent'>4</Badge>
-        <Badge tone='done'>OK</Badge>
-        <Badge tone='warn'>2</Badge>
-        <Badge tone='del'>1</Badge>
-        <Badge tone='live'>8</Badge>
+      <div data-s='row-wrap'>
+        <Badge neutral>Neutral</Badge>
+        <Badge accent>New</Badge>
+        <Badge done>Verified</Badge>
+        <Badge warn>Pending</Badge>
+        <Badge del>Blocked</Badge>
+        <Badge live>Live</Badge>
+      </div>
+    )
+  },
+  {
+    id: 'counts',
+    title: 'Numeric & Workflow Badges',
+    render: () => (
+      <div data-s='row-wrap'>
+        <Badge accent>12 unread</Badge>
+        <Badge done>200 OK</Badge>
+        <Badge warn>v2.4 beta</Badge>
+        <Badge del>3 errors</Badge>
+        <Badge neutral>Archived</Badge>
       </div>
     )
   }

@@ -5,20 +5,24 @@ export const meta = {
   title: 'SearchInput',
   group: 'Forms',
   status: 'stable',
-  pattern: 'Searchbox',
-  summary: 'Rectangular inline search field with leading icon and clear button.',
-  tokens: ['--input-well', '--line', '--accent', '--ink-3'],
-  a11y: ['Explicit aria-label on input and clear button'],
-  keyboard: [{ key: 'Escape', action: 'Clear search in supported browsers' }]
+  pattern: 'Search Input',
+  summary: 'Search field with leading magnifier icon, optional clear button, and boolean size props.',
+  tokens: ['--input-well', '--line', '--ink-2', '--accent-ring'],
+  a11y: ['Uses native type="search" with ariaLabel'],
+  keyboard: [{ key: 'Escape', action: 'Clear search text (browser native)' }]
 }
 
 export const stories = [
   {
-    id: 'default',
-    title: 'Default',
+    id: 'sizes',
+    title: 'Sizes & Clearable',
     render: () => (
-      <div style='max-width:340px'>
-        <SearchInput placeholder='Filter members…' />
+      <div data-s='mid'>
+        <div data-s='stack'>
+          <SearchInput id='si-sm' sm placeholder='Filter members…' ariaLabel='Filter members' />
+          <SearchInput id='si-md' md value='contrast' clearable placeholder='Search components…' ariaLabel='Search components' />
+          <SearchInput id='si-lg' lg placeholder='Search entire workspace…' ariaLabel='Search entire workspace' />
+        </div>
       </div>
     )
   }

@@ -1,0 +1,61 @@
+@layer sense.primitives {
+  .root {
+    position: relative;
+    display: grid;
+    inline-size: 100%;
+    overflow: hidden;
+    background: var(--row-tint);
+    border-block-end: 1px solid var(--line-hair);
+  }
+
+  .link {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .wide {
+    aspect-ratio: 16 / 9;
+  }
+
+  .classic {
+    aspect-ratio: 4 / 3;
+  }
+
+  .square {
+    aspect-ratio: 1 / 1;
+  }
+
+  .short {
+    aspect-ratio: 21 / 9;
+  }
+
+  .tall {
+    aspect-ratio: 3 / 4;
+  }
+
+  .img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform var(--dur-slow) var(--ease);
+  }
+
+  .link:hover .img {
+    transform: scale(1.025);
+  }
+
+  .kicker {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-start: var(--space-3);
+    z-index: var(--z-sticky);
+  }
+
+  .badge {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-3);
+    z-index: var(--z-sticky);
+  }
+}

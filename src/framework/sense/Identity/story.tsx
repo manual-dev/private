@@ -1,3 +1,4 @@
+import { Badge } from '../Badge/index.tsx'
 import { Identity } from './index.tsx'
 
 export const meta = {
@@ -15,13 +16,32 @@ export const meta = {
 export const stories = [
   {
     id: 'default',
-    title: 'Default',
+    title: 'Densities',
     render: () => (
-      <Identity
-        avatar={<span style='inline-size:36px;block-size:36px;border-radius:999px;background:var(--accent-soft);display:inline-grid;place-items:center;border:1px solid var(--line-strong);font-size:12px'>AL</span>}
-        name='Ada Lovelace'
-        meta='@ada · Administrator'
-      />
+      <div data-s='mid'>
+        <div data-s='stack'>
+          <Identity
+            density='compact'
+            avatar={<span data-s='avatar-chip'>AL</span>}
+            name='Ada Lovelace'
+            meta='@ada'
+          />
+          <Identity
+            density='default'
+            avatar={<span data-s='avatar-chip-lg'>GH</span>}
+            name='Grace Hopper'
+            meta='@grace · Staff Engineer'
+            trailing={<Badge done>Online</Badge>}
+          />
+          <Identity
+            density='profile'
+            avatar={<span data-s='avatar-chip-lg'>AT</span>}
+            name='Alan Turing'
+            meta='@alan · Research Lead · Joined 2024'
+            href='#profile'
+          />
+        </div>
+      </div>
     )
   }
 ]

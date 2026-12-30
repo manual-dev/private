@@ -32,7 +32,7 @@ function routeKeys(route: string): string[] {
 async function resolveLocalImport(
   fromFile: string,
   specifier: string,
-  root: string
+  allowedRoots: readonly string[]
 ): Promise<string | undefined> {
   if (!specifier.startsWith('.') || specifier.endsWith('.css')) {
     return undefined
@@ -42,11 +42,10 @@ async function resolveLocalImport(
 
   for (const ext of localExtensions) {
     const candidate = `${base}${ext}`
+    const dir = path.dirname(candidate)
+    const allowed = allowedRoots.some((root) => Boolean(relativeViewDir(root, dir)))
 
-    if (
-      relativeViewDir(root, path.dirname(candidate)) &&
-      (await Bun.file(candidate).exists())
-    ) {
+    if (allowed && (await Bun.file(candidate).exists())) {
       return candidate
     }
   }
@@ -227,7 +226,11 @@ export async function collectViewAssetFiles(
         continue
       }
 
-      const next = await resolveLocalImport(file, entry.path, owner.root)
+      const allowedRoots =
+        owner.kind === 'sense' && file.includes(`${path.sep}bench${path.sep}`)
+          ? [owner.root, viewsRoot]
+          : [owner.root]
+      const next = await resolveLocalImport(file, entry.path, allowedRoots)
 
       if (next && !visited.has(next)) {
         await visit(next)

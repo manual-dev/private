@@ -45,7 +45,7 @@ export function SellListingDialog() {
     <Dialog
       id='mk-post-modal'
       labelledBy='mk-post-title'
-      size='md'
+      md
       onload={browser.setupSellListingDialog}
     >
       <DialogHeader titleId='mk-post-title' title='Post a listing' />
@@ -195,16 +195,16 @@ export function SellListingDialog() {
         <DialogFooter>
           <Button
             type='button'
-            variant='ghost'
-            size='sm'
+            ghost
+            sm
             onclick={browser.closeModal}
           >
             Cancel
           </Button>
           <Button
             type='submit'
-            variant='primary'
-            size='sm'
+            primary
+            sm
             id='mk-f-submit'
           >
             Publish listing

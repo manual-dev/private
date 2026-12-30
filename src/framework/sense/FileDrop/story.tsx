@@ -15,10 +15,24 @@ export const meta = {
 export const stories = [
   {
     id: 'default',
-    title: 'Default',
+    title: 'Image & Multiple Upload',
     render: () => (
-      <div style='max-width:420px'>
-        <FileDrop accept='image/*' hint='PNG, JPG, or WebP up to 10 MB' />
+      <div data-s='mid'>
+        <div data-s='stack'>
+          <FileDrop
+            id='fd-cover'
+            accept='image/*'
+            label='Drop cover artwork here'
+            hint='PNG, JPG, or WebP up to 10 MB'
+          />
+          <FileDrop
+            id='fd-disabled'
+            accept='.pdf,.md'
+            label='Attachments locked'
+            hint='Disabled state preview'
+            disabled
+          />
+        </div>
       </div>
     )
   }

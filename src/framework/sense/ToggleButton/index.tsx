@@ -6,7 +6,8 @@ import type { ActionFunction, JsxProps } from '../../jsx.ts'
 
 export interface ToggleButtonProps extends JsxProps {
   pressed?: boolean
-  size?: 'sm' | 'md'
+  sm?: boolean
+  md?: boolean
   action?: ActionFunction
   data?: Record<string, unknown>
   disabled?: boolean
@@ -16,7 +17,8 @@ export interface ToggleButtonProps extends JsxProps {
 
 export function ToggleButton({
   pressed = false,
-  size = 'md',
+  sm = false,
+  md = false,
   action,
   data,
   disabled = false,
@@ -25,6 +27,8 @@ export function ToggleButton({
   children,
   ...rest
 }: ToggleButtonProps): unknown {
+  const isSm = sm && !md
+
   return (
     <button
       {...rest}
@@ -35,7 +39,7 @@ export function ToggleButton({
       aria-label={ariaLabel}
       disabled={disabled}
       onclick={action ? undefined : handleToggleClick}
-      class={cx(css.root, size === 'sm' && css.sm, className)}
+      class={cx(css.root, isSm && css.sm, className)}
     >
       {children}
     </button>

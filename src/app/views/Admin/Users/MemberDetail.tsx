@@ -50,7 +50,7 @@ export function MemberDetailView({
   return (
     <>
       <header class={css.profileHead}>
-        <Avatar src={member.avatar} alt={member.name} size='lg' />
+        <Avatar src={member.avatar} alt={member.name} lg />
 
         <div class={css.headInfo}>
           <div class={css.headNameRow}>
@@ -79,8 +79,8 @@ export function MemberDetailView({
             <input type='hidden' name='user_id' value={member.id} />
             <Button
               type='submit'
-              variant='ghost'
-              size='sm'
+              ghost
+              sm
               disabled={isSelf && member.is_admin === 1}
               title={isSelf && member.is_admin === 1 ? 'You cannot remove your own admin access' : undefined}
             >
@@ -92,8 +92,9 @@ export function MemberDetailView({
             <input type='hidden' name='user_id' value={member.id} />
             <Button
               type='submit'
-              variant={isSuspended ? 'primary' : 'danger'}
-              size='sm'
+              primary={isSuspended}
+              danger={!isSuspended}
+              sm
               disabled={isSelf && !isSuspended}
               title={isSelf ? 'You cannot suspend your own account' : undefined}
             >
@@ -148,7 +149,7 @@ export function MemberDetailView({
                     />
                     <label for='md-verified'>Verified badge</label>
                   </div>
-                  <Button type='submit' variant='primary' size='sm'>Save profile</Button>
+                  <Button type='submit' primary sm>Save profile</Button>
                 </div>
               </div>
             </Form>
@@ -160,7 +161,7 @@ export function MemberDetailView({
               {sessions.length > 0 ? (
                 <Form action={signOutMemberSessionsAction}>
                   <input type='hidden' name='user_id' value={member.id} />
-                  <Button type='submit' variant='subtle' size='sm'>Sign out all</Button>
+                  <Button type='submit' subtle sm>Sign out all</Button>
                 </Form>
               ) : null}
             </div>
@@ -189,7 +190,7 @@ export function MemberDetailView({
                         <Form action={revokeSingleMemberSessionAction}>
                           <input type='hidden' name='user_id' value={member.id} />
                           <input type='hidden' name='session_id' value={s.id} />
-                          <Button type='submit' variant='subtle' size='sm'>Sign out</Button>
+                          <Button type='submit' subtle sm>Sign out</Button>
                         </Form>
                       )}
                     </div>
@@ -224,7 +225,7 @@ export function MemberDetailView({
                     : 'Existing sessions for this member will be signed out.'}
                 </Hint>
                 <div>
-                  <Button type='submit' variant='ghost' size='sm'>Update password</Button>
+                  <Button type='submit' ghost sm>Update password</Button>
                 </div>
               </div>
             </Form>
@@ -282,8 +283,8 @@ export function MemberDetailView({
                 <Button
                   id='btn-delete-member'
                   type='submit'
-                  variant='danger'
-                  size='sm'
+                  danger
+                  sm
                   disabled
                 >
                   Delete

@@ -3,26 +3,26 @@ import { Link } from './index.tsx'
 export const meta = {
   id: 'link',
   title: 'Link',
-  group: 'Actions',
+  group: 'Navigation',
   status: 'stable',
   pattern: 'Link',
-  summary: 'Semantic anchor styled across inline, subtle, muted, and accent variants.',
-  tokens: ['--accent-ink', '--accent-ring', '--ink', '--ink-2'],
-  a11y: ['External links add rel="noopener noreferrer" and an accessible cue'],
-  keyboard: [{ key: 'Enter', action: 'Navigate to destination' }]
+  summary: 'Styled anchor using bare boolean props for tone and underline behavior.',
+  tokens: ['--accent-ink', '--ink', '--ink-2', '--ink-3'],
+  a11y: ['Adds rel="noopener noreferrer" when external is set'],
+  keyboard: [{ key: 'Enter', action: 'Follow link' }]
 }
 
 export const stories = [
   {
     id: 'variants',
-    title: 'Variants',
+    title: 'Tones & Underline Modes',
     render: () => (
-      <div style='display:grid;gap:8px;justify-items:start'>
-        <Link href='#inline' variant='inline'>Inline documentation link</Link>
-        <Link href='#accent' variant='accent'>Accent navigation link</Link>
-        <Link href='#subtle' variant='subtle'>Subtle row link</Link>
-        <Link href='#muted' variant='muted'>Muted metadata link</Link>
-        <Link href='https://example.com' external>External reference</Link>
+      <div data-s='stack-sm'>
+        <Link href='#accent' accent underlineHover>Accent link (hover underline)</Link>
+        <Link href='#inline' inline underlineAlways>Inline documentation link</Link>
+        <Link href='#subtle' subtle>Subtle secondary link</Link>
+        <Link href='#muted' muted>Muted metadata link</Link>
+        <Link href='https://developer.mozilla.org' accent external>External MDN reference</Link>
       </div>
     )
   }

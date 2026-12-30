@@ -6,22 +6,24 @@ export const meta = {
   group: 'Data',
   status: 'stable',
   pattern: 'List',
-  summary: 'Semantic ul/ol container across plain, divided, and interactive modes.',
-  tokens: ['--line-hair', '--row-tint', '--space-1', '--space-2'],
-  a11y: ['Preserves native list semantics for screen readers'],
+  summary: 'Clean <ul>/<ol> stack supporting divided hairlines, interactive row hover, and compact gaps.',
+  tokens: ['--line-hair', '--row-tint', '--ink'],
+  a11y: ['Uses native list semantics for screen reader item counts'],
   keyboard: []
 }
 
 export const stories = [
   {
     id: 'divided',
-    title: 'Divided',
+    title: 'Divided & Interactive',
     render: () => (
-      <List variant='divided'>
-        <li style='padding:8px 0;color:var(--ink)'>First item</li>
-        <li style='padding:8px 0;color:var(--ink)'>Second item</li>
-        <li style='padding:8px 0;color:var(--ink)'>Third item</li>
-      </List>
+      <div data-s='mid'>
+        <List divided interactive>
+          <li data-s='list-item-plain'>Review pending theme contrast report</li>
+          <li data-s='list-item-plain'>Publish Sense Studio navigation update</li>
+          <li data-s='list-item-plain'>Archive deprecated layout wrapper tokens</li>
+        </List>
+      </div>
     )
   }
 ]

@@ -23,7 +23,7 @@ export async function CompareDialog() {
     <Dialog
       id='mk-compare-modal'
       labelledBy='mk-compare-heading'
-      size='lg'
+      lg
       onload={browser.setupCompareDialog}
     >
       <DialogHeader titleId='mk-compare-heading' title='Compare listings' />
@@ -60,8 +60,8 @@ export async function CompareDialog() {
         </button>
         <Button
           type='button'
-          variant='primary'
-          size='sm'
+          primary
+          sm
           onclick={browser.closeModal}
         >
           Done

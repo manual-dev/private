@@ -7,22 +7,40 @@ export { ToastViewport } from './Viewport/index.tsx'
 export type { ToastViewportProps } from './Viewport/index.tsx'
 
 export interface ToastProps extends JsxProps {
-  tone?: 'neutral' | 'done' | 'warn' | 'del'
+  neutral?: boolean
+  done?: boolean
+  warn?: boolean
+  del?: boolean
   class?: string
 }
 
 export function Toast({
-  tone = 'neutral',
+  neutral = false,
+  done = false,
+  warn = false,
+  del = false,
   class: className,
   children,
   ...rest
 }: ToastProps): unknown {
+  let tone = 'neutral'
+
+  if (done) {
+    tone = 'done'
+  } else if (warn) {
+    tone = 'warn'
+  } else if (del) {
+    tone = 'del'
+  } else if (neutral) {
+    tone = 'neutral'
+  }
+
   return (
     <div
       {...rest}
       data-sense-toast={tone}
-      role={tone === 'del' ? 'alert' : 'status'}
-      aria-live={tone === 'del' ? 'assertive' : 'polite'}
+      role={del ? 'alert' : 'status'}
+      aria-live={del ? 'assertive' : 'polite'}
       class={cx(css.toast, className)}
     >
       {children}

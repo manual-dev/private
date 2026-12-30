@@ -9,7 +9,8 @@ export interface DrawerProps extends JsxProps {
   id: string
   labelledBy: string
   title: string
-  side?: 'start' | 'end'
+  start?: boolean
+  end?: boolean
   class?: string
 }
 
@@ -17,18 +18,22 @@ export function Drawer({
   id,
   labelledBy,
   title,
-  side = 'end',
+  start = false,
+  end = false,
   class: className,
   children,
   ...rest
 }: DrawerProps): unknown {
+  const isStart = start && !end
+
   return (
     <dialog
       {...rest}
       id={id}
+      closedby='any'
       aria-labelledby={labelledBy}
       onclick={handleDrawerBackdrop}
-      class={cx(css.root, side === 'start' ? css.start : css.end, className)}
+      class={cx(css.root, isStart ? css.start : css.end, className)}
     >
       <div class={css.surface}>
         <header class={css.header}>

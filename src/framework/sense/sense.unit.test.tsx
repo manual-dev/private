@@ -95,7 +95,7 @@ describe('Sense UI Library — Standards & Compliance Suite', () => {
       ['AlertDialog', () => <AlertDialog id='ad' labelledBy='ad-t' describedBy='ad-d' title='Delete' description='Sure?' />, ['role="alertdialog"', 'aria-labelledby="ad-t"', 'aria-describedby="ad-d"']],
       ['CommandPalette', () => <CommandPalette id='cp' items={[{ id: '1', label: 'Home', href: '/' }]} />, ['role="combobox"', 'role="listbox"', 'role="option"', 'aria-activedescendant']],
       ['Breadcrumb', () => <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Here' }]} />, ['aria-label="Breadcrumb"', 'aria-current="page"']],
-      ['Notice', () => <Notice tone='del' title='Failed'>Oops</Notice>, ['role="alert"', 'aria-live="assertive"']],
+      ['Notice', () => <Notice del title='Failed'>Oops</Notice>, ['role="alert"', 'aria-live="assertive"']],
       ['IconButton', () => <IconButton icon='plus' ariaLabel='Add item' />, ['aria-label="Add item"', 'type="button"']],
       ['Field', () => <Field label='Name' htmlFor='nm' hint='Short' error='Required'><input id='nm' type='text' /></Field>, ['for="nm"', 'role="alert"', 'id="nm-hint"']],
       ['ProgressBar', () => <ProgressBar value={50} label='Sync' />, ['<progress', 'aria-label="Sync"']],
@@ -154,9 +154,21 @@ describe('Sense UI Library — Standards & Compliance Suite', () => {
       expect([...source.matchAll(flexPattern)].length).toBe(0)
       expect([...source.matchAll(crossImportPattern)].length).toBe(0)
 
-      if (rel !== 'tokens.css') {
+      if (rel !== 'tokens.css' && rel !== 'bench/swatches.css') {
         expect([...source.matchAll(hexOrRgbPattern)].length).toBe(0)
       }
+    }
+
+    const inlineStylePattern = /\bstyle=/g
+
+    for (const rel of new Bun.Glob('**/*.tsx').scanSync(senseDir)) {
+      if (rel.includes('.test.')) {
+        continue
+      }
+
+      const source = readFileSync(path.join(senseDir, rel), 'utf8')
+
+      expect([...source.matchAll(inlineStylePattern)].length).toBe(0)
     }
   })
 

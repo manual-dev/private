@@ -5,23 +5,33 @@ export const meta = {
   title: 'Notice',
   group: 'Feedback',
   status: 'stable',
-  pattern: 'Alert / Status',
-  summary: 'Inline feedback banner pairing icon, title, message, and appropriate live role.',
-  tokens: ['--accent-soft', '--done-soft', '--del-soft', '--warn', '--ink', '--ink-2'],
-  a11y: ['Uses role="alert" for destructive errors and role="status" for polite updates'],
+  pattern: 'Alert',
+  summary: 'Bordered inline callout using bare boolean tone props for info, success, warning, and error messages.',
+  tokens: ['--accent-soft', '--done-soft', '--warn-soft', '--del-soft', '--ink'],
+  a11y: ['Sets role="alert" aria-live="assertive" for del/alert notices'],
   keyboard: []
 }
 
 export const stories = [
   {
     id: 'tones',
-    title: 'Tones',
+    title: 'All Tones',
     render: () => (
-      <div style='display:grid;gap:10px'>
-        <Notice tone='accent' title='Heads up'>Changes apply immediately to new sessions.</Notice>
-        <Notice tone='done' title='Saved'>Workspace policies have been updated.</Notice>
-        <Notice tone='warn' title='Review needed'>Two invites expire within 24 hours.</Notice>
-        <Notice tone='del' title='Action failed'>Could not revoke that session. Try again.</Notice>
+      <div data-s='wide'>
+        <div data-s='stack'>
+          <Notice accent title='Tip'>
+            Press Cmd+K from anywhere in the workspace to jump between sections.
+          </Notice>
+          <Notice done title='Published'>
+            Your changes are live and indexed for workspace search.
+          </Notice>
+          <Notice warn title='Action required'>
+            Two-factor authentication has not been enabled on this account yet.
+          </Notice>
+          <Notice del title='Upload failed'>
+            File exceeds the 10 MB workspace limit. Compress the asset and try again.
+          </Notice>
+        </div>
       </div>
     )
   }

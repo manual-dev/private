@@ -1,25 +1,31 @@
+import { Text } from '../Text/index.tsx'
 import { Backdrop } from './index.tsx'
 
 export const meta = {
   id: 'backdrop',
   title: 'Backdrop',
-  group: 'Foundations',
+  group: 'Overlays',
   status: 'stable',
-  pattern: 'Overlay',
-  summary: 'Dimmed fixed layer placed behind transient panels.',
-  tokens: ['--scrim-bg', '--z-scrim', '--dur-base'],
-  a11y: ['Hidden from assistive tech via aria-hidden'],
+  pattern: 'Backdrop',
+  summary: 'Soft dimmed/blurred backdrop surface used behind elevated overlays and drawers.',
+  tokens: ['--overlay-scrim', '--z-backdrop', '--ease-snappy'],
+  a11y: ['Marked aria-hidden="true" so assistive tech focuses the foreground overlay'],
   keyboard: []
 }
 
 export const stories = [
   {
-    id: 'default',
-    title: 'Backdrop Preview',
+    id: 'visible',
+    title: 'Visible Overlay Layer',
     render: () => (
-      <div style='position:relative;height:120px;border-radius:12px;overflow:hidden;border:1px solid var(--line-hair)'>
-        <div style='padding:16px'>Underlying content</div>
-        <Backdrop style='position:absolute' visible />
+      <div data-s='wide'>
+        <div data-s='backdrop-demo'>
+          <div data-s='demo-bg'>
+            <strong>Workspace Feed</strong>
+            <Text muted sm>Underlying content dims smoothly when a modal backdrop activates.</Text>
+          </div>
+          <Backdrop data-s='backdrop-overlay' visible />
+        </div>
       </div>
     )
   }

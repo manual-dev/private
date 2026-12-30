@@ -92,8 +92,8 @@ export default async function AdminUsersView() {
       admin={admin}
       actions={
         <Button
-          variant='primary'
-          size='sm'
+          primary
+          sm
           leading={<Icon name='plus' size={13} />}
           data-dialog='dlg-add-member'
           onclick={browser.openDialog}
@@ -143,7 +143,7 @@ export default async function AdminUsersView() {
           title='No matching members'
           action={
             q || status !== 'all' ? (
-              <Button variant='ghost' size='sm' href='/admin/users'>Reset filters</Button>
+              <Button ghost sm href='/admin/users'>Reset filters</Button>
             ) : undefined
           }
         />
@@ -154,7 +154,7 @@ export default async function AdminUsersView() {
               href={`/admin/users?member=${encodeURIComponent(member.id)}`}
               class={css.dirRow}
             >
-              <Avatar src={member.avatar} alt={member.name} size='md' />
+              <Avatar src={member.avatar} alt={member.name} md />
 
               <div class={css.rowIdentity}>
                 <div class={css.rowNameLine}>
@@ -196,7 +196,7 @@ export default async function AdminUsersView() {
         </div>
       )}
 
-      <Dialog id='dlg-add-member' labelledBy='dlg-add-member-title' size='md'>
+      <Dialog id='dlg-add-member' labelledBy='dlg-add-member-title' md>
         <DialogHeader titleId='dlg-add-member-title' title='Add member' />
         <Form action={createMemberAction}>
           <DialogBody>
@@ -241,8 +241,8 @@ export default async function AdminUsersView() {
             </div>
           </DialogBody>
           <DialogFooter>
-            <Button variant='ghost' onclick={browser.closeDialog}>Cancel</Button>
-            <Button type='submit' variant='primary'>Create member</Button>
+            <Button ghost onclick={browser.closeDialog}>Cancel</Button>
+            <Button type='submit' primary>Create member</Button>
           </DialogFooter>
         </Form>
       </Dialog>

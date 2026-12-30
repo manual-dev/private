@@ -33,7 +33,6 @@ export function RangeSlider({
   ...rest
 }: RangeSliderProps): unknown {
   const clamped = Math.min(max, Math.max(min, value))
-  const pct = max > min ? ((clamped - min) / (max - min)) * 100 : 0
   const valueText = `${clamped}${unit}`
 
   return (
@@ -55,7 +54,6 @@ export function RangeSlider({
         aria-label={ariaLabel}
         aria-describedby={describedBy}
         aria-valuetext={valueText}
-        style={`--pct:${pct}%`}
         oninput={syncRangeSlider}
         class={css.input}
       />

@@ -193,13 +193,13 @@ export async function Composer() {
             <div class={css.modalActions}>
               <Button
                 type='button'
-                variant='ghost'
-                size='sm'
+                ghost
+                sm
                 onclick={composerBrowser.hideComposer}
               >
                 Cancel
               </Button>
-              <Button type='submit' variant='primary' size='sm'>
+              <Button type='submit' primary sm>
                 Publish post
               </Button>
             </div>

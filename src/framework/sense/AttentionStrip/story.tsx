@@ -17,12 +17,36 @@ export const stories = [
     id: 'default',
     title: 'Actionable Items',
     render: () => (
-      <AttentionStrip
-        items={[
-          { id: '1', tone: 'warn', title: '3 pending member approvals', detail: 'Oldest request waited 2 days.', href: '#users', actionLabel: 'Review' },
-          { id: '2', tone: 'del', title: 'Expired webhook token', detail: 'Rotate credentials in settings.', href: '#settings', actionLabel: 'Open' }
-        ]}
-      />
+      <div data-s='wide'>
+        <AttentionStrip
+          items={[
+            {
+              id: '1',
+              warn: true,
+              title: '3 pending member approvals',
+              detail: 'Oldest request waited 2 days.',
+              href: '#users',
+              actionLabel: 'Review'
+            },
+            {
+              id: '2',
+              del: true,
+              title: 'Expired webhook signing token',
+              detail: 'Rotate credentials in settings to restore event delivery.',
+              href: '#settings',
+              actionLabel: 'Open'
+            },
+            {
+              id: '3',
+              accent: true,
+              title: 'Quarterly theme audit ready',
+              detail: 'All 59 themes passed contrast verification.',
+              href: '#themes',
+              actionLabel: 'Inspect'
+            }
+          ]}
+        />
+      </div>
     )
   }
 ]

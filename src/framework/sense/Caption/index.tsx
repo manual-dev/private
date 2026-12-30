@@ -5,31 +5,44 @@ import type { JsxProps } from '../../jsx.ts'
 
 export interface CaptionProps extends JsxProps {
   as?: 'p' | 'span' | 'figcaption'
-  tone?: 'muted' | 'subtle' | 'warn' | 'del' | 'done'
+  muted?: boolean
+  subtle?: boolean
+  warn?: boolean
+  del?: boolean
+  done?: boolean
   class?: string
-}
-
-const TONE_CLASS = {
-  muted: css.muted,
-  subtle: css.subtle,
-  warn: css.warn,
-  del: css.del,
-  done: css.done
 }
 
 export function Caption({
   as = 'span',
-  tone = 'muted',
+  muted = false,
+  subtle = false,
+  warn = false,
+  del = false,
+  done = false,
   class: className,
   children,
   ...rest
 }: CaptionProps): unknown {
   const Tag = as
+  let toneClass = css.muted
+
+  if (subtle) {
+    toneClass = css.subtle
+  } else if (warn) {
+    toneClass = css.warn
+  } else if (del) {
+    toneClass = css.del
+  } else if (done) {
+    toneClass = css.done
+  } else if (muted) {
+    toneClass = css.muted
+  }
 
   return (
     <Tag
       {...rest}
-      class={cx(css.root, TONE_CLASS[tone], className)}
+      class={cx(css.root, toneClass, className)}
     >
       {children}
     </Tag>

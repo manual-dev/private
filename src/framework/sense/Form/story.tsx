@@ -1,4 +1,5 @@
 import { Button } from '../Button/index.tsx'
+import { Field } from '../Field/index.tsx'
 import { Input } from '../Input/index.tsx'
 import { Form } from './index.tsx'
 
@@ -19,17 +20,24 @@ export const stories = [
     id: 'default',
     title: 'With Error Slot',
     render: () => (
-      <Form
-        error='Please review the highlighted fields below.'
-        actions={<Button type='submit' variant='primary' size='sm'>Save changes</Button>}
-      >
-        <div style='display:grid;gap:6px;max-width:340px'>
-          <label for='story-form-name' style='color:var(--ink);font-size:13px;font-weight:500'>
-            Display name
-          </label>
-          <Input id='story-form-name' name='name' placeholder='Ada Lovelace' invalid />
-        </div>
-      </Form>
+      <div data-s='mid'>
+        <Form
+          error='Please review the highlighted fields below.'
+          actions={
+            <div data-s='row-sm'>
+              <Button ghost sm>Cancel</Button>
+              <Button type='submit' primary sm>Save changes</Button>
+            </div>
+          }
+        >
+          <Field label='Display name' htmlFor='story-form-name' error='Display name is required.'>
+            <Input id='story-form-name' name='name' placeholder='Ada Lovelace' invalid />
+          </Field>
+          <Field label='Email address' htmlFor='story-form-email' hint='Used for account recovery.'>
+            <Input id='story-form-email' name='email' type='email' placeholder='ada@example.com' />
+          </Field>
+        </Form>
+      </div>
     )
   }
 ]

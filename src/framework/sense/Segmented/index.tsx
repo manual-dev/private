@@ -14,7 +14,8 @@ export interface SegmentedProps extends JsxProps {
   legend: string
   options: readonly SegmentedOption[]
   value: string
-  size?: 'sm' | 'md'
+  sm?: boolean
+  md?: boolean
   class?: string
 }
 
@@ -23,14 +24,17 @@ export function Segmented({
   legend,
   options,
   value,
-  size = 'md',
+  sm = false,
+  md = false,
   class: className,
   ...rest
 }: SegmentedProps): unknown {
+  const isSm = sm && !md
+
   return (
     <fieldset
       {...rest}
-      class={cx(css.root, size === 'sm' && css.sm, className)}
+      class={cx(css.root, isSm && css.sm, className)}
     >
       <legend class={css.srOnly}>{legend}</legend>
       {options.map((opt) => (

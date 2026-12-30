@@ -17,10 +17,11 @@ export const stories = [
     id: 'default',
     title: 'Tones',
     render: () => (
-      <div style='display:grid;gap:8px'>
+      <div data-s='stack-sm'>
         <Eyebrow>Directory</Eyebrow>
-        <Eyebrow tone='accent'>Featured</Eyebrow>
-        <Eyebrow tone='subtle'>Archived</Eyebrow>
+        <Eyebrow accent>Featured</Eyebrow>
+        <Eyebrow subtle>Archived</Eyebrow>
+        <Eyebrow muted>Metadata</Eyebrow>
       </div>
     )
   }

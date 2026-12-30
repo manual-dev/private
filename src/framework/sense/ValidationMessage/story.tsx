@@ -5,22 +5,22 @@ export const meta = {
   title: 'ValidationMessage',
   group: 'Forms',
   status: 'stable',
-  pattern: 'Alert',
-  summary: 'Inline error, warning, or success message pairing icon with semantic color and live role.',
+  pattern: 'Alert / Status',
+  summary: 'Inline field feedback line using bare boolean error, warn, and done props.',
   tokens: ['--del', '--warn', '--done', '--text-xs'],
-  a11y: ['Uses icon + text so color is never the sole cue', 'Sets role="alert" for errors'],
+  a11y: ['Uses role="alert" when error or alert is set'],
   keyboard: []
 }
 
 export const stories = [
   {
     id: 'tones',
-    title: 'Tones',
+    title: 'Validation States',
     render: () => (
-      <div style='display:grid;gap:6px'>
-        <ValidationMessage tone='error'>Invite code has expired.</ValidationMessage>
-        <ValidationMessage tone='warn'>This policy applies to new members only.</ValidationMessage>
-        <ValidationMessage tone='done'>Handle is available.</ValidationMessage>
+      <div data-s='stack-sm'>
+        <ValidationMessage error alert>Handle must be at least 3 characters.</ValidationMessage>
+        <ValidationMessage warn>This name is already used in another space.</ValidationMessage>
+        <ValidationMessage done>Handle is available.</ValidationMessage>
       </div>
     )
   }

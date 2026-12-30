@@ -9,7 +9,7 @@ export function OfferDialog() {
     <Dialog
       id='mk-offer-modal'
       labelledBy='mk-offer-title'
-      size='sm'
+      sm
       onload={browser.setupOfferDialog}
     >
       <DialogHeader titleId='mk-offer-title' title='Make an offer' />
@@ -48,13 +48,13 @@ export function OfferDialog() {
         <DialogFooter>
           <Button
             type='button'
-            variant='ghost'
-            size='sm'
+            ghost
+            sm
             onclick={browser.closeModal}
           >
             Cancel
           </Button>
-          <Button type='submit' variant='primary' size='sm'>
+          <Button type='submit' primary sm>
             Send
           </Button>
         </DialogFooter>

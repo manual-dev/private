@@ -7,9 +7,28 @@
     inline-size: min(1040px, calc(100vw - 24px));
     max-block-size: calc(100dvh - 24px);
     z-index: var(--z-dialog);
+    opacity: 0;
+    transition:
+      opacity var(--dur-base) var(--ease),
+      overlay var(--dur-base) var(--ease) allow-discrete,
+      display var(--dur-base) var(--ease) allow-discrete;
+  }
+
+  .root[open] {
+    opacity: 1;
   }
 
   .root::backdrop {
+    background: transparent;
+    backdrop-filter: blur(0px);
+    transition:
+      background-color var(--dur-base) var(--ease),
+      backdrop-filter var(--dur-base) var(--ease),
+      overlay var(--dur-base) var(--ease) allow-discrete,
+      display var(--dur-base) var(--ease) allow-discrete;
+  }
+
+  .root[open]::backdrop {
     background: var(--scrim-bg);
     backdrop-filter: blur(8px);
   }
@@ -23,6 +42,32 @@
     background: var(--panel-solid);
     border: 1px solid var(--line-strong);
     box-shadow: var(--elev-4);
+    transform: scale(0.975);
+    opacity: 0;
+    transition:
+      transform var(--dur-base) var(--ease),
+      opacity var(--dur-base) var(--ease);
+  }
+
+  .root[open] .frame {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  @starting-style {
+    .root[open] {
+      opacity: 0;
+    }
+
+    .root[open]::backdrop {
+      background: transparent;
+      backdrop-filter: blur(0px);
+    }
+
+    .root[open] .frame {
+      transform: scale(0.975);
+      opacity: 0;
+    }
   }
 
   .bar {
@@ -49,11 +94,15 @@
     background: var(--surface);
     color: var(--ink);
     cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      border-color var(--dur-fast) var(--ease);
   }
 
   .ctrl:hover,
   .nav:hover {
     background: var(--row-tint);
+    border-color: var(--line-strong);
   }
 
   .stage {

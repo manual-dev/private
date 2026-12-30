@@ -1,3 +1,4 @@
+import { Badge } from '../Badge/index.tsx'
 import { NavGroup, NavItem, PaneNav } from './index.tsx'
 
 export const meta = {
@@ -5,24 +6,28 @@ export const meta = {
   title: 'PaneNav',
   group: 'Navigation',
   status: 'stable',
-  pattern: 'Navigation',
-  summary: 'Generic sidebar navigation group, item, and tabular count primitive.',
-  tokens: ['--row-tint', '--row-active', '--accent-ink', '--ink', '--ink-2', '--ink-3'],
-  a11y: ['Sets aria-current="page" on active link and 44px touch targets on mobile'],
-  keyboard: []
+  pattern: 'Sidebar Navigation',
+  summary: 'Grouped sidebar navigation list matching the application window sidebar rhythm.',
+  tokens: ['--row-tint', '--accent-soft', '--accent-ink', '--ink', '--ink-2'],
+  a11y: ['Marks active link with aria-current="page" inside a labelled <nav>'],
+  keyboard: [{ key: 'Tab / Enter', action: 'Move through and follow sidebar links' }]
 }
 
 export const stories = [
   {
     id: 'default',
-    title: 'Default',
+    title: 'Grouped Sidebar',
     render: () => (
-      <div style='max-width:240px'>
-        <PaneNav ariaLabel='Sidebar'>
+      <div data-s='sidebar-box'>
+        <PaneNav ariaLabel='Settings sections'>
           <NavGroup label='Workspace'>
-            <NavItem href='#overview' icon='gauge' active>Overview</NavItem>
-            <NavItem href='#users' icon='users-three' count={128}>Members</NavItem>
-            <NavItem href='#audit' icon='scroll'>Audit Log</NavItem>
+            <NavItem href='#general' icon='gear' active>General</NavItem>
+            <NavItem href='#members' icon='users' count={24}>Members</NavItem>
+            <NavItem href='#invites' icon='envelope' badge={<Badge accent>3</Badge>}>Invites</NavItem>
+          </NavGroup>
+          <NavGroup label='Security'>
+            <NavItem href='#access' icon='lock'>Access policies</NavItem>
+            <NavItem href='#audit' icon='clock-counter-clockwise'>Audit log</NavItem>
           </NavGroup>
         </PaneNav>
       </div>

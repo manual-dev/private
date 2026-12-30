@@ -3,29 +3,41 @@ import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
 
-export type TagTone = 'neutral' | 'accent' | 'done' | 'warn' | 'del'
-
 export interface TagProps extends JsxProps {
-  tone?: TagTone
+  neutral?: boolean
+  accent?: boolean
+  done?: boolean
+  warn?: boolean
+  del?: boolean
   class?: string
 }
 
-const TONE_CLASS: Record<TagTone, string> = {
-  neutral: css.neutral,
-  accent: css.accent,
-  done: css.done,
-  warn: css.warn,
-  del: css.del
-}
-
 export function Tag({
-  tone = 'neutral',
+  neutral = false,
+  accent = false,
+  done = false,
+  warn = false,
+  del = false,
   class: className,
   children,
   ...rest
 }: TagProps): unknown {
+  let toneClass = css.neutral
+
+  if (accent) {
+    toneClass = css.accent
+  } else if (done) {
+    toneClass = css.done
+  } else if (warn) {
+    toneClass = css.warn
+  } else if (del) {
+    toneClass = css.del
+  } else if (neutral) {
+    toneClass = css.neutral
+  }
+
   return (
-    <span {...rest} class={cx(css.root, TONE_CLASS[tone], className)}>
+    <span {...rest} class={cx(css.root, toneClass, className)}>
       {children}
     </span>
   )

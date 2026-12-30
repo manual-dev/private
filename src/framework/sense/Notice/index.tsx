@@ -4,49 +4,58 @@ import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
 
-export type NoticeTone = 'accent' | 'done' | 'warn' | 'del'
-
 export interface NoticeProps extends JsxProps {
-  tone?: NoticeTone
+  accent?: boolean
+  done?: boolean
+  warn?: boolean
+  del?: boolean
   title?: string
   alert?: boolean
   action?: unknown
   class?: string
 }
 
-const ICONS: Record<NoticeTone, string> = {
-  accent: 'info',
-  done: 'check-circle',
-  warn: 'warning',
-  del: 'warning-circle'
-}
-
-const TONE_CLASS: Record<NoticeTone, string> = {
-  accent: css.accent,
-  done: css.done,
-  warn: css.warn,
-  del: css.del
-}
-
 export function Notice({
-  tone = 'accent',
+  accent = false,
+  done = false,
+  warn = false,
+  del = false,
   title,
-  alert = tone === 'del',
+  alert,
   action,
   class: className,
   children,
   ...rest
 }: NoticeProps): unknown {
+  let toneClass = css.accent
+  let iconName = 'info'
+
+  if (done) {
+    toneClass = css.done
+    iconName = 'check-circle'
+  } else if (warn) {
+    toneClass = css.warn
+    iconName = 'warning'
+  } else if (del) {
+    toneClass = css.del
+    iconName = 'warning-circle'
+  } else if (accent) {
+    toneClass = css.accent
+    iconName = 'info'
+  }
+
+  const isAlert = alert ?? del
+
   return (
     <div
       {...rest}
-      role={alert ? 'alert' : 'status'}
-      aria-live={alert ? 'assertive' : 'polite'}
+      role={isAlert ? 'alert' : 'status'}
+      aria-live={isAlert ? 'assertive' : 'polite'}
       aria-atomic='true'
-      class={cx(css.root, TONE_CLASS[tone], action ? css.withAction : undefined, className)}
+      class={cx(css.root, toneClass, action ? css.withAction : undefined, className)}
     >
       <span class={css.icon} aria-hidden='true'>
-        <Icon name={ICONS[tone]} size={16} />
+        <Icon name={iconName} size={16} />
       </span>
       <div class={css.body}>
         {title ? <p class={css.title}>{title}</p> : null}

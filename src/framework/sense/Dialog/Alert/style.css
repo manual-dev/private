@@ -6,9 +6,28 @@
     background: transparent;
     inline-size: min(440px, calc(100vw - 24px));
     z-index: var(--z-dialog);
+    opacity: 0;
+    transition:
+      opacity var(--dur-base) var(--ease),
+      overlay var(--dur-base) var(--ease) allow-discrete,
+      display var(--dur-base) var(--ease) allow-discrete;
+  }
+
+  .root[open] {
+    opacity: 1;
   }
 
   .root::backdrop {
+    background: transparent;
+    backdrop-filter: blur(0px);
+    transition:
+      background-color var(--dur-base) var(--ease),
+      backdrop-filter var(--dur-base) var(--ease),
+      overlay var(--dur-base) var(--ease) allow-discrete,
+      display var(--dur-base) var(--ease) allow-discrete;
+  }
+
+  .root[open]::backdrop {
     background: var(--scrim-bg);
     backdrop-filter: blur(4px);
   }
@@ -20,12 +39,28 @@
     background: var(--panel-solid);
     box-shadow: var(--elev-4);
     overflow: hidden;
+    transform: translateY(8px) scale(0.985);
+    opacity: 0;
     transition:
       transform var(--dur-base) var(--ease),
       opacity var(--dur-base) var(--ease);
   }
 
+  .root[open] .surface {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+
   @starting-style {
+    .root[open] {
+      opacity: 0;
+    }
+
+    .root[open]::backdrop {
+      background: transparent;
+      backdrop-filter: blur(0px);
+    }
+
     .root[open] .surface {
       transform: translateY(8px) scale(0.985);
       opacity: 0;

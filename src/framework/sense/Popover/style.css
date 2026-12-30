@@ -1,35 +1,109 @@
 @layer sense.primitives {
   .wrap {
     display: inline-grid;
-    position: relative;
+    inline-size: fit-content;
   }
 
   .trigger {
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 6px;
     min-block-size: var(--ctrl-md);
     padding-inline: 12px;
     border: 1px solid var(--line);
     border-radius: var(--r-ctrl);
-    background: transparent;
+    background: var(--surface);
     color: var(--ink);
+    font-family: var(--font-sans);
     font-size: var(--text-sm);
     font-weight: 500;
     cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      border-color var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease);
   }
 
   .trigger:hover {
     background: var(--row-tint);
+    border-color: var(--line-strong);
+  }
+
+  .trigger:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   .panel {
-    margin: var(--space-2) 0 0;
+    inset: auto;
+    margin: 0;
     padding: var(--space-3);
-    min-inline-size: 220px;
+    min-inline-size: 228px;
     max-inline-size: min(360px, calc(100vw - 24px));
+    max-block-size: min(440px, calc(100dvh - 32px));
+    overflow: auto;
     border-radius: var(--r-card);
     border: 1px solid var(--line-strong);
     background: var(--panel-solid);
     color: var(--ink);
     box-shadow: var(--elev-3);
     z-index: var(--z-popover);
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transition:
+      opacity var(--dur-fast) var(--ease),
+      transform var(--dur-fast) var(--ease),
+      overlay var(--dur-fast) var(--ease) allow-discrete,
+      display var(--dur-fast) var(--ease) allow-discrete;
+  }
+
+  .panel:popover-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    .panel:popover-open {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+  }
+
+  .bottom {
+    margin-block-start: var(--space-2);
+  }
+
+  .top {
+    margin-block-end: var(--space-2);
+    transform: translateY(4px) scale(0.98);
+  }
+
+  @starting-style {
+    .top:popover-open {
+      opacity: 0;
+      transform: translateY(4px) scale(0.98);
+    }
+  }
+
+  .bottom.start {
+    position-area: block-end span-inline-end;
+  }
+
+  .bottom.end {
+    position-area: block-end span-inline-start;
+  }
+
+  .top.start {
+    position-area: block-start span-inline-end;
+  }
+
+  .top.end {
+    position-area: block-start span-inline-start;
+  }
+
+  .flush {
+    padding: 0;
   }
 }

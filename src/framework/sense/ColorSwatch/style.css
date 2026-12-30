@@ -5,6 +5,7 @@
     block-size: 24px;
     border-radius: var(--r-inner);
     border: 1px solid var(--line-strong);
+    background: var(--surface);
     vertical-align: middle;
     flex-shrink: 0;
   }
@@ -15,14 +16,84 @@
     border-radius: 5px;
   }
 
+  .md {
+    inline-size: 24px;
+    block-size: 24px;
+    border-radius: var(--r-inner);
+  }
+
   .lg {
     inline-size: 32px;
     block-size: 32px;
     border-radius: var(--r-ctrl);
   }
 
+  .accent {
+    background: var(--accent);
+  }
+
+  .done {
+    background: var(--done);
+  }
+
+  .warn {
+    background: var(--warn);
+  }
+
+  .del {
+    background: var(--del);
+  }
+
+  .surface {
+    background: var(--surface);
+  }
+
+  .panel {
+    background: var(--panel-solid);
+  }
+
+  .canvas {
+    background: var(--bg-app);
+  }
+
+  .ink {
+    background: var(--ink);
+  }
+
   .selected {
     outline: var(--focus-w) solid var(--focus-color);
     outline-offset: 2px;
   }
+
+  [data-swatch-token='--bg-app'] { background: var(--bg-app); }
+  [data-swatch-token='--shell-bg'] { background: var(--shell-bg); }
+  [data-swatch-token='--panel-bg'] { background: var(--panel-bg); }
+  [data-swatch-token='--panel-solid'] { background: var(--panel-solid); }
+  [data-swatch-token='--surface'] { background: var(--surface); }
+  [data-swatch-token='--surface-head'] { background: var(--surface-head); }
+  [data-swatch-token='--surface-foot'] { background: var(--surface-foot); }
+  [data-swatch-token='--ink'] { background: var(--ink); }
+  [data-swatch-token='--ink-2'] { background: var(--ink-2); }
+  [data-swatch-token='--ink-3'] { background: var(--ink-3); }
+  [data-swatch-token='--accent'] { background: var(--accent); }
+  [data-swatch-token='--accent-ink'] { background: var(--accent-ink); }
+  [data-swatch-token='--accent-soft'] { background: var(--accent-soft); }
+  [data-swatch-token='--accent-fg'] { background: var(--accent-fg); }
+  [data-swatch-token='--done'] { background: var(--done); }
+  [data-swatch-token='--done-soft'] { background: var(--done-soft); }
+  [data-swatch-token='--warn'] { background: var(--warn); }
+  [data-swatch-token='--warn-soft'] { background: var(--warn-soft); }
+  [data-swatch-token='--del'] { background: var(--del); }
+  [data-swatch-token='--del-soft'] { background: var(--del-soft); }
+  [data-swatch-token='--live'] { background: var(--live); }
+  [data-swatch-token='--line'] { background: var(--line); }
+  [data-swatch-token='--line-hair'] { background: var(--line-hair); }
+  [data-swatch-token='--line-strong'] { background: var(--line-strong); }
+  [data-swatch-token='--row-tint'] { background: var(--row-tint); }
+  [data-swatch-token='--row-active'] { background: var(--row-active); }
+  [data-swatch-token='--ctrl-fill'] { background: var(--ctrl-fill); }
+  [data-swatch-token='--primary-bg'] { background: var(--primary-bg); }
+  [data-swatch-token='--primary-fg'] { background: var(--primary-fg); }
+  [data-swatch-token='--code-bg'] { background: var(--code-bg); }
+  [data-swatch-token='--scrim-bg'] { background: var(--scrim-bg); }
 }

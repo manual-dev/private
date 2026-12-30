@@ -1,3 +1,5 @@
+import { Button } from '../Button/index.tsx'
+import { Text } from '../Text/index.tsx'
 import { ActionBar } from './index.tsx'
 
 export const meta = {
@@ -6,22 +8,49 @@ export const meta = {
   group: 'Actions',
   status: 'stable',
   pattern: 'Toolbar',
-  summary: 'Quiet horizontal action bar splitting start and end controls.',
-  tokens: ['--space-2', '--space-3', '--line-hair'],
-  a11y: ['Sets role="toolbar" when ariaLabel is provided'],
-  keyboard: []
+  summary: 'Horizontal split action bar with start and end slots for form footers, editors, and toolbars.',
+  tokens: ['--line-hair', '--space-2', '--space-3'],
+  a11y: ['Applies role="toolbar" when ariaLabel is provided'],
+  keyboard: [{ key: 'Tab', action: 'Move focus between toolbar actions' }]
 }
 
 export const stories = [
   {
     id: 'default',
-    title: 'Default',
+    title: 'Editor Footer',
     render: () => (
-      <ActionBar
-        bordered
-        start={<span style='color:var(--ink-2);font-size:12.5px'>3 selected</span>}
-        end={<button type='button'>Archive</button>}
-      />
+      <div data-s='wide'>
+        <ActionBar
+          bordered
+          ariaLabel='Draft actions'
+          start={<Text muted xs>Autosaved 12 seconds ago</Text>}
+          end={
+            <div data-s='row-sm'>
+              <Button ghost sm>Discard</Button>
+              <Button primary sm>Publish post</Button>
+            </div>
+          }
+        />
+      </div>
+    )
+  },
+  {
+    id: 'bulk',
+    title: 'Bulk Selection Bar',
+    render: () => (
+      <div data-s='wide'>
+        <ActionBar
+          bordered
+          ariaLabel='Bulk selection actions'
+          start={<Text sm semibold>3 threads selected</Text>}
+          end={
+            <div data-s='row-sm'>
+              <Button subtle sm>Archive</Button>
+              <Button danger sm>Delete</Button>
+            </div>
+          }
+        />
+      </div>
     )
   }
 ]

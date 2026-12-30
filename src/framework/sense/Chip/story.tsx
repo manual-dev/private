@@ -3,24 +3,27 @@ import { Chip } from './index.tsx'
 export const meta = {
   id: 'chip',
   title: 'Chip',
-  group: 'Data',
+  group: 'Actions',
   status: 'stable',
-  pattern: 'Button / Link',
-  summary: 'Interactive filter or removable chip supporting link and action forms.',
-  tokens: ['--r-pill', '--line', '--accent-soft', '--accent-ring', '--accent-ink'],
-  a11y: ['Sets aria-pressed for button chips and aria-current for link chips'],
-  keyboard: [{ key: 'Enter / Space', action: 'Toggle or remove chip' }]
+  pattern: 'Filter Chip',
+  summary: 'Interactive filter or tag chip supporting selected state, navigation links, and removable dismissal.',
+  tokens: ['--accent-soft', '--accent-ink', '--accent-ring', '--row-tint', '--line'],
+  a11y: ['Uses aria-pressed for interactive toggle chips and aria-current for links'],
+  keyboard: [{ key: 'Enter / Space', action: 'Toggle filter or activate chip' }]
 }
 
 export const stories = [
   {
-    id: 'default',
-    title: 'States',
+    id: 'filters',
+    title: 'Filter Bar',
     render: () => (
-      <div style='display:grid;grid-auto-flow:column;gap:8px;width:fit-content'>
-        <Chip>All topics</Chip>
-        <Chip selected>Design</Chip>
-        <Chip selected removable removeLabel='Remove Performance filter'>Performance</Chip>
+      <div data-s='row-wrap'>
+        <Chip selected>All topics</Chip>
+        <Chip>Design systems</Chip>
+        <Chip>Accessibility</Chip>
+        <Chip>Typography</Chip>
+        <Chip removable removeLabel='Remove CSS filter'>CSS</Chip>
+        <Chip href='#themes'>Browse themes</Chip>
       </div>
     )
   }

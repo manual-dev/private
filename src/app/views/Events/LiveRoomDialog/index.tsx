@@ -8,7 +8,7 @@ export function LiveRoomDialog() {
     <Dialog
       id='ev-room-modal'
       labelledBy='ev-room-heading'
-      size='sm'
+      sm
       onload={browser.setupLiveRoomDialog}
     >
       <DialogHeader titleId='ev-room-heading' title='Join room' />
@@ -69,16 +69,16 @@ export function LiveRoomDialog() {
       <DialogFooter>
         <Button
           type='button'
-          variant='ghost'
-          size='sm'
+          ghost
+          sm
           onclick={browser.closeModal}
         >
           Cancel
         </Button>
         <Button
           type='button'
-          variant='primary'
-          size='sm'
+          primary
+          sm
           id='ev-room-enter-btn'
           onclick={browser.enterRoom}
         >

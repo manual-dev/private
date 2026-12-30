@@ -4,17 +4,17 @@ import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
 
-export type FieldState = 'idle' | 'saving' | 'saved' | 'error'
-
 export interface FieldProps extends JsxProps {
   label?: string
   htmlFor?: string
   hint?: string
   error?: string
   required?: boolean
-  state?: FieldState
+  saving?: boolean
+  saved?: boolean
+  failed?: boolean
   stateLabel?: string
-  layout?: 'stack' | 'row'
+  row?: boolean
   class?: string
 }
 
@@ -24,9 +24,11 @@ export function Field({
   hint,
   error,
   required = false,
-  state = 'idle',
+  saving = false,
+  saved = false,
+  failed = false,
   stateLabel,
-  layout = 'stack',
+  row = false,
   class: className,
   children,
   ...rest
@@ -34,15 +36,22 @@ export function Field({
   const hintId = htmlFor && hint ? `${htmlFor}-hint` : undefined
   const errorId = htmlFor && error ? `${htmlFor}-error` : undefined
   const describedBy = joinIds(hintId, errorId)
-  const statusText =
-    stateLabel ??
-    (state === 'saving'
-      ? 'Saving…'
-      : state === 'saved'
-        ? 'Saved'
-        : state === 'error'
-          ? 'Error'
-          : undefined)
+
+  let defaultStateLabel: string | undefined
+  let stateClass: string | undefined
+
+  if (saving) {
+    defaultStateLabel = 'Saving…'
+    stateClass = css.saving
+  } else if (saved) {
+    defaultStateLabel = 'Saved'
+    stateClass = css.saved
+  } else if (failed) {
+    defaultStateLabel = 'Error'
+    stateClass = css.stateErr
+  }
+
+  const statusText = stateLabel ?? defaultStateLabel
 
   return (
     <div
@@ -50,7 +59,7 @@ export function Field({
       data-described-by={describedBy}
       class={cx(
         css.root,
-        layout === 'row' && css.row,
+        row && css.row,
         error && css.hasError,
         className
       )}
@@ -74,13 +83,8 @@ export function Field({
           )}
           {statusText ? (
             <span
-              class={cx(
-                css.state,
-                state === 'saving' && css.saving,
-                state === 'saved' && css.saved,
-                state === 'error' && css.stateErr
-              )}
-              role={state === 'error' ? 'alert' : 'status'}
+              class={cx(css.state, stateClass)}
+              role={failed ? 'alert' : 'status'}
               aria-live='polite'
             >
               <span class={css.dot} aria-hidden='true' />

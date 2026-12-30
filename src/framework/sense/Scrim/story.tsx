@@ -1,25 +1,31 @@
+import { Text } from '../Text/index.tsx'
 import { Scrim } from './index.tsx'
 
 export const meta = {
   id: 'scrim',
   title: 'Scrim',
-  group: 'Foundations',
+  group: 'Overlays',
   status: 'stable',
-  pattern: 'Button',
-  summary: 'Accessible button scrim used to light-dismiss drawers and sheets.',
-  tokens: ['--scrim-bg', '--z-scrim'],
-  a11y: ['Rendered as native <button type="button"> with aria-label'],
-  keyboard: [{ key: 'Enter / Space', action: 'Dismiss overlay' }]
+  pattern: 'Scrim',
+  summary: 'Translucent scrim layer placed behind floating surfaces to direct visual focus.',
+  tokens: ['--overlay-scrim', '--z-backdrop'],
+  a11y: ['Purely visual layer; ensure modal traps focus in the foreground'],
+  keyboard: []
 }
 
 export const stories = [
   {
-    id: 'preview',
+    id: 'open',
     title: 'Active Scrim',
     render: () => (
-      <div style='position:relative;height:120px;border-radius:12px;overflow:hidden;border:1px solid var(--line-hair)'>
-        <div style='padding:16px'>Behind scrim</div>
-        <Scrim open style='position:absolute' />
+      <div data-s='wide'>
+        <div data-s='scrim-demo'>
+          <div data-s='demo-bg'>
+            <strong>Behind scrim</strong>
+            <Text muted sm>Background controls remain visible for spatial context.</Text>
+          </div>
+          <Scrim open data-s='scrim-overlay' />
+        </div>
       </div>
     )
   }

@@ -4,32 +4,48 @@ import * as css from './style.css'
 import type { JsxProps } from '../../jsx.ts'
 
 export interface SkeletonProps extends JsxProps {
-  shape?: 'line' | 'circle' | 'block'
-  width?: string
-  height?: string
+  line?: boolean
+  circle?: boolean
+  block?: boolean
+  sm?: boolean
+  md?: boolean
+  lg?: boolean
+  short?: boolean
   class?: string
 }
 
 export function Skeleton({
-  shape = 'line',
-  width,
-  height,
+  line = false,
+  circle = false,
+  block = false,
+  sm = false,
+  md = false,
+  lg = false,
+  short = false,
   class: className,
   ...rest
 }: SkeletonProps): unknown {
-  const inlineSize = width ? `inline-size:${width}` : ''
-  const blockSize = height ? `block-size:${height}` : ''
-  const style = [inlineSize, blockSize].filter(Boolean).join(';') || undefined
+  let shapeClass = css.line
+
+  if (circle) {
+    shapeClass = css.circle
+  } else if (block) {
+    shapeClass = css.block
+  } else if (line) {
+    shapeClass = css.line
+  }
 
   return (
     <span
       {...rest}
       aria-hidden='true'
-      style={style}
       class={cx(
         css.root,
-        shape === 'circle' && css.circle,
-        shape === 'block' && css.block,
+        shapeClass,
+        sm && css.sm,
+        md && css.md,
+        lg && css.lg,
+        short && css.short,
         className
       )}
     />

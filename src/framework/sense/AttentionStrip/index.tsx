@@ -6,7 +6,9 @@ import type { JsxProps } from '../../jsx.ts'
 
 export interface AttentionItem {
   id: string
-  tone?: 'warn' | 'del' | 'accent'
+  warn?: boolean
+  del?: boolean
+  accent?: boolean
   title: string
   detail?: string
   href?: string
@@ -29,32 +31,37 @@ export function AttentionStrip({
 
   return (
     <ul {...rest} class={cx(css.root, className)}>
-      {items.map((item) => (
-        <li
-          key={item.id}
-          class={cx(
-            css.item,
-            item.tone === 'del' && css.del,
-            item.tone === 'accent' && css.accent
-          )}
-        >
-          <span class={css.icon} aria-hidden='true'>
-            <Icon
-              name={item.tone === 'del' ? 'warning-circle' : item.tone === 'accent' ? 'info' : 'warning'}
-              size={15}
-            />
-          </span>
-          <span class={css.copy}>
-            <strong class={css.title}>{item.title}</strong>
-            {item.detail ? <span class={css.detail}>{item.detail}</span> : null}
-          </span>
-          {item.href ? (
-            <a href={item.href} class={css.link}>
-              {item.actionLabel ?? 'View'}
-            </a>
-          ) : null}
-        </li>
-      ))}
+      {items.map((item) => {
+        const iconName = item.del
+          ? 'warning-circle'
+          : item.accent
+            ? 'info'
+            : 'warning'
+
+        return (
+          <li
+            key={item.id}
+            class={cx(
+              css.item,
+              item.del && css.del,
+              item.accent && css.accent
+            )}
+          >
+            <span class={css.icon} aria-hidden='true'>
+              <Icon name={iconName} size={15} />
+            </span>
+            <span class={css.copy}>
+              <strong class={css.title}>{item.title}</strong>
+              {item.detail ? <span class={css.detail}>{item.detail}</span> : null}
+            </span>
+            {item.href ? (
+              <a href={item.href} class={css.link}>
+                {item.actionLabel ?? 'View'}
+              </a>
+            ) : null}
+          </li>
+        )
+      })}
     </ul>
   )
 }

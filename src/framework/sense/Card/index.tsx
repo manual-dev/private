@@ -3,55 +3,89 @@ import { cx } from '../_internal/cx.ts'
 
 import type { JsxProps } from '../../jsx.ts'
 
+export { CardActions } from './Actions/index.tsx'
 export { CardBody } from './Body/index.tsx'
 export { CardDescription } from './Description/index.tsx'
 export { CardFooter } from './Footer/index.tsx'
 export { CardHeader } from './Header/index.tsx'
+export { CardMedia } from './Media/index.tsx'
+export { CardMeta } from './Meta/index.tsx'
 export { CardTitle } from './Title/index.tsx'
 
+export type { CardActionsProps } from './Actions/index.tsx'
 export type { CardBodyProps } from './Body/index.tsx'
 export type { CardDescriptionProps } from './Description/index.tsx'
 export type { CardFooterProps } from './Footer/index.tsx'
 export type { CardHeaderProps } from './Header/index.tsx'
+export type { CardMediaProps } from './Media/index.tsx'
+export type { CardMetaProps } from './Meta/index.tsx'
 export type { CardTitleProps } from './Title/index.tsx'
 
-export type CardVariant = 'flat' | 'raised' | 'interactive' | 'ghost'
-
 export interface CardProps extends JsxProps {
-  as?: 'div' | 'article' | 'section'
-  variant?: CardVariant
+  article?: boolean
+  section?: boolean
+  flat?: boolean
+  raised?: boolean
+  interactive?: boolean
+  ghost?: boolean
+  featured?: boolean
+  horizontal?: boolean
+  compact?: boolean
+  padSm?: boolean
+  padMd?: boolean
+  padLg?: boolean
   href?: string
-  padding?: 'none' | 'sm' | 'md' | 'lg'
   class?: string
 }
 
-const VARIANT_CLASS: Record<CardVariant, string> = {
-  flat: css.flat,
-  raised: css.raised,
-  interactive: css.interactive,
-  ghost: css.ghost
-}
-
-const PAD_CLASS = {
-  none: css.padNone,
-  sm: css.padSm,
-  md: css.padMd,
-  lg: css.padLg
-}
-
 export function Card({
-  as = 'div',
-  variant = 'raised',
+  article = false,
+  section = false,
+  flat = false,
+  raised = false,
+  interactive = false,
+  ghost = false,
+  featured = false,
+  horizontal = false,
+  compact = false,
+  padSm = false,
+  padMd = false,
+  padLg = false,
   href,
-  padding = 'none',
   class: className,
   children,
   ...rest
 }: CardProps): unknown {
+  let variantClass = css.raised
+
+  if (flat) {
+    variantClass = css.flat
+  } else if (interactive) {
+    variantClass = css.interactive
+  } else if (ghost) {
+    variantClass = css.ghost
+  } else if (featured) {
+    variantClass = css.featured
+  } else if (raised) {
+    variantClass = css.raised
+  }
+
+  let padClass = css.padNone
+
+  if (padSm) {
+    padClass = css.padSm
+  } else if (padMd) {
+    padClass = css.padMd
+  } else if (padLg) {
+    padClass = css.padLg
+  }
+
   const classes = cx(
     css.root,
-    VARIANT_CLASS[variant],
-    PAD_CLASS[padding],
+    variantClass,
+    padClass,
+    horizontal && css.horizontal,
+    compact && css.compact,
     className
   )
 
@@ -63,7 +97,7 @@ export function Card({
     )
   }
 
-  const Tag = as
+  const Tag = article ? 'article' : section ? 'section' : 'div'
 
   return (
     <Tag {...rest} class={classes}>

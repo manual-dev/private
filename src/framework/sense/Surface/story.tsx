@@ -1,28 +1,42 @@
+import { Text } from '../Text/index.tsx'
 import { Surface } from './index.tsx'
 
 export const meta = {
   id: 'surface',
   title: 'Surface',
-  group: 'Foundations',
+  group: 'Surfaces',
   status: 'stable',
-  pattern: 'Structural',
-  summary: 'Elevated container using Sense elevation shadows, rim highlights, and hairline borders.',
-  tokens: ['--surface', '--panel-solid', '--line-hair', '--elev-0', '--elev-1', '--elev-2', '--elev-3', '--elev-4'],
-  a11y: ['Pure presentational container; apply landmark or heading inside'],
+  pattern: 'Surface',
+  summary: 'Low-level surface primitive providing elevation, radius, border, and padding tokens.',
+  tokens: ['--surface', '--surface-2', '--line-hair', '--sh-soft', '--sh-float'],
+  a11y: ['Preserves readable foreground ink across all elevation steps'],
   keyboard: []
 }
 
 export const stories = [
   {
     id: 'elevations',
-    title: 'Elevations',
+    title: 'Elevation Levels',
     render: () => (
-      <div style='display:grid;gap:12px'>
-        <Surface elevation={0}>Flat surface (elev-0)</Surface>
-        <Surface elevation={1}>Rim surface (elev-1)</Surface>
-        <Surface elevation={2}>Card surface (elev-2)</Surface>
-        <Surface elevation={3}>Popover surface (elev-3)</Surface>
-        <Surface elevation={4}>Modal surface (elev-4)</Surface>
+      <div data-s='grid-3'>
+        <Surface elevation={0} bordered padding='md'>
+          <div data-s='stack-sm'>
+            <Text sm semibold>Elevation 0</Text>
+            <Text muted xs>Base canvas plane with hairline border.</Text>
+          </div>
+        </Surface>
+        <Surface elevation={2} bordered padding='md'>
+          <div data-s='stack-sm'>
+            <Text sm semibold>Elevation 2</Text>
+            <Text muted xs>Soft lift for cards and grouped blocks.</Text>
+          </div>
+        </Surface>
+        <Surface elevation={4} bordered padding='md'>
+          <div data-s='stack-sm'>
+            <Text sm semibold>Elevation 4</Text>
+            <Text muted xs>Highest floating overlay depth.</Text>
+          </div>
+        </Surface>
       </div>
     )
   }

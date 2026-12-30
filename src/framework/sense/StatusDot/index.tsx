@@ -3,33 +3,48 @@ import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
 
-export type StatusDotTone = 'neutral' | 'accent' | 'done' | 'warn' | 'del' | 'live'
-
 export interface StatusDotProps extends JsxProps {
-  tone?: StatusDotTone
+  neutral?: boolean
+  accent?: boolean
+  done?: boolean
+  warn?: boolean
+  del?: boolean
+  live?: boolean
   halo?: boolean
   pulse?: boolean
   label?: string
   class?: string
 }
 
-const TONE_CLASS: Record<StatusDotTone, string> = {
-  neutral: css.neutral,
-  accent: css.accent,
-  done: css.done,
-  warn: css.warn,
-  del: css.del,
-  live: css.live
-}
-
 export function StatusDot({
-  tone = 'neutral',
+  neutral = false,
+  accent = false,
+  done = false,
+  warn = false,
+  del = false,
+  live = false,
   halo = false,
   pulse = false,
   label,
   class: className,
   ...rest
 }: StatusDotProps): unknown {
+  let toneClass = css.neutral
+
+  if (accent) {
+    toneClass = css.accent
+  } else if (done) {
+    toneClass = css.done
+  } else if (warn) {
+    toneClass = css.warn
+  } else if (del) {
+    toneClass = css.del
+  } else if (live) {
+    toneClass = css.live
+  } else if (neutral) {
+    toneClass = css.neutral
+  }
+
   return (
     <span
       {...rest}
@@ -38,7 +53,7 @@ export function StatusDot({
       aria-hidden={label ? undefined : 'true'}
       class={cx(
         css.root,
-        TONE_CLASS[tone],
+        toneClass,
         halo && css.halo,
         pulse && css.pulse,
         className

@@ -18,45 +18,55 @@ export type { AlertDialogProps } from './Alert/index.tsx'
 export type { DrawerProps } from './Drawer/index.tsx'
 export type { SheetProps } from './Sheet/index.tsx'
 
-export type DialogSize = 'sm' | 'md' | 'lg' | 'fullscreen-sm'
-
 export interface DialogProps extends JsxProps {
   id: string
   labelledBy: string
   describedBy?: string
-  size?: DialogSize
+  sm?: boolean
+  md?: boolean
+  lg?: boolean
+  fullscreenSm?: boolean
   open?: boolean
   closeOnBackdrop?: boolean
   class?: string
-}
-
-const SIZE_CLASS: Record<DialogSize, string> = {
-  sm: css.sm,
-  md: css.md,
-  lg: css.lg,
-  'fullscreen-sm': css.fullscreenSm
 }
 
 export function Dialog({
   id,
   labelledBy,
   describedBy,
-  size = 'md',
+  sm = false,
+  md = false,
+  lg = false,
+  fullscreenSm = false,
   open = false,
   closeOnBackdrop = true,
   class: className,
   children,
   ...rest
 }: DialogProps): unknown {
+  let sizeClass = css.md
+
+  if (sm) {
+    sizeClass = css.sm
+  } else if (lg) {
+    sizeClass = css.lg
+  } else if (fullscreenSm) {
+    sizeClass = css.fullscreenSm
+  } else if (md) {
+    sizeClass = css.md
+  }
+
   return (
     <dialog
       {...rest}
       id={id}
       open={open}
+      closedby={closeOnBackdrop ? 'any' : 'closerequest'}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       onclick={closeOnBackdrop ? handleDialogBackdropClick : undefined}
-      class={cx(css.root, SIZE_CLASS[size], className)}
+      class={cx(css.root, sizeClass, className)}
     >
       <div class={css.surface}>{children}</div>
     </dialog>

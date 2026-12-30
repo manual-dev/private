@@ -1,3 +1,4 @@
+import { Text } from '../Text/index.tsx'
 import { Kbd } from './index.tsx'
 
 export const meta = {
@@ -5,9 +6,9 @@ export const meta = {
   title: 'Kbd',
   group: 'Typography',
   status: 'stable',
-  pattern: 'Text',
-  summary: 'Semantic keyboard shortcut keycap.',
-  tokens: ['--font-mono', '--ink-2', '--surface', '--line'],
+  pattern: 'Keyboard Key',
+  summary: 'Keycap badge rendered with native <kbd> for documenting shortcuts and chord hints.',
+  tokens: ['--font-mono', '--surface', '--line-strong', '--ink'],
   a11y: ['Uses semantic <kbd> element'],
   keyboard: []
 }
@@ -15,12 +16,22 @@ export const meta = {
 export const stories = [
   {
     id: 'default',
-    title: 'Shortcut Combo',
+    title: 'Shortcut Chords',
     render: () => (
-      <span style='display:inline-grid;grid-auto-flow:column;gap:4px;align-items:center'>
-        <Kbd>⌘</Kbd>
-        <Kbd>K</Kbd>
-      </span>
+      <div data-s='stack'>
+        <div data-s='row-lg'>
+          <span data-s='kbd-row'><Kbd>Cmd</Kbd><span>+</span><Kbd>K</Kbd></span>
+          <Text muted sm>Command palette</Text>
+        </div>
+        <div data-s='row-lg'>
+          <span data-s='kbd-row'><Kbd>Shift</Kbd><span>+</span><Kbd>F10</Kbd></span>
+          <Text muted sm>Open context menu</Text>
+        </div>
+        <div data-s='row-lg'>
+          <span data-s='kbd-row'><Kbd>Esc</Kbd></span>
+          <Text muted sm>Dismiss active overlay</Text>
+        </div>
+      </div>
     )
   }
 ]

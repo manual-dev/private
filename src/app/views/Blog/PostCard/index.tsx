@@ -1,4 +1,5 @@
-import { Avatar, Icon } from '#ui'
+import { Avatar, Card, CardActions, CardMedia, CardMeta } from '#sense'
+import { Icon } from '#ui'
 
 import { toggleBlogSave } from './api.ts'
 import * as css from './style.css'
@@ -94,9 +95,10 @@ export function PostRowCard({
     : `/blog?author=${encodeURIComponent(author.id)}`
 
   return (
-    <article class={css.row} data-post-card={post.id}>
-      <a
+    <Card article ghost class={css.row} data-post-card={post.id}>
+      <CardMedia
         href={href}
+        wide
         class={css.rowThumb}
         aria-label={`Read ${post.title}`}
       >
@@ -106,10 +108,10 @@ export function PostRowCard({
           referrerPolicy='no-referrer'
           loading='lazy'
         />
-      </a>
+      </CardMedia>
 
       <div class={css.rowBody}>
-        <div class={css.meta}>
+        <CardMeta compact class={css.meta}>
           <span class={css.metaCat}>{post.category}</span>
           {series ? (
             <>
@@ -129,7 +131,7 @@ export function PostRowCard({
             ·
           </span>
           <span>{post.readMin} min read</span>
-        </div>
+        </CardMeta>
 
         <h3 class={css.rowTitle}>
           <a href={href}>{post.title}</a>
@@ -137,14 +139,13 @@ export function PostRowCard({
 
         <p class={css.rowExcerpt}>{post.excerpt}</p>
 
-        <div class={css.cardFoot}>
+        <CardActions divided={false} compact class={css.cardFoot}>
           <a href={authorHref} class={css.authorBtn}>
             <Avatar
               src={author.avatar}
-              alt=''
-              referrerPolicy='no-referrer'
+              alt={author.name}
+              xs
               class={css.memberPortrait}
-              data-size='xs'
               data-illus={author.illustrated ? 'true' : undefined}
             />
             <span>{author.name}</span>
@@ -168,8 +169,9 @@ export function PostRowCard({
           >
             <Icon name='bookmark-simple' size={15} />
           </button>
-        </div>
+        </CardActions>
       </div>
-    </article>
+    </Card>
   )
 }
+

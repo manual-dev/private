@@ -25,7 +25,7 @@ export function NewPageDialog() {
     <Dialog
       id='wk-new-modal'
       labelledBy='wk-new-heading'
-      size='sm'
+      sm
       onload={browser.setupNewPageDialog}
     >
       <DialogHeader titleId='wk-new-heading' title='New wiki page' />
@@ -76,13 +76,13 @@ export function NewPageDialog() {
         <DialogFooter>
           <Button
             type='button'
-            variant='ghost'
-            size='sm'
+            ghost
+            sm
             onclick={browser.closeModal}
           >
             Cancel
           </Button>
-          <Button type='submit' variant='primary' size='sm'>
+          <Button type='submit' primary sm>
             Create &amp; edit
           </Button>
         </DialogFooter>

@@ -17,10 +17,14 @@ export const stories = [
     id: 'default',
     title: 'With Filename & Copy',
     render: () => (
-      <CodeBlock
-        filename='example.tsx'
-        code={`import { Button, Stack } from '#sense'\n\nexport function Example() {\n  return <Button variant='primary'>Save changes</Button>\n}`}
-      />
+      <div data-s='wide'>
+        <CodeBlock
+          filename='ActionFooter.tsx'
+          language='tsx'
+          copyable
+          code={`import { Button, CardActions } from '#sense'\n\nexport function ActionFooter() {\n  return (\n    <CardActions end divided>\n      <Button ghost sm>Cancel</Button>\n      <Button primary sm>Save changes</Button>\n    </CardActions>\n  )\n}`}
+        />
+      </div>
     )
   }
 ]

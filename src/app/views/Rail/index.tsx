@@ -194,7 +194,7 @@ export async function Rail({
               <Avatar
                 src={currentUser.avatar}
                 alt={currentUser.name}
-                size='sm'
+                sm
                 class={css.userPhoto}
               />
             </a>

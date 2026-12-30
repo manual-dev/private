@@ -6,25 +6,38 @@ export const meta = {
   group: 'Typography',
   status: 'stable',
   pattern: 'Text',
-  summary: 'Body copy with semantic tones, sizes, weights, and optional truncation or tabular numerals.',
+  summary: 'Body and UI text primitive with bare boolean scale, weight, tone, truncate, and tabular modifiers.',
   tokens: ['--ink', '--ink-2', '--ink-3', '--accent-ink', '--done', '--warn', '--del'],
-  a11y: ['Pairs semantic tones with sufficient contrast across all 59 themes'],
+  a11y: ['Use semantic as element (p, span, label) appropriate to surrounding markup'],
   keyboard: []
 }
 
 export const stories = [
   {
+    id: 'scale',
+    title: 'Scale & Weights',
+    render: () => (
+      <div data-s='stack-sm'>
+        <Text lg semibold>Large semibold lead text</Text>
+        <Text md>Medium body copy tuned for comfortable reading across themes.</Text>
+        <Text sm medium>Small medium UI label</Text>
+        <Text xs muted>Extra-small muted caption metadata</Text>
+        <Text sm tabular semibold>1,284.50 USD</Text>
+      </div>
+    )
+  },
+  {
     id: 'tones',
     title: 'Semantic Tones',
     render: () => (
-      <div style='display:grid;gap:6px'>
-        <Text tone='ink'>Primary ink body copy for main reading.</Text>
-        <Text tone='muted'>Muted ink-2 copy for secondary descriptions.</Text>
-        <Text tone='subtle'>Subtle ink-3 metadata and captions.</Text>
-        <Text tone='accent'>Accent ink highlight text.</Text>
-        <Text tone='done'>Done status confirmation message.</Text>
-        <Text tone='warn'>Warning tone message.</Text>
-        <Text tone='del'>Destructive error tone message.</Text>
+      <div data-s='row-wrap'>
+        <Text sm>Default</Text>
+        <Text sm muted>Muted</Text>
+        <Text sm subtle>Subtle</Text>
+        <Text sm accent semibold>Accent</Text>
+        <Text sm done semibold>Done</Text>
+        <Text sm warn semibold>Warn</Text>
+        <Text sm del semibold>Danger</Text>
       </div>
     )
   }

@@ -1,3 +1,4 @@
+import { Card } from '#sense'
 import { Icon } from '#ui'
 import { setTheme, toggleFavorite } from './api.ts'
 import * as css from './style.css'
@@ -31,7 +32,9 @@ export function ThemeCard({ t, active, fav }: ThemeCardProps) {
     : `color-mix(in srgb, ${t.panel} 94%, #000)`
 
   return (
-    <article
+    <Card
+      article
+      interactive
       class={css.card}
       data-mode={t.mode}
       data-active={active ? 'true' : undefined}
@@ -141,6 +144,6 @@ export function ThemeCard({ t, active, fav }: ThemeCardProps) {
           size={13}
         />
       </button>
-    </article>
+    </Card>
   )
 }

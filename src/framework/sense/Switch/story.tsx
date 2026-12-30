@@ -1,3 +1,4 @@
+import { Text } from '../Text/index.tsx'
 import { Switch } from './index.tsx'
 
 export const meta = {
@@ -6,9 +7,9 @@ export const meta = {
   group: 'Forms',
   status: 'stable',
   pattern: 'Switch',
-  summary: '38x22 tactile role="switch" control with exact 3px padding and zero On/Off text.',
-  tokens: ['--accent', '--knob-fg', '--line-strong', '--focus-color'],
-  a11y: ['Uses role="switch" with aria-checked', '44px touch target on mobile', 'RTL & forced-colors safe'],
+  summary: 'Accessible binary toggle using role="switch" and native checkbox semantics.',
+  tokens: ['--accent', '--input-well', '--line-strong', '--panel-bg'],
+  a11y: ['Exposes role="switch" with aria-checked and explicit ariaLabel'],
   keyboard: [{ key: 'Space', action: 'Toggle switch state' }]
 }
 
@@ -17,10 +18,19 @@ export const stories = [
     id: 'states',
     title: 'States',
     render: () => (
-      <div style='display:grid;grid-auto-flow:column;gap:14px;width:fit-content;align-items:center'>
-        <Switch ariaLabel='Off switch' checked={false} />
-        <Switch ariaLabel='On switch' checked={true} />
-        <Switch ariaLabel='Disabled switch' disabled />
+      <div data-s='stack'>
+        <div data-s='row'>
+          <Switch id='sw-on' ariaLabel='Email notifications' checked />
+          <Text sm>Email notifications (On)</Text>
+        </div>
+        <div data-s='row'>
+          <Switch id='sw-off' ariaLabel='Public directory listing' />
+          <Text sm>Public directory listing (Off)</Text>
+        </div>
+        <div data-s='row'>
+          <Switch id='sw-dis' ariaLabel='Enforced SSO' checked disabled />
+          <Text muted sm>Enforced SSO (Disabled)</Text>
+        </div>
       </div>
     )
   }
