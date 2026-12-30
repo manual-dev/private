@@ -1,12 +1,12 @@
 import { Form } from '#ui'
-import { uploadFile } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export function UploadForm() {
   return (
     <Form
-      action={uploadFile}
+      action={api.uploadFile}
       enctype='multipart/form-data'
       class={css.form}
     >

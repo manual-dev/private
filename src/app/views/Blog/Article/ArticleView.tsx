@@ -1,8 +1,8 @@
 import { Avatar, Form, Icon } from '#ui'
 
-import { submitBlogComment, toggleBlogLike, toggleBlogSave } from './api.ts'
-import * as articleBrowser from './browser.ts'
-import * as articleCss from './style.css'
+import * as api from './api.ts'
+import * as browser from './browser.ts'
+import * as css from './style.css'
 
 type ArticleBlock =
   | { id: string; type: 'p'; text: string }
@@ -122,13 +122,13 @@ function renderBlock(block: ArticleBlock) {
 
   if (block.type === 'code') {
     return (
-      <div class={articleCss.codeBlock}>
+      <div class={css.codeBlock}>
         {block.filename ? (
-          <div class={articleCss.codeHead}>
+          <div class={css.codeHead}>
             <span>{block.filename}</span>
             <button
               type='button'
-              class={articleCss.codeCopy}
+              class={css.codeCopy}
               data-copy-code={block.text}
             >
               <Icon name='copy' size={12} />
@@ -145,7 +145,7 @@ function renderBlock(block: ArticleBlock) {
 
   if (block.type === 'callout') {
     return (
-      <div class={articleCss.callout}>
+      <div class={css.callout}>
         <strong>{block.title}</strong>
         <span>{block.text}</span>
       </div>
@@ -167,11 +167,11 @@ function renderBlock(block: ArticleBlock) {
 
 export function ArticleNotFound() {
   return (
-    <div class={articleCss.stage}>
-      <div class={articleCss.emptyNotice}>
+    <div class={css.stage}>
+      <div class={css.emptyNotice}>
         <h3>Post not found</h3>
         <p>This article may have been moved or unpublished.</p>
-        <a href='/blog' class={articleCss.actionGhost}>
+        <a href='/blog' class={css.actionGhost}>
           Back to all posts
         </a>
       </div>
@@ -194,42 +194,42 @@ export function ArticleView({
 
   return (
     <div
-      class={articleCss.stage}
+      class={css.stage}
       id='blog-view-article'
-      onscroll={articleBrowser.syncArticleProgress}
+      onscroll={browser.syncArticleProgress}
     >
       <article
-        class={articleCss.articleWrap}
+        class={css.articleWrap}
         id='blog-article-mount'
-        onclick={articleBrowser.handleArticleClick}
+        onclick={browser.handleArticleClick}
       >
-        <header class={articleCss.artHeader}>
-          <div class={articleCss.meta}>
-            <span class={articleCss.metaCat}>{post.category}</span>
-            <span class={articleCss.metaSep} aria-hidden='true'>
+        <header class={css.artHeader}>
+          <div class={css.meta}>
+            <span class={css.metaCat}>{post.category}</span>
+            <span class={css.metaSep} aria-hidden='true'>
               ·
             </span>
             <time>{post.date}</time>
-            <span class={articleCss.metaSep} aria-hidden='true'>
+            <span class={css.metaSep} aria-hidden='true'>
               ·
             </span>
             <span>{post.readMin} min read</span>
           </div>
 
-          <h1 class={articleCss.artTitle}>
+          <h1 class={css.artTitle}>
             {post.title}
           </h1>
-          <p class={articleCss.artSub}>{post.excerpt}</p>
+          <p class={css.artSub}>{post.excerpt}</p>
 
-          <div class={articleCss.artByline}>
+          <div class={css.artByline}>
             <Avatar
               src={author.avatar}
               alt=''
               referrerPolicy='no-referrer'
-              class={articleCss.memberPortrait}
+              class={css.memberPortrait}
               data-illus={author.illustrated ? 'true' : undefined}
             />
-            <div class={articleCss.artBylineText}>
+            <div class={css.artBylineText}>
               <strong>{author.name}</strong>
               <span>
                 {author.role} · {author.handle}
@@ -238,7 +238,7 @@ export function ArticleView({
           </div>
         </header>
 
-        <figure class={articleCss.artFigure}>
+        <figure class={css.artFigure}>
           <img
             src={post.image}
             alt={post.alt}
@@ -249,35 +249,35 @@ export function ArticleView({
           ) : null}
         </figure>
 
-        <div class={articleCss.prose}>
+        <div class={css.prose}>
           {post.blocks.map((block) => renderBlock(block))}
         </div>
 
-        <div class={articleCss.artTags}>
+        <div class={css.artTags}>
           {post.tags.map((tag) => (
             <a
               key={tag}
               href={`/blog?tag=${encodeURIComponent(tag)}`}
-              class={articleCss.tagLink}
+              class={css.tagLink}
             >
               #{tag}
             </a>
           ))}
         </div>
 
-        <div class={articleCss.artActions}>
+        <div class={css.artActions}>
           <button
-            action={toggleBlogLike}
+            action={api.toggleBlogLike}
             data={{ postId: post.id }}
-            class={articleCss.actionGhost}
+            class={css.actionGhost}
           >
             <Icon name='heart' size={14} />
             <span>{post.likes}</span>
           </button>
           <button
-            action={toggleBlogSave}
+            action={api.toggleBlogSave}
             data={{ postId: post.id }}
-            class={articleCss.actionGhost}
+            class={css.actionGhost}
             aria-pressed={post.saved ? 'true' : 'false'}
           >
             <Icon name='bookmark-simple' size={14} />
@@ -285,7 +285,7 @@ export function ArticleView({
           </button>
           <button
             type='button'
-            class={articleCss.actionGhost}
+            class={css.actionGhost}
             data-copy-link={post.slug}
           >
             <Icon name='link' size={14} />
@@ -293,33 +293,33 @@ export function ArticleView({
           </button>
         </div>
 
-        <div class={articleCss.authorCard}>
+        <div class={css.authorCard}>
           <Avatar
             src={author.avatar}
             alt=''
             referrerPolicy='no-referrer'
-            class={articleCss.memberPortrait}
+            class={css.memberPortrait}
             data-size='lg'
             data-illus={author.illustrated ? 'true' : undefined}
           />
-          <div class={articleCss.authorCardBody}>
+          <div class={css.authorCardBody}>
             <strong>{author.name}</strong>
             <p>{author.bio}</p>
           </div>
           <a
             href={`/blog?author=${encodeURIComponent(author.id)}`}
-            class={articleCss.actionGhost}
+            class={css.actionGhost}
           >
             More posts
           </a>
         </div>
 
         {prev || next ? (
-          <nav class={articleCss.adjacent} aria-label='Adjacent posts'>
+          <nav class={css.adjacent} aria-label='Adjacent posts'>
             {prev ? (
               <a
                 href={blogPostHref(prev.slug)}
-                class={articleCss.adjBtn}
+                class={css.adjBtn}
               >
                 <span>
                   <Icon name='arrow-left' size={12} />
@@ -333,7 +333,7 @@ export function ArticleView({
             {next ? (
               <a
                 href={blogPostHref(next.slug)}
-                class={articleCss.adjBtn}
+                class={css.adjBtn}
                 data-dir='next'
               >
                 <span>
@@ -347,14 +347,14 @@ export function ArticleView({
         ) : null}
 
         {related.length > 0 ? (
-          <section class={articleCss.related}>
-            <h2 class={articleCss.sectionTitle}>Related posts</h2>
-            <div class={articleCss.relatedGrid}>
+          <section class={css.related}>
+            <h2 class={css.sectionTitle}>Related posts</h2>
+            <div class={css.relatedGrid}>
               {related.map((entry) => (
                 <a
                   key={entry.id}
                   href={blogPostHref(entry.slug)}
-                  class={articleCss.relCard}
+                  class={css.relCard}
                 >
                   <img
                     src={entry.image}
@@ -372,13 +372,13 @@ export function ArticleView({
           </section>
         ) : null}
 
-        <section class={articleCss.comments}>
-          <h2 class={articleCss.sectionTitle}>
+        <section class={css.comments}>
+          <h2 class={css.sectionTitle}>
             Discussion ({post.comments.length})
           </h2>
           <Form
-            action={submitBlogComment}
-            class={articleCss.commentForm}
+            action={api.submitBlogComment}
+            class={css.commentForm}
             id='blog-comment-form'
           >
             <input type='hidden' name='postId' value={post.id} />
@@ -388,31 +388,31 @@ export function ArticleView({
               placeholder='Add a thoughtful comment…'
               required
             />
-            <div class={articleCss.commentFormFoot}>
-              <button type='submit' class={articleCss.actionPrimary}>
+            <div class={css.commentFormFoot}>
+              <button type='submit' class={css.actionPrimary}>
                 Post comment
               </button>
             </div>
           </Form>
 
-          <div class={articleCss.commentList}>
+          <div class={css.commentList}>
             {post.comments.map((comment) => {
               const commenter =
                 authors[comment.authorId] ?? Object.values(authors)[0]
 
               return (
-                <div key={comment.id} class={articleCss.commentRow}>
+                <div key={comment.id} class={css.commentRow}>
                   <Avatar
                     src={commenter.avatar}
                     alt=''
                     referrerPolicy='no-referrer'
-                    class={articleCss.memberPortrait}
+                    class={css.memberPortrait}
                     data-illus={
                       commenter.illustrated ? 'true' : undefined
                     }
                   />
-                  <div class={articleCss.commentBody}>
-                    <div class={articleCss.commentHead}>
+                  <div class={css.commentBody}>
+                    <div class={css.commentHead}>
                       <strong>{commenter.name}</strong>
                       <span>·</span>
                       <span>{comment.time}</span>

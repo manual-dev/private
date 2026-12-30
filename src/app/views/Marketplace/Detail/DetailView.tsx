@@ -1,15 +1,7 @@
 import { getContext } from '#context'
 import { Avatar, Form, Icon } from '#ui'
 
-import {
-  askListingQuestion,
-  getDetailListingById,
-  getDetailSeller,
-  readCompareIds,
-  toggleBagListing,
-  toggleCompareListing,
-  toggleSavedListing
-} from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -185,7 +177,7 @@ export async function DetailView({
   currency: string
 }) {
   const ctx = getContext()
-  const item = await getDetailListingById(itemId)
+  const item = await api.getDetailListingById(itemId)
 
   if (!item) {
     return (
@@ -202,10 +194,10 @@ export async function DetailView({
     )
   }
 
-  const seller = await getDetailSeller(item.sellerId)
+  const seller = await api.getDetailSeller(item.sellerId)
   const assess = assessPrice(item, currency)
   const saved = savedIds.includes(item.id)
-  const activeCompare = readCompareIds(ctx.request.headers.get('cookie') ?? '')
+  const activeCompare = api.readCompareIds(ctx.request.headers.get('cookie') ?? '')
   const inCompare = activeCompare.includes(item.id)
   const inBag = bagListingIds.includes(item.id)
   let defaultFulfillment: 'digital' | 'pickup' | 'shipping' = 'shipping'
@@ -245,7 +237,7 @@ export async function DetailView({
         </div>
         <div class={css.detTopActions}>
           <button
-            action={toggleSavedListing}
+            action={api.toggleSavedListing}
             data={{ listingId: item.id }}
             class={css.actionGhost}
             data-size='sm'
@@ -255,7 +247,7 @@ export async function DetailView({
             <span>{saved ? 'Saved' : 'Save'}</span>
           </button>
           <button
-            action={toggleCompareListing}
+            action={api.toggleCompareListing}
             data={{ listingId: item.id }}
             class={css.actionGhost}
             data-size='sm'
@@ -418,7 +410,7 @@ export async function DetailView({
             <div class={css.detCtaStack}>
               {canBuy ? (
                 <button
-                  action={toggleBagListing}
+                  action={api.toggleBagListing}
                   data={{
                     listingId: item.id,
                     fulfillment: defaultFulfillment
@@ -556,7 +548,7 @@ export async function DetailView({
             </p>
           )}
         </div>
-        <Form action={askListingQuestion} class={css.qaForm} id='mk-qa-form'>
+        <Form action={api.askListingQuestion} class={css.qaForm} id='mk-qa-form'>
           <input type='hidden' name='listingId' value={item.id} />
           <input
             id='mk-qa-input'
@@ -630,7 +622,7 @@ export async function DetailView({
                     </div>
                     <div class={css.cardActions}>
                       <button
-                        action={toggleSavedListing}
+                        action={api.toggleSavedListing}
                         data={{ listingId: entry.id }}
                         class={css.cardAct}
                         data-active={relSaved ? 'true' : 'false'}
@@ -639,7 +631,7 @@ export async function DetailView({
                         <span>{relSaved ? 'Saved' : 'Save'}</span>
                       </button>
                       <button
-                        action={toggleCompareListing}
+                        action={api.toggleCompareListing}
                         data={{ listingId: entry.id }}
                         class={css.cardAct}
                         data-active={relCompare ? 'true' : 'false'}

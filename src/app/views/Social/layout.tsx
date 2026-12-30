@@ -12,11 +12,7 @@ import { MediaBar } from './MediaBar/index.tsx'
 import { MediaGridTile, PostEntry } from './Post/index.tsx'
 import { ProfileHeader } from './ProfileHeader/index.tsx'
 import { Topbar } from './Topbar/index.tsx'
-import {
-  getSocialMembers,
-  getSocialPosts,
-  SOCIAL_CURRENT_USER_ID
-} from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 import type { SocialPost } from './api.ts'
@@ -140,8 +136,8 @@ export async function SocialLayout({
   }
 
   const [{ byId, list }, { posts, arrivals }] = await Promise.all([
-    getSocialMembers(),
-    getSocialPosts(postQuery)
+    api.getSocialMembers(),
+    api.getSocialPosts(postQuery)
   ])
 
   const filtering = Boolean(query.topic || query.q.trim())
@@ -351,7 +347,7 @@ export async function SocialLayout({
                     <>
                       <ProfileHeader
                         member={profileMember}
-                        isMe={profileMember.id === SOCIAL_CURRENT_USER_ID}
+                        isMe={profileMember.id === api.SOCIAL_CURRENT_USER_ID}
                       />
                       <div class={css.feed} id='soc-feed'>
                         {filteredPosts.map((post) => (

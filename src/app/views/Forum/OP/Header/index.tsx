@@ -1,6 +1,6 @@
 import { Icon } from '#ui'
 
-import { toggleThreadUnread } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 export interface OpHeaderThread {
@@ -101,7 +101,7 @@ export function OpHeader({
         <span aria-hidden='true'>·</span>
         <span id='fr-meta-updated'>{thread.updatedLabel}</span>
         <button
-          action={toggleThreadUnread}
+          action={api.toggleThreadUnread}
           data={{ threadId: thread.id }}
           class={css.metaReadToggle}
           id='fr-toggle-unread'

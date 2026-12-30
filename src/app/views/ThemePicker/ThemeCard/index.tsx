@@ -1,6 +1,6 @@
 import { Card } from '#sense'
 import { Icon } from '#ui'
-import { setTheme, toggleFavorite } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 interface ThemeDef {
@@ -41,7 +41,7 @@ export function ThemeCard({ t, active, fav }: ThemeCardProps) {
       data-search={`${t.label} ${t.origin} ${t.mode} ${t.contrast}`.toLowerCase()}
     >
       <button
-        action={setTheme}
+        action={api.setTheme}
         data={{ theme: t.id }}
         class={css.cardBtn}
         aria-pressed={active ? 'true' : 'false'}
@@ -131,7 +131,7 @@ export function ThemeCard({ t, active, fav }: ThemeCardProps) {
       </button>
 
       <button
-        action={toggleFavorite}
+        action={api.toggleFavorite}
         data={{ theme: t.id }}
         class={css.pin}
         aria-pressed={fav ? 'true' : 'false'}

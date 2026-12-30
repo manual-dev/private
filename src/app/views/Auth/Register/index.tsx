@@ -3,7 +3,7 @@ import { Form, Head } from '#ui'
 import { getWorkspaceConfig } from '../../../lib/workspace.ts'
 import Shell from '../../Shell/index.tsx'
 import { Window, WindowHeader } from '../../Window/index.tsx'
-import { registerAction } from './api.ts'
+import * as api from './api.ts'
 import * as css from '../style.css'
 
 export const route = '/register'
@@ -48,7 +48,7 @@ export default async function RegisterView() {
                 {error}
               </p>
             ) : null}
-            <Form action={registerAction} class={css.form}>
+            <Form action={api.registerAction} class={css.form}>
               <div class={css.fieldGrid}>
                 <div class={css.field}>
                   <label class={css.label} htmlFor='reg-name'>

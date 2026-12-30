@@ -1,7 +1,7 @@
 import { Avatar, Card, CardActions, CardMedia, CardMeta } from '#sense'
 import { Icon } from '#ui'
 
-import { toggleBlogSave } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 interface PostCardQueryState {
@@ -160,7 +160,7 @@ export function PostRowCard({
             {post.comments.length}
           </span>
           <button
-            action={toggleBlogSave}
+            action={api.toggleBlogSave}
             data={{ postId: post.id }}
             class={css.actionIcon}
             data-size='sm'

@@ -1,10 +1,6 @@
 import { Avatar } from '#ui'
-import {
-  listHomeSavedIds,
-  listPulseItems,
-  toggleHomeSaved
-} from './api.ts'
-import * as pulseBrowser from './browser.ts'
+import * as api from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export interface PulseQueryState {
@@ -18,8 +14,8 @@ export async function Pulse({
   query?: PulseQueryState
 }) {
   const [allItems, savedIds] = await Promise.all([
-    listPulseItems(),
-    listHomeSavedIds()
+    api.listPulseItems(),
+    api.listHomeSavedIds()
   ])
   const needle = query.q.trim().toLowerCase()
   const items = allItems.filter((item) => {
@@ -99,13 +95,13 @@ export async function Pulse({
                       class={css.prActBtn}
                       data-home-play={String(item.audioTrack)}
                       title='Play in audio dock'
-                      onclick={pulseBrowser.playTrack}
+                      onclick={browser.playTrack}
                     >
                       ▶ Listen
                     </button>
                   ) : null}
                   <button
-                    action={toggleHomeSaved}
+                    action={api.toggleHomeSaved}
                     data={{ itemId: item.id }}
                     class={css.prSaveBtn}
                     aria-pressed={savedIds.has(item.id) ? 'true' : 'false'}

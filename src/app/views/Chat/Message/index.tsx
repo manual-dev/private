@@ -1,13 +1,6 @@
 import { UserAvatarButton } from '../../UserCard/index.tsx'
 import { Avatar, Icon } from '#ui'
-import {
-  deleteMessage,
-  getMessageStreamData,
-  togglePin,
-  toggleReaction,
-  toggleSave,
-  votePoll
-} from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -312,7 +305,7 @@ function MessageItem({
                 return (
                   <button
                     key={opt.label}
-                    action={votePoll}
+                    action={api.votePoll}
                     data={{ pollId: msg.poll!.id, idx }}
                     class={css.pollOpt}
                     data-vote-poll={`${msg.id}|${idx}`}
@@ -337,7 +330,7 @@ function MessageItem({
             {reactions.map(([emoji, count]) => (
               <button
                 key={emoji}
-                action={toggleReaction}
+                action={api.toggleReaction}
                 data={{ messageId: msg.id, emoji }}
                 class={css.rxChip}
                 data-react-msg={`${msg.id}|${emoji}`}
@@ -422,7 +415,7 @@ function MessageItem({
           <Icon name='quotes' size={14} />
         </button>
         <button
-          action={togglePin}
+          action={api.togglePin}
           data={{ messageId: msg.id }}
           title={msg.pinned ? 'Unpin' : 'Pin as decision'}
           aria-label={
@@ -433,7 +426,7 @@ function MessageItem({
           <Icon name='push-pin-simple' size={14} />
         </button>
         <button
-          action={toggleSave}
+          action={api.toggleSave}
           data={{ messageId: msg.id }}
           title={msg.bookmarked ? 'Remove bookmark' : 'Save message'}
           aria-label={msg.bookmarked ? 'Remove bookmark' : 'Save message'}
@@ -443,7 +436,7 @@ function MessageItem({
         </button>
         {isMe && (
           <button
-            action={deleteMessage}
+            action={api.deleteMessage}
             data={{ messageId: msg.id }}
             title='Delete'
             aria-label='Delete message'
@@ -463,7 +456,7 @@ export async function MessageStream({
   convId: string
   query: MessageStreamQuery
 }) {
-  const { activeConv, messages, members } = await getMessageStreamData(convId)
+  const { activeConv, messages, members } = await api.getMessageStreamData(convId)
 
   if (!activeConv) {
     return null

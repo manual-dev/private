@@ -5,7 +5,7 @@ import { Icon } from '#ui'
 import { getWorkspaceConfig, listSettingRecords } from '../../../lib/workspace.ts'
 import { formatRelativeTime } from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
-import * as browser from '../shared/browser.ts'
+import * as sharedBrowser from '../shared/browser.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
 import { purgeExpiredSessionsAction } from '../Sessions/api.ts'
 import { saveSettingAction } from '../Settings/api.ts'
@@ -302,7 +302,7 @@ export default async function AdminOverviewView() {
                       ariaLabel={ctrl.label}
                       data-setting-key={ctrl.key}
                       data-save-url={saveUrl}
-                      onchange={browser.saveSettingControl}
+                      onchange={sharedBrowser.saveSettingControl}
                     />
                   </div>
                 ))}

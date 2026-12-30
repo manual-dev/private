@@ -63,6 +63,8 @@ correctness = "error"
 "project/no-view-data-file" = "error"
 "project/no-css-class-concat" = "error"
 "project/no-css-config-map" = "error"
+"project/colocated-namespace-import" = "error"
+"project/no-non-sibling-browser-name" = "error"
 
 [[lint.overrides]]
 files = ["src/**/*.test.ts", "src/**/*.test.tsx"]

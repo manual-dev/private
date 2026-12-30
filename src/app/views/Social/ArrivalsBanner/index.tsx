@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { revealSocialArrivals } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 export function ArrivalsBanner({ count }: { count: number }) {
@@ -9,7 +9,7 @@ export function ArrivalsBanner({ count }: { count: number }) {
   return (
     <div class={css.arrivalAnchor}>
       <button
-        action={revealSocialArrivals}
+        action={api.revealSocialArrivals}
         class={css.arrivalPill}
         id='soc-arrival-pill'
       >

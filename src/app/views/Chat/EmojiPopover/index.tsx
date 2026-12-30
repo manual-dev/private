@@ -1,5 +1,5 @@
 import { Form } from '#ui'
-import { addReaction } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -12,7 +12,7 @@ const EMOJI_CATS: Record<string, string[]> = {
 export function EmojiPopover() {
   return (
     <>
-      <Form action={addReaction} id='ch-react-form' hidden>
+      <Form action={api.addReaction} id='ch-react-form' hidden>
         <input type='hidden' name='messageId' id='ch-react-message-id' value='' />
         <input type='hidden' name='emoji' id='ch-react-emoji' value='' />
       </Form>

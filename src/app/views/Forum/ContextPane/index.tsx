@@ -3,7 +3,7 @@ import { Avatar } from '#ui'
 import { getContext } from '#context'
 
 import { WindowContext } from '../../Window/index.tsx'
-import { getForumContextPaneData } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -39,7 +39,7 @@ export async function ContextPane() {
     participants,
     relatedThreads,
     tags
-  } = await getForumContextPaneData(threadId, memberParam)
+  } = await api.getForumContextPaneData(threadId, memberParam)
 
   return (
     <WindowContext

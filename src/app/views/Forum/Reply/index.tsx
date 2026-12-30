@@ -1,9 +1,11 @@
 import { getContext } from '#context'
 
-import { getForumReplyListData, type ReplySort } from './api.ts'
+import * as api from './api.ts'
 import { ReplyNode } from './ReplyNode/index.tsx'
 import { ReplySortBar } from './ReplySortBar/index.tsx'
 import * as css from './style.css'
+
+import type { ReplySort } from './api.ts'
 
 const VALID_SORTS = new Set<ReplySort>(['oldest', 'newest', 'top'])
 
@@ -34,7 +36,7 @@ export async function ReplyList() {
   const memberBaseHref = memberQs ? `${basePath}?${memberQs}` : basePath
 
   const { opAuthorId, totalReplies, replies, members, refs } =
-    await getForumReplyListData(threadId, replySort)
+    await api.getForumReplyListData(threadId, replySort)
 
   return (
     <>

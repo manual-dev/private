@@ -1,8 +1,8 @@
 import { Icon } from '#ui'
 
 import { WindowHeader } from '../../Window/index.tsx'
-import { togglePinWikiPage, toggleWikiFont } from './api.ts'
-import * as topbarBrowser from './browser.ts'
+import * as api from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export interface TopbarWikiPage {
@@ -93,14 +93,14 @@ export function Topbar({
             title='Copy link'
             aria-label='Copy link to page'
             hidden={!showPageTabs}
-            onclick={topbarBrowser.copyPageLink}
+            onclick={browser.copyPageLink}
           >
             <Icon name='link' size={15} />
           </button>
 
           {page ? (
             <button
-              action={togglePinWikiPage}
+              action={api.togglePinWikiPage}
               data={{ pageId: page.id }}
               class={css.actionIcon}
               id='wk-pin-btn'
@@ -114,7 +114,7 @@ export function Topbar({
           ) : null}
 
           <button
-            action={toggleWikiFont}
+            action={api.toggleWikiFont}
             data={{ current: readerFont }}
             class={css.actionIcon}
             id='wk-font-toggle-btn'
@@ -145,7 +145,7 @@ export function Topbar({
             class={css.actionPrimary}
             id='wk-top-new-btn'
             data-open-new-page=''
-            onclick={topbarBrowser.openNewPageModal}
+            onclick={browser.openNewPageModal}
           >
             <Icon name='plus' size={14} />
             <span class={css.btnLabel}>New page</span>

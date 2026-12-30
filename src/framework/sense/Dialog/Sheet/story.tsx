@@ -1,4 +1,4 @@
-import { closeSheet, openSheet } from './browser.ts'
+import * as browser from './browser.ts'
 import { Sheet } from './index.tsx'
 import { Badge } from '../../Badge/index.tsx'
 import { Button } from '../../Button/index.tsx'
@@ -22,7 +22,7 @@ export const stories = [
     title: 'Interactive Share Sheet',
     render: () => (
       <div>
-        <Button ghost data-dialog-target='story-sheet' onclick={openSheet}>
+        <Button ghost data-dialog-target='story-sheet' onclick={browser.openSheet}>
           Open bottom sheet
         </Button>
         <Sheet id='story-sheet' labelledBy='story-sheet-title' title='Share item'>
@@ -37,8 +37,8 @@ export const stories = [
               </div>
             </div>
             <div data-s='row'>
-              <Button primary sm onclick={closeSheet}>Copy link</Button>
-              <Button ghost sm onclick={closeSheet}>Done</Button>
+              <Button primary sm onclick={browser.closeSheet}>Copy link</Button>
+              <Button ghost sm onclick={browser.closeSheet}>Done</Button>
             </div>
           </div>
         </Sheet>

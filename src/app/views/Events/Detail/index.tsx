@@ -1,16 +1,6 @@
 import { getContext } from '#context'
 import { Form, Icon } from '#ui'
-import {
-  getEventById,
-  getEventHost,
-  getEventRsvpStatus,
-  isEventSaved,
-  readAnonQaPref,
-  submitEventQuestion,
-  toggleEventRsvp,
-  toggleSavedEvent,
-  upvoteEventQuestion
-} from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 const FORMAT_LABELS = {
@@ -90,11 +80,11 @@ export async function EventDetail({
 }) {
   const ctx = getContext()
   const [ev, rsvpStatus, isSaved] = await Promise.all([
-    getEventById(eventId),
-    getEventRsvpStatus(eventId),
-    isEventSaved(eventId)
+    api.getEventById(eventId),
+    api.getEventRsvpStatus(eventId),
+    api.isEventSaved(eventId)
   ])
-  const anonQa = readAnonQaPref(ctx.request.headers.get('cookie') ?? '')
+  const anonQa = api.readAnonQaPref(ctx.request.headers.get('cookie') ?? '')
 
   if (!ev) {
     return (
@@ -113,7 +103,7 @@ export async function EventDetail({
     )
   }
 
-  const host = await getEventHost(ev.hostId)
+  const host = await api.getEventHost(ev.hostId)
   const startDt = new Date(ev.start)
   const countdownLabel = formatCountdown(ev.start, ev.durationMin, nowMs)
   const left = ev.capacity > 0 ? Math.max(0, ev.capacity - ev.goingCount) : null
@@ -176,7 +166,7 @@ export async function EventDetail({
             </div>
             <div class={css.heroActions}>
               <button
-                action={toggleEventRsvp}
+                action={api.toggleEventRsvp}
                 data={{ eventId: ev.id }}
                 class={css.actionPrimary}
                 data-active={isGoing ? 'true' : 'false'}
@@ -185,7 +175,7 @@ export async function EventDetail({
                 <span>{isGoing ? 'Going' : 'RSVP going'}</span>
               </button>
               <button
-                action={toggleSavedEvent}
+                action={api.toggleSavedEvent}
                 data={{ eventId: ev.id }}
                 class={css.actionGhost}
                 data-active={isSaved ? 'true' : 'false'}
@@ -235,7 +225,7 @@ export async function EventDetail({
               <div key={item.id} class={css.row}>
                 <div class={css.rowTime}>
                   <button
-                    action={upvoteEventQuestion}
+                    action={api.upvoteEventQuestion}
                     data={{ eventId: ev.id, questionId: item.id }}
                     class={css.actionGhost}
                   >
@@ -253,7 +243,7 @@ export async function EventDetail({
               </div>
             ))}
           </div>
-          <Form action={submitEventQuestion} class={css.heroActions}>
+          <Form action={api.submitEventQuestion} class={css.heroActions}>
             <input type='hidden' name='eventId' value={ev.id} />
             <input
               type='text'

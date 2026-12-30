@@ -1,6 +1,6 @@
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
 import { Form } from '#ui'
-import { createHangoutPoll } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -14,7 +14,7 @@ export function CreatePollDialog({ activeRoomId }: { activeRoomId: string }) {
     >
       <DialogHeader titleId='hg-pm-heading' title='New room poll' />
       <Form
-        action={createHangoutPoll}
+        action={api.createHangoutPoll}
         class={css.modalForm}
         id='hg-poll-form'
       >

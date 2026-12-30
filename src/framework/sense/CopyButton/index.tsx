@@ -1,6 +1,6 @@
 import { cx } from '../_internal/cx.ts'
 import { Icon } from '../../ui/index.ts'
-import { handleCopyClick } from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
@@ -37,7 +37,7 @@ export function CopyButton({
         data-copy-label={label}
         data-copied-label={copiedLabel}
         aria-label={ariaLabel ?? label}
-        onclick={handleCopyClick}
+        onclick={browser.handleCopyClick}
       >
         <Icon name='copy' size={13} />
         <span data-label=''>{label}</span>

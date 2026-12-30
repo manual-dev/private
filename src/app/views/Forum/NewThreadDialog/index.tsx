@@ -1,7 +1,7 @@
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
 import { Form, Icon } from '#ui'
 
-import { createThread, listWritableForumChannels } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -25,7 +25,7 @@ export function NewThreadTrigger() {
 }
 
 export async function NewThreadDialog() {
-  const channels = await listWritableForumChannels()
+  const channels = await api.listWritableForumChannels()
 
   return (
     <Dialog
@@ -36,7 +36,7 @@ export async function NewThreadDialog() {
     >
       <DialogHeader titleId='fr-nt-heading' title='New thread' />
       <Form
-        action={createThread}
+        action={api.createThread}
         class={css.modalForm}
         id='fr-new-thread-form'
       >

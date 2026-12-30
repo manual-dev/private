@@ -1,11 +1,7 @@
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
 import { Icon } from '#ui'
 
-import {
-  clearCompareListings,
-  listCompareListings,
-  toggleCompareListing
-} from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -17,7 +13,7 @@ function formatComparePrice(mode: string, priceUsd: number): string {
 }
 
 export async function CompareDialog() {
-  const compareItems = await listCompareListings()
+  const compareItems = await api.listCompareListings()
 
   return (
     <Dialog
@@ -39,7 +35,7 @@ export async function CompareDialog() {
                 {item.city ?? 'Digital'} · {item.flaws}
               </small>
               <button
-                action={toggleCompareListing}
+                action={api.toggleCompareListing}
                 data={{ listingId: item.id }}
                 class={css.removeBtn}
                 aria-label={`Remove ${item.title} from comparison`}
@@ -52,7 +48,7 @@ export async function CompareDialog() {
       </DialogBody>
       <DialogFooter>
         <button
-          action={clearCompareListings}
+          action={api.clearCompareListings}
           class={css.clearBtn}
           id='mk-clear-compare-btn'
         >

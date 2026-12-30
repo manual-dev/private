@@ -1,7 +1,7 @@
 import { getContext } from '#context'
 import { Form, Icon } from '#ui'
-import { listSidebarEvents, readEventsPrefs, toggleEventsPref } from './api.ts'
-import * as sidebarBrowser from './browser.ts'
+import * as api from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { SidebarEventItem } from './api.ts'
@@ -183,8 +183,8 @@ export async function Sidebar({
   hasFilters?: boolean
 }) {
   const ctx = getContext()
-  const events = await listSidebarEvents()
-  const prefs = readEventsPrefs(ctx.request.headers.get('cookie') ?? '')
+  const events = await api.listSidebarEvents()
+  const prefs = api.readEventsPrefs(ctx.request.headers.get('cookie') ?? '')
   const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(buildIcs(events))}`
 
   return (
@@ -193,7 +193,7 @@ export async function Sidebar({
         type='button'
         class={css.searchTrigger}
         id='ev-open-palette-btn'
-        onclick={sidebarBrowser.openPalette}
+        onclick={browser.openPalette}
       >
         <Icon name='magnifying-glass' size={14} />
         <span>Search events…</span>
@@ -214,7 +214,7 @@ export async function Sidebar({
         <button
           type='button'
           class={css.navRow}
-          onclick={sidebarBrowser.openGoingTab}
+          onclick={browser.openGoingTab}
         >
           <Icon name='calendar-check' size={15} />
           <span>Going</span>
@@ -236,7 +236,7 @@ export async function Sidebar({
             class={css.navRow}
             data-tone='warn'
             id='ev-side-conflict-btn'
-            onclick={sidebarBrowser.openGoingTab}
+            onclick={browser.openGoingTab}
           >
             <Icon name='warning-circle' size={15} />
             <span>Overlaps</span>
@@ -248,7 +248,7 @@ export async function Sidebar({
             class={css.navRow}
             data-tone='warn'
             id='ev-side-conflict-btn'
-            onclick={sidebarBrowser.openGoingTab}
+            onclick={browser.openGoingTab}
             hidden
           >
             <Icon name='warning-circle' size={15} />
@@ -361,7 +361,7 @@ export async function Sidebar({
             id='ev-flt-free'
             checked={query.free}
             data-href={buildEventsHref(query, { free: !query.free }, basePath)}
-            onchange={sidebarBrowser.navigateToggle}
+            onchange={browser.navigateToggle}
           />
           <span>Free events only</span>
         </label>
@@ -371,7 +371,7 @@ export async function Sidebar({
             id='ev-flt-hide-past'
             checked={!query.showPast}
             data-href={buildEventsHref(query, { showPast: !query.showPast }, basePath)}
-            onchange={sidebarBrowser.navigateToggle}
+            onchange={browser.navigateToggle}
           />
           <span>Hide past events</span>
         </label>
@@ -381,7 +381,7 @@ export async function Sidebar({
             id='ev-flt-hide-full'
             checked={query.openOnly}
             data-href={buildEventsHref(query, { openOnly: !query.openOnly }, basePath)}
-            onchange={sidebarBrowser.navigateToggle}
+            onchange={browser.navigateToggle}
           />
           <span>Open seats only</span>
         </label>
@@ -425,38 +425,38 @@ export async function Sidebar({
 
       <div class={css.sideGroup}>
         <div class={css.sideLabel}>Privacy defaults</div>
-        <Form action={toggleEventsPref}>
+        <Form action={api.toggleEventsPref}>
           <input type='hidden' name='pref' value='showCard' />
           <label class={css.toggleRow}>
             <input
               type='checkbox'
               id='ev-pref-show-card'
               checked={prefs.showCard}
-              onchange={sidebarBrowser.submitPrefForm}
+              onchange={browser.submitPrefForm}
             />
             <span>List my attendee card</span>
           </label>
         </Form>
-        <Form action={toggleEventsPref}>
+        <Form action={api.toggleEventsPref}>
           <input type='hidden' name='pref' value='showCity' />
           <label class={css.toggleRow}>
             <input
               type='checkbox'
               id='ev-pref-show-city'
               checked={prefs.showCity}
-              onchange={sidebarBrowser.submitPrefForm}
+              onchange={browser.submitPrefForm}
             />
             <span>Share city on card</span>
           </label>
         </Form>
-        <Form action={toggleEventsPref}>
+        <Form action={api.toggleEventsPref}>
           <input type='hidden' name='pref' value='anonQa' />
           <label class={css.toggleRow}>
             <input
               type='checkbox'
               id='ev-pref-anon-qa'
               checked={prefs.anonQa}
-              onchange={sidebarBrowser.submitPrefForm}
+              onchange={browser.submitPrefForm}
             />
             <span>Anonymous Q&amp;A default</span>
           </label>

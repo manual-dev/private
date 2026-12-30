@@ -1,4 +1,4 @@
-import { blockAlertEscape, closeAlertDialog } from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 import { Icon } from '../../../ui/index.ts'
 import { cx } from '../../_internal/cx.ts'
@@ -41,7 +41,7 @@ export function AlertDialog({
       closedby='none'
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
-      oncancel={blockAlertEscape}
+      oncancel={browser.blockAlertEscape}
       class={cx(css.root, className)}
     >
       <div class={css.surface}>
@@ -66,7 +66,7 @@ export function AlertDialog({
             type='button'
             class={css.cancel}
             autofocus
-            onclick={closeAlertDialog}
+            onclick={browser.closeAlertDialog}
           >
             {cancelLabel}
           </button>

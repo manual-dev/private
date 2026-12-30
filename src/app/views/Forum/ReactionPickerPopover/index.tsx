@@ -1,6 +1,6 @@
 import { Form } from '#ui'
 
-import { addForumReaction } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -29,7 +29,7 @@ export function ReactionPickerPopover() {
         ))}
       </div>
 
-      <Form action={addForumReaction} id='fr-react-form' hidden>
+      <Form action={api.addForumReaction} id='fr-react-form' hidden>
         <input
           type='hidden'
           name='targetType'

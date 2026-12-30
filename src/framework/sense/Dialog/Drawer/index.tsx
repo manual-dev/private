@@ -1,4 +1,4 @@
-import { closeDrawer, handleDrawerBackdrop } from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 import { Icon } from '../../../ui/index.ts'
 import { cx } from '../../_internal/cx.ts'
@@ -32,7 +32,7 @@ export function Drawer({
       id={id}
       closedby='any'
       aria-labelledby={labelledBy}
-      onclick={handleDrawerBackdrop}
+      onclick={browser.handleDrawerBackdrop}
       class={cx(css.root, isStart ? css.start : css.end, className)}
     >
       <div class={css.surface}>
@@ -44,7 +44,7 @@ export function Drawer({
             type='button'
             class={css.close}
             aria-label='Close drawer'
-            onclick={closeDrawer}
+            onclick={browser.closeDrawer}
           >
             <Icon name='x' size={16} />
           </button>

@@ -1,6 +1,6 @@
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
 import { Form } from '#ui'
-import { createListing } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -50,7 +50,7 @@ export function SellListingDialog() {
     >
       <DialogHeader titleId='mk-post-title' title='Post a listing' />
       <Form
-        action={createListing}
+        action={api.createListing}
         class={css.modalForm}
         id='mk-post-form'
         onsubmit={browser.closeModal}

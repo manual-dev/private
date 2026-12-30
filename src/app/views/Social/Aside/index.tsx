@@ -1,10 +1,5 @@
 import { Avatar, Icon } from '#ui'
-import {
-  CURRENT_USER_ID,
-  getAsideMembers,
-  getAsideTopics,
-  toggleFollowMember
-} from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 import type { AsideMember } from './api.ts'
@@ -51,7 +46,7 @@ export async function AsideTitle({
   activeProfileId?: string
 }) {
   const { byId } = activeProfileId
-    ? await getAsideMembers()
+    ? await api.getAsideMembers()
     : { byId: {} as Record<string, AsideMember> }
   const activeProfile = activeProfileId
     ? byId[activeProfileId]
@@ -91,13 +86,13 @@ export async function Aside({
   activeProfileId?: string
 }) {
   const [{ byId, onlineIds }, topics] = await Promise.all([
-    getAsideMembers(),
-    getAsideTopics()
+    api.getAsideMembers(),
+    api.getAsideTopics()
   ])
   const activeProfile = activeProfileId
     ? byId[activeProfileId]
     : undefined
-  const isMe = activeProfile?.id === CURRENT_USER_ID
+  const isMe = activeProfile?.id === api.CURRENT_USER_ID
   const profileHandleLine = activeProfile
     ? `${activeProfile.handle}${activeProfile.role && activeProfile.role !== 'You' ? ` · ${activeProfile.role}` : ''}`
     : ''
@@ -241,7 +236,7 @@ export async function Aside({
                     </span>
                   </a>
                   <button
-                    action={toggleFollowMember}
+                    action={api.toggleFollowMember}
                     data={{ memberId: id }}
                     class={css.followBtn}
                     data-following={
@@ -287,7 +282,7 @@ export async function Aside({
                 />
                 {!isMe ? (
                   <button
-                    action={toggleFollowMember}
+                    action={api.toggleFollowMember}
                     data={{ memberId: activeProfile.id }}
                     class={css.followBtn}
                     id='soc-prof-follow'

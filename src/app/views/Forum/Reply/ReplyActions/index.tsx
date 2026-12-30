@@ -1,10 +1,6 @@
 import { Icon } from '#ui'
 
-import {
-  toggleReplyReaction,
-  toggleReplySolution,
-  toggleReplyVote
-} from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -39,7 +35,7 @@ export function ReplyActions({
       data-actions='true'
     >
       <button
-        action={toggleReplyVote}
+        action={api.toggleReplyVote}
         data={{ replyId }}
         class={css.actVote}
         data-action='vote-reply'
@@ -55,7 +51,7 @@ export function ReplyActions({
       </button>
       {reactions.map((react) => (
         <button
-          action={toggleReplyReaction}
+          action={api.toggleReplyReaction}
           data={{ replyId, emoji: react.emoji }}
           class={css.actReact}
           data-action='toggle-reaction'
@@ -99,7 +95,7 @@ export function ReplyActions({
         Quote
       </button>
       <button
-        action={toggleReplySolution}
+        action={api.toggleReplySolution}
         data={{ threadId, replyId }}
         class={css.actPlain}
         data-variant={isSolution ? 'solution' : undefined}

@@ -4,7 +4,7 @@ import {
   uploadUrl,
   uploadWidths
 } from '#uploads'
-import { removeUpload } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 export interface UploadRow {
@@ -91,7 +91,7 @@ export function UploadCard({ item }: { item: UploadRow }) {
             />{' '}
             download original
           </a>
-          <Form action={removeUpload}>
+          <Form action={api.removeUpload}>
             <input
               type='hidden'
               name='id'

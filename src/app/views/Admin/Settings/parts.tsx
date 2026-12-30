@@ -11,9 +11,9 @@ import {
 } from '#sense'
 import { Icon } from '#ui'
 import { parseSettingOptions } from '../../../lib/workspace.ts'
-import * as browser from '../shared/browser.ts'
+import * as sharedBrowser from '../shared/browser.ts'
 import { actionUrl } from '../shared/settings.ts'
-import { saveSettingAction } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 import type { SettingRecord } from '../../../lib/workspace.ts'
@@ -62,7 +62,7 @@ function renderSettingControl(
           ariaLabel={record.label}
           data-setting-key={record.key}
           data-save-url={saveUrl}
-          onchange={browser.saveSettingControl}
+          onchange={sharedBrowser.saveSettingControl}
         />
       </div>
     )
@@ -76,7 +76,7 @@ function renderSettingControl(
         placeholder={record.placeholder || undefined}
         data-setting-key={record.key}
         data-save-url={saveUrl}
-        onchange={browser.saveSettingControl}
+        onchange={sharedBrowser.saveSettingControl}
       >{record.value}</Textarea>
     )
   }
@@ -97,7 +97,7 @@ function renderSettingControl(
           }))}
           data-setting-key={record.key}
           data-save-url={saveUrl}
-          onchange={browser.saveSettingControl}
+          onchange={sharedBrowser.saveSettingControl}
         />
       </div>
     )
@@ -115,7 +115,7 @@ function renderSettingControl(
           unit={unit}
           data-setting-key={record.key}
           data-save-url={saveUrl}
-          onchange={browser.saveSettingControl}
+          onchange={sharedBrowser.saveSettingControl}
         />
       )
     }
@@ -127,8 +127,8 @@ function renderSettingControl(
         placeholder={record.placeholder || undefined}
         data-setting-key={record.key}
         data-save-url={saveUrl}
-        onchange={browser.saveSettingControl}
-        onkeydown={browser.handleSettingKeydown}
+        onchange={sharedBrowser.saveSettingControl}
+        onkeydown={sharedBrowser.handleSettingKeydown}
       />
     )
   }
@@ -142,8 +142,8 @@ function renderSettingControl(
       placeholder={record.placeholder || undefined}
       data-setting-key={record.key}
       data-save-url={saveUrl}
-      onchange={browser.saveSettingControl}
-      onkeydown={browser.handleSettingKeydown}
+      onchange={sharedBrowser.saveSettingControl}
+      onkeydown={sharedBrowser.handleSettingKeydown}
     />
   )
 }
@@ -161,7 +161,7 @@ export function SettingField({
   const options = record.input_type === 'select' ? parseSettingOptions(record.options_json) : []
   const warnTile = record.key === 'maintenance_mode' && isOn
   const unit = unitForSetting(record.key)
-  const saveUrl = actionUrl(saveSettingAction, '/api?fn=admin/settings/saveSettingAction')
+  const saveUrl = actionUrl(api.saveSettingAction, '/api?fn=admin/settings/saveSettingAction')
 
   return (
     <div
@@ -241,7 +241,7 @@ export async function ExportDataCard() {
           leading={<Icon name='download-simple' size={13} />}
           data-payload-id='workspace-export-json'
           data-filename={`workspace-export-${new Date().toISOString().slice(0, 10)}.json`}
-          onclick={browser.downloadPayload}
+          onclick={sharedBrowser.downloadPayload}
         >
           Download JSON
         </Button>

@@ -1,5 +1,5 @@
 import { Form, Image } from '#ui'
-import { seedSample } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -61,7 +61,7 @@ export function Previews({
         <p>
           No image uploaded yet. Load the sample photo to try the demo.
         </p>
-        <Form action={seedSample}>
+        <Form action={api.seedSample}>
           <button
             type='submit'
             class={css.primaryButton}

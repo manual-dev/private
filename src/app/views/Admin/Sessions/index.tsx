@@ -3,12 +3,7 @@ import { Avatar, Button, EmptyState, Form } from '#sense'
 import { formatRelativeTime, formatTimestamp } from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
-import {
-  listSessions,
-  purgeExpiredSessionsAction,
-  revokeAllOtherSessionsAction,
-  revokeSessionAction
-} from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 import type { SessionRow } from './api.ts'
@@ -18,14 +13,14 @@ export const route = '/admin/sessions'
 function renderSessionHeaderAction(counts: { active: number; expired: number }) {
   if (counts.expired > 0) {
     return (
-      <Form action={purgeExpiredSessionsAction}>
+      <Form action={api.purgeExpiredSessionsAction}>
         <Button type='submit' ghost sm>Clear expired</Button>
       </Form>
     )
   }
   if (counts.active > 1) {
     return (
-      <Form action={revokeAllOtherSessionsAction}>
+      <Form action={api.revokeAllOtherSessionsAction}>
         <Button type='submit' danger sm>Sign out others</Button>
       </Form>
     )
@@ -66,7 +61,7 @@ function SessionLine({ session }: { session: SessionRow }) {
             <span>This device</span>
           </span>
         ) : (
-          <Form action={revokeSessionAction}>
+          <Form action={api.revokeSessionAction}>
             <input type='hidden' name='session_id' value={session.id} />
             <Button
               type='submit'
@@ -91,7 +86,7 @@ export default async function AdminSessionsView() {
 
   const url = new URL(getContext().request.url)
   const filter = url.searchParams.get('status')?.trim() || 'active'
-  const { sessions, counts } = await listSessions(filter)
+  const { sessions, counts } = await api.listSessions(filter)
 
   const currentSessions = sessions.filter((s) => s.is_current && !s.is_expired)
   const otherActive = sessions.filter((s) => !s.is_current && !s.is_expired)
@@ -127,7 +122,7 @@ export default async function AdminSessionsView() {
         </nav>
 
         {counts.expired > 0 && counts.active > 1 ? (
-          <Form action={revokeAllOtherSessionsAction}>
+          <Form action={api.revokeAllOtherSessionsAction}>
             <Button type='submit' danger sm>Sign out others</Button>
           </Form>
         ) : null}

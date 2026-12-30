@@ -1,6 +1,6 @@
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
 import { Form, Icon } from '#ui'
-import { createEvent } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -46,7 +46,7 @@ export function HostEventDialog() {
     >
       <DialogHeader titleId='ev-modal-title' title='Host an event' />
       <Form
-        action={createEvent}
+        action={api.createEvent}
         class={css.modalForm}
         id='ev-event-form'
         onsubmit={browser.closeModal}

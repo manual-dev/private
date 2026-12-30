@@ -1,6 +1,6 @@
 import { Avatar, Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
-import { getRoomsPaneMembers } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -170,7 +170,7 @@ export async function RoomsPane({
   activeRoomId: string
   query: RoomsPaneQuery
 }) {
-  const members = await getRoomsPaneMembers()
+  const members = await api.getRoomsPaneMembers()
 
   const headActions = (
     <a

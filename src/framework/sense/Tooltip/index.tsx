@@ -1,9 +1,5 @@
 import { cx } from '../_internal/cx.ts'
-import {
-  handleTooltipKeydown,
-  hideTooltip,
-  showTooltip
-} from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
@@ -51,11 +47,11 @@ export function Tooltip({
         class={css.trigger}
         aria-describedby={id}
         data-tooltip-id={id}
-        onpointerenter={showTooltip}
-        onpointerleave={hideTooltip}
-        onfocusin={showTooltip}
-        onfocusout={hideTooltip}
-        onkeydown={handleTooltipKeydown}
+        onpointerenter={browser.showTooltip}
+        onpointerleave={browser.hideTooltip}
+        onfocusin={browser.showTooltip}
+        onfocusout={browser.hideTooltip}
+        onkeydown={browser.handleTooltipKeydown}
       >
         {children}
       </span>

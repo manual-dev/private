@@ -1,5 +1,5 @@
 import { Avatar } from '#ui'
-import { toggleProfileFollow } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 export interface ProfileHeaderMember {
@@ -42,7 +42,7 @@ export function ProfileHeader({
           />
           {isMe ? null : (
             <button
-              action={toggleProfileFollow}
+              action={api.toggleProfileFollow}
               data={{ memberId: member.id }}
               class={css.profileFollowBtn}
               data-follow-btn={member.id}

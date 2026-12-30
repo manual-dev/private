@@ -1,4 +1,4 @@
-import { handleMenuKeydown } from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 import { Icon } from '../../ui/index.ts'
 import { cx } from '../_internal/cx.ts'
@@ -66,7 +66,7 @@ export function Menu({
         popover='auto'
         role='menu'
         aria-label={ariaLabel ?? triggerLabel}
-        onkeydown={handleMenuKeydown}
+        onkeydown={browser.handleMenuKeydown}
         class={cx(
           css.menu,
           isTop ? css.top : css.bottom,

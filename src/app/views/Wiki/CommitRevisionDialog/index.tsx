@@ -1,7 +1,7 @@
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
 import { Form } from '#ui'
 
-import { saveWikiRevision } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -23,7 +23,7 @@ export function CommitRevisionDialog({
     >
       <DialogHeader titleId='wk-commit-heading' title='Save revision' />
       <Form
-        action={saveWikiRevision}
+        action={api.saveWikiRevision}
         class={css.modalForm}
         id='wk-commit-form'
         onsubmit={browser.closeModal}

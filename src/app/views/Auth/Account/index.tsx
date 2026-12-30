@@ -9,20 +9,7 @@ import {
   WindowHeader,
   WindowSidebar
 } from '../../Window/index.tsx'
-import {
-  ACCOUNT_SECTIONS,
-  changePasswordAction,
-  logoutAction,
-  MAX_NOTE_LENGTH,
-  PRESENCE_OPTIONS,
-  revokeOtherSessionsAction,
-  saveNotificationsAction,
-  savePrivacyAction,
-  TIMEZONES,
-  updateProfileAction,
-  uploadAvatarAction,
-  uploadBannerAction
-} from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -81,7 +68,7 @@ export default async function AccountView() {
 
   const activity = await getUserActivity(user.id)
   const prefs = readThemePreferences(request.headers.get('cookie') ?? '')
-  const activeSection = ACCOUNT_SECTIONS[0]
+  const activeSection = api.ACCOUNT_SECTIONS[0]
   const totalContributions =
     activity.forumThreads +
     activity.forumReplies +
@@ -166,7 +153,7 @@ export default async function AccountView() {
                 </div>
 
                 <nav class={css.nav} aria-label='Account sections'>
-                  {ACCOUNT_SECTIONS.map((section, idx) => (
+                  {api.ACCOUNT_SECTIONS.map((section, idx) => (
                     <button
                       type='button'
                       class={css.navBtn}
@@ -305,7 +292,7 @@ export default async function AccountView() {
                     <Icon name='download-simple' size={14} />
                     <span>Export account JSON</span>
                   </button>
-                  <Form action={logoutAction}>
+                  <Form action={api.logoutAction}>
                     <button
                       type='submit'
                       class={css.actionGhost}
@@ -342,7 +329,7 @@ export default async function AccountView() {
                     <p>Upload a JPEG, PNG, WebP, or GIF image.</p>
                   </div>
                   <Form
-                    action={uploadAvatarAction}
+                    action={api.uploadAvatarAction}
                     encType='multipart/form-data'
                     class={css.avatarPicker}
                   >
@@ -375,7 +362,7 @@ export default async function AccountView() {
                     <p>Upload a background image for your user card.</p>
                   </div>
                   <Form
-                    action={uploadBannerAction}
+                    action={api.uploadBannerAction}
                     encType='multipart/form-data'
                     class={css.avatarPicker}
                   >
@@ -395,7 +382,7 @@ export default async function AccountView() {
 
                 <Form
                   id='ac-profile-form'
-                  action={updateProfileAction}
+                  action={api.updateProfileAction}
                   class={css.panel}
                 >
 
@@ -429,7 +416,7 @@ export default async function AccountView() {
                           class={css.select}
                           onchange={browser.onProfileInput}
                         >
-                          {PRESENCE_OPTIONS.map((opt) => (
+                          {api.PRESENCE_OPTIONS.map((opt) => (
                             <option
                               value={opt}
                               selected={user.presence === opt}
@@ -447,13 +434,13 @@ export default async function AccountView() {
                           Status note
                         </label>
                         <span class={css.counter} id='ac-note-count'>
-                          {user.mood.length}/{MAX_NOTE_LENGTH}
+                          {user.mood.length}/{api.MAX_NOTE_LENGTH}
                         </span>
                       </div>
                       <textarea
                         id='ac-note-input'
                         name='mood'
-                        maxLength={MAX_NOTE_LENGTH}
+                        maxLength={api.MAX_NOTE_LENGTH}
                         class={css.textarea}
                         placeholder='What are you working on?'
                         oninput={browser.onProfileInput}
@@ -500,7 +487,7 @@ export default async function AccountView() {
                           class={css.select}
                           onchange={browser.onProfileInput}
                         >
-                          {TIMEZONES.map((tz) => (
+                          {api.TIMEZONES.map((tz) => (
                             <option value={tz} selected={user.tz === tz}>
                               {tz}
                             </option>
@@ -529,7 +516,7 @@ export default async function AccountView() {
 
               {/* Privacy */}
               <div class={css.panel} data-account-panel='privacy' hidden>
-                <Form action={savePrivacyAction} class={css.card}>
+                <Form action={api.savePrivacyAction} class={css.card}>
                   <div class={css.cardHead}>
                     <h2>Visibility defaults</h2>
                     <p>Saved directly to your account in rqlite.</p>
@@ -620,7 +607,7 @@ export default async function AccountView() {
 
               {/* Notifications */}
               <div class={css.panel} data-account-panel='notifications' hidden>
-                <Form action={saveNotificationsAction} class={css.card}>
+                <Form action={api.saveNotificationsAction} class={css.card}>
                   <div class={css.cardHead}>
                     <h2>Low-noise alerts</h2>
                     <p>Saved directly to your account in rqlite.</p>
@@ -681,7 +668,7 @@ export default async function AccountView() {
                     <h2>Change password</h2>
                     <p>Signed in as {user.email}. Passwords use Argon2id.</p>
                   </div>
-                  <Form action={changePasswordAction} class={css.panel}>
+                  <Form action={api.changePasswordAction} class={css.panel}>
                     <div class={css.field}>
                       <label class={css.label} htmlFor='pw-current'>
                         Current password
@@ -746,7 +733,7 @@ export default async function AccountView() {
                     <span class={css.topSub}>
                       Your current browser stays signed in if you revoke others.
                     </span>
-                    <Form action={revokeOtherSessionsAction}>
+                    <Form action={api.revokeOtherSessionsAction}>
                       <button
                         type='submit'
                         class={css.actionGhost}

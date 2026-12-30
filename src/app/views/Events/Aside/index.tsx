@@ -1,6 +1,6 @@
 import { Icon } from '#ui'
-import { getAsideHost, listAsideEvents, listAsideRsvps } from './api.ts'
-import * as asideBrowser from './browser.ts'
+import * as api from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 interface AsideEvent {
@@ -96,7 +96,7 @@ export function AsideTabs({ goingCount }: { goingCount: number }) {
       class={css.asideTabs}
       role='tablist'
       aria-label='Inspector'
-      onload={asideBrowser.setupAside}
+      onload={browser.setupAside}
     >
       <button
         type='button'
@@ -105,7 +105,7 @@ export function AsideTabs({ goingCount }: { goingCount: number }) {
         data-aside-tab='event'
         data-active='true'
         aria-selected='true'
-        onclick={asideBrowser.selectAsideTab}
+        onclick={browser.selectAsideTab}
       >
         Details
       </button>
@@ -116,7 +116,7 @@ export function AsideTabs({ goingCount }: { goingCount: number }) {
         data-aside-tab='going'
         data-active='false'
         aria-selected='false'
-        onclick={asideBrowser.selectAsideTab}
+        onclick={browser.selectAsideTab}
       >
         <span>Going</span>
         <span class={css.tabCount} id='ev-going-badge'>
@@ -137,9 +137,9 @@ export async function Aside({
   query?: AsideQuery
 }) {
   const [featuredHost, events, rsvps] = await Promise.all([
-    getAsideHost(featured.hostId),
-    listAsideEvents(),
-    listAsideRsvps()
+    api.getAsideHost(featured.hostId),
+    api.listAsideEvents(),
+    api.listAsideRsvps()
   ])
   const featuredCountdown = formatCountdown(featured, nowMs)
   const featuredStart = new Date(featured.start)
@@ -163,7 +163,7 @@ export async function Aside({
             data-lightbox-src={featured.image}
             data-lightbox-cap={featured.title}
             aria-label='Expand cover image'
-            onclick={asideBrowser.openLightbox}
+            onclick={browser.openLightbox}
           >
             <Icon name='corners-out' size={14} />
           </button>

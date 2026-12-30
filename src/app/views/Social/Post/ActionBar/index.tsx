@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { toggleSocialLike, toggleSocialRepost, toggleSocialSave } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -38,7 +38,7 @@ export function ActionBar({
 
       <div class={css.repostWrap}>
         <button
-          action={toggleSocialRepost}
+          action={api.toggleSocialRepost}
           data={{ postId }}
           class={css.act}
           data-reposted={defaultReposted ? 'true' : 'false'}
@@ -51,7 +51,7 @@ export function ActionBar({
       </div>
 
       <button
-        action={toggleSocialLike}
+        action={api.toggleSocialLike}
         data={{ postId }}
         class={css.act}
         data-liked={defaultLiked ? 'true' : 'false'}
@@ -63,7 +63,7 @@ export function ActionBar({
       </button>
 
       <button
-        action={toggleSocialSave}
+        action={api.toggleSocialSave}
         data={{ postId }}
         class={css.act}
         data-saved={defaultSaved ? 'true' : 'false'}

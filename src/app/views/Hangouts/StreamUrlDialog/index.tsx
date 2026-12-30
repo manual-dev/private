@@ -1,6 +1,6 @@
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
 import { Form } from '#ui'
-import { updateHangoutStream } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -23,7 +23,7 @@ export function StreamUrlDialog({ activeRoomId }: { activeRoomId: string }) {
     >
       <DialogHeader titleId='hg-ytm-heading' title='Set screening stream' />
       <Form
-        action={updateHangoutStream}
+        action={api.updateHangoutStream}
         class={css.modalForm}
         id='hg-yt-link-form'
       >

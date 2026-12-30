@@ -1,6 +1,6 @@
 import { cx } from '../_internal/cx.ts'
 import { Icon } from '../../ui/index.ts'
-import { handleCodeCopy } from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
@@ -36,7 +36,7 @@ export function CodeBlock({
             <button
               type='button'
               class={css.copy}
-              onclick={handleCodeCopy}
+              onclick={browser.handleCodeCopy}
               aria-label={heading ? `Copy ${heading} code` : 'Copy code'}
             >
               <Icon name='copy' size={13} />

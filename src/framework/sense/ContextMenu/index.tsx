@@ -1,5 +1,5 @@
 import { cx } from '../_internal/cx.ts'
-import { handleContextMenuKeydown, openContextMenu } from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
@@ -23,8 +23,8 @@ export function ContextMenu({
     <span class={css.wrap}>
       <span
         data-context-menu-id={id}
-        oncontextmenu={openContextMenu}
-        onkeydown={handleContextMenuKeydown}
+        oncontextmenu={browser.openContextMenu}
+        onkeydown={browser.handleContextMenuKeydown}
         class={css.target}
       >
         {target}
@@ -35,7 +35,7 @@ export function ContextMenu({
         popover='auto'
         role='menu'
         aria-label={ariaLabel}
-        onkeydown={handleContextMenuKeydown}
+        onkeydown={browser.handleContextMenuKeydown}
         class={cx(css.menu, className)}
       >
         {children}

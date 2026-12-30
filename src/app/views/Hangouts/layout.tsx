@@ -2,11 +2,7 @@ import { getContext } from '#context'
 import { CommandPalette } from '#sense'
 import Shell from '../Shell/index.tsx'
 import { Window } from '../Window/index.tsx'
-import {
-  getHangoutsMembersMap,
-  listHangoutRooms,
-  listSavedRoomIds
-} from './api.ts'
+import * as api from './api.ts'
 import { CreatePollDialog } from './CreatePollDialog/index.tsx'
 import { CreateRoomDialog } from './CreateRoomDialog/index.tsx'
 import { Details } from './Details/index.tsx'
@@ -105,9 +101,9 @@ export async function HangoutsLayout({
   const ctx = getContext()
   const query = parseQuery(ctx.request.url)
   const [allRooms, members, savedIds] = await Promise.all([
-    listHangoutRooms(),
-    getHangoutsMembersMap(),
-    listSavedRoomIds()
+    api.listHangoutRooms(),
+    api.getHangoutsMembersMap(),
+    api.listSavedRoomIds()
   ])
   const rooms = filterRooms(allRooms, query.vibe, savedIds, query.q)
   const activeRoom = roomId

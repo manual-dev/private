@@ -1,6 +1,6 @@
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
 import { Form } from '#ui'
-import { createPoll } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -13,7 +13,7 @@ export function CreatePollDialog({ convId }: { convId: string }) {
       onload={browser.setupCreatePollDialog}
     >
       <DialogHeader titleId='ch-pm-title' title='New team poll' />
-      <Form action={createPoll} id='ch-poll-form' class={css.modalForm}>
+      <Form action={api.createPoll} id='ch-poll-form' class={css.modalForm}>
         <DialogBody>
           <input type='hidden' name='convId' value={convId} />
           <label class={css.field}>

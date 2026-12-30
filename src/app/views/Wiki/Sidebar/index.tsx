@@ -1,6 +1,6 @@
 import { Icon } from '#ui'
 
-import * as sidebarBrowser from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 const FOLDERS = [
@@ -45,7 +45,7 @@ export function Sidebar({
         type='button'
         class={css.searchTrigger}
         id='wk-open-palette-btn'
-        onclick={sidebarBrowser.openWikiPalette}
+        onclick={browser.openWikiPalette}
       >
         <Icon name='magnifying-glass' size={14} />
         <span>Search wiki…</span>
@@ -83,7 +83,7 @@ export function Sidebar({
           placeholder='Filter pages…'
           aria-label='Filter wiki pages'
           autoComplete='off'
-          oninput={sidebarBrowser.filterTree}
+          oninput={browser.filterTree}
         />
       </div>
 
@@ -101,7 +101,7 @@ export function Sidebar({
                 class={css.folderBtn}
                 data-toggle-folder={folder}
                 aria-expanded='true'
-                onclick={sidebarBrowser.toggleFolder}
+                onclick={browser.toggleFolder}
               >
                 <Icon
                   name='caret-down'

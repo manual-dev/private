@@ -1,6 +1,6 @@
 import { Avatar } from '#ui'
-import { verifyWikiPage } from './api.ts'
-import * as readBrowser from './browser.ts'
+import * as api from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 type WikiStatus = 'verified' | 'stale' | 'draft'
@@ -501,12 +501,12 @@ export function ReadView({
     <div
       class={css.stage}
       id='wk-view-read'
-      onscroll={readBrowser.syncReaderProgress}
+      onscroll={browser.syncReaderProgress}
     >
       <article
         class={css.docWrap}
         id='wk-doc-mount'
-        onclick={readBrowser.handleClick}
+        onclick={browser.handleClick}
       >
         {page.status === 'stale' ? (
           <div class={css.staleBanner}>
@@ -526,7 +526,7 @@ export function ReadView({
                 Edit
               </a>
               <button
-                action={verifyWikiPage}
+                action={api.verifyWikiPage}
                 data={{ pageId: page.id }}
                 class={css.actionPrimary}
               >

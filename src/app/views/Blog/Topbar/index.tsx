@@ -1,8 +1,8 @@
 import { Icon } from '#ui'
 
 import { WindowHeader } from '../../Window/index.tsx'
-import { toggleBlogSave } from './api.ts'
-import { copyCurrentPostLink, openComposer } from './browser.ts'
+import * as api from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 type TopbarFilter = 'all' | 'Engineering' | 'Design' | 'Product' | 'Saved'
@@ -129,13 +129,13 @@ export function Topbar({
                 id='blog-top-copy-btn'
                 aria-label='Copy link to post'
                 title='Copy link'
-                onclick={copyCurrentPostLink}
+                onclick={browser.copyCurrentPostLink}
               >
                 <Icon name='link' size={16} />
               </button>
               {activePost ? (
                 <button
-                  action={toggleBlogSave}
+                  action={api.toggleBlogSave}
                   data={{ postId: activePost.id }}
                   class={css.actionIcon}
                   id='blog-top-save-btn'
@@ -157,7 +157,7 @@ export function Topbar({
             type='button'
             class={css.actionPrimary}
             id='blog-open-composer'
-            onclick={openComposer}
+            onclick={browser.openComposer}
           >
             <Icon name='pencil-simple' size={14} />
             <span class={css.primaryLabel}>Write post</span>

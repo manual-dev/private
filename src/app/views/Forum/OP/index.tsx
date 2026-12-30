@@ -3,7 +3,7 @@ import { Avatar } from '#ui'
 import { getContext } from '#context'
 
 import { OpActionBar } from './ActionBar/index.tsx'
-import { getForumOpData } from './api.ts'
+import * as api from './api.ts'
 import { OpBody } from './Body/index.tsx'
 import { OpHeader } from './Header/index.tsx'
 import { OpPoll } from './Poll/index.tsx'
@@ -22,7 +22,7 @@ function buildBaseHref(): string {
 
 export async function OP() {
   const threadId = getContext().params?.id ?? ''
-  const data = await getForumOpData(threadId)
+  const data = await api.getForumOpData(threadId)
 
   if (!data) {
     return null

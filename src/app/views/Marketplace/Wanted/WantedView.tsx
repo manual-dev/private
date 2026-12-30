@@ -1,6 +1,6 @@
 import { Icon } from '#ui'
 
-import { listWantedSellers } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -78,7 +78,7 @@ export async function WantedView({
   sort: string
   currency: string
 }) {
-  const sellers = await listWantedSellers()
+  const sellers = await api.listWantedSellers()
   const nowMs = new Date(TODAY_REF_ISO).getTime()
   const resetHref = buildResetHref(sort, currency)
 

@@ -1,5 +1,5 @@
 import { WindowHeader } from '../../Window/index.tsx'
-import * as topbarBrowser from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export type HomeFilter = 'all' | 'talk' | 'read' | 'gather' | 'editions'
@@ -47,7 +47,7 @@ export function Topbar({
           type='button'
           class={css.htBriefBtn}
           title='Play morning audio briefing'
-          onclick={topbarBrowser.toggleBrief}
+          onclick={browser.toggleBrief}
         >
           <span aria-hidden='true'>▶</span>
           <span>Briefing</span>

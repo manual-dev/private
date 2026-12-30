@@ -1,13 +1,5 @@
 import { Form } from '#ui'
-import {
-  addHangoutMoment,
-  addHangoutQueueItem,
-  deleteHangoutMoment,
-  getDetailsMembersMap,
-  playHangoutQueueItem,
-  voteHangoutPoll,
-  voteHangoutQueue
-} from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -111,7 +103,7 @@ export async function Details({
   initialRoom: DetailsRoom
   query: DetailsQuery
 }) {
-  const members = await getDetailsMembersMap()
+  const members = await api.getDetailsMembersMap()
   const sortedQueue = initialRoom.queue
   const sortedMoments = initialRoom.moments
 
@@ -217,7 +209,7 @@ export async function Details({
         hidden={query.tab !== 'queue'}
       >
         <Form
-          action={addHangoutQueueItem}
+          action={api.addHangoutQueueItem}
           class={css.inlineForm}
           id='hg-queue-add-form'
         >
@@ -261,14 +253,14 @@ export async function Details({
                 </div>
                 <div class={css.qActions}>
                   <button
-                    action={voteHangoutQueue}
+                    action={api.voteHangoutQueue}
                     data={{ queueId: q.id }}
                     class={css.voteBtn}
                   >
                     ▲ {q.votes}
                   </button>
                   <button
-                    action={playHangoutQueueItem}
+                    action={api.playHangoutQueueItem}
                     data={{ roomId: initialRoom.id, queueId: q.id }}
                     class={css.actionGhost}
                     data-play-queue={q.id}
@@ -306,7 +298,7 @@ export async function Details({
                     return (
                       <button
                         key={o.label}
-                        action={voteHangoutPoll}
+                        action={api.voteHangoutPoll}
                         data={{ pollId: poll.id, optionIdx: idx }}
                         class={css.pollOpt}
                       >
@@ -334,7 +326,7 @@ export async function Details({
         hidden={query.tab !== 'moments'}
       >
         <Form
-          action={addHangoutMoment}
+          action={api.addHangoutMoment}
           class={css.inlineForm}
           data-variant='note'
           id='hg-stage-note-form'
@@ -375,7 +367,7 @@ export async function Details({
                   <span class={css.moLbl}>{mo.label}</span>
                   <span class={css.moMeta}>{tag}</span>
                   <button
-                    action={deleteHangoutMoment}
+                    action={api.deleteHangoutMoment}
                     data={{ momentId: mo.id }}
                     class={css.moDel}
                     aria-label='Remove moment'

@@ -1,6 +1,6 @@
 import { handleDialogBackdropClick } from '#sense'
 import { Icon } from '#ui'
-import { listBagListings, toggleBagListing } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -20,7 +20,7 @@ function formatPrice(item: BagListingItem): string {
 }
 
 export async function BagDrawer() {
-  const items = await listBagListings()
+  const items = await api.listBagListings()
 
   return (
     <dialog
@@ -52,7 +52,7 @@ export async function BagDrawer() {
                 <a href={`/marketplace/item/${item.id}`}>{item.title}</a>
                 <small>{formatPrice(item)}</small>
                 <button
-                  action={toggleBagListing}
+                  action={api.toggleBagListing}
                   data={{
                     listingId: item.id,
                     fulfillment: item.fulfillment

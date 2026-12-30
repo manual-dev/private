@@ -1,4 +1,4 @@
-import * as graphBrowser from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 type WikiStatus = 'verified' | 'stale' | 'draft'
@@ -279,10 +279,10 @@ export function Graph({
         <svg
           id='wk-graph-svg'
           class={css.graphSvg}
-          onclick={graphBrowser.openGraphNode}
-          onkeydown={graphBrowser.activateGraphNode}
-          onmouseover={graphBrowser.highlightGraphNode}
-          onmouseout={graphBrowser.clearGraphHighlight}
+          onclick={browser.openGraphNode}
+          onkeydown={browser.activateGraphNode}
+          onmouseover={browser.highlightGraphNode}
+          onmouseout={browser.clearGraphHighlight}
           viewBox='0 0 820 520'
           role='img'
           aria-label='Wiki page link graph'

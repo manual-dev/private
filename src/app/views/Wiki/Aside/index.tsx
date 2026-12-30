@@ -1,12 +1,6 @@
 import { Avatar, Form, Icon } from '#ui'
-import {
-  deleteWikiPage,
-  duplicateWikiPage,
-  linkWikiMention,
-  updateWikiPageMeta,
-  verifyWikiPage
-} from './api.ts'
-import * as asideBrowser from './browser.ts'
+import * as api from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export type AsideViewMode = 'home' | 'read' | 'edit' | 'diff' | 'graph'
@@ -246,7 +240,7 @@ export function AsideTabs({
           class={css.asideTab}
           data-aside-tab='outline'
           aria-pressed='true'
-          onclick={asideBrowser.selectAsideTab}
+          onclick={browser.selectAsideTab}
         >
           Outline
         </button>
@@ -255,7 +249,7 @@ export function AsideTabs({
           class={css.asideTab}
           data-aside-tab='links'
           aria-pressed='false'
-          onclick={asideBrowser.selectAsideTab}
+          onclick={browser.selectAsideTab}
         >
           Links
           <span class={css.asideTabNum} id='wk-links-badge'>
@@ -399,14 +393,14 @@ export function Aside({
                 </div>
                 <div class={css.infoRow}>
                   <span>Space</span>
-                  <Form action={updateWikiPageMeta}>
+                  <Form action={api.updateWikiPageMeta}>
                     <input type='hidden' name='pageId' value={page.id} />
                     <select
                       class={css.infoSelect}
                       id='wk-meta-folder'
                       name='folder'
                       aria-label='Page space'
-                      onchange={asideBrowser.submitMetaForm}
+                      onchange={browser.submitMetaForm}
                     >
                       {FOLDERS.map((folder) => (
                         <option
@@ -422,14 +416,14 @@ export function Aside({
                 </div>
                 <div class={css.infoRow}>
                   <span>Status</span>
-                  <Form action={updateWikiPageMeta}>
+                  <Form action={api.updateWikiPageMeta}>
                     <input type='hidden' name='pageId' value={page.id} />
                     <select
                       class={css.infoSelect}
                       id='wk-meta-status'
                       name='status'
                       aria-label='Page status'
-                      onchange={asideBrowser.submitMetaForm}
+                      onchange={browser.submitMetaForm}
                     >
                       <option
                         value='verified'
@@ -460,7 +454,7 @@ export function Aside({
             <section class={css.asideSec} data-variant='actions'>
               {page.status !== 'verified' ? (
                 <button
-                  action={verifyWikiPage}
+                  action={api.verifyWikiPage}
                   data={{ pageId: page.id }}
                   class={css.actionGhost}
                   data-full='true'
@@ -471,7 +465,7 @@ export function Aside({
                 </button>
               ) : null}
               <button
-                action={duplicateWikiPage}
+                action={api.duplicateWikiPage}
                 data={{ pageId: page.id }}
                 class={css.actionGhost}
                 data-full='true'
@@ -485,14 +479,14 @@ export function Aside({
                 class={css.actionGhost}
                 data-full='true'
                 id='wk-print-btn'
-                onclick={asideBrowser.printPage}
+                onclick={browser.printPage}
               >
                 <Icon name='printer' size={14} />
                 <span>Print clean copy</span>
               </button>
               {allPages.length > 1 ? (
                 <button
-                  action={deleteWikiPage}
+                  action={api.deleteWikiPage}
                   data={{ pageId: page.id }}
                   class={css.actionGhost}
                   data-full='true'
@@ -566,7 +560,7 @@ export function Aside({
                               type='button'
                               class={css.textAction}
                               data-create-missing={label}
-                              onclick={asideBrowser.createMissingPage}
+                              onclick={browser.createMissingPage}
                             >
                               + Create
                             </button>
@@ -601,7 +595,7 @@ export function Aside({
                           </a>
                           {page ? (
                             <button
-                              action={linkWikiMention}
+                              action={api.linkWikiMention}
                               data={{
                                 targetPageId: page.id,
                                 sourcePageId: m.pageId

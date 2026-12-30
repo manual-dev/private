@@ -1,7 +1,7 @@
 import { Button, handleDialogBackdropClick } from '#sense'
 import { Form, Icon } from '#ui'
-import { getBlogSeries, publishBlogPost } from './api.ts'
-import * as composerBrowser from './browser.ts'
+import * as api from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 const COVER_PRESETS = [
@@ -23,7 +23,7 @@ const COVER_PRESETS = [
 ]
 
 export async function Composer() {
-  const series = await getBlogSeries()
+  const series = await api.getBlogSeries()
   const firstCover = COVER_PRESETS[0]
 
   return (
@@ -32,7 +32,7 @@ export async function Composer() {
       id='blog-composer-modal'
       aria-labelledby='blog-composer-title'
       onclick={handleDialogBackdropClick}
-      onload={composerBrowser.setupComposer}
+      onload={browser.setupComposer}
     >
       <div class={css.modal}>
         <header>
@@ -46,7 +46,7 @@ export async function Composer() {
               type='button'
               data-composer-mode='edit'
               aria-pressed='true'
-              onclick={composerBrowser.setComposerMode}
+              onclick={browser.setComposerMode}
             >
               Write
             </button>
@@ -54,7 +54,7 @@ export async function Composer() {
               type='button'
               data-composer-mode='preview'
               aria-pressed='false'
-              onclick={composerBrowser.setComposerMode}
+              onclick={browser.setComposerMode}
             >
               Preview
             </button>
@@ -63,13 +63,13 @@ export async function Composer() {
             type='button'
             class={css.closeBtn}
             aria-label='Close composer'
-            onclick={composerBrowser.hideComposer}
+            onclick={browser.hideComposer}
           >
             <Icon name='x' size={15} />
           </button>
         </header>
 
-        <Form action={publishBlogPost} id='blog-composer-form'>
+        <Form action={api.publishBlogPost} id='blog-composer-form'>
           <input
             type='hidden'
             id='blog-in-cover-url'
@@ -153,7 +153,7 @@ export async function Composer() {
                       aria-pressed={idx === 0 ? 'true' : 'false'}
                       aria-label={preset.label}
                       title={preset.label}
-                      onclick={composerBrowser.selectCover}
+                      onclick={browser.selectCover}
                     >
                       <img
                         src={preset.url}
@@ -174,7 +174,7 @@ export async function Composer() {
                   name='body'
                   required
                   placeholder='Start writing your post…'
-                  oninput={composerBrowser.updateComposerStats}
+                  oninput={browser.updateComposerStats}
                 />
               </div>
             </div>
@@ -195,7 +195,7 @@ export async function Composer() {
                 type='button'
                 ghost
                 sm
-                onclick={composerBrowser.hideComposer}
+                onclick={browser.hideComposer}
               >
                 Cancel
               </Button>

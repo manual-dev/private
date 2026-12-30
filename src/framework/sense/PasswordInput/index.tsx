@@ -1,6 +1,6 @@
 import { cx } from '../_internal/cx.ts'
 import { Icon } from '../../ui/index.ts'
-import { togglePasswordVisibility } from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
@@ -59,7 +59,7 @@ export function PasswordInput({
         aria-label='Show password'
         aria-pressed='false'
         disabled={disabled}
-        onclick={togglePasswordVisibility}
+        onclick={browser.togglePasswordVisibility}
       >
         <Icon name='eye' size={15} class={css.iconShow} />
         <Icon name='eye-slash' size={15} class={css.iconHide} />

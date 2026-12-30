@@ -2,11 +2,7 @@ import { getContext } from '#context'
 import { Icon } from '#ui'
 
 import { WindowHeader } from '../../Window/index.tsx'
-import {
-  getForumReadingBarMeta,
-  toggleThreadBookmark,
-  toggleThreadWatch
-} from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -15,7 +11,7 @@ export async function ReadingBarHeader() {
   const threadId = ctx.params?.id ?? ''
   const qs = new URL(ctx.request.url).search
   const backHref = qs ? `/forum${qs}` : '/forum'
-  const thread = await getForumReadingBarMeta(threadId)
+  const thread = await api.getForumReadingBarMeta(threadId)
 
   if (!thread) {
     return null
@@ -56,7 +52,7 @@ export async function ReadingBarHeader() {
       </button>
 
       <button
-        action={toggleThreadWatch}
+        action={api.toggleThreadWatch}
         data={{ threadId: thread.id }}
         class={css.actionIcon}
         id='fr-watch-btn'
@@ -72,7 +68,7 @@ export async function ReadingBarHeader() {
       </button>
 
       <button
-        action={toggleThreadBookmark}
+        action={api.toggleThreadBookmark}
         data={{ threadId: thread.id }}
         class={css.actionIcon}
         id='fr-bookmark-btn'

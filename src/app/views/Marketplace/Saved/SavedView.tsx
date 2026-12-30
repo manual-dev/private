@@ -1,12 +1,7 @@
 import { getContext } from '#context'
 import { Icon } from '#ui'
 
-import {
-  listSavedOffers,
-  readCompareIds,
-  toggleCompareListing,
-  toggleSavedListing
-} from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 const FALLBACK_LISTING_IMAGE =
@@ -107,11 +102,11 @@ export async function SavedView({
   savedIds: string[]
   currency: string
 }) {
-  const offers = await listSavedOffers()
+  const offers = await api.listSavedOffers()
   const savedSet = new Set(savedIds)
   const savedItems = allListings.filter((item) => savedSet.has(item.id))
   const byId = new Map(allListings.map((item) => [item.id, item]))
-  const activeCompare = readCompareIds(
+  const activeCompare = api.readCompareIds(
     getContext().request.headers.get('cookie') ?? ''
   )
 
@@ -189,7 +184,7 @@ export async function SavedView({
                       </div>
                       <div class={css.cardActions}>
                         <button
-                          action={toggleSavedListing}
+                          action={api.toggleSavedListing}
                           data={{ listingId: item.id }}
                           class={css.cardAct}
                           data-active='true'
@@ -198,7 +193,7 @@ export async function SavedView({
                           <span>Saved</span>
                         </button>
                         <button
-                          action={toggleCompareListing}
+                          action={api.toggleCompareListing}
                           data={{ listingId: item.id }}
                           class={css.cardAct}
                           data-active={inCompare ? 'true' : 'false'}

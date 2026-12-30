@@ -1,4 +1,4 @@
-import { voteSocialPoll } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 export interface PostPollOption {
@@ -42,7 +42,7 @@ export function PollCard({
 
           return (
             <button
-              action={voteSocialPoll}
+              action={api.voteSocialPoll}
               data={{ postId, optionId: option.id }}
               class={css.pollOpt}
               style={`--poll-pct:${pct}%`}

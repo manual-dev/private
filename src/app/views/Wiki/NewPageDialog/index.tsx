@@ -1,7 +1,7 @@
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
 import { Form } from '#ui'
 
-import { createWikiPage } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -30,7 +30,7 @@ export function NewPageDialog() {
     >
       <DialogHeader titleId='wk-new-heading' title='New wiki page' />
       <Form
-        action={createWikiPage}
+        action={api.createWikiPage}
         class={css.modalForm}
         id='wk-new-form'
         onsubmit={browser.closeModal}

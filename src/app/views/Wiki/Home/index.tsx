@@ -1,6 +1,6 @@
 import { Icon } from '#ui'
 
-import { verifyWikiPage } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 const FOLDERS = [
@@ -216,7 +216,7 @@ export function Home({
                       </span>
                       {p.status !== 'verified' ? (
                         <button
-                          action={verifyWikiPage}
+                          action={api.verifyWikiPage}
                           data={{ pageId: p.id }}
                           class={css.textAction}
                         >
@@ -254,7 +254,7 @@ export function Home({
                           {p.folder} · Updated {formatShortDate(p.updatedAt)}
                         </span>
                         <button
-                          action={verifyWikiPage}
+                          action={api.verifyWikiPage}
                           data={{ pageId: p.id }}
                           class={css.textAction}
                         >

@@ -1,5 +1,5 @@
-import { restoreWikiRevision } from './api.ts'
-import * as historyBrowser from './browser.ts'
+import * as api from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export type WikiDiffMode = 'unified' | 'side'
@@ -182,7 +182,7 @@ export function History({
             <select
               id='wk-diff-from'
               aria-label='Compare from revision'
-              onchange={historyBrowser.navigateHistoryDiff}
+              onchange={browser.navigateHistoryDiff}
             >
               {revs.map((r) => (
                 <option
@@ -201,7 +201,7 @@ export function History({
             <select
               id='wk-diff-to'
               aria-label='Compare to revision'
-              onchange={historyBrowser.navigateHistoryDiff}
+              onchange={browser.navigateHistoryDiff}
             >
               {revs.map((r) => (
                 <option
@@ -241,7 +241,7 @@ export function History({
           </div>
           {page && fromRev ? (
             <button
-              action={restoreWikiRevision}
+              action={api.restoreWikiRevision}
               data={{ pageId: page.id, revId: fromRev.id }}
               class={css.actionGhost}
               id='wk-diff-restore-btn'

@@ -1,5 +1,5 @@
 import { Form, Icon } from '#ui'
-import { createSocialModalPost } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -34,7 +34,7 @@ export function ComposeDialog() {
       onclick={browser.dismissComposeDialog}
     >
       <Form
-        action={createSocialModalPost}
+        action={api.createSocialModalPost}
         class={css.modalForm}
         id='soc-modal-form'
         autocomplete='off'

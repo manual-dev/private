@@ -4,7 +4,7 @@ import { getCurrentUser } from '../../../lib/auth.ts'
 import { getWorkspaceConfig } from '../../../lib/workspace.ts'
 import Shell from '../../Shell/index.tsx'
 import { Window, WindowHeader } from '../../Window/index.tsx'
-import { loginAction } from './api.ts'
+import * as api from './api.ts'
 import * as css from '../style.css'
 
 export const route = '/login'
@@ -53,7 +53,7 @@ export default async function LoginView() {
                 Invalid email or password. Please try again.
               </p>
             ) : null}
-            <Form action={loginAction} class={css.form}>
+            <Form action={api.loginAction} class={css.form}>
               {safeNext ? <input type='hidden' name='next' value={safeNext} /> : null}
               <div class={css.field}>
                 <label class={css.label} htmlFor='login-email'>

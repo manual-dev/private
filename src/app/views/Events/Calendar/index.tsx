@@ -1,5 +1,5 @@
 import { Icon } from '#ui'
-import { openHostModalForDate } from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 const HOUR_PX = 56
@@ -373,7 +373,7 @@ export function MonthView({
                         class={css.dayAdd}
                         data-host-date={cell.key}
                         aria-label={`Host event on ${cell.key}`}
-                        onclick={openHostModalForDate}
+                        onclick={browser.openHostModalForDate}
                       >
                         <Icon name='plus' size={12} />
                       </button>

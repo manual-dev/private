@@ -18,9 +18,9 @@ import { Icon } from '#ui'
 import { getSettingOptionsFromDb, getWorkspaceConfig } from '../../../lib/workspace.ts'
 import { formatRelativeTime } from '../shared/audit.ts'
 import { getCurrentSessionIdHash, resolveAdminGate } from '../shared/auth.ts'
-import * as browser from '../shared/browser.ts'
+import * as sharedBrowser from '../shared/browser.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
-import { createMemberAction, getMemberDetail, listMembers } from './api.ts'
+import * as api from './api.ts'
 import { MemberDetailView } from './MemberDetail.tsx'
 import * as css from './style.css'
 
@@ -60,7 +60,7 @@ export default async function AdminUsersView() {
   ])
 
   if (memberId) {
-    const detail = await getMemberDetail(memberId)
+    const detail = await api.getMemberDetail(memberId)
     if (detail) {
       return (
         <AdminLayout
@@ -86,7 +86,7 @@ export default async function AdminUsersView() {
   const q = url.searchParams.get('q')?.trim() ?? ''
   const status = url.searchParams.get('status')?.trim() || 'all'
   const sort = url.searchParams.get('sort')?.trim() || 'name'
-  const { members, counts } = await listMembers({ q, status, sort })
+  const { members, counts } = await api.listMembers({ q, status, sort })
 
   const filterHref = (nextStatus: string, nextSort = sort) => {
     const params = new URLSearchParams()
@@ -115,7 +115,7 @@ export default async function AdminUsersView() {
           sm
           leading={<Icon name='plus' size={13} />}
           data-dialog='dlg-add-member'
-          onclick={browser.openDialog}
+          onclick={sharedBrowser.openDialog}
         >
           Add member
         </Button>
@@ -218,7 +218,7 @@ export default async function AdminUsersView() {
 
       <Dialog id='dlg-add-member' labelledBy='dlg-add-member-title' md>
         <DialogHeader titleId='dlg-add-member-title' title='Add member' />
-        <Form action={createMemberAction}>
+        <Form action={api.createMemberAction}>
           <DialogBody>
             <div class={css.fieldRow}>
               <div class={css.field}>
@@ -261,7 +261,7 @@ export default async function AdminUsersView() {
             </div>
           </DialogBody>
           <DialogFooter>
-            <Button ghost onclick={browser.closeDialog}>Cancel</Button>
+            <Button ghost onclick={sharedBrowser.closeDialog}>Cancel</Button>
             <Button type='submit' primary>Create member</Button>
           </DialogFooter>
         </Form>

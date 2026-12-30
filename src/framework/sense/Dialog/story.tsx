@@ -1,4 +1,4 @@
-import { handleDialogCloseButton, openDialogFromTrigger } from './browser.ts'
+import * as browser from './browser.ts'
 import { Dialog, DialogBody, DialogFooter, DialogHeader } from './index.tsx'
 import { Button } from '../Button/index.tsx'
 import { Field } from '../Field/index.tsx'
@@ -28,13 +28,13 @@ export const stories = [
     title: 'Sizes & Form Dialog',
     render: () => (
       <div data-s='row-wrap'>
-        <Button primary data-dialog-target='story-dialog-form' onclick={openDialogFromTrigger}>
+        <Button primary data-dialog-target='story-dialog-form' onclick={browser.openDialogFromTrigger}>
           Open form dialog (md)
         </Button>
-        <Button ghost data-dialog-target='story-dialog-sm' onclick={openDialogFromTrigger}>
+        <Button ghost data-dialog-target='story-dialog-sm' onclick={browser.openDialogFromTrigger}>
           Open compact (sm)
         </Button>
-        <Button subtle data-dialog-target='story-dialog-lg' onclick={openDialogFromTrigger}>
+        <Button subtle data-dialog-target='story-dialog-lg' onclick={browser.openDialogFromTrigger}>
           Open wide (lg)
         </Button>
 
@@ -63,8 +63,8 @@ export const stories = [
             </div>
           </DialogBody>
           <DialogFooter>
-            <Button ghost onclick={handleDialogCloseButton}>Cancel</Button>
-            <Button primary onclick={handleDialogCloseButton}>Create channel</Button>
+            <Button ghost onclick={browser.handleDialogCloseButton}>Cancel</Button>
+            <Button primary onclick={browser.handleDialogCloseButton}>Create channel</Button>
           </DialogFooter>
         </Dialog>
 
@@ -76,8 +76,8 @@ export const stories = [
             </Field>
           </DialogBody>
           <DialogFooter>
-            <Button ghost sm onclick={handleDialogCloseButton}>Cancel</Button>
-            <Button primary sm onclick={handleDialogCloseButton}>Save</Button>
+            <Button ghost sm onclick={browser.handleDialogCloseButton}>Cancel</Button>
+            <Button primary sm onclick={browser.handleDialogCloseButton}>Save</Button>
           </DialogFooter>
         </Dialog>
 
@@ -98,7 +98,7 @@ export const stories = [
             </div>
           </DialogBody>
           <DialogFooter>
-            <Button ghost onclick={handleDialogCloseButton}>Close</Button>
+            <Button ghost onclick={browser.handleDialogCloseButton}>Close</Button>
           </DialogFooter>
         </Dialog>
       </div>

@@ -1,10 +1,10 @@
 import { Form, Icon } from '#ui'
-import { getComposerConv, sendChatMessage } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export async function Composer({ convId }: { convId: string }) {
-  const activeConv = await getComposerConv(convId)
+  const activeConv = await api.getComposerConv(convId)
   if (!activeConv) {
     return null
   }
@@ -34,7 +34,7 @@ export async function Composer({ convId }: { convId: string }) {
         </button>
       </div>
 
-      <Form action={sendChatMessage} class={css.composerBox}>
+      <Form action={api.sendChatMessage} class={css.composerBox}>
         <input type='hidden' name='convId' value={activeConv.id} />
         <input
           type='hidden'

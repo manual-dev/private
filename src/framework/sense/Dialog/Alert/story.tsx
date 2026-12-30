@@ -1,4 +1,4 @@
-import { closeAlertDialog, openAlertDialog } from './browser.ts'
+import * as browser from './browser.ts'
 import { AlertDialog } from './index.tsx'
 import { Button } from '../../Button/index.tsx'
 
@@ -20,10 +20,10 @@ export const stories = [
     title: 'Danger & Warning Confirmations',
     render: () => (
       <div data-s='row'>
-        <Button danger data-dialog-target='story-alert-danger' onclick={openAlertDialog}>
+        <Button danger data-dialog-target='story-alert-danger' onclick={browser.openAlertDialog}>
           Revoke all sessions
         </Button>
-        <Button ghost data-dialog-target='story-alert-warn' onclick={openAlertDialog}>
+        <Button ghost data-dialog-target='story-alert-warn' onclick={browser.openAlertDialog}>
           Archive workspace
         </Button>
         <AlertDialog
@@ -34,7 +34,7 @@ export const stories = [
           title='Revoke all sessions?'
           description='Every signed-in browser will be signed out immediately and require re-authentication.'
           confirmAction={
-            <Button danger onclick={closeAlertDialog}>
+            <Button danger onclick={browser.closeAlertDialog}>
               Revoke sessions
             </Button>
           }
@@ -47,7 +47,7 @@ export const stories = [
           title='Archive this workspace?'
           description='Members will have read-only access until an administrator restores it.'
           confirmAction={
-            <Button primary onclick={closeAlertDialog}>
+            <Button primary onclick={browser.closeAlertDialog}>
               Archive
             </Button>
           }

@@ -1,14 +1,6 @@
 import { Avatar, Form, Icon } from '#ui'
 import { WindowContext } from '../../Window/index.tsx'
-import {
-  dismissHangoutPin,
-  getLoungeMembersMap,
-  playHangoutQueueItem,
-  postHangoutMessage,
-  reactHangoutMessage,
-  voteHangoutPoll,
-  voteHangoutQueue
-} from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -243,7 +235,7 @@ function InitialMessages({
                   {reactions.map(([emoji, count]) => (
                     <button
                       key={emoji}
-                      action={reactHangoutMessage}
+                      action={api.reactHangoutMessage}
                       data={{ messageId: msg.id, emoji }}
                       class={css.rxChip}
                     >
@@ -257,7 +249,7 @@ function InitialMessages({
 
             <div class={css.msgTools}>
               <button
-                action={reactHangoutMessage}
+                action={api.reactHangoutMessage}
                 data={{ messageId: msg.id, emoji: '❤️' }}
                 title='Heart'
                 aria-label='React with heart'
@@ -265,7 +257,7 @@ function InitialMessages({
                 ❤️
               </button>
               <button
-                action={reactHangoutMessage}
+                action={api.reactHangoutMessage}
                 data={{ messageId: msg.id, emoji: '👏' }}
                 title='Clap'
                 aria-label='React with clap'
@@ -300,7 +292,7 @@ export async function LoungePane({
   totalViewers,
   query
 }: LoungePaneProps) {
-  const members = await getLoungeMembersMap()
+  const members = await api.getLoungeMembersMap()
   const initialPoll = initialRoom.polls[0]
   const pollTotal = initialPoll
     ? initialPoll.options.reduce((sum, o) => sum + o.votes, 0)
@@ -363,7 +355,7 @@ export async function LoungePane({
             <p>{initialRoom.pinned}</p>
           </div>
           <button
-            action={dismissHangoutPin}
+            action={api.dismissHangoutPin}
             data={{ roomId: initialRoom.id }}
             class={css.actionIcon}
             data-size='sm'
@@ -387,7 +379,7 @@ export async function LoungePane({
                 return (
                   <button
                     key={opt.label}
-                    action={voteHangoutPoll}
+                    action={api.voteHangoutPoll}
                     data={{ pollId: initialPoll.id, optionIdx: idx }}
                     class={css.pollOpt}
                   >
@@ -428,7 +420,7 @@ export async function LoungePane({
         </div>
 
         <Form
-          action={postHangoutMessage}
+          action={api.postHangoutMessage}
           class={css.composer}
           id='hg-chat-form'
         >
@@ -583,14 +575,14 @@ export async function LoungePane({
                   </div>
                   <div class={css.qActions}>
                     <button
-                      action={voteHangoutQueue}
+                      action={api.voteHangoutQueue}
                       data={{ queueId: q.id }}
                       class={css.voteBtn}
                     >
                       ▲ {q.votes}
                     </button>
                     <button
-                      action={playHangoutQueueItem}
+                      action={api.playHangoutQueueItem}
                       data={{ roomId: initialRoom.id, queueId: q.id }}
                       class={css.actionGhost}
                       data-play-queue={q.id}

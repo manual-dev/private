@@ -1,5 +1,5 @@
 import { showShellToast } from '../Shell/browser.ts'
-import * as homeCss from './style.css'
+import * as css from './style.css'
 
 function safeAvatarUrl(raw: unknown): string {
   if (typeof raw !== 'string') {
@@ -37,7 +37,7 @@ function renderMemberPop(detail: {
   memberPop.textContent = ''
 
   const top = document.createElement('div')
-  top.className = homeCss.hmpTop
+  top.className = css.hmpTop
 
   const img = document.createElement('img')
   img.src = safeAvatarUrl(m.avatar)
@@ -59,7 +59,7 @@ function renderMemberPop(detail: {
   p.textContent = String(m.note || '')
 
   const foot = document.createElement('div')
-  foot.className = homeCss.hmpFoot
+  foot.className = css.hmpFoot
 
   const tag = document.createElement('span')
   tag.textContent = 'Compact card · opt-out'

@@ -1,7 +1,7 @@
 import { getContext } from '#context'
 import { Avatar, Form, Icon } from '#ui'
 
-import { getForumComposerUser, postReply } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import { PreviewPane, PreviewTabs } from './Preview/index.tsx'
 import * as css from './style.css'
@@ -9,7 +9,7 @@ import { ComposerToolbar } from './Toolbar/index.tsx'
 
 export async function Composer() {
   const threadId = getContext().params?.id ?? ''
-  const currentUser = await getForumComposerUser()
+  const currentUser = await api.getForumComposerUser()
 
   if (!currentUser) {
     return null
@@ -17,7 +17,7 @@ export async function Composer() {
 
   return (
     <Form
-      action={postReply}
+      action={api.postReply}
       class={css.composer}
       id='fr-composer'
       aria-label='Write a reply'

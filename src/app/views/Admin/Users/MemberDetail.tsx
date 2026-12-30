@@ -10,16 +10,8 @@ import {
 } from '#sense'
 import { Icon } from '#ui'
 import { formatRelativeTime, formatTimestamp } from '../shared/audit.ts'
-import * as browser from '../shared/browser.ts'
-import {
-  deleteMemberAction,
-  resetMemberPasswordAction,
-  revokeSingleMemberSessionAction,
-  signOutMemberSessionsAction,
-  toggleMemberAdminAction,
-  toggleMemberStatusAction,
-  updateMemberAction
-} from './api.ts'
+import * as sharedBrowser from '../shared/browser.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 import type { AuthUser } from '../../../lib/auth.ts'
@@ -75,7 +67,7 @@ export function MemberDetailView({
         </div>
 
         <div class={css.headActions}>
-          <Form action={toggleMemberAdminAction}>
+          <Form action={api.toggleMemberAdminAction}>
             <input type='hidden' name='user_id' value={member.id} />
             <Button
               type='submit'
@@ -88,7 +80,7 @@ export function MemberDetailView({
             </Button>
           </Form>
 
-          <Form action={toggleMemberStatusAction}>
+          <Form action={api.toggleMemberStatusAction}>
             <input type='hidden' name='user_id' value={member.id} />
             <Button
               type='submit'
@@ -110,7 +102,7 @@ export function MemberDetailView({
             <div class={css.sectionHead}>
               <h2 class={css.sectionTitle}>Profile & role</h2>
             </div>
-            <Form action={updateMemberAction}>
+            <Form action={api.updateMemberAction}>
               <div class={css.formStack}>
                 <input type='hidden' name='user_id' value={member.id} />
                 <div class={css.fieldRow}>
@@ -159,7 +151,7 @@ export function MemberDetailView({
             <div class={css.sectionHead}>
               <h2 class={css.sectionTitle}>Active sessions</h2>
               {sessions.length > 0 ? (
-                <Form action={signOutMemberSessionsAction}>
+                <Form action={api.signOutMemberSessionsAction}>
                   <input type='hidden' name='user_id' value={member.id} />
                   <Button type='submit' subtle sm>Sign out all</Button>
                 </Form>
@@ -187,7 +179,7 @@ export function MemberDetailView({
                           <span>Current</span>
                         </span>
                       ) : (
-                        <Form action={revokeSingleMemberSessionAction}>
+                        <Form action={api.revokeSingleMemberSessionAction}>
                           <input type='hidden' name='user_id' value={member.id} />
                           <input type='hidden' name='session_id' value={s.id} />
                           <Button type='submit' subtle sm>Sign out</Button>
@@ -206,7 +198,7 @@ export function MemberDetailView({
             <div class={css.sectionHead}>
               <h2 class={css.sectionTitle}>Reset password</h2>
             </div>
-            <Form action={resetMemberPasswordAction}>
+            <Form action={api.resetMemberPasswordAction}>
               <div class={css.formStackTight}>
                 <input type='hidden' name='user_id' value={member.id} />
                 <div class={css.field}>
@@ -265,7 +257,7 @@ export function MemberDetailView({
             <Hint>
               {`Removes ${member.name}'s account and sessions permanently. Type ${member.handle} to unlock deletion.`}
             </Hint>
-            <Form action={deleteMemberAction}>
+            <Form action={api.deleteMemberAction}>
               <input type='hidden' name='user_id' value={member.id} />
               <div class={css.dangerRow}>
                 <div class={css.field}>
@@ -277,7 +269,7 @@ export function MemberDetailView({
                     placeholder={member.handle}
                     data-confirm-match={member.handle}
                     data-confirm-target='btn-delete-member'
-                    oninput={browser.toggleDeleteConfirm}
+                    oninput={sharedBrowser.toggleDeleteConfirm}
                   />
                 </div>
                 <Button

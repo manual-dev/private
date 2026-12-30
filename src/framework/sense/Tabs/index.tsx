@@ -1,5 +1,5 @@
 import { cx } from '../_internal/cx.ts'
-import { handleTabClick, handleTabKeydown } from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
@@ -61,8 +61,8 @@ export function Tabs({
               aria-controls={panelId}
               tabindex={selected ? 0 : -1}
               disabled={item.disabled}
-              onclick={handleTabClick}
-              onkeydown={handleTabKeydown}
+              onclick={browser.handleTabClick}
+              onkeydown={browser.handleTabKeydown}
               class={cx(css.tab, isPill && css.pillTab)}
             >
               <span>{item.label}</span>

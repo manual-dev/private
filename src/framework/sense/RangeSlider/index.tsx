@@ -1,5 +1,5 @@
 import { cx } from '../_internal/cx.ts'
-import { syncRangeSlider } from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
@@ -54,7 +54,7 @@ export function RangeSlider({
         aria-label={ariaLabel}
         aria-describedby={describedBy}
         aria-valuetext={valueText}
-        oninput={syncRangeSlider}
+        oninput={browser.syncRangeSlider}
         class={css.input}
       />
       <output

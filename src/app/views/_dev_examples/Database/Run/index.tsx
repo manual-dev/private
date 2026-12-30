@@ -1,7 +1,7 @@
 import { subscribe } from '#context'
 import { sql } from '#database'
 import { Form } from '#ui'
-import { addRow } from './api.ts'
+import * as api from './api.ts'
 import Button from '../Button/index.tsx'
 
 export const route = '/database/run'
@@ -29,7 +29,7 @@ export default async () => {
       </p>
       <h1>rqlite with a form</h1>
       <p>the form inserts a row, then redirects back to this list.</p>
-      <Form action={addRow}>
+      <Form action={api.addRow}>
         <label>
           message
           <input

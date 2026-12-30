@@ -1,12 +1,6 @@
 import { cx } from '../_internal/cx.ts'
 import { Icon } from '../../ui/index.ts'
-import {
-  closeCommandPalette,
-  filterCommandPalette,
-  handlePaletteKeydown,
-  handlePaletteOptionClick,
-  setupCommandPalette
-} from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
@@ -52,8 +46,8 @@ export function CommandPalette({
       closedby='any'
       aria-label={label}
       data-open-event={openEvent}
-      onclick={closeCommandPalette}
-      onload={setupCommandPalette}
+      onclick={browser.closeCommandPalette}
+      onload={browser.setupCommandPalette}
       class={cx(css.root, className)}
     >
       <div class={css.surface}>
@@ -69,8 +63,8 @@ export function CommandPalette({
             aria-activedescendant={firstId}
             aria-label={placeholder}
             placeholder={placeholder}
-            oninput={filterCommandPalette}
-            onkeydown={handlePaletteKeydown}
+            oninput={browser.filterCommandPalette}
+            onkeydown={browser.handlePaletteKeydown}
             class={css.input}
           />
           <kbd class={css.esc}>Esc</kbd>
@@ -99,7 +93,7 @@ export function CommandPalette({
                 role='option'
                 aria-selected={idx === 0 ? 'true' : 'false'}
                 data-pal-text={item.searchText}
-                onclick={handlePaletteOptionClick}
+                onclick={browser.handlePaletteOptionClick}
                 class={css.option}
               >
                 {content}
@@ -114,7 +108,7 @@ export function CommandPalette({
                 data-pal-action={item.action}
                 data-pal-event={item.event}
                 data-pal-text={item.searchText}
-                onclick={handlePaletteOptionClick}
+                onclick={browser.handlePaletteOptionClick}
                 class={css.option}
               >
                 {content}

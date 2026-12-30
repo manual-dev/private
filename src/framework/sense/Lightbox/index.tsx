@@ -1,12 +1,6 @@
 import { cx } from '../_internal/cx.ts'
 import { Icon } from '../../ui/index.ts'
-import {
-  closeLightbox,
-  dismissLightboxBackdrop,
-  handleLightboxKeydown,
-  setupLightbox,
-  stepLightbox
-} from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
@@ -42,9 +36,9 @@ export function Lightbox({
       closedby='any'
       aria-label={label}
       data-open-event={openEvent}
-      onload={setupLightbox}
-      onclick={dismissLightboxBackdrop}
-      onkeydown={handleLightboxKeydown}
+      onload={browser.setupLightbox}
+      onclick={browser.dismissLightboxBackdrop}
+      onkeydown={browser.handleLightboxKeydown}
       class={cx(css.root, className)}
     >
       <div class={css.frame}>
@@ -56,7 +50,7 @@ export function Lightbox({
             type='button'
             class={css.ctrl}
             aria-label='Close media viewer'
-            onclick={closeLightbox}
+            onclick={browser.closeLightbox}
           >
             <Icon name='x' size={18} />
           </button>
@@ -68,7 +62,7 @@ export function Lightbox({
               class={css.nav}
               data-step='-1'
               aria-label='Previous image'
-              onclick={stepLightbox}
+              onclick={browser.stepLightbox}
             >
               <Icon name='caret-left' size={20} />
             </button>
@@ -92,7 +86,7 @@ export function Lightbox({
               class={css.nav}
               data-step='1'
               aria-label='Next image'
-              onclick={stepLightbox}
+              onclick={browser.stepLightbox}
             >
               <Icon name='caret-right' size={20} />
             </button>

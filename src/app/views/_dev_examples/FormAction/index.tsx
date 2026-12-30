@@ -1,17 +1,12 @@
 import { subscribe } from '#context'
-import {
-  getPosts,
-  toggleBookmark,
-  toggleLike,
-  toggleRepost
-} from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 export const route = '/formaction-demo'
 
 export default () => {
   subscribe('formaction-demo')
-  const posts = getPosts()
+  const posts = api.getPosts()
 
   return (
     <main class={css.page}>
@@ -36,7 +31,7 @@ export default () => {
             <p class={css.body}>{post.body}</p>
             <div class={css.actions}>
               <button
-                action={toggleLike}
+                action={api.toggleLike}
                 data={{ id: post.id }}
                 class={css.action}
                 aria-pressed={post.liked ? 'true' : 'false'}
@@ -44,7 +39,7 @@ export default () => {
                 {post.liked ? 'Liked' : 'Like'} ({post.likes})
               </button>
               <button
-                action={toggleRepost}
+                action={api.toggleRepost}
                 data={{ id: post.id }}
                 class={css.action}
                 aria-pressed={post.reposted ? 'true' : 'false'}
@@ -52,7 +47,7 @@ export default () => {
                 {post.reposted ? 'Reposted' : 'Repost'} ({post.reposts})
               </button>
               <button
-                action={toggleBookmark}
+                action={api.toggleBookmark}
                 data={{ id: post.id }}
                 class={css.action}
                 aria-pressed={post.bookmarked ? 'true' : 'false'}

@@ -1,5 +1,5 @@
 import { cx } from '../_internal/cx.ts'
-import { handleToggleClick } from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { ActionFunction, JsxProps } from '../../jsx.ts'
@@ -38,7 +38,7 @@ export function ToggleButton({
       aria-pressed={String(pressed)}
       aria-label={ariaLabel}
       disabled={disabled}
-      onclick={action ? undefined : handleToggleClick}
+      onclick={action ? undefined : browser.handleToggleClick}
       class={cx(css.root, isSm && css.sm, className)}
     >
       {children}

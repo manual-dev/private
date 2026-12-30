@@ -1,9 +1,4 @@
-import {
-  applyBenchTheme,
-  filterBenchNav,
-  setBenchDir,
-  toggleBenchGlow
-} from './browser.ts'
+import * as browser from './browser.ts'
 import { groupStories } from './catalog.ts'
 import './swatches.css'
 import './stories.css'
@@ -68,7 +63,7 @@ function renderThemeSwatchOption(theme: ThemeDef, activeId: string): unknown {
       data-apply-label={theme.label}
       data-active={String(isActive)}
       aria-pressed={String(isActive)}
-      onclick={applyBenchTheme}
+      onclick={browser.applyBenchTheme}
     >
       <span class={css.themeSwatchPair} aria-hidden='true'>
         <span class={css.swatchPanel} data-swatch-panel={theme.id} />
@@ -109,7 +104,7 @@ export function BenchLayout({
           id='bench-search'
           placeholder='Filter primitives…'
           ariaLabel='Filter Sense components'
-          oninput={filterBenchNav}
+          oninput={browser.filterBenchNav}
           trailing={<kbd class={css.searchHint} aria-hidden='true'>/</kbd>}
         />
       }
@@ -188,7 +183,7 @@ export function BenchLayout({
               data-dir-value='ltr'
               data-active='true'
               aria-pressed='true'
-              onclick={setBenchDir}
+              onclick={browser.setBenchDir}
             >
               LTR
             </button>
@@ -198,7 +193,7 @@ export function BenchLayout({
               data-dir-value='rtl'
               data-active='false'
               aria-pressed='false'
-              onclick={setBenchDir}
+              onclick={browser.setBenchDir}
             >
               RTL
             </button>
@@ -211,7 +206,7 @@ export function BenchLayout({
             data-active={prefs.glow ? 'true' : 'false'}
             aria-pressed={prefs.glow ? 'true' : 'false'}
             title='Toggle ambient theme glow'
-            onclick={toggleBenchGlow}
+            onclick={browser.toggleBenchGlow}
           >
             <span class={css.glowOrb} aria-hidden='true' />
             <span>Glow</span>

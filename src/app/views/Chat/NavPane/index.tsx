@@ -1,6 +1,6 @@
 import { Avatar, Form, Icon } from '#ui'
 import { WindowSidebar } from '../../Window/index.tsx'
-import { getChatNavPaneData, markAllRead, updatePresence } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -169,12 +169,12 @@ export async function NavPane({
   query: NavPaneQuery
 }) {
   const { channels, dms, members, me, activeCount, totalUnread } =
-    await getChatNavPaneData(query)
+    await api.getChatNavPaneData(query)
 
   const headActions = (
     <>
       <button
-        action={markAllRead}
+        action={api.markAllRead}
         class={css.actionIcon}
         data-action='mark-all-read'
         title='Mark all read'
@@ -286,7 +286,7 @@ export async function NavPane({
         </span>
         <div class={css.meCopy}>
           <strong>{me.name}</strong>
-          <Form action={updatePresence} style='display:contents'>
+          <Form action={api.updatePresence} style='display:contents'>
             <select
               id='ch-my-presence'
               name='presence'

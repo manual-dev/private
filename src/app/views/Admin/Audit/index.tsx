@@ -4,7 +4,7 @@ import { Button, EmptyState, Mono, SearchPill } from '#sense'
 import { Icon } from '#ui'
 import { AUDIT_CATEGORIES, formatRelativeTime, formatTimestamp } from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
-import * as browser from '../shared/browser.ts'
+import * as sharedBrowser from '../shared/browser.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
 import * as css from './style.css'
 
@@ -112,7 +112,7 @@ export default async function AdminAuditView() {
           leading={<Icon name='download-simple' size={13} />}
           data-payload-id='audit-export-json'
           data-filename={`admin-activity-${new Date().toISOString().slice(0, 10)}.json`}
-          onclick={browser.downloadPayload}
+          onclick={sharedBrowser.downloadPayload}
         >
           Export
         </Button>

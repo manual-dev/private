@@ -1,11 +1,6 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import {
-  getStageBarConv,
-  getStageBarStripsData,
-  markConvRead,
-  toggleConvHuddle
-} from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -57,7 +52,7 @@ export async function StageBarHeader({
   convId: string
   query: StageBarQuery
 }) {
-  const activeConv = await getStageBarConv(convId)
+  const activeConv = await api.getStageBarConv(convId)
   if (!activeConv) {
     return null
   }
@@ -68,7 +63,7 @@ export async function StageBarHeader({
   const actions = (
     <>
       <button
-        action={toggleConvHuddle}
+        action={api.toggleConvHuddle}
         data={{ convId: activeConv.id }}
         class={css.actionGhost}
         id='ch-huddle-btn'
@@ -129,7 +124,7 @@ export async function StageBarStrips({
   query: StageBarQuery
 }) {
   const { activeConv, pinnedTexts, messageTexts, huddleAvatars } =
-    await getStageBarStripsData(convId)
+    await api.getStageBarStripsData(convId)
   if (!activeConv) {
     return null
   }
@@ -171,7 +166,7 @@ export async function StageBarStrips({
             <span>Mic on</span>
           </button>
           <button
-            action={toggleConvHuddle}
+            action={api.toggleConvHuddle}
             data={{ convId: activeConv.id }}
             class={css.hbBtn}
             data-variant='leave'
@@ -257,7 +252,7 @@ export async function StageBarStrips({
           <span id='ch-cu-text'>{activeConv.catchupSummary ?? ''}</span>
         </div>
         <button
-          action={markConvRead}
+          action={api.markConvRead}
           data={{ convId: activeConv.id }}
           class={css.actionGhost}
           data-size='sm'

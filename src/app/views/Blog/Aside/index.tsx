@@ -1,5 +1,5 @@
 import { Avatar } from '#ui'
-import { getAsideData } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 import type { AsidePost, AsideSeries } from './api.ts'
@@ -85,7 +85,7 @@ export async function Aside({
   query: AsideQueryState
   activePost?: AsidePost
 }) {
-  const { authors, posts: ordered, series: allSeries } = await getAsideData()
+  const { authors, posts: ordered, series: allSeries } = await api.getAsideData()
   const savedPosts = ordered.filter((post) => post.saved)
   const tagCounts = getTagCounts(ordered)
   const writers = Object.values(authors).filter((author) =>

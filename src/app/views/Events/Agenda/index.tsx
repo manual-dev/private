@@ -1,11 +1,5 @@
 import { Icon } from '#ui'
-import {
-  listAgendaMembers,
-  listAgendaRsvps,
-  listAgendaSavedIds,
-  toggleEventRsvp,
-  toggleSavedEvent
-} from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 import type { AgendaEvent } from './api.ts'
@@ -173,9 +167,9 @@ export async function Agenda({
   query = DEFAULT_QUERY
 }: AgendaProps) {
   const [members, rsvps, savedIds] = await Promise.all([
-    listAgendaMembers(),
-    listAgendaRsvps(),
-    listAgendaSavedIds()
+    api.listAgendaMembers(),
+    api.listAgendaRsvps(),
+    api.listAgendaSavedIds()
   ])
   const featuredCountdown = featured ? formatCountdown(featured, nowMs) : null
   const featuredStart = featured ? new Date(featured.start) : null
@@ -240,7 +234,7 @@ export async function Agenda({
               </div>
               <div class={css.heroActions}>
                 <button
-                  action={toggleEventRsvp}
+                  action={api.toggleEventRsvp}
                   data={{ eventId: featured.id }}
                   class={css.actionPrimary}
                   data-active={featuredGoing ? 'true' : 'false'}
@@ -249,7 +243,7 @@ export async function Agenda({
                   <span>{featuredGoing ? 'Going' : 'RSVP going'}</span>
                 </button>
                 <button
-                  action={toggleSavedEvent}
+                  action={api.toggleSavedEvent}
                   data={{ eventId: featured.id }}
                   class={css.actionGhost}
                   data-active={featuredSaved ? 'true' : 'false'}

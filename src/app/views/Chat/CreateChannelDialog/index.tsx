@@ -1,6 +1,6 @@
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader, closeDialog } from '#sense'
 import { Form } from '#ui'
-import { createChannel } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -13,7 +13,7 @@ export function CreateChannelDialog() {
       onload={browser.setupCreateChannelDialog}
     >
       <DialogHeader titleId='ch-nc-title' title='Create channel' />
-      <Form action={createChannel} id='ch-nc-form' class={css.modalForm}>
+      <Form action={api.createChannel} id='ch-nc-form' class={css.modalForm}>
         <DialogBody>
           <label class={css.field}>
             <span>Channel name</span>

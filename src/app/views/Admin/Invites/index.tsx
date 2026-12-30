@@ -16,14 +16,9 @@ import { Icon } from '#ui'
 import { getSettingOptionsFromDb } from '../../../lib/workspace.ts'
 import { formatRelativeTime } from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
-import * as browser from '../shared/browser.ts'
+import * as sharedBrowser from '../shared/browser.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
-import {
-  classifyInvite,
-  createInviteAction,
-  listInvites,
-  revokeInviteAction
-} from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 import type { InviteStatus } from './api.ts'
@@ -81,7 +76,7 @@ export default async function AdminInvitesView() {
   const url = new URL(getContext().request.url)
   const filter = url.searchParams.get('status')?.trim() || 'all'
   const [{ invites, counts, now, config }, roleOptions] = await Promise.all([
-    listInvites(filter),
+    api.listInvites(filter),
     getSettingOptionsFromDb('default_role')
   ])
 
@@ -106,7 +101,7 @@ export default async function AdminInvitesView() {
           sm
           leading={<Icon name='plus' size={13} />}
           data-dialog='dlg-new-invite'
-          onclick={browser.openDialog}
+          onclick={sharedBrowser.openDialog}
         >
           New invite
         </Button>
@@ -139,7 +134,7 @@ export default async function AdminInvitesView() {
               primary
               sm
               data-dialog='dlg-new-invite'
-              onclick={browser.openDialog}
+              onclick={sharedBrowser.openDialog}
             >
               Create invite code
             </Button>
@@ -148,7 +143,7 @@ export default async function AdminInvitesView() {
       ) : (
         <div class={css.ledger}>
           {invites.map((inv) => {
-            const status = classifyInvite(inv, now)
+            const status = api.classifyInvite(inv, now)
             const pct = inv.max_uses > 0 ? Math.min(100, Math.round((inv.uses / inv.max_uses) * 100)) : 0
             const joinPath = `/register?invite=${encodeURIComponent(inv.code)}`
             const metaParts = [
@@ -190,7 +185,7 @@ export default async function AdminInvitesView() {
                     subtle
                     sm
                     data-copy={inv.code}
-                    onclick={browser.copyValue}
+                    onclick={sharedBrowser.copyValue}
                   >
                     Copy
                   </Button>
@@ -201,11 +196,11 @@ export default async function AdminInvitesView() {
                         sm
                         data-copy={joinPath}
                         data-copy-mode='origin-path'
-                        onclick={browser.copyValue}
+                        onclick={sharedBrowser.copyValue}
                       >
                         Link
                       </Button>
-                      <Form action={revokeInviteAction}>
+                      <Form action={api.revokeInviteAction}>
                         <input type='hidden' name='invite_id' value={inv.id} />
                         <Button type='submit' danger sm>Revoke</Button>
                       </Form>
@@ -220,7 +215,7 @@ export default async function AdminInvitesView() {
 
       <Dialog id='dlg-new-invite' labelledBy='dlg-new-invite-title' md>
         <DialogHeader titleId='dlg-new-invite-title' title='New invite code' />
-        <Form action={createInviteAction}>
+        <Form action={api.createInviteAction}>
           <DialogBody>
             <div class={css.fieldRow}>
               <div class={css.field}>
@@ -257,7 +252,7 @@ export default async function AdminInvitesView() {
             </div>
           </DialogBody>
           <DialogFooter>
-            <Button ghost onclick={browser.closeDialog}>Cancel</Button>
+            <Button ghost onclick={sharedBrowser.closeDialog}>Cancel</Button>
             <Button type='submit' primary>Create invite</Button>
           </DialogFooter>
         </Form>

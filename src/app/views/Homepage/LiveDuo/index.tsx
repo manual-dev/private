@@ -1,9 +1,9 @@
-import { getLiveDuoData, toggleEventRsvp } from './api.ts'
-import * as liveDuoBrowser from './browser.ts'
+import * as api from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export async function LiveDuo() {
-  const { room, event } = await getLiveDuoData()
+  const { room, event } = await api.getLiveDuoData()
 
   return (
     <section class={css.liveDuo} aria-label='Happening right now'>
@@ -33,7 +33,7 @@ export async function LiveDuo() {
                 type='button'
                 class={css.btnGhost}
                 data-home-play='0'
-                onclick={liveDuoBrowser.playTrack}
+                onclick={browser.playTrack}
               >
                 ▶ Listen
               </button>
@@ -63,7 +63,7 @@ export async function LiveDuo() {
             <p>{event.desc}</p>
             <div class={css.lcActions}>
               <button
-                action={toggleEventRsvp}
+                action={api.toggleEventRsvp}
                 data={{ eventId: event.id }}
                 class={css.btnPrimary}
                 id='home-rsvp-btn'

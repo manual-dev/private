@@ -710,6 +710,76 @@ const noCssConfigMap = {
   }
 }
 
+const colocatedNamespaces = {
+  './api.ts': 'api',
+  './api': 'api',
+  './browser.ts': 'browser',
+  './browser': 'browser',
+  './style.css': 'css'
+}
+
+function isSiblingNamespaceImport(node, expectedName) {
+  const specifiers = node.specifiers ?? []
+
+  return (
+    specifiers.length === 1 &&
+    specifiers[0].type === 'ImportNamespaceSpecifier' &&
+    specifiers[0].local?.name === expectedName
+  )
+}
+
+const colocatedNamespaceImport = {
+  create(context) {
+    return {
+      ImportDeclaration(node) {
+        if (node.importKind === 'type') {
+          return
+        }
+
+        const source = node.source?.value ?? ''
+        const expected = colocatedNamespaces[source]
+
+        if (!expected || isSiblingNamespaceImport(node, expected)) {
+          return
+        }
+
+        context.report({
+          node,
+          message: `Import sibling "${source}" as a namespace: import * as ${expected} from '${source}'.`
+        })
+      }
+    }
+  }
+}
+
+const noNonSiblingBrowserName = {
+  create(context) {
+    return {
+      ImportDeclaration(node) {
+        if (node.importKind === 'type') {
+          return
+        }
+
+        const source = node.source?.value ?? ''
+
+        if (source === './browser.ts' || source === './browser') {
+          return
+        }
+
+        for (const spec of node.specifiers ?? []) {
+          if (spec.local?.name === 'browser') {
+            context.report({
+              node: spec,
+              message:
+                'Reserve the "browser" identifier for sibling ./browser.ts namespace imports.'
+            })
+          }
+        }
+      }
+    }
+  }
+}
+
 export default {
   meta: { name: 'project' },
   rules: {
@@ -727,6 +797,8 @@ export default {
     'require-story': requireStory,
     'no-view-data-file': noViewDataFile,
     'no-css-class-concat': noCssClassConcat,
-    'no-css-config-map': noCssConfigMap
+    'no-css-config-map': noCssConfigMap,
+    'colocated-namespace-import': colocatedNamespaceImport,
+    'no-non-sibling-browser-name': noNonSiblingBrowserName
   }
 }

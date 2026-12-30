@@ -1,6 +1,6 @@
 import { cx } from '../_internal/cx.ts'
 import { Icon } from '../../ui/index.ts'
-import { clearSearchInput } from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 import type { JsxProps } from '../../jsx.ts'
@@ -67,7 +67,7 @@ export function SearchInput({
           type='button'
           class={css.clear}
           aria-label='Clear search'
-          onclick={clearSearchInput}
+          onclick={browser.clearSearchInput}
         >
           <Icon name='x' size={13} />
         </button>

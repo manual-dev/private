@@ -1,6 +1,6 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import * as topbarBrowser from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 const DEFAULT_YEAR = 2026
@@ -157,7 +157,7 @@ export function Topbar({
               id='ev-tz-select'
               class={css.tzSelect}
               aria-label='Timezone'
-              onchange={topbarBrowser.changeTimezone}
+              onchange={browser.changeTimezone}
             >
               {TIMEZONES.map((tz) => (
                 <option value={tz.id} selected={query.tz === tz.id}>
@@ -171,7 +171,7 @@ export function Topbar({
             type='button'
             class={css.actionPrimary}
             id='ev-host-btn'
-            onclick={topbarBrowser.openHost}
+            onclick={browser.openHost}
           >
             <Icon name='plus' size={14} />
             <span>Host</span>

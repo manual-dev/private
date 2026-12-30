@@ -1,6 +1,6 @@
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
 import { Form } from '#ui'
-import { submitMarketplaceOffer } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -14,7 +14,7 @@ export function OfferDialog() {
     >
       <DialogHeader titleId='mk-offer-title' title='Make an offer' />
       <Form
-        action={submitMarketplaceOffer}
+        action={api.submitMarketplaceOffer}
         class={css.modalForm}
         id='mk-offer-form'
         onsubmit={browser.closeModal}

@@ -1,8 +1,8 @@
-import { getOpPoll, votePollOption } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 export async function OpPoll({ threadId }: { threadId: string }) {
-  const poll = await getOpPoll(threadId)
+  const poll = await api.getOpPoll(threadId)
   if (!poll) {
     return null
   }
@@ -30,7 +30,7 @@ export async function OpPoll({ threadId }: { threadId: string }) {
 
           return (
             <button
-              action={votePollOption}
+              action={api.votePollOption}
               data={{ threadId, optionId: opt.id }}
               class={css.pollOpt}
               data-selected={selected ? 'true' : 'false'}

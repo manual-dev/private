@@ -1,6 +1,6 @@
 import { Icon } from '#ui'
 import { WindowHeader } from '../../Window/index.tsx'
-import { getOnlineMemberCount, toggleSocialDensity } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -23,7 +23,7 @@ export async function Topbar({
   activeTab?: SocialTopbarTab
   density?: 'comfortable' | 'compact'
 }) {
-  const onlineCount = await getOnlineMemberCount()
+  const onlineCount = await api.getOnlineMemberCount()
   return (
     <WindowHeader
       leading={
@@ -38,7 +38,7 @@ export async function Topbar({
       actions={
         <div class={css.topbarRight}>
           <button
-            action={toggleSocialDensity}
+            action={api.toggleSocialDensity}
             class={css.actionIcon}
             data-variant='density'
             id='soc-density-toggle'

@@ -1,4 +1,4 @@
-import { closeSheet, handleSheetBackdrop } from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 import { Icon } from '../../../ui/index.ts'
 import { cx } from '../../_internal/cx.ts'
@@ -26,7 +26,7 @@ export function Sheet({
       id={id}
       closedby='any'
       aria-labelledby={labelledBy}
-      onclick={handleSheetBackdrop}
+      onclick={browser.handleSheetBackdrop}
       class={cx(css.root, className)}
     >
       <div class={css.surface}>
@@ -39,7 +39,7 @@ export function Sheet({
             type='button'
             class={css.close}
             aria-label='Close sheet'
-            onclick={closeSheet}
+            onclick={browser.closeSheet}
           >
             <Icon name='x' size={16} />
           </button>

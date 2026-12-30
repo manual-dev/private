@@ -1,4 +1,4 @@
-import { handleDialogBackdropClick } from './browser.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 import { cx } from '../_internal/cx.ts'
 
@@ -65,7 +65,7 @@ export function Dialog({
       closedby={closeOnBackdrop ? 'any' : 'closerequest'}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
-      onclick={closeOnBackdrop ? handleDialogBackdropClick : undefined}
+      onclick={closeOnBackdrop ? browser.handleDialogBackdropClick : undefined}
       class={cx(css.root, sizeClass, className)}
     >
       <div class={css.surface}>{children}</div>

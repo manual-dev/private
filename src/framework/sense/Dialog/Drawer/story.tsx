@@ -1,4 +1,4 @@
-import { closeDrawer, openDrawer } from './browser.ts'
+import * as browser from './browser.ts'
 import { Drawer } from './index.tsx'
 import { Button } from '../../Button/index.tsx'
 import { Checkbox } from '../../Checkbox/index.tsx'
@@ -23,10 +23,10 @@ export const stories = [
     title: 'End & Start Drawers',
     render: () => (
       <div data-s='row'>
-        <Button ghost data-dialog-target='story-drawer-end' onclick={openDrawer}>
+        <Button ghost data-dialog-target='story-drawer-end' onclick={browser.openDrawer}>
           Open end drawer (Filters)
         </Button>
-        <Button subtle data-dialog-target='story-drawer-start' onclick={openDrawer}>
+        <Button subtle data-dialog-target='story-drawer-start' onclick={browser.openDrawer}>
           Open start drawer (Nav)
         </Button>
         <Drawer id='story-drawer-end' labelledBy='story-drawer-end-title' title='Filters' end>
@@ -46,8 +46,8 @@ export const stories = [
               ]}
             />
             <div data-s='row'>
-              <Button primary sm onclick={closeDrawer}>Apply filters</Button>
-              <Button ghost sm onclick={closeDrawer}>Reset</Button>
+              <Button primary sm onclick={browser.closeDrawer}>Apply filters</Button>
+              <Button ghost sm onclick={browser.closeDrawer}>Reset</Button>
             </div>
           </div>
         </Drawer>
@@ -56,9 +56,9 @@ export const stories = [
             <Text sm muted>
               Anchored to inline-start for secondary drawers and mobile navigation.
             </Text>
-            <Button ghost fullWidth href='/sense' onclick={closeDrawer}>Catalog</Button>
-            <Button ghost fullWidth href='/sense/tokens' onclick={closeDrawer}>Tokens & Layers</Button>
-            <Button ghost fullWidth href='/sense/matrix' onclick={closeDrawer}>Theme Matrix</Button>
+            <Button ghost fullWidth href='/sense' onclick={browser.closeDrawer}>Catalog</Button>
+            <Button ghost fullWidth href='/sense/tokens' onclick={browser.closeDrawer}>Tokens & Layers</Button>
+            <Button ghost fullWidth href='/sense/matrix' onclick={browser.closeDrawer}>Theme Matrix</Button>
           </div>
         </Drawer>
       </div>

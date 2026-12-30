@@ -1,12 +1,7 @@
 import { subscribe } from '#context'
 import { sql } from '#database'
 import { Head, Icon } from '#ui'
-import {
-  fetchRqliteStatus,
-  getLastQuery,
-  getLastReceipt,
-  loadInitialQuery
-} from './api.ts'
+import * as api from './api.ts'
 import { HowItWorks } from './HowItWorks/index.tsx'
 import { LiveTable } from './LiveTable/index.tsx'
 import { SafetyLab } from './SafetyLab/index.tsx'
@@ -23,7 +18,7 @@ export default async () => {
 
   const [status, rowsResult, versionResult, initialQuery] =
     await Promise.all([
-      fetchRqliteStatus(),
+      api.fetchRqliteStatus(),
       sql<PlaygroundRow>`
         SELECT id, message, created_at
         FROM database_examples
@@ -31,13 +26,13 @@ export default async () => {
         LIMIT 30
       `,
       sql<{ user_version: number }>`PRAGMA user_version`,
-      getLastQuery() ?? loadInitialQuery()
+      api.getLastQuery() ?? api.loadInitialQuery()
     ])
 
   const [rows, rowsErr] = rowsResult
   const [versionRows] = versionResult
   const schemaVersion = Number(versionRows?.[0]?.user_version ?? 0)
-  const receipt = getLastReceipt()
+  const receipt = api.getLastReceipt()
 
   return (
     <section class={css.root}>

@@ -1,6 +1,6 @@
 import { Avatar, Icon } from '#ui'
 
-import { getBlogAuthors, toggleBlogSave } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 import type { HeroAuthor } from './api.ts'
@@ -79,7 +79,7 @@ export async function Hero({
   secondary: HeroPost[]
   query: HeroQueryState
 }) {
-  const authors = await getBlogAuthors()
+  const authors = await api.getBlogAuthors()
   const leadHref = blogPostHref(lead.slug)
 
   return (
@@ -141,7 +141,7 @@ export async function Hero({
               {lead.comments.length}
             </span>
             <button
-              action={toggleBlogSave}
+              action={api.toggleBlogSave}
               data={{ postId: lead.id }}
               class={css.actionIcon}
               data-size='sm'
@@ -209,7 +209,7 @@ export async function Hero({
                   {post.likes}
                 </span>
                 <button
-                  action={toggleBlogSave}
+                  action={api.toggleBlogSave}
                   data={{ postId: post.id }}
                   class={css.actionIcon}
                   data-size='sm'

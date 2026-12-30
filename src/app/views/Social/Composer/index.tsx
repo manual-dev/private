@@ -1,5 +1,5 @@
 import { Avatar, Form, Icon } from '#ui'
-import { createSocialPost, getCurrentSocialUser } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -8,14 +8,14 @@ const RING_RADIUS = 8.5
 const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 
 export async function Composer() {
-  const currentUser = await getCurrentSocialUser()
+  const currentUser = await api.getCurrentSocialUser()
   if (!currentUser) {
     return null
   }
 
   return (
     <Form
-      action={createSocialPost}
+      action={api.createSocialPost}
       class={css.composer}
       id='soc-inline-composer'
       autocomplete='off'

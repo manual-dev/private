@@ -1,6 +1,6 @@
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
 import { Form } from '#ui'
-import { createHangoutRoom } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -14,7 +14,7 @@ export function CreateRoomDialog() {
     >
       <DialogHeader titleId='hg-crm-heading' title='Start a hangout room' />
       <Form
-        action={createHangoutRoom}
+        action={api.createHangoutRoom}
         class={css.modalForm}
         id='hg-create-room-form'
       >

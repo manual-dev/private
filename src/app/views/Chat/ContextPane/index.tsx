@@ -1,11 +1,6 @@
 import { Avatar, Form, Icon } from '#ui'
 import { WindowContext } from '../../Window/index.tsx'
-import {
-  getChatContextPaneData,
-  sendThreadReply,
-  toggleDecisionStatus,
-  togglePin
-} from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -74,7 +69,7 @@ export async function ContextPane({
   convId: string
   query: ContextPaneQuery
 }) {
-  const { messages, members, dmByMember } = await getChatContextPaneData(convId)
+  const { messages, members, dmByMember } = await api.getChatContextPaneData(convId)
   const pinnedMsgs = messages.filter((m) => m.pinned || m.kind === 'decision')
   const activeThreadMsg =
     (query.thread ? messages.find((m) => m.id === query.thread) : undefined) ??
@@ -240,7 +235,7 @@ export async function ContextPane({
         </div>
 
         {activeThreadMsg ? (
-          <Form action={sendThreadReply} class={css.threadComposer}>
+          <Form action={api.sendThreadReply} class={css.threadComposer}>
             <input
               type='hidden'
               name='messageId'
@@ -299,13 +294,13 @@ export async function ContextPane({
                     </button>
                     <span aria-hidden='true'>·</span>
                     <button
-                      action={toggleDecisionStatus}
+                      action={api.toggleDecisionStatus}
                       data={{ messageId: m.id }}
                     >
                       {status === 'Agreed' ? 'Reopen' : 'Mark agreed'}
                     </button>
                     <span aria-hidden='true'>·</span>
-                    <button action={togglePin} data={{ messageId: m.id }}>
+                    <button action={api.togglePin} data={{ messageId: m.id }}>
                       Unpin
                     </button>
                   </div>

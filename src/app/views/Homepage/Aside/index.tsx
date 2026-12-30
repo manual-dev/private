@@ -1,22 +1,13 @@
 import { Avatar } from '#ui'
-import {
-  clearHomeCatchup,
-  listCatchupItems,
-  listHomeDoneIds,
-  listHomeMembers,
-  listHomeSavedIds,
-  listSavedPulseItems,
-  markHomeCatchupDone,
-  toggleHomeSaved
-} from './api.ts'
-import * as asideBrowser from './browser.ts'
+import * as api from './api.ts'
+import * as browser from './browser.ts'
 import * as css from './style.css'
 
 export async function AsideTabs() {
   const [catchupItems, doneIds, savedIds] = await Promise.all([
-    listCatchupItems(),
-    listHomeDoneIds(),
-    listHomeSavedIds()
+    api.listCatchupItems(),
+    api.listHomeDoneIds(),
+    api.listHomeSavedIds()
   ])
   const remaining = catchupItems.filter((item) => !doneIds.has(item.id)).length
 
@@ -27,7 +18,7 @@ export async function AsideTabs() {
         class={css.haTab}
         data-aside-tab='catchup'
         data-active='true'
-        onclick={asideBrowser.selectAsideTab}
+        onclick={browser.selectAsideTab}
       >
         Catch up{' '}
         <span
@@ -42,7 +33,7 @@ export async function AsideTabs() {
         type='button'
         class={css.haTab}
         data-aside-tab='saved'
-        onclick={asideBrowser.selectAsideTab}
+        onclick={browser.selectAsideTab}
       >
         Saved{' '}
         <span
@@ -60,11 +51,11 @@ export async function AsideTabs() {
 export async function Aside() {
   const [catchupItems, doneIds, savedIds, pulseItems, members] =
     await Promise.all([
-      listCatchupItems(),
-      listHomeDoneIds(),
-      listHomeSavedIds(),
-      listSavedPulseItems(),
-      listHomeMembers()
+      api.listCatchupItems(),
+      api.listHomeDoneIds(),
+      api.listHomeSavedIds(),
+      api.listSavedPulseItems(),
+      api.listHomeMembers()
     ])
   const visibleCatchup = catchupItems.filter((item) => !doneIds.has(item.id))
   const savedItems = pulseItems.filter((item) => savedIds.has(item.id))
@@ -76,7 +67,7 @@ export async function Aside() {
         <div class={css.haRowHead}>
           <span class={css.label}>Private to you</span>
           <button
-            action={clearHomeCatchup}
+            action={api.clearHomeCatchup}
             data={{ itemIds: allCatchupIds }}
             class={css.haLinkBtn}
           >
@@ -92,7 +83,7 @@ export async function Aside() {
                 <p>{item.text}</p>
               </a>
               <button
-                action={markHomeCatchupDone}
+                action={api.markHomeCatchupDone}
                 data={{ itemId: item.id }}
                 class={css.ciDone}
                 title='Mark done'
@@ -125,7 +116,7 @@ export async function Aside() {
                   <span>{item.app}</span>
                 </a>
                 <button
-                  action={toggleHomeSaved}
+                  action={api.toggleHomeSaved}
                   data={{ itemId: item.id }}
                   aria-label='Remove bookmark'
                 >

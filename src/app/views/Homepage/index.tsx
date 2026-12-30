@@ -1,3 +1,4 @@
+
 export const route = '/'
 
 import Shell from '../Shell/index.tsx'
@@ -6,14 +7,14 @@ import { Aside, AsideTabs } from './Aside/index.tsx'
 import * as browser from './browser.ts'
 import { LiveDuo } from './LiveDuo/index.tsx'
 import { Pulse } from './Pulse/index.tsx'
-import { getSpaceTiles } from './api.ts'
+import * as api from './api.ts'
 import { parseHomeQuery } from './href.ts'
 import * as css from './style.css'
 import { Topbar } from './Topbar/index.tsx'
 
 export async function HomeView() {
   const query = parseHomeQuery()
-  const spaces = await getSpaceTiles()
+  const spaces = await api.getSpaceTiles()
   const now = new Date()
   const hour = now.getHours()
   let salutation = 'Good evening'

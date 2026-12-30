@@ -1,6 +1,6 @@
 import { Icon } from '#ui'
 
-import { toggleThreadReaction, toggleThreadVote } from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -28,7 +28,7 @@ export function OpActionBar({
       data-actions='true'
     >
       <button
-        action={toggleThreadVote}
+        action={api.toggleThreadVote}
         data={{ threadId }}
         class={css.actVote}
         data-action='vote-op'
@@ -43,7 +43,7 @@ export function OpActionBar({
       </button>
       {reactions.map((react) => (
         <button
-          action={toggleThreadReaction}
+          action={api.toggleThreadReaction}
           data={{ threadId, emoji: react.emoji }}
           class={css.actReact}
           data-action='toggle-op-reaction'

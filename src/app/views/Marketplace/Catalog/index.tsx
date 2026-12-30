@@ -1,11 +1,7 @@
 import { getContext } from '#context'
 import { Icon } from '#ui'
 
-import {
-  readCompareIds,
-  toggleCompareListing,
-  toggleSavedListing
-} from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 const FALLBACK_LISTING_IMAGE =
@@ -140,7 +136,7 @@ export function Catalog({
   savedIds: string[]
 }) {
   const resetHref = buildResetHref(query)
-  const activeCompare = readCompareIds(
+  const activeCompare = api.readCompareIds(
     getContext().request.headers.get('cookie') ?? ''
   )
 
@@ -212,7 +208,7 @@ export function Catalog({
                   </div>
                   <div class={css.cardActions}>
                     <button
-                      action={toggleSavedListing}
+                      action={api.toggleSavedListing}
                       data={{ listingId: item.id }}
                       class={css.cardAct}
                       data-active={saved ? 'true' : 'false'}
@@ -221,7 +217,7 @@ export function Catalog({
                       <span>{saved ? 'Saved' : 'Save'}</span>
                     </button>
                     <button
-                      action={toggleCompareListing}
+                      action={api.toggleCompareListing}
                       data={{ listingId: item.id }}
                       class={css.cardAct}
                       data-active={inCompare ? 'true' : 'false'}

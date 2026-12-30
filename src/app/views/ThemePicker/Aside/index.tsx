@@ -1,4 +1,4 @@
-import { setGlow } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 interface ThemeDef {
@@ -95,7 +95,7 @@ export function StudioAside({ active, glow }: StudioAsideProps) {
       <section class={css.asideSection}>
         <h3 class={css.sectionLabel}>Preferences</h3>
         <button
-          action={setGlow}
+          action={api.setGlow}
           data={{ glow: glow ? 'false' : 'true' }}
           role='switch'
           aria-checked={glow ? 'true' : 'false'}

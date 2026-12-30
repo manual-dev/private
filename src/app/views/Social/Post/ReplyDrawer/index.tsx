@@ -1,5 +1,5 @@
 import { Avatar, Form } from '#ui'
-import { submitSocialReply } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 const TOKEN_SPLIT_RE = /([#@][a-zA-Z0-9_-]+)/g
@@ -133,7 +133,7 @@ export function ReplyDrawer({
         })}
       </div>
 
-      <Form action={submitSocialReply} class={css.replyForm} data-reply-form=''>
+      <Form action={api.submitSocialReply} class={css.replyForm} data-reply-form=''>
         <input type='hidden' name='postId' value={postId} />
         <span class={css.avWrap}>
           <Avatar

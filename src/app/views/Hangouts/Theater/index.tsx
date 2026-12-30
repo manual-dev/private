@@ -1,13 +1,5 @@
 import { Avatar, Form, Icon } from '#ui'
-import {
-  addHangoutMoment,
-  clearHangoutChat,
-  setHangoutSlowMode,
-  toggleHangoutEmojiOnly,
-  toggleHangoutIntermission,
-  toggleSavedHangoutRoom,
-  updateHangoutMood
-} from './api.ts'
+import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
@@ -160,7 +152,7 @@ export function Theater({
             <strong>Intermission</strong>
             <p id='hg-intermission-note'>{initialRoom.intermissionNote}</p>
             <button
-              action={toggleHangoutIntermission}
+              action={api.toggleHangoutIntermission}
               data={{ roomId: initialRoom.id }}
               class={css.actionPrimary}
               data-admin-only='true'
@@ -221,7 +213,7 @@ export function Theater({
               <span>Synced</span>
             </button>
             <button
-              action={addHangoutMoment}
+              action={api.addHangoutMoment}
               data={{
                 roomId: initialRoom.id,
                 atSec: initialRoom.elapsedSec,
@@ -317,7 +309,7 @@ export function Theater({
             </span>
           </a>
 
-          <Form action={updateHangoutMood} style='display:contents'>
+          <Form action={api.updateHangoutMood} style='display:contents'>
             <label class={css.moodWrap}>
               <span class={css.srOnly}>Your room status</span>
               <select
@@ -368,7 +360,7 @@ export function Theater({
             <Icon name='smiley' size={16} />
           </button>
           <button
-            action={toggleSavedHangoutRoom}
+            action={api.toggleSavedHangoutRoom}
             data={{ roomId: initialRoom.id }}
             class={css.actionIcon}
             id='hg-save-room-btn'
@@ -408,7 +400,7 @@ export function Theater({
             Change stream
           </button>
           <button
-            action={toggleHangoutIntermission}
+            action={api.toggleHangoutIntermission}
             data={{ roomId: initialRoom.id }}
             class={css.hsBtn}
             id='hg-admin-intermission-btn'
@@ -417,7 +409,7 @@ export function Theater({
             Intermission
           </button>
           <button
-            action={toggleHangoutEmojiOnly}
+            action={api.toggleHangoutEmojiOnly}
             data={{ roomId: initialRoom.id }}
             class={css.hsBtn}
             id='hg-admin-emoji-only-btn'
@@ -435,7 +427,7 @@ export function Theater({
           </button>
         </div>
         <div class={css.hsRight}>
-          <Form action={setHangoutSlowMode} style='display:contents'>
+          <Form action={api.setHangoutSlowMode} style='display:contents'>
             <input type='hidden' name='roomId' value={initialRoom.id} />
             <label class={css.hsSelect}>
               <span>Slow mode</span>
@@ -458,7 +450,7 @@ export function Theater({
             </label>
           </Form>
           <button
-            action={clearHangoutChat}
+            action={api.clearHangoutChat}
             data={{ roomId: initialRoom.id }}
             class={css.hsBtn}
             data-variant='danger'

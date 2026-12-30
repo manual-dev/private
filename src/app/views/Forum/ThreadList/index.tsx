@@ -2,14 +2,11 @@ import { getRequestUrl } from '#context'
 import { Icon } from '#ui'
 
 import { Window, WindowHeader } from '../../Window/index.tsx'
-import {
-  getForumTopicListData,
-  type ForumSort,
-  type ForumStatusFilter,
-  type ThreadListQuery
-} from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 import { ThreadRow } from './ThreadRow/index.tsx'
+
+import type { ForumSort, ForumStatusFilter, ThreadListQuery } from './api.ts'
 
 const VALID_STATUSES = new Set<ForumStatusFilter>([
   'all',
@@ -79,7 +76,7 @@ export async function ThreadList({
 }) {
   const query = parseQuery()
   const { heading, channels, unreadTotal, topics, activeAuthorName } =
-    await getForumTopicListData(query)
+    await api.getForumTopicListData(query)
   const channelLabels = new Map(channels.map((ch) => [ch.id, ch.label]))
 
   const statuses: { id: ForumStatusFilter; label: string }[] = [

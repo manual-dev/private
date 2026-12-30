@@ -1,5 +1,5 @@
 import { Form } from '#ui'
-import { echo } from './api.ts'
+import * as api from './api.ts'
 import * as css from './style.css'
 
 export const route = '/api-demo'
@@ -10,7 +10,7 @@ export default () => {
       <h1>try an api function</h1>
       <p>submit this form to see the api response</p>
       <Form
-        action={echo}
+        action={api.echo}
         class={css.form}
       >
         <label>
