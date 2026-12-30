@@ -1,4 +1,4 @@
-import { asRoot, rawId, recordId, surql, surqlOne } from '#database'
+import { asRoot, rawId, recordId, surql, surqlBatch, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -34,20 +34,25 @@ function str(val: unknown): string {
 }
 
 export async function getLiveDuoData(): Promise<LiveDuoData> {
-  const [[roomRows], [eventRows]] = await Promise.all([
-    surql<Record<string, unknown>>`
-      SELECT id, name, title, desc, thumb, viewers, viewers_json, quiet_count
-      FROM hangout_room
-      WHERE status = 'live'
-      LIMIT 1
-    `,
-    surql<Record<string, unknown>>`
-      SELECT id, title, desc, description, image, start_iso
-      FROM event
-      ORDER BY start_iso ASC
-      LIMIT 1
-    `
-  ])
+  const [results, err] = await asRoot(() => surqlBatch`
+    SELECT id, name, title, desc, thumb, viewers, viewers_json, quiet_count
+    FROM hangout_room
+    WHERE status = 'live'
+    LIMIT 1;
+    LET $ev = SELECT id, title, desc, description, image, start_iso
+    FROM event
+    ORDER BY start_iso ASC
+    LIMIT 1;
+    $ev;
+    SELECT status FROM attends WHERE out = $ev[0].id LIMIT 1;
+  `)
+  if (err) {
+    throw err
+  }
+
+  const roomRows = (results[0] ?? []) as Array<Record<string, unknown>>
+  const eventRows = (results[2] ?? []) as Array<Record<string, unknown>>
+  const rsvpRows = (results[3] ?? []) as Array<{ status?: string }>
 
   const r = roomRows[0]
   const room = r
@@ -65,15 +70,7 @@ export async function getLiveDuoData(): Promise<LiveDuoData> {
     : null
 
   const e = eventRows[0]
-  let going = false
-  if (e) {
-    const [rsvp] = await asRoot(() =>
-      surqlOne<{ status: string }>`
-        SELECT status FROM attends WHERE out = ${recordId('event', rawId(e.id))} LIMIT 1
-      `
-    )
-    going = rsvp?.status === 'going'
-  }
+  const going = e ? rsvpRows[0]?.status === 'going' : false
 
   const event = e
     ? {

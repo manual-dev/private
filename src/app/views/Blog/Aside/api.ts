@@ -1,4 +1,4 @@
-import { rawId, surql } from '#database'
+import { rawId, surqlBatch } from '#database'
 
 export interface AsideAuthor {
   id: string
@@ -76,29 +76,24 @@ export async function getAsideData(): Promise<{
   posts: AsidePost[]
   series: AsideSeries[]
 }> {
-  const [authorRes, postRes, seriesRes] = await Promise.all([
-    surql<BlogAuthorRow>`SELECT id, name, role, avatar, illustrated FROM user`,
-    surql<BlogPostRow>`
-      SELECT id, slug, title, category, author, author_id, date_label, read_min,
-             read_time, series_id, series_part, tags, tags_json, saved, blocks, blocks_json
-      FROM blog_post
-      ORDER BY published_at DESC, created_at DESC
-    `,
-    surql<BlogSeriesRow>`SELECT id, title, sort_order FROM blog_series ORDER BY sort_order ASC`
-  ])
+  const [results, err] = await surqlBatch`
+    SELECT id, name, role, avatar, illustrated FROM user;
+    SELECT id, slug, title, category, author, author_id, date_label, read_min,
+           read_time, series_id, series_part, tags, tags_json, saved, blocks, blocks_json
+    FROM blog_post
+    ORDER BY published_at DESC, created_at DESC;
+    SELECT id, title, sort_order FROM blog_series ORDER BY sort_order ASC;
+  `
+  if (err) {
+    throw err
+  }
 
-  if (authorRes[1]) {
-    throw authorRes[1]
-  }
-  if (postRes[1]) {
-    throw postRes[1]
-  }
-  if (seriesRes[1]) {
-    throw seriesRes[1]
-  }
+  const authorRows = (results[0] ?? []) as BlogAuthorRow[]
+  const postRows = (results[1] ?? []) as BlogPostRow[]
+  const seriesRows = (results[2] ?? []) as BlogSeriesRow[]
 
   const authors: Record<string, AsideAuthor> = {}
-  for (const row of authorRes[0]) {
+  for (const row of authorRows) {
     const id = rawId(row.id)
     authors[id] = {
       id,
@@ -110,7 +105,7 @@ export async function getAsideData(): Promise<{
   }
 
   const postIdsBySeries = new Map<string, string[]>()
-  const seriesOrder = [...postRes[0]]
+  const seriesOrder = [...postRows]
     .filter((row) => row.series_id)
     .sort((a, b) => (a.series_part ?? 0) - (b.series_part ?? 0))
   for (const row of seriesOrder) {
@@ -123,7 +118,7 @@ export async function getAsideData(): Promise<{
     postIdsBySeries.set(sid, list)
   }
 
-  const posts: AsidePost[] = postRes[0].map((row) => ({
+  const posts: AsidePost[] = postRows.map((row) => ({
     id: rawId(row.id),
     slug: row.slug,
     title: row.title,
@@ -143,7 +138,7 @@ export async function getAsideData(): Promise<{
         )
   }))
 
-  const series: AsideSeries[] = seriesRes[0].map((row) => {
+  const series: AsideSeries[] = seriesRows.map((row) => {
     const id = rawId(row.id)
     return {
       id,

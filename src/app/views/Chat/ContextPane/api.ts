@@ -1,4 +1,4 @@
-import { asRoot, rawId, surql, surqlOne } from '#database'
+import { asRoot, rawId, recordId, surql, surqlBatch, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -72,69 +72,57 @@ export async function getChatContextPaneData(
   members: Record<string, ContextMember>
   dmByMember: Map<string, string>
 }> {
-  const [
-    [msgRows, msgErr],
-    [replyEdges, replyErr],
-    [memberRows, memberErr],
-    [dmRows, dmErr]
-  ] = await Promise.all([
-    surql<{
-      id: string
-      author?: string
-      time_label?: string
-      text?: string
-      body?: string
-      kind?: string
-      decision_status?: 'Agreed' | 'Open' | null
-      pinned?: boolean
-      media_json?: string | null
-      code_filename?: string | null
-      code_lang?: string | null
-      code_body?: string | null
-      file_ext?: string | null
-      file_name?: string | null
-      file_meta?: string | null
-      file_summary?: string | null
-      photo_json?: string | null
-    }>`
-      SELECT id, author, time_label, text, body, kind, decision_status, pinned,
-             media_json, code_filename, code_lang, code_body,
-             file_ext, file_name, file_meta, file_summary, photo_json
-      FROM chat_message
-      WHERE channel = type::record('chat_channel', ${convId})
-      ORDER BY sort_order ASC, created_at ASC
-    `,
-    surql<{
-      in: string
-      out: string
-    }>`
-      SELECT in, out FROM replied_to
-    `,
-    surql<{
-      id: string
-      name: string
-      role?: string
-      avatar?: string
-      presence?: string
-      illustrated?: boolean
-    }>`SELECT id, name, role, avatar, presence, illustrated FROM user`,
-    surql<{ id: string; member_id: string }>`
-      SELECT id, member_id FROM chat_channel WHERE kind = 'dm' AND member_id != NONE
-    `
-  ])
+  const chRec = recordId('chat_channel', convId)
+  const [results, err] = await surqlBatch`
+    SELECT id, author, time_label, text, body, kind, decision_status, pinned,
+           media_json, code_filename, code_lang, code_body,
+           file_ext, file_name, file_meta, file_summary, photo_json
+    FROM chat_message
+    WHERE channel = ${chRec}
+    ORDER BY sort_order ASC, created_at ASC;
+    SELECT in, out FROM replied_to WHERE out.channel = ${chRec};
+    SELECT id, name, role, avatar, presence, illustrated FROM user;
+    SELECT id, member_id FROM chat_channel WHERE kind = 'dm' AND member_id != NONE;
+  `
+  if (err) {
+    throw err
+  }
 
-  if (msgErr) {
-    throw msgErr
-  }
-  if (replyErr) {
-    throw replyErr
-  }
-  if (memberErr) {
-    throw memberErr
-  }
-  if (dmErr) {
-    throw dmErr
-  }
+  const msgRows = (results[0] ?? []) as Array<{
+    id: string
+    author?: string
+    time_label?: string
+    text?: string
+    body?: string
+    kind?: string
+    decision_status?: 'Agreed' | 'Open' | null
+    pinned?: boolean
+    media_json?: string | null
+    code_filename?: string | null
+    code_lang?: string | null
+    code_body?: string | null
+    file_ext?: string | null
+    file_name?: string | null
+    file_meta?: string | null
+    file_summary?: string | null
+    photo_json?: string | null
+  }>
+  const replyEdges = (results[1] ?? []) as Array<{
+    in: string
+    out: string
+  }>
+  const memberRows = (results[2] ?? []) as Array<{
+    id: string
+    name: string
+    role?: string
+    avatar?: string
+    presence?: string
+    illustrated?: boolean
+  }>
+  const dmRows = (results[3] ?? []) as Array<{
+    id: string
+    member_id: string
+  }>
 
   const msgById = new Map(msgRows.map((m) => [rawId(m.id), m]))
   const repliesByMsg = new Map<string, ContextReply[]>()
@@ -224,21 +212,28 @@ export async function sendThreadReply({
   }
 
   await asRoot(async () => {
-    const [parent] = await surqlOne<{ channel?: string }>`
-      SELECT channel FROM type::record('chat_message', ${messageId})
+    const parentRec = recordId('chat_message', messageId)
+    const userRec = recordId('user', CHAT_CURRENT_USER_ID)
+    const [results] = await surqlBatch`
+      SELECT channel FROM ${parentRec};
+      SELECT sort_order FROM chat_message ORDER BY sort_order DESC LIMIT 1;
     `
-    const channelId = parent?.channel ? rawId(parent.channel) : ''
-    const [rows] = await surql<{ sort_order?: number }>`
-      SELECT sort_order FROM chat_message
-      ORDER BY sort_order DESC
-      LIMIT 1
-    `
-    const sortOrder = (rows?.[0]?.sort_order ?? 0) + 1
+    const parentRows = (results[0] ?? []) as Array<{ channel?: string }>
+    const sortRows = (results[1] ?? []) as Array<{ sort_order?: number }>
+    const channelId = parentRows[0]?.channel
+      ? rawId(parentRows[0].channel)
+      : ''
+    const sortOrder = (sortRows[0]?.sort_order ?? 0) + 1
     const id = `r-${Date.now().toString(36)}`
+    const replyRec = recordId('chat_message', id)
+    // WHY: pass a RecordId (not a string) so SurrealDB links the channel relation properly.
+    const channelRec = channelId
+      ? recordId('chat_channel', channelId)
+      : null
     await surql`
-      CREATE type::record('chat_message', ${id}) CONTENT {
-        channel: ${channelId ? `chat_channel:${channelId}` : null},
-        author: type::record('user', ${CHAT_CURRENT_USER_ID}),
+      CREATE ${replyRec} CONTENT {
+        channel: ${channelRec},
+        author: ${userRec},
         time_label: 'Just now',
         sort_order: ${sortOrder},
         body: ${text},
@@ -248,8 +243,8 @@ export async function sendThreadReply({
         bookmarked: false,
         created_at: time::unix(time::now())
       };
-      RELATE type::record('user', ${CHAT_CURRENT_USER_ID})->authored->type::record('chat_message', ${id});
-      RELATE type::record('chat_message', ${id})->replied_to->type::record('chat_message', ${messageId});
+      RELATE ${userRec}->authored->${replyRec};
+      RELATE ${replyRec}->replied_to->${parentRec};
     `
   })
 }
@@ -264,12 +259,13 @@ export async function toggleDecisionStatus({
   }
 
   await asRoot(async () => {
+    const msgRec = recordId('chat_message', messageId)
     const [row] = await surqlOne<{ decision_status?: string }>`
-      SELECT decision_status FROM type::record('chat_message', ${messageId})
+      SELECT decision_status FROM ${msgRec}
     `
     const next = row?.decision_status === 'Agreed' ? 'Open' : 'Agreed'
     await surql`
-      UPDATE type::record('chat_message', ${messageId})
+      UPDATE ${msgRec}
       SET decision_status = ${next}
     `
   })
@@ -285,11 +281,12 @@ export async function togglePin({
   }
 
   await asRoot(async () => {
+    const msgRec = recordId('chat_message', messageId)
     const [row] = await surqlOne<{ pinned?: boolean }>`
-      SELECT pinned FROM type::record('chat_message', ${messageId})
+      SELECT pinned FROM ${msgRec}
     `
     await surql`
-      UPDATE type::record('chat_message', ${messageId})
+      UPDATE ${msgRec}
       SET pinned = ${!row?.pinned}
     `
   })

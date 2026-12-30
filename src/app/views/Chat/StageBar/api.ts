@@ -1,4 +1,4 @@
-import { asRoot, rawId, surql, surqlOne } from '#database'
+import { asRoot, rawId, recordId, surql, surqlBatch, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -19,7 +19,7 @@ export async function getStageBarConv(convId: string): Promise<{
     live_huddle_count?: number
   }>`
     SELECT id, kind, name, topic, catchup_summary, live_huddle_count
-    FROM type::record('chat_channel', ${convId})
+    FROM ${recordId('chat_channel', convId)}
   `
   if (err) {
     throw err
@@ -49,25 +49,47 @@ export async function getStageBarStripsData(convId: string): Promise<{
   messageTexts: string[]
   huddleAvatars: string[]
 }> {
-  const [activeConv, [msgRows, msgErr], [memberRows, memberErr]] =
-    await Promise.all([
-      getStageBarConv(convId),
-      surql<{ text?: string; body?: string; pinned?: boolean; kind?: string }>`
-        SELECT text, body, pinned, kind FROM chat_message
-        WHERE channel = type::record('chat_channel', ${convId})
-        ORDER BY sort_order ASC, created_at ASC
-      `,
-      surql<{ id: string; avatar?: string }>`
-        SELECT id, avatar FROM user
-        WHERE id IN [user:nina, user:claire, user:maya]
-      `
-    ])
-  if (msgErr) {
-    throw msgErr
+  const chRec = recordId('chat_channel', convId)
+  const [results, err] = await surqlBatch`
+    SELECT id, kind, name, topic, catchup_summary, live_huddle_count FROM ${chRec};
+    SELECT text, body, pinned, kind FROM chat_message
+    WHERE channel = ${chRec}
+    ORDER BY sort_order ASC, created_at ASC;
+    SELECT id, avatar FROM user WHERE id IN [user:nina, user:claire, user:maya];
+  `
+  if (err) {
+    throw err
   }
-  if (memberErr) {
-    throw memberErr
-  }
+  const convRows = (results[0] ?? []) as Array<{
+    id: string
+    kind?: string
+    name: string
+    topic?: string
+    catchup_summary?: string | null
+    live_huddle_count?: number
+  }>
+  const msgRows = (results[1] ?? []) as Array<{
+    text?: string
+    body?: string
+    pinned?: boolean
+    kind?: string
+  }>
+  const memberRows = (results[2] ?? []) as Array<{
+    id: string
+    avatar?: string
+  }>
+  const convRow = convRows[0]
+  const activeConv = convRow
+    ? {
+        id: rawId(convRow.id),
+        kind: (convRow.kind === 'dm' ? 'dm' : 'channel') as
+          | 'channel'
+          | 'dm',
+        name: convRow.name,
+        catchupSummary: convRow.catchup_summary ?? null,
+        liveHuddleCount: convRow.live_huddle_count ?? 0
+      }
+    : null
   const avatarMap = new Map(
     memberRows.map((m) => [rawId(m.id), m.avatar ?? ''])
   )
@@ -93,13 +115,14 @@ export async function toggleConvHuddle({
   }
 
   await asRoot(async () => {
+    const chRec = recordId('chat_channel', convId)
     const [row] = await surqlOne<{ live_huddle_count?: number }>`
-      SELECT live_huddle_count FROM type::record('chat_channel', ${convId})
+      SELECT live_huddle_count FROM ${chRec}
     `
     const cur = row?.live_huddle_count ?? 0
     const next = cur > 0 ? cur - 1 : 1
     await surql`
-      UPDATE type::record('chat_channel', ${convId})
+      UPDATE ${chRec}
       SET live_huddle_count = ${next}
     `
   })
@@ -116,7 +139,7 @@ export async function markConvRead({
 
   await asRoot(
     () => surql`
-      UPDATE type::record('chat_channel', ${convId})
+      UPDATE ${recordId('chat_channel', convId)}
       SET unread = 0, catchup_summary = NONE
     `
   )

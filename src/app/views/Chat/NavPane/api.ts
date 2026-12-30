@@ -1,4 +1,4 @@
-import { asRoot, rawId, surql } from '#database'
+import { asRoot, rawId, recordId, surql, surqlBatch } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -63,54 +63,43 @@ export async function getChatNavPaneData(query: {
   activeCount: number
   totalUnread: number
 }> {
-  const [
-    [convRows, convErr],
-    [msgRows, msgErr],
-    [memberRows, memberErr]
-  ] = await Promise.all([
-    surql<{
-      id: string
-      kind?: string
-      name: string
-      topic?: string
-      member_id?: string | null
-      unread?: number
-      typing_text?: string | null
-      live_huddle_count?: number
-    }>`
-      SELECT id, kind, name, topic, member_id, unread, typing_text, live_huddle_count
-      FROM chat_channel
-      ORDER BY sort_order ASC
-    `,
-    surql<{
-      channel?: string
-      text?: string
-      body?: string
-      mention_ids_json?: string | null
-      bookmarked?: boolean
-    }>`
-      SELECT channel, text, body, mention_ids_json, bookmarked
-      FROM chat_message
-      ORDER BY sort_order ASC, created_at ASC
-    `,
-    surql<{
-      id: string
-      name: string
-      avatar?: string
-      presence?: string
-      illustrated?: boolean
-    }>`SELECT id, name, avatar, presence, illustrated FROM user`
-  ])
+  const [results, err] = await surqlBatch`
+    SELECT id, kind, name, topic, member_id, unread, typing_text, live_huddle_count
+    FROM chat_channel
+    ORDER BY sort_order ASC;
+    SELECT channel, text, body, mention_ids_json, bookmarked
+    FROM chat_message
+    ORDER BY sort_order ASC, created_at ASC;
+    SELECT id, name, avatar, presence, illustrated FROM user;
+  `
+  if (err) {
+    throw err
+  }
 
-  if (convErr) {
-    throw convErr
-  }
-  if (msgErr) {
-    throw msgErr
-  }
-  if (memberErr) {
-    throw memberErr
-  }
+  const convRows = (results[0] ?? []) as Array<{
+    id: string
+    kind?: string
+    name: string
+    topic?: string
+    member_id?: string | null
+    unread?: number
+    typing_text?: string | null
+    live_huddle_count?: number
+  }>
+  const msgRows = (results[1] ?? []) as Array<{
+    channel?: string
+    text?: string
+    body?: string
+    mention_ids_json?: string | null
+    bookmarked?: boolean
+  }>
+  const memberRows = (results[2] ?? []) as Array<{
+    id: string
+    name: string
+    avatar?: string
+    presence?: string
+    illustrated?: boolean
+  }>
 
   const lastByConv = new Map<string, string>()
   const mentionByConv = new Set<string>()
@@ -212,7 +201,7 @@ export async function updatePresence({
   }
   await asRoot(
     () => surql`
-      UPDATE type::record('user', ${CHAT_CURRENT_USER_ID})
+      UPDATE ${recordId('user', CHAT_CURRENT_USER_ID)}
       SET presence = ${presence}
     `
   )

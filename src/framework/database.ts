@@ -32,7 +32,7 @@ const wsSchemePattern = /^ws(s?):\/\//i
 const tablePattern = /^[a-zA-Z_][a-zA-Z0-9_]*$/
 
 export function getSurrealConfig() {
-  const url = (Bun.env.SURREAL_URL || 'http://127.0.0.1:8000').replace(
+  const url = (Bun.env.SURREAL_URL || 'http://127.0.0.1:8004').replace(
     trailingSlashPattern,
     ''
   )

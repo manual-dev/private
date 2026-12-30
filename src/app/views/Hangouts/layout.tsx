@@ -100,11 +100,8 @@ export async function HangoutsLayout({
 }) {
   const ctx = getContext()
   const query = parseQuery(ctx.request.url)
-  const [allRooms, members, savedIds] = await Promise.all([
-    api.listHangoutRooms(),
-    api.getHangoutsMembersMap(),
-    api.listSavedRoomIds()
-  ])
+  const { allRooms, members, savedIds } =
+    await api.loadHangoutsPageData()
   const rooms = filterRooms(allRooms, query.vibe, savedIds, query.q)
   const activeRoom = roomId
     ? allRooms.find((r) => r.id === roomId)

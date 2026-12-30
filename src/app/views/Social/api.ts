@@ -1,4 +1,4 @@
-import { rawId, surql } from '#database'
+import { rawId, recordId, surql, surqlBatch } from '#database'
 
 export const SOCIAL_CURRENT_USER_ID = 'nina'
 
@@ -148,7 +148,11 @@ export async function getSocialMembers(): Promise<{
   list: SocialMember[]
   byId: Record<string, SocialMember>
 }> {
-  const [rows, err] = await surql<SocialMemberRow>`SELECT * FROM user`
+  const [rows, err] = await surql<SocialMemberRow>`
+    SELECT id, name, handle, role, avatar, banner, online, illustrated,
+           following, bio, location, joined, followers, following_count, website
+    FROM user
+  `
   if (err) {
     throw err
   }
@@ -176,25 +180,30 @@ export async function getSocialMembers(): Promise<{
   return { list, byId }
 }
 
-function querySocialPosts(options?: {
+function getSocialPostsBatch(options?: {
   authorId?: string
   postId?: string
 }) {
   if (options?.postId) {
-    return surql<SocialPostRow>`
-      SELECT * FROM type::record('social_post', ${options.postId}) LIMIT 1
+    const pRec = recordId('social_post', options.postId)
+    return surqlBatch<[SocialPostRow[], SocialReplyRow[]]>`
+      SELECT * FROM ${pRec} LIMIT 1;
+      SELECT * FROM social_reply WHERE post = ${pRec} OR post_id = ${options.postId} ORDER BY sort_order ASC;
     `
   }
   if (options?.authorId) {
-    return surql<SocialPostRow>`
+    const aRec = recordId('user', options.authorId)
+    return surqlBatch<[SocialPostRow[], SocialReplyRow[]]>`
       SELECT * FROM social_post
-      WHERE author_id = ${options.authorId} OR author = type::record('user', ${options.authorId})
-      ORDER BY is_arrival DESC, sort_order ASC, created_at DESC
+      WHERE author_id = ${options.authorId} OR author = ${aRec}
+      ORDER BY is_arrival DESC, sort_order ASC, created_at DESC;
+      SELECT * FROM social_reply ORDER BY sort_order ASC;
     `
   }
-  return surql<SocialPostRow>`
+  return surqlBatch<[SocialPostRow[], SocialReplyRow[]]>`
     SELECT * FROM social_post
-    ORDER BY is_arrival DESC, sort_order ASC, created_at DESC
+    ORDER BY is_arrival DESC, sort_order ASC, created_at DESC;
+    SELECT * FROM social_reply ORDER BY sort_order ASC;
   `
 }
 
@@ -202,22 +211,15 @@ export async function getSocialPosts(options?: {
   authorId?: string
   postId?: string
 }): Promise<{ posts: SocialPost[]; arrivals: SocialPost[] }> {
-  const [postRes, replyRes] = await Promise.all([
-    querySocialPosts(options),
-    surql<SocialReplyRow>`
-      SELECT * FROM social_reply ORDER BY sort_order ASC
-    `
-  ])
+  const [batch, err] = await getSocialPostsBatch(options)
 
-  if (postRes[1]) {
-    throw postRes[1]
-  }
-  if (replyRes[1]) {
-    throw replyRes[1]
+  if (err) {
+    throw err
   }
 
+  const [postRows, replyRows] = batch
   const repliesByPost = new Map<string, SocialPost['replies']>()
-  for (const row of replyRes[0]) {
+  for (const row of replyRows) {
     const pid = rawId(row.post_id ?? (row as unknown as { post?: string }).post ?? '')
     const list = repliesByPost.get(pid) ?? []
     list.push({
@@ -231,7 +233,7 @@ export async function getSocialPosts(options?: {
 
   const posts: SocialPost[] = []
   const arrivals: SocialPost[] = []
-  for (const row of postRes[0]) {
+  for (const row of postRows) {
     const anyRow = row as unknown as Record<string, unknown>
     const id = rawId(row.id)
     const mapped: SocialPost = {

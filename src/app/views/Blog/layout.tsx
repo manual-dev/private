@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { rawId, surql } from '#database'
+import { rawId, surql, surqlBatch } from '#database'
 import { Icon } from '#ui'
 
 import Shell from '../Shell/index.tsx'
@@ -223,7 +223,9 @@ function filterPosts(
 }
 
 async function getBlogAuthors(): Promise<Record<string, BlogAuthor>> {
-  const [rows, err] = await surql<BlogAuthorRow>`SELECT * FROM user`
+  const [rows, err] = await surql<BlogAuthorRow>`
+    SELECT id, name, handle, role, bio, avatar, illustrated FROM user
+  `
   if (err) {
     throw err
   }
@@ -244,25 +246,22 @@ async function getBlogAuthors(): Promise<Record<string, BlogAuthor>> {
 }
 
 async function getBlogSeries(): Promise<BlogSeries[]> {
-  const [seriesRes, postRes] = await Promise.all([
-    surql<BlogSeriesRow>`SELECT * FROM blog_series ORDER BY sort_order ASC`,
-    surql<{
-      id: string
-      series_id?: string | null
-      series_part?: number | null
-    }>`
-      SELECT id, series_id, series_part FROM blog_post WHERE series_id != NONE ORDER BY series_part ASC
-    `
-  ])
-  if (seriesRes[1]) {
-    throw seriesRes[1]
-  }
-  if (postRes[1]) {
-    throw postRes[1]
+  const [batch, err] = await surqlBatch<
+    [
+      BlogSeriesRow[],
+      { id: string; series_id?: string | null; series_part?: number | null }[]
+    ]
+  >`
+    SELECT * FROM blog_series ORDER BY sort_order ASC;
+    SELECT id, series_id, series_part FROM blog_post WHERE series_id != NONE ORDER BY series_part ASC;
+  `
+  if (err) {
+    throw err
   }
 
+  const [seriesRows, postRows] = batch
   const postIdsBySeries = new Map<string, string[]>()
-  for (const row of postRes[0]) {
+  for (const row of postRows) {
     if (!row.series_id) {
       continue
     }
@@ -272,7 +271,7 @@ async function getBlogSeries(): Promise<BlogSeries[]> {
     postIdsBySeries.set(sid, list)
   }
 
-  return seriesRes[0].map((row) => {
+  return seriesRows.map((row) => {
     const id = rawId(row.id)
     return {
       id,

@@ -1,4 +1,4 @@
-import { rawId, surql } from '#database'
+import { rawId, recordId, surqlBatch } from '#database'
 
 export type HangoutsVibe = 'Live' | 'Music' | 'Cinema' | 'Nature'
 export type HangoutsMood =
@@ -149,15 +149,7 @@ interface MessageRow {
 
 const CURRENT_USER_ID = 'nina'
 
-export async function getHangoutsMembersMap(): Promise<
-  Record<string, HangoutMember>
-> {
-  const [rows, err] = await surql<MemberRow>`
-    SELECT id, name, handle, role, mood, bio, avatar, illustrated FROM user
-  `
-  if (err) {
-    throw err
-  }
+function mapMembers(rows: MemberRow[]): Record<string, HangoutMember> {
   const out: Record<string, HangoutMember> = {}
   for (const row of rows) {
     const id = rawId(row.id)
@@ -175,45 +167,14 @@ export async function getHangoutsMembersMap(): Promise<
   return out
 }
 
-export async function listSavedRoomIds(): Promise<string[]> {
-  const [rows, err] = await surql<{ out: string }>`
-    SELECT out FROM subscribes
-    WHERE in = type::record('user', ${CURRENT_USER_ID})
-      AND string::starts_with(type::string(out), 'hangout_room:')
-  `
-  if (err) {
-    throw err
-  }
-  return rows.map((r) => rawId(r.out))
-}
-
-export async function listHangoutRooms(): Promise<HangoutRoom[]> {
-  const [rows, err] = await surql<RoomRow>`
-    SELECT * FROM hangout_room ORDER BY sort_order ASC, id ASC
-  `
-  if (err) {
-    throw err
-  }
-  if (rows.length === 0) {
-    return []
-  }
-  const [pollRows, msgRows, reactEdges] = await Promise.all([
-    surql<PollRow>`SELECT id, room, question, options FROM hangout_poll ORDER BY created_at DESC`,
-    surql<MessageRow>`SELECT id, room, author, time_label, text, body, spoiler, reply_to, reactions, is_system FROM hangout_message ORDER BY sort_order ASC, created_at ASC`,
-    surql<{ out: string; emoji?: string }>`SELECT out, emoji FROM reacted`
-  ])
-  if (pollRows[1]) {
-    throw pollRows[1]
-  }
-  if (msgRows[1]) {
-    throw msgRows[1]
-  }
-  if (reactEdges[1]) {
-    throw reactEdges[1]
-  }
-
+function mapRooms(
+  rows: RoomRow[],
+  pollRows: PollRow[],
+  msgRows: MessageRow[],
+  reactEdges: Array<{ out: string; emoji?: string }>
+): HangoutRoom[] {
   const reactsByMsg = new Map<string, Record<string, number>>()
-  for (const edge of reactEdges[0]) {
+  for (const edge of reactEdges) {
     const msgId = rawId(edge.out)
     const emoji = edge.emoji
     if (!msgId || !emoji) {
@@ -225,7 +186,7 @@ export async function listHangoutRooms(): Promise<HangoutRoom[]> {
   }
 
   const pollsByRoom = new Map<string, HangoutRoom['polls']>()
-  for (const p of pollRows[0]) {
+  for (const p of pollRows) {
     const roomId = rawId(p.room)
     if (!roomId) {
       continue
@@ -240,7 +201,7 @@ export async function listHangoutRooms(): Promise<HangoutRoom[]> {
   }
 
   const msgsByRoom = new Map<string, HangoutRoom['messages']>()
-  for (const m of msgRows[0]) {
+  for (const m of msgRows) {
     const roomId = rawId(m.room)
     const msgId = rawId(m.id)
     if (!roomId) {
@@ -297,4 +258,82 @@ export async function listHangoutRooms(): Promise<HangoutRoom[]> {
       messages: msgsByRoom.get(id) ?? []
     }
   })
+}
+
+export async function loadHangoutsPageData(): Promise<{
+  allRooms: HangoutRoom[]
+  members: Record<string, HangoutMember>
+  savedIds: string[]
+}> {
+  const userRec = recordId('user', CURRENT_USER_ID)
+  const [results, err] = await surqlBatch`
+    SELECT * FROM hangout_room ORDER BY sort_order ASC, id ASC;
+    SELECT id, room, question, options FROM hangout_poll ORDER BY created_at DESC;
+    SELECT id, room, author, time_label, text, body, spoiler, reply_to, reactions, is_system FROM hangout_message ORDER BY sort_order ASC, created_at ASC;
+    SELECT out, emoji FROM reacted WHERE record::tb(out) = 'hangout_message';
+    SELECT id, name, handle, role, mood, bio, avatar, illustrated FROM user;
+    SELECT out FROM subscribes WHERE in = ${userRec} AND record::tb(out) = 'hangout_room';
+  `
+  if (err) {
+    throw err
+  }
+  const rooms = (results[0] ?? []) as RoomRow[]
+  const polls = (results[1] ?? []) as PollRow[]
+  const msgs = (results[2] ?? []) as MessageRow[]
+  const reacts = (results[3] ?? []) as Array<{ out: string; emoji?: string }>
+  const members = (results[4] ?? []) as MemberRow[]
+  const saved = (results[5] ?? []) as Array<{ out: string }>
+
+  return {
+    allRooms: rooms.length > 0 ? mapRooms(rooms, polls, msgs, reacts) : [],
+    members: mapMembers(members),
+    savedIds: saved.map((r) => rawId(r.out))
+  }
+}
+
+export async function getHangoutsMembersMap(): Promise<
+  Record<string, HangoutMember>
+> {
+  const [results, err] = await surqlBatch`
+    SELECT id, name, handle, role, mood, bio, avatar, illustrated FROM user;
+  `
+  if (err) {
+    throw err
+  }
+  return mapMembers((results[0] ?? []) as MemberRow[])
+}
+
+export async function listSavedRoomIds(): Promise<string[]> {
+  const userRec = recordId('user', CURRENT_USER_ID)
+  const [results, err] = await surqlBatch`
+    SELECT out FROM subscribes WHERE in = ${userRec} AND record::tb(out) = 'hangout_room';
+  `
+  if (err) {
+    throw err
+  }
+  return ((results[0] ?? []) as Array<{ out: string }>).map((r) =>
+    rawId(r.out)
+  )
+}
+
+export async function listHangoutRooms(): Promise<HangoutRoom[]> {
+  const [results, err] = await surqlBatch`
+    SELECT * FROM hangout_room ORDER BY sort_order ASC, id ASC;
+    SELECT id, room, question, options FROM hangout_poll ORDER BY created_at DESC;
+    SELECT id, room, author, time_label, text, body, spoiler, reply_to, reactions, is_system FROM hangout_message ORDER BY sort_order ASC, created_at ASC;
+    SELECT out, emoji FROM reacted WHERE record::tb(out) = 'hangout_message';
+  `
+  if (err) {
+    throw err
+  }
+  const rows = (results[0] ?? []) as RoomRow[]
+  if (rows.length === 0) {
+    return []
+  }
+  return mapRooms(
+    rows,
+    (results[1] ?? []) as PollRow[],
+    (results[2] ?? []) as MessageRow[],
+    (results[3] ?? []) as Array<{ out: string; emoji?: string }>
+  )
 }

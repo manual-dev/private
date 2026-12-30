@@ -1,4 +1,4 @@
-import { asRoot, rawId, surql, surqlOne } from '#database'
+import { asRoot, rawId, recordId, surql, surqlBatch, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -64,93 +64,80 @@ export async function getMessageStreamData(convId: string): Promise<{
   messages: StreamMessage[]
   members: Record<string, StreamMember>
 }> {
-  const [
-    [convRow, convErr],
-    [msgRows, msgErr],
-    [replyEdges, replyErr],
-    [reactEdges, reactErr],
-    [pollRows, pollErr],
-    [memberRows, memberErr]
-  ] = await Promise.all([
-    surqlOne<{
-      id: string
-      kind?: string
-      name: string
-      topic?: string
-      date_label?: string
-    }>`
-      SELECT id, kind, name, topic, date_label
-      FROM type::record('chat_channel', ${convId})
-    `,
-    surql<{
-      id: string
-      author?: string
-      time_label?: string
-      text?: string
-      body?: string
-      kind?: string
-      decision_status?: 'Agreed' | 'Open' | null
-      pinned?: boolean
-      bookmarked?: boolean
-      quote_author_id?: string | null
-      quote_snippet?: string | null
-      media_json?: string | null
-      code_filename?: string | null
-      code_lang?: string | null
-      code_body?: string | null
-      file_ext?: string | null
-      file_name?: string | null
-      file_meta?: string | null
-      file_summary?: string | null
-      edited?: boolean
-    }>`
-      SELECT id, author, time_label, text, body, kind, decision_status, pinned, bookmarked,
-             quote_author_id, quote_snippet, media_json, code_filename, code_lang, code_body,
-             file_ext, file_name, file_meta, file_summary, edited
-      FROM chat_message
-      WHERE channel = type::record('chat_channel', ${convId})
-      ORDER BY sort_order ASC, created_at ASC
-    `,
-    surql<{ in: string; out: string }>`SELECT in, out FROM replied_to`,
-    surql<{ out: string; emoji?: string }>`SELECT out, emoji FROM reacted`,
-    surql<{
-      id: string
-      message?: string
-      question?: string
-      options?: Array<{ label: string; votes: number }>
-    }>`SELECT id, message, question, options FROM chat_poll`,
-    surql<{
-      id: string
-      name: string
-      role?: string
-      avatar?: string
-      presence?: string
-      illustrated?: boolean
-    }>`SELECT id, name, role, avatar, presence, illustrated FROM user`
-  ])
-
-  if (convErr) {
-    throw convErr
-  }
-  if (msgErr) {
-    throw msgErr
-  }
-  if (replyErr) {
-    throw replyErr
-  }
-  if (reactErr) {
-    throw reactErr
-  }
-  if (pollErr) {
-    throw pollErr
-  }
-  if (memberErr) {
-    throw memberErr
+  const chRec = recordId('chat_channel', convId)
+  const [results, err] = await surqlBatch`
+    SELECT id, kind, name, topic, date_label FROM ${chRec};
+    SELECT id, author, time_label, text, body, kind, decision_status, pinned, bookmarked,
+           quote_author_id, quote_snippet, media_json, code_filename, code_lang, code_body,
+           file_ext, file_name, file_meta, file_summary, edited
+    FROM chat_message
+    WHERE channel = ${chRec}
+    ORDER BY sort_order ASC, created_at ASC;
+    SELECT in, out FROM replied_to WHERE out.channel = ${chRec};
+    SELECT out, emoji FROM reacted WHERE out.channel = ${chRec};
+    SELECT id, message, question, options FROM chat_poll WHERE message.channel = ${chRec};
+    SELECT id, name, role, avatar, presence, illustrated FROM user;
+  `
+  if (err) {
+    throw err
   }
 
+  const convRows = (results[0] ?? []) as Array<{
+    id: string
+    kind?: string
+    name: string
+    topic?: string
+    date_label?: string
+  }>
+  const convRow = convRows[0]
   if (!convRow) {
     return { activeConv: null, messages: [], members: {} }
   }
+
+  const msgRows = (results[1] ?? []) as Array<{
+    id: string
+    author?: string
+    time_label?: string
+    text?: string
+    body?: string
+    kind?: string
+    decision_status?: 'Agreed' | 'Open' | null
+    pinned?: boolean
+    bookmarked?: boolean
+    quote_author_id?: string | null
+    quote_snippet?: string | null
+    media_json?: string | null
+    code_filename?: string | null
+    code_lang?: string | null
+    code_body?: string | null
+    file_ext?: string | null
+    file_name?: string | null
+    file_meta?: string | null
+    file_summary?: string | null
+    edited?: boolean
+  }>
+  const replyEdges = (results[2] ?? []) as Array<{
+    in: string
+    out: string
+  }>
+  const reactEdges = (results[3] ?? []) as Array<{
+    out: string
+    emoji?: string
+  }>
+  const pollRows = (results[4] ?? []) as Array<{
+    id: string
+    message?: string
+    question?: string
+    options?: Array<{ label: string; votes: number }>
+  }>
+  const memberRows = (results[5] ?? []) as Array<{
+    id: string
+    name: string
+    role?: string
+    avatar?: string
+    presence?: string
+    illustrated?: boolean
+  }>
 
   const msgById = new Map(msgRows.map((m) => [rawId(m.id), m]))
   const repliesByMsg = new Map<

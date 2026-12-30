@@ -153,6 +153,11 @@ DEFINE TABLE IF NOT EXISTS blog_post SCHEMALESS
     FOR create WHERE $auth.id != NONE
     FOR update, delete WHERE author = $auth.id OR $auth.is_admin = true;
 
+DEFINE TABLE IF NOT EXISTS blog_series SCHEMALESS
+  PERMISSIONS
+    FOR select FULL
+    FOR create, update, delete WHERE $auth.is_admin = true;
+
 DEFINE TABLE IF NOT EXISTS blog_comment SCHEMALESS
   PERMISSIONS
     FOR select FULL
@@ -167,6 +172,17 @@ DEFINE TABLE IF NOT EXISTS social_post SCHEMALESS
     FOR select FULL
     FOR create WHERE $auth.id != NONE
     FOR update, delete WHERE author = $auth.id OR $auth.is_admin = true;
+
+DEFINE TABLE IF NOT EXISTS social_reply SCHEMALESS
+  PERMISSIONS
+    FOR select FULL
+    FOR create WHERE $auth.id != NONE
+    FOR update, delete WHERE author = $auth.id OR $auth.is_admin = true;
+
+DEFINE TABLE IF NOT EXISTS social_topic SCHEMALESS
+  PERMISSIONS
+    FOR select FULL
+    FOR create, update, delete WHERE $auth.is_admin = true;
 
 DEFINE TABLE IF NOT EXISTS social_poll SCHEMALESS
   PERMISSIONS

@@ -5,8 +5,8 @@ ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT_DIR"
 
 BUN="${HOME}/.bun/bin/bun"
-if [ ! -x "$BUN" ]; then
-  BUN=$(command -v bun)
+if [ ! -x "$BUN" ] || ! "$BUN" --version 2>/dev/null | grep -q '^1\.5\.'; then
+  curl -fsSL https://bun.sh/install | bash -s "bun-v1.5.0"
 fi
 export BUN
 
@@ -16,7 +16,7 @@ case "${HOST:-127.0.0.1}" in
 esac
 export PORT="${APP_PORT:-${DEFAULT_APP_PORT:-${PORT:-3000}}}"
 export APP_PORT_INTERNAL="${APP_PORT_INTERNAL:-3001}"
-export SURREAL_PORT="${SURREAL_PORT:-8000}"
+export SURREAL_PORT="${SURREAL_PORT:-8004}"
 export SURREAL_USER="${SURREAL_USER:-root}"
 export SURREAL_PASS="${SURREAL_PASS:-root}"
 export SURREAL_NS="${SURREAL_NS:-community}"

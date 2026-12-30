@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { rawId, surql } from '#database'
+import { rawId, surqlBatch } from '#database'
 
 import { CommandPalette } from '#sense'
 import Shell from '../Shell/index.tsx'
@@ -144,24 +144,22 @@ function mapPage(row: Record<string, unknown>, revisions: WikiRevision[]): WikiP
 }
 
 async function loadWikiData() {
-  const [
-    [pageRows, pageErr],
-    [revRows, revErr],
-    [memberRows, memberErr]
-  ] = await Promise.all([
-    surql<Record<string, unknown>>`SELECT * FROM wiki_page ORDER BY title ASC`,
-    surql<Record<string, unknown>>`SELECT * FROM wiki_revision ORDER BY page_id ASC, rev_order ASC`,
-    surql<Record<string, unknown>>`SELECT * FROM user`
-  ])
-  if (pageErr) {
-    throw pageErr
+  const [batch, err] = await surqlBatch<
+    [
+      Record<string, unknown>[],
+      Record<string, unknown>[],
+      Record<string, unknown>[]
+    ]
+  >`
+    SELECT * FROM wiki_page ORDER BY title ASC;
+    SELECT * FROM wiki_revision ORDER BY page_id ASC, rev_order ASC;
+    SELECT * OMIT password_hash FROM user;
+  `
+  if (err) {
+    throw err
   }
-  if (revErr) {
-    throw revErr
-  }
-  if (memberErr) {
-    throw memberErr
-  }
+
+  const [pageRows, revRows, memberRows] = batch
 
   const revMap = new Map<string, WikiRevision[]>()
   for (const rev of revRows) {

@@ -1,4 +1,4 @@
-import { asRoot, rawId, recordId, surql, surqlOne } from '#database'
+import { asRoot, rawId, recordId, surql, surqlBatch, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -123,33 +123,30 @@ export async function listCatchupItems(): Promise<CatchupItem[]> {
 export async function listSavedPulseItems(): Promise<
   SavedPulseItem[]
 > {
-  const [
-    [forumRows],
-    [blogRows],
-    [socialRows],
-    [wikiRows],
-    [marketRows],
-    [eventRows]
-  ] = await Promise.all([
-    surql<{ id: unknown; title: string }>`
-      SELECT id, title FROM forum_thread ORDER BY created_at DESC LIMIT 2
-    `,
-    surql<{ id: unknown; slug?: string; title: string }>`
-      SELECT id, slug, title FROM blog_post ORDER BY published_at DESC LIMIT 2
-    `,
-    surql<{ id: unknown; author?: { name?: string } }>`
-      SELECT id, author.name FROM social_post FETCH author LIMIT 1
-    `,
-    surql<{ id: unknown; title: string }>`
-      SELECT id, title FROM wiki_page ORDER BY updated_at DESC LIMIT 1
-    `,
-    surql<{ id: unknown; title: string }>`
-      SELECT id, title FROM marketplace_listing WHERE mode != 'iso' ORDER BY posted_at DESC LIMIT 1
-    `,
-    surql<{ id: unknown; title: string }>`
-      SELECT id, title FROM event ORDER BY start_iso ASC LIMIT 1
-    `
-  ])
+  const [results, err] = await surqlBatch`
+    SELECT id, title FROM forum_thread ORDER BY created_at DESC LIMIT 2;
+    SELECT id, slug, title FROM blog_post ORDER BY published_at DESC LIMIT 2;
+    SELECT id, author.name AS author_name FROM social_post LIMIT 1;
+    SELECT id, title FROM wiki_page ORDER BY updated_at DESC LIMIT 1;
+    SELECT id, title FROM marketplace_listing WHERE mode != 'iso' ORDER BY posted_at DESC LIMIT 1;
+    SELECT id, title FROM event ORDER BY start_iso ASC LIMIT 1;
+  `
+  if (err) {
+    throw err
+  }
+  const forumRows = (results[0] ?? []) as Array<{ id: unknown; title: string }>
+  const blogRows = (results[1] ?? []) as Array<{
+    id: unknown
+    slug?: string
+    title: string
+  }>
+  const socialRows = (results[2] ?? []) as Array<{
+    id: unknown
+    author_name?: string
+  }>
+  const wikiRows = (results[3] ?? []) as Array<{ id: unknown; title: string }>
+  const marketRows = (results[4] ?? []) as Array<{ id: unknown; title: string }>
+  const eventRows = (results[5] ?? []) as Array<{ id: unknown; title: string }>
 
   const items: SavedPulseItem[] = []
   if (forumRows[0]) {
@@ -175,7 +172,7 @@ export async function listSavedPulseItems(): Promise<
     items.push({
       id: `p-social-${id}`,
       app: 'Social',
-      title: `Short note from ${socialRows[0].author?.name ?? 'member'}`,
+      title: `Short note from ${socialRows[0].author_name ?? 'member'}`,
       href: `/social/post/${encodeURIComponent(id)}`
     })
   }

@@ -1,4 +1,4 @@
-import { asRoot, rawId, recordId, surql, surqlOne } from '#database'
+import { asRoot, rawId, recordId, surql, surqlBatch, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -42,39 +42,29 @@ export async function listHomeSavedIds(): Promise<Set<string>> {
 }
 
 export async function listPulseItems(): Promise<PulseItem[]> {
-  const [
-    [forumRows],
-    [blogRows],
-    [socialRows],
-    [wikiRows],
-    [marketRows],
-    [eventRows]
-  ] = await Promise.all([
-    surql<Record<string, unknown>>`
-      SELECT id, title, preview, time_label, kind, author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
-      FROM forum_thread ORDER BY created_at DESC FETCH author LIMIT 2
-    `,
-    surql<Record<string, unknown>>`
-      SELECT id, slug, title, excerpt, date_label, read_min, category, image, author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
-      FROM blog_post ORDER BY published_at DESC FETCH author LIMIT 2
-    `,
-    surql<Record<string, unknown>>`
-      SELECT id, text, time_label, author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
-      FROM social_post FETCH author LIMIT 1
-    `,
-    surql<Record<string, unknown>>`
-      SELECT id, title, folder, status, updated_at, author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
-      FROM wiki_page ORDER BY updated_at DESC FETCH author LIMIT 1
-    `,
-    surql<Record<string, unknown>>`
-      SELECT id, title, flaws, mode, price_usd, price, images, images_json, seller.name AS seller_name, seller.avatar AS avatar, seller.illustrated AS illustrated
-      FROM marketplace_listing WHERE mode != 'iso' ORDER BY posted_at DESC FETCH seller LIMIT 1
-    `,
-    surql<Record<string, unknown>>`
-      SELECT id, title, desc, description, format, price, image, start_iso, host.name AS host_name, host.avatar AS avatar, host.illustrated AS illustrated
-      FROM event ORDER BY start_iso ASC FETCH host LIMIT 1
-    `
-  ])
+  const [results, err] = await surqlBatch`
+    SELECT id, title, preview, time_label, kind, author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
+    FROM forum_thread ORDER BY created_at DESC LIMIT 2;
+    SELECT id, slug, title, excerpt, date_label, read_min, category, image, author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
+    FROM blog_post ORDER BY published_at DESC LIMIT 2;
+    SELECT id, text, time_label, author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
+    FROM social_post LIMIT 1;
+    SELECT id, title, folder, status, updated_at, author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
+    FROM wiki_page ORDER BY updated_at DESC LIMIT 1;
+    SELECT id, title, flaws, mode, price_usd, price, images, images_json, seller.name AS seller_name, seller.avatar AS avatar, seller.illustrated AS illustrated
+    FROM marketplace_listing WHERE mode != 'iso' ORDER BY posted_at DESC LIMIT 1;
+    SELECT id, title, desc, description, format, price, image, start_iso, host.name AS host_name, host.avatar AS avatar, host.illustrated AS illustrated
+    FROM event ORDER BY start_iso ASC LIMIT 1;
+  `
+  if (err) {
+    throw err
+  }
+  const forumRows = (results[0] ?? []) as Array<Record<string, unknown>>
+  const blogRows = (results[1] ?? []) as Array<Record<string, unknown>>
+  const socialRows = (results[2] ?? []) as Array<Record<string, unknown>>
+  const wikiRows = (results[3] ?? []) as Array<Record<string, unknown>>
+  const marketRows = (results[4] ?? []) as Array<Record<string, unknown>>
+  const eventRows = (results[5] ?? []) as Array<Record<string, unknown>>
 
   const items: PulseItem[] = []
 

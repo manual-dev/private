@@ -71,7 +71,11 @@ export async function getAsideMembers(): Promise<{
   byId: Record<string, AsideMember>
   onlineIds: string[]
 }> {
-  const [rows, err] = await surql<SocialMemberRow>`SELECT * FROM user`
+  const [rows, err] = await surql<SocialMemberRow>`
+    SELECT id, name, handle, role, avatar, banner, online, illustrated,
+           following, bio, location, joined, followers, following_count, website
+    FROM user
+  `
   if (err) {
     throw err
   }

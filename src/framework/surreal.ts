@@ -68,7 +68,7 @@ export async function ensureSurreal(rootDir: string): Promise<string> {
 export async function startSurreal(
   rootDir: string,
   {
-    url = Bun.env.SURREAL_URL || 'http://127.0.0.1:8000',
+    url = Bun.env.SURREAL_URL || 'http://127.0.0.1:8004',
     dataDir = resolve(rootDir, 'data/surreal'),
     user = Bun.env.SURREAL_USER || 'root',
     pass = Bun.env.SURREAL_PASS || 'root'
@@ -93,7 +93,7 @@ export async function startSurreal(
     rawHost.startsWith('[') && rawHost.endsWith(']')
       ? rawHost.slice(1, -1)
       : rawHost
-  const port = parsed.port || '8000'
+  const port = parsed.port || '8004'
   const host = bindHost.includes(':') ? `[${bindHost}]` : bindHost
 
   mkdirSync(dataDir, { recursive: true })
