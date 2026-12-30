@@ -21,8 +21,12 @@ export function MediaGrid({
     return null
   }
 
-  const layout =
-    photos.length >= 3 ? 'mosaic' : photos.length === 2 ? 'duo' : 'single'
+  let layout: 'single' | 'duo' | 'mosaic' = 'single'
+  if (photos.length >= 3) {
+    layout = 'mosaic'
+  } else if (photos.length === 2) {
+    layout = 'duo'
+  }
 
   return (
     <div class={css.media} data-layout={layout} data-post-media={postId}>

@@ -264,7 +264,8 @@ export function History({
                 No differences between the selected revisions. Save a new
                 revision from the Edit view to compare changes.
               </p>
-            ) : diffMode === 'side' ? (
+            ) : null}
+            {(diff.added !== 0 || diff.removed !== 0) && diffMode === 'side' ? (
               <div class={css.diffSide}>
                 <table class={css.diffTable}>
                   <tbody>
@@ -303,12 +304,17 @@ export function History({
                   </tbody>
                 </table>
               </div>
-            ) : (
+            ) : null}
+            {(diff.added !== 0 || diff.removed !== 0) && diffMode !== 'side' ? (
               <table class={css.diffTable}>
                 <tbody>
                   {diff.rows.map((row, idx) => {
-                    const prefix =
-                      row.kind === 'add' ? '+' : row.kind === 'del' ? '−' : ' '
+                    let prefix = ' '
+                    if (row.kind === 'add') {
+                      prefix = '+'
+                    } else if (row.kind === 'del') {
+                      prefix = '−'
+                    }
                     return (
                       <tr
                         key={`${idx}-${row.kind}`}
@@ -325,7 +331,7 @@ export function History({
                   })}
                 </tbody>
               </table>
-            )}
+            ) : null}
           </>
         ) : null}
       </div>

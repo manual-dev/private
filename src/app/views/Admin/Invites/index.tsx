@@ -9,6 +9,7 @@ import {
   Form,
   Input,
   NumberInput,
+  ProgressBar,
   Select
 } from '#sense'
 import { Icon } from '#ui'
@@ -17,19 +18,58 @@ import { formatRelativeTime } from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import * as browser from '../shared/browser.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
-import { createInviteAction, revokeInviteAction } from './api.ts'
-import { classifyInvite, listInvites } from './data.ts'
+import {
+  classifyInvite,
+  createInviteAction,
+  listInvites,
+  revokeInviteAction
+} from './api.ts'
 import * as css from './style.css'
 
-import type { InviteStatus } from './data.ts'
+import type { InviteStatus } from './api.ts'
 
 export const route = '/admin/invites'
 
-const STATUS_META: Record<InviteStatus, { label: string; dot: string; fill: string }> = {
-  active: { label: 'Open', dot: css.dotDone, fill: css.fillDone },
-  exhausted: { label: 'Used up', dot: css.dotMuted, fill: css.fill },
-  expired: { label: 'Expired', dot: css.dotWarn, fill: css.fillWarn },
-  revoked: { label: 'Revoked', dot: css.dotDel, fill: css.fillWarn }
+function inviteStatusLabel(status: InviteStatus): string {
+  if (status === 'active') {
+    return 'Open'
+  }
+  if (status === 'exhausted') {
+    return 'Used up'
+  }
+  if (status === 'expired') {
+    return 'Expired'
+  }
+  return 'Revoked'
+}
+
+function registrationStrip(config: {
+  maintenance_mode: boolean
+  allow_registration: boolean
+  require_invite_code: boolean
+}): { tone: 'warn' | 'del' | 'accent' | 'done'; text: string } {
+  if (config.maintenance_mode) {
+    return {
+      tone: 'warn',
+      text: 'Maintenance mode is active — sign-ups are paused.'
+    }
+  }
+  if (!config.allow_registration) {
+    return {
+      tone: 'del',
+      text: 'Sign-ups are paused. Codes are kept ready for when registration reopens.'
+    }
+  }
+  if (config.require_invite_code) {
+    return {
+      tone: 'accent',
+      text: 'Invite-only: visitors must enter an open code to create an account.'
+    }
+  }
+  return {
+    tone: 'done',
+    text: 'Open registration: invite codes are optional and assign the specified role.'
+  }
 }
 
 export default async function AdminInvitesView() {
@@ -45,13 +85,7 @@ export default async function AdminInvitesView() {
     getSettingOptionsFromDb('default_role')
   ])
 
-  const strip = config.maintenance_mode
-    ? { dot: css.dotWarn, text: 'Maintenance mode is active — sign-ups are paused.' }
-    : !config.allow_registration
-      ? { dot: css.dotDel, text: 'Sign-ups are paused. Codes are kept ready for when registration reopens.' }
-      : config.require_invite_code
-        ? { dot: css.dotAccent, text: 'Invite-only: visitors must enter an open code to create an account.' }
-        : { dot: css.dotDone, text: 'Open registration: invite codes are optional and assign the specified role.' }
+  const strip = registrationStrip(config)
 
   const tabs = [
     { key: 'all', label: 'All', count: counts.all },
@@ -79,7 +113,7 @@ export default async function AdminInvitesView() {
       }
     >
       <div class={css.statusStrip}>
-        <span class={strip.dot} />
+        <span class={css.dot} data-tone={strip.tone} />
         <span>{strip.text}</span>
         <a href='/admin/settings/access' class={css.stripLink}>Access settings</a>
       </div>
@@ -88,7 +122,8 @@ export default async function AdminInvitesView() {
         {tabs.map((tab) => (
           <a
             href={tab.key === 'all' ? '/admin/invites' : `/admin/invites?status=${tab.key}`}
-            class={filter === tab.key ? `${css.tab} ${css.tabActive}` : css.tab}
+            class={css.tab}
+            data-active={filter === tab.key ? 'true' : undefined}
           >
             <span>{tab.label}</span>
             <span class={css.tabCount}>{tab.count}</span>
@@ -114,7 +149,6 @@ export default async function AdminInvitesView() {
         <div class={css.ledger}>
           {invites.map((inv) => {
             const status = classifyInvite(inv, now)
-            const meta = STATUS_META[status]
             const pct = inv.max_uses > 0 ? Math.min(100, Math.round((inv.uses / inv.max_uses) * 100)) : 0
             const joinPath = `/register?invite=${encodeURIComponent(inv.code)}`
             const metaParts = [
@@ -124,7 +158,7 @@ export default async function AdminInvitesView() {
             ].filter(Boolean)
 
             return (
-              <div class={status === 'active' ? css.row : `${css.row} ${css.rowMuted}`}>
+              <div class={css.row} data-muted={status !== 'active' ? 'true' : undefined}>
                 <div class={css.codeCol}>
                   <div class={css.codeLine}>
                     <span class={css.codeValue}>{inv.code}</span>
@@ -138,14 +172,17 @@ export default async function AdminInvitesView() {
                     <span>{`${inv.uses} of ${inv.max_uses}`}</span>
                     <span>{`${pct}%`}</span>
                   </div>
-                  <div class={css.track} role='progressbar' aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                    <div class={`${css.fill} ${meta.fill}`} style={`width: ${pct}%`} />
-                  </div>
+                  <ProgressBar
+                    value={pct}
+                    max={100}
+                    done={status === 'active'}
+                    warn={status === 'expired' || status === 'revoked'}
+                  />
                 </div>
 
                 <span class={css.statusCol}>
-                  <span class={meta.dot} />
-                  <span>{meta.label}</span>
+                  <span class={css.dot} data-status={status} />
+                  <span>{inviteStatusLabel(status)}</span>
                 </span>
 
                 <div class={css.actions}>

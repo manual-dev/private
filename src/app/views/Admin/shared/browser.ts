@@ -127,7 +127,10 @@ export async function saveSettingControl(event: Event): Promise<void> {
   const row = input.closest<HTMLElement>('[data-setting-row]')
   const errorEl = row?.querySelector<HTMLElement>('[data-setting-error]')
   const isCheckbox = input instanceof HTMLInputElement && input.type === 'checkbox'
-  const value = isCheckbox ? (input.checked ? 'true' : 'false') : input.value
+  let value = input.value
+  if (isCheckbox) {
+    value = input.checked ? 'true' : 'false'
+  }
 
   if (row) {
     const prev = savedTimers.get(row)

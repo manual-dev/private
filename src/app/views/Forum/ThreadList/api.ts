@@ -42,6 +42,34 @@ interface MemberDb {
   illustrated: number
 }
 
+function queryForumThreadsBySort(sort: ForumSort) {
+  if (sort === 'top') {
+    return sql<ThreadRowDb>`
+      SELECT
+        id, num, channel_id, kind, title, preview, author_id, time_label,
+        pinned, solved, unread, saved, votes
+      FROM forum_threads
+      ORDER BY votes DESC, pinned DESC, rowid ASC
+    `
+  }
+  if (sort === 'new') {
+    return sql<ThreadRowDb>`
+      SELECT
+        id, num, channel_id, kind, title, preview, author_id, time_label,
+        pinned, solved, unread, saved, votes
+      FROM forum_threads
+      ORDER BY rowid DESC
+    `
+  }
+  return sql<ThreadRowDb>`
+    SELECT
+      id, num, channel_id, kind, title, preview, author_id, time_label,
+      pinned, solved, unread, saved, votes
+    FROM forum_threads
+    ORDER BY pinned DESC, rowid ASC
+  `
+}
+
 export async function getForumTopicListData(query: ThreadListQuery): Promise<{
   heading: string
   channels: ChannelMeta[]
@@ -59,26 +87,7 @@ export async function getForumTopicListData(query: ThreadListQuery): Promise<{
     sql<ChannelMeta>`
       SELECT id, label FROM forum_channels ORDER BY sort_order ASC
     `,
-    query.sort === 'top'
-      ? sql<ThreadRowDb>`
-          SELECT id, num, channel_id, kind, title, preview, author_id, time_label,
-                 pinned, solved, unread, saved, votes
-          FROM forum_threads
-          ORDER BY votes DESC, created_at DESC
-        `
-      : query.sort === 'new'
-        ? sql<ThreadRowDb>`
-            SELECT id, num, channel_id, kind, title, preview, author_id, time_label,
-                   pinned, solved, unread, saved, votes
-            FROM forum_threads
-            ORDER BY created_at DESC
-          `
-        : sql<ThreadRowDb>`
-            SELECT id, num, channel_id, kind, title, preview, author_id, time_label,
-                   pinned, solved, unread, saved, votes
-            FROM forum_threads
-            ORDER BY pinned DESC, created_at DESC
-          `,
+    queryForumThreadsBySort(query.sort),
     sql<MemberDb>`SELECT id, name, avatar, illustrated FROM users`,
     sql<{ thread_id: string; tag: string }>`
       SELECT thread_id, tag FROM forum_thread_tags
@@ -207,13 +216,14 @@ export async function getForumTopicListData(query: ThreadListQuery): Promise<{
     ? membersById.get(query.author)?.name
     : undefined
   const activeChannel = channelRows.find((c) => c.id === query.channel)
-  const heading = activeAuthorName
-    ? activeAuthorName
-    : query.tag
-      ? `#${query.tag}`
-      : query.channel !== 'all'
-        ? (activeChannel?.label ?? query.channel)
-        : 'Discussions'
+  let heading = 'Discussions'
+  if (activeAuthorName) {
+    heading = activeAuthorName
+  } else if (query.tag) {
+    heading = `#${query.tag}`
+  } else if (query.channel !== 'all') {
+    heading = activeChannel?.label ?? query.channel
+  }
 
   return {
     heading,

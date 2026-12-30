@@ -56,11 +56,12 @@ export function ThreadRow({
   channelLabel: string
   href: string
 }) {
-  const statusLabel = topic.solved
-    ? 'Solved'
-    : topic.kind === 'rfc'
-      ? 'Review'
-      : 'Open'
+  let statusLabel = 'Open'
+  if (topic.solved) {
+    statusLabel = 'Solved'
+  } else if (topic.kind === 'rfc') {
+    statusLabel = 'Review'
+  }
 
   return (
     <a

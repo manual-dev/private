@@ -454,7 +454,8 @@ export async function EventsLayout({
               todayKey={todayKeyAgenda}
               query={query}
             />
-          ) : mode === 'month' ? (
+          ) : null}
+          {mode === 'month' ? (
             <MonthView
               events={filtered}
               todayKey={todayKeyUtc}
@@ -463,23 +464,29 @@ export async function EventsLayout({
               query={query}
               visible
             />
-          ) : mode === 'week' ? (
+          ) : null}
+          {mode === 'week' ? (
             <WeekView
               events={filtered}
               todayKey={todayKeyUtc}
               query={query}
               visible
             />
-          ) : mode === 'map' ? (
+          ) : null}
+          {mode === 'map' ? (
             <MapView events={filtered} query={query} visible />
-          ) : (
+          ) : null}
+          {mode !== 'agenda' &&
+          mode !== 'month' &&
+          mode !== 'week' &&
+          mode !== 'map' ? (
             <EventDetail
               eventId={eventId ?? ''}
               nowMs={nowMs}
               tz={query.tz}
               hourFmt={query.hourFmt}
             />
-          )}
+          ) : null}
         </Window>
 
         <HostEventDialog />

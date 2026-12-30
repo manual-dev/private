@@ -19,10 +19,133 @@ import * as css from './style.css'
 import type { SettingRecord } from '../../../lib/workspace.ts'
 
 function unitForSetting(key: string): string {
-  if (key.includes('days') || key.includes('ttl')) return 'days'
-  if (key.includes('length') || key.includes('chars')) return 'chars'
-  if (key.includes('sessions')) return 'max'
+  if (key.includes('days') || key.includes('ttl')) {
+    return 'days'
+  }
+  if (key.includes('length') || key.includes('chars')) {
+    return 'chars'
+  }
+  if (key.includes('sessions')) {
+    return 'max'
+  }
   return ''
+}
+
+function textInputType(inputType: string): 'email' | 'url' | 'text' {
+  if (inputType === 'email') {
+    return 'email'
+  }
+  if (inputType === 'url') {
+    return 'url'
+  }
+  return 'text'
+}
+
+function renderSettingControl(
+  record: SettingRecord,
+  inputId: string,
+  saveUrl: string,
+  options: string[],
+  unit: string
+) {
+  const isOn = record.value === 'true'
+  const minVal = record.min_val ?? 0
+  const maxVal = record.max_val ?? 100
+  const numVal = Number(record.value)
+
+  if (record.input_type === 'toggle') {
+    return (
+      <div class={css.toggleWrap}>
+        <Switch
+          id={inputId}
+          checked={isOn}
+          ariaLabel={record.label}
+          data-setting-key={record.key}
+          data-save-url={saveUrl}
+          onchange={browser.saveSettingControl}
+        />
+      </div>
+    )
+  }
+
+  if (record.input_type === 'textarea') {
+    return (
+      <Textarea
+        id={inputId}
+        required={record.is_required === 1}
+        placeholder={record.placeholder || undefined}
+        data-setting-key={record.key}
+        data-save-url={saveUrl}
+        onchange={browser.saveSettingControl}
+      >{record.value}</Textarea>
+    )
+  }
+
+  if (record.input_type === 'select') {
+    const selectOptions =
+      options.includes(record.value) || !record.value
+        ? options
+        : [record.value, ...options]
+    return (
+      <div class={css.selectCompact}>
+        <Select
+          id={inputId}
+          value={record.value}
+          options={selectOptions.map((opt) => ({
+            value: opt,
+            label: opt
+          }))}
+          data-setting-key={record.key}
+          data-save-url={saveUrl}
+          onchange={browser.saveSettingControl}
+        />
+      </div>
+    )
+  }
+
+  if (record.input_type === 'number') {
+    if (record.min_val !== null && record.max_val !== null) {
+      return (
+        <RangeSlider
+          id={inputId}
+          min={minVal}
+          max={maxVal}
+          step={1}
+          value={Number.isFinite(numVal) ? numVal : minVal}
+          unit={unit}
+          data-setting-key={record.key}
+          data-save-url={saveUrl}
+          onchange={browser.saveSettingControl}
+        />
+      )
+    }
+    return (
+      <NumberInput
+        id={inputId}
+        required={record.is_required === 1}
+        value={Number.isFinite(numVal) ? numVal : undefined}
+        placeholder={record.placeholder || undefined}
+        data-setting-key={record.key}
+        data-save-url={saveUrl}
+        onchange={browser.saveSettingControl}
+        onkeydown={browser.handleSettingKeydown}
+      />
+    )
+  }
+
+  return (
+    <Input
+      id={inputId}
+      type={textInputType(record.input_type)}
+      required={record.is_required === 1}
+      value={record.value}
+      placeholder={record.placeholder || undefined}
+      data-setting-key={record.key}
+      data-save-url={saveUrl}
+      onchange={browser.saveSettingControl}
+      onkeydown={browser.handleSettingKeydown}
+    />
+  )
 }
 
 export function SettingField({
@@ -33,23 +156,20 @@ export function SettingField({
   sectionBadge?: string
 }) {
   const inputId = `set-${record.key}`
-  const isToggle = record.input_type === 'toggle'
   const isTextarea = record.input_type === 'textarea'
   const isOn = record.value === 'true'
   const options = record.input_type === 'select' ? parseSettingOptions(record.options_json) : []
   const warnTile = record.key === 'maintenance_mode' && isOn
   const unit = unitForSetting(record.key)
-  const minVal = record.min_val ?? 0
-  const maxVal = record.max_val ?? 100
-  const numVal = Number(record.value)
   const saveUrl = actionUrl(saveSettingAction, '/api?fn=admin/settings/saveSettingAction')
 
   return (
     <div
       data-setting-row=''
-      class={isTextarea ? `${css.settingRow} ${css.settingRowWide}` : css.settingRow}
+      class={css.settingRow}
+      data-wide={isTextarea ? 'true' : undefined}
     >
-      <span class={warnTile ? `${css.rowIcon} ${css.rowIconWarn}` : css.rowIcon}>
+      <span class={css.rowIcon} data-tone={warnTile ? 'warn' : undefined}>
         <Icon name={record.icon || 'sliders-horizontal'} size={14} />
       </span>
 
@@ -64,78 +184,7 @@ export function SettingField({
       </div>
 
       <div class={css.settingControl}>
-        {isToggle ? (
-          <div class={css.toggleWrap}>
-            <Switch
-              id={inputId}
-              checked={isOn}
-              ariaLabel={record.label}
-              data-setting-key={record.key}
-              data-save-url={saveUrl}
-              onchange={browser.saveSettingControl}
-            />
-          </div>
-        ) : isTextarea ? (
-          <Textarea
-            id={inputId}
-            required={record.is_required === 1}
-            placeholder={record.placeholder || undefined}
-            data-setting-key={record.key}
-            data-save-url={saveUrl}
-            onchange={browser.saveSettingControl}
-          >{record.value}</Textarea>
-        ) : record.input_type === 'select' ? (
-          <div class={css.selectCompact}>
-            <Select
-              id={inputId}
-              value={record.value}
-              options={(options.includes(record.value) || !record.value ? options : [record.value, ...options]).map((opt) => ({
-                value: opt,
-                label: opt
-              }))}
-              data-setting-key={record.key}
-              data-save-url={saveUrl}
-              onchange={browser.saveSettingControl}
-            />
-          </div>
-        ) : record.input_type === 'number' ? (
-          record.min_val !== null && record.max_val !== null ? (
-            <RangeSlider
-              id={inputId}
-              min={minVal}
-              max={maxVal}
-              step={1}
-              value={Number.isFinite(numVal) ? numVal : minVal}
-              unit={unit}
-              data-setting-key={record.key}
-              data-save-url={saveUrl}
-              onchange={browser.saveSettingControl}
-            />
-          ) : (
-            <NumberInput
-              id={inputId}
-              required={record.is_required === 1}
-              value={Number.isFinite(numVal) ? numVal : undefined}
-              placeholder={record.placeholder || undefined}
-              data-setting-key={record.key}
-              data-save-url={saveUrl}
-              onchange={browser.saveSettingControl}
-              onkeydown={browser.handleSettingKeydown}
-            />
-          )
-        ) : (
-          <Input
-            id={inputId}
-            type={record.input_type === 'email' ? 'email' : record.input_type === 'url' ? 'url' : 'text'}
-            required={record.is_required === 1}
-            value={record.value}
-            placeholder={record.placeholder || undefined}
-            data-setting-key={record.key}
-            data-save-url={saveUrl}
-            onchange={browser.saveSettingControl}
-            onkeydown={browser.handleSettingKeydown}
-          />
-        )}
+        {renderSettingControl(record, inputId, saveUrl, options, unit)}
       </div>
     </div>
   )

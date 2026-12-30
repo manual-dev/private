@@ -38,6 +38,23 @@ export interface BenchLayoutProps {
   children: unknown
 }
 
+function renderNavItemBadge(item: LoadedStory): unknown {
+  if (item.meta.status === 'draft') {
+    return <span class={css.draftDot} title='draft' />
+  }
+  if (item.subparts.length > 0) {
+    return (
+      <span
+        class={css.subpartBadge}
+        title={`${item.subparts.length} co-located parts`}
+      >
+        +{item.subparts.length}
+      </span>
+    )
+  }
+  return undefined
+}
+
 function renderThemeSwatchOption(theme: ThemeDef, activeId: string): unknown {
   const isActive = theme.id === activeId
 
@@ -147,18 +164,7 @@ export function BenchLayout({
                   href={href}
                   active={activePath === href}
                   data-bench-item={`${item.meta.title} ${item.meta.group} ${item.meta.pattern}`}
-                  badge={
-                    item.meta.status === 'draft' ? (
-                      <span class={css.draftDot} title='draft' />
-                    ) : item.subparts.length > 0 ? (
-                      <span
-                        class={css.subpartBadge}
-                        title={`${item.subparts.length} co-located parts`}
-                      >
-                        +{item.subparts.length}
-                      </span>
-                    ) : undefined
-                  }
+                  badge={renderNavItemBadge(item)}
                 >
                   {item.meta.title}
                 </NavItem>
@@ -289,7 +295,8 @@ export function BenchLayout({
             data-bench-stage-frame=''
             data-viewport='100%'
             data-constrained='false'
-            class={wide ? `${css.stage} ${css.stageWide}` : css.stage}
+            class={css.stage}
+            data-wide={wide ? 'true' : undefined}
           >
             <div class={css.stageFlags} data-stage-flags='' hidden>
               <span class={css.flagBadge} data-viewport-badge='' hidden>Full</span>

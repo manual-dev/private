@@ -52,11 +52,12 @@ export async function createEvent({ data }: ActionContext): Promise<void> {
   const platform = format === 'physical' ? null : str(data.platform) || 'Tempo Live Room'
   const streamUrl = format === 'physical' ? null : safeStreamUrl(str(data.streamUrl))
   const rawAccess = data.access
-  const accessList = Array.isArray(rawAccess)
-    ? rawAccess.filter((x): x is string => typeof x === 'string')
-    : typeof rawAccess === 'string' && rawAccess
-      ? [rawAccess]
-      : ['captions']
+  let accessList: string[] = ['captions']
+  if (Array.isArray(rawAccess)) {
+    accessList = rawAccess.filter((x): x is string => typeof x === 'string')
+  } else if (typeof rawAccess === 'string' && rawAccess) {
+    accessList = [rawAccess]
+  }
 
   await sql`
     INSERT INTO events_items (

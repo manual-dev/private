@@ -150,6 +150,17 @@ export function filterListings(
   })
 }
 
+function valueSortScore(item: Listing): number {
+  const tone = assessPrice(item).tone
+  if (tone === 'good') {
+    return 2
+  }
+  if (tone === 'fair') {
+    return 1
+  }
+  return 0
+}
+
 export function filterAndSortListings(
   listings: Listing[],
   filters: MarketFilters,
@@ -161,13 +172,10 @@ export function filterAndSortListings(
     if (filters.sort === 'price-asc') return a.priceUsd - b.priceUsd
     if (filters.sort === 'price-desc') return b.priceUsd - a.priceUsd
     if (filters.sort === 'value') {
-      const score = (x: Listing) =>
-        assessPrice(x).tone === 'good'
-          ? 2
-          : assessPrice(x).tone === 'fair'
-            ? 1
-            : 0
-      return score(b) - score(a) || b.postedAt.localeCompare(a.postedAt)
+      return (
+        valueSortScore(b) - valueSortScore(a) ||
+        b.postedAt.localeCompare(a.postedAt)
+      )
     }
     return b.postedAt.localeCompare(a.postedAt)
   })

@@ -97,7 +97,12 @@ export function Card({
     )
   }
 
-  const Tag = article ? 'article' : section ? 'section' : 'div'
+  let Tag: 'article' | 'section' | 'div' = 'div'
+  if (article) {
+    Tag = 'article'
+  } else if (section) {
+    Tag = 'section'
+  }
 
   return (
     <Tag {...rest} class={classes}>

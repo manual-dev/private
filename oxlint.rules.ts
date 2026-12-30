@@ -436,6 +436,280 @@ const requireStory = {
   }
 }
 
+const viewDataFilePattern = /\/src\/app\/views\/.*\/data\.ts$/
+
+const noViewDataFile = {
+  create(context) {
+    const filename = normalizedFilename(context)
+
+    if (!viewDataFilePattern.test(filename)) {
+      return {}
+    }
+
+    return {
+      Program(node) {
+        context.report({
+          node,
+          message:
+            'Views must not have data.ts files. Co-locate queries and helpers in api.ts or inline small constants in the view.'
+        })
+      }
+    }
+  }
+}
+
+function isCssMember(node) {
+  return (
+    node?.type === 'MemberExpression' &&
+    node.object?.type === 'Identifier' &&
+    node.object.name === 'css' &&
+    !(node.parent?.type === 'CallExpression' && node.parent.callee === node)
+  )
+}
+
+function isSelectorQueryArg(node) {
+  const parent = node.parent
+  if (
+    parent?.type !== 'CallExpression' ||
+    parent.callee?.type !== 'MemberExpression' ||
+    parent.callee.property?.type !== 'Identifier'
+  ) {
+    return false
+  }
+  const method = parent.callee.property.name
+  return (
+    method === 'querySelector' ||
+    method === 'querySelectorAll' ||
+    method === 'closest' ||
+    method === 'matches'
+  )
+}
+
+function hasCssModuleImport(program) {
+  return (program.body ?? []).some(
+    (stmt) =>
+      stmt.type === 'ImportDeclaration' &&
+      typeof stmt.source?.value === 'string' &&
+      stmt.source.value.endsWith('.css') &&
+      (stmt.specifiers ?? []).some(
+        (spec) => spec.local?.type === 'Identifier' && spec.local.name === 'css'
+      )
+  )
+}
+
+function nodeContainsCssMember(node) {
+  if (!node || typeof node !== 'object') {
+    return false
+  }
+
+  if (isCssMember(node)) {
+    return true
+  }
+
+  switch (node.type) {
+    case 'LogicalExpression':
+    case 'BinaryExpression': {
+      return (
+        nodeContainsCssMember(node.left) ||
+        nodeContainsCssMember(node.right)
+      )
+    }
+    case 'ConditionalExpression': {
+      return (
+        nodeContainsCssMember(node.consequent) ||
+        nodeContainsCssMember(node.alternate)
+      )
+    }
+    case 'TSAsExpression':
+    case 'TSSatisfiesExpression':
+    case 'TSNonNullExpression':
+    case 'ParenthesizedExpression': {
+      return nodeContainsCssMember(node.expression)
+    }
+    case 'TemplateLiteral': {
+      return (node.expressions ?? []).some(nodeContainsCssMember)
+    }
+    case 'ArrayExpression': {
+      return (node.elements ?? []).some(nodeContainsCssMember)
+    }
+    case 'CallExpression': {
+      return (
+        nodeContainsCssMember(node.callee) ||
+        (node.arguments ?? []).some(nodeContainsCssMember)
+      )
+    }
+    case 'MemberExpression': {
+      return nodeContainsCssMember(node.object)
+    }
+    case 'ObjectExpression': {
+      return (node.properties ?? []).some(
+        (prop) =>
+          prop.type === 'Property' && nodeContainsCssMember(prop.value)
+      )
+    }
+    default: {
+      return false
+    }
+  }
+}
+
+function isOutermostStringConcat(node) {
+  return !(
+    node.parent?.type === 'BinaryExpression' &&
+    node.parent.operator === '+'
+  )
+}
+
+function findJoinTargetArray(callNode) {
+  if (
+    callNode.callee?.type !== 'MemberExpression' ||
+    callNode.callee.property?.type !== 'Identifier' ||
+    callNode.callee.property.name !== 'join'
+  ) {
+    return undefined
+  }
+
+  let current = callNode.callee.object
+
+  if (
+    current?.type === 'CallExpression' &&
+    current.callee?.type === 'MemberExpression' &&
+    current.callee.property?.type === 'Identifier' &&
+    current.callee.property.name === 'filter'
+  ) {
+    current = current.callee.object
+  }
+
+  return current?.type === 'ArrayExpression' ? current : undefined
+}
+
+const noCssClassConcat = {
+  create(context) {
+    let usesCssModule = false
+
+    return {
+      Program(node) {
+        usesCssModule = hasCssModuleImport(node)
+      },
+      TemplateLiteral(node) {
+        if (!usesCssModule || isSelectorQueryArg(node)) {
+          return
+        }
+
+        const hasCss = (node.expressions ?? []).some(
+          nodeContainsCssMember
+        )
+
+        if (!hasCss) {
+          return
+        }
+
+        const hasMultipleExprs = (node.expressions ?? []).length > 1
+        const hasStaticClass = (node.quasis ?? []).some(
+          (q) => (q.value?.raw ?? '').trim().length > 0
+        )
+
+        if (hasMultipleExprs || hasStaticClass) {
+          context.report({
+            node,
+            message:
+              'Do not concatenate CSS module classes. Use a single class with data-* attribute selectors for state and variants.'
+          })
+        }
+      },
+      BinaryExpression(node) {
+        if (
+          !usesCssModule ||
+          node.operator !== '+' ||
+          !isOutermostStringConcat(node) ||
+          isSelectorQueryArg(node)
+        ) {
+          return
+        }
+
+        if (
+          nodeContainsCssMember(node.left) ||
+          nodeContainsCssMember(node.right)
+        ) {
+          context.report({
+            node,
+            message:
+              'Do not concatenate CSS module classes. Use a single class with data-* attribute selectors for state and variants.'
+          })
+        }
+      },
+      CallExpression(node) {
+        if (!usesCssModule) {
+          return
+        }
+
+        const arr = findJoinTargetArray(node)
+
+        if (!arr) {
+          return
+        }
+
+        if ((arr.elements ?? []).some(nodeContainsCssMember)) {
+          context.report({
+            node,
+            message:
+              'Do not join CSS module classes. Use a single class with data-* attribute selectors for state and variants.'
+          })
+        }
+      }
+    }
+  }
+}
+
+function isCssConfigValue(value) {
+  if (!value) {
+    return false
+  }
+
+  if (isCssMember(value)) {
+    return true
+  }
+
+  if (value.type === 'ObjectExpression') {
+    return (value.properties ?? []).some(
+      (prop) =>
+        prop.type === 'Property' &&
+        (isCssMember(prop.value) ||
+          nodeContainsCssMember(prop.value))
+    )
+  }
+
+  return nodeContainsCssMember(value)
+}
+
+const noCssConfigMap = {
+  create(context) {
+    return {
+      ObjectExpression(node) {
+        const props = (node.properties ?? []).filter(
+          (prop) => prop.type === 'Property'
+        )
+
+        if (props.length < 2) {
+          return
+        }
+
+        const cssPropCount = props.filter((prop) =>
+          isCssConfigValue(prop.value)
+        ).length
+
+        if (cssPropCount >= 2) {
+          context.report({
+            node,
+            message:
+              'Avoid config objects that map keys to CSS module classes. Render semantic data-* attributes and style states in CSS.'
+          })
+        }
+      }
+    }
+  }
+}
+
 export default {
   meta: { name: 'project' },
   rules: {
@@ -450,6 +724,9 @@ export default {
     'require-button-type': requireButtonType,
     'no-raw-dialog-scrim': noRawDialogScrim,
     'no-clickable-non-interactive': noClickableNonInteractive,
-    'require-story': requireStory
+    'require-story': requireStory,
+    'no-view-data-file': noViewDataFile,
+    'no-css-class-concat': noCssClassConcat,
+    'no-css-config-map': noCssConfigMap
   }
 }

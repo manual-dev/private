@@ -4,20 +4,38 @@ import { formatRelativeTime, formatTimestamp } from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
 import {
+  listSessions,
   purgeExpiredSessionsAction,
   revokeAllOtherSessionsAction,
   revokeSessionAction
 } from './api.ts'
-import { listSessions } from './data.ts'
 import * as css from './style.css'
 
-import type { SessionRow } from './data.ts'
+import type { SessionRow } from './api.ts'
 
 export const route = '/admin/sessions'
 
+function renderSessionHeaderAction(counts: { active: number; expired: number }) {
+  if (counts.expired > 0) {
+    return (
+      <Form action={purgeExpiredSessionsAction}>
+        <Button type='submit' ghost sm>Clear expired</Button>
+      </Form>
+    )
+  }
+  if (counts.active > 1) {
+    return (
+      <Form action={revokeAllOtherSessionsAction}>
+        <Button type='submit' danger sm>Sign out others</Button>
+      </Form>
+    )
+  }
+  return null
+}
+
 function SessionLine({ session }: { session: SessionRow }) {
   return (
-    <div class={session.is_expired ? `${css.row} ${css.rowExpired}` : css.row}>
+    <div class={css.row} data-expired={session.is_expired ? 'true' : undefined}>
       <Avatar src={session.user_avatar} alt={session.user_name} md />
 
       <div class={css.identity}>
@@ -85,15 +103,7 @@ export default async function AdminSessionsView() {
     { key: 'all', label: 'All', count: counts.all }
   ]
 
-  const headerAction = counts.expired > 0 ? (
-    <Form action={purgeExpiredSessionsAction}>
-      <Button type='submit' ghost sm>Clear expired</Button>
-    </Form>
-  ) : counts.active > 1 ? (
-    <Form action={revokeAllOtherSessionsAction}>
-      <Button type='submit' danger sm>Sign out others</Button>
-    </Form>
-  ) : null
+  const headerAction = renderSessionHeaderAction(counts)
 
   return (
     <AdminLayout
@@ -107,7 +117,8 @@ export default async function AdminSessionsView() {
           {tabs.map((tab) => (
             <a
               href={tab.key === 'active' ? '/admin/sessions' : `/admin/sessions?status=${tab.key}`}
-              class={filter === tab.key ? `${css.tab} ${css.tabActive}` : css.tab}
+              class={css.tab}
+              data-active={filter === tab.key ? 'true' : undefined}
             >
               <span>{tab.label}</span>
               <span class={css.tabCount}>{tab.count}</span>

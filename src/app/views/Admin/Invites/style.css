@@ -24,39 +24,39 @@
   }
 }
 
-.dotDone,
-.dotAccent,
-.dotWarn,
-.dotDel,
-.dotMuted {
+.dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-}
-
-.dotDone {
-  background: var(--done);
-  box-shadow: 0 0 0 3px var(--done-soft);
-}
-
-.dotAccent {
-  background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.dotWarn {
-  background: var(--warn);
-  box-shadow: 0 0 0 3px var(--warn-soft);
-}
-
-.dotDel {
-  background: var(--del);
-  box-shadow: 0 0 0 3px var(--del-soft);
-}
-
-.dotMuted {
   background: var(--ink-3);
-  opacity: 0.5;
+
+  &[data-tone='done'],
+  &[data-status='active'] {
+    background: var(--done);
+    box-shadow: 0 0 0 3px var(--done-soft);
+  }
+
+  &[data-tone='accent'] {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  &[data-tone='warn'],
+  &[data-status='expired'] {
+    background: var(--warn);
+    box-shadow: 0 0 0 3px var(--warn-soft);
+  }
+
+  &[data-tone='del'],
+  &[data-status='revoked'] {
+    background: var(--del);
+    box-shadow: 0 0 0 3px var(--del-soft);
+  }
+
+  &[data-status='exhausted'] {
+    background: var(--ink-3);
+    opacity: 0.5;
+  }
 }
 
 /* Clean hairline tab bar */
@@ -89,12 +89,15 @@
     color: var(--ink);
     background: var(--row-tint);
   }
-}
+  &[data-active='true'] {
+    color: var(--ink);
+    font-weight: 600;
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
 
-.tabActive {
-  color: var(--ink);
-  font-weight: 600;
-  background: color-mix(in srgb, var(--accent) 11%, transparent);
+    .tabCount {
+      color: var(--accent);
+    }
+  }
 }
 
 .tabCount {
@@ -102,10 +105,6 @@
   font-size: 10.5px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
-}
-
-.tabActive .tabCount {
-  color: var(--accent);
 }
 
 /* Scannable hairline invite ledger */
@@ -124,10 +123,10 @@
   &:last-child {
     border-bottom: none;
   }
-}
 
-.rowMuted {
-  opacity: 0.58;
+  &[data-muted='true'] {
+    opacity: 0.58;
+  }
 }
 
 .codeCol {
@@ -177,28 +176,6 @@
   font-size: 11px;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
-}
-
-.track {
-  position: relative;
-  height: 4px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 12%, transparent);
-  overflow: hidden;
-}
-
-.fill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--accent);
-}
-
-.fillDone {
-  background: var(--done);
-}
-
-.fillWarn {
-  background: var(--warn);
 }
 
 .statusCol {

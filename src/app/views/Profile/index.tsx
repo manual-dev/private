@@ -588,101 +588,96 @@ export default async function ProfileView() {
             </>
           ) : (
             <div class={css.inner} style='margin-top:24px'>
-              {tab === 'writing' ? (
-                posts?.length ? (
-                  <div class={css.mediaGrid}>
-                    {posts.map((p) => (
-                      <a href={`/blog/${p.slug}`} class={css.cardLink}>
-                        <div class={css.cardTop}>
-                          <span class={css.tag}>{p.category}</span>
+              {tab === 'writing' && posts && posts.length > 0 ? (
+                <div class={css.mediaGrid}>
+                  {posts.map((p) => (
+                    <a href={`/blog/${p.slug}`} class={css.cardLink}>
+                      <div class={css.cardTop}>
+                        <span class={css.tag}>{p.category}</span>
+                        <span class={css.sectionCount}>
+                          {p.date_label} · {p.read_min}m
+                        </span>
+                      </div>
+                      <strong>{p.title}</strong>
+                      <p>{p.excerpt}</p>
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+              {tab === 'writing' && (!posts || posts.length === 0) ? (
+                <div class={css.noItems}>No articles published yet.</div>
+              ) : null}
+
+              {tab === 'discussions' && threads && threads.length > 0 ? (
+                <div class={css.mediaGrid}>
+                  {threads.map((t) => (
+                    <a href={`/forum/thread/${t.id}`} class={css.cardLink}>
+                      <div class={css.cardTop}>
+                        <span class={css.tag}>{t.kind}</span>
+                        <span class={css.sectionCount}>{t.num}</span>
+                      </div>
+                      <strong>{t.title}</strong>
+                      {t.preview ? <p>{t.preview}</p> : null}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+              {tab === 'discussions' && (!threads || threads.length === 0) ? (
+                <div class={css.noItems}>No forum discussions yet.</div>
+              ) : null}
+
+              {tab === 'wiki' && wikiPages && wikiPages.length > 0 ? (
+                <div class={css.mediaGrid}>
+                  {wikiPages.map((w) => (
+                    <a href={`/wiki/${w.id}`} class={css.cardLink}>
+                      <div class={css.cardTop}>
+                        <span class={css.tag}>{w.folder}</span>
+                        <span class={css.sectionCount}>{w.updated_at}</span>
+                      </div>
+                      <strong>{w.title}</strong>
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+              {tab === 'wiki' && (!wikiPages || wikiPages.length === 0) ? (
+                <div class={css.noItems}>No wiki pages yet.</div>
+              ) : null}
+
+              {tab === 'events' && events && events.length > 0 ? (
+                <div class={css.mediaGrid}>
+                  {events.map((e) => (
+                    <a href={`/events/${e.id}`} class={css.cardLink}>
+                      <div class={css.cardTop}>
+                        <span class={css.tag}>{e.format}</span>
+                      </div>
+                      <strong>{e.title}</strong>
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+              {tab === 'events' && (!events || events.length === 0) ? (
+                <div class={css.noItems}>No hosted events yet.</div>
+              ) : null}
+
+              {tab === 'listings' && listings && listings.length > 0 ? (
+                <div class={css.mediaGrid}>
+                  {listings.map((l) => (
+                    <a href={`/marketplace/${l.id}`} class={css.cardLink}>
+                      <div class={css.cardTop}>
+                        <span class={css.tag}>{l.mode}</span>
+                        {l.price_usd > 0 ? (
                           <span class={css.sectionCount}>
-                            {p.date_label} · {p.read_min}m
+                            ${l.price_usd}
                           </span>
-                        </div>
-                        <strong>{p.title}</strong>
-                        <p>{p.excerpt}</p>
-                      </a>
-                    ))}
-                  </div>
-                ) : (
-                  <div class={css.noItems}>No articles published yet.</div>
-                )
+                        ) : null}
+                      </div>
+                      <strong>{l.title}</strong>
+                    </a>
+                  ))}
+                </div>
               ) : null}
-
-              {tab === 'discussions' ? (
-                threads?.length ? (
-                  <div class={css.mediaGrid}>
-                    {threads.map((t) => (
-                      <a href={`/forum/thread/${t.id}`} class={css.cardLink}>
-                        <div class={css.cardTop}>
-                          <span class={css.tag}>{t.kind}</span>
-                          <span class={css.sectionCount}>{t.num}</span>
-                        </div>
-                        <strong>{t.title}</strong>
-                        {t.preview ? <p>{t.preview}</p> : null}
-                      </a>
-                    ))}
-                  </div>
-                ) : (
-                  <div class={css.noItems}>No forum discussions yet.</div>
-                )
-              ) : null}
-
-              {tab === 'wiki' ? (
-                wikiPages?.length ? (
-                  <div class={css.mediaGrid}>
-                    {wikiPages.map((w) => (
-                      <a href={`/wiki/${w.id}`} class={css.cardLink}>
-                        <div class={css.cardTop}>
-                          <span class={css.tag}>{w.folder}</span>
-                          <span class={css.sectionCount}>{w.updated_at}</span>
-                        </div>
-                        <strong>{w.title}</strong>
-                      </a>
-                    ))}
-                  </div>
-                ) : (
-                  <div class={css.noItems}>No wiki pages yet.</div>
-                )
-              ) : null}
-
-              {tab === 'events' ? (
-                events?.length ? (
-                  <div class={css.mediaGrid}>
-                    {events.map((e) => (
-                      <a href={`/events/${e.id}`} class={css.cardLink}>
-                        <div class={css.cardTop}>
-                          <span class={css.tag}>{e.format}</span>
-                        </div>
-                        <strong>{e.title}</strong>
-                      </a>
-                    ))}
-                  </div>
-                ) : (
-                  <div class={css.noItems}>No hosted events yet.</div>
-                )
-              ) : null}
-
-              {tab === 'listings' ? (
-                listings?.length ? (
-                  <div class={css.mediaGrid}>
-                    {listings.map((l) => (
-                      <a href={`/marketplace/${l.id}`} class={css.cardLink}>
-                        <div class={css.cardTop}>
-                          <span class={css.tag}>{l.mode}</span>
-                          {l.price_usd > 0 ? (
-                            <span class={css.sectionCount}>
-                              ${l.price_usd}
-                            </span>
-                          ) : null}
-                        </div>
-                        <strong>{l.title}</strong>
-                      </a>
-                    ))}
-                  </div>
-                ) : (
-                  <div class={css.noItems}>No marketplace listings yet.</div>
-                )
+              {tab === 'listings' && (!listings || listings.length === 0) ? (
+                <div class={css.noItems}>No marketplace listings yet.</div>
               ) : null}
             </div>
           )}

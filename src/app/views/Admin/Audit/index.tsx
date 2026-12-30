@@ -1,3 +1,4 @@
+import { sql } from '#database'
 import { getContext } from '#context'
 import { Button, EmptyState, Mono, SearchPill } from '#sense'
 import { Icon } from '#ui'
@@ -5,17 +6,53 @@ import { AUDIT_CATEGORIES, formatRelativeTime, formatTimestamp } from '../shared
 import { resolveAdminGate } from '../shared/auth.ts'
 import * as browser from '../shared/browser.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
-import { listAuditEntries } from './data.ts'
 import * as css from './style.css'
+
+import type { AuditEntry } from '../shared/audit.ts'
 
 export const route = '/admin/audit'
 
-const CATEGORY_META: Record<string, { label: string; dot: string }> = {
-  security: { label: 'Security', dot: `${css.dot} ${css.dotSecurity}` },
-  members: { label: 'Members', dot: `${css.dot} ${css.dotMembers}` },
-  invites: { label: 'Invites', dot: `${css.dot} ${css.dotInvites}` },
-  sessions: { label: 'Sessions', dot: css.dot },
-  settings: { label: 'Settings', dot: `${css.dot} ${css.dotSettings}` }
+const CATEGORY_LABELS: Record<string, string> = {
+  security: 'Security',
+  members: 'Members',
+  invites: 'Invites',
+  sessions: 'Sessions',
+  settings: 'Settings'
+}
+
+async function listAuditEntries(filters: { q?: string; category?: string }) {
+  const q = (filters.q ?? '').trim().toLowerCase()
+  const category = filters.category ?? 'all'
+
+  const [rows] = await sql<AuditEntry>`
+    SELECT
+      id, actor_id, actor_name, actor_handle, action, category,
+      target_type, target_id, target_label, summary, metadata, created_at
+    FROM admin_audit_logs
+    ORDER BY created_at DESC
+    LIMIT 200
+  `
+
+  const all = rows ?? []
+  const counts: Record<string, number> = { all: all.length }
+  for (const row of all) {
+    counts[row.category] = (counts[row.category] ?? 0) + 1
+  }
+
+  const entries = all.filter((row) => {
+    if (category !== 'all' && row.category !== category) {
+      return false
+    }
+    if (q) {
+      const hay = `${row.actor_name} ${row.actor_handle} ${row.target_label} ${row.summary}`.toLowerCase()
+      if (!hay.includes(q)) {
+        return false
+      }
+    }
+    return true
+  })
+
+  return { entries, counts, total: all.length }
 }
 
 function parseMetaPairs(raw: string): Array<[string, string]> {
@@ -95,23 +132,22 @@ export default async function AdminAuditView() {
         <nav class={css.tabRow} aria-label='Filter by category'>
           <a
             href={filterHref('all')}
-            class={category === 'all' ? `${css.tab} ${css.tabActive}` : css.tab}
+            class={css.tab}
+            data-active={category === 'all' ? 'true' : undefined}
           >
             <span>All</span>
             <span class={css.tabCount}>{counts.all ?? 0}</span>
           </a>
-          {AUDIT_CATEGORIES.map((cat) => {
-            const meta = CATEGORY_META[cat]
-            return (
-              <a
-                href={filterHref(cat)}
-                class={category === cat ? `${css.tab} ${css.tabActive}` : css.tab}
-              >
-                <span>{meta?.label ?? cat}</span>
-                <span class={css.tabCount}>{counts[cat] ?? 0}</span>
-              </a>
-            )
-          })}
+          {AUDIT_CATEGORIES.map((cat) => (
+            <a
+              href={filterHref(cat)}
+              class={css.tab}
+              data-active={category === cat ? 'true' : undefined}
+            >
+              <span>{CATEGORY_LABELS[cat] ?? cat}</span>
+              <span class={css.tabCount}>{counts[cat] ?? 0}</span>
+            </a>
+          ))}
         </nav>
       </div>
 
@@ -127,18 +163,18 @@ export default async function AdminAuditView() {
       ) : (
         <div class={css.timeline}>
           {entries.map((entry) => {
-            const meta = CATEGORY_META[entry.category] ?? { label: entry.category, dot: css.dot }
+            const label = CATEGORY_LABELS[entry.category] ?? entry.category
             const metaPairs = parseMetaPairs(entry.metadata)
             return (
               <article class={css.event}>
-                <span class={meta.dot} />
+                <span class={css.dot} data-category={entry.category} />
 
                 <div class={css.eventBody}>
                   <span class={css.eventSummary}>{entry.summary}</span>
                   <div class={css.eventMeta}>
                     <span>{entry.actor_name}</span>
                     <span>·</span>
-                    <span>{meta.label}</span>
+                    <span>{label}</span>
                     <span>·</span>
                     <Mono>{entry.target_label}</Mono>
                   </div>

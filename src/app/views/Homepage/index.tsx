@@ -16,12 +16,12 @@ export async function HomeView() {
   const spaces = await getSpaceTiles()
   const now = new Date()
   const hour = now.getHours()
-  const salutation =
-    hour < 12
-      ? 'Good morning'
-      : hour < 18
-        ? 'Good afternoon'
-        : 'Good evening'
+  let salutation = 'Good evening'
+  if (hour < 12) {
+    salutation = 'Good morning'
+  } else if (hour < 18) {
+    salutation = 'Good afternoon'
+  }
   const dateText = new Intl.DateTimeFormat('en-US', {
     weekday: 'long',
     month: 'long',

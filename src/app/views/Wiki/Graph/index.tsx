@@ -199,12 +199,12 @@ export function Graph({
   visible?: boolean
   scope?: 'global' | 'local'
 }) {
-  const scope: 'global' | 'local' =
-    requestedScope === 'global'
-      ? 'global'
-      : focusPage
-        ? 'local'
-        : 'global'
+  let scope: 'global' | 'local' = 'global'
+  if (requestedScope === 'global') {
+    scope = 'global'
+  } else if (focusPage) {
+    scope = 'local'
+  }
   const { nodes, edges } = computeGraphLayout(
     allPages,
     focusPage?.id ?? null,

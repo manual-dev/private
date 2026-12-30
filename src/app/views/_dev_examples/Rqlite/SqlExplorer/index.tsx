@@ -81,9 +81,11 @@ export function SqlExplorer({ initialQuery }: SqlExplorerProps) {
 
       {initialQuery.error ? (
         <div class={css.errorBanner}>{initialQuery.error}</div>
-      ) : initialQuery.rows.length === 0 ? (
+      ) : null}
+      {!initialQuery.error && initialQuery.rows.length === 0 ? (
         <p class={css.emptyRows}>Query returned 0 rows.</p>
-      ) : (
+      ) : null}
+      {!initialQuery.error && initialQuery.rows.length > 0 ? (
         <div class={css.tableWrap}>
           <table class={css.table}>
             <thead>
@@ -104,7 +106,7 @@ export function SqlExplorer({ initialQuery }: SqlExplorerProps) {
             </tbody>
           </table>
         </div>
-      )}
+      ) : null}
 
       {initialQuery.rawJson && (
         <details class={css.details}>

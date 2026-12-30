@@ -253,36 +253,41 @@ function filterListings(
   })
 }
 
+function queryListingsBySort(sort: string) {
+  if (sort === 'price-asc') {
+    return sql<Record<string, unknown>>`
+      SELECT * FROM marketplace_listings ORDER BY price_usd ASC, posted_at DESC
+    `
+  }
+  if (sort === 'price-desc') {
+    return sql<Record<string, unknown>>`
+      SELECT * FROM marketplace_listings ORDER BY price_usd DESC, posted_at DESC
+    `
+  }
+  if (sort === 'value') {
+    return sql<Record<string, unknown>>`
+      SELECT * FROM marketplace_listings
+      ORDER BY
+        CASE
+          WHEN mode IN ('free', 'trade', 'iso')
+            OR typical_low_usd IS NULL
+            OR typical_high_usd IS NULL
+            OR typical_high_usd <= typical_low_usd
+          THEN 0
+          WHEN price_usd < typical_low_usd THEN 2
+          WHEN price_usd <= typical_high_usd THEN 1
+          ELSE 0
+        END DESC,
+        posted_at DESC
+    `
+  }
+  return sql<Record<string, unknown>>`
+    SELECT * FROM marketplace_listings ORDER BY posted_at DESC
+  `
+}
+
 async function listAllListings(sort: string): Promise<LayoutListing[]> {
-  const [rows, err] = await (
-    sort === 'price-asc'
-      ? sql<Record<string, unknown>>`
-          SELECT * FROM marketplace_listings ORDER BY price_usd ASC, posted_at DESC
-        `
-      : sort === 'price-desc'
-        ? sql<Record<string, unknown>>`
-            SELECT * FROM marketplace_listings ORDER BY price_usd DESC, posted_at DESC
-          `
-        : sort === 'value'
-          ? sql<Record<string, unknown>>`
-              SELECT * FROM marketplace_listings
-              ORDER BY
-                CASE
-                  WHEN mode IN ('free', 'trade', 'iso')
-                    OR typical_low_usd IS NULL
-                    OR typical_high_usd IS NULL
-                    OR typical_high_usd <= typical_low_usd
-                  THEN 0
-                  WHEN price_usd < typical_low_usd THEN 2
-                  WHEN price_usd <= typical_high_usd THEN 1
-                  ELSE 0
-                END DESC,
-                posted_at DESC
-            `
-          : sql<Record<string, unknown>>`
-              SELECT * FROM marketplace_listings ORDER BY posted_at DESC
-            `
-  )
+  const [rows, err] = await queryListingsBySort(sort)
   if (err) {
     throw err
   }

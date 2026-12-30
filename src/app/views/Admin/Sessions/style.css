@@ -33,12 +33,15 @@
     color: var(--ink);
     background: var(--row-tint);
   }
-}
+  &[data-active='true'] {
+    color: var(--ink);
+    font-weight: 600;
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
 
-.tabActive {
-  color: var(--ink);
-  font-weight: 600;
-  background: color-mix(in srgb, var(--accent) 11%, transparent);
+    .tabCount {
+      color: var(--accent);
+    }
+  }
 }
 
 .tabCount {
@@ -46,10 +49,6 @@
   font-size: 10.5px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
-}
-
-.tabActive .tabCount {
-  color: var(--accent);
 }
 
 .groups {
@@ -87,10 +86,10 @@
   &:last-child {
     border-bottom: none;
   }
-}
 
-.rowExpired {
-  opacity: 0.58;
+  &[data-expired='true'] {
+    opacity: 0.58;
+  }
 }
 
 .identity {

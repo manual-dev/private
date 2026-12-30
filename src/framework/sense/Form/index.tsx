@@ -13,12 +13,6 @@ export interface FormProps extends JsxProps {
   class?: string
 }
 
-const GAP_CLASS = {
-  sm: css.sm,
-  md: css.md,
-  lg: css.lg
-}
-
 export function Form({
   action,
   method,
@@ -34,7 +28,8 @@ export function Form({
       {...rest}
       action={action}
       method={method}
-      class={cx(css.root, GAP_CLASS[gap], className)}
+      class={cx(css.root, className)}
+      data-gap={gap}
     >
       {error ? (
         <div class={css.error} role='alert'>

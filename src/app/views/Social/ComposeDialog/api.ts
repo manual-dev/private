@@ -37,11 +37,12 @@ export async function createSocialModalPost({
     }))
 
   const rawExtras = data.extraNotes
-  const extraList = Array.isArray(rawExtras)
-    ? rawExtras
-    : typeof rawExtras === 'string'
-      ? [rawExtras]
-      : []
+  let extraList: unknown[] = []
+  if (Array.isArray(rawExtras)) {
+    extraList = rawExtras
+  } else if (typeof rawExtras === 'string') {
+    extraList = [rawExtras]
+  }
   const threadNotes = extraList
     .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
     .map((noteText, idx) => ({

@@ -37,21 +37,21 @@
     gap: 12px;
   }
 
-  .ladderL1 {
+  .ladderStep[data-layer='1'] {
     background: var(--layer-1);
   }
 
-  .ladderL2 {
+  .ladderStep[data-layer='2'] {
     background: var(--layer-2);
     box-shadow: var(--elev-1);
   }
 
-  .ladderL3 {
+  .ladderStep[data-layer='3'] {
     background: var(--layer-3);
     box-shadow: var(--elev-2);
   }
 
-  .ladderL4 {
+  .ladderStep[data-layer='4'] {
     background: var(--layer-4);
     border-color: var(--line-strong);
   }

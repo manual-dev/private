@@ -10,22 +10,20 @@ import {
   WindowSidebar
 } from '../../Window/index.tsx'
 import {
+  ACCOUNT_SECTIONS,
   changePasswordAction,
   logoutAction,
+  MAX_NOTE_LENGTH,
+  PRESENCE_OPTIONS,
   revokeOtherSessionsAction,
   saveNotificationsAction,
   savePrivacyAction,
+  TIMEZONES,
   updateProfileAction,
   uploadAvatarAction,
   uploadBannerAction
 } from './api.ts'
 import * as browser from './browser.ts'
-import {
-  ACCOUNT_SECTIONS,
-  MAX_NOTE_LENGTH,
-  PRESENCE_OPTIONS,
-  TIMEZONES
-} from './data.ts'
 import * as css from './style.css'
 
 export const route = '/account'
@@ -235,7 +233,8 @@ export default async function AccountView() {
                       alt={user.name}
                       size={46}
                       referrerPolicy='no-referrer'
-                      class={`${css.portrait} ${css.lg}`}
+                      class={css.portrait}
+                      data-size='lg'
                     />
                     <div class={css.cpId}>
                       <strong id='ac-cp-name'>{user.name}</strong>
@@ -292,14 +291,15 @@ export default async function AccountView() {
                   </div>
                 </section>
 
-                <section class={`${css.asideSec} ${css.asideActions}`}>
-                  <a href='/themes' class={`${css.actionGhost} ${css.full}`}>
+                <section class={css.asideSec} data-layout='actions'>
+                  <a href='/themes' class={css.actionGhost} data-full='true'>
                     <Icon name='palette' size={14} />
                     <span>Open theme picker</span>
                   </a>
                   <button
                     type='button'
-                    class={`${css.actionGhost} ${css.full}`}
+                    class={css.actionGhost}
+                    data-full='true'
                     onclick={browser.exportAccountJson}
                   >
                     <Icon name='download-simple' size={14} />
@@ -308,7 +308,9 @@ export default async function AccountView() {
                   <Form action={logoutAction}>
                     <button
                       type='submit'
-                      class={`${css.actionGhost} ${css.danger} ${css.full}`}
+                      class={css.actionGhost}
+                      data-tone='danger'
+                      data-full='true'
                     >
                       <Icon name='sign-out' size={14} />
                       <span>Sign out</span>
@@ -327,7 +329,7 @@ export default async function AccountView() {
                 </p>
               ) : null}
               {error ? (
-                <p class={`${css.alert} ${css.error}`} role='alert'>
+                <p class={css.alert} data-tone='error' role='alert'>
                   {error}
                 </p>
               ) : null}
@@ -349,7 +351,8 @@ export default async function AccountView() {
                       src={user.avatar}
                       alt={user.name}
                       size={56}
-                      class={`${css.portrait} ${css.xl}`}
+                      class={css.portrait}
+                      data-size='xl'
                     />
                     <input
                       id='ac-avatar-file'
@@ -746,7 +749,8 @@ export default async function AccountView() {
                     <Form action={revokeOtherSessionsAction}>
                       <button
                         type='submit'
-                        class={`${css.actionGhost} ${css.danger}`}
+                        class={css.actionGhost}
+                        data-tone='danger'
                       >
                         Revoke other sessions
                       </button>

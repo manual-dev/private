@@ -182,7 +182,8 @@ export async function SavedView({
                           <span class={css.cardVerdict} data-tone='good'>
                             Below typical
                           </span>
-                        ) : item.obo ? (
+                        ) : null}
+                        {!isBelowTypical(item) && item.obo ? (
                           <span class={css.cardVerdict}>OBO</span>
                         ) : null}
                       </div>

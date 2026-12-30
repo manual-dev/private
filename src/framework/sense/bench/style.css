@@ -356,7 +356,7 @@
     transition: max-inline-size var(--dur-base) var(--ease);
   }
 
-  .stageWide {
+  .stage[data-wide='true'] {
     max-inline-size: 1280px;
   }
 

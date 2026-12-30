@@ -1,6 +1,8 @@
+import { sql } from '#database'
 import { getContext, setCsrfCookie } from '#context'
 import { Avatar, Button, Form, SearchPill, Switch } from '#sense'
 import { Icon } from '#ui'
+import { getWorkspaceConfig, listSettingRecords } from '../../../lib/workspace.ts'
 import { formatRelativeTime } from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import * as browser from '../shared/browser.ts'
@@ -8,27 +10,112 @@ import { AdminGate, AdminLayout } from '../shared/layout.tsx'
 import { purgeExpiredSessionsAction } from '../Sessions/api.ts'
 import { saveSettingAction } from '../Settings/api.ts'
 import { actionUrl } from '../shared/settings.ts'
-import { getOverviewData } from './data.ts'
 import * as css from './style.css'
 
+import type { SettingRecord } from '../../../lib/workspace.ts'
+import type { AuditEntry } from '../shared/audit.ts'
+
 export const route = '/admin'
+
+interface OverviewAdmin {
+  id: string
+  name: string
+  handle: string
+  role: string
+  avatar: string
+  status: string
+  last_seen_at: number | null
+}
+
+async function getOverviewData() {
+  const now = Math.floor(Date.now() / 1000)
+  const [
+    [userRows],
+    [sessionRows],
+    [inviteRows],
+    [adminRows],
+    [auditRows],
+    [auditTotalRows],
+    workspace,
+    allSettings
+  ] = await Promise.all([
+    sql<{ total: number; active: number; admins: number; suspended: number }>`
+      SELECT
+        COUNT(*) AS total,
+        SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active,
+        SUM(CASE WHEN is_admin = 1 AND status = 'active' THEN 1 ELSE 0 END) AS admins,
+        SUM(CASE WHEN status = 'suspended' THEN 1 ELSE 0 END) AS suspended
+      FROM users
+    `,
+    sql<{ active: number; expired: number }>`
+      SELECT
+        SUM(CASE WHEN expires_at > ${now} THEN 1 ELSE 0 END) AS active,
+        SUM(CASE WHEN expires_at <= ${now} THEN 1 ELSE 0 END) AS expired
+      FROM sessions
+    `,
+    sql<{ open: number; total: number }>`
+      SELECT
+        SUM(CASE WHEN revoked_at IS NULL AND uses < max_uses AND (expires_at IS NULL OR expires_at > ${now}) THEN 1 ELSE 0 END) AS open,
+        COUNT(*) AS total
+      FROM admin_invites
+    `,
+    sql<OverviewAdmin>`
+      SELECT id, name, handle, role, avatar, status, last_seen_at
+      FROM users
+      WHERE is_admin = 1
+      ORDER BY status ASC, name ASC
+    `,
+    sql<AuditEntry>`
+      SELECT
+        id, actor_id, actor_name, actor_handle, action, category,
+        target_type, target_id, target_label, summary, metadata, created_at
+      FROM admin_audit_logs
+      ORDER BY created_at DESC
+      LIMIT 6
+    `,
+    sql<{ total: number }>`SELECT COUNT(*) AS total FROM admin_audit_logs`,
+    getWorkspaceConfig(),
+    listSettingRecords()
+  ])
+
+  const toggleControls: SettingRecord[] = allSettings.filter(
+    (setting) => setting.input_type === 'toggle'
+  )
+
+  return {
+    stats: {
+      totalUsers: Number(userRows?.[0]?.total ?? 0),
+      activeUsers: Number(userRows?.[0]?.active ?? 0),
+      activeAdmins: Number(userRows?.[0]?.admins ?? 0),
+      suspendedUsers: Number(userRows?.[0]?.suspended ?? 0),
+      activeSessions: Number(sessionRows?.[0]?.active ?? 0),
+      expiredSessions: Number(sessionRows?.[0]?.expired ?? 0),
+      openInvites: Number(inviteRows?.[0]?.open ?? 0),
+      totalInvites: Number(inviteRows?.[0]?.total ?? 0),
+      totalEvents: Number(auditTotalRows?.[0]?.total ?? 0)
+    },
+    admins: adminRows ?? [],
+    recentActivity: auditRows ?? [],
+    toggleControls,
+    config: workspace.config
+  }
+}
 
 function registrationState(config: {
   maintenance_mode: boolean
   allow_registration: boolean
   require_invite_code: boolean
-}): { label: string; short: string; dot: string } {
-  if (config.maintenance_mode) return { label: 'Maintenance mode', short: 'Maintenance', dot: css.dotWarn }
-  if (!config.allow_registration) return { label: 'Sign-ups paused', short: 'Paused', dot: css.dotDel }
-  if (config.require_invite_code) return { label: 'Invite only', short: 'Invite only', dot: css.dotAccent }
-  return { label: 'Open sign-ups', short: 'Open', dot: css.dotDone }
-}
-
-function feedDotClass(category: string): string {
-  if (category === 'security') return `${css.feedDot} ${css.feedDotSecurity}`
-  if (category === 'members') return `${css.feedDot} ${css.feedDotMembers}`
-  if (category === 'invites') return `${css.feedDot} ${css.feedDotInvites}`
-  return css.feedDot
+}): { label: string; short: string; tone: 'warn' | 'del' | 'accent' | 'done' } {
+  if (config.maintenance_mode) {
+    return { label: 'Maintenance mode', short: 'Maintenance', tone: 'warn' }
+  }
+  if (!config.allow_registration) {
+    return { label: 'Sign-ups paused', short: 'Paused', tone: 'del' }
+  }
+  if (config.require_invite_code) {
+    return { label: 'Invite only', short: 'Invite only', tone: 'accent' }
+  }
+  return { label: 'Open sign-ups', short: 'Open', tone: 'done' }
 }
 
 export default async function AdminOverviewView() {
@@ -104,7 +191,7 @@ export default async function AdminOverviewView() {
           <div class={css.mastheadTop}>
             <h1 class={css.title}>{config.site_name}</h1>
             <span class={css.statusLine}>
-              <span class={regState.dot} />
+              <span class={css.dot} data-tone={regState.tone} />
               <span>{regState.label}</span>
             </span>
           </div>
@@ -151,7 +238,7 @@ export default async function AdminOverviewView() {
         <section class={css.attentionStack} aria-label='Needs attention'>
           {attentionItems.map((item) => (
             <div class={css.attentionRow}>
-              <span class={css.dotWarn} />
+              <span class={css.dot} data-tone='warn' />
               <div class={css.attentionCopy}>
                 <span class={css.attentionTitle}>{item.title}</span>
                 <span class={css.attentionSub}>{item.sub}</span>
@@ -181,7 +268,7 @@ export default async function AdminOverviewView() {
               <div class={css.feed}>
                 {recentActivity.map((entry) => (
                   <div class={css.feedRow}>
-                    <span class={feedDotClass(entry.category)} />
+                    <span class={css.feedDot} data-category={entry.category} />
                     <div class={css.feedBody}>
                       <span class={css.feedSummary}>{entry.summary}</span>
                       <span class={css.feedMeta}>{entry.actor_name}</span>
@@ -271,7 +358,7 @@ export default async function AdminOverviewView() {
                     <span class={css.rosterName}>{member.name}</span>
                     <span class={css.rosterHandle}>{member.handle}</span>
                   </div>
-                  <span class={member.status === 'active' ? css.dotDone : css.dotWarn} />
+                  <span class={css.dot} data-tone={member.status === 'active' ? 'done' : 'warn'} />
                 </a>
               ))}
             </div>

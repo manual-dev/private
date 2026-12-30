@@ -218,7 +218,8 @@ export function ReplyNode({
             </a>
             {reply.authorId === opAuthorId ? (
               <span class={css.roleTag}>Author</span>
-            ) : author.role ? (
+            ) : null}
+            {reply.authorId !== opAuthorId && author.role ? (
               <span class={css.roleTag} data-variant='subtle'>
                 {author.role}
               </span>

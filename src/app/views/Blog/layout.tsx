@@ -264,24 +264,30 @@ async function getBlogSeries(): Promise<BlogSeries[]> {
   }))
 }
 
+function queryBlogPostsBySort(sort: BlogSort) {
+  if (sort === 'popular') {
+    return sql<BlogPostRow>`
+      SELECT * FROM blog_posts
+      ORDER BY likes DESC, published_at DESC
+    `
+  }
+  if (sort === 'discussed') {
+    return sql<BlogPostRow>`
+      SELECT p.* FROM blog_posts p
+      ORDER BY (
+        SELECT COUNT(*) FROM blog_comments c WHERE c.post_id = p.id
+      ) DESC, p.published_at DESC
+    `
+  }
+  return sql<BlogPostRow>`
+    SELECT * FROM blog_posts
+    ORDER BY published_at DESC
+  `
+}
+
 async function getBlogPosts(sort: BlogSort = 'latest'): Promise<BlogPost[]> {
   const [postRes, commentRes] = await Promise.all([
-    sort === 'popular'
-      ? sql<BlogPostRow>`
-          SELECT * FROM blog_posts
-          ORDER BY likes DESC, published_at DESC
-        `
-      : sort === 'discussed'
-        ? sql<BlogPostRow>`
-            SELECT p.* FROM blog_posts p
-            ORDER BY (
-              SELECT COUNT(*) FROM blog_comments c WHERE c.post_id = p.id
-            ) DESC, p.published_at DESC
-          `
-        : sql<BlogPostRow>`
-            SELECT * FROM blog_posts
-            ORDER BY published_at DESC
-          `,
+    queryBlogPostsBySort(sort),
     sql<BlogCommentRow>`SELECT * FROM blog_comments ORDER BY sort_order ASC`
   ])
   if (postRes[1]) {

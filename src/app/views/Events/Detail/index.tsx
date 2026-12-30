@@ -164,7 +164,8 @@ export async function EventDetail({
                     {ev.venue}, {ev.city}
                   </span>
                 </>
-              ) : ev.platform ? (
+              ) : null}
+              {!ev.venue && ev.platform ? (
                 <>
                   <span aria-hidden='true'>·</span>
                   <span>{ev.platform}</span>

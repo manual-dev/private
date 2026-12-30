@@ -101,16 +101,15 @@ export function Telemetry({
         >
           <div class={css.receiptHead}>
             <span class={css.receiptTitle}>
-              <Icon
-                name={
-                  receipt.kind === 'ok'
-                    ? 'check-circle'
-                    : receipt.kind === 'rollback'
-                      ? 'arrow-counter-clockwise'
-                      : 'warning-circle'
-                }
-                size={16}
-              />
+              {receipt.kind === 'ok' ? (
+                <Icon name='check-circle' size={16} />
+              ) : null}
+              {receipt.kind === 'rollback' ? (
+                <Icon name='arrow-counter-clockwise' size={16} />
+              ) : null}
+              {receipt.kind !== 'ok' && receipt.kind !== 'rollback' ? (
+                <Icon name='warning-circle' size={16} />
+              ) : null}
               {receiptLabel(receipt)} · {receipt.action}
             </span>
             <span class={css.receiptMeta}>

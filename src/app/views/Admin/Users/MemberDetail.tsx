@@ -24,7 +24,7 @@ import * as css from './style.css'
 
 import type { AuthUser } from '../../../lib/auth.ts'
 import type { AuditEntry } from '../shared/audit.ts'
-import type { MemberRow } from './data.ts'
+import type { MemberRow } from './api.ts'
 
 export function MemberDetailView({
   member,
@@ -241,7 +241,7 @@ export function MemberDetailView({
               <div class={css.timeline}>
                 {history.map((item) => (
                   <div class={css.timelineRow}>
-                    <span class={item.category === 'security' ? `${css.timelineDot} ${css.timelineDotWarn}` : css.timelineDot} />
+                    <span class={css.timelineDot} data-tone={item.category === 'security' ? 'warn' : undefined} />
                     <div class={css.timelineBody}>
                       <span class={css.timelineSummary}>{item.summary}</span>
                       <span class={css.timelineMeta}>{item.actor_name}</span>

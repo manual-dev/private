@@ -161,7 +161,7 @@
   background: color-mix(in srgb, var(--del) 5%, transparent);
 }
 
-.settingRowWide {
+.settingRow[data-wide='true'] {
   align-items: start;
 }
 
@@ -173,11 +173,11 @@
   border-radius: 8px;
   background: color-mix(in srgb, var(--ink) 4%, transparent);
   color: var(--ink-3);
-}
 
-.rowIconWarn {
-  background: var(--warn-soft);
-  color: var(--warn);
+  &[data-tone='warn'] {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
 }
 
 .settingCopy {

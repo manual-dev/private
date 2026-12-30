@@ -65,22 +65,22 @@ export default async function SenseBenchTokens(): Promise<unknown> {
             <span>L0 · <InlineCode>--layer-0</InlineCode> (<InlineCode>--bg</InlineCode>)</span>
             <span class={css.ladderSub}>Application canvas</span>
           </div>
-          <div class={`${css.ladderStep} ${css.ladderL1}`}>
+          <div class={css.ladderStep} data-layer='1'>
             <div class={css.ladderHead}>
               <span>L1 · <InlineCode>--layer-1</InlineCode> (<InlineCode>--pane-tint</InlineCode>)</span>
               <span class={css.ladderSub}>Sidebars & rails</span>
             </div>
-            <div class={`${css.ladderStep} ${css.ladderL2}`}>
+            <div class={css.ladderStep} data-layer='2'>
               <div class={css.ladderHead}>
                 <span>L2 · <InlineCode>--layer-2</InlineCode> (<InlineCode>--panel-bg</InlineCode>)</span>
                 <span class={css.ladderSub}>Primary cards & app windows</span>
               </div>
-              <div class={`${css.ladderStep} ${css.ladderL3}`}>
+              <div class={css.ladderStep} data-layer='3'>
                 <div class={css.ladderHead}>
                   <span>L3 · <InlineCode>--layer-3</InlineCode> (<InlineCode>--surface</InlineCode>)</span>
                   <span class={css.ladderSub}>Popovers, raised rows & controls</span>
                 </div>
-                <div class={`${css.ladderStep} ${css.ladderL4}`}>
+                <div class={css.ladderStep} data-layer='4'>
                   <div class={css.ladderHead}>
                     <span>L4 · <InlineCode>--layer-4</InlineCode> (<InlineCode>--surface-foot</InlineCode>)</span>
                     <span class={css.ladderSub}>Toolbars, footers & active chrome</span>

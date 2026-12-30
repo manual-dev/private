@@ -93,11 +93,12 @@ function RoomRow({
   query: RoomsPaneQuery
 }) {
   const total = room.viewers.length + room.quietCount + 1
-  const statusLabel = room.intermission
-    ? 'Intermission'
-    : room.status === 'replay'
-      ? 'Replay'
-      : 'Live'
+  let statusLabel = 'Live'
+  if (room.intermission) {
+    statusLabel = 'Intermission'
+  } else if (room.status === 'replay') {
+    statusLabel = 'Replay'
+  }
   const avatars = room.viewers
     .slice(0, 3)
     .map((id) => members[id])

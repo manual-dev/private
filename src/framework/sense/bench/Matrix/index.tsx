@@ -24,7 +24,8 @@ function renderThemeCard(theme: ThemeDef, activeId: string): unknown {
       key={theme.id}
       raised
       padSm
-      class={isActive ? `${css.card} ${css.cardActive}` : css.card}
+      class={css.card}
+      data-active={isActive ? 'true' : undefined}
     >
       <div class={css.preview} data-preview-theme={theme.id}>
         <div class={css.previewTop}>
@@ -33,7 +34,7 @@ function renderThemeCard(theme: ThemeDef, activeId: string): unknown {
         </div>
         <div class={css.previewFoot}>
           <span class={css.miniBtn} data-p-btn=''>Aa</span>
-          <span class={`${css.bar} ${css.barWide}`} data-p-bar-muted='' />
+          <span class={css.bar} data-wide='true' data-p-bar-muted='' />
         </div>
       </div>
 

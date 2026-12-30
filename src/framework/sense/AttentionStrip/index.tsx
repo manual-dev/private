@@ -32,11 +32,12 @@ export function AttentionStrip({
   return (
     <ul {...rest} class={cx(css.root, className)}>
       {items.map((item) => {
-        const iconName = item.del
-          ? 'warning-circle'
-          : item.accent
-            ? 'info'
-            : 'warning'
+        let iconName = 'warning'
+        if (item.del) {
+          iconName = 'warning-circle'
+        } else if (item.accent) {
+          iconName = 'info'
+        }
 
         return (
           <li

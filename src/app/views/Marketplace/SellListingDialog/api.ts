@@ -76,14 +76,14 @@ export async function createListing({ data }: ActionContext): Promise<void> {
     ? 0
     : Math.max(0, Math.min(50000, Number(data.price ?? 0) || 0))
   const rawFul = str(data.fulfillment)
-  const fulfillment: FulfillmentType[] =
-    rawFul === 'digital' || mode === 'digital'
-      ? ['digital']
-      : rawFul === 'pickup'
-        ? ['pickup']
-        : rawFul === 'shipping'
-          ? ['shipping']
-          : ['pickup', 'shipping']
+  let fulfillment: FulfillmentType[] = ['pickup', 'shipping']
+  if (rawFul === 'digital' || mode === 'digital') {
+    fulfillment = ['digital']
+  } else if (rawFul === 'pickup') {
+    fulfillment = ['pickup']
+  } else if (rawFul === 'shipping') {
+    fulfillment = ['shipping']
+  }
   const city = mode === 'digital' ? null : str(data.city) || 'Tbilisi'
   const pickupSpot = city ? (SAFE_PICKUP_SPOTS[city] ?? null) : null
   const tradeFor = str(data.tradeFor).slice(0, 140) || null

@@ -4,20 +4,78 @@ import { Icon } from '#ui'
 import { getCurrentUser } from '../../lib/auth.ts'
 import { Badge } from './Badge/index.tsx'
 import * as browser from './browser.ts'
-import {
-  APP_ICONS,
-  GROUPS,
-  resolveActiveApp,
-  TOP_NAV
-} from './data.ts'
 import * as css from './style.css'
 import * as tooltipBrowser from './Tooltip/browser.ts'
 import { Tooltip } from './Tooltip/index.tsx'
 
-import type { AppId, RailUser } from './data.ts'
+export type AppId =
+  | 'home'
+  | 'forum'
+  | 'chat'
+  | 'social'
+  | 'blog'
+  | 'events'
+  | 'hangouts'
+  | 'wiki'
+  | 'news'
+  | 'store'
 
-export type { AppId, NavGroup, NavItem, RailUser } from './data.ts'
-export { resolveActiveApp, TOP_NAV }
+export type NavGroup = 'talk' | 'gather' | 'editions'
+
+export interface NavItem {
+  id: Exclude<AppId, 'home'>
+  label: string
+  href: string
+  group: NavGroup
+  shortcut: string
+}
+
+export interface RailUser {
+  name: string
+  avatar: string
+}
+
+export const TOP_NAV: NavItem[] = [
+  { id: 'forum', label: 'Forum', href: '/forum', group: 'talk', shortcut: '1' },
+  { id: 'chat', label: 'Chat', href: '/chat', group: 'talk', shortcut: '2' },
+  { id: 'social', label: 'Social', href: '/social', group: 'talk', shortcut: '3' },
+  { id: 'blog', label: 'Blog', href: '/blog', group: 'gather', shortcut: '4' },
+  { id: 'events', label: 'Events', href: '/events', group: 'gather', shortcut: '5' },
+  { id: 'hangouts', label: 'Hangouts', href: '/hangouts', group: 'gather', shortcut: '6' },
+  { id: 'wiki', label: 'Wiki', href: '/wiki', group: 'gather', shortcut: '7' },
+  { id: 'news', label: 'News', href: '/news', group: 'editions', shortcut: '8' },
+  { id: 'store', label: 'Marketplace', href: '/marketplace', group: 'editions', shortcut: '9' }
+]
+
+const GROUPS: NavGroup[] = ['talk', 'gather', 'editions']
+
+const APP_ICONS: Record<NavItem['id'], string> = {
+  forum: 'chat-text',
+  chat: 'chats',
+  social: 'broadcast',
+  blog: 'article',
+  events: 'calendar-dots',
+  hangouts: 'video-conference',
+  wiki: 'graph',
+  news: 'newspaper',
+  store: 'storefront'
+}
+
+const trailingSlashes = /\/+$/
+
+export function resolveActiveApp(pathname: string): AppId | undefined {
+  const clean = pathname.replace(trailingSlashes, '') || '/'
+
+  if (clean === '/') {
+    return 'home'
+  }
+
+  const hit = TOP_NAV.find(
+    (item) => clean === item.href || clean.startsWith(`${item.href}/`)
+  )
+
+  return hit?.id
+}
 
 export interface RailProps {
   activeApp?: AppId

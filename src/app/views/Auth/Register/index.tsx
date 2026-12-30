@@ -22,6 +22,15 @@ export default async function RegisterView() {
     config.code_of_conduct_url ? { href: config.code_of_conduct_url, label: 'Code of conduct' } : null
   ].filter(Boolean) as Array<{ href: string; label: string }>
 
+  let subtitle = config.site_description || `Join ${config.site_name}.`
+  if (config.maintenance_mode) {
+    subtitle = config.maintenance_message
+  } else if (!config.allow_registration) {
+    subtitle = 'New registrations are currently paused by an administrator.'
+  } else if (config.require_invite_code) {
+    subtitle = 'An invite code is required to join right now.'
+  }
+
   return (
     <Shell>
       <Head>
@@ -32,15 +41,7 @@ export default async function RegisterView() {
           <div class={css.authCard}>
             <div class={css.authHead}>
               <h1 class={css.title}>Create account</h1>
-              <p class={css.subtitle}>
-                {config.maintenance_mode
-                  ? config.maintenance_message
-                  : !config.allow_registration
-                    ? 'New registrations are currently paused by an administrator.'
-                    : config.require_invite_code
-                      ? 'An invite code is required to join right now.'
-                      : config.site_description || `Join ${config.site_name}.`}
-              </p>
+              <p class={css.subtitle}>{subtitle}</p>
             </div>
             {error ? (
               <p class={css.alertError} role='alert'>

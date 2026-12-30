@@ -334,11 +334,9 @@ export async function Agenda({
                           {ev.capacity > 0 ? `/${ev.capacity}` : ''}
                         </span>
                         <small>
-                          {full
-                            ? 'Full'
-                            : left !== null
-                              ? `${left} left`
-                              : 'Open'}
+                          {full ? 'Full' : null}
+                          {!full && left !== null ? `${left} left` : null}
+                          {!full && left === null ? 'Open' : null}
                         </small>
                       </div>
                     </a>

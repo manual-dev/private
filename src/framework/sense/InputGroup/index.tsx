@@ -16,20 +16,19 @@ export function InputGroup({
   children,
   ...rest
 }: InputGroupProps): unknown {
+  let addonClass: string | undefined
+  if (prefix && suffix) {
+    addonClass = css.both
+  } else if (prefix) {
+    addonClass = css.withPrefix
+  } else if (suffix) {
+    addonClass = css.withSuffix
+  }
+
   return (
     <div
       {...rest}
-      class={cx(
-        css.root,
-        Boolean(prefix) && Boolean(suffix)
-          ? css.both
-          : prefix
-            ? css.withPrefix
-            : suffix
-              ? css.withSuffix
-              : undefined,
-        className
-      )}
+      class={cx(css.root, addonClass, className)}
     >
       {prefix ? <span class={css.addon}>{prefix}</span> : null}
       <div class={css.control}>{children}</div>

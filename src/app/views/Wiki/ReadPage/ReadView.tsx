@@ -309,8 +309,12 @@ function ReadMarkdown({
       const firstMatch = CALLOUT_TAG_RE.exec(quoteLines[0] ?? '')
       if (firstMatch) {
         const kind = firstMatch[1].toLowerCase()
-        const label =
-          kind === 'tip' ? 'Tip' : kind === 'warning' ? 'Warning' : 'Note'
+        let label = 'Note'
+        if (kind === 'tip') {
+          label = 'Tip'
+        } else if (kind === 'warning') {
+          label = 'Warning'
+        }
         const rest = [firstMatch[2], ...quoteLines.slice(1)]
           .map((line) => line.trim())
           .filter(Boolean)

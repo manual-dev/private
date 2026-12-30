@@ -59,6 +59,10 @@ correctness = "error"
 "project/no-raw-dialog-scrim" = "error"
 "project/no-clickable-non-interactive" = "error"
 "project/require-story" = "error"
+"no-nested-ternary" = "error"
+"project/no-view-data-file" = "error"
+"project/no-css-class-concat" = "error"
+"project/no-css-config-map" = "error"
 
 [[lint.overrides]]
 files = ["src/**/*.test.ts", "src/**/*.test.tsx"]

@@ -118,14 +118,12 @@ export async function SocialLayout({
 }) {
   const defaultTab: SocialTab = mode === 'saved' ? 'saved' : 'for-you'
   const rawQuery = parseQuery(defaultTab)
-  const activeTab: SocialTab =
-    mode === 'saved'
-      ? 'saved'
-      : mode === 'feed'
-        ? rawQuery.tab === 'saved'
-          ? 'for-you'
-          : rawQuery.tab
-        : 'for-you'
+  let activeTab: SocialTab = 'for-you'
+  if (mode === 'saved') {
+    activeTab = 'saved'
+  } else if (mode === 'feed' && rawQuery.tab !== 'saved') {
+    activeTab = rawQuery.tab
+  }
   const query = { ...rawQuery, tab: activeTab }
 
   const cookieHeader = getContext().request.headers.get('cookie') ?? ''
@@ -134,15 +132,16 @@ export async function SocialLayout({
     cookies?.get('social_density') === 'compact' ? 'compact' : 'comfortable'
   const arrivalsShown = cookies?.get('social_arrivals') === '1'
 
+  let postQuery: { postId?: string; authorId?: string } | undefined
+  if (mode === 'post' && postId) {
+    postQuery = { postId }
+  } else if (mode === 'profile' && profileId) {
+    postQuery = { authorId: profileId }
+  }
+
   const [{ byId, list }, { posts, arrivals }] = await Promise.all([
     getSocialMembers(),
-    getSocialPosts(
-      mode === 'post' && postId
-        ? { postId }
-        : mode === 'profile' && profileId
-          ? { authorId: profileId }
-          : undefined
-    )
+    getSocialPosts(postQuery)
   ])
 
   const filtering = Boolean(query.topic || query.q.trim())

@@ -208,11 +208,12 @@ export async function DetailView({
   const activeCompare = readCompareIds(ctx.request.headers.get('cookie') ?? '')
   const inCompare = activeCompare.includes(item.id)
   const inBag = bagListingIds.includes(item.id)
-  const defaultFulfillment = item.fulfillment.includes('digital')
-    ? 'digital'
-    : item.fulfillment.includes('pickup')
-      ? 'pickup'
-      : 'shipping'
+  let defaultFulfillment: 'digital' | 'pickup' | 'shipping' = 'shipping'
+  if (item.fulfillment.includes('digital')) {
+    defaultFulfillment = 'digital'
+  } else if (item.fulfillment.includes('pickup')) {
+    defaultFulfillment = 'pickup'
+  }
   const canBuy =
     item.mode === 'sale' || item.mode === 'digital' || item.mode === 'free'
   const backHref = item.mode === 'iso' ? '/marketplace/wanted' : '/marketplace'
@@ -431,11 +432,9 @@ export async function DetailView({
                     size={15}
                   />
                   <span>
-                    {inBag
-                      ? 'In bag'
-                      : item.mode === 'free'
-                        ? 'Claim item'
-                        : 'Add to bag'}
+                    {inBag ? 'In bag' : null}
+                    {!inBag && item.mode === 'free' ? 'Claim item' : null}
+                    {!inBag && item.mode !== 'free' ? 'Add to bag' : null}
                   </span>
                 </button>
               ) : (
@@ -624,7 +623,8 @@ export async function DetailView({
                         <span class={css.cardVerdict} data-tone='good'>
                           Below typical
                         </span>
-                      ) : entry.obo ? (
+                      ) : null}
+                      {relTone !== 'good' && entry.obo ? (
                         <span class={css.cardVerdict}>OBO</span>
                       ) : null}
                     </div>

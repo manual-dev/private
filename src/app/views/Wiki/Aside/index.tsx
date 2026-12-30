@@ -356,9 +356,8 @@ export function Aside({
               id='wk-toc-list'
               aria-label='Table of contents'
             >
-              {showDocAside ? (
-                headings.length > 0 ? (
-                  headings.map((h) => (
+              {showDocAside && headings.length > 0
+                ? headings.map((h) => (
                     <a
                       key={h.id}
                       href={`#sec-${encodeURIComponent(h.id)}`}
@@ -369,9 +368,9 @@ export function Aside({
                       {h.text}
                     </a>
                   ))
-                ) : (
-                  <p class={css.emptyNote}>No section headings yet.</p>
-                )
+                : null}
+              {showDocAside && headings.length === 0 ? (
+                <p class={css.emptyNote}>No section headings yet.</p>
               ) : null}
             </nav>
           </section>

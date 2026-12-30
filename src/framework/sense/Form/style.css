@@ -4,15 +4,15 @@
     min-width: 0;
   }
 
-  .sm {
+  .root[data-gap='sm'] {
     gap: var(--space-3);
   }
 
-  .md {
+  .root[data-gap='md'] {
     gap: var(--space-4);
   }
 
-  .lg {
+  .root[data-gap='lg'] {
     gap: var(--space-5);
   }
 

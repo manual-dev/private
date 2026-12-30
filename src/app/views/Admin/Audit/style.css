@@ -34,12 +34,15 @@
     color: var(--ink);
     background: var(--row-tint);
   }
-}
+  &[data-active='true'] {
+    color: var(--ink);
+    font-weight: 600;
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
 
-.tabActive {
-  color: var(--ink);
-  font-weight: 600;
-  background: color-mix(in srgb, var(--accent) 11%, transparent);
+    .tabCount {
+      color: var(--accent);
+    }
+  }
 }
 
 .tabCount {
@@ -47,10 +50,6 @@
   font-size: 10.5px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
-}
-
-.tabActive .tabCount {
-  color: var(--accent);
 }
 
 /* Open editorial dot timeline matching Overview */
@@ -90,22 +89,19 @@
   margin-top: 6px;
   border-radius: 50%;
   background: var(--ink-3);
-}
 
-.dotSecurity {
-  background: var(--warn);
-}
+  &[data-category='security'] {
+    background: var(--warn);
+  }
 
-.dotMembers {
-  background: var(--accent);
-}
+  &[data-category='members'],
+  &[data-category='settings'] {
+    background: var(--accent);
+  }
 
-.dotInvites {
-  background: var(--done);
-}
-
-.dotSettings {
-  background: var(--accent);
+  &[data-category='invites'] {
+    background: var(--done);
+  }
 }
 
 .eventBody {

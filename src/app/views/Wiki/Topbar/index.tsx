@@ -27,12 +27,12 @@ export function Topbar({
     ? `data:text/markdown;charset=utf-8,${encodeURIComponent(`# ${page.title}\n\n${page.body}`)}`
     : ''
   const pageBase = page ? `/wiki/page/${encodeURIComponent(page.id)}` : '/wiki'
-  const crumbTitle =
-    activeView === 'home'
-      ? 'Overview'
-      : activeView === 'graph' && !page
-        ? 'Knowledge graph'
-        : (page?.title ?? 'Overview')
+  let crumbTitle = page?.title ?? 'Overview'
+  if (activeView === 'home') {
+    crumbTitle = 'Overview'
+  } else if (activeView === 'graph' && !page) {
+    crumbTitle = 'Knowledge graph'
+  }
 
   return (
     <WindowHeader

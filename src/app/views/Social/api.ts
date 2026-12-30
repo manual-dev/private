@@ -176,23 +176,34 @@ export async function getSocialMembers(): Promise<{
   return { list, byId }
 }
 
+function querySocialPosts(options?: {
+  authorId?: string
+  postId?: string
+}) {
+  if (options?.postId) {
+    return sql<SocialPostRow>`
+      SELECT * FROM social_posts WHERE id = ${options.postId} LIMIT 1
+    `
+  }
+  if (options?.authorId) {
+    return sql<SocialPostRow>`
+      SELECT * FROM social_posts
+      WHERE author_id = ${options.authorId}
+      ORDER BY is_arrival DESC, sort_order ASC
+    `
+  }
+  return sql<SocialPostRow>`
+    SELECT * FROM social_posts
+    ORDER BY is_arrival DESC, sort_order ASC
+  `
+}
+
 export async function getSocialPosts(options?: {
   authorId?: string
   postId?: string
 }): Promise<{ posts: SocialPost[]; arrivals: SocialPost[] }> {
   const [postRes, replyRes] = await Promise.all([
-    options?.postId
-      ? sql<SocialPostRow>`SELECT * FROM social_posts WHERE id = ${options.postId} LIMIT 1`
-      : options?.authorId
-        ? sql<SocialPostRow>`
-            SELECT * FROM social_posts
-            WHERE author_id = ${options.authorId}
-            ORDER BY is_arrival DESC, sort_order ASC
-          `
-        : sql<SocialPostRow>`
-            SELECT * FROM social_posts
-            ORDER BY is_arrival DESC, sort_order ASC
-          `,
+    querySocialPosts(options),
     sql<SocialReplyRow>`
       SELECT * FROM social_replies ORDER BY sort_order ASC
     `

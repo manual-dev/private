@@ -88,9 +88,8 @@ export function WindowSidebar({
     >
       <header class={css.paneHead}>
         <div class={css.paneHeadMain}>
-          {isPresent(head) ? (
-            head
-          ) : hasHead ? (
+          {isPresent(head) ? head : null}
+          {!isPresent(head) && hasHead ? (
             <>
               {isPresent(title) ? (
                 <span class={css.paneTitle} id={titleId}>
@@ -174,9 +173,8 @@ export function WindowContext({
 
       <header class={css.paneHead}>
         <div class={css.paneHeadMain}>
-          {isPresent(head) ? (
-            head
-          ) : isPresent(title) ? (
+          {isPresent(head) ? head : null}
+          {!isPresent(head) && isPresent(title) ? (
             <span class={css.paneTitle} id={titleId}>
               {title}
             </span>
@@ -273,9 +271,8 @@ export function Window({
               ) : null}
 
               <div class={css.barSlot}>
-                {isPresent(header) ? (
-                  header
-                ) : isPresent(title) ? (
+                {isPresent(header) ? header : null}
+                {!isPresent(header) && isPresent(title) ? (
                   <WindowHeader title={title} />
                 ) : null}
               </div>

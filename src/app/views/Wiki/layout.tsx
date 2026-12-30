@@ -207,11 +207,12 @@ export async function WikiLayout({
     url.searchParams.get('mode') === 'side' ? 'side' : 'unified'
 
   const requiresPage = mode === 'read' || mode === 'edit' || mode === 'diff'
-  const page = requiresPage
-    ? (allPages.find((p) => p.id === pageId) ?? null)
-    : mode === 'graph' && focusId
-      ? (allPages.find((p) => p.id === focusId) ?? null)
-      : null
+  let page: (typeof allPages)[number] | null = null
+  if (requiresPage) {
+    page = allPages.find((p) => p.id === pageId) ?? null
+  } else if (mode === 'graph' && focusId) {
+    page = allPages.find((p) => p.id === focusId) ?? null
+  }
 
   const notFound = requiresPage && !page
   if (notFound) {
@@ -221,8 +222,12 @@ export async function WikiLayout({
   const effectiveView: WikiViewMode = notFound ? 'home' : mode
   const routeMode =
     mode === 'home' ? Boolean(statusFilter) : true
-  const graphScope: 'global' | 'local' =
-    rawScope === 'global' ? 'global' : page ? 'local' : 'global'
+  let graphScope: 'global' | 'local' = 'global'
+  if (rawScope === 'global') {
+    graphScope = 'global'
+  } else if (page) {
+    graphScope = 'local'
+  }
 
   let content: unknown = null
   if (notFound) {

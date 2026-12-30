@@ -73,11 +73,13 @@ export function LiveTable({ rows, rowsErr }: LiveTableProps) {
 
       {rowsErr ? (
         <div class={css.errorBanner}>{rowsErr.message}</div>
-      ) : !rows || rows.length === 0 ? (
+      ) : null}
+      {!rowsErr && (!rows || rows.length === 0) ? (
         <p class={css.emptyRows}>
           Table is empty. Insert a row or reset the sample seed rows.
         </p>
-      ) : (
+      ) : null}
+      {!rowsErr && rows && rows.length > 0 ? (
         <ul class={css.rowsList}>
           {rows.map((row) => (
             <li
@@ -101,7 +103,7 @@ export function LiveTable({ rows, rowsErr }: LiveTableProps) {
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
     </article>
   )
 }

@@ -20,12 +20,31 @@ import { formatRelativeTime } from '../shared/audit.ts'
 import { getCurrentSessionIdHash, resolveAdminGate } from '../shared/auth.ts'
 import * as browser from '../shared/browser.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
-import { createMemberAction } from './api.ts'
-import { getMemberDetail, listMembers } from './data.ts'
+import { createMemberAction, getMemberDetail, listMembers } from './api.ts'
 import { MemberDetailView } from './MemberDetail.tsx'
 import * as css from './style.css'
 
 export const route = '/admin/users'
+
+function nextSortOrder(current: string): string {
+  if (current === 'name') {
+    return 'newest'
+  }
+  if (current === 'newest') {
+    return 'seen'
+  }
+  return 'name'
+}
+
+function sortOrderLabel(current: string): string {
+  if (current === 'newest') {
+    return 'Newest'
+  }
+  if (current === 'seen') {
+    return 'Last seen'
+  }
+  return 'Name'
+}
 
 export default async function AdminUsersView() {
   const { admin, signedInUser } = await resolveAdminGate()
@@ -118,7 +137,8 @@ export default async function AdminUsersView() {
           {tabs.map((tab) => (
             <a
               href={filterHref(tab.key)}
-              class={status === tab.key ? `${css.tab} ${css.tabActive}` : css.tab}
+              class={css.tab}
+              data-active={status === tab.key ? 'true' : undefined}
             >
               <span>{tab.label}</span>
               <span class={css.tabCount}>{tab.count}</span>
@@ -128,12 +148,12 @@ export default async function AdminUsersView() {
 
         <div>
           <a
-            href={filterHref(status, sort === 'name' ? 'newest' : sort === 'newest' ? 'seen' : 'name')}
+            href={filterHref(status, nextSortOrder(sort))}
             class={css.sortBtn}
             title='Cycle sort order'
           >
             <Icon name='arrows-down-up' size={12} />
-            <span>{sort === 'newest' ? 'Newest' : sort === 'seen' ? 'Last seen' : 'Name'}</span>
+            <span>{sortOrderLabel(sort)}</span>
           </a>
         </div>
       </div>

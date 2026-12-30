@@ -9,6 +9,29 @@ import * as css from './style.css'
 
 export const route = '/admin/settings'
 
+function accessModeLabel(map: Map<string, string>): string {
+  if (map.get('allow_registration') !== 'true') {
+    return 'Sign-ups paused'
+  }
+  if (map.get('require_invite_code') === 'true') {
+    return 'Invite only'
+  }
+  return 'Open'
+}
+
+function mediaSummaryLabel(avatars: boolean, banners: boolean): string {
+  if (avatars && banners) {
+    return 'Avatars & banners'
+  }
+  if (avatars) {
+    return 'Avatars only'
+  }
+  if (banners) {
+    return 'Banners only'
+  }
+  return 'Default avatars'
+}
+
 function sectionPreview(
   sectionKey: string,
   records: Array<{ key: string; value: string; input_type: string }>
@@ -21,11 +44,7 @@ function sectionPreview(
     return [name, tz].filter(Boolean).join(' · ') + maint
   }
   if (sectionKey === 'access') {
-    const mode = map.get('allow_registration') !== 'true'
-      ? 'Sign-ups paused'
-      : map.get('require_invite_code') === 'true'
-        ? 'Invite only'
-        : 'Open'
+    const mode = accessModeLabel(map)
     const minPw = map.get('min_password_length')
     const ttl = map.get('session_ttl_days')
     return [mode, minPw ? `${minPw}-char min` : '', ttl ? `${ttl}d sessions` : '']
@@ -37,14 +56,7 @@ function sectionPreview(
   const links = ['terms_url', 'privacy_url', 'code_of_conduct_url'].filter(
     (k) => (map.get(k) ?? '').trim().length > 0
   ).length
-  const media =
-    avatars && banners
-      ? 'Avatars & banners'
-      : avatars
-        ? 'Avatars only'
-        : banners
-          ? 'Banners only'
-          : 'Default avatars'
+  const media = mediaSummaryLabel(avatars, banners)
   return `${media} · ${links} policy link${links === 1 ? '' : 's'}`
 }
 
@@ -96,31 +108,33 @@ export default async function AdminSettingsHubView() {
         </form>
       </div>
 
-      {q ? (
-        matchedRecords.length === 0 ? (
+      {q && matchedRecords.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon='magnifying-glass'
+            title={`No settings match "${q}"`}
+            action={<Button ghost sm href='/admin/settings'>All settings</Button>}
+          />
+        </Card>
+      ) : null}
+
+      {q && matchedRecords.length > 0 ? (
+        <section class={css.group}>
+          <h2 class={css.groupTitle}>{`Results for "${q}"`}</h2>
           <Card>
-            <EmptyState
-              icon='magnifying-glass'
-              title={`No settings match "${q}"`}
-              action={<Button ghost sm href='/admin/settings'>All settings</Button>}
-            />
+            <div class={css.rowList}>
+              {matchedRecords.map((record) => (
+                <SettingField
+                  record={record}
+                  sectionBadge={sectionMap.get(record.section)?.title ?? record.section}
+                />
+              ))}
+            </div>
           </Card>
-        ) : (
-          <section class={css.group}>
-            <h2 class={css.groupTitle}>{`Results for "${q}"`}</h2>
-            <Card>
-              <div class={css.rowList}>
-                {matchedRecords.map((record) => (
-                  <SettingField
-                    record={record}
-                    sectionBadge={sectionMap.get(record.section)?.title ?? record.section}
-                  />
-                ))}
-              </div>
-            </Card>
-          </section>
-        )
-      ) : (
+        </section>
+      ) : null}
+
+      {!q ? (
         <>
           <section class={css.sectionGrid} aria-label='Setting sections'>
             {sections.map((section) => {
@@ -141,7 +155,7 @@ export default async function AdminSettingsHubView() {
 
           {await ExportDataCard()}
         </>
-      )}
+      ) : null}
     </AdminLayout>
   )
 }

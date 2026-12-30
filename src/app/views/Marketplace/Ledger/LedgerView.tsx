@@ -151,14 +151,14 @@ export function LedgerView({
         <div class={css.ledger} id='mk-ledger'>
           {listings.map((item) => {
             const tone = priceTone(item)
-            const priceNote =
-              tone === 'good'
-                ? 'Below typical'
-                : item.obo
-                  ? 'OBO'
-                  : item.fulfillment.includes('digital')
-                    ? 'Instant download'
-                    : 'Fixed'
+            let priceNote = 'Fixed'
+            if (tone === 'good') {
+              priceNote = 'Below typical'
+            } else if (item.obo) {
+              priceNote = 'OBO'
+            } else if (item.fulfillment.includes('digital')) {
+              priceNote = 'Instant download'
+            }
 
             return (
               <a

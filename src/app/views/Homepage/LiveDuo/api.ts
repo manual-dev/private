@@ -114,11 +114,12 @@ export async function toggleEventRsvp({ data }: ActionContext): Promise<void> {
   `
   const existing = existingRows[0]
 
-  const targetStatus = existing?.status === 'going'
-    ? 'none'
-    : event.capacity > 0 && event.going_count >= event.capacity
-      ? 'waitlist'
-      : 'going'
+  let targetStatus = 'going'
+  if (existing?.status === 'going') {
+    targetStatus = 'none'
+  } else if (event.capacity > 0 && event.going_count >= event.capacity) {
+    targetStatus = 'waitlist'
+  }
 
   let delta = 0
   if (existing?.status === 'going' && targetStatus !== 'going') {

@@ -64,11 +64,12 @@ export default async () => {
         screen ? Math.min(item.width, screen.width) : item.width
       )
     : ''
-  const inlineSrc = item
-    ? screen
+  let inlineSrc = ''
+  if (item) {
+    inlineSrc = screen
       ? uploadUrl(item.key, screen.width)
       : uploadUrl(item.key)
-    : ''
+  }
   const fixedSrc = item
     ? uploadUrl(
         item.key,

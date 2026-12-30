@@ -41,33 +41,31 @@
   color: var(--ink-2);
 }
 
-.dotDone,
-.dotAccent,
-.dotWarn,
-.dotDel {
+.dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-}
+  background: var(--ink-3);
 
-.dotDone {
-  background: var(--done);
-  box-shadow: 0 0 0 3px var(--done-soft);
-}
+  &[data-tone='done'] {
+    background: var(--done);
+    box-shadow: 0 0 0 3px var(--done-soft);
+  }
 
-.dotAccent {
-  background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
+  &[data-tone='accent'] {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
 
-.dotWarn {
-  background: var(--warn);
-  box-shadow: 0 0 0 3px var(--warn-soft);
-}
+  &[data-tone='warn'] {
+    background: var(--warn);
+    box-shadow: 0 0 0 3px var(--warn-soft);
+  }
 
-.dotDel {
-  background: var(--del);
-  box-shadow: 0 0 0 3px var(--del-soft);
+  &[data-tone='del'] {
+    background: var(--del);
+    box-shadow: 0 0 0 3px var(--del-soft);
+  }
 }
 
 .subtitle {
@@ -234,18 +232,18 @@
   margin-top: 7px;
   border-radius: 50%;
   background: var(--ink-3);
-}
 
-.feedDotSecurity {
-  background: var(--warn);
-}
+  &[data-category='security'] {
+    background: var(--warn);
+  }
 
-.feedDotMembers {
-  background: var(--accent);
-}
+  &[data-category='members'] {
+    background: var(--accent);
+  }
 
-.feedDotInvites {
-  background: var(--done);
+  &[data-category='invites'] {
+    background: var(--done);
+  }
 }
 
 .feedBody {

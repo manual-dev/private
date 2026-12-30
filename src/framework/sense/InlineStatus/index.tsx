@@ -43,11 +43,18 @@ export function InlineStatus({
     toneClass = css.neutral
   }
 
+  let role: 'alert' | 'status' | undefined
+  let ariaLive: 'assertive' | 'polite' | undefined
+  if (announce) {
+    role = del ? 'alert' : 'status'
+    ariaLive = del ? 'assertive' : 'polite'
+  }
+
   return (
     <span
       {...rest}
-      role={announce ? (del ? 'alert' : 'status') : undefined}
-      aria-live={announce ? (del ? 'assertive' : 'polite') : undefined}
+      role={role}
+      aria-live={ariaLive}
       class={cx(css.root, toneClass, className)}
     >
       <span class={css.dot} aria-hidden='true' />

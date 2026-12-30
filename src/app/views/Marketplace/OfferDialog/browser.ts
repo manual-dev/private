@@ -21,14 +21,15 @@ export function setupOfferDialog(): () => void {
       kindInput.value = kind
     }
     if (titleEl) {
-      titleEl.textContent =
-        kind === 'iso-reply'
-          ? 'Reply to wanted post'
-          : kind === 'trade'
-            ? 'Propose a trade'
-            : kind === 'message'
-              ? 'Message member'
-              : 'Make an offer'
+      let title = 'Make an offer'
+      if (kind === 'iso-reply') {
+        title = 'Reply to wanted post'
+      } else if (kind === 'trade') {
+        title = 'Propose a trade'
+      } else if (kind === 'message') {
+        title = 'Message member'
+      }
+      titleEl.textContent = title
     }
     if (amtWrap) {
       amtWrap.hidden = kind === 'message' || kind === 'trade'
