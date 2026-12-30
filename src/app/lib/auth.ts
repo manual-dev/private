@@ -1,7 +1,9 @@
-import { getContext } from '#context'
+import { appendCookie, clearCookie, getContext } from '#context'
 import {
+  AlreadyExistsError,
   RecordId,
   SESSION_COOKIE_NAME,
+  ThrownError,
   getSession,
   hasAuthToken,
   idStr,
@@ -9,10 +11,13 @@ import {
   surrealSignIn,
   surrealSignUp
 } from '#database'
+import { systemSetUserPassword } from '../../framework/system-db.ts'
+import { getWorkspaceConfig } from './workspace.ts'
 
 export { SESSION_COOKIE_NAME }
 
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30 // 30 days
+const DEFAULT_SESSION_TTL_DAYS = 30
+const DEFAULT_MAX_SESSIONS = 5
 
 export interface AuthUser {
   id: string
@@ -24,7 +29,6 @@ export interface AuthUser {
   banner: string
   bio: string
   location: string
-  city: string
   tz: string
   joined: string
   website: string | null
@@ -51,13 +55,31 @@ function toIso(value: unknown): string | null {
   if (value instanceof Date) {
     return value.toISOString()
   }
-  if (typeof value === 'string') {
-    return value
-  }
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    return new Date(value > 1e12 ? value : value * 1000).toISOString()
-  }
   return String(value)
+}
+
+export function extractTokenJti(token: string | undefined): string | null {
+  if (!token) return null
+  const parts = token.split('.')
+  if (parts.length !== 3 || !parts[1]) return null
+  try {
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4)
+    const payload = JSON.parse(atob(padded)) as { jti?: unknown }
+    return typeof payload.jti === 'string' && payload.jti.length >= 8
+      ? payload.jti
+      : null
+  } catch {
+    return null
+  }
+}
+
+export function getCurrentSessionJti(): string | null {
+  try {
+    return extractTokenJti(getContext().authToken)
+  } catch {
+    return null
+  }
 }
 
 function normalizeUser(row: Record<string, unknown>): AuthUser {
@@ -71,7 +93,6 @@ function normalizeUser(row: Record<string, unknown>): AuthUser {
     banner: String(row.banner ?? ''),
     bio: String(row.bio ?? ''),
     location: String(row.location ?? ''),
-    city: String(row.city ?? ''),
     tz: String(row.tz ?? 'UTC'),
     joined: String(row.joined ?? ''),
     website: row.website ? String(row.website) : null,
@@ -92,6 +113,95 @@ function normalizeUser(row: Record<string, unknown>): AuthUser {
   }
 }
 
+function sessionLabelFromRequest(): string {
+  try {
+    const ua = getContext().request.headers.get('user-agent') ?? ''
+    if (!ua) return 'Web session'
+    const browser = ua.includes('Edg/')
+      ? 'Edge'
+      : ua.includes('Chrome/')
+        ? 'Chrome'
+        : ua.includes('Firefox/')
+          ? 'Firefox'
+          : ua.includes('Safari/')
+            ? 'Safari'
+            : 'Browser'
+    const os = ua.includes('Mac OS')
+      ? 'macOS'
+      : ua.includes('Windows')
+        ? 'Windows'
+        : ua.includes('Linux')
+          ? 'Linux'
+          : ua.includes('iPhone') || ua.includes('iPad')
+            ? 'iOS'
+            : ua.includes('Android')
+              ? 'Android'
+              : 'Web'
+    return `${browser} on ${os}`
+  } catch {
+    return 'Web session'
+  }
+}
+
+async function registerAuthSession(
+  token: string,
+  userId: string,
+  tokenVersion: number
+): Promise<number> {
+  const { config } = await getWorkspaceConfig()
+  const ttlDays = Math.max(
+    1,
+    Math.min(365, config.session_ttl_days || DEFAULT_SESSION_TTL_DAYS)
+  )
+  const maxSessions = Math.max(
+    1,
+    Math.min(50, config.max_sessions_per_user || DEFAULT_MAX_SESSIONS)
+  )
+  const ttlSeconds = ttlDays * 86400
+  const jti = extractTokenJti(token)
+  if (!jti) {
+    return ttlSeconds
+  }
+
+  const uid = new RecordId('user', idStr(userId))
+  const db = await getSession()
+  const expiresAt = new Date(Date.now() + ttlSeconds * 1000)
+  const label = sessionLabelFromRequest()
+
+  await db
+    .query(surql`
+      CREATE auth_session CONTENT {
+        user: ${uid},
+        jti: ${jti},
+        token_version: ${tokenVersion},
+        label: ${label},
+        expires_at: ${expiresAt},
+        revoked_at: NONE
+      }
+    `)
+    .collect()
+
+  // Enforce max_sessions_per_user by soft-revoking oldest active sessions.
+  const [activeRows] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
+      SELECT id FROM auth_session
+      WHERE user = ${uid} AND revoked_at = NONE AND expires_at > time::now()
+      ORDER BY created_at DESC
+    `)
+    .collect()
+  if (activeRows && activeRows.length > maxSessions) {
+    const excessIds = activeRows.slice(maxSessions).map((r) => r.id)
+    await db
+      .query(surql`
+        UPDATE auth_session SET revoked_at = time::now()
+        WHERE id IN ${excessIds}
+      `)
+      .collect()
+  }
+
+  return ttlSeconds
+}
+
 export function isAdmin(user: AuthUser | null | undefined): boolean {
   return Boolean(user && user.is_admin && user.status === 'active')
 }
@@ -101,43 +211,51 @@ export async function requireAdmin(): Promise<AuthUser | null> {
   return isAdmin(user) ? user : null
 }
 
-function isHttpsRequest(): boolean {
-  const ctx = getContext()
-  return (
-    ctx.request.headers.get('x-forwarded-proto') === 'https' ||
-    ctx.request.url.startsWith('https://')
-  )
+export function invalidateCurrentUserCache(): void {
+  try {
+    getContext().currentUserPromise = undefined
+  } catch {
+    // outside request context
+  }
 }
 
 export function setSessionCookie(
   token: string,
-  maxAgeSeconds: number = SESSION_TTL_SECONDS
+  maxAgeSeconds: number = DEFAULT_SESSION_TTL_DAYS * 86400
 ): void {
   const context = getContext()
-  const secure = isHttpsRequest() ? '; Secure' : ''
   context.authToken = token
   context.authInvalid = false
-  context.headers.append(
-    'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${maxAgeSeconds}; SameSite=Lax; HttpOnly${secure}`
-  )
+  context.currentUserPromise = undefined
+  appendCookie(context, SESSION_COOKIE_NAME, token, {
+    maxAge: maxAgeSeconds,
+    sameSite: 'Lax',
+    httpOnly: true
+  })
 }
 
 export function clearSessionCookie(): void {
   const context = getContext()
-  const secure = isHttpsRequest() ? '; Secure' : ''
   context.authToken = undefined
-  context.headers.append(
-    'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly${secure}`
-  )
+  context.currentUserPromise = undefined
+  clearCookie(context, SESSION_COOKIE_NAME, 'Lax')
 }
 
 export async function destroySession(): Promise<void> {
+  const jti = getCurrentSessionJti()
   const db = await getSession()
   if (hasAuthToken()) {
     await db
-      .query(surql`UPDATE $auth.id SET online = false, last_seen_at = time::now()`)
+      .query(
+        jti
+          ? surql`
+              UPDATE auth_session SET revoked_at = time::now() WHERE jti = ${jti};
+              UPDATE $auth.id SET online = false, last_seen_at = time::now();
+            `
+          : surql`
+              UPDATE $auth.id SET online = false, last_seen_at = time::now();
+            `
+      )
       .collect()
       .catch(() => {})
   }
@@ -148,44 +266,48 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   if (!hasAuthToken()) {
     return null
   }
-  const db = await getSession()
-  if (!hasAuthToken()) {
-    return null
+  const ctx = getContext()
+  if (ctx.currentUserPromise) {
+    return ctx.currentUserPromise as Promise<AuthUser | null>
   }
-  const [rows] = await db
-    .query<[Record<string, unknown>[]]>(surql`
-      SELECT
-        id, email, name, handle, role, avatar, banner, bio, location, city, tz,
-        joined, website, online, presence, mood, illustrated, show_in_directory,
-        show_city, auto_veil_spoilers, read_receipts, notify_mentions,
-        notify_events, notify_wiki, is_admin, status, last_seen_at
-      FROM $auth
-    `)
-    .collect()
-  const row = rows?.[0]
-  if (!row || !row.id) {
-    return null
-  }
-  const user = normalizeUser(row)
-  return user.status === 'active' ? user : null
+  const promise = (async (): Promise<AuthUser | null> => {
+    const db = await getSession()
+    if (!hasAuthToken()) {
+      return null
+    }
+    const [rows] = await db
+      .query<[Record<string, unknown>[]]>(surql`
+        SELECT
+          id, email, name, handle, role, avatar, banner, bio, location, tz,
+          joined, website, online, presence, mood, illustrated, show_in_directory,
+          show_city, auto_veil_spoilers, read_receipts, notify_mentions,
+          notify_events, notify_wiki, is_admin, status, last_seen_at
+        FROM $auth
+      `)
+      .collect()
+    const row = rows?.[0]
+    if (!row || !row.id) {
+      return null
+    }
+    const user = normalizeUser(row)
+    return user.status === 'active' ? user : null
+  })()
+  ctx.currentUserPromise = promise
+  return promise
 }
 
 export async function authenticateUser(
   email: string,
   password: string
 ): Promise<(AuthUser & { token: string }) | null> {
-  let token: string
+  let result: { token: string }
   try {
-    token = await surrealSignIn({ email, password })
+    result = await surrealSignIn(
+      { email, password },
+      { attachToContext: true }
+    )
   } catch {
     return null
-  }
-
-  setSessionCookie(token, SESSION_TTL_SECONDS)
-  const ctx = getContext()
-  if (ctx.dbSession) {
-    await ctx.dbSession.closeSession().catch(() => {})
-    ctx.dbSession = undefined
   }
 
   const db = await getSession()
@@ -199,7 +321,15 @@ export async function authenticateUser(
     clearSessionCookie()
     return null
   }
-  return { ...normalizeUser(row), token }
+  const user = normalizeUser(row)
+  const tokenVersion = Number(row.token_version ?? 1)
+  const ctx = getContext()
+  ctx.authToken = result.token
+  ctx.authInvalid = false
+  const ttlSeconds = await registerAuthSession(result.token, user.id, tokenVersion)
+  setSessionCookie(result.token, ttlSeconds)
+  ctx.currentUserPromise = Promise.resolve(user)
+  return { ...user, token: result.token }
 }
 
 export async function registerUser(input: {
@@ -230,44 +360,42 @@ export async function registerUser(input: {
     }
   }
 
-  let token: string
+  let result: { token: string }
   try {
-    token = await surrealSignUp({
-      id: rawHandle,
-      email,
-      password: input.password,
-      name,
-      handle,
-      inviteCode: inviteCode || undefined
-    })
+    result = await surrealSignUp(
+      {
+        id: rawHandle,
+        email,
+        password: input.password,
+        name,
+        handle,
+        inviteCode: inviteCode || undefined
+      },
+      { attachToContext: true }
+    )
   } catch (cause) {
-    const msg = cause instanceof Error ? cause.message : ''
-    if (msg.toLowerCase().includes('already contains') || msg.toLowerCase().includes('unique')) {
+    if (cause instanceof AlreadyExistsError) {
       return { error: 'An account with that email or handle already exists.' }
     }
-    if (
-      msg.includes('Registration') ||
-      msg.includes('invite') ||
-      msg.includes('Password') ||
-      msg.includes('email') ||
-      msg.includes('name')
-    ) {
-      return { error: msg }
+    if (cause instanceof ThrownError) {
+      return { error: cause.message.replace(/^An error occurred:\s*/i, '') }
     }
     return { error: 'Could not create account. Please try again.' }
   }
 
-  setSessionCookie(token, SESSION_TTL_SECONDS)
   const ctx = getContext()
-  if (ctx.dbSession) {
-    await ctx.dbSession.closeSession().catch(() => {})
-    ctx.dbSession = undefined
-  }
+  ctx.authToken = result.token
+  ctx.authInvalid = false
+  ctx.currentUserPromise = undefined
   const user = await getCurrentUser()
   if (!user) {
+    clearSessionCookie()
     return { error: 'Could not load newly created account.' }
   }
-  return { user, token }
+  const ttlSeconds = await registerAuthSession(result.token, user.id, 1)
+  setSessionCookie(result.token, ttlSeconds)
+  ctx.currentUserPromise = Promise.resolve(user)
+  return { user, token: result.token }
 }
 
 export interface UserActivity {
@@ -286,9 +414,10 @@ export async function getUserActivity(
 ): Promise<UserActivity> {
   const uid = new RecordId('user', idStr(userId))
   const db = await getSession()
-  const [ft, fr, sp, bp, ev, ml, wp] = await db
+  const [ft, fr, sp, bp, ev, ml, wp, sess] = await db
     .query<
       [
+        { c: number }[],
         { c: number }[],
         { c: number }[],
         { c: number }[],
@@ -305,6 +434,7 @@ export async function getUserActivity(
       SELECT count() AS c FROM event WHERE host = ${uid} GROUP ALL;
       SELECT count() AS c FROM marketplace_listing WHERE seller = ${uid} GROUP ALL;
       SELECT count() AS c FROM wiki_page WHERE author = ${uid} GROUP ALL;
+      SELECT count() AS c FROM auth_session WHERE user = ${uid} AND revoked_at = NONE AND expires_at > time::now() GROUP ALL;
     `)
     .collect()
 
@@ -316,31 +446,61 @@ export async function getUserActivity(
     eventsHosted: Number(ev?.[0]?.c ?? 0),
     marketplaceListings: Number(ml?.[0]?.c ?? 0),
     wikiPages: Number(wp?.[0]?.c ?? 0),
-    activeSessions: 1
+    activeSessions: Number(sess?.[0]?.c ?? 0)
   }
 }
 
-export async function revokeOtherSessions(userId: string): Promise<void> {
+export async function revokeOtherSessions(userId: string): Promise<number> {
   const uid = new RecordId('user', idStr(userId))
+  const currentJti = getCurrentSessionJti() ?? ''
   const db = await getSession()
-  await db
-    .query(surql`UPDATE ${uid} SET token_version += 1`)
+  const [revoked] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
+      UPDATE auth_session SET revoked_at = time::now()
+      WHERE user = ${uid}
+        AND revoked_at = NONE
+        AND (${currentJti} = '' OR jti != ${currentJti})
+      RETURN id
+    `)
     .collect()
+  return revoked?.length ?? 0
 }
 
 export async function updateUserPassword(
-  _userId: string,
+  userId: string,
   currentPassword: string,
   newPassword: string
 ): Promise<{ ok: true } | { error: string }> {
-  const db = await getSession()
-  try {
-    await db
-      .query(surql`RETURN fn::change_password(${currentPassword}, ${newPassword})`)
-      .collect()
-    return { ok: true }
-  } catch (cause) {
-    const msg = cause instanceof Error ? cause.message : ''
-    return { error: msg || 'Could not update password.' }
+  const user = await getCurrentUser()
+  if (!user || user.id !== idStr(userId)) {
+    return { error: 'Authentication required.' }
   }
+  const { config } = await getWorkspaceConfig()
+  const minLen = Math.max(6, Math.min(64, config.min_password_length || 8))
+  if (newPassword.length < minLen) {
+    return { error: `New password must be at least ${minLen} characters.` }
+  }
+
+  // Re-verify current password without ever exposing password_hash to user sessions.
+  try {
+    await surrealSignIn({ email: user.email, password: currentPassword })
+  } catch {
+    return { error: 'Current password is incorrect.' }
+  }
+
+  try {
+    await systemSetUserPassword(user.id, newPassword, {
+      bumpTokenVersion: true
+    })
+  } catch {
+    return { error: 'Could not update password.' }
+  }
+
+  // Issue a fresh session for the caller so they remain signed in on the new token_version.
+  const fresh = await authenticateUser(user.email, newPassword)
+  if (!fresh) {
+    clearSessionCookie()
+    return { error: 'Password updated. Please sign in again.' }
+  }
+  return { ok: true }
 }

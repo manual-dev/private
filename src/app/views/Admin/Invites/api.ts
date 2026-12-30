@@ -226,18 +226,40 @@ export function classifyInvite(
 export async function listInvites(filter: string = 'all') {
   const now = Date.now()
   const db = await getSession()
-  const [[rows], { config }] = await Promise.all([
-    db
-      .query<[Array<Omit<InviteRow, 'id'> & { id: RecordId }>]>(surql`
-        SELECT id, code, email, role, max_uses, uses, note, created_at, expires_at, revoked_at
-        FROM admin_invite
-        ORDER BY created_at DESC
-      `)
-      .collect(),
-    getWorkspaceConfig()
-  ])
+  const [[rows, allCnt, activeCnt, exhaustedCnt, expiredCnt, revokedCnt], { config }] =
+    await Promise.all([
+      db
+        .query<
+          [
+            Array<Omit<InviteRow, 'id'> & { id: RecordId }>,
+            { c: number }[],
+            { c: number }[],
+            { c: number }[],
+            { c: number }[],
+            { c: number }[]
+          ]
+        >(surql`
+          SELECT id, code, email, role, max_uses, uses, note, created_at, expires_at, revoked_at
+          FROM admin_invite
+          WHERE (
+            ${filter} = 'all'
+            OR (${filter} = 'revoked' AND revoked_at != NONE)
+            OR (${filter} = 'expired' AND revoked_at = NONE AND expires_at != NONE AND expires_at <= time::now())
+            OR (${filter} = 'exhausted' AND revoked_at = NONE AND (expires_at = NONE OR expires_at > time::now()) AND uses >= max_uses)
+            OR (${filter} = 'active' AND revoked_at = NONE AND (expires_at = NONE OR expires_at > time::now()) AND uses < max_uses)
+          )
+          ORDER BY created_at DESC;
+          SELECT count() AS c FROM admin_invite GROUP ALL;
+          SELECT count() AS c FROM admin_invite WHERE revoked_at = NONE AND (expires_at = NONE OR expires_at > time::now()) AND uses < max_uses GROUP ALL;
+          SELECT count() AS c FROM admin_invite WHERE revoked_at = NONE AND (expires_at = NONE OR expires_at > time::now()) AND uses >= max_uses GROUP ALL;
+          SELECT count() AS c FROM admin_invite WHERE revoked_at = NONE AND expires_at != NONE AND expires_at <= time::now() GROUP ALL;
+          SELECT count() AS c FROM admin_invite WHERE revoked_at != NONE GROUP ALL;
+        `)
+        .collect(),
+      getWorkspaceConfig()
+    ])
 
-  const all: InviteRow[] = (rows ?? []).map((inv) => ({
+  const invites: InviteRow[] = (rows ?? []).map((inv) => ({
     ...inv,
     id: idStr(inv.id),
     created_at: inv.created_at ? String(inv.created_at) : '',
@@ -246,19 +268,12 @@ export async function listInvites(filter: string = 'all') {
     email: inv.email ?? null
   }))
   const counts = {
-    all: all.length,
-    active: 0,
-    exhausted: 0,
-    expired: 0,
-    revoked: 0
-  }
-  for (const inv of all) {
-    counts[classifyInvite(inv, now)] += 1
+    all: Number(allCnt?.[0]?.c ?? 0),
+    active: Number(activeCnt?.[0]?.c ?? 0),
+    exhausted: Number(exhaustedCnt?.[0]?.c ?? 0),
+    expired: Number(expiredCnt?.[0]?.c ?? 0),
+    revoked: Number(revokedCnt?.[0]?.c ?? 0)
   }
 
-  const invites =
-    filter === 'all'
-      ? all
-      : all.filter((inv) => classifyInvite(inv, now) === filter)
   return { invites, counts, now, config }
 }

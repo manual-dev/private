@@ -5,7 +5,7 @@ import path from 'node:path'
 const tablesDir = path.resolve(import.meta.dir, '../app/tables')
 
 function schemaSortOrder(relPath: string): [number, string] {
-  if (relPath === '00_access.surql') {
+  if (relPath === '00_access.surql' || relPath === '01_analyzers.surql') {
     return [0, relPath]
   }
   if (relPath.startsWith('core/')) {

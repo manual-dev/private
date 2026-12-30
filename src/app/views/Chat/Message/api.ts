@@ -55,9 +55,6 @@ export async function getMessageStreamData(convId: string): Promise<{
 }> {
   const user = await getCurrentUser()
   const chRec = new RecordId('chat_channel', idStr(convId))
-  const uRec = user
-    ? new RecordId('user', user.id)
-    : new RecordId('user', '__guest__')
   const db = await getSession()
 
   const [
@@ -127,8 +124,11 @@ export async function getMessageStreamData(convId: string): Promise<{
 
       SELECT id, name, role, avatar, presence, illustrated FROM user;
 
-      SELECT out FROM bookmarked
-      WHERE in = ${uRec} AND record::tb(out) = 'chat_message';
+      ${
+        user
+          ? surql`SELECT out FROM bookmarked WHERE in = $auth.id AND record::tb(out) = 'chat_message';`
+          : surql`RETURN [];`
+      }
     `)
     .collect()
 

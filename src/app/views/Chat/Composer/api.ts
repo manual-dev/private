@@ -81,11 +81,10 @@ export async function sendChatMessage({
     `)
     .collect()
   const sortOrder = Number(rows?.[0]?.sort_order ?? 0) + 1
-  const id = `m-${Date.now().toString(36)}`
 
   await db
     .query(surql`
-      CREATE ${new RecordId('chat_message', id)} CONTENT {
+      CREATE chat_message CONTENT {
         channel: ${chRec},
         author: ${userRec},
         sort_order: ${sortOrder},

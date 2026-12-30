@@ -113,13 +113,17 @@ export async function getForumContextPaneData(
       FROM forum_reply
       WHERE thread = ${tRec};
 
-      SELECT
-        id, name, handle, role, avatar, banner, illustrated, bio, location, joined,
-        (SELECT count() AS c FROM forum_thread WHERE author = $parent.id GROUP ALL)[0].c ?? 0 AS threads_count,
-        (SELECT count() AS c FROM forum_reply WHERE author = $parent.id GROUP ALL)[0].c ?? 0 AS replies_count,
-        (SELECT count() AS c FROM forum_reply WHERE author = $parent.id AND is_solution = true GROUP ALL)[0].c ?? 0 AS solutions_count
-      FROM ${mRec ?? new RecordId('user', '__none__')}
-      LIMIT 1;
+      ${
+        mRec
+          ? surql`SELECT
+              id, name, handle, role, avatar, banner, illustrated, bio, location, joined,
+              (SELECT count() AS c FROM forum_thread WHERE author = $parent.id GROUP ALL)[0].c ?? 0 AS threads_count,
+              (SELECT count() AS c FROM forum_reply WHERE author = $parent.id GROUP ALL)[0].c ?? 0 AS replies_count,
+              (SELECT count() AS c FROM forum_reply WHERE author = $parent.id AND is_solution = true GROUP ALL)[0].c ?? 0 AS solutions_count
+            FROM ${mRec}
+            LIMIT 1;`
+          : surql`SELECT [] AS id FROM [];`
+      }
     `)
     .collect()
 

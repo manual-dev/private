@@ -1,5 +1,6 @@
 import { getContext } from '#context'
 import { CommandPalette } from '#sense'
+import { getCurrentUser } from '../../lib/auth.ts'
 import Shell from '../Shell/index.tsx'
 import { Window } from '../Window/index.tsx'
 import * as api from './api.ts'
@@ -17,7 +18,6 @@ import { Theater } from './Theater/index.tsx'
 
 import type { HangoutRoom } from './api.ts'
 
-const CURRENT_USER_ID = 'nina'
 const VALID_VIBES = new Set([
   'all',
   'Live',
@@ -111,9 +111,11 @@ export async function HangoutsLayout({
     return null
   }
 
+  const user = await getCurrentUser()
   const host =
     members[activeRoom.hostId] ?? Object.values(members)[0]!
-  const me = members[CURRENT_USER_ID] ?? Object.values(members)[0]!
+  const me =
+    (user ? members[user.id] : undefined) ?? Object.values(members)[0]!
   const totalViewers =
     activeRoom.viewers.length + activeRoom.quietCount + 1
   const pct =

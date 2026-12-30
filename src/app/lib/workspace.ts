@@ -1,3 +1,4 @@
+import { getContext } from '#context'
 import { getSession, idStr, surql } from '#database'
 
 export type SettingInputType =
@@ -77,6 +78,14 @@ function toIso(value: unknown): string | null {
   return String(value)
 }
 
+export function invalidateWorkspaceConfigCache(): void {
+  try {
+    getContext().workspaceConfigPromise = undefined
+  } catch {
+    // outside request context
+  }
+}
+
 export async function listSettingSections(): Promise<
   SettingSectionRow[]
 > {
@@ -95,6 +104,8 @@ export async function listSettingRecords(options?: {
   section?: string
   q?: string
 }): Promise<SettingRecord[]> {
+  const section = options?.section?.trim() ?? ''
+  const q = options?.q?.trim().toLowerCase() ?? ''
   const db = await getSession()
   const [rows] = await db
     .query<[Record<string, unknown>[]]>(surql`
@@ -103,11 +114,20 @@ export async function listSettingRecords(options?: {
         label, description, input_type, options, placeholder,
         icon, min_val, max_val, is_required, sort_order
       FROM admin_setting
+      WHERE (${section} = '' OR section = ${section})
+        AND (
+          ${q} = ''
+          OR string::contains(string::lowercase(label), ${q})
+          OR string::contains(string::lowercase(description), ${q})
+          OR string::contains(string::lowercase(group_label), ${q})
+          OR string::contains(string::lowercase(section), ${q})
+          OR string::contains(string::lowercase(key), ${q})
+        )
       ORDER BY section ASC, sort_order ASC, key ASC
     `)
     .collect()
 
-  const mapped: SettingRecord[] = (rows ?? []).map((row) => ({
+  return (rows ?? []).map((row) => ({
     key: String(row.key ?? ''),
     value: String(row.value ?? ''),
     updated_at: toIso(row.updated_at),
@@ -127,18 +147,6 @@ export async function listSettingRecords(options?: {
     is_required: Boolean(row.is_required),
     sort_order: Number(row.sort_order ?? 0)
   }))
-
-  const section = options?.section?.trim() ?? ''
-  const q = options?.q?.trim().toLowerCase() ?? ''
-  return mapped.filter((row) => {
-    if (section && row.section !== section) return false
-    if (q) {
-      const hay =
-        `${row.label} ${row.description} ${row.group_label} ${row.section} ${row.key}`.toLowerCase()
-      if (!hay.includes(q)) return false
-    }
-    return true
-  })
 }
 
 export async function getSettingOptionsFromDb(
@@ -160,45 +168,65 @@ export async function getWorkspaceConfig(): Promise<{
   config: WorkspaceConfig
   lastUpdatedAt: string | null
 }> {
-  const rows = await listSettingRecords()
-  const map = new Map<string, string>()
-  let lastUpdatedAt: string | null = null
+  let ctx: ReturnType<typeof getContext> | undefined
+  try {
+    ctx = getContext()
+  } catch {
+    ctx = undefined
+  }
+  if (ctx?.workspaceConfigPromise) {
+    return ctx.workspaceConfigPromise as Promise<{
+      config: WorkspaceConfig
+      lastUpdatedAt: string | null
+    }>
+  }
 
-  for (const row of rows) {
-    map.set(row.key, row.value)
-    if (
-      row.updated_at &&
-      (lastUpdatedAt === null || row.updated_at > lastUpdatedAt)
-    ) {
-      lastUpdatedAt = row.updated_at
+  const promise = (async () => {
+    const rows = await listSettingRecords()
+    const map = new Map<string, string>()
+    let lastUpdatedAt: string | null = null
+
+    for (const row of rows) {
+      map.set(row.key, row.value)
+      if (
+        row.updated_at &&
+        (lastUpdatedAt === null || row.updated_at > lastUpdatedAt)
+      ) {
+        lastUpdatedAt = row.updated_at
+      }
     }
-  }
 
-  const text = (k: string) => map.get(k) ?? ''
-  const flag = (k: string) => map.get(k) === 'true'
-  const num = (k: string) => Number(map.get(k))
+    const text = (k: string) => map.get(k) ?? ''
+    const flag = (k: string) => map.get(k) === 'true'
+    const num = (k: string) => Number(map.get(k))
 
-  return {
-    config: {
-      site_name: text('site_name').trim() || 'Hearth Community',
-      site_tagline: text('site_tagline'),
-      site_description: text('site_description'),
-      support_email: text('support_email'),
-      default_timezone: text('default_timezone') || 'UTC',
-      maintenance_mode: flag('maintenance_mode'),
-      maintenance_message: text('maintenance_message'),
-      allow_registration: map.get('allow_registration') !== 'false',
-      require_invite_code: flag('require_invite_code'),
-      default_role: text('default_role') || 'Member',
-      min_password_length: num('min_password_length') || 8,
-      session_ttl_days: num('session_ttl_days') || 30,
-      max_sessions_per_user: num('max_sessions_per_user') || 5,
-      allow_custom_avatars: map.get('allow_custom_avatars') !== 'false',
-      allow_profile_banners: map.get('allow_profile_banners') !== 'false',
-      terms_url: safePublicUrl(text('terms_url')),
-      privacy_url: safePublicUrl(text('privacy_url')),
-      code_of_conduct_url: safePublicUrl(text('code_of_conduct_url'))
-    },
-    lastUpdatedAt
+    return {
+      config: {
+        site_name: text('site_name').trim() || 'Hearth Community',
+        site_tagline: text('site_tagline'),
+        site_description: text('site_description'),
+        support_email: text('support_email'),
+        default_timezone: text('default_timezone') || 'UTC',
+        maintenance_mode: flag('maintenance_mode'),
+        maintenance_message: text('maintenance_message'),
+        allow_registration: map.get('allow_registration') !== 'false',
+        require_invite_code: flag('require_invite_code'),
+        default_role: text('default_role') || 'Member',
+        min_password_length: num('min_password_length') || 8,
+        session_ttl_days: num('session_ttl_days') || 30,
+        max_sessions_per_user: num('max_sessions_per_user') || 5,
+        allow_custom_avatars: map.get('allow_custom_avatars') !== 'false',
+        allow_profile_banners: map.get('allow_profile_banners') !== 'false',
+        terms_url: safePublicUrl(text('terms_url')),
+        privacy_url: safePublicUrl(text('privacy_url')),
+        code_of_conduct_url: safePublicUrl(text('code_of_conduct_url'))
+      },
+      lastUpdatedAt
+    }
+  })()
+
+  if (ctx) {
+    ctx.workspaceConfigPromise = promise
   }
+  return promise
 }

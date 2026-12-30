@@ -1,15 +1,22 @@
 DEFINE TABLE IF NOT EXISTS blog_comment SCHEMAFULL
   PERMISSIONS
-    FOR select FULL
-    FOR create WHERE $auth.id != NONE
-    FOR update, delete WHERE author = $auth.id OR $auth.is_admin = true;
+    FOR select WHERE post.status = 'published' OR post.author = $auth.id OR author = $auth.id OR $auth.is_admin = true
+    FOR create WHERE $auth.status = 'active' AND author = $auth.id AND post.status = 'published'
+    FOR update, delete WHERE (author = $auth.id AND $auth.status = 'active') OR $auth.is_admin = true;
 
-DEFINE FIELD IF NOT EXISTS post ON blog_comment TYPE record<blog_post>;
-DEFINE FIELD IF NOT EXISTS author ON blog_comment TYPE record<user>;
+DEFINE FIELD IF NOT EXISTS post ON blog_comment TYPE record<blog_post>
+  REFERENCE ON DELETE CASCADE
+  READONLY;
+DEFINE FIELD IF NOT EXISTS author ON blog_comment TYPE record<user>
+  REFERENCE ON DELETE REJECT
+  READONLY;
 DEFINE FIELD IF NOT EXISTS body ON blog_comment TYPE string;
-DEFINE FIELD IF NOT EXISTS likes ON blog_comment TYPE int DEFAULT 0;
+DEFINE FIELD IF NOT EXISTS likes ON blog_comment TYPE int DEFAULT 0
+  VALUE IF $before == NONE AND $auth != NONE AND $auth.is_admin != true { 0 } ELSE { $value }
+  PERMISSIONS FOR update WHERE $auth.is_admin = true;
 DEFINE FIELD IF NOT EXISTS sort_order ON blog_comment TYPE int DEFAULT 0;
-DEFINE FIELD IF NOT EXISTS created_at ON blog_comment TYPE datetime DEFAULT time::now();
+DEFINE FIELD IF NOT EXISTS created_at ON blog_comment TYPE datetime DEFAULT time::now()
+  READONLY;
 
 DEFINE INDEX IF NOT EXISTS blog_comment_post_idx ON blog_comment FIELDS post, sort_order, created_at;
 DEFINE INDEX IF NOT EXISTS blog_comment_author_idx ON blog_comment FIELDS author, created_at;

@@ -68,7 +68,6 @@ export async function getAsideData(): Promise<{
   series: AsideSeries[]
 }> {
   const user = await getCurrentUser()
-  const meRec = new RecordId('user', user?.id ?? '__guest__')
   const db = await getSession()
 
   const [authorRows, postRows, seriesRows, bookmarkRows] = await db
@@ -81,7 +80,11 @@ export async function getAsideData(): Promise<{
       FROM blog_post
       ORDER BY published_at DESC, created_at DESC;
       SELECT id, title, sort_order FROM blog_series ORDER BY sort_order ASC;
-      SELECT out FROM bookmarked WHERE in = ${meRec};
+      ${
+        user
+          ? surql`SELECT out FROM bookmarked WHERE in = $auth.id;`
+          : surql`RETURN [];`
+      }
     `)
     .collect()
 

@@ -16,10 +16,6 @@ export async function seed(): Promise<void> {
         title: 'Welcome to the connected community graph',
         body: 'Every thread, blog essay, chat channel, event, and wiki page now shares one SurrealDB graph. Subscribe to anything and mention @marcus or @sara to try cross-feature notifications.',
         preview: 'Every thread, blog essay, chat channel, event, and wiki page now shares one SurrealDB graph.',
-        paragraphs: [
-          'Every thread, blog essay, chat channel, event, and wiki page now shares one SurrealDB graph.',
-          'Subscribe to anything and mention @marcus or @sara to try cross-feature notifications.'
-        ],
         pinned: true,
         locked: false,
         solved: false,
@@ -36,7 +32,6 @@ export async function seed(): Promise<void> {
           thread: forum_thread:welcome_graph,
           author: user:marcus,
           body: 'Love how clean this is! I linked our keyboard workshop notes from the wiki directly to this thread.',
-          paragraphs: ['Love how clean this is! I linked our keyboard workshop notes from the wiki directly to this thread.'],
           is_solution: false,
           votes: 2,
           sort_order: 1,
@@ -50,7 +45,6 @@ export async function seed(): Promise<void> {
           author: user:sara,
           parent: forum_reply:welcome_r1,
           body: 'Seconding that — having shared tags across Forum, Blog, and Wiki makes browsing feel effortless.',
-          paragraphs: ['Seconding that — having shared tags across Forum, Blog, and Wiki makes browsing feel effortless.'],
           is_solution: false,
           votes: 1,
           sort_order: 2,
@@ -66,9 +60,6 @@ export async function seed(): Promise<void> {
         title: 'Building a low-profile split keyboard for travel',
         body: 'Sharing my build log, switch choices, and tentative keymap for the upcoming Seattle meetup.',
         preview: 'Sharing my build log, switch choices, and tentative keymap for the upcoming Seattle meetup.',
-        paragraphs: [
-          'Sharing my build log, switch choices, and tentative keymap for the upcoming Seattle meetup.'
-        ],
         pinned: false,
         locked: false,
         solved: false,

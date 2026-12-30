@@ -1,30 +1,46 @@
-import { requests } from './context.ts'
+import { clearCookie, requests } from './context.ts'
 
 import {
+  AlreadyExistsError,
+  AuthenticationError,
+  ConnectionUnavailableError,
+  InvalidSessionError,
+  NotAllowedError,
+  NotFoundError,
   RecordId,
+  SchemaValidationError,
   StringRecordId,
   Surreal,
   SurrealError,
   SurrealSession,
   Table,
-  jsonify,
+  ThrownError,
+  ValidationError,
   raw,
   surql
 } from 'surrealdb'
 
 export {
+  AlreadyExistsError,
+  AuthenticationError,
+  ConnectionUnavailableError,
+  InvalidSessionError,
+  NotAllowedError,
+  NotFoundError,
   RecordId,
+  SchemaValidationError,
   StringRecordId,
   Surreal,
   SurrealError,
   SurrealSession,
   Table,
-  jsonify,
+  ThrownError,
+  ValidationError,
   raw,
   surql
 }
 
-export const SESSION_COOKIE_NAME = '_dforum_token'
+export const SESSION_COOKIE_NAME = 'session_token'
 
 const trailingSlashPattern = /\/+$/
 const httpSchemePattern = /^http(s?):\/\//i
@@ -77,6 +93,23 @@ export function idStr(value: unknown): string {
   return key
 }
 
+export function isAuthRejection(error: unknown): boolean {
+  if (
+    error instanceof AuthenticationError ||
+    error instanceof InvalidSessionError
+  ) {
+    return true
+  }
+  if (error instanceof ThrownError) {
+    return true
+  }
+  if (error instanceof NotAllowedError) {
+    const msg = error.message.toLowerCase()
+    return msg.includes('token') || msg.includes('auth') || msg.includes('session')
+  }
+  return false
+}
+
 let cachedKey = ''
 let cachedClient: Surreal | undefined
 let pendingConnect: Promise<Surreal> | undefined
@@ -85,6 +118,17 @@ let pendingGuest: Promise<SurrealSession> | undefined
 
 function configKey(cfg: ReturnType<typeof getSurrealConfig>): string {
   return `${cfg.wsUrl}|${cfg.ns}|${cfg.db}`
+}
+
+function invalidateConnection(target?: Surreal): void {
+  if (target && cachedClient !== target) {
+    return
+  }
+  cachedGuest = undefined
+  pendingGuest = undefined
+  cachedClient = undefined
+  pendingConnect = undefined
+  cachedKey = ''
 }
 
 export async function closeDb(): Promise<void> {
@@ -107,7 +151,10 @@ export async function getDb(): Promise<Surreal> {
   const key = configKey(cfg)
 
   if (cachedClient && cachedKey === key) {
-    return cachedClient
+    if (cachedClient.isConnected) {
+      return cachedClient
+    }
+    invalidateConnection(cachedClient)
   }
   if (pendingConnect && cachedKey === key) {
     return pendingConnect
@@ -120,10 +167,24 @@ export async function getDb(): Promise<Surreal> {
   const connectPromise = (async () => {
     const client = new Surreal()
     try {
+      client.subscribe('disconnected', () => {
+        cachedGuest = undefined
+        pendingGuest = undefined
+      })
+      client.subscribe('error', () => {
+        if (!client.isConnected) {
+          invalidateConnection(client)
+        }
+      })
       await client.connect(cfg.wsUrl, {
         namespace: cfg.ns,
         database: cfg.db,
-        reconnect: false
+        reconnect: {
+          enabled: true,
+          attempts: 3,
+          retryDelay: 200,
+          retryDelayMax: 1000
+        }
       })
       cachedClient = client
       return client
@@ -147,7 +208,7 @@ export async function getDb(): Promise<Surreal> {
 async function getGuestSession(): Promise<SurrealSession> {
   const cfg = getSurrealConfig()
   const key = configKey(cfg)
-  if (cachedGuest && cachedKey === key) {
+  if (cachedGuest && cachedKey === key && cachedClient?.isConnected) {
     return cachedGuest
   }
   if (pendingGuest && cachedKey === key) {
@@ -156,9 +217,14 @@ async function getGuestSession(): Promise<SurrealSession> {
   const db = await getDb()
   const guestPromise = (async () => {
     const session = await db.newSession()
-    await session.use({ namespace: cfg.ns, database: cfg.db })
-    cachedGuest = session
-    return session
+    try {
+      await session.use({ namespace: cfg.ns, database: cfg.db })
+      cachedGuest = session
+      return session
+    } catch (cause) {
+      await session.closeSession().catch(() => {})
+      throw cause
+    }
   })()
   pendingGuest = guestPromise
   try {
@@ -188,18 +254,15 @@ export async function getSession(): Promise<SurrealSession> {
       await session.authenticate(ctx.authToken)
       ctx.dbSession = session
       return session
-    } catch {
+    } catch (cause) {
       await session.closeSession().catch(() => {})
-      ctx.authInvalid = true
-      ctx.authToken = undefined
-      const isHttps =
-        ctx.request.headers.get('x-forwarded-proto') === 'https' ||
-        ctx.request.url.startsWith('https://')
-      ctx.headers.append(
-        'Set-Cookie',
-        `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly${isHttps ? '; Secure' : ''}`
-      )
-      return getGuestSession()
+      if (isAuthRejection(cause)) {
+        ctx.authInvalid = true
+        ctx.authToken = undefined
+        clearCookie(ctx, SESSION_COOKIE_NAME, 'Lax')
+        return getGuestSession()
+      }
+      throw cause
     }
   }
   return getGuestSession()
@@ -213,10 +276,14 @@ export function hasAuthToken(): boolean {
   return Boolean(ctx?.authToken && !ctx.authInvalid)
 }
 
-export async function surrealSignIn(credentials: {
-  email: string
-  password: string
-}): Promise<string> {
+/**
+ * Signs in on a fresh session and attaches it to the active request context
+ * (when present) to avoid opening a second session for post-auth reads/writes.
+ */
+export async function surrealSignIn(
+  credentials: { email: string; password: string },
+  options: { attachToContext?: boolean } = {}
+): Promise<{ token: string; session?: SurrealSession }> {
   const cfg = getSurrealConfig()
   const db = await getDb()
   const session = await db.newSession()
@@ -234,22 +301,39 @@ export async function surrealSignIn(credentials: {
     if (!tokens?.access) {
       throw new Error('Missing auth token from SurrealDB')
     }
-    return tokens.access
-  } finally {
+    const ctx = options.attachToContext ? requests.getStore() : undefined
+    if (ctx) {
+      if (ctx.dbSession && ctx.dbSession !== session) {
+        await ctx.dbSession.closeSession().catch(() => {})
+      }
+      ctx.dbSession = session
+      return { token: tokens.access, session }
+    }
     await session.closeSession().catch(() => {})
+    return { token: tokens.access }
+  } catch (cause) {
+    await session.closeSession().catch(() => {})
+    throw cause
   }
 }
 
-export async function surrealSignUp(input: {
-  id: string
-  email: string
-  password: string
-  name: string
-  handle: string
-  inviteCode?: string
-  tz?: string
-  avatar?: string
-}): Promise<string> {
+/**
+ * Signs up on a fresh session and attaches it to the active request context
+ * (when present) to avoid double-session churn.
+ */
+export async function surrealSignUp(
+  input: {
+    id: string
+    email: string
+    password: string
+    name: string
+    handle: string
+    inviteCode?: string
+    tz?: string
+    avatar?: string
+  },
+  options: { attachToContext?: boolean } = {}
+): Promise<{ token: string; session?: SurrealSession }> {
   const cfg = getSurrealConfig()
   const db = await getDb()
   const session = await db.newSession()
@@ -275,8 +359,18 @@ export async function surrealSignUp(input: {
     if (!tokens?.access) {
       throw new Error('Missing auth token from SurrealDB')
     }
-    return tokens.access
-  } finally {
+    const ctx = options.attachToContext ? requests.getStore() : undefined
+    if (ctx) {
+      if (ctx.dbSession && ctx.dbSession !== session) {
+        await ctx.dbSession.closeSession().catch(() => {})
+      }
+      ctx.dbSession = session
+      return { token: tokens.access, session }
+    }
     await session.closeSession().catch(() => {})
+    return { token: tokens.access }
+  } catch (cause) {
+    await session.closeSession().catch(() => {})
+    throw cause
   }
 }

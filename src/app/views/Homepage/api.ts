@@ -259,7 +259,6 @@ export async function getSpaceTiles(): Promise<SpaceTile[]> {
 
 export async function getLiveDuoData(): Promise<LiveDuoData> {
   const user = await getCurrentUser()
-  const meRec = new RecordId('user', user?.id ?? '__guest__')
   const db = await getSession()
 
   const [roomRows, eventRows] = await db
@@ -270,7 +269,7 @@ export async function getLiveDuoData(): Promise<LiveDuoData> {
           name?: string
           description?: string
           thumb?: string
-          viewers?: string[]
+          viewer_count?: number
           quiet_count?: number
         }>,
         Array<{
@@ -282,7 +281,7 @@ export async function getLiveDuoData(): Promise<LiveDuoData> {
         }>
       ]
     >(surql`
-      SELECT id, name, description, thumb, viewers, quiet_count
+      SELECT id, name, description, thumb, count(<-joined_room<-user) AS viewer_count, quiet_count
       FROM hangout_room
       WHERE status = 'live'
       LIMIT 1;
@@ -301,8 +300,7 @@ export async function getLiveDuoData(): Promise<LiveDuoData> {
         desc: r.description ?? '',
         thumb: r.thumb ?? '',
         viewerCount:
-          (Array.isArray(r.viewers) ? r.viewers.length : 0) +
-          Number(r.quiet_count ?? 0)
+          Number(r.viewer_count ?? 0) + Number(r.quiet_count ?? 0)
       }
     : null
 
@@ -311,7 +309,7 @@ export async function getLiveDuoData(): Promise<LiveDuoData> {
   if (e && user) {
     const [rsvpRows] = await db
       .query<[Array<{ status?: string }>]>(surql`
-        SELECT status FROM attends WHERE in = ${meRec} AND out = ${e.id} LIMIT 1
+        SELECT status FROM attends WHERE in = $auth.id AND out = ${e.id} LIMIT 1
       `)
       .collect()
     going = rsvpRows?.[0]?.status === 'going'

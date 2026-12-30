@@ -1,9 +1,8 @@
 import { Form } from '#ui'
+import { getCurrentUser } from '../../../lib/auth.ts'
 import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
-
-const CURRENT_USER_ID = 'nina'
 
 export interface DetailsQuery {
   vibe: string
@@ -103,6 +102,7 @@ export async function Details({
   initialRoom: DetailsRoom
   query: DetailsQuery
 }) {
+  const user = await getCurrentUser()
   const members = await api.getDetailsMembersMap()
   const sortedQueue = initialRoom.queue
   const sortedMoments = initialRoom.moments
@@ -402,7 +402,7 @@ export async function Details({
           {sortedMoments.length > 0 ? (
             sortedMoments.map((mo) => {
               const author =
-                members[mo.authorId] ?? members[CURRENT_USER_ID]
+                members[mo.authorId] ?? (user ? members[user.id] : undefined)
               const tag = mo.shared
                 ? (author?.name ?? 'Member')
                 : 'Private'

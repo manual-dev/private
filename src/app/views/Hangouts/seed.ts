@@ -22,11 +22,8 @@ export async function seed(): Promise<void> {
         intermission_note: 'Back shortly.',
         slow_mode: 0,
         emoji_only: false,
-        viewers: ['devon', 'elena'],
         quiet_count: 1,
         topics: ['audio', 'ambient'],
-        queue: [],
-        moments: [],
         sort_order: 1,
         created_at: time::now() - 1d
       };

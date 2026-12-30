@@ -229,7 +229,6 @@ async function loadBlogData(sort: BlogSort = 'latest'): Promise<{
   series: BlogSeries[]
 }> {
   const user = await getCurrentUser()
-  const meRec = new RecordId('user', user?.id ?? '__guest__')
   const db = await getSession()
 
   const [authorRows, postRows, commentRows, seriesRows, bookmarkRows, reactionRows] =
@@ -254,7 +253,11 @@ async function loadBlogData(sort: BlogSort = 'latest'): Promise<{
         FROM blog_comment
         ORDER BY sort_order ASC, created_at ASC;
         SELECT id, title, description, sort_order FROM blog_series ORDER BY sort_order ASC;
-        SELECT out FROM bookmarked WHERE in = ${meRec};
+        ${
+          user
+            ? surql`SELECT out FROM bookmarked WHERE in = $auth.id;`
+            : surql`RETURN [];`
+        }
         SELECT out FROM reacted WHERE record::tb(out) = 'blog_post' AND emoji = 'heart';
       `)
       .collect()

@@ -19,7 +19,6 @@ export async function getForumReadingBarMeta(
 ): Promise<ForumReadingBarMeta | null> {
   const user = await getCurrentUser()
   const tRec = new RecordId('forum_thread', idStr(id))
-  const uRec = user ? new RecordId('user', user.id) : null
   const db = await getSession()
 
   const [rows, savedRows, watchRows] = await db
@@ -41,13 +40,17 @@ export async function getForumReadingBarMeta(
       FROM ${tRec}
       LIMIT 1;
 
-      SELECT id FROM bookmarked
-      WHERE in = ${uRec ?? new RecordId('user', '__guest__')} AND out = ${tRec}
-      LIMIT 1;
+      ${
+        user
+          ? surql`SELECT id FROM bookmarked WHERE in = $auth.id AND out = ${tRec} LIMIT 1;`
+          : surql`SELECT [] AS id FROM [];`
+      }
 
-      SELECT id FROM subscribes
-      WHERE in = ${uRec ?? new RecordId('user', '__guest__')} AND out = ${tRec}
-      LIMIT 1;
+      ${
+        user
+          ? surql`SELECT id FROM subscribes WHERE in = $auth.id AND out = ${tRec} LIMIT 1;`
+          : surql`SELECT [] AS id FROM [];`
+      }
     `)
     .collect()
 

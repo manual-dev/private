@@ -8,10 +8,10 @@ export async function seed(): Promise<void> {
       UPSERT chat_channel:builds CONTENT { slug: 'builds', name: 'builds', topic: 'Work-in-progress photos and feedback', kind: 'channel', sort_order: 2, date_label: 'Today', live_huddle_count: 0, created_at: time::now() - 25d };
       UPSERT chat_channel:listening CONTENT { slug: 'listening', name: 'listening', topic: 'What is playing right now', kind: 'channel', sort_order: 3, date_label: 'Today', live_huddle_count: 1, created_at: time::now() - 20d };
 
-      IF count(SELECT id FROM member_of WHERE in = user:elena AND out = chat_channel:general) == 0 { RELATE user:elena->member_of->chat_channel:general SET role = 'owner', last_read_at = time::now(); };
-      IF count(SELECT id FROM member_of WHERE in = user:marcus AND out = chat_channel:general) == 0 { RELATE user:marcus->member_of->chat_channel:general SET role = 'member', last_read_at = time::now(); };
-      IF count(SELECT id FROM member_of WHERE in = user:sara AND out = chat_channel:general) == 0 { RELATE user:sara->member_of->chat_channel:general SET role = 'member', last_read_at = time::now(); };
-      IF count(SELECT id FROM member_of WHERE in = user:devon AND out = chat_channel:general) == 0 { RELATE user:devon->member_of->chat_channel:general SET role = 'member', last_read_at = time::now(); };
+      IF count(SELECT id FROM member_of WHERE in = user:elena AND out = chat_channel:general) == 0 { RELATE user:elena->member_of->chat_channel:general SET role = 'owner'; };
+      IF count(SELECT id FROM member_of WHERE in = user:marcus AND out = chat_channel:general) == 0 { RELATE user:marcus->member_of->chat_channel:general SET role = 'member'; };
+      IF count(SELECT id FROM member_of WHERE in = user:sara AND out = chat_channel:general) == 0 { RELATE user:sara->member_of->chat_channel:general SET role = 'member'; };
+      IF count(SELECT id FROM member_of WHERE in = user:devon AND out = chat_channel:general) == 0 { RELATE user:devon->member_of->chat_channel:general SET role = 'member'; };
       IF count(SELECT id FROM subscribes WHERE in = user:elena AND out = chat_channel:general) == 0 { RELATE user:elena->subscribes->chat_channel:general; };
       IF count(SELECT id FROM subscribes WHERE in = user:marcus AND out = chat_channel:builds) == 0 { RELATE user:marcus->subscribes->chat_channel:builds; };
       IF count(SELECT id FROM subscribes WHERE in = user:devon AND out = chat_channel:listening) == 0 { RELATE user:devon->subscribes->chat_channel:listening; };

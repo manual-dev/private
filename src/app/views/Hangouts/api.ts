@@ -51,7 +51,7 @@ export interface HangoutRoom {
   polls: Array<{
     id: string
     question: string
-    options: Array<{ label: string; votes: number }>
+    options: Array<{ id?: string; label: string; votes: number }>
   }>
   moments: Array<{
     id: string
@@ -83,22 +83,22 @@ interface MemberRow {
   illustrated?: boolean
 }
 
-interface RoomQueueItem {
-  id: string
-  title: string
-  ytId: string
-  by: string
-  duration: string
-  thumb: string
-  votes: number
+interface QueueRow {
+  id: RecordId
+  room?: RecordId
+  title?: string
+  yt_id?: string | null
+  author_name?: string
+  duration_sec?: number
+  votes?: number
 }
 
-interface RoomMomentItem {
-  id: string
-  atSec: number
-  label: string
-  authorId: string
-  shared: boolean
+interface MomentRow {
+  id: RecordId
+  room?: RecordId
+  author?: RecordId
+  time_sec?: number
+  note?: string
 }
 
 interface RoomRow {
@@ -120,18 +120,16 @@ interface RoomRow {
   intermission_note?: string
   slow_mode?: number
   emoji_only?: boolean
-  viewers?: string[]
+  viewer_ids?: RecordId[]
   quiet_count?: number
   topics?: string[]
-  queue?: RoomQueueItem[]
-  moments?: RoomMomentItem[]
 }
 
 interface PollRow {
   id: RecordId
   room?: RecordId
   question?: string
-  options?: Array<{ label: string; votes: number }>
+  options?: Array<{ id?: string; label: string; votes: number }>
 }
 
 interface MessageRow {
@@ -140,9 +138,19 @@ interface MessageRow {
   author?: RecordId | null
   body?: string
   spoiler?: boolean
-  reply_to?: string | null
+  reply_to?: RecordId | string | null
   is_system?: boolean
   created_at?: string
+}
+
+const DEFAULT_THUMB =
+  'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=900&q=80'
+
+function formatDur(sec: number | undefined): string {
+  if (!sec || sec <= 0) return 'Live'
+  const m = Math.floor(sec / 60)
+  const s = sec % 60
+  return `${m}:${String(s).padStart(2, '0')}`
 }
 
 function mapMembers(rows: MemberRow[]): Record<string, HangoutMember> {
@@ -165,8 +173,10 @@ function mapMembers(rows: MemberRow[]): Record<string, HangoutMember> {
 
 function mapRooms(
   rows: RoomRow[],
-  pollRows: PollRow[],
-  msgRows: MessageRow[],
+  polls: PollRow[],
+  msgs: MessageRow[],
+  queueRows: QueueRow[],
+  momentRows: MomentRow[],
   reactEdges: Array<{ out: RecordId; emoji?: string }>
 ): HangoutRoom[] {
   const reactsByMsg = new Map<string, Record<string, number>>()
@@ -180,7 +190,7 @@ function mapRooms(
   }
 
   const pollsByRoom = new Map<string, HangoutRoom['polls']>()
-  for (const p of pollRows) {
+  for (const p of polls) {
     const roomId = p.room ? idStr(p.room) : ''
     if (!roomId) continue
     const list = pollsByRoom.get(roomId) ?? []
@@ -192,8 +202,40 @@ function mapRooms(
     pollsByRoom.set(roomId, list)
   }
 
+  const queueByRoom = new Map<string, HangoutRoom['queue']>()
+  for (const q of queueRows) {
+    const roomId = q.room ? idStr(q.room) : ''
+    if (!roomId) continue
+    const list = queueByRoom.get(roomId) ?? []
+    list.push({
+      id: idStr(q.id),
+      title: q.title ?? 'Queued track',
+      ytId: q.yt_id || 'jfKfPfyJRdk',
+      by: q.author_name ?? 'Member',
+      duration: formatDur(q.duration_sec),
+      thumb: DEFAULT_THUMB,
+      votes: Number(q.votes ?? 0)
+    })
+    queueByRoom.set(roomId, list)
+  }
+
+  const momentsByRoom = new Map<string, HangoutRoom['moments']>()
+  for (const mo of momentRows) {
+    const roomId = mo.room ? idStr(mo.room) : ''
+    if (!roomId) continue
+    const list = momentsByRoom.get(roomId) ?? []
+    list.push({
+      id: idStr(mo.id),
+      atSec: Number(mo.time_sec ?? 0),
+      label: mo.note ?? '',
+      authorId: mo.author ? idStr(mo.author) : '',
+      shared: true
+    })
+    momentsByRoom.set(roomId, list)
+  }
+
   const msgsByRoom = new Map<string, HangoutRoom['messages']>()
-  for (const m of msgRows) {
+  for (const m of msgs) {
     const roomId = m.room ? idStr(m.room) : ''
     const msgId = idStr(m.id)
     if (!roomId) continue
@@ -204,7 +246,7 @@ function mapRooms(
       time: formatClock(m.created_at) || 'Just now',
       text: m.body ?? '',
       spoiler: Boolean(m.spoiler),
-      replyTo: m.reply_to ?? null,
+      replyTo: m.reply_to ? idStr(m.reply_to) : null,
       reactions: reactsByMsg.get(msgId) ?? {},
       system: Boolean(m.is_system)
     })
@@ -221,9 +263,7 @@ function mapRooms(
       hostId: row.host ? idStr(row.host) : '',
       ytId: row.yt_id || 'jfKfPfyJRdk',
       nocookie: row.nocookie ?? true,
-      thumb:
-        row.thumb ||
-        'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=900&q=80',
+      thumb: row.thumb || DEFAULT_THUMB,
       nowPlaying: row.now_playing || 'Live Stream',
       durationSec: Number(row.duration_sec ?? 3600),
       elapsedSec: Number(row.elapsed_sec ?? 0),
@@ -237,12 +277,14 @@ function mapRooms(
       intermissionNote: row.intermission_note || 'Back shortly.',
       slowMode: Number(row.slow_mode ?? 0),
       emojiOnly: Boolean(row.emoji_only),
-      viewers: Array.isArray(row.viewers) ? row.viewers : [],
+      viewers: Array.isArray(row.viewer_ids)
+        ? row.viewer_ids.map((v) => idStr(v)).filter(Boolean)
+        : [],
       quietCount: Number(row.quiet_count ?? 0),
       topics: Array.isArray(row.topics) ? row.topics : [],
-      queue: Array.isArray(row.queue) ? row.queue : [],
+      queue: queueByRoom.get(id) ?? [],
       polls: pollsByRoom.get(id) ?? [],
-      moments: Array.isArray(row.moments) ? row.moments : [],
+      moments: momentsByRoom.get(id) ?? [],
       messages: msgsByRoom.get(id) ?? []
     }
   })
@@ -255,35 +297,59 @@ export async function loadHangoutsPageData(): Promise<{
 }> {
   const user = await getCurrentUser()
   const db = await getSession()
-  const uRec = user
-    ? new RecordId('user', user.id)
-    : new RecordId('user', '__guest__')
 
-  const [rooms, polls, msgs, reacts, members, saved] = await db
+  const [rooms, polls, msgs, queueRows, momentRows, members, saved] = await db
     .query<
       [
         RoomRow[],
         PollRow[],
         MessageRow[],
-        Array<{ out: RecordId; emoji?: string }>,
+        QueueRow[],
+        MomentRow[],
         MemberRow[],
         Array<{ out: RecordId }>
       ]
     >(surql`
-      SELECT * FROM hangout_room ORDER BY sort_order ASC, id ASC;
+      SELECT
+        id, name, vibe, status, host, yt_id, nocookie, thumb, now_playing,
+        duration_sec, elapsed_sec, started_at, description, pinned,
+        intermission, intermission_note, slow_mode, emoji_only,
+        quiet_count, topics, <-joined_room<-user AS viewer_ids
+      FROM hangout_room
+      ORDER BY sort_order ASC, id ASC;
       SELECT id, room, question, options FROM hangout_poll ORDER BY created_at DESC;
       SELECT id, room, author, body, spoiler, reply_to, is_system, created_at
         FROM hangout_message ORDER BY sort_order ASC, created_at ASC;
-      SELECT out, emoji FROM reacted WHERE record::tb(out) = 'hangout_message';
+      SELECT id, room, title, yt_id, author.name AS author_name, duration_sec, votes
+        FROM hangout_queue_item WHERE status = 'queued' ORDER BY votes DESC, created_at ASC;
+      SELECT id, room, author, time_sec, note FROM hangout_moment ORDER BY time_sec ASC, created_at ASC;
       SELECT id, name, handle, role, mood, bio, avatar, illustrated FROM user;
-      SELECT out FROM subscribes WHERE in = ${uRec} AND record::tb(out) = 'hangout_room';
+      SELECT out FROM subscribes WHERE in = $auth.id AND record::tb(out) = 'hangout_room';
     `)
     .collect()
+
+  const msgIds = (msgs ?? []).map((m) => m.id)
+  let reacts: Array<{ out: RecordId; emoji?: string }> = []
+  if (msgIds.length > 0) {
+    const [r] = await db
+      .query<[Array<{ out: RecordId; emoji?: string }>]>(surql`
+        SELECT out, emoji FROM reacted WHERE out IN ${msgIds}
+      `)
+      .collect()
+    reacts = r ?? []
+  }
 
   return {
     allRooms:
       rooms && rooms.length > 0
-        ? mapRooms(rooms, polls ?? [], msgs ?? [], reacts ?? [])
+        ? mapRooms(
+            rooms,
+            polls ?? [],
+            msgs ?? [],
+            queueRows ?? [],
+            momentRows ?? [],
+            reacts
+          )
         : [],
     members: mapMembers(members ?? []),
     savedIds: user ? (saved ?? []).map((r) => idStr(r.out)) : []
@@ -317,22 +383,35 @@ export async function listSavedRoomIds(): Promise<string[]> {
 
 export async function listHangoutRooms(): Promise<HangoutRoom[]> {
   const db = await getSession()
-  const [rows, polls, msgs, reacts] = await db
-    .query<
-      [
-        RoomRow[],
-        PollRow[],
-        MessageRow[],
-        Array<{ out: RecordId; emoji?: string }>
-      ]
-    >(surql`
-      SELECT * FROM hangout_room ORDER BY sort_order ASC, id ASC;
-      SELECT id, room, question, options FROM hangout_poll ORDER BY created_at DESC;
-      SELECT id, room, author, body, spoiler, reply_to, is_system, created_at
-        FROM hangout_message ORDER BY sort_order ASC, created_at ASC;
-      SELECT out, emoji FROM reacted WHERE record::tb(out) = 'hangout_message';
-    `)
+  const [rows, polls, msgs, queueRows, momentRows] = await db
+    .query<[RoomRow[], PollRow[], MessageRow[], QueueRow[], MomentRow[]]>(
+      surql`
+        SELECT
+          id, name, vibe, status, host, yt_id, nocookie, thumb, now_playing,
+          duration_sec, elapsed_sec, started_at, description, pinned,
+          intermission, intermission_note, slow_mode, emoji_only,
+          quiet_count, topics, <-joined_room<-user AS viewer_ids
+        FROM hangout_room
+        ORDER BY sort_order ASC, id ASC;
+        SELECT id, room, question, options FROM hangout_poll ORDER BY created_at DESC;
+        SELECT id, room, author, body, spoiler, reply_to, is_system, created_at
+          FROM hangout_message ORDER BY sort_order ASC, created_at ASC;
+        SELECT id, room, title, yt_id, author.name AS author_name, duration_sec, votes
+          FROM hangout_queue_item WHERE status = 'queued' ORDER BY votes DESC, created_at ASC;
+        SELECT id, room, author, time_sec, note FROM hangout_moment ORDER BY time_sec ASC, created_at ASC;
+      `
+    )
     .collect()
   if (!rows || rows.length === 0) return []
-  return mapRooms(rows, polls ?? [], msgs ?? [], reacts ?? [])
+  const msgIds = (msgs ?? []).map((m) => m.id)
+  let reacts: Array<{ out: RecordId; emoji?: string }> = []
+  if (msgIds.length > 0) {
+    const [r] = await db
+      .query<[Array<{ out: RecordId; emoji?: string }>]>(surql`
+        SELECT out, emoji FROM reacted WHERE out IN ${msgIds}
+      `)
+      .collect()
+    reacts = r ?? []
+  }
+  return mapRooms(rows, polls ?? [], msgs ?? [], queueRows ?? [], momentRows ?? [], reacts)
 }

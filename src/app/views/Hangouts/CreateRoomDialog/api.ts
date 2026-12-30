@@ -51,14 +51,12 @@ export async function createHangoutRoom({
     str(data.desc).slice(0, 400) ||
     'A shared listening and watch room.'
   const slowMode = Math.max(0, Number(data.slowMode ?? 0) || 0)
-  const id = `rm-${Date.now()}`
-  const roomRec = new RecordId('hangout_room', id)
   const userRec = new RecordId('user', user.id)
 
   const db = await getSession()
-  await db
-    .query(surql`
-      CREATE ${roomRec} CONTENT {
+  const [createdRows] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
+      LET $room = (CREATE hangout_room CONTENT {
         name: ${name},
         vibe: ${vibe},
         status: 'live',
@@ -76,20 +74,24 @@ export async function createHangoutRoom({
         intermission_note: 'Back shortly.',
         slow_mode: ${slowMode},
         emoji_only: false,
-        viewers: ${[user.id]},
         quiet_count: 1,
         topics: [],
-        queue: [],
-        moments: [],
-        sort_order: 99,
-        created_at: time::now()
-      };
-      RELATE ${userRec}->joined_room->${roomRec};
+        sort_order: 99
+      })[0];
+      RELATE ${userRec}->joined_room->$room.id;
+      RETURN $room;
     `)
     .collect()
 
+  const createdId = createdRows?.[0]?.id
+    ? String(createdRows[0].id).split(':').slice(1).join(':')
+    : ''
   return new Response(null, {
     status: 303,
-    headers: { Location: `/hangouts/${encodeURIComponent(id)}` }
+    headers: {
+      Location: createdId
+        ? `/hangouts/${encodeURIComponent(createdId.replace(/^[`⟨]|[`⟩]$/g, ''))}`
+        : '/hangouts'
+    }
   })
 }

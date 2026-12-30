@@ -52,9 +52,6 @@ export async function getAsideMembers(): Promise<{
 }> {
   const user = await getCurrentUser()
   const db = await getSession()
-  const uRec = user
-    ? new RecordId('user', user.id)
-    : new RecordId('user', '__guest__')
 
   const [rows, followRows] = await db
     .query<[SocialMemberRow[], Array<{ out: RecordId }>]>(surql`
@@ -65,7 +62,11 @@ export async function getAsideMembers(): Promise<{
         (SELECT count() AS c FROM follows WHERE in = $parent.id GROUP ALL)[0].c ?? 0 AS following_count
       FROM user;
 
-      SELECT out FROM follows WHERE in = ${uRec};
+      ${
+        user
+          ? surql`SELECT out FROM follows WHERE in = $auth.id;`
+          : surql`RETURN [];`
+      }
     `)
     .collect()
 

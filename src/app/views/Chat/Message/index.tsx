@@ -1,3 +1,4 @@
+import { getCurrentUser } from '../../../lib/auth.ts'
 import { UserAvatarButton } from '../../UserCard/index.tsx'
 import { Avatar, Icon } from '#ui'
 import * as api from './api.ts'
@@ -6,7 +7,6 @@ import * as css from './style.css'
 
 import type { StreamMember, StreamMessage } from './api.ts'
 
-const CHAT_CURRENT_USER_ID = 'nina'
 const INLINE_TOKEN_RE = /(`[^`]+`|@[a-z0-9_]+|#[a-z0-9-]+)/gi
 
 export interface MessageStreamQuery {
@@ -138,16 +138,18 @@ function MessageItem({
   members,
   grouped,
   convId,
-  query
+  query,
+  currentUserId
 }: {
   msg: StreamMessage
   members: Record<string, StreamMember>
   grouped: boolean
   convId: string
   query: MessageStreamQuery
+  currentUserId: string | null
 }) {
   const author = members[msg.authorId] ?? Object.values(members)[0]
-  const isMe = msg.authorId === CHAT_CURRENT_USER_ID
+  const isMe = Boolean(currentUserId && msg.authorId === currentUserId)
   const reactions = Object.entries(msg.reactions).filter(
     ([, count]) => count > 0
   )
@@ -504,6 +506,7 @@ export async function MessageStream({
   convId: string
   query: MessageStreamQuery
 }) {
+  const user = await getCurrentUser()
   const { activeConv, messages, members } =
     await api.getMessageStreamData(convId)
 
@@ -570,6 +573,7 @@ export async function MessageStream({
                 grouped={grouped}
                 convId={activeConv.id}
                 query={query}
+                currentUserId={user?.id ?? null}
               />
             )
           })}

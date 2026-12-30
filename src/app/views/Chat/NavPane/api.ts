@@ -56,9 +56,6 @@ export async function getChatNavPaneData(query: {
 }> {
   const user = await getCurrentUser()
   const db = await getSession()
-  const uRec = user
-    ? new RecordId('user', user.id)
-    : new RecordId('user', '__guest__')
 
   const [convRows, msgRows, memberRows, savedRows, readRows] = await db
     .query<
@@ -100,11 +97,17 @@ export async function getChatNavPaneData(query: {
 
       SELECT id, name, avatar, presence, illustrated FROM user;
 
-      SELECT out FROM bookmarked
-      WHERE in = ${uRec} AND record::tb(out) = 'chat_message';
+      ${
+        user
+          ? surql`SELECT out FROM bookmarked WHERE in = $auth.id AND record::tb(out) = 'chat_message';`
+          : surql`RETURN [];`
+      }
 
-      SELECT out, last_read_at FROM read_state
-      WHERE in = ${uRec} AND record::tb(out) = 'chat_channel';
+      ${
+        user
+          ? surql`SELECT out, last_read_at FROM read_state WHERE in = $auth.id AND record::tb(out) = 'chat_channel';`
+          : surql`RETURN [];`
+      }
     `)
     .collect()
 

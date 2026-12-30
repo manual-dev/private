@@ -295,7 +295,6 @@ async function loadMarketplaceData(sort: string): Promise<{
   bagIds: string[]
 }> {
   const user = await getCurrentUser()
-  const meRec = new RecordId('user', user?.id ?? '__guest__')
   const db = await getSession()
 
   const [rows, savedRows, bagRows] = await db
@@ -311,8 +310,16 @@ async function loadMarketplaceData(sort: string): Promise<{
              provenance, trade_for, images, description
       FROM marketplace_listing
       ORDER BY posted_at DESC;
-      SELECT out FROM bookmarked WHERE in = ${meRec} AND record::tb(out) = 'marketplace_listing';
-      SELECT listing FROM marketplace_bag_item WHERE owner = ${meRec};
+      ${
+        user
+          ? surql`SELECT out FROM bookmarked WHERE in = $auth.id AND record::tb(out) = 'marketplace_listing';`
+          : surql`RETURN [];`
+      }
+      ${
+        user
+          ? surql`SELECT listing FROM marketplace_bag_item WHERE owner = $auth.id;`
+          : surql`RETURN [];`
+      }
     `)
     .collect()
 

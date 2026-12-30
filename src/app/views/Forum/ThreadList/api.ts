@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getSession, idStr, raw, surql } from '#database'
 import { getCurrentUser } from '../../../lib/auth.ts'
 import { formatRelativeTime } from '../../../lib/format.ts'
 
@@ -33,7 +33,6 @@ interface ThreadRowDb {
   board?: RecordId
   kind?: ThreadRowTopic['kind']
   title: string
-  body?: string
   preview?: string
   author?: RecordId
   author_obj?: {
@@ -52,6 +51,12 @@ interface ThreadRowDb {
   reply_authors?: ParticipantDb[]
 }
 
+const ORDER_BY_MAP: Record<ForumSort, string> = {
+  active: 'pinned DESC, updated_at DESC',
+  top: 'votes DESC, pinned DESC, updated_at DESC',
+  new: 'created_at DESC'
+}
+
 export async function getForumTopicListData(
   query: ThreadListQuery
 ): Promise<{
@@ -63,69 +68,95 @@ export async function getForumTopicListData(
 }> {
   const user = await getCurrentUser()
   const db = await getSession()
-  const uRec = user
-    ? new RecordId('user', user.id)
-    : new RecordId('user', '__guest__')
-  const authorFilter = query.author
-    ? new RecordId('user', idStr(query.author))
-    : null
 
-  const [
-    boardRows,
-    threadRows,
-    readRows,
-    savedRows,
-    activeAuthorRows
-  ] = await db
+  const [boardRows, totalRows, readRows, savedRows] = await db
     .query<
       [
         Array<{ id: RecordId; slug?: string; name?: string }>,
-        ThreadRowDb[],
+        Array<{ count: number }>,
         Array<{ out: RecordId }>,
-        Array<{ out: RecordId }>,
-        Array<{ name?: string }>
+        Array<{ out: RecordId }>
       ]
     >(surql`
       SELECT id, slug, name FROM forum_board ORDER BY sort_order ASC;
-
-      SELECT
-        id, num, board, kind, title, body, preview, author,
-        created_at, updated_at, pinned, solved, votes, reply_count,
-        author.{id, name, avatar, illustrated} AS author_obj,
-        ->tagged->tag.label AS tags,
-        array::distinct(SELECT VALUE author.{id, avatar, illustrated} FROM forum_reply WHERE thread = $parent.id) AS reply_authors
-      FROM forum_thread
-      ORDER BY pinned DESC, updated_at DESC;
-
-      SELECT out FROM read_state
-      WHERE in = ${uRec} AND record::tb(out) = 'forum_thread';
-
-      SELECT out FROM bookmarked
-      WHERE in = ${uRec} AND record::tb(out) = 'forum_thread';
-
-      SELECT name FROM ${authorFilter ?? new RecordId('user', '__none__')} LIMIT 1;
+      SELECT count() AS count FROM forum_thread GROUP ALL;
+      ${
+        user
+          ? surql`SELECT out FROM read_state WHERE in = $auth.id AND record::tb(out) = 'forum_thread';`
+          : surql`SELECT [] AS out FROM [];`
+      }
+      ${
+        user
+          ? surql`SELECT out FROM bookmarked WHERE in = $auth.id AND record::tb(out) = 'forum_thread';`
+          : surql`SELECT [] AS out FROM [];`
+      }
     `)
     .collect()
 
-  const readSet = new Set((readRows ?? []).map((r) => idStr(r.out)))
-  const savedSet = new Set((savedRows ?? []).map((r) => idStr(r.out)))
+  const readSet = new Set(
+    user ? (readRows ?? []).map((r) => idStr(r.out)) : []
+  )
+  const savedSet = new Set(
+    user ? (savedRows ?? []).map((r) => idStr(r.out)) : []
+  )
 
   const channels: ChannelMeta[] = (boardRows ?? []).map((b) => ({
     id: b.slug ?? idStr(b.id),
     label: b.name ?? idStr(b.id)
   }))
 
-  const activeAuthorName = query.author
-    ? activeAuthorRows?.[0]?.name
-    : undefined
-
-  const boardFilter =
-    query.channel && query.channel !== 'all' ? idStr(query.channel) : null
-  const authorIdFilter = query.author ? idStr(query.author) : null
+  const boardFilterRec =
+    query.channel && query.channel !== 'all'
+      ? (boardRows ?? []).find(
+          (b) => (b.slug ?? idStr(b.id)) === idStr(query.channel)
+        )?.id ?? new RecordId('forum_board', idStr(query.channel))
+      : null
+  const authorFilterRec = query.author
+    ? new RecordId('user', idStr(query.author))
+    : null
   const tagFilter = query.tag.trim().toLowerCase() || null
   const qFilter = query.q.trim().toLowerCase() || null
 
-  const allTopics: ThreadRowTopic[] = (threadRows ?? []).map((row) => {
+  const orderClause = raw(ORDER_BY_MAP[query.sort] ?? ORDER_BY_MAP.active)
+
+  const [threadRows, activeAuthorRows] = await db
+    .query<[ThreadRowDb[], Array<{ name?: string }>]>(surql`
+      SELECT
+        id, num, board, kind, title, preview, author,
+        created_at, updated_at, pinned, solved, votes, reply_count,
+        author.{id, name, avatar, illustrated} AS author_obj,
+        ->tagged->tag.label AS tags,
+        array::distinct(SELECT VALUE author.{id, avatar, illustrated} FROM forum_reply WHERE thread = $parent.id) AS reply_authors
+      FROM forum_thread
+      WHERE (${boardFilterRec === null} OR board = ${boardFilterRec})
+        AND (${authorFilterRec === null} OR author = ${authorFilterRec})
+        AND (${query.status !== 'solved'} OR solved = true)
+        AND (${tagFilter === null} OR string::lowercase(${tagFilter}) IN (SELECT VALUE string::lowercase(label) FROM ->tagged->tag))
+        AND (
+          ${qFilter === null}
+          OR string::contains(string::lowercase(title), ${qFilter ?? ''})
+          OR string::contains(string::lowercase(preview ?? ''), ${qFilter ?? ''})
+          OR string::contains(string::lowercase(num ?? ''), ${qFilter ?? ''})
+        )
+      ORDER BY ${orderClause}
+      LIMIT 100;
+
+      ${
+        authorFilterRec
+          ? surql`SELECT name FROM ${authorFilterRec} LIMIT 1;`
+          : surql`SELECT [] AS name FROM [];`
+      }
+    `)
+    .collect()
+
+  const activeAuthorName = authorFilterRec
+    ? activeAuthorRows?.[0]?.name
+    : undefined
+
+  const totalThreadCount = Number(totalRows?.[0]?.count ?? 0)
+  const unreadTotal = user ? Math.max(0, totalThreadCount - readSet.size) : 0
+
+  let topics: ThreadRowTopic[] = (threadRows ?? []).map((row) => {
     const id = idStr(row.id)
     const authorId = row.author ? idStr(row.author) : ''
     const seen = new Set<string>()
@@ -153,7 +184,7 @@ export async function getForumTopicListData(
       channel: row.board ? idStr(row.board) : 'general',
       kind: row.kind ?? 'discussion',
       title: row.title,
-      preview: row.preview ?? row.body?.slice(0, 120) ?? '',
+      preview: row.preview ?? '',
       time: formatRelativeTime(row.updated_at ?? row.created_at),
       pinned: Boolean(row.pinned),
       solved: Boolean(row.solved),
@@ -168,38 +199,10 @@ export async function getForumTopicListData(
     }
   })
 
-  const unreadTotal = allTopics.filter((t) => t.unread).length
-
-  let topics = allTopics.filter((t) => {
-    if (boardFilter && t.channel !== boardFilter) return false
-    if (query.status === 'unread' && !t.unread) return false
-    if (query.status === 'solved' && !t.solved) return false
-    if (query.status === 'saved' && !t.saved) return false
-    if (authorIdFilter && t.authorId !== authorIdFilter) return false
-    if (
-      tagFilter &&
-      !t.tags.some((tag) => tag.toLowerCase() === tagFilter)
-    ) {
-      return false
-    }
-    if (qFilter) {
-      const hay =
-        `${t.title} ${t.preview} ${t.num} ${t.authorName ?? ''} ${t.tags.join(' ')}`.toLowerCase()
-      if (!hay.includes(qFilter)) return false
-    }
-    return true
-  })
-
-  if (query.sort === 'top') {
-    topics = [...topics].sort(
-      (a, b) => b.votes - a.votes || Number(b.pinned) - Number(a.pinned)
-    )
-  } else if (query.sort === 'new') {
-    // already ordered by updated_at DESC; keep pinned neutral for 'new'
-  } else {
-    topics = [...topics].sort(
-      (a, b) => Number(b.pinned) - Number(a.pinned)
-    )
+  if (query.status === 'unread') {
+    topics = topics.filter((t) => t.unread)
+  } else if (query.status === 'saved') {
+    topics = topics.filter((t) => t.saved)
   }
 
   const activeChannel = channels.find((c) => c.id === query.channel)

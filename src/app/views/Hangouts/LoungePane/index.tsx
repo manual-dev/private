@@ -1,4 +1,5 @@
 import { Avatar, Form, Icon } from '#ui'
+import { getCurrentUser } from '../../../lib/auth.ts'
 import { WindowContext } from '../../Window/index.tsx'
 import * as api from './api.ts'
 import * as browser from './browser.ts'
@@ -6,7 +7,6 @@ import * as css from './style.css'
 
 import type { LoungeMember } from './api.ts'
 
-const CURRENT_USER_ID = 'nina'
 const TIMESTAMP_RE = /(\b\d{1,2}:\d{2}\b)/g
 
 export interface LoungeQuery {
@@ -121,14 +121,17 @@ function renderChatText(text: string) {
 
 function InitialMessages({
   room,
-  members
+  members,
+  currentUserId
 }: {
   room: LoungeRoom
   members: Record<string, LoungeMember>
+  currentUserId: string | null
 }) {
   const items = room.messages
   const fallback =
-    members[CURRENT_USER_ID] ?? Object.values(members)[0]!
+    (currentUserId ? members[currentUserId] : undefined) ??
+    Object.values(members)[0]!
 
   return (
     <>
@@ -302,12 +305,13 @@ export async function LoungePane({
   totalViewers,
   query
 }: LoungePaneProps) {
+  const user = await getCurrentUser()
   const members = await api.getLoungeMembersMap()
   const initialPoll = initialRoom.polls[0]
   const pollTotal = initialPoll
     ? initialPoll.options.reduce((sum, o) => sum + o.votes, 0)
     : 0
-  const me = members[CURRENT_USER_ID]
+  const me = user ? members[user.id] : undefined
   const viewerMembers = initialRoom.viewers
     .map((id) => members[id])
     .filter((m): m is LoungeMember => Boolean(m))
@@ -432,6 +436,7 @@ export async function LoungePane({
           <InitialMessages
             room={initialRoom}
             members={members}
+            currentUserId={user?.id ?? null}
           />
         </div>
 

@@ -28,7 +28,6 @@ export async function seed(): Promise<void> {
           { offsetMin: 15, label: 'Community tape loop showcase' },
           { offsetMin: 90, label: 'Open Q&A and gear notes' }
         ],
-        qa: [],
         created_at: time::now() - 5d
       };
 

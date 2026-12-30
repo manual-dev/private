@@ -1,4 +1,5 @@
 import { Avatar, Form, Icon } from '#ui'
+import { getCurrentUser } from '../../../lib/auth.ts'
 import { WindowContext } from '../../Window/index.tsx'
 import * as api from './api.ts'
 import * as browser from './browser.ts'
@@ -9,8 +10,6 @@ import type {
   ContextFile,
   ContextMedia
 } from './api.ts'
-
-const CHAT_CURRENT_USER_ID = 'nina'
 
 export interface ContextPaneQuery {
   filter: 'all' | 'unread' | 'mentions' | 'saved'
@@ -73,6 +72,7 @@ export async function ContextPane({
   convId: string
   query: ContextPaneQuery
 }) {
+  const user = await getCurrentUser()
   const { messages, members, dmByMember } =
     await api.getChatContextPaneData(convId)
   const pinnedMsgs = messages.filter(
@@ -473,7 +473,7 @@ export async function ContextPane({
                     {m.presence} · {m.role}
                   </span>
                 </div>
-                {m.id !== CHAT_CURRENT_USER_ID && dmId ? (
+                {m.id !== user?.id && dmId ? (
                   <a
                     href={buildHref(dmId, query, {
                       panel: 'thread',

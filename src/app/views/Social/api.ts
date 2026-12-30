@@ -96,8 +96,6 @@ interface SocialMemberRow {
   location?: string
   joined?: string
   website?: string | null
-  followers_count?: number
-  following_count?: number
 }
 
 interface SocialPostRow {
@@ -113,11 +111,17 @@ interface SocialPostRow {
   photos?: SocialPost['photos'] | null
   swatches?: SocialPost['swatches'] | null
   code?: SocialPost['code'] | null
-  poll?: SocialPost['poll'] | null
   quote?: SocialPost['quote'] | null
   link?: SocialPost['link'] | null
   thread_notes?: SocialPost['threadNotes'] | null
   created_at?: string
+}
+
+interface SocialPollRow {
+  post: RecordId
+  question: string
+  closes_in?: string
+  options?: Array<{ id: string; label: string; votes: number }>
 }
 
 interface SocialReplyRow {
@@ -135,24 +139,30 @@ export async function getSocialMembers(): Promise<{
 }> {
   const user = await getCurrentUser()
   const db = await getSession()
-  const uRec = user
-    ? new RecordId('user', user.id)
-    : new RecordId('user', '__guest__')
 
-  const [rows, followRows] = await db
-    .query<[SocialMemberRow[], Array<{ out: RecordId }>]>(surql`
+  const [rows, edges] = await db
+    .query<[SocialMemberRow[], Array<{ in: RecordId; out: RecordId }>]>(surql`
       SELECT
         id, name, handle, role, avatar, banner, online, illustrated,
-        bio, location, joined, website,
-        (SELECT count() AS c FROM follows WHERE out = $parent.id GROUP ALL)[0].c ?? 0 AS followers_count,
-        (SELECT count() AS c FROM follows WHERE in = $parent.id GROUP ALL)[0].c ?? 0 AS following_count
+        bio, location, joined, website
       FROM user;
-
-      SELECT out FROM follows WHERE in = ${uRec};
+      SELECT in, out FROM follows;
     `)
     .collect()
 
-  const followingSet = new Set((followRows ?? []).map((f) => idStr(f.out)))
+  const followersMap = new Map<string, number>()
+  const followingMap = new Map<string, number>()
+  const followingSet = new Set<string>()
+  for (const edge of edges ?? []) {
+    const src = idStr(edge.in)
+    const dst = idStr(edge.out)
+    followingMap.set(src, (followingMap.get(src) ?? 0) + 1)
+    followersMap.set(dst, (followersMap.get(dst) ?? 0) + 1)
+    if (user && src === user.id) {
+      followingSet.add(dst)
+    }
+  }
+
   const list: SocialMember[] = (rows ?? []).map((row) => {
     const id = idStr(row.id)
     return {
@@ -168,8 +178,8 @@ export async function getSocialMembers(): Promise<{
       bio: row.bio ?? '',
       location: row.location ?? '',
       joined: row.joined ?? '',
-      followers: Number(row.followers_count ?? 0),
-      followingCount: Number(row.following_count ?? 0),
+      followers: followersMap.get(id) ?? 0,
+      followingCount: followingMap.get(id) ?? 0,
       website: row.website ?? undefined
     }
   })
@@ -185,33 +195,52 @@ export async function getSocialPosts(options?: {
 }): Promise<{ posts: SocialPost[]; arrivals: SocialPost[] }> {
   const user = await getCurrentUser()
   const db = await getSession()
-  const uRec = user
-    ? new RecordId('user', user.id)
-    : new RecordId('user', '__guest__')
 
+  const postFields = surql`
+    id, author, sort_order, is_arrival, pinned, reposted_by, body,
+    likes, reposts, photos, swatches, code, quote, link, thread_notes, created_at
+  `
   const postQuery = options?.postId
-    ? surql`SELECT * FROM ${new RecordId('social_post', idStr(options.postId))} LIMIT 1;`
+    ? surql`SELECT ${postFields} FROM ${new RecordId('social_post', idStr(options.postId))} LIMIT 1;`
     : options?.authorId
-      ? surql`SELECT * FROM social_post WHERE author = ${new RecordId('user', idStr(options.authorId))} ORDER BY is_arrival DESC, sort_order ASC, created_at DESC;`
-      : surql`SELECT * FROM social_post ORDER BY is_arrival DESC, sort_order ASC, created_at DESC;`
+      ? surql`SELECT ${postFields} FROM social_post WHERE author = ${new RecordId('user', idStr(options.authorId))} ORDER BY is_arrival DESC, sort_order ASC, created_at DESC LIMIT 100;`
+      : surql`SELECT ${postFields} FROM social_post ORDER BY is_arrival DESC, sort_order ASC, created_at DESC LIMIT 100;`
 
   const [postRows] = await db.query<[SocialPostRow[]]>(postQuery).collect()
-  const [replyRows, savedRows, likedRows] = await db
+  const postIds = (postRows ?? []).map((r) => r.id)
+  if (postIds.length === 0) {
+    return { posts: [], arrivals: [] }
+  }
+
+  const [replyRows, pollRows, savedRows, likedRows] = await db
     .query<
       [
         SocialReplyRow[],
+        SocialPollRow[],
         Array<{ out: RecordId }>,
         Array<{ out: RecordId }>
       ]
     >(surql`
-      SELECT * FROM social_reply ORDER BY sort_order ASC, created_at ASC;
-      SELECT out FROM bookmarked WHERE in = ${uRec} AND record::tb(out) = 'social_post';
-      SELECT out FROM reacted WHERE in = ${uRec} AND record::tb(out) = 'social_post' AND emoji = '❤️';
+      SELECT id, post, author, body, sort_order, created_at
+        FROM social_reply WHERE post IN ${postIds} ORDER BY sort_order ASC, created_at ASC;
+      SELECT post, question, closes_in, options
+        FROM social_poll WHERE post IN ${postIds};
+      SELECT out FROM bookmarked WHERE in = $auth.id AND out IN ${postIds};
+      SELECT out FROM reacted WHERE in = $auth.id AND out IN ${postIds} AND emoji = '❤️';
     `)
     .collect()
 
   const savedSet = new Set((savedRows ?? []).map((r) => idStr(r.out)))
   const likedSet = new Set((likedRows ?? []).map((r) => idStr(r.out)))
+
+  const pollByPost = new Map<string, SocialPost['poll']>()
+  for (const p of pollRows ?? []) {
+    pollByPost.set(idStr(p.post), {
+      question: p.question,
+      closesIn: p.closes_in ?? '',
+      options: Array.isArray(p.options) ? p.options : []
+    })
+  }
 
   const repliesByPost = new Map<string, SocialPost['replies']>()
   for (const row of replyRows ?? []) {
@@ -245,7 +274,7 @@ export async function getSocialPosts(options?: {
       photos: row.photos ?? undefined,
       swatches: row.swatches ?? undefined,
       code: row.code ?? undefined,
-      poll: row.poll ?? undefined,
+      poll: pollByPost.get(id),
       quote: row.quote ?? undefined,
       link: row.link ?? undefined,
       threadNotes: row.thread_notes ?? undefined,

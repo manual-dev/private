@@ -1,4 +1,8 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getSession, idStr, raw, surql } from '#database'
+import {
+  systemCreateMember,
+  systemSetUserPassword
+} from '../../../../framework/system-db.ts'
 import { requireAdmin } from '../../../lib/auth.ts'
 import {
   getSettingOptionsFromDb,
@@ -15,14 +19,6 @@ import type { AuditEntry } from '../shared/audit.ts'
 
 function str(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
-}
-
-function toMs(value: string | number | Date | null | undefined): number {
-  if (!value) return 0
-  if (value instanceof Date) return value.getTime()
-  if (typeof value === 'number') return value > 1e12 ? value : value * 1000
-  const parsed = Date.parse(value)
-  return Number.isFinite(parsed) ? parsed : 0
 }
 
 function memberRedirect(
@@ -112,29 +108,18 @@ export async function createMemberAction({
   const avatar = `https://api.dicebear.com/11.x/notionists/svg?seed=${encodeURIComponent(name)}&backgroundColor=d8c3ab`
 
   try {
-    await db
-      .query(surql`
-        CREATE ${userRid} CONTENT {
-          email: ${email},
-          password_hash: crypto::argon2::generate(${password}),
-          name: ${name},
-          handle: ${handle},
-          role: ${role},
-          tz: ${config.default_timezone},
-          avatar: ${avatar},
-          joined: ${joined},
-          online: false,
-          presence: 'Active',
-          illustrated: true,
-          verified: true,
-          is_admin: ${grantAdmin},
-          status: 'active',
-          token_version: 1,
-          created_at: time::now(),
-          last_seen_at: time::now()
-        }
-      `)
-      .collect()
+    await systemCreateMember({
+      id: rawHandle,
+      email,
+      password,
+      name,
+      handle,
+      role,
+      tz: config.default_timezone,
+      avatar,
+      joined,
+      isAdmin: grantAdmin
+    })
   } catch {
     return redirectWithNotice('/admin/users', {
       error: 'Could not create member account.'
@@ -356,7 +341,9 @@ export async function toggleMemberStatusAction({
     await db
       .query(surql`
         UPDATE ${userRid}
-        SET status = ${nextStatus}, online = false, token_version += 1
+        SET status = ${nextStatus}, online = false, token_version += 1;
+        UPDATE auth_session SET revoked_at = time::now()
+          WHERE user = ${userRid} AND revoked_at = NONE;
       `)
       .collect()
   } else {
@@ -418,7 +405,11 @@ export async function signOutMemberSessionsAction({
   }
 
   await db
-    .query(surql`UPDATE ${userRid} SET token_version += 1`)
+    .query(surql`
+      UPDATE ${userRid} SET token_version += 1;
+      UPDATE auth_session SET revoked_at = time::now()
+        WHERE user = ${userRid} AND revoked_at = NONE;
+    `)
     .collect()
 
   await logAuditEvent({
@@ -452,11 +443,27 @@ export async function revokeSingleMemberSessionAction({
     return memberRedirect(userId, { error: 'Missing session.' })
   }
 
-  const currentHash = getCurrentSessionIdHash()
-  if (currentHash && sessionId === currentHash) {
+  const currentJti = getCurrentSessionIdHash()
+  if (currentJti && sessionId === currentJti) {
     return memberRedirect(userId, {
       error:
         'Use Sign out in your account menu to end your current session.'
+    })
+  }
+
+  const db = await getSession()
+  const userRid = new RecordId('user', userId)
+  const [updated] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
+      UPDATE auth_session SET revoked_at = time::now()
+      WHERE jti = ${sessionId} AND user = ${userRid} AND revoked_at = NONE
+      RETURN id
+    `)
+    .collect()
+
+  if (!updated || updated.length === 0) {
+    return memberRedirect(userId, {
+      error: 'Session was already ended or not found.'
     })
   }
 
@@ -509,22 +516,9 @@ export async function resetMemberPasswordAction({
   }
 
   const isSelf = idStr(target.id) === admin.id
-  if (isSelf) {
-    await db
-      .query(surql`
-        UPDATE ${userRid}
-        SET password_hash = crypto::argon2::generate(${newPassword})
-      `)
-      .collect()
-  } else {
-    await db
-      .query(surql`
-        UPDATE ${userRid}
-        SET password_hash = crypto::argon2::generate(${newPassword}),
-            token_version += 1
-      `)
-      .collect()
-  }
+  await systemSetUserPassword(idStr(target.id), newPassword, {
+    bumpTokenVersion: !isSelf
+  })
 
   await logAuditEvent({
     actor: admin,
@@ -652,17 +646,56 @@ export async function listMembers(filters: {
   const sort = filters.sort ?? 'name'
 
   const db = await getSession()
-  const [rows] = await db
-    .query<[Array<Omit<MemberRow, 'id' | 'active_sessions'> & { id: RecordId }>]>(surql`
+  const orderClause =
+    sort === 'newest'
+      ? 'created_at DESC'
+      : sort === 'seen'
+        ? 'last_seen_at DESC'
+        : 'name ASC'
+
+  const [rows, allCnt, activeCnt, adminCnt, suspendedCnt] = await db
+    .query<
+      [
+        Array<
+          Omit<MemberRow, 'id' | 'active_sessions'> & {
+            id: RecordId
+            active_sessions?: number
+          }
+        >,
+        { c: number }[],
+        { c: number }[],
+        { c: number }[],
+        { c: number }[]
+      ]
+    >(surql`
       SELECT
         id, email, name, handle, role, avatar, location, tz,
-        joined, verified, is_admin, status, created_at, last_seen_at
+        joined, verified, is_admin, status, created_at, last_seen_at,
+        count(SELECT id FROM auth_session WHERE user = $parent.id AND revoked_at = NONE AND expires_at > time::now()) AS active_sessions
       FROM user
-      ORDER BY name ASC
+      WHERE (
+        ${status} = 'all'
+        OR (${status} = 'active' AND status = 'active')
+        OR (${status} = 'admins' AND is_admin = true)
+        OR (${status} = 'suspended' AND status = 'suspended')
+      )
+      AND (
+        ${q} = ''
+        OR string::contains(string::lowercase(name), ${q})
+        OR string::contains(string::lowercase(handle), ${q})
+        OR string::contains(string::lowercase(email), ${q})
+        OR string::contains(string::lowercase(role), ${q})
+        OR string::contains(string::lowercase(location), ${q})
+      )
+      ORDER BY ${raw(orderClause)};
+      SELECT count() AS c FROM user GROUP ALL;
+      SELECT count() AS c FROM user WHERE status = 'active' GROUP ALL;
+      SELECT count() AS c FROM user WHERE is_admin = true GROUP ALL;
+      SELECT count() AS c FROM user WHERE status = 'suspended' GROUP ALL;
     `)
     .collect()
 
-  const all: MemberRow[] = (rows ?? []).map((u) => ({
+  const members: MemberRow[] = (rows ?? []).map((u) => ({
     ...u,
     id: idStr(u.id),
     email: u.email ?? '',
@@ -670,60 +703,41 @@ export async function listMembers(filters: {
     is_admin: Boolean(u.is_admin),
     created_at: u.created_at ? String(u.created_at) : '',
     last_seen_at: u.last_seen_at ? String(u.last_seen_at) : null,
-    active_sessions: 0
+    active_sessions: Number(u.active_sessions ?? 0)
   }))
 
-  if (sort === 'newest') {
-    all.sort((a, b) => toMs(b.created_at) - toMs(a.created_at))
-  } else if (sort === 'seen') {
-    all.sort((a, b) => toMs(b.last_seen_at) - toMs(a.last_seen_at))
+  return {
+    members,
+    counts: {
+      all: Number(allCnt?.[0]?.c ?? 0),
+      active: Number(activeCnt?.[0]?.c ?? 0),
+      admins: Number(adminCnt?.[0]?.c ?? 0),
+      suspended: Number(suspendedCnt?.[0]?.c ?? 0)
+    }
   }
-
-  const counts = {
-    all: all.length,
-    active: all.filter((u) => u.status === 'active').length,
-    admins: all.filter((u) => u.is_admin).length,
-    suspended: all.filter((u) => u.status === 'suspended').length
-  }
-
-  const members = all.filter((user) => {
-    if (status === 'active' && user.status !== 'active') {
-      return false
-    }
-    if (status === 'admins' && !user.is_admin) {
-      return false
-    }
-    if (status === 'suspended' && user.status !== 'suspended') {
-      return false
-    }
-    if (q) {
-      const hay =
-        `${user.name} ${user.handle} ${user.email} ${user.role} ${user.location}`.toLowerCase()
-      if (!hay.includes(q)) {
-        return false
-      }
-    }
-    return true
-  })
-
-  return { members, counts }
 }
 
 export async function getMemberDetail(userId: string) {
   const cleanId = idStr(userId)
+  const userRid = new RecordId('user', cleanId)
   const db = await getSession()
-  const [userRows, auditRows] = await db
+  const [userRows, sessionRows, auditRows] = await db
     .query<
       [
         Array<Omit<MemberRow, 'id' | 'active_sessions'> & { id: RecordId }>,
+        Array<{ jti: string; created_at: string | Date; expires_at: string | Date }>,
         Array<Omit<AuditEntry, 'id' | 'actor'> & { id: RecordId; actor: RecordId | null }>
       ]
     >(surql`
       SELECT
         id, email, name, handle, role, avatar, location, tz,
         joined, verified, is_admin, status, created_at, last_seen_at
-      FROM ${new RecordId('user', cleanId)}
+      FROM ${userRid}
       LIMIT 1;
+      SELECT jti, created_at, expires_at
+      FROM auth_session
+      WHERE user = ${userRid} AND revoked_at = NONE AND expires_at > time::now()
+      ORDER BY created_at DESC;
       SELECT
         id, actor, actor_name, actor_handle, action, category,
         target_type, target_id, target_label, summary, metadata, created_at
@@ -738,6 +752,11 @@ export async function getMemberDetail(userId: string) {
   if (!userRow) {
     return null
   }
+  const sessions = (sessionRows ?? []).map((s) => ({
+    id: s.jti,
+    created_at: String(s.created_at),
+    expires_at: String(s.expires_at)
+  }))
   const member: MemberRow = {
     ...userRow,
     id: idStr(userRow.id),
@@ -746,15 +765,11 @@ export async function getMemberDetail(userId: string) {
     is_admin: Boolean(userRow.is_admin),
     created_at: userRow.created_at ? String(userRow.created_at) : '',
     last_seen_at: userRow.last_seen_at ? String(userRow.last_seen_at) : null,
-    active_sessions: 0
+    active_sessions: sessions.length
   }
   return {
     member,
-    sessions: [] as Array<{
-      id: string
-      created_at: string
-      expires_at: string
-    }>,
+    sessions,
     history: (auditRows ?? []).map((e) => ({
       ...e,
       id: idStr(e.id),

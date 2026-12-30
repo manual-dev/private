@@ -1,5 +1,8 @@
 import { RecordId, getSession, idStr, surql } from '#database'
-import { listSettingRecords } from '../../../lib/workspace.ts'
+import {
+  invalidateWorkspaceConfigCache,
+  listSettingRecords
+} from '../../../lib/workspace.ts'
 import { isSafeUrl } from './audit.ts'
 
 import type { SettingRecord } from '../../../lib/workspace.ts'
@@ -175,6 +178,7 @@ export async function saveSingleSettingFromDb(
     } catch {
       return { error: 'Could not save setting right now.' }
     }
+    invalidateWorkspaceConfigCache()
     record.value = validated.value
   }
 

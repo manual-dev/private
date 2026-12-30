@@ -8,29 +8,6 @@ export interface DetailsMember {
   name: string
 }
 
-interface PollOption {
-  label: string
-  votes: number
-}
-
-interface QueueItem {
-  id: string
-  title: string
-  ytId: string
-  by: string
-  duration: string
-  thumb: string
-  votes: number
-}
-
-interface MomentItem {
-  id: string
-  atSec: number
-  label: string
-  authorId: string
-  shared: boolean
-}
-
 function str(val: unknown): string {
   return typeof val === 'string' ? val.trim() : ''
 }
@@ -80,29 +57,19 @@ export async function addHangoutQueueItem({
   const ytId = parseYouTubeId(url)
   const title =
     str(data.title).slice(0, 120) || `Queued stream (${ytId})`
-  const item: QueueItem = {
-    id: `q-${Date.now()}`,
-    title,
-    ytId,
-    by: user.name,
-    duration: 'Live',
-    thumb:
-      'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=480&q=70',
-    votes: 1
-  }
 
   const db = await getSession()
-  const roomRec = new RecordId('hangout_room', roomId)
-  const [rows] = await db
-    .query<[Array<{ queue?: QueueItem[] }>]>(surql`
-      SELECT queue FROM ${roomRec} LIMIT 1
-    `)
-    .collect()
-  const queue = Array.isArray(rows?.[0]?.queue)
-    ? [...rows[0].queue, item]
-    : [item]
   await db
-    .query(surql`UPDATE ${roomRec} SET queue = ${queue}`)
+    .query(surql`
+      CREATE hangout_queue_item CONTENT {
+        room: ${new RecordId('hangout_room', roomId)},
+        author: ${new RecordId('user', user.id)},
+        title: ${title},
+        yt_id: ${ytId},
+        duration_sec: 180,
+        status: 'queued'
+      }
+    `)
     .collect()
 }
 
@@ -112,27 +79,22 @@ export async function voteHangoutQueue({
   const user = await getCurrentUser()
   if (!user) return
 
-  const queueId = str(data.queueId)
+  const queueId = idStr(str(data.queueId))
   if (!queueId) return
 
   const db = await getSession()
-  const [rooms] = await db
-    .query<[Array<{ id: RecordId; queue?: QueueItem[] }>]>(surql`
-      SELECT id, queue FROM hangout_room
+  const qRec = new RecordId('hangout_queue_item', queueId)
+  const meRec = new RecordId('user', user.id)
+
+  await db
+    .query(surql`
+      IF count(SELECT id FROM voted WHERE in = ${meRec} AND out = ${qRec}) > 0 {
+        DELETE voted WHERE in = ${meRec} AND out = ${qRec};
+      } ELSE {
+        RELATE ${meRec}->voted->${qRec};
+      };
     `)
     .collect()
-  for (const room of rooms ?? []) {
-    if (!Array.isArray(room.queue)) continue
-    const idx = room.queue.findIndex((q) => q.id === queueId)
-    if (idx === -1) continue
-    const next = room.queue.map((q, i) =>
-      i === idx ? { ...q, votes: Number(q.votes) + 1 } : q
-    )
-    await db
-      .query(surql`UPDATE ${room.id} SET queue = ${next}`)
-      .collect()
-    return
-  }
 }
 
 export async function playHangoutQueueItem({
@@ -142,30 +104,29 @@ export async function playHangoutQueueItem({
   if (!user) return
 
   const roomId = idStr(str(data.roomId))
-  const queueId = str(data.queueId)
+  const queueId = idStr(str(data.queueId))
   if (!roomId || !queueId) return
 
   const db = await getSession()
   const roomRec = new RecordId('hangout_room', roomId)
+  const qRec = new RecordId('hangout_queue_item', queueId)
   const [rows] = await db
-    .query<[Array<{ queue?: QueueItem[] }>]>(surql`
-      SELECT queue FROM ${roomRec} LIMIT 1
+    .query<[Array<{ title?: string; yt_id?: string | null }>]>(surql`
+      SELECT title, yt_id FROM ${qRec} WHERE room = ${roomRec} LIMIT 1
     `)
     .collect()
-  const queue = Array.isArray(rows?.[0]?.queue) ? rows[0].queue : []
-  const item = queue.find((q) => q.id === queueId)
+  const item = rows?.[0]
   if (!item) return
-  const remaining = queue.filter((q) => q.id !== queueId)
+
   await db
     .query(surql`
       UPDATE ${roomRec}
-      SET yt_id = ${item.ytId},
-          now_playing = ${item.title},
-          thumb = ${item.thumb},
+      SET yt_id = ${item.yt_id || 'jfKfPfyJRdk'},
+          now_playing = ${item.title ?? 'Live Stream'},
           elapsed_sec = 0,
           intermission = false,
-          started_at = time::now(),
-          queue = ${remaining}
+          started_at = time::now();
+      UPDATE ${qRec} SET status = 'playing';
     `)
     .collect()
 }
@@ -182,19 +143,24 @@ export async function voteHangoutPoll({
 
   const db = await getSession()
   const pollRec = new RecordId('hangout_poll', pollId)
+  const meRec = new RecordId('user', user.id)
   const [rows] = await db
-    .query<[Array<{ options?: PollOption[] }>]>(surql`
+    .query<[Array<{ options?: Array<{ id?: string; label: string }> }>]>(surql`
       SELECT options FROM ${pollRec} LIMIT 1
     `)
     .collect()
-  const rawOpts = rows?.[0]?.options
-  if (!Array.isArray(rawOpts) || !rawOpts[optionIdx]) return
+  const opt = rows?.[0]?.options?.[optionIdx]
+  if (!opt) return
+  const optionId = opt.id ?? String(optionIdx)
 
-  const options = rawOpts.map((o, i) =>
-    i === optionIdx ? { ...o, votes: Number(o.votes) + 1 } : { ...o }
-  )
   await db
-    .query(surql`UPDATE ${pollRec} SET options = ${options}`)
+    .query(surql`
+      IF count(SELECT id FROM voted WHERE in = ${meRec} AND out = ${pollRec}) > 0 {
+        UPDATE voted SET option_id = ${optionId} WHERE in = ${meRec} AND out = ${pollRec};
+      } ELSE {
+        RELATE ${meRec}->voted->${pollRec} SET option_id = ${optionId};
+      };
+    `)
     .collect()
 }
 
@@ -209,25 +175,16 @@ export async function addHangoutMoment({
   if (!roomId || !label) return
 
   const atSec = Math.max(0, Number(data.atSec ?? 0) || 0)
-  const moment: MomentItem = {
-    id: `mo-${Date.now()}`,
-    atSec,
-    label,
-    authorId: user.id,
-    shared: true
-  }
   const db = await getSession()
-  const roomRec = new RecordId('hangout_room', roomId)
-  const [rows] = await db
-    .query<[Array<{ moments?: MomentItem[] }>]>(surql`
-      SELECT moments FROM ${roomRec} LIMIT 1
-    `)
-    .collect()
-  const moments = Array.isArray(rows?.[0]?.moments)
-    ? [...rows[0].moments, moment]
-    : [moment]
   await db
-    .query(surql`UPDATE ${roomRec} SET moments = ${moments}`)
+    .query(surql`
+      CREATE hangout_moment CONTENT {
+        room: ${new RecordId('hangout_room', roomId)},
+        author: ${new RecordId('user', user.id)},
+        time_sec: ${atSec},
+        note: ${label}
+      }
+    `)
     .collect()
 }
 
@@ -237,22 +194,11 @@ export async function deleteHangoutMoment({
   const user = await getCurrentUser()
   if (!user) return
 
-  const momentId = str(data.momentId)
+  const momentId = idStr(str(data.momentId))
   if (!momentId) return
 
   const db = await getSession()
-  const [rooms] = await db
-    .query<[Array<{ id: RecordId; moments?: MomentItem[] }>]>(surql`
-      SELECT id, moments FROM hangout_room
-    `)
+  await db
+    .query(surql`DELETE ${new RecordId('hangout_moment', momentId)}`)
     .collect()
-  for (const room of rooms ?? []) {
-    if (!Array.isArray(room.moments)) continue
-    if (!room.moments.some((m) => m.id === momentId)) continue
-    const next = room.moments.filter((m) => m.id !== momentId)
-    await db
-      .query(surql`UPDATE ${room.id} SET moments = ${next}`)
-      .collect()
-    return
-  }
 }

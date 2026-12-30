@@ -82,8 +82,9 @@ export async function getEventById(
 ): Promise<DetailEvent | null> {
   const cleanId = idStr(id)
   if (!cleanId) return null
+  const evRec = new RecordId('event', cleanId)
   const db = await getSession()
-  const [rows] = await db
+  const [rows, qaRows] = await db
     .query<
       [
         Array<{
@@ -103,16 +104,26 @@ export async function getEventById(
           image: string
           description: string
           run_of_show?: RunSlot[]
-          qa?: QaItem[]
+        }>,
+        Array<{
+          id: RecordId
+          author_name?: string
+          body?: string
+          upvotes?: number
+          created_at?: string | Date
         }>
       ]
     >(surql`
       SELECT
         id, title, format, topic, starts_at, duration_min, host,
         city, venue, platform, capacity, going_count, price, image,
-        description, run_of_show, qa
-      FROM ${new RecordId('event', cleanId)}
-      LIMIT 1
+        description, run_of_show
+      FROM ${evRec}
+      LIMIT 1;
+      SELECT id, author.name AS author_name, body, upvotes, created_at
+      FROM event_question
+      WHERE event = ${evRec}
+      ORDER BY upvotes DESC, created_at ASC;
     `)
     .collect()
   const row = rows?.[0]
@@ -136,7 +147,16 @@ export async function getEventById(
     image: row.image ?? '',
     desc: row.description ?? '',
     runOfShow: Array.isArray(row.run_of_show) ? row.run_of_show : [],
-    qa: Array.isArray(row.qa) ? row.qa : []
+    qa: (qaRows ?? []).map((q) => ({
+      id: idStr(q.id),
+      by: q.author_name ?? 'Member',
+      text: q.body ?? '',
+      votes: Number(q.upvotes ?? 0),
+      anon: false,
+      createdAt: q.created_at
+        ? new Date(String(q.created_at)).toISOString()
+        : ''
+    }))
   }
 }
 
@@ -261,20 +281,15 @@ export async function toggleSavedEvent({
   const db = await getSession()
   const evRec = new RecordId('event', eventId)
   const meRec = new RecordId('user', user.id)
-  const [existing] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${evRec} LIMIT 1
+  await db
+    .query(surql`
+      IF count(SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${evRec}) > 0 {
+        DELETE bookmarked WHERE in = ${meRec} AND out = ${evRec};
+      } ELSE {
+        RELATE ${meRec}->bookmarked->${evRec};
+      };
     `)
     .collect()
-  if (existing?.[0]) {
-    await db
-      .query(surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${evRec}`)
-      .collect()
-  } else {
-    await db
-      .query(surql`RELATE ${meRec}->bookmarked->${evRec}`)
-      .collect()
-  }
 }
 
 export async function submitEventQuestion({
@@ -284,32 +299,22 @@ export async function submitEventQuestion({
   if (!user) return
 
   const eventId = idStr(str(data.eventId))
-  const text = str(data.text)
+  const text = str(data.text).slice(0, 400)
   if (!eventId || !text) return
 
   const db = await getSession()
   const evRec = new RecordId('event', eventId)
-  const [rows] = await db
-    .query<[Array<{ qa?: QaItem[] }>]>(surql`
-      SELECT qa FROM ${evRec} LIMIT 1
+  const meRec = new RecordId('user', user.id)
+
+  await db
+    .query(surql`
+      CREATE event_question CONTENT {
+        event: ${evRec},
+        author: ${meRec},
+        body: ${text}
+      }
     `)
     .collect()
-  const row = rows?.[0]
-  if (!row) return
-
-  const qa = Array.isArray(row.qa) ? [...row.qa] : []
-  const anon =
-    data.anon === 'true' || data.anon === 'on' || data.anon === true
-  qa.push({
-    id: `q-${Date.now()}`,
-    by: anon ? 'Anonymous attendee' : user.name,
-    text: text.slice(0, 400),
-    votes: 1,
-    anon,
-    createdAt: new Date().toISOString()
-  })
-
-  await db.query(surql`UPDATE ${evRec} SET qa = ${qa}`).collect()
 }
 
 export async function upvoteEventQuestion({
@@ -318,22 +323,20 @@ export async function upvoteEventQuestion({
   const user = await getCurrentUser()
   if (!user) return
 
-  const eventId = idStr(str(data.eventId))
-  const questionId = str(data.questionId)
-  if (!eventId || !questionId) return
+  const questionId = idStr(str(data.questionId))
+  if (!questionId) return
 
   const db = await getSession()
-  const evRec = new RecordId('event', eventId)
-  const [rows] = await db
-    .query<[Array<{ qa?: QaItem[] }>]>(surql`
-      SELECT qa FROM ${evRec} LIMIT 1
+  const qRec = new RecordId('event_question', questionId)
+  const meRec = new RecordId('user', user.id)
+
+  await db
+    .query(surql`
+      IF count(SELECT id FROM voted WHERE in = ${meRec} AND out = ${qRec}) > 0 {
+        DELETE voted WHERE in = ${meRec} AND out = ${qRec};
+      } ELSE {
+        RELATE ${meRec}->voted->${qRec};
+      };
     `)
     .collect()
-  const qa = Array.isArray(rows?.[0]?.qa) ? rows[0].qa : []
-  const next = qa.map((item) =>
-    item.id === questionId
-      ? { ...item, votes: Number(item.votes) + 1 }
-      : item
-  )
-  await db.query(surql`UPDATE ${evRec} SET qa = ${next}`).collect()
 }

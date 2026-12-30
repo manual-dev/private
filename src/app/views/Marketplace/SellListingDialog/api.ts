@@ -101,13 +101,12 @@ export async function createListing({
     .filter(Boolean)
   const desc = str(data.desc).slice(0, 600) || flaws
   const obo = data.obo === 'true' || data.obo === 'on'
-  const id = `${mode === 'iso' ? 'iso' : 'mk'}-${Date.now()}`
   const now = new Date()
 
   const db = await getSession()
   await db
     .query(surql`
-      CREATE ${new RecordId('marketplace_listing', id)} CONTENT {
+      CREATE marketplace_listing CONTENT {
         seller: ${new RecordId('user', user.id)},
         title: ${title},
         description: ${desc},
@@ -125,7 +124,6 @@ export async function createListing({
         provenance: 'Listed directly by community member.',
         trade_for: ${tradeFor},
         images: ${[FALLBACK_LISTING_IMAGE]},
-        qa: [],
         status: 'available',
         posted_at: ${now},
         created_at: ${now}

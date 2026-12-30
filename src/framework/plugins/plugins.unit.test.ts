@@ -227,10 +227,11 @@ test('bootstraps SurrealDB schema and colocated seeds idempotently', async () =>
       firstUsers.map((u) => database.idStr(u.id))
     )
 
-    const token = await database.surrealSignIn({
+    const { token, session: signInSession } = await database.surrealSignIn({
       email: 'elena@community.local',
       password: 'community123'
     })
+    await signInSession?.closeSession().catch(() => {})
 
     expect(typeof token).toBe('string')
 

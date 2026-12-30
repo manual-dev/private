@@ -33,7 +33,6 @@ interface ReplyRow {
   votes?: number
   is_solution?: boolean
   body?: string
-  paragraphs?: string[]
 }
 
 const LINE_SPLIT_RE = /\r?\n/
@@ -63,7 +62,6 @@ export async function getForumReplyListData(
 }> {
   const user = await getCurrentUser()
   const tRec = new RecordId('forum_thread', idStr(threadId))
-  const uRec = user ? new RecordId('user', user.id) : null
   const db = await getSession()
 
   const [
@@ -90,16 +88,18 @@ export async function getForumReplyListData(
 
       SELECT id, parent, author,
              author.{id, name, handle, role, avatar, online, illustrated} AS author_obj,
-             created_at, votes, is_solution, body, paragraphs
+             created_at, votes, is_solution, body
       FROM forum_reply
       WHERE thread = ${tRec}
       ORDER BY created_at ASC;
 
       SELECT in, out, emoji FROM reacted WHERE out.thread = ${tRec};
 
-      SELECT out FROM voted
-      WHERE in = ${uRec ?? new RecordId('user', '__guest__')}
-        AND record::tb(out) = 'forum_reply';
+      ${
+        user
+          ? surql`SELECT out FROM voted WHERE in = $auth.id AND record::tb(out) = 'forum_reply';`
+          : surql`SELECT [] AS out FROM [];`
+      }
 
       SELECT id, num FROM forum_thread WHERE num != '';
 
@@ -132,12 +132,12 @@ export async function getForumReplyListData(
     if (authorView && !members[authorView.id]) {
       members[authorView.id] = authorView
     }
-    let paragraphs: string[] = []
-    if (Array.isArray(row.paragraphs) && row.paragraphs.length > 0) {
-      paragraphs = row.paragraphs
-    } else if (row.body) {
-      paragraphs = row.body.split(LINE_SPLIT_RE).filter(Boolean)
-    }
+    const paragraphs = row.body
+      ? row.body
+          .split(LINE_SPLIT_RE)
+          .map((line) => line.trim())
+          .filter(Boolean)
+      : []
     byId.set(id, {
       id,
       authorId: row.author ? idStr(row.author) : '',

@@ -22,7 +22,6 @@ export async function createEvent({
   const title = str(data.title).slice(0, 120)
   if (!title) return
 
-  const id = `ev-${Date.now()}`
   const rawFormat = str(data.format)
   const format: EventFormat = validFormat(rawFormat)
     ? rawFormat
@@ -70,11 +69,10 @@ export async function createEvent({
   }
 
   const db = await getSession()
-  const evRec = new RecordId('event', id)
   const hostRec = new RecordId('user', user.id)
   await db
     .query(surql`
-      CREATE ${evRec} CONTENT {
+      LET $ev = (CREATE event CONTENT {
         title: ${title},
         format: ${format},
         topic: ${topic},
@@ -85,16 +83,14 @@ export async function createEvent({
         venue: ${venue},
         platform: ${platform},
         capacity: ${capacity},
-        going_count: 0,
         price: ${price},
         access: ${accessList},
         image: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=82',
         description: ${desc},
         run_of_show: [],
-        qa: [],
         created_at: time::now()
-      };
-      RELATE ${hostRec}->attends->${evRec} SET status = 'going', reminder = true;
+      })[0];
+      RELATE ${hostRec}->attends->$ev.id SET status = 'going', reminder = true;
     `)
     .collect()
 }

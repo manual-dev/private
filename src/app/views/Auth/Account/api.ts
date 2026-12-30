@@ -138,7 +138,6 @@ export async function updateProfileAction({
         name = ${name},
         bio = ${bio},
         location = ${location},
-        city = ${location},
         tz = ${tz || 'UTC'},
         website = ${website || null},
         mood = ${mood},

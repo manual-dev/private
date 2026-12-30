@@ -122,9 +122,9 @@ export default async function LoginView() {
               </button>
             </Form>
             <p class={css.hint}>
-              Seeded accounts: maya@example.com, daniel@example.com,
-              hana@example.com, claire@example.com, tomas@example.com,
-              nina@example.com (password: <code>password123</code>).
+              Seeded accounts: elena@community.local, marcus@community.local,
+              sara@community.local, devon@community.local (password:{' '}
+              <code>community123</code>).
             </p>
             <p class={css.footer}>
               Need an account? <a href='/register'>Create one</a>

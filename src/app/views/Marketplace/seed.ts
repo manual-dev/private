@@ -29,7 +29,6 @@ export async function seed(): Promise<void> {
         license: NONE,
         checksum: NONE,
         images: [],
-        qa: [],
         status: 'available',
         posted_at: time::now() - 3d,
         created_at: time::now() - 3d

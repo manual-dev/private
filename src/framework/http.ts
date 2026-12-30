@@ -1,5 +1,10 @@
 import { getRequestHost, requests } from './context.ts'
-import { SESSION_COOKIE_NAME } from './database.ts'
+import {
+  AuthenticationError,
+  InvalidSessionError,
+  NotAllowedError,
+  SESSION_COOKIE_NAME
+} from './database.ts'
 import { actionHandler } from './handlers/action.ts'
 import { viewHandler } from './handlers/view.tsx'
 import { MAX_REQUEST_BODY_SIZE } from './uploads.ts'
@@ -61,22 +66,13 @@ function isAllowedRequest(request: Request): boolean {
 }
 
 function mapErrorStatus(error: unknown): number | null {
-  if (!(error instanceof Error)) {
-    return null
-  }
-  const msg = error.message.toLowerCase()
   if (
-    msg.includes('authentication required') ||
-    msg.includes('token has expired') ||
-    msg.includes('invalid auth')
+    error instanceof AuthenticationError ||
+    error instanceof InvalidSessionError
   ) {
     return constants.HTTP_STATUS_UNAUTHORIZED
   }
-  if (
-    msg.includes('not allowed') ||
-    msg.includes('permissions for') ||
-    msg.includes('forbidden')
-  ) {
+  if (error instanceof NotAllowedError) {
     return constants.HTTP_STATUS_FORBIDDEN
   }
   return null

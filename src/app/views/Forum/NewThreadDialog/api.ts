@@ -60,30 +60,31 @@ export async function createThread({
     return new Response(null, { status: 400 })
   }
 
-  const paragraphs = body
-    .split(LINE_SPLIT_RE)
-    .map((line) => line.trim())
-    .filter(Boolean)
-  const preview = paragraphs[0]?.slice(0, 120) ?? title
+  const preview =
+    body
+      .split(LINE_SPLIT_RE)
+      .map((line) => line.trim())
+      .find(Boolean)
+      ?.slice(0, 120) ?? title
   const readMin = Math.max(1, Math.ceil(body.split(/\s+/).length / 200))
 
   const db = await getSession()
-  const [countRows] = await db
-    .query<[Array<{ count: number }>]>(surql`
-      SELECT count() AS count FROM forum_thread GROUP ALL
+  const [boardRows, countRows] = await db
+    .query<
+      [Array<{ id: RecordId }>, Array<{ count: number }>]
+    >(surql`
+      SELECT id FROM forum_board WHERE slug = ${channel} LIMIT 1;
+      SELECT count() AS count FROM forum_thread GROUP ALL;
     `)
     .collect()
+  const boardRec = boardRows?.[0]?.id ?? new RecordId('forum_board', channel)
   const nextSeq = 1497 + Number(countRows?.[0]?.count ?? 0)
-  const id = `t_${nextSeq}_${Date.now().toString(36).slice(-3)}`
   const num = `#${nextSeq}`
-
-  const threadRec = new RecordId('forum_thread', id)
-  const boardRec = new RecordId('forum_board', channel)
   const authorRec = new RecordId('user', user.id)
 
-  await db
-    .query(surql`
-      CREATE ${threadRec} CONTENT {
+  const created = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
+      LET $t = (CREATE forum_thread CONTENT {
         num: ${num},
         board: ${boardRec},
         kind: ${kind},
@@ -91,27 +92,26 @@ export async function createThread({
         body: ${body},
         preview: ${preview},
         author: ${authorRec},
-        views: 1,
         read_min: ${readMin},
-        pinned: false,
-        locked: false,
-        solved: false,
-        votes: 0,
-        reply_count: 0,
-        paragraphs: ${paragraphs},
         code_filename: ${codeFile || undefined},
         code_language: ${codeFile ? 'text' : undefined},
         code_body: ${codeBody || undefined},
         created_at: time::now(),
         updated_at: time::now()
-      };
-      RELATE ${authorRec}->subscribes->${threadRec};
-      RELATE ${authorRec}->voted->${threadRec};
+      })[0];
+      RELATE ${authorRec}->subscribes->$t.id;
+      RELATE ${authorRec}->voted->$t.id;
+      RETURN $t.id;
     `)
     .collect()
 
+  const createdId = created[created.length - 1]
+  const id = createdId ? idStr(String(createdId)) : ''
+
   return new Response(null, {
     status: 303,
-    headers: { Location: `/forum/${encodeURIComponent(id)}` }
+    headers: {
+      Location: id ? `/forum/${encodeURIComponent(id)}` : '/forum'
+    }
   })
 }

@@ -17,26 +17,22 @@ export async function voteSocialPoll({
 
   const db = await getSession()
   const postRec = new RecordId('social_post', postId)
-  const [rows] = await db
-    .query<
-      [
-        Array<{
-          poll?: {
-            question: string
-            closesIn: string
-            options: Array<{ id: string; label: string; votes: number }>
-          } | null
-        }>
-      ]
-    >(surql`SELECT poll FROM ${postRec} LIMIT 1`)
+  const meRec = new RecordId('user', user.id)
+  const [polls] = await db
+    .query<[Array<{ id: RecordId; options?: Array<{ id: string }> }>]>(surql`
+      SELECT id, options FROM social_poll WHERE post = ${postRec} LIMIT 1
+    `)
     .collect()
-  const poll = rows?.[0]?.poll
-  if (!poll || !Array.isArray(poll.options)) return
+  const poll = polls?.[0]
+  if (!poll || !poll.options?.some((o) => o.id === optionId)) return
 
-  const nextOptions = poll.options.map((opt) =>
-    opt.id === optionId ? { ...opt, votes: opt.votes + 1 } : opt
-  )
   await db
-    .query(surql`UPDATE ${postRec} SET poll = ${{ ...poll, options: nextOptions }}`)
+    .query(surql`
+      IF count(SELECT id FROM voted WHERE in = ${meRec} AND out = ${poll.id}) > 0 {
+        UPDATE voted SET option_id = ${optionId} WHERE in = ${meRec} AND out = ${poll.id};
+      } ELSE {
+        RELATE ${meRec}->voted->${poll.id} SET option_id = ${optionId};
+      };
+    `)
     .collect()
 }

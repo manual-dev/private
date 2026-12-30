@@ -1,9 +1,8 @@
-import { getContext } from '#context'
 import { getSession, surql } from '#database'
 import {
+  getCurrentSessionJti,
   getCurrentUser,
-  isAdmin,
-  SESSION_COOKIE_NAME
+  isAdmin
 } from '../../../lib/auth.ts'
 
 import type { AuthUser } from '../../../lib/auth.ts'
@@ -30,17 +29,5 @@ export async function countActiveAdmins(): Promise<number> {
 }
 
 export function getCurrentSessionIdHash(): string | null {
-  try {
-    const cookieHeader = getContext().request.headers.get('cookie')
-    if (!cookieHeader) return null
-    const token = new Bun.CookieMap(cookieHeader).get(
-      SESSION_COOKIE_NAME
-    )
-    if (!token) return null
-    const hasher = new Bun.CryptoHasher('sha256')
-    hasher.update(token)
-    return hasher.digest('hex')
-  } catch {
-    return null
-  }
+  return getCurrentSessionJti()
 }

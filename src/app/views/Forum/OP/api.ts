@@ -60,7 +60,6 @@ interface OpRowDb {
     online?: boolean
     illustrated?: boolean
   }
-  paragraphs?: string[]
   figure_src?: string | null
   figure_alt?: string | null
   figure_caption?: string | null
@@ -76,7 +75,6 @@ export async function getForumOpData(
 ): Promise<OpThreadData | null> {
   const user = await getCurrentUser()
   const tRec = new RecordId('forum_thread', idStr(threadId))
-  const uRec = user ? new RecordId('user', user.id) : null
   const db = await getSession()
 
   const [threadRows, reactRows, solRows, voteRows, readRows] = await db
@@ -84,7 +82,7 @@ export async function getForumOpData(
       [
         OpRowDb[],
         Array<{ in: RecordId; emoji: string }>,
-        Array<{ body?: string; paragraphs?: string[]; author_name?: string }>,
+        Array<{ body?: string; author_name?: string }>,
         Array<{ id: RecordId }>,
         Array<{ id: RecordId }>
       ]
@@ -93,25 +91,29 @@ export async function getForumOpData(
              created_at, updated_at, pinned, votes,
              board.name AS channel_label,
              author.{id, name, handle, avatar, online, illustrated} AS author_obj,
-             paragraphs, figure_src, figure_alt, figure_caption,
+             figure_src, figure_alt, figure_caption,
              code_filename, code_language, code_body
       FROM ${tRec}
       LIMIT 1;
 
       SELECT in, emoji FROM reacted WHERE out = ${tRec};
 
-      SELECT body, paragraphs, author.name AS author_name
+      SELECT body, author.name AS author_name
       FROM forum_reply
       WHERE thread = ${tRec} AND is_solution = true
       LIMIT 1;
 
-      SELECT id FROM voted
-      WHERE in = ${uRec ?? new RecordId('user', '__guest__')} AND out = ${tRec}
-      LIMIT 1;
+      ${
+        user
+          ? surql`SELECT id FROM voted WHERE in = $auth.id AND out = ${tRec} LIMIT 1;`
+          : surql`SELECT [] AS id FROM [];`
+      }
 
-      SELECT id FROM read_state
-      WHERE in = ${uRec ?? new RecordId('user', '__guest__')} AND out = ${tRec}
-      LIMIT 1;
+      ${
+        user
+          ? surql`SELECT id FROM read_state WHERE in = $auth.id AND out = ${tRec} LIMIT 1;`
+          : surql`SELECT [] AS id FROM [];`
+      }
     `)
     .collect()
 
@@ -120,17 +122,18 @@ export async function getForumOpData(
   if (!row || !a) return null
 
   const solRow = solRows?.[0]
-  let paragraphs: string[] = []
-  if (Array.isArray(row.paragraphs) && row.paragraphs.length > 0) {
-    paragraphs = row.paragraphs
-  } else if (row.body) {
-    paragraphs = row.body.split(LINE_SPLIT_RE).filter(Boolean)
-  }
+  const paragraphs = row.body
+    ? row.body
+        .split(LINE_SPLIT_RE)
+        .map((line) => line.trim())
+        .filter(Boolean)
+    : []
 
-  const solutionExcerpt = solRow
-    ? (Array.isArray(solRow.paragraphs)
-        ? solRow.paragraphs[0]
-        : undefined) ?? solRow.body
+  const solutionExcerpt = solRow?.body
+    ? solRow.body
+        .split(LINE_SPLIT_RE)
+        .map((line) => line.trim())
+        .find(Boolean) ?? solRow.body
     : undefined
 
   return {
