@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { surql } from '#database'
 import {
   Button,
   Input,
@@ -227,20 +227,20 @@ export function SettingField({
 async function buildWorkspaceExportJson(): Promise<string> {
   const [[users], [invites], [settings], [activity]] =
     await Promise.all([
-      sql`
+      surql`
       SELECT id, email, name, handle, role, location, tz, joined, verified, is_admin, status, created_at
-      FROM users
+      FROM user
       ORDER BY created_at ASC
     `,
-      sql`
+      surql`
       SELECT id, code, email, role, max_uses, uses, note, created_at, expires_at, revoked_at
-      FROM admin_invites
+      FROM admin_invite
       ORDER BY created_at DESC
     `,
-      sql`SELECT key, section, value, updated_at FROM admin_settings ORDER BY section ASC, sort_order ASC`,
-      sql`
+      surql`SELECT key, section, value, updated_at FROM admin_setting ORDER BY section ASC, sort_order ASC`,
+      surql`
       SELECT actor_name, actor_handle, action, category, target_label, summary, created_at
-      FROM admin_audit_logs
+      FROM admin_audit_log
       ORDER BY created_at DESC
       LIMIT 500
     `

@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
 
@@ -19,15 +19,16 @@ export interface OpPoll {
 export async function getOpPoll(
   threadId: string
 ): Promise<OpPoll | null> {
-  const [pollRows, pollErr] = await sql<{
+  const [poll, pollErr] = await surqlOne<{
     question: string
-    status_label: string
-    closes_in: string
-    picked_option_id: string | null
+    status_label?: string
+    closes_in?: string
+    picked_option_id?: string | null
+    options?: OpPollOption[]
   }>`
-    SELECT question, status_label, closes_in, picked_option_id
-    FROM forum_polls
-    WHERE thread_id = ${threadId}
+    SELECT question, status_label, closes_in, picked_option_id, options
+    FROM forum_poll
+    WHERE thread = type::record('forum_thread', ${rawId(threadId)})
     LIMIT 1
   `
 
@@ -35,28 +36,16 @@ export async function getOpPoll(
     throw pollErr
   }
 
-  const poll = pollRows[0]
   if (!poll) {
     return null
   }
 
-  const [optRows, optErr] = await sql<OpPollOption>`
-    SELECT id, label, votes
-    FROM forum_poll_options
-    WHERE thread_id = ${threadId}
-    ORDER BY sort_order ASC
-  `
-
-  if (optErr) {
-    throw optErr
-  }
-
   return {
     question: poll.question,
-    statusLabel: poll.status_label,
-    closesIn: poll.closes_in,
-    pickedOptionId: poll.picked_option_id,
-    options: optRows
+    statusLabel: poll.status_label ?? 'Open',
+    closesIn: poll.closes_in ?? '',
+    pickedOptionId: poll.picked_option_id ?? null,
+    options: Array.isArray(poll.options) ? poll.options : []
   }
 }
 
@@ -71,34 +60,46 @@ export async function votePollOption({
     return
   }
 
-  const [rows, err] = await sql<{ picked_option_id: string | null }>`
-    SELECT picked_option_id FROM forum_polls WHERE thread_id = ${threadId} LIMIT 1
+  const [poll, err] = await surqlOne<{
+    id: string
+    picked_option_id?: string | null
+    options?: OpPollOption[]
+  }>`
+    SELECT id, picked_option_id, options
+    FROM forum_poll
+    WHERE thread = type::record('forum_thread', ${rawId(threadId)})
+    LIMIT 1
   `
-  if (err || !rows[0]) {
+  if (err || !poll) {
     return
   }
 
-  const prev = rows[0].picked_option_id
+  const prev = poll.picked_option_id ?? null
+  const options = Array.isArray(poll.options) ? poll.options : []
+
   if (prev === optionId) {
-    await sql`
-      UPDATE forum_poll_options SET votes = MAX(0, votes - 1) WHERE id = ${optionId} AND thread_id = ${threadId}
-    `
-    await sql`
-      UPDATE forum_polls SET picked_option_id = NULL WHERE thread_id = ${threadId}
+    const nextOptions = options.map((o) =>
+      o.id === optionId ? { ...o, votes: Math.max(0, o.votes - 1) } : o
+    )
+    await surql`
+      UPDATE type::record('forum_poll', ${rawId(poll.id)})
+      SET options = ${nextOptions}, picked_option_id = NONE
     `
     return
   }
 
-  if (prev) {
-    await sql`
-      UPDATE forum_poll_options SET votes = MAX(0, votes - 1) WHERE id = ${prev} AND thread_id = ${threadId}
-    `
-  }
+  const nextOptions = options.map((o) => {
+    if (o.id === prev) {
+      return { ...o, votes: Math.max(0, o.votes - 1) }
+    }
+    if (o.id === optionId) {
+      return { ...o, votes: o.votes + 1 }
+    }
+    return o
+  })
 
-  await sql`
-    UPDATE forum_poll_options SET votes = votes + 1 WHERE id = ${optionId} AND thread_id = ${threadId}
-  `
-  await sql`
-    UPDATE forum_polls SET picked_option_id = ${optionId} WHERE thread_id = ${threadId}
+  await surql`
+    UPDATE type::record('forum_poll', ${rawId(poll.id)})
+    SET options = ${nextOptions}, picked_option_id = ${optionId}
   `
 }

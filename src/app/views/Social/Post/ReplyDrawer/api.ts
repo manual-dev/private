@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { surql } from '#database'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
 
@@ -14,12 +14,24 @@ export async function submitSocialReply({
     return
   }
 
-  const [rows] = await sql<{ max_order: number }>`
-    SELECT COALESCE(MAX(sort_order), 0) AS max_order FROM social_replies WHERE post_id = ${postId}
+  const [rows] = await surql<{ sort_order?: number }>`
+    SELECT sort_order FROM social_reply
+    WHERE post_id = ${postId}
+    ORDER BY sort_order DESC
+    LIMIT 1
   `
+  const nextOrder = (rows?.[0]?.sort_order ?? 0) + 1
   const id = `r-${Date.now().toString(36)}`
-  await sql`
-    INSERT INTO social_replies (id, post_id, author_id, time_label, sort_order, text)
-    VALUES (${id}, ${postId}, ${CURRENT_USER_ID}, 'Just now', ${(rows?.[0]?.max_order ?? 0) + 1}, ${text})
+  await surql`
+    CREATE type::record('social_reply', ${id}) CONTENT {
+      post_id: ${postId},
+      post: type::record('social_post', ${postId}),
+      author_id: ${CURRENT_USER_ID},
+      author: type::record('user', ${CURRENT_USER_ID}),
+      time_label: 'Just now',
+      sort_order: ${nextOrder},
+      text: ${text},
+      created_at: time::unix(time::now())
+    }
   `
 }

@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql } from '#database'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
 
@@ -11,9 +11,8 @@ export async function toggleThreadUnread({
     return
   }
 
-  await sql`
-    UPDATE forum_threads
-    SET unread = CASE WHEN unread = 1 THEN 0 ELSE 1 END
-    WHERE id = ${threadId}
+  await surql`
+    UPDATE type::record('forum_thread', ${rawId(threadId)})
+    SET unread = !unread
   `
 }

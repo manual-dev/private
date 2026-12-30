@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, rawId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -9,21 +9,24 @@ export async function getComposerConv(convId: string): Promise<{
   name: string
   typingText: string | null
 } | null> {
-  const [rows, err] = await sql<{
+  const [row, err] = await surqlOne<{
     id: string
     name: string
-    typing_text: string | null
+    typing_text?: string | null
   }>`
-    SELECT id, name, typing_text FROM chat_conversations WHERE id = ${convId} LIMIT 1
+    SELECT id, name, typing_text FROM type::record('chat_channel', ${convId})
   `
   if (err) {
     throw err
   }
-  const row = rows[0]
   if (!row) {
     return null
   }
-  return { id: row.id, name: row.name, typingText: row.typing_text }
+  return {
+    id: rawId(row.id),
+    name: row.name,
+    typingText: row.typing_text ?? null
+  }
 }
 
 function safeMediaUrl(raw: string): string | null {
@@ -67,19 +70,32 @@ export async function sendChatMessage({
     return
   }
 
-  const [rows] = await sql<{ max_order: number }>`
-    SELECT COALESCE(MAX(sort_order), 0) AS max_order FROM chat_messages WHERE conv_id = ${convId}
-  `
-  const sortOrder = (rows?.[0]?.max_order ?? 0) + 1
-  const id = `m-${Date.now().toString(36)}`
+  await asRoot(async () => {
+    const [rows] = await surql<{ sort_order?: number }>`
+      SELECT sort_order FROM chat_message
+      WHERE channel = type::record('chat_channel', ${convId})
+      ORDER BY sort_order DESC
+      LIMIT 1
+    `
+    const sortOrder = (rows?.[0]?.sort_order ?? 0) + 1
+    const id = `m-${Date.now().toString(36)}`
 
-  await sql`
-    INSERT INTO chat_messages (
-      id, conv_id, author_id, time_label, sort_order, text, kind, decision_status, pinned, media_json
-    ) VALUES (
-      ${id}, ${convId}, ${CHAT_CURRENT_USER_ID}, 'Just now', ${sortOrder}, ${text},
-      ${isDecision ? 'decision' : 'default'}, ${isDecision ? 'Open' : null}, ${isDecision ? 1 : 0},
-      ${mediaJson}
-    )
-  `
+    await surql`
+      CREATE type::record('chat_message', ${id}) CONTENT {
+        channel: type::record('chat_channel', ${convId}),
+        author: type::record('user', ${CHAT_CURRENT_USER_ID}),
+        time_label: 'Just now',
+        sort_order: ${sortOrder},
+        body: ${text},
+        text: ${text},
+        kind: ${isDecision ? 'decision' : 'default'},
+        decision_status: ${isDecision ? 'Open' : null},
+        pinned: ${isDecision},
+        bookmarked: false,
+        media_json: ${mediaJson},
+        created_at: time::unix(time::now())
+      };
+      RELATE type::record('user', ${CHAT_CURRENT_USER_ID})->authored->type::record('chat_message', ${id});
+    `
+  })
 }

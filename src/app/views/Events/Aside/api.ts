@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, rawId, recordId, surql, surqlOne } from '#database'
 
 export interface AsideMember {
   id: string
@@ -19,39 +19,49 @@ export interface AsideRsvp {
 export async function getAsideHost(
   id: string
 ): Promise<AsideMember | null> {
-  const [rows, err] = await sql<AsideMember>`
-    SELECT id, name FROM users WHERE id = ${id} LIMIT 1
+  const [row, err] = await surqlOne<{ id: unknown; name: string }>`
+    SELECT id, name FROM ${recordId('user', id)} LIMIT 1
   `
   if (err) {
     throw err
   }
-  return rows[0] ?? null
+  return row ? { id: rawId(row.id), name: row.name } : null
 }
 
 export async function listAsideEvents(): Promise<
   AsideEventSummary[]
 > {
-  const [rows, err] = await sql<AsideEventSummary>`
-    SELECT id, title, format FROM events_items ORDER BY start_iso ASC
+  const [rows, err] = await surql<{
+    id: unknown
+    title: string
+    format: 'virtual' | 'physical' | 'hybrid'
+  }>`
+    SELECT id, title, format FROM event ORDER BY start_iso ASC
   `
   if (err) {
     throw err
   }
-  return rows
+  return rows.map((r) => ({
+    id: rawId(r.id),
+    title: r.title,
+    format: r.format ?? 'virtual'
+  }))
 }
 
 export async function listAsideRsvps(): Promise<
   Record<string, string>
 > {
-  const [rows, err] = await sql<AsideRsvp>`
-    SELECT event_id, status FROM events_rsvps
-  `
+  const [rows, err] = await asRoot(() =>
+    surql<{ out: unknown; status: string }>`
+      SELECT out, status FROM attends WHERE record::tb(out) = 'event'
+    `
+  )
   if (err) {
     throw err
   }
   const out: Record<string, string> = {}
   for (const row of rows) {
-    out[row.event_id] = row.status
+    out[rawId(row.out)] = row.status
   }
   return out
 }

@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { sql } from '#database'
+import { surql } from '#database'
 
 import { SocialLayout } from '../layout.tsx'
 
@@ -8,8 +8,8 @@ export const route = '/social/post/:id'
 export async function SocialPostView() {
   const ctx = getContext()
   const postId = decodeURIComponent(ctx.params.id ?? '')
-  const [rows, err] = await sql<{ id: string }>`
-    SELECT id FROM social_posts WHERE id = ${postId} LIMIT 1
+  const [rows, err] = await surql<{ id: string }>`
+    SELECT id FROM type::record('social_post', ${postId}) LIMIT 1
   `
   if (err) {
     throw err

@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { surql } from '#database'
 import { getContext } from '#context'
 import { Button, EmptyState, Mono, SearchPill } from '#sense'
 import { Icon } from '#ui'
@@ -31,11 +31,11 @@ async function listAuditEntries(filters: {
   const q = (filters.q ?? '').trim().toLowerCase()
   const category = filters.category ?? 'all'
 
-  const [rows] = await sql<AuditEntry>`
+  const [rows] = await surql<AuditEntry>`
     SELECT
       id, actor_id, actor_name, actor_handle, action, category,
       target_type, target_id, target_label, summary, metadata, created_at
-    FROM admin_audit_logs
+    FROM admin_audit_log
     ORDER BY created_at DESC
     LIMIT 200
   `

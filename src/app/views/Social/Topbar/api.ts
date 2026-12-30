@@ -1,11 +1,11 @@
 import { getContext, getRefererPath } from '#context'
-import { sql } from '#database'
+import { surql } from '#database'
 
 const COOKIE_MAX_AGE = 31536000
 
 export async function getOnlineMemberCount(): Promise<number> {
-  const [rows, err] = await sql<{ count: number }>`
-    SELECT COUNT(*) AS count FROM users WHERE online = 1
+  const [rows, err] = await surql<{ count: number }>`
+    SELECT count() AS count FROM user WHERE online = true OR online = 1 GROUP ALL
   `
   if (err) {
     throw err

@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { sql } from '#database'
+import { asRoot, rawId, surql } from '#database'
 import { Icon } from '#ui'
 
 import { CommandPalette } from '#sense'
@@ -270,34 +270,17 @@ function filterListings(
 
 function queryListingsBySort(sort: string) {
   if (sort === 'price-asc') {
-    return sql<Record<string, unknown>>`
-      SELECT * FROM marketplace_listings ORDER BY price_usd ASC, posted_at DESC
+    return surql<Record<string, unknown>>`
+      SELECT * FROM marketplace_listing ORDER BY price_usd ASC, posted_at DESC
     `
   }
   if (sort === 'price-desc') {
-    return sql<Record<string, unknown>>`
-      SELECT * FROM marketplace_listings ORDER BY price_usd DESC, posted_at DESC
+    return surql<Record<string, unknown>>`
+      SELECT * FROM marketplace_listing ORDER BY price_usd DESC, posted_at DESC
     `
   }
-  if (sort === 'value') {
-    return sql<Record<string, unknown>>`
-      SELECT * FROM marketplace_listings
-      ORDER BY
-        CASE
-          WHEN mode IN ('free', 'trade', 'iso')
-            OR typical_low_usd IS NULL
-            OR typical_high_usd IS NULL
-            OR typical_high_usd <= typical_low_usd
-          THEN 0
-          WHEN price_usd < typical_low_usd THEN 2
-          WHEN price_usd <= typical_high_usd THEN 1
-          ELSE 0
-        END DESC,
-        posted_at DESC
-    `
-  }
-  return sql<Record<string, unknown>>`
-    SELECT * FROM marketplace_listings ORDER BY posted_at DESC
+  return surql<Record<string, unknown>>`
+    SELECT * FROM marketplace_listing ORDER BY posted_at DESC
   `
 }
 
@@ -308,12 +291,12 @@ async function listAllListings(
   if (err) {
     throw err
   }
-  return rows.map((row) => ({
-    id: String(row.id),
-    title: String(row.title),
-    mode: String(row.mode),
-    category: String(row.category),
-    priceUsd: Number(row.price_usd),
+  const list = rows.map((row) => ({
+    id: rawId(row.id),
+    title: String(row.title ?? ''),
+    mode: String(row.mode ?? 'sale'),
+    category: String(row.category ?? ''),
+    priceUsd: Number(row.price_usd ?? row.price ?? 0),
     typicalLowUsd:
       row.typical_low_usd == null
         ? undefined
@@ -322,46 +305,75 @@ async function listAllListings(
       row.typical_high_usd == null
         ? undefined
         : Number(row.typical_high_usd),
-    obo: Number(row.obo) === 1,
-    condition: String(row.condition),
-    fulfillment: parseJson<string[]>(
-      String(row.fulfillment_json ?? '[]'),
-      ['pickup']
-    ),
+    obo: row.obo === true || Number(row.obo) === 1,
+    condition: String(row.condition ?? ''),
+    fulfillment: Array.isArray(row.fulfillment)
+      ? (row.fulfillment as string[])
+      : parseJson<string[]>(
+          String(row.fulfillment_json ?? '[]'),
+          ['pickup']
+        ),
     city: row.city == null ? undefined : String(row.city),
-    sellerId: String(row.seller_id),
-    postedAt: String(row.posted_at),
-    flaws: String(row.flaws),
-    included: parseJson<string[]>(
-      String(row.included_json ?? '[]'),
-      []
-    ),
-    provenance: String(row.provenance),
+    sellerId: rawId(row.seller ?? row.seller_id),
+    postedAt: String(row.posted_at ?? ''),
+    flaws: String(row.flaws ?? ''),
+    included: Array.isArray(row.included)
+      ? (row.included as string[])
+      : parseJson<string[]>(
+          String(row.included_json ?? '[]'),
+          []
+        ),
+    provenance: String(row.provenance ?? ''),
     tradeFor:
       row.trade_for == null ? undefined : String(row.trade_for),
-    images: parseJson<string[]>(String(row.images_json ?? '[]'), []),
-    description: String(row.description)
+    images: Array.isArray(row.images)
+      ? (row.images as string[])
+      : parseJson<string[]>(String(row.images_json ?? '[]'), []),
+    description: String(row.description ?? '')
   }))
+  if (sort === 'value') {
+    const score = (l: LayoutListing) => {
+      if (
+        l.mode === 'free' ||
+        l.mode === 'trade' ||
+        l.mode === 'iso' ||
+        l.typicalLowUsd == null ||
+        l.typicalHighUsd == null ||
+        l.typicalHighUsd <= l.typicalLowUsd
+      ) {
+        return 0
+      }
+      if (l.priceUsd < l.typicalLowUsd) return 2
+      if (l.priceUsd <= l.typicalHighUsd) return 1
+      return 0
+    }
+    list.sort((a, b) => score(b) - score(a))
+  }
+  return list
 }
 
 async function listSavedIds(): Promise<string[]> {
-  const [rows, err] = await sql<{ listing_id: string }>`
-    SELECT listing_id FROM marketplace_saved
-  `
+  const [rows, err] = await asRoot(() =>
+    surql<{ out: unknown }>`
+      SELECT out FROM bookmarked WHERE record::tb(out) = 'marketplace_listing'
+    `
+  )
   if (err) {
     throw err
   }
-  return rows.map((r) => r.listing_id)
+  return rows.map((r) => rawId(r.out))
 }
 
 async function listBagIds(): Promise<string[]> {
-  const [rows, err] = await sql<{ listing_id: string }>`
-    SELECT listing_id FROM marketplace_bag
-  `
+  const [rows, err] = await asRoot(() =>
+    surql<{ listing: unknown; listing_id?: string }>`
+      SELECT listing, listing_id FROM marketplace_bag_item
+    `
+  )
   if (err) {
     throw err
   }
-  return rows.map((r) => r.listing_id)
+  return rows.map((r) => rawId(r.listing ?? r.listing_id))
 }
 
 export async function MarketLayout({

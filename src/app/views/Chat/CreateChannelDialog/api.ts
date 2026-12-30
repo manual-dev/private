@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -24,13 +24,29 @@ export async function createChannel({
     return new Response(null, { status: 400 })
   }
 
-  const [rows] = await sql<{ max_order: number }>`
-    SELECT COALESCE(MAX(sort_order), 0) AS max_order FROM chat_conversations
-  `
-  await sql`
-    INSERT OR IGNORE INTO chat_conversations (id, kind, name, topic, unread, date_label, sort_order)
-    VALUES (${id}, 'channel', ${id}, ${topic || 'New channel'}, 0, 'Today', ${(rows?.[0]?.max_order ?? 0) + 1})
-  `
+  await asRoot(async () => {
+    const [existing] = await surqlOne<{ id: string }>`
+      SELECT id FROM type::record('chat_channel', ${id})
+    `
+    if (existing) {
+      return
+    }
+    const [rows] = await surql<{ sort_order?: number }>`
+      SELECT sort_order FROM chat_channel ORDER BY sort_order DESC LIMIT 1
+    `
+    const nextOrder = (rows?.[0]?.sort_order ?? 0) + 1
+    await surql`
+      CREATE type::record('chat_channel', ${id}) CONTENT {
+        slug: ${id},
+        kind: 'channel',
+        name: ${id},
+        topic: ${topic || 'New channel'},
+        unread: 0,
+        date_label: 'Today',
+        sort_order: ${nextOrder}
+      }
+    `
+  })
 
   return new Response(null, {
     status: 303,

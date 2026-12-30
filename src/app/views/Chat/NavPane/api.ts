@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, rawId, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -68,37 +68,38 @@ export async function getChatNavPaneData(query: {
     [msgRows, msgErr],
     [memberRows, memberErr]
   ] = await Promise.all([
-    sql<{
+    surql<{
       id: string
-      kind: 'channel' | 'dm'
+      kind?: string
       name: string
-      topic: string
-      member_id: string | null
-      unread: number
-      typing_text: string | null
-      live_huddle_count: number
+      topic?: string
+      member_id?: string | null
+      unread?: number
+      typing_text?: string | null
+      live_huddle_count?: number
     }>`
-        SELECT id, kind, name, topic, member_id, unread, typing_text, live_huddle_count
-        FROM chat_conversations
-        ORDER BY sort_order ASC
-      `,
-    sql<{
-      conv_id: string
-      text: string
-      mention_ids_json: string | null
-      bookmarked: number
+      SELECT id, kind, name, topic, member_id, unread, typing_text, live_huddle_count
+      FROM chat_channel
+      ORDER BY sort_order ASC
+    `,
+    surql<{
+      channel?: string
+      text?: string
+      body?: string
+      mention_ids_json?: string | null
+      bookmarked?: boolean
     }>`
-        SELECT conv_id, text, mention_ids_json, bookmarked
-        FROM chat_messages
-        ORDER BY sort_order ASC
-      `,
-    sql<{
+      SELECT channel, text, body, mention_ids_json, bookmarked
+      FROM chat_message
+      ORDER BY sort_order ASC, created_at ASC
+    `,
+    surql<{
       id: string
       name: string
-      avatar: string
-      presence: string
-      illustrated: number
-    }>`SELECT id, name, avatar, presence, illustrated FROM users`
+      avatar?: string
+      presence?: string
+      illustrated?: boolean
+    }>`SELECT id, name, avatar, presence, illustrated FROM user`
   ])
 
   if (convErr) {
@@ -116,18 +117,23 @@ export async function getChatNavPaneData(query: {
   const savedByConv = new Set<string>()
 
   for (const row of msgRows) {
-    lastByConv.set(row.conv_id, row.text)
-    if (row.bookmarked === 1) {
-      savedByConv.add(row.conv_id)
+    const convId = rawId(row.channel)
+    const text = row.text ?? row.body ?? ''
+    if (!convId) {
+      continue
     }
-    const lower = row.text.toLowerCase()
+    lastByConv.set(convId, text)
+    if (row.bookmarked) {
+      savedByConv.add(convId)
+    }
+    const lower = text.toLowerCase()
     if (lower.includes('@nalvarez') || lower.includes('@nina')) {
-      mentionByConv.add(row.conv_id)
+      mentionByConv.add(convId)
     } else if (row.mention_ids_json) {
       try {
         const ids = JSON.parse(row.mention_ids_json) as string[]
         if (ids.includes(CHAT_CURRENT_USER_ID)) {
-          mentionByConv.add(row.conv_id)
+          mentionByConv.add(convId)
         }
       } catch {
         // ignore invalid JSON
@@ -135,28 +141,32 @@ export async function getChatNavPaneData(query: {
     }
   }
 
-  const all: NavConversation[] = convRows.map((row) => ({
-    id: row.id,
-    kind: row.kind,
-    name: row.name,
-    topic: row.topic,
-    memberId: row.member_id ?? undefined,
-    unread: row.unread,
-    typingText: row.typing_text ?? undefined,
-    liveHuddleCount: row.live_huddle_count || undefined,
-    lastMessageText: lastByConv.get(row.id) ?? '',
-    hasMention: mentionByConv.has(row.id),
-    hasSaved: savedByConv.has(row.id)
-  }))
+  const all: NavConversation[] = convRows.map((row) => {
+    const id = rawId(row.id)
+    return {
+      id,
+      kind: row.kind === 'dm' ? 'dm' : 'channel',
+      name: row.name,
+      topic: row.topic ?? '',
+      memberId: row.member_id ?? undefined,
+      unread: row.unread ?? 0,
+      typingText: row.typing_text ?? undefined,
+      liveHuddleCount: row.live_huddle_count || undefined,
+      lastMessageText: lastByConv.get(id) ?? '',
+      hasMention: mentionByConv.has(id),
+      hasSaved: savedByConv.has(id)
+    }
+  })
 
   const members: Record<string, NavMember> = {}
   for (const row of memberRows) {
-    members[row.id] = {
-      id: row.id,
+    const id = rawId(row.id)
+    members[id] = {
+      id,
       name: row.name,
-      avatar: row.avatar,
-      presence: row.presence,
-      illustrated: row.illustrated === 1
+      avatar: row.avatar ?? '',
+      presence: row.presence ?? 'Active',
+      illustrated: Boolean(row.illustrated)
     }
   }
 
@@ -185,7 +195,7 @@ export async function getChatNavPaneData(query: {
 }
 
 export async function markAllRead(): Promise<void> {
-  await sql`UPDATE chat_conversations SET unread = 0`
+  await asRoot(() => surql`UPDATE chat_channel SET unread = 0`)
 }
 
 export async function updatePresence({
@@ -200,7 +210,10 @@ export async function updatePresence({
   ) {
     return
   }
-  await sql`
-    UPDATE users SET presence = ${presence} WHERE id = ${CHAT_CURRENT_USER_ID}
-  `
+  await asRoot(
+    () => surql`
+      UPDATE type::record('user', ${CHAT_CURRENT_USER_ID})
+      SET presence = ${presence}
+    `
+  )
 }

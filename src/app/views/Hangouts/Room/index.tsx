@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { sql } from '#database'
+import { rawId, surqlOne } from '#database'
 import NotFoundView from '../../NotFound/index.tsx'
 import { HangoutsLayout } from '../layout.tsx'
 
@@ -8,20 +8,20 @@ export const route = '/hangouts/:id'
 export async function HangoutsRoomView() {
   const ctx = getContext()
   const roomId = ctx.params?.id ?? ''
-  const [rows, err] = await sql<{ id: string }>`
-    SELECT id FROM hangouts_rooms WHERE id = ${roomId} LIMIT 1
+  const [row, err] = await surqlOne<{ id: string }>`
+    SELECT id FROM type::record('hangout_room', ${roomId})
   `
   if (err) {
     throw err
   }
-  if (!rows[0]) {
+  if (!row) {
     ctx.statusCode = 404
     return <NotFoundView />
   }
 
   return (
     <HangoutsLayout
-      roomId={rows[0].id}
+      roomId={rawId(row.id)}
       isRouteRoom
     />
   )

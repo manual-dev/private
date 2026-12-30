@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, rawId, recordId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -35,56 +35,54 @@ function str(val: unknown): string {
 
 export async function getLiveDuoData(): Promise<LiveDuoData> {
   const [[roomRows], [eventRows]] = await Promise.all([
-    sql<{
-      id: string
-      name: string
-      desc: string
-      thumb: string
-      viewers_json: string
-      quiet_count: number
-    }>`
-      SELECT id, name, desc, thumb, viewers_json, quiet_count
-      FROM hangouts_rooms
+    surql<Record<string, unknown>>`
+      SELECT id, name, title, desc, thumb, viewers, viewers_json, quiet_count
+      FROM hangout_room
       WHERE status = 'live'
-      ORDER BY sort_order ASC
       LIMIT 1
     `,
-    sql<{
-      id: string
-      title: string
-      desc: string
-      image: string
-      start_iso: string
-      rsvp_status: string | null
-    }>`
-      SELECT e.id, e.title, e.desc, e.image, e.start_iso, r.status AS rsvp_status
-      FROM events_items e
-      LEFT JOIN events_rsvps r ON r.event_id = e.id
-      ORDER BY e.start_iso ASC
+    surql<Record<string, unknown>>`
+      SELECT id, title, desc, description, image, start_iso
+      FROM event
+      ORDER BY start_iso ASC
       LIMIT 1
     `
   ])
 
-  const room = roomRows[0]
+  const r = roomRows[0]
+  const room = r
     ? {
-        id: roomRows[0].id,
-        name: roomRows[0].name,
-        desc: roomRows[0].desc,
-        thumb: roomRows[0].thumb,
+        id: rawId(r.id),
+        name: String(r.name ?? r.title ?? ''),
+        desc: String(r.desc ?? ''),
+        thumb: String(r.thumb ?? ''),
         viewerCount:
-          parseJsonArray(roomRows[0].viewers_json).length +
-          Number(roomRows[0].quiet_count)
+          (Array.isArray(r.viewers)
+            ? r.viewers.length
+            : parseJsonArray(String(r.viewers_json ?? '[]')).length) +
+          Number(r.quiet_count ?? 0)
       }
     : null
 
-  const event = eventRows[0]
+  const e = eventRows[0]
+  let going = false
+  if (e) {
+    const [rsvp] = await asRoot(() =>
+      surqlOne<{ status: string }>`
+        SELECT status FROM attends WHERE out = ${recordId('event', rawId(e.id))} LIMIT 1
+      `
+    )
+    going = rsvp?.status === 'going'
+  }
+
+  const event = e
     ? {
-        id: eventRows[0].id,
-        title: eventRows[0].title,
-        desc: eventRows[0].desc,
-        image: eventRows[0].image,
-        startIso: eventRows[0].start_iso,
-        going: eventRows[0].rsvp_status === 'going'
+        id: rawId(e.id),
+        title: String(e.title ?? ''),
+        desc: String(e.desc ?? e.description ?? ''),
+        image: String(e.image ?? ''),
+        startIso: String(e.start_iso ?? ''),
+        going
       }
     : null
 
@@ -99,29 +97,32 @@ export async function toggleEventRsvp({
     return
   }
 
-  const [evRows, evErr] = await sql<{
-    id: string
-    going_count: number
-    capacity: number
+  const evRec = recordId('event', eventId)
+  const meRec = recordId('user', 'devon')
+
+  const [event, evErr] = await surqlOne<{
+    id: unknown
+    going_count?: number
+    capacity?: number
   }>`
-    SELECT id, going_count, capacity FROM events_items WHERE id = ${eventId} LIMIT 1
+    SELECT id, going_count, capacity FROM ${evRec} LIMIT 1
   `
-  if (evErr || !evRows[0]) {
+  if (evErr || !event) {
     return
   }
-  const event = evRows[0]
 
-  const [existingRows] = await sql<{ status: string }>`
-    SELECT status FROM events_rsvps WHERE event_id = ${eventId} LIMIT 1
-  `
-  const existing = existingRows[0]
+  const [existing] = await asRoot(() =>
+    surqlOne<{ status: string }>`
+      SELECT status FROM attends WHERE in = ${meRec} AND out = ${evRec} LIMIT 1
+    `
+  )
 
   let targetStatus = 'going'
   if (existing?.status === 'going') {
     targetStatus = 'none'
   } else if (
-    event.capacity > 0 &&
-    event.going_count >= event.capacity
+    Number(event.capacity ?? 0) > 0 &&
+    Number(event.going_count ?? 0) >= Number(event.capacity ?? 0)
   ) {
     targetStatus = 'waitlist'
   }
@@ -136,23 +137,18 @@ export async function toggleEventRsvp({
     delta = 1
   }
 
-  if (targetStatus === 'none') {
-    await sql`DELETE FROM events_rsvps WHERE event_id = ${eventId}`
-  } else if (existing) {
-    await sql`
-      UPDATE events_rsvps SET status = ${targetStatus} WHERE event_id = ${eventId}
-    `
-  } else {
-    await sql`
-      INSERT INTO events_rsvps (event_id, status, plus_one, show_card, note, reminder)
-      VALUES (${eventId}, ${targetStatus}, 0, 1, '', 1)
-    `
-  }
+  await asRoot(async () => {
+    if (targetStatus === 'none') {
+      await surql`DELETE attends WHERE in = ${meRec} AND out = ${evRec}`
+    } else if (existing) {
+      await surql`UPDATE attends SET status = ${targetStatus} WHERE in = ${meRec} AND out = ${evRec}`
+    } else {
+      await surql`RELATE ${meRec}->attends->${evRec} SET status = ${targetStatus}, plus_one = 0, show_card = true, note = '', reminder = true`
+    }
 
-  if (delta !== 0) {
-    const nextGoing = Math.max(0, Number(event.going_count) + delta)
-    await sql`
-      UPDATE events_items SET going_count = ${nextGoing} WHERE id = ${eventId}
-    `
-  }
+    if (delta !== 0) {
+      const nextGoing = Math.max(0, Number(event.going_count ?? 0) + delta)
+      await surql`UPDATE ${evRec} SET going_count = ${nextGoing}`
+    }
+  })
 }

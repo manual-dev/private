@@ -1,6 +1,6 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { sql } from '#database'
+import { rawId, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -98,39 +98,27 @@ export function toggleEventsPref({ data }: ActionContext): Response {
 export async function listSidebarEvents(): Promise<
   SidebarEventItem[]
 > {
-  const [rows, err] = await sql<{
-    id: string
-    title: string
-    desc: string
-    format: 'virtual' | 'physical' | 'hybrid'
-    start_iso: string
-    duration_min: number
-    city: string | null
-    venue: string | null
-    address: string | null
-    platform: string | null
-    stream_url: string | null
-  }>`
+  const [rows, err] = await surql<Record<string, unknown>>`
     SELECT
-      id, title, desc, format, start_iso, duration_min,
+      id, title, desc, description, format, start_iso, starts_at, duration_min,
       city, venue, address, platform, stream_url
-    FROM events_items
+    FROM event
     ORDER BY start_iso ASC
   `
   if (err) {
     throw err
   }
   return rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    desc: row.desc,
-    format: row.format,
-    start: row.start_iso,
-    durationMin: Number(row.duration_min),
-    city: row.city,
-    venue: row.venue,
-    address: row.address,
-    platform: row.platform,
-    streamUrl: row.stream_url
+    id: rawId(row.id),
+    title: String(row.title ?? ''),
+    desc: String(row.desc ?? row.description ?? ''),
+    format: (row.format as 'virtual' | 'physical' | 'hybrid') ?? 'virtual',
+    start: String(row.start_iso ?? (row.starts_at ? new Date(Number(row.starts_at) * 1000).toISOString() : '')),
+    durationMin: Number(row.duration_min ?? 60),
+    city: row.city ? String(row.city) : null,
+    venue: row.venue ? String(row.venue) : null,
+    address: row.address ? String(row.address) : null,
+    platform: row.platform ? String(row.platform) : null,
+    streamUrl: row.stream_url ? String(row.stream_url) : null
   }))
 }

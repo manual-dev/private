@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { surql, surqlOne } from '#database'
 
 export type SettingInputType =
   | 'text'
@@ -85,9 +85,9 @@ export function parseSettingOptions(raw: string): string[] {
 export async function listSettingSections(): Promise<
   SettingSectionRow[]
 > {
-  const [rows, err] = await sql<SettingSectionRow>`
+  const [rows, err] = await surql<SettingSectionRow>`
     SELECT key, title, subtitle, icon, sort_order
-    FROM admin_setting_sections
+    FROM admin_setting_section
     ORDER BY sort_order ASC, title ASC
   `
   if (err || !rows) return []
@@ -98,12 +98,12 @@ export async function listSettingRecords(options?: {
   section?: string
   q?: string
 }): Promise<SettingRecord[]> {
-  const [rows, err] = await sql<SettingRecord>`
+  const [rows, err] = await surql<SettingRecord>`
     SELECT
       key, value, updated_at, updated_by, section, group_label,
       label, description, input_type, options_json, placeholder,
       icon, min_val, max_val, is_required, sort_order
-    FROM admin_settings
+    FROM admin_setting
     ORDER BY section ASC, sort_order ASC, key ASC
   `
   if (err || !rows) return []
@@ -123,10 +123,10 @@ export async function listSettingRecords(options?: {
 export async function getSettingOptionsFromDb(
   key: string
 ): Promise<string[]> {
-  const [rows] = await sql<{ options_json: string }>`
-    SELECT options_json FROM admin_settings WHERE key = ${key} LIMIT 1
+  const [row] = await surqlOne<{ options_json: string }>`
+    SELECT options_json FROM admin_setting WHERE key = ${key} LIMIT 1
   `
-  return rows?.[0] ? parseSettingOptions(rows[0].options_json) : []
+  return row ? parseSettingOptions(row.options_json) : []
 }
 
 export async function getWorkspaceConfig(): Promise<{

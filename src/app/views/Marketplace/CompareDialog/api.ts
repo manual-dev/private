@@ -1,6 +1,6 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { sql } from '#database'
+import { rawId, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -55,35 +55,36 @@ export async function listCompareListings(): Promise<
   )
   if (ids.length === 0) return []
 
-  const [rows, err] = await sql<{
-    id: string
+  const [rows, err] = await surql<{
+    id: unknown
     title: string
     mode: string
-    price_usd: number
+    price_usd?: number
+    price?: number
     condition: string
     city: string | null
     flaws: string
   }>`
-    SELECT id, title, mode, price_usd, condition, city, flaws
-    FROM marketplace_listings
+    SELECT id, title, mode, price_usd, price, condition, city, flaws
+    FROM marketplace_listing
     ORDER BY posted_at DESC
   `
   if (err) {
     throw err
   }
-  const byId = new Map(rows.map((r) => [r.id, r]))
+  const byId = new Map(rows.map((r) => [rawId(r.id), r]))
   const out: CompareListing[] = []
   for (const id of ids) {
     const r = byId.get(id)
     if (!r) continue
     out.push({
-      id: r.id,
+      id: rawId(r.id),
       title: r.title,
       mode: r.mode,
-      priceUsd: Number(r.price_usd),
+      priceUsd: Number(r.price_usd ?? r.price ?? 0),
       condition: r.condition,
       city: r.city,
-      flaws: r.flaws
+      flaws: r.flaws ?? ''
     })
   }
   return out

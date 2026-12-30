@@ -1,17 +1,19 @@
 version: '0.5'
 
 processes:
-  rqlite:
+  surreal:
     command: >
-      ./bin/rqlited -fk -node-id 1
-      -http-addr ${HOST}:${RQLITE_PORT}
-      -raft-addr ${HOST}:${RQLITE_RAFT_PORT}
-      ${RQLITE_DIR}
+      ./bin/surreal start
+      --bind ${HOST}:${SURREAL_PORT}
+      --user ${SURREAL_USER}
+      --pass ${SURREAL_PASS}
+      --log warn
+      rocksdb://${SURREAL_DIR}/db
     readiness_probe:
       http_get:
         host: ${HOST}
-        port: ${RQLITE_PORT}
-        path: /readyz
+        port: ${SURREAL_PORT}
+        path: /health
       initial_delay_seconds: 1
       period_seconds: 1
       timeout_seconds: 2
@@ -20,10 +22,10 @@ processes:
       restart: on_failure
       backoff_seconds: 1
 
-  migrate:
-    command: sh scripts/migrate.sh
+  bootstrap:
+    command: sh scripts/bootstrap.sh
     depends_on:
-      rqlite:
+      surreal:
         condition: process_healthy
     availability:
       restart: 'no'
@@ -89,7 +91,7 @@ processes:
   app:
     command: ${BUN} --watch --check src/framework/start.ts
     depends_on:
-      migrate:
+      bootstrap:
         condition: process_completed_successfully
       centrifugo:
         condition: process_healthy

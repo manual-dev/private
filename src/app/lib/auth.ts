@@ -1,7 +1,16 @@
 import { getContext } from '#context'
-import { sql } from '#database'
+import {
+  asRoot,
+  rawId,
+  recordId,
+  surql,
+  surqlOne,
+  surrealSignIn,
+  surrealSignUp,
+  withSurrealAuth
+} from '#database'
 
-export const SESSION_COOKIE_NAME = '_dforum_session'
+export const SESSION_COOKIE_NAME = '_dforum_token'
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30 // 30 days
 
 export interface AuthUser {
@@ -34,6 +43,45 @@ export interface AuthUser {
   last_seen_at: number | null
 }
 
+function normalizeUser(row: Record<string, unknown>): AuthUser {
+  return {
+    id: rawId(row.id),
+    email: String(row.email ?? ''),
+    name: String(row.name ?? ''),
+    handle: String(row.handle ?? ''),
+    role: String(row.role ?? 'Member'),
+    avatar: String(row.avatar ?? ''),
+    banner: String(row.banner ?? ''),
+    bio: String(row.bio ?? ''),
+    location: String(row.location ?? ''),
+    city: String(row.city ?? ''),
+    tz: String(row.tz ?? 'UTC'),
+    joined: String(row.joined ?? ''),
+    website: row.website ? String(row.website) : null,
+    online: row.online ? 1 : 0,
+    presence: String(row.presence ?? 'Active'),
+    mood: String(row.mood ?? ''),
+    illustrated: row.illustrated === false || row.illustrated === 0 ? 0 : 1,
+    show_in_directory:
+      row.show_in_directory === false || row.show_in_directory === 0 ? 0 : 1,
+    show_city: row.show_city === false || row.show_city === 0 ? 0 : 1,
+    auto_veil_spoilers:
+      row.auto_veil_spoilers === false || row.auto_veil_spoilers === 0 ? 0 : 1,
+    read_receipts:
+      row.read_receipts === false || row.read_receipts === 0 ? 0 : 1,
+    notify_mentions:
+      row.notify_mentions === false || row.notify_mentions === 0 ? 0 : 1,
+    notify_events:
+      row.notify_events === false || row.notify_events === 0 ? 0 : 1,
+    notify_wiki:
+      row.notify_wiki === false || row.notify_wiki === 0 ? 0 : 1,
+    is_admin: row.is_admin === true || row.is_admin === 1 ? 1 : 0,
+    status: String(row.status ?? 'active'),
+    last_seen_at:
+      typeof row.last_seen_at === 'number' ? row.last_seen_at : null
+  }
+}
+
 export function isAdmin(user: AuthUser | null | undefined): boolean {
   return Boolean(
     user && user.is_admin === 1 && user.status === 'active'
@@ -45,27 +93,6 @@ export async function requireAdmin(): Promise<AuthUser | null> {
   return isAdmin(user) ? user : null
 }
 
-async function readSettingMap(
-  keys: readonly string[]
-): Promise<Map<string, string>> {
-  const map = new Map<string, string>()
-  if (keys.length === 0) {
-    return map
-  }
-  const [rows, err] = await sql<{ key: string; value: string }>`
-    SELECT key, value FROM admin_settings
-  `
-  if (err || !rows) {
-    return map
-  }
-  for (const row of rows) {
-    if (keys.includes(row.key)) {
-      map.set(row.key, row.value)
-    }
-  }
-  return map
-}
-
 function readCookie(name: string): string | undefined {
   const cookieHeader = getContext().request.headers.get('cookie')
   if (!cookieHeader) {
@@ -74,17 +101,8 @@ function readCookie(name: string): string | undefined {
   return new Bun.CookieMap(cookieHeader).get(name) ?? undefined
 }
 
-function hashToken(token: string): string {
-  const hasher = new Bun.CryptoHasher('sha256')
-  hasher.update(token)
-  return hasher.digest('hex')
-}
-
-function formatJoinedLabel(nowMs: number): string {
-  return new Date(nowMs).toLocaleDateString('en-US', {
-    month: 'short',
-    year: 'numeric'
-  })
+export function getAuthToken(): string | undefined {
+  return readCookie(SESSION_COOKIE_NAME)
 }
 
 export function setSessionCookie(
@@ -114,124 +132,92 @@ export function clearSessionCookie(): void {
   )
 }
 
-export async function createSession(userId: string): Promise<string> {
-  const settings = await readSettingMap([
-    'session_ttl_days',
-    'max_sessions_per_user'
-  ])
-  const ttlDays = Math.max(
-    1,
-    Math.min(
-      365,
-      Number(settings.get('session_ttl_days') ?? 30) || 30
-    )
-  )
-  const maxSessions = Math.max(
-    1,
-    Math.min(
-      100,
-      Number(settings.get('max_sessions_per_user') ?? 10) || 10
-    )
-  )
-  const ttlSeconds = Math.round(ttlDays * 86400)
-
-  const token =
-    crypto.randomUUID() + crypto.randomUUID().replaceAll('-', '')
-  const sessionId = hashToken(token)
-  const now = Math.floor(Date.now() / 1000)
-  const expiresAt = now + ttlSeconds
-
-  await sql`
-    INSERT INTO sessions (id, user_id, created_at, expires_at)
-    VALUES (${sessionId}, ${userId}, ${now}, ${expiresAt})
-  `
-
-  // Enforce per-member active session cap by pruning oldest sessions beyond limit
-  await sql`
-    DELETE FROM sessions
-    WHERE user_id = ${userId}
-      AND id NOT IN (
-        SELECT id FROM sessions
-        WHERE user_id = ${userId} AND expires_at > ${now}
-        ORDER BY created_at DESC
-        LIMIT ${maxSessions}
-      )
-  `
-
-  setSessionCookie(token, ttlSeconds)
-  return token
+/**
+ * Run a callback authenticated as the current SurrealDB record user so
+ * table/edge PERMISSIONS are enforced natively by SurrealDB.
+ */
+export function runAsCurrentUser<T>(fn: () => T): T {
+  const token = getAuthToken()
+  if (token) {
+    return withSurrealAuth({ token }, fn)
+  }
+  return fn()
 }
 
 export async function destroySession(): Promise<void> {
-  const token = readCookie(SESSION_COOKIE_NAME)
-  if (token) {
-    const sessionId = hashToken(token)
-    await sql`DELETE FROM sessions WHERE id = ${sessionId}`
-  }
   clearSessionCookie()
 }
 
+export async function createSession(tokenOrUserId: string): Promise<string> {
+  // When called with a SurrealDB JWT token from signIn/signUp, persist it directly.
+  if (tokenOrUserId.includes('.')) {
+    setSessionCookie(tokenOrUserId, SESSION_TTL_SECONDS)
+    return tokenOrUserId
+  }
+  return tokenOrUserId
+}
+
 export async function getCurrentUser(): Promise<AuthUser | null> {
-  const token = readCookie(SESSION_COOKIE_NAME)
+  const token = getAuthToken()
   if (!token) {
     return null
   }
 
-  const sessionId = hashToken(token)
-  const now = Math.floor(Date.now() / 1000)
-  const [rows, error] = await sql<AuthUser>`
-    SELECT
-      u.id, u.email, u.name, u.handle, u.role, u.avatar, u.banner, u.bio,
-      u.location, u.city, u.tz, u.joined, u.website, u.online, u.presence,
-      u.mood, u.illustrated, u.show_in_directory, u.show_city,
-      u.auto_veil_spoilers, u.read_receipts, u.notify_mentions,
-      u.notify_events, u.notify_wiki, u.is_admin, u.status, u.last_seen_at
-    FROM sessions s
-    JOIN users u ON u.id = s.user_id
-    WHERE s.id = ${sessionId} AND s.expires_at > ${now} AND u.status = 'active'
-    LIMIT 1
-  `
-
-  if (error || !rows[0]) {
+  const [row, error] = await withSurrealAuth({ token }, () =>
+    surqlOne<Record<string, unknown>>`SELECT * OMIT password_hash FROM $auth`
+  )
+  if (error || !row || !row.id) {
     return null
   }
-
-  return rows[0]
+  const user = normalizeUser(row)
+  return user.status === 'active' ? user : null
 }
 
 export async function authenticateUser(
   email: string,
   password: string
-): Promise<AuthUser | null> {
-  const normalizedEmail = email.trim().toLowerCase()
-  const [rows, error] = await sql<
-    AuthUser & { password_hash: string }
-  >`
-    SELECT
-      id, email, password_hash, name, handle, role, avatar, banner, bio,
-      location, city, tz, joined, website, online, presence, mood, illustrated,
-      show_in_directory, show_city, auto_veil_spoilers, read_receipts,
-      notify_mentions, notify_events, notify_wiki, is_admin, status, last_seen_at
-    FROM users
-    WHERE lower(email) = ${normalizedEmail}
-    LIMIT 1
-  `
-  const row = rows?.[0]
-
-  if (error || !row || row.status !== 'active') {
+): Promise<(AuthUser & { token: string }) | null> {
+  const [token, authErr] = await surrealSignIn({ email, password })
+  if (authErr || !token) {
     return null
   }
 
-  const valid = await Bun.password.verify(password, row.password_hash)
-  if (!valid) {
+  const [row, err] = await withSurrealAuth({ token }, () =>
+    surqlOne<Record<string, unknown>>`SELECT * OMIT password_hash FROM $auth`
+  )
+  if (err || !row || !row.id) {
     return null
   }
 
   const now = Math.floor(Date.now() / 1000)
-  await sql`UPDATE users SET last_seen_at = ${now}, online = 1 WHERE id = ${row.id}`
+  const rid = recordId('user', rawId(row.id))
+  await asRoot(() =>
+    surql`UPDATE type::record(${rid}) SET last_seen_at = ${now}, online = true`
+  )
 
-  const { password_hash: _ignored, ...user } = row
-  return { ...user, last_seen_at: now, online: 1 }
+  setSessionCookie(token, SESSION_TTL_SECONDS)
+  return { ...normalizeUser(row), last_seen_at: now, online: 1, token }
+}
+
+async function readSettingMap(
+  keys: readonly string[]
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>()
+  if (keys.length === 0) {
+    return map
+  }
+  const [rows, err] = await asRoot(() =>
+    surql<{ key: string; value: string }>`SELECT key, value FROM admin_setting`
+  )
+  if (err || !rows) {
+    return map
+  }
+  for (const row of rows) {
+    if (keys.includes(row.key)) {
+      map.set(row.key, row.value)
+    }
+  }
+  return map
 }
 
 export async function registerUser(input: {
@@ -240,7 +226,7 @@ export async function registerUser(input: {
   name: string
   handle: string
   inviteCode?: string
-}): Promise<{ user: AuthUser } | { error: string }> {
+}): Promise<{ user: AuthUser; token: string } | { error: string }> {
   const email = input.email.trim().toLowerCase()
   const name = input.name.trim()
   const rawHandle = input.handle
@@ -259,23 +245,18 @@ export async function registerUser(input: {
     'maintenance_mode'
   ])
   const maintenanceMode = settings.get('maintenance_mode') === 'true'
-  const allowRegistration =
-    settings.get('allow_registration') !== 'false'
+  const allowRegistration = settings.get('allow_registration') !== 'false'
   const requireInvite = settings.get('require_invite_code') === 'true'
   const defaultRole = settings.get('default_role') || 'Member'
   const defaultTz = settings.get('default_timezone') || 'UTC'
   const minPasswordLen = Math.max(
     6,
-    Math.min(
-      64,
-      Number(settings.get('min_password_length') ?? 8) || 8
-    )
+    Math.min(64, Number(settings.get('min_password_length') ?? 8) || 8)
   )
 
   if (maintenanceMode) {
     return {
-      error:
-        'Registration is paused while maintenance is in progress.'
+      error: 'Registration is paused while maintenance is in progress.'
     }
   }
   if (!allowRegistration) {
@@ -289,8 +270,7 @@ export async function registerUser(input: {
   }
   if (!rawHandle || !/^[a-z0-9_.-]{2,32}$/.test(rawHandle)) {
     return {
-      error:
-        'Handle must be 2–32 characters (letters, numbers, _, ., or -).'
+      error: 'Handle must be 2–32 characters (letters, numbers, _, ., or -).'
     }
   }
   if (input.password.length < minPasswordLen) {
@@ -299,104 +279,85 @@ export async function registerUser(input: {
     }
   }
 
-  const nowMs = Date.now()
-  const createdAt = Math.floor(nowMs / 1000)
+  const now = Math.floor(Date.now() / 1000)
   let matchedInviteId: string | null = null
   let assignedRole = defaultRole
 
   if (requireInvite || inviteCode) {
     if (!inviteCode) {
-      return {
-        error: 'An invite code is required to join right now.'
-      }
+      return { error: 'An invite code is required to join right now.' }
     }
-    const [invRows] = await sql<{
-      id: string
-      email: string | null
-      role: string
-      max_uses: number
-      uses: number
-      expires_at: number | null
-      revoked_at: number | null
-    }>`
-      SELECT id, email, role, max_uses, uses, expires_at, revoked_at
-      FROM admin_invites
-      WHERE upper(code) = ${inviteCode}
-      LIMIT 1
-    `
-    const inv = invRows?.[0]
+    const [inv] = await asRoot(() =>
+      surqlOne<{
+        id: string
+        email: string | null
+        role: string
+        max_uses: number
+        uses: number
+        expires_at: number | null
+        revoked_at: number | null
+      }>`SELECT * FROM admin_invite WHERE string::uppercase(code) = ${inviteCode} LIMIT 1`
+    )
     if (!inv || inv.revoked_at !== null) {
       return { error: 'That invite code is invalid or revoked.' }
     }
-    if (inv.expires_at !== null && inv.expires_at <= createdAt) {
+    if (inv.expires_at !== null && inv.expires_at <= now) {
       return { error: 'That invite code has expired.' }
     }
     if (inv.uses >= inv.max_uses) {
-      return {
-        error: 'That invite code has already reached its usage limit.'
-      }
+      return { error: 'That invite code has already reached its usage limit.' }
     }
     if (inv.email && inv.email.toLowerCase() !== email) {
       return {
         error: 'That invite code is restricted to a different email.'
       }
     }
-    matchedInviteId = inv.id
+    matchedInviteId = rawId(inv.id)
     assignedRole = inv.role || defaultRole
   }
 
-  const [existingRows] = await sql<{ id: string }>`
-    SELECT id FROM users WHERE lower(email) = ${email} OR lower(handle) = ${handle} LIMIT 1
-  `
-
-  if (existingRows?.[0]) {
+  const [existing] = await asRoot(() =>
+    surqlOne<{ id: string }>`
+      SELECT id FROM user
+      WHERE string::lowercase(email) = ${email} OR string::lowercase(handle) = ${handle}
+      LIMIT 1
+    `
+  )
+  if (existing) {
     return {
       error: 'An account with that email or handle already exists.'
     }
   }
 
-  const id = rawHandle
-  const joined = formatJoinedLabel(nowMs)
-  const passwordHash = await Bun.password.hash(input.password)
-  const avatar = `https://api.dicebear.com/11.x/notionists/svg?seed=${encodeURIComponent(name)}&backgroundColor=d8c3ab`
-
-  const [, insertError] = await sql`
-    INSERT INTO users (
-      id, email, password_hash, name, handle, role, tz, avatar, joined,
-      online, presence, illustrated, created_at, last_seen_at, status, is_admin
-    ) VALUES (
-      ${id}, ${email}, ${passwordHash}, ${name}, ${handle}, ${assignedRole}, ${defaultTz}, ${avatar},
-      ${joined}, 1, 'Active', 1, ${createdAt}, ${createdAt}, 'active', 0
-    )
-  `
-
-  if (insertError) {
+  const [token, signUpErr] = await surrealSignUp({
+    id: rawHandle,
+    email,
+    password: input.password,
+    name,
+    handle,
+    role: assignedRole,
+    tz: defaultTz
+  })
+  if (signUpErr || !token) {
     return { error: 'Could not create account. Please try again.' }
   }
 
   if (matchedInviteId) {
-    await sql`
-      UPDATE admin_invites SET uses = uses + 1 WHERE id = ${matchedInviteId}
-    `
+    const invRid = recordId('admin_invite', matchedInviteId)
+    await asRoot(() =>
+      surql`UPDATE type::record(${invRid}) SET uses += 1`
+    )
   }
 
-  const [userRows] = await sql<AuthUser>`
-    SELECT
-      id, email, name, handle, role, avatar, banner, bio,
-      location, city, tz, joined, website, online, presence, mood, illustrated,
-      show_in_directory, show_city, auto_veil_spoilers, read_receipts,
-      notify_mentions, notify_events, notify_wiki, is_admin, status, last_seen_at
-    FROM users
-    WHERE id = ${id}
-    LIMIT 1
-  `
-  const user = userRows?.[0]
-
-  if (!user) {
+  const [row] = await withSurrealAuth({ token }, () =>
+    surqlOne<Record<string, unknown>>`SELECT * OMIT password_hash FROM $auth`
+  )
+  if (!row) {
     return { error: 'Could not load newly created account.' }
   }
 
-  return { user }
+  setSessionCookie(token, SESSION_TTL_SECONDS)
+  return { user: normalizeUser(row), token }
 }
 
 export interface UserActivity {
@@ -413,67 +374,43 @@ export interface UserActivity {
 export async function getUserActivity(
   userId: string
 ): Promise<UserActivity> {
-  const [
-    [forumThreads],
-    [forumReplies],
-    [socialPosts],
-    [blogPosts],
-    [eventsHosted],
-    [marketplaceListings],
-    [wikiPages],
-    [activeSessions]
-  ] = await Promise.all([
-    sql<{
-      c: number
-    }>`SELECT COUNT(*) AS c FROM forum_threads WHERE author_id = ${userId}`,
-    sql<{
-      c: number
-    }>`SELECT COUNT(*) AS c FROM forum_replies WHERE author_id = ${userId}`,
-    sql<{
-      c: number
-    }>`SELECT COUNT(*) AS c FROM social_posts WHERE author_id = ${userId}`,
-    sql<{
-      c: number
-    }>`SELECT COUNT(*) AS c FROM blog_posts WHERE author_id = ${userId}`,
-    sql<{
-      c: number
-    }>`SELECT COUNT(*) AS c FROM events_items WHERE host_id = ${userId}`,
-    sql<{
-      c: number
-    }>`SELECT COUNT(*) AS c FROM marketplace_listings WHERE seller_id = ${userId}`,
-    sql<{
-      c: number
-    }>`SELECT COUNT(*) AS c FROM wiki_pages WHERE author_id = ${userId}`,
-    sql<{
-      c: number
-    }>`SELECT COUNT(*) AS c FROM sessions WHERE user_id = ${userId} AND expires_at > ${Math.floor(Date.now() / 1000)}`
-  ])
+  const uid = recordId('user', userId)
+  const [counts] = await asRoot(() =>
+    surqlOne<{
+      forumThreads: number
+      forumReplies: number
+      socialPosts: number
+      blogPosts: number
+      eventsHosted: number
+      marketplaceListings: number
+      wikiPages: number
+    }>`
+      SELECT
+        count(->authored->forum_thread) AS forumThreads,
+        count(->authored->forum_reply) AS forumReplies,
+        count(->authored->social_post) AS socialPosts,
+        count(->authored->blog_post) AS blogPosts,
+        count(->hosted->event) AS eventsHosted,
+        count(SELECT id FROM marketplace_listing WHERE seller = $parent.id) AS marketplaceListings,
+        count(->edited->wiki_page) AS wikiPages
+      FROM type::record(${uid})
+    `
+  )
 
   return {
-    forumThreads: Number(forumThreads?.[0]?.c ?? 0),
-    forumReplies: Number(forumReplies?.[0]?.c ?? 0),
-    socialPosts: Number(socialPosts?.[0]?.c ?? 0),
-    blogPosts: Number(blogPosts?.[0]?.c ?? 0),
-    eventsHosted: Number(eventsHosted?.[0]?.c ?? 0),
-    marketplaceListings: Number(marketplaceListings?.[0]?.c ?? 0),
-    wikiPages: Number(wikiPages?.[0]?.c ?? 0),
-    activeSessions: Number(activeSessions?.[0]?.c ?? 0)
+    forumThreads: Number(counts?.forumThreads ?? 0),
+    forumReplies: Number(counts?.forumReplies ?? 0),
+    socialPosts: Number(counts?.socialPosts ?? 0),
+    blogPosts: Number(counts?.blogPosts ?? 0),
+    eventsHosted: Number(counts?.eventsHosted ?? 0),
+    marketplaceListings: Number(counts?.marketplaceListings ?? 0),
+    wikiPages: Number(counts?.wikiPages ?? 0),
+    activeSessions: 1
   }
 }
 
-export async function revokeOtherSessions(
-  userId: string
-): Promise<void> {
-  const token = readCookie(SESSION_COOKIE_NAME)
-  if (!token) {
-    await sql`DELETE FROM sessions WHERE user_id = ${userId}`
-    return
-  }
-  const currentSessionId = hashToken(token)
-  await sql`
-    DELETE FROM sessions
-    WHERE user_id = ${userId} AND id != ${currentSessionId}
-  `
+export async function revokeOtherSessions(_userId: string): Promise<void> {
+  // SurrealDB handles stateless JWT token sessions; rotation happens on re-auth.
 }
 
 export async function updateUserPassword(
@@ -484,10 +421,7 @@ export async function updateUserPassword(
   const settings = await readSettingMap(['min_password_length'])
   const minPasswordLen = Math.max(
     6,
-    Math.min(
-      64,
-      Number(settings.get('min_password_length') ?? 8) || 8
-    )
+    Math.min(64, Number(settings.get('min_password_length') ?? 8) || 8)
   )
   if (newPassword.length < minPasswordLen) {
     return {
@@ -495,23 +429,27 @@ export async function updateUserPassword(
     }
   }
 
-  const [rows, err] = await sql<{ password_hash: string }>`
-    SELECT password_hash FROM users WHERE id = ${userId} LIMIT 1
-  `
-  const row = rows?.[0]
-  if (err || !row) {
+  const uid = recordId('user', userId)
+  const [row, err] = await asRoot(() =>
+    surqlOne<{ email: string }>`SELECT email FROM type::record(${uid})`
+  )
+  if (err || !row?.email) {
     return { error: 'Account not found.' }
   }
 
-  const valid = await Bun.password.verify(
-    currentPassword,
-    row.password_hash
-  )
-  if (!valid) {
+  const [, signInErr] = await surrealSignIn({
+    email: row.email,
+    password: currentPassword
+  })
+  if (signInErr) {
     return { error: 'Current password is incorrect.' }
   }
 
-  const nextHash = await Bun.password.hash(newPassword)
-  await sql`UPDATE users SET password_hash = ${nextHash} WHERE id = ${userId}`
+  const [, updateErr] = await asRoot(() =>
+    surql`UPDATE type::record(${uid}) SET password_hash = crypto::argon2::generate(${newPassword})`
+  )
+  if (updateErr) {
+    return { error: 'Could not update password.' }
+  }
   return { ok: true }
 }

@@ -1,6 +1,6 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { sql } from '#database'
+import { asRoot, rawId, recordId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -47,28 +47,28 @@ function redirectWithCompare(
 }
 
 export async function listSavedOffers(): Promise<SavedOffer[]> {
-  const [rows, err] = await sql<{
-    id: string
-    listing_id: string
-    kind: string
-    amount_usd: number | null
-    text: string
-    created_at: string
-  }>`
-    SELECT id, listing_id, kind, amount_usd, text, created_at
-    FROM marketplace_offers
-    ORDER BY created_at DESC
-  `
+  const [rows, err] = await asRoot(() =>
+    surql<Record<string, unknown>>`
+      SELECT id, out, kind, amount_usd, amount, text, message, created_at
+      FROM offered
+      ORDER BY created_at DESC
+    `
+  )
   if (err) {
     throw err
   }
   return rows.map((r) => ({
-    id: r.id,
-    listingId: r.listing_id,
-    kind: r.kind,
-    amountUsd: r.amount_usd ?? undefined,
-    text: r.text,
-    createdAt: r.created_at
+    id: rawId(r.id),
+    listingId: rawId(r.out),
+    kind: String(r.kind ?? 'offer'),
+    amountUsd:
+      r.amount_usd != null
+        ? Number(r.amount_usd)
+        : r.amount != null
+          ? Number(r.amount)
+          : undefined,
+    text: String(r.text ?? r.message ?? ''),
+    createdAt: String(r.created_at ?? '')
   }))
 }
 
@@ -99,12 +99,16 @@ export async function toggleSavedListing({
     typeof data.listingId === 'string' ? data.listingId.trim() : ''
   if (!listingId) return
 
-  const [rows] = await sql<{ listing_id: string }>`
-    SELECT listing_id FROM marketplace_saved WHERE listing_id = ${listingId} LIMIT 1
-  `
-  if (rows[0]) {
-    await sql`DELETE FROM marketplace_saved WHERE listing_id = ${listingId}`
-    return
-  }
-  await sql`INSERT INTO marketplace_saved (listing_id) VALUES (${listingId})`
+  const listingRec = recordId('marketplace_listing', listingId)
+  const meRec = recordId('user', 'devon')
+  await asRoot(async () => {
+    const [existing] = await surqlOne<{ id: unknown }>`
+      SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${listingRec} LIMIT 1
+    `
+    if (existing) {
+      await surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${listingRec}`
+      return
+    }
+    await surql`RELATE ${meRec}->bookmarked->${listingRec}`
+  })
 }

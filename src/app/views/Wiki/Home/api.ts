@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, recordId, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -10,8 +10,9 @@ export async function verifyWikiPage({
   if (!pageId) return
 
   const date = new Date().toISOString().slice(0, 10)
-  await sql`
-    UPDATE wiki_pages SET status = 'verified', updated_at = ${date}
-    WHERE id = ${pageId}
-  `
+  await asRoot(() =>
+    surql`
+      UPDATE ${recordId('wiki_page', pageId)} SET status = 'verified', updated_at = ${date}
+    `
+  )
 }

@@ -1,4 +1,4 @@
-import { sql, transaction } from '#database'
+import { surql } from '#database'
 import { upload } from '#uploads'
 import { getWorkspaceConfig } from '../../../lib/workspace.ts'
 import {
@@ -132,8 +132,8 @@ export async function updateProfileAction({
     })
   }
 
-  await sql`
-    UPDATE users
+  await surql`
+    UPDATE type::record('user', ${user.id})
     SET
       name = ${name},
       bio = ${bio},
@@ -143,7 +143,6 @@ export async function updateProfileAction({
       website = ${website || null},
       mood = ${mood},
       presence = ${presence}
-    WHERE id = ${user.id}
   `
 
   return new Response(null, {
@@ -235,19 +234,18 @@ export async function savePrivacyAction({
     })
   }
 
-  const showInDirectory = data.showInDirectory ? 1 : 0
-  const showCity = data.showCity ? 1 : 0
-  const autoVeilSpoilers = data.autoVeilSpoilers ? 1 : 0
-  const readReceipts = data.readReceipts ? 1 : 0
+  const showInDirectory = Boolean(data.showInDirectory)
+  const showCity = Boolean(data.showCity)
+  const autoVeilSpoilers = Boolean(data.autoVeilSpoilers)
+  const readReceipts = Boolean(data.readReceipts)
 
-  await sql`
-    UPDATE users
+  await surql`
+    UPDATE type::record('user', ${user.id})
     SET
       show_in_directory = ${showInDirectory},
       show_city = ${showCity},
       auto_veil_spoilers = ${autoVeilSpoilers},
       read_receipts = ${readReceipts}
-    WHERE id = ${user.id}
   `
 
   return new Response(null, {
@@ -268,17 +266,16 @@ export async function saveNotificationsAction({
     })
   }
 
-  const mentions = data.mentions ? 1 : 0
-  const events = data.events ? 1 : 0
-  const wiki = data.wiki ? 1 : 0
+  const mentions = Boolean(data.mentions)
+  const events = Boolean(data.events)
+  const wiki = Boolean(data.wiki)
 
-  await sql`
-    UPDATE users
+  await surql`
+    UPDATE type::record('user', ${user.id})
     SET
       notify_mentions = ${mentions},
       notify_events = ${events},
       notify_wiki = ${wiki}
-    WHERE id = ${user.id}
   `
 
   return new Response(null, {
@@ -332,25 +329,20 @@ export async function uploadAvatarAction({
     })
   }
 
-  const [, err] = await transaction(async () => {
-    await sql`
-      INSERT INTO uploads (key, filename, mime_type, size, width, height)
-      VALUES (
-        ${saved.key},
-        ${path.basename(raw.name || 'avatar')},
-        ${saved.mimeType},
-        ${saved.size},
-        ${saved.width ?? null},
-        ${saved.height ?? null}
-      )
-      ON CONFLICT(key) DO NOTHING
-    `
-    await sql`
-      UPDATE users
-      SET avatar = ${saved.url}, illustrated = 0
-      WHERE id = ${user.id}
-    `
-  })
+  await surql`
+    CREATE type::record('upload', ${saved.key}) CONTENT {
+      key: ${saved.key},
+      filename: ${path.basename(raw.name || 'avatar')},
+      mime_type: ${saved.mimeType},
+      size: ${saved.size},
+      width: ${saved.width ?? null},
+      height: ${saved.height ?? null}
+    }
+  `
+  const [, err] = await surql`
+    UPDATE type::record('user', ${user.id})
+    SET avatar = ${saved.url}, illustrated = false
+  `
 
   if (err) {
     return new Response(null, {
@@ -411,25 +403,20 @@ export async function uploadBannerAction({
     })
   }
 
-  const [, err] = await transaction(async () => {
-    await sql`
-      INSERT INTO uploads (key, filename, mime_type, size, width, height)
-      VALUES (
-        ${saved.key},
-        ${path.basename(raw.name || 'banner')},
-        ${saved.mimeType},
-        ${saved.size},
-        ${saved.width ?? null},
-        ${saved.height ?? null}
-      )
-      ON CONFLICT(key) DO NOTHING
-    `
-    await sql`
-      UPDATE users
-      SET banner = ${saved.url}
-      WHERE id = ${user.id}
-    `
-  })
+  await surql`
+    CREATE type::record('upload', ${saved.key}) CONTENT {
+      key: ${saved.key},
+      filename: ${path.basename(raw.name || 'banner')},
+      mime_type: ${saved.mimeType},
+      size: ${saved.size},
+      width: ${saved.width ?? null},
+      height: ${saved.height ?? null}
+    }
+  `
+  const [, err] = await surql`
+    UPDATE type::record('user', ${user.id})
+    SET banner = ${saved.url}
+  `
 
   if (err) {
     return new Response(null, {

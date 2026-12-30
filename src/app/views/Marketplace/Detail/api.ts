@@ -1,6 +1,6 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { sql } from '#database'
+import { asRoot, rawId, recordId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -99,102 +99,76 @@ function redirectWithCompare(
 export async function getDetailSeller(
   id: string
 ): Promise<DetailSeller | null> {
-  const [rows, err] = await sql<{
-    id: string
-    name: string
-    city: string
-    response_time: string
-    completed: number
-    avatar: string
-    illus: number
-  }>`
-    SELECT id, name, city, response_time, completed, avatar, illustrated AS illus FROM users
-    WHERE id = ${id}
+  const [r, err] = await surqlOne<Record<string, unknown>>`
+    SELECT id, name, city, response_time, completed, avatar, illustrated
+    FROM ${recordId('user', id)}
     LIMIT 1
   `
   if (err) {
     throw err
   }
-  const r = rows[0]
   if (!r) return null
   return {
-    id: r.id,
-    name: r.name,
-    city: r.city,
-    responseTime: r.response_time,
-    completed: Number(r.completed),
-    avatar: r.avatar,
-    illus: r.illus === 1
+    id: rawId(r.id),
+    name: String(r.name ?? ''),
+    city: String(r.city ?? ''),
+    responseTime: String(r.response_time ?? ''),
+    completed: Number(r.completed ?? 0),
+    avatar: String(r.avatar ?? ''),
+    illus: r.illustrated === true || Number(r.illustrated) === 1
   }
 }
 
 export async function getDetailListingById(
   id: string
 ): Promise<DetailListing | null> {
-  const [rows, err] = await sql<{
-    id: string
-    title: string
-    mode: string
-    category: string
-    price_usd: number
-    original_price_usd: number | null
-    typical_low_usd: number | null
-    typical_high_usd: number | null
-    obo: number
-    condition: string
-    fulfillment_json: string
-    city: string | null
-    pickup_spot: string | null
-    seller_id: string
-    posted_at: string
-    year: number | null
-    usage_note: string | null
-    flaws: string
-    included_json: string
-    provenance: string
-    trade_for: string | null
-    license: string | null
-    checksum: string | null
-    images_json: string
-    description: string
-    qa_json: string
-  }>`
-    SELECT * FROM marketplace_listings WHERE id = ${id} LIMIT 1
+  const [row, err] = await surqlOne<Record<string, unknown>>`
+    SELECT * FROM ${recordId('marketplace_listing', id)} LIMIT 1
   `
   if (err) {
     throw err
   }
-  const row = rows[0]
   if (!row) return null
   return {
-    id: row.id,
-    title: row.title,
-    mode: row.mode,
-    category: row.category,
-    priceUsd: Number(row.price_usd),
-    originalPriceUsd: row.original_price_usd ?? undefined,
-    typicalLowUsd: row.typical_low_usd ?? undefined,
-    typicalHighUsd: row.typical_high_usd ?? undefined,
-    obo: row.obo === 1,
-    condition: row.condition,
-    fulfillment: parseJson<string[]>(row.fulfillment_json, [
-      'pickup'
-    ]),
-    city: row.city ?? undefined,
-    pickupSpot: row.pickup_spot ?? undefined,
-    sellerId: row.seller_id,
-    postedAt: row.posted_at,
-    year: row.year ?? undefined,
-    usage: row.usage_note ?? undefined,
-    flaws: row.flaws,
-    included: parseJson<string[]>(row.included_json, []),
-    provenance: row.provenance,
-    tradeFor: row.trade_for ?? undefined,
-    license: row.license ?? undefined,
-    checksum: row.checksum ?? undefined,
-    images: parseJson<string[]>(row.images_json, []),
-    description: row.description,
-    qa: parseJson<DetailQaNote[]>(row.qa_json, [])
+    id: rawId(row.id),
+    title: String(row.title ?? ''),
+    mode: String(row.mode ?? 'sale'),
+    category: String(row.category ?? ''),
+    priceUsd: Number(row.price_usd ?? row.price ?? 0),
+    originalPriceUsd:
+      row.original_price_usd == null ? undefined : Number(row.original_price_usd),
+    typicalLowUsd:
+      row.typical_low_usd == null ? undefined : Number(row.typical_low_usd),
+    typicalHighUsd:
+      row.typical_high_usd == null ? undefined : Number(row.typical_high_usd),
+    obo: row.obo === true || Number(row.obo) === 1,
+    condition: String(row.condition ?? ''),
+    fulfillment: Array.isArray(row.fulfillment)
+      ? (row.fulfillment as string[])
+      : parseJson<string[]>(String(row.fulfillment_json ?? '[]'), [
+          'pickup'
+        ]),
+    city: row.city == null ? undefined : String(row.city),
+    pickupSpot: row.pickup_spot == null ? undefined : String(row.pickup_spot),
+    sellerId: rawId(row.seller ?? row.seller_id),
+    postedAt: String(row.posted_at ?? ''),
+    year: row.year == null ? undefined : Number(row.year),
+    usage: row.usage_note == null ? undefined : String(row.usage_note),
+    flaws: String(row.flaws ?? ''),
+    included: Array.isArray(row.included)
+      ? (row.included as string[])
+      : parseJson<string[]>(String(row.included_json ?? '[]'), []),
+    provenance: String(row.provenance ?? ''),
+    tradeFor: row.trade_for == null ? undefined : String(row.trade_for),
+    license: row.license == null ? undefined : String(row.license),
+    checksum: row.checksum == null ? undefined : String(row.checksum),
+    images: Array.isArray(row.images)
+      ? (row.images as string[])
+      : parseJson<string[]>(String(row.images_json ?? '[]'), []),
+    description: String(row.description ?? ''),
+    qa: Array.isArray(row.qa)
+      ? (row.qa as DetailQaNote[])
+      : parseJson<DetailQaNote[]>(String(row.qa_json ?? '[]'), [])
   }
 }
 
@@ -204,14 +178,18 @@ export async function toggleSavedListing({
   const listingId = str(data.listingId)
   if (!listingId) return
 
-  const [rows] = await sql<{ listing_id: string }>`
-    SELECT listing_id FROM marketplace_saved WHERE listing_id = ${listingId} LIMIT 1
-  `
-  if (rows[0]) {
-    await sql`DELETE FROM marketplace_saved WHERE listing_id = ${listingId}`
-    return
-  }
-  await sql`INSERT INTO marketplace_saved (listing_id) VALUES (${listingId})`
+  const listingRec = recordId('marketplace_listing', listingId)
+  const meRec = recordId('user', 'devon')
+  await asRoot(async () => {
+    const [existing] = await surqlOne<{ id: unknown }>`
+      SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${listingRec} LIMIT 1
+    `
+    if (existing) {
+      await surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${listingRec}`
+      return
+    }
+    await surql`RELATE ${meRec}->bookmarked->${listingRec}`
+  })
 }
 
 export function toggleCompareListing({
@@ -239,19 +217,28 @@ export async function toggleBagListing({
   const listingId = str(data.listingId)
   if (!listingId) return
 
-  const [rows] = await sql<{ listing_id: string }>`
-    SELECT listing_id FROM marketplace_bag WHERE listing_id = ${listingId} LIMIT 1
-  `
-  if (rows[0]) {
-    await sql`DELETE FROM marketplace_bag WHERE listing_id = ${listingId}`
-    return
-  }
-  const rawFul = str(data.fulfillment)
-  const fulfillment =
-    rawFul === 'digital' || rawFul === 'shipping' ? rawFul : 'pickup'
-  await sql`
-    INSERT INTO marketplace_bag (listing_id, fulfillment) VALUES (${listingId}, ${fulfillment})
-  `
+  const listingRec = recordId('marketplace_listing', listingId)
+  const meRec = recordId('user', 'devon')
+  await asRoot(async () => {
+    const [existing] = await surqlOne<{ id: unknown }>`
+      SELECT id FROM marketplace_bag_item WHERE owner = ${meRec} AND listing = ${listingRec} LIMIT 1
+    `
+    if (existing) {
+      await surql`DELETE marketplace_bag_item WHERE owner = ${meRec} AND listing = ${listingRec}`
+      return
+    }
+    const rawFul = str(data.fulfillment)
+    const fulfillment =
+      rawFul === 'digital' || rawFul === 'shipping' ? rawFul : 'pickup'
+    await surql`
+      CREATE marketplace_bag_item CONTENT {
+        owner: ${meRec},
+        listing: ${listingRec},
+        listing_id: ${listingId},
+        fulfillment: ${fulfillment}
+      }
+    `
+  })
 }
 
 export async function askListingQuestion({
@@ -261,17 +248,15 @@ export async function askListingQuestion({
   const text = str(data.text).slice(0, 240)
   if (!listingId || !text) return
 
-  const [rows, err] = await sql<{ qa_json: string }>`
-    SELECT qa_json FROM marketplace_listings WHERE id = ${listingId} LIMIT 1
+  const listingRec = recordId('marketplace_listing', listingId)
+  const [row, err] = await surqlOne<{ qa?: DetailQaNote[]; qa_json?: string }>`
+    SELECT qa, qa_json FROM ${listingRec} LIMIT 1
   `
-  if (err || !rows[0]) return
+  if (err || !row) return
 
-  let qa: DetailQaNote[] = []
-  try {
-    qa = JSON.parse(rows[0].qa_json) as DetailQaNote[]
-  } catch {
-    qa = []
-  }
+  const qa = Array.isArray(row.qa)
+    ? [...row.qa]
+    : parseJson<DetailQaNote[]>(row.qa_json ?? '[]', [])
 
   qa.push({
     id: `qa-${Date.now()}`,
@@ -280,7 +265,7 @@ export async function askListingQuestion({
     time: 'Just now'
   })
 
-  await sql`
-    UPDATE marketplace_listings SET qa_json = ${JSON.stringify(qa)} WHERE id = ${listingId}
-  `
+  await asRoot(() =>
+    surql`UPDATE ${listingRec} SET qa = ${qa}, qa_json = ${JSON.stringify(qa)}`
+  )
 }

@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql } from '#database'
 
 export type HangoutsVibe = 'Live' | 'Music' | 'Cinema' | 'Nature'
 export type HangoutsMood =
@@ -73,121 +73,123 @@ export interface HangoutRoom {
 interface MemberRow {
   id: string
   name: string
-  handle: string
-  role: string
-  mood: string
-  bio: string
-  avatar: string
-  illus: number
+  handle?: string
+  role?: string
+  mood?: string
+  bio?: string
+  avatar?: string
+  illustrated?: boolean
 }
 
-interface RoomRow {
+interface RoomQueueItem {
   id: string
-  name: string
-  vibe: HangoutsVibe
-  status: 'live' | 'replay'
-  host_id: string
-  yt_id: string
-  nocookie: number
-  thumb: string
-  now_playing: string
-  duration_sec: number
-  elapsed_sec: number
-  started_label: string
-  desc: string
-  pinned: string
-  intermission: number
-  intermission_note: string
-  slow_mode: number
-  emoji_only: number
-  viewers_json: string
-  quiet_count: number
-  topics_json: string
-}
-
-interface QueueRow {
-  id: string
-  room_id: string
   title: string
-  yt_id: string
-  by_name: string
+  ytId: string
+  by: string
   duration: string
   thumb: string
   votes: number
 }
 
-interface PollRow {
+interface RoomMomentItem {
   id: string
-  room_id: string
-  question: string
-  options_json: string
+  atSec: number
+  label: string
+  authorId: string
+  shared: boolean
 }
 
-interface MomentRow {
+interface RoomRow {
   id: string
-  room_id: string
-  at_sec: number
-  label: string
-  author_id: string
-  shared: number
+  name: string
+  vibe?: HangoutsVibe
+  status?: 'live' | 'replay'
+  live?: boolean
+  host?: string
+  yt_id?: string
+  nocookie?: boolean
+  thumb?: string
+  now_playing?: string
+  duration_sec?: number
+  elapsed_sec?: number
+  started_label?: string
+  desc?: string
+  topic?: string
+  pinned?: string
+  intermission?: boolean
+  intermission_note?: string
+  slow_mode?: number
+  emoji_only?: boolean
+  viewers?: string[]
+  quiet_count?: number
+  topics?: string[]
+  queue?: RoomQueueItem[]
+  moments?: RoomMomentItem[]
+}
+
+interface PollRow {
+  id: string
+  room?: string
+  question?: string
+  options?: Array<{ label: string; votes: number }>
 }
 
 interface MessageRow {
   id: string
-  room_id: string
-  author_id: string | null
-  time_label: string
-  text: string
-  spoiler: number
-  reply_to: string | null
-  reactions_json: string
-  is_system: number
+  room?: string
+  author?: string | null
+  time_label?: string
+  text?: string
+  body?: string
+  spoiler?: boolean
+  reply_to?: string | null
+  reactions?: Record<string, number>
+  is_system?: boolean
 }
 
-function parseJson<T>(raw: string, fallback: T): T {
-  try {
-    return JSON.parse(raw) as T
-  } catch {
-    return fallback
-  }
-}
+const CURRENT_USER_ID = 'nina'
 
 export async function getHangoutsMembersMap(): Promise<
   Record<string, HangoutMember>
 > {
-  const [rows, err] = await sql<MemberRow>`SELECT * FROM users`
+  const [rows, err] = await surql<MemberRow>`
+    SELECT id, name, handle, role, mood, bio, avatar, illustrated FROM user
+  `
   if (err) {
     throw err
   }
   const out: Record<string, HangoutMember> = {}
   for (const row of rows) {
-    out[row.id] = {
-      id: row.id,
+    const id = rawId(row.id)
+    out[id] = {
+      id,
       name: row.name,
-      handle: row.handle,
-      role: row.role,
-      mood: row.mood as HangoutsMood,
-      bio: row.bio,
-      avatar: row.avatar,
-      illus: row.illus === 1
+      handle: row.handle ?? id,
+      role: row.role ?? 'Member',
+      mood: (row.mood ?? 'Listening') as HangoutsMood,
+      bio: row.bio ?? '',
+      avatar: row.avatar ?? '',
+      illus: Boolean(row.illustrated)
     }
   }
   return out
 }
 
 export async function listSavedRoomIds(): Promise<string[]> {
-  const [rows, err] = await sql<{ room_id: string }>`
-    SELECT room_id FROM hangouts_saved
+  const [rows, err] = await surql<{ out: string }>`
+    SELECT out FROM subscribes
+    WHERE in = type::record('user', ${CURRENT_USER_ID})
+      AND string::starts_with(type::string(out), 'hangout_room:')
   `
   if (err) {
     throw err
   }
-  return rows.map((r) => r.room_id)
+  return rows.map((r) => rawId(r.out))
 }
 
 export async function listHangoutRooms(): Promise<HangoutRoom[]> {
-  const [rows, err] = await sql<RoomRow>`
-    SELECT * FROM hangouts_rooms ORDER BY sort_order ASC, id ASC
+  const [rows, err] = await surql<RoomRow>`
+    SELECT * FROM hangout_room ORDER BY sort_order ASC, id ASC
   `
   if (err) {
     throw err
@@ -195,112 +197,104 @@ export async function listHangoutRooms(): Promise<HangoutRoom[]> {
   if (rows.length === 0) {
     return []
   }
-  const [queueRows, pollRows, momentRows, msgRows] =
-    await Promise.all([
-      sql<QueueRow>`SELECT id, room_id, title, yt_id, by_name, duration, thumb, votes FROM hangouts_queue ORDER BY votes DESC, created_at ASC`,
-      sql<PollRow>`SELECT id, room_id, question, options_json FROM hangouts_polls ORDER BY created_at DESC`,
-      sql<MomentRow>`SELECT id, room_id, at_sec, label, author_id, shared FROM hangouts_moments ORDER BY at_sec ASC`,
-      sql<MessageRow>`SELECT id, room_id, author_id, time_label, text, spoiler, reply_to, reactions_json, is_system FROM hangouts_messages ORDER BY sort_order ASC`
-    ])
-  if (queueRows[1]) {
-    throw queueRows[1]
-  }
+  const [pollRows, msgRows, reactEdges] = await Promise.all([
+    surql<PollRow>`SELECT id, room, question, options FROM hangout_poll ORDER BY created_at DESC`,
+    surql<MessageRow>`SELECT id, room, author, time_label, text, body, spoiler, reply_to, reactions, is_system FROM hangout_message ORDER BY sort_order ASC, created_at ASC`,
+    surql<{ out: string; emoji?: string }>`SELECT out, emoji FROM reacted`
+  ])
   if (pollRows[1]) {
     throw pollRows[1]
-  }
-  if (momentRows[1]) {
-    throw momentRows[1]
   }
   if (msgRows[1]) {
     throw msgRows[1]
   }
+  if (reactEdges[1]) {
+    throw reactEdges[1]
+  }
 
-  const queueByRoom = new Map<string, HangoutRoom['queue']>()
-  for (const q of queueRows[0]) {
-    const list = queueByRoom.get(q.room_id) ?? []
-    list.push({
-      id: q.id,
-      title: q.title,
-      ytId: q.yt_id,
-      by: q.by_name,
-      duration: q.duration,
-      thumb: q.thumb,
-      votes: Number(q.votes)
-    })
-    queueByRoom.set(q.room_id, list)
+  const reactsByMsg = new Map<string, Record<string, number>>()
+  for (const edge of reactEdges[0]) {
+    const msgId = rawId(edge.out)
+    const emoji = edge.emoji
+    if (!msgId || !emoji) {
+      continue
+    }
+    const rec = reactsByMsg.get(msgId) ?? {}
+    rec[emoji] = (rec[emoji] ?? 0) + 1
+    reactsByMsg.set(msgId, rec)
   }
 
   const pollsByRoom = new Map<string, HangoutRoom['polls']>()
   for (const p of pollRows[0]) {
-    const list = pollsByRoom.get(p.room_id) ?? []
+    const roomId = rawId(p.room)
+    if (!roomId) {
+      continue
+    }
+    const list = pollsByRoom.get(roomId) ?? []
     list.push({
-      id: p.id,
-      question: p.question,
-      options: parseJson<Array<{ label: string; votes: number }>>(
-        p.options_json,
-        []
-      )
+      id: rawId(p.id),
+      question: p.question ?? '',
+      options: Array.isArray(p.options) ? p.options : []
     })
-    pollsByRoom.set(p.room_id, list)
-  }
-
-  const momentsByRoom = new Map<string, HangoutRoom['moments']>()
-  for (const m of momentRows[0]) {
-    const list = momentsByRoom.get(m.room_id) ?? []
-    list.push({
-      id: m.id,
-      atSec: Number(m.at_sec),
-      label: m.label,
-      authorId: m.author_id,
-      shared: m.shared === 1
-    })
-    momentsByRoom.set(m.room_id, list)
+    pollsByRoom.set(roomId, list)
   }
 
   const msgsByRoom = new Map<string, HangoutRoom['messages']>()
   for (const m of msgRows[0]) {
-    const list = msgsByRoom.get(m.room_id) ?? []
+    const roomId = rawId(m.room)
+    const msgId = rawId(m.id)
+    if (!roomId) {
+      continue
+    }
+    const list = msgsByRoom.get(roomId) ?? []
+    const edgeReacts = reactsByMsg.get(msgId)
+    const storedReacts =
+      m.reactions && typeof m.reactions === 'object'
+        ? m.reactions
+        : {}
     list.push({
-      id: m.id,
-      authorId: m.author_id ?? undefined,
-      time: m.time_label,
-      text: m.text,
-      spoiler: m.spoiler === 1,
-      replyTo: m.reply_to,
-      reactions: parseJson<Record<string, number>>(
-        m.reactions_json,
-        {}
-      ),
-      system: m.is_system === 1
+      id: msgId,
+      authorId: m.author ? rawId(m.author) : undefined,
+      time: m.time_label ?? 'Just now',
+      text: m.text ?? m.body ?? '',
+      spoiler: Boolean(m.spoiler),
+      replyTo: m.reply_to ?? null,
+      reactions: edgeReacts ?? storedReacts,
+      system: Boolean(m.is_system)
     })
-    msgsByRoom.set(m.room_id, list)
+    msgsByRoom.set(roomId, list)
   }
 
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    vibe: row.vibe,
-    status: row.status,
-    hostId: row.host_id,
-    ytId: row.yt_id,
-    nocookie: row.nocookie === 1,
-    thumb: row.thumb,
-    nowPlaying: row.now_playing,
-    durationSec: Number(row.duration_sec),
-    elapsedSec: Number(row.elapsed_sec),
-    startedLabel: row.started_label,
-    desc: row.desc,
-    pinned: row.pinned,
-    intermission: row.intermission === 1,
-    intermissionNote: row.intermission_note,
-    slowMode: Number(row.slow_mode),
-    emojiOnly: row.emoji_only === 1,
-    viewers: parseJson<string[]>(row.viewers_json, []),
-    quietCount: Number(row.quiet_count),
-    topics: parseJson<string[]>(row.topics_json, []),
-    queue: queueByRoom.get(row.id) ?? [],
-    polls: pollsByRoom.get(row.id) ?? [],
-    moments: momentsByRoom.get(row.id) ?? [],
-    messages: msgsByRoom.get(row.id) ?? []
-  }))
+  return rows.map((row) => {
+    const id = rawId(row.id)
+    return {
+      id,
+      name: row.name,
+      vibe: row.vibe ?? 'Music',
+      status: row.status ?? (row.live ? 'live' : 'replay'),
+      hostId: rawId(row.host),
+      ytId: row.yt_id ?? 'jfKfPfyJRdk',
+      nocookie: row.nocookie ?? true,
+      thumb:
+        row.thumb ??
+        'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=900&q=80',
+      nowPlaying: row.now_playing ?? 'Live Stream',
+      durationSec: Number(row.duration_sec ?? 3600),
+      elapsedSec: Number(row.elapsed_sec ?? 0),
+      startedLabel: row.started_label ?? 'Live now',
+      desc: row.desc ?? row.topic ?? '',
+      pinned: row.pinned ?? '',
+      intermission: Boolean(row.intermission),
+      intermissionNote: row.intermission_note ?? 'Back shortly.',
+      slowMode: Number(row.slow_mode ?? 0),
+      emojiOnly: Boolean(row.emoji_only),
+      viewers: Array.isArray(row.viewers) ? row.viewers : [],
+      quietCount: Number(row.quiet_count ?? 0),
+      topics: Array.isArray(row.topics) ? row.topics : [],
+      queue: Array.isArray(row.queue) ? row.queue : [],
+      polls: pollsByRoom.get(id) ?? [],
+      moments: Array.isArray(row.moments) ? row.moments : [],
+      messages: msgsByRoom.get(id) ?? []
+    }
+  })
 }

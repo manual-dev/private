@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -10,17 +10,24 @@ export async function getForumComposerUser(): Promise<{
   name: string
   avatar: string
 } | null> {
-  const [rows, err] = await sql<{
+  const [row, err] = await surqlOne<{
     id: string
     name: string
     avatar: string
   }>`
-    SELECT id, name, avatar FROM users WHERE id = ${CURRENT_USER_ID} LIMIT 1
+    SELECT id, name, avatar FROM type::record('user', ${CURRENT_USER_ID}) LIMIT 1
   `
   if (err) {
     throw err
   }
-  return rows[0] ?? null
+  if (!row) {
+    return null
+  }
+  return {
+    id: rawId(row.id),
+    name: row.name,
+    avatar: row.avatar
+  }
 }
 
 export async function postReply({
@@ -47,22 +54,32 @@ export async function postReply({
     return
   }
 
-  const id = `r-${Date.now().toString(36)}`
+  const id = `r_${Date.now().toString(36)}`
   const nowSec = Math.floor(Date.now() / 1000)
 
-  await sql`
-    INSERT INTO forum_replies (
-      id, thread_id, parent_id, author_id, time_label, created_at,
-      votes, upvoted, is_solution, paragraphs_json, is_own
-    ) VALUES (
-      ${id}, ${threadId}, ${parentId}, ${CURRENT_USER_ID}, 'Just now', ${nowSec},
-      1, 1, 0, ${JSON.stringify(paragraphs)}, 1
-    )
+  await surql`
+    CREATE type::record('forum_reply', ${id}) CONTENT {
+      thread: type::record('forum_thread', ${rawId(threadId)}),
+      parent: IF ${parentId} != NONE { type::record('forum_reply', ${parentId ? rawId(parentId) : ''}) } ELSE { NONE },
+      author: type::record('user', ${CURRENT_USER_ID}),
+      body: ${body},
+      paragraphs: ${paragraphs},
+      time_label: 'Just now',
+      created_at: ${nowSec},
+      votes: 1,
+      upvoted: true,
+      is_solution: false,
+      is_own: true
+    }
   `
 
-  await sql`
-    UPDATE forum_threads
+  await surql`
+    RELATE type::record('user', ${CURRENT_USER_ID})->authored->type::record('forum_reply', ${id});
+    RELATE type::record('forum_reply', ${id})->replied_to->type::record(${parentId ? 'forum_reply' : 'forum_thread'}, ${parentId ? rawId(parentId) : rawId(threadId)});
+  `
+
+  await surql`
+    UPDATE type::record('forum_thread', ${rawId(threadId)})
     SET time_label = 'Just now', updated_label = 'Updated just now'
-    WHERE id = ${threadId}
   `
 }

@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { sql } from '#database'
+import { surqlOne } from '#database'
 import {
   Breadcrumb,
   Button,
@@ -26,20 +26,18 @@ import type { AuthUser } from '../../../lib/auth.ts'
 
 async function getNavCounts() {
   const now = Math.floor(Date.now() / 1000)
-  const [[users], [invites], [sessions]] = await Promise.all([
-    sql<{ c: number }>`SELECT COUNT(*) AS c FROM users`,
-    sql<{ c: number }>`
-      SELECT COUNT(*) AS c FROM admin_invites
-      WHERE revoked_at IS NULL AND uses < max_uses AND (expires_at IS NULL OR expires_at > ${now})
-    `,
-    sql<{
-      c: number
-    }>`SELECT COUNT(*) AS c FROM sessions WHERE expires_at > ${now}`
+  const [[users], [invites]] = await Promise.all([
+    surqlOne<{ c: number }>`SELECT count() AS c FROM user GROUP ALL`,
+    surqlOne<{ c: number }>`
+      SELECT count() AS c FROM admin_invite
+      WHERE revoked_at = NONE AND uses < max_uses AND (expires_at = NONE OR expires_at > ${now})
+      GROUP ALL
+    `
   ])
   return {
-    users: Number(users?.[0]?.c ?? 0),
-    invites: Number(invites?.[0]?.c ?? 0),
-    sessions: Number(sessions?.[0]?.c ?? 0)
+    users: Number(users?.c ?? 0),
+    invites: Number(invites?.c ?? 0),
+    sessions: 0
   }
 }
 

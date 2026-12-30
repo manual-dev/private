@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, recordId, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -82,17 +82,39 @@ export async function createEvent({
     accessList = [rawAccess]
   }
 
-  await sql`
-    INSERT INTO events_items (
-      id, title, format, topic, start_iso, duration_min, host_id,
-      city, venue, platform, stream_url, capacity, going_count, private_count,
-      listed_guests_json, price, access_json, image, desc, run_of_show_json, qa_json
-    ) VALUES (
-      ${id}, ${title}, ${format}, ${topic}, ${startIso}, ${durationMin}, 'maya',
-      ${city}, ${venue}, ${platform}, ${streamUrl}, ${capacity}, 1, 0,
-      '[]', ${price}, ${JSON.stringify(accessList)},
-      'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=82',
-      ${desc}, '[]', '[]'
-    )
-  `
+  const evRec = recordId('event', id)
+  const hostRec = recordId('user', 'maya')
+  await asRoot(async () => {
+    await surql`
+      CREATE ${evRec} CONTENT {
+        title: ${title},
+        format: ${format},
+        topic: ${topic},
+        start_iso: ${startIso},
+        duration_min: ${durationMin},
+        host: ${hostRec},
+        host_id: 'maya',
+        city: ${city},
+        venue: ${venue},
+        platform: ${platform},
+        stream_url: ${streamUrl},
+        capacity: ${capacity},
+        going_count: 1,
+        private_count: 0,
+        listed_guests: [],
+        price: ${price},
+        access: ${accessList},
+        access_json: ${JSON.stringify(accessList)},
+        image: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=82',
+        desc: ${desc},
+        description: ${desc},
+        run_of_show: [],
+        run_of_show_json: '[]',
+        qa: [],
+        qa_json: '[]'
+      }
+    `
+    await surql`RELATE ${hostRec}->hosted->${evRec}`
+    await surql`RELATE ${hostRec}->attends->${evRec} SET status = 'host'`
+  })
 }

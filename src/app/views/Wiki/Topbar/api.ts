@@ -1,6 +1,6 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { sql } from '#database'
+import { asRoot, recordId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -14,10 +14,14 @@ export async function togglePinWikiPage({
     typeof data.pageId === 'string' ? data.pageId.trim() : ''
   if (!pageId) return
 
-  await sql`
-    UPDATE wiki_pages SET pinned = CASE WHEN pinned = 1 THEN 0 ELSE 1 END
-    WHERE id = ${pageId}
-  `
+  const pageRec = recordId('wiki_page', pageId)
+  await asRoot(async () => {
+    const [row] = await surqlOne<{ pinned?: boolean | number }>`
+      SELECT pinned FROM ${pageRec} LIMIT 1
+    `
+    const nextPinned = !(row?.pinned === true || Number(row?.pinned) === 1)
+    await surql`UPDATE ${pageRec} SET pinned = ${nextPinned}`
+  })
 }
 
 export function toggleWikiFont({ data }: ActionContext): Response {

@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, recordId, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -18,8 +18,9 @@ export async function verifyWikiPage({
     return
   }
 
-  await sql`
-    UPDATE wiki_pages SET status = 'verified', updated_at = ${todayIso()}
-    WHERE id = ${pageId}
-  `
+  await asRoot(() =>
+    surql`
+      UPDATE ${recordId('wiki_page', pageId)} SET status = 'verified', updated_at = ${todayIso()}
+    `
+  )
 }

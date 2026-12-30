@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { sql } from '#database'
+import { rawId, surql } from '#database'
 import { Icon } from '#ui'
 
 import Shell from '../Shell/index.tsx'
@@ -223,20 +223,21 @@ function filterPosts(
 }
 
 async function getBlogAuthors(): Promise<Record<string, BlogAuthor>> {
-  const [rows, err] = await sql<BlogAuthorRow>`SELECT * FROM users`
+  const [rows, err] = await surql<BlogAuthorRow>`SELECT * FROM user`
   if (err) {
     throw err
   }
   const out: Record<string, BlogAuthor> = {}
   for (const row of rows) {
-    out[row.id] = {
-      id: row.id,
+    const id = rawId(row.id)
+    out[id] = {
+      id,
       name: row.name,
       handle: row.handle,
       role: row.role,
       bio: row.bio,
       avatar: row.avatar,
-      illustrated: row.illustrated === 1
+      illustrated: Boolean(row.illustrated)
     }
   }
   return out
@@ -244,13 +245,13 @@ async function getBlogAuthors(): Promise<Record<string, BlogAuthor>> {
 
 async function getBlogSeries(): Promise<BlogSeries[]> {
   const [seriesRes, postRes] = await Promise.all([
-    sql<BlogSeriesRow>`SELECT * FROM blog_series ORDER BY sort_order ASC`,
-    sql<{
+    surql<BlogSeriesRow>`SELECT * FROM blog_series ORDER BY sort_order ASC`,
+    surql<{
       id: string
-      series_id: string | null
-      series_part: number | null
+      series_id?: string | null
+      series_part?: number | null
     }>`
-      SELECT id, series_id, series_part FROM blog_posts WHERE series_id IS NOT NULL ORDER BY series_part ASC
+      SELECT id, series_id, series_part FROM blog_post WHERE series_id != NONE ORDER BY series_part ASC
     `
   ])
   if (seriesRes[1]) {
@@ -265,37 +266,39 @@ async function getBlogSeries(): Promise<BlogSeries[]> {
     if (!row.series_id) {
       continue
     }
-    const list = postIdsBySeries.get(row.series_id) ?? []
-    list.push(row.id)
-    postIdsBySeries.set(row.series_id, list)
+    const sid = rawId(row.series_id)
+    const list = postIdsBySeries.get(sid) ?? []
+    list.push(rawId(row.id))
+    postIdsBySeries.set(sid, list)
   }
 
-  return seriesRes[0].map((row) => ({
-    id: row.id,
-    title: row.title,
-    description: row.description,
-    postIds: postIdsBySeries.get(row.id) ?? []
-  }))
+  return seriesRes[0].map((row) => {
+    const id = rawId(row.id)
+    return {
+      id,
+      title: row.title,
+      description: row.description,
+      postIds: postIdsBySeries.get(id) ?? []
+    }
+  })
 }
 
 function queryBlogPostsBySort(sort: BlogSort) {
   if (sort === 'popular') {
-    return sql<BlogPostRow>`
-      SELECT * FROM blog_posts
-      ORDER BY likes DESC, published_at DESC
+    return surql<BlogPostRow>`
+      SELECT * FROM blog_post
+      ORDER BY likes DESC, published_at DESC, created_at DESC
     `
   }
   if (sort === 'discussed') {
-    return sql<BlogPostRow>`
-      SELECT p.* FROM blog_posts p
-      ORDER BY (
-        SELECT COUNT(*) FROM blog_comments c WHERE c.post_id = p.id
-      ) DESC, p.published_at DESC
+    return surql<BlogPostRow>`
+      SELECT * FROM blog_post
+      ORDER BY published_at DESC, created_at DESC
     `
   }
-  return sql<BlogPostRow>`
-    SELECT * FROM blog_posts
-    ORDER BY published_at DESC
+  return surql<BlogPostRow>`
+    SELECT * FROM blog_post
+    ORDER BY published_at DESC, created_at DESC
   `
 }
 
@@ -304,7 +307,7 @@ async function getBlogPosts(
 ): Promise<BlogPost[]> {
   const [postRes, commentRes] = await Promise.all([
     queryBlogPostsBySort(sort),
-    sql<BlogCommentRow>`SELECT * FROM blog_comments ORDER BY sort_order ASC`
+    surql<BlogCommentRow>`SELECT * FROM blog_comment ORDER BY sort_order ASC`
   ])
   if (postRes[1]) {
     throw postRes[1]
@@ -315,39 +318,60 @@ async function getBlogPosts(
 
   const commentsByPost = new Map<string, BlogComment[]>()
   for (const row of commentRes[0]) {
-    const list = commentsByPost.get(row.post_id) ?? []
+    const pid = rawId(row.post_id ?? (row as unknown as { post?: string }).post ?? '')
+    const list = commentsByPost.get(pid) ?? []
     list.push({
-      id: row.id,
-      authorId: row.author_id,
-      time: row.time_label,
+      id: rawId(row.id),
+      authorId: rawId(row.author_id ?? (row as unknown as { author?: string }).author ?? ''),
+      time: row.time_label ?? '',
       text: row.text,
-      likes: row.likes
+      likes: row.likes ?? 0
     })
-    commentsByPost.set(row.post_id, list)
+    commentsByPost.set(pid, list)
   }
 
-  return postRes[0].map((row) => ({
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    excerpt: row.excerpt,
-    category: row.category,
-    authorId: row.author_id,
-    date: row.date_label,
-    publishedAt: row.published_at,
-    readMin: row.read_min,
-    seriesId: row.series_id ?? undefined,
-    seriesPart: row.series_part ?? undefined,
-    featured: row.featured === 1,
-    image: row.image,
-    imageCaption: row.image_caption ?? undefined,
-    alt: row.alt,
-    tags: parseJson<string[]>(row.tags_json, []),
-    saved: row.saved === 1,
-    likes: row.likes,
-    blocks: parseJson<BlogBlock[]>(row.blocks_json, []),
-    comments: commentsByPost.get(row.id) ?? []
-  }))
+  const posts: BlogPost[] = postRes[0].map((row) => {
+    const anyRow = row as unknown as Record<string, unknown>
+    const id = rawId(row.id)
+    const tags = Array.isArray(anyRow.tags)
+      ? (anyRow.tags as string[])
+      : parseJson<string[]>(row.tags_json, [])
+    const blocks = Array.isArray(anyRow.blocks)
+      ? (anyRow.blocks as BlogBlock[])
+      : parseJson<BlogBlock[]>(row.blocks_json, [])
+    return {
+      id,
+      slug: row.slug,
+      title: row.title,
+      excerpt: row.excerpt ?? '',
+      category: (row.category ?? 'Engineering') as BlogCategory,
+      authorId: rawId(row.author_id ?? (anyRow.author as string | undefined) ?? ''),
+      date: row.date_label ?? '',
+      publishedAt: row.published_at ?? (anyRow.created_at as number | undefined) ?? 0,
+      readMin: row.read_min ?? (anyRow.read_time as number | undefined) ?? 1,
+      seriesId: row.series_id ?? undefined,
+      seriesPart: row.series_part ?? undefined,
+      featured: Boolean(row.featured),
+      image: row.image ?? '',
+      imageCaption: row.image_caption ?? undefined,
+      alt: row.alt ?? '',
+      tags,
+      saved: Boolean(row.saved),
+      likes: row.likes ?? 0,
+      blocks,
+      comments: commentsByPost.get(id) ?? []
+    }
+  })
+
+  if (sort === 'discussed') {
+    posts.sort(
+      (a, b) =>
+        b.comments.length - a.comments.length ||
+        b.publishedAt - a.publishedAt
+    )
+  }
+
+  return posts
 }
 
 export async function BlogLayout({

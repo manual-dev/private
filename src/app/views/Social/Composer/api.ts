@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -15,16 +15,15 @@ export interface ComposerMember {
 export async function getCurrentSocialUser(): Promise<
   ComposerMember | undefined
 > {
-  const [rows, err] = await sql<{
+  const [rows, err] = await surql<{
     id: string
     name: string
     avatar: string
-    online: number
-    illustrated: number
+    online?: boolean | number
+    illustrated?: boolean | number
   }>`
     SELECT id, name, avatar, online, illustrated
-    FROM users
-    WHERE id = ${CURRENT_USER_ID}
+    FROM type::record('user', ${CURRENT_USER_ID})
     LIMIT 1
   `
   if (err) {
@@ -35,11 +34,11 @@ export async function getCurrentSocialUser(): Promise<
     return undefined
   }
   return {
-    id: row.id,
+    id: rawId(row.id),
     name: row.name,
     avatar: row.avatar,
-    online: row.online === 1,
-    illustrated: row.illustrated === 1
+    online: Boolean(row.online),
+    illustrated: Boolean(row.illustrated)
   }
 }
 
@@ -51,12 +50,30 @@ export async function createSocialPost({
     return
   }
 
-  const [rows] = await sql<{ min_order: number }>`
-    SELECT COALESCE(MIN(sort_order), 1) AS min_order FROM social_posts WHERE is_arrival = 0
+  const [rows] = await surql<{ sort_order?: number }>`
+    SELECT sort_order FROM social_post
+    WHERE is_arrival = false OR is_arrival = 0
+    ORDER BY sort_order ASC
+    LIMIT 1
   `
+  const nextOrder = (rows?.[0]?.sort_order ?? 1) - 1
   const id = `p-${Date.now().toString(36)}`
-  await sql`
-    INSERT INTO social_posts (id, author_id, time_label, sort_order, is_arrival, pinned, text)
-    VALUES (${id}, ${CURRENT_USER_ID}, 'Just now', ${(rows?.[0]?.min_order ?? 1) - 1}, 0, 0, ${text})
+  await surql`
+    CREATE type::record('social_post', ${id}) CONTENT {
+      author_id: ${CURRENT_USER_ID},
+      author: type::record('user', ${CURRENT_USER_ID}),
+      time_label: 'Just now',
+      sort_order: ${nextOrder},
+      is_arrival: false,
+      pinned: false,
+      text: ${text},
+      body: ${text},
+      likes: 0,
+      reposts: 0,
+      liked: false,
+      reposted: false,
+      saved: false,
+      created_at: time::unix(time::now())
+    }
   `
 }

@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql } from '#database'
 
 import type { ThreadRowTopic } from './ThreadRow/index.tsx'
 
@@ -21,52 +21,54 @@ export interface ChannelMeta {
 
 interface ThreadRowDb {
   id: string
-  num: string
-  channel_id: string
-  kind: ThreadRowTopic['kind']
+  num?: string
+  board?: string
+  kind?: ThreadRowTopic['kind']
   title: string
-  preview: string
-  author_id: string
-  time_label: string
-  pinned: number
-  solved: number
-  unread: number
-  saved: number
-  votes: number
+  body?: string
+  preview?: string
+  author?: string
+  time_label?: string
+  created_at?: number
+  pinned?: boolean
+  solved?: boolean
+  unread?: boolean
+  saved?: boolean
+  votes?: number
 }
 
 interface MemberDb {
   id: string
   name: string
-  avatar: string
-  illustrated: number
+  avatar?: string
+  illustrated?: boolean
 }
 
 function queryForumThreadsBySort(sort: ForumSort) {
   if (sort === 'top') {
-    return sql<ThreadRowDb>`
+    return surql<ThreadRowDb>`
       SELECT
-        id, num, channel_id, kind, title, preview, author_id, time_label,
-        pinned, solved, unread, saved, votes
-      FROM forum_threads
-      ORDER BY votes DESC, pinned DESC, rowid ASC
+        id, num, board, kind, title, body, preview, author, time_label,
+        created_at, pinned, solved, unread, saved, votes
+      FROM forum_thread
+      ORDER BY votes DESC, pinned DESC, created_at ASC
     `
   }
   if (sort === 'new') {
-    return sql<ThreadRowDb>`
+    return surql<ThreadRowDb>`
       SELECT
-        id, num, channel_id, kind, title, preview, author_id, time_label,
-        pinned, solved, unread, saved, votes
-      FROM forum_threads
-      ORDER BY rowid DESC
+        id, num, board, kind, title, body, preview, author, time_label,
+        created_at, pinned, solved, unread, saved, votes
+      FROM forum_thread
+      ORDER BY created_at DESC
     `
   }
-  return sql<ThreadRowDb>`
+  return surql<ThreadRowDb>`
     SELECT
-      id, num, channel_id, kind, title, preview, author_id, time_label,
-      pinned, solved, unread, saved, votes
-    FROM forum_threads
-    ORDER BY pinned DESC, rowid ASC
+      id, num, board, kind, title, body, preview, author, time_label,
+      created_at, pinned, solved, unread, saved, votes
+    FROM forum_thread
+    ORDER BY pinned DESC, created_at ASC
   `
 }
 
@@ -80,31 +82,25 @@ export async function getForumTopicListData(
   activeAuthorName?: string
 }> {
   const [
-    [channelRows, channelErr],
+    [boardRows, channelErr],
     [threadRows, threadErr],
     [memberRows, memberErr],
     [tagRows, tagErr],
     [replyRows, replyErr]
   ] = await Promise.all([
-    sql<ChannelMeta>`
-      SELECT id, label FROM forum_channels ORDER BY sort_order ASC
+    surql<{ id: string; slug?: string; name?: string; label?: string }>`
+      SELECT id, slug, name, label FROM forum_board ORDER BY sort_order ASC
     `,
     queryForumThreadsBySort(query.sort),
-    sql<MemberDb>`SELECT id, name, avatar, illustrated FROM users`,
-    sql<{ thread_id: string; tag: string }>`
-      SELECT thread_id, tag FROM forum_thread_tags
+    surql<MemberDb>`SELECT id, name, avatar, illustrated FROM user`,
+    surql<{ in?: string; out?: string; tag_name?: string }>`
+      SELECT in, out, out.name AS tag_name FROM tagged
     `,
-    sql<{
-      thread_id: string
-      reply_count: number
-      author_ids: string | null
+    surql<{
+      thread?: string
+      author?: string
     }>`
-      SELECT
-        thread_id,
-        COUNT(*) AS reply_count,
-        GROUP_CONCAT(DISTINCT author_id) AS author_ids
-      FROM forum_replies
-      GROUP BY thread_id
+      SELECT thread, author FROM forum_reply
     `
   ])
 
@@ -124,39 +120,58 @@ export async function getForumTopicListData(
     throw replyErr
   }
 
+  const channelRows: ChannelMeta[] = boardRows.map((b) => ({
+    id: b.slug ?? rawId(b.id),
+    label: b.name ?? b.label ?? rawId(b.id)
+  }))
+
   const membersById = new Map<string, MemberDb>()
   for (const row of memberRows) {
-    membersById.set(row.id, row)
+    membersById.set(rawId(row.id), row)
   }
 
   const tagsByThread = new Map<string, string[]>()
   for (const row of tagRows) {
-    const list = tagsByThread.get(row.thread_id) ?? []
-    list.push(row.tag)
-    tagsByThread.set(row.thread_id, list)
+    const threadId = rawId(row.in)
+    const tagName = row.tag_name ?? rawId(row.out)
+    if (!threadId || !tagName) {
+      continue
+    }
+    const list = tagsByThread.get(threadId) ?? []
+    list.push(tagName)
+    tagsByThread.set(threadId, list)
   }
 
   const repliesByThread = new Map<string, number>()
-  const participantIdsByThread = new Map<string, string[]>()
+  const participantIdsByThread = new Map<string, Set<string>>()
   for (const row of replyRows) {
-    repliesByThread.set(row.thread_id, Number(row.reply_count))
-    if (row.author_ids) {
-      participantIdsByThread.set(
-        row.thread_id,
-        row.author_ids.split(',')
-      )
+    const threadId = rawId(row.thread)
+    if (!threadId) {
+      continue
+    }
+    repliesByThread.set(
+      threadId,
+      (repliesByThread.get(threadId) ?? 0) + 1
+    )
+    if (row.author) {
+      const set =
+        participantIdsByThread.get(threadId) ?? new Set<string>()
+      set.add(rawId(row.author))
+      participantIdsByThread.set(threadId, set)
     }
   }
 
   let unreadTotal = 0
   const allTopics: (ThreadRowTopic & { authorId: string })[] =
     threadRows.map((row) => {
-      if (row.unread === 1) {
+      const id = rawId(row.id)
+      const authorId = row.author ? rawId(row.author) : ''
+      if (row.unread) {
         unreadTotal += 1
       }
-      const tags = tagsByThread.get(row.id) ?? []
-      const participantIds = new Set<string>([row.author_id])
-      for (const pid of participantIdsByThread.get(row.id) ?? []) {
+      const tags = tagsByThread.get(id) ?? []
+      const participantIds = new Set<string>([authorId])
+      for (const pid of participantIdsByThread.get(id) ?? []) {
         participantIds.add(pid)
       }
       const participants: { avatar: string; illustrated: boolean }[] =
@@ -165,28 +180,28 @@ export async function getForumTopicListData(
         const m = membersById.get(pid)
         if (m) {
           participants.push({
-            avatar: m.avatar,
-            illustrated: m.illustrated === 1
+            avatar: m.avatar ?? '',
+            illustrated: Boolean(m.illustrated)
           })
         }
       }
       return {
-        id: row.id,
-        num: row.num,
-        channel: row.channel_id,
-        kind: row.kind,
+        id,
+        num: row.num ?? `#${id}`,
+        channel: row.board ? rawId(row.board) : 'general',
+        kind: row.kind ?? 'discussion',
         title: row.title,
-        preview: row.preview,
-        time: row.time_label,
-        pinned: row.pinned === 1,
-        solved: row.solved === 1,
-        unread: row.unread === 1,
-        saved: row.saved === 1,
-        votes: row.votes,
-        replyCount: repliesByThread.get(row.id) ?? 0,
+        preview: row.preview ?? row.body?.slice(0, 120) ?? '',
+        time: row.time_label ?? 'Recently',
+        pinned: Boolean(row.pinned),
+        solved: Boolean(row.solved),
+        unread: Boolean(row.unread),
+        saved: Boolean(row.saved),
+        votes: row.votes ?? 0,
+        replyCount: repliesByThread.get(id) ?? 0,
         tags,
-        authorId: row.author_id,
-        authorName: membersById.get(row.author_id)?.name,
+        authorId,
+        authorName: membersById.get(authorId)?.name,
         participants
       }
     })

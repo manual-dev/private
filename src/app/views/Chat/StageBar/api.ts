@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, rawId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -10,33 +10,30 @@ export async function getStageBarConv(convId: string): Promise<{
   catchupSummary: string | null
   liveHuddleCount: number
 } | null> {
-  const [rows, err] = await sql<{
+  const [row, err] = await surqlOne<{
     id: string
-    kind: 'channel' | 'dm'
+    kind?: string
     name: string
-    topic: string
-    catchup_summary: string | null
-    live_huddle_count: number
+    topic?: string
+    catchup_summary?: string | null
+    live_huddle_count?: number
   }>`
     SELECT id, kind, name, topic, catchup_summary, live_huddle_count
-    FROM chat_conversations
-    WHERE id = ${convId}
-    LIMIT 1
+    FROM type::record('chat_channel', ${convId})
   `
   if (err) {
     throw err
   }
-  const row = rows[0]
   if (!row) {
     return null
   }
   return {
-    id: row.id,
-    kind: row.kind,
+    id: rawId(row.id),
+    kind: row.kind === 'dm' ? 'dm' : 'channel',
     name: row.name,
-    topic: row.topic,
-    catchupSummary: row.catchup_summary,
-    liveHuddleCount: row.live_huddle_count
+    topic: row.topic ?? '',
+    catchupSummary: row.catchup_summary ?? null,
+    liveHuddleCount: row.live_huddle_count ?? 0
   }
 }
 
@@ -55,13 +52,14 @@ export async function getStageBarStripsData(convId: string): Promise<{
   const [activeConv, [msgRows, msgErr], [memberRows, memberErr]] =
     await Promise.all([
       getStageBarConv(convId),
-      sql<{ text: string; pinned: number; kind: string }>`
-        SELECT text, pinned, kind FROM chat_messages
-        WHERE conv_id = ${convId}
-        ORDER BY sort_order ASC
+      surql<{ text?: string; body?: string; pinned?: boolean; kind?: string }>`
+        SELECT text, body, pinned, kind FROM chat_message
+        WHERE channel = type::record('chat_channel', ${convId})
+        ORDER BY sort_order ASC, created_at ASC
       `,
-      sql<{ id: string; avatar: string }>`
-        SELECT id, avatar FROM users WHERE id IN ('nina', 'claire', 'maya')
+      surql<{ id: string; avatar?: string }>`
+        SELECT id, avatar FROM user
+        WHERE id IN [user:nina, user:claire, user:maya]
       `
     ])
   if (msgErr) {
@@ -70,13 +68,15 @@ export async function getStageBarStripsData(convId: string): Promise<{
   if (memberErr) {
     throw memberErr
   }
-  const avatarMap = new Map(memberRows.map((m) => [m.id, m.avatar]))
+  const avatarMap = new Map(
+    memberRows.map((m) => [rawId(m.id), m.avatar ?? ''])
+  )
   return {
     activeConv,
     pinnedTexts: msgRows
-      .filter((m) => m.pinned === 1 || m.kind === 'decision')
-      .map((m) => m.text),
-    messageTexts: msgRows.map((m) => m.text),
+      .filter((m) => Boolean(m.pinned) || m.kind === 'decision')
+      .map((m) => m.text ?? m.body ?? ''),
+    messageTexts: msgRows.map((m) => m.text ?? m.body ?? ''),
     huddleAvatars: ['nina', 'claire', 'maya']
       .map((id) => avatarMap.get(id))
       .filter((v): v is string => Boolean(v))
@@ -92,11 +92,17 @@ export async function toggleConvHuddle({
     return
   }
 
-  await sql`
-    UPDATE chat_conversations
-    SET live_huddle_count = CASE WHEN live_huddle_count > 0 THEN live_huddle_count - 1 ELSE 1 END
-    WHERE id = ${convId}
-  `
+  await asRoot(async () => {
+    const [row] = await surqlOne<{ live_huddle_count?: number }>`
+      SELECT live_huddle_count FROM type::record('chat_channel', ${convId})
+    `
+    const cur = row?.live_huddle_count ?? 0
+    const next = cur > 0 ? cur - 1 : 1
+    await surql`
+      UPDATE type::record('chat_channel', ${convId})
+      SET live_huddle_count = ${next}
+    `
+  })
 }
 
 export async function markConvRead({
@@ -108,9 +114,10 @@ export async function markConvRead({
     return
   }
 
-  await sql`
-    UPDATE chat_conversations
-    SET unread = 0, catchup_summary = NULL
-    WHERE id = ${convId}
-  `
+  await asRoot(
+    () => surql`
+      UPDATE type::record('chat_channel', ${convId})
+      SET unread = 0, catchup_summary = NONE
+    `
+  )
 }

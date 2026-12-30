@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, rawId, recordId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -28,83 +28,93 @@ export interface SavedPulseItem {
 }
 
 export async function listHomeSavedIds(): Promise<Set<string>> {
-  const [rows, err] = await sql<{ item_id: string }>`
-    SELECT item_id FROM homepage_saved
-  `
+  const [rows, err] = await asRoot(() =>
+    surql<{ out: unknown }>`
+      SELECT out FROM bookmarked WHERE record::tb(out) = 'homepage_item'
+    `
+  )
   if (err) {
     throw err
   }
-  return new Set(rows.map((r) => r.item_id))
+  return new Set(rows.map((r) => rawId(r.out)))
 }
 
 export async function listHomeDoneIds(): Promise<Set<string>> {
-  const [rows, err] = await sql<{ item_id: string }>`
-    SELECT item_id FROM homepage_catchup_done
-  `
+  const [rows, err] = await asRoot(() =>
+    surql<{ out: unknown }>`
+      SELECT out FROM subscribes WHERE record::tb(out) = 'homepage_catchup'
+    `
+  )
   if (err) {
     throw err
   }
-  return new Set(rows.map((r) => r.item_id))
+  return new Set(rows.map((r) => rawId(r.out)))
 }
 
 export async function listCatchupItems(): Promise<CatchupItem[]> {
   const [[forumRows], [hangoutRows], [eventRows], [wikiRows]] =
     await Promise.all([
-      sql<{ id: string; title: string; time_label: string }>`
-        SELECT id, title, time_label FROM forum_threads ORDER BY created_at DESC LIMIT 1
+      surql<{ id: unknown; title: string; time_label?: string }>`
+        SELECT id, title, time_label FROM forum_thread ORDER BY created_at DESC LIMIT 1
       `,
-      sql<{ id: string; name: string; started_label: string }>`
-        SELECT id, name, started_label FROM hangouts_rooms WHERE status = 'live' ORDER BY sort_order ASC LIMIT 1
+      surql<{ id: unknown; name?: string; title?: string; started_label?: string }>`
+        SELECT id, name, title, started_label FROM hangout_room WHERE status = 'live' LIMIT 1
       `,
-      sql<{ id: string; title: string; start_iso: string }>`
-        SELECT id, title, start_iso FROM events_items ORDER BY start_iso ASC LIMIT 1
+      surql<{ id: unknown; title: string; start_iso?: string }>`
+        SELECT id, title, start_iso FROM event ORDER BY start_iso ASC LIMIT 1
       `,
-      sql<{ id: string; title: string; updated_at: string }>`
-        SELECT id, title, updated_at FROM wiki_pages WHERE status = 'stale' ORDER BY updated_at ASC LIMIT 1
+      surql<{ id: unknown; title: string; updated_at?: string }>`
+        SELECT id, title, updated_at FROM wiki_page WHERE status = 'stale' ORDER BY updated_at ASC LIMIT 1
       `
     ])
 
   const out: CatchupItem[] = []
   if (forumRows[0]) {
+    const id = rawId(forumRows[0].id)
     out.push({
-      id: `c-forum-${forumRows[0].id}`,
+      id: `c-forum-${id}`,
       app: 'Forum',
       text: forumRows[0].title,
-      time: forumRows[0].time_label,
-      href: `/forum/${encodeURIComponent(forumRows[0].id)}`
+      time: forumRows[0].time_label ?? '',
+      href: `/forum/${encodeURIComponent(id)}`
     })
   }
   if (hangoutRows[0]) {
+    const id = rawId(hangoutRows[0].id)
     out.push({
-      id: `c-hangout-${hangoutRows[0].id}`,
+      id: `c-hangout-${id}`,
       app: 'Hangouts',
-      text: `${hangoutRows[0].name} is live now.`,
-      time: hangoutRows[0].started_label,
-      href: `/hangouts/${encodeURIComponent(hangoutRows[0].id)}`
+      text: `${hangoutRows[0].name ?? hangoutRows[0].title ?? ''} is live now.`,
+      time: hangoutRows[0].started_label ?? '',
+      href: `/hangouts/${encodeURIComponent(id)}`
     })
   }
   if (eventRows[0]) {
+    const id = rawId(eventRows[0].id)
     out.push({
-      id: `c-event-${eventRows[0].id}`,
+      id: `c-event-${id}`,
       app: 'Events',
       text: `Upcoming: ${eventRows[0].title}`,
-      time: new Date(eventRows[0].start_iso).toLocaleDateString(
-        'en-US',
-        {
-          month: 'short',
-          day: 'numeric'
-        }
-      ),
-      href: `/events/${encodeURIComponent(eventRows[0].id)}`
+      time: eventRows[0].start_iso
+        ? new Date(eventRows[0].start_iso).toLocaleDateString(
+            'en-US',
+            {
+              month: 'short',
+              day: 'numeric'
+            }
+          )
+        : '',
+      href: `/events/${encodeURIComponent(id)}`
     })
   }
   if (wikiRows[0]) {
+    const id = rawId(wikiRows[0].id)
     out.push({
-      id: `c-wiki-${wikiRows[0].id}`,
+      id: `c-wiki-${id}`,
       app: 'Wiki',
       text: `${wikiRows[0].title} needs review.`,
-      time: wikiRows[0].updated_at,
-      href: `/wiki/page/${encodeURIComponent(wikiRows[0].id)}`
+      time: String(wikiRows[0].updated_at ?? ''),
+      href: `/wiki/page/${encodeURIComponent(id)}`
     })
   }
   return out
@@ -121,106 +131,99 @@ export async function listSavedPulseItems(): Promise<
     [marketRows],
     [eventRows]
   ] = await Promise.all([
-    sql<{ id: string; title: string }>`
-      SELECT id, title FROM forum_threads ORDER BY created_at DESC LIMIT 2
+    surql<{ id: unknown; title: string }>`
+      SELECT id, title FROM forum_thread ORDER BY created_at DESC LIMIT 2
     `,
-    sql<{ id: string; slug: string; title: string }>`
-      SELECT id, slug, title FROM blog_posts ORDER BY published_at DESC LIMIT 2
+    surql<{ id: unknown; slug?: string; title: string }>`
+      SELECT id, slug, title FROM blog_post ORDER BY published_at DESC LIMIT 2
     `,
-    sql<{ id: string; author_name: string }>`
-      SELECT p.id, m.name AS author_name
-      FROM social_posts p
-      JOIN users m ON m.id = p.author_id
-      ORDER BY p.sort_order ASC
-      LIMIT 1
+    surql<{ id: unknown; author?: { name?: string } }>`
+      SELECT id, author.name FROM social_post FETCH author LIMIT 1
     `,
-    sql<{ id: string; title: string }>`
-      SELECT id, title
-      FROM wiki_pages
-      ORDER BY CASE WHEN status = 'stale' THEN 0 ELSE 1 END, updated_at DESC
-      LIMIT 1
+    surql<{ id: unknown; title: string }>`
+      SELECT id, title FROM wiki_page ORDER BY updated_at DESC LIMIT 1
     `,
-    sql<{ id: string; title: string }>`
-      SELECT id, title FROM marketplace_listings WHERE mode != 'iso' ORDER BY posted_at DESC LIMIT 1
+    surql<{ id: unknown; title: string }>`
+      SELECT id, title FROM marketplace_listing WHERE mode != 'iso' ORDER BY posted_at DESC LIMIT 1
     `,
-    sql<{ id: string; title: string }>`
-      SELECT id, title FROM events_items ORDER BY start_iso ASC LIMIT 1
+    surql<{ id: unknown; title: string }>`
+      SELECT id, title FROM event ORDER BY start_iso ASC LIMIT 1
     `
   ])
 
   const items: SavedPulseItem[] = []
   if (forumRows[0]) {
+    const id = rawId(forumRows[0].id)
     items.push({
-      id: `p-forum-${forumRows[0].id}`,
+      id: `p-forum-${id}`,
       app: 'Forum',
       title: forumRows[0].title,
-      href: `/forum/${encodeURIComponent(forumRows[0].id)}`
+      href: `/forum/${encodeURIComponent(id)}`
     })
   }
   if (blogRows[0]) {
+    const id = rawId(blogRows[0].id)
     items.push({
-      id: `p-blog-${blogRows[0].id}`,
+      id: `p-blog-${id}`,
       app: 'Blog',
       title: blogRows[0].title,
-      href: `/blog/${encodeURIComponent(blogRows[0].slug)}`
+      href: `/blog/${encodeURIComponent(blogRows[0].slug ?? id)}`
     })
   }
   if (socialRows[0]) {
+    const id = rawId(socialRows[0].id)
     items.push({
-      id: `p-social-${socialRows[0].id}`,
+      id: `p-social-${id}`,
       app: 'Social',
-      title: `Short note from ${socialRows[0].author_name}`,
-      href: `/social/post/${encodeURIComponent(socialRows[0].id)}`
+      title: `Short note from ${socialRows[0].author?.name ?? 'member'}`,
+      href: `/social/post/${encodeURIComponent(id)}`
     })
   }
   if (wikiRows[0]) {
+    const id = rawId(wikiRows[0].id)
     items.push({
-      id: `p-wiki-${wikiRows[0].id}`,
+      id: `p-wiki-${id}`,
       app: 'Wiki',
       title: wikiRows[0].title,
-      href: `/wiki/page/${encodeURIComponent(wikiRows[0].id)}`
+      href: `/wiki/page/${encodeURIComponent(id)}`
     })
   }
   if (marketRows[0]) {
+    const id = rawId(marketRows[0].id)
     items.push({
-      id: `p-market-${marketRows[0].id}`,
+      id: `p-market-${id}`,
       app: 'Marketplace',
       title: marketRows[0].title,
-      href: `/marketplace/item/${encodeURIComponent(marketRows[0].id)}`
+      href: `/marketplace/item/${encodeURIComponent(id)}`
     })
   }
   if (eventRows[0]) {
+    const id = rawId(eventRows[0].id)
     items.push({
-      id: `p-event-${eventRows[0].id}`,
+      id: `p-event-${id}`,
       app: 'Events',
       title: eventRows[0].title,
-      href: `/events/${encodeURIComponent(eventRows[0].id)}`
+      href: `/events/${encodeURIComponent(id)}`
     })
   }
   return items
 }
 
 export async function listHomeMembers(): Promise<MemberMini[]> {
-  const [rows, err] = await sql<{
-    id: string
-    name: string
-    handle: string
-    role: string
-    bio: string
-    avatar: string
-    illus: number
-  }>`SELECT id, name, handle, role, bio, avatar, illustrated AS illus FROM users LIMIT 6`
+  const [rows, err] = await surql<Record<string, unknown>>`
+    SELECT id, name, handle, role, bio, avatar, illustrated FROM user LIMIT 6
+  `
   if (err) {
     throw err
   }
   return rows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    handle: r.handle,
-    role: r.role,
-    note: r.bio,
-    avatar: r.avatar,
-    illus: r.illus === 1
+    id: rawId(r.id),
+    name: String(r.name ?? ''),
+    handle: String(r.handle ?? ''),
+    role: String(r.role ?? ''),
+    note: String(r.bio ?? ''),
+    avatar: String(r.avatar ?? ''),
+    illus: r.illustrated === true || Number(r.illustrated) === 1
   }))
 }
 
@@ -236,14 +239,18 @@ export async function toggleHomeSaved({
     return
   }
 
-  const [rows] = await sql<{ item_id: string }>`
-    SELECT item_id FROM homepage_saved WHERE item_id = ${itemId} LIMIT 1
-  `
-  if (rows[0]) {
-    await sql`DELETE FROM homepage_saved WHERE item_id = ${itemId}`
-    return
-  }
-  await sql`INSERT INTO homepage_saved (item_id) VALUES (${itemId})`
+  const meRec = recordId('user', 'devon')
+  const itemRec = recordId('homepage_item', itemId)
+  await asRoot(async () => {
+    const [existing] = await surqlOne<{ id: unknown }>`
+      SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${itemRec} LIMIT 1
+    `
+    if (existing) {
+      await surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${itemRec}`
+      return
+    }
+    await surql`RELATE ${meRec}->bookmarked->${itemRec}`
+  })
 }
 
 export async function markHomeCatchupDone({
@@ -254,7 +261,16 @@ export async function markHomeCatchupDone({
     return
   }
 
-  await sql`INSERT OR IGNORE INTO homepage_catchup_done (item_id) VALUES (${itemId})`
+  const meRec = recordId('user', 'devon')
+  const itemRec = recordId('homepage_catchup', itemId)
+  await asRoot(async () => {
+    const [existing] = await surqlOne<{ id: unknown }>`
+      SELECT id FROM subscribes WHERE in = ${meRec} AND out = ${itemRec} LIMIT 1
+    `
+    if (!existing) {
+      await surql`RELATE ${meRec}->subscribes->${itemRec}`
+    }
+  })
 }
 
 export async function clearHomeCatchup({
@@ -270,7 +286,16 @@ export async function clearHomeCatchup({
     .map((s) => s.trim())
     .filter(Boolean)
     .slice(0, 50)
-  for (const id of ids) {
-    await sql`INSERT OR IGNORE INTO homepage_catchup_done (item_id) VALUES (${id})`
-  }
+  const meRec = recordId('user', 'devon')
+  await asRoot(async () => {
+    for (const id of ids) {
+      const itemRec = recordId('homepage_catchup', id)
+      const [existing] = await surqlOne<{ id: unknown }>`
+        SELECT id FROM subscribes WHERE in = ${meRec} AND out = ${itemRec} LIMIT 1
+      `
+      if (!existing) {
+        await surql`RELATE ${meRec}->subscribes->${itemRec}`
+      }
+    }
+  })
 }

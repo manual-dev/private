@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { surql } from '#database'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
 
@@ -9,11 +9,10 @@ export async function toggleSocialLike({
   if (!postId) {
     return
   }
-  await sql`
-    UPDATE social_posts
-    SET likes = CASE WHEN liked = 1 THEN MAX(0, likes - 1) ELSE likes + 1 END,
-        liked = CASE WHEN liked = 1 THEN 0 ELSE 1 END
-    WHERE id = ${postId}
+  await surql`
+    UPDATE type::record('social_post', ${postId})
+    SET likes = IF (liked ?? false) { math::max([0, (likes ?? 0) - 1]) } ELSE { (likes ?? 0) + 1 },
+        liked = !(liked ?? false)
   `
 }
 
@@ -24,10 +23,9 @@ export async function toggleSocialSave({
   if (!postId) {
     return
   }
-  await sql`
-    UPDATE social_posts
-    SET saved = CASE WHEN saved = 1 THEN 0 ELSE 1 END
-    WHERE id = ${postId}
+  await surql`
+    UPDATE type::record('social_post', ${postId})
+    SET saved = !(saved ?? false)
   `
 }
 
@@ -38,10 +36,9 @@ export async function toggleSocialRepost({
   if (!postId) {
     return
   }
-  await sql`
-    UPDATE social_posts
-    SET reposts = CASE WHEN reposted = 1 THEN MAX(0, reposts - 1) ELSE reposts + 1 END,
-        reposted = CASE WHEN reposted = 1 THEN 0 ELSE 1 END
-    WHERE id = ${postId}
+  await surql`
+    UPDATE type::record('social_post', ${postId})
+    SET reposts = IF (reposted ?? false) { math::max([0, (reposts ?? 0) - 1]) } ELSE { (reposts ?? 0) + 1 },
+        reposted = !(reposted ?? false)
   `
 }

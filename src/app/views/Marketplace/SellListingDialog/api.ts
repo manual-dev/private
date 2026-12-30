@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, recordId, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -101,17 +101,36 @@ export async function createListing({
   const obo = data.obo === 'true' || data.obo === 'on' ? 1 : 0
   const id = `${mode === 'iso' ? 'iso' : 'mk'}-${Date.now()}`
 
-  await sql`
-    INSERT INTO marketplace_listings (
-      id, title, mode, category, price_usd, obo, condition, fulfillment_json,
-      city, pickup_spot, seller_id, posted_at, flaws, included_json, provenance,
-      trade_for, images_json, description, qa_json
-    ) VALUES (
-      ${id}, ${title}, ${mode}, ${category}, ${priceUsd}, ${obo}, ${condition},
-      ${JSON.stringify(fulfillment)}, ${city}, ${pickupSpot}, 'nina',
-      ${new Date().toISOString()}, ${flaws}, ${JSON.stringify(included)},
-      'Listed directly by community member.', ${tradeFor},
-      ${JSON.stringify([FALLBACK_LISTING_IMAGE])}, ${desc}, '[]'
-    )
-  `
+  const listingRec = recordId('marketplace_listing', id)
+  const sellerRec = recordId('user', 'nina')
+  await asRoot(() =>
+    surql`
+      CREATE ${listingRec} CONTENT {
+        title: ${title},
+        mode: ${mode},
+        category: ${category},
+        price_usd: ${priceUsd},
+        price: ${priceUsd},
+        obo: ${obo === 1},
+        condition: ${condition},
+        fulfillment: ${fulfillment},
+        fulfillment_json: ${JSON.stringify(fulfillment)},
+        city: ${city},
+        pickup_spot: ${pickupSpot},
+        seller: ${sellerRec},
+        seller_id: 'nina',
+        posted_at: ${new Date().toISOString()},
+        flaws: ${flaws},
+        included: ${included},
+        included_json: ${JSON.stringify(included)},
+        provenance: 'Listed directly by community member.',
+        trade_for: ${tradeFor},
+        images: ${[FALLBACK_LISTING_IMAGE]},
+        images_json: ${JSON.stringify([FALLBACK_LISTING_IMAGE])},
+        description: ${desc},
+        qa: [],
+        qa_json: '[]'
+      }
+    `
+  )
 }

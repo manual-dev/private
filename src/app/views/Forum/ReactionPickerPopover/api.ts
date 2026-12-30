@@ -1,11 +1,14 @@
-import { sql } from '#database'
+import { rawId, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
+
+const CURRENT_USER_ID = 'nina'
 
 export async function addForumReaction({
   data
 }: ActionContext): Promise<void> {
   const targetType = data.targetType === 'reply' ? 'reply' : 'thread'
+  const targetTable = targetType === 'reply' ? 'forum_reply' : 'forum_thread'
   const targetId =
     typeof data.targetId === 'string' ? data.targetId.trim() : ''
   const emoji =
@@ -15,12 +18,13 @@ export async function addForumReaction({
     return
   }
 
-  const [existing, err] = await sql<{
-    count: number
-    active: number
+  const [existing, err] = await surql<{
+    id: string
+    count?: number
+    active?: boolean
   }>`
-    SELECT count, active FROM forum_reactions
-    WHERE target_type = ${targetType} AND target_id = ${targetId} AND emoji = ${emoji}
+    SELECT id, count, active FROM reacted
+    WHERE out = type::record(${targetTable}, ${rawId(targetId)}) AND emoji = ${emoji}
     LIMIT 1
   `
   if (err) {
@@ -28,17 +32,17 @@ export async function addForumReaction({
   }
 
   if (existing[0]) {
-    await sql`
-      UPDATE forum_reactions
-      SET count = CASE WHEN active = 1 THEN MAX(0, count - 1) ELSE count + 1 END,
-          active = CASE WHEN active = 1 THEN 0 ELSE 1 END
-      WHERE target_type = ${targetType} AND target_id = ${targetId} AND emoji = ${emoji}
+    await surql`
+      UPDATE reacted
+      SET active = !(active ?? true),
+          count = IF (active ?? true) { math::max([0, (count ?? 1) - 1]) } ELSE { (count ?? 0) + 1 }
+      WHERE out = type::record(${targetTable}, ${rawId(targetId)}) AND emoji = ${emoji}
     `
     return
   }
 
-  await sql`
-    INSERT INTO forum_reactions (target_type, target_id, emoji, count, active)
-    VALUES (${targetType}, ${targetId}, ${emoji}, 1, 1)
+  await surql`
+    RELATE type::record('user', ${CURRENT_USER_ID})->reacted->type::record(${targetTable}, ${rawId(targetId)})
+    SET emoji = ${emoji}, count = 1, active = true
   `
 }

@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -27,13 +27,13 @@ function blogPostHref(slug: string): string {
 export async function getBlogSeries(): Promise<
   Array<{ id: string; title: string }>
 > {
-  const [rows, err] = await sql<{ id: string; title: string }>`
+  const [rows, err] = await surql<{ id: string; title: string }>`
     SELECT id, title FROM blog_series ORDER BY sort_order ASC
   `
   if (err) {
     throw err
   }
-  return rows
+  return rows.map((row) => ({ id: rawId(row.id), title: row.title }))
 }
 
 const VALID_CATEGORIES = new Set<BlogCategory>([
@@ -209,17 +209,18 @@ export async function publishBlogPost({
   let seriesPart: number | null = null
 
   if (rawSeries) {
-    const [seriesRows] = await sql<{ id: string }>`
-      SELECT id FROM blog_series WHERE id = ${rawSeries}
+    const [seriesRows] = await surql<{ id: string }>`
+      SELECT id FROM type::record('blog_series', ${rawSeries})
     `
     if (seriesRows?.length) {
       seriesId = rawSeries
-      const [partRows] = await sql<{ max_part: number }>`
-        SELECT COALESCE(MAX(series_part), 0) AS max_part
-        FROM blog_posts
+      const [partRows] = await surql<{ series_part?: number }>`
+        SELECT series_part FROM blog_post
         WHERE series_id = ${rawSeries}
+        ORDER BY series_part DESC
+        LIMIT 1
       `
-      seriesPart = (partRows?.[0]?.max_part ?? 0) + 1
+      seriesPart = (partRows?.[0]?.series_part ?? 0) + 1
     }
   }
 
@@ -242,8 +243,8 @@ export async function publishBlogPost({
   const stamp = Date.now().toString(36)
   const id = `b-${stamp}`
   const baseSlug = slugify(title)
-  const [existing] = await sql<{ id: string }>`
-    SELECT id FROM blog_posts WHERE slug = ${baseSlug}
+  const [existing] = await surql<{ id: string }>`
+    SELECT id FROM blog_post WHERE slug = ${baseSlug}
   `
   const slug = existing?.length
     ? `${baseSlug}-${stamp.slice(-4)}`
@@ -258,17 +259,34 @@ export async function publishBlogPost({
     year: 'numeric'
   })
 
-  const [, err] = await sql`
-    INSERT INTO blog_posts (
-      id, slug, title, excerpt, category, author_id, date_label, published_at,
-      read_min, series_id, series_part, featured, image, image_caption, alt,
-      tags_json, saved, likes, blocks_json
-    ) VALUES (
-      ${id}, ${slug}, ${title}, ${excerpt}, ${category}, ${BLOG_CURRENT_USER_ID},
-      ${dateLabel}, ${publishedAt}, ${readMin}, ${seriesId}, ${seriesPart}, 0,
-      ${coverUrl}, NULL, ${coverAlt}, ${JSON.stringify(tags)}, 0, 0,
-      ${JSON.stringify(blocks)}
-    )
+  const [, err] = await surql`
+    CREATE type::record('blog_post', ${id}) CONTENT {
+      slug: ${slug},
+      title: ${title},
+      excerpt: ${excerpt},
+      body: ${body},
+      category: ${category},
+      author_id: ${BLOG_CURRENT_USER_ID},
+      author: type::record('user', ${BLOG_CURRENT_USER_ID}),
+      status: 'published',
+      date_label: ${dateLabel},
+      published_at: ${publishedAt},
+      created_at: ${publishedAt},
+      read_min: ${readMin},
+      read_time: ${readMin},
+      series_id: ${seriesId},
+      series_part: ${seriesPart},
+      featured: false,
+      image: ${coverUrl},
+      image_caption: NONE,
+      alt: ${coverAlt},
+      tags: ${tags},
+      tags_json: ${JSON.stringify(tags)},
+      saved: false,
+      likes: 0,
+      blocks: ${blocks},
+      blocks_json: ${JSON.stringify(blocks)}
+    }
   `
   if (err) {
     throw err

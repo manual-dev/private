@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql, surqlOne } from '#database'
 import { requireAdmin } from '../../../lib/auth.ts'
 import {
   getSettingOptionsFromDb,
@@ -72,22 +72,29 @@ export async function createInviteAction({
       : null
   const note = str(data.note).slice(0, 160)
 
-  const [existing] = await sql<{ id: string }>`
-    SELECT id FROM admin_invites WHERE upper(code) = ${code} LIMIT 1
+  const [existing] = await surqlOne<{ id: string }>`
+    SELECT id FROM admin_invite WHERE string::uppercase(code) = ${code} LIMIT 1
   `
-  if (existing?.[0]) {
+  if (existing) {
     return redirectWithNotice('/admin/invites', {
       error: `Code ${code} already exists.`
     })
   }
 
   const id = `inv-${crypto.randomUUID()}`
-  const [, err] = await sql`
-    INSERT INTO admin_invites (
-      id, code, email, role, max_uses, uses, note, created_by, created_at, expires_at, revoked_at
-    ) VALUES (
-      ${id}, ${code}, ${email}, ${role}, ${maxUses}, 0, ${note}, ${admin.id}, ${now}, ${expiresAt}, NULL
-    )
+  const [, err] = await surql`
+    CREATE type::record('admin_invite', ${id}) CONTENT {
+      code: ${code},
+      email: ${email},
+      role: ${role},
+      max_uses: ${maxUses},
+      uses: 0,
+      note: ${note},
+      created_by: ${admin.id},
+      created_at: ${now},
+      expires_at: ${expiresAt},
+      revoked_at: NONE
+    }
   `
   if (err) {
     return redirectWithNotice('/admin/invites', {
@@ -122,34 +129,33 @@ export async function revokeInviteAction({
   }
 
   const id = str(data.invite_id)
-  const [rows] = await sql<{
+  const [inv] = await surqlOne<{
     id: string
     code: string
     revoked_at: number | null
   }>`
-    SELECT id, code, revoked_at FROM admin_invites WHERE id = ${id} LIMIT 1
+    SELECT id, code, revoked_at FROM type::record('admin_invite', ${id}) LIMIT 1
   `
-  const inv = rows?.[0]
   if (!inv) {
     return redirectWithNotice('/admin/invites', {
       error: 'Invite code not found.'
     })
   }
-  if (inv.revoked_at !== null) {
+  if (inv.revoked_at !== null && inv.revoked_at !== undefined) {
     return redirectWithNotice('/admin/invites', {
       saved: `Invite ${inv.code} is already revoked.`
     })
   }
 
   const now = Math.floor(Date.now() / 1000)
-  await sql`UPDATE admin_invites SET revoked_at = ${now} WHERE id = ${id}`
+  await surql`UPDATE type::record('admin_invite', ${id}) SET revoked_at = ${now}`
 
   await logAuditEvent({
     actor: admin,
     action: 'invite.revoked',
     category: 'invites',
     targetType: 'invite',
-    targetId: inv.id,
+    targetId: rawId(inv.id),
     targetLabel: inv.code,
     summary: `Revoked invite code ${inv.code}.`
   })
@@ -194,15 +200,21 @@ export function classifyInvite(
 export async function listInvites(filter: string = 'all') {
   const now = Math.floor(Date.now() / 1000)
   const [[rows], { config }] = await Promise.all([
-    sql<InviteRow>`
+    surql<InviteRow>`
       SELECT id, code, email, role, max_uses, uses, note, created_at, expires_at, revoked_at
-      FROM admin_invites
+      FROM admin_invite
       ORDER BY created_at DESC
     `,
     getWorkspaceConfig()
   ])
 
-  const all = rows ?? []
+  const all = (rows ?? []).map((inv) => ({
+    ...inv,
+    id: rawId(inv.id),
+    revoked_at: inv.revoked_at ?? null,
+    expires_at: inv.expires_at ?? null,
+    email: inv.email ?? null
+  }))
   const counts = {
     all: all.length,
     active: 0,

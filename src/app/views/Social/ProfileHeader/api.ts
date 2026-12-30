@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -10,9 +10,8 @@ export async function toggleProfileFollow({
   if (!memberId) {
     return
   }
-  await sql`
-    UPDATE users
-    SET following = CASE WHEN following = 1 THEN 0 ELSE 1 END
-    WHERE id = ${memberId}
+  await surql`
+    UPDATE type::record('user', ${memberId})
+    SET following = !(following ?? false)
   `
 }

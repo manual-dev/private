@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -49,20 +49,20 @@ interface SocialMemberRow {
 
 function mapMember(row: SocialMemberRow): AsideMember {
   return {
-    id: row.id,
+    id: rawId(row.id),
     name: row.name,
     handle: row.handle,
     role: row.role ?? undefined,
     avatar: row.avatar,
     banner: row.banner,
-    online: row.online === 1,
-    illustrated: row.illustrated === 1,
-    following: row.following === 1,
+    online: Boolean(row.online),
+    illustrated: Boolean(row.illustrated),
+    following: Boolean(row.following),
     bio: row.bio,
     location: row.location,
     joined: row.joined,
-    followers: row.followers,
-    followingCount: row.following_count,
+    followers: row.followers ?? 0,
+    followingCount: row.following_count ?? 0,
     website: row.website ?? undefined
   }
 }
@@ -71,7 +71,7 @@ export async function getAsideMembers(): Promise<{
   byId: Record<string, AsideMember>
   onlineIds: string[]
 }> {
-  const [rows, err] = await sql<SocialMemberRow>`SELECT * FROM users`
+  const [rows, err] = await surql<SocialMemberRow>`SELECT * FROM user`
   if (err) {
     throw err
   }
@@ -88,8 +88,8 @@ export async function getAsideMembers(): Promise<{
 }
 
 export async function getAsideTopics(): Promise<AsideTopic[]> {
-  const [rows, err] = await sql<AsideTopic>`
-    SELECT tag, category, posts, trend FROM social_topics ORDER BY trend DESC
+  const [rows, err] = await surql<AsideTopic>`
+    SELECT tag, category, posts, trend FROM social_topic ORDER BY trend DESC
   `
   if (err) {
     throw err
@@ -105,9 +105,8 @@ export async function toggleFollowMember({
   if (!memberId) {
     return
   }
-  await sql`
-    UPDATE users
-    SET following = CASE WHEN following = 1 THEN 0 ELSE 1 END
-    WHERE id = ${memberId}
+  await surql`
+    UPDATE type::record('user', ${memberId})
+    SET following = !(following ?? false)
   `
 }

@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
 
@@ -10,11 +10,10 @@ export async function toggleReplyVote({
     return
   }
 
-  await sql`
-    UPDATE forum_replies
-    SET votes = CASE WHEN upvoted = 1 THEN MAX(0, votes - 1) ELSE votes + 1 END,
-        upvoted = CASE WHEN upvoted = 1 THEN 0 ELSE 1 END
-    WHERE id = ${replyId}
+  await surql`
+    UPDATE type::record('forum_reply', ${rawId(replyId)})
+    SET votes = IF upvoted { math::max([0, (votes ?? 0) - 1]) } ELSE { (votes ?? 0) + 1 },
+        upvoted = !upvoted
   `
 }
 
@@ -27,11 +26,11 @@ export async function toggleReplyReaction({
     return
   }
 
-  await sql`
-    UPDATE forum_reactions
-    SET count = CASE WHEN active = 1 THEN MAX(0, count - 1) ELSE count + 1 END,
-        active = CASE WHEN active = 1 THEN 0 ELSE 1 END
-    WHERE target_type = 'reply' AND target_id = ${replyId} AND emoji = ${emoji}
+  await surql`
+    UPDATE reacted
+    SET active = !(active ?? true),
+        count = IF (active ?? true) { math::max([0, (count ?? 1) - 1]) } ELSE { (count ?? 0) + 1 }
+    WHERE out = type::record('forum_reply', ${rawId(replyId)}) AND emoji = ${emoji}
   `
 }
 
@@ -45,25 +44,26 @@ export async function toggleReplySolution({
     return
   }
 
-  const [rows, err] = await sql<{ is_solution: number }>`
-    SELECT is_solution FROM forum_replies WHERE id = ${replyId} LIMIT 1
+  const [row, err] = await surqlOne<{ is_solution?: boolean }>`
+    SELECT is_solution FROM type::record('forum_reply', ${rawId(replyId)}) LIMIT 1
   `
-  if (err || !rows[0]) {
+  if (err || !row) {
     return
   }
 
-  const mark = rows[0].is_solution !== 1
+  const mark = !row.is_solution
 
-  await sql`
-    UPDATE forum_replies SET is_solution = 0 WHERE thread_id = ${threadId}
+  await surql`
+    UPDATE forum_reply SET is_solution = false
+    WHERE thread = type::record('forum_thread', ${rawId(threadId)})
   `
   if (mark) {
-    await sql`
-      UPDATE forum_replies SET is_solution = 1 WHERE id = ${replyId}
+    await surql`
+      UPDATE type::record('forum_reply', ${rawId(replyId)}) SET is_solution = true
     `
   }
 
-  await sql`
-    UPDATE forum_threads SET solved = ${mark ? 1 : 0} WHERE id = ${threadId}
+  await surql`
+    UPDATE type::record('forum_thread', ${rawId(threadId)}) SET solved = ${mark}
   `
 }

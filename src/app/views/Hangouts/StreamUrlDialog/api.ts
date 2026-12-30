@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -42,16 +42,16 @@ export async function updateHangoutStream({
     data.nocookie === 'on' ||
     data.nocookie === 'true' ||
     data.nocookie === '1'
-      ? 1
-      : 0
 
-  await sql`
-    UPDATE hangouts_rooms
-    SET yt_id = ${ytId},
-        nocookie = ${nocookie},
-        intermission_note = ${note || 'Back shortly.'},
-        elapsed_sec = 0,
-        started_label = 'Updated just now'
-    WHERE id = ${roomId}
-  `
+  await asRoot(
+    () => surql`
+      UPDATE type::record('hangout_room', ${roomId})
+      SET yt_id = ${ytId},
+          stream_url = ${rawUrl},
+          nocookie = ${nocookie},
+          intermission_note = ${note || 'Back shortly.'},
+          elapsed_sec = 0,
+          started_label = 'Updated just now'
+    `
+  )
 }

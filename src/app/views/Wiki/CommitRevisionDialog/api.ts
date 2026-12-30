@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, recordId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -14,38 +14,52 @@ export async function saveWikiRevision({
   const note = rawNote.slice(0, 200) || 'Saved revision'
   if (!pageId) return
 
-  const [pages] = await sql<{ title: string; body: string }>`
-    SELECT title, body FROM wiki_pages WHERE id = ${pageId} LIMIT 1
+  const pageRec = recordId('wiki_page', pageId)
+  const authorRec = recordId('user', CURRENT_USER_ID)
+  const [page] = await surqlOne<{ title: string; body?: string }>`
+    SELECT title, body FROM ${pageRec} LIMIT 1
   `
-  if (!pages[0]) return
+  if (!page) return
 
   const rawTitle =
     typeof data.title === 'string' ? data.title.trim() : ''
-  const nextTitle = rawTitle.slice(0, 140) || pages[0].title
+  const nextTitle = rawTitle.slice(0, 140) || page.title
   const nextBody =
     typeof data.body === 'string' && data.body.length <= 100000
       ? data.body
-      : pages[0].body
-  const [revRows] = await sql<{
-    max_order: number | null
-    cnt: number
-  }>`
-    SELECT MAX(rev_order) AS max_order, COUNT(*) AS cnt FROM wiki_revisions WHERE page_id = ${pageId}
+      : (page.body ?? '')
+  const [revRows] = await surql<{ rev_order?: number }>`
+    SELECT rev_order FROM wiki_revision WHERE page_id = ${pageId}
   `
-  const nextOrder = Number(revRows[0]?.max_order ?? 0) + 1
-  const prevRevId = `r${nextOrder}`
+  const maxOrder = revRows.reduce(
+    (max, r) => Math.max(max, Number(r.rev_order ?? 0)),
+    0
+  )
+  const nextOrder = maxOrder + 1
+  const nextRevId = `r${nextOrder}`
   const date = new Date().toISOString().slice(0, 10)
 
-  await sql`
-    UPDATE wiki_revisions SET body = ${pages[0].body}
-    WHERE page_id = ${pageId} AND rev_order = ${Number(revRows[0]?.max_order ?? 0)} AND body = ''
-  `
-  await sql`
-    UPDATE wiki_pages SET title = ${nextTitle}, body = ${nextBody}, updated_at = ${date}
-    WHERE id = ${pageId}
-  `
-  await sql`
-    INSERT INTO wiki_revisions (id, page_id, rev_order, date, author_id, note, body)
-    VALUES (${prevRevId}, ${pageId}, ${nextOrder}, ${date}, ${CURRENT_USER_ID}, ${note}, '')
-  `
+  await asRoot(async () => {
+    await surql`
+      UPDATE wiki_revision SET body = ${page.body ?? ''}
+      WHERE page_id = ${pageId} AND rev_order = ${maxOrder} AND body = ''
+    `
+    await surql`
+      UPDATE ${pageRec} SET title = ${nextTitle}, body = ${nextBody}, updated_at = ${date}, rev = ${nextOrder}
+    `
+    await surql`
+      CREATE ${recordId('wiki_revision', `${pageId}_${nextRevId}`)} CONTENT {
+        rev_id: ${nextRevId},
+        page: ${pageRec},
+        page_id: ${pageId},
+        rev_order: ${nextOrder},
+        date: ${date},
+        author: ${authorRec},
+        author_id: ${CURRENT_USER_ID},
+        note: ${note},
+        body: ''
+      }
+    `
+    await surql`RELATE ${authorRec}->edited->${pageRec} SET summary = ${note}, rev = ${nextOrder}`
+  })
 }

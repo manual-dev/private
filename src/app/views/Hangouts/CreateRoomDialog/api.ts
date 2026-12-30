@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -54,18 +54,40 @@ export async function createHangoutRoom({
   const slowMode = Math.max(0, Number(data.slowMode ?? 0) || 0)
   const id = `rm-${Date.now()}`
 
-  await sql`
-    INSERT INTO hangouts_rooms (
-      id, name, vibe, status, host_id, yt_id, nocookie, thumb, now_playing,
-      duration_sec, elapsed_sec, started_label, desc, pinned, intermission,
-      intermission_note, slow_mode, emoji_only, viewers_json, quiet_count, topics_json, sort_order
-    ) VALUES (
-      ${id}, ${name}, ${vibe}, 'live', ${CURRENT_USER_ID}, ${ytId}, 1,
-      'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=900&q=80',
-      'Live Stream', 3600, 0, 'Just started', ${desc}, 'Welcome in!', 0,
-      'Back shortly.', ${slowMode}, 0, '["nina"]', 1, '[]', 99
-    )
-  `
+  await asRoot(
+    () => surql`
+      CREATE type::record('hangout_room', ${id}) CONTENT {
+        name: ${name},
+        vibe: ${vibe},
+        status: 'live',
+        live: true,
+        host: type::record('user', ${CURRENT_USER_ID}),
+        yt_id: ${ytId},
+        nocookie: true,
+        thumb: 'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=900&q=80',
+        now_playing: 'Live Stream',
+        duration_sec: 3600,
+        elapsed_sec: 0,
+        started_label: 'Just started',
+        desc: ${desc},
+        topic: ${desc},
+        pinned: 'Welcome in!',
+        intermission: false,
+        intermission_note: 'Back shortly.',
+        slow_mode: ${slowMode},
+        emoji_only: false,
+        viewers: ['nina'],
+        quiet_count: 1,
+        topics: [],
+        queue: [],
+        moments: [],
+        sort_order: 99,
+        created_at: time::unix(time::now())
+      };
+      RELATE type::record('user', ${CURRENT_USER_ID})->hosted->type::record('hangout_room', ${id});
+      RELATE type::record('user', ${CURRENT_USER_ID})->joined_room->type::record('hangout_room', ${id});
+    `
+  )
 
   return new Response(null, {
     status: 303,

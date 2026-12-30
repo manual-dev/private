@@ -1,11 +1,13 @@
 import { chmodSync, existsSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const RQLITE_VERSION = '10.11.0'
+const SURREAL_VERSION = '4.0.2'
 
-export interface RqliteOptions {
+export interface SurrealOptions {
   url?: string
   dataDir?: string
+  user?: string
+  pass?: string
 }
 
 const trailingSlashPattern = /\/+$/
@@ -16,26 +18,9 @@ const loopbackHosts = new Set([
   '[::1]'
 ])
 
-function reservePort(host: string): number {
-  const probe = Bun.serve({
-    hostname: host,
-    port: 0,
-    fetch: () => new Response()
-  })
-  const port = probe.port
-
-  void probe.stop(true)
-
-  if (!port) {
-    throw new Error('Failed to bind internal rqlite raft port')
-  }
-
-  return port
-}
-
 async function isReady(baseUrl: string): Promise<boolean> {
   try {
-    const response = await fetch(`${baseUrl}/readyz`, {
+    const response = await fetch(`${baseUrl}/health`, {
       signal: AbortSignal.timeout(2000)
     })
 
@@ -45,22 +30,21 @@ async function isReady(baseUrl: string): Promise<boolean> {
   }
 }
 
-export async function ensureRqlite(rootDir: string): Promise<string> {
+export async function ensureSurreal(rootDir: string): Promise<string> {
   const binDir = resolve(rootDir, 'bin')
-  const binary = resolve(binDir, 'rqlited')
+  const binary = resolve(binDir, 'surreal')
 
   if (existsSync(binary)) {
     return binary
   }
 
   const arch = process.arch === 'arm64' ? 'arm64' : 'amd64'
-  const dirName = `rqlite-v${RQLITE_VERSION}-linux-${arch}`
-  const url = `https://github.com/rqlite/rqlite/releases/download/v${RQLITE_VERSION}/${dirName}.tar.gz`
+  const url = `https://github.com/surrealdb/surrealdb/releases/download/v${SURREAL_VERSION}/surreal-v${SURREAL_VERSION}.linux-${arch}.tgz`
   const response = await fetch(url)
 
   if (!response.ok) {
     throw new Error(
-      `Failed to download rqlite (${response.status}): ${url}`
+      `Failed to download SurrealDB (${response.status}): ${url}`
     )
   }
 
@@ -68,20 +52,12 @@ export async function ensureRqlite(rootDir: string): Promise<string> {
 
   mkdirSync(binDir, { recursive: true })
   const result = Bun.spawnSync(
-    [
-      'tar',
-      '-xzf',
-      '-',
-      '-C',
-      binDir,
-      '--strip-components=1',
-      `${dirName}/rqlited`
-    ],
+    ['tar', '-xzf', '-', '-C', binDir, 'surreal'],
     { stdin: bytes }
   )
 
   if (!result.success) {
-    throw new Error('Failed to extract rqlited binary')
+    throw new Error('Failed to extract surreal binary')
   }
 
   chmodSync(binary, 0o755)
@@ -89,12 +65,14 @@ export async function ensureRqlite(rootDir: string): Promise<string> {
   return binary
 }
 
-export async function startRqlite(
+export async function startSurreal(
   rootDir: string,
   {
-    url = Bun.env.RQLITE_URL || 'http://127.0.0.1:4001',
-    dataDir = resolve(rootDir, 'data/rqlite')
-  }: RqliteOptions = {}
+    url = Bun.env.SURREAL_URL || 'http://127.0.0.1:8000',
+    dataDir = resolve(rootDir, 'data/surreal'),
+    user = Bun.env.SURREAL_USER || 'root',
+    pass = Bun.env.SURREAL_PASS || 'root'
+  }: SurrealOptions = {}
 ): Promise<Bun.Subprocess | undefined> {
   const baseUrl = url.replace(trailingSlashPattern, '')
 
@@ -105,18 +83,17 @@ export async function startRqlite(
   const parsed = new URL(baseUrl)
 
   if (!loopbackHosts.has(parsed.hostname)) {
-    throw new Error(`rqlite is not reachable at ${baseUrl}`)
+    throw new Error(`SurrealDB is not reachable at ${baseUrl}`)
   }
 
-  const binary = await ensureRqlite(rootDir)
+  const binary = await ensureSurreal(rootDir)
   const rawHost =
     parsed.hostname === 'localhost' ? '127.0.0.1' : parsed.hostname
   const bindHost =
     rawHost.startsWith('[') && rawHost.endsWith(']')
       ? rawHost.slice(1, -1)
       : rawHost
-  const httpPort = parsed.port || '4001'
-  const raftPort = reservePort(bindHost)
+  const port = parsed.port || '8000'
   const host = bindHost.includes(':') ? `[${bindHost}]` : bindHost
 
   mkdirSync(dataDir, { recursive: true })
@@ -124,14 +101,16 @@ export async function startRqlite(
   const child = Bun.spawn(
     [
       binary,
-      '-fk',
-      '-node-id',
-      '1',
-      '-http-addr',
-      `${host}:${httpPort}`,
-      '-raft-addr',
-      `${host}:${raftPort}`,
-      dataDir
+      'start',
+      '--bind',
+      `${host}:${port}`,
+      '--user',
+      user,
+      '--pass',
+      pass,
+      '--log',
+      'warn',
+      `rocksdb://${resolve(dataDir, 'db')}`
     ],
     {
       cwd: rootDir,
@@ -140,14 +119,14 @@ export async function startRqlite(
     }
   )
 
-  for (let attempt = 0; attempt < 100; attempt++) {
+  for (let attempt = 0; attempt < 150; attempt++) {
     if (await isReady(baseUrl)) {
       return child
     }
 
     if (child.exitCode !== null) {
       throw new Error(
-        `rqlited exited early with code ${child.exitCode}`
+        `surreal exited early with code ${child.exitCode}`
       )
     }
 
@@ -155,5 +134,5 @@ export async function startRqlite(
   }
 
   child.kill()
-  throw new Error(`Timed out waiting for rqlite at ${baseUrl}`)
+  throw new Error(`Timed out waiting for SurrealDB at ${baseUrl}`)
 }

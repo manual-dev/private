@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -27,8 +27,14 @@ export async function createHangoutPoll({
   }
 
   const id = `pl-${Date.now()}`
-  await sql`
-    INSERT INTO hangouts_polls (id, room_id, question, options_json, created_at)
-    VALUES (${id}, ${roomId}, ${question}, ${JSON.stringify(options)}, ${Date.now()})
-  `
+  await asRoot(
+    () => surql`
+      CREATE type::record('hangout_poll', ${id}) CONTENT {
+        room: type::record('hangout_room', ${roomId}),
+        question: ${question},
+        options: ${options},
+        created_at: ${Date.now()}
+      }
+    `
+  )
 }

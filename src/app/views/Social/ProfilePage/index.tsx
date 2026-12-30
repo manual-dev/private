@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { sql } from '#database'
+import { rawId, surql } from '#database'
 
 import { SocialLayout } from '../layout.tsx'
 
@@ -11,17 +11,19 @@ export async function SocialProfileView() {
     .trim()
     .replace(/^@/, '')
     .toLowerCase()
-  const [rows, err] = await sql<{ id: string; handle: string }>`
-    SELECT id, handle FROM users
+  const [rows, err] = await surql<{ id: string; handle: string }>`
+    SELECT id, handle FROM user
   `
   if (err) {
     throw err
   }
-  const member = rows.find(
-    (m) =>
-      m.id.toLowerCase() === cleaned ||
+  const member = rows.find((m) => {
+    const id = rawId(m.id)
+    return (
+      id.toLowerCase() === cleaned ||
       m.handle.replace(/^@/, '').toLowerCase() === cleaned
-  )
+    )
+  })
   if (!member) {
     ctx.statusCode = 404
     return <SocialLayout mode='profile' />
@@ -29,7 +31,7 @@ export async function SocialProfileView() {
   return (
     <SocialLayout
       mode='profile'
-      profileId={member.id}
+      profileId={rawId(member.id)}
     />
   )
 }

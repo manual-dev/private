@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, rawId, recordId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -11,27 +11,32 @@ export interface BagListingItem {
 }
 
 export async function listBagListings(): Promise<BagListingItem[]> {
-  const [rows, err] = await sql<{
-    id: string
-    title: string
-    mode: BagListingItem['mode']
-    price_usd: number
-    fulfillment: BagListingItem['fulfillment']
-  }>`
-    SELECT l.id, l.title, l.mode, l.price_usd, b.fulfillment
-    FROM marketplace_bag b
-    JOIN marketplace_listings l ON l.id = b.listing_id
-  `
+  const [rows, err] = await asRoot(() =>
+    surql<{
+      listing: {
+        id: unknown
+        title?: string
+        mode?: BagListingItem['mode']
+        price_usd?: number
+        price?: number
+      }
+      fulfillment?: BagListingItem['fulfillment']
+    }>`
+      SELECT listing.*, fulfillment FROM marketplace_bag_item FETCH listing
+    `
+  )
   if (err) {
     throw err
   }
-  return rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    mode: row.mode,
-    priceUsd: Number(row.price_usd),
-    fulfillment: row.fulfillment
-  }))
+  return rows
+    .filter((row) => row.listing && typeof row.listing === 'object')
+    .map((row) => ({
+      id: rawId(row.listing.id),
+      title: String(row.listing.title ?? ''),
+      mode: (row.listing.mode ?? 'sale') as BagListingItem['mode'],
+      priceUsd: Number(row.listing.price_usd ?? row.listing.price ?? 0),
+      fulfillment: (row.fulfillment ?? 'pickup') as BagListingItem['fulfillment']
+    }))
 }
 
 export async function toggleBagListing({
@@ -43,20 +48,29 @@ export async function toggleBagListing({
     return
   }
 
-  const [rows] = await sql<{ listing_id: string }>`
-    SELECT listing_id FROM marketplace_bag WHERE listing_id = ${listingId} LIMIT 1
-  `
-  if (rows[0]) {
-    await sql`DELETE FROM marketplace_bag WHERE listing_id = ${listingId}`
-    return
-  }
-  const rawFul =
-    typeof data.fulfillment === 'string'
-      ? data.fulfillment.trim()
-      : ''
-  const fulfillment =
-    rawFul === 'digital' || rawFul === 'shipping' ? rawFul : 'pickup'
-  await sql`
-    INSERT INTO marketplace_bag (listing_id, fulfillment) VALUES (${listingId}, ${fulfillment})
-  `
+  const listingRec = recordId('marketplace_listing', listingId)
+  const meRec = recordId('user', 'devon')
+  await asRoot(async () => {
+    const [existing] = await surqlOne<{ id: unknown }>`
+      SELECT id FROM marketplace_bag_item WHERE owner = ${meRec} AND listing = ${listingRec} LIMIT 1
+    `
+    if (existing) {
+      await surql`DELETE marketplace_bag_item WHERE owner = ${meRec} AND listing = ${listingRec}`
+      return
+    }
+    const rawFul =
+      typeof data.fulfillment === 'string'
+        ? data.fulfillment.trim()
+        : ''
+    const fulfillment =
+      rawFul === 'digital' || rawFul === 'shipping' ? rawFul : 'pickup'
+    await surql`
+      CREATE marketplace_bag_item CONTENT {
+        owner: ${meRec},
+        listing: ${listingRec},
+        listing_id: ${listingId},
+        fulfillment: ${fulfillment}
+      }
+    `
+  })
 }

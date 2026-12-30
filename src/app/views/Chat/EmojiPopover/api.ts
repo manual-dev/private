@@ -1,6 +1,8 @@
-import { sql } from '#database'
+import { asRoot, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
+
+const CHAT_CURRENT_USER_ID = 'nina'
 
 export async function addReaction({
   data
@@ -13,23 +15,26 @@ export async function addReaction({
     return
   }
 
-  const [rows] = await sql<{ count: number; active: number }>`
-    SELECT count, active FROM chat_reactions
-    WHERE message_id = ${messageId} AND emoji = ${emoji}
-    LIMIT 1
-  `
-  if (!rows?.length) {
-    await sql`
-      INSERT INTO chat_reactions (message_id, emoji, count, active)
-      VALUES (${messageId}, ${emoji}, 1, 1)
+  await asRoot(async () => {
+    const [existing] = await surqlOne<{ id: string }>`
+      SELECT id FROM reacted
+      WHERE in = type::record('user', ${CHAT_CURRENT_USER_ID})
+        AND out = type::record('chat_message', ${messageId})
+        AND emoji = ${emoji}
+      LIMIT 1
     `
-    return
-  }
-
-  await sql`
-    UPDATE chat_reactions
-    SET count = CASE WHEN active = 1 THEN MAX(0, count - 1) ELSE count + 1 END,
-        active = CASE WHEN active = 1 THEN 0 ELSE 1 END
-    WHERE message_id = ${messageId} AND emoji = ${emoji}
-  `
+    if (existing) {
+      await surqlOne`
+        DELETE reacted
+        WHERE in = type::record('user', ${CHAT_CURRENT_USER_ID})
+          AND out = type::record('chat_message', ${messageId})
+          AND emoji = ${emoji}
+      `
+      return
+    }
+    await surqlOne`
+      RELATE type::record('user', ${CHAT_CURRENT_USER_ID})->reacted->type::record('chat_message', ${messageId})
+      SET emoji = ${emoji}, created_at = time::unix(time::now())
+    `
+  })
 }

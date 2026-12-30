@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -13,25 +13,26 @@ interface BlogAuthorRow {
   id: string
   name: string
   avatar: string
-  illustrated: number
+  illustrated?: boolean | number
 }
 
 export async function getBlogAuthors(): Promise<
   Record<string, HeroAuthor>
 > {
-  const [rows, err] = await sql<BlogAuthorRow>`
-    SELECT id, name, avatar, illustrated FROM users
+  const [rows, err] = await surql<BlogAuthorRow>`
+    SELECT id, name, avatar, illustrated FROM user
   `
   if (err) {
     throw err
   }
   const out: Record<string, HeroAuthor> = {}
   for (const row of rows) {
-    out[row.id] = {
-      id: row.id,
+    const id = rawId(row.id)
+    out[id] = {
+      id,
       name: row.name,
       avatar: row.avatar,
-      illustrated: row.illustrated === 1
+      illustrated: Boolean(row.illustrated)
     }
   }
   return out
@@ -44,9 +45,8 @@ export async function toggleBlogSave({
   if (!postId) {
     return
   }
-  await sql`
-    UPDATE blog_posts
-    SET saved = CASE WHEN saved = 1 THEN 0 ELSE 1 END
-    WHERE id = ${postId}
+  await surql`
+    UPDATE type::record('blog_post', ${postId})
+    SET saved = !(saved ?? false)
   `
 }

@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql } from '#database'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
 
@@ -11,11 +11,10 @@ export async function toggleThreadVote({
     return
   }
 
-  await sql`
-    UPDATE forum_threads
-    SET votes = CASE WHEN upvoted = 1 THEN MAX(0, votes - 1) ELSE votes + 1 END,
-        upvoted = CASE WHEN upvoted = 1 THEN 0 ELSE 1 END
-    WHERE id = ${threadId}
+  await surql`
+    UPDATE type::record('forum_thread', ${rawId(threadId)})
+    SET votes = IF upvoted { math::max([0, (votes ?? 0) - 1]) } ELSE { (votes ?? 0) + 1 },
+        upvoted = !upvoted
   `
 }
 
@@ -29,10 +28,10 @@ export async function toggleThreadReaction({
     return
   }
 
-  await sql`
-    UPDATE forum_reactions
-    SET count = CASE WHEN active = 1 THEN MAX(0, count - 1) ELSE count + 1 END,
-        active = CASE WHEN active = 1 THEN 0 ELSE 1 END
-    WHERE target_type = 'thread' AND target_id = ${threadId} AND emoji = ${emoji}
+  await surql`
+    UPDATE reacted
+    SET active = !(active ?? true),
+        count = IF (active ?? true) { math::max([0, (count ?? 1) - 1]) } ELSE { (count ?? 0) + 1 }
+    WHERE out = type::record('forum_thread', ${rawId(threadId)}) AND emoji = ${emoji}
   `
 }

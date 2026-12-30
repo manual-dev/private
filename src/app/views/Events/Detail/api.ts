@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, rawId, recordId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -109,77 +109,83 @@ export function readAnonQaPref(cookieHeader: string): boolean {
 export async function getEventById(
   id: string
 ): Promise<DetailEvent | null> {
-  const [rows, err] = await sql<EventRow>`
+  const [row, err] = await surqlOne<Record<string, unknown>>`
     SELECT
-      id, title, format, topic, start_iso, duration_min, host_id,
-      city, venue, platform, capacity, going_count, price, image, desc,
-      run_of_show_json, qa_json
-    FROM events_items
-    WHERE id = ${id}
+      id, title, format, topic, start_iso, starts_at, duration_min, host, host_id,
+      city, venue, platform, capacity, going_count, price, image, desc, description,
+      run_of_show, run_of_show_json, qa, qa_json
+    FROM ${recordId('event', id)}
     LIMIT 1
   `
   if (err) {
     throw err
   }
-  const row = rows[0]
   if (!row) {
     return null
   }
   return {
-    id: row.id,
-    title: row.title,
-    format: row.format,
-    topic: row.topic,
-    start: row.start_iso,
-    durationMin: Number(row.duration_min),
-    hostId: row.host_id,
-    city: row.city ?? undefined,
-    venue: row.venue ?? undefined,
-    platform: row.platform ?? undefined,
-    capacity: Number(row.capacity),
-    goingCount: Number(row.going_count),
-    price: row.price,
-    image: row.image,
-    desc: row.desc,
-    runOfShow: parseJson<RunSlot[]>(row.run_of_show_json, []),
-    qa: parseJson<QaItem[]>(row.qa_json, [])
+    id: rawId(row.id),
+    title: String(row.title ?? ''),
+    format: (row.format as EventFormat) ?? 'virtual',
+    topic: String(row.topic ?? 'community'),
+    start: String(row.start_iso ?? (row.starts_at ? new Date(Number(row.starts_at) * 1000).toISOString() : '')),
+    durationMin: Number(row.duration_min ?? 60),
+    hostId: rawId(row.host ?? row.host_id),
+    city: row.city ? String(row.city) : undefined,
+    venue: row.venue ? String(row.venue) : undefined,
+    platform: row.platform ? String(row.platform) : undefined,
+    capacity: Number(row.capacity ?? 0),
+    goingCount: Number(row.going_count ?? 0),
+    price: String(row.price ?? 'Free'),
+    image: String(row.image ?? ''),
+    desc: String(row.desc ?? row.description ?? ''),
+    runOfShow: Array.isArray(row.run_of_show)
+      ? (row.run_of_show as RunSlot[])
+      : parseJson<RunSlot[]>(String(row.run_of_show_json ?? '[]'), []),
+    qa: Array.isArray(row.qa)
+      ? (row.qa as QaItem[])
+      : parseJson<QaItem[]>(String(row.qa_json ?? '[]'), [])
   }
 }
 
 export async function getEventHost(
   id: string
 ): Promise<DetailMember | null> {
-  const [rows, err] = await sql<DetailMember>`
-    SELECT id, name FROM users WHERE id = ${id} LIMIT 1
+  const [row, err] = await surqlOne<{ id: unknown; name: string }>`
+    SELECT id, name FROM ${recordId('user', id)} LIMIT 1
   `
   if (err) {
     throw err
   }
-  return rows[0] ?? null
+  return row ? { id: rawId(row.id), name: row.name } : null
 }
 
 export async function getEventRsvpStatus(
   eventId: string
 ): Promise<string | null> {
-  const [rows, err] = await sql<{ status: string }>`
-    SELECT status FROM events_rsvps WHERE event_id = ${eventId} LIMIT 1
-  `
+  const [row, err] = await asRoot(() =>
+    surqlOne<{ status: string }>`
+      SELECT status FROM attends WHERE out = ${recordId('event', eventId)} LIMIT 1
+    `
+  )
   if (err) {
     throw err
   }
-  return rows[0]?.status ?? null
+  return row?.status ?? null
 }
 
 export async function isEventSaved(
   eventId: string
 ): Promise<boolean> {
-  const [rows, err] = await sql<{ event_id: string }>`
-    SELECT event_id FROM events_saved WHERE event_id = ${eventId} LIMIT 1
-  `
+  const [row, err] = await asRoot(() =>
+    surqlOne<{ id: unknown }>`
+      SELECT id FROM bookmarked WHERE out = ${recordId('event', eventId)} LIMIT 1
+    `
+  )
   if (err) {
     throw err
   }
-  return Boolean(rows[0])
+  return Boolean(row)
 }
 
 export async function toggleEventRsvp({
@@ -190,22 +196,25 @@ export async function toggleEventRsvp({
     return
   }
 
-  const [evRows, evErr] = await sql<{
-    id: string
-    going_count: number
-    capacity: number
+  const evRec = recordId('event', eventId)
+  const meRec = recordId('user', 'devon')
+
+  const [event, evErr] = await surqlOne<{
+    id: unknown
+    going_count?: number
+    capacity?: number
   }>`
-    SELECT id, going_count, capacity FROM events_items WHERE id = ${eventId} LIMIT 1
+    SELECT id, going_count, capacity FROM ${evRec} LIMIT 1
   `
-  if (evErr || !evRows[0]) {
+  if (evErr || !event) {
     return
   }
-  const event = evRows[0]
 
-  const [existingRows] = await sql<{ status: string }>`
-    SELECT status FROM events_rsvps WHERE event_id = ${eventId} LIMIT 1
-  `
-  const existing = existingRows[0]
+  const [existing] = await asRoot(() =>
+    surqlOne<{ status: string }>`
+      SELECT status FROM attends WHERE in = ${meRec} AND out = ${evRec} LIMIT 1
+    `
+  )
 
   const requested = str(data.status)
   let targetStatus: RsvpStatus = 'going'
@@ -214,8 +223,8 @@ export async function toggleEventRsvp({
   } else if (existing?.status === 'going') {
     targetStatus = 'none'
   } else if (
-    event.capacity > 0 &&
-    event.going_count >= event.capacity
+    Number(event.capacity ?? 0) > 0 &&
+    Number(event.going_count ?? 0) >= Number(event.capacity ?? 0)
   ) {
     targetStatus = 'waitlist'
   }
@@ -230,25 +239,20 @@ export async function toggleEventRsvp({
     delta = 1
   }
 
-  if (targetStatus === 'none') {
-    await sql`DELETE FROM events_rsvps WHERE event_id = ${eventId}`
-  } else if (existing) {
-    await sql`
-      UPDATE events_rsvps SET status = ${targetStatus} WHERE event_id = ${eventId}
-    `
-  } else {
-    await sql`
-      INSERT INTO events_rsvps (event_id, status, plus_one, show_card, note, reminder)
-      VALUES (${eventId}, ${targetStatus}, 0, 1, '', 1)
-    `
-  }
+  await asRoot(async () => {
+    if (targetStatus === 'none') {
+      await surql`DELETE attends WHERE in = ${meRec} AND out = ${evRec}`
+    } else if (existing) {
+      await surql`UPDATE attends SET status = ${targetStatus} WHERE in = ${meRec} AND out = ${evRec}`
+    } else {
+      await surql`RELATE ${meRec}->attends->${evRec} SET status = ${targetStatus}, plus_one = 0, show_card = true, note = '', reminder = true`
+    }
 
-  if (delta !== 0) {
-    const nextGoing = Math.max(0, Number(event.going_count) + delta)
-    await sql`
-      UPDATE events_items SET going_count = ${nextGoing} WHERE id = ${eventId}
-    `
-  }
+    if (delta !== 0) {
+      const nextGoing = Math.max(0, Number(event.going_count ?? 0) + delta)
+      await surql`UPDATE ${evRec} SET going_count = ${nextGoing}`
+    }
+  })
 }
 
 export async function toggleSavedEvent({
@@ -259,15 +263,19 @@ export async function toggleSavedEvent({
     return
   }
 
-  const [existingRows] = await sql<{ event_id: string }>`
-    SELECT event_id FROM events_saved WHERE event_id = ${eventId} LIMIT 1
-  `
-  if (existingRows[0]) {
-    await sql`DELETE FROM events_saved WHERE event_id = ${eventId}`
-    return
-  }
+  const evRec = recordId('event', eventId)
+  const meRec = recordId('user', 'devon')
 
-  await sql`INSERT INTO events_saved (event_id) VALUES (${eventId})`
+  await asRoot(async () => {
+    const [existing] = await surqlOne<{ id: unknown }>`
+      SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${evRec} LIMIT 1
+    `
+    if (existing) {
+      await surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${evRec}`
+      return
+    }
+    await surql`RELATE ${meRec}->bookmarked->${evRec}`
+  })
 }
 
 export async function submitEventQuestion({
@@ -279,14 +287,17 @@ export async function submitEventQuestion({
     return
   }
 
-  const [rows, err] = await sql<{ qa_json: string }>`
-    SELECT qa_json FROM events_items WHERE id = ${eventId} LIMIT 1
+  const evRec = recordId('event', eventId)
+  const [row, err] = await surqlOne<{ qa?: QaItem[]; qa_json?: string }>`
+    SELECT qa, qa_json FROM ${evRec} LIMIT 1
   `
-  if (err || !rows[0]) {
+  if (err || !row) {
     return
   }
 
-  const qa = parseJson<QaItem[]>(rows[0].qa_json, [])
+  const qa = Array.isArray(row.qa)
+    ? [...row.qa]
+    : parseJson<QaItem[]>(row.qa_json ?? '[]', [])
   const anon =
     data.anon === 'true' || data.anon === 'on' || data.anon === true
   qa.push({
@@ -298,9 +309,9 @@ export async function submitEventQuestion({
     createdAt: new Date().toISOString()
   })
 
-  await sql`
-    UPDATE events_items SET qa_json = ${JSON.stringify(qa)} WHERE id = ${eventId}
-  `
+  await asRoot(() =>
+    surql`UPDATE ${evRec} SET qa = ${qa}, qa_json = ${JSON.stringify(qa)}`
+  )
 }
 
 export async function upvoteEventQuestion({
@@ -312,19 +323,17 @@ export async function upvoteEventQuestion({
     return
   }
 
-  const [rows, err] = await sql<{ qa_json: string }>`
-    SELECT qa_json FROM events_items WHERE id = ${eventId} LIMIT 1
+  const evRec = recordId('event', eventId)
+  const [row, err] = await surqlOne<{ qa?: QaItem[]; qa_json?: string }>`
+    SELECT qa, qa_json FROM ${evRec} LIMIT 1
   `
-  if (err || !rows[0]) {
+  if (err || !row) {
     return
   }
 
-  let qa: QaItem[] = []
-  try {
-    qa = JSON.parse(rows[0].qa_json) as QaItem[]
-  } catch {
-    return
-  }
+  const qa = Array.isArray(row.qa)
+    ? row.qa
+    : parseJson<QaItem[]>(row.qa_json ?? '[]', [])
 
   const next = qa.map((item) =>
     item.id === questionId
@@ -332,7 +341,7 @@ export async function upvoteEventQuestion({
       : item
   )
 
-  await sql`
-    UPDATE events_items SET qa_json = ${JSON.stringify(next)} WHERE id = ${eventId}
-  `
+  await asRoot(() =>
+    surql`UPDATE ${evRec} SET qa = ${next}, qa_json = ${JSON.stringify(next)}`
+  )
 }

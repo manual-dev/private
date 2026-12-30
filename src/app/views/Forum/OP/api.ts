@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql, surqlOne } from '#database'
 
 export interface OpAuthor {
   id: string
@@ -33,74 +33,65 @@ export interface OpThreadData {
   solutionAuthorName?: string
 }
 
-function parseParagraphs(json: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(json)
-    return Array.isArray(parsed)
-      ? parsed.filter(
-          (item): item is string => typeof item === 'string'
-        )
-      : []
-  } catch {
-    return []
-  }
-}
-
 export async function getForumOpData(
   threadId: string
 ): Promise<OpThreadData | null> {
   const [
-    [threadRows, threadErr],
+    [row, threadErr],
     [reactRows, reactErr],
-    [replyCountRows, replyCountErr],
-    [solRows, solErr]
+    [replyCountRow, replyCountErr],
+    [solRow, solErr]
   ] = await Promise.all([
-    sql<{
+    surqlOne<{
       id: string
-      num: string
-      kind: OpThreadData['kind']
+      num?: string
+      kind?: OpThreadData['kind']
       title: string
-      views: string
-      read_time: string
-      updated_label: string
-      created_label: string
-      pinned: number
-      unread: number
-      votes: number
-      upvoted: number
-      author_id: string
-      channel_label: string
-      op_paragraphs_json: string
-      figure_src: string | null
-      figure_alt: string | null
-      figure_caption: string | null
-      code_filename: string | null
-      code_language: string | null
-      code_body: string | null
+      body?: string
+      views?: string | number
+      read_time?: string
+      updated_label?: string
+      created_label?: string
+      pinned?: boolean
+      unread?: boolean
+      votes?: number
+      upvoted?: boolean
+      author?: string
+      channel_label?: string
+      paragraphs?: string[]
+      figure_src?: string | null
+      figure_alt?: string | null
+      figure_caption?: string | null
+      code_filename?: string | null
+      code_language?: string | null
+      code_body?: string | null
     }>`
-      SELECT t.id, t.num, t.kind, t.title, t.views, t.read_time, t.updated_label,
-             t.created_label, t.pinned, t.unread, t.votes, t.upvoted, t.author_id,
-             c.label AS channel_label, t.op_paragraphs_json,
-             t.figure_src, t.figure_alt, t.figure_caption,
-             t.code_filename, t.code_language, t.code_body
-      FROM forum_threads t
-      JOIN forum_channels c ON c.id = t.channel_id
-      WHERE t.id = ${threadId}
+      SELECT id, num, kind, title, body, views, read_time, updated_label,
+             created_label, pinned, unread, votes, upvoted, author,
+             board.name AS channel_label, paragraphs,
+             figure_src, figure_alt, figure_caption,
+             code_filename, code_language, code_body
+      FROM type::record('forum_thread', ${rawId(threadId)})
       LIMIT 1
     `,
-    sql<{ emoji: string; count: number; active: number }>`
+    surql<{ emoji: string; count?: number; active?: boolean }>`
       SELECT emoji, count, active
-      FROM forum_reactions
-      WHERE target_type = 'thread' AND target_id = ${threadId}
+      FROM reacted
+      WHERE out = type::record('forum_thread', ${rawId(threadId)})
     `,
-    sql<{ total: number }>`
-      SELECT COUNT(*) AS total FROM forum_replies WHERE thread_id = ${threadId}
+    surqlOne<{ count: number }>`
+      SELECT count() FROM forum_reply
+      WHERE thread = type::record('forum_thread', ${rawId(threadId)})
+      GROUP ALL
     `,
-    sql<{ paragraphs_json: string; author_name: string }>`
-      SELECT r.paragraphs_json, m.name AS author_name
-      FROM forum_replies r
-      JOIN users m ON m.id = r.author_id
-      WHERE r.thread_id = ${threadId} AND r.is_solution = 1
+    surqlOne<{
+      body?: string
+      paragraphs?: string[]
+      author_name?: string
+    }>`
+      SELECT body, paragraphs, author.name AS author_name
+      FROM forum_reply
+      WHERE thread = type::record('forum_thread', ${rawId(threadId)}) AND is_solution = true
       LIMIT 1
     `
   ])
@@ -118,62 +109,66 @@ export async function getForumOpData(
     throw solErr
   }
 
-  const row = threadRows[0]
   if (!row) {
     return null
   }
 
-  const [authorRows, authorErr] = await sql<{
+  const authorId = row.author ? rawId(row.author) : ''
+  const [a, authorErr] = await surqlOne<{
     id: string
     name: string
     handle: string
-    avatar: string
-    online: number
-    illustrated: number
+    avatar?: string
+    online?: boolean
+    illustrated?: boolean
   }>`
     SELECT id, name, handle, avatar, online, illustrated
-    FROM users
-    WHERE id = ${row.author_id}
+    FROM type::record('user', ${authorId})
     LIMIT 1
   `
   if (authorErr) {
     throw authorErr
   }
-  const a = authorRows[0]
   if (!a) {
     return null
   }
 
-  let solutionExcerpt: string | undefined
-  if (solRows[0]) {
-    const parsed = parseParagraphs(solRows[0].paragraphs_json)
-    solutionExcerpt = parsed[0]
-  }
+  const paragraphs =
+    Array.isArray(row.paragraphs) && row.paragraphs.length > 0
+      ? row.paragraphs
+      : row.body
+        ? row.body.split(/\r?\n/).filter(Boolean)
+        : []
+
+  const solutionExcerpt = solRow
+    ? (Array.isArray(solRow.paragraphs) ? solRow.paragraphs[0] : undefined) ??
+      solRow.body
+    : undefined
 
   return {
-    id: row.id,
-    num: row.num,
-    kind: row.kind,
+    id: rawId(row.id),
+    num: row.num ?? `#${rawId(row.id)}`,
+    kind: row.kind ?? 'discussion',
     title: row.title,
-    views: row.views,
-    readTime: row.read_time,
-    updatedLabel: row.updated_label,
-    createdLabel: row.created_label,
-    pinned: row.pinned === 1,
-    unread: row.unread === 1,
-    votes: row.votes,
-    upvoted: row.upvoted === 1,
-    channelLabel: row.channel_label,
-    totalReplies: replyCountRows[0]?.total ?? 0,
+    views: String(row.views ?? 0),
+    readTime: row.read_time ?? '1 min',
+    updatedLabel: row.updated_label ?? 'Updated recently',
+    createdLabel: row.created_label ?? 'Recently',
+    pinned: Boolean(row.pinned),
+    unread: Boolean(row.unread),
+    votes: row.votes ?? 0,
+    upvoted: Boolean(row.upvoted),
+    channelLabel: row.channel_label ?? 'General',
+    totalReplies: replyCountRow?.count ?? 0,
     author: {
-      id: a.id,
+      id: rawId(a.id),
       name: a.name,
       handle: a.handle,
-      avatar: a.avatar,
-      online: a.online === 1,
-      illustrated: a.illustrated === 1
+      avatar: a.avatar ?? '',
+      online: Boolean(a.online),
+      illustrated: Boolean(a.illustrated)
     },
-    paragraphs: parseParagraphs(row.op_paragraphs_json),
+    paragraphs,
     figure:
       row.figure_src && row.figure_alt && row.figure_caption
         ? {
@@ -192,10 +187,10 @@ export async function getForumOpData(
         : undefined,
     reactions: reactRows.map((r) => ({
       emoji: r.emoji,
-      count: r.count,
-      active: r.active === 1
+      count: r.count ?? 1,
+      active: Boolean(r.active)
     })),
     solutionExcerpt,
-    solutionAuthorName: solRows[0]?.author_name
+    solutionAuthorName: solRow?.author_name
   }
 }

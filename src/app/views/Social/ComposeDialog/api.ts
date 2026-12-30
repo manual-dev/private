@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -61,40 +61,55 @@ export async function createSocialModalPost({
     return
   }
 
-  const [rows] = await sql<{ min_order: number }>`
-    SELECT COALESCE(MIN(sort_order), 1) AS min_order
-    FROM social_posts
-    WHERE is_arrival = 0
+  const [rows] = await surql<{ sort_order?: number }>`
+    SELECT sort_order FROM social_post
+    WHERE is_arrival = false OR is_arrival = 0
+    ORDER BY sort_order ASC
+    LIMIT 1
   `
+  const nextOrder = (rows?.[0]?.sort_order ?? 1) - 1
   const id = `p-${Date.now().toString(36)}`
-  const photosJson = photoSrc
-    ? JSON.stringify([
+  const photos = photoSrc
+    ? [
         {
           src: photoSrc,
           alt: photoAlt || 'Uploaded photo',
           caption: photoAlt || ''
         }
-      ])
+      ]
     : null
-  const pollJson =
+  const poll =
     pollQuestion && pollOpts.length >= 2
-      ? JSON.stringify({
+      ? {
           question: pollQuestion,
           closesIn: '24h left',
           options: pollOpts
-        })
+        }
       : null
-  const threadNotesJson =
-    threadNotes.length > 0 ? JSON.stringify(threadNotes) : null
+  const notes = threadNotes.length > 0 ? threadNotes : null
 
-  await sql`
-    INSERT INTO social_posts (
-      id, author_id, time_label, sort_order, is_arrival, pinned, text,
-      photos_json, poll_json, thread_notes_json
-    ) VALUES (
-      ${id}, ${CURRENT_USER_ID}, 'Just now', ${(rows?.[0]?.min_order ?? 1) - 1},
-      0, 0, ${text || pollQuestion || photoAlt || 'New photo'},
-      ${photosJson}, ${pollJson}, ${threadNotesJson}
-    )
+  await surql`
+    CREATE type::record('social_post', ${id}) CONTENT {
+      author_id: ${CURRENT_USER_ID},
+      author: type::record('user', ${CURRENT_USER_ID}),
+      time_label: 'Just now',
+      sort_order: ${nextOrder},
+      is_arrival: false,
+      pinned: false,
+      text: ${text || pollQuestion || photoAlt || 'New photo'},
+      body: ${text || pollQuestion || photoAlt || 'New photo'},
+      likes: 0,
+      reposts: 0,
+      liked: false,
+      reposted: false,
+      saved: false,
+      photos: ${photos},
+      photos_json: ${photos ? JSON.stringify(photos) : null},
+      poll: ${poll},
+      poll_json: ${poll ? JSON.stringify(poll) : null},
+      thread_notes: ${notes},
+      thread_notes_json: ${notes ? JSON.stringify(notes) : null},
+      created_at: time::unix(time::now())
+    }
   `
 }

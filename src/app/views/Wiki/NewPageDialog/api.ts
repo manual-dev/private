@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, recordId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -55,20 +55,46 @@ export async function createWikiPage({
     PAGE_TEMPLATE_BODIES[rawTemplate] ?? PAGE_TEMPLATE_BODIES.blank
 
   const baseId = slugify(title)
-  const [existing] = await sql<{ id: string }>`
-    SELECT id FROM wiki_pages WHERE id = ${baseId} LIMIT 1
+  const [existing] = await surqlOne<{ id: unknown }>`
+    SELECT id FROM ${recordId('wiki_page', baseId)} LIMIT 1
   `
-  const id = existing[0]
+  const id = existing
     ? `${baseId}-${Date.now().toString(36)}`
     : baseId
   const date = new Date().toISOString().slice(0, 10)
+  const pageRec = recordId('wiki_page', id)
+  const authorRec = recordId('user', CURRENT_USER_ID)
 
-  await sql`
-    INSERT INTO wiki_pages (id, title, folder, author_id, status, pinned, banner, updated_at, is_custom, body)
-    VALUES (${id}, ${title}, ${folder}, ${CURRENT_USER_ID}, ${status}, 0, '', ${date}, 1, ${body})
-  `
-  await sql`
-    INSERT INTO wiki_revisions (id, page_id, rev_order, date, author_id, note, body)
-    VALUES ('r1', ${id}, 1, ${date}, ${CURRENT_USER_ID}, 'Created page', '')
-  `
+  await asRoot(async () => {
+    await surql`
+      CREATE ${pageRec} CONTENT {
+        slug: ${id},
+        title: ${title},
+        folder: ${folder},
+        author: ${authorRec},
+        author_id: ${CURRENT_USER_ID},
+        status: ${status},
+        pinned: false,
+        banner: '',
+        updated_at: ${date},
+        is_custom: true,
+        rev: 1,
+        body: ${body}
+      }
+    `
+    await surql`
+      CREATE ${recordId('wiki_revision', `${id}_r1`)} CONTENT {
+        rev_id: 'r1',
+        page: ${pageRec},
+        page_id: ${id},
+        rev_order: 1,
+        date: ${date},
+        author: ${authorRec},
+        author_id: ${CURRENT_USER_ID},
+        note: 'Created page',
+        body: ''
+      }
+    `
+    await surql`RELATE ${authorRec}->edited->${pageRec} SET summary = 'Created page', rev = 1`
+  })
 }

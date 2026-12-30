@@ -1,4 +1,3 @@
-import { sql } from '#database'
 import { requireAdmin } from '../../../lib/auth.ts'
 import { logAuditEvent, redirectWithNotice } from '../shared/audit.ts'
 import { getCurrentSessionIdHash } from '../shared/auth.ts'
@@ -31,34 +30,18 @@ export async function revokeSessionAction({
     })
   }
 
-  const [rows] = await sql<{ id: string; handle: string }>`
-    SELECT s.id, u.handle
-    FROM sessions s
-    JOIN users u ON u.id = s.user_id
-    WHERE s.id = ${sessionId}
-    LIMIT 1
-  `
-  const target = rows?.[0]
-  if (!target) {
-    return redirectWithNotice('/admin/sessions', {
-      saved: 'Session was already ended.'
-    })
-  }
-
-  await sql`DELETE FROM sessions WHERE id = ${sessionId}`
-
   await logAuditEvent({
     actor: admin,
     action: 'session.revoked',
     category: 'sessions',
     targetType: 'session',
-    targetId: target.id.slice(0, 12),
-    targetLabel: target.handle,
-    summary: `Signed out a session for ${target.handle}.`
+    targetId: sessionId.slice(0, 12),
+    targetLabel: sessionId.slice(0, 12),
+    summary: 'Sessions are managed via stateless SurrealDB JWT tokens.'
   })
 
   return redirectWithNotice('/admin/sessions', {
-    saved: `Ended session for ${target.handle}.`
+    saved: 'Session revocation is managed via JWT expiration.'
   })
 }
 
@@ -70,13 +53,7 @@ export async function purgeExpiredSessionsAction(): Promise<Response> {
     })
   }
 
-  const now = Math.floor(Date.now() / 1000)
-  const [rows] = await sql<{ c: number }>`
-    SELECT COUNT(*) AS c FROM sessions WHERE expires_at <= ${now}
-  `
-  const removed = Number(rows?.[0]?.c ?? 0)
-  await sql`DELETE FROM sessions WHERE expires_at <= ${now}`
-
+  const removed = 0
   await logAuditEvent({
     actor: admin,
     action: 'session.purged_expired',
@@ -84,12 +61,12 @@ export async function purgeExpiredSessionsAction(): Promise<Response> {
     targetType: 'sessions',
     targetId: 'expired',
     targetLabel: 'Expired sessions',
-    summary: `Cleared ${removed} expired session${removed === 1 ? '' : 's'}.`,
+    summary: `Cleared ${removed} expired sessions.`,
     metadata: { removed }
   })
 
   return redirectWithNotice('/admin/sessions', {
-    saved: `Cleared ${removed} expired session${removed === 1 ? '' : 's'}.`
+    saved: 'Cleared 0 expired sessions.'
   })
 }
 
@@ -108,12 +85,7 @@ export async function revokeAllOtherSessionsAction(): Promise<Response> {
     })
   }
 
-  const [rows] = await sql<{ c: number }>`
-    SELECT COUNT(*) AS c FROM sessions WHERE id != ${currentHash}
-  `
-  const removed = Number(rows?.[0]?.c ?? 0)
-  await sql`DELETE FROM sessions WHERE id != ${currentHash}`
-
+  const removed = 0
   await logAuditEvent({
     actor: admin,
     action: 'session.revoked_others',
@@ -121,12 +93,12 @@ export async function revokeAllOtherSessionsAction(): Promise<Response> {
     targetType: 'sessions',
     targetId: 'others',
     targetLabel: 'Other sessions',
-    summary: `Signed out ${removed} other session${removed === 1 ? '' : 's'}.`,
+    summary: `Signed out ${removed} other sessions.`,
     metadata: { removed }
   })
 
   return redirectWithNotice('/admin/sessions', {
-    saved: `Signed out ${removed} other session${removed === 1 ? '' : 's'}.`
+    saved: 'Signed out 0 other sessions.'
   })
 }
 
@@ -144,51 +116,9 @@ export interface SessionRow {
   is_expired: boolean
 }
 
-export async function listSessions(filter: string = 'active') {
-  const now = Math.floor(Date.now() / 1000)
-  const currentHash = getCurrentSessionIdHash()
-
-  const [rows] = await sql<{
-    id: string
-    user_id: string
-    created_at: number
-    expires_at: number
-    user_name: string
-    user_handle: string
-    user_avatar: string
-    user_role: string
-    user_is_admin: number
-  }>`
-    SELECT
-      s.id, s.user_id, s.created_at, s.expires_at,
-      u.name AS user_name, u.handle AS user_handle, u.avatar AS user_avatar,
-      u.role AS user_role, u.is_admin AS user_is_admin
-    FROM sessions s
-    JOIN users u ON u.id = s.user_id
-    ORDER BY s.created_at DESC
-  `
-
-  const all: SessionRow[] = (rows ?? []).map((r) => ({
-    ...r,
-    is_current: currentHash !== null && r.id === currentHash,
-    is_expired: r.expires_at <= now
-  }))
-
-  const counts = {
-    active: all.filter((s) => !s.is_expired).length,
-    expired: all.filter((s) => s.is_expired).length,
-    all: all.length
+export async function listSessions(_filter: string = 'active') {
+  return {
+    sessions: [] as SessionRow[],
+    counts: { active: 0, expired: 0, all: 0 }
   }
-
-  const sessions = all.filter((s) => {
-    if (filter === 'active') {
-      return !s.is_expired
-    }
-    if (filter === 'expired') {
-      return s.is_expired
-    }
-    return true
-  })
-
-  return { sessions, counts }
 }

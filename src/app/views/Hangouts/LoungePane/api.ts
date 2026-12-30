@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, rawId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -15,13 +15,23 @@ export interface LoungeMember {
 interface MemberRow {
   id: string
   name: string
-  mood: string
-  avatar: string
-  illus: number
+  mood?: string
+  avatar?: string
+  illustrated?: boolean
 }
 
 interface PollOption {
   label: string
+  votes: number
+}
+
+interface QueueItem {
+  id: string
+  title: string
+  ytId: string
+  by: string
+  duration: string
+  thumb: string
   votes: number
 }
 
@@ -32,20 +42,21 @@ function str(val: unknown): string {
 export async function getLoungeMembersMap(): Promise<
   Record<string, LoungeMember>
 > {
-  const [rows, err] = await sql<MemberRow>`
-    SELECT id, name, mood, avatar, illustrated AS illus FROM users
+  const [rows, err] = await surql<MemberRow>`
+    SELECT id, name, mood, avatar, illustrated FROM user
   `
   if (err) {
     throw err
   }
   const out: Record<string, LoungeMember> = {}
   for (const row of rows) {
-    out[row.id] = {
-      id: row.id,
+    const id = rawId(row.id)
+    out[id] = {
+      id,
       name: row.name,
-      mood: row.mood,
-      avatar: row.avatar,
-      illus: row.illus === 1
+      mood: row.mood ?? '',
+      avatar: row.avatar ?? '',
+      illus: Boolean(row.illustrated)
     }
   }
   return out
@@ -58,7 +69,11 @@ export async function dismissHangoutPin({
   if (!roomId) {
     return
   }
-  await sql`UPDATE hangouts_rooms SET pinned = '' WHERE id = ${roomId}`
+  await asRoot(
+    () => surql`
+      UPDATE type::record('hangout_room', ${roomId}) SET pinned = ''
+    `
+  )
 }
 
 export async function postHangoutMessage({
@@ -71,21 +86,38 @@ export async function postHangoutMessage({
   }
 
   const spoiler =
-    data.spoiler === 'true' || data.spoiler === 'on' ? 1 : 0
+    data.spoiler === 'true' || data.spoiler === 'on'
   const replyTo = str(data.replyTo) || null
   const now = new Date()
   const timeLabel = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
   const id = `msg-${Date.now()}`
 
-  const [maxRows] = await sql<{ m: number | null }>`
-    SELECT MAX(sort_order) AS m FROM hangouts_messages WHERE room_id = ${roomId}
-  `
-  const nextOrder = Number(maxRows[0]?.m ?? 0) + 1
+  await asRoot(async () => {
+    const [maxRows] = await surql<{ sort_order?: number }>`
+      SELECT sort_order FROM hangout_message
+      WHERE room = type::record('hangout_room', ${roomId})
+      ORDER BY sort_order DESC
+      LIMIT 1
+    `
+    const nextOrder = Number(maxRows?.[0]?.sort_order ?? 0) + 1
 
-  await sql`
-    INSERT INTO hangouts_messages (id, room_id, author_id, time_label, text, spoiler, reply_to, reactions_json, is_system, sort_order)
-    VALUES (${id}, ${roomId}, ${CURRENT_USER_ID}, ${timeLabel}, ${text}, ${spoiler}, ${replyTo}, '{}', 0, ${nextOrder})
-  `
+    await surql`
+      CREATE type::record('hangout_message', ${id}) CONTENT {
+        room: type::record('hangout_room', ${roomId}),
+        author: type::record('user', ${CURRENT_USER_ID}),
+        time_label: ${timeLabel},
+        text: ${text},
+        body: ${text},
+        spoiler: ${spoiler},
+        reply_to: ${replyTo},
+        reactions: {},
+        is_system: false,
+        sort_order: ${nextOrder},
+        created_at: time::unix(time::now())
+      };
+      RELATE type::record('user', ${CURRENT_USER_ID})->authored->type::record('hangout_message', ${id});
+    `
+  })
 }
 
 export async function reactHangoutMessage({
@@ -97,27 +129,25 @@ export async function reactHangoutMessage({
     return
   }
 
-  const [rows, err] = await sql<{ reactions_json: string }>`
-    SELECT reactions_json FROM hangouts_messages WHERE id = ${messageId} LIMIT 1
-  `
-  if (err || !rows[0]) {
-    return
-  }
-
-  let reactions: Record<string, number> = {}
-  try {
-    reactions = JSON.parse(rows[0].reactions_json) as Record<
-      string,
-      number
-    >
-  } catch {
-    reactions = {}
-  }
-
-  reactions[emoji] = Number(reactions[emoji] ?? 0) + 1
-  await sql`
-    UPDATE hangouts_messages SET reactions_json = ${JSON.stringify(reactions)} WHERE id = ${messageId}
-  `
+  await asRoot(async () => {
+    const [row, err] = await surqlOne<{
+      reactions?: Record<string, number>
+    }>`
+      SELECT reactions FROM type::record('hangout_message', ${messageId})
+    `
+    if (err || !row) {
+      return
+    }
+    const reactions: Record<string, number> =
+      row.reactions && typeof row.reactions === 'object'
+        ? { ...row.reactions }
+        : {}
+    reactions[emoji] = Number(reactions[emoji] ?? 0) + 1
+    await surql`
+      UPDATE type::record('hangout_message', ${messageId})
+      SET reactions = ${reactions}
+    `
+  })
 }
 
 export async function voteHangoutPoll({
@@ -129,31 +159,25 @@ export async function voteHangoutPoll({
     return
   }
 
-  const [rows, err] = await sql<{ options_json: string }>`
-    SELECT options_json FROM hangouts_polls WHERE id = ${pollId} LIMIT 1
-  `
-  if (err || !rows[0]) {
-    return
-  }
-
-  let options: PollOption[] = []
-  try {
-    options = JSON.parse(rows[0].options_json) as PollOption[]
-  } catch {
-    return
-  }
-
-  if (!options[optionIdx]) {
-    return
-  }
-  options[optionIdx] = {
-    ...options[optionIdx],
-    votes: Number(options[optionIdx].votes) + 1
-  }
-
-  await sql`
-    UPDATE hangouts_polls SET options_json = ${JSON.stringify(options)} WHERE id = ${pollId}
-  `
+  await asRoot(async () => {
+    const [row, err] = await surqlOne<{ options?: PollOption[] }>`
+      SELECT options FROM type::record('hangout_poll', ${pollId})
+    `
+    if (err || !row || !Array.isArray(row.options)) {
+      return
+    }
+    const options = row.options.map((o) => ({ ...o }))
+    if (!options[optionIdx]) {
+      return
+    }
+    options[optionIdx] = {
+      ...options[optionIdx],
+      votes: Number(options[optionIdx].votes) + 1
+    }
+    await surql`
+      UPDATE type::record('hangout_poll', ${pollId}) SET options = ${options}
+    `
+  })
 }
 
 export async function voteHangoutQueue({
@@ -164,7 +188,27 @@ export async function voteHangoutQueue({
     return
   }
 
-  await sql`UPDATE hangouts_queue SET votes = votes + 1 WHERE id = ${queueId}`
+  await asRoot(async () => {
+    const [rooms] = await surql<{ id: string; queue?: QueueItem[] }>`
+      SELECT id, queue FROM hangout_room
+    `
+    for (const room of rooms ?? []) {
+      if (!Array.isArray(room.queue)) {
+        continue
+      }
+      const idx = room.queue.findIndex((q) => q.id === queueId)
+      if (idx === -1) {
+        continue
+      }
+      const next = room.queue.map((q, i) =>
+        i === idx ? { ...q, votes: Number(q.votes) + 1 } : q
+      )
+      await surql`
+        UPDATE type::record('hangout_room', ${rawId(room.id)}) SET queue = ${next}
+      `
+      return
+    }
+  })
 }
 
 export async function playHangoutQueueItem({
@@ -175,26 +219,25 @@ export async function playHangoutQueueItem({
   if (!roomId || !queueId) {
     return
   }
-  const [rows] = await sql<{
-    title: string
-    yt_id: string
-    thumb: string
-  }>`
-    SELECT title, yt_id, thumb FROM hangouts_queue WHERE id = ${queueId} AND room_id = ${roomId} LIMIT 1
-  `
-  const item = rows?.[0]
-  if (!item) {
-    return
-  }
-  await sql`
-    UPDATE hangouts_rooms
-    SET yt_id = ${item.yt_id},
-        now_playing = ${item.title},
-        thumb = ${item.thumb},
-        elapsed_sec = 0,
-        intermission = 0,
-        started_label = 'Just started'
-    WHERE id = ${roomId}
-  `
-  await sql`DELETE FROM hangouts_queue WHERE id = ${queueId}`
+  await asRoot(async () => {
+    const [row] = await surqlOne<{ queue?: QueueItem[] }>`
+      SELECT queue FROM type::record('hangout_room', ${roomId})
+    `
+    const queue = Array.isArray(row?.queue) ? row.queue : []
+    const item = queue.find((q) => q.id === queueId)
+    if (!item) {
+      return
+    }
+    const remaining = queue.filter((q) => q.id !== queueId)
+    await surql`
+      UPDATE type::record('hangout_room', ${roomId})
+      SET yt_id = ${item.ytId},
+          now_playing = ${item.title},
+          thumb = ${item.thumb},
+          elapsed_sec = 0,
+          intermission = false,
+          started_label = 'Just started',
+          queue = ${remaining}
+    `
+  })
 }

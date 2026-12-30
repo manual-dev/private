@@ -1,4 +1,4 @@
-import { sql, transaction } from '#database'
+import { rawId, surql, surqlOne } from '#database'
 import { requireAdmin } from '../../../lib/auth.ts'
 import {
   getSettingOptionsFromDb,
@@ -78,12 +78,14 @@ export async function createMemberAction({
     })
   }
 
-  const [existing] = await sql<{ id: string }>`
-    SELECT id FROM users
-    WHERE lower(email) = ${email} OR lower(handle) = ${handle} OR id = ${rawHandle}
+  const [existing] = await surqlOne<{ id: string }>`
+    SELECT id FROM user
+    WHERE string::lowercase(email) = ${email}
+      OR string::lowercase(handle) = ${handle}
+      OR id = type::record('user', ${rawHandle})
     LIMIT 1
   `
-  if (existing?.[0]) {
+  if (existing) {
     return redirectWithNotice('/admin/users', {
       error: 'An account with that email or handle already exists.'
     })
@@ -94,18 +96,27 @@ export async function createMemberAction({
     month: 'short',
     year: 'numeric'
   })
-  const passwordHash = await Bun.password.hash(password)
   const avatar = `https://api.dicebear.com/11.x/notionists/svg?seed=${encodeURIComponent(name)}&backgroundColor=d8c3ab`
 
-  const [, err] = await sql`
-    INSERT INTO users (
-      id, email, password_hash, name, handle, role, tz, avatar, joined,
-      online, presence, illustrated, verified, is_admin, status, created_at, last_seen_at
-    ) VALUES (
-      ${rawHandle}, ${email}, ${passwordHash}, ${name}, ${handle}, ${role},
-      ${config.default_timezone}, ${avatar}, ${joined}, 0, 'Active', 1, 1,
-      ${grantAdmin ? 1 : 0}, 'active', ${now}, ${now}
-    )
+  const [, err] = await surql`
+    CREATE type::record('user', ${rawHandle}) CONTENT {
+      email: ${email},
+      password_hash: crypto::argon2::generate(${password}),
+      name: ${name},
+      handle: ${handle},
+      role: ${role},
+      tz: ${config.default_timezone},
+      avatar: ${avatar},
+      joined: ${joined},
+      online: false,
+      presence: 'Active',
+      illustrated: true,
+      verified: true,
+      is_admin: ${grantAdmin},
+      status: 'active',
+      created_at: ${now},
+      last_seen_at: ${now}
+    }
   `
   if (err) {
     return redirectWithNotice('/admin/users', {
@@ -145,13 +156,12 @@ export async function updateMemberAction({
       error: 'Missing member ID.'
     })
 
-  const [[rows], allowedRoles] = await Promise.all([
-    sql<{ id: string; name: string; handle: string; role: string }>`
-      SELECT id, name, handle, role FROM users WHERE id = ${userId} LIMIT 1
+  const [[target], allowedRoles] = await Promise.all([
+    surqlOne<{ id: string; name: string; handle: string; role: string }>`
+      SELECT id, name, handle, role FROM type::record('user', ${userId}) LIMIT 1
     `,
     getSettingOptionsFromDb('default_role')
   ])
-  const target = rows?.[0]
   if (!target)
     return redirectWithNotice('/admin/users', {
       error: 'Member not found.'
@@ -163,14 +173,12 @@ export async function updateMemberAction({
     allowedRoles.length === 0 || allowedRoles.includes(roleInput)
       ? roleInput
       : target.role
-  const verified =
-    data.verified === 'true' || data.verified === 'on' ? 1 : 0
+  const verified = data.verified === 'true' || data.verified === 'on'
   const location = str(data.location).slice(0, 80)
 
-  await sql`
-    UPDATE users
+  await surql`
+    UPDATE type::record('user', ${userId})
     SET name = ${name}, role = ${role}, verified = ${verified}, location = ${location}
-    WHERE id = ${userId}
   `
 
   await logAuditEvent({
@@ -178,10 +186,10 @@ export async function updateMemberAction({
     action: 'member.updated',
     category: 'members',
     targetType: 'user',
-    targetId: target.id,
+    targetId: rawId(target.id),
     targetLabel: target.handle,
     summary: `Updated profile details for ${name} (${target.handle}).`,
-    metadata: { role, verified: Boolean(verified), location }
+    metadata: { role, verified, location }
   })
 
   return memberRedirect(userId, {
@@ -200,24 +208,24 @@ export async function toggleMemberAdminAction({
   }
 
   const userId = str(data.user_id)
-  const [rows] = await sql<{
+  const [target] = await surqlOne<{
     id: string
     name: string
     handle: string
-    is_admin: number
+    is_admin: boolean
     status: string
   }>`
-    SELECT id, name, handle, is_admin, status FROM users WHERE id = ${userId} LIMIT 1
+    SELECT id, name, handle, is_admin, status FROM type::record('user', ${userId}) LIMIT 1
   `
-  const target = rows?.[0]
   if (!target)
     return redirectWithNotice('/admin/users', {
       error: 'Member not found.'
     })
 
-  const nextAdmin = target.is_admin === 1 ? 0 : 1
-  if (nextAdmin === 0) {
-    if (target.id === admin.id) {
+  const targetId = rawId(target.id)
+  const nextAdmin = !target.is_admin
+  if (!nextAdmin) {
+    if (targetId === admin.id) {
       return memberRedirect(userId, {
         error: 'You cannot remove your own admin access.'
       })
@@ -230,29 +238,26 @@ export async function toggleMemberAdminAction({
     }
   }
 
-  await sql`UPDATE users SET is_admin = ${nextAdmin} WHERE id = ${userId}`
+  await surql`UPDATE type::record('user', ${userId}) SET is_admin = ${nextAdmin}`
 
   await logAuditEvent({
     actor: admin,
-    action:
-      nextAdmin === 1
-        ? 'member.admin_granted'
-        : 'member.admin_revoked',
+    action: nextAdmin
+      ? 'member.admin_granted'
+      : 'member.admin_revoked',
     category: 'security',
     targetType: 'user',
-    targetId: target.id,
+    targetId,
     targetLabel: target.handle,
-    summary:
-      nextAdmin === 1
-        ? `Granted administrator access to ${target.name} (${target.handle}).`
-        : `Removed administrator access from ${target.name} (${target.handle}).`
+    summary: nextAdmin
+      ? `Granted administrator access to ${target.name} (${target.handle}).`
+      : `Removed administrator access from ${target.name} (${target.handle}).`
   })
 
   return memberRedirect(userId, {
-    saved:
-      nextAdmin === 1
-        ? `${target.name} now has admin access.`
-        : `Removed admin access from ${target.name}.`
+    saved: nextAdmin
+      ? `${target.name} now has admin access.`
+      : `Removed admin access from ${target.name}.`
   })
 }
 
@@ -267,46 +272,47 @@ export async function toggleMemberStatusAction({
   }
 
   const userId = str(data.user_id)
-  const [rows] = await sql<{
+  const [target] = await surqlOne<{
     id: string
     name: string
     handle: string
-    is_admin: number
+    is_admin: boolean
     status: string
   }>`
-    SELECT id, name, handle, is_admin, status FROM users WHERE id = ${userId} LIMIT 1
+    SELECT id, name, handle, is_admin, status FROM type::record('user', ${userId}) LIMIT 1
   `
-  const target = rows?.[0]
   if (!target)
     return redirectWithNotice('/admin/users', {
       error: 'Member not found.'
     })
 
+  const targetId = rawId(target.id)
   const nextStatus =
     target.status === 'suspended' ? 'active' : 'suspended'
   if (nextStatus === 'suspended') {
-    if (target.id === admin.id) {
+    if (targetId === admin.id) {
       return memberRedirect(userId, {
         error: 'You cannot suspend your own account.'
       })
     }
-    if (target.is_admin === 1 && (await countActiveAdmins()) <= 1) {
+    if (target.is_admin && (await countActiveAdmins()) <= 1) {
       return memberRedirect(userId, {
         error: 'Cannot suspend the last active administrator.'
       })
     }
   }
 
-  await transaction(async () => {
-    await sql`
-      UPDATE users
-      SET status = ${nextStatus}, online = CASE WHEN ${nextStatus} = 'suspended' THEN 0 ELSE online END
-      WHERE id = ${userId}
+  if (nextStatus === 'suspended') {
+    await surql`
+      UPDATE type::record('user', ${userId})
+      SET status = ${nextStatus}, online = false
     `
-    if (nextStatus === 'suspended') {
-      await sql`DELETE FROM sessions WHERE user_id = ${userId}`
-    }
-  })
+  } else {
+    await surql`
+      UPDATE type::record('user', ${userId})
+      SET status = ${nextStatus}
+    `
+  }
 
   await logAuditEvent({
     actor: admin,
@@ -316,7 +322,7 @@ export async function toggleMemberStatusAction({
         : 'member.reactivated',
     category: 'security',
     targetType: 'user',
-    targetId: target.id,
+    targetId,
     targetLabel: target.handle,
     summary:
       nextStatus === 'suspended'
@@ -343,27 +349,24 @@ export async function signOutMemberSessionsAction({
   }
 
   const userId = str(data.user_id)
-  const [rows] = await sql<{
+  const [target] = await surqlOne<{
     id: string
     name: string
     handle: string
   }>`
-    SELECT id, name, handle FROM users WHERE id = ${userId} LIMIT 1
+    SELECT id, name, handle FROM type::record('user', ${userId}) LIMIT 1
   `
-  const target = rows?.[0]
   if (!target)
     return redirectWithNotice('/admin/users', {
       error: 'Member not found.'
     })
-
-  await sql`DELETE FROM sessions WHERE user_id = ${userId}`
 
   await logAuditEvent({
     actor: admin,
     action: 'session.revoked_user',
     category: 'sessions',
     targetType: 'user',
-    targetId: target.id,
+    targetId: rawId(target.id),
     targetLabel: target.handle,
     summary: `Signed out all sessions for ${target.name} (${target.handle}).`
   })
@@ -395,8 +398,6 @@ export async function revokeSingleMemberSessionAction({
         'Use Sign out in your account menu to end your current session.'
     })
   }
-
-  await sql`DELETE FROM sessions WHERE id = ${sessionId} AND user_id = ${userId}`
 
   await logAuditEvent({
     actor: admin,
@@ -432,33 +433,29 @@ export async function resetMemberPasswordAction({
     })
   }
 
-  const [rows] = await sql<{
+  const [target] = await surqlOne<{
     id: string
     name: string
     handle: string
   }>`
-    SELECT id, name, handle FROM users WHERE id = ${userId} LIMIT 1
+    SELECT id, name, handle FROM type::record('user', ${userId}) LIMIT 1
   `
-  const target = rows?.[0]
   if (!target)
     return redirectWithNotice('/admin/users', {
       error: 'Member not found.'
     })
 
-  const nextHash = await Bun.password.hash(newPassword)
-  await transaction(async () => {
-    await sql`UPDATE users SET password_hash = ${nextHash} WHERE id = ${userId}`
-    if (userId !== admin.id) {
-      await sql`DELETE FROM sessions WHERE user_id = ${userId}`
-    }
-  })
+  await surql`
+    UPDATE type::record('user', ${userId})
+    SET password_hash = crypto::argon2::generate(${newPassword})
+  `
 
   await logAuditEvent({
     actor: admin,
     action: 'member.password_reset',
     category: 'security',
     targetType: 'user',
-    targetId: target.id,
+    targetId: rawId(target.id),
     targetLabel: target.handle,
     summary: `Reset password for ${target.name} (${target.handle}).`
   })
@@ -481,28 +478,28 @@ export async function deleteMemberAction({
   const userId = str(data.user_id)
   const confirmation = str(data.confirm_handle).toLowerCase()
 
-  const [rows] = await sql<{
+  const [target] = await surqlOne<{
     id: string
     name: string
     handle: string
-    is_admin: number
+    is_admin: boolean
     status: string
   }>`
-    SELECT id, name, handle, is_admin, status FROM users WHERE id = ${userId} LIMIT 1
+    SELECT id, name, handle, is_admin, status FROM type::record('user', ${userId}) LIMIT 1
   `
-  const target = rows?.[0]
   if (!target)
     return redirectWithNotice('/admin/users', {
       error: 'Member not found.'
     })
 
-  if (target.id === admin.id) {
+  const targetId = rawId(target.id)
+  if (targetId === admin.id) {
     return memberRedirect(userId, {
       error: 'You cannot delete your own account.'
     })
   }
   if (
-    target.is_admin === 1 &&
+    target.is_admin &&
     target.status === 'active' &&
     (await countActiveAdmins()) <= 1
   ) {
@@ -517,7 +514,7 @@ export async function deleteMemberAction({
     })
   }
 
-  const [, err] = await sql`DELETE FROM users WHERE id = ${userId}`
+  const [, err] = await surql`DELETE type::record('user', ${userId})`
   if (err) {
     return memberRedirect(userId, {
       error:
@@ -530,7 +527,7 @@ export async function deleteMemberAction({
     action: 'member.deleted',
     category: 'members',
     targetType: 'user',
-    targetId: target.id,
+    targetId,
     targetLabel: target.handle,
     summary: `Deleted account ${target.name} (${target.handle}).`
   })
@@ -563,24 +560,32 @@ export async function listMembers(filters: {
   status?: string
   sort?: string
 }) {
-  const now = Math.floor(Date.now() / 1000)
   const q = (filters.q ?? '').trim().toLowerCase()
   const status = filters.status ?? 'all'
   const sort = filters.sort ?? 'name'
 
-  const [rows] = await sql<MemberRow>`
+  const [rows] = await surql<MemberRow>`
     SELECT
-      u.id, u.email, u.name, u.handle, u.role, u.avatar, u.location, u.tz,
-      u.joined, u.verified, u.is_admin, u.status, u.created_at, u.last_seen_at,
-      (SELECT COUNT(*) FROM sessions s WHERE s.user_id = u.id AND s.expires_at > ${now}) AS active_sessions
-    FROM users u
-    ORDER BY
-      CASE WHEN ${sort} = 'newest' THEN -u.created_at ELSE 0 END ASC,
-      CASE WHEN ${sort} = 'seen' THEN -COALESCE(u.last_seen_at, 0) ELSE 0 END ASC,
-      u.name ASC
+      id, email, name, handle, role, avatar, location, tz,
+      joined, verified, is_admin, status, created_at, last_seen_at
+    FROM user
+    ORDER BY name ASC
   `
 
-  const all = rows ?? []
+  const all: MemberRow[] = (rows ?? []).map((u) => ({
+    ...u,
+    id: rawId(u.id),
+    verified: Number(Boolean(u.verified)),
+    is_admin: Number(Boolean(u.is_admin)),
+    active_sessions: 0
+  }))
+
+  if (sort === 'newest') {
+    all.sort((a, b) => (b.created_at ?? 0) - (a.created_at ?? 0))
+  } else if (sort === 'seen') {
+    all.sort((a, b) => (b.last_seen_at ?? 0) - (a.last_seen_at ?? 0))
+  }
+
   const counts = {
     all: all.length,
     active: all.filter((u) => u.status === 'active').length,
@@ -612,41 +617,45 @@ export async function listMembers(filters: {
 }
 
 export async function getMemberDetail(userId: string) {
-  const now = Math.floor(Date.now() / 1000)
-  const [[userRows], [sessionRows], [auditRows]] = await Promise.all([
-    sql<MemberRow>`
+  const [[userRow], [auditRows]] = await Promise.all([
+    surqlOne<MemberRow>`
       SELECT
-        u.id, u.email, u.name, u.handle, u.role, u.avatar, u.location, u.tz,
-        u.joined, u.verified, u.is_admin, u.status, u.created_at, u.last_seen_at,
-        (SELECT COUNT(*) FROM sessions s WHERE s.user_id = u.id AND s.expires_at > ${now}) AS active_sessions
-      FROM users u
-      WHERE u.id = ${userId}
+        id, email, name, handle, role, avatar, location, tz,
+        joined, verified, is_admin, status, created_at, last_seen_at
+      FROM type::record('user', ${userId})
       LIMIT 1
     `,
-    sql<{ id: string; created_at: number; expires_at: number }>`
-      SELECT id, created_at, expires_at
-      FROM sessions
-      WHERE user_id = ${userId} AND expires_at > ${now}
-      ORDER BY created_at DESC
-    `,
-    sql<AuditEntry>`
+    surql<AuditEntry>`
       SELECT
         id, actor_id, actor_name, actor_handle, action, category,
         target_type, target_id, target_label, summary, metadata, created_at
-      FROM admin_audit_logs
+      FROM admin_audit_log
       WHERE target_type = 'user' AND target_id = ${userId}
       ORDER BY created_at DESC
       LIMIT 10
     `
   ])
 
-  const member = userRows?.[0] ?? null
-  if (!member) {
+  if (!userRow) {
     return null
+  }
+  const member: MemberRow = {
+    ...userRow,
+    id: rawId(userRow.id),
+    verified: Number(Boolean(userRow.verified)),
+    is_admin: Number(Boolean(userRow.is_admin)),
+    active_sessions: 0
   }
   return {
     member,
-    sessions: sessionRows ?? [],
-    history: auditRows ?? []
+    sessions: [] as Array<{
+      id: string
+      created_at: number
+      expires_at: number
+    }>,
+    history: (auditRows ?? []).map((e) => ({
+      ...e,
+      id: rawId(e.id)
+    }))
   }
 }

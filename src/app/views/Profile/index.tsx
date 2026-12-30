@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { sql } from '#database'
+import { rawId, surql, surqlOne } from '#database'
 import { Avatar, Head, Icon } from '#ui'
 import { getCurrentUser, getUserActivity } from '../../lib/auth.ts'
 import Shell from '../Shell/index.tsx'
@@ -54,15 +54,16 @@ export default async function ProfileView() {
     ? (rawTab as ProfileTab)
     : 'overview'
 
-  const [rows] = await sql<PublicUser>`
+  const [rawProfile] = await surqlOne<PublicUser>`
     SELECT
       id, name, handle, role, avatar, banner, bio, mood,
       location, tz, joined, website, presence
-    FROM users
-    WHERE id = ${id}
+    FROM type::record('user', ${id})
     LIMIT 1
   `
-  const profile = rows?.[0]
+  const profile = rawProfile
+    ? { ...rawProfile, id: rawId(rawProfile.id) }
+    : null
 
   if (!profile) {
     return (
@@ -89,15 +90,15 @@ export default async function ProfileView() {
   const [
     currentUser,
     activity,
-    [threads],
-    [posts],
-    [wikiPages],
-    [events],
-    [listings]
+    [rawThreads],
+    [rawPosts],
+    [rawWikiPages],
+    [rawEvents],
+    [rawListings]
   ] = await Promise.all([
     getCurrentUser(),
     getUserActivity(profile.id),
-    sql<{
+    surql<{
       id: string
       num: string
       title: string
@@ -105,12 +106,12 @@ export default async function ProfileView() {
       kind: string
     }>`
       SELECT id, num, title, preview, kind
-      FROM forum_threads
-      WHERE author_id = ${profile.id}
+      FROM forum_thread
+      WHERE author = type::record('user', ${profile.id})
       ORDER BY id DESC
       LIMIT 20
     `,
-    sql<{
+    surql<{
       id: string
       slug: string
       title: string
@@ -121,48 +122,69 @@ export default async function ProfileView() {
       cover: string
     }>`
       SELECT id, slug, title, excerpt, category, read_min, date_label, cover
-      FROM blog_posts
-      WHERE author_id = ${profile.id}
+      FROM blog_post
+      WHERE author = type::record('user', ${profile.id})
       ORDER BY published_at DESC
       LIMIT 20
     `,
-    sql<{
+    surql<{
       id: string
       title: string
       folder: string
       updated_at: string
     }>`
       SELECT id, title, folder, updated_at
-      FROM wiki_pages
-      WHERE author_id = ${profile.id}
+      FROM wiki_page
+      WHERE author = type::record('user', ${profile.id})
       ORDER BY updated_at DESC
       LIMIT 20
     `,
-    sql<{
+    surql<{
       id: string
       title: string
       format: string
       start_iso: string
     }>`
       SELECT id, title, format, start_iso
-      FROM events_items
-      WHERE host_id = ${profile.id}
+      FROM event
+      WHERE host = type::record('user', ${profile.id})
       ORDER BY start_iso DESC
       LIMIT 20
     `,
-    sql<{
+    surql<{
       id: string
       title: string
       mode: string
       price_usd: number
     }>`
       SELECT id, title, mode, price_usd
-      FROM marketplace_listings
-      WHERE seller_id = ${profile.id}
+      FROM marketplace_listing
+      WHERE seller = type::record('user', ${profile.id})
       ORDER BY id DESC
       LIMIT 20
     `
   ])
+
+  const threads = (rawThreads ?? []).map((t) => ({
+    ...t,
+    id: rawId(t.id)
+  }))
+  const posts = (rawPosts ?? []).map((p) => ({
+    ...p,
+    id: rawId(p.id)
+  }))
+  const wikiPages = (rawWikiPages ?? []).map((w) => ({
+    ...w,
+    id: rawId(w.id)
+  }))
+  const events = (rawEvents ?? []).map((e) => ({
+    ...e,
+    id: rawId(e.id)
+  }))
+  const listings = (rawListings ?? []).map((l) => ({
+    ...l,
+    id: rawId(l.id)
+  }))
 
   const isOwnProfile = currentUser?.id === profile.id
   const featuredPost = posts?.[0]

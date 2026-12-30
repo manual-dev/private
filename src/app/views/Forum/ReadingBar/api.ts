@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -16,21 +16,19 @@ export interface ForumReadingBarMeta {
 export async function getForumReadingBarMeta(
   id: string
 ): Promise<ForumReadingBarMeta | null> {
-  const [rows, err] = await sql<{
+  const [row, err] = await surqlOne<{
     id: string
-    num: string
+    num?: string
     title: string
-    channel_id: string
-    channel_label: string
-    solved: number
-    saved: number
-    watching: number
+    board?: string
+    channel_label?: string
+    solved?: boolean
+    saved?: boolean
+    watching?: boolean
   }>`
-    SELECT t.id, t.num, t.title, t.channel_id, c.label AS channel_label,
-           t.solved, t.saved, t.watching
-    FROM forum_threads t
-    JOIN forum_channels c ON c.id = t.channel_id
-    WHERE t.id = ${id}
+    SELECT id, num, title, board, board.name AS channel_label,
+           solved, saved, watching
+    FROM type::record('forum_thread', ${rawId(id)})
     LIMIT 1
   `
 
@@ -38,21 +36,20 @@ export async function getForumReadingBarMeta(
     throw err
   }
 
-  const row = rows[0]
-
   if (!row) {
     return null
   }
 
+  const channel = row.board ? rawId(row.board) : 'general'
   return {
-    id: row.id,
-    num: row.num,
+    id: rawId(row.id),
+    num: row.num ?? `#${rawId(row.id)}`,
     title: row.title,
-    channel: row.channel_id,
-    channelLabel: row.channel_label,
-    solved: row.solved === 1,
-    saved: row.saved === 1,
-    watching: row.watching === 1
+    channel,
+    channelLabel: row.channel_label ?? channel,
+    solved: Boolean(row.solved),
+    saved: Boolean(row.saved),
+    watching: Boolean(row.watching)
   }
 }
 
@@ -65,10 +62,9 @@ export async function toggleThreadWatch({
     return
   }
 
-  await sql`
-    UPDATE forum_threads
-    SET watching = CASE WHEN watching = 1 THEN 0 ELSE 1 END
-    WHERE id = ${threadId}
+  await surql`
+    UPDATE type::record('forum_thread', ${rawId(threadId)})
+    SET watching = !watching
   `
 }
 
@@ -81,9 +77,8 @@ export async function toggleThreadBookmark({
     return
   }
 
-  await sql`
-    UPDATE forum_threads
-    SET saved = CASE WHEN saved = 1 THEN 0 ELSE 1 END
-    WHERE id = ${threadId}
+  await surql`
+    UPDATE type::record('forum_thread', ${rawId(threadId)})
+    SET saved = !saved
   `
 }

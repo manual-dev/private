@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -23,32 +23,41 @@ export async function createPoll({
     return
   }
 
-  const [rows] = await sql<{ max_order: number }>`
-    SELECT COALESCE(MAX(sort_order), 0) AS max_order
-    FROM chat_messages
-    WHERE conv_id = ${convId}
-  `
-  const sortOrder = (rows?.[0]?.max_order ?? 0) + 1
   const stamp = Date.now().toString(36)
   const msgId = `m-poll-${stamp}`
   const pollId = `pl-${stamp}`
+  const pollOptions = options.map((label) => ({ label, votes: 0 }))
 
-  await sql`
-    INSERT INTO chat_messages (
-      id, conv_id, author_id, time_label, sort_order, text, kind, pinned
-    ) VALUES (
-      ${msgId}, ${convId}, ${CHAT_CURRENT_USER_ID}, 'Just now', ${sortOrder},
-      ${`Poll: ${question}`}, 'default', 0
-    )
-  `
-  await sql`
-    INSERT INTO chat_polls (id, message_id, question)
-    VALUES (${pollId}, ${msgId}, ${question})
-  `
-  for (let i = 0; i < options.length; i += 1) {
-    await sql`
-      INSERT INTO chat_poll_options (poll_id, idx, label, votes)
-      VALUES (${pollId}, ${i}, ${options[i]}, 0)
+  await asRoot(async () => {
+    const [rows] = await surql<{ sort_order?: number }>`
+      SELECT sort_order FROM chat_message
+      WHERE channel = type::record('chat_channel', ${convId})
+      ORDER BY sort_order DESC
+      LIMIT 1
     `
-  }
+    const sortOrder = (rows?.[0]?.sort_order ?? 0) + 1
+    const body = `Poll: ${question}`
+
+    await surql`
+      CREATE type::record('chat_message', ${msgId}) CONTENT {
+        channel: type::record('chat_channel', ${convId}),
+        author: type::record('user', ${CHAT_CURRENT_USER_ID}),
+        time_label: 'Just now',
+        sort_order: ${sortOrder},
+        body: ${body},
+        text: ${body},
+        kind: 'default',
+        pinned: false,
+        bookmarked: false,
+        created_at: time::unix(time::now())
+      };
+      RELATE type::record('user', ${CHAT_CURRENT_USER_ID})->authored->type::record('chat_message', ${msgId});
+      CREATE type::record('chat_poll', ${pollId}) CONTENT {
+        message: type::record('chat_message', ${msgId}),
+        question: ${question},
+        options: ${pollOptions},
+        picked_option_idx: NONE
+      };
+    `
+  })
 }

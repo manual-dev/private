@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, rawId, recordId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -30,13 +30,15 @@ function parseJsonArray(raw: string): unknown[] {
 }
 
 export async function listHomeSavedIds(): Promise<Set<string>> {
-  const [rows, err] = await sql<{ item_id: string }>`
-    SELECT item_id FROM homepage_saved
-  `
+  const [rows, err] = await asRoot(() =>
+    surql<{ out: unknown }>`
+      SELECT out FROM bookmarked WHERE record::tb(out) = 'homepage_item'
+    `
+  )
   if (err) {
     throw err
   }
-  return new Set(rows.map((r) => r.item_id))
+  return new Set(rows.map((r) => rawId(r.out)))
 }
 
 export async function listPulseItems(): Promise<PulseItem[]> {
@@ -48,112 +50,29 @@ export async function listPulseItems(): Promise<PulseItem[]> {
     [marketRows],
     [eventRows]
   ] = await Promise.all([
-    sql<{
-      id: string
-      title: string
-      preview: string
-      time_label: string
-      kind: string
-      author_name: string
-      avatar: string
-      illustrated: number
-    }>`
-      SELECT t.id, t.title, t.preview, t.time_label, t.kind,
-             m.name AS author_name, m.avatar, m.illustrated
-      FROM forum_threads t
-      JOIN users m ON m.id = t.author_id
-      ORDER BY t.created_at DESC
-      LIMIT 2
+    surql<Record<string, unknown>>`
+      SELECT id, title, preview, time_label, kind, author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
+      FROM forum_thread ORDER BY created_at DESC FETCH author LIMIT 2
     `,
-    sql<{
-      id: string
-      slug: string
-      title: string
-      excerpt: string
-      date_label: string
-      read_min: number
-      category: string
-      image: string
-      author_name: string
-      avatar: string
-      illustrated: number
-    }>`
-      SELECT p.id, p.slug, p.title, p.excerpt, p.date_label, p.read_min,
-             p.category, p.image, a.name AS author_name, a.avatar, a.illustrated
-      FROM blog_posts p
-      JOIN users a ON a.id = p.author_id
-      ORDER BY p.published_at DESC
-      LIMIT 2
+    surql<Record<string, unknown>>`
+      SELECT id, slug, title, excerpt, date_label, read_min, category, image, author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
+      FROM blog_post ORDER BY published_at DESC FETCH author LIMIT 2
     `,
-    sql<{
-      id: string
-      text: string
-      time_label: string
-      author_name: string
-      avatar: string
-      illustrated: number
-    }>`
-      SELECT p.id, p.text, p.time_label,
-             m.name AS author_name, m.avatar, m.illustrated
-      FROM social_posts p
-      JOIN users m ON m.id = p.author_id
-      ORDER BY p.sort_order ASC
-      LIMIT 1
+    surql<Record<string, unknown>>`
+      SELECT id, text, time_label, author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
+      FROM social_post FETCH author LIMIT 1
     `,
-    sql<{
-      id: string
-      title: string
-      folder: string
-      status: string
-      updated_at: string
-      author_name: string
-      avatar: string
-      illus: number
-    }>`
-      SELECT p.id, p.title, p.folder, p.status, p.updated_at,
-             m.name AS author_name, m.avatar, m.illustrated AS illus
-      FROM wiki_pages p
-      JOIN users m ON m.id = p.author_id
-      ORDER BY CASE WHEN p.status = 'stale' THEN 0 ELSE 1 END, p.updated_at DESC
-      LIMIT 1
+    surql<Record<string, unknown>>`
+      SELECT id, title, folder, status, updated_at, author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
+      FROM wiki_page ORDER BY updated_at DESC FETCH author LIMIT 1
     `,
-    sql<{
-      id: string
-      title: string
-      flaws: string
-      mode: string
-      price_usd: number
-      images_json: string
-      seller_name: string
-      avatar: string
-      illus: number
-    }>`
-      SELECT l.id, l.title, l.flaws, l.mode, l.price_usd, l.images_json,
-             s.name AS seller_name, s.avatar, s.illustrated AS illus
-      FROM marketplace_listings l
-      JOIN users s ON s.id = l.seller_id
-      WHERE l.mode != 'iso'
-      ORDER BY l.posted_at DESC
-      LIMIT 1
+    surql<Record<string, unknown>>`
+      SELECT id, title, flaws, mode, price_usd, price, images, images_json, seller.name AS seller_name, seller.avatar AS avatar, seller.illustrated AS illustrated
+      FROM marketplace_listing WHERE mode != 'iso' ORDER BY posted_at DESC FETCH seller LIMIT 1
     `,
-    sql<{
-      id: string
-      title: string
-      desc: string
-      format: string
-      price: string
-      image: string
-      start_iso: string
-      host_name: string
-      avatar: string
-      illus: number
-    }>`
-      SELECT e.id, e.title, e.desc, e.format, e.price, e.image, e.start_iso,
-             m.name AS host_name, m.avatar, m.illustrated AS illus
-      FROM events_items e
-      JOIN users m ON m.id = e.host_id
-      ORDER BY e.start_iso ASC
-      LIMIT 1
+    surql<Record<string, unknown>>`
+      SELECT id, title, desc, description, format, price, image, start_iso, host.name AS host_name, host.avatar AS avatar, host.illustrated AS illustrated
+      FROM event ORDER BY start_iso ASC FETCH host LIMIT 1
     `
   ])
 
@@ -161,77 +80,83 @@ export async function listPulseItems(): Promise<PulseItem[]> {
 
   if (forumRows[0]) {
     const f = forumRows[0]
+    const id = rawId(f.id)
     items.push({
-      id: `p-forum-${f.id}`,
+      id: `p-forum-${id}`,
       app: 'Forum',
       appHref: '/forum',
       group: 'talk',
-      title: f.title,
-      excerpt: f.preview,
-      author: f.author_name,
-      avatar: f.avatar,
-      illus: f.illustrated === 1,
-      time: f.time_label,
-      href: `/forum/${encodeURIComponent(f.id)}`,
-      meta: `Forum · ${f.kind}`
+      title: String(f.title ?? ''),
+      excerpt: String(f.preview ?? ''),
+      author: String(f.author_name ?? ''),
+      avatar: String(f.avatar ?? ''),
+      illus: f.illustrated === true || Number(f.illustrated) === 1,
+      time: String(f.time_label ?? ''),
+      href: `/forum/${encodeURIComponent(id)}`,
+      meta: `Forum · ${String(f.kind ?? '')}`
     })
   }
 
   if (blogRows[0]) {
     const b = blogRows[0]
+    const id = rawId(b.id)
     items.push({
-      id: `p-blog-${b.id}`,
+      id: `p-blog-${id}`,
       app: 'Blog',
       appHref: '/blog',
       group: 'read',
-      title: b.title,
-      excerpt: b.excerpt,
-      author: b.author_name,
-      avatar: b.avatar,
-      illus: b.illustrated === 1,
-      time: b.date_label,
-      href: `/blog/${encodeURIComponent(b.slug)}`,
-      meta: `${b.read_min} min read · ${b.category}`,
-      image: b.image || undefined
+      title: String(b.title ?? ''),
+      excerpt: String(b.excerpt ?? ''),
+      author: String(b.author_name ?? ''),
+      avatar: String(b.avatar ?? ''),
+      illus: b.illustrated === true || Number(b.illustrated) === 1,
+      time: String(b.date_label ?? ''),
+      href: `/blog/${encodeURIComponent(String(b.slug ?? id))}`,
+      meta: `${Number(b.read_min ?? 3)} min read · ${String(b.category ?? '')}`,
+      image: b.image ? String(b.image) : undefined
     })
   }
 
   if (socialRows[0]) {
     const s = socialRows[0]
+    const id = rawId(s.id)
     items.push({
-      id: `p-social-${s.id}`,
+      id: `p-social-${id}`,
       app: 'Social',
       appHref: '/social',
       group: 'talk',
-      title: `Short note from ${s.author_name}`,
-      excerpt: s.text,
-      author: s.author_name,
-      avatar: s.avatar,
-      illus: s.illustrated === 1,
-      time: s.time_label,
-      href: `/social/post/${encodeURIComponent(s.id)}`,
+      title: `Short note from ${String(s.author_name ?? 'member')}`,
+      excerpt: String(s.text ?? ''),
+      author: String(s.author_name ?? ''),
+      avatar: String(s.avatar ?? ''),
+      illus: s.illustrated === true || Number(s.illustrated) === 1,
+      time: String(s.time_label ?? ''),
+      href: `/social/post/${encodeURIComponent(id)}`,
       meta: 'Stream'
     })
   }
 
   if (wikiRows[0]) {
     const w = wikiRows[0]
+    const id = rawId(w.id)
+    const folder = String(w.folder ?? 'Start Here')
+    const updatedAt = String(w.updated_at ?? '')
     items.push({
-      id: `p-wiki-${w.id}`,
+      id: `p-wiki-${id}`,
       app: 'Wiki',
       appHref: '/wiki',
       group: 'read',
-      title: w.title,
+      title: String(w.title ?? ''),
       excerpt:
         w.status === 'stale'
-          ? `Flagged for review in ${w.folder}. Last updated ${w.updated_at}.`
-          : `Updated ${w.updated_at} in ${w.folder}.`,
-      author: w.author_name,
-      avatar: w.avatar,
-      illus: w.illus === 1,
-      time: w.updated_at,
-      href: `/wiki/page/${encodeURIComponent(w.id)}`,
-      meta: `Handbook · ${w.folder}`,
+          ? `Flagged for review in ${folder}. Last updated ${updatedAt}.`
+          : `Updated ${updatedAt} in ${folder}.`,
+      author: String(w.author_name ?? ''),
+      avatar: String(w.avatar ?? ''),
+      illus: w.illustrated === true || Number(w.illustrated) === 1,
+      time: updatedAt,
+      href: `/wiki/page/${encodeURIComponent(id)}`,
+      meta: `Handbook · ${folder}`,
       statusTag:
         w.status === 'stale'
           ? { label: 'Needs review', tone: 'warn' }
@@ -241,20 +166,23 @@ export async function listPulseItems(): Promise<PulseItem[]> {
 
   if (marketRows[0]) {
     const m = marketRows[0]
-    const imgs = parseJsonArray(m.images_json)
+    const id = rawId(m.id)
+    const imgs = Array.isArray(m.images)
+      ? m.images
+      : parseJsonArray(String(m.images_json ?? '[]'))
     items.push({
-      id: `p-market-${m.id}`,
+      id: `p-market-${id}`,
       app: 'Marketplace',
       appHref: '/marketplace',
       group: 'editions',
-      title: m.title,
-      excerpt: m.flaws,
-      author: m.seller_name,
-      avatar: m.avatar,
-      illus: m.illus === 1,
-      time: m.mode,
-      href: `/marketplace/item/${encodeURIComponent(m.id)}`,
-      meta: m.mode === 'free' ? 'Free' : `$${m.price_usd}`,
+      title: String(m.title ?? ''),
+      excerpt: String(m.flaws ?? ''),
+      author: String(m.seller_name ?? ''),
+      avatar: String(m.avatar ?? ''),
+      illus: m.illustrated === true || Number(m.illustrated) === 1,
+      time: String(m.mode ?? 'sale'),
+      href: `/marketplace/item/${encodeURIComponent(id)}`,
+      meta: m.mode === 'free' ? 'Free' : `$${Number(m.price_usd ?? m.price ?? 0)}`,
       image: typeof imgs[0] === 'string' ? imgs[0] : undefined,
       statusTag:
         m.mode === 'digital'
@@ -265,23 +193,26 @@ export async function listPulseItems(): Promise<PulseItem[]> {
 
   if (eventRows[0]) {
     const e = eventRows[0]
+    const id = rawId(e.id)
     items.push({
-      id: `p-event-${e.id}`,
+      id: `p-event-${id}`,
       app: 'Events',
       appHref: '/events',
       group: 'gather',
-      title: e.title,
-      excerpt: e.desc,
-      author: e.host_name,
-      avatar: e.avatar,
-      illus: e.illus === 1,
-      time: new Date(e.start_iso).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric'
-      }),
-      href: `/events/${encodeURIComponent(e.id)}`,
-      meta: `${e.format} · ${e.price}`,
-      image: e.image || undefined,
+      title: String(e.title ?? ''),
+      excerpt: String(e.desc ?? e.description ?? ''),
+      author: String(e.host_name ?? ''),
+      avatar: String(e.avatar ?? ''),
+      illus: e.illustrated === true || Number(e.illustrated) === 1,
+      time: e.start_iso
+        ? new Date(String(e.start_iso)).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric'
+          })
+        : '',
+      href: `/events/${encodeURIComponent(id)}`,
+      meta: `${String(e.format ?? 'virtual')} · ${String(e.price ?? 'Free')}`,
+      image: e.image ? String(e.image) : undefined,
       audioTrack: 1
     })
   }
@@ -300,12 +231,16 @@ export async function toggleHomeSaved({
     return
   }
 
-  const [rows] = await sql<{ item_id: string }>`
-    SELECT item_id FROM homepage_saved WHERE item_id = ${itemId} LIMIT 1
-  `
-  if (rows[0]) {
-    await sql`DELETE FROM homepage_saved WHERE item_id = ${itemId}`
-    return
-  }
-  await sql`INSERT INTO homepage_saved (item_id) VALUES (${itemId})`
+  const meRec = recordId('user', 'devon')
+  const itemRec = recordId('homepage_item', itemId)
+  await asRoot(async () => {
+    const [existing] = await surqlOne<{ id: unknown }>`
+      SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${itemRec} LIMIT 1
+    `
+    if (existing) {
+      await surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${itemRec}`
+      return
+    }
+    await surql`RELATE ${meRec}->bookmarked->${itemRec}`
+  })
 }

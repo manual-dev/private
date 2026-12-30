@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql, surqlOne } from '#database'
 
 import type {
   ReplyMemberView,
@@ -10,30 +10,18 @@ export type ReplySort = 'oldest' | 'newest' | 'top'
 
 interface ReplyRow {
   id: string
-  parent_id: string | null
-  author_id: string
-  time_label: string
-  created_at: number
-  votes: number
-  upvoted: number
-  is_solution: number
-  paragraphs_json: string
-  code_filename: string | null
-  code_language: string | null
-  code_body: string | null
-}
-
-function parseParagraphs(json: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(json)
-    return Array.isArray(parsed)
-      ? parsed.filter(
-          (item): item is string => typeof item === 'string'
-        )
-      : []
-  } catch {
-    return []
-  }
+  parent?: string | null
+  author?: string
+  time_label?: string
+  created_at?: number
+  votes?: number
+  upvoted?: boolean
+  is_solution?: boolean
+  body?: string
+  paragraphs?: string[]
+  code_filename?: string | null
+  code_language?: string | null
+  code_body?: string | null
 }
 
 export async function getForumReplyListData(
@@ -47,49 +35,48 @@ export async function getForumReplyListData(
   refs: ReplyRefLookup
 }> {
   const [
-    [threadRows, threadErr],
+    [threadRow, threadErr],
     [replyRows, replyErr],
     [reactRows, reactErr],
     [memberRows, memberErr],
     [threadNumRows, threadNumErr]
   ] = await Promise.all([
-    sql<{ author_id: string }>`
-      SELECT author_id FROM forum_threads WHERE id = ${threadId} LIMIT 1
+    surqlOne<{ author?: string }>`
+      SELECT author FROM type::record('forum_thread', ${rawId(threadId)}) LIMIT 1
     `,
-    sql<ReplyRow>`
-      SELECT id, parent_id, author_id, time_label, created_at, votes, upvoted,
-             is_solution, paragraphs_json, code_filename, code_language, code_body
-      FROM forum_replies
-      WHERE thread_id = ${threadId}
+    surql<ReplyRow>`
+      SELECT id, parent, author, time_label, created_at, votes, upvoted,
+             is_solution, body, paragraphs, code_filename, code_language, code_body
+      FROM forum_reply
+      WHERE thread = type::record('forum_thread', ${rawId(threadId)})
       ORDER BY created_at ASC
     `,
-    sql<{
-      target_id: string
+    surql<{
+      out?: string
       emoji: string
-      count: number
-      active: number
+      count?: number
+      active?: boolean
     }>`
-      SELECT r.target_id, r.emoji, r.count, r.active
-      FROM forum_reactions r
-      JOIN forum_replies fr ON fr.id = r.target_id
-      WHERE r.target_type = 'reply' AND fr.thread_id = ${threadId}
+      SELECT out, emoji, count, active
+      FROM reacted
+      WHERE out.thread = type::record('forum_thread', ${rawId(threadId)})
     `,
-    sql<{
+    surql<{
       id: string
       name: string
       handle: string
-      role: string | null
-      avatar: string
-      online: number
-      illustrated: number
+      role?: string | null
+      avatar?: string
+      online?: boolean
+      illustrated?: boolean
     }>`
       SELECT id, name, handle, role, avatar, online, illustrated
-      FROM users
+      FROM user
     `,
-    sql<{
+    surql<{
       id: string
-      num: string
-    }>`SELECT id, num FROM forum_threads`
+      num?: string
+    }>`SELECT id, num FROM forum_thread`
   ])
 
   if (threadErr) {
@@ -111,16 +98,17 @@ export async function getForumReplyListData(
   const members: Record<string, ReplyMemberView> = {}
   const memberIdByHandle = new Map<string, string>()
   for (const m of memberRows) {
-    members[m.id] = {
-      id: m.id,
+    const id = rawId(m.id)
+    members[id] = {
+      id,
       name: m.name,
       handle: m.handle,
       role: m.role ?? undefined,
-      avatar: m.avatar,
-      online: m.online === 1,
-      illustrated: m.illustrated === 1
+      avatar: m.avatar ?? '',
+      online: Boolean(m.online),
+      illustrated: Boolean(m.illustrated)
     }
-    memberIdByHandle.set(m.handle.toLowerCase(), m.id)
+    memberIdByHandle.set(m.handle.toLowerCase(), id)
   }
 
   const reactionsByReply = new Map<
@@ -128,28 +116,36 @@ export async function getForumReplyListData(
     { emoji: string; count: number; active: boolean }[]
   >()
   for (const r of reactRows) {
-    const list = reactionsByReply.get(r.target_id) ?? []
+    const targetId = rawId(r.out)
+    const list = reactionsByReply.get(targetId) ?? []
     list.push({
       emoji: r.emoji,
-      count: r.count,
-      active: r.active === 1
+      count: r.count ?? 1,
+      active: Boolean(r.active)
     })
-    reactionsByReply.set(r.target_id, list)
+    reactionsByReply.set(targetId, list)
   }
 
   const byId = new Map<string, ReplyNodeData>()
   const roots: ReplyNodeData[] = []
 
   for (const row of replyRows) {
-    byId.set(row.id, {
-      id: row.id,
-      authorId: row.author_id,
-      time: row.time_label,
-      createdAt: row.created_at,
-      votes: row.votes,
-      upvoted: row.upvoted === 1,
-      isSolution: row.is_solution === 1,
-      paragraphs: parseParagraphs(row.paragraphs_json),
+    const id = rawId(row.id)
+    const paragraphs =
+      Array.isArray(row.paragraphs) && row.paragraphs.length > 0
+        ? row.paragraphs
+        : row.body
+          ? row.body.split(/\r?\n/).filter(Boolean)
+          : []
+    byId.set(id, {
+      id,
+      authorId: row.author ? rawId(row.author) : '',
+      time: row.time_label ?? 'Recently',
+      createdAt: row.created_at ?? 0,
+      votes: row.votes ?? 0,
+      upvoted: Boolean(row.upvoted),
+      isSolution: Boolean(row.is_solution),
+      paragraphs,
       code:
         row.code_filename && row.code_body
           ? {
@@ -158,18 +154,19 @@ export async function getForumReplyListData(
               code: row.code_body
             }
           : undefined,
-      reactions: reactionsByReply.get(row.id) ?? [],
+      reactions: reactionsByReply.get(id) ?? [],
       children: []
     })
   }
 
   for (const row of replyRows) {
-    const node = byId.get(row.id)
+    const id = rawId(row.id)
+    const node = byId.get(id)
     if (!node) {
       continue
     }
-    if (row.parent_id) {
-      const parent = byId.get(row.parent_id)
+    if (row.parent) {
+      const parent = byId.get(rawId(row.parent))
       if (parent) {
         parent.children.push(node)
         continue
@@ -187,12 +184,16 @@ export async function getForumReplyListData(
   }
 
   return {
-    opAuthorId: threadRows[0]?.author_id ?? '',
+    opAuthorId: threadRow?.author ? rawId(threadRow.author) : '',
     totalReplies: replyRows.length,
     replies: roots,
     members,
     refs: {
-      threadIdByNum: new Map(threadNumRows.map((t) => [t.num, t.id])),
+      threadIdByNum: new Map(
+        threadNumRows
+          .filter((t) => typeof t.num === 'string' && t.num)
+          .map((t) => [t.num!, rawId(t.id)])
+      ),
       memberIdByHandle
     }
   }

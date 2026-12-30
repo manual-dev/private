@@ -1,4 +1,4 @@
-import { sql, transaction } from '#database'
+import { surql } from '#database'
 import {
   listSettingRecords,
   parseSettingOptions
@@ -149,33 +149,36 @@ export async function saveSingleSettingFromDb(
   const changed = record.value !== validated.value
   if (changed) {
     const now = Math.floor(Date.now() / 1000)
-    const [, err] = await transaction(async () => {
-      await sql`
-        UPDATE admin_settings
-        SET value = ${validated.value}, updated_at = ${now}, updated_by = ${actor.id}
-        WHERE key = ${record.key}
-      `
-      const auditId = `aud-${crypto.randomUUID()}`
-      const summary = `Updated ${record.label}.`
-      const metadata = JSON.stringify({
-        section: record.section,
-        key: record.key,
-        value: validated.value
-      })
-      await sql`
-        INSERT INTO admin_audit_logs (
-          id, actor_id, actor_name, actor_handle, action, category,
-          target_type, target_id, target_label, summary, metadata, created_at
-        ) VALUES (
-          ${auditId}, ${actor.id}, ${actor.name}, ${actor.handle},
-          'settings.updated', 'settings', 'settings', ${record.key},
-          ${record.label}, ${summary}, ${metadata}, ${now}
-        )
-      `
-    })
+    const [, err] = await surql`
+      UPDATE admin_setting
+      SET value = ${validated.value}, updated_at = ${now}, updated_by = ${actor.id}
+      WHERE key = ${record.key}
+    `
     if (err) {
       return { error: 'Could not save setting right now.' }
     }
+    const auditId = `aud-${crypto.randomUUID()}`
+    const summary = `Updated ${record.label}.`
+    const metadata = JSON.stringify({
+      section: record.section,
+      key: record.key,
+      value: validated.value
+    })
+    await surql`
+      CREATE type::record('admin_audit_log', ${auditId}) CONTENT {
+        actor_id: ${actor.id},
+        actor_name: ${actor.name},
+        actor_handle: ${actor.handle},
+        action: 'settings.updated',
+        category: 'settings',
+        target_type: 'settings',
+        target_id: ${record.key},
+        target_label: ${record.label},
+        summary: ${summary},
+        metadata: ${metadata},
+        created_at: ${now}
+      }
+    `
     record.value = validated.value
   }
 

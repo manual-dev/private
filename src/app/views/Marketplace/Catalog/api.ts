@@ -1,6 +1,6 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { sql } from '#database'
+import { asRoot, recordId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -64,12 +64,16 @@ export async function toggleSavedListing({
     typeof data.listingId === 'string' ? data.listingId.trim() : ''
   if (!listingId) return
 
-  const [rows] = await sql<{ listing_id: string }>`
-    SELECT listing_id FROM marketplace_saved WHERE listing_id = ${listingId} LIMIT 1
-  `
-  if (rows[0]) {
-    await sql`DELETE FROM marketplace_saved WHERE listing_id = ${listingId}`
-    return
-  }
-  await sql`INSERT INTO marketplace_saved (listing_id) VALUES (${listingId})`
+  const listingRec = recordId('marketplace_listing', listingId)
+  const meRec = recordId('user', 'devon')
+  await asRoot(async () => {
+    const [existing] = await surqlOne<{ id: unknown }>`
+      SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${listingRec} LIMIT 1
+    `
+    if (existing) {
+      await surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${listingRec}`
+      return
+    }
+    await surql`RELATE ${meRec}->bookmarked->${listingRec}`
+  })
 }

@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql, surqlOne } from '#database'
 
 export interface ContextMember {
   id: string
@@ -20,33 +20,33 @@ interface MemberRow {
   id: string
   name: string
   handle: string
-  role: string | null
-  avatar: string
-  banner: string
-  illustrated: number
-  bio: string
-  location: string
-  joined: string
-  threads_count: number
-  replies_count: number
-  solutions_count: number
+  role?: string | null
+  avatar?: string
+  banner?: string
+  illustrated?: boolean | number
+  bio?: string
+  location?: string
+  joined?: string
+  threads_count?: number
+  replies_count?: number
+  solutions_count?: number
 }
 
 function mapMember(row: MemberRow): ContextMember {
   return {
-    id: row.id,
+    id: rawId(row.id),
     name: row.name,
     handle: row.handle,
     role: row.role ?? undefined,
-    avatar: row.avatar,
-    banner: row.banner,
-    illustrated: row.illustrated === 1,
-    bio: row.bio,
-    location: row.location,
-    joined: row.joined,
-    threadsCount: row.threads_count,
-    repliesCount: row.replies_count,
-    solutionsCount: row.solutions_count
+    avatar: row.avatar ?? '',
+    banner: row.banner ?? '',
+    illustrated: Boolean(row.illustrated),
+    bio: row.bio ?? '',
+    location: row.location ?? '',
+    joined: row.joined ?? '',
+    threadsCount: row.threads_count ?? 0,
+    repliesCount: row.replies_count ?? 0,
+    solutionsCount: row.solutions_count ?? 0
   }
 }
 
@@ -68,77 +68,96 @@ export async function getForumContextPaneData(
   activeMember?: ContextMember
 }> {
   const [
-    [participantRows, participantErr],
-    [replyCountRows, replyCountErr],
-    [relatedRows, relatedErr],
+    [threadRow, threadErr],
+    [replyRows, replyErr],
     [tagRows, tagErr],
-    [solRows, solErr],
     activeRes
   ] = await Promise.all([
-    sql<MemberRow & { post_count: number }>`
-      SELECT m.*, COUNT(*) AS post_count
-      FROM (
-        SELECT author_id FROM forum_threads WHERE id = ${threadId}
-        UNION ALL
-        SELECT author_id FROM forum_replies WHERE thread_id = ${threadId}
-      ) p
-      JOIN users m ON m.id = p.author_id
-      GROUP BY m.id
-      ORDER BY post_count DESC, m.name ASC
+    surqlOne<{
+      author?: MemberRow
+      related?: ForumRelatedThreadItem[]
+    }>`
+      SELECT author.*, related FROM type::record('forum_thread', ${rawId(threadId)}) LIMIT 1
     `,
-    sql<{ cnt: number }>`
-      SELECT COUNT(*) AS cnt FROM forum_replies WHERE thread_id = ${threadId}
+    surql<{
+      author?: MemberRow
+      is_solution?: boolean
+    }>`
+      SELECT author.*, is_solution
+      FROM forum_reply
+      WHERE thread = type::record('forum_thread', ${rawId(threadId)})
     `,
-    sql<ForumRelatedThreadItem>`
-      SELECT t.id, t.num, t.title
-      FROM forum_thread_related r
-      JOIN forum_threads t ON t.id = r.related_id
-      WHERE r.thread_id = ${threadId}
-      ORDER BY r.sort_order ASC
-    `,
-    sql<{ tag: string }>`
-      SELECT tag FROM forum_thread_tags WHERE thread_id = ${threadId}
-    `,
-    sql<{ id: string }>`
-      SELECT id FROM forum_replies
-      WHERE thread_id = ${threadId} AND is_solution = 1
-      LIMIT 1
+    surql<{
+      out?: string
+      tag_name?: string
+    }>`
+      SELECT out, out.name AS tag_name
+      FROM tagged
+      WHERE in = type::record('forum_thread', ${rawId(threadId)})
     `,
     memberId
-      ? sql<MemberRow>`SELECT * FROM users WHERE id = ${memberId} LIMIT 1`
-      : Promise.resolve([[] as MemberRow[], null] as const)
+      ? surqlOne<MemberRow>`SELECT * FROM type::record('user', ${rawId(memberId)}) LIMIT 1`
+      : Promise.resolve([null, null] as const)
   ])
 
-  if (participantErr) {
-    throw participantErr
+  if (threadErr) {
+    throw threadErr
   }
-  if (replyCountErr) {
-    throw replyCountErr
-  }
-  if (relatedErr) {
-    throw relatedErr
+  if (replyErr) {
+    throw replyErr
   }
   if (tagErr) {
     throw tagErr
-  }
-  if (solErr) {
-    throw solErr
   }
   if (activeRes[1]) {
     throw activeRes[1]
   }
 
+  const countsByMember = new Map<
+    string,
+    { member: ContextMember; count: number }
+  >()
+  const addParticipant = (m?: MemberRow) => {
+    if (!m || !m.id) {
+      return
+    }
+    const id = rawId(m.id)
+    const existing = countsByMember.get(id)
+    if (existing) {
+      existing.count += 1
+    } else {
+      countsByMember.set(id, { member: mapMember(m), count: 1 })
+    }
+  }
+
+  addParticipant(threadRow?.author)
+  let hasSolution = false
+  for (const r of replyRows) {
+    addParticipant(r.author)
+    if (r.is_solution) {
+      hasSolution = true
+    }
+  }
+
+  const participants = Array.from(countsByMember.values()).sort(
+    (a, b) =>
+      b.count - a.count || a.member.name.localeCompare(b.member.name)
+  )
+
   return {
-    totalReplies: Number(replyCountRows[0]?.cnt ?? 0),
-    hasSolution: solRows.length > 0,
-    participants: participantRows.map((row) => ({
-      member: mapMember(row),
-      count: Number(row.post_count)
-    })),
-    relatedThreads: relatedRows,
-    tags: tagRows.map((r) => r.tag),
-    activeMember: activeRes[0][0]
-      ? mapMember(activeRes[0][0])
-      : undefined
+    totalReplies: replyRows.length,
+    hasSolution,
+    participants,
+    relatedThreads: Array.isArray(threadRow?.related)
+      ? threadRow.related.map((rt) => ({
+          id: rawId(rt.id),
+          num: rt.num ?? `#${rawId(rt.id)}`,
+          title: rt.title
+        }))
+      : [],
+    tags: tagRows
+      .map((r) => r.tag_name ?? rawId(r.out))
+      .filter(Boolean),
+    activeMember: activeRes[0] ? mapMember(activeRes[0]) : undefined
   }
 }

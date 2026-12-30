@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { sql } from '#database'
+import { rawId, surql } from '#database'
 
 import { CommandPalette } from '#sense'
 import Shell from '../Shell/index.tsx'
@@ -105,40 +105,40 @@ function readWikiFont(cookieHeader: string): WikiReaderFont {
   return 'sans'
 }
 
-function mapMember(row: MemberRow): WikiMember {
+function mapMember(row: Record<string, unknown>): WikiMember {
   return {
-    id: row.id,
-    name: row.name,
-    handle: row.handle,
-    role: row.role,
-    bio: row.bio,
-    avatar: row.avatar,
-    illus: row.illus === 1
+    id: rawId(row.id),
+    name: String(row.name ?? ''),
+    handle: String(row.handle ?? ''),
+    role: String(row.role ?? ''),
+    bio: String(row.bio ?? ''),
+    avatar: String(row.avatar ?? ''),
+    illus: row.illustrated === true || Number(row.illustrated) === 1 || Number(row.illus) === 1
   }
 }
 
-function mapRevision(row: RevisionRow): WikiRevision {
+function mapRevision(row: Record<string, unknown>): WikiRevision {
   return {
-    id: row.id,
-    date: row.date,
-    authorId: row.author_id,
-    note: row.note,
-    body: row.body
+    id: String(row.rev_id ?? rawId(row.id)),
+    date: String(row.date ?? ''),
+    authorId: rawId(row.author ?? row.author_id),
+    note: String(row.note ?? ''),
+    body: String(row.body ?? '')
   }
 }
 
-function mapPage(row: PageRow, revisions: WikiRevision[]): WikiPage {
+function mapPage(row: Record<string, unknown>, revisions: WikiRevision[]): WikiPage {
   return {
-    id: row.id,
-    title: row.title,
-    folder: row.folder,
-    authorId: row.author_id,
-    status: row.status,
-    pinned: row.pinned === 1,
-    banner: row.banner,
-    updatedAt: row.updated_at,
-    isCustom: row.is_custom === 1,
-    body: row.body,
+    id: rawId(row.id),
+    title: String(row.title ?? ''),
+    folder: String(row.folder ?? 'Start Here'),
+    authorId: rawId(row.author ?? row.author_id),
+    status: (row.status as WikiStatus) ?? 'verified',
+    pinned: row.pinned === true || Number(row.pinned) === 1,
+    banner: String(row.banner ?? ''),
+    updatedAt: String(row.updated_at ?? ''),
+    isCustom: row.is_custom === true || Number(row.is_custom) === 1,
+    body: String(row.body ?? ''),
     revisions
   }
 }
@@ -149,9 +149,9 @@ async function loadWikiData() {
     [revRows, revErr],
     [memberRows, memberErr]
   ] = await Promise.all([
-    sql<PageRow>`SELECT * FROM wiki_pages ORDER BY title ASC`,
-    sql<RevisionRow>`SELECT * FROM wiki_revisions ORDER BY page_id ASC, rev_order ASC`,
-    sql<MemberRow>`SELECT * FROM users`
+    surql<Record<string, unknown>>`SELECT * FROM wiki_page ORDER BY title ASC`,
+    surql<Record<string, unknown>>`SELECT * FROM wiki_revision ORDER BY page_id ASC, rev_order ASC`,
+    surql<Record<string, unknown>>`SELECT * FROM user`
   ])
   if (pageErr) {
     throw pageErr
@@ -165,17 +165,19 @@ async function loadWikiData() {
 
   const revMap = new Map<string, WikiRevision[]>()
   for (const rev of revRows) {
-    const list = revMap.get(rev.page_id) ?? []
+    const pid = rawId(rev.page ?? rev.page_id)
+    const list = revMap.get(pid) ?? []
     list.push(mapRevision(rev))
-    revMap.set(rev.page_id, list)
+    revMap.set(pid, list)
   }
 
   const allPages = pageRows.map((row) =>
-    mapPage(row, revMap.get(row.id) ?? [])
+    mapPage(row, revMap.get(rawId(row.id)) ?? [])
   )
   const members: Record<string, WikiMember> = {}
   for (const row of memberRows) {
-    members[row.id] = mapMember(row)
+    const m = mapMember(row)
+    members[m.id] = m
   }
   const recentPages = [...allPages]
     .sort(

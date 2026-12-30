@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { asRoot, recordId, surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -25,10 +25,18 @@ export async function submitMarketplaceOffer({
   const amount = Number(data.amountUsd ?? 0)
   const amountUsd =
     Number.isFinite(amount) && amount > 0 ? Math.round(amount) : null
-  const id = `off-${Date.now()}`
-
-  await sql`
-    INSERT INTO marketplace_offers (id, listing_id, kind, amount_usd, text, created_at)
-    VALUES (${id}, ${listingId}, ${kind}, ${amountUsd}, ${text}, ${new Date().toISOString()})
-  `
+  const listingRec = recordId('marketplace_listing', listingId)
+  const meRec = recordId('user', 'devon')
+  await asRoot(() =>
+    surql`
+      RELATE ${meRec}->offered->${listingRec} SET
+        kind = ${kind},
+        amount_usd = ${amountUsd},
+        amount = ${amountUsd},
+        text = ${text},
+        message = ${text},
+        status = 'pending',
+        created_at = ${new Date().toISOString()}
+    `
+  )
 }

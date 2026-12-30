@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { surql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -9,9 +9,8 @@ export async function toggleBlogSave({
   if (!postId) {
     return
   }
-  await sql`
-    UPDATE blog_posts
-    SET saved = CASE WHEN saved = 1 THEN 0 ELSE 1 END
-    WHERE id = ${postId}
+  await surql`
+    UPDATE type::record('blog_post', ${postId})
+    SET saved = !(saved ?? false)
   `
 }

@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { sql } from '#database'
+import { surqlOne } from '#database'
 import {
   getCurrentUser,
   isAdmin,
@@ -20,10 +20,10 @@ export async function resolveAdminGate(): Promise<{
 }
 
 export async function countActiveAdmins(): Promise<number> {
-  const [rows] = await sql<{ c: number }>`
-    SELECT COUNT(*) AS c FROM users WHERE is_admin = 1 AND status = 'active'
+  const [row] = await surqlOne<{ c: number }>`
+    SELECT count() AS c FROM user WHERE is_admin = true AND status = 'active' GROUP ALL
   `
-  return Number(rows?.[0]?.c ?? 0)
+  return Number(row?.c ?? 0)
 }
 
 export function getCurrentSessionIdHash(): string | null {

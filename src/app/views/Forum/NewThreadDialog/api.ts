@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { rawId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -13,10 +13,14 @@ export interface ChannelOption {
 export async function listWritableForumChannels(): Promise<
   ChannelOption[]
 > {
-  const [rows, err] = await sql<ChannelOption>`
-    SELECT id, label
-    FROM forum_channels
-    WHERE id != 'all'
+  const [rows, err] = await surql<{
+    id: string
+    slug?: string
+    name?: string
+    label?: string
+  }>`
+    SELECT id, slug, name, label
+    FROM forum_board
     ORDER BY sort_order ASC
   `
 
@@ -25,13 +29,18 @@ export async function listWritableForumChannels(): Promise<
   }
 
   return rows
+    .filter((r) => rawId(r.id) !== 'all')
+    .map((r) => ({
+      id: r.slug ?? rawId(r.id),
+      label: r.name ?? r.label ?? rawId(r.id)
+    }))
 }
 
 export async function createThread({
   data
 }: ActionContext): Promise<Response> {
   const channel =
-    typeof data.channel === 'string' ? data.channel.trim() : 'design'
+    typeof data.channel === 'string' ? data.channel.trim() : 'general'
   const kind =
     data.kind === 'question' ||
     data.kind === 'rfc' ||
@@ -57,26 +66,46 @@ export async function createThread({
   const preview = paragraphs[0]?.slice(0, 120) ?? title
   const nowSec = Math.floor(Date.now() / 1000)
 
-  const [countRows] = await sql<{ max_num: number }>`
-    SELECT COUNT(*) AS max_num FROM forum_threads
+  const [countRow] = await surqlOne<{ count: number }>`
+    SELECT count() FROM forum_thread GROUP ALL
   `
-  const nextSeq = 1497 + (countRows?.[0]?.max_num ?? 0)
-  const id = `t-${nextSeq}-${Date.now().toString(36).slice(-3)}`
+  const nextSeq = 1497 + (countRow?.count ?? 0)
+  const id = `t_${nextSeq}_${Date.now().toString(36).slice(-3)}`
   const num = `#${nextSeq}`
 
-  await sql`
-    INSERT INTO forum_threads (
-      id, num, channel_id, kind, title, preview, author_id,
-      time_label, updated_label, created_label, created_at,
-      views, read_time, pinned, solved, unread, saved, watching, votes, upvoted,
-      op_paragraphs_json, code_filename, code_language, code_body
-    ) VALUES (
-      ${id}, ${num}, ${channel}, ${kind}, ${title}, ${preview}, ${CURRENT_USER_ID},
-      'Just now', 'Updated just now', 'Just now', ${nowSec},
-      '1', '1 min', 0, 0, 0, 0, 1, 1, 1,
-      ${JSON.stringify(paragraphs)},
-      ${codeFile || null}, ${codeFile ? 'text' : null}, ${codeBody || null}
-    )
+  await surql`
+    CREATE type::record('forum_thread', ${id}) CONTENT {
+      num: ${num},
+      board: type::record('forum_board', ${rawId(channel)}),
+      kind: ${kind},
+      title: ${title},
+      body: ${body},
+      preview: ${preview},
+      author: type::record('user', ${CURRENT_USER_ID}),
+      time_label: 'Just now',
+      updated_label: 'Updated just now',
+      created_label: 'Just now',
+      created_at: ${nowSec},
+      views: 1,
+      read_time: '1 min',
+      pinned: false,
+      locked: false,
+      solved: false,
+      unread: false,
+      saved: false,
+      watching: true,
+      votes: 1,
+      upvoted: true,
+      paragraphs: ${paragraphs},
+      code_filename: ${codeFile || null},
+      code_language: ${codeFile ? 'text' : null},
+      code_body: ${codeBody || null}
+    }
+  `
+
+  await surql`
+    RELATE type::record('user', ${CURRENT_USER_ID})->authored->type::record('forum_thread', ${id});
+    RELATE type::record('user', ${CURRENT_USER_ID})->subscribes->type::record('forum_thread', ${id});
   `
 
   return new Response(null, {

@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { surql } from '#database'
 
 import type { AuthUser } from '../../../lib/auth.ts'
 
@@ -40,15 +40,20 @@ export async function logAuditEvent(input: {
   const id = `aud-${crypto.randomUUID()}`
   const now = Math.floor(Date.now() / 1000)
   const metadata = JSON.stringify(input.metadata ?? {})
-  await sql`
-    INSERT INTO admin_audit_logs (
-      id, actor_id, actor_name, actor_handle, action, category,
-      target_type, target_id, target_label, summary, metadata, created_at
-    ) VALUES (
-      ${id}, ${input.actor.id}, ${input.actor.name}, ${input.actor.handle},
-      ${input.action}, ${input.category}, ${input.targetType}, ${input.targetId},
-      ${input.targetLabel}, ${input.summary}, ${metadata}, ${now}
-    )
+  await surql`
+    CREATE type::record('admin_audit_log', ${id}) CONTENT {
+      actor_id: ${input.actor.id},
+      actor_name: ${input.actor.name},
+      actor_handle: ${input.actor.handle},
+      action: ${input.action},
+      category: ${input.category},
+      target_type: ${input.targetType},
+      target_id: ${input.targetId},
+      target_label: ${input.targetLabel},
+      summary: ${input.summary},
+      metadata: ${metadata},
+      created_at: ${now}
+    }
   `
 }
 
