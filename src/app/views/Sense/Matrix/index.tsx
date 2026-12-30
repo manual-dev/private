@@ -1,22 +1,22 @@
-import { getContext } from '../../../context.ts'
-import { Badge } from '../../Badge/index.tsx'
-import { Button } from '../../Button/index.tsx'
-import { Card } from '../../Card/index.tsx'
-import { Eyebrow } from '../../Eyebrow/index.tsx'
-import { Heading } from '../../Heading/index.tsx'
-import { Lead } from '../../Lead/index.tsx'
-import { Text } from '../../Text/index.tsx'
+import { getContext } from '#context'
+import { Badge } from '../../../../framework/sense/Badge/index.tsx'
+import { Button } from '../../../../framework/sense/Button/index.tsx'
+import { Card } from '../../../../framework/sense/Card/index.tsx'
+import { Eyebrow } from '../../../../framework/sense/Eyebrow/index.tsx'
+import { Heading } from '../../../../framework/sense/Heading/index.tsx'
+import { Lead } from '../../../../framework/sense/Lead/index.tsx'
+import { Text } from '../../../../framework/sense/Text/index.tsx'
 import {
   DARK_THEMES,
   LIGHT_THEMES,
   readThemePreferences
-} from '../../themes/index.ts'
+} from '../../../../framework/sense/themes/index.ts'
 import { applyBenchTheme } from '../browser.ts'
 import { loadAllStories } from '../catalog.ts'
 import { BenchLayout } from '../layout.tsx'
 import * as css from './style.css'
 
-import type { ThemeDef } from '../../themes/index.ts'
+import type { ThemeDef } from '../../../../framework/sense/themes/index.ts'
 
 export const route = '/sense/matrix'
 

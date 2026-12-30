@@ -45,7 +45,7 @@ export interface LoadedStory {
   }>
 }
 
-const senseRoot = path.resolve(import.meta.dir, '..')
+const senseRoot = path.resolve(import.meta.dir, '../../../framework/sense')
 let cachedStories: Promise<readonly LoadedStory[]> | undefined
 
 function findMatchingBrace(

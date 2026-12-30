@@ -47,46 +47,6 @@
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
 
-    :where(*, *::before, *::after) {
-      box-sizing: border-box;
-    }
-
-    :where(a) {
-      color: inherit;
-      text-decoration: none;
-    }
-
-    :where(img) {
-      display: block;
-      max-width: 100%;
-    }
-
-    :where(button, input, textarea, select) {
-      font: inherit;
-      color: inherit;
-    }
-
-    :where(button) {
-      border: none;
-      background: none;
-      padding: 0;
-      cursor: pointer;
-    }
-
-    :where([hidden]) {
-      display: none !important;
-    }
-
-    :focus-visible {
-      outline: var(--focus-w) solid var(--focus-color);
-      outline-offset: var(--focus-offset);
-    }
-
-    ::selection {
-      background: var(--accent-soft);
-      color: var(--ink);
-    }
-
     &[data-theme='dark'] :where(img[data-illus='true']) {
       filter: brightness(0.9) saturate(0.84);
     }
@@ -137,6 +97,14 @@
     pointer-events: none;
     background: var(--ambient);
     transition: opacity 220ms ease;
+    /* filter: invert(1);
+    mix-blend-mode: color-burn; */
+
+    /**/
+    /* 
+    filter: invert(0) contrast(3.5);
+    backdrop-filter: opacity(0.1);
+    mix-blend-mode: color-dodge; */
   }
 
   .frame {

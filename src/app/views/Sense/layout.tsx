@@ -3,26 +3,26 @@ import { groupStories } from './catalog.ts'
 import './swatches.css'
 import './stories.css'
 import * as css from './style.css'
-import { Shell } from '../../../app/views/Shell/index.tsx'
+import { Shell } from '../Shell/index.tsx'
 import {
   Window,
   WindowHeader,
   WindowSidebar
-} from '../../../app/views/Window/index.tsx'
-import { getContext } from '../../context.ts'
-import { Head, Icon } from '../../ui/index.ts'
-import { Breadcrumb } from '../Breadcrumb/index.tsx'
-import { NavGroup, NavItem, PaneNav } from '../PaneNav/index.tsx'
-import { SearchPill } from '../SearchPill/index.tsx'
+} from '../Window/index.tsx'
+import { getContext } from '#context'
+import { Head, Icon } from '#ui'
+import { Breadcrumb } from '../../../framework/sense/Breadcrumb/index.tsx'
+import { NavGroup, NavItem, PaneNav } from '../../../framework/sense/PaneNav/index.tsx'
+import { SearchPill } from '../../../framework/sense/SearchPill/index.tsx'
 import {
   DARK_THEMES,
   LIGHT_THEMES,
   readThemePreferences
-} from '../themes/index.ts'
+} from '../../../framework/sense/themes/index.ts'
 
 import type { LoadedStory } from './catalog.ts'
-import type { BreadcrumbItem } from '../Breadcrumb/index.tsx'
-import type { ThemeDef } from '../themes/index.ts'
+import type { BreadcrumbItem } from '../../../framework/sense/Breadcrumb/index.tsx'
+import type { ThemeDef } from '../../../framework/sense/themes/index.ts'
 
 export interface BenchCrumb {
   label: string

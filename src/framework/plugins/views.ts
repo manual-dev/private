@@ -228,11 +228,7 @@ export async function collectViewAssetFiles(
         continue
       }
 
-      const allowedRoots =
-        owner.kind === 'sense' &&
-        file.includes(`${path.sep}bench${path.sep}`)
-          ? [owner.root, viewsRoot]
-          : [owner.root]
+      const allowedRoots = [viewsRoot, resolvedSenseRoot]
       const next = await resolveLocalImport(
         file,
         entry.path,
@@ -300,74 +296,34 @@ export async function discoverViewAssetGraph(
     })
   }
 
-  if (
-    includeBench &&
-    (await Bun.file(path.join(senseRoot, 'bench/index.tsx')).exists())
-  ) {
-    const benchDir = path.join(senseRoot, 'bench')
-    const benchFiles = [
-      ...new Bun.Glob('**/index.tsx').scanSync(benchDir)
-    ].sort()
+  if (routes.some((r) => r.route === '/sense/:component')) {
+    const compRoute = routes.find((r) => r.route === '/sense/:component')!
+    const cssSet = new Set(compRoute.stylesheets)
+    const jsSet = new Set(compRoute.scripts)
+    const skipDirs = new Set(['themes', '_internal'])
 
-    for (const relFile of benchFiles) {
-      const file = path.join(benchDir, relFile)
-      const route = await readViewRoute(file)
+    for (const relCss of [
+      ...new Bun.Glob('**/style.css').scanSync(senseRoot)
+    ].sort()) {
+      const folder = relCss.split('/')[0]
 
-      if (!route) {
-        continue
+      if (folder && !skipDirs.has(folder)) {
+        cssSet.add(path.join(senseRoot, relCss))
       }
-
-      const senseRel = relativeViewDir(senseRoot, path.dirname(file))
-
-      if (!senseRel) {
-        continue
-      }
-
-      const assets = await collectViewAssetFiles(
-        file,
-        root,
-        senseRoot
-      )
-
-      if (route === '/sense/:component') {
-        const cssSet = new Set(assets.stylesheets)
-        const jsSet = new Set(assets.scripts)
-        const skipDirs = new Set(['bench', 'themes', '_internal'])
-
-        for (const relCss of [
-          ...new Bun.Glob('**/style.css').scanSync(senseRoot)
-        ].sort()) {
-          const folder = relCss.split('/')[0]
-
-          if (folder && !skipDirs.has(folder)) {
-            cssSet.add(path.join(senseRoot, relCss))
-          }
-        }
-
-        for (const relJs of [
-          ...new Bun.Glob('**/browser.ts').scanSync(senseRoot)
-        ].sort()) {
-          const folder = relJs.split('/')[0]
-
-          if (folder && !skipDirs.has(folder)) {
-            jsSet.add(path.join(senseRoot, relJs))
-          }
-        }
-
-        assets.stylesheets = [...cssSet]
-        assets.scripts = [...jsSet]
-      }
-
-      routes.push({
-        rel: `sense/${senseRel}`,
-        file,
-        route,
-        stylesheets: assets.stylesheets,
-        scripts: assets.scripts,
-        files: assets.files,
-        isSenseBench: true
-      })
     }
+
+    for (const relJs of [
+      ...new Bun.Glob('**/browser.ts').scanSync(senseRoot)
+    ].sort()) {
+      const folder = relJs.split('/')[0]
+
+      if (folder && !skipDirs.has(folder)) {
+        jsSet.add(path.join(senseRoot, relJs))
+      }
+    }
+
+    compRoute.stylesheets = [...cssSet]
+    compRoute.scripts = [...jsSet]
   }
 
   return { routes }
