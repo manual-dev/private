@@ -8,7 +8,7 @@ processes:
       --user ${SURREAL_USER}
       --pass ${SURREAL_PASS}
       --log warn
-      rocksdb://${SURREAL_DIR}/db
+      surrealkv://${SURREAL_DIR}/db
     readiness_probe:
       http_get:
         host: ${HOST}

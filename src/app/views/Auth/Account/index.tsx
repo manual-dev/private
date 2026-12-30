@@ -143,8 +143,8 @@ export default async function AccountView() {
               footer={
                 <div class={css.sideFoot}>
                   <p class={css.sideNote}>
-                    Backed by rqlite with Argon2id passwords and
-                    revocable sessions.
+                    Backed by SurrealDB with Argon2id passwords and
+                    signed sessions.
                   </p>
                   <a
                     href='/wiki'
@@ -645,7 +645,7 @@ export default async function AccountView() {
                 >
                   <div class={css.cardHead}>
                     <h2>Visibility defaults</h2>
-                    <p>Saved directly to your account in rqlite.</p>
+                    <p>Saved directly to your account in SurrealDB.</p>
                   </div>
                   <div>
                     <div class={css.rowItem}>
@@ -761,7 +761,7 @@ export default async function AccountView() {
                 >
                   <div class={css.cardHead}>
                     <h2>Low-noise alerts</h2>
-                    <p>Saved directly to your account in rqlite.</p>
+                    <p>Saved directly to your account in SurrealDB.</p>
                   </div>
                   <div>
                     <div class={css.rowItem}>
@@ -910,7 +910,7 @@ export default async function AccountView() {
                       {activity.activeSessions === 1
                         ? 'session'
                         : 'sessions'}{' '}
-                      in rqlite.
+                      in SurrealDB.
                     </p>
                   </div>
                   <div class={css.actionsRow}>

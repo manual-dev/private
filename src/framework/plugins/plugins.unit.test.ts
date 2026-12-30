@@ -2,10 +2,14 @@ import { attachActionUrls, buildActionsModule } from './actions.ts'
 import { buildClientAssets } from './assets.ts'
 import { createCssPlugin } from './css.ts'
 import { buildEventStubs } from './events.ts'
-import { loadMigrations, runMigrations } from './migrations.ts'
 import { buildViewsModule } from './views.ts'
+import {
+  applySchema,
+  bootstrapDatabase,
+  isDatabaseSeeded
+} from '../bootstrap.ts'
 import * as database from '../database.ts'
-import { startRqlite } from '../rqlite.ts'
+import { startSurreal } from '../surreal.ts'
 
 import { expect, test } from 'bun:test'
 import {
@@ -160,7 +164,7 @@ test('builds virtual:views with static assets, trailing-slash aliases, and dupli
   }
 })
 
-async function withTempRqlite(
+async function withTempSurreal(
   run: (url: string) => Promise<void>
 ): Promise<void> {
   const probe = Bun.serve({
@@ -173,20 +177,20 @@ async function withTempRqlite(
   void probe.stop(true)
 
   const url = `http://127.0.0.1:${port}`
-  const dataDir = mkdtempSync(path.join(tmpdir(), 'rqlite-test-'))
+  const dataDir = mkdtempSync(path.join(tmpdir(), 'surreal-test-'))
   const rootDir = path.resolve(import.meta.dir, '../../..')
-  const prevUrl = Bun.env.RQLITE_URL
-  const proc = await startRqlite(rootDir, { url, dataDir })
+  const prevUrl = Bun.env.SURREAL_URL
+  const proc = await startSurreal(rootDir, { url, dataDir })
 
-  Bun.env.RQLITE_URL = url
+  Bun.env.SURREAL_URL = url
 
   try {
     await run(url)
   } finally {
     if (prevUrl === undefined) {
-      delete Bun.env.RQLITE_URL
+      delete Bun.env.SURREAL_URL
     } else {
-      Bun.env.RQLITE_URL = prevUrl
+      Bun.env.SURREAL_URL = prevUrl
     }
 
     proc?.kill()
@@ -195,239 +199,146 @@ async function withTempRqlite(
   }
 }
 
-test('runs sequential SQL migrations against rqlite and rejects gaps', async () => {
-  const root = mkdtempSync(path.join(tmpdir(), 'migrations-test-'))
+test('bootstraps SurrealDB schema and colocated seeds idempotently', async () => {
+  await withTempSurreal(async () => {
+    await applySchema()
+    expect(await isDatabaseSeeded()).toBe(false)
 
-  try {
-    expect(await loadMigrations(path.join(root, 'missing'))).toEqual(
-      []
+    await bootstrapDatabase()
+    expect(await isDatabaseSeeded()).toBe(true)
+
+    const [firstUsers, firstErr] = await database.asRoot(() =>
+      database.surql<{ id: string }>`SELECT id FROM user`
     )
 
-    writeFileSync(
-      path.join(root, '001-init.sql'),
-      'CREATE TABLE items (id INTEGER PRIMARY KEY, active INTEGER NOT NULL) STRICT;'
+    expect(firstErr).toBeNull()
+    expect((firstUsers ?? []).length).toBeGreaterThanOrEqual(4)
+
+    await bootstrapDatabase()
+
+    const [secondUsers, secondErr] = await database.asRoot(() =>
+      database.surql<{ id: string }>`SELECT id FROM user`
     )
-    writeFileSync(
-      path.join(root, '002-seed.sql'),
-      'INSERT INTO items (id, active) VALUES (1, 1);'
-    )
 
-    await withTempRqlite(async (url) => {
-      await runMigrations({ url, migrationsDir: root })
-      await runMigrations({ url, migrationsDir: root })
+    expect(secondErr).toBeNull()
+    expect(secondUsers).toEqual(firstUsers)
 
-      const [countRows, countErr] = await database.sql<{
-        count: number
-      }>`
-        SELECT COUNT(*) AS count FROM items
-      `
-
-      expect(countErr).toBeNull()
-      expect(countRows).toEqual([{ count: 1 }])
-
-      const [versionRows, versionErr] = await database.sql<{
-        user_version: number
-      }>`PRAGMA user_version`
-
-      expect(versionErr).toBeNull()
-      expect(versionRows).toEqual([{ user_version: 2 }])
-
-      writeFileSync(
-        path.join(root, '003-broken.sql'),
-        'INVALID SQL STATEMENT;'
-      )
-
-      await expect(
-        runMigrations({ url, migrationsDir: root })
-      ).rejects.toThrow('Migration 003-broken.sql failed')
-
-      rmSync(path.join(root, '003-broken.sql'))
-      writeFileSync(path.join(root, '004-gap.sql'), 'SELECT 4;')
-
-      await expect(
-        runMigrations({ url, migrationsDir: root })
-      ).rejects.toThrow(
-        'Expected migration 003-*.sql, found 004-gap.sql.'
-      )
+    const [token, signInErr] = await database.surrealSignIn({
+      email: 'elena@community.local',
+      password: 'community123'
     })
-  } finally {
-    rmSync(root, { recursive: true, force: true })
-  }
+
+    expect(signInErr).toBeNull()
+    expect(typeof token).toBe('string')
+
+    const [me, meErr] = await database.withSurrealAuth(
+      { token: token! },
+      () =>
+        database.surqlOne<{ id: string; email: string }>`
+          SELECT id, email FROM $auth
+        `
+    )
+
+    expect(meErr).toBeNull()
+    expect(database.rawId(me?.id)).toBe('elena')
+    expect(me?.email).toBe('elena@community.local')
+  })
 })
 
-test('exports only sql and transaction and handles params, foreign keys, errors, and rollbacks', async () => {
-  expect(Object.keys(database).sort()).toEqual(['sql', 'transaction'])
+test('handles RecordRef parameters, graph relations, validation errors, and unreachable SurrealDB', async () => {
+  expect(database.rawId(database.recordId('user', 'alice-1'))).toBe(
+    'alice-1'
+  )
+  expect(() => database.recordId('user; DROP', 'a')).toThrow(
+    'Invalid SurrealDB table name'
+  )
 
-  await withTempRqlite(async () => {
-    const { sql, transaction } = database
+  await withTempSurreal(async () => {
+    await applySchema()
 
-    const [, schemaErr] = await transaction(async () => {
-      await sql`
-        CREATE TABLE parents (
-          id INTEGER PRIMARY KEY,
-          name TEXT NOT NULL,
-          active INTEGER NOT NULL
-        ) STRICT
+    const userRec = database.recordId('user', 'tester-1')
+    const pageRec = database.recordId('wiki_page', 'guide-1')
+
+    await database.asRoot(async () => {
+      const [, createUserErr] = await database.surql`
+        CREATE ${userRec} CONTENT {
+          email: ${'tester@example.com'},
+          name: ${'Tester'},
+          handle: ${'@tester'},
+          status: ${'active'},
+          is_admin: ${false}
+        }
       `
-      await sql`
-        CREATE TABLE children (
-          id INTEGER PRIMARY KEY,
-          parent_id INTEGER NOT NULL REFERENCES parents(id)
-        ) STRICT
+
+      expect(createUserErr).toBeNull()
+
+      const [, createPageErr] = await database.surql`
+        CREATE ${pageRec} CONTENT {
+          title: ${'Initial Guide'},
+          author: ${userRec}
+        }
       `
+
+      expect(createPageErr).toBeNull()
+
+      const [, updateErr] = await database.surql`
+        UPDATE ${pageRec} SET title = ${'Updated Guide'}
+      `
+
+      expect(updateErr).toBeNull()
+
+      const [page, readErr] = await database.surqlOne<{
+        id: string
+        title: string
+        author: string
+      }>`SELECT id, title, author FROM ${pageRec}`
+
+      expect(readErr).toBeNull()
+      expect(page?.title).toBe('Updated Guide')
+      expect(database.rawId(page?.author)).toBe('tester-1')
+
+      const [, relateErr] = await database.surql`
+        RELATE ${userRec}->bookmarked->${pageRec}
+      `
+
+      expect(relateErr).toBeNull()
+
+      const [edge, edgeErr] = await database.surqlOne<{ id: string }>`
+        SELECT id FROM bookmarked WHERE in = ${userRec} AND out = ${pageRec} LIMIT 1
+      `
+
+      expect(edgeErr).toBeNull()
+      expect(edge?.id).toBeTruthy()
+
+      const [, deleteErr] = await database.surql`
+        DELETE bookmarked WHERE in = ${userRec} AND out = ${pageRec}
+      `
+
+      expect(deleteErr).toBeNull()
+
+      const [badParamData, badParamErr] = await database.surql`
+        RETURN ${Number.NaN}
+      `
+
+      expect(badParamData).toBeNull()
+      expect(badParamErr).toBeInstanceOf(TypeError)
     })
-
-    expect(schemaErr).toBeNull()
-
-    const [inserted, insertErr] = await sql`
-      INSERT INTO parents (id, name, active)
-      VALUES (${1}, ${'alpha'}, ${true})
-    `
-
-    expect(insertErr).toBeNull()
-    expect(inserted).toEqual([])
-
-    const [rows, readErr] = await sql<{
-      id: number
-      name: string
-      active: number
-    }>`
-      SELECT id, name, active FROM parents WHERE active = ${true}
-    `
-
-    expect(readErr).toBeNull()
-    expect(rows).toEqual([{ id: 1, name: 'alpha', active: 1 }])
-
-    const [missing, missingErr] = await sql`
-      SELECT id FROM parents WHERE active = ${false}
-    `
-
-    expect(missingErr).toBeNull()
-    expect(missing).toEqual([])
-
-    const [fkData, fkErr] = await sql`
-      INSERT INTO children (parent_id) VALUES (${999})
-    `
-
-    expect(fkData).toBeNull()
-    expect(fkErr?.message).toContain('FOREIGN KEY')
-
-    const [txFail, txFailErr] = await transaction(async () => {
-      const [buffered, bufErr] = await sql`
-        INSERT INTO parents (id, name, active)
-        VALUES (${2}, ${'rolled-back'}, ${false})
-      `
-
-      expect(bufErr).toBeNull()
-      expect(buffered).toEqual([])
-
-      await sql`INSERT INTO children (parent_id) VALUES (${999})`
-    })
-
-    expect(txFail).toBeNull()
-    expect(txFailErr?.message).toContain('FOREIGN KEY')
-
-    const [throwData, throwErr] = await transaction(async () => {
-      await sql`
-        INSERT INTO parents (id, name, active)
-        VALUES (${3}, ${'thrown'}, ${true})
-      `
-      throw new Error('boom')
-    })
-
-    expect(throwData).toBeNull()
-    expect(throwErr?.message).toBe('boom')
-
-    const [after, afterErr] = await sql<{ id: number }>`
-      SELECT id FROM parents ORDER BY id
-    `
-
-    expect(afterErr).toBeNull()
-    expect(after).toEqual([{ id: 1 }])
-
-    const [txOk, txOkErr] = await transaction(async () => {
-      await sql`
-        INSERT INTO parents (id, name, active)
-        VALUES (${2}, ${'beta'}, ${false})
-      `
-      await sql`SELECT id FROM parents ORDER BY id`
-    })
-
-    expect(txOkErr).toBeNull()
-    expect(txOk).toEqual([[], [{ id: 1 }, { id: 2 }]])
-
-    const [, nestedOuterErr] = await transaction(async () => {
-      await sql`
-        INSERT INTO parents (id, name, active)
-        VALUES (${3}, ${'outer-kept'}, ${true})
-      `
-
-      const [innerData, innerErr] = await transaction(async () => {
-        await sql`
-          INSERT INTO parents (id, name, active)
-          VALUES (${4}, ${'inner-rolled-back'}, ${true})
-        `
-        throw new Error('inner boom')
-      })
-
-      expect(innerData).toBeNull()
-      expect(innerErr?.message).toBe('inner boom')
-
-      const [, innerOkErr] = await transaction(async () => {
-        await sql`
-          INSERT INTO parents (id, name, active)
-          VALUES (${5}, ${'inner-committed'}, ${true})
-        `
-      })
-
-      expect(innerOkErr).toBeNull()
-    })
-
-    expect(nestedOuterErr).toBeNull()
-
-    const [badParamData, badParamErr] = await transaction(
-      async () => {
-        await sql`
-        INSERT INTO parents (id, name, active)
-        VALUES (${6}, ${'must-abort'}, ${true})
-      `
-        await sql`
-        INSERT INTO parents (id, name, active)
-        VALUES (${7}, ${Number.NaN}, ${true})
-      `
-      }
-    )
-
-    expect(badParamData).toBeNull()
-    expect(badParamErr).toBeInstanceOf(TypeError)
-
-    const [finalRows, finalErr] = await sql<{ id: number }>`
-      SELECT id FROM parents ORDER BY id
-    `
-
-    expect(finalErr).toBeNull()
-    expect(finalRows).toEqual([
-      { id: 1 },
-      { id: 2 },
-      { id: 3 },
-      { id: 5 }
-    ])
   })
 
-  const prevUrl = Bun.env.RQLITE_URL
+  const prevUrl = Bun.env.SURREAL_URL
 
-  Bun.env.RQLITE_URL = 'http://127.0.0.1:1'
+  Bun.env.SURREAL_URL = 'http://127.0.0.1:1'
 
   try {
-    const [data, err] = await database.sql`SELECT 1`
+    const [data, err] = await database.surql`RETURN 1`
 
     expect(data).toBeNull()
     expect(err).toBeInstanceOf(Error)
   } finally {
     if (prevUrl === undefined) {
-      delete Bun.env.RQLITE_URL
+      delete Bun.env.SURREAL_URL
     } else {
-      Bun.env.RQLITE_URL = prevUrl
+      Bun.env.SURREAL_URL = prevUrl
     }
   }
 })

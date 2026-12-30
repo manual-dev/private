@@ -47,9 +47,9 @@ run with `bun run start`.
 - [x] form data, urlencoded and multipart fields, repeated names keep their values
 - [x] action responses, returned responses pass through, values become json, empty actions use 204 or 303
 - [x] no-js actions, empty posts redirect back to the referring page
-- [x] bun sqlite, regular query strings with `?` placeholders and bound values
-- [x] database setup, wal, foreign keys and close on shutdown
-- [x] migrations, ordered sql files run in a transaction and track `user_version`
+- [x] SurrealDB, parameterized SurrealQL queries with `RecordRef` and graph relations
+- [x] database setup, RocksDB storage, native record access, and schema bootstrap
+- [x] colocated seeds, view `seed.ts` modules run automatically on a fresh database
 - [x] database demo, query rows and insert through a form
 - [x] media uploads, hash originals, serve responsive jpeg variants through imageproxy
 - [x] media library demo, list, upload and delete files, download the original
@@ -108,7 +108,7 @@ run with `bun run start`.
 - [x] forum surface, `/forum` and `/hangout` are interface demos for now
 - [x] live demo, two tabs can see a published refresh
 - [x] media demo, try image upload and responsive variants
-- [x] database demo, inspect a few sqlite rows and add one
+- [x] database demo, inspect SurrealDB records and add one
 - [ ] real forum, thread list, thread pages, replies and durable data
 - [ ] accounts, profiles, sign in and session management
 - [ ] moderation, reports, admin tools and audit trail

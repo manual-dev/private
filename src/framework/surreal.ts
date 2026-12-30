@@ -110,7 +110,7 @@ export async function startSurreal(
       pass,
       '--log',
       'warn',
-      `rocksdb://${resolve(dataDir, 'db')}`
+      `surrealkv://${resolve(dataDir, 'db')}`
     ],
     {
       cwd: rootDir,

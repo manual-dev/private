@@ -1,9 +1,9 @@
+import { loadAllStories } from '../../app/views/Sense/catalog.ts'
 import { requests } from '../context.ts'
 import { renderToString } from '../jsx.ts'
 import { buildClientAssets } from '../plugins/assets.ts'
 import { buildIconStylesCss } from '../ui/Icon/index.tsx'
 import { contrastRatio } from './_internal/contrast.ts'
-import { loadAllStories } from './bench/catalog.ts'
 import {
   AlertDialog,
   Avatar,

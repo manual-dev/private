@@ -67,11 +67,40 @@ export function currentAuthToken(): string | undefined {
   return authStorage.getStore()?.token
 }
 
+const tablePattern = /^[a-zA-Z_][a-zA-Z0-9_]*$/
+
+export class RecordRef {
+  readonly table: string
+  readonly id: string
+
+  constructor(table: string, id: string) {
+    if (!tablePattern.test(table)) {
+      throw new Error(`Invalid SurrealDB table name: ${table}`)
+    }
+    this.table = table
+    this.id = rawId(id)
+  }
+
+  toString(): string {
+    if (tablePattern.test(this.id)) {
+      return `${this.table}:${this.id}`
+    }
+    return `${this.table}:\`${this.id.replaceAll('`', '')}\``
+  }
+
+  toJSON(): string {
+    return this.toString()
+  }
+}
+
 /**
  * Normalize a SurrealDB record ID (e.g. `user:alice` or `user:\`alice-1\``)
  * to its plain key string (`alice` or `alice-1`).
  */
 export function rawId(value: unknown): string {
+  if (value instanceof RecordRef) {
+    return value.id
+  }
   if (typeof value !== 'string') {
     return ''
   }
@@ -87,14 +116,37 @@ export function rawId(value: unknown): string {
 }
 
 /**
- * Build a safe SurrealQL record ID literal.
+ * Build a safe SurrealQL record reference parameter.
  */
-export function recordId(table: string, id: string): string {
-  const clean = rawId(id)
-  if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(clean)) {
-    return `${table}:${clean}`
+export function recordId(table: string, id: string): RecordRef {
+  return new RecordRef(table, id)
+}
+
+function serializeParam(value: unknown): string {
+  if (value instanceof RecordRef) {
+    return `type::record(${JSON.stringify(value.table)}, ${JSON.stringify(value.id)})`
   }
-  return `${table}:\`${clean.replaceAll('`', '')}\``
+  if (value === null || value === undefined) {
+    return 'null'
+  }
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      throw new TypeError('SurrealQL parameter must be a finite number')
+    }
+    return JSON.stringify(value)
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(serializeParam).join(',')}]`
+  }
+  if (typeof value === 'object') {
+    const entries = Object.entries(value).filter(
+      ([, v]) => v !== undefined
+    )
+    return `{${entries
+      .map(([k, v]) => `${JSON.stringify(k)}:${serializeParam(v)}`)
+      .join(',')}}`
+  }
+  return JSON.stringify(value)
 }
 
 /**
@@ -147,7 +199,7 @@ export async function executeSurql<T = unknown>(
 
 /**
  * Tagged template for parameterized SurrealQL queries.
- * Parameters are serialized as `LET $p0 = <json>; ...` so values are never
+ * Parameters are serialized as `LET $p0 = ...;` so values are never
  * interpolated directly into query syntax.
  */
 export async function surql<T = Record<string, unknown>>(
@@ -157,11 +209,14 @@ export async function surql<T = Record<string, unknown>>(
   const lets: string[] = []
   let body = strings[0] ?? ''
 
-  for (let i = 0; i < values.length; i++) {
-    const paramName = `p${i}`
-    const value = values[i] === undefined ? null : values[i]
-    lets.push(`LET $${paramName} = ${JSON.stringify(value)};`)
-    body += `$${paramName}${strings[i + 1] ?? ''}`
+  try {
+    for (let i = 0; i < values.length; i++) {
+      const paramName = `p${i}`
+      lets.push(`LET $${paramName} = ${serializeParam(values[i])};`)
+      body += `$${paramName}${strings[i + 1] ?? ''}`
+    }
+  } catch (cause) {
+    return [null, toError(cause)]
   }
 
   const fullQuery = lets.length > 0 ? `${lets.join('\n')}\n${body}` : body

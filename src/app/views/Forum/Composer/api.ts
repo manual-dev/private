@@ -1,4 +1,4 @@
-import { rawId, surql, surqlOne } from '#database'
+import { rawId, recordId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -60,7 +60,7 @@ export async function postReply({
   await surql`
     CREATE type::record('forum_reply', ${id}) CONTENT {
       thread: type::record('forum_thread', ${rawId(threadId)}),
-      parent: IF ${parentId} != NONE { type::record('forum_reply', ${parentId ? rawId(parentId) : ''}) } ELSE { NONE },
+      parent: ${parentId ? recordId('forum_reply', rawId(parentId)) : null},
       author: type::record('user', ${CURRENT_USER_ID}),
       body: ${body},
       paragraphs: ${paragraphs},
