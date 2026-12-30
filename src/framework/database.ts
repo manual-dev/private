@@ -1,4 +1,15 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
+import {
+  RecordId,
+  Surreal,
+  jsonify,
+  raw,
+  surql as surrealTag
+} from 'surrealdb'
+
+import type { SurrealQueryable } from 'surrealdb'
+
+export { RecordId, raw, surrealTag as boundSurql }
 
 export type DbTuple<T> = [T, null] | [null, Error]
 
@@ -16,18 +27,34 @@ export interface AuthContext {
 
 const authStorage = new AsyncLocalStorage<AuthContext>()
 const trailingSlashPattern = /\/+$/
+const httpSchemePattern = /^http(s?):\/\//i
+const wsSchemePattern = /^ws(s?):\/\//i
+const tablePattern = /^[a-zA-Z_][a-zA-Z0-9_]*$/
 
 export function getSurrealConfig() {
+  const url = (Bun.env.SURREAL_URL || 'http://127.0.0.1:8000').replace(
+    trailingSlashPattern,
+    ''
+  )
   return {
-    url: (Bun.env.SURREAL_URL || 'http://127.0.0.1:8000').replace(
-      trailingSlashPattern,
-      ''
-    ),
+    url,
+    wsUrl: toWsRpcUrl(url),
     ns: Bun.env.SURREAL_NS || 'community',
     db: Bun.env.SURREAL_DB || 'main',
     user: Bun.env.SURREAL_USER || 'root',
     pass: Bun.env.SURREAL_PASS || 'root'
   }
+}
+
+function toWsRpcUrl(url: string): string {
+  const trimmed = url.replace(trailingSlashPattern, '')
+  let ws = trimmed
+  if (httpSchemePattern.test(trimmed)) {
+    ws = trimmed.replace(httpSchemePattern, 'ws$1://')
+  } else if (!wsSchemePattern.test(trimmed)) {
+    ws = `ws://${trimmed}`
+  }
+  return ws.endsWith('/rpc') ? ws : `${ws}/rpc`
 }
 
 function toError(cause: unknown): Error {
@@ -39,17 +66,111 @@ function toError(cause: unknown): Error {
   )
 }
 
-function rootAuthHeader(): string {
-  const { user, pass } = getSurrealConfig()
-  return `Basic ${btoa(`${user}:${pass}`)}`
+function isConnectionError(cause: unknown): boolean {
+  if (!(cause instanceof Error)) {
+    return false
+  }
+  const msg = cause.message.toLowerCase()
+  return (
+    msg.includes('connection') ||
+    msg.includes('socket') ||
+    msg.includes('closed') ||
+    msg.includes('disconnected') ||
+    msg.includes('econnrefused') ||
+    msg.includes('timeout')
+  )
 }
 
-function authHeaderFor(override?: AuthContext): string {
-  const ctx = override ?? authStorage.getStore()
-  if (ctx?.token && !ctx.asRoot) {
-    return `Bearer ${ctx.token}`
+let cachedKey = ''
+let cachedClient: Surreal | undefined
+let pendingConnect: Promise<Surreal> | undefined
+
+function configKey(cfg: ReturnType<typeof getSurrealConfig>): string {
+  return `${cfg.wsUrl}|${cfg.ns}|${cfg.db}|${cfg.user}`
+}
+
+async function resetClient(): Promise<void> {
+  const prev = cachedClient
+  cachedClient = undefined
+  cachedKey = ''
+  pendingConnect = undefined
+  if (prev) {
+    await prev.close().catch(() => {})
   }
-  return rootAuthHeader()
+}
+
+export async function closeSurreal(): Promise<void> {
+  await resetClient()
+}
+
+export async function getSurrealClient(): Promise<Surreal> {
+  const cfg = getSurrealConfig()
+  const key = configKey(cfg)
+
+  if (cachedClient && cachedKey === key) {
+    return cachedClient
+  }
+
+  if (pendingConnect && cachedKey === key) {
+    return pendingConnect
+  }
+
+  if (cachedClient && cachedKey !== key) {
+    await resetClient()
+  }
+
+  cachedKey = key
+  const connectPromise = (async () => {
+    const client = new Surreal()
+    try {
+      await client.connect(cfg.wsUrl, {
+        namespace: cfg.ns,
+        database: cfg.db,
+        reconnect: false,
+        authentication: {
+          username: cfg.user,
+          password: cfg.pass
+        }
+      })
+      cachedClient = client
+      return client
+    } catch (cause) {
+      await client.close().catch(() => {})
+      if (cachedKey === key) {
+        cachedKey = ''
+      }
+      throw cause
+    } finally {
+      if (pendingConnect === connectPromise) {
+        pendingConnect = undefined
+      }
+    }
+  })()
+
+  pendingConnect = connectPromise
+  return connectPromise
+}
+
+async function runWithAuth<T>(
+  authOverride: AuthContext | undefined,
+  fn: (client: SurrealQueryable) => Promise<T>
+): Promise<T> {
+  const ctx = authOverride ?? authStorage.getStore()
+  const db = await getSurrealClient()
+
+  if (ctx?.token && !ctx.asRoot) {
+    const cfg = getSurrealConfig()
+    const session = await db.newSession()
+    try {
+      await session.use({ namespace: cfg.ns, database: cfg.db })
+      await session.authenticate(ctx.token)
+      return await fn(session)
+    } finally {
+      await session.closeSession().catch(() => {})
+    }
+  }
+
+  return fn(db)
 }
 
 export function withSurrealAuth<T>(
@@ -67,39 +188,10 @@ export function currentAuthToken(): string | undefined {
   return authStorage.getStore()?.token
 }
 
-const tablePattern = /^[a-zA-Z_][a-zA-Z0-9_]*$/
-
-export class RecordRef {
-  readonly table: string
-  readonly id: string
-
-  constructor(table: string, id: string) {
-    if (!tablePattern.test(table)) {
-      throw new Error(`Invalid SurrealDB table name: ${table}`)
-    }
-    this.table = table
-    this.id = rawId(id)
-  }
-
-  toString(): string {
-    if (tablePattern.test(this.id)) {
-      return `${this.table}:${this.id}`
-    }
-    return `${this.table}:\`${this.id.replaceAll('`', '')}\``
-  }
-
-  toJSON(): string {
-    return this.toString()
-  }
-}
-
-/**
- * Normalize a SurrealDB record ID (e.g. `user:alice` or `user:\`alice-1\``)
- * to its plain key string (`alice` or `alice-1`).
- */
 export function rawId(value: unknown): string {
-  if (value instanceof RecordRef) {
-    return value.id
+  if (value instanceof RecordId) {
+    const key = value.id
+    return typeof key === 'string' ? key : String(key)
   }
   if (typeof value !== 'string') {
     return ''
@@ -115,130 +207,133 @@ export function rawId(value: unknown): string {
   return key
 }
 
-/**
- * Build a safe SurrealQL record reference parameter.
- */
-export function recordId(table: string, id: string): RecordRef {
-  return new RecordRef(table, id)
+export function recordId(table: string, id: string): RecordId {
+  if (!tablePattern.test(table)) {
+    throw new Error(`Invalid SurrealDB table name: ${table}`)
+  }
+  return new RecordId(table, rawId(id))
 }
 
-function serializeParam(value: unknown): string {
-  if (value instanceof RecordRef) {
-    return `type::record(${JSON.stringify(value.table)}, ${JSON.stringify(value.id)})`
-  }
-  if (value === null || value === undefined) {
-    return 'null'
+function validateParam(value: unknown): unknown {
+  if (value === undefined) {
+    return null
   }
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) {
       throw new TypeError('SurrealQL parameter must be a finite number')
     }
-    return JSON.stringify(value)
+    return value
+  }
+  if (value instanceof RecordId) {
+    return value
   }
   if (Array.isArray(value)) {
-    return `[${value.map(serializeParam).join(',')}]`
+    return value.map(validateParam)
   }
-  if (typeof value === 'object') {
-    const entries = Object.entries(value).filter(
-      ([, v]) => v !== undefined
-    )
-    return `{${entries
-      .map(([k, v]) => `${JSON.stringify(k)}:${serializeParam(v)}`)
-      .join(',')}}`
+  if (value !== null && typeof value === 'object') {
+    const proto = Object.getPrototypeOf(value)
+    if (proto === Object.prototype || proto === null) {
+      const out: Record<string, unknown> = {}
+      for (const [k, v] of Object.entries(value)) {
+        if (v !== undefined) {
+          out[k] = validateParam(v)
+        }
+      }
+      return out
+    }
   }
-  return JSON.stringify(value)
+  return value
 }
 
-/**
- * Execute raw SurrealQL text (supports multiple semicolon-separated statements).
- */
 export async function executeSurql<T = unknown>(
   query: string,
   authOverride?: AuthContext
 ): Promise<DbTuple<SurrealResponseEntry<T>[]>> {
-  const { url, ns, db } = getSurrealConfig()
   try {
-    const response = await fetch(`${url}/sql`, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'text/plain',
-        'Surreal-NS': ns,
-        'Surreal-DB': db,
-        Authorization: authHeaderFor(authOverride)
-      },
-      body: query
-    })
-
-    if (!response.ok) {
-      const detail = await response.text()
-      return [
-        null,
-        new Error(
-          `SurrealDB HTTP ${response.status}${detail ? `: ${detail}` : ''}`
-        )
-      ]
-    }
-
-    const entries = (await response.json()) as SurrealResponseEntry<T>[]
-    for (const entry of entries) {
-      if (entry.status === 'ERR') {
-        const msg =
-          typeof entry.result === 'string'
-            ? entry.result
-            : entry.detail || 'SurrealQL query error'
-        return [null, new Error(msg)]
-      }
-    }
-
+    const results = await runWithAuth(authOverride, (client) =>
+      client.query(query).collect()
+    )
+    const entries: SurrealResponseEntry<T>[] = results.map((result) => ({
+      result: jsonify(result) as T,
+      status: 'OK',
+      time: ''
+    }))
     return [entries, null]
   } catch (cause) {
+    if (isConnectionError(cause)) {
+      await resetClient()
+    }
     return [null, toError(cause)]
   }
 }
 
-/**
- * Tagged template for parameterized SurrealQL queries.
- * Parameters are serialized as `LET $p0 = ...;` so values are never
- * interpolated directly into query syntax.
- */
+export async function surqlBatch<T extends unknown[] = unknown[][]>(
+  strings: TemplateStringsArray,
+  ...values: unknown[]
+): Promise<DbTuple<T>> {
+  let bound
+  try {
+    bound = surrealTag(strings, ...values.map(validateParam))
+  } catch (cause) {
+    return [null, toError(cause)]
+  }
+
+  try {
+    const results = await runWithAuth(undefined, (client) =>
+      client.query(bound).collect()
+    )
+    return [jsonify(results) as T, null]
+  } catch (cause) {
+    if (isConnectionError(cause)) {
+      await resetClient()
+    }
+    return [null, toError(cause)]
+  }
+}
+
+export async function surqlBatchParams<T extends unknown[] = unknown[][]>(
+  query: string,
+  params: Record<string, unknown> = {}
+): Promise<DbTuple<T>> {
+  let bindings: Record<string, unknown>
+  try {
+    bindings = validateParam(params) as Record<string, unknown>
+  } catch (cause) {
+    return [null, toError(cause)]
+  }
+
+  try {
+    const results = await runWithAuth(undefined, (client) =>
+      client.query(query, bindings).collect()
+    )
+    return [jsonify(results) as T, null]
+  } catch (cause) {
+    if (isConnectionError(cause)) {
+      await resetClient()
+    }
+    return [null, toError(cause)]
+  }
+}
+
 export async function surql<T = Record<string, unknown>>(
   strings: TemplateStringsArray,
   ...values: unknown[]
 ): Promise<DbTuple<T[]>> {
-  const lets: string[] = []
-  let body = strings[0] ?? ''
-
-  try {
-    for (let i = 0; i < values.length; i++) {
-      const paramName = `p${i}`
-      lets.push(`LET $${paramName} = ${serializeParam(values[i])};`)
-      body += `$${paramName}${strings[i + 1] ?? ''}`
-    }
-  } catch (cause) {
-    return [null, toError(cause)]
-  }
-
-  const fullQuery = lets.length > 0 ? `${lets.join('\n')}\n${body}` : body
-  const [entries, err] = await executeSurql<T[] | T>(fullQuery)
+  const [results, err] = await surqlBatch(strings, ...values)
   if (err) {
     return [null, err]
   }
 
-  const last = entries[entries.length - 1]
-  const result = last?.result
-  if (Array.isArray(result)) {
-    return [result as T[], null]
+  const last = results[results.length - 1]
+  if (Array.isArray(last)) {
+    return [last as T[], null]
   }
-  if (result === null || result === undefined) {
+  if (last === null || last === undefined) {
     return [[], null]
   }
-  return [[result as T], null]
+  return [[last as T], null]
 }
 
-/**
- * Execute a SurrealQL statement returning the single first record or null.
- */
 export async function surqlOne<T = Record<string, unknown>>(
   strings: TemplateStringsArray,
   ...values: unknown[]
@@ -250,48 +345,40 @@ export async function surqlOne<T = Record<string, unknown>>(
   return [rows[0] ?? null, null]
 }
 
-/**
- * Authenticate a community member using SurrealDB's native RECORD access (`user`).
- * Returns the JWT token issued by SurrealDB.
- */
 export async function surrealSignIn(credentials: {
   email: string
   password: string
 }): Promise<DbTuple<string>> {
-  const { url, ns, db } = getSurrealConfig()
+  const cfg = getSurrealConfig()
   try {
-    const response = await fetch(`${url}/signin`, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        ns,
-        db,
-        ac: 'user',
-        email: credentials.email.trim().toLowerCase(),
-        pass: credentials.password
+    const db = await getSurrealClient()
+    const session = await db.newSession()
+    try {
+      await session.use({ namespace: cfg.ns, database: cfg.db })
+      const tokens = await session.signin({
+        namespace: cfg.ns,
+        database: cfg.db,
+        access: 'user',
+        variables: {
+          email: credentials.email.trim().toLowerCase(),
+          pass: credentials.password
+        }
       })
-    })
-    if (!response.ok) {
-      const text = await response.text()
-      return [null, new Error(text || 'Invalid email or password')]
+      if (!tokens?.access) {
+        return [null, new Error('Missing auth token from SurrealDB')]
+      }
+      return [tokens.access, null]
+    } finally {
+      await session.closeSession().catch(() => {})
     }
-    const body = (await response.json()) as { token?: string }
-    if (!body.token) {
-      return [null, new Error('Missing auth token from SurrealDB')]
-    }
-    return [body.token, null]
   } catch (cause) {
+    if (isConnectionError(cause)) {
+      await resetClient()
+    }
     return [null, toError(cause)]
   }
 }
 
-/**
- * Register a community member using SurrealDB's native RECORD access (`user`).
- * Returns the JWT token issued by SurrealDB.
- */
 export async function surrealSignUp(input: {
   id: string
   email: string
@@ -302,40 +389,40 @@ export async function surrealSignUp(input: {
   tz?: string
   avatar?: string
 }): Promise<DbTuple<string>> {
-  const { url, ns, db } = getSurrealConfig()
+  const cfg = getSurrealConfig()
   try {
-    const response = await fetch(`${url}/signup`, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        ns,
-        db,
-        ac: 'user',
-        id: input.id,
-        email: input.email.trim().toLowerCase(),
-        pass: input.password,
-        name: input.name.trim(),
-        handle: input.handle,
-        role: input.role ?? 'Member',
-        tz: input.tz ?? 'UTC',
-        avatar:
-          input.avatar ??
-          `https://api.dicebear.com/11.x/notionists/svg?seed=${encodeURIComponent(input.name)}&backgroundColor=d8c3ab`
+    const db = await getSurrealClient()
+    const session = await db.newSession()
+    try {
+      await session.use({ namespace: cfg.ns, database: cfg.db })
+      const tokens = await session.signup({
+        namespace: cfg.ns,
+        database: cfg.db,
+        access: 'user',
+        variables: {
+          id: input.id,
+          email: input.email.trim().toLowerCase(),
+          pass: input.password,
+          name: input.name.trim(),
+          handle: input.handle,
+          role: input.role ?? 'Member',
+          tz: input.tz ?? 'UTC',
+          avatar:
+            input.avatar ??
+            `https://api.dicebear.com/11.x/notionists/svg?seed=${encodeURIComponent(input.name)}&backgroundColor=d8c3ab`
+        }
       })
-    })
-    if (!response.ok) {
-      const text = await response.text()
-      return [null, new Error(text || 'Could not create account')]
+      if (!tokens?.access) {
+        return [null, new Error('Missing auth token from SurrealDB')]
+      }
+      return [tokens.access, null]
+    } finally {
+      await session.closeSession().catch(() => {})
     }
-    const body = (await response.json()) as { token?: string }
-    if (!body.token) {
-      return [null, new Error('Missing auth token from SurrealDB')]
-    }
-    return [body.token, null]
   } catch (cause) {
+    if (isConnectionError(cause)) {
+      await resetClient()
+    }
     return [null, toError(cause)]
   }
 }

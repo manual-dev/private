@@ -5,6 +5,7 @@ import {
 } from './centrifugo.ts'
 import { appConfig } from './config.ts'
 import { setBootId, setPublisher } from './context.ts'
+import { closeSurreal } from './database.ts'
 import { startHttpServer } from './http.ts'
 
 const trailingSlashPattern = /\/+$/
@@ -48,9 +49,12 @@ function shutdown(): void {
   shuttingDown = true
   setPublisher(undefined)
   setBootId(undefined)
-  void server.stop(true).finally(() => {
-    process.exit(0)
-  })
+  void server
+    .stop(true)
+    .then(() => closeSurreal())
+    .finally(() => {
+      process.exit(0)
+    })
 }
 
 process.once('SIGINT', shutdown)

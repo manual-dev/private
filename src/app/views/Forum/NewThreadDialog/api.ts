@@ -1,4 +1,4 @@
-import { rawId, surql, surqlOne } from '#database'
+import { rawId, recordId, surql, surqlOne } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -21,6 +21,7 @@ export async function listWritableForumChannels(): Promise<
   }>`
     SELECT id, slug, name, label
     FROM forum_board
+    WHERE id != forum_board:all
     ORDER BY sort_order ASC
   `
 
@@ -28,12 +29,10 @@ export async function listWritableForumChannels(): Promise<
     throw err
   }
 
-  return rows
-    .filter((r) => rawId(r.id) !== 'all')
-    .map((r) => ({
-      id: r.slug ?? rawId(r.id),
-      label: r.name ?? r.label ?? rawId(r.id)
-    }))
+  return rows.map((r) => ({
+    id: r.slug ?? rawId(r.id),
+    label: r.name ?? r.label ?? rawId(r.id)
+  }))
 }
 
 export async function createThread({
@@ -73,15 +72,19 @@ export async function createThread({
   const id = `t_${nextSeq}_${Date.now().toString(36).slice(-3)}`
   const num = `#${nextSeq}`
 
+  const threadRec = recordId('forum_thread', id)
+  const boardRec = recordId('forum_board', channel)
+  const authorRec = recordId('user', CURRENT_USER_ID)
+
   await surql`
-    CREATE type::record('forum_thread', ${id}) CONTENT {
+    CREATE ${threadRec} CONTENT {
       num: ${num},
-      board: type::record('forum_board', ${rawId(channel)}),
+      board: ${boardRec},
       kind: ${kind},
       title: ${title},
       body: ${body},
       preview: ${preview},
-      author: type::record('user', ${CURRENT_USER_ID}),
+      author: ${authorRec},
       time_label: 'Just now',
       updated_label: 'Updated just now',
       created_label: 'Just now',
@@ -100,12 +103,9 @@ export async function createThread({
       code_filename: ${codeFile || null},
       code_language: ${codeFile ? 'text' : null},
       code_body: ${codeBody || null}
-    }
-  `
-
-  await surql`
-    RELATE type::record('user', ${CURRENT_USER_ID})->authored->type::record('forum_thread', ${id});
-    RELATE type::record('user', ${CURRENT_USER_ID})->subscribes->type::record('forum_thread', ${id});
+    };
+    RELATE ${authorRec}->authored->${threadRec};
+    RELATE ${authorRec}->subscribes->${threadRec};
   `
 
   return new Response(null, {

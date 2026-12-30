@@ -193,6 +193,7 @@ async function withTempSurreal(
       Bun.env.SURREAL_URL = prevUrl
     }
 
+    await database.closeSurreal()
     proc?.kill()
     await proc?.exited
     rmSync(dataDir, { recursive: true, force: true })

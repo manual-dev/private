@@ -1,4 +1,4 @@
-import { rawId, surql } from '#database'
+import { rawId, surqlBatch } from '#database'
 
 export interface OpBodyRefs {
   threadIdByNum: Map<string, string>
@@ -6,24 +6,21 @@ export interface OpBodyRefs {
 }
 
 export async function loadOpBodyRefs(): Promise<OpBodyRefs> {
-  const [[threadRows, threadErr], [memberRows, memberErr]] =
-    await Promise.all([
-      surql<{
-        id: string
-        num?: string
-      }>`SELECT id, num FROM forum_thread`,
-      surql<{
-        id: string
-        handle?: string
-      }>`SELECT id, handle FROM user`
-    ])
+  const [batch, err] = await surqlBatch<
+    [
+      { id: string; num?: string }[],
+      { id: string; handle?: string }[]
+    ]
+  >`
+    SELECT id, num FROM forum_thread WHERE num != NONE;
+    SELECT id, handle FROM user WHERE handle != NONE;
+  `
 
-  if (threadErr) {
-    throw threadErr
+  if (err) {
+    throw err
   }
-  if (memberErr) {
-    throw memberErr
-  }
+
+  const [threadRows, memberRows] = batch
 
   return {
     threadIdByNum: new Map(

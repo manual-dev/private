@@ -57,11 +57,16 @@ export async function postReply({
   const id = `r_${Date.now().toString(36)}`
   const nowSec = Math.floor(Date.now() / 1000)
 
+  const replyRec = recordId('forum_reply', id)
+  const threadRec = recordId('forum_thread', threadId)
+  const authorRec = recordId('user', CURRENT_USER_ID)
+  const parentRec = parentId ? recordId('forum_reply', parentId) : null
+
   await surql`
-    CREATE type::record('forum_reply', ${id}) CONTENT {
-      thread: type::record('forum_thread', ${rawId(threadId)}),
-      parent: ${parentId ? recordId('forum_reply', rawId(parentId)) : null},
-      author: type::record('user', ${CURRENT_USER_ID}),
+    CREATE ${replyRec} CONTENT {
+      thread: ${threadRec},
+      parent: ${parentRec},
+      author: ${authorRec},
       body: ${body},
       paragraphs: ${paragraphs},
       time_label: 'Just now',
@@ -70,16 +75,10 @@ export async function postReply({
       upvoted: true,
       is_solution: false,
       is_own: true
-    }
-  `
-
-  await surql`
-    RELATE type::record('user', ${CURRENT_USER_ID})->authored->type::record('forum_reply', ${id});
-    RELATE type::record('forum_reply', ${id})->replied_to->type::record(${parentId ? 'forum_reply' : 'forum_thread'}, ${parentId ? rawId(parentId) : rawId(threadId)});
-  `
-
-  await surql`
-    UPDATE type::record('forum_thread', ${rawId(threadId)})
-    SET time_label = 'Just now', updated_label = 'Updated just now'
+    };
+    RELATE ${authorRec}->authored->${replyRec};
+    RELATE ${replyRec}->replied_to->${parentRec ?? threadRec};
+    UPDATE ${threadRec}
+    SET time_label = 'Just now', updated_label = 'Updated just now';
   `
 }

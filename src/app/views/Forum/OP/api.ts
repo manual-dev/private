@@ -1,4 +1,4 @@
-import { rawId, surql, surqlOne } from '#database'
+import { rawId, recordId, surqlBatch } from '#database'
 
 export interface OpAuthor {
   id: string
@@ -33,116 +33,100 @@ export interface OpThreadData {
   solutionAuthorName?: string
 }
 
-export async function getForumOpData(
-  threadId: string
-): Promise<OpThreadData | null> {
-  const [
-    [row, threadErr],
-    [reactRows, reactErr],
-    [replyCountRow, replyCountErr],
-    [solRow, solErr]
-  ] = await Promise.all([
-    surqlOne<{
-      id: string
-      num?: string
-      kind?: OpThreadData['kind']
-      title: string
-      body?: string
-      views?: string | number
-      read_time?: string
-      updated_label?: string
-      created_label?: string
-      pinned?: boolean
-      unread?: boolean
-      votes?: number
-      upvoted?: boolean
-      author?: string
-      channel_label?: string
-      paragraphs?: string[]
-      figure_src?: string | null
-      figure_alt?: string | null
-      figure_caption?: string | null
-      code_filename?: string | null
-      code_language?: string | null
-      code_body?: string | null
-    }>`
-      SELECT id, num, kind, title, body, views, read_time, updated_label,
-             created_label, pinned, unread, votes, upvoted, author,
-             board.name AS channel_label, paragraphs,
-             figure_src, figure_alt, figure_caption,
-             code_filename, code_language, code_body
-      FROM type::record('forum_thread', ${rawId(threadId)})
-      LIMIT 1
-    `,
-    surql<{ emoji: string; count?: number; active?: boolean }>`
-      SELECT emoji, count, active
-      FROM reacted
-      WHERE out = type::record('forum_thread', ${rawId(threadId)})
-    `,
-    surqlOne<{ count: number }>`
-      SELECT count() FROM forum_reply
-      WHERE thread = type::record('forum_thread', ${rawId(threadId)})
-      GROUP ALL
-    `,
-    surqlOne<{
-      body?: string
-      paragraphs?: string[]
-      author_name?: string
-    }>`
-      SELECT body, paragraphs, author.name AS author_name
-      FROM forum_reply
-      WHERE thread = type::record('forum_thread', ${rawId(threadId)}) AND is_solution = true
-      LIMIT 1
-    `
-  ])
-
-  if (threadErr) {
-    throw threadErr
-  }
-  if (reactErr) {
-    throw reactErr
-  }
-  if (replyCountErr) {
-    throw replyCountErr
-  }
-  if (solErr) {
-    throw solErr
-  }
-
-  if (!row) {
-    return null
-  }
-
-  const authorId = row.author ? rawId(row.author) : ''
-  const [a, authorErr] = await surqlOne<{
+interface OpRowDb {
+  id: string
+  num?: string
+  kind?: OpThreadData['kind']
+  title: string
+  body?: string
+  views?: string | number
+  read_time?: string
+  updated_label?: string
+  created_label?: string
+  pinned?: boolean
+  unread?: boolean
+  votes?: number
+  upvoted?: boolean
+  channel_label?: string
+  author_obj?: {
     id: string
     name: string
     handle: string
     avatar?: string
     online?: boolean
     illustrated?: boolean
-  }>`
-    SELECT id, name, handle, avatar, online, illustrated
-    FROM type::record('user', ${authorId})
-    LIMIT 1
-  `
-  if (authorErr) {
-    throw authorErr
   }
-  if (!a) {
+  paragraphs?: string[]
+  figure_src?: string | null
+  figure_alt?: string | null
+  figure_caption?: string | null
+  code_filename?: string | null
+  code_language?: string | null
+  code_body?: string | null
+}
+
+const LINE_SPLIT_RE = /\r?\n/
+
+export async function getForumOpData(
+  threadId: string
+): Promise<OpThreadData | null> {
+  const tRec = recordId('forum_thread', threadId)
+
+  const [batch, err] = await surqlBatch<
+    [
+      OpRowDb[],
+      { emoji: string; count?: number; active?: boolean }[],
+      { count: number }[],
+      { body?: string; paragraphs?: string[]; author_name?: string }[]
+    ]
+  >`
+    SELECT id, num, kind, title, body, views, read_time, updated_label,
+           created_label, pinned, unread, votes, upvoted,
+           board.name AS channel_label,
+           author.{id, name, handle, avatar, online, illustrated} AS author_obj,
+           paragraphs, figure_src, figure_alt, figure_caption,
+           code_filename, code_language, code_body
+    FROM ${tRec}
+    LIMIT 1;
+
+    SELECT emoji, count, active
+    FROM reacted
+    WHERE out = ${tRec};
+
+    SELECT count() AS count
+    FROM forum_reply
+    WHERE thread = ${tRec}
+    GROUP ALL;
+
+    SELECT body, paragraphs, author.name AS author_name
+    FROM forum_reply
+    WHERE thread = ${tRec} AND is_solution = true
+    LIMIT 1;
+  `
+
+  if (err) {
+    throw err
+  }
+
+  const [threadRows, reactRows, replyCountRows, solRows] = batch
+  const row = threadRows[0]
+  const a = row?.author_obj
+  if (!row || !a) {
     return null
   }
 
-  const paragraphs =
-    Array.isArray(row.paragraphs) && row.paragraphs.length > 0
-      ? row.paragraphs
-      : row.body
-        ? row.body.split(/\r?\n/).filter(Boolean)
-        : []
+  const solRow = solRows[0]
+  let paragraphs: string[] = []
+  if (Array.isArray(row.paragraphs) && row.paragraphs.length > 0) {
+    paragraphs = row.paragraphs
+  } else if (row.body) {
+    paragraphs = row.body.split(LINE_SPLIT_RE).filter(Boolean)
+  }
 
   const solutionExcerpt = solRow
-    ? (Array.isArray(solRow.paragraphs) ? solRow.paragraphs[0] : undefined) ??
-      solRow.body
+    ? (Array.isArray(solRow.paragraphs)
+        ? solRow.paragraphs[0]
+        : undefined) ?? solRow.body
     : undefined
 
   return {
@@ -159,7 +143,7 @@ export async function getForumOpData(
     votes: row.votes ?? 0,
     upvoted: Boolean(row.upvoted),
     channelLabel: row.channel_label ?? 'General',
-    totalReplies: replyCountRow?.count ?? 0,
+    totalReplies: Number(replyCountRows[0]?.count ?? 0),
     author: {
       id: rawId(a.id),
       name: a.name,

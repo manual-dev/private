@@ -1,4 +1,4 @@
-import { rawId, surql, surqlOne } from '#database'
+import { rawId, recordId, surqlBatch } from '#database'
 
 export interface ContextMember {
   id: string
@@ -56,6 +56,22 @@ export interface ForumRelatedThreadItem {
   title: string
 }
 
+function addParticipant(
+  countsByMember: Map<string, { member: ContextMember; count: number }>,
+  m?: MemberRow
+): void {
+  if (!m?.id) {
+    return
+  }
+  const id = rawId(m.id)
+  const existing = countsByMember.get(id)
+  if (existing) {
+    existing.count += 1
+  } else {
+    countsByMember.set(id, { member: mapMember(m), count: 1 })
+  }
+}
+
 export async function getForumContextPaneData(
   threadId: string,
   memberId?: string
@@ -67,73 +83,51 @@ export async function getForumContextPaneData(
   tags: string[]
   activeMember?: ContextMember
 }> {
-  const [
-    [threadRow, threadErr],
-    [replyRows, replyErr],
-    [tagRows, tagErr],
-    activeRes
-  ] = await Promise.all([
-    surqlOne<{
-      author?: MemberRow
-      related?: ForumRelatedThreadItem[]
-    }>`
-      SELECT author.*, related FROM type::record('forum_thread', ${rawId(threadId)}) LIMIT 1
-    `,
-    surql<{
-      author?: MemberRow
-      is_solution?: boolean
-    }>`
-      SELECT author.*, is_solution
-      FROM forum_reply
-      WHERE thread = type::record('forum_thread', ${rawId(threadId)})
-    `,
-    surql<{
-      out?: string
-      tag_name?: string
-    }>`
-      SELECT out, out.name AS tag_name
-      FROM tagged
-      WHERE in = type::record('forum_thread', ${rawId(threadId)})
-    `,
-    memberId
-      ? surqlOne<MemberRow>`SELECT * FROM type::record('user', ${rawId(memberId)}) LIMIT 1`
-      : Promise.resolve([null, null] as const)
-  ])
+  const tRec = recordId('forum_thread', threadId)
+  const mRec = memberId ? recordId('user', memberId) : null
 
-  if (threadErr) {
-    throw threadErr
-  }
-  if (replyErr) {
-    throw replyErr
-  }
-  if (tagErr) {
-    throw tagErr
-  }
-  if (activeRes[1]) {
-    throw activeRes[1]
+  const [batch, err] = await surqlBatch<
+    [
+      {
+        author?: MemberRow
+        related?: ForumRelatedThreadItem[]
+        tags?: string[]
+      }[],
+      {
+        author?: MemberRow
+        is_solution?: boolean
+      }[],
+      MemberRow[]
+    ]
+  >`
+    SELECT author.*, related, ->tagged->tag.label ?? ->tagged->tag.name AS tags
+    FROM ${tRec}
+    LIMIT 1;
+
+    SELECT author.*, is_solution
+    FROM forum_reply
+    WHERE thread = ${tRec};
+
+    SELECT * OMIT password_hash
+    FROM ${mRec ?? recordId('user', '__none__')}
+    LIMIT 1;
+  `
+
+  if (err) {
+    throw err
   }
 
+  const [threadRows, replyRows, activeRows] = batch
+  const threadRow = threadRows[0]
   const countsByMember = new Map<
     string,
     { member: ContextMember; count: number }
   >()
-  const addParticipant = (m?: MemberRow) => {
-    if (!m || !m.id) {
-      return
-    }
-    const id = rawId(m.id)
-    const existing = countsByMember.get(id)
-    if (existing) {
-      existing.count += 1
-    } else {
-      countsByMember.set(id, { member: mapMember(m), count: 1 })
-    }
-  }
 
-  addParticipant(threadRow?.author)
+  addParticipant(countsByMember, threadRow?.author)
   let hasSolution = false
   for (const r of replyRows) {
-    addParticipant(r.author)
+    addParticipant(countsByMember, r.author)
     if (r.is_solution) {
       hasSolution = true
     }
@@ -155,9 +149,9 @@ export async function getForumContextPaneData(
           title: rt.title
         }))
       : [],
-    tags: tagRows
-      .map((r) => r.tag_name ?? rawId(r.out))
-      .filter(Boolean),
-    activeMember: activeRes[0] ? mapMember(activeRes[0]) : undefined
+    tags: Array.isArray(threadRow?.tags)
+      ? threadRow.tags.filter(Boolean)
+      : [],
+    activeMember: memberId && activeRows[0] ? mapMember(activeRows[0]) : undefined
   }
 }
