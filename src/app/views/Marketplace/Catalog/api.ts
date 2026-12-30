@@ -1,6 +1,7 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { asRoot, recordId, surql, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -60,20 +61,31 @@ export function toggleCompareListing({
 export async function toggleSavedListing({
   data
 }: ActionContext): Promise<void> {
-  const listingId =
+  const user = await getCurrentUser()
+  if (!user) return
+
+  const listingId = idStr(
     typeof data.listingId === 'string' ? data.listingId.trim() : ''
+  )
   if (!listingId) return
 
-  const listingRec = recordId('marketplace_listing', listingId)
-  const meRec = recordId('user', 'devon')
-  await asRoot(async () => {
-    const [existing] = await surqlOne<{ id: unknown }>`
+  const db = await getSession()
+  const listingRec = new RecordId('marketplace_listing', listingId)
+  const meRec = new RecordId('user', user.id)
+
+  const [existing] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
       SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${listingRec} LIMIT 1
-    `
-    if (existing) {
-      await surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${listingRec}`
-      return
-    }
-    await surql`RELATE ${meRec}->bookmarked->${listingRec}`
-  })
+    `)
+    .collect()
+
+  if (existing?.[0]) {
+    await db
+      .query(surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${listingRec}`)
+      .collect()
+  } else {
+    await db
+      .query(surql`RELATE ${meRec}->bookmarked->${listingRec}`)
+      .collect()
+  }
 }

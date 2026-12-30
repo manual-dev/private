@@ -1,6 +1,7 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { asRoot, recordId, surql, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -10,18 +11,25 @@ const COOKIE_MAX_AGE = 31536000
 export async function togglePinWikiPage({
   data
 }: ActionContext): Promise<void> {
-  const pageId =
+  const user = await getCurrentUser()
+  if (!user) return
+
+  const pageId = idStr(
     typeof data.pageId === 'string' ? data.pageId.trim() : ''
+  )
   if (!pageId) return
 
-  const pageRec = recordId('wiki_page', pageId)
-  await asRoot(async () => {
-    const [row] = await surqlOne<{ pinned?: boolean | number }>`
+  const db = await getSession()
+  const pageRec = new RecordId('wiki_page', pageId)
+  const [rows] = await db
+    .query<[Array<{ pinned?: boolean }>]>(surql`
       SELECT pinned FROM ${pageRec} LIMIT 1
-    `
-    const nextPinned = !(row?.pinned === true || Number(row?.pinned) === 1)
-    await surql`UPDATE ${pageRec} SET pinned = ${nextPinned}`
-  })
+    `)
+    .collect()
+  const nextPinned = !Boolean(rows?.[0]?.pinned)
+  await db
+    .query(surql`UPDATE ${pageRec} SET pinned = ${nextPinned}`)
+    .collect()
 }
 
 export function toggleWikiFont({ data }: ActionContext): Response {

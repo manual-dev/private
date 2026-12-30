@@ -2,6 +2,8 @@ import { roundImageSize } from './imageproxy.ts'
 
 import { AsyncLocalStorage } from 'node:async_hooks'
 
+import type { SurrealSession } from 'surrealdb'
+
 export interface ScreenSize {
   width: number
   height: number
@@ -14,6 +16,9 @@ export interface RequestContext {
   statusCode: number
   headers: Headers
   csrfToken?: string
+  authToken?: string
+  authInvalid?: boolean
+  dbSession?: SurrealSession
   headString?: string
   spriteUrl?: string
   icons?: Map<string, string>

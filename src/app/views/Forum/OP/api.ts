@@ -1,4 +1,9 @@
-import { rawId, recordId, surqlBatch } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
+import {
+  aggregateReactions,
+  formatRelativeTime
+} from '../../../lib/format.ts'
 
 export interface OpAuthor {
   id: string
@@ -34,22 +39,21 @@ export interface OpThreadData {
 }
 
 interface OpRowDb {
-  id: string
+  id: RecordId
   num?: string
   kind?: OpThreadData['kind']
   title: string
   body?: string
-  views?: string | number
-  read_time?: string
-  updated_label?: string
-  created_label?: string
+  views?: number
+  read_min?: number
+  reply_count?: number
+  created_at?: string
+  updated_at?: string
   pinned?: boolean
-  unread?: boolean
   votes?: number
-  upvoted?: boolean
   channel_label?: string
   author_obj?: {
-    id: string
+    id: RecordId
     name: string
     handle: string
     avatar?: string
@@ -70,52 +74,52 @@ const LINE_SPLIT_RE = /\r?\n/
 export async function getForumOpData(
   threadId: string
 ): Promise<OpThreadData | null> {
-  const tRec = recordId('forum_thread', threadId)
+  const user = await getCurrentUser()
+  const tRec = new RecordId('forum_thread', idStr(threadId))
+  const uRec = user ? new RecordId('user', user.id) : null
+  const db = await getSession()
 
-  const [batch, err] = await surqlBatch<
-    [
-      OpRowDb[],
-      { emoji: string; count?: number; active?: boolean }[],
-      { count: number }[],
-      { body?: string; paragraphs?: string[]; author_name?: string }[]
-    ]
-  >`
-    SELECT id, num, kind, title, body, views, read_time, updated_label,
-           created_label, pinned, unread, votes, upvoted,
-           board.name AS channel_label,
-           author.{id, name, handle, avatar, online, illustrated} AS author_obj,
-           paragraphs, figure_src, figure_alt, figure_caption,
-           code_filename, code_language, code_body
-    FROM ${tRec}
-    LIMIT 1;
+  const [threadRows, reactRows, solRows, voteRows, readRows] = await db
+    .query<
+      [
+        OpRowDb[],
+        Array<{ in: RecordId; emoji: string }>,
+        Array<{ body?: string; paragraphs?: string[]; author_name?: string }>,
+        Array<{ id: RecordId }>,
+        Array<{ id: RecordId }>
+      ]
+    >(surql`
+      SELECT id, num, kind, title, body, views, read_min, reply_count,
+             created_at, updated_at, pinned, votes,
+             board.name AS channel_label,
+             author.{id, name, handle, avatar, online, illustrated} AS author_obj,
+             paragraphs, figure_src, figure_alt, figure_caption,
+             code_filename, code_language, code_body
+      FROM ${tRec}
+      LIMIT 1;
 
-    SELECT emoji, count, active
-    FROM reacted
-    WHERE out = ${tRec};
+      SELECT in, emoji FROM reacted WHERE out = ${tRec};
 
-    SELECT count() AS count
-    FROM forum_reply
-    WHERE thread = ${tRec}
-    GROUP ALL;
+      SELECT body, paragraphs, author.name AS author_name
+      FROM forum_reply
+      WHERE thread = ${tRec} AND is_solution = true
+      LIMIT 1;
 
-    SELECT body, paragraphs, author.name AS author_name
-    FROM forum_reply
-    WHERE thread = ${tRec} AND is_solution = true
-    LIMIT 1;
-  `
+      SELECT id FROM voted
+      WHERE in = ${uRec ?? new RecordId('user', '__guest__')} AND out = ${tRec}
+      LIMIT 1;
 
-  if (err) {
-    throw err
-  }
+      SELECT id FROM read_state
+      WHERE in = ${uRec ?? new RecordId('user', '__guest__')} AND out = ${tRec}
+      LIMIT 1;
+    `)
+    .collect()
 
-  const [threadRows, reactRows, replyCountRows, solRows] = batch
-  const row = threadRows[0]
+  const row = threadRows?.[0]
   const a = row?.author_obj
-  if (!row || !a) {
-    return null
-  }
+  if (!row || !a) return null
 
-  const solRow = solRows[0]
+  const solRow = solRows?.[0]
   let paragraphs: string[] = []
   if (Array.isArray(row.paragraphs) && row.paragraphs.length > 0) {
     paragraphs = row.paragraphs
@@ -130,22 +134,22 @@ export async function getForumOpData(
     : undefined
 
   return {
-    id: rawId(row.id),
-    num: row.num ?? `#${rawId(row.id)}`,
+    id: idStr(row.id),
+    num: row.num ?? `#${idStr(row.id)}`,
     kind: row.kind ?? 'discussion',
     title: row.title,
     views: String(row.views ?? 0),
-    readTime: row.read_time ?? '1 min',
-    updatedLabel: row.updated_label ?? 'Updated recently',
-    createdLabel: row.created_label ?? 'Recently',
+    readTime: `${row.read_min ?? 1} min`,
+    updatedLabel: `Updated ${formatRelativeTime(row.updated_at ?? row.created_at)}`,
+    createdLabel: formatRelativeTime(row.created_at),
     pinned: Boolean(row.pinned),
-    unread: Boolean(row.unread),
-    votes: row.votes ?? 0,
-    upvoted: Boolean(row.upvoted),
+    unread: Boolean(user && !readRows?.[0]),
+    votes: Number(row.votes ?? 0),
+    upvoted: Boolean(user && voteRows?.[0]),
     channelLabel: row.channel_label ?? 'General',
-    totalReplies: Number(replyCountRows[0]?.count ?? 0),
+    totalReplies: Number(row.reply_count ?? 0),
     author: {
-      id: rawId(a.id),
+      id: idStr(a.id),
       name: a.name,
       handle: a.handle,
       avatar: a.avatar ?? '',
@@ -169,11 +173,7 @@ export async function getForumOpData(
             code: row.code_body
           }
         : undefined,
-    reactions: reactRows.map((r) => ({
-      emoji: r.emoji,
-      count: r.count ?? 1,
-      active: Boolean(r.active)
-    })),
+    reactions: aggregateReactions(reactRows, user?.id, idStr),
     solutionExcerpt,
     solutionAuthorName: solRow?.author_name
   }

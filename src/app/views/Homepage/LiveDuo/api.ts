@@ -1,4 +1,5 @@
-import { asRoot, rawId, recordId, surql, surqlBatch, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -20,65 +21,79 @@ export interface LiveDuoData {
   } | null
 }
 
-function parseJsonArray(raw: string): unknown[] {
-  try {
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
 function str(val: unknown): string {
   return typeof val === 'string' ? val.trim() : ''
 }
 
 export async function getLiveDuoData(): Promise<LiveDuoData> {
-  const [results, err] = await asRoot(() => surqlBatch`
-    SELECT id, name, title, desc, thumb, viewers, viewers_json, quiet_count
-    FROM hangout_room
-    WHERE status = 'live'
-    LIMIT 1;
-    LET $ev = SELECT id, title, desc, description, image, start_iso
-    FROM event
-    ORDER BY start_iso ASC
-    LIMIT 1;
-    $ev;
-    SELECT status FROM attends WHERE out = $ev[0].id LIMIT 1;
-  `)
-  if (err) {
-    throw err
-  }
+  const user = await getCurrentUser()
+  const meRec = new RecordId('user', user?.id ?? '__guest__')
+  const db = await getSession()
 
-  const roomRows = (results[0] ?? []) as Array<Record<string, unknown>>
-  const eventRows = (results[2] ?? []) as Array<Record<string, unknown>>
-  const rsvpRows = (results[3] ?? []) as Array<{ status?: string }>
+  const [roomRows, eventRows] = await db
+    .query<
+      [
+        Array<{
+          id: RecordId
+          name?: string
+          description?: string
+          thumb?: string
+          viewers?: string[]
+          quiet_count?: number
+        }>,
+        Array<{
+          id: RecordId
+          title?: string
+          description?: string
+          image?: string
+          starts_at?: string | Date
+        }>
+      ]
+    >(surql`
+      SELECT id, name, description, thumb, viewers, quiet_count
+      FROM hangout_room
+      WHERE status = 'live'
+      LIMIT 1;
+      SELECT id, title, description, image, starts_at
+      FROM event
+      ORDER BY starts_at ASC
+      LIMIT 1;
+    `)
+    .collect()
 
-  const r = roomRows[0]
+  const r = roomRows?.[0]
   const room = r
     ? {
-        id: rawId(r.id),
-        name: String(r.name ?? r.title ?? ''),
-        desc: String(r.desc ?? ''),
-        thumb: String(r.thumb ?? ''),
+        id: idStr(r.id),
+        name: r.name ?? '',
+        desc: r.description ?? '',
+        thumb: r.thumb ?? '',
         viewerCount:
-          (Array.isArray(r.viewers)
-            ? r.viewers.length
-            : parseJsonArray(String(r.viewers_json ?? '[]')).length) +
+          (Array.isArray(r.viewers) ? r.viewers.length : 0) +
           Number(r.quiet_count ?? 0)
       }
     : null
 
-  const e = eventRows[0]
-  const going = e ? rsvpRows[0]?.status === 'going' : false
+  const e = eventRows?.[0]
+  let going = false
+  if (e && user) {
+    const [rsvpRows] = await db
+      .query<[Array<{ status?: string }>]>(surql`
+        SELECT status FROM attends WHERE in = ${meRec} AND out = ${e.id} LIMIT 1
+      `)
+      .collect()
+    going = rsvpRows?.[0]?.status === 'going'
+  }
 
   const event = e
     ? {
-        id: rawId(e.id),
-        title: String(e.title ?? ''),
-        desc: String(e.desc ?? e.description ?? ''),
-        image: String(e.image ?? ''),
-        startIso: String(e.start_iso ?? ''),
+        id: idStr(e.id),
+        title: e.title ?? '',
+        desc: e.description ?? '',
+        image: e.image ?? '',
+        startIso: e.starts_at
+          ? new Date(String(e.starts_at)).toISOString()
+          : '',
         going
       }
     : null
@@ -89,30 +104,31 @@ export async function getLiveDuoData(): Promise<LiveDuoData> {
 export async function toggleEventRsvp({
   data
 }: ActionContext): Promise<void> {
-  const eventId = str(data.eventId)
-  if (!eventId) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  const evRec = recordId('event', eventId)
-  const meRec = recordId('user', 'devon')
+  const eventId = idStr(str(data.eventId))
+  if (!eventId) return
 
-  const [event, evErr] = await surqlOne<{
-    id: unknown
-    going_count?: number
-    capacity?: number
-  }>`
-    SELECT id, going_count, capacity FROM ${evRec} LIMIT 1
-  `
-  if (evErr || !event) {
-    return
-  }
+  const db = await getSession()
+  const evRec = new RecordId('event', eventId)
+  const meRec = new RecordId('user', user.id)
 
-  const [existing] = await asRoot(() =>
-    surqlOne<{ status: string }>`
-      SELECT status FROM attends WHERE in = ${meRec} AND out = ${evRec} LIMIT 1
-    `
-  )
+  const [evRows, existingRows] = await db
+    .query<
+      [
+        Array<{ id: RecordId; going_count?: number; capacity?: number }>,
+        Array<{ status: string }>
+      ]
+    >(surql`
+      SELECT id, going_count, capacity FROM ${evRec} LIMIT 1;
+      SELECT status FROM attends WHERE in = ${meRec} AND out = ${evRec} LIMIT 1;
+    `)
+    .collect()
+
+  const event = evRows?.[0]
+  if (!event) return
+  const existing = existingRows?.[0]
 
   let targetStatus = 'going'
   if (existing?.status === 'going') {
@@ -124,28 +140,20 @@ export async function toggleEventRsvp({
     targetStatus = 'waitlist'
   }
 
-  let delta = 0
-  if (existing?.status === 'going' && targetStatus !== 'going') {
-    delta = -1
-  } else if (
-    existing?.status !== 'going' &&
-    targetStatus === 'going'
-  ) {
-    delta = 1
+  if (targetStatus === 'none') {
+    await db
+      .query(surql`DELETE attends WHERE in = ${meRec} AND out = ${evRec}`)
+      .collect()
+  } else if (existing) {
+    await db
+      .query(surql`UPDATE attends SET status = ${targetStatus} WHERE in = ${meRec} AND out = ${evRec}`)
+      .collect()
+  } else {
+    await db
+      .query(surql`
+        RELATE ${meRec}->attends->${evRec}
+        SET status = ${targetStatus}, plus_one = 0, show_card = true, note = '', reminder = true
+      `)
+      .collect()
   }
-
-  await asRoot(async () => {
-    if (targetStatus === 'none') {
-      await surql`DELETE attends WHERE in = ${meRec} AND out = ${evRec}`
-    } else if (existing) {
-      await surql`UPDATE attends SET status = ${targetStatus} WHERE in = ${meRec} AND out = ${evRec}`
-    } else {
-      await surql`RELATE ${meRec}->attends->${evRec} SET status = ${targetStatus}, plus_one = 0, show_card = true, note = '', reminder = true`
-    }
-
-    if (delta !== 0) {
-      const nextGoing = Math.max(0, Number(event.going_count ?? 0) + delta)
-      await surql`UPDATE ${evRec} SET going_count = ${nextGoing}`
-    }
-  })
 }

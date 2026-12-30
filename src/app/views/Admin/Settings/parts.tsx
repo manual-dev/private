@@ -1,4 +1,5 @@
-import { surql } from '#database'
+import { getSession, idStr, surql } from '#database'
+import type { RecordId } from '#database'
 import {
   Button,
   Input,
@@ -10,7 +11,6 @@ import {
   Textarea
 } from '#sense'
 import { Icon } from '#ui'
-import { parseSettingOptions } from '../../../lib/workspace.ts'
 import * as sharedBrowser from '../shared/browser.ts'
 import { actionUrl } from '../shared/settings.ts'
 import * as api from './api.ts'
@@ -72,7 +72,7 @@ function renderSettingControl(
     return (
       <Textarea
         id={inputId}
-        required={record.is_required === 1}
+        required={record.is_required}
         placeholder={record.placeholder || undefined}
         data-setting-key={record.key}
         data-save-url={saveUrl}
@@ -124,7 +124,7 @@ function renderSettingControl(
     return (
       <NumberInput
         id={inputId}
-        required={record.is_required === 1}
+        required={record.is_required}
         value={Number.isFinite(numVal) ? numVal : undefined}
         placeholder={record.placeholder || undefined}
         data-setting-key={record.key}
@@ -139,7 +139,7 @@ function renderSettingControl(
     <Input
       id={inputId}
       type={textInputType(record.input_type)}
-      required={record.is_required === 1}
+      required={record.is_required}
       value={record.value}
       placeholder={record.placeholder || undefined}
       data-setting-key={record.key}
@@ -161,9 +161,7 @@ export function SettingField({
   const isTextarea = record.input_type === 'textarea'
   const isOn = record.value === 'true'
   const options =
-    record.input_type === 'select'
-      ? parseSettingOptions(record.options_json)
-      : []
+    record.input_type === 'select' ? record.options : []
   const warnTile = record.key === 'maintenance_mode' && isOn
   const unit = unitForSetting(record.key)
   const saveUrl = actionUrl(
@@ -225,32 +223,32 @@ export function SettingField({
 }
 
 async function buildWorkspaceExportJson(): Promise<string> {
-  const [[users], [invites], [settings], [activity]] =
-    await Promise.all([
-      surql`
+  const db = await getSession()
+  const [users, invites, settings, activity] = await db
+    .query<
+      [
+        Array<{ id: RecordId } & Record<string, unknown>>,
+        Array<{ id: RecordId } & Record<string, unknown>>,
+        Array<Record<string, unknown>>,
+        Array<Record<string, unknown>>
+      ]
+    >(surql`
       SELECT id, email, name, handle, role, location, tz, joined, verified, is_admin, status, created_at
-      FROM user
-      ORDER BY created_at ASC
-    `,
-      surql`
+        FROM user ORDER BY created_at ASC;
       SELECT id, code, email, role, max_uses, uses, note, created_at, expires_at, revoked_at
-      FROM admin_invite
-      ORDER BY created_at DESC
-    `,
-      surql`SELECT key, section, value, updated_at FROM admin_setting ORDER BY section ASC, sort_order ASC`,
-      surql`
+        FROM admin_invite ORDER BY created_at DESC;
+      SELECT key, section, value, updated_at
+        FROM admin_setting ORDER BY section ASC, sort_order ASC;
       SELECT actor_name, actor_handle, action, category, target_label, summary, created_at
-      FROM admin_audit_log
-      ORDER BY created_at DESC
-      LIMIT 500
-    `
-    ])
+        FROM admin_audit_log ORDER BY created_at DESC LIMIT 500;
+    `)
+    .collect()
 
   return JSON.stringify(
     {
       exportedAt: new Date().toISOString(),
-      users: users ?? [],
-      invites: invites ?? [],
+      users: (users ?? []).map((u) => ({ ...u, id: idStr(u.id) })),
+      invites: (invites ?? []).map((i) => ({ ...i, id: idStr(i.id) })),
       settings: settings ?? [],
       activity: activity ?? []
     },

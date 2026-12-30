@@ -1,7 +1,8 @@
 import { getContext } from '#context'
-import { rawId, surql, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
 import { Avatar, Head, Icon } from '#ui'
 import { getCurrentUser, getUserActivity } from '../../lib/auth.ts'
+import { formatShortDate } from '../../lib/format.ts'
 import Shell from '../Shell/index.tsx'
 import {
   Window,
@@ -47,22 +48,44 @@ const VALID_TABS = new Set<ProfileTab>([
 
 export default async function ProfileView() {
   const { params, request } = getContext()
-  const id = params?.id ?? ''
+  const id = idStr(params?.id ?? '')
   const rawTab =
     new URL(request.url).searchParams.get('tab') ?? 'overview'
   const tab: ProfileTab = VALID_TABS.has(rawTab as ProfileTab)
     ? (rawTab as ProfileTab)
     : 'overview'
 
-  const [rawProfile] = await surqlOne<PublicUser>`
-    SELECT
-      id, name, handle, role, avatar, banner, bio, mood,
-      location, tz, joined, website, presence
-    FROM type::record('user', ${id})
-    LIMIT 1
-  `
-  const profile = rawProfile
-    ? { ...rawProfile, id: rawId(rawProfile.id) }
+  const db = await getSession()
+  const userRec = id ? new RecordId('user', id) : null
+  const [rawProfiles] = userRec
+    ? await db
+        .query<[Array<Record<string, unknown>>]>(surql`
+          SELECT
+            id, name, handle, role, avatar, banner, bio, mood,
+            location, tz, joined_at, website, presence
+          FROM ${userRec}
+          LIMIT 1
+        `)
+        .collect()
+    : [[]]
+
+  const rawProfile = rawProfiles?.[0]
+  const profile: PublicUser | null = rawProfile
+    ? {
+        id: idStr(rawProfile.id),
+        name: String(rawProfile.name ?? ''),
+        handle: String(rawProfile.handle ?? ''),
+        role: String(rawProfile.role ?? ''),
+        avatar: String(rawProfile.avatar ?? ''),
+        banner: String(rawProfile.banner ?? ''),
+        bio: String(rawProfile.bio ?? ''),
+        mood: String(rawProfile.mood ?? ''),
+        location: String(rawProfile.location ?? ''),
+        tz: String(rawProfile.tz ?? ''),
+        joined: formatShortDate(rawProfile.joined_at as string | Date | undefined),
+        website: rawProfile.website ? String(rawProfile.website) : null,
+        presence: String(rawProfile.presence ?? 'offline')
+      }
     : null
 
   if (!profile) {
@@ -87,103 +110,121 @@ export default async function ProfileView() {
     )
   }
 
+  const profileRec = new RecordId('user', profile.id)
   const [
     currentUser,
     activity,
-    [rawThreads],
-    [rawPosts],
-    [rawWikiPages],
-    [rawEvents],
-    [rawListings]
+    [rawThreads, rawPosts, rawWikiPages, rawEvents, rawListings]
   ] = await Promise.all([
     getCurrentUser(),
     getUserActivity(profile.id),
-    surql<{
-      id: string
-      num: string
-      title: string
-      preview: string
-      kind: string
-    }>`
-      SELECT id, num, title, preview, kind
-      FROM forum_thread
-      WHERE author = type::record('user', ${profile.id})
-      ORDER BY id DESC
-      LIMIT 20
-    `,
-    surql<{
-      id: string
-      slug: string
-      title: string
-      excerpt: string
-      category: string
-      read_min: number
-      date_label: string
-      cover: string
-    }>`
-      SELECT id, slug, title, excerpt, category, read_min, date_label, cover
-      FROM blog_post
-      WHERE author = type::record('user', ${profile.id})
-      ORDER BY published_at DESC
-      LIMIT 20
-    `,
-    surql<{
-      id: string
-      title: string
-      folder: string
-      updated_at: string
-    }>`
-      SELECT id, title, folder, updated_at
-      FROM wiki_page
-      WHERE author = type::record('user', ${profile.id})
-      ORDER BY updated_at DESC
-      LIMIT 20
-    `,
-    surql<{
-      id: string
-      title: string
-      format: string
-      start_iso: string
-    }>`
-      SELECT id, title, format, start_iso
-      FROM event
-      WHERE host = type::record('user', ${profile.id})
-      ORDER BY start_iso DESC
-      LIMIT 20
-    `,
-    surql<{
-      id: string
-      title: string
-      mode: string
-      price_usd: number
-    }>`
-      SELECT id, title, mode, price_usd
-      FROM marketplace_listing
-      WHERE seller = type::record('user', ${profile.id})
-      ORDER BY id DESC
-      LIMIT 20
-    `
+    db
+      .query<
+        [
+          Array<{
+            id: RecordId
+            num?: string
+            title: string
+            preview?: string
+            kind?: string
+          }>,
+          Array<{
+            id: RecordId
+            slug: string
+            title: string
+            excerpt?: string
+            category?: string
+            read_min?: number
+            published_at?: string | Date
+            image?: string
+          }>,
+          Array<{
+            id: RecordId
+            title: string
+            folder?: string
+            updated_at?: string | Date
+          }>,
+          Array<{
+            id: RecordId
+            title: string
+            format?: string
+            starts_at?: string | Date
+          }>,
+          Array<{
+            id: RecordId
+            title: string
+            mode?: string
+            price_usd?: number
+          }>
+        ]
+      >(surql`
+        SELECT id, num, title, preview, kind
+        FROM forum_thread
+        WHERE author = ${profileRec}
+        ORDER BY created_at DESC
+        LIMIT 20;
+        SELECT id, slug, title, excerpt, category, read_min, published_at, image
+        FROM blog_post
+        WHERE author = ${profileRec}
+        ORDER BY published_at DESC
+        LIMIT 20;
+        SELECT id, title, folder, updated_at
+        FROM wiki_page
+        WHERE author = ${profileRec}
+        ORDER BY updated_at DESC
+        LIMIT 20;
+        SELECT id, title, format, starts_at
+        FROM event
+        WHERE host = ${profileRec}
+        ORDER BY starts_at DESC
+        LIMIT 20;
+        SELECT id, title, mode, price_usd
+        FROM marketplace_listing
+        WHERE seller = ${profileRec}
+        ORDER BY posted_at DESC
+        LIMIT 20;
+      `)
+      .collect()
   ])
 
   const threads = (rawThreads ?? []).map((t) => ({
-    ...t,
-    id: rawId(t.id)
+    id: idStr(t.id),
+    num: t.num ?? '',
+    title: t.title,
+    preview: t.preview ?? '',
+    kind: t.kind ?? 'discussion'
   }))
   const posts = (rawPosts ?? []).map((p) => ({
-    ...p,
-    id: rawId(p.id)
+    id: idStr(p.id),
+    slug: p.slug,
+    title: p.title,
+    excerpt: p.excerpt ?? '',
+    category: p.category ?? 'Engineering',
+    read_min: Number(p.read_min ?? 1),
+    date_label: formatShortDate(p.published_at),
+    cover: p.image ?? ''
   }))
   const wikiPages = (rawWikiPages ?? []).map((w) => ({
-    ...w,
-    id: rawId(w.id)
+    id: idStr(w.id),
+    title: w.title,
+    folder: w.folder ?? 'Start Here',
+    updated_at: w.updated_at
+      ? new Date(String(w.updated_at)).toISOString().slice(0, 10)
+      : ''
   }))
   const events = (rawEvents ?? []).map((e) => ({
-    ...e,
-    id: rawId(e.id)
+    id: idStr(e.id),
+    title: e.title,
+    format: e.format ?? 'virtual',
+    start_iso: e.starts_at
+      ? new Date(String(e.starts_at)).toISOString()
+      : ''
   }))
   const listings = (rawListings ?? []).map((l) => ({
-    ...l,
-    id: rawId(l.id)
+    id: idStr(l.id),
+    title: l.title,
+    mode: l.mode ?? 'sale',
+    price_usd: Number(l.price_usd ?? 0)
   }))
 
   const isOwnProfile = currentUser?.id === profile.id

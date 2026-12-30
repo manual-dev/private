@@ -1,6 +1,7 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { rawId, surql } from '#database'
+import { getSession, idStr, surql } from '#database'
+import type { RecordId } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -98,27 +99,43 @@ export function toggleEventsPref({ data }: ActionContext): Response {
 export async function listSidebarEvents(): Promise<
   SidebarEventItem[]
 > {
-  const [rows, err] = await surql<Record<string, unknown>>`
-    SELECT
-      id, title, desc, description, format, start_iso, starts_at, duration_min,
-      city, venue, address, platform, stream_url
-    FROM event
-    ORDER BY start_iso ASC
-  `
-  if (err) {
-    throw err
-  }
-  return rows.map((row) => ({
-    id: rawId(row.id),
-    title: String(row.title ?? ''),
-    desc: String(row.desc ?? row.description ?? ''),
-    format: (row.format as 'virtual' | 'physical' | 'hybrid') ?? 'virtual',
-    start: String(row.start_iso ?? (row.starts_at ? new Date(Number(row.starts_at) * 1000).toISOString() : '')),
+  const db = await getSession()
+  const [rows] = await db
+    .query<
+      [
+        Array<{
+          id: RecordId
+          title: string
+          description: string
+          format: 'virtual' | 'physical' | 'hybrid'
+          starts_at?: string | Date
+          duration_min: number
+          city?: string | null
+          venue?: string | null
+          platform?: string | null
+        }>
+      ]
+    >(surql`
+      SELECT
+        id, title, description, format, starts_at, duration_min,
+        city, venue, platform
+      FROM event
+      ORDER BY starts_at ASC
+    `)
+    .collect()
+  return (rows ?? []).map((row) => ({
+    id: idStr(row.id),
+    title: row.title ?? '',
+    desc: row.description ?? '',
+    format: row.format ?? 'virtual',
+    start: row.starts_at
+      ? new Date(String(row.starts_at)).toISOString()
+      : '',
     durationMin: Number(row.duration_min ?? 60),
-    city: row.city ? String(row.city) : null,
-    venue: row.venue ? String(row.venue) : null,
-    address: row.address ? String(row.address) : null,
-    platform: row.platform ? String(row.platform) : null,
-    streamUrl: row.stream_url ? String(row.stream_url) : null
+    city: row.city ?? null,
+    venue: row.venue ?? null,
+    address: null,
+    platform: row.platform ?? null,
+    streamUrl: null
   }))
 }

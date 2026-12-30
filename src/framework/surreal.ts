@@ -108,6 +108,7 @@ export async function startSurreal(
       user,
       '--pass',
       pass,
+      '--allow-guests',
       '--log',
       'warn',
       `surrealkv://${resolve(dataDir, 'db')}`

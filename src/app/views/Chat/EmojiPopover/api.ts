@@ -1,40 +1,43 @@
-import { asRoot, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
-
-const CHAT_CURRENT_USER_ID = 'nina'
 
 export async function addReaction({
   data
 }: ActionContext): Promise<void> {
+  const user = await getCurrentUser()
+  if (!user) return
+
   const messageId =
-    typeof data.messageId === 'string' ? data.messageId.trim() : ''
+    typeof data.messageId === 'string' ? idStr(data.messageId.trim()) : ''
   const emoji =
     typeof data.emoji === 'string' ? data.emoji.trim() : ''
-  if (!messageId || !emoji) {
+  if (!messageId || !emoji || emoji.length > 16) return
+
+  const db = await getSession()
+  const userRec = new RecordId('user', user.id)
+  const msgRec = new RecordId('chat_message', messageId)
+
+  const [existing] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
+      SELECT id FROM reacted
+      WHERE in = ${userRec} AND out = ${msgRec} AND emoji = ${emoji}
+      LIMIT 1
+    `)
+    .collect()
+  if (existing?.[0]) {
+    await db
+      .query(surql`
+        DELETE reacted
+        WHERE in = ${userRec} AND out = ${msgRec} AND emoji = ${emoji}
+      `)
+      .collect()
     return
   }
-
-  await asRoot(async () => {
-    const [existing] = await surqlOne<{ id: string }>`
-      SELECT id FROM reacted
-      WHERE in = type::record('user', ${CHAT_CURRENT_USER_ID})
-        AND out = type::record('chat_message', ${messageId})
-        AND emoji = ${emoji}
-      LIMIT 1
-    `
-    if (existing) {
-      await surqlOne`
-        DELETE reacted
-        WHERE in = type::record('user', ${CHAT_CURRENT_USER_ID})
-          AND out = type::record('chat_message', ${messageId})
-          AND emoji = ${emoji}
-      `
-      return
-    }
-    await surqlOne`
-      RELATE type::record('user', ${CHAT_CURRENT_USER_ID})->reacted->type::record('chat_message', ${messageId})
-      SET emoji = ${emoji}, created_at = time::unix(time::now())
-    `
-  })
+  await db
+    .query(surql`
+      RELATE ${userRec}->reacted->${msgRec} SET emoji = ${emoji}
+    `)
+    .collect()
 }

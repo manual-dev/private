@@ -1,4 +1,10 @@
-import { rawId, recordId, surqlBatch } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
+import {
+  aggregateReactions,
+  formatRelativeTime,
+  toSec
+} from '../../../lib/format.ts'
 
 import type {
   ReplyMemberView,
@@ -9,7 +15,7 @@ import type {
 export type ReplySort = 'oldest' | 'newest' | 'top'
 
 interface AuthorObj {
-  id: string
+  id: RecordId
   name: string
   handle: string
   role?: string | null
@@ -19,30 +25,23 @@ interface AuthorObj {
 }
 
 interface ReplyRow {
-  id: string
-  parent?: string | null
-  author?: string
+  id: RecordId
+  parent?: RecordId | null
+  author?: RecordId
   author_obj?: AuthorObj
-  time_label?: string
-  created_at?: number
+  created_at?: string
   votes?: number
-  upvoted?: boolean
   is_solution?: boolean
   body?: string
   paragraphs?: string[]
-  code_filename?: string | null
-  code_language?: string | null
-  code_body?: string | null
 }
 
 const LINE_SPLIT_RE = /\r?\n/
 
 function toMemberView(m?: AuthorObj): ReplyMemberView | null {
-  if (!m?.id) {
-    return null
-  }
+  if (!m?.id) return null
   return {
-    id: rawId(m.id),
+    id: idStr(m.id),
     name: m.name,
     handle: m.handle,
     role: m.role ?? undefined,
@@ -62,71 +61,73 @@ export async function getForumReplyListData(
   members: Record<string, ReplyMemberView>
   refs: ReplyRefLookup
 }> {
-  const tRec = recordId('forum_thread', threadId)
+  const user = await getCurrentUser()
+  const tRec = new RecordId('forum_thread', idStr(threadId))
+  const uRec = user ? new RecordId('user', user.id) : null
+  const db = await getSession()
 
-  const [batch, err] = await surqlBatch<
-    [
-      { author?: string; author_obj?: AuthorObj }[],
-      ReplyRow[],
-      { out?: string; emoji: string; count?: number; active?: boolean }[],
-      { id: string; num?: string }[],
-      { id: string; handle?: string }[]
-    ]
-  >`
-    SELECT author, author.{id, name, handle, role, avatar, online, illustrated} AS author_obj
-    FROM ${tRec}
-    LIMIT 1;
+  const [
+    threadRows,
+    replyRows,
+    reactRows,
+    votedRows,
+    threadNumRows,
+    handleRows
+  ] = await db
+    .query<
+      [
+        Array<{ author?: RecordId; author_obj?: AuthorObj }>,
+        ReplyRow[],
+        Array<{ in: RecordId; out: RecordId; emoji: string }>,
+        Array<{ out: RecordId }>,
+        Array<{ id: RecordId; num?: string }>,
+        Array<{ id: RecordId; handle?: string }>
+      ]
+    >(surql`
+      SELECT author, author.{id, name, handle, role, avatar, online, illustrated} AS author_obj
+      FROM ${tRec}
+      LIMIT 1;
 
-    SELECT id, parent, author,
-           author.{id, name, handle, role, avatar, online, illustrated} AS author_obj,
-           time_label, created_at, votes, upvoted, is_solution,
-           body, paragraphs, code_filename, code_language, code_body
-    FROM forum_reply
-    WHERE thread = ${tRec}
-    ORDER BY created_at ASC;
+      SELECT id, parent, author,
+             author.{id, name, handle, role, avatar, online, illustrated} AS author_obj,
+             created_at, votes, is_solution, body, paragraphs
+      FROM forum_reply
+      WHERE thread = ${tRec}
+      ORDER BY created_at ASC;
 
-    SELECT out, emoji, count, active
-    FROM reacted
-    WHERE out.thread = ${tRec};
+      SELECT in, out, emoji FROM reacted WHERE out.thread = ${tRec};
 
-    SELECT id, num FROM forum_thread WHERE num != NONE;
+      SELECT out FROM voted
+      WHERE in = ${uRec ?? new RecordId('user', '__guest__')}
+        AND record::tb(out) = 'forum_reply';
 
-    SELECT id, handle FROM user WHERE handle != NONE;
-  `
+      SELECT id, num FROM forum_thread WHERE num != '';
 
-  if (err) {
-    throw err
-  }
+      SELECT id, handle FROM user WHERE handle != '';
+    `)
+    .collect()
 
-  const [threadRows, replyRows, reactRows, threadNumRows, handleRows] = batch
-  const threadRow = threadRows[0]
+  const threadRow = threadRows?.[0]
   const members: Record<string, ReplyMemberView> = {}
-
   const threadAuthorView = toMemberView(threadRow?.author_obj)
   if (threadAuthorView) {
     members[threadAuthorView.id] = threadAuthorView
   }
 
-  const reactionsByReply = new Map<
-    string,
-    { emoji: string; count: number; active: boolean }[]
-  >()
-  for (const r of reactRows) {
-    const targetId = rawId(r.out)
-    const list = reactionsByReply.get(targetId) ?? []
-    list.push({
-      emoji: r.emoji,
-      count: r.count ?? 1,
-      active: Boolean(r.active)
-    })
-    reactionsByReply.set(targetId, list)
+  const votedSet = new Set((votedRows ?? []).map((v) => idStr(v.out)))
+  const rawReactByReply = new Map<string, Array<{ in: RecordId; emoji: string }>>()
+  for (const r of reactRows ?? []) {
+    const key = idStr(r.out)
+    const list = rawReactByReply.get(key) ?? []
+    list.push({ in: r.in, emoji: r.emoji })
+    rawReactByReply.set(key, list)
   }
 
   const byId = new Map<string, ReplyNodeData>()
   const roots: ReplyNodeData[] = []
 
-  for (const row of replyRows) {
-    const id = rawId(row.id)
+  for (const row of replyRows ?? []) {
+    const id = idStr(row.id)
     const authorView = toMemberView(row.author_obj)
     if (authorView && !members[authorView.id]) {
       members[authorView.id] = authorView
@@ -139,34 +140,28 @@ export async function getForumReplyListData(
     }
     byId.set(id, {
       id,
-      authorId: row.author ? rawId(row.author) : '',
-      time: row.time_label ?? 'Recently',
-      createdAt: row.created_at ?? 0,
-      votes: row.votes ?? 0,
-      upvoted: Boolean(row.upvoted),
+      authorId: row.author ? idStr(row.author) : '',
+      time: formatRelativeTime(row.created_at),
+      createdAt: toSec(row.created_at),
+      votes: Number(row.votes ?? 0),
+      upvoted: Boolean(user && votedSet.has(id)),
       isSolution: Boolean(row.is_solution),
       paragraphs,
-      code:
-        row.code_filename && row.code_body
-          ? {
-              filename: row.code_filename,
-              language: row.code_language ?? 'text',
-              code: row.code_body
-            }
-          : undefined,
-      reactions: reactionsByReply.get(id) ?? [],
+      reactions: aggregateReactions(
+        rawReactByReply.get(id),
+        user?.id,
+        idStr
+      ),
       children: []
     })
   }
 
-  for (const row of replyRows) {
-    const id = rawId(row.id)
+  for (const row of replyRows ?? []) {
+    const id = idStr(row.id)
     const node = byId.get(id)
-    if (!node) {
-      continue
-    }
+    if (!node) continue
     if (row.parent) {
-      const parent = byId.get(rawId(row.parent))
+      const parent = byId.get(idStr(row.parent))
       if (parent) {
         parent.children.push(node)
         continue
@@ -184,20 +179,20 @@ export async function getForumReplyListData(
   }
 
   return {
-    opAuthorId: threadRow?.author ? rawId(threadRow.author) : '',
-    totalReplies: replyRows.length,
+    opAuthorId: threadRow?.author ? idStr(threadRow.author) : '',
+    totalReplies: (replyRows ?? []).length,
     replies: roots,
     members,
     refs: {
       threadIdByNum: new Map(
-        threadNumRows
+        (threadNumRows ?? [])
           .filter((t) => typeof t.num === 'string' && t.num)
-          .map((t) => [t.num!, rawId(t.id)])
+          .map((t) => [t.num!, idStr(t.id)])
       ),
       memberIdByHandle: new Map(
-        handleRows
+        (handleRows ?? [])
           .filter((h) => typeof h.handle === 'string' && h.handle)
-          .map((h) => [h.handle!.toLowerCase(), rawId(h.id)])
+          .map((h) => [h.handle!.toLowerCase(), idStr(h.id)])
       )
     }
   }

@@ -1,4 +1,5 @@
 import { getRequestHost, requests } from './context.ts'
+import { SESSION_COOKIE_NAME } from './database.ts'
 import { actionHandler } from './handlers/action.ts'
 import { viewHandler } from './handlers/view.tsx'
 import { MAX_REQUEST_BODY_SIZE } from './uploads.ts'
@@ -28,6 +29,14 @@ function forbidden(): Response {
   })
 }
 
+function readCookie(request: Request, name: string): string | undefined {
+  const cookie = request.headers.get('cookie')
+  if (!cookie) {
+    return undefined
+  }
+  return new Bun.CookieMap(cookie).get(name) ?? undefined
+}
+
 function isAllowedRequest(request: Request): boolean {
   const site = request.headers.get('sec-fetch-site')
   const dest = request.headers.get('sec-fetch-dest')
@@ -51,6 +60,28 @@ function isAllowedRequest(request: Request): boolean {
   )
 }
 
+function mapErrorStatus(error: unknown): number | null {
+  if (!(error instanceof Error)) {
+    return null
+  }
+  const msg = error.message.toLowerCase()
+  if (
+    msg.includes('authentication required') ||
+    msg.includes('token has expired') ||
+    msg.includes('invalid auth')
+  ) {
+    return constants.HTTP_STATUS_UNAUTHORIZED
+  }
+  if (
+    msg.includes('not allowed') ||
+    msg.includes('permissions for') ||
+    msg.includes('forbidden')
+  ) {
+    return constants.HTTP_STATUS_FORBIDDEN
+  }
+  return null
+}
+
 export async function runRequest(
   request: Request,
   method: 'GET' | 'POST',
@@ -68,21 +99,37 @@ export async function runRequest(
     })
   }
 
-  try {
-    const context: RequestContext = {
-      request,
-      params,
-      statusCode: 0,
-      headers: new Headers({ 'Content-Language': 'en' })
-    }
+  const context: RequestContext = {
+    request,
+    params,
+    statusCode: 0,
+    headers: new Headers({ 'Content-Language': 'en' }),
+    authToken: readCookie(request, SESSION_COOKIE_NAME)
+  }
 
+  try {
     return await requests.run(context, handler)
   } catch (error) {
+    const status = mapErrorStatus(error)
+    if (status) {
+      return new Response(
+        status === constants.HTTP_STATUS_UNAUTHORIZED
+          ? 'Unauthorized'
+          : 'Forbidden',
+        { status }
+      )
+    }
+
     console.error(error)
 
     return new Response('Internal server error', {
       status: constants.HTTP_STATUS_INTERNAL_SERVER_ERROR
     })
+  } finally {
+    if (context.dbSession) {
+      await context.dbSession.closeSession().catch(() => {})
+      context.dbSession = undefined
+    }
   }
 }
 

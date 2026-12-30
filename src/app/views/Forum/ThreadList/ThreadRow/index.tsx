@@ -17,6 +17,7 @@ export interface ThreadRowTopic {
   votes: number
   replyCount: number
   tags: string[]
+  authorId?: string
   authorName?: string
   participants: { avatar: string; illustrated: boolean }[]
 }

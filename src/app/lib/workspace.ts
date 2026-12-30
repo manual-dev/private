@@ -1,4 +1,4 @@
-import { surql, surqlOne } from '#database'
+import { getSession, idStr, surql } from '#database'
 
 export type SettingInputType =
   | 'text'
@@ -20,19 +20,19 @@ export interface SettingSectionRow {
 export interface SettingRecord {
   key: string
   value: string
-  updated_at: number
+  updated_at: string | null
   updated_by: string | null
   section: string
   group_label: string
   label: string
   description: string
   input_type: SettingInputType
-  options_json: string
+  options: string[]
   placeholder: string
   icon: string
   min_val: number | null
   max_val: number | null
-  is_required: number
+  is_required: boolean
   sort_order: number
 }
 
@@ -71,45 +71,66 @@ function safePublicUrl(raw: string): string {
   }
 }
 
-export function parseSettingOptions(raw: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(raw)
-    return Array.isArray(parsed)
-      ? parsed.filter((v): v is string => typeof v === 'string')
-      : []
-  } catch {
-    return []
-  }
+function toIso(value: unknown): string | null {
+  if (!value) return null
+  if (value instanceof Date) return value.toISOString()
+  return String(value)
 }
 
 export async function listSettingSections(): Promise<
   SettingSectionRow[]
 > {
-  const [rows, err] = await surql<SettingSectionRow>`
-    SELECT key, title, subtitle, icon, sort_order
-    FROM admin_setting_section
-    ORDER BY sort_order ASC, title ASC
-  `
-  if (err || !rows) return []
-  return rows
+  const db = await getSession()
+  const [rows] = await db
+    .query<[SettingSectionRow[]]>(surql`
+      SELECT key, title, subtitle, icon, sort_order
+      FROM admin_setting_section
+      ORDER BY sort_order ASC, title ASC
+    `)
+    .collect()
+  return rows ?? []
 }
 
 export async function listSettingRecords(options?: {
   section?: string
   q?: string
 }): Promise<SettingRecord[]> {
-  const [rows, err] = await surql<SettingRecord>`
-    SELECT
-      key, value, updated_at, updated_by, section, group_label,
-      label, description, input_type, options_json, placeholder,
-      icon, min_val, max_val, is_required, sort_order
-    FROM admin_setting
-    ORDER BY section ASC, sort_order ASC, key ASC
-  `
-  if (err || !rows) return []
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Record<string, unknown>[]]>(surql`
+      SELECT
+        key, value, updated_at, updated_by, section, group_label,
+        label, description, input_type, options, placeholder,
+        icon, min_val, max_val, is_required, sort_order
+      FROM admin_setting
+      ORDER BY section ASC, sort_order ASC, key ASC
+    `)
+    .collect()
+
+  const mapped: SettingRecord[] = (rows ?? []).map((row) => ({
+    key: String(row.key ?? ''),
+    value: String(row.value ?? ''),
+    updated_at: toIso(row.updated_at),
+    updated_by: row.updated_by ? idStr(row.updated_by) : null,
+    section: String(row.section ?? 'general'),
+    group_label: String(row.group_label ?? ''),
+    label: String(row.label ?? ''),
+    description: String(row.description ?? ''),
+    input_type: (row.input_type as SettingInputType) ?? 'text',
+    options: Array.isArray(row.options)
+      ? row.options.filter((v): v is string => typeof v === 'string')
+      : [],
+    placeholder: String(row.placeholder ?? ''),
+    icon: String(row.icon ?? 'sliders-horizontal'),
+    min_val: typeof row.min_val === 'number' ? row.min_val : null,
+    max_val: typeof row.max_val === 'number' ? row.max_val : null,
+    is_required: Boolean(row.is_required),
+    sort_order: Number(row.sort_order ?? 0)
+  }))
+
   const section = options?.section?.trim() ?? ''
   const q = options?.q?.trim().toLowerCase() ?? ''
-  return rows.filter((row) => {
+  return mapped.filter((row) => {
     if (section && row.section !== section) return false
     if (q) {
       const hay =
@@ -123,19 +144,25 @@ export async function listSettingRecords(options?: {
 export async function getSettingOptionsFromDb(
   key: string
 ): Promise<string[]> {
-  const [row] = await surqlOne<{ options_json: string }>`
-    SELECT options_json FROM admin_setting WHERE key = ${key} LIMIT 1
-  `
-  return row ? parseSettingOptions(row.options_json) : []
+  const db = await getSession()
+  const [rows] = await db
+    .query<[{ options?: string[] }[]]>(surql`
+      SELECT options FROM admin_setting WHERE key = ${key} LIMIT 1
+    `)
+    .collect()
+  const opts = rows?.[0]?.options
+  return Array.isArray(opts)
+    ? opts.filter((v): v is string => typeof v === 'string')
+    : []
 }
 
 export async function getWorkspaceConfig(): Promise<{
   config: WorkspaceConfig
-  lastUpdatedAt: number | null
+  lastUpdatedAt: string | null
 }> {
   const rows = await listSettingRecords()
   const map = new Map<string, string>()
-  let lastUpdatedAt: number | null = null
+  let lastUpdatedAt: string | null = null
 
   for (const row of rows) {
     map.set(row.key, row.value)
@@ -153,21 +180,21 @@ export async function getWorkspaceConfig(): Promise<{
 
   return {
     config: {
-      site_name: text('site_name').trim(),
+      site_name: text('site_name').trim() || 'Hearth Community',
       site_tagline: text('site_tagline'),
       site_description: text('site_description'),
       support_email: text('support_email'),
-      default_timezone: text('default_timezone'),
+      default_timezone: text('default_timezone') || 'UTC',
       maintenance_mode: flag('maintenance_mode'),
       maintenance_message: text('maintenance_message'),
-      allow_registration: flag('allow_registration'),
+      allow_registration: map.get('allow_registration') !== 'false',
       require_invite_code: flag('require_invite_code'),
-      default_role: text('default_role'),
-      min_password_length: num('min_password_length'),
-      session_ttl_days: num('session_ttl_days'),
-      max_sessions_per_user: num('max_sessions_per_user'),
-      allow_custom_avatars: flag('allow_custom_avatars'),
-      allow_profile_banners: flag('allow_profile_banners'),
+      default_role: text('default_role') || 'Member',
+      min_password_length: num('min_password_length') || 8,
+      session_ttl_days: num('session_ttl_days') || 30,
+      max_sessions_per_user: num('max_sessions_per_user') || 5,
+      allow_custom_avatars: map.get('allow_custom_avatars') !== 'false',
+      allow_profile_banners: map.get('allow_profile_banners') !== 'false',
       terms_url: safePublicUrl(text('terms_url')),
       privacy_url: safePublicUrl(text('privacy_url')),
       code_of_conduct_url: safePublicUrl(text('code_of_conduct_url'))

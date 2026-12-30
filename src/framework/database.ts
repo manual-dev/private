@@ -1,35 +1,45 @@
-import { AsyncLocalStorage } from 'node:async_hooks'
+import { requests } from './context.ts'
+
 import {
   RecordId,
+  StringRecordId,
   Surreal,
+  SurrealError,
+  SurrealSession,
+  Table,
   jsonify,
   raw,
-  surql as surrealTag
+  surql
 } from 'surrealdb'
 
-import type { SurrealQueryable } from 'surrealdb'
-
-export { RecordId, raw, surrealTag as boundSurql }
-
-export type DbTuple<T> = [T, null] | [null, Error]
-
-export interface SurrealResponseEntry<T = unknown> {
-  result: T
-  status: 'OK' | 'ERR'
-  time: string
-  detail?: string
+export {
+  RecordId,
+  StringRecordId,
+  Surreal,
+  SurrealError,
+  SurrealSession,
+  Table,
+  jsonify,
+  raw,
+  surql
 }
 
-export interface AuthContext {
-  token?: string
-  asRoot?: boolean
-}
+export const SESSION_COOKIE_NAME = '_dforum_token'
 
-const authStorage = new AsyncLocalStorage<AuthContext>()
 const trailingSlashPattern = /\/+$/
 const httpSchemePattern = /^http(s?):\/\//i
 const wsSchemePattern = /^ws(s?):\/\//i
-const tablePattern = /^[a-zA-Z_][a-zA-Z0-9_]*$/
+
+function toWsRpcUrl(url: string): string {
+  const trimmed = url.replace(trailingSlashPattern, '')
+  let ws = trimmed
+  if (httpSchemePattern.test(trimmed)) {
+    ws = trimmed.replace(httpSchemePattern, 'ws$1://')
+  } else if (!wsSchemePattern.test(trimmed)) {
+    ws = `ws://${trimmed}`
+  }
+  return ws.endsWith('/rpc') ? ws : `${ws}/rpc`
+}
 
 export function getSurrealConfig() {
   const url = (Bun.env.SURREAL_URL || 'http://127.0.0.1:8004').replace(
@@ -46,77 +56,64 @@ export function getSurrealConfig() {
   }
 }
 
-function toWsRpcUrl(url: string): string {
-  const trimmed = url.replace(trailingSlashPattern, '')
-  let ws = trimmed
-  if (httpSchemePattern.test(trimmed)) {
-    ws = trimmed.replace(httpSchemePattern, 'ws$1://')
-  } else if (!wsSchemePattern.test(trimmed)) {
-    ws = `ws://${trimmed}`
+/**
+ * Extract the bare record key string for URLs and HTML attributes.
+ */
+export function idStr(value: unknown): string {
+  if (value instanceof RecordId) {
+    return typeof value.id === 'string' ? value.id : String(value.id)
   }
-  return ws.endsWith('/rpc') ? ws : `${ws}/rpc`
-}
-
-function toError(cause: unknown): Error {
-  if (cause instanceof Error) {
-    return cause
+  if (typeof value !== 'string') {
+    return ''
   }
-  return new Error(
-    typeof cause === 'string' ? cause : JSON.stringify(cause)
-  )
-}
-
-function isConnectionError(cause: unknown): boolean {
-  if (!(cause instanceof Error)) {
-    return false
+  const colon = value.indexOf(':')
+  const key = colon === -1 ? value : value.slice(colon + 1)
+  if (
+    (key.startsWith('`') && key.endsWith('`')) ||
+    (key.startsWith('⟨') && key.endsWith('⟩'))
+  ) {
+    return key.slice(1, -1)
   }
-  const msg = cause.message.toLowerCase()
-  return (
-    msg.includes('connection') ||
-    msg.includes('socket') ||
-    msg.includes('closed') ||
-    msg.includes('disconnected') ||
-    msg.includes('econnrefused') ||
-    msg.includes('timeout')
-  )
+  return key
 }
 
 let cachedKey = ''
 let cachedClient: Surreal | undefined
 let pendingConnect: Promise<Surreal> | undefined
+let cachedGuest: SurrealSession | undefined
+let pendingGuest: Promise<SurrealSession> | undefined
 
 function configKey(cfg: ReturnType<typeof getSurrealConfig>): string {
-  return `${cfg.wsUrl}|${cfg.ns}|${cfg.db}|${cfg.user}`
+  return `${cfg.wsUrl}|${cfg.ns}|${cfg.db}`
 }
 
-async function resetClient(): Promise<void> {
-  const prev = cachedClient
+export async function closeDb(): Promise<void> {
+  const guest = cachedGuest
+  const client = cachedClient
+  cachedGuest = undefined
+  pendingGuest = undefined
   cachedClient = undefined
-  cachedKey = ''
   pendingConnect = undefined
-  if (prev) {
-    await prev.close().catch(() => {})
-  }
+  cachedKey = ''
+  await guest?.closeSession().catch(() => {})
+  await client?.close().catch(() => {})
 }
 
-export async function closeSurreal(): Promise<void> {
-  await resetClient()
-}
-
-export async function getSurrealClient(): Promise<Surreal> {
+/**
+ * Returns the single process-owned WebSocket client with NO root credentials.
+ */
+export async function getDb(): Promise<Surreal> {
   const cfg = getSurrealConfig()
   const key = configKey(cfg)
 
   if (cachedClient && cachedKey === key) {
     return cachedClient
   }
-
   if (pendingConnect && cachedKey === key) {
     return pendingConnect
   }
-
   if (cachedClient && cachedKey !== key) {
-    await resetClient()
+    await closeDb()
   }
 
   cachedKey = key
@@ -126,11 +123,7 @@ export async function getSurrealClient(): Promise<Surreal> {
       await client.connect(cfg.wsUrl, {
         namespace: cfg.ns,
         database: cfg.db,
-        reconnect: false,
-        authentication: {
-          username: cfg.user,
-          password: cfg.pass
-        }
+        reconnect: false
       })
       cachedClient = client
       return client
@@ -151,231 +144,99 @@ export async function getSurrealClient(): Promise<Surreal> {
   return connectPromise
 }
 
-async function runWithAuth<T>(
-  authOverride: AuthContext | undefined,
-  fn: (client: SurrealQueryable) => Promise<T>
-): Promise<T> {
-  const ctx = authOverride ?? authStorage.getStore()
-  const db = await getSurrealClient()
+async function getGuestSession(): Promise<SurrealSession> {
+  const cfg = getSurrealConfig()
+  const key = configKey(cfg)
+  if (cachedGuest && cachedKey === key) {
+    return cachedGuest
+  }
+  if (pendingGuest && cachedKey === key) {
+    return pendingGuest
+  }
+  const db = await getDb()
+  const guestPromise = (async () => {
+    const session = await db.newSession()
+    await session.use({ namespace: cfg.ns, database: cfg.db })
+    cachedGuest = session
+    return session
+  })()
+  pendingGuest = guestPromise
+  try {
+    return await guestPromise
+  } finally {
+    if (pendingGuest === guestPromise) {
+      pendingGuest = undefined
+    }
+  }
+}
 
-  if (ctx?.token && !ctx.asRoot) {
+/**
+ * Returns the current request's lazy multiplexed SurrealSession (authenticated
+ * once from the request cookie), or the shared unauthenticated guest session.
+ */
+export async function getSession(): Promise<SurrealSession> {
+  const ctx = requests.getStore()
+  if (ctx?.dbSession) {
+    return ctx.dbSession
+  }
+  if (ctx?.authToken && !ctx.authInvalid) {
     const cfg = getSurrealConfig()
+    const db = await getDb()
     const session = await db.newSession()
     try {
       await session.use({ namespace: cfg.ns, database: cfg.db })
-      await session.authenticate(ctx.token)
-      return await fn(session)
-    } finally {
+      await session.authenticate(ctx.authToken)
+      ctx.dbSession = session
+      return session
+    } catch {
       await session.closeSession().catch(() => {})
+      ctx.authInvalid = true
+      ctx.authToken = undefined
+      const isHttps =
+        ctx.request.headers.get('x-forwarded-proto') === 'https' ||
+        ctx.request.url.startsWith('https://')
+      ctx.headers.append(
+        'Set-Cookie',
+        `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly${isHttps ? '; Secure' : ''}`
+      )
+      return getGuestSession()
     }
   }
-
-  return fn(db)
+  return getGuestSession()
 }
 
-export function withSurrealAuth<T>(
-  ctx: AuthContext,
-  fn: () => T
-): T {
-  return authStorage.run(ctx, fn)
-}
-
-export function asRoot<T>(fn: () => T): T {
-  return authStorage.run({ asRoot: true }, fn)
-}
-
-export function currentAuthToken(): string | undefined {
-  return authStorage.getStore()?.token
-}
-
-export function rawId(value: unknown): string {
-  if (value instanceof RecordId) {
-    const key = value.id
-    return typeof key === 'string' ? key : String(key)
-  }
-  if (typeof value !== 'string') {
-    return ''
-  }
-  const colon = value.indexOf(':')
-  const key = colon === -1 ? value : value.slice(colon + 1)
-  if (key.startsWith('`') && key.endsWith('`')) {
-    return key.slice(1, -1)
-  }
-  if (key.startsWith('⟨') && key.endsWith('⟩')) {
-    return key.slice(1, -1)
-  }
-  return key
-}
-
-export function recordId(table: string, id: string): RecordId {
-  if (!tablePattern.test(table)) {
-    throw new Error(`Invalid SurrealDB table name: ${table}`)
-  }
-  return new RecordId(table, rawId(id))
-}
-
-function validateParam(value: unknown): unknown {
-  if (value === undefined) {
-    return null
-  }
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) {
-      throw new TypeError('SurrealQL parameter must be a finite number')
-    }
-    return value
-  }
-  if (value instanceof RecordId) {
-    return value
-  }
-  if (Array.isArray(value)) {
-    return value.map(validateParam)
-  }
-  if (value !== null && typeof value === 'object') {
-    const proto = Object.getPrototypeOf(value)
-    if (proto === Object.prototype || proto === null) {
-      const out: Record<string, unknown> = {}
-      for (const [k, v] of Object.entries(value)) {
-        if (v !== undefined) {
-          out[k] = validateParam(v)
-        }
-      }
-      return out
-    }
-  }
-  return value
-}
-
-export async function executeSurql<T = unknown>(
-  query: string,
-  authOverride?: AuthContext
-): Promise<DbTuple<SurrealResponseEntry<T>[]>> {
-  try {
-    const results = await runWithAuth(authOverride, (client) =>
-      client.query(query).collect()
-    )
-    const entries: SurrealResponseEntry<T>[] = results.map((result) => ({
-      result: jsonify(result) as T,
-      status: 'OK',
-      time: ''
-    }))
-    return [entries, null]
-  } catch (cause) {
-    if (isConnectionError(cause)) {
-      await resetClient()
-    }
-    return [null, toError(cause)]
-  }
-}
-
-export async function surqlBatch<T extends unknown[] = unknown[][]>(
-  strings: TemplateStringsArray,
-  ...values: unknown[]
-): Promise<DbTuple<T>> {
-  let bound
-  try {
-    bound = surrealTag(strings, ...values.map(validateParam))
-  } catch (cause) {
-    return [null, toError(cause)]
-  }
-
-  try {
-    const results = await runWithAuth(undefined, (client) =>
-      client.query(bound).collect()
-    )
-    return [jsonify(results) as T, null]
-  } catch (cause) {
-    if (isConnectionError(cause)) {
-      await resetClient()
-    }
-    return [null, toError(cause)]
-  }
-}
-
-export async function surqlBatchParams<T extends unknown[] = unknown[][]>(
-  query: string,
-  params: Record<string, unknown> = {}
-): Promise<DbTuple<T>> {
-  let bindings: Record<string, unknown>
-  try {
-    bindings = validateParam(params) as Record<string, unknown>
-  } catch (cause) {
-    return [null, toError(cause)]
-  }
-
-  try {
-    const results = await runWithAuth(undefined, (client) =>
-      client.query(query, bindings).collect()
-    )
-    return [jsonify(results) as T, null]
-  } catch (cause) {
-    if (isConnectionError(cause)) {
-      await resetClient()
-    }
-    return [null, toError(cause)]
-  }
-}
-
-export async function surql<T = Record<string, unknown>>(
-  strings: TemplateStringsArray,
-  ...values: unknown[]
-): Promise<DbTuple<T[]>> {
-  const [results, err] = await surqlBatch(strings, ...values)
-  if (err) {
-    return [null, err]
-  }
-
-  const last = results[results.length - 1]
-  if (Array.isArray(last)) {
-    return [last as T[], null]
-  }
-  if (last === null || last === undefined) {
-    return [[], null]
-  }
-  return [[last as T], null]
-}
-
-export async function surqlOne<T = Record<string, unknown>>(
-  strings: TemplateStringsArray,
-  ...values: unknown[]
-): Promise<DbTuple<T | null>> {
-  const [rows, err] = await surql<T>(strings, ...values)
-  if (err) {
-    return [null, err]
-  }
-  return [rows[0] ?? null, null]
+/**
+ * Returns true if the current request carries a valid authenticated token.
+ */
+export function hasAuthToken(): boolean {
+  const ctx = requests.getStore()
+  return Boolean(ctx?.authToken && !ctx.authInvalid)
 }
 
 export async function surrealSignIn(credentials: {
   email: string
   password: string
-}): Promise<DbTuple<string>> {
+}): Promise<string> {
   const cfg = getSurrealConfig()
+  const db = await getDb()
+  const session = await db.newSession()
   try {
-    const db = await getSurrealClient()
-    const session = await db.newSession()
-    try {
-      await session.use({ namespace: cfg.ns, database: cfg.db })
-      const tokens = await session.signin({
-        namespace: cfg.ns,
-        database: cfg.db,
-        access: 'user',
-        variables: {
-          email: credentials.email.trim().toLowerCase(),
-          pass: credentials.password
-        }
-      })
-      if (!tokens?.access) {
-        return [null, new Error('Missing auth token from SurrealDB')]
+    await session.use({ namespace: cfg.ns, database: cfg.db })
+    const tokens = await session.signin({
+      namespace: cfg.ns,
+      database: cfg.db,
+      access: 'user',
+      variables: {
+        email: credentials.email.trim().toLowerCase(),
+        pass: credentials.password
       }
-      return [tokens.access, null]
-    } finally {
-      await session.closeSession().catch(() => {})
+    })
+    if (!tokens?.access) {
+      throw new Error('Missing auth token from SurrealDB')
     }
-  } catch (cause) {
-    if (isConnectionError(cause)) {
-      await resetClient()
-    }
-    return [null, toError(cause)]
+    return tokens.access
+  } finally {
+    await session.closeSession().catch(() => {})
   }
 }
 
@@ -385,44 +246,37 @@ export async function surrealSignUp(input: {
   password: string
   name: string
   handle: string
-  role?: string
+  inviteCode?: string
   tz?: string
   avatar?: string
-}): Promise<DbTuple<string>> {
+}): Promise<string> {
   const cfg = getSurrealConfig()
+  const db = await getDb()
+  const session = await db.newSession()
   try {
-    const db = await getSurrealClient()
-    const session = await db.newSession()
-    try {
-      await session.use({ namespace: cfg.ns, database: cfg.db })
-      const tokens = await session.signup({
-        namespace: cfg.ns,
-        database: cfg.db,
-        access: 'user',
-        variables: {
-          id: input.id,
-          email: input.email.trim().toLowerCase(),
-          pass: input.password,
-          name: input.name.trim(),
-          handle: input.handle,
-          role: input.role ?? 'Member',
-          tz: input.tz ?? 'UTC',
-          avatar:
-            input.avatar ??
-            `https://api.dicebear.com/11.x/notionists/svg?seed=${encodeURIComponent(input.name)}&backgroundColor=d8c3ab`
-        }
-      })
-      if (!tokens?.access) {
-        return [null, new Error('Missing auth token from SurrealDB')]
+    await session.use({ namespace: cfg.ns, database: cfg.db })
+    const tokens = await session.signup({
+      namespace: cfg.ns,
+      database: cfg.db,
+      access: 'user',
+      variables: {
+        id: input.id,
+        email: input.email.trim().toLowerCase(),
+        pass: input.password,
+        name: input.name.trim(),
+        handle: input.handle,
+        invite_code: input.inviteCode?.trim().toUpperCase() || undefined,
+        tz: input.tz ?? 'UTC',
+        avatar:
+          input.avatar ??
+          `https://api.dicebear.com/11.x/notionists/svg?seed=${encodeURIComponent(input.name)}&backgroundColor=d8c3ab`
       }
-      return [tokens.access, null]
-    } finally {
-      await session.closeSession().catch(() => {})
+    })
+    if (!tokens?.access) {
+      throw new Error('Missing auth token from SurrealDB')
     }
-  } catch (cause) {
-    if (isConnectionError(cause)) {
-      await resetClient()
-    }
-    return [null, toError(cause)]
+    return tokens.access
+  } finally {
+    await session.closeSession().catch(() => {})
   }
 }

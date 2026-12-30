@@ -1,14 +1,16 @@
-import { asRoot, surql } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
-
-const CHAT_CURRENT_USER_ID = 'nina'
 
 export async function createPoll({
   data
 }: ActionContext): Promise<void> {
+  const user = await getCurrentUser()
+  if (!user) return
+
   const convId =
-    typeof data.convId === 'string' ? data.convId.trim() : ''
+    typeof data.convId === 'string' ? idStr(data.convId.trim()) : ''
   const question =
     typeof data.question === 'string' ? data.question.trim() : ''
   const rawOptions =
@@ -19,45 +21,47 @@ export async function createPoll({
     .filter(Boolean)
     .slice(0, 6)
 
-  if (!convId || !question || options.length < 2) {
-    return
-  }
+  if (!convId || !question || options.length < 2) return
 
   const stamp = Date.now().toString(36)
-  const msgId = `m-poll-${stamp}`
-  const pollId = `pl-${stamp}`
+  const msgRec = new RecordId('chat_message', `m-poll-${stamp}`)
+  const pollRec = new RecordId('chat_poll', `pl-${stamp}`)
+  const chRec = new RecordId('chat_channel', convId)
+  const userRec = new RecordId('user', user.id)
   const pollOptions = options.map((label) => ({ label, votes: 0 }))
 
-  await asRoot(async () => {
-    const [rows] = await surql<{ sort_order?: number }>`
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Array<{ sort_order?: number }>]>(surql`
       SELECT sort_order FROM chat_message
-      WHERE channel = type::record('chat_channel', ${convId})
+      WHERE channel = ${chRec}
       ORDER BY sort_order DESC
       LIMIT 1
-    `
-    const sortOrder = (rows?.[0]?.sort_order ?? 0) + 1
-    const body = `Poll: ${question}`
+    `)
+    .collect()
+  const sortOrder = Number(rows?.[0]?.sort_order ?? 0) + 1
+  const body = `Poll: ${question}`
 
-    await surql`
-      CREATE type::record('chat_message', ${msgId}) CONTENT {
-        channel: type::record('chat_channel', ${convId}),
-        author: type::record('user', ${CHAT_CURRENT_USER_ID}),
-        time_label: 'Just now',
+  await db
+    .query(surql`
+      CREATE ${msgRec} CONTENT {
+        channel: ${chRec},
+        author: ${userRec},
         sort_order: ${sortOrder},
         body: ${body},
-        text: ${body},
         kind: 'default',
         pinned: false,
-        bookmarked: false,
-        created_at: time::unix(time::now())
+        edited: false,
+        media: [],
+        mention_ids: [],
+        created_at: time::now()
       };
-      RELATE type::record('user', ${CHAT_CURRENT_USER_ID})->authored->type::record('chat_message', ${msgId});
-      CREATE type::record('chat_poll', ${pollId}) CONTENT {
-        message: type::record('chat_message', ${msgId}),
+      CREATE ${pollRec} CONTENT {
+        message: ${msgRec},
         question: ${question},
         options: ${pollOptions},
-        picked_option_idx: NONE
+        created_at: time::now()
       };
-    `
-  })
+    `)
+    .collect()
 }

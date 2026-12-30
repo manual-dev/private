@@ -1,8 +1,7 @@
-import { surql } from '#database'
+import { RecordId, getSession, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
-
-const CURRENT_USER_ID = 'nina'
 
 function safeUrl(raw: string): string | null {
   try {
@@ -19,6 +18,9 @@ function safeUrl(raw: string): string | null {
 export async function createSocialModalPost({
   data
 }: ActionContext): Promise<void> {
+  const user = await getCurrentUser()
+  if (!user) return
+
   const text = typeof data.text === 'string' ? data.text.trim() : ''
   const photoSrcRaw =
     typeof data.photoSrc === 'string' ? data.photoSrc.trim() : ''
@@ -41,12 +43,11 @@ export async function createSocialModalPost({
     }))
 
   const rawExtras = data.extraNotes
-  let extraList: unknown[] = []
-  if (Array.isArray(rawExtras)) {
-    extraList = rawExtras
-  } else if (typeof rawExtras === 'string') {
-    extraList = [rawExtras]
-  }
+  const extraList: unknown[] = Array.isArray(rawExtras)
+    ? rawExtras
+    : typeof rawExtras === 'string'
+      ? [rawExtras]
+      : []
   const threadNotes = extraList
     .filter(
       (v): v is string => typeof v === 'string' && v.trim().length > 0
@@ -61,14 +62,17 @@ export async function createSocialModalPost({
     return
   }
 
-  const [rows] = await surql<{ sort_order?: number }>`
-    SELECT sort_order FROM social_post
-    WHERE is_arrival = false OR is_arrival = 0
-    ORDER BY sort_order ASC
-    LIMIT 1
-  `
-  const nextOrder = (rows?.[0]?.sort_order ?? 1) - 1
-  const id = `p-${Date.now().toString(36)}`
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Array<{ sort_order?: number }>]>(surql`
+      SELECT sort_order FROM social_post
+      WHERE is_arrival = false
+      ORDER BY sort_order ASC
+      LIMIT 1
+    `)
+    .collect()
+  const nextOrder = Number(rows?.[0]?.sort_order ?? 1) - 1
+  const postRec = new RecordId('social_post', `p-${Date.now().toString(36)}`)
   const photos = photoSrc
     ? [
         {
@@ -77,7 +81,7 @@ export async function createSocialModalPost({
           caption: photoAlt || ''
         }
       ]
-    : null
+    : undefined
   const poll =
     pollQuestion && pollOpts.length >= 2
       ? {
@@ -85,31 +89,25 @@ export async function createSocialModalPost({
           closesIn: '24h left',
           options: pollOpts
         }
-      : null
-  const notes = threadNotes.length > 0 ? threadNotes : null
+      : undefined
+  const notes = threadNotes.length > 0 ? threadNotes : undefined
 
-  await surql`
-    CREATE type::record('social_post', ${id}) CONTENT {
-      author_id: ${CURRENT_USER_ID},
-      author: type::record('user', ${CURRENT_USER_ID}),
-      time_label: 'Just now',
-      sort_order: ${nextOrder},
-      is_arrival: false,
-      pinned: false,
-      text: ${text || pollQuestion || photoAlt || 'New photo'},
-      body: ${text || pollQuestion || photoAlt || 'New photo'},
-      likes: 0,
-      reposts: 0,
-      liked: false,
-      reposted: false,
-      saved: false,
-      photos: ${photos},
-      photos_json: ${photos ? JSON.stringify(photos) : null},
-      poll: ${poll},
-      poll_json: ${poll ? JSON.stringify(poll) : null},
-      thread_notes: ${notes},
-      thread_notes_json: ${notes ? JSON.stringify(notes) : null},
-      created_at: time::unix(time::now())
-    }
-  `
+  await db
+    .query(surql`
+      CREATE ${postRec} CONTENT {
+        author: ${new RecordId('user', user.id)},
+        sort_order: ${nextOrder},
+        is_arrival: false,
+        pinned: false,
+        body: ${text || pollQuestion || photoAlt || 'New photo'},
+        likes: 0,
+        reposts: 0,
+        reply_count: 0,
+        photos: ${photos},
+        poll: ${poll},
+        thread_notes: ${notes},
+        created_at: time::now()
+      }
+    `)
+    .collect()
 }

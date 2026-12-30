@@ -1,4 +1,5 @@
-import { asRoot, recordId, surql } from '#database'
+import { RecordId, getSession, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -59,11 +60,12 @@ function str(val: unknown): string {
 export async function createListing({
   data
 }: ActionContext): Promise<void> {
+  const user = await getCurrentUser()
+  if (!user) return
+
   const title = str(data.title).slice(0, 120)
   const flaws = str(data.flaws).slice(0, 180)
-  if (!title || !flaws) {
-    return
-  }
+  if (!title || !flaws) return
 
   const rawMode = str(data.mode) as ListingMode
   const mode: ListingMode = VALID_MODES.has(rawMode)
@@ -90,47 +92,44 @@ export async function createListing({
   } else if (rawFul === 'shipping') {
     fulfillment = ['shipping']
   }
-  const city = mode === 'digital' ? null : str(data.city) || 'Tbilisi'
-  const pickupSpot = city ? (SAFE_PICKUP_SPOTS[city] ?? null) : null
-  const tradeFor = str(data.tradeFor).slice(0, 140) || null
+  const city = mode === 'digital' ? undefined : str(data.city) || 'Tbilisi'
+  const pickupSpot = city ? SAFE_PICKUP_SPOTS[city] : undefined
+  const tradeFor = str(data.tradeFor).slice(0, 140) || undefined
   const included = str(data.included)
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
   const desc = str(data.desc).slice(0, 600) || flaws
-  const obo = data.obo === 'true' || data.obo === 'on' ? 1 : 0
+  const obo = data.obo === 'true' || data.obo === 'on'
   const id = `${mode === 'iso' ? 'iso' : 'mk'}-${Date.now()}`
+  const now = new Date()
 
-  const listingRec = recordId('marketplace_listing', id)
-  const sellerRec = recordId('user', 'nina')
-  await asRoot(() =>
-    surql`
-      CREATE ${listingRec} CONTENT {
+  const db = await getSession()
+  await db
+    .query(surql`
+      CREATE ${new RecordId('marketplace_listing', id)} CONTENT {
+        seller: ${new RecordId('user', user.id)},
         title: ${title},
+        description: ${desc},
         mode: ${mode},
         category: ${category},
         price_usd: ${priceUsd},
-        price: ${priceUsd},
-        obo: ${obo === 1},
+        currency: 'USD',
+        obo: ${obo},
         condition: ${condition},
         fulfillment: ${fulfillment},
-        fulfillment_json: ${JSON.stringify(fulfillment)},
         city: ${city},
         pickup_spot: ${pickupSpot},
-        seller: ${sellerRec},
-        seller_id: 'nina',
-        posted_at: ${new Date().toISOString()},
         flaws: ${flaws},
         included: ${included},
-        included_json: ${JSON.stringify(included)},
         provenance: 'Listed directly by community member.',
         trade_for: ${tradeFor},
         images: ${[FALLBACK_LISTING_IMAGE]},
-        images_json: ${JSON.stringify([FALLBACK_LISTING_IMAGE])},
-        description: ${desc},
         qa: [],
-        qa_json: '[]'
+        status: 'available',
+        posted_at: ${now},
+        created_at: ${now}
       }
-    `
-  )
+    `)
+    .collect()
 }

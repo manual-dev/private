@@ -1,4 +1,5 @@
-import { surql } from '#database'
+import { getSession, idStr, surql } from '#database'
+import type { RecordId } from '#database'
 import { getContext } from '#context'
 import { Button, EmptyState, Mono, SearchPill } from '#sense'
 import { Icon } from '#ui'
@@ -31,16 +32,37 @@ async function listAuditEntries(filters: {
   const q = (filters.q ?? '').trim().toLowerCase()
   const category = filters.category ?? 'all'
 
-  const [rows] = await surql<AuditEntry>`
-    SELECT
-      id, actor_id, actor_name, actor_handle, action, category,
-      target_type, target_id, target_label, summary, metadata, created_at
-    FROM admin_audit_log
-    ORDER BY created_at DESC
-    LIMIT 200
-  `
+  const db = await getSession()
+  const [rows] = await db
+    .query<
+      [
+        Array<
+          Omit<AuditEntry, 'id' | 'actor'> & {
+            id: RecordId
+            actor: RecordId | null
+          }
+        >
+      ]
+    >(surql`
+      SELECT
+        id, actor, actor_name, actor_handle, action, category,
+        target_type, target_id, target_label, summary, metadata, created_at
+      FROM admin_audit_log
+      ORDER BY created_at DESC
+      LIMIT 200
+    `)
+    .collect()
 
-  const all = rows ?? []
+  const all: AuditEntry[] = (rows ?? []).map((row) => ({
+    ...row,
+    id: idStr(row.id),
+    actor: row.actor ? idStr(row.actor) : null,
+    metadata:
+      row.metadata && typeof row.metadata === 'object'
+        ? row.metadata
+        : {},
+    created_at: row.created_at ? String(row.created_at) : ''
+  }))
   const counts: Record<string, number> = { all: all.length }
   for (const row of all) {
     counts[row.category] = (counts[row.category] ?? 0) + 1
@@ -63,17 +85,16 @@ async function listAuditEntries(filters: {
   return { entries, counts, total: all.length }
 }
 
-function parseMetaPairs(raw: string): Array<[string, string]> {
-  try {
-    const obj: unknown = JSON.parse(raw)
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj))
-      return []
-    return Object.entries(obj as Record<string, unknown>).map(
-      ([k, v]) => [k, Array.isArray(v) ? v.join(', ') : String(v)]
-    )
-  } catch {
+function metaPairsFromObject(
+  obj: Record<string, unknown> | null | undefined
+): Array<[string, string]> {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
     return []
   }
+  return Object.entries(obj).map(([k, v]) => [
+    k,
+    Array.isArray(v) ? v.join(', ') : String(v)
+  ])
 }
 
 export default async function AdminAuditView() {
@@ -97,7 +118,7 @@ export default async function AdminAuditView() {
 
   const exportJson = JSON.stringify(
     entries.map((e) => ({
-      time: new Date(e.created_at * 1000).toISOString(),
+      time: e.created_at ? new Date(e.created_at).toISOString() : '',
       category: e.category,
       action: e.action,
       actor: `${e.actor_name} (${e.actor_handle})`,
@@ -196,7 +217,7 @@ export default async function AdminAuditView() {
           {entries.map((entry) => {
             const label =
               CATEGORY_LABELS[entry.category] ?? entry.category
-            const metaPairs = parseMetaPairs(entry.metadata)
+            const metaPairs = metaPairsFromObject(entry.metadata)
             return (
               <article class={css.event}>
                 <span

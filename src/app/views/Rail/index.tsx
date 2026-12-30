@@ -276,7 +276,7 @@ export async function Rail({
 
           {currentUser &&
           'is_admin' in currentUser &&
-          currentUser.is_admin === 1 ? (
+          Boolean(currentUser.is_admin) ? (
             <a
               href='/admin'
               class={css.btn}

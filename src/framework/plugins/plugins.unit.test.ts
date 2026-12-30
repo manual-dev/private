@@ -9,6 +9,7 @@ import {
   isDatabaseSeeded
 } from '../bootstrap.ts'
 import * as database from '../database.ts'
+import { closeSystemDb, getSystemDb } from '../system-db.ts'
 import { startSurreal } from '../surreal.ts'
 
 import { expect, test } from 'bun:test'
@@ -193,7 +194,8 @@ async function withTempSurreal(
       Bun.env.SURREAL_URL = prevUrl
     }
 
-    await database.closeSurreal()
+    await database.closeDb()
+    await closeSystemDb()
     proc?.kill()
     await proc?.exited
     rmSync(dataDir, { recursive: true, force: true })
@@ -208,133 +210,120 @@ test('bootstraps SurrealDB schema and colocated seeds idempotently', async () =>
     await bootstrapDatabase()
     expect(await isDatabaseSeeded()).toBe(true)
 
-    const [firstUsers, firstErr] = await database.asRoot(() =>
-      database.surql<{ id: string }>`SELECT id FROM user`
-    )
+    const sysDb = await getSystemDb()
+    const [firstUsers] = await sysDb
+      .query<[Array<{ id: database.RecordId }>]>(database.surql`SELECT id FROM user`)
+      .collect()
 
-    expect(firstErr).toBeNull()
     expect((firstUsers ?? []).length).toBeGreaterThanOrEqual(4)
 
     await bootstrapDatabase()
 
-    const [secondUsers, secondErr] = await database.asRoot(() =>
-      database.surql<{ id: string }>`SELECT id FROM user`
+    const [secondUsers] = await sysDb
+      .query<[Array<{ id: database.RecordId }>]>(database.surql`SELECT id FROM user`)
+      .collect()
+
+    expect(secondUsers.map((u) => database.idStr(u.id))).toEqual(
+      firstUsers.map((u) => database.idStr(u.id))
     )
 
-    expect(secondErr).toBeNull()
-    expect(secondUsers).toEqual(firstUsers)
-
-    const [token, signInErr] = await database.surrealSignIn({
+    const token = await database.surrealSignIn({
       email: 'elena@community.local',
       password: 'community123'
     })
 
-    expect(signInErr).toBeNull()
     expect(typeof token).toBe('string')
 
-    const [me, meErr] = await database.withSurrealAuth(
-      { token: token! },
-      () =>
-        database.surqlOne<{ id: string; email: string }>`
+    const client = await database.getDb()
+    const session = await client.newSession()
+    try {
+      await session.use({ namespace: 'community', database: 'main' })
+      await session.authenticate(token)
+      const [meRows] = await session
+        .query<[Array<{ id: database.RecordId; email: string }>]>(database.surql`
           SELECT id, email FROM $auth
-        `
-    )
-
-    expect(meErr).toBeNull()
-    expect(database.rawId(me?.id)).toBe('elena')
-    expect(me?.email).toBe('elena@community.local')
+        `)
+        .collect()
+      const me = meRows?.[0]
+      expect(database.idStr(me?.id)).toBe('elena')
+      expect(me?.email).toBe('elena@community.local')
+    } finally {
+      await session.closeSession().catch(() => {})
+    }
   })
 })
 
-test('handles RecordRef parameters, graph relations, validation errors, and unreachable SurrealDB', async () => {
-  expect(database.rawId(database.recordId('user', 'alice-1'))).toBe(
+test('handles RecordId parameters, graph relations, guest restrictions, and unreachable SurrealDB', async () => {
+  expect(database.idStr(new database.RecordId('user', 'alice-1'))).toBe(
     'alice-1'
-  )
-  expect(() => database.recordId('user; DROP', 'a')).toThrow(
-    'Invalid SurrealDB table name'
   )
 
   await withTempSurreal(async () => {
     await applySchema()
 
-    const userRec = database.recordId('user', 'tester-1')
-    const pageRec = database.recordId('wiki_page', 'guide-1')
+    const sysDb = await getSystemDb()
+    const userRec = new database.RecordId('user', 'tester-1')
+    const pageRec = new database.RecordId('wiki_page', 'guide-1')
 
-    await database.asRoot(async () => {
-      const [, createUserErr] = await database.surql`
+    await sysDb
+      .query(database.surql`
         CREATE ${userRec} CONTENT {
           email: ${'tester@example.com'},
           name: ${'Tester'},
           handle: ${'@tester'},
           status: ${'active'},
           is_admin: ${false}
-        }
-      `
-
-      expect(createUserErr).toBeNull()
-
-      const [, createPageErr] = await database.surql`
+        };
         CREATE ${pageRec} CONTENT {
+          slug: ${'guide-1'},
           title: ${'Initial Guide'},
           author: ${userRec}
-        }
-      `
+        };
+        UPDATE ${pageRec} SET title = ${'Updated Guide'};
+      `)
+      .collect()
 
-      expect(createPageErr).toBeNull()
+    const guest = await database.getSession()
+    const [pages] = await guest
+      .query<
+        [Array<{ id: database.RecordId; title: string; author: database.RecordId }>]
+      >(database.surql`SELECT id, title, author FROM ${pageRec}`)
+      .collect()
 
-      const [, updateErr] = await database.surql`
-        UPDATE ${pageRec} SET title = ${'Updated Guide'}
-      `
+    expect(pages?.[0]?.title).toBe('Updated Guide')
+    expect(database.idStr(pages?.[0]?.author)).toBe('tester-1')
 
-      expect(updateErr).toBeNull()
+    const [hiddenEmail] = await guest
+      .query<[Array<{ email?: string }>]>(database.surql`
+        SELECT email FROM ${userRec}
+      `)
+      .collect()
+    expect(hiddenEmail?.[0]?.email).toBeUndefined()
 
-      const [page, readErr] = await database.surqlOne<{
-        id: string
-        title: string
-        author: string
-      }>`SELECT id, title, author FROM ${pageRec}`
+    await sysDb
+      .query(database.surql`RELATE ${userRec}->bookmarked->${pageRec}`)
+      .collect()
 
-      expect(readErr).toBeNull()
-      expect(page?.title).toBe('Updated Guide')
-      expect(database.rawId(page?.author)).toBe('tester-1')
-
-      const [, relateErr] = await database.surql`
-        RELATE ${userRec}->bookmarked->${pageRec}
-      `
-
-      expect(relateErr).toBeNull()
-
-      const [edge, edgeErr] = await database.surqlOne<{ id: string }>`
+    const [edges] = await sysDb
+      .query<[Array<{ id: database.RecordId }>]>(database.surql`
         SELECT id FROM bookmarked WHERE in = ${userRec} AND out = ${pageRec} LIMIT 1
-      `
+      `)
+      .collect()
+    expect(edges?.[0]?.id).toBeTruthy()
 
-      expect(edgeErr).toBeNull()
-      expect(edge?.id).toBeTruthy()
-
-      const [, deleteErr] = await database.surql`
+    await sysDb
+      .query(database.surql`
         DELETE bookmarked WHERE in = ${userRec} AND out = ${pageRec}
-      `
-
-      expect(deleteErr).toBeNull()
-
-      const [badParamData, badParamErr] = await database.surql`
-        RETURN ${Number.NaN}
-      `
-
-      expect(badParamData).toBeNull()
-      expect(badParamErr).toBeInstanceOf(TypeError)
-    })
+      `)
+      .collect()
   })
 
+  await database.closeDb()
   const prevUrl = Bun.env.SURREAL_URL
-
   Bun.env.SURREAL_URL = 'http://127.0.0.1:1'
 
   try {
-    const [data, err] = await database.surql`RETURN 1`
-
-    expect(data).toBeNull()
-    expect(err).toBeInstanceOf(Error)
+    await expect(database.getDb()).rejects.toThrow()
   } finally {
     if (prevUrl === undefined) {
       delete Bun.env.SURREAL_URL

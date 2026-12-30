@@ -1,4 +1,5 @@
-import { rawId, surql, surqlOne } from '#database'
+import { getSession, idStr, surql } from '#database'
+import type { RecordId } from '#database'
 import { getContext, setCsrfCookie } from '#context'
 import { Avatar, Button, Form, SearchPill, Switch } from '#sense'
 import { Icon } from '#ui'
@@ -27,61 +28,67 @@ interface OverviewAdmin {
   role: string
   avatar: string
   status: string
-  last_seen_at: number | null
+  last_seen_at: string | null
+}
+
+function toMs(value: string | number | Date | null | undefined): number {
+  if (!value) return 0
+  if (value instanceof Date) return value.getTime()
+  if (typeof value === 'number') return value > 1e12 ? value : value * 1000
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) ? parsed : 0
 }
 
 async function getOverviewData() {
-  const now = Math.floor(Date.now() / 1000)
+  const nowMs = Date.now()
+  const db = await getSession()
   const [
-    [userRows],
-    [inviteRows],
-    [adminRows],
-    [auditRows],
-    [auditTotalRow],
+    [userRows, inviteRows, adminRows, auditRows, auditTotalRows],
     workspace,
     allSettings
   ] = await Promise.all([
-    surql<{ status: string; is_admin: boolean }>`
-      SELECT status, is_admin FROM user
-    `,
-    surql<{
-      revoked_at: number | null
-      uses: number
-      max_uses: number
-      expires_at: number | null
-    }>`
-      SELECT revoked_at, uses, max_uses, expires_at FROM admin_invite
-    `,
-    surql<OverviewAdmin>`
-      SELECT id, name, handle, role, avatar, status, last_seen_at
-      FROM user
-      WHERE is_admin = true
-      ORDER BY status ASC, name ASC
-    `,
-    surql<AuditEntry>`
-      SELECT
-        id, actor_id, actor_name, actor_handle, action, category,
-        target_type, target_id, target_label, summary, metadata, created_at
-      FROM admin_audit_log
-      ORDER BY created_at DESC
-      LIMIT 6
-    `,
-    surqlOne<{
-      total: number
-    }>`SELECT count() AS total FROM admin_audit_log GROUP ALL`,
+    db
+      .query<
+        [
+          Array<{ status: string; is_admin: boolean }>,
+          Array<{
+            revoked_at: string | null
+            uses: number
+            max_uses: number
+            expires_at: string | null
+          }>,
+          Array<Omit<OverviewAdmin, 'id'> & { id: RecordId }>,
+          Array<
+            Omit<AuditEntry, 'id' | 'actor'> & {
+              id: RecordId
+              actor: RecordId | null
+            }
+          >,
+          Array<{ total: number }>
+        ]
+      >(surql`
+        SELECT status, is_admin FROM user;
+        SELECT revoked_at, uses, max_uses, expires_at FROM admin_invite;
+        SELECT id, name, handle, role, avatar, status, last_seen_at
+          FROM user WHERE is_admin = true ORDER BY status ASC, name ASC;
+        SELECT id, actor, actor_name, actor_handle, action, category,
+               target_type, target_id, target_label, summary, metadata, created_at
+          FROM admin_audit_log ORDER BY created_at DESC LIMIT 6;
+        SELECT count() AS total FROM admin_audit_log GROUP ALL;
+      `)
+      .collect(),
     getWorkspaceConfig(),
     listSettingRecords()
   ])
 
   const allUsers = userRows ?? []
   const allInvites = inviteRows ?? []
+  const auditTotalRow = auditTotalRows?.[0]
   const openInvites = allInvites.filter(
     (inv) =>
-      (inv.revoked_at === null || inv.revoked_at === undefined) &&
+      !inv.revoked_at &&
       inv.uses < inv.max_uses &&
-      (inv.expires_at === null ||
-        inv.expires_at === undefined ||
-        inv.expires_at > now)
+      (!inv.expires_at || toMs(inv.expires_at) > nowMs)
   ).length
 
   const toggleControls: SettingRecord[] = allSettings.filter(
@@ -106,11 +113,16 @@ async function getOverviewData() {
     },
     admins: (adminRows ?? []).map((a) => ({
       ...a,
-      id: rawId(a.id)
+      id: idStr(a.id),
+      last_seen_at: a.last_seen_at ? String(a.last_seen_at) : null
     })),
     recentActivity: (auditRows ?? []).map((e) => ({
       ...e,
-      id: rawId(e.id)
+      id: idStr(e.id),
+      actor: e.actor ? idStr(e.actor) : null,
+      metadata:
+        e.metadata && typeof e.metadata === 'object' ? e.metadata : {},
+      created_at: e.created_at ? String(e.created_at) : ''
     })),
     toggleControls,
     config: workspace.config

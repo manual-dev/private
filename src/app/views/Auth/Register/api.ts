@@ -1,4 +1,4 @@
-import { createSession, registerUser } from '../../../lib/auth.ts'
+import { registerUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -33,8 +33,6 @@ export async function registerAction({
       }
     })
   }
-
-  await createSession(result.user.id)
 
   return new Response(null, {
     status: 303,

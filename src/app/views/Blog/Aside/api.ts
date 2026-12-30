@@ -1,4 +1,6 @@
-import { rawId, surqlBatch } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
+import { formatShortDate } from '../../../lib/format.ts'
 
 export interface AsideAuthor {
   id: string
@@ -28,47 +30,36 @@ export interface AsidePost {
 }
 
 interface BlogAuthorRow {
-  id: string
+  id: RecordId
   name: string
   role: string
   avatar: string
-  illustrated?: boolean | number
+  illustrated?: boolean
 }
 
 interface BlogSeriesRow {
-  id: string
+  id: RecordId
   title: string
   sort_order?: number
 }
 
 interface BlogPostRow {
-  id: string
+  id: RecordId
   slug: string
   title: string
   category?: string
-  author?: string
-  author_id?: string
-  date_label?: string
+  author?: RecordId
+  published_at?: string | Date
+  created_at?: string | Date
   read_min?: number
-  read_time?: number
-  series_id?: string | null
+  series?: RecordId | null
   series_part?: number | null
   tags?: string[]
-  tags_json?: string
-  saved?: boolean | number
   blocks?: Array<{ id: string; type: string; text?: string }>
-  blocks_json?: string
 }
 
-function parseJson<T>(raw: string | undefined, fallback: T): T {
-  if (!raw) {
-    return fallback
-  }
-  try {
-    return JSON.parse(raw) as T
-  } catch {
-    return fallback
-  }
+interface BookmarkRow {
+  out: RecordId
 }
 
 export async function getAsideData(): Promise<{
@@ -76,70 +67,70 @@ export async function getAsideData(): Promise<{
   posts: AsidePost[]
   series: AsideSeries[]
 }> {
-  const [results, err] = await surqlBatch`
-    SELECT id, name, role, avatar, illustrated FROM user;
-    SELECT id, slug, title, category, author, author_id, date_label, read_min,
-           read_time, series_id, series_part, tags, tags_json, saved, blocks, blocks_json
-    FROM blog_post
-    ORDER BY published_at DESC, created_at DESC;
-    SELECT id, title, sort_order FROM blog_series ORDER BY sort_order ASC;
-  `
-  if (err) {
-    throw err
-  }
+  const user = await getCurrentUser()
+  const meRec = new RecordId('user', user?.id ?? '__guest__')
+  const db = await getSession()
 
-  const authorRows = (results[0] ?? []) as BlogAuthorRow[]
-  const postRows = (results[1] ?? []) as BlogPostRow[]
-  const seriesRows = (results[2] ?? []) as BlogSeriesRow[]
+  const [authorRows, postRows, seriesRows, bookmarkRows] = await db
+    .query<
+      [BlogAuthorRow[], BlogPostRow[], BlogSeriesRow[], BookmarkRow[]]
+    >(surql`
+      SELECT id, name, role, avatar, illustrated FROM user;
+      SELECT id, slug, title, category, author, published_at, created_at,
+             read_min, series, series_part, tags, blocks
+      FROM blog_post
+      ORDER BY published_at DESC, created_at DESC;
+      SELECT id, title, sort_order FROM blog_series ORDER BY sort_order ASC;
+      SELECT out FROM bookmarked WHERE in = ${meRec};
+    `)
+    .collect()
+
+  const savedSet = new Set(
+    (bookmarkRows ?? []).map((row) => idStr(row.out))
+  )
 
   const authors: Record<string, AsideAuthor> = {}
-  for (const row of authorRows) {
-    const id = rawId(row.id)
+  for (const row of authorRows ?? []) {
+    const id = idStr(row.id)
     authors[id] = {
       id,
-      name: row.name,
-      role: row.role,
-      avatar: row.avatar,
+      name: row.name ?? '',
+      role: row.role ?? '',
+      avatar: row.avatar ?? '',
       illustrated: Boolean(row.illustrated)
     }
   }
 
   const postIdsBySeries = new Map<string, string[]>()
-  const seriesOrder = [...postRows]
-    .filter((row) => row.series_id)
-    .sort((a, b) => (a.series_part ?? 0) - (b.series_part ?? 0))
+  const seriesOrder = [...(postRows ?? [])]
+    .filter((row) => row.series)
+    .sort((a, b) => Number(a.series_part ?? 0) - Number(b.series_part ?? 0))
   for (const row of seriesOrder) {
-    if (!row.series_id) {
-      continue
-    }
-    const sid = rawId(row.series_id)
+    if (!row.series) continue
+    const sid = idStr(row.series)
     const list = postIdsBySeries.get(sid) ?? []
-    list.push(rawId(row.id))
+    list.push(idStr(row.id))
     postIdsBySeries.set(sid, list)
   }
 
-  const posts: AsidePost[] = postRows.map((row) => ({
-    id: rawId(row.id),
-    slug: row.slug,
-    title: row.title,
-    category: row.category ?? 'Engineering',
-    authorId: rawId(row.author_id ?? row.author ?? ''),
-    date: row.date_label ?? '',
-    readMin: row.read_min ?? row.read_time ?? 1,
-    tags: Array.isArray(row.tags)
-      ? row.tags
-      : parseJson<string[]>(row.tags_json, []),
-    saved: Boolean(row.saved),
-    blocks: Array.isArray(row.blocks)
-      ? row.blocks
-      : parseJson<Array<{ id: string; type: string; text?: string }>>(
-          row.blocks_json,
-          []
-        )
-  }))
+  const posts: AsidePost[] = (postRows ?? []).map((row) => {
+    const id = idStr(row.id)
+    return {
+      id,
+      slug: row.slug,
+      title: row.title,
+      category: row.category ?? 'Engineering',
+      authorId: idStr(row.author),
+      date: formatShortDate(row.published_at ?? row.created_at),
+      readMin: Number(row.read_min ?? 1),
+      tags: Array.isArray(row.tags) ? row.tags : [],
+      saved: savedSet.has(id),
+      blocks: Array.isArray(row.blocks) ? row.blocks : []
+    }
+  })
 
-  const series: AsideSeries[] = seriesRows.map((row) => {
-    const id = rawId(row.id)
+  const series: AsideSeries[] = (seriesRows ?? []).map((row) => {
+    const id = idStr(row.id)
     return {
       id,
       title: row.title,

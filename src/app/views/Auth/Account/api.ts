@@ -1,12 +1,12 @@
-import { surql } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
 import { upload } from '#uploads'
-import { getWorkspaceConfig } from '../../../lib/workspace.ts'
 import {
   destroySession,
   getCurrentUser,
   revokeOtherSessions,
   updateUserPassword
 } from '../../../lib/auth.ts'
+import { getWorkspaceConfig } from '../../../lib/workspace.ts'
 
 import path from 'node:path'
 
@@ -97,17 +97,18 @@ export const PRESENCE_OPTIONS: readonly string[] = [
   'Away'
 ]
 
+function redirect(url: string): Response {
+  return new Response(null, {
+    status: 303,
+    headers: { Location: url }
+  })
+}
+
 export async function updateProfileAction({
   data
 }: ActionContext): Promise<Response> {
   const user = await getCurrentUser()
-
-  if (!user) {
-    return new Response(null, {
-      status: 303,
-      headers: { Location: '/login' }
-    })
-  }
+  if (!user) return redirect('/login')
 
   const name = typeof data.name === 'string' ? data.name.trim() : ''
   const bio = typeof data.bio === 'string' ? data.bio.trim() : ''
@@ -126,42 +127,33 @@ export async function updateProfileAction({
     : user.presence
 
   if (!name) {
-    return new Response(null, {
-      status: 303,
-      headers: { Location: '/account?error=Name+cannot+be+empty.' }
-    })
+    return redirect('/account?error=Name+cannot+be+empty.')
   }
 
-  await surql`
-    UPDATE type::record('user', ${user.id})
-    SET
-      name = ${name},
-      bio = ${bio},
-      location = ${location},
-      city = ${location},
-      tz = ${tz || 'UTC'},
-      website = ${website || null},
-      mood = ${mood},
-      presence = ${presence}
-  `
+  const db = await getSession()
+  await db
+    .query(surql`
+      UPDATE ${new RecordId('user', idStr(user.id))}
+      SET
+        name = ${name},
+        bio = ${bio},
+        location = ${location},
+        city = ${location},
+        tz = ${tz || 'UTC'},
+        website = ${website || null},
+        mood = ${mood},
+        presence = ${presence}
+    `)
+    .collect()
 
-  return new Response(null, {
-    status: 303,
-    headers: { Location: '/account?saved=profile' }
-  })
+  return redirect('/account?saved=profile')
 }
 
 export async function changePasswordAction({
   data
 }: ActionContext): Promise<Response> {
   const user = await getCurrentUser()
-
-  if (!user) {
-    return new Response(null, {
-      status: 303,
-      headers: { Location: '/login' }
-    })
-  }
+  if (!user) return redirect('/login')
 
   const currentPassword =
     typeof data.currentPassword === 'string'
@@ -175,12 +167,7 @@ export async function changePasswordAction({
       : ''
 
   if (newPassword !== confirmPassword) {
-    return new Response(null, {
-      status: 303,
-      headers: {
-        Location: '/account?error=New+passwords+do+not+match.'
-      }
-    })
+    return redirect('/account?error=New+passwords+do+not+match.')
   }
 
   const result = await updateUserPassword(
@@ -190,252 +177,154 @@ export async function changePasswordAction({
   )
 
   if ('error' in result) {
-    return new Response(null, {
-      status: 303,
-      headers: {
-        Location: `/account?error=${encodeURIComponent(result.error)}`
-      }
-    })
+    return redirect(`/account?error=${encodeURIComponent(result.error)}`)
   }
 
-  return new Response(null, {
-    status: 303,
-    headers: { Location: '/account?saved=password' }
-  })
+  return redirect('/account?saved=password')
 }
 
 export async function revokeOtherSessionsAction(): Promise<Response> {
   const user = await getCurrentUser()
-
-  if (!user) {
-    return new Response(null, {
-      status: 303,
-      headers: { Location: '/login' }
-    })
-  }
+  if (!user) return redirect('/login')
 
   await revokeOtherSessions(user.id)
-
-  return new Response(null, {
-    status: 303,
-    headers: { Location: '/account?saved=sessions' }
-  })
+  return redirect('/account?saved=sessions')
 }
 
 export async function savePrivacyAction({
   data
 }: ActionContext): Promise<Response> {
   const user = await getCurrentUser()
+  if (!user) return redirect('/login')
 
-  if (!user) {
-    return new Response(null, {
-      status: 303,
-      headers: { Location: '/login' }
-    })
-  }
+  const db = await getSession()
+  await db
+    .query(surql`
+      UPDATE ${new RecordId('user', idStr(user.id))}
+      SET
+        show_in_directory = ${Boolean(data.showInDirectory)},
+        show_city = ${Boolean(data.showCity)},
+        auto_veil_spoilers = ${Boolean(data.autoVeilSpoilers)},
+        read_receipts = ${Boolean(data.readReceipts)}
+    `)
+    .collect()
 
-  const showInDirectory = Boolean(data.showInDirectory)
-  const showCity = Boolean(data.showCity)
-  const autoVeilSpoilers = Boolean(data.autoVeilSpoilers)
-  const readReceipts = Boolean(data.readReceipts)
-
-  await surql`
-    UPDATE type::record('user', ${user.id})
-    SET
-      show_in_directory = ${showInDirectory},
-      show_city = ${showCity},
-      auto_veil_spoilers = ${autoVeilSpoilers},
-      read_receipts = ${readReceipts}
-  `
-
-  return new Response(null, {
-    status: 303,
-    headers: { Location: '/account?saved=privacy' }
-  })
+  return redirect('/account?saved=privacy')
 }
 
 export async function saveNotificationsAction({
   data
 }: ActionContext): Promise<Response> {
   const user = await getCurrentUser()
+  if (!user) return redirect('/login')
 
-  if (!user) {
-    return new Response(null, {
-      status: 303,
-      headers: { Location: '/login' }
-    })
-  }
+  const db = await getSession()
+  await db
+    .query(surql`
+      UPDATE ${new RecordId('user', idStr(user.id))}
+      SET
+        notify_mentions = ${Boolean(data.mentions)},
+        notify_events = ${Boolean(data.events)},
+        notify_wiki = ${Boolean(data.wiki)}
+    `)
+    .collect()
 
-  const mentions = Boolean(data.mentions)
-  const events = Boolean(data.events)
-  const wiki = Boolean(data.wiki)
-
-  await surql`
-    UPDATE type::record('user', ${user.id})
-    SET
-      notify_mentions = ${mentions},
-      notify_events = ${events},
-      notify_wiki = ${wiki}
-  `
-
-  return new Response(null, {
-    status: 303,
-    headers: { Location: '/account?saved=notifications' }
-  })
+  return redirect('/account?saved=notifications')
 }
 
 export async function uploadAvatarAction({
   data
 }: ActionContext): Promise<Response> {
   const user = await getCurrentUser()
-
-  if (!user) {
-    return new Response(null, {
-      status: 303,
-      headers: { Location: '/login' }
-    })
-  }
+  if (!user) return redirect('/login')
 
   const { config } = await getWorkspaceConfig()
   if (!config.allow_custom_avatars) {
-    return new Response(null, {
-      status: 303,
-      headers: {
-        Location:
-          '/account?error=Custom+avatar+uploads+are+currently+disabled.'
-      }
-    })
+    return redirect(
+      '/account?error=Custom+avatar+uploads+are+currently+disabled.'
+    )
   }
 
-  const raw = Array.isArray(data.avatar)
-    ? data.avatar[0]
-    : data.avatar
+  const raw = Array.isArray(data.avatar) ? data.avatar[0] : data.avatar
   if (!(raw instanceof File) || raw.size <= 0) {
-    return new Response(null, {
-      status: 303,
-      headers: {
-        Location: '/account?error=Please+choose+an+image+file.'
-      }
-    })
+    return redirect('/account?error=Please+choose+an+image+file.')
   }
 
   const saved = await upload(raw)
   if (!saved || !saved.mimeType.startsWith('image/')) {
-    return new Response(null, {
-      status: 303,
-      headers: {
-        Location: '/account?error=Unsupported+or+invalid+image+file.'
-      }
-    })
+    return redirect('/account?error=Unsupported+or+invalid+image+file.')
   }
 
-  await surql`
-    CREATE type::record('upload', ${saved.key}) CONTENT {
-      key: ${saved.key},
-      filename: ${path.basename(raw.name || 'avatar')},
-      mime_type: ${saved.mimeType},
-      size: ${saved.size},
-      width: ${saved.width ?? null},
-      height: ${saved.height ?? null}
-    }
-  `
-  const [, err] = await surql`
-    UPDATE type::record('user', ${user.id})
-    SET avatar = ${saved.url}, illustrated = false
-  `
-
-  if (err) {
-    return new Response(null, {
-      status: 303,
-      headers: { Location: '/account?error=Could+not+save+avatar.' }
-    })
+  const userRec = new RecordId('user', idStr(user.id))
+  const db = await getSession()
+  try {
+    await db
+      .query(surql`
+        CREATE ${new RecordId('upload', saved.key)} CONTENT {
+          owner: ${userRec},
+          url: ${saved.url},
+          filename: ${path.basename(raw.name || 'avatar')},
+          mime: ${saved.mimeType},
+          size: ${saved.size}
+        };
+        UPDATE ${userRec} SET avatar = ${saved.url}, illustrated = false;
+      `)
+      .collect()
+  } catch {
+    return redirect('/account?error=Could+not+save+avatar.')
   }
 
-  return new Response(null, {
-    status: 303,
-    headers: { Location: '/account?saved=avatar' }
-  })
+  return redirect('/account?saved=avatar')
 }
 
 export async function uploadBannerAction({
   data
 }: ActionContext): Promise<Response> {
   const user = await getCurrentUser()
-
-  if (!user) {
-    return new Response(null, {
-      status: 303,
-      headers: { Location: '/login' }
-    })
-  }
+  if (!user) return redirect('/login')
 
   const { config } = await getWorkspaceConfig()
   if (!config.allow_profile_banners) {
-    return new Response(null, {
-      status: 303,
-      headers: {
-        Location:
-          '/account?error=Profile+banner+uploads+are+currently+disabled.'
-      }
-    })
+    return redirect(
+      '/account?error=Profile+banner+uploads+are+currently+disabled.'
+    )
   }
 
-  const raw = Array.isArray(data.banner)
-    ? data.banner[0]
-    : data.banner
+  const raw = Array.isArray(data.banner) ? data.banner[0] : data.banner
   if (!(raw instanceof File) || raw.size <= 0) {
-    return new Response(null, {
-      status: 303,
-      headers: {
-        Location: '/account?error=Please+choose+a+banner+image.'
-      }
-    })
+    return redirect('/account?error=Please+choose+a+banner+image.')
   }
 
   const saved = await upload(raw)
   if (!saved || !saved.mimeType.startsWith('image/')) {
-    return new Response(null, {
-      status: 303,
-      headers: {
-        Location:
-          '/account?error=Unsupported+or+invalid+banner+image.'
-      }
-    })
+    return redirect(
+      '/account?error=Unsupported+or+invalid+banner+image.'
+    )
   }
 
-  await surql`
-    CREATE type::record('upload', ${saved.key}) CONTENT {
-      key: ${saved.key},
-      filename: ${path.basename(raw.name || 'banner')},
-      mime_type: ${saved.mimeType},
-      size: ${saved.size},
-      width: ${saved.width ?? null},
-      height: ${saved.height ?? null}
-    }
-  `
-  const [, err] = await surql`
-    UPDATE type::record('user', ${user.id})
-    SET banner = ${saved.url}
-  `
-
-  if (err) {
-    return new Response(null, {
-      status: 303,
-      headers: { Location: '/account?error=Could+not+save+banner.' }
-    })
+  const userRec = new RecordId('user', idStr(user.id))
+  const db = await getSession()
+  try {
+    await db
+      .query(surql`
+        CREATE ${new RecordId('upload', saved.key)} CONTENT {
+          owner: ${userRec},
+          url: ${saved.url},
+          filename: ${path.basename(raw.name || 'banner')},
+          mime: ${saved.mimeType},
+          size: ${saved.size}
+        };
+        UPDATE ${userRec} SET banner = ${saved.url};
+      `)
+      .collect()
+  } catch {
+    return redirect('/account?error=Could+not+save+banner.')
   }
 
-  return new Response(null, {
-    status: 303,
-    headers: { Location: '/account?saved=banner' }
-  })
+  return redirect('/account?saved=banner')
 }
 
 export async function logoutAction(): Promise<Response> {
   await destroySession()
-
-  return new Response(null, {
-    status: 303,
-    headers: { Location: '/login' }
-  })
+  return redirect('/login')
 }

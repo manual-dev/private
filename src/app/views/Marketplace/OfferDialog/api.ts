@@ -1,4 +1,5 @@
-import { asRoot, recordId, surql } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -9,34 +10,28 @@ function str(val: unknown): string {
 export async function submitMarketplaceOffer({
   data
 }: ActionContext): Promise<void> {
-  const listingId = str(data.listingId)
-  const text = str(data.text).slice(0, 400)
-  if (!listingId || !text) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  const rawKind = str(data.kind)
-  const kind =
-    rawKind === 'offer' ||
-    rawKind === 'trade' ||
-    rawKind === 'iso-reply'
-      ? rawKind
-      : 'message'
+  const listingId = idStr(str(data.listingId))
+  const text = str(data.text).slice(0, 400)
+  if (!listingId || !text) return
+
   const amount = Number(data.amountUsd ?? 0)
   const amountUsd =
-    Number.isFinite(amount) && amount > 0 ? Math.round(amount) : null
-  const listingRec = recordId('marketplace_listing', listingId)
-  const meRec = recordId('user', 'devon')
-  await asRoot(() =>
-    surql`
+    Number.isFinite(amount) && amount > 0 ? Math.round(amount) : 0
+
+  const db = await getSession()
+  const listingRec = new RecordId('marketplace_listing', listingId)
+  const meRec = new RecordId('user', user.id)
+
+  await db
+    .query(surql`
       RELATE ${meRec}->offered->${listingRec} SET
-        kind = ${kind},
-        amount_usd = ${amountUsd},
         amount = ${amountUsd},
-        text = ${text},
         message = ${text},
         status = 'pending',
-        created_at = ${new Date().toISOString()}
-    `
-  )
+        created_at = ${new Date()}
+    `)
+    .collect()
 }

@@ -1,6 +1,7 @@
 import { getContext } from '#context'
-import { asRoot, rawId, surql } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
 import { Icon } from '#ui'
+import { getCurrentUser } from '../../lib/auth.ts'
 
 import { CommandPalette } from '#sense'
 import Shell from '../Shell/index.tsx'
@@ -89,6 +90,28 @@ const SPRITE_ICONS = [
   'minus'
 ] as const
 
+interface ListingRow {
+  id: RecordId
+  title?: string
+  mode?: string
+  category?: string
+  price_usd?: number
+  typical_low_usd?: number | null
+  typical_high_usd?: number | null
+  obo?: boolean
+  condition?: string
+  fulfillment?: string[]
+  city?: string | null
+  seller?: RecordId
+  posted_at?: string | Date
+  flaws?: string
+  included?: string[]
+  provenance?: string
+  trade_for?: string | null
+  images?: string[]
+  description?: string
+}
+
 interface LayoutListing {
   id: string
   title: string
@@ -124,12 +147,10 @@ interface QueryState {
   seller: string
 }
 
-function parseJson<T>(raw: string, fallback: T): T {
-  try {
-    return JSON.parse(raw) as T
-  } catch {
-    return fallback
-  }
+function isoDate(value: string | Date | undefined): string {
+  if (!value) return ''
+  const d = value instanceof Date ? value : new Date(String(value))
+  return Number.isFinite(d.getTime()) ? d.toISOString() : ''
 }
 
 function readCompareIds(cookieHeader: string): string[] {
@@ -268,35 +289,39 @@ function filterListings(
   })
 }
 
-function queryListingsBySort(sort: string) {
-  if (sort === 'price-asc') {
-    return surql<Record<string, unknown>>`
-      SELECT * FROM marketplace_listing ORDER BY price_usd ASC, posted_at DESC
-    `
-  }
-  if (sort === 'price-desc') {
-    return surql<Record<string, unknown>>`
-      SELECT * FROM marketplace_listing ORDER BY price_usd DESC, posted_at DESC
-    `
-  }
-  return surql<Record<string, unknown>>`
-    SELECT * FROM marketplace_listing ORDER BY posted_at DESC
-  `
-}
+async function loadMarketplaceData(sort: string): Promise<{
+  allListings: LayoutListing[]
+  savedIds: string[]
+  bagIds: string[]
+}> {
+  const user = await getCurrentUser()
+  const meRec = new RecordId('user', user?.id ?? '__guest__')
+  const db = await getSession()
 
-async function listAllListings(
-  sort: string
-): Promise<LayoutListing[]> {
-  const [rows, err] = await queryListingsBySort(sort)
-  if (err) {
-    throw err
-  }
-  const list = rows.map((row) => ({
-    id: rawId(row.id),
-    title: String(row.title ?? ''),
-    mode: String(row.mode ?? 'sale'),
-    category: String(row.category ?? ''),
-    priceUsd: Number(row.price_usd ?? row.price ?? 0),
+  const [rows, savedRows, bagRows] = await db
+    .query<
+      [
+        ListingRow[],
+        Array<{ out: RecordId }>,
+        Array<{ listing: RecordId }>
+      ]
+    >(surql`
+      SELECT id, title, mode, category, price_usd, typical_low_usd, typical_high_usd,
+             obo, condition, fulfillment, city, seller, posted_at, flaws, included,
+             provenance, trade_for, images, description
+      FROM marketplace_listing
+      ORDER BY posted_at DESC;
+      SELECT out FROM bookmarked WHERE in = ${meRec} AND record::tb(out) = 'marketplace_listing';
+      SELECT listing FROM marketplace_bag_item WHERE owner = ${meRec};
+    `)
+    .collect()
+
+  const list: LayoutListing[] = (rows ?? []).map((row) => ({
+    id: idStr(row.id),
+    title: row.title ?? '',
+    mode: row.mode ?? 'sale',
+    category: row.category ?? '',
+    priceUsd: Number(row.price_usd ?? 0),
     typicalLowUsd:
       row.typical_low_usd == null
         ? undefined
@@ -305,33 +330,27 @@ async function listAllListings(
       row.typical_high_usd == null
         ? undefined
         : Number(row.typical_high_usd),
-    obo: row.obo === true || Number(row.obo) === 1,
-    condition: String(row.condition ?? ''),
+    obo: Boolean(row.obo),
+    condition: row.condition ?? '',
     fulfillment: Array.isArray(row.fulfillment)
-      ? (row.fulfillment as string[])
-      : parseJson<string[]>(
-          String(row.fulfillment_json ?? '[]'),
-          ['pickup']
-        ),
-    city: row.city == null ? undefined : String(row.city),
-    sellerId: rawId(row.seller ?? row.seller_id),
-    postedAt: String(row.posted_at ?? ''),
-    flaws: String(row.flaws ?? ''),
-    included: Array.isArray(row.included)
-      ? (row.included as string[])
-      : parseJson<string[]>(
-          String(row.included_json ?? '[]'),
-          []
-        ),
-    provenance: String(row.provenance ?? ''),
-    tradeFor:
-      row.trade_for == null ? undefined : String(row.trade_for),
-    images: Array.isArray(row.images)
-      ? (row.images as string[])
-      : parseJson<string[]>(String(row.images_json ?? '[]'), []),
-    description: String(row.description ?? '')
+      ? row.fulfillment
+      : ['pickup'],
+    city: row.city ?? undefined,
+    sellerId: idStr(row.seller),
+    postedAt: isoDate(row.posted_at),
+    flaws: row.flaws ?? '',
+    included: Array.isArray(row.included) ? row.included : [],
+    provenance: row.provenance ?? '',
+    tradeFor: row.trade_for ?? undefined,
+    images: Array.isArray(row.images) ? row.images : [],
+    description: row.description ?? ''
   }))
-  if (sort === 'value') {
+
+  if (sort === 'price-asc') {
+    list.sort((a, b) => a.priceUsd - b.priceUsd)
+  } else if (sort === 'price-desc') {
+    list.sort((a, b) => b.priceUsd - a.priceUsd)
+  } else if (sort === 'value') {
     const score = (l: LayoutListing) => {
       if (
         l.mode === 'free' ||
@@ -349,31 +368,12 @@ async function listAllListings(
     }
     list.sort((a, b) => score(b) - score(a))
   }
-  return list
-}
 
-async function listSavedIds(): Promise<string[]> {
-  const [rows, err] = await asRoot(() =>
-    surql<{ out: unknown }>`
-      SELECT out FROM bookmarked WHERE record::tb(out) = 'marketplace_listing'
-    `
-  )
-  if (err) {
-    throw err
+  return {
+    allListings: list,
+    savedIds: user ? (savedRows ?? []).map((r) => idStr(r.out)) : [],
+    bagIds: user ? (bagRows ?? []).map((r) => idStr(r.listing)) : []
   }
-  return rows.map((r) => rawId(r.out))
-}
-
-async function listBagIds(): Promise<string[]> {
-  const [rows, err] = await asRoot(() =>
-    surql<{ listing: unknown; listing_id?: string }>`
-      SELECT listing, listing_id FROM marketplace_bag_item
-    `
-  )
-  if (err) {
-    throw err
-  }
-  return rows.map((r) => rawId(r.listing ?? r.listing_id))
 }
 
 export async function MarketLayout({
@@ -388,13 +388,9 @@ export async function MarketLayout({
   const query =
     mode === 'iso' ? { ...rawQuery, mode: 'all' } : rawQuery
 
-  const [allListings, savedIds, bagIds] = await Promise.all([
-    listAllListings(
-      mode === 'saved' || mode === 'detail' ? 'newest' : query.sort
-    ),
-    listSavedIds(),
-    listBagIds()
-  ])
+  const { allListings, savedIds, bagIds } = await loadMarketplaceData(
+    mode === 'saved' || mode === 'detail' ? 'newest' : query.sort
+  )
 
   const compareIds = readCompareIds(
     ctx.request.headers.get('cookie') ?? ''

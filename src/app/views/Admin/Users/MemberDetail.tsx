@@ -33,8 +33,8 @@ export function MemberDetailView({
   member: MemberRow
   sessions: Array<{
     id: string
-    created_at: number
-    expires_at: number
+    created_at: string
+    expires_at: string
   }>
   history: AuditEntry[]
   currentAdmin: AuthUser
@@ -60,7 +60,7 @@ export function MemberDetailView({
         <div class={css.headInfo}>
           <div class={css.headNameRow}>
             <h1 class={css.headName}>{member.name}</h1>
-            {member.verified === 1 ? (
+            {member.verified ? (
               <Icon
                 name='seal-check'
                 size={15}
@@ -76,7 +76,7 @@ export function MemberDetailView({
               <span class={isSuspended ? css.dotWarn : css.dotDone} />
               <span>{isSuspended ? 'Suspended' : 'Active'}</span>
             </span>
-            {member.is_admin === 1 ? (
+            {member.is_admin ? (
               <span class={css.adminTag}>Admin</span>
             ) : (
               <span>{member.role}</span>
@@ -96,14 +96,14 @@ export function MemberDetailView({
               type='submit'
               ghost
               sm
-              disabled={isSelf && member.is_admin === 1}
+              disabled={isSelf && member.is_admin}
               title={
-                isSelf && member.is_admin === 1
+                isSelf && member.is_admin
                   ? 'You cannot remove your own admin access'
                   : undefined
               }
             >
-              {member.is_admin === 1 ? 'Remove admin' : 'Make admin'}
+              {member.is_admin ? 'Remove admin' : 'Make admin'}
             </Button>
           </Form>
 
@@ -212,7 +212,7 @@ export function MemberDetailView({
                       id='md-verified'
                       name='verified'
                       value='true'
-                      checked={member.verified === 1}
+                      checked={member.verified}
                       ariaLabel='Verified badge'
                     />
                     <label for='md-verified'>Verified badge</label>

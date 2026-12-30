@@ -1,6 +1,7 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { asRoot, rawId, recordId, surql, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -47,28 +48,39 @@ function redirectWithCompare(
 }
 
 export async function listSavedOffers(): Promise<SavedOffer[]> {
-  const [rows, err] = await asRoot(() =>
-    surql<Record<string, unknown>>`
-      SELECT id, out, kind, amount_usd, amount, text, message, created_at
+  const user = await getCurrentUser()
+  if (!user) return []
+
+  const db = await getSession()
+  const [rows] = await db
+    .query<
+      [
+        Array<{
+          id: RecordId
+          out: RecordId
+          amount?: number
+          message?: string
+          status?: string
+          created_at?: string | Date
+        }>
+      ]
+    >(surql`
+      SELECT id, out, amount, message, status, created_at
       FROM offered
+      WHERE in = ${new RecordId('user', user.id)}
       ORDER BY created_at DESC
-    `
-  )
-  if (err) {
-    throw err
-  }
-  return rows.map((r) => ({
-    id: rawId(r.id),
-    listingId: rawId(r.out),
-    kind: String(r.kind ?? 'offer'),
-    amountUsd:
-      r.amount_usd != null
-        ? Number(r.amount_usd)
-        : r.amount != null
-          ? Number(r.amount)
-          : undefined,
-    text: String(r.text ?? r.message ?? ''),
-    createdAt: String(r.created_at ?? '')
+    `)
+    .collect()
+
+  return (rows ?? []).map((r) => ({
+    id: idStr(r.id),
+    listingId: idStr(r.out),
+    kind: r.status ?? 'pending',
+    amountUsd: r.amount != null && r.amount > 0 ? Number(r.amount) : undefined,
+    text: r.message ?? '',
+    createdAt: r.created_at
+      ? new Date(String(r.created_at)).toISOString()
+      : ''
   }))
 }
 
@@ -95,20 +107,31 @@ export function toggleCompareListing({
 export async function toggleSavedListing({
   data
 }: ActionContext): Promise<void> {
-  const listingId =
+  const user = await getCurrentUser()
+  if (!user) return
+
+  const listingId = idStr(
     typeof data.listingId === 'string' ? data.listingId.trim() : ''
+  )
   if (!listingId) return
 
-  const listingRec = recordId('marketplace_listing', listingId)
-  const meRec = recordId('user', 'devon')
-  await asRoot(async () => {
-    const [existing] = await surqlOne<{ id: unknown }>`
+  const db = await getSession()
+  const listingRec = new RecordId('marketplace_listing', listingId)
+  const meRec = new RecordId('user', user.id)
+
+  const [existing] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
       SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${listingRec} LIMIT 1
-    `
-    if (existing) {
-      await surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${listingRec}`
-      return
-    }
-    await surql`RELATE ${meRec}->bookmarked->${listingRec}`
-  })
+    `)
+    .collect()
+
+  if (existing?.[0]) {
+    await db
+      .query(surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${listingRec}`)
+      .collect()
+  } else {
+    await db
+      .query(surql`RELATE ${meRec}->bookmarked->${listingRec}`)
+      .collect()
+  }
 }

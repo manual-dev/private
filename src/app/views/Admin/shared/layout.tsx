@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { surqlBatch } from '#database'
+import { getSession, surql } from '#database'
 import {
   Breadcrumb,
   Button,
@@ -25,18 +25,18 @@ import * as css from './style.css'
 import type { AuthUser } from '../../../lib/auth.ts'
 
 async function getNavCounts() {
-  const now = Math.floor(Date.now() / 1000)
-  const [results] = await surqlBatch`
-    SELECT count() AS c FROM user GROUP ALL;
-    SELECT count() AS c FROM admin_invite
-    WHERE revoked_at = NONE AND uses < max_uses AND (expires_at = NONE OR expires_at > ${now})
-    GROUP ALL;
-  `
-  const userRows = (results[0] ?? []) as Array<{ c?: number }>
-  const inviteRows = (results[1] ?? []) as Array<{ c?: number }>
+  const db = await getSession()
+  const [userRows, inviteRows] = await db
+    .query<[{ c?: number }[], { c?: number }[]]>(surql`
+      SELECT count() AS c FROM user GROUP ALL;
+      SELECT count() AS c FROM admin_invite
+      WHERE revoked_at = NONE AND uses < max_uses AND (expires_at = NONE OR expires_at > time::now())
+      GROUP ALL;
+    `)
+    .collect()
   return {
-    users: Number(userRows[0]?.c ?? 0),
-    invites: Number(inviteRows[0]?.c ?? 0),
+    users: Number(userRows?.[0]?.c ?? 0),
+    invites: Number(inviteRows?.[0]?.c ?? 0),
     sessions: 0
   }
 }

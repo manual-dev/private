@@ -1,4 +1,5 @@
-import { asRoot, rawId, recordId, surql, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 export interface AsideMember {
   id: string
@@ -19,30 +20,35 @@ export interface AsideRsvp {
 export async function getAsideHost(
   id: string
 ): Promise<AsideMember | null> {
-  const [row, err] = await surqlOne<{ id: unknown; name: string }>`
-    SELECT id, name FROM ${recordId('user', id)} LIMIT 1
-  `
-  if (err) {
-    throw err
-  }
-  return row ? { id: rawId(row.id), name: row.name } : null
+  const cleanId = idStr(id)
+  if (!cleanId) return null
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Array<{ id: RecordId; name: string }>]>(surql`
+      SELECT id, name FROM ${new RecordId('user', cleanId)} LIMIT 1
+    `)
+    .collect()
+  const row = rows?.[0]
+  return row ? { id: idStr(row.id), name: row.name } : null
 }
 
 export async function listAsideEvents(): Promise<
   AsideEventSummary[]
 > {
-  const [rows, err] = await surql<{
-    id: unknown
-    title: string
-    format: 'virtual' | 'physical' | 'hybrid'
-  }>`
-    SELECT id, title, format FROM event ORDER BY start_iso ASC
-  `
-  if (err) {
-    throw err
-  }
-  return rows.map((r) => ({
-    id: rawId(r.id),
+  const db = await getSession()
+  const [rows] = await db
+    .query<
+      [
+        Array<{
+          id: RecordId
+          title: string
+          format: 'virtual' | 'physical' | 'hybrid'
+        }>
+      ]
+    >(surql`SELECT id, title, format FROM event ORDER BY starts_at ASC`)
+    .collect()
+  return (rows ?? []).map((r) => ({
+    id: idStr(r.id),
     title: r.title,
     format: r.format ?? 'virtual'
   }))
@@ -51,17 +57,18 @@ export async function listAsideEvents(): Promise<
 export async function listAsideRsvps(): Promise<
   Record<string, string>
 > {
-  const [rows, err] = await asRoot(() =>
-    surql<{ out: unknown; status: string }>`
-      SELECT out, status FROM attends WHERE record::tb(out) = 'event'
-    `
-  )
-  if (err) {
-    throw err
-  }
+  const user = await getCurrentUser()
+  if (!user) return {}
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Array<{ out: RecordId; status: string }>]>(surql`
+      SELECT out, status FROM attends
+      WHERE in = ${new RecordId('user', user.id)} AND record::tb(out) = 'event'
+    `)
+    .collect()
   const out: Record<string, string> = {}
-  for (const row of rows) {
-    out[rawId(row.out)] = row.status
+  for (const row of rows ?? []) {
+    out[idStr(row.out)] = row.status
   }
   return out
 }

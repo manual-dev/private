@@ -1,4 +1,5 @@
-import { rawId, surql, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -16,69 +17,114 @@ export interface ForumReadingBarMeta {
 export async function getForumReadingBarMeta(
   id: string
 ): Promise<ForumReadingBarMeta | null> {
-  const [row, err] = await surqlOne<{
-    id: string
-    num?: string
-    title: string
-    board?: string
-    channel_label?: string
-    solved?: boolean
-    saved?: boolean
-    watching?: boolean
-  }>`
-    SELECT id, num, title, board, board.name AS channel_label,
-           solved, saved, watching
-    FROM type::record('forum_thread', ${rawId(id)})
-    LIMIT 1
-  `
+  const user = await getCurrentUser()
+  const tRec = new RecordId('forum_thread', idStr(id))
+  const uRec = user ? new RecordId('user', user.id) : null
+  const db = await getSession()
 
-  if (err) {
-    throw err
-  }
+  const [rows, savedRows, watchRows] = await db
+    .query<
+      [
+        Array<{
+          id: RecordId
+          num?: string
+          title: string
+          board?: RecordId
+          channel_label?: string
+          solved?: boolean
+        }>,
+        Array<{ id: RecordId }>,
+        Array<{ id: RecordId }>
+      ]
+    >(surql`
+      SELECT id, num, title, board, board.name AS channel_label, solved
+      FROM ${tRec}
+      LIMIT 1;
 
-  if (!row) {
-    return null
-  }
+      SELECT id FROM bookmarked
+      WHERE in = ${uRec ?? new RecordId('user', '__guest__')} AND out = ${tRec}
+      LIMIT 1;
 
-  const channel = row.board ? rawId(row.board) : 'general'
+      SELECT id FROM subscribes
+      WHERE in = ${uRec ?? new RecordId('user', '__guest__')} AND out = ${tRec}
+      LIMIT 1;
+    `)
+    .collect()
+
+  const row = rows?.[0]
+  if (!row) return null
+
+  const channel = row.board ? idStr(row.board) : 'general'
   return {
-    id: rawId(row.id),
-    num: row.num ?? `#${rawId(row.id)}`,
+    id: idStr(row.id),
+    num: row.num ?? `#${idStr(row.id)}`,
     title: row.title,
     channel,
     channelLabel: row.channel_label ?? channel,
     solved: Boolean(row.solved),
-    saved: Boolean(row.saved),
-    watching: Boolean(row.watching)
+    saved: Boolean(user && savedRows?.[0]),
+    watching: Boolean(user && watchRows?.[0])
   }
 }
 
 export async function toggleThreadWatch({
   data
 }: ActionContext): Promise<void> {
-  const threadId =
-    typeof data.threadId === 'string' ? data.threadId : ''
-  if (!threadId) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  await surql`
-    UPDATE type::record('forum_thread', ${rawId(threadId)})
-    SET watching = !watching
-  `
+  const threadId =
+    typeof data.threadId === 'string' ? idStr(data.threadId) : ''
+  if (!threadId) return
+
+  const db = await getSession()
+  const userRec = new RecordId('user', user.id)
+  const threadRec = new RecordId('forum_thread', threadId)
+
+  const [existing] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
+      SELECT id FROM subscribes WHERE in = ${userRec} AND out = ${threadRec} LIMIT 1
+    `)
+    .collect()
+
+  if (existing?.[0]) {
+    await db
+      .query(surql`DELETE subscribes WHERE in = ${userRec} AND out = ${threadRec}`)
+      .collect()
+  } else {
+    await db
+      .query(surql`RELATE ${userRec}->subscribes->${threadRec}`)
+      .collect()
+  }
 }
 
 export async function toggleThreadBookmark({
   data
 }: ActionContext): Promise<void> {
-  const threadId =
-    typeof data.threadId === 'string' ? data.threadId : ''
-  if (!threadId) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  await surql`
-    UPDATE type::record('forum_thread', ${rawId(threadId)})
-    SET saved = !saved
-  `
+  const threadId =
+    typeof data.threadId === 'string' ? idStr(data.threadId) : ''
+  if (!threadId) return
+
+  const db = await getSession()
+  const userRec = new RecordId('user', user.id)
+  const threadRec = new RecordId('forum_thread', threadId)
+
+  const [existing] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
+      SELECT id FROM bookmarked WHERE in = ${userRec} AND out = ${threadRec} LIMIT 1
+    `)
+    .collect()
+
+  if (existing?.[0]) {
+    await db
+      .query(surql`DELETE bookmarked WHERE in = ${userRec} AND out = ${threadRec}`)
+      .collect()
+  } else {
+    await db
+      .query(surql`RELATE ${userRec}->bookmarked->${threadRec}`)
+      .collect()
+  }
 }

@@ -103,15 +103,15 @@ export default async function AccountView() {
         joined: user.joined
       },
       privacy: {
-        showInDirectory: user.show_in_directory === 1,
-        showCity: user.show_city === 1,
-        autoVeilSpoilers: user.auto_veil_spoilers === 1,
-        readReceipts: user.read_receipts === 1
+        showInDirectory: user.show_in_directory,
+        showCity: user.show_city,
+        autoVeilSpoilers: user.auto_veil_spoilers,
+        readReceipts: user.read_receipts
       },
       notifications: {
-        mentions: user.notify_mentions === 1,
-        events: user.notify_events === 1,
-        wiki: user.notify_wiki === 1
+        mentions: user.notify_mentions,
+        events: user.notify_events,
+        wiki: user.notify_wiki
       },
       activity
     },
@@ -280,7 +280,7 @@ export default async function AccountView() {
                   </p>
                   <div class={css.cpMeta}>
                     <span id='ac-cp-city'>
-                      {user.show_city === 1 && user.location
+                      {user.show_city && user.location
                         ? user.location
                         : 'City hidden'}
                     </span>
@@ -289,7 +289,7 @@ export default async function AccountView() {
                   </div>
                   <div class={css.cpFoot}>
                     <span>
-                      {user.show_in_directory === 1
+                      {user.show_in_directory
                         ? 'Listed'
                         : 'Hidden'}
                     </span>
@@ -307,7 +307,7 @@ export default async function AccountView() {
                     <div class={css.kvRow}>
                       <span>Directory</span>
                       <strong>
-                        {user.show_in_directory === 1
+                        {user.show_in_directory
                           ? 'Listed'
                           : 'Hidden'}
                       </strong>
@@ -660,7 +660,7 @@ export default async function AccountView() {
                         name='showInDirectory'
                         value='1'
                         class={css.toggleCtrl}
-                        checked={user.show_in_directory === 1}
+                        checked={user.show_in_directory}
                       />
                     </div>
                     <div class={css.rowItem}>
@@ -675,7 +675,7 @@ export default async function AccountView() {
                         name='showCity'
                         value='1'
                         class={css.toggleCtrl}
-                        checked={user.show_city === 1}
+                        checked={user.show_city}
                       />
                     </div>
                     <div class={css.rowItem}>
@@ -690,7 +690,7 @@ export default async function AccountView() {
                         name='autoVeilSpoilers'
                         value='1'
                         class={css.toggleCtrl}
-                        checked={user.auto_veil_spoilers === 1}
+                        checked={user.auto_veil_spoilers}
                       />
                     </div>
                     <div class={css.rowItem}>
@@ -705,7 +705,7 @@ export default async function AccountView() {
                         name='readReceipts'
                         value='1'
                         class={css.toggleCtrl}
-                        checked={user.read_receipts === 1}
+                        checked={user.read_receipts}
                       />
                     </div>
                   </div>
@@ -776,7 +776,7 @@ export default async function AccountView() {
                         name='mentions'
                         value='1'
                         class={css.toggleCtrl}
-                        checked={user.notify_mentions === 1}
+                        checked={user.notify_mentions}
                       />
                     </div>
                     <div class={css.rowItem}>
@@ -791,7 +791,7 @@ export default async function AccountView() {
                         name='events'
                         value='1'
                         class={css.toggleCtrl}
-                        checked={user.notify_events === 1}
+                        checked={user.notify_events}
                       />
                     </div>
                     <div class={css.rowItem}>
@@ -806,7 +806,7 @@ export default async function AccountView() {
                         name='wiki'
                         value='1'
                         class={css.toggleCtrl}
-                        checked={user.notify_wiki === 1}
+                        checked={user.notify_wiki}
                       />
                     </div>
                   </div>

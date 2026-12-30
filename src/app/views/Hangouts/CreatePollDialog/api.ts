@@ -1,4 +1,5 @@
-import { asRoot, surql } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -9,12 +10,13 @@ function str(val: unknown): string {
 export async function createHangoutPoll({
   data
 }: ActionContext): Promise<void> {
-  const roomId = str(data.roomId)
+  const user = await getCurrentUser()
+  if (!user) return
+
+  const roomId = idStr(str(data.roomId))
   const question = str(data.question).slice(0, 160)
   const rawOptions = str(data.options)
-  if (!roomId || !question || !rawOptions) {
-    return
-  }
+  if (!roomId || !question || !rawOptions) return
 
   const options = rawOptions
     .split('\n')
@@ -22,19 +24,17 @@ export async function createHangoutPoll({
     .filter(Boolean)
     .slice(0, 4)
     .map((label) => ({ label, votes: 0 }))
-  if (options.length < 2) {
-    return
-  }
+  if (options.length < 2) return
 
-  const id = `pl-${Date.now()}`
-  await asRoot(
-    () => surql`
-      CREATE type::record('hangout_poll', ${id}) CONTENT {
-        room: type::record('hangout_room', ${roomId}),
+  const db = await getSession()
+  await db
+    .query(surql`
+      CREATE ${new RecordId('hangout_poll', `pl-${Date.now()}`)} CONTENT {
+        room: ${new RecordId('hangout_room', roomId)},
         question: ${question},
         options: ${options},
-        created_at: ${Date.now()}
+        created_at: time::now()
       }
-    `
-  )
+    `)
+    .collect()
 }

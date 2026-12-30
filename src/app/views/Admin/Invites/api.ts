@@ -1,4 +1,4 @@
-import { rawId, surql, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
 import { requireAdmin } from '../../../lib/auth.ts'
 import {
   getSettingOptionsFromDb,
@@ -21,6 +21,14 @@ function generateInviteCode(): string {
 
 function str(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
+}
+
+function toMs(value: string | number | Date | null | undefined): number {
+  if (!value) return 0
+  if (value instanceof Date) return value.getTime()
+  if (typeof value === 'number') return value > 1e12 ? value : value * 1000
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) ? parsed : 0
 }
 
 export async function createInviteAction({
@@ -48,7 +56,7 @@ export async function createInviteAction({
     })
   }
 
-  const email = str(data.email).toLowerCase() || null
+  const email = str(data.email).toLowerCase() || undefined
   if (email && !email.includes('@')) {
     return redirectWithNotice('/admin/invites', {
       error: 'Restricted email must be valid.'
@@ -65,38 +73,47 @@ export async function createInviteAction({
     Math.min(500, Math.round(Number(str(data.max_uses)) || 1))
   )
   const expiresDaysRaw = Number(str(data.expires_days))
-  const now = Math.floor(Date.now() / 1000)
   const expiresAt =
     Number.isFinite(expiresDaysRaw) && expiresDaysRaw > 0
-      ? now + Math.round(Math.min(3650, expiresDaysRaw)) * 86400
-      : null
+      ? new Date(
+          Date.now() +
+            Math.round(Math.min(3650, expiresDaysRaw)) * 86_400_000
+        )
+      : undefined
   const note = str(data.note).slice(0, 160)
 
-  const [existing] = await surqlOne<{ id: string }>`
-    SELECT id FROM admin_invite WHERE string::uppercase(code) = ${code} LIMIT 1
-  `
-  if (existing) {
+  const db = await getSession()
+  const [existingRows] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
+      SELECT id FROM admin_invite WHERE string::uppercase(code) = ${code} LIMIT 1
+    `)
+    .collect()
+
+  if (existingRows && existingRows.length > 0) {
     return redirectWithNotice('/admin/invites', {
       error: `Code ${code} already exists.`
     })
   }
 
   const id = `inv-${crypto.randomUUID()}`
-  const [, err] = await surql`
-    CREATE type::record('admin_invite', ${id}) CONTENT {
-      code: ${code},
-      email: ${email},
-      role: ${role},
-      max_uses: ${maxUses},
-      uses: 0,
-      note: ${note},
-      created_by: ${admin.id},
-      created_at: ${now},
-      expires_at: ${expiresAt},
-      revoked_at: NONE
-    }
-  `
-  if (err) {
+  const inviteRid = new RecordId('admin_invite', id)
+  try {
+    await db
+      .query(surql`
+        CREATE ${inviteRid} CONTENT {
+          code: ${code},
+          email: ${email},
+          role: ${role},
+          max_uses: ${maxUses},
+          uses: 0,
+          note: ${note},
+          created_by: ${new RecordId('user', idStr(admin.id))},
+          created_at: time::now(),
+          expires_at: ${expiresAt}
+        }
+      `)
+      .collect()
+  } catch {
     return redirectWithNotice('/admin/invites', {
       error: 'Could not create invite code.'
     })
@@ -110,7 +127,12 @@ export async function createInviteAction({
     targetId: id,
     targetLabel: code,
     summary: `Created invite code ${code} (${role}, ${maxUses} max uses).`,
-    metadata: { role, maxUses, email, expiresAt }
+    metadata: {
+      role,
+      maxUses,
+      email: email ?? null,
+      expiresAt: expiresAt ? expiresAt.toISOString() : null
+    }
   })
 
   return redirectWithNotice('/admin/invites', {
@@ -128,34 +150,38 @@ export async function revokeInviteAction({
     })
   }
 
-  const id = str(data.invite_id)
-  const [inv] = await surqlOne<{
-    id: string
-    code: string
-    revoked_at: number | null
-  }>`
-    SELECT id, code, revoked_at FROM type::record('admin_invite', ${id}) LIMIT 1
-  `
+  const id = idStr(str(data.invite_id))
+  const db = await getSession()
+  const inviteRid = new RecordId('admin_invite', id)
+  const [rows] = await db
+    .query<
+      [Array<{ id: RecordId; code: string; revoked_at: string | null }>]
+    >(surql`
+      SELECT id, code, revoked_at FROM ${inviteRid} LIMIT 1
+    `)
+    .collect()
+  const inv = rows?.[0]
   if (!inv) {
     return redirectWithNotice('/admin/invites', {
       error: 'Invite code not found.'
     })
   }
-  if (inv.revoked_at !== null && inv.revoked_at !== undefined) {
+  if (inv.revoked_at) {
     return redirectWithNotice('/admin/invites', {
       saved: `Invite ${inv.code} is already revoked.`
     })
   }
 
-  const now = Math.floor(Date.now() / 1000)
-  await surql`UPDATE type::record('admin_invite', ${id}) SET revoked_at = ${now}`
+  await db
+    .query(surql`UPDATE ${inviteRid} SET revoked_at = time::now()`)
+    .collect()
 
   await logAuditEvent({
     actor: admin,
     action: 'invite.revoked',
     category: 'invites',
     targetType: 'invite',
-    targetId: rawId(inv.id),
+    targetId: idStr(inv.id),
     targetLabel: inv.code,
     summary: `Revoked invite code ${inv.code}.`
   })
@@ -173,9 +199,9 @@ export interface InviteRow {
   max_uses: number
   uses: number
   note: string
-  created_at: number
-  expires_at: number | null
-  revoked_at: number | null
+  created_at: string
+  expires_at: string | null
+  revoked_at: string | null
 }
 
 export type InviteStatus =
@@ -183,12 +209,12 @@ export type InviteStatus =
 
 export function classifyInvite(
   inv: InviteRow,
-  now: number
+  nowMs: number
 ): InviteStatus {
-  if (inv.revoked_at !== null) {
+  if (inv.revoked_at) {
     return 'revoked'
   }
-  if (inv.expires_at !== null && inv.expires_at <= now) {
+  if (inv.expires_at && toMs(inv.expires_at) <= nowMs) {
     return 'expired'
   }
   if (inv.uses >= inv.max_uses) {
@@ -198,21 +224,25 @@ export function classifyInvite(
 }
 
 export async function listInvites(filter: string = 'all') {
-  const now = Math.floor(Date.now() / 1000)
+  const now = Date.now()
+  const db = await getSession()
   const [[rows], { config }] = await Promise.all([
-    surql<InviteRow>`
-      SELECT id, code, email, role, max_uses, uses, note, created_at, expires_at, revoked_at
-      FROM admin_invite
-      ORDER BY created_at DESC
-    `,
+    db
+      .query<[Array<Omit<InviteRow, 'id'> & { id: RecordId }>]>(surql`
+        SELECT id, code, email, role, max_uses, uses, note, created_at, expires_at, revoked_at
+        FROM admin_invite
+        ORDER BY created_at DESC
+      `)
+      .collect(),
     getWorkspaceConfig()
   ])
 
-  const all = (rows ?? []).map((inv) => ({
+  const all: InviteRow[] = (rows ?? []).map((inv) => ({
     ...inv,
-    id: rawId(inv.id),
-    revoked_at: inv.revoked_at ?? null,
-    expires_at: inv.expires_at ?? null,
+    id: idStr(inv.id),
+    created_at: inv.created_at ? String(inv.created_at) : '',
+    revoked_at: inv.revoked_at ? String(inv.revoked_at) : null,
+    expires_at: inv.expires_at ? String(inv.expires_at) : null,
     email: inv.email ?? null
   }))
   const counts = {

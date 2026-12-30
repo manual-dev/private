@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { rawId, surqlBatch } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
 
 import { CommandPalette } from '#sense'
 import Shell from '../Shell/index.tsx'
@@ -27,36 +27,37 @@ type WikiViewMode = 'home' | 'read' | 'edit' | 'diff' | 'graph'
 type WikiReaderFont = 'sans' | 'serif'
 
 interface MemberRow {
-  id: string
+  id: RecordId
   name: string
   handle: string
   role: string
   bio: string
   avatar: string
-  illus: number
+  illustrated?: boolean
 }
 
 interface PageRow {
-  id: string
+  id: RecordId
   title: string
-  folder: string
-  author_id: string
-  status: WikiStatus
-  pinned: number
-  banner: string
-  updated_at: string
-  is_custom: number
-  body: string
+  folder?: string
+  author: RecordId
+  status?: WikiStatus
+  pinned?: boolean
+  banner?: string
+  updated_at?: string | Date
+  is_custom?: boolean
+  body?: string
 }
 
 interface RevisionRow {
-  id: string
-  page_id: string
-  rev_order: number
-  date: string
-  author_id: string
-  note: string
-  body: string
+  id: RecordId
+  rev_id?: string
+  page: RecordId
+  rev_order?: number
+  created_at?: string | Date
+  author: RecordId
+  note?: string
+  body?: string
 }
 
 interface WikiMember {
@@ -105,75 +106,75 @@ function readWikiFont(cookieHeader: string): WikiReaderFont {
   return 'sans'
 }
 
-function mapMember(row: Record<string, unknown>): WikiMember {
+function isoDate(value: string | Date | undefined): string {
+  if (!value) return ''
+  const d = value instanceof Date ? value : new Date(String(value))
+  return Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : ''
+}
+
+function mapMember(row: MemberRow): WikiMember {
   return {
-    id: rawId(row.id),
-    name: String(row.name ?? ''),
-    handle: String(row.handle ?? ''),
-    role: String(row.role ?? ''),
-    bio: String(row.bio ?? ''),
-    avatar: String(row.avatar ?? ''),
-    illus: row.illustrated === true || Number(row.illustrated) === 1 || Number(row.illus) === 1
+    id: idStr(row.id),
+    name: row.name ?? '',
+    handle: row.handle ?? '',
+    role: row.role ?? '',
+    bio: row.bio ?? '',
+    avatar: row.avatar ?? '',
+    illus: Boolean(row.illustrated)
   }
 }
 
-function mapRevision(row: Record<string, unknown>): WikiRevision {
+function mapRevision(row: RevisionRow): WikiRevision {
   return {
-    id: String(row.rev_id ?? rawId(row.id)),
-    date: String(row.date ?? ''),
-    authorId: rawId(row.author ?? row.author_id),
-    note: String(row.note ?? ''),
-    body: String(row.body ?? '')
+    id: row.rev_id ?? idStr(row.id),
+    date: isoDate(row.created_at),
+    authorId: idStr(row.author),
+    note: row.note ?? '',
+    body: row.body ?? ''
   }
 }
 
-function mapPage(row: Record<string, unknown>, revisions: WikiRevision[]): WikiPage {
+function mapPage(row: PageRow, revisions: WikiRevision[]): WikiPage {
   return {
-    id: rawId(row.id),
-    title: String(row.title ?? ''),
-    folder: String(row.folder ?? 'Start Here'),
-    authorId: rawId(row.author ?? row.author_id),
-    status: (row.status as WikiStatus) ?? 'verified',
-    pinned: row.pinned === true || Number(row.pinned) === 1,
-    banner: String(row.banner ?? ''),
-    updatedAt: String(row.updated_at ?? ''),
-    isCustom: row.is_custom === true || Number(row.is_custom) === 1,
-    body: String(row.body ?? ''),
+    id: idStr(row.id),
+    title: row.title ?? '',
+    folder: row.folder ?? 'Start Here',
+    authorId: idStr(row.author),
+    status: row.status ?? 'verified',
+    pinned: Boolean(row.pinned),
+    banner: row.banner ?? '',
+    updatedAt: isoDate(row.updated_at),
+    isCustom: Boolean(row.is_custom),
+    body: row.body ?? '',
     revisions
   }
 }
 
 async function loadWikiData() {
-  const [batch, err] = await surqlBatch<
-    [
-      Record<string, unknown>[],
-      Record<string, unknown>[],
-      Record<string, unknown>[]
-    ]
-  >`
-    SELECT * FROM wiki_page ORDER BY title ASC;
-    SELECT * FROM wiki_revision ORDER BY page_id ASC, rev_order ASC;
-    SELECT * OMIT password_hash FROM user;
-  `
-  if (err) {
-    throw err
-  }
-
-  const [pageRows, revRows, memberRows] = batch
+  const db = await getSession()
+  const [pageRows, revRows, memberRows] = await db
+    .query<[PageRow[], RevisionRow[], MemberRow[]]>(surql`
+      SELECT id, title, folder, author, status, pinned, banner, updated_at, is_custom, body
+      FROM wiki_page ORDER BY title ASC;
+      SELECT id, rev_id, page, rev_order, created_at, author, note, body
+      FROM wiki_revision ORDER BY page ASC, rev_order ASC;
+      SELECT id, name, handle, role, bio, avatar, illustrated FROM user;
+    `)
+    .collect()
 
   const revMap = new Map<string, WikiRevision[]>()
-  for (const rev of revRows) {
-    const pid = rawId(rev.page ?? rev.page_id)
+  for (const rev of revRows ?? []) {
+    const pid = idStr(rev.page)
     const list = revMap.get(pid) ?? []
     list.push(mapRevision(rev))
     revMap.set(pid, list)
   }
 
-  const allPages = pageRows.map((row) =>
-    mapPage(row, revMap.get(rawId(row.id)) ?? [])
+  const allPages = (pageRows ?? []).map((row) =>
+    mapPage(row, revMap.get(idStr(row.id)) ?? [])
   )
   const members: Record<string, WikiMember> = {}
-  for (const row of memberRows) {
+  for (const row of memberRows ?? []) {
     const m = mapMember(row)
     members[m.id] = m
   }

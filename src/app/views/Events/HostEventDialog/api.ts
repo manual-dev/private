@@ -1,4 +1,5 @@
-import { asRoot, recordId, surql } from '#database'
+import { RecordId, getSession, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -12,28 +13,14 @@ function validFormat(val: string): val is EventFormat {
   return val === 'virtual' || val === 'physical' || val === 'hybrid'
 }
 
-function safeStreamUrl(raw: string): string | null {
-  if (!raw) {
-    return null
-  }
-  try {
-    const parsed = new URL(raw)
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-      return parsed.toString()
-    }
-    return null
-  } catch {
-    return null
-  }
-}
-
 export async function createEvent({
   data
 }: ActionContext): Promise<void> {
+  const user = await getCurrentUser()
+  if (!user) return
+
   const title = str(data.title).slice(0, 120)
-  if (!title) {
-    return
-  }
+  if (!title) return
 
   const id = `ev-${Date.now()}`
   const rawFormat = str(data.format)
@@ -48,9 +35,9 @@ export async function createEvent({
     ? str(data.time)
     : '16:00'
   const parsedDate = new Date(`${dateStr}T${timeStr}:00Z`)
-  const startIso = Number.isNaN(parsedDate.getTime())
-    ? '2026-12-28T16:00:00.000Z'
-    : parsedDate.toISOString()
+  const startsAt = Number.isNaN(parsedDate.getTime())
+    ? new Date('2026-12-28T16:00:00.000Z')
+    : parsedDate
   const durationMin = Math.max(
     15,
     Math.min(480, Number(data.durationMin ?? 90) || 90)
@@ -63,15 +50,15 @@ export async function createEvent({
   const desc =
     str(data.desc).slice(0, 600) || 'A community gathering on Tempo.'
   const city =
-    format === 'virtual' ? null : str(data.city) || 'Tbilisi'
+    format === 'virtual' ? undefined : str(data.city) || 'Tbilisi'
   const venue =
-    format === 'virtual' ? null : str(data.venue) || 'Community Hall'
+    format === 'virtual'
+      ? undefined
+      : str(data.venue) || 'Community Hall'
   const platform =
     format === 'physical'
-      ? null
+      ? undefined
       : str(data.platform) || 'Tempo Live Room'
-  const streamUrl =
-    format === 'physical' ? null : safeStreamUrl(str(data.streamUrl))
   const rawAccess = data.access
   let accessList: string[] = ['captions']
   if (Array.isArray(rawAccess)) {
@@ -82,39 +69,32 @@ export async function createEvent({
     accessList = [rawAccess]
   }
 
-  const evRec = recordId('event', id)
-  const hostRec = recordId('user', 'maya')
-  await asRoot(async () => {
-    await surql`
+  const db = await getSession()
+  const evRec = new RecordId('event', id)
+  const hostRec = new RecordId('user', user.id)
+  await db
+    .query(surql`
       CREATE ${evRec} CONTENT {
         title: ${title},
         format: ${format},
         topic: ${topic},
-        start_iso: ${startIso},
+        starts_at: ${startsAt},
         duration_min: ${durationMin},
         host: ${hostRec},
-        host_id: 'maya',
         city: ${city},
         venue: ${venue},
         platform: ${platform},
-        stream_url: ${streamUrl},
         capacity: ${capacity},
-        going_count: 1,
-        private_count: 0,
-        listed_guests: [],
+        going_count: 0,
         price: ${price},
         access: ${accessList},
-        access_json: ${JSON.stringify(accessList)},
         image: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=82',
-        desc: ${desc},
         description: ${desc},
         run_of_show: [],
-        run_of_show_json: '[]',
         qa: [],
-        qa_json: '[]'
-      }
-    `
-    await surql`RELATE ${hostRec}->hosted->${evRec}`
-    await surql`RELATE ${hostRec}->attends->${evRec} SET status = 'host'`
-  })
+        created_at: time::now()
+      };
+      RELATE ${hostRec}->attends->${evRec} SET status = 'going', reminder = true;
+    `)
+    .collect()
 }

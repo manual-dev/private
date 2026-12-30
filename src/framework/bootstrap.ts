@@ -1,25 +1,64 @@
-import { asRoot, executeSurql, surqlOne } from './database.ts'
+import { getSystemDb } from './system-db.ts'
 
 import path from 'node:path'
 
-const schemaPath = path.resolve(import.meta.dir, 'schema.surql')
+const tablesDir = path.resolve(import.meta.dir, '../app/tables')
+
+function schemaSortOrder(relPath: string): [number, string] {
+  if (relPath === '00_access.surql') {
+    return [0, relPath]
+  }
+  if (relPath.startsWith('core/')) {
+    return [1, relPath]
+  }
+  if (relPath.startsWith('admin/')) {
+    return [2, relPath]
+  }
+  if (relPath.startsWith('relations/')) {
+    return [4, relPath]
+  }
+  return [3, relPath]
+}
+
+export async function listSchemaFiles(): Promise<string[]> {
+  const glob = new Bun.Glob('**/*.surql')
+  const files: string[] = []
+  for await (const entry of glob.scan(tablesDir)) {
+    files.push(entry.replaceAll('\\', '/'))
+  }
+  return files.sort((a, b) => {
+    const [oa, pa] = schemaSortOrder(a)
+    const [ob, pb] = schemaSortOrder(b)
+    return oa !== ob ? oa - ob : pa.localeCompare(pb)
+  })
+}
 
 export async function applySchema(): Promise<void> {
-  const schema = await Bun.file(schemaPath).text()
-  const [, err] = await executeSurql(schema, { asRoot: true })
-  if (err) {
-    throw new Error(`Failed to apply SurrealDB schema: ${err.message}`)
+  const db = await getSystemDb()
+  const files = await listSchemaFiles()
+  for (const relPath of files) {
+    const sql = await Bun.file(path.join(tablesDir, relPath)).text()
+    try {
+      await db.query(sql).collect()
+    } catch (cause) {
+      const msg = cause instanceof Error ? cause.message : String(cause)
+      throw new Error(`Failed to apply schema ${relPath}: ${msg}`)
+    }
   }
 }
 
 export async function isDatabaseSeeded(): Promise<boolean> {
-  const [row, err] = await asRoot(() =>
-    surqlOne<{ count: number }>`SELECT count() AS count FROM user GROUP ALL`
-  )
-  if (err || !row) {
+  const db = await getSystemDb()
+  try {
+    const [rows] = await db
+      .query<[{ count: number }[]]>(
+        'SELECT count() AS count FROM user GROUP ALL'
+      )
+      .collect()
+    return Number(rows?.[0]?.count ?? 0) > 0
+  } catch {
     return false
   }
-  return Number(row.count ?? 0) > 0
 }
 
 export async function runColocatedSeeds(): Promise<void> {
@@ -44,7 +83,7 @@ export async function runColocatedSeeds(): Promise<void> {
     }
     const mod = (await import(absPath)) as { seed?: () => Promise<void> }
     if (typeof mod.seed === 'function') {
-      await asRoot(() => mod.seed!())
+      await mod.seed()
     }
   }
 }

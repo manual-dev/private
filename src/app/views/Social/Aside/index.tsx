@@ -85,14 +85,14 @@ export async function Aside({
   q: string
   activeProfileId?: string
 }) {
-  const [{ byId, onlineIds }, topics] = await Promise.all([
+  const [{ byId, onlineIds, currentUserId }, topics] = await Promise.all([
     api.getAsideMembers(),
     api.getAsideTopics()
   ])
   const activeProfile = activeProfileId
     ? byId[activeProfileId]
     : undefined
-  const isMe = activeProfile?.id === api.CURRENT_USER_ID
+  const isMe = Boolean(currentUserId && activeProfile?.id === currentUserId)
   const profileHandleLine = activeProfile
     ? `${activeProfile.handle}${activeProfile.role && activeProfile.role !== 'You' ? ` · ${activeProfile.role}` : ''}`
     : ''

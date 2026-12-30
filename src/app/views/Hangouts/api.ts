@@ -1,4 +1,6 @@
-import { rawId, recordId, surqlBatch } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../lib/auth.ts'
+import { formatClock, formatRelativeTime } from '../../lib/format.ts'
 
 export type HangoutsVibe = 'Live' | 'Music' | 'Cinema' | 'Nature'
 export type HangoutsMood =
@@ -71,7 +73,7 @@ export interface HangoutRoom {
 }
 
 interface MemberRow {
-  id: string
+  id: RecordId
   name: string
   handle?: string
   role?: string
@@ -100,21 +102,19 @@ interface RoomMomentItem {
 }
 
 interface RoomRow {
-  id: string
+  id: RecordId
   name: string
   vibe?: HangoutsVibe
   status?: 'live' | 'replay'
-  live?: boolean
-  host?: string
+  host?: RecordId
   yt_id?: string
   nocookie?: boolean
   thumb?: string
   now_playing?: string
   duration_sec?: number
   elapsed_sec?: number
-  started_label?: string
-  desc?: string
-  topic?: string
+  started_at?: string
+  description?: string
   pinned?: string
   intermission?: boolean
   intermission_note?: string
@@ -128,31 +128,27 @@ interface RoomRow {
 }
 
 interface PollRow {
-  id: string
-  room?: string
+  id: RecordId
+  room?: RecordId
   question?: string
   options?: Array<{ label: string; votes: number }>
 }
 
 interface MessageRow {
-  id: string
-  room?: string
-  author?: string | null
-  time_label?: string
-  text?: string
+  id: RecordId
+  room?: RecordId
+  author?: RecordId | null
   body?: string
   spoiler?: boolean
   reply_to?: string | null
-  reactions?: Record<string, number>
   is_system?: boolean
+  created_at?: string
 }
-
-const CURRENT_USER_ID = 'nina'
 
 function mapMembers(rows: MemberRow[]): Record<string, HangoutMember> {
   const out: Record<string, HangoutMember> = {}
   for (const row of rows) {
-    const id = rawId(row.id)
+    const id = idStr(row.id)
     out[id] = {
       id,
       name: row.name,
@@ -171,15 +167,13 @@ function mapRooms(
   rows: RoomRow[],
   pollRows: PollRow[],
   msgRows: MessageRow[],
-  reactEdges: Array<{ out: string; emoji?: string }>
+  reactEdges: Array<{ out: RecordId; emoji?: string }>
 ): HangoutRoom[] {
   const reactsByMsg = new Map<string, Record<string, number>>()
   for (const edge of reactEdges) {
-    const msgId = rawId(edge.out)
+    const msgId = idStr(edge.out)
     const emoji = edge.emoji
-    if (!msgId || !emoji) {
-      continue
-    }
+    if (!msgId || !emoji) continue
     const rec = reactsByMsg.get(msgId) ?? {}
     rec[emoji] = (rec[emoji] ?? 0) + 1
     reactsByMsg.set(msgId, rec)
@@ -187,13 +181,11 @@ function mapRooms(
 
   const pollsByRoom = new Map<string, HangoutRoom['polls']>()
   for (const p of pollRows) {
-    const roomId = rawId(p.room)
-    if (!roomId) {
-      continue
-    }
+    const roomId = p.room ? idStr(p.room) : ''
+    if (!roomId) continue
     const list = pollsByRoom.get(roomId) ?? []
     list.push({
-      id: rawId(p.id),
+      id: idStr(p.id),
       question: p.question ?? '',
       options: Array.isArray(p.options) ? p.options : []
     })
@@ -202,51 +194,47 @@ function mapRooms(
 
   const msgsByRoom = new Map<string, HangoutRoom['messages']>()
   for (const m of msgRows) {
-    const roomId = rawId(m.room)
-    const msgId = rawId(m.id)
-    if (!roomId) {
-      continue
-    }
+    const roomId = m.room ? idStr(m.room) : ''
+    const msgId = idStr(m.id)
+    if (!roomId) continue
     const list = msgsByRoom.get(roomId) ?? []
-    const edgeReacts = reactsByMsg.get(msgId)
-    const storedReacts =
-      m.reactions && typeof m.reactions === 'object'
-        ? m.reactions
-        : {}
     list.push({
       id: msgId,
-      authorId: m.author ? rawId(m.author) : undefined,
-      time: m.time_label ?? 'Just now',
-      text: m.text ?? m.body ?? '',
+      authorId: m.author ? idStr(m.author) : undefined,
+      time: formatClock(m.created_at) || 'Just now',
+      text: m.body ?? '',
       spoiler: Boolean(m.spoiler),
       replyTo: m.reply_to ?? null,
-      reactions: edgeReacts ?? storedReacts,
+      reactions: reactsByMsg.get(msgId) ?? {},
       system: Boolean(m.is_system)
     })
     msgsByRoom.set(roomId, list)
   }
 
   return rows.map((row) => {
-    const id = rawId(row.id)
+    const id = idStr(row.id)
     return {
       id,
       name: row.name,
       vibe: row.vibe ?? 'Music',
-      status: row.status ?? (row.live ? 'live' : 'replay'),
-      hostId: rawId(row.host),
-      ytId: row.yt_id ?? 'jfKfPfyJRdk',
+      status: row.status ?? 'live',
+      hostId: row.host ? idStr(row.host) : '',
+      ytId: row.yt_id || 'jfKfPfyJRdk',
       nocookie: row.nocookie ?? true,
       thumb:
-        row.thumb ??
+        row.thumb ||
         'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=900&q=80',
-      nowPlaying: row.now_playing ?? 'Live Stream',
+      nowPlaying: row.now_playing || 'Live Stream',
       durationSec: Number(row.duration_sec ?? 3600),
       elapsedSec: Number(row.elapsed_sec ?? 0),
-      startedLabel: row.started_label ?? 'Live now',
-      desc: row.desc ?? row.topic ?? '',
+      startedLabel:
+        row.status === 'replay'
+          ? formatRelativeTime(row.started_at)
+          : 'Live now',
+      desc: row.description ?? '',
       pinned: row.pinned ?? '',
       intermission: Boolean(row.intermission),
-      intermissionNote: row.intermission_note ?? 'Back shortly.',
+      intermissionNote: row.intermission_note || 'Back shortly.',
       slowMode: Number(row.slow_mode ?? 0),
       emojiOnly: Boolean(row.emoji_only),
       viewers: Array.isArray(row.viewers) ? row.viewers : [],
@@ -265,75 +253,86 @@ export async function loadHangoutsPageData(): Promise<{
   members: Record<string, HangoutMember>
   savedIds: string[]
 }> {
-  const userRec = recordId('user', CURRENT_USER_ID)
-  const [results, err] = await surqlBatch`
-    SELECT * FROM hangout_room ORDER BY sort_order ASC, id ASC;
-    SELECT id, room, question, options FROM hangout_poll ORDER BY created_at DESC;
-    SELECT id, room, author, time_label, text, body, spoiler, reply_to, reactions, is_system FROM hangout_message ORDER BY sort_order ASC, created_at ASC;
-    SELECT out, emoji FROM reacted WHERE record::tb(out) = 'hangout_message';
-    SELECT id, name, handle, role, mood, bio, avatar, illustrated FROM user;
-    SELECT out FROM subscribes WHERE in = ${userRec} AND record::tb(out) = 'hangout_room';
-  `
-  if (err) {
-    throw err
-  }
-  const rooms = (results[0] ?? []) as RoomRow[]
-  const polls = (results[1] ?? []) as PollRow[]
-  const msgs = (results[2] ?? []) as MessageRow[]
-  const reacts = (results[3] ?? []) as Array<{ out: string; emoji?: string }>
-  const members = (results[4] ?? []) as MemberRow[]
-  const saved = (results[5] ?? []) as Array<{ out: string }>
+  const user = await getCurrentUser()
+  const db = await getSession()
+  const uRec = user
+    ? new RecordId('user', user.id)
+    : new RecordId('user', '__guest__')
+
+  const [rooms, polls, msgs, reacts, members, saved] = await db
+    .query<
+      [
+        RoomRow[],
+        PollRow[],
+        MessageRow[],
+        Array<{ out: RecordId; emoji?: string }>,
+        MemberRow[],
+        Array<{ out: RecordId }>
+      ]
+    >(surql`
+      SELECT * FROM hangout_room ORDER BY sort_order ASC, id ASC;
+      SELECT id, room, question, options FROM hangout_poll ORDER BY created_at DESC;
+      SELECT id, room, author, body, spoiler, reply_to, is_system, created_at
+        FROM hangout_message ORDER BY sort_order ASC, created_at ASC;
+      SELECT out, emoji FROM reacted WHERE record::tb(out) = 'hangout_message';
+      SELECT id, name, handle, role, mood, bio, avatar, illustrated FROM user;
+      SELECT out FROM subscribes WHERE in = ${uRec} AND record::tb(out) = 'hangout_room';
+    `)
+    .collect()
 
   return {
-    allRooms: rooms.length > 0 ? mapRooms(rooms, polls, msgs, reacts) : [],
-    members: mapMembers(members),
-    savedIds: saved.map((r) => rawId(r.out))
+    allRooms:
+      rooms && rooms.length > 0
+        ? mapRooms(rooms, polls ?? [], msgs ?? [], reacts ?? [])
+        : [],
+    members: mapMembers(members ?? []),
+    savedIds: user ? (saved ?? []).map((r) => idStr(r.out)) : []
   }
 }
 
 export async function getHangoutsMembersMap(): Promise<
   Record<string, HangoutMember>
 > {
-  const [results, err] = await surqlBatch`
-    SELECT id, name, handle, role, mood, bio, avatar, illustrated FROM user;
-  `
-  if (err) {
-    throw err
-  }
-  return mapMembers((results[0] ?? []) as MemberRow[])
+  const db = await getSession()
+  const [rows] = await db
+    .query<[MemberRow[]]>(surql`
+      SELECT id, name, handle, role, mood, bio, avatar, illustrated FROM user
+    `)
+    .collect()
+  return mapMembers(rows ?? [])
 }
 
 export async function listSavedRoomIds(): Promise<string[]> {
-  const userRec = recordId('user', CURRENT_USER_ID)
-  const [results, err] = await surqlBatch`
-    SELECT out FROM subscribes WHERE in = ${userRec} AND record::tb(out) = 'hangout_room';
-  `
-  if (err) {
-    throw err
-  }
-  return ((results[0] ?? []) as Array<{ out: string }>).map((r) =>
-    rawId(r.out)
-  )
+  const user = await getCurrentUser()
+  if (!user) return []
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Array<{ out: RecordId }>]>(surql`
+      SELECT out FROM subscribes
+      WHERE in = ${new RecordId('user', user.id)} AND record::tb(out) = 'hangout_room'
+    `)
+    .collect()
+  return (rows ?? []).map((r) => idStr(r.out))
 }
 
 export async function listHangoutRooms(): Promise<HangoutRoom[]> {
-  const [results, err] = await surqlBatch`
-    SELECT * FROM hangout_room ORDER BY sort_order ASC, id ASC;
-    SELECT id, room, question, options FROM hangout_poll ORDER BY created_at DESC;
-    SELECT id, room, author, time_label, text, body, spoiler, reply_to, reactions, is_system FROM hangout_message ORDER BY sort_order ASC, created_at ASC;
-    SELECT out, emoji FROM reacted WHERE record::tb(out) = 'hangout_message';
-  `
-  if (err) {
-    throw err
-  }
-  const rows = (results[0] ?? []) as RoomRow[]
-  if (rows.length === 0) {
-    return []
-  }
-  return mapRooms(
-    rows,
-    (results[1] ?? []) as PollRow[],
-    (results[2] ?? []) as MessageRow[],
-    (results[3] ?? []) as Array<{ out: string; emoji?: string }>
-  )
+  const db = await getSession()
+  const [rows, polls, msgs, reacts] = await db
+    .query<
+      [
+        RoomRow[],
+        PollRow[],
+        MessageRow[],
+        Array<{ out: RecordId; emoji?: string }>
+      ]
+    >(surql`
+      SELECT * FROM hangout_room ORDER BY sort_order ASC, id ASC;
+      SELECT id, room, question, options FROM hangout_poll ORDER BY created_at DESC;
+      SELECT id, room, author, body, spoiler, reply_to, is_system, created_at
+        FROM hangout_message ORDER BY sort_order ASC, created_at ASC;
+      SELECT out, emoji FROM reacted WHERE record::tb(out) = 'hangout_message';
+    `)
+    .collect()
+  if (!rows || rows.length === 0) return []
+  return mapRooms(rows, polls ?? [], msgs ?? [], reacts ?? [])
 }

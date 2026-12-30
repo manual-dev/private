@@ -1,0 +1,57 @@
+DEFINE TABLE IF NOT EXISTS user SCHEMAFULL
+  PERMISSIONS
+    FOR select WHERE status = 'active' OR id = $auth.id OR $auth.is_admin = true
+    FOR create WHERE $auth.is_admin = true
+    FOR update WHERE id = $auth.id OR $auth.is_admin = true
+    FOR delete WHERE $auth.is_admin = true;
+
+DEFINE FIELD IF NOT EXISTS email ON user TYPE string
+  PERMISSIONS
+    FOR select WHERE id = $auth.id OR $auth.is_admin = true;
+DEFINE FIELD IF NOT EXISTS password_hash ON user TYPE string DEFAULT ''
+  PERMISSIONS
+    FOR select NONE;
+DEFINE FIELD IF NOT EXISTS name ON user TYPE string;
+DEFINE FIELD IF NOT EXISTS handle ON user TYPE string;
+DEFINE FIELD IF NOT EXISTS role ON user TYPE string DEFAULT 'Member'
+  PERMISSIONS
+    FOR create, update WHERE $auth.is_admin = true;
+DEFINE FIELD IF NOT EXISTS avatar ON user TYPE string DEFAULT '';
+DEFINE FIELD IF NOT EXISTS banner ON user TYPE string DEFAULT '';
+DEFINE FIELD IF NOT EXISTS bio ON user TYPE string DEFAULT '';
+DEFINE FIELD IF NOT EXISTS location ON user TYPE string DEFAULT '';
+DEFINE FIELD IF NOT EXISTS city ON user TYPE string DEFAULT '';
+DEFINE FIELD IF NOT EXISTS tz ON user TYPE string DEFAULT 'UTC';
+DEFINE FIELD IF NOT EXISTS joined ON user TYPE string DEFAULT '';
+DEFINE FIELD IF NOT EXISTS website ON user TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS response_time ON user TYPE string DEFAULT '';
+DEFINE FIELD IF NOT EXISTS completed ON user TYPE int DEFAULT 0;
+DEFINE FIELD IF NOT EXISTS online ON user TYPE bool DEFAULT false;
+DEFINE FIELD IF NOT EXISTS presence ON user TYPE string DEFAULT 'Active'
+  ASSERT $value IN ['Active', 'Deep focus', 'In a huddle', 'Away'];
+DEFINE FIELD IF NOT EXISTS mood ON user TYPE string DEFAULT '';
+DEFINE FIELD IF NOT EXISTS illustrated ON user TYPE bool DEFAULT true;
+DEFINE FIELD IF NOT EXISTS show_in_directory ON user TYPE bool DEFAULT true;
+DEFINE FIELD IF NOT EXISTS show_city ON user TYPE bool DEFAULT true;
+DEFINE FIELD IF NOT EXISTS auto_veil_spoilers ON user TYPE bool DEFAULT true;
+DEFINE FIELD IF NOT EXISTS read_receipts ON user TYPE bool DEFAULT true;
+DEFINE FIELD IF NOT EXISTS notify_mentions ON user TYPE bool DEFAULT true;
+DEFINE FIELD IF NOT EXISTS notify_events ON user TYPE bool DEFAULT true;
+DEFINE FIELD IF NOT EXISTS notify_wiki ON user TYPE bool DEFAULT true;
+DEFINE FIELD IF NOT EXISTS verified ON user TYPE bool DEFAULT false
+  PERMISSIONS
+    FOR create, update WHERE $auth.is_admin = true;
+DEFINE FIELD IF NOT EXISTS is_admin ON user TYPE bool DEFAULT false
+  PERMISSIONS
+    FOR create, update WHERE $auth.is_admin = true;
+DEFINE FIELD IF NOT EXISTS status ON user TYPE string DEFAULT 'active'
+  ASSERT $value IN ['active', 'suspended', 'deleted']
+  PERMISSIONS
+    FOR create, update WHERE $auth.is_admin = true;
+DEFINE FIELD IF NOT EXISTS token_version ON user TYPE int DEFAULT 1;
+DEFINE FIELD IF NOT EXISTS created_at ON user TYPE datetime DEFAULT time::now();
+DEFINE FIELD IF NOT EXISTS last_seen_at ON user TYPE option<datetime>;
+
+DEFINE INDEX IF NOT EXISTS user_email_idx ON user FIELDS email UNIQUE;
+DEFINE INDEX IF NOT EXISTS user_handle_idx ON user FIELDS handle UNIQUE;
+DEFINE INDEX IF NOT EXISTS user_status_idx ON user FIELDS status;

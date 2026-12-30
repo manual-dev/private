@@ -1,4 +1,4 @@
-import { surql } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
 
 import type { AuthUser } from '../../../lib/auth.ts'
 
@@ -14,7 +14,7 @@ export type AuditCategory = (typeof AUDIT_CATEGORIES)[number]
 
 export interface AuditEntry {
   id: string
-  actor_id: string | null
+  actor: string | null
   actor_name: string
   actor_handle: string
   action: string
@@ -23,8 +23,8 @@ export interface AuditEntry {
   target_id: string
   target_label: string
   summary: string
-  metadata: string
-  created_at: number
+  metadata: Record<string, unknown>
+  created_at: string
 }
 
 export async function logAuditEvent(input: {
@@ -37,24 +37,24 @@ export async function logAuditEvent(input: {
   summary: string
   metadata?: Record<string, unknown>
 }): Promise<void> {
-  const id = `aud-${crypto.randomUUID()}`
-  const now = Math.floor(Date.now() / 1000)
-  const metadata = JSON.stringify(input.metadata ?? {})
-  await surql`
-    CREATE type::record('admin_audit_log', ${id}) CONTENT {
-      actor_id: ${input.actor.id},
-      actor_name: ${input.actor.name},
-      actor_handle: ${input.actor.handle},
-      action: ${input.action},
-      category: ${input.category},
-      target_type: ${input.targetType},
-      target_id: ${input.targetId},
-      target_label: ${input.targetLabel},
-      summary: ${input.summary},
-      metadata: ${metadata},
-      created_at: ${now}
-    }
-  `
+  const db = await getSession()
+  await db
+    .query(surql`
+      CREATE ${new RecordId('admin_audit_log', `aud-${crypto.randomUUID()}`)} CONTENT {
+        actor: ${new RecordId('user', idStr(input.actor.id))},
+        actor_name: ${input.actor.name},
+        actor_handle: ${input.actor.handle},
+        action: ${input.action},
+        category: ${input.category},
+        target_type: ${input.targetType},
+        target_id: ${input.targetId},
+        target_label: ${input.targetLabel},
+        summary: ${input.summary},
+        metadata: ${input.metadata ?? {}},
+        created_at: time::now()
+      }
+    `)
+    .collect()
 }
 
 export function isSafeUrl(raw: string): boolean {
@@ -69,11 +69,20 @@ export function isSafeUrl(raw: string): boolean {
   }
 }
 
+function toMs(value: string | number | Date | null | undefined): number {
+  if (!value) return 0
+  if (value instanceof Date) return value.getTime()
+  if (typeof value === 'number') return value > 1e12 ? value : value * 1000
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
 export function formatRelativeTime(
-  unixSeconds: number | null | undefined
+  value: string | number | Date | null | undefined
 ): string {
-  if (!unixSeconds || unixSeconds <= 0) return 'Never'
-  const diff = Math.floor(Date.now() / 1000) - unixSeconds
+  const ms = toMs(value)
+  if (ms <= 0) return 'Never'
+  const diff = Math.floor((Date.now() - ms) / 1000)
   if (diff < 0) {
     const ahead = Math.abs(diff)
     if (ahead < 3600)
@@ -85,7 +94,7 @@ export function formatRelativeTime(
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
   if (diff < 86400 * 30) return `${Math.floor(diff / 86400)}d ago`
-  return new Date(unixSeconds * 1000).toLocaleDateString('en-US', {
+  return new Date(ms).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric'
@@ -93,10 +102,11 @@ export function formatRelativeTime(
 }
 
 export function formatTimestamp(
-  unixSeconds: number | null | undefined
+  value: string | number | Date | null | undefined
 ): string {
-  if (!unixSeconds || unixSeconds <= 0) return '—'
-  return new Date(unixSeconds * 1000).toLocaleString('en-US', {
+  const ms = toMs(value)
+  if (ms <= 0) return '—'
+  return new Date(ms).toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

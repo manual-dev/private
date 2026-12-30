@@ -1,8 +1,8 @@
-import { asRoot, rawId, recordId, surql, surqlBatch, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
+import { formatClock } from '../../../lib/format.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
-
-const CHAT_CURRENT_USER_ID = 'nina'
 
 export interface ContextMember {
   id: string
@@ -54,17 +54,6 @@ export interface ContextMessage {
   replies: ContextReply[]
 }
 
-function parseJson<T>(raw: string | null | undefined): T | undefined {
-  if (!raw) {
-    return undefined
-  }
-  try {
-    return JSON.parse(raw) as T
-  } catch {
-    return undefined
-  }
-}
-
 export async function getChatContextPaneData(
   convId: string
 ): Promise<{
@@ -72,81 +61,74 @@ export async function getChatContextPaneData(
   members: Record<string, ContextMember>
   dmByMember: Map<string, string>
 }> {
-  const chRec = recordId('chat_channel', convId)
-  const [results, err] = await surqlBatch`
-    SELECT id, author, time_label, text, body, kind, decision_status, pinned,
-           media_json, code_filename, code_lang, code_body,
-           file_ext, file_name, file_meta, file_summary, photo_json
-    FROM chat_message
-    WHERE channel = ${chRec}
-    ORDER BY sort_order ASC, created_at ASC;
-    SELECT in, out FROM replied_to WHERE out.channel = ${chRec};
-    SELECT id, name, role, avatar, presence, illustrated FROM user;
-    SELECT id, member_id FROM chat_channel WHERE kind = 'dm' AND member_id != NONE;
-  `
-  if (err) {
-    throw err
-  }
+  const chRec = new RecordId('chat_channel', idStr(convId))
+  const db = await getSession()
 
-  const msgRows = (results[0] ?? []) as Array<{
-    id: string
-    author?: string
-    time_label?: string
-    text?: string
-    body?: string
-    kind?: string
-    decision_status?: 'Agreed' | 'Open' | null
-    pinned?: boolean
-    media_json?: string | null
-    code_filename?: string | null
-    code_lang?: string | null
-    code_body?: string | null
-    file_ext?: string | null
-    file_name?: string | null
-    file_meta?: string | null
-    file_summary?: string | null
-    photo_json?: string | null
-  }>
-  const replyEdges = (results[1] ?? []) as Array<{
-    in: string
-    out: string
-  }>
-  const memberRows = (results[2] ?? []) as Array<{
-    id: string
-    name: string
-    role?: string
-    avatar?: string
-    presence?: string
-    illustrated?: boolean
-  }>
-  const dmRows = (results[3] ?? []) as Array<{
-    id: string
-    member_id: string
-  }>
+  const [msgRows, replyEdges, memberRows, dmRows] = await db
+    .query<
+      [
+        Array<{
+          id: RecordId
+          author?: RecordId
+          created_at?: string
+          body?: string
+          kind?: string
+          decision_status?: 'Agreed' | 'Open' | null
+          pinned?: boolean
+          media?: ContextMedia[]
+          code?: ContextCodeBlock | null
+          file?: ContextFile | null
+        }>,
+        Array<{ in: RecordId; out: RecordId }>,
+        Array<{
+          id: RecordId
+          name: string
+          role?: string
+          avatar?: string
+          presence?: string
+          illustrated?: boolean
+        }>,
+        Array<{ id: RecordId; member_id?: RecordId }>
+      ]
+    >(surql`
+      SELECT id, author, created_at, body, kind, decision_status, pinned,
+             media, code, file
+      FROM chat_message
+      WHERE channel = ${chRec}
+      ORDER BY sort_order ASC, created_at ASC;
 
-  const msgById = new Map(msgRows.map((m) => [rawId(m.id), m]))
+      SELECT in, out FROM replied_to WHERE out.channel = ${chRec};
+
+      SELECT id, name, role, avatar, presence, illustrated FROM user;
+
+      SELECT id, member_id FROM chat_channel WHERE kind = 'dm' AND member_id != NONE;
+    `)
+    .collect()
+
+  const msgById = new Map((msgRows ?? []).map((m) => [idStr(m.id), m]))
   const repliesByMsg = new Map<string, ContextReply[]>()
-  for (const edge of replyEdges) {
-    const replyId = rawId(edge.in)
-    const parentId = rawId(edge.out)
+  for (const edge of replyEdges ?? []) {
+    const replyId = idStr(edge.in)
+    const parentId = idStr(edge.out)
     const replyRow = msgById.get(replyId)
-    if (!replyRow) {
-      continue
-    }
+    if (!replyRow) continue
     const list = repliesByMsg.get(parentId) ?? []
     list.push({
       id: replyId,
-      authorId: rawId(replyRow.author),
-      time: replyRow.time_label ?? 'Just now',
-      text: replyRow.text ?? replyRow.body ?? '',
-      photo: parseJson<ContextMedia>(replyRow.photo_json)
+      authorId: replyRow.author ? idStr(replyRow.author) : '',
+      time: formatClock(replyRow.created_at) || 'Just now',
+      text: replyRow.body ?? '',
+      photo:
+        Array.isArray(replyRow.media) && replyRow.media[0]
+          ? replyRow.media[0]
+          : undefined
     })
     repliesByMsg.set(parentId, list)
   }
 
   const members: Record<string, ContextMember> = {}
-  for (const row of memberRows) {
-    const id = rawId(row.id)
+  for (const row of memberRows ?? []) {
+    const id = idStr(row.id)
     members[id] = {
       id,
       name: row.name,
@@ -157,36 +139,27 @@ export async function getChatContextPaneData(
     }
   }
 
-  const messages: ContextMessage[] = msgRows.map((row) => {
-    const id = rawId(row.id)
+  const messages: ContextMessage[] = (msgRows ?? []).map((row) => {
+    const id = idStr(row.id)
     return {
       id,
-      authorId: rawId(row.author),
-      time: row.time_label ?? 'Just now',
-      text: row.text ?? row.body ?? '',
+      authorId: row.author ? idStr(row.author) : '',
+      time: formatClock(row.created_at) || 'Just now',
+      text: row.body ?? '',
       kind: row.kind === 'decision' ? 'decision' : undefined,
       decisionStatus: row.decision_status ?? undefined,
       pinned: Boolean(row.pinned),
-      media: parseJson<ContextMedia[]>(row.media_json),
+      media:
+        Array.isArray(row.media) && row.media.length > 0
+          ? row.media
+          : undefined,
       code:
-        row.code_filename && row.code_body
-          ? {
-              filename: row.code_filename,
-              lang: row.code_lang ?? 'text',
-              code: row.code_body
-            }
+        row.code && row.code.filename && row.code.code
+          ? row.code
           : undefined,
       file:
-        row.file_ext &&
-        row.file_name &&
-        row.file_meta &&
-        row.file_summary
-          ? {
-              ext: row.file_ext,
-              name: row.file_name,
-              meta: row.file_meta,
-              summary: row.file_summary
-            }
+        row.file && row.file.name
+          ? row.file
           : undefined,
       replies: repliesByMsg.get(id) ?? []
     }
@@ -196,7 +169,9 @@ export async function getChatContextPaneData(
     messages,
     members,
     dmByMember: new Map(
-      dmRows.map((r) => [r.member_id, rawId(r.id)])
+      (dmRows ?? [])
+        .filter((r) => r.member_id)
+        .map((r) => [idStr(r.member_id!), idStr(r.id)])
     )
   }
 }
@@ -204,90 +179,88 @@ export async function getChatContextPaneData(
 export async function sendThreadReply({
   data
 }: ActionContext): Promise<void> {
-  const messageId =
-    typeof data.messageId === 'string' ? data.messageId.trim() : ''
-  const text = typeof data.text === 'string' ? data.text.trim() : ''
-  if (!messageId || !text) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  await asRoot(async () => {
-    const parentRec = recordId('chat_message', messageId)
-    const userRec = recordId('user', CHAT_CURRENT_USER_ID)
-    const [results] = await surqlBatch`
-      SELECT channel FROM ${parentRec};
+  const messageId =
+    typeof data.messageId === 'string' ? idStr(data.messageId.trim()) : ''
+  const text = typeof data.text === 'string' ? data.text.trim() : ''
+  if (!messageId || !text) return
+
+  const db = await getSession()
+  const parentRec = new RecordId('chat_message', messageId)
+  const userRec = new RecordId('user', user.id)
+  const [parentRows, sortRows] = await db
+    .query<[Array<{ channel?: RecordId }>, Array<{ sort_order?: number }>]>(surql`
+      SELECT channel FROM ${parentRec} LIMIT 1;
       SELECT sort_order FROM chat_message ORDER BY sort_order DESC LIMIT 1;
-    `
-    const parentRows = (results[0] ?? []) as Array<{ channel?: string }>
-    const sortRows = (results[1] ?? []) as Array<{ sort_order?: number }>
-    const channelId = parentRows[0]?.channel
-      ? rawId(parentRows[0].channel)
-      : ''
-    const sortOrder = (sortRows[0]?.sort_order ?? 0) + 1
-    const id = `r-${Date.now().toString(36)}`
-    const replyRec = recordId('chat_message', id)
-    // WHY: pass a RecordId (not a string) so SurrealDB links the channel relation properly.
-    const channelRec = channelId
-      ? recordId('chat_channel', channelId)
-      : null
-    await surql`
+    `)
+    .collect()
+  const channelRec = parentRows?.[0]?.channel
+  if (!channelRec) return
+
+  const sortOrder = Number(sortRows?.[0]?.sort_order ?? 0) + 1
+  const replyRec = new RecordId('chat_message', `r-${Date.now().toString(36)}`)
+  await db
+    .query(surql`
       CREATE ${replyRec} CONTENT {
         channel: ${channelRec},
         author: ${userRec},
-        time_label: 'Just now',
         sort_order: ${sortOrder},
         body: ${text},
-        text: ${text},
         kind: 'default',
         pinned: false,
-        bookmarked: false,
-        created_at: time::unix(time::now())
+        edited: false,
+        media: [],
+        mention_ids: [],
+        created_at: time::now()
       };
-      RELATE ${userRec}->authored->${replyRec};
       RELATE ${replyRec}->replied_to->${parentRec};
-    `
-  })
+    `)
+    .collect()
 }
 
 export async function toggleDecisionStatus({
   data
 }: ActionContext): Promise<void> {
-  const messageId =
-    typeof data.messageId === 'string' ? data.messageId : ''
-  if (!messageId) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  await asRoot(async () => {
-    const msgRec = recordId('chat_message', messageId)
-    const [row] = await surqlOne<{ decision_status?: string }>`
-      SELECT decision_status FROM ${msgRec}
-    `
-    const next = row?.decision_status === 'Agreed' ? 'Open' : 'Agreed'
-    await surql`
-      UPDATE ${msgRec}
-      SET decision_status = ${next}
-    `
-  })
+  const messageId =
+    typeof data.messageId === 'string' ? idStr(data.messageId) : ''
+  if (!messageId) return
+
+  const db = await getSession()
+  const msgRec = new RecordId('chat_message', messageId)
+  const [rows] = await db
+    .query<[Array<{ decision_status?: string }>]>(surql`
+      SELECT decision_status FROM ${msgRec} LIMIT 1
+    `)
+    .collect()
+  const next = rows?.[0]?.decision_status === 'Agreed' ? 'Open' : 'Agreed'
+  await db
+    .query(surql`UPDATE ${msgRec} SET decision_status = ${next}`)
+    .collect()
 }
 
 export async function togglePin({
   data
 }: ActionContext): Promise<void> {
-  const messageId =
-    typeof data.messageId === 'string' ? data.messageId : ''
-  if (!messageId) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  await asRoot(async () => {
-    const msgRec = recordId('chat_message', messageId)
-    const [row] = await surqlOne<{ pinned?: boolean }>`
-      SELECT pinned FROM ${msgRec}
-    `
-    await surql`
-      UPDATE ${msgRec}
-      SET pinned = ${!row?.pinned}
-    `
-  })
+  const messageId =
+    typeof data.messageId === 'string' ? idStr(data.messageId) : ''
+  if (!messageId) return
+
+  const db = await getSession()
+  const msgRec = new RecordId('chat_message', messageId)
+  const [rows] = await db
+    .query<[Array<{ pinned?: boolean }>]>(surql`
+      SELECT pinned FROM ${msgRec} LIMIT 1
+    `)
+    .collect()
+  await db
+    .query(surql`UPDATE ${msgRec} SET pinned = ${!rows?.[0]?.pinned}`)
+    .collect()
 }

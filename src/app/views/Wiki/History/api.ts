@@ -1,72 +1,66 @@
-import { asRoot, recordId, surql, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
-
-const CURRENT_USER_ID = 'nina'
 
 function str(val: unknown): string {
   return typeof val === 'string' ? val.trim() : ''
 }
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-
 export async function restoreWikiRevision({
   data
 }: ActionContext): Promise<void> {
-  const pageId = str(data.pageId)
+  const user = await getCurrentUser()
+  if (!user) return
+
+  const pageId = idStr(str(data.pageId))
   const revId = str(data.revId)
-  if (!pageId || !revId) {
-    return
-  }
+  if (!pageId || !revId) return
 
-  const pageRec = recordId('wiki_page', pageId)
-  const authorRec = recordId('user', CURRENT_USER_ID)
-  const [[page], [rev]] = await Promise.all([
-    surqlOne<{
-      body: string
-    }>`SELECT body FROM ${pageRec} LIMIT 1`,
-    surqlOne<{
-      body: string
-    }>`SELECT body FROM wiki_revision WHERE page_id = ${pageId} AND rev_id = ${revId} LIMIT 1`
-  ])
-  if (!page || !rev || !rev.body) {
-    return
-  }
+  const db = await getSession()
+  const pageRec = new RecordId('wiki_page', pageId)
+  const authorRec = new RecordId('user', user.id)
 
-  const [revRows] = await surql<{ rev_order?: number }>`
-    SELECT rev_order FROM wiki_revision WHERE page_id = ${pageId}
-  `
-  const maxOrder = revRows.reduce(
+  const [pageRows, revRows, orderRows] = await db
+    .query<
+      [
+        Array<{ body: string }>,
+        Array<{ body: string }>,
+        Array<{ rev_order?: number }>
+      ]
+    >(surql`
+      SELECT body FROM ${pageRec} LIMIT 1;
+      SELECT body FROM wiki_revision WHERE page = ${pageRec} AND rev_id = ${revId} LIMIT 1;
+      SELECT rev_order FROM wiki_revision WHERE page = ${pageRec};
+    `)
+    .collect()
+
+  const page = pageRows?.[0]
+  const rev = revRows?.[0]
+  if (!page || !rev || !rev.body) return
+
+  const maxOrder = (orderRows ?? []).reduce(
     (max, r) => Math.max(max, Number(r.rev_order ?? 0)),
     0
   )
   const nextOrder = maxOrder + 1
   const nextRevId = `r${nextOrder}`
-  const date = todayIso()
+  const now = new Date()
 
-  await asRoot(async () => {
-    await surql`
-      UPDATE wiki_revision SET body = ${page.body}
-      WHERE page_id = ${pageId} AND rev_order = ${maxOrder} AND body = ''
-    `
-    await surql`
-      UPDATE ${pageRec} SET body = ${rev.body}, updated_at = ${date}, rev = ${nextOrder}
-    `
-    await surql`
-      CREATE ${recordId('wiki_revision', `${pageId}_${nextRevId}`)} CONTENT {
+  await db
+    .query(surql`
+      UPDATE ${pageRec}
+      SET body = ${rev.body}, updated_at = ${now}, rev = ${nextOrder};
+      CREATE ${new RecordId('wiki_revision', `${pageId}_${nextRevId}`)} CONTENT {
         rev_id: ${nextRevId},
         page: ${pageRec},
-        page_id: ${pageId},
         rev_order: ${nextOrder},
-        date: ${date},
         author: ${authorRec},
-        author_id: ${CURRENT_USER_ID},
         note: ${`Restored ${revId}`},
-        body: ''
-      }
-    `
-    await surql`RELATE ${authorRec}->edited->${pageRec} SET summary = ${`Restored ${revId}`}, rev = ${nextOrder}`
-  })
+        body: ${rev.body},
+        created_at: ${now}
+      };
+      RELATE ${authorRec}->edited->${pageRec} SET summary = ${`Restored ${revId}`}, rev = ${nextOrder};
+    `)
+    .collect()
 }

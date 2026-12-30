@@ -419,10 +419,7 @@ export async function SocialLayout({
                     <>
                       <ProfileHeader
                         member={profileMember}
-                        isMe={
-                          profileMember.id ===
-                          api.SOCIAL_CURRENT_USER_ID
-                        }
+                        isMe={false}
                       />
                       <div
                         class={css.feed}

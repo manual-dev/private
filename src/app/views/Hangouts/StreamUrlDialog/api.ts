@@ -1,4 +1,5 @@
-import { asRoot, surql } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -8,19 +9,13 @@ function str(val: unknown): string {
 
 function parseYouTubeId(raw: string): string {
   const trimmed = raw.trim()
-  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
-    return trimmed
-  }
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed
   try {
     const u = new URL(trimmed)
     const v = u.searchParams.get('v')
-    if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) {
-      return v
-    }
+    if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v
     const seg = u.pathname.split('/').filter(Boolean).pop() ?? ''
-    if (/^[a-zA-Z0-9_-]{11}$/.test(seg)) {
-      return seg
-    }
+    if (/^[a-zA-Z0-9_-]{11}$/.test(seg)) return seg
   } catch {
     // ignore malformed URL
   }
@@ -30,11 +25,12 @@ function parseYouTubeId(raw: string): string {
 export async function updateHangoutStream({
   data
 }: ActionContext): Promise<void> {
-  const roomId = str(data.roomId)
+  const user = await getCurrentUser()
+  if (!user) return
+
+  const roomId = idStr(str(data.roomId))
   const rawUrl = str(data.ytUrl)
-  if (!roomId || !rawUrl) {
-    return
-  }
+  if (!roomId || !rawUrl) return
 
   const ytId = parseYouTubeId(rawUrl)
   const note = str(data.intermissionNote).slice(0, 200)
@@ -43,15 +39,15 @@ export async function updateHangoutStream({
     data.nocookie === 'true' ||
     data.nocookie === '1'
 
-  await asRoot(
-    () => surql`
-      UPDATE type::record('hangout_room', ${roomId})
+  const db = await getSession()
+  await db
+    .query(surql`
+      UPDATE ${new RecordId('hangout_room', roomId)}
       SET yt_id = ${ytId},
-          stream_url = ${rawUrl},
           nocookie = ${nocookie},
           intermission_note = ${note || 'Back shortly.'},
           elapsed_sec = 0,
-          started_label = 'Updated just now'
-    `
-  )
+          started_at = time::now()
+    `)
+    .collect()
 }

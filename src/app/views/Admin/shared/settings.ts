@@ -1,8 +1,5 @@
-import { surql } from '#database'
-import {
-  listSettingRecords,
-  parseSettingOptions
-} from '../../../lib/workspace.ts'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { listSettingRecords } from '../../../lib/workspace.ts'
 import { isSafeUrl } from './audit.ts'
 
 import type { SettingRecord } from '../../../lib/workspace.ts'
@@ -36,7 +33,7 @@ function validateRecordValue(
   }
 
   const text = readString(rawValue)
-  if (record.is_required === 1 && !text) {
+  if (record.is_required && !text) {
     return { error: `${record.label} is required.` }
   }
 
@@ -67,8 +64,7 @@ function validateRecordValue(
   }
 
   if (record.input_type === 'select') {
-    const allowed = parseSettingOptions(record.options_json)
-    if (allowed.length > 0 && !allowed.includes(text)) {
+    if (record.options.length > 0 && !record.options.includes(text)) {
       return { error: 'Choose a valid option.' }
     }
     return { value: text }
@@ -148,37 +144,37 @@ export async function saveSingleSettingFromDb(
 
   const changed = record.value !== validated.value
   if (changed) {
-    const now = Math.floor(Date.now() / 1000)
-    const [, err] = await surql`
-      UPDATE admin_setting
-      SET value = ${validated.value}, updated_at = ${now}, updated_by = ${actor.id}
-      WHERE key = ${record.key}
-    `
-    if (err) {
+    const db = await getSession()
+    const actorRec = new RecordId('user', idStr(actor.id))
+    const auditRec = new RecordId(
+      'admin_audit_log',
+      `aud-${crypto.randomUUID()}`
+    )
+    const summary = `Updated ${record.label}.`
+    try {
+      await db
+        .query(surql`
+          UPDATE admin_setting
+          SET value = ${validated.value}, updated_at = time::now(), updated_by = ${actorRec}
+          WHERE key = ${record.key};
+          CREATE ${auditRec} CONTENT {
+            actor: ${actorRec},
+            actor_name: ${actor.name},
+            actor_handle: ${actor.handle},
+            action: 'settings.updated',
+            category: 'settings',
+            target_type: 'settings',
+            target_id: ${record.key},
+            target_label: ${record.label},
+            summary: ${summary},
+            metadata: ${{ section: record.section, key: record.key, value: validated.value }},
+            created_at: time::now()
+          };
+        `)
+        .collect()
+    } catch {
       return { error: 'Could not save setting right now.' }
     }
-    const auditId = `aud-${crypto.randomUUID()}`
-    const summary = `Updated ${record.label}.`
-    const metadata = JSON.stringify({
-      section: record.section,
-      key: record.key,
-      value: validated.value
-    })
-    await surql`
-      CREATE type::record('admin_audit_log', ${auditId}) CONTENT {
-        actor_id: ${actor.id},
-        actor_name: ${actor.name},
-        actor_handle: ${actor.handle},
-        action: 'settings.updated',
-        category: 'settings',
-        target_type: 'settings',
-        target_id: ${record.key},
-        target_label: ${record.label},
-        summary: ${summary},
-        metadata: ${metadata},
-        created_at: ${now}
-      }
-    `
     record.value = validated.value
   }
 

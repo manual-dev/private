@@ -1,4 +1,4 @@
-import { authenticateUser, createSession } from '../../../lib/auth.ts'
+import { authenticateUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -34,8 +34,6 @@ export async function loginAction({
       headers: { Location: `/login?${params.toString()}` }
     })
   }
-
-  await createSession(user.id)
 
   return new Response(null, {
     status: 303,

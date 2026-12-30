@@ -1,69 +1,108 @@
-import { rawId, surql, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
 
 export async function toggleReplyVote({
   data
 }: ActionContext): Promise<void> {
-  const replyId = typeof data.replyId === 'string' ? data.replyId : ''
-  if (!replyId) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  await surql`
-    UPDATE type::record('forum_reply', ${rawId(replyId)})
-    SET votes = IF upvoted { math::max([0, (votes ?? 0) - 1]) } ELSE { (votes ?? 0) + 1 },
-        upvoted = !upvoted
-  `
+  const replyId =
+    typeof data.replyId === 'string' ? idStr(data.replyId) : ''
+  if (!replyId) return
+
+  const db = await getSession()
+  const userRec = new RecordId('user', user.id)
+  const replyRec = new RecordId('forum_reply', replyId)
+
+  const [existing] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
+      SELECT id FROM voted WHERE in = ${userRec} AND out = ${replyRec} LIMIT 1
+    `)
+    .collect()
+
+  if (existing?.[0]) {
+    await db
+      .query(surql`DELETE voted WHERE in = ${userRec} AND out = ${replyRec}`)
+      .collect()
+  } else {
+    await db
+      .query(surql`RELATE ${userRec}->voted->${replyRec}`)
+      .collect()
+  }
 }
 
 export async function toggleReplyReaction({
   data
 }: ActionContext): Promise<void> {
-  const replyId = typeof data.replyId === 'string' ? data.replyId : ''
-  const emoji = typeof data.emoji === 'string' ? data.emoji : ''
-  if (!replyId || !emoji) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  await surql`
-    UPDATE reacted
-    SET active = !(active ?? true),
-        count = IF (active ?? true) { math::max([0, (count ?? 1) - 1]) } ELSE { (count ?? 0) + 1 }
-    WHERE out = type::record('forum_reply', ${rawId(replyId)}) AND emoji = ${emoji}
-  `
+  const replyId =
+    typeof data.replyId === 'string' ? idStr(data.replyId) : ''
+  const emoji = typeof data.emoji === 'string' ? data.emoji.trim() : ''
+  if (!replyId || !emoji || emoji.length > 16) return
+
+  const db = await getSession()
+  const userRec = new RecordId('user', user.id)
+  const replyRec = new RecordId('forum_reply', replyId)
+
+  const [existing] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
+      SELECT id FROM reacted
+      WHERE in = ${userRec} AND out = ${replyRec} AND emoji = ${emoji}
+      LIMIT 1
+    `)
+    .collect()
+
+  if (existing?.[0]) {
+    await db
+      .query(surql`
+        DELETE reacted WHERE in = ${userRec} AND out = ${replyRec} AND emoji = ${emoji}
+      `)
+      .collect()
+  } else {
+    await db
+      .query(surql`
+        RELATE ${userRec}->reacted->${replyRec} SET emoji = ${emoji}
+      `)
+      .collect()
+  }
 }
 
 export async function toggleReplySolution({
   data
 }: ActionContext): Promise<void> {
-  const replyId = typeof data.replyId === 'string' ? data.replyId : ''
-  const threadId =
-    typeof data.threadId === 'string' ? data.threadId : ''
-  if (!replyId || !threadId) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  const [row, err] = await surqlOne<{ is_solution?: boolean }>`
-    SELECT is_solution FROM type::record('forum_reply', ${rawId(replyId)}) LIMIT 1
-  `
-  if (err || !row) {
-    return
-  }
+  const replyId =
+    typeof data.replyId === 'string' ? idStr(data.replyId) : ''
+  const threadId =
+    typeof data.threadId === 'string' ? idStr(data.threadId) : ''
+  if (!replyId || !threadId) return
+
+  const db = await getSession()
+  const replyRec = new RecordId('forum_reply', replyId)
+  const threadRec = new RecordId('forum_thread', threadId)
+
+  const [rows] = await db
+    .query<[Array<{ is_solution?: boolean }>]>(surql`
+      SELECT is_solution FROM ${replyRec} LIMIT 1
+    `)
+    .collect()
+  const row = rows?.[0]
+  if (!row) return
 
   const mark = !row.is_solution
 
-  await surql`
-    UPDATE forum_reply SET is_solution = false
-    WHERE thread = type::record('forum_thread', ${rawId(threadId)})
-  `
-  if (mark) {
-    await surql`
-      UPDATE type::record('forum_reply', ${rawId(replyId)}) SET is_solution = true
-    `
-  }
-
-  await surql`
-    UPDATE type::record('forum_thread', ${rawId(threadId)}) SET solved = ${mark}
-  `
+  await db
+    .query(surql`
+      UPDATE forum_reply SET is_solution = false WHERE thread = ${threadRec};
+      UPDATE ${replyRec} SET is_solution = ${mark};
+      UPDATE ${threadRec} SET solved = ${mark};
+    `)
+    .collect()
 }

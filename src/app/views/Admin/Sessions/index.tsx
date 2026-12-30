@@ -66,7 +66,7 @@ function SessionLine({ session }: { session: SessionRow }) {
           >
             {session.user_name}
           </a>
-          {session.user_is_admin === 1 ? (
+          {session.user_is_admin ? (
             <span class={css.adminTag}>Admin</span>
           ) : null}
         </div>

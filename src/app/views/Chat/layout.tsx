@@ -1,5 +1,6 @@
 import { getContext } from '#context'
-import { rawId, surql } from '#database'
+import { getSession, idStr, surql } from '#database'
+import type { RecordId } from '#database'
 import { Lightbox } from '#sense'
 import Shell from '../Shell/index.tsx'
 import { Window } from '../Window/index.tsx'
@@ -53,13 +54,13 @@ function parseQuery(urlString: string) {
 }
 
 async function resolveDefaultConvId(): Promise<string> {
-  const [rows, err] = await surql<{ id: string }>`
-    SELECT id FROM chat_channel ORDER BY sort_order ASC LIMIT 1
-  `
-  if (err) {
-    throw err
-  }
-  return rows[0] ? rawId(rows[0].id) : 'general'
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
+      SELECT id FROM chat_channel ORDER BY sort_order ASC LIMIT 1
+    `)
+    .collect()
+  return rows?.[0] ? idStr(rows[0].id) : 'general'
 }
 
 export async function ChatLayout({ convId }: { convId?: string }) {

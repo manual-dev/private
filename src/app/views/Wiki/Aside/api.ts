@@ -1,4 +1,5 @@
-import { asRoot, recordId, surql, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -17,16 +18,11 @@ const VALID_STATUSES = new Set<WikiStatus>([
   'draft'
 ])
 const VALID_FOLDERS = new Set<string>(FOLDERS)
-const CURRENT_USER_ID = 'nina'
 const SLUG_NON_ALNUM_RE = /[^a-z0-9]+/g
 const SLUG_EDGE_RE = /^-+|-+$/g
 
 function str(val: unknown): string {
   return typeof val === 'string' ? val.trim() : ''
-}
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10)
 }
 
 function slugify(text: string): string {
@@ -42,118 +38,136 @@ function slugify(text: string): string {
 export async function verifyWikiPage({
   data
 }: ActionContext): Promise<void> {
-  const pageId = str(data.pageId)
-  if (!pageId) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  await asRoot(() =>
-    surql`
-      UPDATE ${recordId('wiki_page', pageId)} SET status = 'verified', updated_at = ${todayIso()}
-    `
-  )
+  const pageId = idStr(str(data.pageId))
+  if (!pageId) return
+
+  const db = await getSession()
+  await db
+    .query(surql`
+      UPDATE ${new RecordId('wiki_page', pageId)}
+      SET status = 'verified', updated_at = ${new Date()}
+    `)
+    .collect()
 }
 
 export async function updateWikiPageMeta({
   data
 }: ActionContext): Promise<void> {
-  const pageId = str(data.pageId)
-  if (!pageId) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
+  const pageId = idStr(str(data.pageId))
+  if (!pageId) return
+
+  const db = await getSession()
+  const pageRec = new RecordId('wiki_page', pageId)
   const rawFolder = str(data.folder)
+  const rawStatus = str(data.status) as WikiStatus
+  const now = new Date()
+
   if (rawFolder && VALID_FOLDERS.has(rawFolder)) {
-    await asRoot(() =>
-      surql`
-        UPDATE ${recordId('wiki_page', pageId)} SET folder = ${rawFolder}, updated_at = ${todayIso()}
-      `
-    )
+    await db
+      .query(surql`
+        UPDATE ${pageRec} SET folder = ${rawFolder}, updated_at = ${now}
+      `)
+      .collect()
   }
 
-  const rawStatus = str(data.status) as WikiStatus
   if (rawStatus && VALID_STATUSES.has(rawStatus)) {
-    await asRoot(() =>
-      surql`
-        UPDATE ${recordId('wiki_page', pageId)} SET status = ${rawStatus}, updated_at = ${todayIso()}
-      `
-    )
+    await db
+      .query(surql`
+        UPDATE ${pageRec} SET status = ${rawStatus}, updated_at = ${now}
+      `)
+      .collect()
   }
 }
 
 export async function duplicateWikiPage({
   data
 }: ActionContext): Promise<void> {
-  const pageId = str(data.pageId)
-  if (!pageId) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  const [page] = await surqlOne<{
-    title: string
-    folder?: string
-    banner?: string
-    body?: string
-  }>`
-    SELECT title, folder, banner, body FROM ${recordId('wiki_page', pageId)} LIMIT 1
-  `
-  if (!page) {
-    return
-  }
+  const pageId = idStr(str(data.pageId))
+  if (!pageId) return
+
+  const db = await getSession()
+  const [rows] = await db
+    .query<
+      [
+        Array<{
+          title: string
+          folder?: string
+          banner?: string
+          body?: string
+        }>
+      ]
+    >(surql`
+      SELECT title, folder, banner, body FROM ${new RecordId('wiki_page', pageId)} LIMIT 1
+    `)
+    .collect()
+  const page = rows?.[0]
+  if (!page) return
 
   const newId = `${slugify(page.title)}-copy-${Date.now().toString(36)}`
-  const date = todayIso()
-  const newRec = recordId('wiki_page', newId)
-  const authorRec = recordId('user', CURRENT_USER_ID)
-  await asRoot(async () => {
-    await surql`
+  const now = new Date()
+  const newRec = new RecordId('wiki_page', newId)
+  const authorRec = new RecordId('user', user.id)
+  const body = page.body ?? ''
+
+  await db
+    .query(surql`
       CREATE ${newRec} CONTENT {
         slug: ${newId},
         title: ${`${page.title} (Copy)`},
         folder: ${page.folder ?? FOLDERS[0]},
         author: ${authorRec},
-        author_id: ${CURRENT_USER_ID},
         status: 'draft',
         pinned: false,
         banner: ${page.banner ?? ''},
-        updated_at: ${date},
+        updated_at: ${now},
+        created_at: ${now},
         is_custom: true,
-        body: ${page.body ?? ''}
-      }
-    `
-    await surql`
-      CREATE ${recordId('wiki_revision', `${newId}_r1`)} CONTENT {
+        rev: 1,
+        body: ${body}
+      };
+      CREATE ${new RecordId('wiki_revision', `${newId}_r1`)} CONTENT {
         rev_id: 'r1',
         page: ${newRec},
-        page_id: ${newId},
         rev_order: 1,
-        date: ${date},
         author: ${authorRec},
-        author_id: ${CURRENT_USER_ID},
         note: ${`Duplicated from ${pageId}`},
-        body: ''
-      }
-    `
-    await surql`RELATE ${authorRec}->edited->${newRec} SET summary = ${`Duplicated from ${pageId}`}, rev = 1`
-  })
+        body: ${body},
+        created_at: ${now}
+      };
+      RELATE ${authorRec}->edited->${newRec} SET summary = ${`Duplicated from ${pageId}`}, rev = 1;
+    `)
+    .collect()
 }
 
 export async function deleteWikiPage({
   data
 }: ActionContext): Promise<void> {
-  const pageId = str(data.pageId)
-  if (!pageId) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  const [countRows] = await surql<{
-    cnt: number
-  }>`SELECT count() AS cnt FROM wiki_page GROUP ALL`
-  if (Number(countRows[0]?.cnt ?? 0) <= 1) {
-    return
-  }
+  const pageId = idStr(str(data.pageId))
+  if (!pageId) return
 
-  await asRoot(() => surql`DELETE ${recordId('wiki_page', pageId)}`)
+  const db = await getSession()
+  const [countRows] = await db
+    .query<[Array<{ cnt?: number }>]>(surql`
+      SELECT count() AS cnt FROM wiki_page GROUP ALL
+    `)
+    .collect()
+  if (Number(countRows?.[0]?.cnt ?? 0) <= 1) return
+
+  await db
+    .query(surql`DELETE ${new RecordId('wiki_page', pageId)}`)
+    .collect()
 }
 
 function linkPlainMention(
@@ -223,8 +237,11 @@ function linkPlainMention(
 export async function linkWikiMention({
   data
 }: ActionContext): Promise<void> {
-  const targetPageId = str(data.targetPageId)
-  const sourcePageId = str(data.sourcePageId)
+  const user = await getCurrentUser()
+  if (!user) return
+
+  const targetPageId = idStr(str(data.targetPageId))
+  const sourcePageId = idStr(str(data.sourcePageId))
   if (
     !targetPageId ||
     !sourcePageId ||
@@ -233,29 +250,28 @@ export async function linkWikiMention({
     return
   }
 
-  const [[target], [source]] = await Promise.all([
-    surqlOne<{
-      title: string
-    }>`SELECT title FROM ${recordId('wiki_page', targetPageId)} LIMIT 1`,
-    surqlOne<{
-      body: string
-    }>`SELECT body FROM ${recordId('wiki_page', sourcePageId)} LIMIT 1`
-  ])
-  if (!target || !source) {
-    return
-  }
+  const db = await getSession()
+  const [targetRows, sourceRows] = await db
+    .query<[Array<{ title: string }>, Array<{ body: string }>]>(surql`
+      SELECT title FROM ${new RecordId('wiki_page', targetPageId)} LIMIT 1;
+      SELECT body FROM ${new RecordId('wiki_page', sourcePageId)} LIMIT 1;
+    `)
+    .collect()
+
+  const target = targetRows?.[0]
+  const source = sourceRows?.[0]
+  if (!target || !source) return
 
   const nextBody = linkPlainMention(
     source.body ?? '',
     target.title ?? ''
   )
-  if (!nextBody) {
-    return
-  }
+  if (!nextBody) return
 
-  await asRoot(() =>
-    surql`
-      UPDATE ${recordId('wiki_page', sourcePageId)} SET body = ${nextBody}, updated_at = ${todayIso()}
-    `
-  )
+  await db
+    .query(surql`
+      UPDATE ${new RecordId('wiki_page', sourcePageId)}
+      SET body = ${nextBody}, updated_at = ${new Date()}
+    `)
+    .collect()
 }

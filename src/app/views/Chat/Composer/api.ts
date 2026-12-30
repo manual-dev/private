@@ -1,29 +1,27 @@
-import { asRoot, rawId, surql, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
-
-const CHAT_CURRENT_USER_ID = 'nina'
 
 export async function getComposerConv(convId: string): Promise<{
   id: string
   name: string
   typingText: string | null
 } | null> {
-  const [row, err] = await surqlOne<{
-    id: string
-    name: string
-    typing_text?: string | null
-  }>`
-    SELECT id, name, typing_text FROM type::record('chat_channel', ${convId})
-  `
-  if (err) {
-    throw err
-  }
-  if (!row) {
-    return null
-  }
+  const db = await getSession()
+  const [rows] = await db
+    .query<
+      [Array<{ id: RecordId; name: string; typing_text?: string | null }>]
+    >(surql`
+      SELECT id, name, typing_text
+      FROM ${new RecordId('chat_channel', idStr(convId))}
+      LIMIT 1
+    `)
+    .collect()
+  const row = rows?.[0]
+  if (!row) return null
   return {
-    id: rawId(row.id),
+    id: idStr(row.id),
     name: row.name,
     typingText: row.typing_text ?? null
   }
@@ -44,8 +42,11 @@ function safeMediaUrl(raw: string): string | null {
 export async function sendChatMessage({
   data
 }: ActionContext): Promise<void> {
+  const user = await getCurrentUser()
+  if (!user) return
+
   const convId =
-    typeof data.convId === 'string' ? data.convId.trim() : ''
+    typeof data.convId === 'string' ? idStr(data.convId.trim()) : ''
   const text = typeof data.text === 'string' ? data.text.trim() : ''
   const isDecision =
     data.isDecision === 'true' || data.isDecision === '1'
@@ -56,46 +57,47 @@ export async function sendChatMessage({
       ? data.mediaCaption.trim()
       : ''
   const validMediaUrl = rawMediaUrl ? safeMediaUrl(rawMediaUrl) : null
-  const mediaJson = validMediaUrl
-    ? JSON.stringify([
+  const media = validMediaUrl
+    ? [
         {
           url: validMediaUrl,
           alt: rawMediaCaption || 'Attached image',
           caption: rawMediaCaption || ''
         }
-      ])
-    : null
+      ]
+    : []
 
-  if (!convId || (!text && !validMediaUrl)) {
-    return
-  }
+  if (!convId || (!text && !validMediaUrl)) return
 
-  await asRoot(async () => {
-    const [rows] = await surql<{ sort_order?: number }>`
+  const db = await getSession()
+  const chRec = new RecordId('chat_channel', convId)
+  const userRec = new RecordId('user', user.id)
+  const [rows] = await db
+    .query<[Array<{ sort_order?: number }>]>(surql`
       SELECT sort_order FROM chat_message
-      WHERE channel = type::record('chat_channel', ${convId})
+      WHERE channel = ${chRec}
       ORDER BY sort_order DESC
       LIMIT 1
-    `
-    const sortOrder = (rows?.[0]?.sort_order ?? 0) + 1
-    const id = `m-${Date.now().toString(36)}`
+    `)
+    .collect()
+  const sortOrder = Number(rows?.[0]?.sort_order ?? 0) + 1
+  const id = `m-${Date.now().toString(36)}`
 
-    await surql`
-      CREATE type::record('chat_message', ${id}) CONTENT {
-        channel: type::record('chat_channel', ${convId}),
-        author: type::record('user', ${CHAT_CURRENT_USER_ID}),
-        time_label: 'Just now',
+  await db
+    .query(surql`
+      CREATE ${new RecordId('chat_message', id)} CONTENT {
+        channel: ${chRec},
+        author: ${userRec},
         sort_order: ${sortOrder},
         body: ${text},
-        text: ${text},
         kind: ${isDecision ? 'decision' : 'default'},
-        decision_status: ${isDecision ? 'Open' : null},
+        decision_status: ${isDecision ? 'Open' : undefined},
         pinned: ${isDecision},
-        bookmarked: false,
-        media_json: ${mediaJson},
-        created_at: time::unix(time::now())
-      };
-      RELATE type::record('user', ${CHAT_CURRENT_USER_ID})->authored->type::record('chat_message', ${id});
-    `
-  })
+        edited: false,
+        media: ${media},
+        mention_ids: [],
+        created_at: time::now()
+      }
+    `)
+    .collect()
 }

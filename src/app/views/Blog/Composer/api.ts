@@ -1,4 +1,5 @@
-import { rawId, surql } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -18,8 +19,6 @@ type BlogBlock =
   | { id: string; type: 'callout'; title: string; text: string }
   | { id: string; type: 'ul'; items: string[] }
 
-const BLOG_CURRENT_USER_ID = 'nina'
-
 function blogPostHref(slug: string): string {
   return `/blog/${encodeURIComponent(slug)}`
 }
@@ -27,13 +26,13 @@ function blogPostHref(slug: string): string {
 export async function getBlogSeries(): Promise<
   Array<{ id: string; title: string }>
 > {
-  const [rows, err] = await surql<{ id: string; title: string }>`
-    SELECT id, title FROM blog_series ORDER BY sort_order ASC
-  `
-  if (err) {
-    throw err
-  }
-  return rows.map((row) => ({ id: rawId(row.id), title: row.title }))
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Array<{ id: RecordId; title: string }>]>(surql`
+      SELECT id, title FROM blog_series ORDER BY sort_order ASC
+    `)
+    .collect()
+  return (rows ?? []).map((row) => ({ id: idStr(row.id), title: row.title }))
 }
 
 const VALID_CATEGORIES = new Set<BlogCategory>([
@@ -184,14 +183,15 @@ function parseBodyBlocks(body: string, prefix: string): BlogBlock[] {
 export async function publishBlogPost({
   data
 }: ActionContext): Promise<Response | void> {
+  const user = await getCurrentUser()
+  if (!user) return
+
   const title =
     typeof data.title === 'string' ? data.title.trim() : ''
   const excerpt =
     typeof data.excerpt === 'string' ? data.excerpt.trim() : ''
   const body = typeof data.body === 'string' ? data.body.trim() : ''
-  if (!title || !excerpt || !body) {
-    return
-  }
+  if (!title || !excerpt || !body) return
 
   const rawCategory =
     typeof data.category === 'string'
@@ -203,24 +203,29 @@ export async function publishBlogPost({
     ? (rawCategory as BlogCategory)
     : 'Engineering'
 
-  const rawSeries =
+  const db = await getSession()
+  const rawSeries = idStr(
     typeof data.seriesId === 'string' ? data.seriesId.trim() : ''
-  let seriesId: string | null = null
-  let seriesPart: number | null = null
+  )
+  let seriesRec: RecordId | undefined
+  let seriesPart: number | undefined
 
   if (rawSeries) {
-    const [seriesRows] = await surql<{ id: string }>`
-      SELECT id FROM type::record('blog_series', ${rawSeries})
-    `
-    if (seriesRows?.length) {
-      seriesId = rawSeries
-      const [partRows] = await surql<{ series_part?: number }>`
+    const candidate = new RecordId('blog_series', rawSeries)
+    const [seriesRows, partRows] = await db
+      .query<
+        [Array<{ id: RecordId }>, Array<{ series_part?: number }>]
+      >(surql`
+        SELECT id FROM ${candidate} LIMIT 1;
         SELECT series_part FROM blog_post
-        WHERE series_id = ${rawSeries}
+        WHERE series = ${candidate}
         ORDER BY series_part DESC
-        LIMIT 1
-      `
-      seriesPart = (partRows?.[0]?.series_part ?? 0) + 1
+        LIMIT 1;
+      `)
+      .collect()
+    if (seriesRows?.length) {
+      seriesRec = candidate
+      seriesPart = Number(partRows?.[0]?.series_part ?? 0) + 1
     }
   }
 
@@ -243,54 +248,44 @@ export async function publishBlogPost({
   const stamp = Date.now().toString(36)
   const id = `b-${stamp}`
   const baseSlug = slugify(title)
-  const [existing] = await surql<{ id: string }>`
-    SELECT id FROM blog_post WHERE slug = ${baseSlug}
-  `
+  const [existing] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
+      SELECT id FROM blog_post WHERE slug = ${baseSlug} LIMIT 1
+    `)
+    .collect()
   const slug = existing?.length
     ? `${baseSlug}-${stamp.slice(-4)}`
     : baseSlug
   const blocks = parseBodyBlocks(body, id)
   const wordCount = body.split(WORD_SPLIT).filter(Boolean).length
   const readMin = Math.max(1, Math.round(wordCount / 200))
-  const publishedAt = Math.floor(Date.now() / 1000)
-  const dateLabel = new Date().toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  })
+  const now = new Date()
 
-  const [, err] = await surql`
-    CREATE type::record('blog_post', ${id}) CONTENT {
-      slug: ${slug},
-      title: ${title},
-      excerpt: ${excerpt},
-      body: ${body},
-      category: ${category},
-      author_id: ${BLOG_CURRENT_USER_ID},
-      author: type::record('user', ${BLOG_CURRENT_USER_ID}),
-      status: 'published',
-      date_label: ${dateLabel},
-      published_at: ${publishedAt},
-      created_at: ${publishedAt},
-      read_min: ${readMin},
-      read_time: ${readMin},
-      series_id: ${seriesId},
-      series_part: ${seriesPart},
-      featured: false,
-      image: ${coverUrl},
-      image_caption: NONE,
-      alt: ${coverAlt},
-      tags: ${tags},
-      tags_json: ${JSON.stringify(tags)},
-      saved: false,
-      likes: 0,
-      blocks: ${blocks},
-      blocks_json: ${JSON.stringify(blocks)}
-    }
-  `
-  if (err) {
-    throw err
-  }
+  await db
+    .query(surql`
+      CREATE ${new RecordId('blog_post', id)} CONTENT {
+        slug: ${slug},
+        author: ${new RecordId('user', user.id)},
+        title: ${title},
+        excerpt: ${excerpt},
+        body: ${body},
+        category: ${category},
+        status: 'published',
+        featured: false,
+        read_min: ${readMin},
+        series: ${seriesRec ?? undefined},
+        series_part: ${seriesPart ?? undefined},
+        image: ${coverUrl},
+        alt: ${coverAlt},
+        tags: ${tags},
+        blocks: ${blocks},
+        likes: 0,
+        comment_count: 0,
+        published_at: ${now},
+        created_at: ${now}
+      }
+    `)
+    .collect()
 
   return new Response(null, {
     status: 303,

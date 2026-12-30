@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { rawId, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
 import NotFoundView from '../../NotFound/index.tsx'
 import { ChatLayout } from '../layout.tsx'
 
@@ -7,19 +7,24 @@ export const route = '/chat/:id'
 
 export async function ChatConversationView() {
   const ctx = getContext()
-  const convId = ctx.params?.id ?? ''
-  const [row, err] = await surqlOne<{ id: string }>`
-    SELECT id FROM type::record('chat_channel', ${convId})
-  `
-  if (err) {
-    throw err
+  const convId = idStr(ctx.params?.id ?? '')
+  if (!convId) {
+    ctx.statusCode = 404
+    return <NotFoundView />
   }
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
+      SELECT id FROM ${new RecordId('chat_channel', convId)} LIMIT 1
+    `)
+    .collect()
+  const row = rows?.[0]
   if (!row) {
     ctx.statusCode = 404
     return <NotFoundView />
   }
 
-  return <ChatLayout convId={rawId(row.id)} />
+  return <ChatLayout convId={idStr(row.id)} />
 }
 
 export default ChatConversationView

@@ -1,9 +1,9 @@
-import { rawId, recordId, surql, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
 const LINE_SPLIT_RE = /\r?\n/
-const CURRENT_USER_ID = 'nina'
 
 export interface ChannelOption {
   id: string
@@ -13,33 +13,35 @@ export interface ChannelOption {
 export async function listWritableForumChannels(): Promise<
   ChannelOption[]
 > {
-  const [rows, err] = await surql<{
-    id: string
-    slug?: string
-    name?: string
-    label?: string
-  }>`
-    SELECT id, slug, name, label
-    FROM forum_board
-    WHERE id != forum_board:all
-    ORDER BY sort_order ASC
-  `
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Array<{ id: RecordId; slug?: string; name?: string }>]>(surql`
+      SELECT id, slug, name
+      FROM forum_board
+      WHERE slug != 'all'
+      ORDER BY sort_order ASC
+    `)
+    .collect()
 
-  if (err) {
-    throw err
-  }
-
-  return rows.map((r) => ({
-    id: r.slug ?? rawId(r.id),
-    label: r.name ?? r.label ?? rawId(r.id)
+  return (rows ?? []).map((r) => ({
+    id: r.slug ?? idStr(r.id),
+    label: r.name ?? idStr(r.id)
   }))
 }
 
 export async function createThread({
   data
 }: ActionContext): Promise<Response> {
+  const user = await getCurrentUser()
+  if (!user) {
+    return new Response(null, {
+      status: 303,
+      headers: { Location: '/login?next=/forum' }
+    })
+  }
+
   const channel =
-    typeof data.channel === 'string' ? data.channel.trim() : 'general'
+    typeof data.channel === 'string' ? idStr(data.channel.trim()) : 'general'
   const kind =
     data.kind === 'question' ||
     data.kind === 'rfc' ||
@@ -63,50 +65,50 @@ export async function createThread({
     .map((line) => line.trim())
     .filter(Boolean)
   const preview = paragraphs[0]?.slice(0, 120) ?? title
-  const nowSec = Math.floor(Date.now() / 1000)
+  const readMin = Math.max(1, Math.ceil(body.split(/\s+/).length / 200))
 
-  const [countRow] = await surqlOne<{ count: number }>`
-    SELECT count() FROM forum_thread GROUP ALL
-  `
-  const nextSeq = 1497 + (countRow?.count ?? 0)
+  const db = await getSession()
+  const [countRows] = await db
+    .query<[Array<{ count: number }>]>(surql`
+      SELECT count() AS count FROM forum_thread GROUP ALL
+    `)
+    .collect()
+  const nextSeq = 1497 + Number(countRows?.[0]?.count ?? 0)
   const id = `t_${nextSeq}_${Date.now().toString(36).slice(-3)}`
   const num = `#${nextSeq}`
 
-  const threadRec = recordId('forum_thread', id)
-  const boardRec = recordId('forum_board', channel)
-  const authorRec = recordId('user', CURRENT_USER_ID)
+  const threadRec = new RecordId('forum_thread', id)
+  const boardRec = new RecordId('forum_board', channel)
+  const authorRec = new RecordId('user', user.id)
 
-  await surql`
-    CREATE ${threadRec} CONTENT {
-      num: ${num},
-      board: ${boardRec},
-      kind: ${kind},
-      title: ${title},
-      body: ${body},
-      preview: ${preview},
-      author: ${authorRec},
-      time_label: 'Just now',
-      updated_label: 'Updated just now',
-      created_label: 'Just now',
-      created_at: ${nowSec},
-      views: 1,
-      read_time: '1 min',
-      pinned: false,
-      locked: false,
-      solved: false,
-      unread: false,
-      saved: false,
-      watching: true,
-      votes: 1,
-      upvoted: true,
-      paragraphs: ${paragraphs},
-      code_filename: ${codeFile || null},
-      code_language: ${codeFile ? 'text' : null},
-      code_body: ${codeBody || null}
-    };
-    RELATE ${authorRec}->authored->${threadRec};
-    RELATE ${authorRec}->subscribes->${threadRec};
-  `
+  await db
+    .query(surql`
+      CREATE ${threadRec} CONTENT {
+        num: ${num},
+        board: ${boardRec},
+        kind: ${kind},
+        title: ${title},
+        body: ${body},
+        preview: ${preview},
+        author: ${authorRec},
+        views: 1,
+        read_min: ${readMin},
+        pinned: false,
+        locked: false,
+        solved: false,
+        votes: 0,
+        reply_count: 0,
+        paragraphs: ${paragraphs},
+        code_filename: ${codeFile || undefined},
+        code_language: ${codeFile ? 'text' : undefined},
+        code_body: ${codeBody || undefined},
+        created_at: time::now(),
+        updated_at: time::now()
+      };
+      RELATE ${authorRec}->subscribes->${threadRec};
+      RELATE ${authorRec}->voted->${threadRec};
+    `)
+    .collect()
 
   return new Response(null, {
     status: 303,

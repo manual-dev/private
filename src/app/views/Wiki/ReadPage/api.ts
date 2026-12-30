@@ -1,4 +1,5 @@
-import { asRoot, recordId, surql } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -6,21 +7,20 @@ function str(val: unknown): string {
   return typeof val === 'string' ? val.trim() : ''
 }
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-
 export async function verifyWikiPage({
   data
 }: ActionContext): Promise<void> {
-  const pageId = str(data.pageId)
-  if (!pageId) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  await asRoot(() =>
-    surql`
-      UPDATE ${recordId('wiki_page', pageId)} SET status = 'verified', updated_at = ${todayIso()}
-    `
-  )
+  const pageId = idStr(str(data.pageId))
+  if (!pageId) return
+
+  const db = await getSession()
+  await db
+    .query(surql`
+      UPDATE ${new RecordId('wiki_page', pageId)}
+      SET status = 'verified', updated_at = ${new Date()}
+    `)
+    .collect()
 }

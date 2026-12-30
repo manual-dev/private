@@ -105,13 +105,13 @@ export async function revokeAllOtherSessionsAction(): Promise<Response> {
 export interface SessionRow {
   id: string
   user_id: string
-  created_at: number
-  expires_at: number
+  created_at: string
+  expires_at: string
   user_name: string
   user_handle: string
   user_avatar: string
   user_role: string
-  user_is_admin: number
+  user_is_admin: boolean
   is_current: boolean
   is_expired: boolean
 }

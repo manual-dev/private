@@ -225,7 +225,7 @@ export default async function AdminUsersView() {
               <div class={css.rowIdentity}>
                 <div class={css.rowNameLine}>
                   <span class={css.rowName}>{member.name}</span>
-                  {member.verified === 1 ? (
+                  {member.verified ? (
                     <Icon
                       name='seal-check'
                       size={12}
@@ -239,7 +239,7 @@ export default async function AdminUsersView() {
               </div>
 
               <div class={css.roleCol}>
-                {member.is_admin === 1 ? (
+                {member.is_admin ? (
                   <span class={css.adminTag}>Admin</span>
                 ) : (
                   <span class={css.roleText}>{member.role}</span>

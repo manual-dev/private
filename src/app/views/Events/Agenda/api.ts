@@ -1,4 +1,5 @@
-import { asRoot, rawId, recordId, surql, surqlOne } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -49,15 +50,15 @@ function validStatus(val: string): val is RsvpStatus {
 export async function listAgendaMembers(): Promise<
   Record<string, AgendaMember>
 > {
-  const [rows, err] = await surql<{ id: unknown; name: string }>`
-    SELECT id, name FROM user
-  `
-  if (err) {
-    throw err
-  }
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Array<{ id: RecordId; name: string }>]>(surql`
+      SELECT id, name FROM user
+    `)
+    .collect()
   const out: Record<string, AgendaMember> = {}
-  for (const row of rows) {
-    const id = rawId(row.id)
+  for (const row of rows ?? []) {
+    const id = idStr(row.id)
     out[id] = { id, name: row.name }
   }
   return out
@@ -66,60 +67,63 @@ export async function listAgendaMembers(): Promise<
 export async function listAgendaRsvps(): Promise<
   Record<string, AgendaRsvp>
 > {
-  const [rows, err] = await asRoot(() =>
-    surql<{ out: unknown; status: string }>`
-      SELECT out, status FROM attends WHERE record::tb(out) = 'event'
-    `
-  )
-  if (err) {
-    throw err
-  }
+  const user = await getCurrentUser()
+  if (!user) return {}
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Array<{ out: RecordId; status: string }>]>(surql`
+      SELECT out, status FROM attends
+      WHERE in = ${new RecordId('user', user.id)} AND record::tb(out) = 'event'
+    `)
+    .collect()
   const out: Record<string, AgendaRsvp> = {}
-  for (const row of rows) {
-    out[rawId(row.out)] = { status: row.status as RsvpStatus }
+  for (const row of rows ?? []) {
+    out[idStr(row.out)] = { status: row.status as RsvpStatus }
   }
   return out
 }
 
 export async function listAgendaSavedIds(): Promise<string[]> {
-  const [rows, err] = await asRoot(() =>
-    surql<{ out: unknown }>`
-      SELECT out FROM bookmarked WHERE record::tb(out) = 'event'
-    `
-  )
-  if (err) {
-    throw err
-  }
-  return rows.map((r) => rawId(r.out))
+  const user = await getCurrentUser()
+  if (!user) return []
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Array<{ out: RecordId }>]>(surql`
+      SELECT out FROM bookmarked
+      WHERE in = ${new RecordId('user', user.id)} AND record::tb(out) = 'event'
+    `)
+    .collect()
+  return (rows ?? []).map((r) => idStr(r.out))
 }
 
 export async function toggleEventRsvp({
   data
 }: ActionContext): Promise<void> {
-  const eventId = str(data.eventId)
-  if (!eventId) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  const evRec = recordId('event', eventId)
-  const meRec = recordId('user', 'devon')
+  const eventId = idStr(str(data.eventId))
+  if (!eventId) return
 
-  const [event, evErr] = await surqlOne<{
-    id: unknown
-    going_count?: number
-    capacity?: number
-  }>`
-    SELECT id, going_count, capacity FROM ${evRec} LIMIT 1
-  `
-  if (evErr || !event) {
-    return
-  }
+  const db = await getSession()
+  const evRec = new RecordId('event', eventId)
+  const meRec = new RecordId('user', user.id)
 
-  const [existing] = await asRoot(() =>
-    surqlOne<{ status: string }>`
-      SELECT status FROM attends WHERE in = ${meRec} AND out = ${evRec} LIMIT 1
-    `
-  )
+  const [evRows, existingRows] = await db
+    .query<
+      [
+        Array<{ id: RecordId; going_count?: number; capacity?: number }>,
+        Array<{ status: string }>
+      ]
+    >(surql`
+      SELECT id, going_count, capacity FROM ${evRec} LIMIT 1;
+      SELECT status FROM attends WHERE in = ${meRec} AND out = ${evRec} LIMIT 1;
+    `)
+    .collect()
+
+  const event = evRows?.[0]
+  if (!event) return
+  const existing = existingRows?.[0]
 
   const requested = str(data.status)
   let targetStatus: RsvpStatus = 'going'
@@ -134,51 +138,48 @@ export async function toggleEventRsvp({
     targetStatus = 'waitlist'
   }
 
-  let delta = 0
-  if (existing?.status === 'going' && targetStatus !== 'going') {
-    delta = -1
-  } else if (
-    existing?.status !== 'going' &&
-    targetStatus === 'going'
-  ) {
-    delta = 1
+  if (targetStatus === 'none') {
+    await db
+      .query(surql`DELETE attends WHERE in = ${meRec} AND out = ${evRec}`)
+      .collect()
+  } else if (existing) {
+    await db
+      .query(surql`UPDATE attends SET status = ${targetStatus} WHERE in = ${meRec} AND out = ${evRec}`)
+      .collect()
+  } else {
+    await db
+      .query(surql`
+        RELATE ${meRec}->attends->${evRec}
+        SET status = ${targetStatus}, plus_one = 0, show_card = true, note = '', reminder = true
+      `)
+      .collect()
   }
-
-  await asRoot(async () => {
-    if (targetStatus === 'none') {
-      await surql`DELETE attends WHERE in = ${meRec} AND out = ${evRec}`
-    } else if (existing) {
-      await surql`UPDATE attends SET status = ${targetStatus} WHERE in = ${meRec} AND out = ${evRec}`
-    } else {
-      await surql`RELATE ${meRec}->attends->${evRec} SET status = ${targetStatus}, plus_one = 0, show_card = true, note = '', reminder = true`
-    }
-
-    if (delta !== 0) {
-      const nextGoing = Math.max(0, Number(event.going_count ?? 0) + delta)
-      await surql`UPDATE ${evRec} SET going_count = ${nextGoing}`
-    }
-  })
 }
 
 export async function toggleSavedEvent({
   data
 }: ActionContext): Promise<void> {
-  const eventId = str(data.eventId)
-  if (!eventId) {
-    return
-  }
+  const user = await getCurrentUser()
+  if (!user) return
 
-  const evRec = recordId('event', eventId)
-  const meRec = recordId('user', 'devon')
+  const eventId = idStr(str(data.eventId))
+  if (!eventId) return
 
-  await asRoot(async () => {
-    const [existing] = await surqlOne<{ id: unknown }>`
+  const db = await getSession()
+  const evRec = new RecordId('event', eventId)
+  const meRec = new RecordId('user', user.id)
+  const [existing] = await db
+    .query<[Array<{ id: RecordId }>]>(surql`
       SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${evRec} LIMIT 1
-    `
-    if (existing) {
-      await surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${evRec}`
-      return
-    }
-    await surql`RELATE ${meRec}->bookmarked->${evRec}`
-  })
+    `)
+    .collect()
+  if (existing?.[0]) {
+    await db
+      .query(surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${evRec}`)
+      .collect()
+  } else {
+    await db
+      .query(surql`RELATE ${meRec}->bookmarked->${evRec}`)
+      .collect()
+  }
 }

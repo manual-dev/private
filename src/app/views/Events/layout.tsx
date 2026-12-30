@@ -1,5 +1,6 @@
 import { getContext } from '#context'
-import { asRoot, rawId, surql } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
+import { getCurrentUser } from '../../lib/auth.ts'
 import { Icon } from '#ui'
 import { CommandPalette, Lightbox } from '#sense'
 import Shell from '../Shell/index.tsx'
@@ -125,14 +126,6 @@ const SPRITE_ICONS = [
   'map-pin',
   'globe'
 ] as const
-
-function parseJson<T>(raw: string, fallback: T): T {
-  try {
-    return JSON.parse(raw) as T
-  } catch {
-    return fallback
-  }
-}
 
 function pad2(n: number): string {
   return String(Math.floor(Math.abs(n))).padStart(2, '0')
@@ -313,67 +306,92 @@ function hasEventsQuery(query: EventsQueryState): boolean {
 }
 
 async function listLayoutEvents(): Promise<LayoutEvent[]> {
-  const [rows, err] = await surql<Record<string, unknown>>`
-    SELECT
-      id, title, format, topic, start_iso, starts_at, duration_min, host, host_id,
-      city, venue, platform, lat, lng, capacity, going_count, price,
-      access, access_json, image, desc, description
-    FROM event
-    ORDER BY start_iso ASC
-  `
-  if (err) {
-    throw err
-  }
-  return rows.map((row) => ({
-    id: rawId(row.id),
-    title: String(row.title ?? ''),
-    format: (row.format as EventFormat) ?? 'virtual',
-    topic: String(row.topic ?? 'community'),
-    start: String(row.start_iso ?? (row.starts_at ? new Date(Number(row.starts_at) * 1000).toISOString() : '')),
+  const db = await getSession()
+  const [rows] = await db
+    .query<
+      [
+        Array<{
+          id: RecordId
+          title: string
+          format: EventFormat
+          topic: string
+          starts_at?: string | Date
+          duration_min: number
+          host: RecordId
+          city?: string | null
+          venue?: string | null
+          platform?: string | null
+          lat?: number | null
+          lng?: number | null
+          capacity: number
+          going_count: number
+          price: string
+          access?: string[]
+          image: string
+          description: string
+        }>
+      ]
+    >(surql`
+      SELECT
+        id, title, format, topic, starts_at, duration_min, host,
+        city, venue, platform, lat, lng, capacity, going_count, price,
+        access, image, description
+      FROM event
+      ORDER BY starts_at ASC
+    `)
+    .collect()
+  return (rows ?? []).map((row) => ({
+    id: idStr(row.id),
+    title: row.title ?? '',
+    format: row.format ?? 'virtual',
+    topic: row.topic ?? 'community',
+    start: row.starts_at
+      ? new Date(String(row.starts_at)).toISOString()
+      : '',
     durationMin: Number(row.duration_min ?? 60),
-    hostId: rawId(row.host ?? row.host_id),
-    city: row.city ? String(row.city) : undefined,
-    venue: row.venue ? String(row.venue) : undefined,
-    platform: row.platform ? String(row.platform) : undefined,
+    hostId: idStr(row.host),
+    city: row.city ?? undefined,
+    venue: row.venue ?? undefined,
+    platform: row.platform ?? undefined,
     lat: typeof row.lat === 'number' ? row.lat : null,
     lng: typeof row.lng === 'number' ? row.lng : null,
     capacity: Number(row.capacity ?? 0),
     goingCount: Number(row.going_count ?? 0),
-    price: String(row.price ?? 'Free'),
-    access: Array.isArray(row.access)
-      ? (row.access as string[])
-      : parseJson<string[]>(String(row.access_json ?? '[]'), []),
-    image: String(row.image ?? ''),
-    desc: String(row.desc ?? row.description ?? '')
+    price: row.price ?? 'Free',
+    access: Array.isArray(row.access) ? row.access : [],
+    image: row.image ?? '',
+    desc: row.description ?? ''
   }))
 }
 
 async function listLayoutRsvps(): Promise<Record<string, string>> {
-  const [rows, err] = await asRoot(() =>
-    surql<{ out: unknown; status: string }>`
-      SELECT out, status FROM attends WHERE record::tb(out) = 'event'
-    `
-  )
-  if (err) {
-    throw err
-  }
+  const user = await getCurrentUser()
+  if (!user) return {}
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Array<{ out: RecordId; status: string }>]>(surql`
+      SELECT out, status FROM attends
+      WHERE in = ${new RecordId('user', user.id)} AND record::tb(out) = 'event'
+    `)
+    .collect()
   const out: Record<string, string> = {}
-  for (const row of rows) {
-    out[rawId(row.out)] = row.status
+  for (const row of rows ?? []) {
+    out[idStr(row.out)] = row.status
   }
   return out
 }
 
 async function listLayoutSavedIds(): Promise<string[]> {
-  const [rows, err] = await asRoot(() =>
-    surql<{ out: unknown }>`
-      SELECT out FROM bookmarked WHERE record::tb(out) = 'event'
-    `
-  )
-  if (err) {
-    throw err
-  }
-  return rows.map((r) => rawId(r.out))
+  const user = await getCurrentUser()
+  if (!user) return []
+  const db = await getSession()
+  const [rows] = await db
+    .query<[Array<{ out: RecordId }>]>(surql`
+      SELECT out FROM bookmarked
+      WHERE in = ${new RecordId('user', user.id)} AND record::tb(out) = 'event'
+    `)
+    .collect()
+  return (rows ?? []).map((r) => idStr(r.out))
 }
 
 export async function EventsLayout({

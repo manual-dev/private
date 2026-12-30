@@ -1,6 +1,8 @@
 import { getContext } from '#context'
-import { rawId, surql, surqlBatch } from '#database'
+import { RecordId, getSession, idStr, surql } from '#database'
 import { Icon } from '#ui'
+import { getCurrentUser } from '../../lib/auth.ts'
+import { formatRelativeTime, formatShortDate, toMs } from '../../lib/format.ts'
 
 import Shell from '../Shell/index.tsx'
 import { Window, WindowContext } from '../Window/index.tsx'
@@ -39,52 +41,59 @@ interface BlogQueryState {
 }
 
 interface BlogPostRow {
-  id: string
+  id: RecordId
   slug: string
   title: string
-  excerpt: string
-  category: BlogCategory
-  author_id: string
-  date_label: string
-  published_at: number
-  read_min: number
-  series_id: string | null
-  series_part: number | null
-  featured: number
-  image: string
-  image_caption: string | null
-  alt: string
-  tags_json: string
-  saved: number
-  likes: number
-  blocks_json: string
+  excerpt?: string
+  category?: BlogCategory
+  author?: RecordId
+  published_at?: string | Date
+  created_at?: string | Date
+  read_min?: number
+  series?: RecordId | null
+  series_part?: number | null
+  featured?: boolean
+  image?: string
+  image_caption?: string | null
+  alt?: string
+  tags?: string[]
+  likes?: number
+  blocks?: BlogBlock[]
 }
 
 interface BlogAuthorRow {
-  id: string
+  id: RecordId
   name: string
   handle: string
   role: string
   bio: string
   avatar: string
-  illustrated: number
+  illustrated?: boolean
 }
 
 interface BlogSeriesRow {
-  id: string
+  id: RecordId
   title: string
-  description: string
-  sort_order: number
+  description?: string
+  sort_order?: number
 }
 
 interface BlogCommentRow {
-  id: string
-  post_id: string
-  author_id: string
-  time_label: string
-  sort_order: number
-  text: string
-  likes: number
+  id: RecordId
+  post: RecordId
+  author: RecordId
+  body: string
+  likes?: number
+  sort_order?: number
+  created_at?: string | Date
+}
+
+interface BookmarkRow {
+  out: RecordId
+}
+
+interface ReactionRow {
+  out: RecordId
 }
 
 const VALID_FILTERS = new Set<string>([
@@ -100,14 +109,6 @@ const VALID_SORTS = new Set<string>([
   'discussed'
 ])
 const VALID_LAYOUTS = new Set<string>(['list', 'grid'])
-
-function parseJson<T>(raw: string, fallback: T): T {
-  try {
-    return JSON.parse(raw) as T
-  } catch {
-    return fallback
-  }
-}
 
 function parseBlogQuery(): BlogQueryState {
   const sp = new URL(getContext().request.url).searchParams
@@ -222,147 +223,131 @@ function filterPosts(
   })
 }
 
-async function getBlogAuthors(): Promise<Record<string, BlogAuthor>> {
-  const [rows, err] = await surql<BlogAuthorRow>`
-    SELECT id, name, handle, role, bio, avatar, illustrated FROM user
-  `
-  if (err) {
-    throw err
+async function loadBlogData(sort: BlogSort = 'latest'): Promise<{
+  authors: Record<string, BlogAuthor>
+  posts: BlogPost[]
+  series: BlogSeries[]
+}> {
+  const user = await getCurrentUser()
+  const meRec = new RecordId('user', user?.id ?? '__guest__')
+  const db = await getSession()
+
+  const [authorRows, postRows, commentRows, seriesRows, bookmarkRows, reactionRows] =
+    await db
+      .query<
+        [
+          BlogAuthorRow[],
+          BlogPostRow[],
+          BlogCommentRow[],
+          BlogSeriesRow[],
+          BookmarkRow[],
+          ReactionRow[]
+        ]
+      >(surql`
+        SELECT id, name, handle, role, bio, avatar, illustrated FROM user;
+        SELECT id, slug, title, excerpt, category, author, published_at, created_at,
+               read_min, series, series_part, featured, image, image_caption,
+               alt, tags, likes, blocks
+        FROM blog_post
+        ORDER BY published_at DESC, created_at DESC;
+        SELECT id, post, author, body, likes, sort_order, created_at
+        FROM blog_comment
+        ORDER BY sort_order ASC, created_at ASC;
+        SELECT id, title, description, sort_order FROM blog_series ORDER BY sort_order ASC;
+        SELECT out FROM bookmarked WHERE in = ${meRec};
+        SELECT out FROM reacted WHERE record::tb(out) = 'blog_post' AND emoji = 'heart';
+      `)
+      .collect()
+
+  const savedSet = new Set(
+    (bookmarkRows ?? []).map((row) => idStr(row.out))
+  )
+
+  const heartCounts = new Map<string, number>()
+  for (const row of reactionRows ?? []) {
+    const outId = idStr(row.out)
+    heartCounts.set(outId, (heartCounts.get(outId) ?? 0) + 1)
   }
-  const out: Record<string, BlogAuthor> = {}
-  for (const row of rows) {
-    const id = rawId(row.id)
-    out[id] = {
+
+  const authors: Record<string, BlogAuthor> = {}
+  for (const row of authorRows ?? []) {
+    const id = idStr(row.id)
+    authors[id] = {
       id,
-      name: row.name,
-      handle: row.handle,
-      role: row.role,
-      bio: row.bio,
-      avatar: row.avatar,
+      name: row.name ?? '',
+      handle: row.handle ?? '',
+      role: row.role ?? '',
+      bio: row.bio ?? '',
+      avatar: row.avatar ?? '',
       illustrated: Boolean(row.illustrated)
     }
   }
-  return out
-}
-
-async function getBlogSeries(): Promise<BlogSeries[]> {
-  const [batch, err] = await surqlBatch<
-    [
-      BlogSeriesRow[],
-      { id: string; series_id?: string | null; series_part?: number | null }[]
-    ]
-  >`
-    SELECT * FROM blog_series ORDER BY sort_order ASC;
-    SELECT id, series_id, series_part FROM blog_post WHERE series_id != NONE ORDER BY series_part ASC;
-  `
-  if (err) {
-    throw err
-  }
-
-  const [seriesRows, postRows] = batch
-  const postIdsBySeries = new Map<string, string[]>()
-  for (const row of postRows) {
-    if (!row.series_id) {
-      continue
-    }
-    const sid = rawId(row.series_id)
-    const list = postIdsBySeries.get(sid) ?? []
-    list.push(rawId(row.id))
-    postIdsBySeries.set(sid, list)
-  }
-
-  return seriesRows.map((row) => {
-    const id = rawId(row.id)
-    return {
-      id,
-      title: row.title,
-      description: row.description,
-      postIds: postIdsBySeries.get(id) ?? []
-    }
-  })
-}
-
-function queryBlogPostsBySort(sort: BlogSort) {
-  if (sort === 'popular') {
-    return surql<BlogPostRow>`
-      SELECT * FROM blog_post
-      ORDER BY likes DESC, published_at DESC, created_at DESC
-    `
-  }
-  if (sort === 'discussed') {
-    return surql<BlogPostRow>`
-      SELECT * FROM blog_post
-      ORDER BY published_at DESC, created_at DESC
-    `
-  }
-  return surql<BlogPostRow>`
-    SELECT * FROM blog_post
-    ORDER BY published_at DESC, created_at DESC
-  `
-}
-
-async function getBlogPosts(
-  sort: BlogSort = 'latest'
-): Promise<BlogPost[]> {
-  const [postRes, commentRes] = await Promise.all([
-    queryBlogPostsBySort(sort),
-    surql<BlogCommentRow>`SELECT * FROM blog_comment ORDER BY sort_order ASC`
-  ])
-  if (postRes[1]) {
-    throw postRes[1]
-  }
-  if (commentRes[1]) {
-    throw commentRes[1]
-  }
 
   const commentsByPost = new Map<string, BlogComment[]>()
-  for (const row of commentRes[0]) {
-    const pid = rawId(row.post_id ?? (row as unknown as { post?: string }).post ?? '')
+  for (const row of commentRows ?? []) {
+    const pid = idStr(row.post)
     const list = commentsByPost.get(pid) ?? []
     list.push({
-      id: rawId(row.id),
-      authorId: rawId(row.author_id ?? (row as unknown as { author?: string }).author ?? ''),
-      time: row.time_label ?? '',
-      text: row.text,
-      likes: row.likes ?? 0
+      id: idStr(row.id),
+      authorId: idStr(row.author),
+      time: formatRelativeTime(row.created_at),
+      text: row.body ?? '',
+      likes: Number(row.likes ?? 0)
     })
     commentsByPost.set(pid, list)
   }
 
-  const posts: BlogPost[] = postRes[0].map((row) => {
-    const anyRow = row as unknown as Record<string, unknown>
-    const id = rawId(row.id)
-    const tags = Array.isArray(anyRow.tags)
-      ? (anyRow.tags as string[])
-      : parseJson<string[]>(row.tags_json, [])
-    const blocks = Array.isArray(anyRow.blocks)
-      ? (anyRow.blocks as BlogBlock[])
-      : parseJson<BlogBlock[]>(row.blocks_json, [])
+  const postIdsBySeries = new Map<string, string[]>()
+  const seriesOrderedPosts = [...(postRows ?? [])]
+    .filter((row) => row.series)
+    .sort((a, b) => Number(a.series_part ?? 0) - Number(b.series_part ?? 0))
+  for (const row of seriesOrderedPosts) {
+    if (!row.series) continue
+    const sid = idStr(row.series)
+    const list = postIdsBySeries.get(sid) ?? []
+    list.push(idStr(row.id))
+    postIdsBySeries.set(sid, list)
+  }
+
+  const series: BlogSeries[] = (seriesRows ?? []).map((row) => {
+    const id = idStr(row.id)
+    return {
+      id,
+      title: row.title,
+      description: row.description ?? '',
+      postIds: postIdsBySeries.get(id) ?? []
+    }
+  })
+
+  const posts: BlogPost[] = (postRows ?? []).map((row) => {
+    const id = idStr(row.id)
     return {
       id,
       slug: row.slug,
       title: row.title,
       excerpt: row.excerpt ?? '',
       category: (row.category ?? 'Engineering') as BlogCategory,
-      authorId: rawId(row.author_id ?? (anyRow.author as string | undefined) ?? ''),
-      date: row.date_label ?? '',
-      publishedAt: row.published_at ?? (anyRow.created_at as number | undefined) ?? 0,
-      readMin: row.read_min ?? (anyRow.read_time as number | undefined) ?? 1,
-      seriesId: row.series_id ?? undefined,
+      authorId: idStr(row.author),
+      date: formatShortDate(row.published_at ?? row.created_at),
+      publishedAt: toMs(row.published_at ?? row.created_at),
+      readMin: Number(row.read_min ?? 1),
+      seriesId: row.series ? idStr(row.series) : undefined,
       seriesPart: row.series_part ?? undefined,
       featured: Boolean(row.featured),
       image: row.image ?? '',
       imageCaption: row.image_caption ?? undefined,
       alt: row.alt ?? '',
-      tags,
-      saved: Boolean(row.saved),
-      likes: row.likes ?? 0,
-      blocks,
+      tags: Array.isArray(row.tags) ? row.tags : [],
+      saved: savedSet.has(id),
+      likes: Number(row.likes ?? 0) + (heartCounts.get(id) ?? 0),
+      blocks: Array.isArray(row.blocks) ? row.blocks : [],
       comments: commentsByPost.get(id) ?? []
     }
   })
 
-  if (sort === 'discussed') {
+  if (sort === 'popular') {
+    posts.sort((a, b) => b.likes - a.likes || b.publishedAt - a.publishedAt)
+  } else if (sort === 'discussed') {
     posts.sort(
       (a, b) =>
         b.comments.length - a.comments.length ||
@@ -370,7 +355,7 @@ async function getBlogPosts(
     )
   }
 
-  return posts
+  return { authors, posts, series }
 }
 
 export async function BlogLayout({
@@ -384,10 +369,7 @@ export async function BlogLayout({
   const query = parseBlogQuery()
 
   if (mode === 'article') {
-    const [authors, ordered] = await Promise.all([
-      getBlogAuthors(),
-      getBlogPosts()
-    ])
+    const { authors, posts: ordered } = await loadBlogData('latest')
     const savedPosts = ordered.filter((post) => post.saved)
     const post = ordered.find((entry) => entry.slug === (slug ?? ''))
 
@@ -474,11 +456,8 @@ export async function BlogLayout({
     )
   }
 
-  const [authors, allPosts, allSeries] = await Promise.all([
-    getBlogAuthors(),
-    getBlogPosts(query.sort),
-    getBlogSeries()
-  ])
+  const { authors, posts: allPosts, series: allSeries } =
+    await loadBlogData(query.sort)
   const seriesById = new Map(
     allSeries.map((entry) => [entry.id, entry])
   )

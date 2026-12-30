@@ -57,7 +57,6 @@ export interface PostItem {
   replies: ReplyItem[]
 }
 
-const CURRENT_USER_ID = 'nina'
 const TOKEN_SPLIT_RE = /([#@][a-zA-Z0-9_-]+)/g
 const TAG_EXTRACT_RE = /#([a-zA-Z0-9_-]+)/g
 const LEADING_AT_RE = /^@/
@@ -189,8 +188,7 @@ export function PostEntry({
   ]
     .join(' ')
     .toLowerCase()
-  const currentUser =
-    membersById[CURRENT_USER_ID] ?? memberList[0] ?? author
+  const currentUser = memberList[0] ?? author
 
   return (
     <article
