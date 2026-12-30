@@ -57,8 +57,9 @@ export function HowItWorks({ status }: HowItWorksProps) {
           <div class={css.stageNum}>Step 1</div>
           <div class={css.stageTitle}>Tagged SQL template</div>
           <p class={css.stageDesc}>
-            <code>sql`...`</code> turns interpolated values into positional{' '}
-            <code>?</code> params with boolean/null normalization.
+            <code>sql`...`</code> turns interpolated values into
+            positional <code>?</code> params with boolean/null
+            normalization.
           </p>
         </div>
         <div class={css.stage}>
@@ -66,24 +67,25 @@ export function HowItWorks({ status }: HowItWorksProps) {
           <div class={css.stageTitle}>Optional tx buffer</div>
           <p class={css.stageDesc}>
             Inside <code>transaction()</code>, statements buffer in{' '}
-            <code>AsyncLocalStorage</code> so concurrent requests never
-            mix.
+            <code>AsyncLocalStorage</code> so concurrent requests
+            never mix.
           </p>
         </div>
         <div class={css.stage}>
           <div class={css.stageNum}>Step 3</div>
           <div class={css.stageTitle}>rqlite HTTP API</div>
           <p class={css.stageDesc}>
-            Posts JSON array to <code>/db/request?associative</code> (plus{' '}
-            <code>&amp;transaction</code>) on <code>RQLITE_URL</code>.
+            Posts JSON array to <code>/db/request?associative</code>{' '}
+            (plus <code>&amp;transaction</code>) on{' '}
+            <code>RQLITE_URL</code>.
           </p>
         </div>
         <div class={css.stage}>
           <div class={css.stageNum}>Step 4</div>
           <div class={css.stageTitle}>Raft → SQLite → Live</div>
           <p class={css.stageDesc}>
-            Commits to Raft, applies to <code>STRICT</code> SQLite with
-            FKs on, returns <code>[rows, err]</code>, then{' '}
+            Commits to Raft, applies to <code>STRICT</code> SQLite
+            with FKs on, returns <code>[rows, err]</code>, then{' '}
             <code>publish()</code> morphs tabs.
           </p>
         </div>

@@ -87,11 +87,20 @@ export function setupPlayer(): () => void {
   syncPlaybackUI(audio)
   syncVolumeUI(audio)
 
-  for (const name of ['playing', 'pause', 'loadedmetadata', 'timeupdate']) {
-    audio.addEventListener(name, () => syncPlaybackUI(audio), { signal })
+  for (const name of [
+    'playing',
+    'pause',
+    'loadedmetadata',
+    'timeupdate'
+  ]) {
+    audio.addEventListener(name, () => syncPlaybackUI(audio), {
+      signal
+    })
   }
 
-  audio.addEventListener('volumechange', () => syncVolumeUI(audio), { signal })
+  audio.addEventListener('volumechange', () => syncVolumeUI(audio), {
+    signal
+  })
   audio.addEventListener(
     'ended',
     () => loadTrack(getTrackIdx(audio) + 1, true),
@@ -106,7 +115,9 @@ export function setupPlayer(): () => void {
     { signal }
   )
 
-  document.addEventListener('click', handlePopoverOutsideClick, { signal })
+  document.addEventListener('click', handlePopoverOutsideClick, {
+    signal
+  })
   document.addEventListener(
     'keydown',
     (event) => {
@@ -125,7 +136,9 @@ export function setupPlayer(): () => void {
       }
 
       const tag =
-        event.target instanceof HTMLElement ? event.target.tagName : ''
+        event.target instanceof HTMLElement
+          ? event.target.tagName
+          : ''
 
       if (event.key.toLowerCase() === 'm') {
         toggleMute()

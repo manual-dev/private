@@ -18,10 +18,15 @@ export const meta = {
   group: 'Layout',
   status: 'stable',
   pattern: 'Scrollable Region',
-  summary: 'Subtle themed scrollbar container with horizontal, vertical, or dual-axis overflow.',
+  summary:
+    'Subtle themed scrollbar container with horizontal, vertical, or dual-axis overflow.',
   tokens: ['--line-strong', '--surface', '--ink-2'],
-  a11y: ['Ensure overflowing interactive regions stay keyboard scrollable'],
-  keyboard: [{ key: 'Arrow / Page keys', action: 'Scroll region when focused' }]
+  a11y: [
+    'Ensure overflowing interactive regions stay keyboard scrollable'
+  ],
+  keyboard: [
+    { key: 'Arrow / Page keys', action: 'Scroll region when focused' }
+  ]
 }
 
 export const stories = [
@@ -31,11 +36,22 @@ export const stories = [
     render: () => (
       <div data-s='mid'>
         <div data-s='panel-box'>
-          <ScrollArea axis='y' data-s='scroll-demo'>
+          <ScrollArea
+            axis='y'
+            data-s='scroll-demo'
+          >
             {items.map((item) => (
-              <div key={item.name} data-s='scroll-item'>
+              <div
+                key={item.name}
+                data-s='scroll-item'
+              >
                 <span>{item.name}</span>
-                <Text muted xs>{item.group}</Text>
+                <Text
+                  muted
+                  xs
+                >
+                  {item.group}
+                </Text>
               </div>
             ))}
           </ScrollArea>

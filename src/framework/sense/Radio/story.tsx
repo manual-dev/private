@@ -6,10 +6,19 @@ export const meta = {
   group: 'Forms',
   status: 'stable',
   pattern: 'Radio Group',
-  summary: 'Single-choice radio control with optional helper description and disabled state.',
-  tokens: ['--accent', '--line-strong', '--input-well', '--ink', '--ink-2'],
+  summary:
+    'Single-choice radio control with optional helper description and disabled state.',
+  tokens: [
+    '--accent',
+    '--line-strong',
+    '--input-well',
+    '--ink',
+    '--ink-2'
+  ],
   a11y: ['Group related options inside a <fieldset> with <legend>'],
-  keyboard: [{ key: 'Arrow keys', action: 'Move selection between options' }]
+  keyboard: [
+    { key: 'Arrow keys', action: 'Move selection between options' }
+  ]
 }
 
 export const stories = [

@@ -57,7 +57,10 @@ export function Textarea({
         {value ?? ''}
       </textarea>
       {showCount ? (
-        <span class={css.count} aria-hidden='true'>
+        <span
+          class={css.count}
+          aria-hidden='true'
+        >
           {(value ?? '').length} / {maxLength}
         </span>
       ) : null}

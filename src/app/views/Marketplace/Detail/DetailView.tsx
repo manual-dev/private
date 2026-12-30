@@ -11,7 +11,10 @@ const FALLBACK_LISTING_IMAGE =
   'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=1100&q=82'
 const TODAY_REF_ISO = '2026-12-23T18:00:00Z'
 
-const CURRENCY_META: Record<string, { symbol: string; rate: number }> = {
+const CURRENCY_META: Record<
+  string,
+  { symbol: string; rate: number }
+> = {
   USD: { symbol: '$', rate: 1 },
   EUR: { symbol: '€', rate: 0.92 },
   GBP: { symbol: '£', rate: 0.79 }
@@ -73,7 +76,8 @@ function formatListingPrice(
 ): string {
   if (mode === 'free') return 'Free'
   if (mode === 'trade') return 'Trade'
-  if (mode === 'iso') return `Up to ${formatMoney(priceUsd, currency)}`
+  if (mode === 'iso')
+    return `Up to ${formatMoney(priceUsd, currency)}`
   return formatMoney(priceUsd, currency)
 }
 
@@ -90,9 +94,18 @@ function formatRelativeTime(iso: string, nowMs: number): string {
 }
 
 function assessPrice(
-  item: { mode: string; priceUsd: number; typicalLowUsd?: number; typicalHighUsd?: number },
+  item: {
+    mode: string
+    priceUsd: number
+    typicalLowUsd?: number
+    typicalHighUsd?: number
+  },
   currency: string
-): { label: string; tone: 'good' | 'fair' | 'high' | 'none'; positionPct: number } {
+): {
+  label: string
+  tone: 'good' | 'fair' | 'high' | 'none'
+  positionPct: number
+} {
   if (
     item.mode === 'free' ||
     item.mode === 'trade' ||
@@ -135,7 +148,8 @@ function secondaryMetaLabel(item: {
   condition: string
 }): string {
   if (item.mode === 'digital') return 'Offline edition'
-  if (item.mode === 'iso') return CATEGORY_LABELS[item.category] ?? item.category
+  if (item.mode === 'iso')
+    return CATEGORY_LABELS[item.category] ?? item.category
   return CONDITION_LABELS[item.condition] ?? item.condition
 }
 
@@ -147,7 +161,8 @@ function getRelatedListings(
     (entry) =>
       entry.id !== item.id &&
       entry.mode !== 'iso' &&
-      (entry.category === item.category || entry.sellerId === item.sellerId)
+      (entry.category === item.category ||
+        entry.sellerId === item.sellerId)
   )
   const fallback = allListings.filter(
     (entry) =>
@@ -181,12 +196,23 @@ export async function DetailView({
 
   if (!item) {
     return (
-      <div class={css.detailWrap} id='mk-detail-wrap'>
+      <div
+        class={css.detailWrap}
+        id='mk-detail-wrap'
+      >
         <div class={css.emptyNotice}>
-          <Icon name='storefront' size={28} />
+          <Icon
+            name='storefront'
+            size={28}
+          />
           <h3>Listing not found</h3>
-          <p>This listing may have been removed or the URL is invalid.</p>
-          <a href='/marketplace' class={css.actionGhost}>
+          <p>
+            This listing may have been removed or the URL is invalid.
+          </p>
+          <a
+            href='/marketplace'
+            class={css.actionGhost}
+          >
             Back to Marketplace
           </a>
         </div>
@@ -197,20 +223,28 @@ export async function DetailView({
   const seller = await api.getDetailSeller(item.sellerId)
   const assess = assessPrice(item, currency)
   const saved = savedIds.includes(item.id)
-  const activeCompare = api.readCompareIds(ctx.request.headers.get('cookie') ?? '')
+  const activeCompare = api.readCompareIds(
+    ctx.request.headers.get('cookie') ?? ''
+  )
   const inCompare = activeCompare.includes(item.id)
   const inBag = bagListingIds.includes(item.id)
-  let defaultFulfillment: 'digital' | 'pickup' | 'shipping' = 'shipping'
+  let defaultFulfillment: 'digital' | 'pickup' | 'shipping' =
+    'shipping'
   if (item.fulfillment.includes('digital')) {
     defaultFulfillment = 'digital'
   } else if (item.fulfillment.includes('pickup')) {
     defaultFulfillment = 'pickup'
   }
   const canBuy =
-    item.mode === 'sale' || item.mode === 'digital' || item.mode === 'free'
-  const backHref = item.mode === 'iso' ? '/marketplace/wanted' : '/marketplace'
+    item.mode === 'sale' ||
+    item.mode === 'digital' ||
+    item.mode === 'free'
+  const backHref =
+    item.mode === 'iso' ? '/marketplace/wanted' : '/marketplace'
   const backLabel =
-    item.mode === 'iso' ? 'Back to Wanted (ISO)' : 'Back to Marketplace'
+    item.mode === 'iso'
+      ? 'Back to Wanted (ISO)'
+      : 'Back to Marketplace'
   const nowMs = new Date(TODAY_REF_ISO).getTime()
   const related = getRelatedListings(item, allListings)
 
@@ -222,12 +256,21 @@ export async function DetailView({
       onclick={browser.handleDetailClick}
     >
       <div class={css.detTopbar}>
-        <a href={backHref} class={css.backBtn} id='mk-back-btn'>
-          <Icon name='arrow-left' size={15} />
+        <a
+          href={backHref}
+          class={css.backBtn}
+          id='mk-back-btn'
+        >
+          <Icon
+            name='arrow-left'
+            size={15}
+          />
           <span>{backLabel}</span>
         </a>
         <div class={css.detCrumbs}>
-          <span>{CATEGORY_LABELS[item.category] ?? item.category}</span>
+          <span>
+            {CATEGORY_LABELS[item.category] ?? item.category}
+          </span>
           {item.city ? (
             <>
               <span aria-hidden='true'>·</span>
@@ -243,7 +286,10 @@ export async function DetailView({
             data-size='sm'
             data-active={saved ? 'true' : 'false'}
           >
-            <Icon name='bookmark-simple' size={13} />
+            <Icon
+              name='bookmark-simple'
+              size={13}
+            />
             <span>{saved ? 'Saved' : 'Save'}</span>
           </button>
           <button
@@ -254,7 +300,10 @@ export async function DetailView({
             data-active={inCompare ? 'true' : 'false'}
             data-toggle-compare={item.id}
           >
-            <Icon name='scales' size={13} />
+            <Icon
+              name='scales'
+              size={13}
+            />
             <span>{inCompare ? 'Comparing' : 'Compare'}</span>
           </button>
           <button
@@ -263,7 +312,10 @@ export async function DetailView({
             data-size='sm'
             id='mk-copy-link-btn'
           >
-            <Icon name='copy' size={13} />
+            <Icon
+              name='copy'
+              size={13}
+            />
             <span>Share</span>
           </button>
         </div>
@@ -279,7 +331,10 @@ export async function DetailView({
               referrerPolicy='no-referrer'
             />
             {item.images.length > 1 ? (
-              <span class={css.detCounter} id='mk-detail-counter'>
+              <span
+                class={css.detCounter}
+                id='mk-detail-counter'
+              >
                 1 / {item.images.length}
               </span>
             ) : null}
@@ -324,14 +379,20 @@ export async function DetailView({
             <ul class={css.checkList}>
               {item.included.map((inc) => (
                 <li>
-                  <Icon name='check' size={14} />
+                  <Icon
+                    name='check'
+                    size={14}
+                  />
                   <span>{inc}</span>
                 </li>
               ))}
             </ul>
             {item.year || item.usage ? (
               <div class={css.detMetaRow}>
-                <Icon name='clock' size={14} />
+                <Icon
+                  name='clock'
+                  size={14}
+                />
                 <span>
                   {[
                     item.year ? `Purchased ${item.year}` : '',
@@ -343,18 +404,27 @@ export async function DetailView({
               </div>
             ) : null}
             <div class={css.detMetaRow}>
-              <Icon name='info' size={14} />
+              <Icon
+                name='info'
+                size={14}
+              />
               <span>{item.provenance}</span>
             </div>
             {item.license ? (
               <div class={css.detMetaRow}>
-                <Icon name='seal-check' size={14} />
+                <Icon
+                  name='seal-check'
+                  size={14}
+                />
                 <span>{item.license}</span>
               </div>
             ) : null}
             {item.checksum ? (
               <div class={css.detMetaRow}>
-                <Icon name='package' size={14} />
+                <Icon
+                  name='package'
+                  size={14}
+                />
                 <code>{item.checksum}</code>
               </div>
             ) : null}
@@ -364,7 +434,10 @@ export async function DetailView({
         <div class={css.detInfoCol}>
           <div class={css.detBuyCard}>
             <div class={css.detEyebrow}>
-              <span class={css.modeDot} data-mode={item.mode} />
+              <span
+                class={css.modeDot}
+                data-mode={item.mode}
+              />
               <span>{MODE_META[item.mode]?.label ?? item.mode}</span>
               <span aria-hidden='true'>·</span>
               <span>{secondaryMetaLabel(item)}</span>
@@ -372,13 +445,15 @@ export async function DetailView({
               <span>{formatRelativeTime(item.postedAt, nowMs)}</span>
             </div>
 
-            <h1 class={css.detTitle}>
-              {item.title}
-            </h1>
+            <h1 class={css.detTitle}>{item.title}</h1>
 
             <div class={css.detPriceRow}>
               <strong class={css.detPrice}>
-                {formatListingPrice(item.mode, item.priceUsd, currency)}
+                {formatListingPrice(
+                  item.mode,
+                  item.priceUsd,
+                  currency
+                )}
               </strong>
               {item.originalPriceUsd ? (
                 <span class={css.detOrig}>
@@ -393,13 +468,19 @@ export async function DetailView({
             {assess.tone !== 'none' ? (
               <div class={css.priceMeter}>
                 <div class={css.priceTrack}>
-                  <span class={css.priceBand} aria-hidden='true' />
+                  <span
+                    class={css.priceBand}
+                    aria-hidden='true'
+                  />
                   <i
                     data-tone={assess.tone}
                     style={`left:${assess.positionPct}%`}
                   />
                 </div>
-                <p class={css.priceVerdict} data-tone={assess.tone}>
+                <p
+                  class={css.priceVerdict}
+                  data-tone={assess.tone}
+                >
                   {assess.label}
                 </p>
               </div>
@@ -425,8 +506,12 @@ export async function DetailView({
                   />
                   <span>
                     {inBag ? 'In bag' : null}
-                    {!inBag && item.mode === 'free' ? 'Claim item' : null}
-                    {!inBag && item.mode !== 'free' ? 'Add to bag' : null}
+                    {!inBag && item.mode === 'free'
+                      ? 'Claim item'
+                      : null}
+                    {!inBag && item.mode !== 'free'
+                      ? 'Add to bag'
+                      : null}
                   </span>
                 </button>
               ) : (
@@ -437,9 +522,14 @@ export async function DetailView({
                   data-open-offer={`${item.mode === 'iso' ? 'iso-reply' : 'trade'}:${item.id}`}
                   onclick={browser.openOfferModal}
                 >
-                  <Icon name='handshake' size={15} />
+                  <Icon
+                    name='handshake'
+                    size={15}
+                  />
                   <span>
-                    {item.mode === 'iso' ? 'I have this' : 'Propose trade'}
+                    {item.mode === 'iso'
+                      ? 'I have this'
+                      : 'Propose trade'}
                   </span>
                 </button>
               )}
@@ -452,7 +542,9 @@ export async function DetailView({
               >
                 <Icon
                   name={
-                    item.mode === 'sale' && item.obo ? 'tag' : 'chat-circle'
+                    item.mode === 'sale' && item.obo
+                      ? 'tag'
+                      : 'chat-circle'
                   }
                   size={15}
                 />
@@ -467,13 +559,19 @@ export async function DetailView({
             {item.city ? (
               <div class={css.detLogistics}>
                 <div class={css.detMetaRow}>
-                  <Icon name='map-pin' size={14} />
+                  <Icon
+                    name='map-pin'
+                    size={14}
+                  />
                   <span>
                     {item.pickupSpot ?? item.city} ({item.city})
                   </span>
                 </div>
                 <div class={css.detMetaRow}>
-                  <Icon name='truck' size={14} />
+                  <Icon
+                    name='truck'
+                    size={14}
+                  />
                   <span>
                     {item.fulfillment.includes('shipping')
                       ? 'Insured shipping or safe local handoff'
@@ -484,7 +582,10 @@ export async function DetailView({
             ) : (
               <div class={css.detLogistics}>
                 <div class={css.detMetaRow}>
-                  <Icon name='package' size={14} />
+                  <Icon
+                    name='package'
+                    size={14}
+                  />
                   <span>
                     Instant DRM-free offline download · zero launcher
                   </span>
@@ -548,8 +649,16 @@ export async function DetailView({
             </p>
           )}
         </div>
-        <Form action={api.askListingQuestion} class={css.qaForm} id='mk-qa-form'>
-          <input type='hidden' name='listingId' value={item.id} />
+        <Form
+          action={api.askListingQuestion}
+          class={css.qaForm}
+          id='mk-qa-form'
+        >
+          <input
+            type='hidden'
+            name='listingId'
+            value={item.id}
+          />
           <input
             id='mk-qa-input'
             name='text'
@@ -558,7 +667,10 @@ export async function DetailView({
             maxLength={240}
             placeholder='Ask a public question about this listing…'
           />
-          <button type='submit' class={css.actionPrimary}>
+          <button
+            type='submit'
+            class={css.actionPrimary}
+          >
             Ask question
           </button>
         </Form>
@@ -577,7 +689,10 @@ export async function DetailView({
               const relTone = assessPrice(entry, currency).tone
 
               return (
-                <article class={css.card} data-listing-id={entry.id}>
+                <article
+                  class={css.card}
+                  data-listing-id={entry.id}
+                >
                   <a
                     href={href}
                     class={css.cardMedia}
@@ -592,8 +707,13 @@ export async function DetailView({
                   </a>
                   <div class={css.cardBody}>
                     <div class={css.cardEyebrow}>
-                      <span class={css.modeDot} data-mode={entry.mode} />
-                      <span>{MODE_META[entry.mode]?.short ?? entry.mode}</span>
+                      <span
+                        class={css.modeDot}
+                        data-mode={entry.mode}
+                      />
+                      <span>
+                        {MODE_META[entry.mode]?.short ?? entry.mode}
+                      </span>
                       <span aria-hidden='true'>·</span>
                       <span>{secondaryMetaLabel(entry)}</span>
                       {entry.city ? (
@@ -609,10 +729,17 @@ export async function DetailView({
                     <p class={css.cardFlaw}>{entry.flaws}</p>
                     <div class={css.cardFoot}>
                       <strong class={css.cardPrice}>
-                        {formatListingPrice(entry.mode, entry.priceUsd, currency)}
+                        {formatListingPrice(
+                          entry.mode,
+                          entry.priceUsd,
+                          currency
+                        )}
                       </strong>
                       {relTone === 'good' ? (
-                        <span class={css.cardVerdict} data-tone='good'>
+                        <span
+                          class={css.cardVerdict}
+                          data-tone='good'
+                        >
                           Below typical
                         </span>
                       ) : null}
@@ -627,7 +754,10 @@ export async function DetailView({
                         class={css.cardAct}
                         data-active={relSaved ? 'true' : 'false'}
                       >
-                        <Icon name='bookmark-simple' size={12} />
+                        <Icon
+                          name='bookmark-simple'
+                          size={12}
+                        />
                         <span>{relSaved ? 'Saved' : 'Save'}</span>
                       </button>
                       <button
@@ -637,8 +767,13 @@ export async function DetailView({
                         data-active={relCompare ? 'true' : 'false'}
                         data-toggle-compare={entry.id}
                       >
-                        <Icon name='scales' size={12} />
-                        <span>{relCompare ? 'Comparing' : 'Compare'}</span>
+                        <Icon
+                          name='scales'
+                          size={12}
+                        />
+                        <span>
+                          {relCompare ? 'Comparing' : 'Compare'}
+                        </span>
                       </button>
                     </div>
                   </div>

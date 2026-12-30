@@ -32,7 +32,10 @@ const PREF_COOKIES = {
 
 const COOKIE_MAX_AGE = 31536000
 
-function readCookieValue(header: string, name: string): string | null {
+function readCookieValue(
+  header: string,
+  name: string
+): string | null {
   for (const part of header.split(';')) {
     const idx = part.indexOf('=')
     if (idx === -1) {
@@ -46,9 +49,17 @@ function readCookieValue(header: string, name: string): string | null {
   return null
 }
 
-export function readEventsPrefs(cookieHeader: string): SidebarEventsPrefs {
-  const showCard = readCookieValue(cookieHeader, PREF_COOKIES.showCard)
-  const showCity = readCookieValue(cookieHeader, PREF_COOKIES.showCity)
+export function readEventsPrefs(
+  cookieHeader: string
+): SidebarEventsPrefs {
+  const showCard = readCookieValue(
+    cookieHeader,
+    PREF_COOKIES.showCard
+  )
+  const showCity = readCookieValue(
+    cookieHeader,
+    PREF_COOKIES.showCity
+  )
   const anonQa = readCookieValue(cookieHeader, PREF_COOKIES.anonQa)
   return {
     showCard: showCard !== '0',
@@ -59,13 +70,16 @@ export function readEventsPrefs(cookieHeader: string): SidebarEventsPrefs {
 
 export function toggleEventsPref({ data }: ActionContext): Response {
   const { request } = getContext()
-  const prefKey = typeof data.pref === 'string' ? data.pref.trim() : ''
+  const prefKey =
+    typeof data.pref === 'string' ? data.pref.trim() : ''
   if (
     prefKey !== 'showCard' &&
     prefKey !== 'showCity' &&
     prefKey !== 'anonQa'
   ) {
-    return new Response(null, { status: constants.HTTP_STATUS_BAD_REQUEST })
+    return new Response(null, {
+      status: constants.HTTP_STATUS_BAD_REQUEST
+    })
   }
 
   const current = readEventsPrefs(request.headers.get('cookie') ?? '')
@@ -81,7 +95,9 @@ export function toggleEventsPref({ data }: ActionContext): Response {
   })
 }
 
-export async function listSidebarEvents(): Promise<SidebarEventItem[]> {
+export async function listSidebarEvents(): Promise<
+  SidebarEventItem[]
+> {
   const [rows, err] = await sql<{
     id: string
     title: string

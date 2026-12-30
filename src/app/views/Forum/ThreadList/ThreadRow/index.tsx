@@ -76,32 +76,54 @@ export function ThreadRow({
     >
       <div class={css.qMain}>
         <div class={css.qTop}>
-          <span class={css.qKind} data-kind={topic.kind}>
-            <Icon name={getKindIcon(topic.kind)} size={12} />
+          <span
+            class={css.qKind}
+            data-kind={topic.kind}
+          >
+            <Icon
+              name={getKindIcon(topic.kind)}
+              size={12}
+            />
             <span>{getKindLabel(topic.kind)}</span>
             <span class={css.qNum}>{topic.num}</span>
           </span>
-          <span class={css.qDotSep} aria-hidden='true'>·</span>
+          <span
+            class={css.qDotSep}
+            aria-hidden='true'
+          >
+            ·
+          </span>
           <span class={css.qChannel}>{channelLabel}</span>
           {topic.pinned ? (
-            <span class={css.qPin} title='Pinned thread'>
-              <Icon name='push-pin-simple' weight='fill' size={11} />
+            <span
+              class={css.qPin}
+              title='Pinned thread'
+            >
+              <Icon
+                name='push-pin-simple'
+                weight='fill'
+                size={11}
+              />
               <span>Pinned</span>
             </span>
           ) : null}
           {topic.unread ? (
-            <span class={css.qUnreadDot} title='Unread' />
+            <span
+              class={css.qUnreadDot}
+              title='Unread'
+            />
           ) : null}
           <time class={css.qTime}>{topic.time}</time>
         </div>
 
-        <strong class={css.qTitle}>
-          {topic.title}
-        </strong>
+        <strong class={css.qTitle}>{topic.title}</strong>
         <p class={css.qPreview}>{topic.preview}</p>
 
         <div class={css.qFoot}>
-          <div class={css.qStack} aria-hidden='true'>
+          <div
+            class={css.qStack}
+            aria-hidden='true'
+          >
             {topic.participants.slice(0, 4).map((member) => (
               <Avatar
                 src={member.avatar}
@@ -121,14 +143,28 @@ export function ThreadRow({
 
       <div class={css.qMetaCol}>
         {topic.solved ? (
-          <span class={css.qSolved} title={statusLabel}>
-            <Icon name='check-circle' weight='fill' size={13} />
+          <span
+            class={css.qSolved}
+            title={statusLabel}
+          >
+            <Icon
+              name='check-circle'
+              weight='fill'
+              size={13}
+            />
             <span>Solved</span>
           </span>
         ) : null}
         <div class={css.qStats}>
-          <span class={css.qStat} title='Votes'>
-            <Icon name='caret-up' weight='fill' size={11} />
+          <span
+            class={css.qStat}
+            title='Votes'
+          >
+            <Icon
+              name='caret-up'
+              weight='fill'
+              size={11}
+            />
             <span>{topic.votes}</span>
           </span>
           <span
@@ -136,7 +172,10 @@ export function ThreadRow({
             title='Replies'
             data-reply-count={topic.id}
           >
-            <Icon name='chat-circle' size={12} />
+            <Icon
+              name='chat-circle'
+              size={12}
+            />
             <span>{topic.replyCount}</span>
           </span>
         </div>

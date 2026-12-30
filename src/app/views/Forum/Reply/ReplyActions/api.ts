@@ -2,7 +2,9 @@ import { sql } from '#database'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
 
-export async function toggleReplyVote({ data }: ActionContext): Promise<void> {
+export async function toggleReplyVote({
+  data
+}: ActionContext): Promise<void> {
   const replyId = typeof data.replyId === 'string' ? data.replyId : ''
   if (!replyId) {
     return
@@ -16,7 +18,9 @@ export async function toggleReplyVote({ data }: ActionContext): Promise<void> {
   `
 }
 
-export async function toggleReplyReaction({ data }: ActionContext): Promise<void> {
+export async function toggleReplyReaction({
+  data
+}: ActionContext): Promise<void> {
   const replyId = typeof data.replyId === 'string' ? data.replyId : ''
   const emoji = typeof data.emoji === 'string' ? data.emoji : ''
   if (!replyId || !emoji) {
@@ -31,9 +35,12 @@ export async function toggleReplyReaction({ data }: ActionContext): Promise<void
   `
 }
 
-export async function toggleReplySolution({ data }: ActionContext): Promise<void> {
+export async function toggleReplySolution({
+  data
+}: ActionContext): Promise<void> {
   const replyId = typeof data.replyId === 'string' ? data.replyId : ''
-  const threadId = typeof data.threadId === 'string' ? data.threadId : ''
+  const threadId =
+    typeof data.threadId === 'string' ? data.threadId : ''
   if (!replyId || !threadId) {
     return
   }

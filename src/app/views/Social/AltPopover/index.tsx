@@ -21,7 +21,10 @@ export function AltPopover() {
           aria-label='Close description'
           onclick={browser.closeAltPopover}
         >
-          <Icon name='x' size={14} />
+          <Icon
+            name='x'
+            size={14}
+          />
         </button>
       </div>
       <p id='soc-alt-pop-text' />

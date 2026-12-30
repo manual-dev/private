@@ -20,7 +20,10 @@ export interface RequestContext {
   subscriptions?: Set<string>
 }
 
-export type ChannelPublisher = (channel: string, data?: unknown) => void
+export type ChannelPublisher = (
+  channel: string,
+  data?: unknown
+) => void
 
 export const requests = new AsyncLocalStorage<RequestContext>()
 
@@ -124,7 +127,9 @@ export function getContext(): RequestContext {
   return context
 }
 
-export function getRequestUrl(context: RequestContext = getContext()): URL {
+export function getRequestUrl(
+  context: RequestContext = getContext()
+): URL {
   if (!context.url) {
     context.url = new URL(context.request.url)
   }

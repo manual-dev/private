@@ -8,7 +8,8 @@
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
     border-radius: var(--r-card);
-    border: 1px solid color-mix(in srgb, var(--notice-color) 32%, transparent);
+    border: 1px solid
+      color-mix(in srgb, var(--notice-color) 32%, transparent);
     background: var(--notice-bg);
     color: var(--ink);
   }

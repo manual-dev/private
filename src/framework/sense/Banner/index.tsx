@@ -43,8 +43,14 @@ export function Banner({
       role={del ? 'alert' : 'status'}
       class={cx(css.root, toneClass, className)}
     >
-      <span class={css.icon} aria-hidden='true'>
-        <Icon name={icon} size={15} />
+      <span
+        class={css.icon}
+        aria-hidden='true'
+      >
+        <Icon
+          name={icon}
+          size={15}
+        />
       </span>
       <div class={css.copy}>{children}</div>
       {action ? <div class={css.action}>{action}</div> : null}

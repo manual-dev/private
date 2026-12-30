@@ -78,7 +78,10 @@ function renderRichText(
 
   while (match !== null) {
     if (match.index > lastIndex) {
-      tokens.push({ type: 'text', value: text.slice(lastIndex, match.index) })
+      tokens.push({
+        type: 'text',
+        value: text.slice(lastIndex, match.index)
+      })
     }
     const raw = match[0]
     if (raw.startsWith('`') && raw.endsWith('`') && raw.length > 2) {
@@ -211,7 +214,10 @@ function MessageItem({
 
         {msg.kind === 'decision' && (
           <div class={css.decisionMeta}>
-            <Icon name='check-circle' size={13} />
+            <Icon
+              name='check-circle'
+              size={13}
+            />
             <span>Decision · {msg.decisionStatus ?? 'Agreed'}</span>
             <a
               href={buildHref(convId, query, { panel: 'decisions' })}
@@ -223,7 +229,9 @@ function MessageItem({
           </div>
         )}
 
-        <p class={css.msgText}>{renderRichText(msg.text, convId, query)}</p>
+        <p class={css.msgText}>
+          {renderRichText(msg.text, convId, query)}
+        </p>
 
         {msg.media && msg.media.length > 0 && (
           <div
@@ -281,16 +289,25 @@ function MessageItem({
               <strong>{msg.file.name}</strong>
               <span>{msg.file.meta}</span>
             </div>
-            <Icon name='download' size={14} />
+            <Icon
+              name='download'
+              size={14}
+            />
           </button>
         )}
 
         {msg.poll && (
-          <div class={css.pollCard} data-poll-id={msg.poll.id}>
+          <div
+            class={css.pollCard}
+            data-poll-id={msg.poll.id}
+          >
             <div class={css.pollHead}>
               <strong>{msg.poll.question}</strong>
               <span>
-                {msg.poll.options.reduce((sum, opt) => sum + opt.votes, 0)}{' '}
+                {msg.poll.options.reduce(
+                  (sum, opt) => sum + opt.votes,
+                  0
+                )}{' '}
                 votes
               </span>
             </div>
@@ -301,7 +318,9 @@ function MessageItem({
                   0
                 )
                 const pct =
-                  total > 0 ? Math.round((opt.votes / total) * 100) : 0
+                  total > 0
+                    ? Math.round((opt.votes / total) * 100)
+                    : 0
                 return (
                   <button
                     key={opt.label}
@@ -349,7 +368,10 @@ function MessageItem({
               +
             </button>
             {msg.bookmarked && (
-              <span class={css.savedNote} title='Saved to your bookmarks'>
+              <span
+                class={css.savedNote}
+                title='Saved to your bookmarks'
+              >
                 Saved
               </span>
             )}
@@ -365,7 +387,10 @@ function MessageItem({
             class={css.threadLink}
             data-open-thread={msg.id}
           >
-            <span class={css.threadAvs} aria-hidden='true'>
+            <span
+              class={css.threadAvs}
+              aria-hidden='true'
+            >
               {replyAvatars.map((m) => (
                 <Avatar
                   key={m.id}
@@ -384,7 +409,10 @@ function MessageItem({
         )}
       </div>
 
-      <div class={css.msgToolbar} aria-label='Message actions'>
+      <div
+        class={css.msgToolbar}
+        aria-label='Message actions'
+      >
         <button
           type='button'
           data-open-emoji-for={msg.id}
@@ -392,7 +420,10 @@ function MessageItem({
           aria-label='Add reaction'
           onclick={browser.openEmojiPicker}
         >
-          <Icon name='smiley' size={14} />
+          <Icon
+            name='smiley'
+            size={14}
+          />
         </button>
         <a
           href={buildHref(convId, query, {
@@ -403,7 +434,10 @@ function MessageItem({
           title='Reply in thread'
           aria-label='Reply in thread'
         >
-          <Icon name='chat-circle' size={14} />
+          <Icon
+            name='chat-circle'
+            size={14}
+          />
         </a>
         <button
           type='button'
@@ -412,7 +446,10 @@ function MessageItem({
           aria-label='Quote reply'
           onclick={browser.quoteMessage}
         >
-          <Icon name='quotes' size={14} />
+          <Icon
+            name='quotes'
+            size={14}
+          />
         </button>
         <button
           action={api.togglePin}
@@ -423,16 +460,24 @@ function MessageItem({
           }
           aria-pressed={msg.pinned ? 'true' : 'false'}
         >
-          <Icon name='push-pin-simple' size={14} />
+          <Icon
+            name='push-pin-simple'
+            size={14}
+          />
         </button>
         <button
           action={api.toggleSave}
           data={{ messageId: msg.id }}
           title={msg.bookmarked ? 'Remove bookmark' : 'Save message'}
-          aria-label={msg.bookmarked ? 'Remove bookmark' : 'Save message'}
+          aria-label={
+            msg.bookmarked ? 'Remove bookmark' : 'Save message'
+          }
           aria-pressed={msg.bookmarked ? 'true' : 'false'}
         >
-          <Icon name='bookmark-simple' size={14} />
+          <Icon
+            name='bookmark-simple'
+            size={14}
+          />
         </button>
         {isMe && (
           <button
@@ -441,7 +486,10 @@ function MessageItem({
             title='Delete'
             aria-label='Delete message'
           >
-            <Icon name='trash' size={14} />
+            <Icon
+              name='trash'
+              size={14}
+            />
           </button>
         )}
       </div>
@@ -456,7 +504,8 @@ export async function MessageStream({
   convId: string
   query: MessageStreamQuery
 }) {
-  const { activeConv, messages, members } = await api.getMessageStreamData(convId)
+  const { activeConv, messages, members } =
+    await api.getMessageStreamData(convId)
 
   if (!activeConv) {
     return null
@@ -473,9 +522,18 @@ export async function MessageStream({
       id={`ch-stream-scroll-${activeConv.id}`}
       data-stream-scroll=''
     >
-      <div class={css.stream} id='ch-stream'>
-        <div class={css.intro} id='ch-intro'>
-          <span class={css.introSigil} id='ch-intro-sigil'>
+      <div
+        class={css.stream}
+        id='ch-stream'
+      >
+        <div
+          class={css.intro}
+          id='ch-intro'
+        >
+          <span
+            class={css.introSigil}
+            id='ch-intro-sigil'
+          >
             {activeConv.kind === 'dm' ? '@' : '#'}
           </span>
           <div class={css.introCopy}>
@@ -484,19 +542,26 @@ export async function MessageStream({
           </div>
         </div>
 
-        <div class={css.dateRule} id='ch-date-rule'>
+        <div
+          class={css.dateRule}
+          id='ch-date-rule'
+        >
           <span>{activeConv.dateLabel}</span>
         </div>
 
-        <div class={css.messages} id='ch-messages'>
+        <div
+          class={css.messages}
+          id='ch-messages'
+        >
           {visibleMessages.map((msg, idx) => {
-            const prev = idx > 0 ? visibleMessages[idx - 1] : undefined
+            const prev =
+              idx > 0 ? visibleMessages[idx - 1] : undefined
             const grouped = Boolean(
               prev &&
-                !msg.quote &&
-                !msg.kind &&
-                !prev.kind &&
-                prev.authorId === msg.authorId
+              !msg.quote &&
+              !msg.kind &&
+              !prev.kind &&
+              prev.authorId === msg.authorId
             )
             return (
               <MessageItem

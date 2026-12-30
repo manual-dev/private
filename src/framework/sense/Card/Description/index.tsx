@@ -13,7 +13,10 @@ export function CardDescription({
   ...rest
 }: CardDescriptionProps): unknown {
   return (
-    <p {...rest} class={cx(css.desc, className)}>
+    <p
+      {...rest}
+      class={cx(css.desc, className)}
+    >
       {children}
     </p>
   )

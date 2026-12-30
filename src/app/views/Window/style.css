@@ -29,7 +29,9 @@
     }
 
     &[data-has-sidebar='true'][data-has-aside='true'] {
-      grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--aside-w);
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(
+          --aside-w
+        );
       grid-template-areas: 'sidebar main aside';
     }
 
@@ -402,7 +404,9 @@
       grid-template-columns: minmax(0, 1fr) auto;
     }
 
-    &:has(> [data-pane-toggle='sidebar']):has(> [data-pane-toggle='aside']) {
+    &:has(> [data-pane-toggle='sidebar']):has(
+        > [data-pane-toggle='aside']
+      ) {
       grid-template-columns: auto minmax(0, 1fr) auto;
     }
 
@@ -469,11 +473,15 @@
       grid-template-columns: auto minmax(0, 1fr);
     }
 
-    &:has(> .headerLeft):has(> .headerActions):not(:has(> .headerMain)) {
+    &:has(> .headerLeft):has(> .headerActions):not(
+        :has(> .headerMain)
+      ) {
       grid-template-columns: minmax(0, 1fr) auto;
     }
 
-    &:has(> .headerMain):has(> .headerActions):not(:has(> .headerLeft)) {
+    &:has(> .headerMain):has(> .headerActions):not(
+        :has(> .headerLeft)
+      ) {
       grid-template-columns: minmax(0, 1fr) auto;
     }
 

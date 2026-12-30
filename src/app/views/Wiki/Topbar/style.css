@@ -53,7 +53,9 @@
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  transition: background 140ms var(--ease), border-color 140ms var(--ease);
+  transition:
+    background 140ms var(--ease),
+    border-color 140ms var(--ease);
 
   &:hover {
     background: color-mix(in srgb, var(--accent) 22%, transparent);
@@ -70,7 +72,8 @@
   gap: 10px;
 }
 
-.topbarLeft, .topbarRight {
+.topbarLeft,
+.topbarRight {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: max-content;
@@ -173,7 +176,8 @@
 }
 
 @media (max-width: 820px) {
-  .crumbFolder, .crumbSep {
+  .crumbFolder,
+  .crumbSep {
     display: none !important;
   }
 }

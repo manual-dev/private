@@ -12,7 +12,9 @@ type FetchCall = {
 
 const originalFetch = globalThis.fetch
 
-function createContext(method: 'GET' | 'POST' = 'GET'): RequestContext {
+function createContext(
+  method: 'GET' | 'POST' = 'GET'
+): RequestContext {
   return {
     request: new Request('http://localhost/test', { method }),
     params: {},
@@ -31,7 +33,9 @@ function mockFetch(
     init?: Parameters<typeof fetch>[1]
   ) => {
     const url = typeof input === 'string' ? input : input.toString()
-    const statements = JSON.parse(String(init?.body ?? '[]')) as unknown[]
+    const statements = JSON.parse(
+      String(init?.body ?? '[]')
+    ) as unknown[]
     const call = { url, statements }
 
     calls.push(call)
@@ -73,11 +77,13 @@ test('deduplicates identical concurrent SELECT reads within the same tick', asyn
     })
   )
 
-  const [first, second] = await requests.run(createContext('GET'), () =>
-    Promise.all([
-      sql<{ id: string }>`SELECT id FROM items WHERE id = ${'a'}`,
-      sql<{ id: string }>`SELECT id FROM items WHERE id = ${'a'}`
-    ])
+  const [first, second] = await requests.run(
+    createContext('GET'),
+    () =>
+      Promise.all([
+        sql<{ id: string }>`SELECT id FROM items WHERE id = ${'a'}`,
+        sql<{ id: string }>`SELECT id FROM items WHERE id = ${'a'}`
+      ])
   )
 
   expect(calls).toHaveLength(1)
@@ -176,7 +182,9 @@ test('keeps transaction statements isolated from the ambient read batch', async 
 test('flushes sequential await waves as separate batches', async () => {
   const calls = mockFetch((call) =>
     Response.json({
-      results: call.statements.map((_, i) => ({ rows: [{ n: i + 1 }] }))
+      results: call.statements.map((_, i) => ({
+        rows: [{ n: i + 1 }]
+      }))
     })
   )
 

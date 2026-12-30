@@ -12,7 +12,12 @@ import { Table } from '../../Table/index.tsx'
 import { Tabs } from '../../Tabs/index.tsx'
 import { Tag } from '../../Tag/index.tsx'
 import { Text } from '../../Text/index.tsx'
-import { setBenchElevation, setBenchScale, setBenchViewport, toggleStoryCode } from '../browser.ts'
+import {
+  setBenchElevation,
+  setBenchScale,
+  setBenchViewport,
+  toggleStoryCode
+} from '../browser.ts'
 import { findStory, loadAllStories } from '../catalog.ts'
 import { BenchLayout } from '../layout.tsx'
 import * as css from './style.css'
@@ -76,24 +81,49 @@ export default async function SenseBenchComponent(): Promise<unknown> {
         <div class={css.headMeta}>
           <Eyebrow accent>{entry.meta.group}</Eyebrow>
           <Tag>{entry.meta.pattern}</Tag>
-          <Badge done={entry.meta.status === 'stable'} warn={entry.meta.status !== 'stable'}>
+          <Badge
+            done={entry.meta.status === 'stable'}
+            warn={entry.meta.status !== 'stable'}
+          >
             {entry.meta.status}
           </Badge>
           {entry.subparts.length > 0 ? (
-            <Badge accent>{entry.subparts.length} co-located parts</Badge>
+            <Badge accent>
+              {entry.subparts.length} co-located parts
+            </Badge>
           ) : null}
         </div>
         <div class={css.headRow}>
-          <Heading as='h1' xxl>{entry.meta.title}</Heading>
-          <CopyButton value={importSnippet} label='Copy import' />
+          <Heading
+            as='h1'
+            xxl
+          >
+            {entry.meta.title}
+          </Heading>
+          <CopyButton
+            value={importSnippet}
+            label='Copy import'
+          />
         </div>
-        <Text md muted class={css.summary}>
+        <Text
+          md
+          muted
+          class={css.summary}
+        >
           {entry.meta.summary}
         </Text>
       </header>
 
-      <div class={css.stageStrip} role='toolbar' aria-label='Stage surface and viewport'>
-        <div class={css.stripGroup} role='group' aria-label='Elevation surface layer'>
+      <div
+        class={css.stageStrip}
+        role='toolbar'
+        aria-label='Stage surface and viewport'
+      >
+        <div
+          class={css.stripGroup}
+          role='group'
+          aria-label='Elevation surface layer'
+        >
           <span class={css.stripLabel}>Surface</span>
           <div class={css.layerRail}>
             {LAYERS.map((layer) => (
@@ -120,7 +150,11 @@ export default async function SenseBenchComponent(): Promise<unknown> {
         </div>
 
         <div class={css.stripEnd}>
-          <div class={css.segGroup} role='group' aria-label='Viewport width'>
+          <div
+            class={css.segGroup}
+            role='group'
+            aria-label='Viewport width'
+          >
             {VIEWPORTS.map((vp) => (
               <button
                 key={vp.value}
@@ -136,7 +170,11 @@ export default async function SenseBenchComponent(): Promise<unknown> {
             ))}
           </div>
 
-          <div class={css.segGroup} role='group' aria-label='Text scale'>
+          <div
+            class={css.segGroup}
+            role='group'
+            aria-label='Text scale'
+          >
             <button
               type='button'
               class={css.segBtn}
@@ -173,9 +211,16 @@ export default async function SenseBenchComponent(): Promise<unknown> {
             content: (
               <div class={css.canvasStack}>
                 {entry.stories.length > 1 ? (
-                  <nav class={css.jumpBar} aria-label='Stories on this page'>
+                  <nav
+                    class={css.jumpBar}
+                    aria-label='Stories on this page'
+                  >
                     {entry.stories.map((story) => (
-                      <a key={story.id} href={`#story-${story.id}`} class={css.jumpLink}>
+                      <a
+                        key={story.id}
+                        href={`#story-${story.id}`}
+                        class={css.jumpLink}
+                      >
                         {story.title}
                       </a>
                     ))}
@@ -186,10 +231,17 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                   const snippet = entry.storySnippets[story.id]
 
                   return (
-                    <section key={story.id} id={`story-${story.id}`} class={css.storyCard}>
+                    <section
+                      key={story.id}
+                      id={`story-${story.id}`}
+                      class={css.storyCard}
+                    >
                       <header class={css.storyBar}>
                         <div class={css.storyBarStart}>
-                          <a href={`#story-${story.id}`} class={css.storyTitle}>
+                          <a
+                            href={`#story-${story.id}`}
+                            class={css.storyTitle}
+                          >
                             {story.title}
                           </a>
                           <InlineCode>#{story.id}</InlineCode>
@@ -202,7 +254,9 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                               data-token-preview='--layer-2'
                               aria-hidden='true'
                             />
-                            <span data-layer-label=''>L2 · --panel-bg</span>
+                            <span data-layer-label=''>
+                              L2 · --panel-bg
+                            </span>
                           </span>
                           {snippet ? (
                             <button
@@ -220,19 +274,32 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                         </div>
                       </header>
 
-                      <div class={css.storyCanvas} data-bench-canvas='' dir='ltr'>
+                      <div
+                        class={css.storyCanvas}
+                        data-bench-canvas=''
+                        dir='ltr'
+                      >
                         {story.render()}
                       </div>
 
                       {snippet ? (
-                        <div id={`story-code-${story.id}`} class={css.codePane} hidden>
+                        <div
+                          id={`story-code-${story.id}`}
+                          class={css.codePane}
+                          hidden
+                        >
                           <div class={css.codeHead}>
                             <span class={css.codeSource}>
                               {entry.storyPath} · #{story.id}
                             </span>
-                            <CopyButton value={snippet} label='Copy JSX' />
+                            <CopyButton
+                              value={snippet}
+                              label='Copy JSX'
+                            />
                           </div>
-                          <pre class={css.codeBody}><code>{snippet}</code></pre>
+                          <pre class={css.codeBody}>
+                            <code>{snippet}</code>
+                          </pre>
                         </div>
                       ) : null}
                     </section>
@@ -247,7 +314,11 @@ export default async function SenseBenchComponent(): Promise<unknown> {
             badge: entry.props.length || undefined,
             content: (
               <div class={css.specStack}>
-                <Card raised padMd class={css.infoCard}>
+                <Card
+                  raised
+                  padMd
+                  class={css.infoCard}
+                >
                   <div class={css.infoGrid}>
                     <div class={css.infoCell}>
                       <Eyebrow>Import</Eyebrow>
@@ -261,9 +332,15 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                       <Eyebrow>Files</Eyebrow>
                       <div class={css.badgeRow}>
                         <Badge done>TSX</Badge>
-                        {entry.hasCss ? <Badge done>CSS</Badge> : null}
-                        {entry.hasBrowser ? <Badge accent>JS</Badge> : null}
-                        {entry.hasTests ? <Badge done>TEST</Badge> : null}
+                        {entry.hasCss ? (
+                          <Badge done>CSS</Badge>
+                        ) : null}
+                        {entry.hasBrowser ? (
+                          <Badge accent>JS</Badge>
+                        ) : null}
+                        {entry.hasTests ? (
+                          <Badge done>TEST</Badge>
+                        ) : null}
                         <Badge neutral>STORY</Badge>
                       </div>
                     </div>
@@ -272,12 +349,24 @@ export default async function SenseBenchComponent(): Promise<unknown> {
 
                 {entry.subparts.length > 0 ? (
                   <section class={css.section}>
-                    <Heading as='h2' md>Co-located Subparts ({entry.subparts.length})</Heading>
+                    <Heading
+                      as='h2'
+                      md
+                    >
+                      Co-located Subparts ({entry.subparts.length})
+                    </Heading>
                     <div class={css.subpartGrid}>
                       {entry.subparts.map((part) => (
-                        <Card key={part.name} flat padSm class={css.subpartCard}>
+                        <Card
+                          key={part.name}
+                          flat
+                          padSm
+                          class={css.subpartCard}
+                        >
                           <div class={css.subpartTop}>
-                            <span class={css.subpartName}>{entry.folder}/{part.name}/</span>
+                            <span class={css.subpartName}>
+                              {entry.folder}/{part.name}/
+                            </span>
                             {part.hasStory ? (
                               <a
                                 href={`/sense/${part.name.toLowerCase()}`}
@@ -289,9 +378,15 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                           </div>
                           <div class={css.badgeRow}>
                             <Badge neutral>index.tsx</Badge>
-                            {part.hasCss ? <Badge done>style.css</Badge> : null}
-                            {part.hasBrowser ? <Badge accent>browser.ts</Badge> : null}
-                            {part.hasStory ? <Badge neutral>story.tsx</Badge> : null}
+                            {part.hasCss ? (
+                              <Badge done>style.css</Badge>
+                            ) : null}
+                            {part.hasBrowser ? (
+                              <Badge accent>browser.ts</Badge>
+                            ) : null}
+                            {part.hasStory ? (
+                              <Badge neutral>story.tsx</Badge>
+                            ) : null}
                           </div>
                         </Card>
                       ))}
@@ -300,9 +395,16 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                 ) : null}
 
                 <section class={css.section}>
-                  <Heading as='h2' md>Props</Heading>
+                  <Heading
+                    as='h2'
+                    md
+                  >
+                    Props
+                  </Heading>
                   {entry.props.length ? (
-                    <Table caption={`${entry.meta.title} component properties`}>
+                    <Table
+                      caption={`${entry.meta.title} component properties`}
+                    >
                       <thead>
                         <tr>
                           <th scope='col'>Prop</th>
@@ -314,30 +416,53 @@ export default async function SenseBenchComponent(): Promise<unknown> {
                         {entry.props.map((prop) => (
                           <tr key={prop.name}>
                             <td>
-                              <span class={css.propName}>{prop.name}</span>
-                              {prop.required ? <Badge warn class={css.reqBadge}>req</Badge> : null}
+                              <span class={css.propName}>
+                                {prop.name}
+                              </span>
+                              {prop.required ? (
+                                <Badge
+                                  warn
+                                  class={css.reqBadge}
+                                >
+                                  req
+                                </Badge>
+                              ) : null}
                             </td>
                             <td>
                               <InlineCode>{prop.type}</InlineCode>
                             </td>
                             <td>
-                              <InlineCode>{prop.defaultValue ?? (prop.required ? 'required' : '—')}</InlineCode>
+                              <InlineCode>
+                                {prop.defaultValue ??
+                                  (prop.required ? 'required' : '—')}
+                              </InlineCode>
                             </td>
                           </tr>
                         ))}
                       </tbody>
                     </Table>
                   ) : (
-                    <Text sm muted>
-                      No exported Props interface was found in <InlineCode>{entry.sourcePath}</InlineCode>.
+                    <Text
+                      sm
+                      muted
+                    >
+                      No exported Props interface was found in{' '}
+                      <InlineCode>{entry.sourcePath}</InlineCode>.
                     </Text>
                   )}
                 </section>
 
                 {entry.relatedTypes.length ? (
                   <section class={css.section}>
-                    <Heading as='h2' md>Exported Types</Heading>
-                    <pre class={css.codeDump}><code>{entry.relatedTypes.join('\n')}</code></pre>
+                    <Heading
+                      as='h2'
+                      md
+                    >
+                      Exported Types
+                    </Heading>
+                    <pre class={css.codeDump}>
+                      <code>{entry.relatedTypes.join('\n')}</code>
+                    </pre>
                   </section>
                 ) : null}
               </div>
@@ -351,11 +476,23 @@ export default async function SenseBenchComponent(): Promise<unknown> {
               <div class={css.specStack}>
                 {entry.meta.tokens?.length ? (
                   <section class={css.section}>
-                    <Heading as='h2' md>Design Tokens ({entry.meta.tokens.length})</Heading>
+                    <Heading
+                      as='h2'
+                      md
+                    >
+                      Design Tokens ({entry.meta.tokens.length})
+                    </Heading>
                     <div class={css.tokenGrid}>
                       {entry.meta.tokens.map((token) => (
-                        <div key={token} class={css.tokenCard}>
-                          <ColorSwatch token={token} label={token} md />
+                        <div
+                          key={token}
+                          class={css.tokenCard}
+                        >
+                          <ColorSwatch
+                            token={token}
+                            label={token}
+                            md
+                          />
                           <InlineCode>{token}</InlineCode>
                         </div>
                       ))}
@@ -365,12 +502,26 @@ export default async function SenseBenchComponent(): Promise<unknown> {
 
                 {entry.meta.keyboard?.length ? (
                   <section class={css.section}>
-                    <Heading as='h2' md>Keyboard Interaction</Heading>
+                    <Heading
+                      as='h2'
+                      md
+                    >
+                      Keyboard Interaction
+                    </Heading>
                     <div class={css.kbdGrid}>
                       {entry.meta.keyboard.map((item) => (
-                        <div key={`${item.key}-${item.action}`} class={css.kbdRow}>
+                        <div
+                          key={`${item.key}-${item.action}`}
+                          class={css.kbdRow}
+                        >
                           <Kbd>{item.key}</Kbd>
-                          <Text as='span' sm muted>{item.action}</Text>
+                          <Text
+                            as='span'
+                            sm
+                            muted
+                          >
+                            {item.action}
+                          </Text>
                         </div>
                       ))}
                     </div>
@@ -379,7 +530,12 @@ export default async function SenseBenchComponent(): Promise<unknown> {
 
                 {entry.meta.a11y?.length ? (
                   <section class={css.section}>
-                    <Heading as='h2' md>Accessibility Contract</Heading>
+                    <Heading
+                      as='h2'
+                      md
+                    >
+                      Accessibility Contract
+                    </Heading>
                     <ul class={css.a11yList}>
                       {entry.meta.a11y.map((line) => (
                         <li key={line}>{line}</li>

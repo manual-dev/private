@@ -112,10 +112,7 @@ class FakeNode {
     return child
   }
 
-  replaceChild<T extends FakeNode>(
-    next: FakeNode,
-    current: T
-  ): T {
+  replaceChild<T extends FakeNode>(next: FakeNode, current: T): T {
     const index = this.childNodes.indexOf(current)
 
     if (index !== -1) {
@@ -629,7 +626,8 @@ describe('events.ts onload lifecycle', () => {
     parent.appendChild(child)
     fakeDoc.body.appendChild(parent)
     await waitForCondition(
-      () => log.includes('mount:parent') && log.includes('mount:child')
+      () =>
+        log.includes('mount:parent') && log.includes('mount:child')
     )
 
     expect(log).toEqual(['mount:parent', 'mount:child'])

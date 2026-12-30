@@ -1,4 +1,10 @@
-import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader
+} from '#sense'
 import { Icon } from '#ui'
 
 import * as api from './api.ts'
@@ -22,17 +28,28 @@ export async function CompareDialog() {
       lg
       onload={browser.setupCompareDialog}
     >
-      <DialogHeader titleId='mk-compare-heading' title='Compare listings' />
+      <DialogHeader
+        titleId='mk-compare-heading'
+        title='Compare listings'
+      />
       <DialogBody id='mk-compare-body'>
         {compareItems.length === 0 ? (
-          <p class={css.emptyNote}>No listings selected for comparison.</p>
+          <p class={css.emptyNote}>
+            No listings selected for comparison.
+          </p>
         ) : (
           compareItems.map((item) => (
-            <article class={css.palItem} data-compare-item={item.id}>
-              <a href={`/marketplace/item/${item.id}`}>{item.title}</a>
+            <article
+              class={css.palItem}
+              data-compare-item={item.id}
+            >
+              <a href={`/marketplace/item/${item.id}`}>
+                {item.title}
+              </a>
               <small>
-                {formatComparePrice(item.mode, item.priceUsd)} · {item.condition} ·{' '}
-                {item.city ?? 'Digital'} · {item.flaws}
+                {formatComparePrice(item.mode, item.priceUsd)} ·{' '}
+                {item.condition} · {item.city ?? 'Digital'} ·{' '}
+                {item.flaws}
               </small>
               <button
                 action={api.toggleCompareListing}
@@ -40,7 +57,10 @@ export async function CompareDialog() {
                 class={css.removeBtn}
                 aria-label={`Remove ${item.title} from comparison`}
               >
-                <Icon name='x' size={13} />
+                <Icon
+                  name='x'
+                  size={13}
+                />
               </button>
             </article>
           ))

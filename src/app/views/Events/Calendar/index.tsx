@@ -146,7 +146,11 @@ function getParts(date: Date, tz: string) {
   }
 }
 
-function formatTimeOnly(date: Date, tz: string, hourFmt: '12' | '24'): string {
+function formatTimeOnly(
+  date: Date,
+  tz: string,
+  hourFmt: '12' | '24'
+): string {
   try {
     return new Intl.DateTimeFormat('en-US', {
       timeZone: tz,
@@ -204,13 +208,23 @@ function formatMonthTitle(year: number, month: number): string {
   }).format(new Date(Date.UTC(year, month - 1, 1, 12, 0, 0)))
 }
 
-function getMonthGridCells(year: number, month: number, weekStart: number, todayKey: string) {
+function getMonthGridCells(
+  year: number,
+  month: number,
+  weekStart: number,
+  todayKey: string
+) {
   const firstKey = `${year}-${pad2(month)}-01`
   const lead = (dayOfWeekFromKey(firstKey) - weekStart + 7) % 7
   const startKey = addDaysKey(firstKey, -lead)
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
   const totalCells = Math.ceil((lead + daysInMonth) / 7) * 7
-  const cells: { key: string; day: number; inMonth: boolean; isToday: boolean }[] = []
+  const cells: {
+    key: string
+    day: number
+    inMonth: boolean
+    isToday: boolean
+  }[] = []
   for (let i = 0; i < totalCells; i++) {
     const key = addDaysKey(startKey, i)
     const [cy = year, cm = month, cd = 1] = key.split('-').map(Number)
@@ -290,9 +304,10 @@ export function MonthView({
   query?: CalendarQuery
   visible?: boolean
 }) {
-  const days = query.weekStart === 0
-    ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-    : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  const days =
+    query.weekStart === 0
+      ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+      : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
   const byDay = new Map<string, CalendarEvent[]>()
   for (const ev of events) {
     const key = getParts(new Date(ev.start), query.tz).key
@@ -303,13 +318,20 @@ export function MonthView({
       byDay.set(key, [ev])
     }
   }
-  const cells = getMonthGridCells(year, month, query.weekStart, todayKey)
+  const cells = getMonthGridCells(
+    year,
+    month,
+    query.weekStart,
+    todayKey
+  )
   const monthPrefix = `${year}-${String(month).padStart(2, '0')}-`
   const monthCount = events.filter((ev) =>
     getParts(new Date(ev.start), query.tz).key.startsWith(monthPrefix)
   ).length
   const selectedDay = query.day || todayKey
-  const selectedDayEvents = query.day ? (byDay.get(query.day) ?? []) : []
+  const selectedDayEvents = query.day
+    ? (byDay.get(query.day) ?? [])
+    : []
 
   return (
     <section
@@ -327,26 +349,47 @@ export function MonthView({
           </span>
           <div class={css.legend}>
             <span>
-              <i class={css.fmtDot} data-format='virtual' /> Virtual
+              <i
+                class={css.fmtDot}
+                data-format='virtual'
+              />{' '}
+              Virtual
             </span>
             <span>
-              <i class={css.fmtDot} data-format='physical' /> In-person
+              <i
+                class={css.fmtDot}
+                data-format='physical'
+              />{' '}
+              In-person
             </span>
             <span>
-              <i class={css.fmtDot} data-format='hybrid' /> Hybrid
+              <i
+                class={css.fmtDot}
+                data-format='hybrid'
+              />{' '}
+              Hybrid
             </span>
           </div>
         </div>
-        <div class={css.monthWeekdays} id='ev-month-weekdays'>
+        <div
+          class={css.monthWeekdays}
+          id='ev-month-weekdays'
+        >
           {visible
             ? days.map((d) => (
-                <div key={d} class={css.monthWd}>
+                <div
+                  key={d}
+                  class={css.monthWd}
+                >
                   {d}
                 </div>
               ))
             : null}
         </div>
-        <div class={css.monthGrid} id='ev-month-grid'>
+        <div
+          class={css.monthGrid}
+          id='ev-month-grid'
+        >
           {visible
             ? cells.map((cell) => {
                 const items = byDay.get(cell.key) ?? []
@@ -358,12 +401,18 @@ export function MonthView({
                     class={css.dayCell}
                     data-outside={cell.inMonth ? 'false' : 'true'}
                     data-today={cell.isToday ? 'true' : 'false'}
-                    data-selected={cell.key === selectedDay ? 'true' : 'false'}
+                    data-selected={
+                      cell.key === selectedDay ? 'true' : 'false'
+                    }
                     data-select-day={cell.key}
                   >
                     <div class={css.dayCellHead}>
                       <a
-                        href={buildEventsHref(query, { day: cell.key }, '/events/month')}
+                        href={buildEventsHref(
+                          query,
+                          { day: cell.key },
+                          '/events/month'
+                        )}
                         class={css.dayNum}
                       >
                         {cell.day}
@@ -375,7 +424,10 @@ export function MonthView({
                         aria-label={`Host event on ${cell.key}`}
                         onclick={browser.openHostModalForDate}
                       >
-                        <Icon name='plus' size={12} />
+                        <Icon
+                          name='plus'
+                          size={12}
+                        />
                       </button>
                     </div>
                     {shown.map((ev) => {
@@ -389,14 +441,21 @@ export function MonthView({
                           data-select-event={ev.id}
                           title={tip}
                         >
-                          <span class={css.fmtDot} data-format={ev.format} />
+                          <span
+                            class={css.fmtDot}
+                            data-format={ev.format}
+                          />
                           <span>{ev.title}</span>
                         </a>
                       )
                     })}
                     {overflow > 0 ? (
                       <a
-                        href={buildEventsHref(query, { day: cell.key }, '/events/month')}
+                        href={buildEventsHref(
+                          query,
+                          { day: cell.key },
+                          '/events/month'
+                        )}
                         class={css.calMore}
                         data-select-day={cell.key}
                       >
@@ -409,7 +468,10 @@ export function MonthView({
             : null}
         </div>
         {visible && query.day ? (
-          <div class={css.dayStrip} id='ev-day-strip'>
+          <div
+            class={css.dayStrip}
+            id='ev-day-strip'
+          >
             <strong>{formatDayHeading(query.day, todayKey)}</strong>
             {selectedDayEvents.length === 0 ? (
               <span>No events scheduled on this day.</span>
@@ -420,16 +482,28 @@ export function MonthView({
                   href={eventDetailHref(ev.id)}
                   class={css.calEv}
                 >
-                  <span class={css.fmtDot} data-format={ev.format} />
+                  <span
+                    class={css.fmtDot}
+                    data-format={ev.format}
+                  />
                   <span>
-                    {formatTimeOnly(new Date(ev.start), query.tz, query.hourFmt)} · {ev.title}
+                    {formatTimeOnly(
+                      new Date(ev.start),
+                      query.tz,
+                      query.hourFmt
+                    )}{' '}
+                    · {ev.title}
                   </span>
                 </a>
               ))
             )}
           </div>
         ) : (
-          <div class={css.dayStrip} id='ev-day-strip' hidden />
+          <div
+            class={css.dayStrip}
+            id='ev-day-strip'
+            hidden
+          />
         )}
       </div>
     </section>
@@ -464,15 +538,26 @@ export function WeekView({
       hidden={!visible}
     >
       <div class={css.weekWrap}>
-        <div class={css.weekHead} id='ev-week-head'>
+        <div
+          class={css.weekHead}
+          id='ev-week-head'
+        >
           {visible ? (
             <>
               <div class={css.weekDh}>
-                <span>{query.tz === 'UTC' ? 'UTC' : query.tz.split('/').pop()?.replaceAll('_', ' ')}</span>
+                <span>
+                  {query.tz === 'UTC'
+                    ? 'UTC'
+                    : query.tz.split('/').pop()?.replaceAll('_', ' ')}
+                </span>
               </div>
               {weekKeys.map((k) => {
-                const [y = 2026, m = 12, d = 1] = k.split('-').map(Number)
-                const lbl = wdFmt.format(new Date(Date.UTC(y, m - 1, d, 12)))
+                const [y = 2026, m = 12, d = 1] = k
+                  .split('-')
+                  .map(Number)
+                const lbl = wdFmt.format(
+                  new Date(Date.UTC(y, m - 1, d, 12))
+                )
                 return (
                   <div
                     key={k}
@@ -487,12 +572,21 @@ export function WeekView({
             </>
           ) : null}
         </div>
-        <div class={css.weekScroll} id='ev-week-scroll'>
+        <div
+          class={css.weekScroll}
+          id='ev-week-scroll'
+        >
           <div class={css.weekBody}>
-            <div class={css.weekHours} id='ev-week-hours'>
+            <div
+              class={css.weekHours}
+              id='ev-week-hours'
+            >
               {visible
                 ? Array.from({ length: 24 }, (_, h) => (
-                    <div key={String(h)} class={css.weekHourLbl}>
+                    <div
+                      key={String(h)}
+                      class={css.weekHourLbl}
+                    >
                       {query.hourFmt === '12'
                         ? `${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}`
                         : `${String(h).padStart(2, '0')}:00`}
@@ -500,30 +594,44 @@ export function WeekView({
                   ))
                 : null}
             </div>
-            <div class={css.weekCols} id='ev-week-cols'>
+            <div
+              class={css.weekCols}
+              id='ev-week-cols'
+            >
               {visible
                 ? weekKeys.map((key) => {
                     const dayItems = events
                       .filter(
-                        (ev) => getParts(new Date(ev.start), query.tz).key === key
+                        (ev) =>
+                          getParts(new Date(ev.start), query.tz)
+                            .key === key
                       )
                       .map((ev) => {
-                        const p = getParts(new Date(ev.start), query.tz)
+                        const p = getParts(
+                          new Date(ev.start),
+                          query.tz
+                        )
                         const startMin = p.hour * 60 + p.minute
                         return {
                           ev,
                           startMin,
-                          endMin: startMin + Math.max(30, ev.durationMin)
+                          endMin:
+                            startMin + Math.max(30, ev.durationMin)
                         }
                       })
                     const placed = layoutOverlaps(dayItems)
                     return (
-                      <div key={key} class={css.weekCol} data-week-col={key}>
+                      <div
+                        key={key}
+                        class={css.weekCol}
+                        data-week-col={key}
+                      >
                         {placed.map((item) => {
                           const top = (item.startMin / 60) * HOUR_PX
                           const height = Math.max(
                             26,
-                            ((item.endMin - item.startMin) / 60) * HOUR_PX
+                            ((item.endMin - item.startMin) / 60) *
+                              HOUR_PX
                           )
                           const widthPct = 100 / item.cols
                           const leftPct = widthPct * item.col
@@ -552,7 +660,11 @@ export function WeekView({
                   })
                 : null}
             </div>
-            <div class={css.weekNow} id='ev-week-now' hidden />
+            <div
+              class={css.weekNow}
+              id='ev-week-now'
+              hidden
+            />
           </div>
         </div>
       </div>

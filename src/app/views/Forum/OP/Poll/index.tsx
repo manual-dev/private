@@ -7,7 +7,10 @@ export async function OpPoll({ threadId }: { threadId: string }) {
     return null
   }
 
-  const pollTotal = poll.options.reduce((sum, option) => sum + option.votes, 0)
+  const pollTotal = poll.options.reduce(
+    (sum, option) => sum + option.votes,
+    0
+  )
 
   return (
     <div
@@ -18,14 +21,19 @@ export async function OpPoll({ threadId }: { threadId: string }) {
     >
       <div class={css.pollHead}>
         <span class={css.pollQ}>{poll.question}</span>
-        <span class={css.pollMeta} data-poll-meta='true'>
+        <span
+          class={css.pollMeta}
+          data-poll-meta='true'
+        >
           {poll.statusLabel} · {pollTotal} votes · {poll.closesIn}
         </span>
       </div>
       <div class={css.pollOpts}>
         {poll.options.map((opt) => {
           const pct =
-            pollTotal > 0 ? Math.round((opt.votes / pollTotal) * 100) : 0
+            pollTotal > 0
+              ? Math.round((opt.votes / pollTotal) * 100)
+              : 0
           const selected = poll.pickedOptionId === opt.id
 
           return (
@@ -38,9 +46,15 @@ export async function OpPoll({ threadId }: { threadId: string }) {
               data-option-id={opt.id}
               style={{ '--poll-pct': `${pct}%` }}
             >
-              <span class={css.pollFill} aria-hidden='true' />
+              <span
+                class={css.pollFill}
+                aria-hidden='true'
+              />
               <span class={css.pollLabel}>{opt.label}</span>
-              <span class={css.pollPct} data-poll-pct='true'>
+              <span
+                class={css.pollPct}
+                data-poll-pct='true'
+              >
                 {pct}%
               </span>
             </button>

@@ -25,7 +25,12 @@ export function RadioGroup({
     >
       <legend class={css.legend}>{legend}</legend>
       {description ? <p class={css.desc}>{description}</p> : null}
-      <div class={cx(css.list, orientation === 'horizontal' && css.horizontal)}>
+      <div
+        class={cx(
+          css.list,
+          orientation === 'horizontal' && css.horizontal
+        )}
+      >
         {children}
       </div>
     </fieldset>

@@ -22,8 +22,12 @@ export async function restoreWikiRevision({
   }
 
   const [[pageRows], [revRows]] = await Promise.all([
-    sql<{ body: string }>`SELECT body FROM wiki_pages WHERE id = ${pageId} LIMIT 1`,
-    sql<{ body: string }>`SELECT body FROM wiki_revisions WHERE page_id = ${pageId} AND id = ${revId} LIMIT 1`
+    sql<{
+      body: string
+    }>`SELECT body FROM wiki_pages WHERE id = ${pageId} LIMIT 1`,
+    sql<{
+      body: string
+    }>`SELECT body FROM wiki_revisions WHERE page_id = ${pageId} AND id = ${revId} LIMIT 1`
   ])
   if (!pageRows[0] || !revRows[0] || !revRows[0].body) {
     return

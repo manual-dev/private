@@ -1,5 +1,7 @@
 function activateAsideTab(tab: 'event' | 'going'): void {
-  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-aside-tab]')
+  const buttons = document.querySelectorAll<HTMLButtonElement>(
+    '[data-aside-tab]'
+  )
 
   for (const entry of buttons) {
     const active = entry.dataset.asideTab === tab
@@ -41,7 +43,9 @@ export function selectAsideTab(ev: Event): void {
     return
   }
 
-  activateAsideTab(btn.dataset.asideTab === 'going' ? 'going' : 'event')
+  activateAsideTab(
+    btn.dataset.asideTab === 'going' ? 'going' : 'event'
+  )
 }
 
 export function setupAside(): () => void {

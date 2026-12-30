@@ -7,7 +7,10 @@ export function openEmojiPicker(event: Event): void {
   }
   const rect = btn.getBoundingClientRect()
   const top = Math.max(12, rect.top - 220)
-  const left = Math.min(window.innerWidth - 280, Math.max(12, rect.left))
+  const left = Math.min(
+    window.innerWidth - 280,
+    Math.max(12, rect.left)
+  )
   document.dispatchEvent(
     new CustomEvent('chat:open-emoji', {
       detail: {
@@ -26,12 +29,15 @@ export function openLightbox(event: Event): void {
     return
   }
   const src = el.dataset.src ?? el.querySelector('img')?.src ?? ''
-  const caption = el.dataset.caption ?? el.querySelector('img')?.alt ?? ''
+  const caption =
+    el.dataset.caption ?? el.querySelector('img')?.alt ?? ''
   if (!src) {
     return
   }
   document.dispatchEvent(
-    new CustomEvent('chat:open-lightbox', { detail: { src, caption } })
+    new CustomEvent('chat:open-lightbox', {
+      detail: { src, caption }
+    })
   )
 }
 
@@ -41,8 +47,8 @@ export function copyCode(event: Event): void {
     return
   }
   const code =
-    btn.closest('pre, [data-code-wrap]')?.querySelector('code')?.textContent ??
-    ''
+    btn.closest('pre, [data-code-wrap]')?.querySelector('code')
+      ?.textContent ?? ''
   if (navigator.clipboard?.writeText && code) {
     void navigator.clipboard.writeText(code).catch(() => {})
   }

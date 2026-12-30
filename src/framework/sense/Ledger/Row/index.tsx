@@ -42,8 +42,14 @@ export function LedgerRow({
 
   if (href) {
     return (
-      <li {...rest} class={css.li}>
-        <a href={href} class={classes}>
+      <li
+        {...rest}
+        class={css.li}
+      >
+        <a
+          href={href}
+          class={classes}
+        >
           {content}
         </a>
       </li>
@@ -51,7 +57,10 @@ export function LedgerRow({
   }
 
   return (
-    <li {...rest} class={cx(css.li, classes)}>
+    <li
+      {...rest}
+      class={cx(css.li, classes)}
+    >
       {content}
     </li>
   )

@@ -6,8 +6,16 @@ export const meta = {
   group: 'Feedback',
   status: 'stable',
   pattern: 'List',
-  summary: 'Conditional hairline stack surfacing actionable items only (renders nothing when empty).',
-  tokens: ['--line-hair', '--warn', '--del', '--accent', '--ink', '--ink-2'],
+  summary:
+    'Conditional hairline stack surfacing actionable items only (renders nothing when empty).',
+  tokens: [
+    '--line-hair',
+    '--warn',
+    '--del',
+    '--accent',
+    '--ink',
+    '--ink-2'
+  ],
   a11y: ['Uses semantic list and pairs icon with actionable link'],
   keyboard: []
 }
@@ -32,7 +40,8 @@ export const stories = [
               id: '2',
               del: true,
               title: 'Expired webhook signing token',
-              detail: 'Rotate credentials in settings to restore event delivery.',
+              detail:
+                'Rotate credentials in settings to restore event delivery.',
               href: '#settings',
               actionLabel: 'Open'
             },

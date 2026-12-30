@@ -43,14 +43,21 @@ export function Identity({
 
   if (href) {
     return (
-      <a {...rest} href={href} class={cx(classes, css.link)}>
+      <a
+        {...rest}
+        href={href}
+        class={cx(classes, css.link)}
+      >
         {inner}
       </a>
     )
   }
 
   return (
-    <div {...rest} class={classes}>
+    <div
+      {...rest}
+      class={classes}
+    >
       {inner}
     </div>
   )

@@ -7,9 +7,22 @@ export const meta = {
   group: 'Actions',
   pattern: 'Boolean Modifier Button',
   status: 'stable',
-  summary: 'Action button or styled link using bare boolean props for variant, size, and state.',
-  tokens: ['--btn-bg', '--btn-fg', '--accent', '--del', '--r-ctrl', '--ctrl-sm', '--ctrl-md', '--ctrl-lg'],
-  a11y: ['Renders native <button> or <a> when href is provided.', 'Loading state sets aria-busy="true" and disables double submits.']
+  summary:
+    'Action button or styled link using bare boolean props for variant, size, and state.',
+  tokens: [
+    '--btn-bg',
+    '--btn-fg',
+    '--accent',
+    '--del',
+    '--r-ctrl',
+    '--ctrl-sm',
+    '--ctrl-md',
+    '--ctrl-lg'
+  ],
+  a11y: [
+    'Renders native <button> or <a> when href is provided.',
+    'Loading state sets aria-busy="true" and disables double submits.'
+  ]
 }
 
 export const stories = [
@@ -31,9 +44,19 @@ export const stories = [
     title: 'Sizes',
     render: () => (
       <div data-s='row'>
-        <Button primary sm>Small</Button>
+        <Button
+          primary
+          sm
+        >
+          Small
+        </Button>
         <Button primary>Medium</Button>
-        <Button primary lg>Large</Button>
+        <Button
+          primary
+          lg
+        >
+          Large
+        </Button>
       </div>
     )
   },
@@ -43,14 +66,54 @@ export const stories = [
     render: () => (
       <div data-s='stack'>
         <div data-s='row-wrap'>
-          <Button primary leading={<Icon name='plus' size={14} />}>New item</Button>
-          <Button ghost trailing={<Icon name='arrow-right' size={14} />}>Continue</Button>
-          <Button primary loading>Saving…</Button>
-          <Button ghost disabled>Disabled</Button>
-          <Button accent href='#demo'>Link button</Button>
+          <Button
+            primary
+            leading={
+              <Icon
+                name='plus'
+                size={14}
+              />
+            }
+          >
+            New item
+          </Button>
+          <Button
+            ghost
+            trailing={
+              <Icon
+                name='arrow-right'
+                size={14}
+              />
+            }
+          >
+            Continue
+          </Button>
+          <Button
+            primary
+            loading
+          >
+            Saving…
+          </Button>
+          <Button
+            ghost
+            disabled
+          >
+            Disabled
+          </Button>
+          <Button
+            accent
+            href='#demo'
+          >
+            Link button
+          </Button>
         </div>
         <div data-s='narrow'>
-          <Button primary fullWidth>Full width action</Button>
+          <Button
+            primary
+            fullWidth
+          >
+            Full width action
+          </Button>
         </div>
       </div>
     )

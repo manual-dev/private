@@ -108,7 +108,10 @@ export function applyMdLine(ev: Event): void {
   const lineStart = val.lastIndexOf('\n', Math.max(0, start - 1)) + 1
   bodyEl.setRangeText(prefix, lineStart, lineStart, 'end')
   bodyEl.focus()
-  bodyEl.setSelectionRange(start + prefix.length, start + prefix.length)
+  bodyEl.setSelectionRange(
+    start + prefix.length,
+    start + prefix.length
+  )
   syncEditorStats()
 }
 
@@ -167,7 +170,10 @@ export function selectEditorPane(ev: Event): void {
     '[data-editor-pane]'
   )
   for (const entry of buttons) {
-    entry.setAttribute('aria-pressed', entry === btn ? 'true' : 'false')
+    entry.setAttribute(
+      'aria-pressed',
+      entry === btn ? 'true' : 'false'
+    )
   }
 }
 

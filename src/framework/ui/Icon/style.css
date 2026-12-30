@@ -10,16 +10,55 @@
   mask-position: center;
 }
 
-.i10 { width: 10px; height: 10px; }
-.i11 { width: 11px; height: 11px; }
-.i12 { width: 12px; height: 12px; }
-.i13 { width: 13px; height: 13px; }
-.i14 { width: 14px; height: 14px; }
-.i15 { width: 15px; height: 15px; }
-.i16 { width: 16px; height: 16px; }
-.i17 { width: 17px; height: 17px; }
-.i18 { width: 18px; height: 18px; }
-.i22 { width: 22px; height: 22px; }
-.i24 { width: 24px; height: 24px; }
-.i28 { width: 28px; height: 28px; }
-.i32 { width: 32px; height: 32px; }
+.i10 {
+  width: 10px;
+  height: 10px;
+}
+.i11 {
+  width: 11px;
+  height: 11px;
+}
+.i12 {
+  width: 12px;
+  height: 12px;
+}
+.i13 {
+  width: 13px;
+  height: 13px;
+}
+.i14 {
+  width: 14px;
+  height: 14px;
+}
+.i15 {
+  width: 15px;
+  height: 15px;
+}
+.i16 {
+  width: 16px;
+  height: 16px;
+}
+.i17 {
+  width: 17px;
+  height: 17px;
+}
+.i18 {
+  width: 18px;
+  height: 18px;
+}
+.i22 {
+  width: 22px;
+  height: 22px;
+}
+.i24 {
+  width: 24px;
+  height: 24px;
+}
+.i28 {
+  width: 28px;
+  height: 28px;
+}
+.i32 {
+  width: 32px;
+  height: 32px;
+}

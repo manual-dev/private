@@ -31,7 +31,10 @@ export function WindowHeader({
             <div class={css.headerLead}>{leading}</div>
           ) : null}
           {isPresent(title) ? (
-            <span class={css.title} id={titleId}>
+            <span
+              class={css.title}
+              id={titleId}
+            >
               {title}
             </span>
           ) : null}
@@ -92,12 +95,18 @@ export function WindowSidebar({
           {!isPresent(head) && hasHead ? (
             <>
               {isPresent(title) ? (
-                <span class={css.paneTitle} id={titleId}>
+                <span
+                  class={css.paneTitle}
+                  id={titleId}
+                >
                   {title}
                 </span>
               ) : null}
               {isPresent(count) ? (
-                <span class={css.paneCount} id={countId}>
+                <span
+                  class={css.paneCount}
+                  id={countId}
+                >
                   {count}
                 </span>
               ) : null}
@@ -113,7 +122,10 @@ export function WindowSidebar({
             aria-label={`Close ${label.toLowerCase()}`}
             onclick={browser.closeWindowDrawers}
           >
-            <Icon name='x' size={15} />
+            <Icon
+              name='x'
+              size={15}
+            />
           </button>
         </div>
       </header>
@@ -168,14 +180,20 @@ export function WindowContext({
         aria-label='Dismiss panel'
         onclick={browser.closeWindowDrawers}
       >
-        <span class={css.sheetGrip} aria-hidden='true' />
+        <span
+          class={css.sheetGrip}
+          aria-hidden='true'
+        />
       </div>
 
       <header class={css.paneHead}>
         <div class={css.paneHeadMain}>
           {isPresent(head) ? head : null}
           {!isPresent(head) && isPresent(title) ? (
-            <span class={css.paneTitle} id={titleId}>
+            <span
+              class={css.paneTitle}
+              id={titleId}
+            >
               {title}
             </span>
           ) : null}
@@ -189,7 +207,10 @@ export function WindowContext({
             aria-label={`Close ${label.toLowerCase()}`}
             onclick={browser.closeWindowDrawers}
           >
-            <Icon name='x' size={15} />
+            <Icon
+              name='x'
+              size={15}
+            />
           </button>
         </div>
       </header>
@@ -252,7 +273,10 @@ export function Window({
 
         <main class={css.main}>
           {hasHeader ? (
-            <header class={css.bar} id='window-header'>
+            <header
+              class={css.bar}
+              id='window-header'
+            >
               {hasSidebar ? (
                 <button
                   type='button'
@@ -266,7 +290,10 @@ export function Window({
                   title='Toggle sidebar'
                   onclick={browser.toggleWindowSidebar}
                 >
-                  <Icon name='sidebar-simple' size={16} />
+                  <Icon
+                    name='sidebar-simple'
+                    size={16}
+                  />
                 </button>
               ) : null}
 

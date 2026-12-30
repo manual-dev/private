@@ -1,6 +1,11 @@
 import * as documentCss from './Document/style.css'
 
-import type { WikiBacklink, WikiHeading, WikiMention, WikiPage } from './types.ts'
+import type {
+  WikiBacklink,
+  WikiHeading,
+  WikiMention,
+  WikiPage
+} from './types.ts'
 
 export const WIKI_LINK_RE = /\[\[([^\]]+)\]\]/g
 const CODE_BLOCK_RE = /```([\w-]*)\n([\s\S]*?)```/g
@@ -411,7 +416,9 @@ export function renderMarkdownHtml(
         )
         i += 1
       }
-      html.push(`<ul class='${documentCss.taskList}'>${items.join('')}</ul>`)
+      html.push(
+        `<ul class='${documentCss.taskList}'>${items.join('')}</ul>`
+      )
       continue
     }
 

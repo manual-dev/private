@@ -35,7 +35,9 @@ export function pickEmoji(event: Event): void {
 
 export function setupEmojiPopover(): () => void {
   const onOpen = (ev: Event) => {
-    const detail = (ev as CustomEvent<{ top?: number; left?: number }>).detail
+    const detail = (
+      ev as CustomEvent<{ top?: number; left?: number }>
+    ).detail
     const pop = document.getElementById('hg-emoji-popover')
     if (!pop) {
       return

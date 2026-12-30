@@ -6,7 +6,12 @@ import * as css from './style.css'
 
 import type { NavConversation, NavMember } from './api.ts'
 
-const PRESENCE_OPTIONS = ['Active', 'Deep focus', 'In a huddle', 'Away'] as const
+const PRESENCE_OPTIONS = [
+  'Active',
+  'Deep focus',
+  'In a huddle',
+  'Away'
+] as const
 
 export interface NavPaneQuery {
   filter: 'all' | 'unread' | 'mentions' | 'saved'
@@ -82,7 +87,10 @@ function ChannelRow({
       data-active={isActive ? 'true' : 'false'}
       aria-current={isActive ? 'page' : undefined}
     >
-      <span class={css.convSigil} aria-hidden='true'>
+      <span
+        class={css.convSigil}
+        aria-hidden='true'
+      >
         #
       </span>
       <span class={css.convName}>{conv.name}</span>
@@ -91,7 +99,10 @@ function ChannelRow({
           class={css.convHuddle}
           title={`${conv.liveHuddleCount} in huddle`}
         >
-          <Icon name='headphones' size={12} />
+          <Icon
+            name='headphones'
+            size={12}
+          />
           {conv.liveHuddleCount}
         </span>
       ) : null}
@@ -180,7 +191,10 @@ export async function NavPane({
         title='Mark all read'
         aria-label='Mark all conversations read'
       >
-        <Icon name='check' size={15} />
+        <Icon
+          name='check'
+          size={15}
+        />
       </button>
       <button
         type='button'
@@ -190,7 +204,10 @@ export async function NavPane({
         aria-label='Create channel'
         onclick={browser.openNewChannel}
       >
-        <Icon name='note-pencil' size={15} />
+        <Icon
+          name='note-pencil'
+          size={15}
+        />
       </button>
     </>
   )
@@ -199,13 +216,28 @@ export async function NavPane({
 
   const controls = (
     <div class={css.navControls}>
-      <form class={css.search} method='get' action={formAction}>
-        <Icon name='magnifying-glass' size={14} />
+      <form
+        class={css.search}
+        method='get'
+        action={formAction}
+      >
+        <Icon
+          name='magnifying-glass'
+          size={14}
+        />
         {query.filter !== 'all' ? (
-          <input type='hidden' name='filter' value={query.filter} />
+          <input
+            type='hidden'
+            name='filter'
+            value={query.filter}
+          />
         ) : null}
         {query.panel !== 'thread' ? (
-          <input type='hidden' name='panel' value={query.panel} />
+          <input
+            type='hidden'
+            name='panel'
+            value={query.panel}
+          />
         ) : null}
         <input
           id='ch-nav-search'
@@ -217,7 +249,11 @@ export async function NavPane({
         />
       </form>
 
-      <div class={css.filterTabs} role='tablist' aria-label='Filter inbox'>
+      <div
+        class={css.filterTabs}
+        role='tablist'
+        aria-label='Filter inbox'
+      >
         <a
           href={buildHref(convId, query, { filter: 'all' })}
           class={css.ftab}
@@ -237,7 +273,10 @@ export async function NavPane({
           aria-selected={query.filter === 'unread' ? 'true' : 'false'}
         >
           Unread{' '}
-          <span class={css.tabNum} id='ch-unread-total'>
+          <span
+            class={css.tabNum}
+            id='ch-unread-total'
+          >
             {totalUnread}
           </span>
         </a>
@@ -247,7 +286,9 @@ export async function NavPane({
           role='tab'
           data-nav-filter='mentions'
           data-active={query.filter === 'mentions' ? 'true' : 'false'}
-          aria-selected={query.filter === 'mentions' ? 'true' : 'false'}
+          aria-selected={
+            query.filter === 'mentions' ? 'true' : 'false'
+          }
         >
           Mentions
         </a>
@@ -286,7 +327,10 @@ export async function NavPane({
         </span>
         <div class={css.meCopy}>
           <strong>{me.name}</strong>
-          <Form action={api.updatePresence} style='display:contents'>
+          <Form
+            action={api.updatePresence}
+            style='display:contents'
+          >
             <select
               id='ch-my-presence'
               name='presence'
@@ -294,7 +338,11 @@ export async function NavPane({
               onchange={browser.submitPresenceForm}
             >
               {PRESENCE_OPTIONS.map((p) => (
-                <option key={p} value={p} selected={me.presence === p}>
+                <option
+                  key={p}
+                  value={p}
+                  selected={me.presence === p}
+                >
                   {p}
                 </option>
               ))}
@@ -318,7 +366,10 @@ export async function NavPane({
       footer={footer}
       flush
     >
-      <div class={css.navScroll} id='ch-nav-scroll'>
+      <div
+        class={css.navScroll}
+        id='ch-nav-scroll'
+      >
         <div
           class={css.navSection}
           id='ch-channels-section'
@@ -333,10 +384,16 @@ export async function NavPane({
               aria-label='Add channel'
               onclick={browser.openNewChannel}
             >
-              <Icon name='plus' size={13} />
+              <Icon
+                name='plus'
+                size={13}
+              />
             </button>
           </div>
-          <div class={css.convList} id='ch-channel-list'>
+          <div
+            class={css.convList}
+            id='ch-channel-list'
+          >
             {channels.map((ch) => (
               <ChannelRow
                 conv={ch}
@@ -355,7 +412,10 @@ export async function NavPane({
           <div class={css.sectionHead}>
             <span>Direct messages</span>
           </div>
-          <div class={css.convList} id='ch-dm-list'>
+          <div
+            class={css.convList}
+            id='ch-dm-list'
+          >
             {dms.map((dm) => (
               <DmRow
                 conv={dm}
@@ -367,7 +427,11 @@ export async function NavPane({
           </div>
         </div>
 
-        <p class={css.navEmpty} id='ch-nav-empty' hidden={hasAny}>
+        <p
+          class={css.navEmpty}
+          id='ch-nav-empty'
+          hidden={hasAny}
+        >
           No conversations match this filter.
         </p>
       </div>

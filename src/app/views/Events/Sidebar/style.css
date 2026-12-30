@@ -132,7 +132,8 @@
   }
 }
 
-.sideSection, .sideList {
+.sideSection,
+.sideList {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -155,7 +156,8 @@
   color: var(--ink-3);
 }
 
-.navRow, .filterRow {
+.navRow,
+.filterRow {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-auto-flow: column;

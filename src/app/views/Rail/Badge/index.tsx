@@ -1,6 +1,10 @@
 import * as css from './style.css'
 
-export function Badge({ value }: { value?: number | 'live' | boolean }) {
+export function Badge({
+  value
+}: {
+  value?: number | 'live' | boolean
+}) {
   if (!value) {
     return null
   }

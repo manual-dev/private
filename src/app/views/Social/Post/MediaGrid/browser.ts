@@ -7,7 +7,8 @@ export function openLightbox(ev: Event): void {
     new CustomEvent('social:open-lightbox', {
       detail: {
         postId: btn.dataset.postId ?? '',
-        photoIndex: Number.parseInt(btn.dataset.photoIndex ?? '0', 10) || 0,
+        photoIndex:
+          Number.parseInt(btn.dataset.photoIndex ?? '0', 10) || 0,
         src: btn.dataset.src ?? '',
         caption: btn.dataset.caption ?? '',
         alt: btn.dataset.alt ?? '',

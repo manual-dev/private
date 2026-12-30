@@ -12,7 +12,11 @@ export function Controls() {
           aria-label='Previous track'
           onclick={browser.prevTrack}
         >
-          <Icon name='skip-back' weight='fill' size={15} />
+          <Icon
+            name='skip-back'
+            weight='fill'
+            size={15}
+          />
         </button>
 
         <button
@@ -41,7 +45,11 @@ export function Controls() {
           aria-label='Next track'
           onclick={browser.nextTrack}
         >
-          <Icon name='skip-forward' weight='fill' size={15} />
+          <Icon
+            name='skip-forward'
+            weight='fill'
+            size={15}
+          />
         </button>
       </div>
 

@@ -70,7 +70,9 @@ function queryForumThreadsBySort(sort: ForumSort) {
   `
 }
 
-export async function getForumTopicListData(query: ThreadListQuery): Promise<{
+export async function getForumTopicListData(
+  query: ThreadListQuery
+): Promise<{
   heading: string
   channels: ChannelMeta[]
   unreadTotal: number
@@ -92,7 +94,11 @@ export async function getForumTopicListData(query: ThreadListQuery): Promise<{
     sql<{ thread_id: string; tag: string }>`
       SELECT thread_id, tag FROM forum_thread_tags
     `,
-    sql<{ thread_id: string; reply_count: number; author_ids: string | null }>`
+    sql<{
+      thread_id: string
+      reply_count: number
+      author_ids: string | null
+    }>`
       SELECT
         thread_id,
         COUNT(*) AS reply_count,
@@ -135,13 +141,16 @@ export async function getForumTopicListData(query: ThreadListQuery): Promise<{
   for (const row of replyRows) {
     repliesByThread.set(row.thread_id, Number(row.reply_count))
     if (row.author_ids) {
-      participantIdsByThread.set(row.thread_id, row.author_ids.split(','))
+      participantIdsByThread.set(
+        row.thread_id,
+        row.author_ids.split(',')
+      )
     }
   }
 
   let unreadTotal = 0
-  const allTopics: (ThreadRowTopic & { authorId: string })[] = threadRows.map(
-    (row) => {
+  const allTopics: (ThreadRowTopic & { authorId: string })[] =
+    threadRows.map((row) => {
       if (row.unread === 1) {
         unreadTotal += 1
       }
@@ -150,11 +159,15 @@ export async function getForumTopicListData(query: ThreadListQuery): Promise<{
       for (const pid of participantIdsByThread.get(row.id) ?? []) {
         participantIds.add(pid)
       }
-      const participants: { avatar: string; illustrated: boolean }[] = []
+      const participants: { avatar: string; illustrated: boolean }[] =
+        []
       for (const pid of participantIds) {
         const m = membersById.get(pid)
         if (m) {
-          participants.push({ avatar: m.avatar, illustrated: m.illustrated === 1 })
+          participants.push({
+            avatar: m.avatar,
+            illustrated: m.illustrated === 1
+          })
         }
       }
       return {
@@ -176,8 +189,7 @@ export async function getForumTopicListData(query: ThreadListQuery): Promise<{
         authorName: membersById.get(row.author_id)?.name,
         participants
       }
-    }
-  )
+    })
 
   const q = query.q.toLowerCase()
   const filtered = allTopics.filter((t) => {
@@ -215,7 +227,9 @@ export async function getForumTopicListData(query: ThreadListQuery): Promise<{
   const activeAuthorName = query.author
     ? membersById.get(query.author)?.name
     : undefined
-  const activeChannel = channelRows.find((c) => c.id === query.channel)
+  const activeChannel = channelRows.find(
+    (c) => c.id === query.channel
+  )
   let heading = 'Discussions'
   if (activeAuthorName) {
     heading = activeAuthorName

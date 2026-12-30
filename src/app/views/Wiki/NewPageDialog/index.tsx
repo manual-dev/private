@@ -1,4 +1,10 @@
-import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader
+} from '#sense'
 import { Form } from '#ui'
 
 import * as api from './api.ts'
@@ -28,7 +34,10 @@ export function NewPageDialog() {
       sm
       onload={browser.setupNewPageDialog}
     >
-      <DialogHeader titleId='wk-new-heading' title='New wiki page' />
+      <DialogHeader
+        titleId='wk-new-heading'
+        title='New wiki page'
+      />
       <Form
         action={api.createWikiPage}
         class={css.modalForm}
@@ -50,7 +59,10 @@ export function NewPageDialog() {
           <div class={css.field2}>
             <label class={css.field}>
               <span>Space</span>
-              <select id='wk-np-folder' name='folder'>
+              <select
+                id='wk-np-folder'
+                name='folder'
+              >
                 {FOLDERS.map((f) => (
                   <option value={f}>{f}</option>
                 ))}
@@ -58,7 +70,10 @@ export function NewPageDialog() {
             </label>
             <label class={css.field}>
               <span>Status</span>
-              <select id='wk-np-status' name='status'>
+              <select
+                id='wk-np-status'
+                name='status'
+              >
                 <option value='draft'>Draft</option>
                 <option value='verified'>Verified</option>
               </select>
@@ -66,7 +81,10 @@ export function NewPageDialog() {
           </div>
           <label class={css.field}>
             <span>Template</span>
-            <select id='wk-np-template' name='template'>
+            <select
+              id='wk-np-template'
+              name='template'
+            >
               {PAGE_TEMPLATES.map((tpl) => (
                 <option value={tpl.id}>{tpl.label}</option>
               ))}
@@ -82,7 +100,11 @@ export function NewPageDialog() {
           >
             Cancel
           </Button>
-          <Button type='submit' primary sm>
+          <Button
+            type='submit'
+            primary
+            sm
+          >
             Create &amp; edit
           </Button>
         </DialogFooter>

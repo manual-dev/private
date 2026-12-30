@@ -49,7 +49,8 @@ export async function createHangoutRoom({
       : 'Music'
   const ytId = parseYouTubeId(str(data.ytUrl))
   const desc =
-    str(data.desc).slice(0, 400) || 'A shared listening and watch room.'
+    str(data.desc).slice(0, 400) ||
+    'A shared listening and watch room.'
   const slowMode = Math.max(0, Number(data.slowMode ?? 0) || 0)
   const id = `rm-${Date.now()}`
 

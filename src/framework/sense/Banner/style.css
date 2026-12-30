@@ -18,12 +18,20 @@
 
   .warn {
     background: color-mix(in srgb, var(--warn) 12%, transparent);
-    border-block-color: color-mix(in srgb, var(--warn) 35%, transparent);
+    border-block-color: color-mix(
+      in srgb,
+      var(--warn) 35%,
+      transparent
+    );
   }
 
   .del {
     background: var(--del-soft);
-    border-block-color: color-mix(in srgb, var(--del) 35%, transparent);
+    border-block-color: color-mix(
+      in srgb,
+      var(--del) 35%,
+      transparent
+    );
   }
 
   .icon {

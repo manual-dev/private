@@ -40,11 +40,16 @@ export function Radio({
         required={required}
         class={css.input}
       />
-      <span class={css.dot} aria-hidden='true' />
+      <span
+        class={css.dot}
+        aria-hidden='true'
+      />
       {label || description ? (
         <span class={css.copy}>
           {label ? <span class={css.label}>{label}</span> : null}
-          {description ? <span class={css.desc}>{description}</span> : null}
+          {description ? (
+            <span class={css.desc}>{description}</span>
+          ) : null}
         </span>
       ) : null}
     </label>

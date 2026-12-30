@@ -16,7 +16,10 @@ export function Timeline({
   ...rest
 }: TimelineProps): unknown {
   return (
-    <ol {...rest} class={cx(css.root, className)}>
+    <ol
+      {...rest}
+      class={cx(css.root, className)}
+    >
       {children}
     </ol>
   )

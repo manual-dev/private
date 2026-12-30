@@ -175,7 +175,8 @@
   display: grid;
   font-size: 12.5px;
 
-  &:hover, &[aria-selected='true'] {
+  &:hover,
+  &[aria-selected='true'] {
     background: var(--accent-soft);
     color: var(--accent);
   }
@@ -228,7 +229,9 @@
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  transition: background 140ms var(--ease), border-color 140ms var(--ease);
+  transition:
+    background 140ms var(--ease),
+    border-color 140ms var(--ease);
 
   &:hover {
     background: color-mix(in srgb, var(--accent) 22%, transparent);
@@ -341,7 +344,8 @@
     border: 1px solid var(--line-faint);
   }
 
-  ul, ol {
+  ul,
+  ol {
     margin: 0 0 1.2em;
     padding-left: 1.35em;
   }
@@ -446,7 +450,11 @@
 
   &[data-kind='warning'] {
     background: var(--warn-soft);
-    border-color: color-mix(in srgb, var(--warn) 32%, var(--line-hair));
+    border-color: color-mix(
+      in srgb,
+      var(--warn) 32%,
+      var(--line-hair)
+    );
   }
 
   &[data-kind='warning'] strong {
@@ -526,7 +534,8 @@
     font-size: 13px;
   }
 
-  th, td {
+  th,
+  td {
     padding: 9px 12px;
     text-align: left;
     border-bottom: 1px solid var(--line-faint);

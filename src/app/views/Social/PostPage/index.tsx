@@ -18,7 +18,12 @@ export async function SocialPostView() {
     ctx.statusCode = 404
     return <SocialLayout mode='post' />
   }
-  return <SocialLayout mode='post' postId={postId} />
+  return (
+    <SocialLayout
+      mode='post'
+      postId={postId}
+    />
+  )
 }
 
 export default SocialPostView

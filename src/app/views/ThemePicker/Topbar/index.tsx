@@ -42,9 +42,17 @@ export function Topbar({
       }
       actions={
         <div class={css.topRight}>
-          <form method='get' action='/themes' class={css.searchWrap}>
+          <form
+            method='get'
+            action='/themes'
+            class={css.searchWrap}
+          >
             {mode !== 'all' ? (
-              <input type='hidden' name='mode' value={mode} />
+              <input
+                type='hidden'
+                name='mode'
+                value={mode}
+              />
             ) : null}
             <Icon
               name='magnifying-glass'
@@ -62,7 +70,10 @@ export function Topbar({
             />
           </form>
 
-          <nav class={css.seg} aria-label='Theme mode'>
+          <nav
+            class={css.seg}
+            aria-label='Theme mode'
+          >
             <a
               href={modeHref('all', query)}
               class={css.segLink}

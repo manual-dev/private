@@ -5,7 +5,9 @@ import * as css from './style.css'
 
 const MAX_POST_LENGTH = 280
 const RING_RADIUS = 8.5
-const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
+const RING_CIRCUMFERENCE = Number(
+  (2 * Math.PI * RING_RADIUS).toFixed(2)
+)
 
 export async function Composer() {
   const currentUser = await api.getCurrentSocialUser()
@@ -30,7 +32,10 @@ export async function Composer() {
             loading='lazy'
           />
           {currentUser.online ? (
-            <span class={css.onlineDot} aria-hidden='true' />
+            <span
+              class={css.onlineDot}
+              aria-hidden='true'
+            />
           ) : null}
         </span>
       </div>
@@ -64,7 +69,10 @@ export async function Composer() {
               aria-label='Add photo with alt text'
               onclick={browser.openComposeDialog}
             >
-              <Icon name='image' size={17} />
+              <Icon
+                name='image'
+                size={17}
+              />
             </button>
             <button
               type='button'
@@ -74,7 +82,10 @@ export async function Composer() {
               aria-label='Create poll'
               onclick={browser.openComposeDialog}
             >
-              <Icon name='chart-bar-horizontal' size={17} />
+              <Icon
+                name='chart-bar-horizontal'
+                size={17}
+              />
             </button>
             <button
               type='button'
@@ -84,12 +95,18 @@ export async function Composer() {
               aria-label='Start a multi-post thread'
               onclick={browser.openComposeDialog}
             >
-              <Icon name='list-plus' size={17} />
+              <Icon
+                name='list-plus'
+                size={17}
+              />
             </button>
           </div>
 
           <div class={css.composerSubmitRow}>
-            <span class={css.charWrap} title='Characters remaining'>
+            <span
+              class={css.charWrap}
+              title='Characters remaining'
+            >
               <svg
                 width='20'
                 height='20'

@@ -8,10 +8,13 @@ export const meta = {
   group: 'Actions',
   status: 'stable',
   pattern: 'Toolbar',
-  summary: 'Horizontal split action bar with start and end slots for form footers, editors, and toolbars.',
+  summary:
+    'Horizontal split action bar with start and end slots for form footers, editors, and toolbars.',
   tokens: ['--line-hair', '--space-2', '--space-3'],
   a11y: ['Applies role="toolbar" when ariaLabel is provided'],
-  keyboard: [{ key: 'Tab', action: 'Move focus between toolbar actions' }]
+  keyboard: [
+    { key: 'Tab', action: 'Move focus between toolbar actions' }
+  ]
 }
 
 export const stories = [
@@ -23,11 +26,28 @@ export const stories = [
         <ActionBar
           bordered
           ariaLabel='Draft actions'
-          start={<Text muted xs>Autosaved 12 seconds ago</Text>}
+          start={
+            <Text
+              muted
+              xs
+            >
+              Autosaved 12 seconds ago
+            </Text>
+          }
           end={
             <div data-s='row-sm'>
-              <Button ghost sm>Discard</Button>
-              <Button primary sm>Publish post</Button>
+              <Button
+                ghost
+                sm
+              >
+                Discard
+              </Button>
+              <Button
+                primary
+                sm
+              >
+                Publish post
+              </Button>
             </div>
           }
         />
@@ -42,11 +62,28 @@ export const stories = [
         <ActionBar
           bordered
           ariaLabel='Bulk selection actions'
-          start={<Text sm semibold>3 threads selected</Text>}
+          start={
+            <Text
+              sm
+              semibold
+            >
+              3 threads selected
+            </Text>
+          }
           end={
             <div data-s='row-sm'>
-              <Button subtle sm>Archive</Button>
-              <Button danger sm>Delete</Button>
+              <Button
+                subtle
+                sm
+              >
+                Archive
+              </Button>
+              <Button
+                danger
+                sm
+              >
+                Delete
+              </Button>
             </div>
           }
         />

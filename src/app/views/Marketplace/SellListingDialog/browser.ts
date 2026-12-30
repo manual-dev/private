@@ -7,10 +7,12 @@ export function closeModal(): void {
 export function selectFormMode(ev: Event): void {
   const btn = ev.currentTarget as HTMLElement | null
   const mode = btn?.dataset.fMode ?? 'sale'
-  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-f-mode]')
+  const buttons =
+    document.querySelectorAll<HTMLButtonElement>('[data-f-mode]')
 
   for (const entry of buttons) {
-    entry.dataset.active = entry.dataset.fMode === mode ? 'true' : 'false'
+    entry.dataset.active =
+      entry.dataset.fMode === mode ? 'true' : 'false'
   }
 
   const modeInput = document.getElementById('mk-f-mode-input')

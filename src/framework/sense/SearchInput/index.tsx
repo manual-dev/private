@@ -49,8 +49,14 @@ export function SearchInput({
       data-search-wrap=''
       class={cx(css.wrap, sizeClass, className)}
     >
-      <span class={css.lead} aria-hidden='true'>
-        <Icon name='magnifying-glass' size={iconSize} />
+      <span
+        class={css.lead}
+        aria-hidden='true'
+      >
+        <Icon
+          name='magnifying-glass'
+          size={iconSize}
+        />
       </span>
       <input
         {...rest}
@@ -69,7 +75,10 @@ export function SearchInput({
           aria-label='Clear search'
           onclick={browser.clearSearchInput}
         >
-          <Icon name='x' size={13} />
+          <Icon
+            name='x'
+            size={13}
+          />
         </button>
       ) : null}
     </div>

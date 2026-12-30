@@ -47,7 +47,10 @@ export function Sidebar({
         id='wk-open-palette-btn'
         onclick={browser.openWikiPalette}
       >
-        <Icon name='magnifying-glass' size={14} />
+        <Icon
+          name='magnifying-glass'
+          size={14}
+        />
         <span>Search wiki…</span>
         <kbd>⌘K</kbd>
       </button>
@@ -60,7 +63,10 @@ export function Sidebar({
           data-open-home=''
           aria-current={isHome ? 'page' : undefined}
         >
-          <Icon name='house' size={15} />
+          <Icon
+            name='house'
+            size={15}
+          />
           <span>Overview</span>
         </a>
         <a
@@ -70,7 +76,10 @@ export function Sidebar({
           data-set-view='graph'
           aria-current={isGraph ? 'page' : undefined}
         >
-          <Icon name='graph' size={15} />
+          <Icon
+            name='graph'
+            size={15}
+          />
           <span>Knowledge graph</span>
         </a>
       </div>
@@ -95,7 +104,10 @@ export function Sidebar({
         {FOLDERS.map((folder) => {
           const pages = allPages.filter((p) => p.folder === folder)
           return (
-            <div class={css.folder} data-folder={folder}>
+            <div
+              class={css.folder}
+              data-folder={folder}
+            >
               <button
                 type='button'
                 class={css.folderBtn}
@@ -111,7 +123,10 @@ export function Sidebar({
                 <span>{folder}</span>
                 <small>{pages.length}</small>
               </button>
-              <div class={css.folderItems} data-folder-items=''>
+              <div
+                class={css.folderItems}
+                data-folder-items=''
+              >
                 {pages.map((page) => {
                   const isActive =
                     activePageId === page.id && activeView !== 'home'
@@ -133,7 +148,9 @@ export function Sidebar({
                         <span
                           class={css.flag}
                           data-status={page.status}
-                          title={STATUS_LABELS[page.status] ?? page.status}
+                          title={
+                            STATUS_LABELS[page.status] ?? page.status
+                          }
                         />
                       ) : null}
                     </a>
@@ -154,7 +171,10 @@ export function Sidebar({
           id='wk-export-vault-btn'
           title='Export backup JSON'
         >
-          <Icon name='download-simple' size={14} />
+          <Icon
+            name='download-simple'
+            size={14}
+          />
           <span>Export backup JSON</span>
         </a>
       </div>

@@ -6,8 +6,16 @@ export const meta = {
   group: 'Data',
   status: 'stable',
   pattern: 'List',
-  summary: 'Vertical hairline <ol> with bare boolean semantic category dots and <time> metadata.',
-  tokens: ['--line-hair', '--accent', '--done', '--warn', '--del', '--ink-3'],
+  summary:
+    'Vertical hairline <ol> with bare boolean semantic category dots and <time> metadata.',
+  tokens: [
+    '--line-hair',
+    '--accent',
+    '--done',
+    '--warn',
+    '--del',
+    '--ink-3'
+  ],
   a11y: ['Uses ordered list semantics and <time dateTime> elements'],
   keyboard: []
 }

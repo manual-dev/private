@@ -70,4 +70,3 @@ declare module 'virtual:actions' {
 interface FormData {
   toJSON(): Record<string, FormDataEntryValue | FormDataEntryValue[]>
 }
-

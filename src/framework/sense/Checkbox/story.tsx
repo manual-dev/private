@@ -6,9 +6,18 @@ export const meta = {
   group: 'Forms',
   status: 'stable',
   pattern: 'Checkbox',
-  summary: 'Accessible checkbox with label, helper description, indeterminate state, and disabled styling.',
-  tokens: ['--accent', '--line-strong', '--input-well', '--ink', '--ink-2'],
-  a11y: ['Uses native <input type="checkbox"> with explicit label association'],
+  summary:
+    'Accessible checkbox with label, helper description, indeterminate state, and disabled styling.',
+  tokens: [
+    '--accent',
+    '--line-strong',
+    '--input-well',
+    '--ink',
+    '--ink-2'
+  ],
+  a11y: [
+    'Uses native <input type="checkbox"> with explicit label association'
+  ],
   keyboard: [{ key: 'Space', action: 'Toggle checked state' }]
 }
 

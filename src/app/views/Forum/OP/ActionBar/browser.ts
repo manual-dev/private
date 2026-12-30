@@ -9,7 +9,11 @@ export function openReactionPicker(event: Event): void {
   if (threadId) {
     document.dispatchEvent(
       new CustomEvent('forum:open-react-picker', {
-        detail: { anchor: btn, targetType: 'thread', targetId: threadId }
+        detail: {
+          anchor: btn,
+          targetType: 'thread',
+          targetId: threadId
+        }
       })
     )
   }

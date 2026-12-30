@@ -5,7 +5,11 @@
   }
 
   .danger {
-    border-block-color: color-mix(in srgb, var(--del) 35%, transparent);
+    border-block-color: color-mix(
+      in srgb,
+      var(--del) 35%,
+      transparent
+    );
   }
 
   .summary {

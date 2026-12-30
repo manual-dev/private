@@ -105,8 +105,15 @@ export function Button({
       aria-busy={loading ? 'true' : undefined}
       class={classes}
     >
-      {loading ? <span class={css.spinner} aria-hidden='true' /> : null}
-      {!loading && leading ? <span class={css.slot}>{leading}</span> : null}
+      {loading ? (
+        <span
+          class={css.spinner}
+          aria-hidden='true'
+        />
+      ) : null}
+      {!loading && leading ? (
+        <span class={css.slot}>{leading}</span>
+      ) : null}
       <span class={css.label}>{children}</span>
       {trailing ? <span class={css.slot}>{trailing}</span> : null}
     </button>

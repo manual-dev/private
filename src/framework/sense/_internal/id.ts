@@ -14,7 +14,8 @@ export function joinIds(
   ...ids: ReadonlyArray<string | false | null | undefined>
 ): string | undefined {
   const clean = ids.filter(
-    (id): id is string => typeof id === 'string' && id.trim().length > 0
+    (id): id is string =>
+      typeof id === 'string' && id.trim().length > 0
   )
 
   return clean.length > 0 ? clean.join(' ') : undefined

@@ -65,7 +65,9 @@ function parseJson<T>(raw: string | null): T | undefined {
   }
 }
 
-export async function getChatContextPaneData(convId: string): Promise<{
+export async function getChatContextPaneData(
+  convId: string
+): Promise<{
   messages: ContextMessage[]
   members: Record<string, ContextMember>
   dmByMember: Map<string, string>
@@ -181,7 +183,10 @@ export async function getChatContextPaneData(convId: string): Promise<{
           }
         : undefined,
     file:
-      row.file_ext && row.file_name && row.file_meta && row.file_summary
+      row.file_ext &&
+      row.file_name &&
+      row.file_meta &&
+      row.file_summary
         ? {
             ext: row.file_ext,
             name: row.file_name,
@@ -199,7 +204,9 @@ export async function getChatContextPaneData(convId: string): Promise<{
   }
 }
 
-export async function sendThreadReply({ data }: ActionContext): Promise<void> {
+export async function sendThreadReply({
+  data
+}: ActionContext): Promise<void> {
   const messageId =
     typeof data.messageId === 'string' ? data.messageId.trim() : ''
   const text = typeof data.text === 'string' ? data.text.trim() : ''
@@ -220,7 +227,8 @@ export async function sendThreadReply({ data }: ActionContext): Promise<void> {
 export async function toggleDecisionStatus({
   data
 }: ActionContext): Promise<void> {
-  const messageId = typeof data.messageId === 'string' ? data.messageId : ''
+  const messageId =
+    typeof data.messageId === 'string' ? data.messageId : ''
   if (!messageId) {
     return
   }
@@ -232,8 +240,11 @@ export async function toggleDecisionStatus({
   `
 }
 
-export async function togglePin({ data }: ActionContext): Promise<void> {
-  const messageId = typeof data.messageId === 'string' ? data.messageId : ''
+export async function togglePin({
+  data
+}: ActionContext): Promise<void> {
+  const messageId =
+    typeof data.messageId === 'string' ? data.messageId : ''
   if (!messageId) {
     return
   }

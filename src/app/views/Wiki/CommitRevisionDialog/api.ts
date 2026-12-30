@@ -7,8 +7,10 @@ const CURRENT_USER_ID = 'nina'
 export async function saveWikiRevision({
   data
 }: ActionContext): Promise<void> {
-  const pageId = typeof data.pageId === 'string' ? data.pageId.trim() : ''
-  const rawNote = typeof data.note === 'string' ? data.note.trim() : ''
+  const pageId =
+    typeof data.pageId === 'string' ? data.pageId.trim() : ''
+  const rawNote =
+    typeof data.note === 'string' ? data.note.trim() : ''
   const note = rawNote.slice(0, 200) || 'Saved revision'
   if (!pageId) return
 
@@ -17,13 +19,17 @@ export async function saveWikiRevision({
   `
   if (!pages[0]) return
 
-  const rawTitle = typeof data.title === 'string' ? data.title.trim() : ''
+  const rawTitle =
+    typeof data.title === 'string' ? data.title.trim() : ''
   const nextTitle = rawTitle.slice(0, 140) || pages[0].title
   const nextBody =
     typeof data.body === 'string' && data.body.length <= 100000
       ? data.body
       : pages[0].body
-  const [revRows] = await sql<{ max_order: number | null; cnt: number }>`
+  const [revRows] = await sql<{
+    max_order: number | null
+    cnt: number
+  }>`
     SELECT MAX(rev_order) AS max_order, COUNT(*) AS cnt FROM wiki_revisions WHERE page_id = ${pageId}
   `
   const nextOrder = Number(revRows[0]?.max_order ?? 0) + 1

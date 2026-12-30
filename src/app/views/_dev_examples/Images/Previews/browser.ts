@@ -30,7 +30,8 @@ async function resolveByteSize(
     img.currentSrc
   ) as PerformanceResourceTiming[]
   const entry = entries[entries.length - 1]
-  const timingBytes = entry?.encodedBodySize || entry?.transferSize || 0
+  const timingBytes =
+    entry?.encodedBodySize || entry?.transferSize || 0
 
   if (timingBytes > 0) {
     return timingBytes

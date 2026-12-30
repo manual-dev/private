@@ -13,7 +13,10 @@ export function DialogBody({
   ...rest
 }: DialogBodyProps): unknown {
   return (
-    <div {...rest} class={cx(css.body, className)}>
+    <div
+      {...rest}
+      class={cx(css.body, className)}
+    >
       {children}
     </div>
   )

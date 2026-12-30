@@ -12,7 +12,9 @@ export interface ComposerMember {
   illustrated: boolean
 }
 
-export async function getCurrentSocialUser(): Promise<ComposerMember | undefined> {
+export async function getCurrentSocialUser(): Promise<
+  ComposerMember | undefined
+> {
   const [rows, err] = await sql<{
     id: string
     name: string
@@ -41,7 +43,9 @@ export async function getCurrentSocialUser(): Promise<ComposerMember | undefined
   }
 }
 
-export async function createSocialPost({ data }: ActionContext): Promise<void> {
+export async function createSocialPost({
+  data
+}: ActionContext): Promise<void> {
   const text = typeof data.text === 'string' ? data.text.trim() : ''
   if (!text) {
     return

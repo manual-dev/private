@@ -6,16 +6,28 @@ export async function LiveDuo() {
   const { room, event } = await api.getLiveDuoData()
 
   return (
-    <section class={css.liveDuo} aria-label='Happening right now'>
+    <section
+      class={css.liveDuo}
+      aria-label='Happening right now'
+    >
       {room ? (
         <article class={css.liveCard}>
           <div class={css.lcMedia}>
-            <img src={room.thumb} alt={room.name} />
+            <img
+              src={room.thumb}
+              alt={room.name}
+            />
           </div>
           <div class={css.lcBody}>
             <div class={css.lcTop}>
-              <span class={css.statusPill} data-tone='live'>
-                <i class={css.liveDot} aria-hidden='true' />
+              <span
+                class={css.statusPill}
+                data-tone='live'
+              >
+                <i
+                  class={css.liveDot}
+                  aria-hidden='true'
+                />
                 WATCH PARTY
               </span>
               <span class={css.lcMeta}>{room.viewerCount} here</span>
@@ -45,18 +57,30 @@ export async function LiveDuo() {
       {event ? (
         <article class={css.liveCard}>
           <div class={css.lcMedia}>
-            <img src={event.image} alt={event.title} />
+            <img
+              src={event.image}
+              alt={event.title}
+            />
           </div>
           <div class={css.lcBody}>
             <div class={css.lcTop}>
-              <span class={css.statusPill} data-tone='accent'>
+              <span
+                class={css.statusPill}
+                data-tone='accent'
+              >
                 NEXT EVENT
               </span>
-              <span class={css.lcMeta} id='home-event-eta'>
-                {new Date(event.startIso).toLocaleDateString('en-US', {
-                  month: 'short',
-                  day: 'numeric'
-                })}
+              <span
+                class={css.lcMeta}
+                id='home-event-eta'
+              >
+                {new Date(event.startIso).toLocaleDateString(
+                  'en-US',
+                  {
+                    month: 'short',
+                    day: 'numeric'
+                  }
+                )}
               </span>
             </div>
             <h2>{event.title}</h2>

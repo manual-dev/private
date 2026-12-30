@@ -6,7 +6,11 @@ import { Eyebrow } from '../../Eyebrow/index.tsx'
 import { Heading } from '../../Heading/index.tsx'
 import { Lead } from '../../Lead/index.tsx'
 import { Text } from '../../Text/index.tsx'
-import { DARK_THEMES, LIGHT_THEMES, readThemePreferences } from '../../themes/index.ts'
+import {
+  DARK_THEMES,
+  LIGHT_THEMES,
+  readThemePreferences
+} from '../../themes/index.ts'
 import { applyBenchTheme } from '../browser.ts'
 import { loadAllStories } from '../catalog.ts'
 import { BenchLayout } from '../layout.tsx'
@@ -27,23 +31,52 @@ function renderThemeCard(theme: ThemeDef, activeId: string): unknown {
       class={css.card}
       data-active={isActive ? 'true' : undefined}
     >
-      <div class={css.preview} data-preview-theme={theme.id}>
+      <div
+        class={css.preview}
+        data-preview-theme={theme.id}
+      >
         <div class={css.previewTop}>
-          <span class={css.bar} data-p-bar='' />
-          <span class={css.dot} data-p-dot='' />
+          <span
+            class={css.bar}
+            data-p-bar=''
+          />
+          <span
+            class={css.dot}
+            data-p-dot=''
+          />
         </div>
         <div class={css.previewFoot}>
-          <span class={css.miniBtn} data-p-btn=''>Aa</span>
-          <span class={css.bar} data-wide='true' data-p-bar-muted='' />
+          <span
+            class={css.miniBtn}
+            data-p-btn=''
+          >
+            Aa
+          </span>
+          <span
+            class={css.bar}
+            data-wide='true'
+            data-p-bar-muted=''
+          />
         </div>
       </div>
 
       <div class={css.meta}>
         <div class={css.metaTop}>
           <strong class={css.name}>{theme.label}</strong>
-          <Badge accent={isActive} neutral={!isActive}>{theme.origin}</Badge>
+          <Badge
+            accent={isActive}
+            neutral={!isActive}
+          >
+            {theme.origin}
+          </Badge>
         </div>
-        <Text as='span' xs subtle>{theme.contrast}</Text>
+        <Text
+          as='span'
+          xs
+          subtle
+        >
+          {theme.contrast}
+        </Text>
       </div>
 
       <div class={css.actions}>
@@ -60,7 +93,10 @@ function renderThemeCard(theme: ThemeDef, activeId: string): unknown {
         >
           {isActive ? 'Active' : 'Apply'}
         </Button>
-        <a href={`/static/sense/themes/${theme.id}.css`} class={css.cssLink}>
+        <a
+          href={`/static/sense/themes/${theme.id}.css`}
+          class={css.cssLink}
+        >
           CSS
         </a>
       </div>
@@ -82,29 +118,51 @@ export default async function SenseBenchMatrix(): Promise<unknown> {
     >
       <header class={css.head}>
         <Eyebrow accent>WCAG 2.2 AA · 37-Token Parity</Eyebrow>
-        <Heading as='h1' xxl>Theme Matrix</Heading>
+        <Heading
+          as='h1'
+          xxl
+        >
+          Theme Matrix
+        </Heading>
         <Lead>
-          All {DARK_THEMES.length + LIGHT_THEMES.length} themes ({DARK_THEMES.length} dark, {LIGHT_THEMES.length} light). Applying any theme swaps tokens atomically in place with zero flash or scroll reset.
+          All {DARK_THEMES.length + LIGHT_THEMES.length} themes (
+          {DARK_THEMES.length} dark, {LIGHT_THEMES.length} light).
+          Applying any theme swaps tokens atomically in place with
+          zero flash or scroll reset.
         </Lead>
       </header>
 
       <section class={css.section}>
         <div class={css.groupHead}>
-          <Heading as='h2' md>Dark Themes</Heading>
+          <Heading
+            as='h2'
+            md
+          >
+            Dark Themes
+          </Heading>
           <Badge neutral>{DARK_THEMES.length}</Badge>
         </div>
         <div class={css.grid}>
-          {DARK_THEMES.map((theme) => renderThemeCard(theme, prefs.active.id))}
+          {DARK_THEMES.map((theme) =>
+            renderThemeCard(theme, prefs.active.id)
+          )}
         </div>
       </section>
 
       <section class={css.section}>
         <div class={css.groupHead}>
-          <Heading as='h2' md>Light Themes</Heading>
+          <Heading
+            as='h2'
+            md
+          >
+            Light Themes
+          </Heading>
           <Badge neutral>{LIGHT_THEMES.length}</Badge>
         </div>
         <div class={css.grid}>
-          {LIGHT_THEMES.map((theme) => renderThemeCard(theme, prefs.active.id))}
+          {LIGHT_THEMES.map((theme) =>
+            renderThemeCard(theme, prefs.active.id)
+          )}
         </div>
       </section>
     </BenchLayout>

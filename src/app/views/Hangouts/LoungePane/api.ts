@@ -70,7 +70,8 @@ export async function postHangoutMessage({
     return
   }
 
-  const spoiler = data.spoiler === 'true' || data.spoiler === 'on' ? 1 : 0
+  const spoiler =
+    data.spoiler === 'true' || data.spoiler === 'on' ? 1 : 0
   const replyTo = str(data.replyTo) || null
   const now = new Date()
   const timeLabel = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
@@ -105,7 +106,10 @@ export async function reactHangoutMessage({
 
   let reactions: Record<string, number> = {}
   try {
-    reactions = JSON.parse(rows[0].reactions_json) as Record<string, number>
+    reactions = JSON.parse(rows[0].reactions_json) as Record<
+      string,
+      number
+    >
   } catch {
     reactions = {}
   }
@@ -171,7 +175,11 @@ export async function playHangoutQueueItem({
   if (!roomId || !queueId) {
     return
   }
-  const [rows] = await sql<{ title: string; yt_id: string; thumb: string }>`
+  const [rows] = await sql<{
+    title: string
+    yt_id: string
+    thumb: string
+  }>`
     SELECT title, yt_id, thumb FROM hangouts_queue WHERE id = ${queueId} AND room_id = ${roomId} LIMIT 1
   `
   const item = rows?.[0]

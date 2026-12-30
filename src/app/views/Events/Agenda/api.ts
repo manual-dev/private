@@ -38,10 +38,17 @@ function str(val: unknown): string {
 }
 
 function validStatus(val: string): val is RsvpStatus {
-  return val === 'going' || val === 'maybe' || val === 'waitlist' || val === 'none'
+  return (
+    val === 'going' ||
+    val === 'maybe' ||
+    val === 'waitlist' ||
+    val === 'none'
+  )
 }
 
-export async function listAgendaMembers(): Promise<Record<string, AgendaMember>> {
+export async function listAgendaMembers(): Promise<
+  Record<string, AgendaMember>
+> {
   const [rows, err] = await sql<AgendaMember>`
     SELECT id, name FROM users
   `
@@ -55,7 +62,9 @@ export async function listAgendaMembers(): Promise<Record<string, AgendaMember>>
   return out
 }
 
-export async function listAgendaRsvps(): Promise<Record<string, AgendaRsvp>> {
+export async function listAgendaRsvps(): Promise<
+  Record<string, AgendaRsvp>
+> {
   const [rows, err] = await sql<{ event_id: string; status: string }>`
     SELECT event_id, status FROM events_rsvps
   `
@@ -79,7 +88,9 @@ export async function listAgendaSavedIds(): Promise<string[]> {
   return rows.map((r) => r.event_id)
 }
 
-export async function toggleEventRsvp({ data }: ActionContext): Promise<void> {
+export async function toggleEventRsvp({
+  data
+}: ActionContext): Promise<void> {
   const eventId = str(data.eventId)
   if (!eventId) {
     return
@@ -108,14 +119,20 @@ export async function toggleEventRsvp({ data }: ActionContext): Promise<void> {
     targetStatus = requested
   } else if (existing?.status === 'going') {
     targetStatus = 'none'
-  } else if (event.capacity > 0 && event.going_count >= event.capacity) {
+  } else if (
+    event.capacity > 0 &&
+    event.going_count >= event.capacity
+  ) {
     targetStatus = 'waitlist'
   }
 
   let delta = 0
   if (existing?.status === 'going' && targetStatus !== 'going') {
     delta = -1
-  } else if (existing?.status !== 'going' && targetStatus === 'going') {
+  } else if (
+    existing?.status !== 'going' &&
+    targetStatus === 'going'
+  ) {
     delta = 1
   }
 
@@ -140,7 +157,9 @@ export async function toggleEventRsvp({ data }: ActionContext): Promise<void> {
   }
 }
 
-export async function toggleSavedEvent({ data }: ActionContext): Promise<void> {
+export async function toggleSavedEvent({
+  data
+}: ActionContext): Promise<void> {
   const eventId = str(data.eventId)
   if (!eventId) {
     return

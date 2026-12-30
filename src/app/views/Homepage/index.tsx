@@ -1,4 +1,3 @@
-
 export const route = '/'
 
 import Shell from '../Shell/index.tsx'
@@ -35,7 +34,10 @@ export async function HomeView() {
       <Window
         header={<Topbar query={query} />}
         context={
-          <WindowContext label='Catch up panel' head={<AsideTabs />}>
+          <WindowContext
+            label='Catch up panel'
+            head={<AsideTabs />}
+          >
             <Aside />
           </WindowContext>
         }
@@ -47,7 +49,10 @@ export async function HomeView() {
         >
           <section class={css.hero}>
             <div class={css.hhText}>
-              <span class={css.hhDate} id='home-date'>
+              <span
+                class={css.hhDate}
+                id='home-date'
+              >
                 {dateText}
               </span>
               <h1 id='home-greeting'>{salutation}, Nina</h1>
@@ -58,9 +63,17 @@ export async function HomeView() {
               </p>
             </div>
 
-            <form class={css.hhSearchWrap} method='get' action='/'>
+            <form
+              class={css.hhSearchWrap}
+              method='get'
+              action='/'
+            >
               {query.filter !== 'all' ? (
-                <input type='hidden' name='filter' value={query.filter} />
+                <input
+                  type='hidden'
+                  name='filter'
+                  value={query.filter}
+                />
               ) : null}
               <svg
                 width='14'
@@ -72,7 +85,11 @@ export async function HomeView() {
                 stroke-linecap='round'
                 aria-hidden='true'
               >
-                <circle cx='11' cy='11' r='7.5' />
+                <circle
+                  cx='11'
+                  cy='11'
+                  r='7.5'
+                />
                 <path d='m20.5 20.5-4.1-4.1' />
               </svg>
               <input
@@ -91,16 +108,24 @@ export async function HomeView() {
           <section aria-label='Spaces'>
             <div class={css.hsGrid}>
               {spaces.map((space) => (
-                <a href={space.href} class={css.spaceChip}>
+                <a
+                  href={space.href}
+                  class={css.spaceChip}
+                >
                   <span class={css.scName}>
                     {space.tone === 'live' ? (
-                      <i class={css.liveDot} aria-hidden='true' />
+                      <i
+                        class={css.liveDot}
+                        aria-hidden='true'
+                      />
                     ) : null}
                     {space.label}
                   </span>
                   <span
                     class={css.scNote}
-                    data-tone={space.tone === 'accent' ? 'accent' : undefined}
+                    data-tone={
+                      space.tone === 'accent' ? 'accent' : undefined
+                    }
                   >
                     {space.note}
                   </span>

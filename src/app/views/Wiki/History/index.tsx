@@ -151,7 +151,8 @@ export function History({
   const defaultFrom =
     revs.length > 1 ? revs[revs.length - 2] : (revs[0] ?? null)
   const defaultTo = revs.length > 0 ? revs[revs.length - 1] : null
-  const fromRev = revs.find((r) => r.id === selectedFrom) ?? defaultFrom
+  const fromRev =
+    revs.find((r) => r.id === selectedFrom) ?? defaultFrom
   const toRev = revs.find((r) => r.id === selectedTo) ?? defaultTo
   const diff =
     page && fromRev && toRev
@@ -162,10 +163,20 @@ export function History({
       : null
   const toAuthor = toRev ? (members[toRev.authorId] ?? null) : null
   const unifiedHref = page
-    ? buildDiffHref(page.id, fromRev?.id ?? '', toRev?.id ?? '', 'unified')
+    ? buildDiffHref(
+        page.id,
+        fromRev?.id ?? '',
+        toRev?.id ?? '',
+        'unified'
+      )
     : '#'
   const sideHref = page
-    ? buildDiffHref(page.id, fromRev?.id ?? '', toRev?.id ?? '', 'side')
+    ? buildDiffHref(
+        page.id,
+        fromRev?.id ?? '',
+        toRev?.id ?? '',
+        'side'
+      )
     : '#'
 
   return (
@@ -217,13 +228,23 @@ export function History({
         </div>
 
         <div class={css.diffRight}>
-          <span class={css.diffAdd} id='wk-diff-add'>
+          <span
+            class={css.diffAdd}
+            id='wk-diff-add'
+          >
             +{diff?.added ?? 0}
           </span>
-          <span class={css.diffDel} id='wk-diff-del'>
+          <span
+            class={css.diffDel}
+            id='wk-diff-del'
+          >
             −{diff?.removed ?? 0}
           </span>
-          <div class={css.seg} role='group' aria-label='Diff layout'>
+          <div
+            class={css.seg}
+            role='group'
+            aria-label='Diff layout'
+          >
             <a
               href={unifiedHref}
               data-diff-mode='unified'
@@ -252,20 +273,25 @@ export function History({
         </div>
       </div>
 
-      <div class={css.diffBody} id='wk-diff-mount'>
+      <div
+        class={css.diffBody}
+        id='wk-diff-mount'
+      >
         {toRev && diff ? (
           <>
             <div class={css.diffMetaRow}>
-              <strong>{toRev.id}</strong> · {toAuthor?.name ?? 'Member'} on{' '}
+              <strong>{toRev.id}</strong> ·{' '}
+              {toAuthor?.name ?? 'Member'} on{' '}
               {formatShortDate(toRev.date)} — {toRev.note}
             </div>
             {diff.added === 0 && diff.removed === 0 ? (
               <p class={css.emptyNote}>
-                No differences between the selected revisions. Save a new
-                revision from the Edit view to compare changes.
+                No differences between the selected revisions. Save a
+                new revision from the Edit view to compare changes.
               </p>
             ) : null}
-            {(diff.added !== 0 || diff.removed !== 0) && diffMode === 'side' ? (
+            {(diff.added !== 0 || diff.removed !== 0) &&
+            diffMode === 'side' ? (
               <div class={css.diffSide}>
                 <table class={css.diffTable}>
                   <tbody>
@@ -305,7 +331,8 @@ export function History({
                 </table>
               </div>
             ) : null}
-            {(diff.added !== 0 || diff.removed !== 0) && diffMode !== 'side' ? (
+            {(diff.added !== 0 || diff.removed !== 0) &&
+            diffMode !== 'side' ? (
               <table class={css.diffTable}>
                 <tbody>
                   {diff.rows.map((row, idx) => {

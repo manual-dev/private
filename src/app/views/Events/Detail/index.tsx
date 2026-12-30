@@ -22,7 +22,11 @@ function formatDuration(min: number): string {
   return rem === 0 ? `${h}h` : `${h}h ${rem}m`
 }
 
-function formatCountdown(startIso: string, durationMin: number, nowMs: number): string {
+function formatCountdown(
+  startIso: string,
+  durationMin: number,
+  nowMs: number
+): string {
   const startMs = new Date(startIso).getTime()
   const endMs = startMs + durationMin * 60000
   if (nowMs >= startMs && nowMs < endMs) {
@@ -42,7 +46,9 @@ function formatCountdown(startIso: string, durationMin: number, nowMs: number): 
   }
   const days = Math.floor(diffH / 24)
   const remH = diffH % 24
-  return days <= 3 && remH > 0 ? `In ${days}d ${remH}h` : `In ${days}d`
+  return days <= 3 && remH > 0
+    ? `In ${days}d ${remH}h`
+    : `In ${days}d`
 }
 
 function formatShortDate(date: Date, tz: string): string {
@@ -54,7 +60,11 @@ function formatShortDate(date: Date, tz: string): string {
   }).format(date)
 }
 
-function formatTimeOnly(date: Date, tz: string, hourFmt: '12' | '24'): string {
+function formatTimeOnly(
+  date: Date,
+  tz: string,
+  hourFmt: '12' | '24'
+): string {
   try {
     return new Intl.DateTimeFormat('en-US', {
       timeZone: tz,
@@ -84,17 +94,25 @@ export async function EventDetail({
     api.getEventRsvpStatus(eventId),
     api.isEventSaved(eventId)
   ])
-  const anonQa = api.readAnonQaPref(ctx.request.headers.get('cookie') ?? '')
+  const anonQa = api.readAnonQaPref(
+    ctx.request.headers.get('cookie') ?? ''
+  )
 
   if (!ev) {
     return (
       <section class={css.stage}>
         <div class={css.agendaWrap}>
           <div class={css.emptyNotice}>
-            <Icon name='calendar-blank' size={24} />
+            <Icon
+              name='calendar-blank'
+              size={24}
+            />
             <h3>Event not found</h3>
             <p>This gathering may have moved or been removed.</p>
-            <a href='/events' class={css.actionGhost}>
+            <a
+              href='/events'
+              class={css.actionGhost}
+            >
               Back to all events
             </a>
           </div>
@@ -105,16 +123,30 @@ export async function EventDetail({
 
   const host = await api.getEventHost(ev.hostId)
   const startDt = new Date(ev.start)
-  const countdownLabel = formatCountdown(ev.start, ev.durationMin, nowMs)
-  const left = ev.capacity > 0 ? Math.max(0, ev.capacity - ev.goingCount) : null
+  const countdownLabel = formatCountdown(
+    ev.start,
+    ev.durationMin,
+    nowMs
+  )
+  const left =
+    ev.capacity > 0 ? Math.max(0, ev.capacity - ev.goingCount) : null
   const isGoing = rsvpStatus === 'going'
 
   return (
-    <section class={css.stage} aria-label={ev.title}>
+    <section
+      class={css.stage}
+      aria-label={ev.title}
+    >
       <div class={css.agendaWrap}>
         <div>
-          <a href='/events' class={css.actionGhost}>
-            <Icon name='arrow-left' size={14} />
+          <a
+            href='/events'
+            class={css.actionGhost}
+          >
+            <Icon
+              name='arrow-left'
+              size={14}
+            />
             <span>All events</span>
           </a>
         </div>
@@ -130,16 +162,17 @@ export async function EventDetail({
           </div>
           <div class={css.heroCopy}>
             <div class={css.eyebrow}>
-              <span class={css.fmtDot} data-format={ev.format} />
+              <span
+                class={css.fmtDot}
+                data-format={ev.format}
+              />
               <span>{FORMAT_LABELS[ev.format]}</span>
               <span aria-hidden='true'>·</span>
               <span>{ev.topic}</span>
               <span aria-hidden='true'>·</span>
               <span class={css.heroCountdown}>{countdownLabel}</span>
             </div>
-            <h1 class={css.heroTitle}>
-              {ev.title}
-            </h1>
+            <h1 class={css.heroTitle}>{ev.title}</h1>
             <p class={css.heroExcerpt}>{ev.desc}</p>
             <div class={css.heroMeta}>
               <span>
@@ -171,7 +204,10 @@ export async function EventDetail({
                 class={css.actionPrimary}
                 data-active={isGoing ? 'true' : 'false'}
               >
-                <Icon name='check' size={14} />
+                <Icon
+                  name='check'
+                  size={14}
+                />
                 <span>{isGoing ? 'Going' : 'RSVP going'}</span>
               </button>
               <button
@@ -222,14 +258,20 @@ export async function EventDetail({
           <h2 class={css.dayHeading}>Questions ({ev.qa.length})</h2>
           <div class={css.dayList}>
             {ev.qa.map((item) => (
-              <div key={item.id} class={css.row}>
+              <div
+                key={item.id}
+                class={css.row}
+              >
                 <div class={css.rowTime}>
                   <button
                     action={api.upvoteEventQuestion}
                     data={{ eventId: ev.id, questionId: item.id }}
                     class={css.actionGhost}
                   >
-                    <Icon name='arrow-up' size={12} />
+                    <Icon
+                      name='arrow-up'
+                      size={12}
+                    />
                     <span>{item.votes}</span>
                   </button>
                 </div>
@@ -243,8 +285,15 @@ export async function EventDetail({
               </div>
             ))}
           </div>
-          <Form action={api.submitEventQuestion} class={css.heroActions}>
-            <input type='hidden' name='eventId' value={ev.id} />
+          <Form
+            action={api.submitEventQuestion}
+            class={css.heroActions}
+          >
+            <input
+              type='hidden'
+              name='eventId'
+              value={ev.id}
+            />
             <input
               type='text'
               name='text'
@@ -261,7 +310,10 @@ export async function EventDetail({
               />{' '}
               Anonymous
             </label>
-            <button type='submit' class={css.actionPrimary}>
+            <button
+              type='submit'
+              class={css.actionPrimary}
+            >
               Ask
             </button>
           </Form>

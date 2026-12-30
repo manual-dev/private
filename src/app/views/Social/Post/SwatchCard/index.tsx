@@ -11,7 +11,11 @@ export interface PostSwatch {
   ink: string
 }
 
-export function SwatchCard({ swatches }: { swatches?: PostSwatch[] }) {
+export function SwatchCard({
+  swatches
+}: {
+  swatches?: PostSwatch[]
+}) {
   if (!swatches || swatches.length === 0) {
     return null
   }

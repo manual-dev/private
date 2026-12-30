@@ -6,7 +6,9 @@
   font-weight: 560;
   color: var(--ink-3);
   white-space: nowrap;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 
   &:hover {
     background: var(--row-tint);
@@ -332,7 +334,9 @@
   color: var(--ink-3);
   display: grid;
   place-items: center;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 
   &:hover {
     background: var(--row-tint);
@@ -360,7 +364,10 @@
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  transition: transform 140ms var(--spring), background 140ms ease, border-color 140ms ease;
+  transition:
+    transform 140ms var(--spring),
+    background 140ms ease,
+    border-color 140ms ease;
 
   &:hover {
     background: color-mix(in srgb, var(--accent) 22%, transparent);

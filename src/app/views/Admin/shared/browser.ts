@@ -1,7 +1,10 @@
 export function openDialog(event: Event): void {
-  const id = (event.currentTarget as HTMLElement | null)?.dataset.dialog
+  const id = (event.currentTarget as HTMLElement | null)?.dataset
+    .dialog
   if (!id) return
-  const dialog = document.getElementById(id) as HTMLDialogElement | null
+  const dialog = document.getElementById(
+    id
+  ) as HTMLDialogElement | null
   if (dialog && typeof dialog.showModal === 'function') {
     dialog.showModal()
   }
@@ -28,9 +31,10 @@ export async function copyValue(event: Event): Promise<void> {
   const raw = btn?.dataset.copy ?? ''
   if (!btn || !raw) return
 
-  const value = btn.dataset.copyMode === 'origin-path'
-    ? `${window.location.origin}${raw}`
-    : raw
+  const value =
+    btn.dataset.copyMode === 'origin-path'
+      ? `${window.location.origin}${raw}`
+      : raw
 
   const original = btn.dataset.label || btn.textContent || ''
   if (!btn.dataset.label) btn.dataset.label = original
@@ -71,13 +75,18 @@ export function downloadPayload(event: Event): void {
 
 export function toggleDeleteConfirm(event: Event): void {
   const input = event.currentTarget as HTMLInputElement | null
-  const expected = (input?.dataset.confirmMatch ?? '').trim().toLowerCase()
+  const expected = (input?.dataset.confirmMatch ?? '')
+    .trim()
+    .toLowerCase()
   const btnId = input?.dataset.confirmTarget
   if (!input || !btnId) return
-  const btn = document.getElementById(btnId) as HTMLButtonElement | null
+  const btn = document.getElementById(
+    btnId
+  ) as HTMLButtonElement | null
   if (!btn) return
   const current = input.value.trim().toLowerCase()
-  btn.disabled = !expected || (current !== expected && `@${current}` !== expected)
+  btn.disabled =
+    !expected || (current !== expected && `@${current}` !== expected)
 }
 
 export function syncRangeValue(event: Event): void {
@@ -86,7 +95,10 @@ export function syncRangeValue(event: Event): void {
   const min = Number(input.min || 0)
   const max = Number(input.max || 100)
   const val = Number(input.value)
-  const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0
+  const pct =
+    max > min
+      ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100))
+      : 0
   input.style.setProperty('--pct', `${pct}%`)
 
   const outputId = input.dataset.output
@@ -104,7 +116,9 @@ function applyStatusStrip(
   status: { tone: string; text: string } | null | undefined
 ): void {
   if (!section || !status) return
-  const strip = document.querySelector<HTMLElement>(`[data-status-strip="${section}"]`)
+  const strip = document.querySelector<HTMLElement>(
+    `[data-status-strip="${section}"]`
+  )
   if (!strip) return
   const dot = strip.querySelector<HTMLElement>('[data-status-dot]')
   const text = strip.querySelector<HTMLElement>('[data-status-text]')
@@ -112,12 +126,11 @@ function applyStatusStrip(
   if (text) text.textContent = status.text
 }
 
-export async function saveSettingControl(event: Event): Promise<void> {
+export async function saveSettingControl(
+  event: Event
+): Promise<void> {
   const input = event.currentTarget as
-    | HTMLInputElement
-    | HTMLSelectElement
-    | HTMLTextAreaElement
-    | null
+    HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null
   if (!input) return
 
   const key = input.dataset.settingKey ?? ''
@@ -125,8 +138,11 @@ export async function saveSettingControl(event: Event): Promise<void> {
   if (!key || !url) return
 
   const row = input.closest<HTMLElement>('[data-setting-row]')
-  const errorEl = row?.querySelector<HTMLElement>('[data-setting-error]')
-  const isCheckbox = input instanceof HTMLInputElement && input.type === 'checkbox'
+  const errorEl = row?.querySelector<HTMLElement>(
+    '[data-setting-error]'
+  )
+  const isCheckbox =
+    input instanceof HTMLInputElement && input.type === 'checkbox'
   let value = input.value
   if (isCheckbox) {
     value = input.checked ? 'true' : 'false'

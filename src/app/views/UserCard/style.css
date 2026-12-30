@@ -18,7 +18,10 @@
     overflow: visible;
     position: fixed;
     position-area: bottom span-right;
-    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
     width: fit-content;
     height: fit-content;
     max-width: min(320px, calc(100vw - 24px));
@@ -61,8 +64,16 @@
     height: 72px;
     background: linear-gradient(
       135deg,
-      color-mix(in srgb, var(--accent) 22%, var(--panel-solid, var(--panel-bg))),
-      color-mix(in srgb, var(--ink) 6%, var(--panel-solid, var(--panel-bg)))
+      color-mix(
+        in srgb,
+        var(--accent) 22%,
+        var(--panel-solid, var(--panel-bg))
+      ),
+      color-mix(
+        in srgb,
+        var(--ink) 6%,
+        var(--panel-solid, var(--panel-bg))
+      )
     );
     background-size: cover;
     background-position: center;

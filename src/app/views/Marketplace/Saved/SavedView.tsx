@@ -7,7 +7,10 @@ import * as css from './style.css'
 const FALLBACK_LISTING_IMAGE =
   'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=1100&q=82'
 
-const CURRENCY_META: Record<string, { symbol: string; rate: number }> = {
+const CURRENCY_META: Record<
+  string,
+  { symbol: string; rate: number }
+> = {
   USD: { symbol: '$', rate: 1 },
   EUR: { symbol: '€', rate: 0.92 },
   GBP: { symbol: '£', rate: 0.79 }
@@ -61,10 +64,14 @@ function formatMoney(amountUsd: number, currency: string): string {
   return `${meta.symbol}${converted.toLocaleString('en-US')}`
 }
 
-function formatListingPrice(item: SavedListing, currency: string): string {
+function formatListingPrice(
+  item: SavedListing,
+  currency: string
+): string {
   if (item.mode === 'free') return 'Free'
   if (item.mode === 'trade') return 'Trade'
-  if (item.mode === 'iso') return `Up to ${formatMoney(item.priceUsd, currency)}`
+  if (item.mode === 'iso')
+    return `Up to ${formatMoney(item.priceUsd, currency)}`
   return formatMoney(item.priceUsd, currency)
 }
 
@@ -84,7 +91,8 @@ function isBelowTypical(item: SavedListing): boolean {
 
 function secondaryMetaLabel(item: SavedListing): string {
   if (item.mode === 'digital') return 'Offline edition'
-  if (item.mode === 'iso') return CATEGORY_LABELS[item.category] ?? item.category
+  if (item.mode === 'iso')
+    return CATEGORY_LABELS[item.category] ?? item.category
   return CONDITION_LABELS[item.condition] ?? item.condition
 }
 
@@ -104,20 +112,25 @@ export async function SavedView({
 }) {
   const offers = await api.listSavedOffers()
   const savedSet = new Set(savedIds)
-  const savedItems = allListings.filter((item) => savedSet.has(item.id))
+  const savedItems = allListings.filter((item) =>
+    savedSet.has(item.id)
+  )
   const byId = new Map(allListings.map((item) => [item.id, item]))
   const activeCompare = api.readCompareIds(
     getContext().request.headers.get('cookie') ?? ''
   )
 
   return (
-    <div class={css.wrap} id='mk-saved-wrap'>
+    <div
+      class={css.wrap}
+      id='mk-saved-wrap'
+    >
       <header class={css.intro}>
         <div>
           <h1 id='mk-intro-title'>Saved &amp; Activity</h1>
           <p id='mk-intro-sub'>
-            Bookmarked listings, price checks, offers, and ISO replies in
-            one place.
+            Bookmarked listings, price checks, offers, and ISO replies
+            in one place.
           </p>
         </div>
         <div id='mk-intro-stat'>
@@ -125,7 +138,10 @@ export async function SavedView({
         </div>
       </header>
 
-      <div class={css.savedView} id='mk-saved-view'>
+      <div
+        class={css.savedView}
+        id='mk-saved-view'
+      >
         <section class={css.savedSec}>
           <div class={css.secHead}>
             <span id='mk-saved-heading'>
@@ -133,13 +149,19 @@ export async function SavedView({
             </span>
           </div>
           {savedItems.length > 0 ? (
-            <div class={css.grid} id='mk-saved-grid'>
+            <div
+              class={css.grid}
+              id='mk-saved-grid'
+            >
               {savedItems.map((item) => {
                 const href = listingHref(item.id, currency)
                 const inCompare = activeCompare.includes(item.id)
 
                 return (
-                  <article class={css.card} data-listing-id={item.id}>
+                  <article
+                    class={css.card}
+                    data-listing-id={item.id}
+                  >
                     <a
                       href={href}
                       class={css.cardMedia}
@@ -154,8 +176,13 @@ export async function SavedView({
                     </a>
                     <div class={css.cardBody}>
                       <div class={css.cardEyebrow}>
-                        <span class={css.modeDot} data-mode={item.mode} />
-                        <span>{MODE_SHORT[item.mode] ?? item.mode}</span>
+                        <span
+                          class={css.modeDot}
+                          data-mode={item.mode}
+                        />
+                        <span>
+                          {MODE_SHORT[item.mode] ?? item.mode}
+                        </span>
                         <span aria-hidden='true'>·</span>
                         <span>{secondaryMetaLabel(item)}</span>
                         {item.city ? (
@@ -174,7 +201,10 @@ export async function SavedView({
                           {formatListingPrice(item, currency)}
                         </strong>
                         {isBelowTypical(item) ? (
-                          <span class={css.cardVerdict} data-tone='good'>
+                          <span
+                            class={css.cardVerdict}
+                            data-tone='good'
+                          >
                             Below typical
                           </span>
                         ) : null}
@@ -189,7 +219,10 @@ export async function SavedView({
                           class={css.cardAct}
                           data-active='true'
                         >
-                          <Icon name='bookmark-simple' size={12} />
+                          <Icon
+                            name='bookmark-simple'
+                            size={12}
+                          />
                           <span>Saved</span>
                         </button>
                         <button
@@ -199,8 +232,13 @@ export async function SavedView({
                           data-active={inCompare ? 'true' : 'false'}
                           data-toggle-compare={item.id}
                         >
-                          <Icon name='scales' size={12} />
-                          <span>{inCompare ? 'Comparing' : 'Compare'}</span>
+                          <Icon
+                            name='scales'
+                            size={12}
+                          />
+                          <span>
+                            {inCompare ? 'Comparing' : 'Compare'}
+                          </span>
                         </button>
                       </div>
                     </div>
@@ -247,8 +285,8 @@ export async function SavedView({
               </div>
             ) : (
               <p class={css.hint}>
-                Your sent offers, trade proposals, and ISO replies appear
-                here.
+                Your sent offers, trade proposals, and ISO replies
+                appear here.
               </p>
             )}
           </div>

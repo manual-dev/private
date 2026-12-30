@@ -45,13 +45,22 @@ export function TimelineItem({
   }
 
   return (
-    <li {...rest} class={cx(css.item, className)}>
-      <span class={cx(css.dot, toneClass)} aria-hidden='true' />
+    <li
+      {...rest}
+      class={cx(css.item, className)}
+    >
+      <span
+        class={cx(css.dot, toneClass)}
+        aria-hidden='true'
+      />
       <div class={css.body}>
         <div class={css.head}>
           <span class={css.title}>{title}</span>
           {timestamp ? (
-            <time class={css.time} datetime={dateTime}>
+            <time
+              class={css.time}
+              datetime={dateTime}
+            >
               {timestamp}
             </time>
           ) : null}

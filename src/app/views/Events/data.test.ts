@@ -106,8 +106,20 @@ const FIXTURE_EVENTS: TempoEvent[] = [
 ]
 
 const FIXTURE_RSVPS: Record<string, RsvpRecord> = {
-  'ev-1': { status: 'going', plusOne: 0, showCard: true, note: '', reminder: true },
-  'ev-2': { status: 'going', plusOne: 0, showCard: false, note: '', reminder: true }
+  'ev-1': {
+    status: 'going',
+    plusOne: 0,
+    showCard: true,
+    note: '',
+    reminder: true
+  },
+  'ev-2': {
+    status: 'going',
+    plusOne: 0,
+    showCard: false,
+    note: '',
+    reminder: true
+  }
 }
 
 describe('Events helper utilities', () => {
@@ -120,11 +132,17 @@ describe('Events helper utilities', () => {
     expect(tbilisi.hour).toBe(18)
     expect(ny.hour).toBe(9)
     expect(formatTimeOnly(dt, 'Asia/Tbilisi', '24')).toBe('18:00')
-    expect(formatTimeOnly(dt, 'America/New_York', '12')).toBe('9:00 AM')
+    expect(formatTimeOnly(dt, 'America/New_York', '12')).toBe(
+      '9:00 AM'
+    )
   })
 
   test('dateFromLocalInput round-trips back to UTC', () => {
-    const parsed = dateFromLocalInput('2026-12-20', '18:00', 'Asia/Tbilisi')
+    const parsed = dateFromLocalInput(
+      '2026-12-20',
+      '18:00',
+      'Asia/Tbilisi'
+    )
     expect(parsed.toISOString()).toBe('2026-12-20T14:00:00.000Z')
   })
 
@@ -146,9 +164,16 @@ describe('Events helper utilities', () => {
 
     const ev1 = FIXTURE_EVENTS[0]!
     const ev12 = FIXTURE_EVENTS[3]!
-    expect(formatCountdown(ev1, new Date('2026-12-20T14:30:00Z').getTime()).state).toBe('live')
-    expect(formatCountdown(ev1, new Date(TODAY_REF_ISO).getTime()).state).toBe('soon')
-    expect(formatCountdown(ev12, new Date(TODAY_REF_ISO).getTime()).state).toBe('past')
+    expect(
+      formatCountdown(ev1, new Date('2026-12-20T14:30:00Z').getTime())
+        .state
+    ).toBe('live')
+    expect(
+      formatCountdown(ev1, new Date(TODAY_REF_ISO).getTime()).state
+    ).toBe('soon')
+    expect(
+      formatCountdown(ev12, new Date(TODAY_REF_ISO).getTime()).state
+    ).toBe('past')
   })
 
   test('filterAndSortEvents filters by format, city, topic, full, past, and search', () => {
@@ -161,30 +186,44 @@ describe('Events helper utilities', () => {
       hidePast: false,
       hideFull: false
     }
-    expect(filterAndSortEvents(FIXTURE_EVENTS, base).length).toBe(FIXTURE_EVENTS.length)
+    expect(filterAndSortEvents(FIXTURE_EVENTS, base).length).toBe(
+      FIXTURE_EVENTS.length
+    )
     expect(
-      filterAndSortEvents(FIXTURE_EVENTS, { ...base, format: 'virtual' }).every(
-        (e) => e.format === 'virtual'
-      )
-    ).toBe(true)
-    expect(filterAndSortEvents(FIXTURE_EVENTS, { ...base, city: 'Tbilisi' }).length).toBe(2)
-    expect(
-      filterAndSortEvents(FIXTURE_EVENTS, { ...base, hidePast: true }).some(
-        (e) => e.id === 'ev-12'
-      )
-    ).toBe(false)
-    expect(
-      filterAndSortEvents(FIXTURE_EVENTS, { ...base, hideFull: true }).some((e) =>
-        isEventFull(e)
-      )
-    ).toBe(false)
-    expect(
-      filterAndSortEvents(FIXTURE_EVENTS, { ...base, freeOnly: true }).every((e) =>
-        e.price.toLowerCase().includes('free')
-      )
+      filterAndSortEvents(FIXTURE_EVENTS, {
+        ...base,
+        format: 'virtual'
+      }).every((e) => e.format === 'virtual')
     ).toBe(true)
     expect(
-      filterAndSortEvents(FIXTURE_EVENTS, { ...base, search: 'fabrika' }).map((e) => e.id)
+      filterAndSortEvents(FIXTURE_EVENTS, {
+        ...base,
+        city: 'Tbilisi'
+      }).length
+    ).toBe(2)
+    expect(
+      filterAndSortEvents(FIXTURE_EVENTS, {
+        ...base,
+        hidePast: true
+      }).some((e) => e.id === 'ev-12')
+    ).toBe(false)
+    expect(
+      filterAndSortEvents(FIXTURE_EVENTS, {
+        ...base,
+        hideFull: true
+      }).some((e) => isEventFull(e))
+    ).toBe(false)
+    expect(
+      filterAndSortEvents(FIXTURE_EVENTS, {
+        ...base,
+        freeOnly: true
+      }).every((e) => e.price.toLowerCase().includes('free'))
+    ).toBe(true)
+    expect(
+      filterAndSortEvents(FIXTURE_EVENTS, {
+        ...base,
+        search: 'fabrika'
+      }).map((e) => e.id)
     ).toEqual(['ev-1'])
   })
 

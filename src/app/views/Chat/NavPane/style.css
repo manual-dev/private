@@ -199,7 +199,9 @@
   text-align: left;
   color: var(--ink-2);
   text-decoration: none;
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
 
   &:hover {
     background: var(--row-tint);
@@ -385,14 +387,17 @@
   color: var(--ink-3);
   display: grid;
   place-items: center;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 
   &:hover {
     background: var(--row-tint);
     color: var(--ink);
   }
 
-  &[aria-pressed='true'], &[aria-expanded='true'] {
+  &[aria-pressed='true'],
+  &[aria-expanded='true'] {
     background: var(--accent-soft);
     color: var(--accent);
   }

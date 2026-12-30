@@ -65,7 +65,8 @@ export async function addHangoutQueueItem({
   }
 
   const ytId = parseYouTubeId(url)
-  const title = str(data.title).slice(0, 120) || `Queued stream (${ytId})`
+  const title =
+    str(data.title).slice(0, 120) || `Queued stream (${ytId})`
   const id = `q-${Date.now()}`
 
   await sql`
@@ -95,7 +96,11 @@ export async function playHangoutQueueItem({
   if (!roomId || !queueId) {
     return
   }
-  const [rows] = await sql<{ title: string; yt_id: string; thumb: string }>`
+  const [rows] = await sql<{
+    title: string
+    yt_id: string
+    thumb: string
+  }>`
     SELECT title, yt_id, thumb FROM hangouts_queue WHERE id = ${queueId} AND room_id = ${roomId} LIMIT 1
   `
   const item = rows?.[0]

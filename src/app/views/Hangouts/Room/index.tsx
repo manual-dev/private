@@ -19,7 +19,12 @@ export async function HangoutsRoomView() {
     return <NotFoundView />
   }
 
-  return <HangoutsLayout roomId={rows[0].id} isRouteRoom />
+  return (
+    <HangoutsLayout
+      roomId={rows[0].id}
+      isRouteRoom
+    />
+  )
 }
 
 export default HangoutsRoomView

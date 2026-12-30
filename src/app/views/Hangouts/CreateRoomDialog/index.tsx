@@ -1,4 +1,10 @@
-import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader
+} from '#sense'
 import { Form } from '#ui'
 import * as api from './api.ts'
 import * as browser from './browser.ts'
@@ -12,7 +18,10 @@ export function CreateRoomDialog() {
       md
       onload={browser.setupCreateRoomDialog}
     >
-      <DialogHeader titleId='hg-crm-heading' title='Start a hangout room' />
+      <DialogHeader
+        titleId='hg-crm-heading'
+        title='Start a hangout room'
+      />
       <Form
         action={api.createHangoutRoom}
         class={css.modalForm}
@@ -32,7 +41,10 @@ export function CreateRoomDialog() {
           <div class={css.grid2}>
             <label class={css.field}>
               <span>Vibe</span>
-              <select id='hg-cr-vibe' name='vibe'>
+              <select
+                id='hg-cr-vibe'
+                name='vibe'
+              >
                 <option value='Music'>Music</option>
                 <option value='Cinema'>Cinema</option>
                 <option value='Nature'>Nature</option>
@@ -41,7 +53,10 @@ export function CreateRoomDialog() {
             </label>
             <label class={css.field}>
               <span>Slow mode</span>
-              <select id='hg-cr-slow' name='slowMode'>
+              <select
+                id='hg-cr-slow'
+                name='slowMode'
+              >
                 <option value='0'>Off</option>
                 <option value='10'>10s cooldown</option>
                 <option value='30'>30s cooldown</option>
@@ -77,7 +92,11 @@ export function CreateRoomDialog() {
           >
             Cancel
           </Button>
-          <Button type='submit' primary sm>
+          <Button
+            type='submit'
+            primary
+            sm
+          >
             Open room
           </Button>
         </DialogFooter>

@@ -6,7 +6,8 @@ import * as css from './style.css'
 
 import type { OpBodyRefs } from './api.ts'
 
-const INLINE_FORMAT_RE = /(\*\*[^*]+\*\*|`[^`]+`|#[0-9]{4}|@[a-zA-Z0-9_]+)/g
+const INLINE_FORMAT_RE =
+  /(\*\*[^*]+\*\*|`[^`]+`|#[0-9]{4}|@[a-zA-Z0-9_]+)/g
 
 function renderInlineText(
   text: string,
@@ -14,10 +15,18 @@ function renderInlineText(
   baseHref: string
 ): unknown[] {
   return text.split(INLINE_FORMAT_RE).map((part) => {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+    if (
+      part.startsWith('**') &&
+      part.endsWith('**') &&
+      part.length > 4
+    ) {
       return <strong>{part.slice(2, -2)}</strong>
     }
-    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+    if (
+      part.startsWith('`') &&
+      part.endsWith('`') &&
+      part.length > 2
+    ) {
       return <code>{part.slice(1, -1)}</code>
     }
     if (part.startsWith('#') && part.length === 5) {
@@ -127,9 +136,7 @@ export async function OpBody({
             </button>
           </div>
           <pre>
-            <code data-lang={code.language}>
-              {code.code}
-            </code>
+            <code data-lang={code.language}>{code.code}</code>
           </pre>
         </div>
       ) : null}

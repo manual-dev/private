@@ -26,7 +26,10 @@ function renderPreviewHtml(body: string): string {
     if (trimmed.startsWith('```')) {
       const codeLines: string[] = []
       i += 1
-      while (i < lines.length && !(lines[i] ?? '').trim().startsWith('```')) {
+      while (
+        i < lines.length &&
+        !(lines[i] ?? '').trim().startsWith('```')
+      ) {
         codeLines.push(escapeHtml(lines[i] ?? ''))
         i += 1
       }
@@ -43,8 +46,13 @@ function renderPreviewHtml(body: string): string {
 
     if (trimmed.startsWith('> ')) {
       const quoteLines: string[] = []
-      while (i < lines.length && (lines[i] ?? '').trim().startsWith('> ')) {
-        quoteLines.push(escapeHtml((lines[i] ?? '').trim().slice(2).trim()))
+      while (
+        i < lines.length &&
+        (lines[i] ?? '').trim().startsWith('> ')
+      ) {
+        quoteLines.push(
+          escapeHtml((lines[i] ?? '').trim().slice(2).trim())
+        )
         i += 1
       }
       parts.push(`<blockquote>${quoteLines.join(' ')}</blockquote>`)
@@ -53,8 +61,13 @@ function renderPreviewHtml(body: string): string {
 
     if (trimmed.startsWith('- ')) {
       const items: string[] = []
-      while (i < lines.length && (lines[i] ?? '').trim().startsWith('- ')) {
-        items.push(`<li>${escapeHtml((lines[i] ?? '').trim().slice(2).trim())}</li>`)
+      while (
+        i < lines.length &&
+        (lines[i] ?? '').trim().startsWith('- ')
+      ) {
+        items.push(
+          `<li>${escapeHtml((lines[i] ?? '').trim().slice(2).trim())}</li>`
+        )
         i += 1
       }
       parts.push(`<ul>${items.join('')}</ul>`)
@@ -109,8 +122,10 @@ function setComposerModeByName(mode: string): void {
   if (mode === 'preview') {
     const titleEl = document.getElementById('blog-in-title')
     const bodyEl = document.getElementById('blog-in-body')
-    const title = titleEl instanceof HTMLInputElement ? titleEl.value.trim() : ''
-    const body = bodyEl instanceof HTMLTextAreaElement ? bodyEl.value : ''
+    const title =
+      titleEl instanceof HTMLInputElement ? titleEl.value.trim() : ''
+    const body =
+      bodyEl instanceof HTMLTextAreaElement ? bodyEl.value : ''
     if (editPane) {
       editPane.hidden = true
       editPane.style.display = 'none'
@@ -155,9 +170,14 @@ export function selectCover(ev: Event): void {
   if (altInput instanceof HTMLInputElement) {
     altInput.value = alt
   }
-  const picks = document.querySelectorAll<HTMLButtonElement>('[data-cover-url]')
+  const picks = document.querySelectorAll<HTMLButtonElement>(
+    '[data-cover-url]'
+  )
   for (const pick of picks) {
-    pick.setAttribute('aria-pressed', pick === target ? 'true' : 'false')
+    pick.setAttribute(
+      'aria-pressed',
+      pick === target ? 'true' : 'false'
+    )
   }
 }
 
@@ -167,8 +187,11 @@ export function updateComposerStats(): void {
   if (!statsEl) {
     return
   }
-  const text = bodyEl instanceof HTMLTextAreaElement ? bodyEl.value.trim() : ''
-  const words = text ? text.split(WORD_SPLIT).filter(Boolean).length : 0
+  const text =
+    bodyEl instanceof HTMLTextAreaElement ? bodyEl.value.trim() : ''
+  const words = text
+    ? text.split(WORD_SPLIT).filter(Boolean).length
+    : 0
   const mins = Math.max(1, Math.round(words / 200))
   statsEl.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${mins} min read`
 }

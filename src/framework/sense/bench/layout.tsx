@@ -4,7 +4,11 @@ import './swatches.css'
 import './stories.css'
 import * as css from './style.css'
 import { Shell } from '../../../app/views/Shell/index.tsx'
-import { Window, WindowHeader, WindowSidebar } from '../../../app/views/Window/index.tsx'
+import {
+  Window,
+  WindowHeader,
+  WindowSidebar
+} from '../../../app/views/Window/index.tsx'
 import { getContext } from '../../context.ts'
 import { Head, Icon } from '../../ui/index.ts'
 import { Breadcrumb } from '../Breadcrumb/index.tsx'
@@ -35,7 +39,12 @@ export interface BenchLayoutProps {
 
 function renderNavItemBadge(item: LoadedStory): unknown {
   if (item.meta.status === 'draft') {
-    return <span class={css.draftDot} title='draft' />
+    return (
+      <span
+        class={css.draftDot}
+        title='draft'
+      />
+    )
   }
   if (item.subparts.length > 0) {
     return (
@@ -50,7 +59,10 @@ function renderNavItemBadge(item: LoadedStory): unknown {
   return undefined
 }
 
-function renderThemeSwatchOption(theme: ThemeDef, activeId: string): unknown {
+function renderThemeSwatchOption(
+  theme: ThemeDef,
+  activeId: string
+): unknown {
   const isActive = theme.id === activeId
 
   return (
@@ -65,9 +77,18 @@ function renderThemeSwatchOption(theme: ThemeDef, activeId: string): unknown {
       aria-pressed={String(isActive)}
       onclick={browser.applyBenchTheme}
     >
-      <span class={css.themeSwatchPair} aria-hidden='true'>
-        <span class={css.swatchPanel} data-swatch-panel={theme.id} />
-        <span class={css.swatchAccent} data-swatch-accent={theme.id} />
+      <span
+        class={css.themeSwatchPair}
+        aria-hidden='true'
+      >
+        <span
+          class={css.swatchPanel}
+          data-swatch-panel={theme.id}
+        />
+        <span
+          class={css.swatchAccent}
+          data-swatch-accent={theme.id}
+        />
       </span>
       <span class={css.themeOptLabel}>{theme.label}</span>
     </button>
@@ -87,7 +108,10 @@ export function BenchLayout({
   const totalThemes = DARK_THEMES.length + LIGHT_THEMES.length
 
   const crumbItems: BreadcrumbItem[] = [
-    { label: 'Sense', href: activePath === '/sense' ? undefined : '/sense' },
+    {
+      label: 'Sense',
+      href: activePath === '/sense' ? undefined : '/sense'
+    },
     ...(breadcrumbs ?? []).map((item) => ({
       label: item.label,
       href: item.href
@@ -105,12 +129,25 @@ export function BenchLayout({
           placeholder='Filter primitives…'
           ariaLabel='Filter Sense components'
           oninput={browser.filterBenchNav}
-          trailing={<kbd class={css.searchHint} aria-hidden='true'>/</kbd>}
+          trailing={
+            <kbd
+              class={css.searchHint}
+              aria-hidden='true'
+            >
+              /
+            </kbd>
+          }
         />
       }
       footer={
-        <a href='/' class={css.appBackLink}>
-          <Icon name='arrow-left' size={13} />
+        <a
+          href='/'
+          class={css.appBackLink}
+        >
+          <Icon
+            name='arrow-left'
+            size={13}
+          />
           <span>Back to app</span>
         </a>
       }
@@ -176,7 +213,11 @@ export function BenchLayout({
       leading={<Breadcrumb items={crumbItems} />}
       actions={
         <div class={css.barEnd}>
-          <div class={css.dirSwitch} role='group' aria-label='Reading direction'>
+          <div
+            class={css.dirSwitch}
+            role='group'
+            aria-label='Reading direction'
+          >
             <button
               type='button'
               class={css.dirBtn}
@@ -208,7 +249,10 @@ export function BenchLayout({
             title='Toggle ambient theme glow'
             onclick={browser.toggleBenchGlow}
           >
-            <span class={css.glowOrb} aria-hidden='true' />
+            <span
+              class={css.glowOrb}
+              aria-hidden='true'
+            />
             <span>Glow</span>
           </button>
 
@@ -219,7 +263,10 @@ export function BenchLayout({
             aria-haspopup='true'
             aria-controls='bench-theme-popover'
           >
-            <span class={css.themeSwatchPair} aria-hidden='true'>
+            <span
+              class={css.themeSwatchPair}
+              aria-hidden='true'
+            >
               <span
                 class={css.swatchPanel}
                 data-theme-panel-dot=''
@@ -231,13 +278,22 @@ export function BenchLayout({
                 data-swatch-accent={prefs.active.id}
               />
             </span>
-            <span class={css.themeTriggerLabel} data-theme-label=''>
+            <span
+              class={css.themeTriggerLabel}
+              data-theme-label=''
+            >
               {prefs.active.label}
             </span>
-            <span class={css.themeTriggerMode} data-theme-mode=''>
+            <span
+              class={css.themeTriggerMode}
+              data-theme-mode=''
+            >
               {prefs.active.mode}
             </span>
-            <Icon name='caret-down' size={12} />
+            <Icon
+              name='caret-down'
+              size={12}
+            />
           </button>
 
           <div
@@ -247,22 +303,35 @@ export function BenchLayout({
             aria-label='Choose theme'
           >
             <div class={css.themePopHead}>
-              <span class={css.themePopTitle}>Themes ({totalThemes})</span>
-              <a href='/sense/matrix' class={css.themePopLink}>
+              <span class={css.themePopTitle}>
+                Themes ({totalThemes})
+              </span>
+              <a
+                href='/sense/matrix'
+                class={css.themePopLink}
+              >
                 Full matrix →
               </a>
             </div>
             <div class={css.themePopScroll}>
               <div class={css.themePopSection}>
-                <span class={css.themePopLabel}>Dark · {DARK_THEMES.length}</span>
+                <span class={css.themePopLabel}>
+                  Dark · {DARK_THEMES.length}
+                </span>
                 <div class={css.themePopGrid}>
-                  {DARK_THEMES.map((theme) => renderThemeSwatchOption(theme, prefs.active.id))}
+                  {DARK_THEMES.map((theme) =>
+                    renderThemeSwatchOption(theme, prefs.active.id)
+                  )}
                 </div>
               </div>
               <div class={css.themePopSection}>
-                <span class={css.themePopLabel}>Light · {LIGHT_THEMES.length}</span>
+                <span class={css.themePopLabel}>
+                  Light · {LIGHT_THEMES.length}
+                </span>
                 <div class={css.themePopGrid}>
-                  {LIGHT_THEMES.map((theme) => renderThemeSwatchOption(theme, prefs.active.id))}
+                  {LIGHT_THEMES.map((theme) =>
+                    renderThemeSwatchOption(theme, prefs.active.id)
+                  )}
                 </div>
               </div>
             </div>
@@ -277,7 +346,10 @@ export function BenchLayout({
       <Head>
         <title>Sense Studio</title>
       </Head>
-      <Window sidebar={sidebar} header={header}>
+      <Window
+        sidebar={sidebar}
+        header={header}
+      >
         <div
           id='bench-env'
           class={css.env}
@@ -293,10 +365,32 @@ export function BenchLayout({
             class={css.stage}
             data-wide={wide ? 'true' : undefined}
           >
-            <div class={css.stageFlags} data-stage-flags='' hidden>
-              <span class={css.flagBadge} data-viewport-badge='' hidden>Full</span>
-              <span class={css.flagBadge} data-stress-badge='' hidden>200% Text Resize</span>
-              <span class={css.flagBadge} data-dir-badge='' hidden>RTL Reading Order</span>
+            <div
+              class={css.stageFlags}
+              data-stage-flags=''
+              hidden
+            >
+              <span
+                class={css.flagBadge}
+                data-viewport-badge=''
+                hidden
+              >
+                Full
+              </span>
+              <span
+                class={css.flagBadge}
+                data-stress-badge=''
+                hidden
+              >
+                200% Text Resize
+              </span>
+              <span
+                class={css.flagBadge}
+                data-dir-badge=''
+                hidden
+              >
+                RTL Reading Order
+              </span>
             </div>
             {children}
           </div>

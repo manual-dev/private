@@ -25,7 +25,10 @@ export function AvatarGroup({
     >
       {children}
       {typeof overflow === 'number' && overflow > 0 ? (
-        <span class={css.more} aria-label={`${overflow} more`}>
+        <span
+          class={css.more}
+          aria-label={`${overflow} more`}
+        >
           +{overflow}
         </span>
       ) : null}

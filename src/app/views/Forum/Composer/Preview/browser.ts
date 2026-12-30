@@ -1,6 +1,9 @@
 const LINE_SPLIT_RE = /\r?\n/
 
-function renderPreviewNodes(container: HTMLElement, text: string): void {
+function renderPreviewNodes(
+  container: HTMLElement,
+  text: string
+): void {
   const trimmed = text.trim()
   container.replaceChildren()
 
@@ -37,7 +40,9 @@ export function switchMode(event: Event): void {
   const tabs = btn.parentElement
 
   if (tabs) {
-    for (const tab of tabs.querySelectorAll<HTMLElement>('[data-comp-mode]')) {
+    for (const tab of tabs.querySelectorAll<HTMLElement>(
+      '[data-comp-mode]'
+    )) {
       if (tab === btn) {
         tab.dataset.active = 'true'
       } else {

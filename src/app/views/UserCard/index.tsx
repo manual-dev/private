@@ -76,7 +76,10 @@ export function UserCard({ user, profileHref }: UserCardProps) {
           ) : (
             <span>Member</span>
           )}
-          <a href={href} class={css.profileLink}>
+          <a
+            href={href}
+            class={css.profileLink}
+          >
             View profile
           </a>
         </div>
@@ -128,7 +131,10 @@ export function UserAvatarButton({
         class={css.popover}
         style={`position-anchor:--${popoverId}`}
       >
-        <UserCard user={user} profileHref={profileHref} />
+        <UserCard
+          user={user}
+          profileHref={profileHref}
+        />
       </div>
     </>
   )

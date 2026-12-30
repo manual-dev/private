@@ -4,7 +4,11 @@ import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type { ContextCodeBlock, ContextFile, ContextMedia } from './api.ts'
+import type {
+  ContextCodeBlock,
+  ContextFile,
+  ContextMedia
+} from './api.ts'
 
 const CHAT_CURRENT_USER_ID = 'nina'
 
@@ -69,15 +73,20 @@ export async function ContextPane({
   convId: string
   query: ContextPaneQuery
 }) {
-  const { messages, members, dmByMember } = await api.getChatContextPaneData(convId)
-  const pinnedMsgs = messages.filter((m) => m.pinned || m.kind === 'decision')
+  const { messages, members, dmByMember } =
+    await api.getChatContextPaneData(convId)
+  const pinnedMsgs = messages.filter(
+    (m) => m.pinned || m.kind === 'decision'
+  )
   const activeThreadMsg =
-    (query.thread ? messages.find((m) => m.id === query.thread) : undefined) ??
-    messages[0]
+    (query.thread
+      ? messages.find((m) => m.id === query.thread)
+      : undefined) ?? messages[0]
   const memberList = Object.values(members)
   const threadAuthor =
-    (activeThreadMsg ? members[activeThreadMsg.authorId] : undefined) ??
-    memberList[0]
+    (activeThreadMsg
+      ? members[activeThreadMsg.authorId]
+      : undefined) ?? memberList[0]
 
   const mediaItems: ContextMedia[] = []
   const fileItems: ContextFile[] = []
@@ -94,10 +103,15 @@ export async function ContextPane({
     }
   }
   const hasFiles =
-    mediaItems.length > 0 || fileItems.length > 0 || codeItems.length > 0
+    mediaItems.length > 0 ||
+    fileItems.length > 0 ||
+    codeItems.length > 0
 
   const tabs = (
-    <div class={css.ctxTabs} role='tablist'>
+    <div
+      class={css.ctxTabs}
+      role='tablist'
+    >
       <a
         href={buildHref(convId, query, { panel: 'thread' })}
         class={css.ctab}
@@ -117,7 +131,10 @@ export async function ContextPane({
         aria-selected={query.panel === 'decisions' ? 'true' : 'false'}
       >
         Decisions{' '}
-        <span class={css.tabNum} id='ch-decisions-count'>
+        <span
+          class={css.tabNum}
+          id='ch-decisions-count'
+        >
           {pinnedMsgs.length}
         </span>
       </a>
@@ -155,8 +172,14 @@ export async function ContextPane({
         id='ch-ctx-thread'
         hidden={query.panel !== 'thread'}
       >
-        <div class={css.ctxScroll} id='ch-thread-scroll'>
-          <div class={css.threadRoot} id='ch-thread-root'>
+        <div
+          class={css.ctxScroll}
+          id='ch-thread-scroll'
+        >
+          <div
+            class={css.threadRoot}
+            id='ch-thread-root'
+          >
             {activeThreadMsg ? (
               <>
                 <div class={css.trHead}>
@@ -166,7 +189,9 @@ export async function ContextPane({
                     referrerPolicy='no-referrer'
                     class={css.memberPortrait}
                     data-size='xs'
-                    data-illus={threadAuthor.illustrated ? 'true' : 'false'}
+                    data-illus={
+                      threadAuthor.illustrated ? 'true' : 'false'
+                    }
                   />
                   <div>
                     <strong>{threadAuthor.name}</strong>
@@ -176,7 +201,9 @@ export async function ContextPane({
                 <p>{activeThreadMsg.text}</p>
               </>
             ) : (
-              <p class={css.ctxEmpty}>Select any message to open a thread.</p>
+              <p class={css.ctxEmpty}>
+                Select any message to open a thread.
+              </p>
             )}
           </div>
 
@@ -188,12 +215,18 @@ export async function ContextPane({
             </span>
           </div>
 
-          <div class={css.threadReplies} id='ch-thread-replies'>
+          <div
+            class={css.threadReplies}
+            id='ch-thread-replies'
+          >
             {activeThreadMsg && activeThreadMsg.replies.length > 0 ? (
               activeThreadMsg.replies.map((rep) => {
                 const rm = members[rep.authorId] ?? memberList[0]
                 return (
-                  <div key={rep.id} class={css.tReply}>
+                  <div
+                    key={rep.id}
+                    class={css.tReply}
+                  >
                     <Avatar
                       src={rm.avatar}
                       alt=''
@@ -235,7 +268,10 @@ export async function ContextPane({
         </div>
 
         {activeThreadMsg ? (
-          <Form action={api.sendThreadReply} class={css.threadComposer}>
+          <Form
+            action={api.sendThreadReply}
+            class={css.threadComposer}
+          >
             <input
               type='hidden'
               name='messageId'
@@ -269,17 +305,27 @@ export async function ContextPane({
         id='ch-ctx-decisions'
         hidden={query.panel !== 'decisions'}
       >
-        <div class={css.ctxScroll} id='ch-decisions-list'>
+        <div
+          class={css.ctxScroll}
+          id='ch-decisions-list'
+        >
           {pinnedMsgs.length > 0 ? (
             pinnedMsgs.map((m) => {
               const who = members[m.authorId]?.name ?? 'Member'
               const status = m.decisionStatus ?? 'Agreed'
-              const statusKey = status === 'Agreed' ? 'agreed' : 'open'
+              const statusKey =
+                status === 'Agreed' ? 'agreed' : 'open'
               return (
-                <div key={m.id} class={css.decCard}>
+                <div
+                  key={m.id}
+                  class={css.decCard}
+                >
                   <div class={css.decHead}>
                     <strong>{who}</strong>
-                    <span class={css.decStatus} data-status={statusKey}>
+                    <span
+                      class={css.decStatus}
+                      data-status={statusKey}
+                    >
                       {status}
                     </span>
                   </div>
@@ -300,7 +346,10 @@ export async function ContextPane({
                       {status === 'Agreed' ? 'Reopen' : 'Mark agreed'}
                     </button>
                     <span aria-hidden='true'>·</span>
-                    <button action={api.togglePin} data={{ messageId: m.id }}>
+                    <button
+                      action={api.togglePin}
+                      data={{ messageId: m.id }}
+                    >
                       Unpin
                     </button>
                   </div>
@@ -309,8 +358,8 @@ export async function ContextPane({
             })
           ) : (
             <p class={css.ctxEmpty}>
-              No decisions or pinned notes in this stream yet. Hover any
-              message and click Pin.
+              No decisions or pinned notes in this stream yet. Hover
+              any message and click Pin.
             </p>
           )}
         </div>
@@ -321,7 +370,10 @@ export async function ContextPane({
         id='ch-ctx-files'
         hidden={query.panel !== 'files'}
       >
-        <div class={css.ctxScroll} id='ch-files-list'>
+        <div
+          class={css.ctxScroll}
+          id='ch-files-list'
+        >
           {hasFiles ? (
             <>
               {mediaItems.length > 0 ? (
@@ -354,7 +406,10 @@ export async function ContextPane({
                     <strong>{f.name}</strong>
                     <span>{f.meta}</span>
                   </div>
-                  <Icon name='download' size={14} />
+                  <Icon
+                    name='download'
+                    size={14}
+                  />
                 </button>
               ))}
               {codeItems.map((c) => (
@@ -385,11 +440,17 @@ export async function ContextPane({
         id='ch-ctx-people'
         hidden={query.panel !== 'people'}
       >
-        <div class={css.ctxScroll} id='ch-people-list'>
+        <div
+          class={css.ctxScroll}
+          id='ch-people-list'
+        >
           {memberList.map((m) => {
             const dmId = dmByMember.get(m.id)
             return (
-              <div key={m.id} class={css.personRow}>
+              <div
+                key={m.id}
+                class={css.personRow}
+              >
                 <span class={css.avWrap}>
                   <Avatar
                     src={m.avatar}

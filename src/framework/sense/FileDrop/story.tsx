@@ -6,10 +6,18 @@ export const meta = {
   group: 'Forms',
   status: 'stable',
   pattern: 'File Input',
-  summary: 'Accessible file picker and drop target wrapping native <input type="file">.',
-  tokens: ['--line-strong', '--row-tint', '--accent-ring', '--accent-soft'],
+  summary:
+    'Accessible file picker and drop target wrapping native <input type="file">.',
+  tokens: [
+    '--line-strong',
+    '--row-tint',
+    '--accent-ring',
+    '--accent-soft'
+  ],
   a11y: ['Full keyboard activation via native file input overlay'],
-  keyboard: [{ key: 'Enter / Space', action: 'Open file picker dialog' }]
+  keyboard: [
+    { key: 'Enter / Space', action: 'Open file picker dialog' }
+  ]
 }
 
 export const stories = [

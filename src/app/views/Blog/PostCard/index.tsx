@@ -1,4 +1,10 @@
-import { Avatar, Card, CardActions, CardMedia, CardMeta } from '#sense'
+import {
+  Avatar,
+  Card,
+  CardActions,
+  CardMedia,
+  CardMeta
+} from '#sense'
 import { Icon } from '#ui'
 
 import * as api from './api.ts'
@@ -95,7 +101,12 @@ export function PostRowCard({
     : `/blog?author=${encodeURIComponent(author.id)}`
 
   return (
-    <Card article ghost class={css.row} data-post-card={post.id}>
+    <Card
+      article
+      ghost
+      class={css.row}
+      data-post-card={post.id}
+    >
       <CardMedia
         href={href}
         wide
@@ -111,11 +122,17 @@ export function PostRowCard({
       </CardMedia>
 
       <div class={css.rowBody}>
-        <CardMeta compact class={css.meta}>
+        <CardMeta
+          compact
+          class={css.meta}
+        >
           <span class={css.metaCat}>{post.category}</span>
           {series ? (
             <>
-              <span class={css.metaSep} aria-hidden='true'>
+              <span
+                class={css.metaSep}
+                aria-hidden='true'
+              >
                 ·
               </span>
               <span>
@@ -123,11 +140,17 @@ export function PostRowCard({
               </span>
             </>
           ) : null}
-          <span class={css.metaSep} aria-hidden='true'>
+          <span
+            class={css.metaSep}
+            aria-hidden='true'
+          >
             ·
           </span>
           <time>{post.date}</time>
-          <span class={css.metaSep} aria-hidden='true'>
+          <span
+            class={css.metaSep}
+            aria-hidden='true'
+          >
             ·
           </span>
           <span>{post.readMin} min read</span>
@@ -139,8 +162,15 @@ export function PostRowCard({
 
         <p class={css.rowExcerpt}>{post.excerpt}</p>
 
-        <CardActions divided={false} compact class={css.cardFoot}>
-          <a href={authorHref} class={css.authorBtn}>
+        <CardActions
+          divided={false}
+          compact
+          class={css.cardFoot}
+        >
+          <a
+            href={authorHref}
+            class={css.authorBtn}
+          >
             <Avatar
               src={author.avatar}
               alt={author.name}
@@ -152,11 +182,17 @@ export function PostRowCard({
           </a>
           <span class={css.footSpacer} />
           <span class={css.stat}>
-            <Icon name='heart' size={13} />
+            <Icon
+              name='heart'
+              size={13}
+            />
             {post.likes}
           </span>
           <span class={css.stat}>
-            <Icon name='chat-circle' size={13} />
+            <Icon
+              name='chat-circle'
+              size={13}
+            />
             {post.comments.length}
           </span>
           <button
@@ -165,13 +201,17 @@ export function PostRowCard({
             class={css.actionIcon}
             data-size='sm'
             aria-pressed={post.saved ? 'true' : 'false'}
-            aria-label={post.saved ? 'Remove bookmark' : 'Bookmark post'}
+            aria-label={
+              post.saved ? 'Remove bookmark' : 'Bookmark post'
+            }
           >
-            <Icon name='bookmark-simple' size={15} />
+            <Icon
+              name='bookmark-simple'
+              size={15}
+            />
           </button>
         </CardActions>
       </div>
     </Card>
   )
 }
-

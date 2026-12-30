@@ -23,19 +23,37 @@ export function Tile({
   ...rest
 }: TileProps): unknown {
   return (
-    <a {...rest} href={href} class={cx(css.root, className)}>
+    <a
+      {...rest}
+      href={href}
+      class={cx(css.root, className)}
+    >
       {icon ? (
-        <span class={css.icon} aria-hidden='true'>
-          <Icon name={icon} size={18} />
+        <span
+          class={css.icon}
+          aria-hidden='true'
+        >
+          <Icon
+            name={icon}
+            size={18}
+          />
         </span>
       ) : null}
       <span class={css.copy}>
         <span class={css.title}>{title}</span>
-        {description ? <span class={css.desc}>{description}</span> : null}
+        {description ? (
+          <span class={css.desc}>{description}</span>
+        ) : null}
         {meta ? <span class={css.meta}>{meta}</span> : null}
       </span>
-      <span class={css.caret} aria-hidden='true'>
-        <Icon name='caret-right' size={15} />
+      <span
+        class={css.caret}
+        aria-hidden='true'
+      >
+        <Icon
+          name='caret-right'
+          size={15}
+        />
       </span>
     </a>
   )

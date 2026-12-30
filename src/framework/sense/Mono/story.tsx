@@ -6,7 +6,8 @@ export const meta = {
   group: 'Typography',
   status: 'stable',
   pattern: 'Text',
-  summary: 'Tabular monospace readout for counts, IDs, shortcuts, and timestamps.',
+  summary:
+    'Tabular monospace readout for counts, IDs, shortcuts, and timestamps.',
   tokens: ['--font-mono', '--ink', '--ink-2', '--ink-3'],
   a11y: ['Tabular numerals prevent jitter when live values update'],
   keyboard: []

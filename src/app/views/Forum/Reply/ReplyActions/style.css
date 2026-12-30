@@ -11,7 +11,8 @@
   }
 }
 
-.actVote, .actReact {
+.actVote,
+.actReact {
   height: 27px;
   padding: 0 9px;
   border-radius: var(--r-inner);
@@ -26,7 +27,11 @@
   grid-auto-columns: max-content;
   align-items: center;
   gap: 4px;
-  transition: border-color 140ms ease, background 140ms ease, color 140ms ease, transform 140ms var(--spring);
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    color 140ms ease,
+    transform 140ms var(--spring);
 
   &:hover {
     border-color: var(--line-strong);

@@ -26,8 +26,12 @@ export async function uploadFile({
       }))
     )
   ).filter(
-    (entry): entry is { file: File; saved: NonNullable<typeof entry.saved> } =>
-      entry.saved !== undefined
+    (
+      entry
+    ): entry is {
+      file: File
+      saved: NonNullable<typeof entry.saved>
+    } => entry.saved !== undefined
   )
 
   if (!savedFiles.length) {

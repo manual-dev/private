@@ -6,9 +6,12 @@ export const meta = {
   group: 'Foundations',
   status: 'stable',
   pattern: 'Utility',
-  summary: 'Screen-reader-only text wrapper using modern clip-path hiding.',
+  summary:
+    'Screen-reader-only text wrapper using modern clip-path hiding.',
   tokens: [],
-  a11y: ['Keeps labels readable by screen readers while visually hidden'],
+  a11y: [
+    'Keeps labels readable by screen readers while visually hidden'
+  ],
   keyboard: []
 }
 
@@ -18,7 +21,10 @@ export const stories = [
     title: 'Screen Reader Label',
     render: () => (
       <span>
-        Visible icon label <VisuallyHidden>(hidden context for screen readers)</VisuallyHidden>
+        Visible icon label{' '}
+        <VisuallyHidden>
+          (hidden context for screen readers)
+        </VisuallyHidden>
       </span>
     )
   }

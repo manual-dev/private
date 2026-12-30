@@ -83,8 +83,11 @@ export async function getStageBarStripsData(convId: string): Promise<{
   }
 }
 
-export async function toggleConvHuddle({ data }: ActionContext): Promise<void> {
-  const convId = typeof data.convId === 'string' ? data.convId.trim() : ''
+export async function toggleConvHuddle({
+  data
+}: ActionContext): Promise<void> {
+  const convId =
+    typeof data.convId === 'string' ? data.convId.trim() : ''
   if (!convId) {
     return
   }
@@ -96,8 +99,11 @@ export async function toggleConvHuddle({ data }: ActionContext): Promise<void> {
   `
 }
 
-export async function markConvRead({ data }: ActionContext): Promise<void> {
-  const convId = typeof data.convId === 'string' ? data.convId.trim() : ''
+export async function markConvRead({
+  data
+}: ActionContext): Promise<void> {
+  const convId =
+    typeof data.convId === 'string' ? data.convId.trim() : ''
   if (!convId) {
     return
   }

@@ -1,4 +1,10 @@
-import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader
+} from '#sense'
 import { Form } from '#ui'
 import * as api from './api.ts'
 import * as browser from './browser.ts'
@@ -12,7 +18,10 @@ export function OfferDialog() {
       sm
       onload={browser.setupOfferDialog}
     >
-      <DialogHeader titleId='mk-offer-title' title='Make an offer' />
+      <DialogHeader
+        titleId='mk-offer-title'
+        title='Make an offer'
+      />
       <Form
         action={api.submitMarketplaceOffer}
         class={css.modalForm}
@@ -20,10 +29,26 @@ export function OfferDialog() {
         onsubmit={browser.closeModal}
       >
         <DialogBody>
-          <input type='hidden' name='listingId' id='mk-offer-listing-id' value='' />
-          <input type='hidden' name='kind' id='mk-offer-kind' value='offer' />
-          <p class={css.offerSub} id='mk-offer-sub' />
-          <label class={css.field} id='mk-offer-amt-wrap'>
+          <input
+            type='hidden'
+            name='listingId'
+            id='mk-offer-listing-id'
+            value=''
+          />
+          <input
+            type='hidden'
+            name='kind'
+            id='mk-offer-kind'
+            value='offer'
+          />
+          <p
+            class={css.offerSub}
+            id='mk-offer-sub'
+          />
+          <label
+            class={css.field}
+            id='mk-offer-amt-wrap'
+          >
             <span>Offer amount (USD)</span>
             <input
               id='mk-offer-amount'
@@ -54,7 +79,11 @@ export function OfferDialog() {
           >
             Cancel
           </Button>
-          <Button type='submit' primary sm>
+          <Button
+            type='submit'
+            primary
+            sm
+          >
             Send
           </Button>
         </DialogFooter>

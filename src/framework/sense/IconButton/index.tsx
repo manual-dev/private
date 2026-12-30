@@ -78,7 +78,13 @@ export function IconButton({
   }
 
   const classes = cx(css.root, variantClass, sizeClass, className)
-  const glyph = <Icon name={icon} weight={weight} size={iconSize} />
+  const glyph = (
+    <Icon
+      name={icon}
+      weight={weight}
+      size={iconSize}
+    />
+  )
 
   if (href) {
     return (
@@ -103,7 +109,9 @@ export function IconButton({
       data={data}
       aria-label={ariaLabel}
       title={title ?? ariaLabel}
-      aria-pressed={pressed === undefined ? undefined : String(pressed)}
+      aria-pressed={
+        pressed === undefined ? undefined : String(pressed)
+      }
       disabled={disabled}
       class={classes}
     >

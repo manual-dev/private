@@ -25,7 +25,12 @@ import {
 } from './index.ts'
 
 import { describe, expect, test } from 'bun:test'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -33,7 +38,8 @@ const senseDir = path.resolve(import.meta.dir)
 const viewsDir = path.resolve(senseDir, '../../app/views')
 const flexPattern = /display\s*:\s*(?:inline-)?flex\b/g
 const hexOrRgbPattern = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g
-const crossImportPattern = /@import\s+['"]\.\.\/([^/'"]+)\/[^'"]*\.css['"]/g
+const crossImportPattern =
+  /@import\s+['"]\.\.\/([^/'"]+)\/[^'"]*\.css['"]/g
 const themeTokenPattern = /(--[a-z0-9-]+)\s*:\s*([^;]+);/g
 
 async function renderHtml(
@@ -47,7 +53,9 @@ async function renderHtml(
     headers: new Headers(),
     icons: new Map<string, string>()
   }
-  const html = await requests.run(ctx, () => renderToString(factory()))
+  const html = await requests.run(ctx, () =>
+    renderToString(factory())
+  )
   const iconCss = buildIconStylesCss(ctx.icons)
 
   return { html, iconCss }
@@ -76,10 +84,14 @@ describe('Sense UI Library — Standards & Compliance Suite', () => {
 
     for (const entry of stories) {
       for (const variant of entry.stories) {
-        const { html, iconCss } = await renderHtml(() => variant.render())
+        const { html, iconCss } = await renderHtml(() =>
+          variant.render()
+        )
 
         if (html.includes('class="icon ')) {
-          expect(iconCss).toContain('mask-image:url("data:image/svg+xml,')
+          expect(iconCss).toContain(
+            'mask-image:url("data:image/svg+xml,'
+          )
         }
       }
     }
@@ -87,21 +99,194 @@ describe('Sense UI Library — Standards & Compliance Suite', () => {
 
   test('3. WAI-ARIA & APG contracts', async () => {
     const cases: Array<[string, () => unknown, string[]]> = [
-      ['Switch', () => <Switch ariaLabel='Notifications' checked />, ['role="switch"', 'aria-checked="true"', 'aria-label="Notifications"']],
-      ['RangeSlider', () => <RangeSlider id='rs' value={40} unit='%' ariaLabel='Volume' />, ['type="range"', 'aria-valuetext="40%"', '<output']],
-      ['Tabs', () => <Tabs id='tb' ariaLabel='Demo' items={[{ id: 'a', label: 'A', content: 'A' }, { id: 'b', label: 'B', content: 'B' }]} />, ['role="tablist"', 'role="tab"', 'role="tabpanel"', 'aria-controls="tb-panel-a"']],
-      ['NavTabs', () => <NavTabs ariaLabel='Sections' items={[{ label: 'One', href: '/one', active: true }]} />, ['<nav', 'aria-current="page"']],
-      ['Dialog', () => <Dialog id='dg' labelledBy='dg-t'><DialogHeader titleId='dg-t' title='Edit' /></Dialog>, ['<dialog', 'aria-labelledby="dg-t"']],
-      ['AlertDialog', () => <AlertDialog id='ad' labelledBy='ad-t' describedBy='ad-d' title='Delete' description='Sure?' />, ['role="alertdialog"', 'aria-labelledby="ad-t"', 'aria-describedby="ad-d"']],
-      ['CommandPalette', () => <CommandPalette id='cp' items={[{ id: '1', label: 'Home', href: '/' }]} />, ['role="combobox"', 'role="listbox"', 'role="option"', 'aria-activedescendant']],
-      ['Breadcrumb', () => <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Here' }]} />, ['aria-label="Breadcrumb"', 'aria-current="page"']],
-      ['Notice', () => <Notice del title='Failed'>Oops</Notice>, ['role="alert"', 'aria-live="assertive"']],
-      ['IconButton', () => <IconButton icon='plus' ariaLabel='Add item' />, ['aria-label="Add item"', 'type="button"']],
-      ['Field', () => <Field label='Name' htmlFor='nm' hint='Short' error='Required'><input id='nm' type='text' /></Field>, ['for="nm"', 'role="alert"', 'id="nm-hint"']],
-      ['ProgressBar', () => <ProgressBar value={50} label='Sync' />, ['<progress', 'aria-label="Sync"']],
-      ['Meter', () => <Meter value={60} label='Disk' />, ['<meter', 'aria-label="Disk"']],
-      ['Table', () => <Table caption='Log'><thead><tr><th scope='col'>A</th></tr></thead></Table>, ['<caption', 'scope="col"']],
-      ['Avatar', () => <Avatar alt='Ada Lovelace' />, ['role="img"', 'aria-label="Ada Lovelace"']]
+      [
+        'Switch',
+        () => (
+          <Switch
+            ariaLabel='Notifications'
+            checked
+          />
+        ),
+        [
+          'role="switch"',
+          'aria-checked="true"',
+          'aria-label="Notifications"'
+        ]
+      ],
+      [
+        'RangeSlider',
+        () => (
+          <RangeSlider
+            id='rs'
+            value={40}
+            unit='%'
+            ariaLabel='Volume'
+          />
+        ),
+        ['type="range"', 'aria-valuetext="40%"', '<output']
+      ],
+      [
+        'Tabs',
+        () => (
+          <Tabs
+            id='tb'
+            ariaLabel='Demo'
+            items={[
+              { id: 'a', label: 'A', content: 'A' },
+              { id: 'b', label: 'B', content: 'B' }
+            ]}
+          />
+        ),
+        [
+          'role="tablist"',
+          'role="tab"',
+          'role="tabpanel"',
+          'aria-controls="tb-panel-a"'
+        ]
+      ],
+      [
+        'NavTabs',
+        () => (
+          <NavTabs
+            ariaLabel='Sections'
+            items={[{ label: 'One', href: '/one', active: true }]}
+          />
+        ),
+        ['<nav', 'aria-current="page"']
+      ],
+      [
+        'Dialog',
+        () => (
+          <Dialog
+            id='dg'
+            labelledBy='dg-t'
+          >
+            <DialogHeader
+              titleId='dg-t'
+              title='Edit'
+            />
+          </Dialog>
+        ),
+        ['<dialog', 'aria-labelledby="dg-t"']
+      ],
+      [
+        'AlertDialog',
+        () => (
+          <AlertDialog
+            id='ad'
+            labelledBy='ad-t'
+            describedBy='ad-d'
+            title='Delete'
+            description='Sure?'
+          />
+        ),
+        [
+          'role="alertdialog"',
+          'aria-labelledby="ad-t"',
+          'aria-describedby="ad-d"'
+        ]
+      ],
+      [
+        'CommandPalette',
+        () => (
+          <CommandPalette
+            id='cp'
+            items={[{ id: '1', label: 'Home', href: '/' }]}
+          />
+        ),
+        [
+          'role="combobox"',
+          'role="listbox"',
+          'role="option"',
+          'aria-activedescendant'
+        ]
+      ],
+      [
+        'Breadcrumb',
+        () => (
+          <Breadcrumb
+            items={[{ label: 'Home', href: '/' }, { label: 'Here' }]}
+          />
+        ),
+        ['aria-label="Breadcrumb"', 'aria-current="page"']
+      ],
+      [
+        'Notice',
+        () => (
+          <Notice
+            del
+            title='Failed'
+          >
+            Oops
+          </Notice>
+        ),
+        ['role="alert"', 'aria-live="assertive"']
+      ],
+      [
+        'IconButton',
+        () => (
+          <IconButton
+            icon='plus'
+            ariaLabel='Add item'
+          />
+        ),
+        ['aria-label="Add item"', 'type="button"']
+      ],
+      [
+        'Field',
+        () => (
+          <Field
+            label='Name'
+            htmlFor='nm'
+            hint='Short'
+            error='Required'
+          >
+            <input
+              id='nm'
+              type='text'
+            />
+          </Field>
+        ),
+        ['for="nm"', 'role="alert"', 'id="nm-hint"']
+      ],
+      [
+        'ProgressBar',
+        () => (
+          <ProgressBar
+            value={50}
+            label='Sync'
+          />
+        ),
+        ['<progress', 'aria-label="Sync"']
+      ],
+      [
+        'Meter',
+        () => (
+          <Meter
+            value={60}
+            label='Disk'
+          />
+        ),
+        ['<meter', 'aria-label="Disk"']
+      ],
+      [
+        'Table',
+        () => (
+          <Table caption='Log'>
+            <thead>
+              <tr>
+                <th scope='col'>A</th>
+              </tr>
+            </thead>
+          </Table>
+        ),
+        ['<caption', 'scope="col"']
+      ],
+      [
+        'Avatar',
+        () => <Avatar alt='Ada Lovelace' />,
+        ['role="img"', 'aria-label="Ada Lovelace"']
+      ]
     ]
 
     for (const [, factory, expected] of cases) {
@@ -115,12 +300,17 @@ describe('Sense UI Library — Standards & Compliance Suite', () => {
 
   test('4. WCAG 2.2 contrast & 59-theme parity', () => {
     const themesDir = path.join(senseDir, 'themes')
-    const files = [...new Bun.Glob('*.css').scanSync(themesDir)].sort()
+    const files = [
+      ...new Bun.Glob('*.css').scanSync(themesDir)
+    ].sort()
 
     expect(files.length).toBe(59)
 
     for (const filename of files) {
-      const source = readFileSync(path.join(themesDir, filename), 'utf8')
+      const source = readFileSync(
+        path.join(themesDir, filename),
+        'utf8'
+      )
       const tokens = new Map<string, string>()
 
       for (const match of source.matchAll(themeTokenPattern)) {
@@ -131,16 +321,36 @@ describe('Sense UI Library — Standards & Compliance Suite', () => {
         expect(tokens.has(required)).toBe(true)
       }
 
-      expect(contrastRatio(tokens.get('--ink') ?? '', tokens.get('--panel-bg') ?? '')).toBeGreaterThanOrEqual(4.5)
-      expect(contrastRatio(tokens.get('--ink-2') ?? '', tokens.get('--panel-bg') ?? '')).toBeGreaterThanOrEqual(4.5)
-      expect(contrastRatio(tokens.get('--btn-fg') ?? '', tokens.get('--btn-bg') ?? '')).toBeGreaterThanOrEqual(4.5)
+      expect(
+        contrastRatio(
+          tokens.get('--ink') ?? '',
+          tokens.get('--panel-bg') ?? ''
+        )
+      ).toBeGreaterThanOrEqual(4.5)
+      expect(
+        contrastRatio(
+          tokens.get('--ink-2') ?? '',
+          tokens.get('--panel-bg') ?? ''
+        )
+      ).toBeGreaterThanOrEqual(4.5)
+      expect(
+        contrastRatio(
+          tokens.get('--btn-fg') ?? '',
+          tokens.get('--btn-bg') ?? ''
+        )
+      ).toBeGreaterThanOrEqual(4.5)
     }
   })
 
   test('5. CSS standards, cascade layers & strict component isolation', () => {
-    const layers = readFileSync(path.join(senseDir, 'layers.css'), 'utf8')
+    const layers = readFileSync(
+      path.join(senseDir, 'layers.css'),
+      'utf8'
+    )
 
-    expect(layers).toContain('@layer sense.reset, sense.tokens, sense.themes, sense.primitives, app.chrome, app.views;')
+    expect(layers).toContain(
+      '@layer sense.reset, sense.tokens, sense.themes, sense.primitives, app.chrome, app.views;'
+    )
     expect(layers).toContain('prefers-reduced-motion')
     expect(layers).toContain('forced-colors')
 
@@ -173,31 +383,50 @@ describe('Sense UI Library — Standards & Compliance Suite', () => {
   })
 
   test('6. Story, export barrel & token sync', () => {
-    const barrel = readFileSync(path.join(senseDir, 'index.ts'), 'utf8')
+    const barrel = readFileSync(
+      path.join(senseDir, 'index.ts'),
+      'utf8'
+    )
 
     expect(barrel).not.toContain('./bench')
     expect(barrel).not.toContain('story.tsx')
 
-    for (const rel of new Bun.Glob('*/index.tsx').scanSync(senseDir)) {
+    for (const rel of new Bun.Glob('*/index.tsx').scanSync(
+      senseDir
+    )) {
       const folder = rel.split('/')[0]
 
-      if (folder === 'bench' || folder === 'themes' || folder === '_internal') {
+      if (
+        folder === 'bench' ||
+        folder === 'themes' ||
+        folder === '_internal'
+      ) {
         continue
       }
 
-      expect(existsSync(path.join(senseDir, folder, 'story.tsx'))).toBe(true)
+      expect(
+        existsSync(path.join(senseDir, folder, 'story.tsx'))
+      ).toBe(true)
       expect(barrel).toContain(`./${folder}/index.tsx`)
     }
 
-    const tokensCss = readFileSync(path.join(senseDir, 'tokens.css'), 'utf8')
-    const tokensJson = readFileSync(path.join(senseDir, 'tokens.json'), 'utf8')
+    const tokensCss = readFileSync(
+      path.join(senseDir, 'tokens.css'),
+      'utf8'
+    )
+    const tokensJson = readFileSync(
+      path.join(senseDir, 'tokens.json'),
+      'utf8'
+    )
 
     expect(tokensCss.length).toBeGreaterThan(0)
     expect(() => JSON.parse(tokensJson)).not.toThrow()
   })
 
   test('7. Production build excludes bench, stories, and tests', async () => {
-    const tempRoot = mkdtempSync(path.join(tmpdir(), 'sense-unit-prod-'))
+    const tempRoot = mkdtempSync(
+      path.join(tmpdir(), 'sense-unit-prod-')
+    )
     const tempStatic = path.join(tempRoot, 'static')
 
     try {
@@ -215,7 +444,9 @@ describe('Sense UI Library — Standards & Compliance Suite', () => {
       )
 
       expect(leaks).toEqual([])
-      expect(existsSync(path.join(tempStatic, 'sense/themes/espresso.css'))).toBe(true)
+      expect(
+        existsSync(path.join(tempStatic, 'sense/themes/espresso.css'))
+      ).toBe(true)
     } finally {
       rmSync(tempRoot, { recursive: true, force: true })
     }

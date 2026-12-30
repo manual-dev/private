@@ -1,4 +1,9 @@
-import type { ConditionGrade, CurrencyCode, ListingCategory, ListingMode } from './types.ts'
+import type {
+  ConditionGrade,
+  CurrencyCode,
+  ListingCategory,
+  ListingMode
+} from './types.ts'
 
 export const STORAGE_KEY = 'tempo_marketplace_v1'
 export const TODAY_REF_ISO = '2026-12-23T18:00:00Z'
@@ -88,4 +93,3 @@ export const SAFE_PICKUP_SPOTS: Record<string, string> = {
   'Lisbon': 'Príncipe Real Library Annex',
   'Tokyo': 'Shinjuku East Exit Plaza'
 }
-

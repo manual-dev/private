@@ -60,7 +60,9 @@ function formatText(value: unknown): string {
   return ''
 }
 
-function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+function isPromiseLike(
+  value: unknown
+): value is PromiseLike<unknown> {
   return (
     value !== null &&
     (typeof value === 'object' || typeof value === 'function') &&
@@ -202,7 +204,10 @@ export function jsx(
       continue
     }
 
-    if (dataEventAttrPattern.test(name) && typeof value === 'string') {
+    if (
+      dataEventAttrPattern.test(name) &&
+      typeof value === 'string'
+    ) {
       attributes += ` ${name.toLowerCase()}="${Bun.escapeHTML(value)}"`
       continue
     }

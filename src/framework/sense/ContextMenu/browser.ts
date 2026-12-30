@@ -39,21 +39,28 @@ export function handleContextMenuKeydown(event: Event): void {
   }
 
   if (target.dataset.contextMenuId) {
-    if ((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu') {
+    if (
+      (event.shiftKey && event.key === 'F10') ||
+      event.key === 'ContextMenu'
+    ) {
       openContextMenu(event)
     }
     return
   }
 
   const items = [
-    ...target.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')
+    ...target.querySelectorAll<HTMLElement>(
+      '[role="menuitem"]:not([disabled])'
+    )
   ]
 
   if (items.length === 0) {
     return
   }
 
-  const currentIndex = items.indexOf(document.activeElement as HTMLElement)
+  const currentIndex = items.indexOf(
+    document.activeElement as HTMLElement
+  )
 
   if (event.key === 'ArrowDown') {
     event.preventDefault()

@@ -10,9 +10,16 @@ import {
   PaneNav
 } from '#sense'
 import { Head } from '#ui'
-import { getWorkspaceConfig, listSettingSections } from '../../../lib/workspace.ts'
+import {
+  getWorkspaceConfig,
+  listSettingSections
+} from '../../../lib/workspace.ts'
 import Shell from '../../Shell/index.tsx'
-import { Window, WindowHeader, WindowSidebar } from '../../Window/index.tsx'
+import {
+  Window,
+  WindowHeader,
+  WindowSidebar
+} from '../../Window/index.tsx'
 import * as css from './style.css'
 
 import type { AuthUser } from '../../../lib/auth.ts'
@@ -25,7 +32,9 @@ async function getNavCounts() {
       SELECT COUNT(*) AS c FROM admin_invites
       WHERE revoked_at IS NULL AND uses < max_uses AND (expires_at IS NULL OR expires_at > ${now})
     `,
-    sql<{ c: number }>`SELECT COUNT(*) AS c FROM sessions WHERE expires_at > ${now}`
+    sql<{
+      c: number
+    }>`SELECT COUNT(*) AS c FROM sessions WHERE expires_at > ${now}`
   ])
   return {
     users: Number(users?.[0]?.c ?? 0),
@@ -34,7 +43,11 @@ async function getNavCounts() {
   }
 }
 
-export function AdminGate({ signedInUser }: { signedInUser: AuthUser | null }) {
+export function AdminGate({
+  signedInUser
+}: {
+  signedInUser: AuthUser | null
+}) {
   if (!signedInUser) {
     return (
       <Shell>
@@ -48,8 +61,18 @@ export function AdminGate({ signedInUser }: { signedInUser: AuthUser | null }) {
             description='Workspace administration is restricted to active administrator accounts.'
             actions={
               <>
-                <Button primary href='/login?next=/admin'>Sign in</Button>
-                <Button ghost href='/'>Home</Button>
+                <Button
+                  primary
+                  href='/login?next=/admin'
+                >
+                  Sign in
+                </Button>
+                <Button
+                  ghost
+                  href='/'
+                >
+                  Home
+                </Button>
               </>
             }
           />
@@ -70,8 +93,18 @@ export function AdminGate({ signedInUser }: { signedInUser: AuthUser | null }) {
           description={`You are signed in as ${signedInUser.name} (${signedInUser.handle}), which does not have admin access.`}
           actions={
             <>
-              <Button primary href='/account'>Account</Button>
-              <Button ghost href='/'>Home</Button>
+              <Button
+                primary
+                href='/account'
+              >
+                Account
+              </Button>
+              <Button
+                ghost
+                href='/'
+              >
+                Home
+              </Button>
             </>
           }
         />
@@ -107,11 +140,41 @@ export async function AdminLayout({
   const errorMsg = url.searchParams.get('error')
 
   const primaryItems = [
-    { href: '/admin', label: 'Overview', icon: 'house', exact: true, count: undefined as number | undefined },
-    { href: '/admin/users', label: 'Members', icon: 'users', exact: false, count: counts.users },
-    { href: '/admin/invites', label: 'Invites', icon: 'user-plus', exact: false, count: counts.invites },
-    { href: '/admin/sessions', label: 'Sessions', icon: 'lock', exact: false, count: counts.sessions },
-    { href: '/admin/audit', label: 'Activity', icon: 'clock-counter-clockwise', exact: false, count: undefined }
+    {
+      href: '/admin',
+      label: 'Overview',
+      icon: 'house',
+      exact: true,
+      count: undefined as number | undefined
+    },
+    {
+      href: '/admin/users',
+      label: 'Members',
+      icon: 'users',
+      exact: false,
+      count: counts.users
+    },
+    {
+      href: '/admin/invites',
+      label: 'Invites',
+      icon: 'user-plus',
+      exact: false,
+      count: counts.invites
+    },
+    {
+      href: '/admin/sessions',
+      label: 'Sessions',
+      icon: 'lock',
+      exact: false,
+      count: counts.sessions
+    },
+    {
+      href: '/admin/audit',
+      label: 'Activity',
+      icon: 'clock-counter-clockwise',
+      exact: false,
+      count: undefined
+    }
   ]
 
   const crumbs = parent
@@ -119,13 +182,17 @@ export async function AdminLayout({
     : [{ label: title }]
 
   const sidebar = (
-    <WindowSidebar label='Admin navigation' title='Admin'>
+    <WindowSidebar
+      label='Admin navigation'
+      title='Admin'
+    >
       <PaneNav ariaLabel='Admin sections'>
         <NavGroup label='Manage'>
           {primaryItems.map((item) => {
             const active = item.exact
               ? activePath === item.href
-              : activePath === item.href || activePath.startsWith(`${item.href}/`)
+              : activePath === item.href ||
+                activePath.startsWith(`${item.href}/`)
             return (
               <NavItem
                 href={item.href}

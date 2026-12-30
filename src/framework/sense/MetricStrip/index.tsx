@@ -29,7 +29,10 @@ export function MetricStrip({
   }
 
   return (
-    <div {...rest} class={cx(css.root, colClass, className)}>
+    <div
+      {...rest}
+      class={cx(css.root, colClass, className)}
+    >
       {children}
     </div>
   )

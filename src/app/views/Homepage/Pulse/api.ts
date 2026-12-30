@@ -257,7 +257,9 @@ export async function listPulseItems(): Promise<PulseItem[]> {
       meta: m.mode === 'free' ? 'Free' : `$${m.price_usd}`,
       image: typeof imgs[0] === 'string' ? imgs[0] : undefined,
       statusTag:
-        m.mode === 'digital' ? { label: 'DRM-Free', tone: 'done' } : undefined
+        m.mode === 'digital'
+          ? { label: 'DRM-Free', tone: 'done' }
+          : undefined
     })
   }
 
@@ -290,7 +292,10 @@ export async function listPulseItems(): Promise<PulseItem[]> {
 export async function toggleHomeSaved({
   data
 }: ActionContext): Promise<void> {
-  const itemId = typeof data.itemId === 'string' ? data.itemId.trim().slice(0, 120) : ''
+  const itemId =
+    typeof data.itemId === 'string'
+      ? data.itemId.trim().slice(0, 120)
+      : ''
   if (!itemId) {
     return
   }

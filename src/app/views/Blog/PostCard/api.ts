@@ -2,7 +2,9 @@ import { sql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
-export async function toggleBlogSave({ data }: ActionContext): Promise<void> {
+export async function toggleBlogSave({
+  data
+}: ActionContext): Promise<void> {
   const postId = typeof data.postId === 'string' ? data.postId : ''
   if (!postId) {
     return

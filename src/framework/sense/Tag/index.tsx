@@ -37,7 +37,10 @@ export function Tag({
   }
 
   return (
-    <span {...rest} class={cx(css.root, toneClass, className)}>
+    <span
+      {...rest}
+      class={cx(css.root, toneClass, className)}
+    >
       {children}
     </span>
   )

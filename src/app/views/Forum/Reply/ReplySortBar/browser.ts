@@ -12,7 +12,9 @@ export function collapseAll(event: Event): void {
   }
 
   const nodes = Array.from(
-    container.querySelectorAll<HTMLElement>('[data-has-children="true"]')
+    container.querySelectorAll<HTMLElement>(
+      '[data-has-children="true"]'
+    )
   )
   const shouldCollapse = btn.dataset.collapsedAll !== 'true'
 

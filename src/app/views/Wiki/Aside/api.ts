@@ -11,7 +11,11 @@ const FOLDERS: string[] = [
   'Engineering',
   'Events & Ops'
 ]
-const VALID_STATUSES = new Set<WikiStatus>(['verified', 'stale', 'draft'])
+const VALID_STATUSES = new Set<WikiStatus>([
+  'verified',
+  'stale',
+  'draft'
+])
 const VALID_FOLDERS = new Set<string>(FOLDERS)
 const CURRENT_USER_ID = 'nina'
 const SLUG_NON_ALNUM_RE = /[^a-z0-9]+/g
@@ -114,7 +118,9 @@ export async function deleteWikiPage({
     return
   }
 
-  const [countRows] = await sql<{ cnt: number }>`SELECT COUNT(*) AS cnt FROM wiki_pages`
+  const [countRows] = await sql<{
+    cnt: number
+  }>`SELECT COUNT(*) AS cnt FROM wiki_pages`
   if (Number(countRows[0]?.cnt ?? 0) <= 1) {
     return
   }
@@ -122,7 +128,10 @@ export async function deleteWikiPage({
   await sql`DELETE FROM wiki_pages WHERE id = ${pageId}`
 }
 
-function linkPlainMention(body: string, targetTitle: string): string | null {
+function linkPlainMention(
+  body: string,
+  targetTitle: string
+): string | null {
   if (!targetTitle || targetTitle.length < 2) {
     return null
   }
@@ -162,7 +171,8 @@ function linkPlainMention(body: string, targetTitle: string): string | null {
       }
       if (
         !replaced &&
-        line.slice(idx, idx + targetTitle.length).toLowerCase() === needle
+        line.slice(idx, idx + targetTitle.length).toLowerCase() ===
+          needle
       ) {
         const matched = line.slice(idx, idx + targetTitle.length)
         out +=
@@ -187,19 +197,30 @@ export async function linkWikiMention({
 }: ActionContext): Promise<void> {
   const targetPageId = str(data.targetPageId)
   const sourcePageId = str(data.sourcePageId)
-  if (!targetPageId || !sourcePageId || targetPageId === sourcePageId) {
+  if (
+    !targetPageId ||
+    !sourcePageId ||
+    targetPageId === sourcePageId
+  ) {
     return
   }
 
   const [[targetRows], [sourceRows]] = await Promise.all([
-    sql<{ title: string }>`SELECT title FROM wiki_pages WHERE id = ${targetPageId} LIMIT 1`,
-    sql<{ body: string }>`SELECT body FROM wiki_pages WHERE id = ${sourcePageId} LIMIT 1`
+    sql<{
+      title: string
+    }>`SELECT title FROM wiki_pages WHERE id = ${targetPageId} LIMIT 1`,
+    sql<{
+      body: string
+    }>`SELECT body FROM wiki_pages WHERE id = ${sourcePageId} LIMIT 1`
   ])
   if (!targetRows[0] || !sourceRows[0]) {
     return
   }
 
-  const nextBody = linkPlainMention(sourceRows[0].body, targetRows[0].title)
+  const nextBody = linkPlainMention(
+    sourceRows[0].body,
+    targetRows[0].title
+  )
   if (!nextBody) {
     return
   }

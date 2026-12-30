@@ -5,7 +5,9 @@ export function openWikiPalette(): void {
 export function toggleFolder(ev: Event): void {
   const btn = ev.currentTarget as HTMLButtonElement | null
   const folder = btn?.closest<HTMLElement>('[data-folder]')
-  const items = folder?.querySelector<HTMLElement>('[data-folder-items]')
+  const items = folder?.querySelector<HTMLElement>(
+    '[data-folder-items]'
+  )
   if (!btn || !items) {
     return
   }
@@ -22,9 +24,15 @@ export function filterTree(ev: Event): void {
   )
 
   for (const folder of folders) {
-    const links = folder.querySelectorAll<HTMLElement>('[data-open-page]')
-    const items = folder.querySelector<HTMLElement>('[data-folder-items]')
-    const btn = folder.querySelector<HTMLButtonElement>('[data-toggle-folder]')
+    const links = folder.querySelectorAll<HTMLElement>(
+      '[data-open-page]'
+    )
+    const items = folder.querySelector<HTMLElement>(
+      '[data-folder-items]'
+    )
+    const btn = folder.querySelector<HTMLButtonElement>(
+      '[data-toggle-folder]'
+    )
     let visible = 0
 
     for (const link of links) {

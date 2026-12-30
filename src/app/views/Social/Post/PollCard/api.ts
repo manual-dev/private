@@ -2,9 +2,13 @@ import { sql } from '#database'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
 
-export async function voteSocialPoll({ data }: ActionContext): Promise<void> {
-  const postId = typeof data.postId === 'string' ? data.postId.trim() : ''
-  const optionId = typeof data.optionId === 'string' ? data.optionId.trim() : ''
+export async function voteSocialPoll({
+  data
+}: ActionContext): Promise<void> {
+  const postId =
+    typeof data.postId === 'string' ? data.postId.trim() : ''
+  const optionId =
+    typeof data.optionId === 'string' ? data.optionId.trim() : ''
   if (!postId || !optionId) {
     return
   }

@@ -46,7 +46,10 @@ export function ValidationMessage({
       role={isAlert ? 'alert' : 'status'}
       class={cx(css.root, toneClass, className)}
     >
-      <Icon name={iconName} size={13} />
+      <Icon
+        name={iconName}
+        size={13}
+      />
       <span>{children}</span>
     </p>
   )

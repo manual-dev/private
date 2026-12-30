@@ -117,7 +117,11 @@
   color: color-mix(in srgb, var(--knob-fg) 86%, transparent);
   text-decoration: underline;
   text-underline-offset: 3px;
-  text-decoration-color: color-mix(in srgb, var(--knob-fg) 35%, transparent);
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--knob-fg) 35%,
+    transparent
+  );
 
   &:hover {
     color: var(--knob-fg);
@@ -273,7 +277,9 @@
   align-items: center;
   gap: 5px;
   white-space: nowrap;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 
   &:hover {
     background: var(--row-tint);
@@ -426,7 +432,9 @@
   font-size: 14px;
   display: grid;
   place-items: center;
-  transition: transform 140ms var(--spring), background 120ms ease;
+  transition:
+    transform 140ms var(--spring),
+    background 120ms ease;
 
   &:hover {
     background: var(--row-tint);
@@ -495,7 +503,11 @@
 
     &:hover {
       background: color-mix(in srgb, var(--accent) 22%, transparent);
-      border-color: color-mix(in srgb, var(--accent) 56%, transparent);
+      border-color: color-mix(
+        in srgb,
+        var(--accent) 56%,
+        transparent
+      );
     }
   }
 
@@ -542,7 +554,8 @@
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--drift-x, 12px), -230px, 0) scale(0.92);
+    transform: translate3d(var(--drift-x, 12px), -230px, 0)
+      scale(0.92);
   }
 }
 
@@ -642,7 +655,8 @@
   display: none;
 }
 
-:global(#hangouts[data-admin='true']) .actionPrimary[data-admin-only='true'] {
+:global(#hangouts[data-admin='true'])
+  .actionPrimary[data-admin-only='true'] {
   display: inline-grid;
 }
 
@@ -662,7 +676,10 @@
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  transition: transform 140ms var(--spring), background 140ms ease, border-color 140ms ease;
+  transition:
+    transform 140ms var(--spring),
+    background 140ms ease,
+    border-color 140ms ease;
 
   &:hover {
     background: color-mix(in srgb, var(--accent) 22%, transparent);
@@ -687,14 +704,17 @@
   color: var(--ink-3);
   display: grid;
   place-items: center;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 
   &:hover {
     background: var(--row-tint);
     color: var(--ink);
   }
 
-  &[aria-pressed='true'], &[aria-expanded='true'] {
+  &[aria-pressed='true'],
+  &[aria-expanded='true'] {
     background: var(--accent-soft);
     color: var(--accent);
   }

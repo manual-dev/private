@@ -58,7 +58,8 @@ export async function StageBarHeader({
   }
 
   const inHuddle = activeConv.liveHuddleCount > 0
-  const nextDensity = query.density === 'compact' ? 'balanced' : 'compact'
+  const nextDensity =
+    query.density === 'compact' ? 'balanced' : 'compact'
 
   const actions = (
     <>
@@ -68,11 +69,18 @@ export async function StageBarHeader({
         class={css.actionGhost}
         id='ch-huddle-btn'
         aria-pressed={inHuddle ? 'true' : 'false'}
-        title={inHuddle ? 'Leave desk huddle' : 'Start or join desk huddle'}
+        title={
+          inHuddle ? 'Leave desk huddle' : 'Start or join desk huddle'
+        }
       >
-        <Icon name='headphones' size={14} />
+        <Icon
+          name='headphones'
+          size={14}
+        />
         <span>
-          {inHuddle ? `Huddle (${activeConv.liveHuddleCount})` : 'Huddle'}
+          {inHuddle
+            ? `Huddle (${activeConv.liveHuddleCount})`
+            : 'Huddle'}
         </span>
       </button>
 
@@ -85,18 +93,26 @@ export async function StageBarHeader({
         aria-label='Search in conversation'
         onclick={browser.toggleSearchBar}
       >
-        <Icon name='magnifying-glass' size={15} />
+        <Icon
+          name='magnifying-glass'
+          size={15}
+        />
       </button>
 
       <a
-        href={buildHref(activeConv.id, query, { density: nextDensity })}
+        href={buildHref(activeConv.id, query, {
+          density: nextDensity
+        })}
         class={css.actionIcon}
         id='ch-density-btn'
         aria-pressed={query.density === 'compact' ? 'true' : 'false'}
         title='Toggle compact density'
         aria-label='Toggle compact density'
       >
-        <Icon name='sliders' size={15} />
+        <Icon
+          name='sliders'
+          size={15}
+        />
       </a>
     </>
   )
@@ -132,15 +148,23 @@ export async function StageBarStrips({
   const inHuddle = activeConv.liveHuddleCount > 0
   const needle = query.msgq.toLowerCase()
   const matchCount = needle
-    ? messageTexts.filter((t) => t.toLowerCase().includes(needle)).length
+    ? messageTexts.filter((t) => t.toLowerCase().includes(needle))
+        .length
     : 0
   const searchAction = `/chat/${encodeURIComponent(convId)}`
 
   return (
     <>
-      <div class={css.huddleBar} id='ch-huddle-bar' hidden={!inHuddle}>
+      <div
+        class={css.huddleBar}
+        id='ch-huddle-bar'
+        hidden={!inHuddle}
+      >
         <div class={css.hbLeft}>
-          <span class={css.hbDot} aria-hidden='true' />
+          <span
+            class={css.hbDot}
+            aria-hidden='true'
+          />
           <strong id='ch-huddle-label'>
             Desk huddle in {activeConv.kind === 'dm' ? '@' : '#'}
             {activeConv.name}
@@ -150,9 +174,16 @@ export async function StageBarStrips({
           </span>
         </div>
         <div class={css.hbRight}>
-          <div class={css.avStack} aria-hidden='true'>
+          <div
+            class={css.avStack}
+            aria-hidden='true'
+          >
             {huddleAvatars.map((src) => (
-              <img src={src} alt='' referrerPolicy='no-referrer' />
+              <img
+                src={src}
+                alt=''
+                referrerPolicy='no-referrer'
+              />
             ))}
           </div>
           <button
@@ -162,7 +193,10 @@ export async function StageBarStrips({
             aria-pressed='false'
             onclick={browser.toggleMute}
           >
-            <Icon name='microphone' size={13} />
+            <Icon
+              name='microphone'
+              size={13}
+            />
             <span>Mic on</span>
           </button>
           <button
@@ -182,11 +216,14 @@ export async function StageBarStrips({
         id='ch-pin-strip'
         hidden={pinnedTexts.length === 0}
       >
-        <Icon name='push-pin-simple' size={13} />
+        <Icon
+          name='push-pin-simple'
+          size={13}
+        />
         <span id='ch-pin-summary'>
           {pinnedTexts.length}{' '}
-          {pinnedTexts.length === 1 ? 'decision' : 'decisions'} pinned —{' '}
-          {pinnedTexts[0]?.slice(0, 74)}…
+          {pinnedTexts.length === 1 ? 'decision' : 'decisions'} pinned
+          — {pinnedTexts[0]?.slice(0, 74)}…
         </span>
         <a
           href={buildHref(convId, query, { panel: 'decisions' })}
@@ -204,19 +241,44 @@ export async function StageBarStrips({
         id='ch-insearch-bar'
         hidden={!query.msgq}
       >
-        <Icon name='magnifying-glass' size={14} />
+        <Icon
+          name='magnifying-glass'
+          size={14}
+        />
         {query.filter !== 'all' ? (
-          <input type='hidden' name='filter' value={query.filter} />
+          <input
+            type='hidden'
+            name='filter'
+            value={query.filter}
+          />
         ) : null}
         {query.panel !== 'thread' ? (
-          <input type='hidden' name='panel' value={query.panel} />
+          <input
+            type='hidden'
+            name='panel'
+            value={query.panel}
+          />
         ) : null}
         {query.thread ? (
-          <input type='hidden' name='thread' value={query.thread} />
+          <input
+            type='hidden'
+            name='thread'
+            value={query.thread}
+          />
         ) : null}
-        {query.q ? <input type='hidden' name='q' value={query.q} /> : null}
+        {query.q ? (
+          <input
+            type='hidden'
+            name='q'
+            value={query.q}
+          />
+        ) : null}
         {query.density === 'compact' ? (
-          <input type='hidden' name='density' value='compact' />
+          <input
+            type='hidden'
+            name='density'
+            value='compact'
+          />
         ) : null}
         <input
           id='ch-insearch-input'
@@ -226,7 +288,10 @@ export async function StageBarStrips({
           placeholder='Search messages in this conversation…'
           aria-label='Search messages in current conversation'
         />
-        <span class={css.insearchCount} id='ch-insearch-count'>
+        <span
+          class={css.insearchCount}
+          id='ch-insearch-count'
+        >
           {query.msgq
             ? `${matchCount} match${matchCount === 1 ? '' : 'es'}`
             : ''}
@@ -238,7 +303,10 @@ export async function StageBarStrips({
           id='ch-insearch-close'
           aria-label='Close search'
         >
-          <Icon name='x' size={14} />
+          <Icon
+            name='x'
+            size={14}
+          />
         </a>
       </form>
 
@@ -249,7 +317,9 @@ export async function StageBarStrips({
       >
         <div class={css.cuCopy}>
           <strong id='ch-cu-title'>Catch up</strong>
-          <span id='ch-cu-text'>{activeConv.catchupSummary ?? ''}</span>
+          <span id='ch-cu-text'>
+            {activeConv.catchupSummary ?? ''}
+          </span>
         </div>
         <button
           action={api.markConvRead}

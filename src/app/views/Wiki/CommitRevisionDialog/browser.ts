@@ -6,14 +6,22 @@ export function closeModal(): void {
 
 export function setupCommitRevisionDialog(): () => void {
   const onOpen = (ev: Event) => {
-    const detail = (ev as CustomEvent<{ title?: string; body?: string }>).detail
+    const detail = (
+      ev as CustomEvent<{ title?: string; body?: string }>
+    ).detail
     const cmTitle = document.getElementById('wk-cm-title')
     const cmBody = document.getElementById('wk-cm-body')
 
-    if (cmTitle instanceof HTMLInputElement && detail?.title !== undefined) {
+    if (
+      cmTitle instanceof HTMLInputElement &&
+      detail?.title !== undefined
+    ) {
       cmTitle.value = detail.title
     }
-    if (cmBody instanceof HTMLInputElement && detail?.body !== undefined) {
+    if (
+      cmBody instanceof HTMLInputElement &&
+      detail?.body !== undefined
+    ) {
       cmBody.value = detail.body
     }
 

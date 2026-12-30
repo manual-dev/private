@@ -20,7 +20,10 @@ export function Ledger({
   const Tag = as
 
   return (
-    <Tag {...rest} class={cx(css.root, as === 'dl' && css.dl, className)}>
+    <Tag
+      {...rest}
+      class={cx(css.root, as === 'dl' && css.dl, className)}
+    >
       {children}
     </Tag>
   )

@@ -17,7 +17,10 @@ const defaultStaticDir = resolve(rootDir, 'dist/static')
 const defaultManifestPath = resolve(rootDir, 'dist/manifest.json')
 const defaultClientEntry = resolve(frameworkDir, 'client/client.ts')
 const defaultNavEntry = resolve(frameworkDir, 'client/navigation.ts')
-const defaultRegistryEntry = resolve(frameworkDir, 'client/registry.ts')
+const defaultRegistryEntry = resolve(
+  frameworkDir,
+  'client/registry.ts'
+)
 const watchFilePattern = /\.(?:css|ts|tsx|js|jsx|mjs)$/
 const scriptClosePattern = /<\/script/gi
 const navImportPattern = /^\.\/navigation\.ts$/
@@ -103,7 +106,11 @@ function buildRouteJsEntry(
   const registrations: string[] = []
 
   for (const [index, file] of scripts.entries()) {
-    const scope = resolveEventScope(dirname(file), viewsRoot, senseRoot)
+    const scope = resolveEventScope(
+      dirname(file),
+      viewsRoot,
+      senseRoot
+    )
 
     if (!scope) {
       continue

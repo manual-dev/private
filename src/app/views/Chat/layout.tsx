@@ -84,16 +84,37 @@ export async function ChatLayout({ convId }: { convId?: string }) {
       >
         <Window
           scroll='none'
-          sidebar={<NavPane convId={resolvedId} query={query} />}
-          header={<StageBarHeader convId={resolvedId} query={query} />}
-          context={<ContextPane convId={resolvedId} query={query} />}
+          sidebar={
+            <NavPane
+              convId={resolvedId}
+              query={query}
+            />
+          }
+          header={
+            <StageBarHeader
+              convId={resolvedId}
+              query={query}
+            />
+          }
+          context={
+            <ContextPane
+              convId={resolvedId}
+              query={query}
+            />
+          }
         >
           <div class={css.stageColumn}>
             <div class={css.stageStrips}>
-              <StageBarStrips convId={resolvedId} query={query} />
+              <StageBarStrips
+                convId={resolvedId}
+                query={query}
+              />
             </div>
 
-            <MessageStream convId={resolvedId} query={query} />
+            <MessageStream
+              convId={resolvedId}
+              query={query}
+            />
             <Composer convId={resolvedId} />
           </div>
         </Window>
@@ -101,7 +122,11 @@ export async function ChatLayout({ convId }: { convId?: string }) {
         <EmojiPopover />
         <CreateChannelDialog />
         <CreatePollDialog convId={resolvedId} />
-        <Lightbox id='ch-lightbox' label='Image preview' openEvent='chat:open-lightbox' />
+        <Lightbox
+          id='ch-lightbox'
+          label='Image preview'
+          openEvent='chat:open-lightbox'
+        />
       </div>
     </Shell>
   )

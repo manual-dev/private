@@ -9,10 +9,22 @@ export const meta = {
   group: 'Forms',
   status: 'stable',
   pattern: 'Form',
-  summary: 'Grid-rhythm form wrapper around #ui Form with built-in alert and action slots.',
-  tokens: ['--space-3', '--space-4', '--space-5', '--del-soft', '--del'],
-  a11y: ['Renders form-level errors with role="alert"', 'Preserves SSR POST and CSRF integration'],
-  keyboard: [{ key: 'Enter', action: 'Submit form from single-line inputs' }]
+  summary:
+    'Grid-rhythm form wrapper around #ui Form with built-in alert and action slots.',
+  tokens: [
+    '--space-3',
+    '--space-4',
+    '--space-5',
+    '--del-soft',
+    '--del'
+  ],
+  a11y: [
+    'Renders form-level errors with role="alert"',
+    'Preserves SSR POST and CSRF integration'
+  ],
+  keyboard: [
+    { key: 'Enter', action: 'Submit form from single-line inputs' }
+  ]
 }
 
 export const stories = [
@@ -25,16 +37,45 @@ export const stories = [
           error='Please review the highlighted fields below.'
           actions={
             <div data-s='row-sm'>
-              <Button ghost sm>Cancel</Button>
-              <Button type='submit' primary sm>Save changes</Button>
+              <Button
+                ghost
+                sm
+              >
+                Cancel
+              </Button>
+              <Button
+                type='submit'
+                primary
+                sm
+              >
+                Save changes
+              </Button>
             </div>
           }
         >
-          <Field label='Display name' htmlFor='story-form-name' error='Display name is required.'>
-            <Input id='story-form-name' name='name' placeholder='Ada Lovelace' invalid />
+          <Field
+            label='Display name'
+            htmlFor='story-form-name'
+            error='Display name is required.'
+          >
+            <Input
+              id='story-form-name'
+              name='name'
+              placeholder='Ada Lovelace'
+              invalid
+            />
           </Field>
-          <Field label='Email address' htmlFor='story-form-email' hint='Used for account recovery.'>
-            <Input id='story-form-email' name='email' type='email' placeholder='ada@example.com' />
+          <Field
+            label='Email address'
+            htmlFor='story-form-email'
+            hint='Used for account recovery.'
+          >
+            <Input
+              id='story-form-email'
+              name='email'
+              type='email'
+              placeholder='ada@example.com'
+            />
           </Field>
         </Form>
       </div>

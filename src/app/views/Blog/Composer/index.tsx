@@ -65,11 +65,17 @@ export async function Composer() {
             aria-label='Close composer'
             onclick={browser.hideComposer}
           >
-            <Icon name='x' size={15} />
+            <Icon
+              name='x'
+              size={15}
+            />
           </button>
         </header>
 
-        <Form action={api.publishBlogPost} id='blog-composer-form'>
+        <Form
+          action={api.publishBlogPost}
+          id='blog-composer-form'
+        >
           <input
             type='hidden'
             id='blog-in-cover-url'
@@ -84,7 +90,10 @@ export async function Composer() {
           />
 
           <div class={css.modalScroll}>
-            <div id='blog-composer-edit' style='display:contents'>
+            <div
+              id='blog-composer-edit'
+              style='display:contents'
+            >
               <div class={css.field}>
                 <label for='blog-in-title'>Title</label>
                 <input
@@ -110,7 +119,10 @@ export async function Composer() {
               <div class={css.fieldRow}>
                 <div class={css.field}>
                   <label for='blog-in-category'>Category</label>
-                  <select id='blog-in-category' name='category'>
+                  <select
+                    id='blog-in-category'
+                    name='category'
+                  >
                     <option value='Engineering'>Engineering</option>
                     <option value='Design'>Design</option>
                     <option value='Product'>Product</option>
@@ -118,11 +130,19 @@ export async function Composer() {
                 </div>
 
                 <div class={css.field}>
-                  <label for='blog-in-series'>Series (optional)</label>
-                  <select id='blog-in-series' name='seriesId'>
+                  <label for='blog-in-series'>
+                    Series (optional)
+                  </label>
+                  <select
+                    id='blog-in-series'
+                    name='seriesId'
+                  >
                     <option value=''>Standalone post</option>
                     {series.map((s) => (
-                      <option key={s.id} value={s.id}>
+                      <option
+                        key={s.id}
+                        value={s.id}
+                      >
                         {s.title}
                       </option>
                     ))}
@@ -142,7 +162,10 @@ export async function Composer() {
 
               <div class={css.field}>
                 <label>Cover image</label>
-                <div class={css.coverPicks} id='blog-cover-picks'>
+                <div
+                  class={css.coverPicks}
+                  id='blog-cover-picks'
+                >
                   {COVER_PRESETS.map((preset, idx) => (
                     <button
                       key={preset.url}
@@ -167,7 +190,8 @@ export async function Composer() {
 
               <div class={css.field}>
                 <label for='blog-in-body'>
-                  Body (use ## Heading, &gt; Quote, - Bullet, or ```code```)
+                  Body (use ## Heading, &gt; Quote, - Bullet, or
+                  ```code```)
                 </label>
                 <textarea
                   id='blog-in-body'
@@ -187,7 +211,10 @@ export async function Composer() {
           </div>
 
           <footer>
-            <span class={css.composerStats} id='blog-composer-stats'>
+            <span
+              class={css.composerStats}
+              id='blog-composer-stats'
+            >
               0 words · 1 min read
             </span>
             <div class={css.modalActions}>
@@ -199,7 +226,11 @@ export async function Composer() {
               >
                 Cancel
               </Button>
-              <Button type='submit' primary sm>
+              <Button
+                type='submit'
+                primary
+                sm
+              >
                 Publish post
               </Button>
             </div>

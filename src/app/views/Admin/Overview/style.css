@@ -122,8 +122,10 @@
 /* Slim hairline attention strip */
 .attentionStack {
   display: grid;
-  border-top: 1px solid color-mix(in srgb, var(--warn) 26%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--warn) 26%, transparent);
+  border-top: 1px solid
+    color-mix(in srgb, var(--warn) 26%, transparent);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--warn) 26%, transparent);
   background: color-mix(in srgb, var(--warn) 5%, transparent);
   border-radius: var(--r-ctrl);
   padding: 0 14px;
@@ -135,7 +137,8 @@
   align-items: center;
   gap: 12px;
   padding: 11px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--warn) 14%, transparent);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--warn) 14%, transparent);
 
   &:last-child {
     border-bottom: none;

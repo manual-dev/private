@@ -6,7 +6,10 @@ export function syncReaderProgress(ev: Event): void {
   }
 
   const max = scroller.scrollHeight - scroller.clientHeight
-  const pct = max > 0 ? Math.min(100, Math.round((scroller.scrollTop / max) * 100)) : 0
+  const pct =
+    max > 0
+      ? Math.min(100, Math.round((scroller.scrollTop / max) * 100))
+      : 0
   const bar = document.getElementById('wk-read-progress')
 
   if (bar) {
@@ -21,13 +24,19 @@ export function handleClick(ev: Event): void {
     return
   }
 
-  const copyBtn = target.closest<HTMLButtonElement>('[data-copy-code]')
+  const copyBtn = target.closest<HTMLButtonElement>(
+    '[data-copy-code]'
+  )
 
   if (copyBtn?.dataset.copyCode) {
-    const code = document.getElementById(`wk-code-${copyBtn.dataset.copyCode}`)
+    const code = document.getElementById(
+      `wk-code-${copyBtn.dataset.copyCode}`
+    )
 
     if (code?.textContent && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(code.textContent).catch(() => {})
+      void navigator.clipboard
+        .writeText(code.textContent)
+        .catch(() => {})
     }
 
     copyBtn.textContent = 'Copied'
@@ -37,7 +46,9 @@ export function handleClick(ev: Event): void {
     return
   }
 
-  const missingBtn = target.closest<HTMLButtonElement>('[data-create-missing]')
+  const missingBtn = target.closest<HTMLButtonElement>(
+    '[data-create-missing]'
+  )
 
   if (missingBtn?.dataset.createMissing) {
     document.dispatchEvent(

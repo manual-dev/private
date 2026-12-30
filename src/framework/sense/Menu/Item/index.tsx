@@ -36,7 +36,12 @@ export function MenuItem({
         aria-disabled={disabled ? 'true' : undefined}
         class={classes}
       >
-        {icon ? <Icon name={icon} size={14} /> : null}
+        {icon ? (
+          <Icon
+            name={icon}
+            size={14}
+          />
+        ) : null}
         <span>{children}</span>
       </a>
     )
@@ -52,7 +57,12 @@ export function MenuItem({
       disabled={disabled}
       class={classes}
     >
-      {icon ? <Icon name={icon} size={14} /> : null}
+      {icon ? (
+        <Icon
+          name={icon}
+          size={14}
+        />
+      ) : null}
       <span>{children}</span>
     </button>
   )

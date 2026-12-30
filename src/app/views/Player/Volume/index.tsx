@@ -2,7 +2,11 @@ import { Icon } from '#ui'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-export function Volume({ showHints = true }: { showHints?: boolean }) {
+export function Volume({
+  showHints = true
+}: {
+  showHints?: boolean
+}) {
   return (
     <div class={css.right}>
       <div class={css.vol}>
@@ -26,7 +30,10 @@ export function Volume({ showHints = true }: { showHints?: boolean }) {
             class={css.icMute}
           />
         </button>
-        <div class={css.range} data-variant='vol'>
+        <div
+          class={css.range}
+          data-variant='vol'
+        >
           <span
             class={css.fill}
             id='player-vol-fill'

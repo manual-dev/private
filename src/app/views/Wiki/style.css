@@ -58,7 +58,9 @@
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  transition: background 140ms var(--ease), border-color 140ms var(--ease);
+  transition:
+    background 140ms var(--ease),
+    border-color 140ms var(--ease);
 
   &:hover {
     background: color-mix(in srgb, var(--accent) 22%, transparent);
@@ -116,8 +118,8 @@
     color: var(--ink-3);
     white-space: nowrap;
     transition:
-    color 120ms ease,
-    background 120ms ease;
+      color 120ms ease,
+      background 120ms ease;
 
     &:hover {
       color: var(--ink);
@@ -131,7 +133,9 @@
   }
 }
 
-.mobileOnly, .mobileSidebarBtn, .mobileAsideBtn {
+.mobileOnly,
+.mobileSidebarBtn,
+.mobileAsideBtn {
   display: none;
 }
 
@@ -157,7 +161,9 @@
   scrollbar-gutter: stable;
 }
 
-.stageEditor, .stageDiff, .stageGraph {
+.stageEditor,
+.stageDiff,
+.stageGraph {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
@@ -244,7 +250,8 @@
 }
 
 @media (max-width: 1080px) {
-  .mobileAsideBtn, .mobileOnly {
+  .mobileAsideBtn,
+  .mobileOnly {
     display: inline-grid;
   }
 }

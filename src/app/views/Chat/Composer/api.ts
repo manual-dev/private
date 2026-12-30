@@ -4,9 +4,11 @@ import type { ActionContext } from '../../../../framework/jsx.ts'
 
 const CHAT_CURRENT_USER_ID = 'nina'
 
-export async function getComposerConv(
-  convId: string
-): Promise<{ id: string; name: string; typingText: string | null } | null> {
+export async function getComposerConv(convId: string): Promise<{
+  id: string
+  name: string
+  typingText: string | null
+} | null> {
   const [rows, err] = await sql<{
     id: string
     name: string
@@ -36,14 +38,20 @@ function safeMediaUrl(raw: string): string | null {
   return null
 }
 
-export async function sendChatMessage({ data }: ActionContext): Promise<void> {
-  const convId = typeof data.convId === 'string' ? data.convId.trim() : ''
+export async function sendChatMessage({
+  data
+}: ActionContext): Promise<void> {
+  const convId =
+    typeof data.convId === 'string' ? data.convId.trim() : ''
   const text = typeof data.text === 'string' ? data.text.trim() : ''
-  const isDecision = data.isDecision === 'true' || data.isDecision === '1'
+  const isDecision =
+    data.isDecision === 'true' || data.isDecision === '1'
   const rawMediaUrl =
     typeof data.mediaUrl === 'string' ? data.mediaUrl.trim() : ''
   const rawMediaCaption =
-    typeof data.mediaCaption === 'string' ? data.mediaCaption.trim() : ''
+    typeof data.mediaCaption === 'string'
+      ? data.mediaCaption.trim()
+      : ''
   const validMediaUrl = rawMediaUrl ? safeMediaUrl(rawMediaUrl) : null
   const mediaJson = validMediaUrl
     ? JSON.stringify([

@@ -108,8 +108,14 @@ export async function Details({
   const sortedMoments = initialRoom.moments
 
   return (
-    <section class={css.details} aria-label='Screening details'>
-      <nav class={css.detailsTabs} aria-label='Screening sections'>
+    <section
+      class={css.details}
+      aria-label='Screening details'
+    >
+      <nav
+        class={css.detailsTabs}
+        aria-label='Screening sections'
+      >
         <a
           href={buildHref(initialRoom.id, query, { tab: 'overview' })}
           class={css.dtab}
@@ -127,7 +133,10 @@ export async function Details({
           aria-current={query.tab === 'queue' ? 'page' : undefined}
         >
           Up Next
-          <span class={css.tabCount} id='hg-queue-count-badge'>
+          <span
+            class={css.tabCount}
+            id='hg-queue-count-badge'
+          >
             {initialRoom.queue.length}
           </span>
         </a>
@@ -148,7 +157,10 @@ export async function Details({
           aria-current={query.tab === 'moments' ? 'page' : undefined}
         >
           Moments
-          <span class={css.tabCount} id='hg-moments-count-badge'>
+          <span
+            class={css.tabCount}
+            id='hg-moments-count-badge'
+          >
             {initialRoom.moments.length}
           </span>
         </a>
@@ -171,7 +183,10 @@ export async function Details({
               ))}
               <span>
                 {' '}
-                · {initialRoom.nocookie ? 'YouTube no-cookie' : 'YouTube embed'}
+                ·{' '}
+                {initialRoom.nocookie
+                  ? 'YouTube no-cookie'
+                  : 'YouTube embed'}
               </span>
             </div>
           </div>
@@ -213,7 +228,11 @@ export async function Details({
           class={css.inlineForm}
           id='hg-queue-add-form'
         >
-          <input type='hidden' name='roomId' value={initialRoom.id} />
+          <input
+            type='hidden'
+            name='roomId'
+            value={initialRoom.id}
+          />
           <input
             id='hg-queue-url-input'
             name='url'
@@ -229,14 +248,23 @@ export async function Details({
             placeholder='Short title (optional)'
             aria-label='Video title'
           />
-          <button type='submit' class={css.actionPrimary}>
+          <button
+            type='submit'
+            class={css.actionPrimary}
+          >
             Add to queue
           </button>
         </Form>
-        <div class={css.queueList} id='hg-queue-list'>
+        <div
+          class={css.queueList}
+          id='hg-queue-list'
+        >
           {sortedQueue.length > 0 ? (
             sortedQueue.map((q) => (
-              <div key={q.id} class={css.qRow}>
+              <div
+                key={q.id}
+                class={css.qRow}
+              >
                 <div class={css.qThumb}>
                   <img
                     src={q.thumb}
@@ -271,7 +299,9 @@ export async function Details({
               </div>
             ))
           ) : (
-            <p class={css.emptyNotice}>Queue is open — add a YouTube link above.</p>
+            <p class={css.emptyNotice}>
+              Queue is open — add a YouTube link above.
+            </p>
           )}
         </div>
       </div>
@@ -281,13 +311,22 @@ export async function Details({
         id='hg-stage-panel-polls'
         hidden={query.tab !== 'polls'}
       >
-        <div class={css.pollsStack} id='hg-stage-polls-list'>
+        <div
+          class={css.pollsStack}
+          id='hg-stage-polls-list'
+        >
           {initialRoom.polls.length > 0 ? (
             initialRoom.polls.map((poll) => {
-              const total = poll.options.reduce((sum, o) => sum + o.votes, 0)
+              const total = poll.options.reduce(
+                (sum, o) => sum + o.votes,
+                0
+              )
               const denom = Math.max(1, total)
               return (
-                <div key={poll.id} class={css.pollCard}>
+                <div
+                  key={poll.id}
+                  class={css.pollCard}
+                >
                   <div class={css.pcHead}>
                     <strong>{poll.question}</strong>
                     <span>{total} votes</span>
@@ -331,7 +370,11 @@ export async function Details({
           data-variant='note'
           id='hg-stage-note-form'
         >
-          <input type='hidden' name='roomId' value={initialRoom.id} />
+          <input
+            type='hidden'
+            name='roomId'
+            value={initialRoom.id}
+          />
           <input
             type='hidden'
             name='atSec'
@@ -345,17 +388,29 @@ export async function Details({
             aria-label='Moment note'
             required
           />
-          <button type='submit' class={css.actionPrimary}>
+          <button
+            type='submit'
+            class={css.actionPrimary}
+          >
             Save moment
           </button>
         </Form>
-        <div class={css.momentsList} id='hg-stage-moments-list'>
+        <div
+          class={css.momentsList}
+          id='hg-stage-moments-list'
+        >
           {sortedMoments.length > 0 ? (
             sortedMoments.map((mo) => {
-              const author = members[mo.authorId] ?? members[CURRENT_USER_ID]
-              const tag = mo.shared ? (author?.name ?? 'Member') : 'Private'
+              const author =
+                members[mo.authorId] ?? members[CURRENT_USER_ID]
+              const tag = mo.shared
+                ? (author?.name ?? 'Member')
+                : 'Private'
               return (
-                <div key={mo.id} class={css.momentRow}>
+                <div
+                  key={mo.id}
+                  class={css.momentRow}
+                >
                   <button
                     type='button'
                     class={css.moTs}

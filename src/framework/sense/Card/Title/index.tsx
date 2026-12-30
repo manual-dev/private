@@ -17,7 +17,10 @@ export function CardTitle({
   const Tag = as
 
   return (
-    <Tag {...rest} class={cx(css.title, className)}>
+    <Tag
+      {...rest}
+      class={cx(css.title, className)}
+    >
       {children}
     </Tag>
   )

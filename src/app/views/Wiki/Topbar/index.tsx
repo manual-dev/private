@@ -26,7 +26,9 @@ export function Topbar({
   const markdownHref = page
     ? `data:text/markdown;charset=utf-8,${encodeURIComponent(`# ${page.title}\n\n${page.body}`)}`
     : ''
-  const pageBase = page ? `/wiki/page/${encodeURIComponent(page.id)}` : '/wiki'
+  const pageBase = page
+    ? `/wiki/page/${encodeURIComponent(page.id)}`
+    : '/wiki'
   let crumbTitle = page?.title ?? 'Overview'
   if (activeView === 'home') {
     crumbTitle = 'Overview'
@@ -49,7 +51,9 @@ export function Topbar({
               class={css.modeTab}
               data-set-view='read'
               aria-pressed={activeView === 'read' ? 'true' : 'false'}
-              aria-current={activeView === 'read' ? 'page' : undefined}
+              aria-current={
+                activeView === 'read' ? 'page' : undefined
+              }
             >
               Read
             </a>
@@ -58,7 +62,9 @@ export function Topbar({
               class={css.modeTab}
               data-set-view='edit'
               aria-pressed={activeView === 'edit' ? 'true' : 'false'}
-              aria-current={activeView === 'edit' ? 'page' : undefined}
+              aria-current={
+                activeView === 'edit' ? 'page' : undefined
+              }
             >
               Edit
             </a>
@@ -67,7 +73,9 @@ export function Topbar({
               class={css.modeTab}
               data-set-view='diff'
               aria-pressed={activeView === 'diff' ? 'true' : 'false'}
-              aria-current={activeView === 'diff' ? 'page' : undefined}
+              aria-current={
+                activeView === 'diff' ? 'page' : undefined
+              }
             >
               History
             </a>
@@ -80,7 +88,9 @@ export function Topbar({
               class={css.modeTab}
               data-set-view='graph'
               aria-pressed={activeView === 'graph' ? 'true' : 'false'}
-              aria-current={activeView === 'graph' ? 'page' : undefined}
+              aria-current={
+                activeView === 'graph' ? 'page' : undefined
+              }
             >
               Graph
             </a>
@@ -95,7 +105,10 @@ export function Topbar({
             hidden={!showPageTabs}
             onclick={browser.copyPageLink}
           >
-            <Icon name='link' size={15} />
+            <Icon
+              name='link'
+              size={15}
+            />
           </button>
 
           {page ? (
@@ -109,7 +122,10 @@ export function Topbar({
               aria-label='Pin page'
               hidden={!showPageTabs}
             >
-              <Icon name='push-pin' size={15} />
+              <Icon
+                name='push-pin'
+                size={15}
+              />
             </button>
           ) : null}
 
@@ -123,7 +139,10 @@ export function Topbar({
             aria-label='Toggle reading typeface'
             hidden={!showPageTabs}
           >
-            <Icon name='text-aa' size={15} />
+            <Icon
+              name='text-aa'
+              size={15}
+            />
           </button>
 
           {page ? (
@@ -136,7 +155,10 @@ export function Topbar({
               aria-label='Download Markdown'
               hidden={!showPageTabs}
             >
-              <Icon name='download-simple' size={15} />
+              <Icon
+                name='download-simple'
+                size={15}
+              />
             </a>
           ) : null}
 
@@ -147,13 +169,19 @@ export function Topbar({
             data-open-new-page=''
             onclick={browser.openNewPageModal}
           >
-            <Icon name='plus' size={14} />
+            <Icon
+              name='plus'
+              size={14}
+            />
             <span class={css.btnLabel}>New page</span>
           </button>
         </div>
       }
     >
-      <div class={css.crumb} id='wk-crumb'>
+      <div
+        class={css.crumb}
+        id='wk-crumb'
+      >
         <a
           href='/wiki'
           class={css.crumbBtn}
@@ -183,7 +211,10 @@ export function Topbar({
         >
           /
         </span>
-        <strong id='wk-crumb-title' class={css.crumbTitle}>
+        <strong
+          id='wk-crumb-title'
+          class={css.crumbTitle}
+        >
           {crumbTitle}
         </strong>
       </div>

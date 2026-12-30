@@ -28,7 +28,9 @@ export async function ContextPane() {
   const ctx = getContext()
   const threadId = ctx.params?.id ?? ''
   const sp = new URL(ctx.request.url).searchParams
-  const basePath = threadId ? `/forum/${encodeURIComponent(threadId)}` : '/forum'
+  const basePath = threadId
+    ? `/forum/${encodeURIComponent(threadId)}`
+    : '/forum'
   const memberParam = (sp.get('member') ?? '').trim()
   const authorParam = (sp.get('author') ?? '').trim()
   const tagParam = (sp.get('tag') ?? '').trim()
@@ -134,7 +136,11 @@ export async function ContextPane() {
           >
             {relatedThreads.map((target) => (
               <a
-                href={buildHref(sp, {}, `/forum/${encodeURIComponent(target.id)}`)}
+                href={buildHref(
+                  sp,
+                  {},
+                  `/forum/${encodeURIComponent(target.id)}`
+                )}
                 class={css.relatedRow}
                 data-open-thread={target.id}
               >

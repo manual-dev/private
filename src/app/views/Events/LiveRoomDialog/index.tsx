@@ -1,4 +1,10 @@
-import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader
+} from '#sense'
 import { Icon } from '#ui'
 import * as browser from './browser.ts'
 import * as css from './style.css'
@@ -11,10 +17,19 @@ export function LiveRoomDialog() {
       sm
       onload={browser.setupLiveRoomDialog}
     >
-      <DialogHeader titleId='ev-room-heading' title='Join room' />
+      <DialogHeader
+        titleId='ev-room-heading'
+        title='Join room'
+      />
       <DialogBody>
-        <div class={css.roomStage} id='ev-room-stage'>
-          <div class={css.roomAvatar} id='ev-room-avatar'>
+        <div
+          class={css.roomStage}
+          id='ev-room-stage'
+        >
+          <div
+            class={css.roomAvatar}
+            id='ev-room-avatar'
+          >
             You
           </div>
           <p id='ev-room-status'>
@@ -29,7 +44,10 @@ export function LiveRoomDialog() {
             aria-pressed='false'
             onclick={browser.toggleRoomMic}
           >
-            <Icon name='microphone-slash' size={15} />
+            <Icon
+              name='microphone-slash'
+              size={15}
+            />
             <span>Mic off</span>
           </button>
           <button
@@ -39,7 +57,10 @@ export function LiveRoomDialog() {
             aria-pressed='false'
             onclick={browser.toggleRoomCam}
           >
-            <Icon name='video-camera-slash' size={15} />
+            <Icon
+              name='video-camera-slash'
+              size={15}
+            />
             <span>Cam off</span>
           </button>
           <button
@@ -50,7 +71,10 @@ export function LiveRoomDialog() {
             aria-pressed='true'
             onclick={browser.toggleRoomAudio}
           >
-            <Icon name='speaker-high' size={15} />
+            <Icon
+              name='speaker-high'
+              size={15}
+            />
             <span>Audio-only</span>
           </button>
           <button
@@ -61,7 +85,10 @@ export function LiveRoomDialog() {
             aria-pressed='true'
             onclick={browser.toggleRoomCaptions}
           >
-            <Icon name='closed-captioning' size={15} />
+            <Icon
+              name='closed-captioning'
+              size={15}
+            />
             <span>Captions on</span>
           </button>
         </div>

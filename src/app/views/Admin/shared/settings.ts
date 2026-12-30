@@ -10,7 +10,9 @@ import type { SettingRecord } from '../../../lib/workspace.ts'
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function actionUrl(fn: unknown, fallback: string): string {
-  return (fn as { __actionUrl?: string } | null)?.__actionUrl ?? fallback
+  return (
+    (fn as { __actionUrl?: string } | null)?.__actionUrl ?? fallback
+  )
 }
 
 function readString(value: unknown): string {
@@ -59,7 +61,9 @@ function validateRecordValue(
     }
     const min = record.min_val ?? Number.MIN_SAFE_INTEGER
     const max = record.max_val ?? Number.MAX_SAFE_INTEGER
-    return { value: String(Math.max(min, Math.min(max, Math.round(parsed)))) }
+    return {
+      value: String(Math.max(min, Math.min(max, Math.round(parsed))))
+    }
   }
 
   if (record.input_type === 'select') {
@@ -119,7 +123,10 @@ export async function saveSingleSettingFromDb(
       value: string
       changed: boolean
       section: string
-      status: { tone: 'done' | 'accent' | 'warn'; text: string } | null
+      status: {
+        tone: 'done' | 'accent' | 'warn'
+        text: string
+      } | null
     }
   | { error: string }
 > {
@@ -172,7 +179,9 @@ export async function saveSingleSettingFromDb(
     record.value = validated.value
   }
 
-  const sectionRecords = all.filter((r) => r.section === record.section)
+  const sectionRecords = all.filter(
+    (r) => r.section === record.section
+  )
   return {
     key: record.key,
     value: validated.value,

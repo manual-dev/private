@@ -74,7 +74,7 @@ function shiftMonth(year: number, month: number, delta: number) {
   const total = year * 12 + (month - 1) + delta
   return {
     year: Math.floor(total / 12),
-    month: ((total % 12) + 12) % 12 + 1
+    month: (((total % 12) + 12) % 12) + 1
   }
 }
 
@@ -151,8 +151,14 @@ export function Topbar({
     <WindowHeader
       actions={
         <>
-          <label class={css.tzWrap} title='Display timezone'>
-            <Icon name='clock' size={13} />
+          <label
+            class={css.tzWrap}
+            title='Display timezone'
+          >
+            <Icon
+              name='clock'
+              size={13}
+            />
             <select
               id='ev-tz-select'
               class={css.tzSelect}
@@ -160,7 +166,10 @@ export function Topbar({
               onchange={browser.changeTimezone}
             >
               {TIMEZONES.map((tz) => (
-                <option value={tz.id} selected={query.tz === tz.id}>
+                <option
+                  value={tz.id}
+                  selected={query.tz === tz.id}
+                >
                   {tz.label}
                 </option>
               ))}
@@ -173,7 +182,10 @@ export function Topbar({
             id='ev-host-btn'
             onclick={browser.openHost}
           >
-            <Icon name='plus' size={14} />
+            <Icon
+              name='plus'
+              size={14}
+            />
             <span>Host</span>
           </button>
         </>
@@ -189,13 +201,20 @@ export function Topbar({
           return (
             <a
               key={tab.id}
-              href={buildEventsHref(query, {}, eventsViewBasePath(tab.id))}
+              href={buildEventsHref(
+                query,
+                {},
+                eventsViewBasePath(tab.id)
+              )}
               class={css.viewTab}
               data-view={tab.id}
               data-active={active ? 'true' : 'false'}
               aria-current={active ? 'page' : undefined}
             >
-              <Icon name={tab.icon} size={14} />
+              <Icon
+                name={tab.icon}
+                size={14}
+              />
               <span>{tab.label}</span>
             </a>
           )
@@ -214,7 +233,10 @@ export function Topbar({
           id='ev-prev-btn'
           aria-label='Previous month'
         >
-          <Icon name='caret-left' size={14} />
+          <Icon
+            name='caret-left'
+            size={14}
+          />
         </a>
         <a
           href={buildEventsHref(
@@ -238,9 +260,15 @@ export function Topbar({
           id='ev-next-btn'
           aria-label='Next month'
         >
-          <Icon name='caret-right' size={14} />
+          <Icon
+            name='caret-right'
+            size={14}
+          />
         </a>
-        <span class={css.periodLabel} id='ev-period-label'>
+        <span
+          class={css.periodLabel}
+          id='ev-period-label'
+        >
           {formatMonthShort(query.year, query.month)}
         </span>
       </div>

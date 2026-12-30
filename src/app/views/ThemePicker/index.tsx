@@ -29,9 +29,17 @@ export default function ThemesView() {
         <title>Themes · dforum</title>
       </Head>
       <Window
-        header={<Topbar query={query} mode={mode} />}
+        header={
+          <Topbar
+            query={query}
+            mode={mode}
+          />
+        }
         context={
-          <WindowContext label='Theme inspector' title='Inspector'>
+          <WindowContext
+            label='Theme inspector'
+            title='Inspector'
+          >
             <StudioAside
               active={active}
               glow={glow}

@@ -6,7 +6,10 @@ import * as css from './style.css'
 
 const TODAY_REF_ISO = '2026-12-23T18:00:00Z'
 
-const CURRENCY_META: Record<string, { symbol: string; rate: number }> = {
+const CURRENCY_META: Record<
+  string,
+  { symbol: string; rate: number }
+> = {
   USD: { symbol: '$', rate: 1 },
   EUR: { symbol: '€', rate: 0.92 },
   GBP: { symbol: '£', rate: 0.79 }
@@ -83,13 +86,16 @@ export async function WantedView({
   const resetHref = buildResetHref(sort, currency)
 
   return (
-    <div class={css.wrap} id='mk-iso-wrap'>
+    <div
+      class={css.wrap}
+      id='mk-iso-wrap'
+    >
       <header class={css.intro}>
         <div>
           <h1 id='mk-intro-title'>Wanted (ISO) Board</h1>
           <p id='mk-intro-sub'>
-            Tell the community what you need before buying new — trade,
-            repair, or source directly.
+            Tell the community what you need before buying new —
+            trade, repair, or source directly.
           </p>
         </div>
         <div id='mk-intro-stat'>
@@ -98,7 +104,10 @@ export async function WantedView({
       </header>
 
       {listings.length > 0 ? (
-        <div class={css.isoList} id='mk-iso-list'>
+        <div
+          class={css.isoList}
+          id='mk-iso-list'
+        >
           {listings.map((item) => {
             const seller = sellers[item.sellerId]
 
@@ -112,8 +121,14 @@ export async function WantedView({
                   class={css.isoLink}
                 >
                   <div class={css.cardEyebrow}>
-                    <span class={css.modeDot} data-mode='iso' />
-                    <span>{CATEGORY_LABELS[item.category] ?? item.category}</span>
+                    <span
+                      class={css.modeDot}
+                      data-mode='iso'
+                    />
+                    <span>
+                      {CATEGORY_LABELS[item.category] ??
+                        item.category}
+                    </span>
                     {item.city ? (
                       <>
                         <span aria-hidden='true'>·</span>
@@ -123,13 +138,17 @@ export async function WantedView({
                     <span aria-hidden='true'>·</span>
                     <span>{seller?.name ?? 'Member'}</span>
                     <span aria-hidden='true'>·</span>
-                    <span>{formatRelativeTime(item.postedAt, nowMs)}</span>
+                    <span>
+                      {formatRelativeTime(item.postedAt, nowMs)}
+                    </span>
                   </div>
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
                 </a>
                 <div class={css.isoSide}>
-                  <strong>Up to {formatMoney(item.priceUsd, currency)}</strong>
+                  <strong>
+                    Up to {formatMoney(item.priceUsd, currency)}
+                  </strong>
                   <button
                     type='button'
                     class={css.actionGhost}
@@ -137,7 +156,10 @@ export async function WantedView({
                     data-open-offer={`iso-reply:${item.id}`}
                     onclick={browser.openOfferModal}
                   >
-                    <Icon name='handshake' size={13} />
+                    <Icon
+                      name='handshake'
+                      size={13}
+                    />
                     <span>I have this</span>
                   </button>
                 </div>
@@ -146,11 +168,20 @@ export async function WantedView({
           })}
         </div>
       ) : (
-        <div class={css.emptyNotice} id='mk-empty'>
-          <Icon name='magnifying-glass' size={24} />
+        <div
+          class={css.emptyNotice}
+          id='mk-empty'
+        >
+          <Icon
+            name='magnifying-glass'
+            size={24}
+          />
           <h3>No wanted posts match these filters</h3>
           <p>Try widening your category, city, or search text.</p>
-          <a href={resetHref} class={css.actionGhost}>
+          <a
+            href={resetHref}
+            class={css.actionGhost}
+          >
             Reset filters
           </a>
         </div>

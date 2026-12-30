@@ -6,9 +6,18 @@ export const meta = {
   group: 'Data',
   status: 'stable',
   pattern: 'Table',
-  summary: 'Semantic hairline table with tabular numerals, optional caption, and horizontal scroll wrapper.',
-  tokens: ['--line-hair', '--row-tint', '--panel-solid', '--ink', '--ink-2'],
-  a11y: ['Supports <caption> and expects <th scope="col|row"> headers'],
+  summary:
+    'Semantic hairline table with tabular numerals, optional caption, and horizontal scroll wrapper.',
+  tokens: [
+    '--line-hair',
+    '--row-tint',
+    '--panel-solid',
+    '--ink',
+    '--ink-2'
+  ],
+  a11y: [
+    'Supports <caption> and expects <th scope="col|row"> headers'
+  ],
   keyboard: []
 }
 

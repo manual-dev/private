@@ -9,10 +9,15 @@ export async function AsideTabs() {
     api.listHomeDoneIds(),
     api.listHomeSavedIds()
   ])
-  const remaining = catchupItems.filter((item) => !doneIds.has(item.id)).length
+  const remaining = catchupItems.filter(
+    (item) => !doneIds.has(item.id)
+  ).length
 
   return (
-    <div class={css.haTabs} role='tablist'>
+    <div
+      class={css.haTabs}
+      role='tablist'
+    >
       <button
         type='button'
         class={css.haTab}
@@ -57,13 +62,20 @@ export async function Aside() {
       api.listSavedPulseItems(),
       api.listHomeMembers()
     ])
-  const visibleCatchup = catchupItems.filter((item) => !doneIds.has(item.id))
-  const savedItems = pulseItems.filter((item) => savedIds.has(item.id))
+  const visibleCatchup = catchupItems.filter(
+    (item) => !doneIds.has(item.id)
+  )
+  const savedItems = pulseItems.filter((item) =>
+    savedIds.has(item.id)
+  )
   const allCatchupIds = catchupItems.map((item) => item.id).join(',')
 
   return (
     <div class={css.asideBody}>
-      <div class={css.haPanel} id='ha-panel-catchup'>
+      <div
+        class={css.haPanel}
+        id='ha-panel-catchup'
+      >
         <div class={css.haRowHead}>
           <span class={css.label}>Private to you</span>
           <button
@@ -74,10 +86,19 @@ export async function Aside() {
             Mark all done
           </button>
         </div>
-        <div class={css.catchupList} id='home-catchup-list'>
+        <div
+          class={css.catchupList}
+          id='home-catchup-list'
+        >
           {visibleCatchup.map((item) => (
-            <div class={css.catchupItem} data-catchup-id={item.id}>
-              <a href={item.href} class={css.ciMain}>
+            <div
+              class={css.catchupItem}
+              data-catchup-id={item.id}
+            >
+              <a
+                href={item.href}
+                class={css.ciMain}
+              >
                 <span class={css.ciApp}>{item.app}</span>
                 <span class={css.ciTime}>{item.time}</span>
                 <p>{item.text}</p>
@@ -103,11 +124,18 @@ export async function Aside() {
         </p>
       </div>
 
-      <div class={css.haPanel} id='ha-panel-saved' hidden>
+      <div
+        class={css.haPanel}
+        id='ha-panel-saved'
+        hidden
+      >
         <div class={css.haRowHead}>
           <span class={css.label}>Bookmarks</span>
         </div>
-        <div class={css.savedMiniList} id='home-saved-list'>
+        <div
+          class={css.savedMiniList}
+          id='home-saved-list'
+        >
           {savedItems.length > 0 ? (
             savedItems.map((item) => (
               <div class={css.savedMiniRow}>

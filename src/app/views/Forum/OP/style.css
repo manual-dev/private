@@ -93,7 +93,9 @@
   }
 }
 
-.handle, .sep, .time {
+.handle,
+.sep,
+.time {
   font-size: 12px;
   color: var(--ink-3);
 }

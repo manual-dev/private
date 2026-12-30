@@ -84,7 +84,10 @@ export async function Hero({
 
   return (
     <div id='blog-hero-slot'>
-      <section class={css.featured} aria-label='Featured post'>
+      <section
+        class={css.featured}
+        aria-label='Featured post'
+      >
         <a
           href={leadHref}
           class={css.leadMedia}
@@ -99,12 +102,20 @@ export async function Hero({
 
         <div class={css.leadBody}>
           <div class={css.meta}>
-            <span class={css.metaCat}>Featured · {lead.category}</span>
-            <span class={css.metaSep} aria-hidden='true'>
+            <span class={css.metaCat}>
+              Featured · {lead.category}
+            </span>
+            <span
+              class={css.metaSep}
+              aria-hidden='true'
+            >
               ·
             </span>
             <time>{lead.date}</time>
-            <span class={css.metaSep} aria-hidden='true'>
+            <span
+              class={css.metaSep}
+              aria-hidden='true'
+            >
               ·
             </span>
             <span>{lead.readMin} min read</span>
@@ -127,17 +138,25 @@ export async function Hero({
                 referrerPolicy='no-referrer'
                 class={css.memberPortrait}
                 data-size='xs'
-                data-illus={leadAuthor.illustrated ? 'true' : undefined}
+                data-illus={
+                  leadAuthor.illustrated ? 'true' : undefined
+                }
               />
               <span>{leadAuthor.name}</span>
             </a>
             <span class={css.footSpacer} />
             <span class={css.stat}>
-              <Icon name='heart' size={13} />
+              <Icon
+                name='heart'
+                size={13}
+              />
               {lead.likes}
             </span>
             <span class={css.stat}>
-              <Icon name='chat-circle' size={13} />
+              <Icon
+                name='chat-circle'
+                size={13}
+              />
               {lead.comments.length}
             </span>
             <button
@@ -146,22 +165,33 @@ export async function Hero({
               class={css.actionIcon}
               data-size='sm'
               aria-pressed={lead.saved ? 'true' : 'false'}
-              aria-label={lead.saved ? 'Remove bookmark' : 'Bookmark post'}
+              aria-label={
+                lead.saved ? 'Remove bookmark' : 'Bookmark post'
+              }
             >
-              <Icon name='bookmark-simple' size={15} />
+              <Icon
+                name='bookmark-simple'
+                size={15}
+              />
             </button>
           </div>
         </div>
       </section>
 
-      <section class={css.secondary} aria-label='Recent highlights'>
+      <section
+        class={css.secondary}
+        aria-label='Recent highlights'
+      >
         {secondary.map((post) => {
           const author =
             authors[post.authorId] ?? Object.values(authors)[0]
           const href = blogPostHref(post.slug)
 
           return (
-            <article key={post.id} class={css.secCard}>
+            <article
+              key={post.id}
+              class={css.secCard}
+            >
               <a
                 href={href}
                 class={css.secMedia}
@@ -175,11 +205,17 @@ export async function Hero({
               </a>
               <div class={css.meta}>
                 <span class={css.metaCat}>{post.category}</span>
-                <span class={css.metaSep} aria-hidden='true'>
+                <span
+                  class={css.metaSep}
+                  aria-hidden='true'
+                >
                   ·
                 </span>
                 <time>{post.date}</time>
-                <span class={css.metaSep} aria-hidden='true'>
+                <span
+                  class={css.metaSep}
+                  aria-hidden='true'
+                >
                   ·
                 </span>
                 <span>{post.readMin} min read</span>
@@ -199,13 +235,18 @@ export async function Hero({
                     referrerPolicy='no-referrer'
                     class={css.memberPortrait}
                     data-size='xs'
-                    data-illus={author.illustrated ? 'true' : undefined}
+                    data-illus={
+                      author.illustrated ? 'true' : undefined
+                    }
                   />
                   <span>{author.name}</span>
                 </a>
                 <span class={css.footSpacer} />
                 <span class={css.stat}>
-                  <Icon name='heart' size={13} />
+                  <Icon
+                    name='heart'
+                    size={13}
+                  />
                   {post.likes}
                 </span>
                 <button
@@ -218,7 +259,10 @@ export async function Hero({
                     post.saved ? 'Remove bookmark' : 'Bookmark post'
                   }
                 >
-                  <Icon name='bookmark-simple' size={15} />
+                  <Icon
+                    name='bookmark-simple'
+                    size={15}
+                  />
                 </button>
               </div>
             </article>

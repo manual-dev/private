@@ -27,7 +27,10 @@ export function ProgressBar({
   class: className,
   ...rest
 }: ProgressBarProps): unknown {
-  const pct = max > 0 ? Math.round((Math.min(max, Math.max(0, value)) / max) * 100) : 0
+  const pct =
+    max > 0
+      ? Math.round((Math.min(max, Math.max(0, value)) / max) * 100)
+      : 0
   let toneClass: string | undefined
 
   if (done) {
@@ -41,7 +44,10 @@ export function ProgressBar({
   }
 
   return (
-    <div {...rest} class={cx(css.root, className)}>
+    <div
+      {...rest}
+      class={cx(css.root, className)}
+    >
       {label || showValue ? (
         <div class={css.head}>
           <span class={css.label}>{label ?? ''}</span>

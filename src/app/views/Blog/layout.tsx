@@ -4,7 +4,10 @@ import { Icon } from '#ui'
 
 import Shell from '../Shell/index.tsx'
 import { Window, WindowContext } from '../Window/index.tsx'
-import { ArticleNotFound, ArticleView } from './Article/ArticleView.tsx'
+import {
+  ArticleNotFound,
+  ArticleView
+} from './Article/ArticleView.tsx'
 import { Aside } from './Aside/index.tsx'
 import { Composer } from './Composer/index.tsx'
 import { Hero } from './Hero/index.tsx'
@@ -91,7 +94,11 @@ const VALID_FILTERS = new Set<string>([
   'Product',
   'Saved'
 ])
-const VALID_SORTS = new Set<string>(['latest', 'popular', 'discussed'])
+const VALID_SORTS = new Set<string>([
+  'latest',
+  'popular',
+  'discussed'
+])
 const VALID_LAYOUTS = new Set<string>(['list', 'grid'])
 
 function parseJson<T>(raw: string, fallback: T): T {
@@ -179,7 +186,10 @@ function describeBlogFilters(query: BlogQueryState): string[] {
   return chips
 }
 
-function filterPosts(posts: BlogPost[], query: BlogQueryState): BlogPost[] {
+function filterPosts(
+  posts: BlogPost[],
+  query: BlogQueryState
+): BlogPost[] {
   const q = query.q.trim().toLowerCase()
   return posts.filter((post) => {
     if (query.filter === 'Saved' && !post.saved) {
@@ -235,7 +245,11 @@ async function getBlogAuthors(): Promise<Record<string, BlogAuthor>> {
 async function getBlogSeries(): Promise<BlogSeries[]> {
   const [seriesRes, postRes] = await Promise.all([
     sql<BlogSeriesRow>`SELECT * FROM blog_series ORDER BY sort_order ASC`,
-    sql<{ id: string; series_id: string | null; series_part: number | null }>`
+    sql<{
+      id: string
+      series_id: string | null
+      series_part: number | null
+    }>`
       SELECT id, series_id, series_part FROM blog_posts WHERE series_id IS NOT NULL ORDER BY series_part ASC
     `
   ])
@@ -285,7 +299,9 @@ function queryBlogPostsBySort(sort: BlogSort) {
   `
 }
 
-async function getBlogPosts(sort: BlogSort = 'latest'): Promise<BlogPost[]> {
+async function getBlogPosts(
+  sort: BlogSort = 'latest'
+): Promise<BlogPost[]> {
   const [postRes, commentRes] = await Promise.all([
     queryBlogPostsBySort(sort),
     sql<BlogCommentRow>`SELECT * FROM blog_comments ORDER BY sort_order ASC`
@@ -357,7 +373,11 @@ export async function BlogLayout({
 
       return (
         <Shell>
-          <div class={css.root} id='blog' data-view='article'>
+          <div
+            class={css.root}
+            id='blog'
+            data-view='article'
+          >
             <Window
               header={
                 <Topbar
@@ -372,7 +392,10 @@ export async function BlogLayout({
                   title='Browse'
                   titleId='blog-aside-title'
                 >
-                  <Aside mode='index' query={query} />
+                  <Aside
+                    mode='index'
+                    query={query}
+                  />
                 </WindowContext>
               }
             >
@@ -407,11 +430,19 @@ export async function BlogLayout({
                 title='On this page'
                 titleId='blog-aside-title'
               >
-                <Aside mode='article' query={query} activePost={post} />
+                <Aside
+                  mode='article'
+                  query={query}
+                  activePost={post}
+                />
               </WindowContext>
             }
           >
-            <ArticleView post={post} authors={authors} ordered={ordered} />
+            <ArticleView
+              post={post}
+              authors={authors}
+              ordered={ordered}
+            />
           </Window>
 
           <Composer />
@@ -425,10 +456,13 @@ export async function BlogLayout({
     getBlogPosts(query.sort),
     getBlogSeries()
   ])
-  const seriesById = new Map(allSeries.map((entry) => [entry.id, entry]))
+  const seriesById = new Map(
+    allSeries.map((entry) => [entry.id, entry])
+  )
   const filtered = filterPosts(allPosts, query)
   const activeFilters = describeBlogFilters(query)
-  const showHero = activeFilters.length === 0 && query.sort === 'latest'
+  const showHero =
+    activeFilters.length === 0 && query.sort === 'latest'
   const lead = showHero ? filtered[0] : undefined
   const leadAuthor = lead
     ? (authors[lead.authorId] ?? Object.values(authors)[0])
@@ -459,7 +493,10 @@ export async function BlogLayout({
               title='Browse'
               titleId='blog-aside-title'
             >
-              <Aside mode='index' query={query} />
+              <Aside
+                mode='index'
+                query={query}
+              />
             </WindowContext>
           }
         >
@@ -469,9 +506,13 @@ export async function BlogLayout({
           >
             <div class={css.indexInner}>
               {activeFilters.length > 0 ? (
-                <div class={css.filterBar} id='blog-filter-bar'>
+                <div
+                  class={css.filterBar}
+                  id='blog-filter-bar'
+                >
                   <span id='blog-filter-summary'>
-                    Filtered by: <strong>{activeFilters.join(' · ')}</strong>
+                    Filtered by:{' '}
+                    <strong>{activeFilters.join(' · ')}</strong>
                   </span>
                   <a
                     href='/blog'
@@ -497,7 +538,10 @@ export async function BlogLayout({
                   <span id='blog-feed-title'>
                     {showHero ? 'More posts' : 'Matching posts'}
                   </span>
-                  <span class={css.feedCount} id='blog-feed-count'>
+                  <span
+                    class={css.feedCount}
+                    id='blog-feed-count'
+                  >
                     {feedPosts.length}
                   </span>
                 </h2>
@@ -509,10 +553,16 @@ export async function BlogLayout({
                     aria-label='Sort posts'
                     onchange={browser.changeSort}
                   >
-                    <option value='latest' selected={query.sort === 'latest'}>
+                    <option
+                      value='latest'
+                      selected={query.sort === 'latest'}
+                    >
                       Latest
                     </option>
-                    <option value='popular' selected={query.sort === 'popular'}>
+                    <option
+                      value='popular'
+                      selected={query.sort === 'popular'}
+                    >
                       Most liked
                     </option>
                     <option
@@ -531,20 +581,30 @@ export async function BlogLayout({
                     <a
                       href={buildBlogHref(query, { layout: 'list' })}
                       class={css.layoutBtn}
-                      aria-pressed={query.layout === 'list' ? 'true' : 'false'}
+                      aria-pressed={
+                        query.layout === 'list' ? 'true' : 'false'
+                      }
                       aria-label='List layout'
                       title='List layout'
                     >
-                      <Icon name='rows' size={13} />
+                      <Icon
+                        name='rows'
+                        size={13}
+                      />
                     </a>
                     <a
                       href={buildBlogHref(query, { layout: 'grid' })}
                       class={css.layoutBtn}
-                      aria-pressed={query.layout === 'grid' ? 'true' : 'false'}
+                      aria-pressed={
+                        query.layout === 'grid' ? 'true' : 'false'
+                      }
                       aria-label='Grid layout'
                       title='Grid layout'
                     >
-                      <Icon name='grid-four' size={13} />
+                      <Icon
+                        name='grid-four'
+                        size={13}
+                      />
                     </a>
                   </div>
                 </div>
@@ -558,7 +618,8 @@ export async function BlogLayout({
                 >
                   {feedPosts.map((post) => {
                     const author =
-                      authors[post.authorId] ?? Object.values(authors)[0]
+                      authors[post.authorId] ??
+                      Object.values(authors)[0]
                     const series = post.seriesId
                       ? seriesById.get(post.seriesId)
                       : undefined
@@ -573,10 +634,18 @@ export async function BlogLayout({
                   })}
                 </div>
               ) : (
-                <div class={css.emptyNotice} id='blog-empty'>
+                <div
+                  class={css.emptyNotice}
+                  id='blog-empty'
+                >
                   <h3>No matching posts</h3>
-                  <p>Try a different category, topic, or search term.</p>
-                  <a href='/blog' class={css.actionGhost}>
+                  <p>
+                    Try a different category, topic, or search term.
+                  </p>
+                  <a
+                    href='/blog'
+                    class={css.actionGhost}
+                  >
                     Clear filters
                   </a>
                 </div>

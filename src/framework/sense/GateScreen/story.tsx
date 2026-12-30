@@ -7,7 +7,13 @@ export const meta = {
   status: 'stable',
   pattern: 'Region',
   summary: 'Centered permission, sign-in, or not-found panel.',
-  tokens: ['--panel-bg', '--elev-2', '--line-hair', '--ink', '--ink-2'],
+  tokens: [
+    '--panel-bg',
+    '--elev-2',
+    '--line-hair',
+    '--ink',
+    '--ink-2'
+  ],
   a11y: ['Provides a clear h1 heading, description, and action slot'],
   keyboard: []
 }

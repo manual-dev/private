@@ -39,7 +39,10 @@ export function CopyButton({
         aria-label={ariaLabel ?? label}
         onclick={browser.handleCopyClick}
       >
-        <Icon name='copy' size={13} />
+        <Icon
+          name='copy'
+          size={13}
+        />
         <span data-label=''>{label}</span>
       </button>
       <span

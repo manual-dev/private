@@ -2,7 +2,8 @@ import { WindowHeader } from '../../Window/index.tsx'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-export type HomeFilter = 'all' | 'talk' | 'read' | 'gather' | 'editions'
+export type HomeFilter =
+  'all' | 'talk' | 'read' | 'gather' | 'editions'
 
 export interface HomeQueryState {
   filter: HomeFilter

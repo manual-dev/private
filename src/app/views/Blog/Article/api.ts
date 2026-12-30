@@ -4,7 +4,9 @@ import type { ActionContext } from '../../../../framework/jsx.ts'
 
 const BLOG_CURRENT_USER_ID = 'nina'
 
-export async function toggleBlogLike({ data }: ActionContext): Promise<void> {
+export async function toggleBlogLike({
+  data
+}: ActionContext): Promise<void> {
   const postId = typeof data.postId === 'string' ? data.postId : ''
   if (!postId) {
     return
@@ -12,7 +14,9 @@ export async function toggleBlogLike({ data }: ActionContext): Promise<void> {
   await sql`UPDATE blog_posts SET likes = likes + 1 WHERE id = ${postId}`
 }
 
-export async function toggleBlogSave({ data }: ActionContext): Promise<void> {
+export async function toggleBlogSave({
+  data
+}: ActionContext): Promise<void> {
   const postId = typeof data.postId === 'string' ? data.postId : ''
   if (!postId) {
     return
@@ -24,8 +28,11 @@ export async function toggleBlogSave({ data }: ActionContext): Promise<void> {
   `
 }
 
-export async function submitBlogComment({ data }: ActionContext): Promise<void> {
-  const postId = typeof data.postId === 'string' ? data.postId.trim() : ''
+export async function submitBlogComment({
+  data
+}: ActionContext): Promise<void> {
+  const postId =
+    typeof data.postId === 'string' ? data.postId.trim() : ''
   const text = typeof data.text === 'string' ? data.text.trim() : ''
   if (!postId || !text) {
     return

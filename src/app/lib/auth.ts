@@ -35,7 +35,9 @@ export interface AuthUser {
 }
 
 export function isAdmin(user: AuthUser | null | undefined): boolean {
-  return Boolean(user && user.is_admin === 1 && user.status === 'active')
+  return Boolean(
+    user && user.is_admin === 1 && user.status === 'active'
+  )
 }
 
 export async function requireAdmin(): Promise<AuthUser | null> {
@@ -43,7 +45,9 @@ export async function requireAdmin(): Promise<AuthUser | null> {
   return isAdmin(user) ? user : null
 }
 
-async function readSettingMap(keys: readonly string[]): Promise<Map<string, string>> {
+async function readSettingMap(
+  keys: readonly string[]
+): Promise<Map<string, string>> {
   const map = new Map<string, string>()
   if (keys.length === 0) {
     return map
@@ -89,7 +93,9 @@ export function setSessionCookie(
 ): void {
   const context = getContext()
   const secure =
-    new URL(context.request.url).protocol === 'https:' ? '; Secure' : ''
+    new URL(context.request.url).protocol === 'https:'
+      ? '; Secure'
+      : ''
   context.headers.append(
     'Set-Cookie',
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${maxAgeSeconds}; SameSite=Lax; HttpOnly${secure}`
@@ -99,7 +105,9 @@ export function setSessionCookie(
 export function clearSessionCookie(): void {
   const context = getContext()
   const secure =
-    new URL(context.request.url).protocol === 'https:' ? '; Secure' : ''
+    new URL(context.request.url).protocol === 'https:'
+      ? '; Secure'
+      : ''
   context.headers.append(
     'Set-Cookie',
     `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly${secure}`
@@ -113,15 +121,22 @@ export async function createSession(userId: string): Promise<string> {
   ])
   const ttlDays = Math.max(
     1,
-    Math.min(365, Number(settings.get('session_ttl_days') ?? 30) || 30)
+    Math.min(
+      365,
+      Number(settings.get('session_ttl_days') ?? 30) || 30
+    )
   )
   const maxSessions = Math.max(
     1,
-    Math.min(100, Number(settings.get('max_sessions_per_user') ?? 10) || 10)
+    Math.min(
+      100,
+      Number(settings.get('max_sessions_per_user') ?? 10) || 10
+    )
   )
   const ttlSeconds = Math.round(ttlDays * 86400)
 
-  const token = crypto.randomUUID() + crypto.randomUUID().replaceAll('-', '')
+  const token =
+    crypto.randomUUID() + crypto.randomUUID().replaceAll('-', '')
   const sessionId = hashToken(token)
   const now = Math.floor(Date.now() / 1000)
   const expiresAt = now + ttlSeconds
@@ -189,7 +204,9 @@ export async function authenticateUser(
   password: string
 ): Promise<AuthUser | null> {
   const normalizedEmail = email.trim().toLowerCase()
-  const [rows, error] = await sql<AuthUser & { password_hash: string }>`
+  const [rows, error] = await sql<
+    AuthUser & { password_hash: string }
+  >`
     SELECT
       id, email, password_hash, name, handle, role, avatar, banner, bio,
       location, city, tz, joined, website, online, presence, mood, illustrated,
@@ -226,7 +243,10 @@ export async function registerUser(input: {
 }): Promise<{ user: AuthUser } | { error: string }> {
   const email = input.email.trim().toLowerCase()
   const name = input.name.trim()
-  const rawHandle = input.handle.trim().replace(/^@+/, '').toLowerCase()
+  const rawHandle = input.handle
+    .trim()
+    .replace(/^@+/, '')
+    .toLowerCase()
   const handle = `@${rawHandle}`
   const inviteCode = (input.inviteCode ?? '').trim().toUpperCase()
 
@@ -239,17 +259,24 @@ export async function registerUser(input: {
     'maintenance_mode'
   ])
   const maintenanceMode = settings.get('maintenance_mode') === 'true'
-  const allowRegistration = settings.get('allow_registration') !== 'false'
+  const allowRegistration =
+    settings.get('allow_registration') !== 'false'
   const requireInvite = settings.get('require_invite_code') === 'true'
   const defaultRole = settings.get('default_role') || 'Member'
   const defaultTz = settings.get('default_timezone') || 'UTC'
   const minPasswordLen = Math.max(
     6,
-    Math.min(64, Number(settings.get('min_password_length') ?? 8) || 8)
+    Math.min(
+      64,
+      Number(settings.get('min_password_length') ?? 8) || 8
+    )
   )
 
   if (maintenanceMode) {
-    return { error: 'Registration is paused while maintenance is in progress.' }
+    return {
+      error:
+        'Registration is paused while maintenance is in progress.'
+    }
   }
   if (!allowRegistration) {
     return { error: 'New account registration is currently closed.' }
@@ -262,7 +289,8 @@ export async function registerUser(input: {
   }
   if (!rawHandle || !/^[a-z0-9_.-]{2,32}$/.test(rawHandle)) {
     return {
-      error: 'Handle must be 2–32 characters (letters, numbers, _, ., or -).'
+      error:
+        'Handle must be 2–32 characters (letters, numbers, _, ., or -).'
     }
   }
   if (input.password.length < minPasswordLen) {
@@ -278,7 +306,9 @@ export async function registerUser(input: {
 
   if (requireInvite || inviteCode) {
     if (!inviteCode) {
-      return { error: 'An invite code is required to join right now.' }
+      return {
+        error: 'An invite code is required to join right now.'
+      }
     }
     const [invRows] = await sql<{
       id: string
@@ -302,10 +332,14 @@ export async function registerUser(input: {
       return { error: 'That invite code has expired.' }
     }
     if (inv.uses >= inv.max_uses) {
-      return { error: 'That invite code has already reached its usage limit.' }
+      return {
+        error: 'That invite code has already reached its usage limit.'
+      }
     }
     if (inv.email && inv.email.toLowerCase() !== email) {
-      return { error: 'That invite code is restricted to a different email.' }
+      return {
+        error: 'That invite code is restricted to a different email.'
+      }
     }
     matchedInviteId = inv.id
     assignedRole = inv.role || defaultRole
@@ -316,7 +350,9 @@ export async function registerUser(input: {
   `
 
   if (existingRows?.[0]) {
-    return { error: 'An account with that email or handle already exists.' }
+    return {
+      error: 'An account with that email or handle already exists.'
+    }
   }
 
   const id = rawHandle
@@ -374,7 +410,9 @@ export interface UserActivity {
   activeSessions: number
 }
 
-export async function getUserActivity(userId: string): Promise<UserActivity> {
+export async function getUserActivity(
+  userId: string
+): Promise<UserActivity> {
   const [
     [forumThreads],
     [forumReplies],
@@ -385,14 +423,30 @@ export async function getUserActivity(userId: string): Promise<UserActivity> {
     [wikiPages],
     [activeSessions]
   ] = await Promise.all([
-    sql<{ c: number }>`SELECT COUNT(*) AS c FROM forum_threads WHERE author_id = ${userId}`,
-    sql<{ c: number }>`SELECT COUNT(*) AS c FROM forum_replies WHERE author_id = ${userId}`,
-    sql<{ c: number }>`SELECT COUNT(*) AS c FROM social_posts WHERE author_id = ${userId}`,
-    sql<{ c: number }>`SELECT COUNT(*) AS c FROM blog_posts WHERE author_id = ${userId}`,
-    sql<{ c: number }>`SELECT COUNT(*) AS c FROM events_items WHERE host_id = ${userId}`,
-    sql<{ c: number }>`SELECT COUNT(*) AS c FROM marketplace_listings WHERE seller_id = ${userId}`,
-    sql<{ c: number }>`SELECT COUNT(*) AS c FROM wiki_pages WHERE author_id = ${userId}`,
-    sql<{ c: number }>`SELECT COUNT(*) AS c FROM sessions WHERE user_id = ${userId} AND expires_at > ${Math.floor(Date.now() / 1000)}`
+    sql<{
+      c: number
+    }>`SELECT COUNT(*) AS c FROM forum_threads WHERE author_id = ${userId}`,
+    sql<{
+      c: number
+    }>`SELECT COUNT(*) AS c FROM forum_replies WHERE author_id = ${userId}`,
+    sql<{
+      c: number
+    }>`SELECT COUNT(*) AS c FROM social_posts WHERE author_id = ${userId}`,
+    sql<{
+      c: number
+    }>`SELECT COUNT(*) AS c FROM blog_posts WHERE author_id = ${userId}`,
+    sql<{
+      c: number
+    }>`SELECT COUNT(*) AS c FROM events_items WHERE host_id = ${userId}`,
+    sql<{
+      c: number
+    }>`SELECT COUNT(*) AS c FROM marketplace_listings WHERE seller_id = ${userId}`,
+    sql<{
+      c: number
+    }>`SELECT COUNT(*) AS c FROM wiki_pages WHERE author_id = ${userId}`,
+    sql<{
+      c: number
+    }>`SELECT COUNT(*) AS c FROM sessions WHERE user_id = ${userId} AND expires_at > ${Math.floor(Date.now() / 1000)}`
   ])
 
   return {
@@ -407,7 +461,9 @@ export async function getUserActivity(userId: string): Promise<UserActivity> {
   }
 }
 
-export async function revokeOtherSessions(userId: string): Promise<void> {
+export async function revokeOtherSessions(
+  userId: string
+): Promise<void> {
   const token = readCookie(SESSION_COOKIE_NAME)
   if (!token) {
     await sql`DELETE FROM sessions WHERE user_id = ${userId}`
@@ -428,10 +484,15 @@ export async function updateUserPassword(
   const settings = await readSettingMap(['min_password_length'])
   const minPasswordLen = Math.max(
     6,
-    Math.min(64, Number(settings.get('min_password_length') ?? 8) || 8)
+    Math.min(
+      64,
+      Number(settings.get('min_password_length') ?? 8) || 8
+    )
   )
   if (newPassword.length < minPasswordLen) {
-    return { error: `New password must be at least ${minPasswordLen} characters.` }
+    return {
+      error: `New password must be at least ${minPasswordLen} characters.`
+    }
   }
 
   const [rows, err] = await sql<{ password_hash: string }>`
@@ -442,7 +503,10 @@ export async function updateUserPassword(
     return { error: 'Account not found.' }
   }
 
-  const valid = await Bun.password.verify(currentPassword, row.password_hash)
+  const valid = await Bun.password.verify(
+    currentPassword,
+    row.password_hash
+  )
   if (!valid) {
     return { error: 'Current password is incorrect.' }
   }

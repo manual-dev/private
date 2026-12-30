@@ -7,9 +7,12 @@ export const meta = {
   group: 'Overlays',
   status: 'stable',
   pattern: 'Backdrop',
-  summary: 'Soft dimmed/blurred backdrop surface used behind elevated overlays and drawers.',
+  summary:
+    'Soft dimmed/blurred backdrop surface used behind elevated overlays and drawers.',
   tokens: ['--overlay-scrim', '--z-backdrop', '--ease-snappy'],
-  a11y: ['Marked aria-hidden="true" so assistive tech focuses the foreground overlay'],
+  a11y: [
+    'Marked aria-hidden="true" so assistive tech focuses the foreground overlay'
+  ],
   keyboard: []
 }
 
@@ -22,9 +25,18 @@ export const stories = [
         <div data-s='backdrop-demo'>
           <div data-s='demo-bg'>
             <strong>Workspace Feed</strong>
-            <Text muted sm>Underlying content dims smoothly when a modal backdrop activates.</Text>
+            <Text
+              muted
+              sm
+            >
+              Underlying content dims smoothly when a modal backdrop
+              activates.
+            </Text>
           </div>
-          <Backdrop data-s='backdrop-overlay' visible />
+          <Backdrop
+            data-s='backdrop-overlay'
+            visible
+          />
         </div>
       </div>
     )

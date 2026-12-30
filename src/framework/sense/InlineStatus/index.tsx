@@ -57,7 +57,10 @@ export function InlineStatus({
       aria-live={ariaLive}
       class={cx(css.root, toneClass, className)}
     >
-      <span class={css.dot} aria-hidden='true' />
+      <span
+        class={css.dot}
+        aria-hidden='true'
+      />
       <span>{label}</span>
     </span>
   )

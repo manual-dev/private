@@ -39,7 +39,9 @@ export async function updateHangoutStream({
   const ytId = parseYouTubeId(rawUrl)
   const note = str(data.intermissionNote).slice(0, 200)
   const nocookie =
-    data.nocookie === 'on' || data.nocookie === 'true' || data.nocookie === '1'
+    data.nocookie === 'on' ||
+    data.nocookie === 'true' ||
+    data.nocookie === '1'
       ? 1
       : 0
 

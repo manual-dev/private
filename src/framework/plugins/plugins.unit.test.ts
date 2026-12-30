@@ -216,7 +216,9 @@ test('runs sequential SQL migrations against rqlite and rejects gaps', async () 
       await runMigrations({ url, migrationsDir: root })
       await runMigrations({ url, migrationsDir: root })
 
-      const [countRows, countErr] = await database.sql<{ count: number }>`
+      const [countRows, countErr] = await database.sql<{
+        count: number
+      }>`
         SELECT COUNT(*) AS count FROM items
       `
 
@@ -383,16 +385,18 @@ test('exports only sql and transaction and handles params, foreign keys, errors,
 
     expect(nestedOuterErr).toBeNull()
 
-    const [badParamData, badParamErr] = await transaction(async () => {
-      await sql`
+    const [badParamData, badParamErr] = await transaction(
+      async () => {
+        await sql`
         INSERT INTO parents (id, name, active)
         VALUES (${6}, ${'must-abort'}, ${true})
       `
-      await sql`
+        await sql`
         INSERT INTO parents (id, name, active)
         VALUES (${7}, ${Number.NaN}, ${true})
       `
-    })
+      }
+    )
 
     expect(badParamData).toBeNull()
     expect(badParamErr).toBeInstanceOf(TypeError)

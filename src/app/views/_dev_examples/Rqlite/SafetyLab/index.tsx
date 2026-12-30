@@ -22,8 +22,8 @@ export function SafetyLab() {
       </div>
 
       <p class={css.desc}>
-        Every <code>sql</code> call inside <code>transaction()</code> is
-        buffered in <code>AsyncLocalStorage</code> and sent in one
+        Every <code>sql</code> call inside <code>transaction()</code>{' '}
+        is buffered in <code>AsyncLocalStorage</code> and sent in one
         atomic HTTP batch. Watch the Raft commit index above when you
         click these:
       </p>
@@ -49,8 +49,8 @@ export function SafetyLab() {
           <div class={css.labCopy}>
             <strong>Rollback on failure</strong>
             <span>
-              2 valid INSERTs + 1 <code>NOT NULL</code> violation. Zero
-              partial writes stick.
+              2 valid INSERTs + 1 <code>NOT NULL</code> violation.
+              Zero partial writes stick.
             </span>
           </div>
           <button
@@ -66,8 +66,8 @@ export function SafetyLab() {
           <div class={css.labCopy}>
             <strong>STRICT type guard</strong>
             <span>
-              Attempts to put text into an <code>INTEGER</code> primary
-              key and catches <code>[null, Error]</code>.
+              Attempts to put text into an <code>INTEGER</code>{' '}
+              primary key and catches <code>[null, Error]</code>.
             </span>
           </div>
           <button
@@ -83,8 +83,8 @@ export function SafetyLab() {
           <div class={css.labCopy}>
             <strong>Reset sample rows</strong>
             <span>
-              Atomically wipes and re-seeds the 2 migration rows in one
-              transaction.
+              Atomically wipes and re-seeds the 2 migration rows in
+              one transaction.
             </span>
           </div>
           <button

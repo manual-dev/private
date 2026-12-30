@@ -55,8 +55,9 @@ export function replyToMessage(event: Event): void {
   const chatInput = document.getElementById('hg-chat-input')
   const article = btn.closest('article')
   const author =
-    article?.querySelector('[data-open-member]')?.textContent?.trim() ??
-    'member'
+    article
+      ?.querySelector('[data-open-member]')
+      ?.textContent?.trim() ?? 'member'
   if (replyInput instanceof HTMLInputElement) {
     replyInput.value = msgId
   }
@@ -90,7 +91,10 @@ export function openEmojiPicker(event: Event): void {
   }
   const rect = btn.getBoundingClientRect()
   const top = Math.max(12, rect.top - 220)
-  const left = Math.max(12, Math.min(window.innerWidth - 280, rect.left))
+  const left = Math.max(
+    12,
+    Math.min(window.innerWidth - 280, rect.left)
+  )
   document.dispatchEvent(
     new CustomEvent('hangouts:open-emoji', { detail: { top, left } })
   )

@@ -126,12 +126,17 @@ function buildEventsHref(
   return qs ? `${basePath}?${qs}` : basePath
 }
 
-function projectGeoPoint(lat: number, lng: number, width = 960, height = 480) {
+function projectGeoPoint(
+  lat: number,
+  lng: number,
+  width = 960,
+  height = 480
+) {
   const clampedLng = Math.max(-180, Math.min(180, lng))
   const clampedLat = Math.max(-55, Math.min(75, lat))
   return {
-    x: Math.round((((clampedLng + 180) / 360) * width) * 10) / 10,
-    y: Math.round((((75 - clampedLat) / 130) * height) * 10) / 10
+    x: Math.round(((clampedLng + 180) / 360) * width * 10) / 10,
+    y: Math.round(((75 - clampedLat) / 130) * height * 10) / 10
   }
 }
 
@@ -144,7 +149,11 @@ function formatShortDate(date: Date, tz: string): string {
   }).format(date)
 }
 
-function formatTimeOnly(date: Date, tz: string, hourFmt: '12' | '24'): string {
+function formatTimeOnly(
+  date: Date,
+  tz: string,
+  hourFmt: '12' | '24'
+): string {
   try {
     return new Intl.DateTimeFormat('en-US', {
       timeZone: tz,
@@ -186,9 +195,16 @@ export function MapView({
               {CITY_NAMES.length} cities · offline vector map
             </p>
           </div>
-          <div class={css.mapCities} id='ev-map-cities'>
+          <div
+            class={css.mapCities}
+            id='ev-map-cities'
+          >
             <a
-              href={buildEventsHref(query, { city: 'all' }, '/events/map')}
+              href={buildEventsHref(
+                query,
+                { city: 'all' },
+                '/events/map'
+              )}
               class={css.topicBtn}
               data-city='all'
               data-active={query.city === 'all' ? 'true' : 'false'}
@@ -219,10 +235,20 @@ export function MapView({
           >
             <g class={css.mapGraticule}>
               {[80, 160, 240, 320, 400].map((y) => (
-                <line x1='0' y1={y} x2='960' y2={y} />
+                <line
+                  x1='0'
+                  y1={y}
+                  x2='960'
+                  y2={y}
+                />
               ))}
               {[160, 320, 480, 640, 800].map((x) => (
-                <line x1={x} y1='0' x2={x} y2='480' />
+                <line
+                  x1={x}
+                  y1='0'
+                  x2={x}
+                  y2='480'
+                />
               ))}
             </g>
             <g class={css.mapLand}>
@@ -233,9 +259,17 @@ export function MapView({
             <g id='ev-map-pins'>
               {CITY_NAMES.map((city) => {
                 const info = CITY_COORDS[city]!
-                const pt = projectGeoPoint(info.lat, info.lng, 960, 480)
-                const count = geoEvents.filter((e) => e.city === city).length
-                const dimmed = query.city !== 'all' && query.city !== city
+                const pt = projectGeoPoint(
+                  info.lat,
+                  info.lng,
+                  960,
+                  480
+                )
+                const count = geoEvents.filter(
+                  (e) => e.city === city
+                ).length
+                const dimmed =
+                  query.city !== 'all' && query.city !== city
                 const selected = query.city === city
                 const href = buildEventsHref(
                   query,
@@ -243,7 +277,10 @@ export function MapView({
                   '/events/map'
                 )
                 return (
-                  <a key={city} href={href}>
+                  <a
+                    key={city}
+                    href={href}
+                  >
                     <g
                       class={css.pin}
                       data-map-city={city}
@@ -251,8 +288,14 @@ export function MapView({
                       data-selected={selected ? 'true' : 'false'}
                       transform={`translate(${pt.x}, ${pt.y})`}
                     >
-                      <circle class={css.pinHalo} r='14' />
-                      <circle class={css.pinDot} r='6' />
+                      <circle
+                        class={css.pinHalo}
+                        r='14'
+                      />
+                      <circle
+                        class={css.pinDot}
+                        r='6'
+                      />
                       <text
                         class={css.pinLabel}
                         y='-12'
@@ -268,7 +311,10 @@ export function MapView({
           </svg>
         </div>
 
-        <div class={css.venueStrip} id='ev-venue-strip'>
+        <div
+          class={css.venueStrip}
+          id='ev-venue-strip'
+        >
           {visible
             ? geoEvents.map((ev) => {
                 const dt = new Date(ev.start)
@@ -280,14 +326,18 @@ export function MapView({
                     data-select-event={ev.id}
                   >
                     <div class={css.rowEyebrow}>
-                      <span class={css.fmtDot} data-format={ev.format} />
+                      <span
+                        class={css.fmtDot}
+                        data-format={ev.format}
+                      />
                       <span>{ev.city ?? ''}</span>
                       <span aria-hidden='true'>·</span>
                       <span>{formatShortDate(dt, query.tz)}</span>
                     </div>
                     <strong>{ev.title}</strong>
                     <small>
-                      {ev.venue ?? ''} · {formatTimeOnly(dt, query.tz, query.hourFmt)}
+                      {ev.venue ?? ''} ·{' '}
+                      {formatTimeOnly(dt, query.tz, query.hourFmt)}
                     </small>
                   </a>
                 )

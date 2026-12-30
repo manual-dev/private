@@ -20,9 +20,21 @@ export const meta = {
   group: 'Surfaces',
   pattern: 'Container',
   status: 'stable',
-  summary: 'Compound surface container with boolean elevation, layout, and media subpart support.',
-  tokens: ['--panel-bg', '--surface', '--surface-foot', '--line-hair', '--line-strong', '--accent-soft', '--r-card'],
-  a11y: ['Use article when representing standalone syndicatable content.', 'Interactive cards with href render as native <a> elements with focus-visible rings.']
+  summary:
+    'Compound surface container with boolean elevation, layout, and media subpart support.',
+  tokens: [
+    '--panel-bg',
+    '--surface',
+    '--surface-foot',
+    '--line-hair',
+    '--line-strong',
+    '--accent-soft',
+    '--r-card'
+  ],
+  a11y: [
+    'Use article when representing standalone syndicatable content.',
+    'Interactive cards with href render as native <a> elements with focus-visible rings.'
+  ]
 }
 
 export const stories = [
@@ -31,7 +43,10 @@ export const stories = [
     title: 'Editorial Media Card',
     render: () => (
       <div data-s='grid-2'>
-        <Card article interactive>
+        <Card
+          article
+          interactive
+        >
           <CardMedia
             wide
             href='#article-1'
@@ -41,22 +56,44 @@ export const stories = [
             <div data-s='media-placeholder'>16:9 Cover Media</div>
           </CardMedia>
           <CardHeader>
-            <CardTitle>Native Popovers & CSS Anchor Positioning</CardTitle>
-            <CardDescription>Replacing hand-rolled overlay coordinates with top-layer browser primitives.</CardDescription>
+            <CardTitle>
+              Native Popovers & CSS Anchor Positioning
+            </CardTitle>
+            <CardDescription>
+              Replacing hand-rolled overlay coordinates with top-layer
+              browser primitives.
+            </CardDescription>
           </CardHeader>
           <CardMeta>
-            <Avatar alt='Ada Lovelace' xs />
+            <Avatar
+              alt='Ada Lovelace'
+              xs
+            />
             <span>Ada Lovelace</span>
             <span>·</span>
             <span>6 min read</span>
           </CardMeta>
           <CardActions>
-            <Button ghost sm>Bookmark</Button>
-            <Button primary sm href='#article-1'>Read article</Button>
+            <Button
+              ghost
+              sm
+            >
+              Bookmark
+            </Button>
+            <Button
+              primary
+              sm
+              href='#article-1'
+            >
+              Read article
+            </Button>
           </CardActions>
         </Card>
 
-        <Card article featured>
+        <Card
+          article
+          featured
+        >
           <CardMedia
             wide
             badge={<Badge live>Featured</Badge>}
@@ -65,17 +102,35 @@ export const stories = [
           </CardMedia>
           <CardHeader>
             <CardTitle>59 Themes, Zero Flash Swaps</CardTitle>
-            <CardDescription>Cached stylesheet injection preserves scroll position and transitions cleanly across every surface.</CardDescription>
+            <CardDescription>
+              Cached stylesheet injection preserves scroll position
+              and transitions cleanly across every surface.
+            </CardDescription>
           </CardHeader>
           <CardMeta>
-            <Avatar alt='Grace Hopper' xs />
+            <Avatar
+              alt='Grace Hopper'
+              xs
+            />
             <span>Grace Hopper</span>
             <span>·</span>
             <span>4 min read</span>
           </CardMeta>
           <CardActions>
-            <Text as='span' xs subtle>Updated today</Text>
-            <Button accent sm href='/sense/matrix'>Explore</Button>
+            <Text
+              as='span'
+              xs
+              subtle
+            >
+              Updated today
+            </Text>
+            <Button
+              accent
+              sm
+              href='/sense/matrix'
+            >
+              Explore
+            </Button>
           </CardActions>
         </Card>
       </div>
@@ -86,14 +141,21 @@ export const stories = [
     title: 'Horizontal Feature Card',
     render: () => (
       <div data-s='wide'>
-        <Card article horizontal interactive>
+        <Card
+          article
+          horizontal
+          interactive
+        >
           <CardMedia classic>
             <div data-s='media-placeholder'>4:3 Media</div>
           </CardMedia>
           <div data-s='stack-sm'>
             <CardHeader>
               <CardTitle>Community Handbook · 2026 Edition</CardTitle>
-              <CardDescription>Guidelines for moderation, publishing, and cross-team RFC review workflows.</CardDescription>
+              <CardDescription>
+                Guidelines for moderation, publishing, and cross-team
+                RFC review workflows.
+              </CardDescription>
             </CardHeader>
             <CardMeta>
               <Badge neutral>Docs</Badge>
@@ -101,8 +163,19 @@ export const stories = [
               <span>18 pages</span>
             </CardMeta>
             <CardActions divided={false}>
-              <Text as='span' xs subtle>Edited 2h ago</Text>
-              <Button ghost sm>Open →</Button>
+              <Text
+                as='span'
+                xs
+                subtle
+              >
+                Edited 2h ago
+              </Text>
+              <Button
+                ghost
+                sm
+              >
+                Open →
+              </Button>
             </CardActions>
           </div>
         </Card>
@@ -117,33 +190,67 @@ export const stories = [
         <Card raised>
           <CardHeader>
             <CardTitle>Raised (default)</CardTitle>
-            <CardDescription>Standard elevated card surface.</CardDescription>
+            <CardDescription>
+              Standard elevated card surface.
+            </CardDescription>
           </CardHeader>
           <CardBody>
-            <Text sm muted>Uses --panel-bg and --elev-1.</Text>
+            <Text
+              sm
+              muted
+            >
+              Uses --panel-bg and --elev-1.
+            </Text>
           </CardBody>
           <CardFooter>
-            <Text as='span' xs subtle>L2 surface</Text>
+            <Text
+              as='span'
+              xs
+              subtle
+            >
+              L2 surface
+            </Text>
           </CardFooter>
         </Card>
 
         <Card flat>
           <CardHeader>
             <CardTitle>Flat</CardTitle>
-            <CardDescription>Subtle flush card with no shadow.</CardDescription>
+            <CardDescription>
+              Subtle flush card with no shadow.
+            </CardDescription>
           </CardHeader>
           <CardBody>
-            <Text sm muted>Uses --surface and --elev-0.</Text>
+            <Text
+              sm
+              muted
+            >
+              Uses --surface and --elev-0.
+            </Text>
           </CardBody>
           <CardFooter>
-            <Text as='span' xs subtle>L3 surface</Text>
+            <Text
+              as='span'
+              xs
+              subtle
+            >
+              L3 surface
+            </Text>
           </CardFooter>
         </Card>
 
-        <Card ghost padMd>
+        <Card
+          ghost
+          padMd
+        >
           <div data-s='stack-sm'>
             <CardTitle>Ghost Compact</CardTitle>
-            <Text sm muted>Transparent container framed by a hairline border.</Text>
+            <Text
+              sm
+              muted
+            >
+              Transparent container framed by a hairline border.
+            </Text>
           </div>
         </Card>
       </div>

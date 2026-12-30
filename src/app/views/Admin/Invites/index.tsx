@@ -75,10 +75,11 @@ export default async function AdminInvitesView() {
 
   const url = new URL(getContext().request.url)
   const filter = url.searchParams.get('status')?.trim() || 'all'
-  const [{ invites, counts, now, config }, roleOptions] = await Promise.all([
-    api.listInvites(filter),
-    getSettingOptionsFromDb('default_role')
-  ])
+  const [{ invites, counts, now, config }, roleOptions] =
+    await Promise.all([
+      api.listInvites(filter),
+      getSettingOptionsFromDb('default_role')
+    ])
 
   const strip = registrationStrip(config)
 
@@ -99,7 +100,12 @@ export default async function AdminInvitesView() {
         <Button
           primary
           sm
-          leading={<Icon name='plus' size={13} />}
+          leading={
+            <Icon
+              name='plus'
+              size={13}
+            />
+          }
           data-dialog='dlg-new-invite'
           onclick={sharedBrowser.openDialog}
         >
@@ -108,15 +114,30 @@ export default async function AdminInvitesView() {
       }
     >
       <div class={css.statusStrip}>
-        <span class={css.dot} data-tone={strip.tone} />
+        <span
+          class={css.dot}
+          data-tone={strip.tone}
+        />
         <span>{strip.text}</span>
-        <a href='/admin/settings/access' class={css.stripLink}>Access settings</a>
+        <a
+          href='/admin/settings/access'
+          class={css.stripLink}
+        >
+          Access settings
+        </a>
       </div>
 
-      <nav class={css.tabBar} aria-label='Filter invites'>
+      <nav
+        class={css.tabBar}
+        aria-label='Filter invites'
+      >
         {tabs.map((tab) => (
           <a
-            href={tab.key === 'all' ? '/admin/invites' : `/admin/invites?status=${tab.key}`}
+            href={
+              tab.key === 'all'
+                ? '/admin/invites'
+                : `/admin/invites?status=${tab.key}`
+            }
             class={css.tab}
             data-active={filter === tab.key ? 'true' : undefined}
           >
@@ -144,22 +165,35 @@ export default async function AdminInvitesView() {
         <div class={css.ledger}>
           {invites.map((inv) => {
             const status = api.classifyInvite(inv, now)
-            const pct = inv.max_uses > 0 ? Math.min(100, Math.round((inv.uses / inv.max_uses) * 100)) : 0
+            const pct =
+              inv.max_uses > 0
+                ? Math.min(
+                    100,
+                    Math.round((inv.uses / inv.max_uses) * 100)
+                  )
+                : 0
             const joinPath = `/register?invite=${encodeURIComponent(inv.code)}`
             const metaParts = [
               inv.email ? `Locked to ${inv.email}` : '',
               inv.note || '',
-              inv.expires_at ? `Expires ${formatRelativeTime(inv.expires_at)}` : 'No expiry'
+              inv.expires_at
+                ? `Expires ${formatRelativeTime(inv.expires_at)}`
+                : 'No expiry'
             ].filter(Boolean)
 
             return (
-              <div class={css.row} data-muted={status !== 'active' ? 'true' : undefined}>
+              <div
+                class={css.row}
+                data-muted={status !== 'active' ? 'true' : undefined}
+              >
                 <div class={css.codeCol}>
                   <div class={css.codeLine}>
                     <span class={css.codeValue}>{inv.code}</span>
                     <span class={css.roleText}>{inv.role}</span>
                   </div>
-                  <span class={css.metaText}>{metaParts.join(' · ')}</span>
+                  <span class={css.metaText}>
+                    {metaParts.join(' · ')}
+                  </span>
                 </div>
 
                 <div class={css.usageCol}>
@@ -171,12 +205,17 @@ export default async function AdminInvitesView() {
                     value={pct}
                     max={100}
                     done={status === 'active'}
-                    warn={status === 'expired' || status === 'revoked'}
+                    warn={
+                      status === 'expired' || status === 'revoked'
+                    }
                   />
                 </div>
 
                 <span class={css.statusCol}>
-                  <span class={css.dot} data-status={status} />
+                  <span
+                    class={css.dot}
+                    data-status={status}
+                  />
                   <span>{inviteStatusLabel(status)}</span>
                 </span>
 
@@ -201,8 +240,18 @@ export default async function AdminInvitesView() {
                         Link
                       </Button>
                       <Form action={api.revokeInviteAction}>
-                        <input type='hidden' name='invite_id' value={inv.id} />
-                        <Button type='submit' danger sm>Revoke</Button>
+                        <input
+                          type='hidden'
+                          name='invite_id'
+                          value={inv.id}
+                        />
+                        <Button
+                          type='submit'
+                          danger
+                          sm
+                        >
+                          Revoke
+                        </Button>
                       </Form>
                     </>
                   ) : null}
@@ -213,47 +262,122 @@ export default async function AdminInvitesView() {
         </div>
       )}
 
-      <Dialog id='dlg-new-invite' labelledBy='dlg-new-invite-title' md>
-        <DialogHeader titleId='dlg-new-invite-title' title='New invite code' />
+      <Dialog
+        id='dlg-new-invite'
+        labelledBy='dlg-new-invite-title'
+        md
+      >
+        <DialogHeader
+          titleId='dlg-new-invite-title'
+          title='New invite code'
+        />
         <Form action={api.createInviteAction}>
           <DialogBody>
             <div class={css.fieldRow}>
               <div class={css.field}>
-                <label class={css.fieldLabel} for='inv-code'>Code (optional)</label>
-                <Input id='inv-code' name='code' placeholder='Auto-generated' />
+                <label
+                  class={css.fieldLabel}
+                  for='inv-code'
+                >
+                  Code (optional)
+                </label>
+                <Input
+                  id='inv-code'
+                  name='code'
+                  placeholder='Auto-generated'
+                />
               </div>
               <div class={css.field}>
-                <label class={css.fieldLabel} for='inv-role'>Assigned role</label>
+                <label
+                  class={css.fieldLabel}
+                  for='inv-role'
+                >
+                  Assigned role
+                </label>
                 <Select
                   id='inv-role'
                   name='role'
                   value={config.default_role}
-                  options={roleOptions.map((role) => ({ value: role, label: role }))}
+                  options={roleOptions.map((role) => ({
+                    value: role,
+                    label: role
+                  }))}
                 />
               </div>
             </div>
             <div class={css.fieldRow}>
               <div class={css.field}>
-                <label class={css.fieldLabel} for='inv-max'>Max uses</label>
-                <NumberInput id='inv-max' name='max_uses' min={1} max={500} value={5} />
+                <label
+                  class={css.fieldLabel}
+                  for='inv-max'
+                >
+                  Max uses
+                </label>
+                <NumberInput
+                  id='inv-max'
+                  name='max_uses'
+                  min={1}
+                  max={500}
+                  value={5}
+                />
               </div>
               <div class={css.field}>
-                <label class={css.fieldLabel} for='inv-exp'>Expires in days</label>
-                <NumberInput id='inv-exp' name='expires_days' min={1} max={3650} placeholder='Never' />
+                <label
+                  class={css.fieldLabel}
+                  for='inv-exp'
+                >
+                  Expires in days
+                </label>
+                <NumberInput
+                  id='inv-exp'
+                  name='expires_days'
+                  min={1}
+                  max={3650}
+                  placeholder='Never'
+                />
               </div>
             </div>
             <div class={css.field}>
-              <label class={css.fieldLabel} for='inv-email'>Restrict to email (optional)</label>
-              <Input id='inv-email' type='email' name='email' placeholder='Leave blank for anyone with code' />
+              <label
+                class={css.fieldLabel}
+                for='inv-email'
+              >
+                Restrict to email (optional)
+              </label>
+              <Input
+                id='inv-email'
+                type='email'
+                name='email'
+                placeholder='Leave blank for anyone with code'
+              />
             </div>
             <div class={css.field}>
-              <label class={css.fieldLabel} for='inv-note'>Note</label>
-              <Input id='inv-note' name='note' placeholder='e.g. Spring studio cohort' />
+              <label
+                class={css.fieldLabel}
+                for='inv-note'
+              >
+                Note
+              </label>
+              <Input
+                id='inv-note'
+                name='note'
+                placeholder='e.g. Spring studio cohort'
+              />
             </div>
           </DialogBody>
           <DialogFooter>
-            <Button ghost onclick={sharedBrowser.closeDialog}>Cancel</Button>
-            <Button type='submit' primary>Create invite</Button>
+            <Button
+              ghost
+              onclick={sharedBrowser.closeDialog}
+            >
+              Cancel
+            </Button>
+            <Button
+              type='submit'
+              primary
+            >
+              Create invite
+            </Button>
           </DialogFooter>
         </Form>
       </Dialog>

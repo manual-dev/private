@@ -6,9 +6,18 @@ export const meta = {
   group: 'Data',
   status: 'stable',
   pattern: 'Region',
-  summary: 'Consistent empty state replacing ad-hoc .empty blocks across views.',
-  tokens: ['--line-hair', '--row-tint', '--ink', '--ink-2', '--ink-3'],
-  a11y: ['Clear title, concise guidance, and optional primary action'],
+  summary:
+    'Consistent empty state replacing ad-hoc .empty blocks across views.',
+  tokens: [
+    '--line-hair',
+    '--row-tint',
+    '--ink',
+    '--ink-2',
+    '--ink-3'
+  ],
+  a11y: [
+    'Clear title, concise guidance, and optional primary action'
+  ],
   keyboard: []
 }
 

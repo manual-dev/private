@@ -1,4 +1,8 @@
-import { focusFirstControl, rememberOpener, restoreOpener } from '../../_internal/focus.ts'
+import {
+  focusFirstControl,
+  rememberOpener,
+  restoreOpener
+} from '../../_internal/focus.ts'
 
 export function openAlertDialog(event: Event): void {
   const trigger = event.currentTarget

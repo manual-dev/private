@@ -7,10 +7,21 @@ export const meta = {
   group: 'Forms',
   status: 'stable',
   pattern: 'Select',
-  summary: 'Themed native <select> control preserving OS accessibility, typeahead, and mobile pickers.',
-  tokens: ['--input-well', '--line', '--ink', '--accent-ring', '--del'],
-  a11y: ['Native <select> semantics with explicit Field label and aria-invalid'],
-  keyboard: [{ key: 'Arrow / Enter', action: 'Open menu and choose option' }]
+  summary:
+    'Themed native <select> control preserving OS accessibility, typeahead, and mobile pickers.',
+  tokens: [
+    '--input-well',
+    '--line',
+    '--ink',
+    '--accent-ring',
+    '--del'
+  ],
+  a11y: [
+    'Native <select> semantics with explicit Field label and aria-invalid'
+  ],
+  keyboard: [
+    { key: 'Arrow / Enter', action: 'Open menu and choose option' }
+  ]
 }
 
 export const stories = [
@@ -20,7 +31,10 @@ export const stories = [
     render: () => (
       <div data-s='narrow'>
         <div data-s='stack'>
-          <Field label='Default role' htmlFor='sel-role'>
+          <Field
+            label='Default role'
+            htmlFor='sel-role'
+          >
             <Select
               id='sel-role'
               value='member'
@@ -31,7 +45,10 @@ export const stories = [
               ]}
             />
           </Field>
-          <Field label='Compact density' htmlFor='sel-sm'>
+          <Field
+            label='Compact density'
+            htmlFor='sel-sm'
+          >
             <Select
               id='sel-sm'
               sm
@@ -43,7 +60,11 @@ export const stories = [
               ]}
             />
           </Field>
-          <Field label='Region' htmlFor='sel-err' error='Please pick an active region.'>
+          <Field
+            label='Region'
+            htmlFor='sel-err'
+            error='Please pick an active region.'
+          >
             <Select
               id='sel-err'
               invalid

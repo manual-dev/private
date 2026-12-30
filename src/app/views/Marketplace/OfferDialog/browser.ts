@@ -6,7 +6,9 @@ export function closeModal(): void {
 
 export function setupOfferDialog(): () => void {
   const onOpen = (ev: Event) => {
-    const detail = (ev as CustomEvent<{ kind?: string; listingId?: string }>).detail
+    const detail = (
+      ev as CustomEvent<{ kind?: string; listingId?: string }>
+    ).detail
     const kind = detail?.kind || 'offer'
     const listingId = detail?.listingId || ''
     const idInput = document.getElementById('mk-offer-listing-id')

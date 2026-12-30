@@ -12,12 +12,7 @@ type ListingCategory =
   | 'print'
   | 'software'
 type ConditionGrade =
-  | 'mint'
-  | 'like-new'
-  | 'good'
-  | 'well-loved'
-  | 'parts'
-  | 'drm-free'
+  'mint' | 'like-new' | 'good' | 'well-loved' | 'parts' | 'drm-free'
 type FulfillmentType = 'pickup' | 'shipping' | 'digital'
 
 const FALLBACK_LISTING_IMAGE =
@@ -32,7 +27,13 @@ const SAFE_PICKUP_SPOTS: Record<string, string> = {
   'Tokyo': 'Shinjuku East Exit Plaza'
 }
 
-const VALID_MODES = new Set<ListingMode>(['sale', 'trade', 'free', 'digital', 'iso'])
+const VALID_MODES = new Set<ListingMode>([
+  'sale',
+  'trade',
+  'free',
+  'digital',
+  'iso'
+])
 const VALID_CATEGORIES = new Set<ListingCategory>([
   'keyboards',
   'audio',
@@ -55,7 +56,9 @@ function str(val: unknown): string {
   return typeof val === 'string' ? val.trim() : ''
 }
 
-export async function createListing({ data }: ActionContext): Promise<void> {
+export async function createListing({
+  data
+}: ActionContext): Promise<void> {
   const title = str(data.title).slice(0, 120)
   const flaws = str(data.flaws).slice(0, 180)
   if (!title || !flaws) {
@@ -63,7 +66,9 @@ export async function createListing({ data }: ActionContext): Promise<void> {
   }
 
   const rawMode = str(data.mode) as ListingMode
-  const mode: ListingMode = VALID_MODES.has(rawMode) ? rawMode : 'sale'
+  const mode: ListingMode = VALID_MODES.has(rawMode)
+    ? rawMode
+    : 'sale'
   const rawCategory = str(data.category) as ListingCategory
   const category: ListingCategory = VALID_CATEGORIES.has(rawCategory)
     ? rawCategory
@@ -72,9 +77,10 @@ export async function createListing({ data }: ActionContext): Promise<void> {
   const condition: ConditionGrade = VALID_CONDITIONS.has(rawCond)
     ? rawCond
     : 'good'
-  const priceUsd = mode === 'free' || mode === 'trade'
-    ? 0
-    : Math.max(0, Math.min(50000, Number(data.price ?? 0) || 0))
+  const priceUsd =
+    mode === 'free' || mode === 'trade'
+      ? 0
+      : Math.max(0, Math.min(50000, Number(data.price ?? 0) || 0))
   const rawFul = str(data.fulfillment)
   let fulfillment: FulfillmentType[] = ['pickup', 'shipping']
   if (rawFul === 'digital' || mode === 'digital') {

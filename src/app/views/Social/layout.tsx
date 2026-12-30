@@ -21,7 +21,12 @@ import type { SocialMember } from './api.ts'
 export type SocialTab = 'for-you' | 'following' | 'media' | 'saved'
 export type SocialRouteKind = 'feed' | 'saved' | 'post' | 'profile'
 
-const VALID_TABS = new Set<SocialTab>(['for-you', 'following', 'media', 'saved'])
+const VALID_TABS = new Set<SocialTab>([
+  'for-you',
+  'following',
+  'media',
+  'saved'
+])
 const TAG_EXTRACT_RE = /#([a-zA-Z0-9_-]+)/g
 
 function parseQuery(defaultTab: SocialTab): {
@@ -73,7 +78,10 @@ function filterPosts(
     if (query.tab === 'following' && !author.following) {
       return false
     }
-    if (query.tab === 'media' && !(post.photos && post.photos.length > 0)) {
+    if (
+      query.tab === 'media' &&
+      !(post.photos && post.photos.length > 0)
+    ) {
       return false
     }
     if (query.tab === 'saved' && !post.defaultSaved) {
@@ -122,10 +130,15 @@ export async function SocialLayout({
   }
   const query = { ...rawQuery, tab: activeTab }
 
-  const cookieHeader = getContext().request.headers.get('cookie') ?? ''
-  const cookies = cookieHeader ? new Bun.CookieMap(cookieHeader) : null
+  const cookieHeader =
+    getContext().request.headers.get('cookie') ?? ''
+  const cookies = cookieHeader
+    ? new Bun.CookieMap(cookieHeader)
+    : null
   const density: 'comfortable' | 'compact' =
-    cookies?.get('social_density') === 'compact' ? 'compact' : 'comfortable'
+    cookies?.get('social_density') === 'compact'
+      ? 'compact'
+      : 'comfortable'
   const arrivalsShown = cookies?.get('social_arrivals') === '1'
 
   let postQuery: { postId?: string; authorId?: string } | undefined
@@ -145,7 +158,8 @@ export async function SocialLayout({
     mode === 'feed' || mode === 'saved'
       ? filterPosts(posts, byId, query)
       : posts
-  const showArrivals = mode === 'feed' && activeTab === 'for-you' && !filtering
+  const showArrivals =
+    mode === 'feed' && activeTab === 'for-you' && !filtering
   const filterParts: string[] = []
   if (query.topic) {
     filterParts.push(`#${query.topic}`)
@@ -154,7 +168,8 @@ export async function SocialLayout({
     filterParts.push(`"${query.q}"`)
   }
   const filterLabel = `${filterParts.join(' · ')} · ${filteredPosts.length} ${filteredPosts.length === 1 ? 'note' : 'notes'}`
-  const profileMember = mode === 'profile' ? byId[profileId] : undefined
+  const profileMember =
+    mode === 'profile' ? byId[profileId] : undefined
 
   return (
     <Shell>
@@ -172,7 +187,12 @@ export async function SocialLayout({
         data-route-kind={mode}
       >
         <Window
-          header={<Topbar activeTab={activeTab} density={density} />}
+          header={
+            <Topbar
+              activeTab={activeTab}
+              density={density}
+            />
+          }
           context={
             <WindowContext
               label='Discover panel'
@@ -209,7 +229,11 @@ export async function SocialLayout({
                       Clear
                     </a>
                   </div>
-                  <div class={css.mediaGrid} id='soc-media-grid' hidden>
+                  <div
+                    class={css.mediaGrid}
+                    id='soc-media-grid'
+                    hidden
+                  >
                     {filteredPosts.flatMap((post) => {
                       const author = byId[post.authorId]
                       if (!author || !post.photos) {
@@ -227,7 +251,10 @@ export async function SocialLayout({
                   {showArrivals && !arrivalsShown ? (
                     <ArrivalsBanner count={arrivals.length} />
                   ) : null}
-                  <div class={css.feed} id='soc-feed'>
+                  <div
+                    class={css.feed}
+                    id='soc-feed'
+                  >
                     {showArrivals && arrivalsShown
                       ? arrivals.map((post) => (
                           <PostEntry
@@ -250,8 +277,13 @@ export async function SocialLayout({
                     id='soc-empty'
                     hidden={filteredPosts.length > 0}
                   >
-                    <Icon name='tray' size={26} />
-                    <p id='soc-empty-text'>No notes match this view yet.</p>
+                    <Icon
+                      name='tray'
+                      size={26}
+                    />
+                    <p id='soc-empty-text'>
+                      No notes match this view yet.
+                    </p>
                     <a
                       href='/social'
                       class={css.emptyBtn}
@@ -266,13 +298,24 @@ export async function SocialLayout({
               {mode === 'saved' ? (
                 <>
                   <div class={css.detailBar}>
-                    <a href='/social' class={css.detailBack}>
-                      <Icon name='arrow-left' size={14} />
+                    <a
+                      href='/social'
+                      class={css.detailBack}
+                    >
+                      <Icon
+                        name='arrow-left'
+                        size={14}
+                      />
                       <span>Feed</span>
                     </a>
-                    <span>Saved notes ({String(filteredPosts.length)})</span>
+                    <span>
+                      Saved notes ({String(filteredPosts.length)})
+                    </span>
                   </div>
-                  <div class={css.feed} id='soc-feed'>
+                  <div
+                    class={css.feed}
+                    id='soc-feed'
+                  >
                     {filteredPosts.map((post) => (
                       <PostEntry
                         post={post}
@@ -286,8 +329,13 @@ export async function SocialLayout({
                     id='soc-empty'
                     hidden={filteredPosts.length > 0}
                   >
-                    <Icon name='tray' size={26} />
-                    <p id='soc-empty-text'>No bookmarked notes yet.</p>
+                    <Icon
+                      name='tray'
+                      size={26}
+                    />
+                    <p id='soc-empty-text'>
+                      No bookmarked notes yet.
+                    </p>
                     <a
                       href='/social'
                       class={css.emptyBtn}
@@ -302,14 +350,23 @@ export async function SocialLayout({
               {mode === 'post' ? (
                 <>
                   <div class={css.detailBar}>
-                    <a href='/social' class={css.detailBack}>
-                      <Icon name='arrow-left' size={14} />
+                    <a
+                      href='/social'
+                      class={css.detailBack}
+                    >
+                      <Icon
+                        name='arrow-left'
+                        size={14}
+                      />
                       <span>Back to feed</span>
                     </a>
                     {posts[0] ? <span>Note thread</span> : null}
                   </div>
                   {posts[0] ? (
-                    <div class={css.feed} id='soc-feed'>
+                    <div
+                      class={css.feed}
+                      id='soc-feed'
+                    >
                       <PostEntry
                         post={posts[0]}
                         membersById={byId}
@@ -319,9 +376,15 @@ export async function SocialLayout({
                     </div>
                   ) : (
                     <div class={css.emptyNotice}>
-                      <Icon name='tray' size={26} />
+                      <Icon
+                        name='tray'
+                        size={26}
+                      />
                       <p>That note could not be found.</p>
-                      <a href='/social' class={css.emptyBtn}>
+                      <a
+                        href='/social'
+                        class={css.emptyBtn}
+                      >
                         Back to For You
                       </a>
                     </div>
@@ -332,14 +395,23 @@ export async function SocialLayout({
               {mode === 'profile' ? (
                 <>
                   <div class={css.detailBar}>
-                    <a href='/social' class={css.detailBack}>
-                      <Icon name='arrow-left' size={14} />
+                    <a
+                      href='/social'
+                      class={css.detailBack}
+                    >
+                      <Icon
+                        name='arrow-left'
+                        size={14}
+                      />
                       <span>Back to feed</span>
                     </a>
                     {profileMember ? (
                       <span>
-                        {profileMember.name} · {String(filteredPosts.length)}{' '}
-                        {filteredPosts.length === 1 ? 'note' : 'notes'}
+                        {profileMember.name} ·{' '}
+                        {String(filteredPosts.length)}{' '}
+                        {filteredPosts.length === 1
+                          ? 'note'
+                          : 'notes'}
                       </span>
                     ) : null}
                   </div>
@@ -347,9 +419,15 @@ export async function SocialLayout({
                     <>
                       <ProfileHeader
                         member={profileMember}
-                        isMe={profileMember.id === api.SOCIAL_CURRENT_USER_ID}
+                        isMe={
+                          profileMember.id ===
+                          api.SOCIAL_CURRENT_USER_ID
+                        }
                       />
-                      <div class={css.feed} id='soc-feed'>
+                      <div
+                        class={css.feed}
+                        id='soc-feed'
+                      >
                         {filteredPosts.map((post) => (
                           <PostEntry
                             post={post}
@@ -363,18 +441,33 @@ export async function SocialLayout({
                         id='soc-empty'
                         hidden={filteredPosts.length > 0}
                       >
-                        <Icon name='tray' size={26} />
-                        <p>{profileMember.name} has not posted any notes yet.</p>
-                        <a href='/social' class={css.emptyBtn}>
+                        <Icon
+                          name='tray'
+                          size={26}
+                        />
+                        <p>
+                          {profileMember.name} has not posted any
+                          notes yet.
+                        </p>
+                        <a
+                          href='/social'
+                          class={css.emptyBtn}
+                        >
                           Back to For You
                         </a>
                       </div>
                     </>
                   ) : (
                     <div class={css.emptyNotice}>
-                      <Icon name='tray' size={26} />
+                      <Icon
+                        name='tray'
+                        size={26}
+                      />
                       <p>Member not found.</p>
-                      <a href='/social' class={css.emptyBtn}>
+                      <a
+                        href='/social'
+                        class={css.emptyBtn}
+                      >
                         Back to For You
                       </a>
                     </div>
@@ -387,7 +480,11 @@ export async function SocialLayout({
 
         <ComposeDialog />
         <AltPopover />
-        <Lightbox id='soc-lightbox' label='Image preview' openEvent='social:open-lightbox' />
+        <Lightbox
+          id='soc-lightbox'
+          label='Image preview'
+          openEvent='social:open-lightbox'
+        />
       </div>
     </Shell>
   )

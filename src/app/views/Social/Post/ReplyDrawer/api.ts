@@ -7,7 +7,8 @@ const CURRENT_USER_ID = 'nina'
 export async function submitSocialReply({
   data
 }: ActionContext): Promise<void> {
-  const postId = typeof data.postId === 'string' ? data.postId.trim() : ''
+  const postId =
+    typeof data.postId === 'string' ? data.postId.trim() : ''
   const text = typeof data.text === 'string' ? data.text.trim() : ''
   if (!postId || !text) {
     return

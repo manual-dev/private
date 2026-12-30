@@ -4,7 +4,11 @@
   --row-tint: color-mix(in srgb, var(--ink) 3%, transparent);
   --row-hover: color-mix(in srgb, var(--ink) 5.5%, transparent);
   --accent-glow: color-mix(in srgb, var(--accent) 24%, transparent);
-  --surface-glass: color-mix(in srgb, var(--panel-bg) 78%, transparent);
+  --surface-glass: color-mix(
+    in srgb,
+    var(--panel-bg) 78%,
+    transparent
+  );
 
   height: 100%;
   overflow-y: auto;
@@ -32,8 +36,16 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 75% 85% at 18% 25%, var(--accent-glow), transparent 65%),
-    radial-gradient(ellipse 55% 70% at 85% 60%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+    radial-gradient(
+      ellipse 75% 85% at 18% 25%,
+      var(--accent-glow),
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse 55% 70% at 85% 60%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 60%
+    ),
     linear-gradient(
       135deg,
       color-mix(in srgb, var(--accent) 20%, var(--panel-bg)),
@@ -78,8 +90,7 @@
   background: var(--surface-glass);
   backdrop-filter: blur(18px);
   border: 1px solid var(--line-hair);
-  box-shadow:
-    var(--rim), var(--elev-4);
+  box-shadow: var(--rim), var(--elev-4);
   display: grid;
   gap: 18px;
 }
@@ -99,7 +110,7 @@
   gap: 18px;
   min-width: 0;
   min-width: 0;
-  }
+}
 
 .avatarRing {
   position: relative;
@@ -296,7 +307,9 @@
   overflow: hidden;
   display: grid;
   grid-template-rows: 170px 1fr;
-  transition: border-color 160ms var(--ease), transform 160ms var(--ease);
+  transition:
+    border-color 160ms var(--ease),
+    transform 160ms var(--ease);
 
   &:hover {
     border-color: var(--accent-ring);
@@ -457,7 +470,10 @@
   border: 1px solid var(--line-hair);
   display: grid;
   gap: 6px;
-  transition: border-color 140ms var(--ease), background 140ms var(--ease), transform 140ms var(--ease);
+  transition:
+    border-color 140ms var(--ease),
+    background 140ms var(--ease),
+    transform 140ms var(--ease);
 
   &:hover {
     border-color: var(--accent-ring);
@@ -570,7 +586,9 @@
   font-weight: 500;
   color: var(--ink-2);
   text-decoration: none;
-  transition: background 140ms var(--ease), color 140ms var(--ease);
+  transition:
+    background 140ms var(--ease),
+    color 140ms var(--ease);
 
   &:hover {
     color: var(--ink);

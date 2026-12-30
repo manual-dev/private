@@ -10,7 +10,11 @@ export async function getForumComposerUser(): Promise<{
   name: string
   avatar: string
 } | null> {
-  const [rows, err] = await sql<{ id: string; name: string; avatar: string }>`
+  const [rows, err] = await sql<{
+    id: string
+    name: string
+    avatar: string
+  }>`
     SELECT id, name, avatar FROM users WHERE id = ${CURRENT_USER_ID} LIMIT 1
   `
   if (err) {
@@ -19,8 +23,11 @@ export async function getForumComposerUser(): Promise<{
   return rows[0] ?? null
 }
 
-export async function postReply({ data }: ActionContext): Promise<void> {
-  const threadId = typeof data.threadId === 'string' ? data.threadId : ''
+export async function postReply({
+  data
+}: ActionContext): Promise<void> {
+  const threadId =
+    typeof data.threadId === 'string' ? data.threadId : ''
   const body = typeof data.body === 'string' ? data.body.trim() : ''
   const parentId =
     typeof data.parentId === 'string' && data.parentId.trim()

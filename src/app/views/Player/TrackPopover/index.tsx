@@ -30,7 +30,10 @@ export function TrackPopover() {
             data-track-url={track.url}
             data-active={idx === 0 ? 'true' : undefined}
           >
-            <img src={track.cover} alt='' />
+            <img
+              src={track.cover}
+              alt=''
+            />
             <div>
               <strong>{track.title}</strong>
               <span>{track.artist}</span>

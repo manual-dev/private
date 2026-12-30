@@ -1,4 +1,8 @@
-import { focusFirstControl, rememberOpener, restoreOpener } from '../_internal/focus.ts'
+import {
+  focusFirstControl,
+  rememberOpener,
+  restoreOpener
+} from '../_internal/focus.ts'
 
 export function openCommandPalette(id: string): void {
   const dialog = document.getElementById(id)
@@ -112,8 +116,14 @@ export function filterCommandPalette(event: Event): void {
   const query = input.value.trim().toLowerCase()
   let activeSet = false
 
-  for (const option of list.querySelectorAll<HTMLElement>('[role="option"]')) {
-    const searchText = (option.dataset.palText || option.textContent || '').toLowerCase()
+  for (const option of list.querySelectorAll<HTMLElement>(
+    '[role="option"]'
+  )) {
+    const searchText = (
+      option.dataset.palText ||
+      option.textContent ||
+      ''
+    ).toLowerCase()
     const match = !query || searchText.includes(query)
     option.hidden = !match
 
@@ -150,7 +160,9 @@ export function handlePaletteKeydown(event: Event): void {
   }
 
   const visible = [
-    ...list.querySelectorAll<HTMLElement>('[role="option"]:not([hidden])')
+    ...list.querySelectorAll<HTMLElement>(
+      '[role="option"]:not([hidden])'
+    )
   ]
 
   if (visible.length === 0) {
@@ -160,7 +172,12 @@ export function handlePaletteKeydown(event: Event): void {
   const activeId = input.getAttribute('aria-activedescendant')
   const index = visible.findIndex((item) => item.id === activeId)
 
-  if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
+  if (
+    event.key === 'ArrowDown' ||
+    event.key === 'ArrowUp' ||
+    event.key === 'Home' ||
+    event.key === 'End'
+  ) {
     event.preventDefault()
     let next = index
 
@@ -175,7 +192,10 @@ export function handlePaletteKeydown(event: Event): void {
     }
 
     for (const [i, item] of visible.entries()) {
-      item.setAttribute('aria-selected', i === next ? 'true' : 'false')
+      item.setAttribute(
+        'aria-selected',
+        i === next ? 'true' : 'false'
+      )
     }
 
     const chosen = visible[next]

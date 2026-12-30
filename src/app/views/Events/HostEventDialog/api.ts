@@ -27,7 +27,9 @@ function safeStreamUrl(raw: string): string | null {
   }
 }
 
-export async function createEvent({ data }: ActionContext): Promise<void> {
+export async function createEvent({
+  data
+}: ActionContext): Promise<void> {
   const title = str(data.title).slice(0, 120)
   if (!title) {
     return
@@ -35,26 +37,47 @@ export async function createEvent({ data }: ActionContext): Promise<void> {
 
   const id = `ev-${Date.now()}`
   const rawFormat = str(data.format)
-  const format: EventFormat = validFormat(rawFormat) ? rawFormat : 'virtual'
+  const format: EventFormat = validFormat(rawFormat)
+    ? rawFormat
+    : 'virtual'
   const topic = str(data.topic) || 'design'
-  const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(str(data.date)) ? str(data.date) : '2026-12-28'
-  const timeStr = /^\d{2}:\d{2}$/.test(str(data.time)) ? str(data.time) : '16:00'
+  const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(str(data.date))
+    ? str(data.date)
+    : '2026-12-28'
+  const timeStr = /^\d{2}:\d{2}$/.test(str(data.time))
+    ? str(data.time)
+    : '16:00'
   const parsedDate = new Date(`${dateStr}T${timeStr}:00Z`)
   const startIso = Number.isNaN(parsedDate.getTime())
     ? '2026-12-28T16:00:00.000Z'
     : parsedDate.toISOString()
-  const durationMin = Math.max(15, Math.min(480, Number(data.durationMin ?? 90) || 90))
-  const capacity = Math.max(0, Math.min(2000, Number(data.capacity ?? 40) || 0))
+  const durationMin = Math.max(
+    15,
+    Math.min(480, Number(data.durationMin ?? 90) || 90)
+  )
+  const capacity = Math.max(
+    0,
+    Math.min(2000, Number(data.capacity ?? 40) || 0)
+  )
   const price = str(data.price).slice(0, 40) || 'Free'
-  const desc = str(data.desc).slice(0, 600) || 'A community gathering on Tempo.'
-  const city = format === 'virtual' ? null : str(data.city) || 'Tbilisi'
-  const venue = format === 'virtual' ? null : str(data.venue) || 'Community Hall'
-  const platform = format === 'physical' ? null : str(data.platform) || 'Tempo Live Room'
-  const streamUrl = format === 'physical' ? null : safeStreamUrl(str(data.streamUrl))
+  const desc =
+    str(data.desc).slice(0, 600) || 'A community gathering on Tempo.'
+  const city =
+    format === 'virtual' ? null : str(data.city) || 'Tbilisi'
+  const venue =
+    format === 'virtual' ? null : str(data.venue) || 'Community Hall'
+  const platform =
+    format === 'physical'
+      ? null
+      : str(data.platform) || 'Tempo Live Room'
+  const streamUrl =
+    format === 'physical' ? null : safeStreamUrl(str(data.streamUrl))
   const rawAccess = data.access
   let accessList: string[] = ['captions']
   if (Array.isArray(rawAccess)) {
-    accessList = rawAccess.filter((x): x is string => typeof x === 'string')
+    accessList = rawAccess.filter(
+      (x): x is string => typeof x === 'string'
+    )
   } else if (typeof rawAccess === 'string' && rawAccess) {
     accessList = [rawAccess]
   }

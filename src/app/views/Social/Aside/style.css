@@ -264,7 +264,10 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--ink);
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 
   &:hover {
     border-color: var(--accent-ring);
@@ -397,7 +400,9 @@
   display: inline-grid;
   place-items: center;
   color: var(--ink-2);
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 
   &:hover {
     background: var(--row-hover);
@@ -556,4 +561,3 @@
     color: var(--accent);
   }
 }
-

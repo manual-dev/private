@@ -64,7 +64,9 @@ export function toggleDecisionMode(event: Event): void {
   }
 
   if (label) {
-    label.textContent = active ? 'Decision mode: next message is pinned' : ''
+    label.textContent = active
+      ? 'Decision mode: next message is pinned'
+      : ''
   }
 }
 
@@ -93,7 +95,10 @@ export function openEmojiPicker(event: Event): void {
   }
   const rect = btn.getBoundingClientRect()
   const top = Math.max(12, rect.top - 220)
-  const left = Math.min(window.innerWidth - 280, Math.max(12, rect.left))
+  const left = Math.min(
+    window.innerWidth - 280,
+    Math.max(12, rect.left)
+  )
   document.dispatchEvent(
     new CustomEvent('chat:open-emoji', {
       detail: { top, left, insert: true, messageId: '' }

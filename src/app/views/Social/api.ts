@@ -249,10 +249,16 @@ export async function getSocialPosts(options?: {
       poll: parseJson<SocialPost['poll']>(row.poll_json),
       quote: parseJson<SocialPost['quote']>(row.quote_json),
       link: parseJson<SocialPost['link']>(row.link_json),
-      threadNotes: parseJson<SocialPost['threadNotes']>(row.thread_notes_json),
+      threadNotes: parseJson<SocialPost['threadNotes']>(
+        row.thread_notes_json
+      ),
       replies: repliesByPost.get(row.id) ?? []
     }
-    if (row.is_arrival === 1 && !options?.authorId && !options?.postId) {
+    if (
+      row.is_arrival === 1 &&
+      !options?.authorId &&
+      !options?.postId
+    ) {
       arrivals.push(mapped)
     } else {
       posts.push(mapped)

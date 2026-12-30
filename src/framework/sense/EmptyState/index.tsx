@@ -23,10 +23,19 @@ export function EmptyState({
   ...rest
 }: EmptyStateProps): unknown {
   return (
-    <div {...rest} class={cx(css.root, compact && css.compact, className)}>
+    <div
+      {...rest}
+      class={cx(css.root, compact && css.compact, className)}
+    >
       {icon ? (
-        <span class={css.icon} aria-hidden='true'>
-          <Icon name={icon} size={compact ? 18 : 22} />
+        <span
+          class={css.icon}
+          aria-hidden='true'
+        >
+          <Icon
+            name={icon}
+            size={compact ? 18 : 22}
+          />
         </span>
       ) : null}
       <p class={css.title}>{title}</p>

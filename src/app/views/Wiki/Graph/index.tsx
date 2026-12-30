@@ -71,7 +71,9 @@ function countOrphans(pages: GraphPage[]): number {
       return p.body
         .split('\n')
         .some((line) =>
-          extractWikiLinks(line).some((l) => l.toLowerCase() === targetTitle)
+          extractWikiLinks(line).some(
+            (l) => l.toLowerCase() === targetTitle
+          )
         )
     })
     const hasOutgoing = extractWikiLinks(target.body).some((l) =>
@@ -172,7 +174,8 @@ function computeGraphLayout(
     }
     const posIdx = ringPages.findIndex((x) => x.id === p.id)
     const count = Math.max(1, ringPages.length)
-    const angle = (Math.PI * 2 * Math.max(0, posIdx)) / count - Math.PI / 2
+    const angle =
+      (Math.PI * 2 * Math.max(0, posIdx)) / count - Math.PI / 2
     return {
       id: p.id,
       title: p.title,
@@ -227,7 +230,11 @@ export function Graph({
       hidden={!visible}
     >
       <div class={css.graphBar}>
-        <div class={css.seg} role='group' aria-label='Graph scope'>
+        <div
+          class={css.seg}
+          role='group'
+          aria-label='Graph scope'
+        >
           <a
             href={globalHref}
             data-graph-scope='global'
@@ -255,8 +262,12 @@ export function Graph({
           )}
         </div>
 
-        <span class={css.graphStat} id='wk-graph-stat'>
-          {nodes.length} pages · {edges.length} links · {orphans} unlinked
+        <span
+          class={css.graphStat}
+          id='wk-graph-stat'
+        >
+          {nodes.length} pages · {edges.length} links · {orphans}{' '}
+          unlinked
         </span>
         <span class={css.grow} />
         <div class={css.graphLegend}>
@@ -321,15 +332,23 @@ export function Graph({
                   class={css.gNode}
                   data-status={n.status}
                   data-orphan={n.orphan ? 'true' : undefined}
-                  data-focus={n.id === focusPage?.id ? 'true' : undefined}
+                  data-focus={
+                    n.id === focusPage?.id ? 'true' : undefined
+                  }
                   transform={`translate(${n.x}, ${n.y})`}
                   role='button'
                   tabIndex={0}
                   aria-label={`Open ${n.title}`}
                   data-node-id={n.id}
                 >
-                  <circle r={String(radius)} class={css.gCircle} />
-                  <text y={String(radius + 16)} class={css.gLabel}>
+                  <circle
+                    r={String(radius)}
+                    class={css.gCircle}
+                  />
+                  <text
+                    y={String(radius + 16)}
+                    class={css.gLabel}
+                  >
                     {shortTitle}
                   </text>
                 </g>

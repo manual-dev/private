@@ -6,9 +6,12 @@ export const meta = {
   group: 'Identity',
   status: 'stable',
   pattern: 'Group',
-  summary: 'Overlapping avatar stack with crisp cutout borders and optional +N overflow chip.',
+  summary:
+    'Overlapping avatar stack with crisp cutout borders and optional +N overflow chip.',
   tokens: ['--panel-bg', '--surface-2', '--line-strong', '--ink-2'],
-  a11y: ['Include member names nearby or in an aria-label when showing presence'],
+  a11y: [
+    'Include member names nearby or in an aria-label when showing presence'
+  ],
   keyboard: []
 }
 

@@ -91,7 +91,11 @@ export function Card({
 
   if (href) {
     return (
-      <a {...rest} href={href} class={cx(classes, css.link)}>
+      <a
+        {...rest}
+        href={href}
+        class={cx(classes, css.link)}
+      >
         {children}
       </a>
     )
@@ -105,7 +109,10 @@ export function Card({
   }
 
   return (
-    <Tag {...rest} class={classes}>
+    <Tag
+      {...rest}
+      class={classes}
+    >
       {children}
     </Tag>
   )

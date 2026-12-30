@@ -14,17 +14,26 @@ export default async function LoginView() {
   const url = new URL(request.url)
   const hasError = url.searchParams.get('error') === 'invalid'
   const rawNext = (url.searchParams.get('next') ?? '').trim()
-  const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.includes('\\')
-    ? rawNext
-    : ''
+  const safeNext =
+    rawNext.startsWith('/') &&
+    !rawNext.startsWith('//') &&
+    !rawNext.includes('\\')
+      ? rawNext
+      : ''
   const [currentUser, { config }] = await Promise.all([
     getCurrentUser(),
     getWorkspaceConfig()
   ])
   const legalLinks = [
-    config.terms_url ? { href: config.terms_url, label: 'Terms' } : null,
-    config.privacy_url ? { href: config.privacy_url, label: 'Privacy' } : null,
-    config.code_of_conduct_url ? { href: config.code_of_conduct_url, label: 'Code of conduct' } : null
+    config.terms_url
+      ? { href: config.terms_url, label: 'Terms' }
+      : null,
+    config.privacy_url
+      ? { href: config.privacy_url, label: 'Privacy' }
+      : null,
+    config.code_of_conduct_url
+      ? { href: config.code_of_conduct_url, label: 'Code of conduct' }
+      : null
   ].filter(Boolean) as Array<{ href: string; label: string }>
 
   return (
@@ -40,23 +49,42 @@ export default async function LoginView() {
               <p class={css.subtitle}>
                 {currentUser
                   ? `Signed in as ${currentUser.name} (${currentUser.handle}).`
-                  : config.site_tagline || `Sign in to ${config.site_name}.`}
+                  : config.site_tagline ||
+                    `Sign in to ${config.site_name}.`}
               </p>
             </div>
             {config.maintenance_mode ? (
-              <p class={css.alertError} role='status'>
+              <p
+                class={css.alertError}
+                role='status'
+              >
                 {config.maintenance_message}
               </p>
             ) : null}
             {hasError ? (
-              <p class={css.alertError} role='alert'>
+              <p
+                class={css.alertError}
+                role='alert'
+              >
                 Invalid email or password. Please try again.
               </p>
             ) : null}
-            <Form action={api.loginAction} class={css.form}>
-              {safeNext ? <input type='hidden' name='next' value={safeNext} /> : null}
+            <Form
+              action={api.loginAction}
+              class={css.form}
+            >
+              {safeNext ? (
+                <input
+                  type='hidden'
+                  name='next'
+                  value={safeNext}
+                />
+              ) : null}
               <div class={css.field}>
-                <label class={css.label} htmlFor='login-email'>
+                <label
+                  class={css.label}
+                  htmlFor='login-email'
+                >
                   Email
                 </label>
                 <input
@@ -70,7 +98,10 @@ export default async function LoginView() {
                 />
               </div>
               <div class={css.field}>
-                <label class={css.label} htmlFor='login-password'>
+                <label
+                  class={css.label}
+                  htmlFor='login-password'
+                >
                   Password
                 </label>
                 <input
@@ -83,7 +114,10 @@ export default async function LoginView() {
                   class={css.input}
                 />
               </div>
-              <button type='submit' class={css.btnPrimary}>
+              <button
+                type='submit'
+                class={css.btnPrimary}
+              >
                 Sign in
               </button>
             </Form>
@@ -97,7 +131,9 @@ export default async function LoginView() {
               {config.support_email ? (
                 <>
                   {' · '}
-                  <a href={`mailto:${config.support_email}`}>Support</a>
+                  <a href={`mailto:${config.support_email}`}>
+                    Support
+                  </a>
                 </>
               ) : null}
             </p>

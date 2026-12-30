@@ -103,16 +103,24 @@ export async function getSpaceTiles(): Promise<SpaceTile[]> {
     [marketCount]
   ] = await Promise.all([
     sql<{ cnt: number }>`SELECT COUNT(*) AS cnt FROM forum_threads`,
-    sql<{ cnt: number }>`SELECT COUNT(*) AS cnt FROM chat_conversations WHERE unread > 0 OR live_huddle_count > 0`,
+    sql<{
+      cnt: number
+    }>`SELECT COUNT(*) AS cnt FROM chat_conversations WHERE unread > 0 OR live_huddle_count > 0`,
     sql<{ cnt: number }>`SELECT COUNT(*) AS cnt FROM blog_posts`,
-    sql<{ start_iso: string }>`SELECT start_iso FROM events_items ORDER BY start_iso ASC LIMIT 1`,
-    sql<{ cnt: number }>`SELECT COUNT(*) AS cnt FROM hangouts_rooms WHERE status = 'live'`,
+    sql<{
+      start_iso: string
+    }>`SELECT start_iso FROM events_items ORDER BY start_iso ASC LIMIT 1`,
+    sql<{
+      cnt: number
+    }>`SELECT COUNT(*) AS cnt FROM hangouts_rooms WHERE status = 'live'`,
     sql<{ total: number; stale: number }>`
       SELECT COUNT(*) AS total,
              SUM(CASE WHEN status = 'stale' THEN 1 ELSE 0 END) AS stale
       FROM wiki_pages
     `,
-    sql<{ cnt: number }>`SELECT COUNT(*) AS cnt FROM marketplace_listings WHERE mode != 'iso'`
+    sql<{
+      cnt: number
+    }>`SELECT COUNT(*) AS cnt FROM marketplace_listings WHERE mode != 'iso'`
   ])
 
   const forumTotal = Number(forumCount[0]?.cnt ?? 0)
@@ -134,12 +142,19 @@ export async function getSpaceTiles(): Promise<SpaceTile[]> {
     {
       label: 'Chat',
       href: '/chat',
-      note: chatActive > 0 ? `${chatActive} rooms active` : 'All caught up',
+      note:
+        chatActive > 0
+          ? `${chatActive} rooms active`
+          : 'All caught up',
       tone: chatActive > 0 ? 'accent' : undefined
     },
     { label: 'Social', href: '/social', note: 'Chronological' },
     { label: 'Blog', href: '/blog', note: `${blogTotal} posts` },
-    { label: 'Events', href: '/events', note: `${nextEventDate} next up` },
+    {
+      label: 'Events',
+      href: '/events',
+      note: `${nextEventDate} next up`
+    },
     {
       label: 'Hangouts',
       href: '/hangouts',
@@ -439,7 +454,9 @@ export async function listPulseItems(): Promise<PulseItem[]> {
       meta: m.mode === 'free' ? 'Free' : `$${m.price_usd}`,
       image: typeof imgs[0] === 'string' ? imgs[0] : undefined,
       statusTag:
-        m.mode === 'digital' ? { label: 'DRM-Free', tone: 'done' } : undefined
+        m.mode === 'digital'
+          ? { label: 'DRM-Free', tone: 'done' }
+          : undefined
     })
   }
 
@@ -510,10 +527,13 @@ export async function listCatchupItems(): Promise<CatchupItem[]> {
       id: `c-event-${eventRows[0].id}`,
       app: 'Events',
       text: `Upcoming: ${eventRows[0].title}`,
-      time: new Date(eventRows[0].start_iso).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric'
-      }),
+      time: new Date(eventRows[0].start_iso).toLocaleDateString(
+        'en-US',
+        {
+          month: 'short',
+          day: 'numeric'
+        }
+      ),
       href: `/events/${encodeURIComponent(eventRows[0].id)}`
     })
   }

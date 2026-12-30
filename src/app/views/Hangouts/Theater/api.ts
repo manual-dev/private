@@ -77,7 +77,10 @@ export async function setHangoutSlowMode({
   if (!roomId) {
     return
   }
-  const slowMode = Math.max(0, Math.min(60, Number(data.slowMode ?? 0) || 0))
+  const slowMode = Math.max(
+    0,
+    Math.min(60, Number(data.slowMode ?? 0) || 0)
+  )
   await sql`
     UPDATE hangouts_rooms SET slow_mode = ${slowMode} WHERE id = ${roomId}
   `

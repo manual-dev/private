@@ -10,14 +10,18 @@ export function handleMenuKeydown(event: Event): void {
   }
 
   const items = [
-    ...menu.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')
+    ...menu.querySelectorAll<HTMLElement>(
+      '[role="menuitem"]:not([disabled])'
+    )
   ]
 
   if (items.length === 0) {
     return
   }
 
-  const currentIndex = items.indexOf(document.activeElement as HTMLElement)
+  const currentIndex = items.indexOf(
+    document.activeElement as HTMLElement
+  )
 
   if (event.key === 'ArrowDown') {
     event.preventDefault()

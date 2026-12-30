@@ -34,8 +34,11 @@ export async function listBagListings(): Promise<BagListingItem[]> {
   }))
 }
 
-export async function toggleBagListing({ data }: ActionContext): Promise<void> {
-  const listingId = typeof data.listingId === 'string' ? data.listingId.trim() : ''
+export async function toggleBagListing({
+  data
+}: ActionContext): Promise<void> {
+  const listingId =
+    typeof data.listingId === 'string' ? data.listingId.trim() : ''
   if (!listingId) {
     return
   }
@@ -47,8 +50,12 @@ export async function toggleBagListing({ data }: ActionContext): Promise<void> {
     await sql`DELETE FROM marketplace_bag WHERE listing_id = ${listingId}`
     return
   }
-  const rawFul = typeof data.fulfillment === 'string' ? data.fulfillment.trim() : ''
-  const fulfillment = rawFul === 'digital' || rawFul === 'shipping' ? rawFul : 'pickup'
+  const rawFul =
+    typeof data.fulfillment === 'string'
+      ? data.fulfillment.trim()
+      : ''
+  const fulfillment =
+    rawFul === 'digital' || rawFul === 'shipping' ? rawFul : 'pickup'
   await sql`
     INSERT INTO marketplace_bag (listing_id, fulfillment) VALUES (${listingId}, ${fulfillment})
   `

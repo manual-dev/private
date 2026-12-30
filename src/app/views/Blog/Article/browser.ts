@@ -13,8 +13,14 @@ export function syncArticleProgress(event: Event): void {
     return
   }
 
-  const max = Math.max(1, scroller.scrollHeight - scroller.clientHeight)
-  const pct = Math.min(100, Math.max(0, (scroller.scrollTop / max) * 100))
+  const max = Math.max(
+    1,
+    scroller.scrollHeight - scroller.clientHeight
+  )
+  const pct = Math.min(
+    100,
+    Math.max(0, (scroller.scrollTop / max) * 100)
+  )
   bar.style.width = `${pct.toFixed(1)}%`
 }
 
@@ -25,7 +31,9 @@ export function handleArticleClick(event: Event): void {
     return
   }
 
-  const copyBtn = target.closest<HTMLButtonElement>('[data-copy-code]')
+  const copyBtn = target.closest<HTMLButtonElement>(
+    '[data-copy-code]'
+  )
 
   if (copyBtn) {
     const code = copyBtn.dataset.copyCode ?? ''
@@ -38,7 +46,9 @@ export function handleArticleClick(event: Event): void {
     return
   }
 
-  const linkBtn = target.closest<HTMLButtonElement>('[data-copy-link]')
+  const linkBtn = target.closest<HTMLButtonElement>(
+    '[data-copy-link]'
+  )
 
   if (linkBtn) {
     const slug = linkBtn.dataset.copyLink ?? ''

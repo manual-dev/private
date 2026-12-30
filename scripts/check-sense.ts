@@ -2,7 +2,13 @@ import { contrastRatio } from '../src/framework/sense/_internal/contrast.ts'
 import { THEME_TOKEN_NAMES } from '../src/framework/sense/themes/index.ts'
 import { buildClientAssets } from '../src/framework/plugins/assets.ts'
 
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -13,12 +19,14 @@ const baselinePath = path.join(rootDir, 'scripts/sense-baseline.json')
 
 const flexPattern = /display\s*:\s*(?:inline-)?flex\b/g
 const hexOrRgbPattern = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g
-const rogueAliasPattern = /--(?:warn-color|ok-color|tone-good|live-color|solved[a-z-]*)\b/g
+const rogueAliasPattern =
+  /--(?:warn-color|ok-color|tone-good|live-color|solved[a-z-]*)\b/g
 const bannedClassPattern =
   /\.(?:iconBtn|ghostBtn|primaryBtn|avatar|modalScrim|searchPill|switch|rangeSlider|segBar|empty)\b/g
 const rawZIndexPattern = /\bz-index\s*:\s*(-?\d+)\s*[;}\n]/g
 const importantPattern = /!important\b/g
-const crossImportPattern = /@import\s+['"]\.\.\/([^/'"]+)\/[^'"]*\.css['"]/g
+const crossImportPattern =
+  /@import\s+['"]\.\.\/([^/'"]+)\/[^'"]*\.css['"]/g
 const themeTokenPattern = /(--[a-z0-9-]+)\s*:\s*([^;]+);/g
 
 interface Finding {
@@ -54,23 +62,43 @@ function checkViewsCss(): Finding[] {
     const zCount = lineCount(source, rawZIndexPattern)
 
     if (flexCount > 0) {
-      findings.push({ gate: 'flex', file: rel, detail: `${flexCount}` })
+      findings.push({
+        gate: 'flex',
+        file: rel,
+        detail: `${flexCount}`
+      })
     }
 
     if (rawColors > 0) {
-      findings.push({ gate: 'raw-color', file: rel, detail: `${rawColors}` })
+      findings.push({
+        gate: 'raw-color',
+        file: rel,
+        detail: `${rawColors}`
+      })
     }
 
     if (rogueCount > 0) {
-      findings.push({ gate: 'rogue-alias', file: rel, detail: `${rogueCount}` })
+      findings.push({
+        gate: 'rogue-alias',
+        file: rel,
+        detail: `${rogueCount}`
+      })
     }
 
     if (bannedCount > 0) {
-      findings.push({ gate: 'banned-class', file: rel, detail: `${bannedCount}` })
+      findings.push({
+        gate: 'banned-class',
+        file: rel,
+        detail: `${bannedCount}`
+      })
     }
 
     if (zCount > 0) {
-      findings.push({ gate: 'raw-z-index', file: rel, detail: `${zCount}` })
+      findings.push({
+        gate: 'raw-z-index',
+        file: rel,
+        detail: `${zCount}`
+      })
     }
   }
 
@@ -80,9 +108,15 @@ function checkViewsCss(): Finding[] {
 function checkSenseCss(): Finding[] {
   const findings: Finding[] = []
   const layersFile = path.join(senseDir, 'layers.css')
-  const layersCss = existsSync(layersFile) ? readFileSync(layersFile, 'utf8') : ''
+  const layersCss = existsSync(layersFile)
+    ? readFileSync(layersFile, 'utf8')
+    : ''
 
-  if (!layersCss.includes('@layer sense.reset, sense.tokens, sense.themes, sense.primitives, app.chrome, app.views;')) {
+  if (
+    !layersCss.includes(
+      '@layer sense.reset, sense.tokens, sense.themes, sense.primitives, app.chrome, app.views;'
+    )
+  ) {
     findings.push({
       gate: 'cascade-layer',
       file: relPath(layersFile),
@@ -116,7 +150,11 @@ function checkSenseCss(): Finding[] {
     const source = readFileSync(file, 'utf8')
 
     if (lineCount(source, flexPattern) > 0) {
-      findings.push({ gate: 'sense-flex', file: rel, detail: 'display: flex forbidden in Sense' })
+      findings.push({
+        gate: 'sense-flex',
+        file: rel,
+        detail: 'display: flex forbidden in Sense'
+      })
     }
 
     if (
@@ -124,23 +162,39 @@ function checkSenseCss(): Finding[] {
       rel !== 'src/framework/sense/bench/swatches.css'
     ) {
       if (lineCount(source, hexOrRgbPattern) > 0) {
-        findings.push({ gate: 'sense-raw-color', file: rel, detail: 'Raw color outside tokens/themes' })
+        findings.push({
+          gate: 'sense-raw-color',
+          file: rel,
+          detail: 'Raw color outside tokens/themes'
+        })
       }
 
       if (lineCount(source, rawZIndexPattern) > 0) {
-        findings.push({ gate: 'sense-z-index', file: rel, detail: 'Raw numeric z-index outside tokens.css' })
+        findings.push({
+          gate: 'sense-z-index',
+          file: rel,
+          detail: 'Raw numeric z-index outside tokens.css'
+        })
       }
     }
 
     if (lineCount(source, crossImportPattern) > 0) {
-      findings.push({ gate: 'isolation', file: rel, detail: 'Cross-component CSS import' })
+      findings.push({
+        gate: 'isolation',
+        file: rel,
+        detail: 'Cross-component CSS import'
+      })
     }
 
     if (
       rel !== 'src/framework/sense/layers.css' &&
       lineCount(source, importantPattern) > 0
     ) {
-      findings.push({ gate: 'important', file: rel, detail: 'Unexpected !important in Sense CSS' })
+      findings.push({
+        gate: 'important',
+        file: rel,
+        detail: 'Unexpected !important in Sense CSS'
+      })
     }
   }
 
@@ -189,7 +243,9 @@ function checkThemes(): Finding[] {
       tokens.set(match[1], match[2].trim())
     }
 
-    const missing = THEME_TOKEN_NAMES.filter((name) => !tokens.has(name))
+    const missing = THEME_TOKEN_NAMES.filter(
+      (name) => !tokens.has(name)
+    )
 
     if (missing.length > 0) {
       findings.push({
@@ -226,7 +282,9 @@ function checkThemes(): Finding[] {
 
 async function checkProdIsolation(): Promise<Finding[]> {
   const findings: Finding[] = []
-  const tempRoot = mkdtempSync(path.join(tmpdir(), 'sense-prod-check-'))
+  const tempRoot = mkdtempSync(
+    path.join(tmpdir(), 'sense-prod-check-')
+  )
   const tempStatic = path.join(tempRoot, 'static')
 
   try {
@@ -264,7 +322,11 @@ const viewFindings = checkViewsCss()
 const senseFindings = checkSenseCss()
 const themeFindings = checkThemes()
 const prodFindings = skipProd ? [] : await checkProdIsolation()
-const hardFindings = [...senseFindings, ...themeFindings, ...prodFindings]
+const hardFindings = [
+  ...senseFindings,
+  ...themeFindings,
+  ...prodFindings
+]
 
 if (writeBaseline) {
   const baseline: Record<string, Record<string, number>> = {}
@@ -274,15 +336,17 @@ if (writeBaseline) {
     baseline[finding.gate][finding.file] = Number(finding.detail)
   }
 
-  writeFileSync(baselinePath, `${JSON.stringify(baseline, null, 2)}\n`)
+  writeFileSync(
+    baselinePath,
+    `${JSON.stringify(baseline, null, 2)}\n`
+  )
   console.log(
     `Wrote ${viewFindings.length} baseline entries to scripts/sense-baseline.json`
   )
 } else if (existsSync(baselinePath)) {
-  const baseline = JSON.parse(readFileSync(baselinePath, 'utf8')) as Record<
-    string,
-    Record<string, number>
-  >
+  const baseline = JSON.parse(
+    readFileSync(baselinePath, 'utf8')
+  ) as Record<string, Record<string, number>>
   const regressions: Finding[] = []
 
   for (const finding of viewFindings) {
@@ -313,5 +377,7 @@ if (writeBaseline) {
   }
   process.exit(1)
 } else {
-  console.log('Sense check passed with zero findings and zero baseline!')
+  console.log(
+    'Sense check passed with zero findings and zero baseline!'
+  )
 }

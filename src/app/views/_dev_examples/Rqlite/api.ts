@@ -140,7 +140,9 @@ function roundMs(start: number): number {
   return Math.round((performance.now() - start) * 100) / 100
 }
 
-function setReceipt(receipt: Omit<OperationReceipt, 'timestamp'>): void {
+function setReceipt(
+  receipt: Omit<OperationReceipt, 'timestamp'>
+): void {
   lastReceipt = {
     ...receipt,
     timestamp: nowTime()
@@ -190,8 +192,14 @@ interface RawStatusPayload {
         rw?: { foreign_keys?: string; journal_mode?: string }
       }
       conn_pool_stats?: {
-        ro?: { open_connections?: number; max_open_connections?: number }
-        rw?: { open_connections?: number; max_open_connections?: number }
+        ro?: {
+          open_connections?: number
+          max_open_connections?: number
+        }
+        rw?: {
+          open_connections?: number
+          max_open_connections?: number
+        }
       }
       mem_stats?: { page_count?: number; page_size?: number }
     }
@@ -360,7 +368,9 @@ export async function addRow({ data }: ActionContext): Promise<void> {
   publish(TOPIC)
 }
 
-export async function deleteRow({ data }: ActionContext): Promise<void> {
+export async function deleteRow({
+  data
+}: ActionContext): Promise<void> {
   const id = Number(data.id)
 
   if (!Number.isInteger(id) || id <= 0) {
@@ -430,7 +440,8 @@ export async function runBatchInsert(): Promise<void> {
     setReceipt({
       kind: 'error',
       action: 'transaction · batch insert',
-      statement: '3× INSERT INTO database_examples (message) VALUES (?)',
+      statement:
+        '3× INSERT INTO database_examples (message) VALUES (?)',
       params: JSON.stringify(messages),
       durationMs,
       detail: err.message
@@ -475,7 +486,8 @@ export async function runRollbackDemo(): Promise<void> {
   setReceipt({
     kind: 'rollback',
     action: 'transaction · rollback test',
-    statement: '2× valid INSERT + 1× NOT NULL violation (VALUES (NULL))',
+    statement:
+      '2× valid INSERT + 1× NOT NULL violation (VALUES (NULL))',
     params: JSON.stringify([
       `should roll back 1/2 (${stamp})`,
       `should roll back 2/2 (${stamp})`,
@@ -500,7 +512,8 @@ export async function runConstraintError(): Promise<void> {
   setReceipt({
     kind: 'error',
     action: 'sql · STRICT type guard',
-    statement: 'INSERT INTO database_examples (id, message) VALUES (?, ?)',
+    statement:
+      'INSERT INTO database_examples (id, message) VALUES (?, ?)',
     params: JSON.stringify(['not-an-integer', 'strict type check']),
     durationMs,
     detail: err

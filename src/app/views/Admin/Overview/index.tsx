@@ -2,7 +2,10 @@ import { sql } from '#database'
 import { getContext, setCsrfCookie } from '#context'
 import { Avatar, Button, Form, SearchPill, Switch } from '#sense'
 import { Icon } from '#ui'
-import { getWorkspaceConfig, listSettingRecords } from '../../../lib/workspace.ts'
+import {
+  getWorkspaceConfig,
+  listSettingRecords
+} from '../../../lib/workspace.ts'
 import { formatRelativeTime } from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import * as sharedBrowser from '../shared/browser.ts'
@@ -39,7 +42,12 @@ async function getOverviewData() {
     workspace,
     allSettings
   ] = await Promise.all([
-    sql<{ total: number; active: number; admins: number; suspended: number }>`
+    sql<{
+      total: number
+      active: number
+      admins: number
+      suspended: number
+    }>`
       SELECT
         COUNT(*) AS total,
         SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active,
@@ -73,7 +81,9 @@ async function getOverviewData() {
       ORDER BY created_at DESC
       LIMIT 6
     `,
-    sql<{ total: number }>`SELECT COUNT(*) AS total FROM admin_audit_logs`,
+    sql<{
+      total: number
+    }>`SELECT COUNT(*) AS total FROM admin_audit_logs`,
     getWorkspaceConfig(),
     listSettingRecords()
   ])
@@ -105,15 +115,27 @@ function registrationState(config: {
   maintenance_mode: boolean
   allow_registration: boolean
   require_invite_code: boolean
-}): { label: string; short: string; tone: 'warn' | 'del' | 'accent' | 'done' } {
+}): {
+  label: string
+  short: string
+  tone: 'warn' | 'del' | 'accent' | 'done'
+} {
   if (config.maintenance_mode) {
-    return { label: 'Maintenance mode', short: 'Maintenance', tone: 'warn' }
+    return {
+      label: 'Maintenance mode',
+      short: 'Maintenance',
+      tone: 'warn'
+    }
   }
   if (!config.allow_registration) {
     return { label: 'Sign-ups paused', short: 'Paused', tone: 'del' }
   }
   if (config.require_invite_code) {
-    return { label: 'Invite only', short: 'Invite only', tone: 'accent' }
+    return {
+      label: 'Invite only',
+      short: 'Invite only',
+      tone: 'accent'
+    }
   }
   return { label: 'Open sign-ups', short: 'Open', tone: 'done' }
 }
@@ -126,9 +148,13 @@ export default async function AdminOverviewView() {
 
   setCsrfCookie(getContext())
 
-  const { stats, admins, recentActivity, toggleControls, config } = await getOverviewData()
+  const { stats, admins, recentActivity, toggleControls, config } =
+    await getOverviewData()
   const regState = registrationState(config)
-  const saveUrl = actionUrl(saveSettingAction, '/api?fn=admin/settings/saveSettingAction')
+  const saveUrl = actionUrl(
+    saveSettingAction,
+    '/api?fn=admin/settings/saveSettingAction'
+  )
 
   const attentionItems: Array<{
     title: string
@@ -141,7 +167,9 @@ export default async function AdminOverviewView() {
   if (config.maintenance_mode) {
     attentionItems.push({
       title: 'Maintenance mode is active',
-      sub: config.maintenance_message || 'New sign-ups are paused and sign-in shows a notice.',
+      sub:
+        config.maintenance_message ||
+        'New sign-ups are paused and sign-in shows a notice.',
       actionHref: '/admin/settings/general',
       actionLabel: 'Review'
     })
@@ -180,7 +208,12 @@ export default async function AdminOverviewView() {
           primary
           sm
           href='/admin/invites'
-          leading={<Icon name='plus' size={13} />}
+          leading={
+            <Icon
+              name='plus'
+              size={13}
+            />
+          }
         >
           New invite
         </Button>
@@ -191,16 +224,23 @@ export default async function AdminOverviewView() {
           <div class={css.mastheadTop}>
             <h1 class={css.title}>{config.site_name}</h1>
             <span class={css.statusLine}>
-              <span class={css.dot} data-tone={regState.tone} />
+              <span
+                class={css.dot}
+                data-tone={regState.tone}
+              />
               <span>{regState.label}</span>
             </span>
           </div>
           <p class={css.subtitle}>
-            {config.site_tagline || 'Workspace overview and live access controls.'}
+            {config.site_tagline ||
+              'Workspace overview and live access controls.'}
           </p>
         </div>
 
-        <form method='get' action='/admin/settings'>
+        <form
+          method='get'
+          action='/admin/settings'
+        >
           <SearchPill
             name='q'
             placeholder='Find a setting…'
@@ -209,25 +249,46 @@ export default async function AdminOverviewView() {
         </form>
       </header>
 
-      <nav class={css.metricStrip} aria-label='Workspace totals'>
-        <a href='/admin/users' class={css.metricCell}>
+      <nav
+        class={css.metricStrip}
+        aria-label='Workspace totals'
+      >
+        <a
+          href='/admin/users'
+          class={css.metricCell}
+        >
           <span class={css.metricLabel}>Members</span>
           <span class={css.metricValue}>{stats.totalUsers}</span>
-          <span class={css.metricSub}>{`${stats.activeAdmins} admin${stats.activeAdmins === 1 ? '' : 's'}`}</span>
+          <span
+            class={css.metricSub}
+          >{`${stats.activeAdmins} admin${stats.activeAdmins === 1 ? '' : 's'}`}</span>
         </a>
-        <a href='/admin/invites' class={css.metricCell}>
+        <a
+          href='/admin/invites'
+          class={css.metricCell}
+        >
           <span class={css.metricLabel}>Open invites</span>
           <span class={css.metricValue}>{stats.openInvites}</span>
-          <span class={css.metricSub}>{`${stats.totalInvites} total`}</span>
+          <span
+            class={css.metricSub}
+          >{`${stats.totalInvites} total`}</span>
         </a>
-        <a href='/admin/sessions' class={css.metricCell}>
+        <a
+          href='/admin/sessions'
+          class={css.metricCell}
+        >
           <span class={css.metricLabel}>Active sessions</span>
           <span class={css.metricValue}>{stats.activeSessions}</span>
           <span class={css.metricSub}>
-            {stats.expiredSessions > 0 ? `${stats.expiredSessions} expired` : 'signed in now'}
+            {stats.expiredSessions > 0
+              ? `${stats.expiredSessions} expired`
+              : 'signed in now'}
           </span>
         </a>
-        <a href='/admin/audit' class={css.metricCell}>
+        <a
+          href='/admin/audit'
+          class={css.metricCell}
+        >
           <span class={css.metricLabel}>Activity</span>
           <span class={css.metricValue}>{stats.totalEvents}</span>
           <span class={css.metricSub}>logged events</span>
@@ -235,20 +296,38 @@ export default async function AdminOverviewView() {
       </nav>
 
       {attentionItems.length > 0 ? (
-        <section class={css.attentionStack} aria-label='Needs attention'>
+        <section
+          class={css.attentionStack}
+          aria-label='Needs attention'
+        >
           {attentionItems.map((item) => (
             <div class={css.attentionRow}>
-              <span class={css.dot} data-tone='warn' />
+              <span
+                class={css.dot}
+                data-tone='warn'
+              />
               <div class={css.attentionCopy}>
                 <span class={css.attentionTitle}>{item.title}</span>
                 <span class={css.attentionSub}>{item.sub}</span>
               </div>
               {item.purgeForm ? (
                 <Form action={purgeExpiredSessionsAction}>
-                  <Button type='submit' ghost sm>Clear</Button>
+                  <Button
+                    type='submit'
+                    ghost
+                    sm
+                  >
+                    Clear
+                  </Button>
                 </Form>
               ) : (
-                <Button ghost sm href={item.actionHref}>{item.actionLabel}</Button>
+                <Button
+                  ghost
+                  sm
+                  href={item.actionHref}
+                >
+                  {item.actionLabel}
+                </Button>
               )}
             </div>
           ))}
@@ -260,20 +339,36 @@ export default async function AdminOverviewView() {
           <section class={css.section}>
             <div class={css.sectionHead}>
               <h2 class={css.sectionTitle}>Recent activity</h2>
-              <a href='/admin/audit' class={css.sectionLink}>View all</a>
+              <a
+                href='/admin/audit'
+                class={css.sectionLink}
+              >
+                View all
+              </a>
             </div>
             {recentActivity.length === 0 ? (
-              <div class={css.emptyLine}>No activity recorded yet.</div>
+              <div class={css.emptyLine}>
+                No activity recorded yet.
+              </div>
             ) : (
               <div class={css.feed}>
                 {recentActivity.map((entry) => (
                   <div class={css.feedRow}>
-                    <span class={css.feedDot} data-category={entry.category} />
+                    <span
+                      class={css.feedDot}
+                      data-category={entry.category}
+                    />
                     <div class={css.feedBody}>
-                      <span class={css.feedSummary}>{entry.summary}</span>
-                      <span class={css.feedMeta}>{entry.actor_name}</span>
+                      <span class={css.feedSummary}>
+                        {entry.summary}
+                      </span>
+                      <span class={css.feedMeta}>
+                        {entry.actor_name}
+                      </span>
                     </div>
-                    <span class={css.feedTime}>{formatRelativeTime(entry.created_at)}</span>
+                    <span class={css.feedTime}>
+                      {formatRelativeTime(entry.created_at)}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -284,17 +379,37 @@ export default async function AdminOverviewView() {
             <section class={css.section}>
               <div class={css.sectionHead}>
                 <h2 class={css.sectionTitle}>Quick controls</h2>
-                <a href='/admin/settings' class={css.sectionLink}>All settings</a>
+                <a
+                  href='/admin/settings'
+                  class={css.sectionLink}
+                >
+                  All settings
+                </a>
               </div>
               <div class={css.controlList}>
                 {toggleControls.map((ctrl) => (
-                  <div class={css.controlRow} data-setting-row=''>
+                  <div
+                    class={css.controlRow}
+                    data-setting-row=''
+                  >
                     <div class={css.controlCopy}>
                       <div class={css.controlLabelRow}>
-                        <label for={`ov-${ctrl.key}`} class={css.controlLabel}>{ctrl.label}</label>
-                        <span class={css.controlState} aria-hidden='true' />
+                        <label
+                          for={`ov-${ctrl.key}`}
+                          class={css.controlLabel}
+                        >
+                          {ctrl.label}
+                        </label>
+                        <span
+                          class={css.controlState}
+                          aria-hidden='true'
+                        />
                       </div>
-                      <span class={css.controlError} data-setting-error='' hidden />
+                      <span
+                        class={css.controlError}
+                        data-setting-error=''
+                        hidden
+                      />
                     </div>
                     <Switch
                       id={`ov-${ctrl.key}`}
@@ -315,7 +430,12 @@ export default async function AdminOverviewView() {
           <section class={css.section}>
             <div class={css.sectionHead}>
               <h2 class={css.sectionTitle}>Access posture</h2>
-              <a href='/admin/settings/access' class={css.sectionLink}>Configure</a>
+              <a
+                href='/admin/settings/access'
+                class={css.sectionLink}
+              >
+                Configure
+              </a>
             </div>
             <div class={css.ledger}>
               <div class={css.ledgerRow}>
@@ -324,23 +444,33 @@ export default async function AdminOverviewView() {
               </div>
               <div class={css.ledgerRow}>
                 <span class={css.ledgerKey}>Default role</span>
-                <span class={css.ledgerVal}>{config.default_role}</span>
+                <span class={css.ledgerVal}>
+                  {config.default_role}
+                </span>
               </div>
               <div class={css.ledgerRow}>
                 <span class={css.ledgerKey}>Password min</span>
-                <span class={css.ledgerVal}>{`${config.min_password_length} chars`}</span>
+                <span
+                  class={css.ledgerVal}
+                >{`${config.min_password_length} chars`}</span>
               </div>
               <div class={css.ledgerRow}>
                 <span class={css.ledgerKey}>Session lifetime</span>
-                <span class={css.ledgerVal}>{`${config.session_ttl_days} days`}</span>
+                <span
+                  class={css.ledgerVal}
+                >{`${config.session_ttl_days} days`}</span>
               </div>
               <div class={css.ledgerRow}>
                 <span class={css.ledgerKey}>Max sessions</span>
-                <span class={css.ledgerVal}>{config.max_sessions_per_user}</span>
+                <span class={css.ledgerVal}>
+                  {config.max_sessions_per_user}
+                </span>
               </div>
               <div class={css.ledgerRow}>
                 <span class={css.ledgerKey}>Timezone</span>
-                <span class={css.ledgerVal}>{config.default_timezone}</span>
+                <span class={css.ledgerVal}>
+                  {config.default_timezone}
+                </span>
               </div>
             </div>
           </section>
@@ -348,17 +478,36 @@ export default async function AdminOverviewView() {
           <section class={css.section}>
             <div class={css.sectionHead}>
               <h2 class={css.sectionTitle}>Administrators</h2>
-              <a href='/admin/users?status=admins' class={css.sectionLink}>Manage</a>
+              <a
+                href='/admin/users?status=admins'
+                class={css.sectionLink}
+              >
+                Manage
+              </a>
             </div>
             <div class={css.roster}>
               {admins.map((member) => (
-                <a href={`/admin/users?member=${encodeURIComponent(member.id)}`} class={css.rosterRow}>
-                  <Avatar src={member.avatar} alt={member.name} sm />
+                <a
+                  href={`/admin/users?member=${encodeURIComponent(member.id)}`}
+                  class={css.rosterRow}
+                >
+                  <Avatar
+                    src={member.avatar}
+                    alt={member.name}
+                    sm
+                  />
                   <div class={css.rosterMeta}>
                     <span class={css.rosterName}>{member.name}</span>
-                    <span class={css.rosterHandle}>{member.handle}</span>
+                    <span class={css.rosterHandle}>
+                      {member.handle}
+                    </span>
                   </div>
-                  <span class={css.dot} data-tone={member.status === 'active' ? 'done' : 'warn'} />
+                  <span
+                    class={css.dot}
+                    data-tone={
+                      member.status === 'active' ? 'done' : 'warn'
+                    }
+                  />
                 </a>
               ))}
             </div>

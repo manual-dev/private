@@ -29,7 +29,11 @@ export function MediaGrid({
   }
 
   return (
-    <div class={css.media} data-layout={layout} data-post-media={postId}>
+    <div
+      class={css.media}
+      data-layout={layout}
+      data-post-media={postId}
+    >
       {photos.map((photo, index) => (
         <div class={css.photoFrame}>
           <button
@@ -46,7 +50,11 @@ export function MediaGrid({
             aria-label={`View photo: ${photo.caption}`}
             onclick={browser.openLightbox}
           >
-            <img src={photo.src} alt={photo.alt} loading='lazy' />
+            <img
+              src={photo.src}
+              alt={photo.alt}
+              loading='lazy'
+            />
           </button>
           {photo.alt ? (
             <button
@@ -94,7 +102,11 @@ export function MediaGridTile({
       aria-label={`${authorName}: ${photo.caption}`}
       onclick={browser.openLightbox}
     >
-      <img src={photo.src} alt={photo.alt} loading='lazy' />
+      <img
+        src={photo.src}
+        alt={photo.alt}
+        loading='lazy'
+      />
       <span class={css.gridOverlay}>
         <strong>{authorName}</strong>
         {photo.meta ? <span>{photo.meta}</span> : null}

@@ -4,7 +4,8 @@ export function copyCodeSnippet(ev: Event): void {
     return
   }
   const code =
-    btn.closest('div')?.parentElement?.querySelector('code')?.textContent ?? ''
+    btn.closest('div')?.parentElement?.querySelector('code')
+      ?.textContent ?? ''
 
   if (code && navigator.clipboard?.writeText) {
     void navigator.clipboard.writeText(code).catch(() => {})

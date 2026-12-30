@@ -32,7 +32,10 @@ export function Form({
       data-gap={gap}
     >
       {error ? (
-        <div class={css.error} role='alert'>
+        <div
+          class={css.error}
+          role='alert'
+        >
           {error}
         </div>
       ) : null}

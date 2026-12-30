@@ -18,7 +18,9 @@ export function selectAsideTab(ev: Event): void {
     links.hidden = tab !== 'links'
   }
 
-  const tabs = document.querySelectorAll<HTMLButtonElement>('[data-aside-tab]')
+  const tabs = document.querySelectorAll<HTMLButtonElement>(
+    '[data-aside-tab]'
+  )
   for (const el of tabs) {
     el.setAttribute('aria-pressed', el === btn ? 'true' : 'false')
   }

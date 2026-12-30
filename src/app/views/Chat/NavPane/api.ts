@@ -63,40 +63,43 @@ export async function getChatNavPaneData(query: {
   activeCount: number
   totalUnread: number
 }> {
-  const [[convRows, convErr], [msgRows, msgErr], [memberRows, memberErr]] =
-    await Promise.all([
-      sql<{
-        id: string
-        kind: 'channel' | 'dm'
-        name: string
-        topic: string
-        member_id: string | null
-        unread: number
-        typing_text: string | null
-        live_huddle_count: number
-      }>`
+  const [
+    [convRows, convErr],
+    [msgRows, msgErr],
+    [memberRows, memberErr]
+  ] = await Promise.all([
+    sql<{
+      id: string
+      kind: 'channel' | 'dm'
+      name: string
+      topic: string
+      member_id: string | null
+      unread: number
+      typing_text: string | null
+      live_huddle_count: number
+    }>`
         SELECT id, kind, name, topic, member_id, unread, typing_text, live_huddle_count
         FROM chat_conversations
         ORDER BY sort_order ASC
       `,
-      sql<{
-        conv_id: string
-        text: string
-        mention_ids_json: string | null
-        bookmarked: number
-      }>`
+    sql<{
+      conv_id: string
+      text: string
+      mention_ids_json: string | null
+      bookmarked: number
+    }>`
         SELECT conv_id, text, mention_ids_json, bookmarked
         FROM chat_messages
         ORDER BY sort_order ASC
       `,
-      sql<{
-        id: string
-        name: string
-        avatar: string
-        presence: string
-        illustrated: number
-      }>`SELECT id, name, avatar, presence, illustrated FROM users`
-    ])
+    sql<{
+      id: string
+      name: string
+      avatar: string
+      presence: string
+      illustrated: number
+    }>`SELECT id, name, avatar, presence, illustrated FROM users`
+  ])
 
   if (convErr) {
     throw convErr
@@ -159,15 +162,20 @@ export async function getChatNavPaneData(query: {
 
   const memberList = Object.values(members)
   const me = members[CHAT_CURRENT_USER_ID] ?? memberList[0]
-  const activeCount = memberList.filter((m) => m.presence !== 'Away').length
+  const activeCount = memberList.filter(
+    (m) => m.presence !== 'Away'
+  ).length
   const totalUnread = all.reduce((sum, c) => sum + c.unread, 0)
 
   return {
     channels: all.filter(
-      (c) => c.kind === 'channel' && matchesFilter(c, query.filter, query.q)
+      (c) =>
+        c.kind === 'channel' &&
+        matchesFilter(c, query.filter, query.q)
     ),
     dms: all.filter(
-      (c) => c.kind === 'dm' && matchesFilter(c, query.filter, query.q)
+      (c) =>
+        c.kind === 'dm' && matchesFilter(c, query.filter, query.q)
     ),
     members,
     me,
@@ -180,9 +188,16 @@ export async function markAllRead(): Promise<void> {
   await sql`UPDATE chat_conversations SET unread = 0`
 }
 
-export async function updatePresence({ data }: ActionContext): Promise<void> {
-  const presence = typeof data.presence === 'string' ? data.presence : ''
-  if (!['Active', 'Deep focus', 'In a huddle', 'Away'].includes(presence)) {
+export async function updatePresence({
+  data
+}: ActionContext): Promise<void> {
+  const presence =
+    typeof data.presence === 'string' ? data.presence : ''
+  if (
+    !['Active', 'Deep focus', 'In a huddle', 'Away'].includes(
+      presence
+    )
+  ) {
     return
   }
   await sql`

@@ -49,8 +49,7 @@ export function isSenseBenchEnabled(): boolean {
   }
 
   return (
-    Bun.env.SENSE_BENCH === '1' ||
-    Bun.env.NODE_ENV === 'development'
+    Bun.env.SENSE_BENCH === '1' || Bun.env.NODE_ENV === 'development'
   )
 }
 

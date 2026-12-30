@@ -28,7 +28,9 @@ export function Table({
           dense && css.dense
         )}
       >
-        {caption ? <caption class={css.caption}>{caption}</caption> : null}
+        {caption ? (
+          <caption class={css.caption}>{caption}</caption>
+        ) : null}
         {children}
       </table>
     </div>

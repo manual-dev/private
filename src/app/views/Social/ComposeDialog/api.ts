@@ -27,9 +27,13 @@ export async function createSocialModalPost({
   const photoSrc = photoSrcRaw ? safeUrl(photoSrcRaw) : null
 
   const pollQuestion =
-    typeof data.pollQuestion === 'string' ? data.pollQuestion.trim() : ''
+    typeof data.pollQuestion === 'string'
+      ? data.pollQuestion.trim()
+      : ''
   const pollOpts = [data.pollOpt1, data.pollOpt2, data.pollOpt3]
-    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .filter(
+      (v): v is string => typeof v === 'string' && v.trim().length > 0
+    )
     .map((label, idx) => ({
       id: `opt-${idx + 1}`,
       label: label.trim(),
@@ -44,7 +48,9 @@ export async function createSocialModalPost({
     extraList = [rawExtras]
   }
   const threadNotes = extraList
-    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .filter(
+      (v): v is string => typeof v === 'string' && v.trim().length > 0
+    )
     .map((noteText, idx) => ({
       id: `tn-${Date.now().toString(36)}-${idx}`,
       time: 'Just now',

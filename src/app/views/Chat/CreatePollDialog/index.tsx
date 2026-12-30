@@ -1,4 +1,10 @@
-import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader
+} from '#sense'
 import { Form } from '#ui'
 import * as api from './api.ts'
 import * as browser from './browser.ts'
@@ -12,10 +18,21 @@ export function CreatePollDialog({ convId }: { convId: string }) {
       sm
       onload={browser.setupCreatePollDialog}
     >
-      <DialogHeader titleId='ch-pm-title' title='New team poll' />
-      <Form action={api.createPoll} id='ch-poll-form' class={css.modalForm}>
+      <DialogHeader
+        titleId='ch-pm-title'
+        title='New team poll'
+      />
+      <Form
+        action={api.createPoll}
+        id='ch-poll-form'
+        class={css.modalForm}
+      >
         <DialogBody>
-          <input type='hidden' name='convId' value={convId} />
+          <input
+            type='hidden'
+            name='convId'
+            value={convId}
+          />
           <label class={css.field}>
             <span>Question</span>
             <input
@@ -46,7 +63,11 @@ export function CreatePollDialog({ convId }: { convId: string }) {
           >
             Cancel
           </Button>
-          <Button type='submit' primary sm>
+          <Button
+            type='submit'
+            primary
+            sm
+          >
             Post poll
           </Button>
         </DialogFooter>

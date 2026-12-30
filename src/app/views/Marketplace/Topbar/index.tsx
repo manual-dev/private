@@ -11,7 +11,12 @@ const CURRENCY_LABELS: Record<string, string> = {
 }
 
 const VIEW_TABS = [
-  { id: 'grid', label: 'Browse', icon: 'grid-four', path: '/marketplace' },
+  {
+    id: 'grid',
+    label: 'Browse',
+    icon: 'grid-four',
+    path: '/marketplace'
+  },
   {
     id: 'list',
     label: 'Ledger',
@@ -50,7 +55,8 @@ function buildMarketHref(
   if (next.mode !== 'all') params.set('mode', next.mode)
   if (next.category !== 'all') params.set('category', next.category)
   if (next.city !== 'all') params.set('city', next.city)
-  if (next.fulfillment !== 'all') params.set('fulfillment', next.fulfillment)
+  if (next.fulfillment !== 'all')
+    params.set('fulfillment', next.fulfillment)
   if (next.search.trim()) params.set('q', next.search.trim())
   if (next.belowTypicalOnly) params.set('value', '1')
   if (next.oboOnly) params.set('obo', '1')
@@ -75,22 +81,37 @@ export function Topbar({
     <WindowHeader
       actions={
         <>
-          <label class={css.selectWrap} title='Sort listings'>
+          <label
+            class={css.selectWrap}
+            title='Sort listings'
+          >
             <select
               id='mk-sort-select'
               class={css.select}
               aria-label='Sort listings'
             >
-              <option value='newest' selected={query.sort === 'newest'}>
+              <option
+                value='newest'
+                selected={query.sort === 'newest'}
+              >
                 Newest
               </option>
-              <option value='value' selected={query.sort === 'value'}>
+              <option
+                value='value'
+                selected={query.sort === 'value'}
+              >
                 Best value
               </option>
-              <option value='price-asc' selected={query.sort === 'price-asc'}>
+              <option
+                value='price-asc'
+                selected={query.sort === 'price-asc'}
+              >
                 Price: Low → High
               </option>
-              <option value='price-desc' selected={query.sort === 'price-desc'}>
+              <option
+                value='price-desc'
+                selected={query.sort === 'price-desc'}
+              >
                 Price: High → Low
               </option>
             </select>
@@ -106,11 +127,16 @@ export function Topbar({
               class={css.select}
               aria-label='Currency'
             >
-              {Object.entries(CURRENCY_LABELS).map(([code, label]) => (
-                <option value={code} selected={query.currency === code}>
-                  {label}
-                </option>
-              ))}
+              {Object.entries(CURRENCY_LABELS).map(
+                ([code, label]) => (
+                  <option
+                    value={code}
+                    selected={query.currency === code}
+                  >
+                    {label}
+                  </option>
+                )
+              )}
             </select>
           </label>
 
@@ -123,9 +149,15 @@ export function Topbar({
             aria-label='Open bag'
             onclick={browser.openBagDrawer}
           >
-            <Icon name='shopping-bag' size={14} />
+            <Icon
+              name='shopping-bag'
+              size={14}
+            />
             <span class={css.bagBtnLabel}>Bag</span>
-            <span class={css.bagBtnCount} id='mk-bag-badge'>
+            <span
+              class={css.bagBtnCount}
+              id='mk-bag-badge'
+            >
               {bagCount}
             </span>
           </button>
@@ -136,7 +168,10 @@ export function Topbar({
             id='mk-post-btn'
             onclick={browser.openSellModal}
           >
-            <Icon name='plus' size={14} />
+            <Icon
+              name='plus'
+              size={14}
+            />
             <span>Post</span>
           </button>
         </>
@@ -161,7 +196,10 @@ export function Topbar({
               data-active={active ? 'true' : 'false'}
               aria-current={active ? 'page' : undefined}
             >
-              <Icon name={tab.icon} size={14} />
+              <Icon
+                name={tab.icon}
+                size={14}
+              />
               <span>{tab.label}</span>
             </a>
           )

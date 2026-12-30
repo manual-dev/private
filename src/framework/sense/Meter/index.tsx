@@ -28,11 +28,16 @@ export function Meter({
   ...rest
 }: MeterProps): unknown {
   return (
-    <div {...rest} class={cx(css.root, className)}>
+    <div
+      {...rest}
+      class={cx(css.root, className)}
+    >
       {label || readout ? (
         <div class={css.head}>
           <span class={css.label}>{label ?? ''}</span>
-          {readout ? <span class={css.readout}>{readout}</span> : null}
+          {readout ? (
+            <span class={css.readout}>{readout}</span>
+          ) : null}
         </div>
       ) : null}
       <meter

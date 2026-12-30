@@ -34,7 +34,10 @@ function readCompareIds(cookieHeader: string): string[] {
   return []
 }
 
-function redirectWithCompare(request: Request, ids: string[]): Response {
+function redirectWithCompare(
+  request: Request,
+  ids: string[]
+): Response {
   return new Response(null, {
     status: constants.HTTP_STATUS_SEE_OTHER,
     headers: {
@@ -44,7 +47,9 @@ function redirectWithCompare(request: Request, ids: string[]): Response {
   })
 }
 
-export async function listCompareListings(): Promise<CompareListing[]> {
+export async function listCompareListings(): Promise<
+  CompareListing[]
+> {
   const ids = readCompareIds(
     getContext().request.headers.get('cookie') ?? ''
   )
@@ -84,11 +89,16 @@ export async function listCompareListings(): Promise<CompareListing[]> {
   return out
 }
 
-export function toggleCompareListing({ data }: ActionContext): Response {
+export function toggleCompareListing({
+  data
+}: ActionContext): Response {
   const { request } = getContext()
-  const listingId = typeof data.listingId === 'string' ? data.listingId.trim() : ''
+  const listingId =
+    typeof data.listingId === 'string' ? data.listingId.trim() : ''
   if (!listingId) {
-    return new Response(null, { status: constants.HTTP_STATUS_BAD_REQUEST })
+    return new Response(null, {
+      status: constants.HTTP_STATUS_BAD_REQUEST
+    })
   }
 
   const current = readCompareIds(request.headers.get('cookie') ?? '')

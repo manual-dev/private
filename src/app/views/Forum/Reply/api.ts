@@ -27,7 +27,9 @@ function parseParagraphs(json: string): string[] {
   try {
     const parsed: unknown = JSON.parse(json)
     return Array.isArray(parsed)
-      ? parsed.filter((item): item is string => typeof item === 'string')
+      ? parsed.filter(
+          (item): item is string => typeof item === 'string'
+        )
       : []
   } catch {
     return []
@@ -61,7 +63,12 @@ export async function getForumReplyListData(
       WHERE thread_id = ${threadId}
       ORDER BY created_at ASC
     `,
-    sql<{ target_id: string; emoji: string; count: number; active: number }>`
+    sql<{
+      target_id: string
+      emoji: string
+      count: number
+      active: number
+    }>`
       SELECT r.target_id, r.emoji, r.count, r.active
       FROM forum_reactions r
       JOIN forum_replies fr ON fr.id = r.target_id
@@ -79,7 +86,10 @@ export async function getForumReplyListData(
       SELECT id, name, handle, role, avatar, online, illustrated
       FROM users
     `,
-    sql<{ id: string; num: string }>`SELECT id, num FROM forum_threads`
+    sql<{
+      id: string
+      num: string
+    }>`SELECT id, num FROM forum_threads`
   ])
 
   if (threadErr) {
@@ -119,7 +129,11 @@ export async function getForumReplyListData(
   >()
   for (const r of reactRows) {
     const list = reactionsByReply.get(r.target_id) ?? []
-    list.push({ emoji: r.emoji, count: r.count, active: r.active === 1 })
+    list.push({
+      emoji: r.emoji,
+      count: r.count,
+      active: r.active === 1
+    })
     reactionsByReply.set(r.target_id, list)
   }
 
@@ -167,7 +181,9 @@ export async function getForumReplyListData(
   if (replySort === 'newest') {
     roots.sort((a, b) => b.createdAt - a.createdAt)
   } else if (replySort === 'top') {
-    roots.sort((a, b) => b.votes - a.votes || a.createdAt - b.createdAt)
+    roots.sort(
+      (a, b) => b.votes - a.votes || a.createdAt - b.createdAt
+    )
   }
 
   return {

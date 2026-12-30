@@ -134,7 +134,10 @@ export function Home({
     : []
 
   return (
-    <div class={css.stage} id='wk-view-home'>
+    <div
+      class={css.stage}
+      id='wk-view-home'
+    >
       <div class={css.homeInner}>
         <header class={css.homeHead}>
           <h1>Handbook &amp; Wiki</h1>
@@ -142,7 +145,10 @@ export function Home({
             Shared guides, design standards, and lasting decisions —
             searchable, linked, and verified.
           </p>
-          <div class={css.healthStrip} id='wk-health-strip'>
+          <div
+            class={css.healthStrip}
+            id='wk-health-strip'
+          >
             <span>
               <strong>{health.total}</strong> docs
             </span>
@@ -179,16 +185,23 @@ export function Home({
           </div>
         </header>
 
-        <div id='wk-home-content' class={css.homeContent}>
+        <div
+          id='wk-home-content'
+          class={css.homeContent}
+        >
           {statusFilter ? (
             <section
               class={css.reviewBox}
               aria-label={`${STATUS_LABELS[statusFilter]} pages`}
             >
               <div class={css.reviewHead}>
-                <Icon name='magnifying-glass' size={16} />
+                <Icon
+                  name='magnifying-glass'
+                  size={16}
+                />
                 <strong>
-                  {STATUS_LABELS[statusFilter]} ({filteredPages.length})
+                  {STATUS_LABELS[statusFilter]} (
+                  {filteredPages.length})
                 </strong>
                 <a
                   href='/wiki'
@@ -211,8 +224,8 @@ export function Home({
                         {p.title}
                       </a>
                       <span class={css.reviewMeta}>
-                        {p.folder} · {author?.name ?? 'Member'} · Updated{' '}
-                        {formatShortDate(p.updatedAt)}
+                        {p.folder} · {author?.name ?? 'Member'} ·
+                        Updated {formatShortDate(p.updatedAt)}
                       </span>
                       {p.status !== 'verified' ? (
                         <button
@@ -236,9 +249,14 @@ export function Home({
                   aria-label='Docs needing review'
                 >
                   <div class={css.reviewHead}>
-                    <Icon name='warning-circle' size={16} />
+                    <Icon
+                      name='warning-circle'
+                      size={16}
+                    />
                     <strong>Needs review</strong>
-                    <span>Check accuracy or update before sharing</span>
+                    <span>
+                      Check accuracy or update before sharing
+                    </span>
                   </div>
                   <div class={css.reviewList}>
                     {stalePages.map((p) => (
@@ -251,7 +269,8 @@ export function Home({
                           {p.title}
                         </a>
                         <span class={css.reviewMeta}>
-                          {p.folder} · Updated {formatShortDate(p.updatedAt)}
+                          {p.folder} · Updated{' '}
+                          {formatShortDate(p.updatedAt)}
                         </span>
                         <button
                           action={api.verifyWikiPage}
@@ -291,7 +310,9 @@ export function Home({
                 <h2 class={css.homeSecTitle}>Spaces</h2>
                 <div class={css.spacesGrid}>
                   {FOLDERS.map((folder) => {
-                    const docs = allPages.filter((p) => p.folder === folder)
+                    const docs = allPages.filter(
+                      (p) => p.folder === folder
+                    )
                     return (
                       <div class={css.spaceCol}>
                         <h3>
@@ -312,7 +333,8 @@ export function Home({
                                 >
                                   {p.status === 'verified'
                                     ? formatShortDate(p.updatedAt)
-                                    : (STATUS_LABELS[p.status] ?? p.status)}
+                                    : (STATUS_LABELS[p.status] ??
+                                      p.status)}
                                 </small>
                               </a>
                             </li>

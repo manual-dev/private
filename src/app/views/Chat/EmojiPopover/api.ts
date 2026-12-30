@@ -2,10 +2,13 @@ import { sql } from '#database'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
-export async function addReaction({ data }: ActionContext): Promise<void> {
+export async function addReaction({
+  data
+}: ActionContext): Promise<void> {
   const messageId =
     typeof data.messageId === 'string' ? data.messageId.trim() : ''
-  const emoji = typeof data.emoji === 'string' ? data.emoji.trim() : ''
+  const emoji =
+    typeof data.emoji === 'string' ? data.emoji.trim() : ''
   if (!messageId || !emoji) {
     return
   }

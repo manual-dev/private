@@ -40,7 +40,8 @@ export function formatListingPrice(
 ): string {
   if (item.mode === 'free') return 'Free'
   if (item.mode === 'trade') return 'Trade'
-  if (item.mode === 'iso') return `Up to ${formatMoney(item.priceUsd, currency)}`
+  if (item.mode === 'iso')
+    return `Up to ${formatMoney(item.priceUsd, currency)}`
   return formatMoney(item.priceUsd, currency)
 }
 
@@ -114,7 +115,10 @@ export function filterListings(
     } else if (item.mode === 'iso') {
       return false
     }
-    if (filters.category !== 'all' && item.category !== filters.category) {
+    if (
+      filters.category !== 'all' &&
+      item.category !== filters.category
+    ) {
       return false
     }
     if (filters.city !== 'all' && item.city !== filters.city) {
@@ -126,7 +130,10 @@ export function filterListings(
     ) {
       return false
     }
-    if (filters.belowTypicalOnly && assessPrice(item).tone !== 'good') {
+    if (
+      filters.belowTypicalOnly &&
+      assessPrice(item).tone !== 'good'
+    ) {
       return false
     }
     if (filters.oboOnly && !item.obo) return false

@@ -24,7 +24,8 @@ function matchesTheme(
   if (!query) {
     return true
   }
-  const hay = `${theme.label} ${theme.id} ${theme.origin} ${theme.mode}`.toLowerCase()
+  const hay =
+    `${theme.label} ${theme.id} ${theme.origin} ${theme.mode}`.toLowerCase()
   return hay.includes(query.toLowerCase())
 }
 
@@ -35,10 +36,17 @@ export function Gallery({
   query = '',
   mode = 'all'
 }: GalleryProps) {
-  const filteredFavs = favorites.filter((t) => matchesTheme(t, query, mode))
-  const filteredDark = DARK_THEMES.filter((t) => matchesTheme(t, query, mode))
-  const filteredLight = LIGHT_THEMES.filter((t) => matchesTheme(t, query, mode))
-  const isEmpty = filteredDark.length === 0 && filteredLight.length === 0
+  const filteredFavs = favorites.filter((t) =>
+    matchesTheme(t, query, mode)
+  )
+  const filteredDark = DARK_THEMES.filter((t) =>
+    matchesTheme(t, query, mode)
+  )
+  const filteredLight = LIGHT_THEMES.filter((t) =>
+    matchesTheme(t, query, mode)
+  )
+  const isEmpty =
+    filteredDark.length === 0 && filteredLight.length === 0
 
   return (
     <div

@@ -6,9 +6,17 @@ export const meta = {
   group: 'Typography',
   status: 'stable',
   pattern: 'Text',
-  summary: 'Mono uppercase tracked label used above headings and section groups.',
-  tokens: ['--font-mono', '--text-eyebrow', '--ink-2', '--accent-ink'],
-  a11y: ['Use sparingly for concise labels; avoid long uppercase paragraphs'],
+  summary:
+    'Mono uppercase tracked label used above headings and section groups.',
+  tokens: [
+    '--font-mono',
+    '--text-eyebrow',
+    '--ink-2',
+    '--accent-ink'
+  ],
+  a11y: [
+    'Use sparingly for concise labels; avoid long uppercase paragraphs'
+  ],
   keyboard: []
 }
 

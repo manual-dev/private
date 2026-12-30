@@ -36,15 +36,69 @@ export interface RailUser {
 }
 
 export const TOP_NAV: NavItem[] = [
-  { id: 'forum', label: 'Forum', href: '/forum', group: 'talk', shortcut: '1' },
-  { id: 'chat', label: 'Chat', href: '/chat', group: 'talk', shortcut: '2' },
-  { id: 'social', label: 'Social', href: '/social', group: 'talk', shortcut: '3' },
-  { id: 'blog', label: 'Blog', href: '/blog', group: 'gather', shortcut: '4' },
-  { id: 'events', label: 'Events', href: '/events', group: 'gather', shortcut: '5' },
-  { id: 'hangouts', label: 'Hangouts', href: '/hangouts', group: 'gather', shortcut: '6' },
-  { id: 'wiki', label: 'Wiki', href: '/wiki', group: 'gather', shortcut: '7' },
-  { id: 'news', label: 'News', href: '/news', group: 'editions', shortcut: '8' },
-  { id: 'store', label: 'Marketplace', href: '/marketplace', group: 'editions', shortcut: '9' }
+  {
+    id: 'forum',
+    label: 'Forum',
+    href: '/forum',
+    group: 'talk',
+    shortcut: '1'
+  },
+  {
+    id: 'chat',
+    label: 'Chat',
+    href: '/chat',
+    group: 'talk',
+    shortcut: '2'
+  },
+  {
+    id: 'social',
+    label: 'Social',
+    href: '/social',
+    group: 'talk',
+    shortcut: '3'
+  },
+  {
+    id: 'blog',
+    label: 'Blog',
+    href: '/blog',
+    group: 'gather',
+    shortcut: '4'
+  },
+  {
+    id: 'events',
+    label: 'Events',
+    href: '/events',
+    group: 'gather',
+    shortcut: '5'
+  },
+  {
+    id: 'hangouts',
+    label: 'Hangouts',
+    href: '/hangouts',
+    group: 'gather',
+    shortcut: '6'
+  },
+  {
+    id: 'wiki',
+    label: 'Wiki',
+    href: '/wiki',
+    group: 'gather',
+    shortcut: '7'
+  },
+  {
+    id: 'news',
+    label: 'News',
+    href: '/news',
+    group: 'editions',
+    shortcut: '8'
+  },
+  {
+    id: 'store',
+    label: 'Marketplace',
+    href: '/marketplace',
+    group: 'editions',
+    shortcut: '9'
+  }
 ]
 
 const GROUPS: NavGroup[] = ['talk', 'gather', 'editions']
@@ -63,7 +117,9 @@ const APP_ICONS: Record<NavItem['id'], string> = {
 
 const trailingSlashes = /\/+$/
 
-export function resolveActiveApp(pathname: string): AppId | undefined {
+export function resolveActiveApp(
+  pathname: string
+): AppId | undefined {
   const clean = pathname.replace(trailingSlashes, '') || '/'
 
   if (clean === '/') {
@@ -117,7 +173,9 @@ export async function Rail({
           data-rail-label='Home'
           data-rail-key='Alt+0'
           data-active={resolvedActive === 'home' ? 'true' : undefined}
-          aria-current={resolvedActive === 'home' ? 'page' : undefined}
+          aria-current={
+            resolvedActive === 'home' ? 'page' : undefined
+          }
           aria-label='Home'
           onpointerover={tooltipBrowser.showTooltip}
           onpointerout={tooltipBrowser.hideTooltip}
@@ -216,7 +274,9 @@ export async function Rail({
             />
           </a>
 
-          {currentUser && 'is_admin' in currentUser && currentUser.is_admin === 1 ? (
+          {currentUser &&
+          'is_admin' in currentUser &&
+          currentUser.is_admin === 1 ? (
             <a
               href='/admin'
               class={css.btn}

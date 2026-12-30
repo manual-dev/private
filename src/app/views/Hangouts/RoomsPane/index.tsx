@@ -77,7 +77,9 @@ function buildHref(
     params.set('compact', 'true')
   }
   const qs = params.toString()
-  const base = roomId ? `/hangouts/${encodeURIComponent(roomId)}` : '/hangouts'
+  const base = roomId
+    ? `/hangouts/${encodeURIComponent(roomId)}`
+    : '/hangouts'
   return qs ? `${base}?${qs}` : base
 }
 
@@ -127,7 +129,9 @@ function RoomRow({
           <span
             class={css.rStatus}
             data-status={
-              room.status === 'replay' || room.intermission ? 'muted' : 'live'
+              room.status === 'replay' || room.intermission
+                ? 'muted'
+                : 'live'
             }
           >
             {statusLabel}
@@ -143,7 +147,11 @@ function RoomRow({
         </div>
         <strong class={css.rTitle}>{room.name}</strong>
         <div class={css.rFoot}>
-          <div class={css.avatarStack} data-size='sm' aria-hidden='true'>
+          <div
+            class={css.avatarStack}
+            data-size='sm'
+            aria-hidden='true'
+          >
             {avatars.map((m) => (
               <Avatar
                 key={m.id}
@@ -191,25 +199,58 @@ export async function RoomsPane({
         action={`/hangouts/${encodeURIComponent(activeRoomId)}`}
         class={css.search}
       >
-        <Icon name='magnifying-glass' size={14} />
+        <Icon
+          name='magnifying-glass'
+          size={14}
+        />
         {query.vibe !== 'all' ? (
-          <input type='hidden' name='vibe' value={query.vibe} />
+          <input
+            type='hidden'
+            name='vibe'
+            value={query.vibe}
+          />
         ) : null}
         {query.layout !== 'side' ? (
-          <input type='hidden' name='layout' value={query.layout} />
+          <input
+            type='hidden'
+            name='layout'
+            value={query.layout}
+          />
         ) : null}
         {query.tab !== 'overview' ? (
-          <input type='hidden' name='tab' value={query.tab} />
+          <input
+            type='hidden'
+            name='tab'
+            value={query.tab}
+          />
         ) : null}
         {query.panel !== 'chat' ? (
-          <input type='hidden' name='panel' value={query.panel} />
+          <input
+            type='hidden'
+            name='panel'
+            value={query.panel}
+          />
         ) : null}
         {query.lights === 'dim' ? (
-          <input type='hidden' name='lights' value='dim' />
+          <input
+            type='hidden'
+            name='lights'
+            value='dim'
+          />
         ) : null}
-        {query.admin ? <input type='hidden' name='admin' value='true' /> : null}
+        {query.admin ? (
+          <input
+            type='hidden'
+            name='admin'
+            value='true'
+          />
+        ) : null}
         {query.compact ? (
-          <input type='hidden' name='compact' value='true' />
+          <input
+            type='hidden'
+            name='compact'
+            value='true'
+          />
         ) : null}
         <input
           id='hg-room-search'
@@ -256,7 +297,10 @@ export async function RoomsPane({
         data-action='create-room'
         onclick={browser.openCreateRoomModal}
       >
-        <Icon name='plus' size={14} />
+        <Icon
+          name='plus'
+          size={14}
+        />
         <span>Start a room</span>
       </button>
     </div>
@@ -273,7 +317,10 @@ export async function RoomsPane({
       footer={footer}
       flush
     >
-      <div class={css.roomsScroll} id='hg-rooms-list'>
+      <div
+        class={css.roomsScroll}
+        id='hg-rooms-list'
+      >
         {rooms.length > 0 ? (
           rooms.map((room) => (
             <RoomRow

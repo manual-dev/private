@@ -54,7 +54,10 @@ export function ComposeDialog() {
           >
             Cancel
           </button>
-          <strong class={css.modalTitle} id='soc-modal-title'>
+          <strong
+            class={css.modalTitle}
+            id='soc-modal-title'
+          >
             New note
           </strong>
           <button
@@ -67,8 +70,14 @@ export function ComposeDialog() {
           </button>
         </header>
 
-        <div class={css.modalBody} id='soc-modal-body'>
-          <div class={css.threadDrafts} id='soc-thread-drafts'>
+        <div
+          class={css.modalBody}
+          id='soc-modal-body'
+        >
+          <div
+            class={css.threadDrafts}
+            id='soc-thread-drafts'
+          >
             <textarea
               id='soc-modal-text'
               name='text'
@@ -79,12 +88,22 @@ export function ComposeDialog() {
             />
           </div>
 
-          <div class={css.quoteDraft} id='soc-quote-draft' hidden>
+          <div
+            class={css.quoteDraft}
+            id='soc-quote-draft'
+            hidden
+          >
             <div class={css.quoteDraftHead}>
               <strong id='soc-qd-name' />
-              <span class={css.handle} id='soc-qd-handle' />
+              <span
+                class={css.handle}
+                id='soc-qd-handle'
+              />
               <span class={css.dot}>·</span>
-              <span class={css.time} id='soc-qd-time' />
+              <span
+                class={css.time}
+                id='soc-qd-time'
+              />
               <button
                 type='button'
                 class={css.qdRemove}
@@ -92,15 +111,25 @@ export function ComposeDialog() {
                 aria-label='Remove quote'
                 onclick={browser.removeQuoteDraft}
               >
-                <Icon name='x' size={13} />
+                <Icon
+                  name='x'
+                  size={13}
+                />
               </button>
             </div>
             <p id='soc-qd-text' />
           </div>
 
-          <div class={css.photoDraft} id='soc-photo-draft' hidden>
+          <div
+            class={css.photoDraft}
+            id='soc-photo-draft'
+            hidden
+          >
             <div class={css.photoDraftImg}>
-              <img id='soc-pd-img' alt='' />
+              <img
+                id='soc-pd-img'
+                alt=''
+              />
               <button
                 type='button'
                 class={css.previewRemove}
@@ -108,7 +137,10 @@ export function ComposeDialog() {
                 aria-label='Remove photo'
                 onclick={browser.removeDraftPhoto}
               >
-                <Icon name='x' size={13} />
+                <Icon
+                  name='x'
+                  size={13}
+                />
               </button>
             </div>
             <input
@@ -121,7 +153,11 @@ export function ComposeDialog() {
             />
           </div>
 
-          <div class={css.photoDrawer} id='soc-photo-drawer' hidden>
+          <div
+            class={css.photoDrawer}
+            id='soc-photo-drawer'
+            hidden
+          >
             <div class={css.presets}>
               {COMPOSER_PHOTO_PRESETS.map((preset) => (
                 <button
@@ -159,7 +195,11 @@ export function ComposeDialog() {
             </div>
           </div>
 
-          <div class={css.pollBuilder} id='soc-poll-builder' hidden>
+          <div
+            class={css.pollBuilder}
+            id='soc-poll-builder'
+            hidden
+          >
             <div class={css.pbHead}>
               <span>Interactive poll</span>
               <button
@@ -215,7 +255,10 @@ export function ComposeDialog() {
               aria-label='Attach photo'
               onclick={browser.togglePhotoPanel}
             >
-              <Icon name='image' size={17} />
+              <Icon
+                name='image'
+                size={17}
+              />
             </button>
             <button
               type='button'
@@ -225,7 +268,10 @@ export function ComposeDialog() {
               aria-label='Attach poll'
               onclick={browser.togglePollPanel}
             >
-              <Icon name='chart-bar-horizontal' size={17} />
+              <Icon
+                name='chart-bar-horizontal'
+                size={17}
+              />
             </button>
           </div>
 
@@ -235,7 +281,10 @@ export function ComposeDialog() {
             id='soc-add-thread-btn'
             onclick={browser.addThreadNote}
           >
-            <Icon name='plus' size={13} />
+            <Icon
+              name='plus'
+              size={13}
+            />
             <span>Add to thread</span>
           </button>
         </footer>

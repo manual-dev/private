@@ -24,7 +24,10 @@ function profileHref(handle: string): string {
   return `/social/profile/${encodeURIComponent(handle.replace(LEADING_AT_RE, ''))}`
 }
 
-function renderTokens(text: string, members: ReplyMember[]): unknown[] {
+function renderTokens(
+  text: string,
+  members: ReplyMember[]
+): unknown[] {
   return text.split(TOKEN_SPLIT_RE).map((part) => {
     if (part.startsWith('#') && part.length > 1) {
       const tag = part.slice(1).toLowerCase()
@@ -40,7 +43,9 @@ function renderTokens(text: string, members: ReplyMember[]): unknown[] {
     }
     if (part.startsWith('@') && part.length > 1) {
       const lower = part.toLowerCase()
-      const member = members.find((m) => m.handle.toLowerCase() === lower)
+      const member = members.find(
+        (m) => m.handle.toLowerCase() === lower
+      )
       if (member) {
         return (
           <a
@@ -83,7 +88,10 @@ export function ReplyDrawer({
       data-replies-drawer=''
       hidden={!open}
     >
-      <div class={css.replyList} data-reply-list=''>
+      <div
+        class={css.replyList}
+        data-reply-list=''
+      >
         {replies.map((reply) => {
           const replyAuthor = membersById[reply.authorId]
           if (!replyAuthor) {
@@ -91,7 +99,10 @@ export function ReplyDrawer({
           }
 
           return (
-            <div class={css.reply} data-reply-id={reply.id}>
+            <div
+              class={css.reply}
+              data-reply-id={reply.id}
+            >
               <div class={css.replySpine}>
                 <a
                   href={profileHref(replyAuthor.handle)}
@@ -104,12 +115,17 @@ export function ReplyDrawer({
                       src={replyAuthor.avatar}
                       alt={replyAuthor.name}
                       class={css.memberPortrait}
-                      data-illus={replyAuthor.illustrated ? 'true' : 'false'}
+                      data-illus={
+                        replyAuthor.illustrated ? 'true' : 'false'
+                      }
                       loading='lazy'
                     />
                   </span>
                 </a>
-                <span class={css.spineLine} aria-hidden='true' />
+                <span
+                  class={css.spineLine}
+                  aria-hidden='true'
+                />
               </div>
               <div class={css.replyBody}>
                 <div class={css.replyHead}>
@@ -133,8 +149,16 @@ export function ReplyDrawer({
         })}
       </div>
 
-      <Form action={api.submitSocialReply} class={css.replyForm} data-reply-form=''>
-        <input type='hidden' name='postId' value={postId} />
+      <Form
+        action={api.submitSocialReply}
+        class={css.replyForm}
+        data-reply-form=''
+      >
+        <input
+          type='hidden'
+          name='postId'
+          value={postId}
+        />
         <span class={css.avWrap}>
           <Avatar
             src={currentUser.avatar}
@@ -153,7 +177,10 @@ export function ReplyDrawer({
           maxlength={240}
           required
         />
-        <button type='submit' class={css.replySubmit}>
+        <button
+          type='submit'
+          class={css.replySubmit}
+        >
           Reply
         </button>
       </Form>

@@ -19,8 +19,7 @@ const weightAttrPattern = /\bweight\s*=\s*(['"])([a-z]+)\1/
 const iconPropPattern = /\bicon\s*:\s*(['"])([a-z0-9-]+)\1/g
 const iconMapPattern =
   /\b(?:APP_ICONS|ICONS)\s*(?::[^=]+)?=\s*\{([^}]*)\}/gs
-const iconArrayPattern =
-  /\[([^\]]*)\]\s*\.map\s*\([^)]*<Icon\b/gs
+const iconArrayPattern = /\[([^\]]*)\]\s*\.map\s*\([^)]*<Icon\b/gs
 const iconFuncPattern =
   /function\s+\w*Icon\w*\s*\([^)]*\)[^{]*\{([^}]*)\}/gs
 const quotedNamePattern = /(['"])([a-z0-9-]+)\1/g
@@ -37,7 +36,10 @@ function addIcon(
   name: string,
   weight: IconWeight = 'regular'
 ): void {
-  if (!VALID_ICON_WEIGHTS.has(weight) || !iconFileExists(name, weight)) {
+  if (
+    !VALID_ICON_WEIGHTS.has(weight) ||
+    !iconFileExists(name, weight)
+  ) {
     return
   }
 
@@ -132,9 +134,9 @@ export async function writeRouteIconSprite(
   const cssRelPath = `${rel}/icons-${hash}.css`
   const cssOutputPath = path.join(staticDir, cssRelPath)
   const spriteUrl = `/static/${relPath}`
-  const iconIds = [...result.sprite.matchAll(/<g class="i" id="([^"]+)"/g)].map(
-    (m) => m[1]
-  )
+  const iconIds = [
+    ...result.sprite.matchAll(/<g class="i" id="([^"]+)"/g)
+  ].map((m) => m[1])
   const baseCss =
     '.icon{display:inline-block;vertical-align:-0.125em;pointer-events:none;width:20px;height:20px;background-color:currentColor;mask-size:contain;mask-repeat:no-repeat;mask-position:center}' +
     '.i10{width:10px;height:10px}.i11{width:11px;height:11px}.i12{width:12px;height:12px}.i13{width:13px;height:13px}.i14{width:14px;height:14px}.i15{width:15px;height:15px}.i16{width:16px;height:16px}.i17{width:17px;height:17px}.i18{width:18px;height:18px}.i22{width:22px;height:22px}.i24{width:24px;height:24px}.i28{width:28px;height:28px}.i32{width:32px;height:32px}'
@@ -160,7 +162,9 @@ export function buildIconSprite(viewsDir: string): {
   const root = path.resolve(viewsDir)
   const icons = new Map<string, string>()
 
-  for (const rel of [...new Bun.Glob('**/*.{ts,tsx}').scanSync(root)].sort()) {
+  for (const rel of [
+    ...new Bun.Glob('**/*.{ts,tsx}').scanSync(root)
+  ].sort()) {
     const source = readFileSync(path.join(root, rel), 'utf8')
 
     collectIconsFromSource(source, icons)

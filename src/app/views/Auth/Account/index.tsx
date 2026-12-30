@@ -46,15 +46,22 @@ export default async function AccountView() {
                 <div class={css.cardHead}>
                   <h2>Not signed in</h2>
                   <p>
-                    Sign in or create a local account to manage your profile,
-                    privacy, notifications, security, and active sessions.
+                    Sign in or create a local account to manage your
+                    profile, privacy, notifications, security, and
+                    active sessions.
                   </p>
                 </div>
                 <div class={css.actionsRow}>
-                  <a href='/login' class={css.actionPrimary}>
+                  <a
+                    href='/login'
+                    class={css.actionPrimary}
+                  >
                     Sign in
                   </a>
-                  <a href='/register' class={css.actionGhost}>
+                  <a
+                    href='/register'
+                    class={css.actionGhost}
+                  >
                     Create account
                   </a>
                 </div>
@@ -67,7 +74,9 @@ export default async function AccountView() {
   }
 
   const activity = await getUserActivity(user.id)
-  const prefs = readThemePreferences(request.headers.get('cookie') ?? '')
+  const prefs = readThemePreferences(
+    request.headers.get('cookie') ?? ''
+  )
   const activeSection = api.ACCOUNT_SECTIONS[0]
   const totalContributions =
     activity.forumThreads +
@@ -115,8 +124,16 @@ export default async function AccountView() {
       <Head>
         <title>Account · dforum</title>
       </Head>
-      <div class={css.account} id='account' data-section='profile'>
-        <div id='account-export-data' hidden data-json={exportPayload} />
+      <div
+        class={css.account}
+        id='account'
+        data-section='profile'
+      >
+        <div
+          id='account-export-data'
+          hidden
+          data-json={exportPayload}
+        />
 
         <Window
           sidebar={
@@ -126,12 +143,18 @@ export default async function AccountView() {
               footer={
                 <div class={css.sideFoot}>
                   <p class={css.sideNote}>
-                    Backed by rqlite with Argon2id passwords and revocable
-                    sessions.
+                    Backed by rqlite with Argon2id passwords and
+                    revocable sessions.
                   </p>
-                  <a href='/wiki' class={css.sideLink}>
+                  <a
+                    href='/wiki'
+                    class={css.sideLink}
+                  >
                     <span>Privacy handbook</span>
-                    <Icon name='arrow-up-right' size={12} />
+                    <Icon
+                      name='arrow-up-right'
+                      size={12}
+                    />
                   </a>
                 </div>
               }
@@ -152,7 +175,10 @@ export default async function AccountView() {
                   </div>
                 </div>
 
-                <nav class={css.nav} aria-label='Account sections'>
+                <nav
+                  class={css.nav}
+                  aria-label='Account sections'
+                >
                   {api.ACCOUNT_SECTIONS.map((section, idx) => (
                     <button
                       type='button'
@@ -163,7 +189,10 @@ export default async function AccountView() {
                       aria-current={idx === 0 ? 'page' : undefined}
                       onclick={browser.selectSection}
                     >
-                      <Icon name={section.icon} size={15} />
+                      <Icon
+                        name={section.icon}
+                        size={15}
+                      />
                       <span>{section.label}</span>
                     </button>
                   ))}
@@ -177,7 +206,11 @@ export default async function AccountView() {
               titleId='ac-top-title'
               actions={
                 <div class={css.topbarRight}>
-                  <span class={css.dirtyPill} id='ac-dirty-pill' hidden>
+                  <span
+                    class={css.dirtyPill}
+                    id='ac-dirty-pill'
+                    hidden
+                  >
                     Unsaved
                   </span>
                   <button
@@ -186,7 +219,10 @@ export default async function AccountView() {
                     data-copy-handle={user.handle}
                     onclick={browser.copyHandle}
                   >
-                    <Icon name='copy' size={13} />
+                    <Icon
+                      name='copy'
+                      size={13}
+                    />
                     <span>Copy handle</span>
                   </button>
                   <button
@@ -201,7 +237,10 @@ export default async function AccountView() {
                 </div>
               }
             >
-              <span class={css.topSub} id='ac-top-sub'>
+              <span
+                class={css.topSub}
+                id='ac-top-sub'
+              >
                 {activeSection.description}
               </span>
             </WindowHeader>
@@ -212,7 +251,10 @@ export default async function AccountView() {
               title='Card preview'
             >
               <div class={css.asideBody}>
-                <div class={css.cardPreview} id='ac-card-preview'>
+                <div
+                  class={css.cardPreview}
+                  id='ac-card-preview'
+                >
                   <div class={css.cpTop}>
                     <Avatar
                       id='ac-cp-avatar'
@@ -230,7 +272,10 @@ export default async function AccountView() {
                       </span>
                     </div>
                   </div>
-                  <p class={css.cpNote} id='ac-cp-note'>
+                  <p
+                    class={css.cpNote}
+                    id='ac-cp-note'
+                  >
                     {user.mood || user.bio || 'No status note yet.'}
                   </p>
                   <div class={css.cpMeta}>
@@ -244,7 +289,9 @@ export default async function AccountView() {
                   </div>
                   <div class={css.cpFoot}>
                     <span>
-                      {user.show_in_directory === 1 ? 'Listed' : 'Hidden'}
+                      {user.show_in_directory === 1
+                        ? 'Listed'
+                        : 'Hidden'}
                     </span>
                     <span class={css.statusDot}>{user.presence}</span>
                   </div>
@@ -260,12 +307,16 @@ export default async function AccountView() {
                     <div class={css.kvRow}>
                       <span>Directory</span>
                       <strong>
-                        {user.show_in_directory === 1 ? 'Listed' : 'Hidden'}
+                        {user.show_in_directory === 1
+                          ? 'Listed'
+                          : 'Hidden'}
                       </strong>
                     </div>
                     <div class={css.kvRow}>
                       <span>Sessions</span>
-                      <strong>{activity.activeSessions} active</strong>
+                      <strong>
+                        {activity.activeSessions} active
+                      </strong>
                     </div>
                     <div class={css.kvRow}>
                       <span>Contributions</span>
@@ -278,9 +329,19 @@ export default async function AccountView() {
                   </div>
                 </section>
 
-                <section class={css.asideSec} data-layout='actions'>
-                  <a href='/themes' class={css.actionGhost} data-full='true'>
-                    <Icon name='palette' size={14} />
+                <section
+                  class={css.asideSec}
+                  data-layout='actions'
+                >
+                  <a
+                    href='/themes'
+                    class={css.actionGhost}
+                    data-full='true'
+                  >
+                    <Icon
+                      name='palette'
+                      size={14}
+                    />
                     <span>Open theme picker</span>
                   </a>
                   <button
@@ -289,7 +350,10 @@ export default async function AccountView() {
                     data-full='true'
                     onclick={browser.exportAccountJson}
                   >
-                    <Icon name='download-simple' size={14} />
+                    <Icon
+                      name='download-simple'
+                      size={14}
+                    />
                     <span>Export account JSON</span>
                   </button>
                   <Form action={api.logoutAction}>
@@ -299,7 +363,10 @@ export default async function AccountView() {
                       data-tone='danger'
                       data-full='true'
                     >
-                      <Icon name='sign-out' size={14} />
+                      <Icon
+                        name='sign-out'
+                        size={14}
+                      />
                       <span>Sign out</span>
                     </button>
                   </Form>
@@ -311,18 +378,28 @@ export default async function AccountView() {
           <div class={css.stage}>
             <div class={css.column}>
               {savedMessage ? (
-                <p class={css.alert} role='status'>
+                <p
+                  class={css.alert}
+                  role='status'
+                >
                   {savedMessage}
                 </p>
               ) : null}
               {error ? (
-                <p class={css.alert} data-tone='error' role='alert'>
+                <p
+                  class={css.alert}
+                  data-tone='error'
+                  role='alert'
+                >
                   {error}
                 </p>
               ) : null}
 
               {/* Profile & card */}
-              <div class={css.panel} data-account-panel='profile'>
+              <div
+                class={css.panel}
+                data-account-panel='profile'
+              >
                 <section class={css.card}>
                   <div class={css.cardHead}>
                     <h2>Avatar</h2>
@@ -349,8 +426,14 @@ export default async function AccountView() {
                       required
                       onchange={browser.previewAvatarFile}
                     />
-                    <button type='submit' class={css.actionGhost}>
-                      <Icon name='upload-simple' size={14} />
+                    <button
+                      type='submit'
+                      class={css.actionGhost}
+                    >
+                      <Icon
+                        name='upload-simple'
+                        size={14}
+                      />
                       <span>Upload avatar</span>
                     </button>
                   </Form>
@@ -359,7 +442,9 @@ export default async function AccountView() {
                 <section class={css.card}>
                   <div class={css.cardHead}>
                     <h2>Banner</h2>
-                    <p>Upload a background image for your user card.</p>
+                    <p>
+                      Upload a background image for your user card.
+                    </p>
                   </div>
                   <Form
                     action={api.uploadBannerAction}
@@ -373,8 +458,14 @@ export default async function AccountView() {
                       accept='image/jpeg,image/png,image/webp,image/gif'
                       required
                     />
-                    <button type='submit' class={css.actionGhost}>
-                      <Icon name='upload-simple' size={14} />
+                    <button
+                      type='submit'
+                      class={css.actionGhost}
+                    >
+                      <Icon
+                        name='upload-simple'
+                        size={14}
+                      />
                       <span>Upload banner</span>
                     </button>
                   </Form>
@@ -385,15 +476,19 @@ export default async function AccountView() {
                   action={api.updateProfileAction}
                   class={css.panel}
                 >
-
                   <section class={css.card}>
                     <div class={css.cardHead}>
                       <h2>Identity</h2>
-                      <p>Shown on your compact card across all spaces.</p>
+                      <p>
+                        Shown on your compact card across all spaces.
+                      </p>
                     </div>
                     <div class={css.fieldGrid}>
                       <div class={css.field}>
-                        <label class={css.label} htmlFor='ac-name-input'>
+                        <label
+                          class={css.label}
+                          htmlFor='ac-name-input'
+                        >
                           Display name
                         </label>
                         <input
@@ -407,7 +502,10 @@ export default async function AccountView() {
                         />
                       </div>
                       <div class={css.field}>
-                        <label class={css.label} htmlFor='ac-presence-input'>
+                        <label
+                          class={css.label}
+                          htmlFor='ac-presence-input'
+                        >
                           Presence
                         </label>
                         <select
@@ -430,10 +528,16 @@ export default async function AccountView() {
 
                     <div class={css.field}>
                       <div class={css.labelRow}>
-                        <label class={css.label} htmlFor='ac-note-input'>
+                        <label
+                          class={css.label}
+                          htmlFor='ac-note-input'
+                        >
                           Status note
                         </label>
-                        <span class={css.counter} id='ac-note-count'>
+                        <span
+                          class={css.counter}
+                          id='ac-note-count'
+                        >
                           {user.mood.length}/{api.MAX_NOTE_LENGTH}
                         </span>
                       </div>
@@ -450,7 +554,10 @@ export default async function AccountView() {
                     </div>
 
                     <div class={css.field}>
-                      <label class={css.label} htmlFor='ac-bio-input'>
+                      <label
+                        class={css.label}
+                        htmlFor='ac-bio-input'
+                      >
                         Bio
                       </label>
                       <textarea
@@ -465,7 +572,10 @@ export default async function AccountView() {
 
                     <div class={css.fieldGrid}>
                       <div class={css.field}>
-                        <label class={css.label} htmlFor='ac-city-input'>
+                        <label
+                          class={css.label}
+                          htmlFor='ac-city-input'
+                        >
                           City / Location
                         </label>
                         <input
@@ -478,7 +588,10 @@ export default async function AccountView() {
                         />
                       </div>
                       <div class={css.field}>
-                        <label class={css.label} htmlFor='ac-tz-input'>
+                        <label
+                          class={css.label}
+                          htmlFor='ac-tz-input'
+                        >
                           Timezone
                         </label>
                         <select
@@ -488,7 +601,10 @@ export default async function AccountView() {
                           onchange={browser.onProfileInput}
                         >
                           {api.TIMEZONES.map((tz) => (
-                            <option value={tz} selected={user.tz === tz}>
+                            <option
+                              value={tz}
+                              selected={user.tz === tz}
+                            >
                               {tz}
                             </option>
                           ))}
@@ -497,7 +613,10 @@ export default async function AccountView() {
                     </div>
 
                     <div class={css.field}>
-                      <label class={css.label} htmlFor='ac-website-input'>
+                      <label
+                        class={css.label}
+                        htmlFor='ac-website-input'
+                      >
                         Website
                       </label>
                       <input
@@ -515,8 +634,15 @@ export default async function AccountView() {
               </div>
 
               {/* Privacy */}
-              <div class={css.panel} data-account-panel='privacy' hidden>
-                <Form action={api.savePrivacyAction} class={css.card}>
+              <div
+                class={css.panel}
+                data-account-panel='privacy'
+                hidden
+              >
+                <Form
+                  action={api.savePrivacyAction}
+                  class={css.card}
+                >
                   <div class={css.cardHead}>
                     <h2>Visibility defaults</h2>
                     <p>Saved directly to your account in rqlite.</p>
@@ -525,7 +651,9 @@ export default async function AccountView() {
                     <div class={css.rowItem}>
                       <div class={css.rowCopy}>
                         <strong>Show in member directory</strong>
-                        <span>Allow members to find you by handle.</span>
+                        <span>
+                          Allow members to find you by handle.
+                        </span>
                       </div>
                       <input
                         type='checkbox'
@@ -538,7 +666,9 @@ export default async function AccountView() {
                     <div class={css.rowItem}>
                       <div class={css.rowCopy}>
                         <strong>Show city on compact card</strong>
-                        <span>Display your city alongside join date.</span>
+                        <span>
+                          Display your city alongside join date.
+                        </span>
                       </div>
                       <input
                         type='checkbox'
@@ -551,7 +681,9 @@ export default async function AccountView() {
                     <div class={css.rowItem}>
                       <div class={css.rowCopy}>
                         <strong>Auto-veil spoilers</strong>
-                        <span>Blur marked threads until clicked.</span>
+                        <span>
+                          Blur marked threads until clicked.
+                        </span>
                       </div>
                       <input
                         type='checkbox'
@@ -564,7 +696,9 @@ export default async function AccountView() {
                     <div class={css.rowItem}>
                       <div class={css.rowCopy}>
                         <strong>Read receipts in DMs</strong>
-                        <span>Share when you have read a direct message.</span>
+                        <span>
+                          Share when you have read a direct message.
+                        </span>
                       </div>
                       <input
                         type='checkbox'
@@ -576,7 +710,10 @@ export default async function AccountView() {
                     </div>
                   </div>
                   <div class={css.actionsRow}>
-                    <button type='submit' class={css.actionPrimary}>
+                    <button
+                      type='submit'
+                      class={css.actionPrimary}
+                    >
                       Save privacy settings
                     </button>
                   </div>
@@ -584,21 +721,28 @@ export default async function AccountView() {
               </div>
 
               {/* Appearance */}
-              <div class={css.panel} data-account-panel='appearance' hidden>
+              <div
+                class={css.panel}
+                data-account-panel='appearance'
+                hidden
+              >
                 <section class={css.card}>
                   <div class={css.cardHead}>
                     <h2>Theme & reading</h2>
                     <p>
-                      Active theme: <strong>{prefs.active.id}</strong> (
-                      {prefs.active.mode})
+                      Active theme: <strong>{prefs.active.id}</strong>{' '}
+                      ({prefs.active.mode})
                     </p>
                   </div>
                   <div class={css.actionsRow}>
                     <span class={css.topSub}>
-                      Customize colors, light/dark mode, and ambient glow in the
-                      Theme Picker.
+                      Customize colors, light/dark mode, and ambient
+                      glow in the Theme Picker.
                     </span>
-                    <a href='/themes' class={css.actionPrimary}>
+                    <a
+                      href='/themes'
+                      class={css.actionPrimary}
+                    >
                       Open Theme Picker
                     </a>
                   </div>
@@ -606,8 +750,15 @@ export default async function AccountView() {
               </div>
 
               {/* Notifications */}
-              <div class={css.panel} data-account-panel='notifications' hidden>
-                <Form action={api.saveNotificationsAction} class={css.card}>
+              <div
+                class={css.panel}
+                data-account-panel='notifications'
+                hidden
+              >
+                <Form
+                  action={api.saveNotificationsAction}
+                  class={css.card}
+                >
                   <div class={css.cardHead}>
                     <h2>Low-noise alerts</h2>
                     <p>Saved directly to your account in rqlite.</p>
@@ -616,7 +767,9 @@ export default async function AccountView() {
                     <div class={css.rowItem}>
                       <div class={css.rowCopy}>
                         <strong>Direct mentions</strong>
-                        <span>Forum replies, chat pings, and social tags.</span>
+                        <span>
+                          Forum replies, chat pings, and social tags.
+                        </span>
                       </div>
                       <input
                         type='checkbox'
@@ -629,7 +782,9 @@ export default async function AccountView() {
                     <div class={css.rowItem}>
                       <div class={css.rowCopy}>
                         <strong>Event reminders</strong>
-                        <span>Heads-up 30 minutes before RSVPs begin.</span>
+                        <span>
+                          Heads-up 30 minutes before RSVPs begin.
+                        </span>
                       </div>
                       <input
                         type='checkbox'
@@ -642,7 +797,9 @@ export default async function AccountView() {
                     <div class={css.rowItem}>
                       <div class={css.rowCopy}>
                         <strong>Wiki review requests</strong>
-                        <span>When a page edit asks for your sign-off.</span>
+                        <span>
+                          When a page edit asks for your sign-off.
+                        </span>
                       </div>
                       <input
                         type='checkbox'
@@ -654,7 +811,10 @@ export default async function AccountView() {
                     </div>
                   </div>
                   <div class={css.actionsRow}>
-                    <button type='submit' class={css.actionPrimary}>
+                    <button
+                      type='submit'
+                      class={css.actionPrimary}
+                    >
                       Save notification settings
                     </button>
                   </div>
@@ -662,15 +822,28 @@ export default async function AccountView() {
               </div>
 
               {/* Security & sessions */}
-              <div class={css.panel} data-account-panel='security' hidden>
+              <div
+                class={css.panel}
+                data-account-panel='security'
+                hidden
+              >
                 <section class={css.card}>
                   <div class={css.cardHead}>
                     <h2>Change password</h2>
-                    <p>Signed in as {user.email}. Passwords use Argon2id.</p>
+                    <p>
+                      Signed in as {user.email}. Passwords use
+                      Argon2id.
+                    </p>
                   </div>
-                  <Form action={api.changePasswordAction} class={css.panel}>
+                  <Form
+                    action={api.changePasswordAction}
+                    class={css.panel}
+                  >
                     <div class={css.field}>
-                      <label class={css.label} htmlFor='pw-current'>
+                      <label
+                        class={css.label}
+                        htmlFor='pw-current'
+                      >
                         Current password
                       </label>
                       <input
@@ -684,7 +857,10 @@ export default async function AccountView() {
                     </div>
                     <div class={css.fieldGrid}>
                       <div class={css.field}>
-                        <label class={css.label} htmlFor='pw-new'>
+                        <label
+                          class={css.label}
+                          htmlFor='pw-new'
+                        >
                           New password
                         </label>
                         <input
@@ -698,7 +874,10 @@ export default async function AccountView() {
                         />
                       </div>
                       <div class={css.field}>
-                        <label class={css.label} htmlFor='pw-confirm'>
+                        <label
+                          class={css.label}
+                          htmlFor='pw-confirm'
+                        >
                           Confirm password
                         </label>
                         <input
@@ -713,7 +892,10 @@ export default async function AccountView() {
                       </div>
                     </div>
                     <div class={css.actionsRow}>
-                      <button type='submit' class={css.actionPrimary}>
+                      <button
+                        type='submit'
+                        class={css.actionPrimary}
+                      >
                         Update password
                       </button>
                     </div>
@@ -725,13 +907,16 @@ export default async function AccountView() {
                     <h2>Active sessions</h2>
                     <p>
                       {activity.activeSessions} active{' '}
-                      {activity.activeSessions === 1 ? 'session' : 'sessions'}{' '}
+                      {activity.activeSessions === 1
+                        ? 'session'
+                        : 'sessions'}{' '}
                       in rqlite.
                     </p>
                   </div>
                   <div class={css.actionsRow}>
                     <span class={css.topSub}>
-                      Your current browser stays signed in if you revoke others.
+                      Your current browser stays signed in if you
+                      revoke others.
                     </span>
                     <Form action={api.revokeOtherSessionsAction}>
                       <button
@@ -747,11 +932,17 @@ export default async function AccountView() {
               </div>
 
               {/* Data & storage */}
-              <div class={css.panel} data-account-panel='data' hidden>
+              <div
+                class={css.panel}
+                data-account-panel='data'
+                hidden
+              >
                 <section class={css.card}>
                   <div class={css.cardHead}>
                     <h2>Contributions</h2>
-                    <p>Live counts linked to your user ID ({user.id}).</p>
+                    <p>
+                      Live counts linked to your user ID ({user.id}).
+                    </p>
                   </div>
                   <div class={css.kvList}>
                     <div class={css.kvRow}>
@@ -785,14 +976,18 @@ export default async function AccountView() {
                   </div>
                   <div class={css.actionsRow}>
                     <span class={css.topSub}>
-                      Download a portable JSON snapshot of your account.
+                      Download a portable JSON snapshot of your
+                      account.
                     </span>
                     <button
                       type='button'
                       class={css.actionGhost}
                       onclick={browser.exportAccountJson}
                     >
-                      <Icon name='download-simple' size={14} />
+                      <Icon
+                        name='download-simple'
+                        size={14}
+                      />
                       <span>Export JSON</span>
                     </button>
                   </div>

@@ -13,8 +13,12 @@ export default () => {
       <header class={css.header}>
         <h1>button action demo</h1>
         <p>
-          Standalone <code>&lt;button action=&#123;fn&#125; data=&#123;...&#125;&gt;</code> elements
-          backed by a single hidden <code>#__ghost</code> form.
+          Standalone{' '}
+          <code>
+            &lt;button action=&#123;fn&#125; data=&#123;...&#125;&gt;
+          </code>{' '}
+          elements backed by a single hidden <code>#__ghost</code>{' '}
+          form.
         </p>
       </header>
 
@@ -44,7 +48,8 @@ export default () => {
                 class={css.action}
                 aria-pressed={post.reposted ? 'true' : 'false'}
               >
-                {post.reposted ? 'Reposted' : 'Repost'} ({post.reposts})
+                {post.reposted ? 'Reposted' : 'Repost'} (
+                {post.reposts})
               </button>
               <button
                 action={api.toggleBookmark}

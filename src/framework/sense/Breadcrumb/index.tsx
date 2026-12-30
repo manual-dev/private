@@ -32,10 +32,19 @@ export function Breadcrumb({
           const isLast = idx === items.length - 1
 
           return (
-            <li key={`${item.label}-${idx}`} class={css.item}>
+            <li
+              key={`${item.label}-${idx}`}
+              class={css.item}
+            >
               {idx > 0 ? (
-                <span class={css.sep} aria-hidden='true'>
-                  <Icon name='caret-right' size={11} />
+                <span
+                  class={css.sep}
+                  aria-hidden='true'
+                >
+                  <Icon
+                    name='caret-right'
+                    size={11}
+                  />
                 </span>
               ) : null}
               {isLast || !item.href ? (
@@ -46,7 +55,10 @@ export function Breadcrumb({
                   {item.label}
                 </span>
               ) : (
-                <a href={item.href} class={css.link}>
+                <a
+                  href={item.href}
+                  class={css.link}
+                >
                   {item.label}
                 </a>
               )}

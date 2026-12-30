@@ -40,16 +40,27 @@ export async function BagDrawer() {
             aria-label='Close bag'
             onclick={browser.closeDrawer}
           >
-            <Icon name='x' size={15} />
+            <Icon
+              name='x'
+              size={15}
+            />
           </button>
         </header>
-        <div class={css.drawerBody} id='mk-bag-body'>
+        <div
+          class={css.drawerBody}
+          id='mk-bag-body'
+        >
           {items.length === 0 ? (
             <p>Your bag is empty.</p>
           ) : (
             items.map((item) => (
-              <article class={css.palItem} data-bag-item={item.id}>
-                <a href={`/marketplace/item/${item.id}`}>{item.title}</a>
+              <article
+                class={css.palItem}
+                data-bag-item={item.id}
+              >
+                <a href={`/marketplace/item/${item.id}`}>
+                  {item.title}
+                </a>
                 <small>{formatPrice(item)}</small>
                 <button
                   action={api.toggleBagListing}
@@ -61,7 +72,10 @@ export async function BagDrawer() {
                   data-size='sm'
                   aria-label={`Remove ${item.title} from bag`}
                 >
-                  <Icon name='trash' size={13} />
+                  <Icon
+                    name='trash'
+                    size={13}
+                  />
                 </button>
               </article>
             ))

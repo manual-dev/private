@@ -42,7 +42,9 @@
   display: inline-grid;
   place-items: center;
   color: var(--ink-3);
-  transition: color 140ms var(--ease), background 140ms var(--ease);
+  transition:
+    color 140ms var(--ease),
+    background 140ms var(--ease);
 
   &:hover {
     color: var(--ink);

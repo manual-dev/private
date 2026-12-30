@@ -15,7 +15,14 @@ export function CardHeader({
   ...rest
 }: CardHeaderProps): unknown {
   return (
-    <div {...rest} class={cx(css.header, action ? css.headerSplit : undefined, className)}>
+    <div
+      {...rest}
+      class={cx(
+        css.header,
+        action ? css.headerSplit : undefined,
+        className
+      )}
+    >
       <div class={css.headerCopy}>{children}</div>
       {action ? <div class={css.headerAction}>{action}</div> : null}
     </div>

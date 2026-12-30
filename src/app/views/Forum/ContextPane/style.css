@@ -337,7 +337,8 @@
     opacity 200ms var(--ease);
 
   @media (min-width: 1241px) {
-    :global(#forum[data-zen='true']) &, :global(#forum[data-context-open='false']) & {
+    :global(#forum[data-zen='true']) &,
+    :global(#forum[data-context-open='false']) & {
       transform: translate3d(100%, 0, 0);
       opacity: 0;
       pointer-events: none;
@@ -400,7 +401,9 @@
   text-align: left;
   font-size: 12.5px;
   color: var(--ink-2);
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 
   &:hover {
     background: var(--row-tint);

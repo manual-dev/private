@@ -137,6 +137,8 @@ export async function getForumContextPaneData(
     })),
     relatedThreads: relatedRows,
     tags: tagRows.map((r) => r.tag),
-    activeMember: activeRes[0][0] ? mapMember(activeRes[0][0]) : undefined
+    activeMember: activeRes[0][0]
+      ? mapMember(activeRes[0][0])
+      : undefined
   }
 }

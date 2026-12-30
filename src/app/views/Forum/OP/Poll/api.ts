@@ -16,7 +16,9 @@ export interface OpPoll {
   options: OpPollOption[]
 }
 
-export async function getOpPoll(threadId: string): Promise<OpPoll | null> {
+export async function getOpPoll(
+  threadId: string
+): Promise<OpPoll | null> {
   const [pollRows, pollErr] = await sql<{
     question: string
     status_label: string
@@ -58,9 +60,13 @@ export async function getOpPoll(threadId: string): Promise<OpPoll | null> {
   }
 }
 
-export async function votePollOption({ data }: ActionContext): Promise<void> {
-  const threadId = typeof data.threadId === 'string' ? data.threadId : ''
-  const optionId = typeof data.optionId === 'string' ? data.optionId : ''
+export async function votePollOption({
+  data
+}: ActionContext): Promise<void> {
+  const threadId =
+    typeof data.threadId === 'string' ? data.threadId : ''
+  const optionId =
+    typeof data.optionId === 'string' ? data.optionId : ''
   if (!threadId || !optionId) {
     return
   }

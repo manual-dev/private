@@ -1,12 +1,6 @@
 import { morphChildren, morphDocument } from './morph.ts'
 
-import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  test
-} from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 interface FakeAttr {
   name: string
@@ -40,7 +34,9 @@ class FakeNode {
 
     const index = this.parentNode.childNodes.indexOf(this)
 
-    return index === -1 ? null : (this.parentNode.childNodes[index + 1] ?? null)
+    return index === -1
+      ? null
+      : (this.parentNode.childNodes[index + 1] ?? null)
   }
 
   get isConnected(): boolean {
@@ -186,7 +182,9 @@ class FakeElement extends FakeNode {
 }
 
 function getIdKey(node: Node): string | undefined {
-  return node instanceof FakeElement ? node.id || undefined : undefined
+  return node instanceof FakeElement
+    ? node.id || undefined
+    : undefined
 }
 
 let savedGlobals: Record<string, unknown> = {}
@@ -347,7 +345,7 @@ describe('morph.ts lifecycle callbacks', () => {
   test('leaves data-morph-ignore nodes untouched without calling onUnmount', () => {
     const from = new FakeElement('div')
     const ignored = new FakeElement('svg', {
-      id: 'icon-sprite',
+      'id': 'icon-sprite',
       'data-morph-ignore': ''
     })
 
@@ -387,12 +385,17 @@ describe('morph.ts lifecycle callbacks', () => {
       name: 'x-styles',
       content: '["/static/Forum/bundle.css"]'
     })
-    const staleStyle = new FakeElement('style', { id: 'stale-styles' })
+    const staleStyle = new FakeElement('style', {
+      id: 'stale-styles'
+    })
     const current = makeDoc([stylesMeta, viewStyles, staleStyle])
     const next = makeDoc([])
 
     morphDocument(current, next, {
-      preserveHeadKeys: new Set(['id:view-styles', 'meta:name:x-styles'])
+      preserveHeadKeys: new Set([
+        'id:view-styles',
+        'meta:name:x-styles'
+      ])
     })
 
     const head = (current as unknown as { head: FakeElement }).head

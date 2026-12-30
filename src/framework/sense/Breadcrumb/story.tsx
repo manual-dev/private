@@ -6,9 +6,12 @@ export const meta = {
   group: 'Navigation',
   status: 'stable',
   pattern: 'Breadcrumb',
-  summary: 'Semantic <nav aria-label="Breadcrumb"> trail with aria-current="page".',
+  summary:
+    'Semantic <nav aria-label="Breadcrumb"> trail with aria-current="page".',
   tokens: ['--ink', '--ink-2', '--ink-3', '--text-xs'],
-  a11y: ['Marks the final crumb with aria-current="page" and flips caret in RTL'],
+  a11y: [
+    'Marks the final crumb with aria-current="page" and flips caret in RTL'
+  ],
   keyboard: []
 }
 

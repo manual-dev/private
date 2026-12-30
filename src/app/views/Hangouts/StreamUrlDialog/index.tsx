@@ -1,4 +1,10 @@
-import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader
+} from '#sense'
 import { Form } from '#ui'
 import * as api from './api.ts'
 import * as browser from './browser.ts'
@@ -13,7 +19,11 @@ const YT_PRESETS = [
   { label: 'Cosmos Laundromat', id: 'fZDPckGn8Jk' }
 ]
 
-export function StreamUrlDialog({ activeRoomId }: { activeRoomId: string }) {
+export function StreamUrlDialog({
+  activeRoomId
+}: {
+  activeRoomId: string
+}) {
   return (
     <Dialog
       id='hg-yt-link-modal'
@@ -21,14 +31,21 @@ export function StreamUrlDialog({ activeRoomId }: { activeRoomId: string }) {
       md
       onload={browser.setupStreamUrlDialog}
     >
-      <DialogHeader titleId='hg-ytm-heading' title='Set screening stream' />
+      <DialogHeader
+        titleId='hg-ytm-heading'
+        title='Set screening stream'
+      />
       <Form
         action={api.updateHangoutStream}
         class={css.modalForm}
         id='hg-yt-link-form'
       >
         <DialogBody>
-          <input type='hidden' name='roomId' value={activeRoomId} />
+          <input
+            type='hidden'
+            name='roomId'
+            value={activeRoomId}
+          />
           <label class={css.field}>
             <span>YouTube watch, live, or share link</span>
             <input
@@ -39,12 +56,18 @@ export function StreamUrlDialog({ activeRoomId }: { activeRoomId: string }) {
               required
             />
           </label>
-          <div class={css.ytPreview} id='hg-yt-parse-preview'>
+          <div
+            class={css.ytPreview}
+            id='hg-yt-parse-preview'
+          >
             Paste any YouTube watch, live, embed, or share URL.
           </div>
           <div>
             <span class={css.fieldSub}>Curated presets</span>
-            <div class={css.presets} id='hg-yt-presets'>
+            <div
+              class={css.presets}
+              id='hg-yt-presets'
+            >
               {YT_PRESETS.map((preset) => (
                 <button
                   key={preset.id}
@@ -85,7 +108,11 @@ export function StreamUrlDialog({ activeRoomId }: { activeRoomId: string }) {
           >
             Cancel
           </Button>
-          <Button type='submit' primary sm>
+          <Button
+            type='submit'
+            primary
+            sm
+          >
             Update stream
           </Button>
         </DialogFooter>

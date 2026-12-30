@@ -98,7 +98,9 @@
     color: var(--ink-2);
   }
 
-  input, select, textarea {
+  input,
+  select,
+  textarea {
     width: 100%;
     padding: 8px 10px;
     border-radius: var(--r-ctrl);

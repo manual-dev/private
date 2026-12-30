@@ -43,7 +43,10 @@
 
   [data-s='row-wrap'] {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, max-content));
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(180px, max-content)
+    );
     align-items: center;
     gap: 10px;
   }
@@ -153,7 +156,11 @@
     block-size: 100%;
     display: grid;
     place-items: center;
-    background: linear-gradient(135deg, var(--accent-soft), var(--pane-tint));
+    background: linear-gradient(
+      135deg,
+      var(--accent-soft),
+      var(--pane-tint)
+    );
     color: var(--accent-ink);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
@@ -167,7 +174,11 @@
     block-size: 100%;
     display: grid;
     place-items: center;
-    background: linear-gradient(135deg, var(--done-soft), var(--surface));
+    background: linear-gradient(
+      135deg,
+      var(--done-soft),
+      var(--surface)
+    );
     color: var(--done);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
@@ -467,4 +478,3 @@
     font-size: var(--text-sm);
   }
 }
-

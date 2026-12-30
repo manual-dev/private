@@ -100,7 +100,8 @@ function getRelatedPosts(
     .filter((entry) => entry.score > 0)
     .sort(
       (a, b) =>
-        b.score - a.score || b.candidate.publishedAt - a.candidate.publishedAt
+        b.score - a.score ||
+        b.candidate.publishedAt - a.candidate.publishedAt
     )
     .slice(0, limit)
     .map((entry) => entry.candidate)
@@ -131,7 +132,10 @@ function renderBlock(block: ArticleBlock) {
               class={css.codeCopy}
               data-copy-code={block.text}
             >
-              <Icon name='copy' size={12} />
+              <Icon
+                name='copy'
+                size={12}
+              />
               <span>Copy</span>
             </button>
           </div>
@@ -171,7 +175,10 @@ export function ArticleNotFound() {
       <div class={css.emptyNotice}>
         <h3>Post not found</h3>
         <p>This article may have been moved or unpublished.</p>
-        <a href='/blog' class={css.actionGhost}>
+        <a
+          href='/blog'
+          class={css.actionGhost}
+        >
           Back to all posts
         </a>
       </div>
@@ -206,19 +213,23 @@ export function ArticleView({
         <header class={css.artHeader}>
           <div class={css.meta}>
             <span class={css.metaCat}>{post.category}</span>
-            <span class={css.metaSep} aria-hidden='true'>
+            <span
+              class={css.metaSep}
+              aria-hidden='true'
+            >
               ·
             </span>
             <time>{post.date}</time>
-            <span class={css.metaSep} aria-hidden='true'>
+            <span
+              class={css.metaSep}
+              aria-hidden='true'
+            >
               ·
             </span>
             <span>{post.readMin} min read</span>
           </div>
 
-          <h1 class={css.artTitle}>
-            {post.title}
-          </h1>
+          <h1 class={css.artTitle}>{post.title}</h1>
           <p class={css.artSub}>{post.excerpt}</p>
 
           <div class={css.artByline}>
@@ -271,7 +282,10 @@ export function ArticleView({
             data={{ postId: post.id }}
             class={css.actionGhost}
           >
-            <Icon name='heart' size={14} />
+            <Icon
+              name='heart'
+              size={14}
+            />
             <span>{post.likes}</span>
           </button>
           <button
@@ -280,7 +294,10 @@ export function ArticleView({
             class={css.actionGhost}
             aria-pressed={post.saved ? 'true' : 'false'}
           >
-            <Icon name='bookmark-simple' size={14} />
+            <Icon
+              name='bookmark-simple'
+              size={14}
+            />
             <span>{post.saved ? 'Saved' : 'Save'}</span>
           </button>
           <button
@@ -288,7 +305,10 @@ export function ArticleView({
             class={css.actionGhost}
             data-copy-link={post.slug}
           >
-            <Icon name='link' size={14} />
+            <Icon
+              name='link'
+              size={14}
+            />
             <span>Copy link</span>
           </button>
         </div>
@@ -315,14 +335,20 @@ export function ArticleView({
         </div>
 
         {prev || next ? (
-          <nav class={css.adjacent} aria-label='Adjacent posts'>
+          <nav
+            class={css.adjacent}
+            aria-label='Adjacent posts'
+          >
             {prev ? (
               <a
                 href={blogPostHref(prev.slug)}
                 class={css.adjBtn}
               >
                 <span>
-                  <Icon name='arrow-left' size={12} />
+                  <Icon
+                    name='arrow-left'
+                    size={12}
+                  />
                   Previous
                 </span>
                 <strong>{prev.title}</strong>
@@ -338,7 +364,10 @@ export function ArticleView({
               >
                 <span>
                   Next
-                  <Icon name='arrow-right' size={12} />
+                  <Icon
+                    name='arrow-right'
+                    size={12}
+                  />
                 </span>
                 <strong>{next.title}</strong>
               </a>
@@ -381,7 +410,11 @@ export function ArticleView({
             class={css.commentForm}
             id='blog-comment-form'
           >
-            <input type='hidden' name='postId' value={post.id} />
+            <input
+              type='hidden'
+              name='postId'
+              value={post.id}
+            />
             <textarea
               id='blog-comment-input'
               name='text'
@@ -389,7 +422,10 @@ export function ArticleView({
               required
             />
             <div class={css.commentFormFoot}>
-              <button type='submit' class={css.actionPrimary}>
+              <button
+                type='submit'
+                class={css.actionPrimary}
+              >
                 Post comment
               </button>
             </div>
@@ -401,7 +437,10 @@ export function ArticleView({
                 authors[comment.authorId] ?? Object.values(authors)[0]
 
               return (
-                <div key={comment.id} class={css.commentRow}>
+                <div
+                  key={comment.id}
+                  class={css.commentRow}
+                >
                   <Avatar
                     src={commenter.avatar}
                     alt=''

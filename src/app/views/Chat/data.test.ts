@@ -23,7 +23,9 @@ describe('Chat utility helpers', () => {
   })
 
   test('slugifyChannelName normalizes channel names cleanly', () => {
-    expect(slugifyChannelName('  Ship Notes!! 2026  ')).toBe('ship-notes-2026')
+    expect(slugifyChannelName('  Ship Notes!! 2026  ')).toBe(
+      'ship-notes-2026'
+    )
     expect(slugifyChannelName('design---ops')).toBe('design-ops')
   })
 
@@ -34,7 +36,11 @@ describe('Chat utility helpers', () => {
   })
 
   test('formatTimeLabel formats 12-hour clock strings', () => {
-    expect(formatTimeLabel(new Date(2026, 11, 23, 0, 5))).toBe('12:05 AM')
-    expect(formatTimeLabel(new Date(2026, 11, 23, 14, 9))).toBe('2:09 PM')
+    expect(formatTimeLabel(new Date(2026, 11, 23, 0, 5))).toBe(
+      '12:05 AM'
+    )
+    expect(formatTimeLabel(new Date(2026, 11, 23, 14, 9))).toBe(
+      '2:09 PM'
+    )
   })
 })

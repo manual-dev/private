@@ -2,8 +2,11 @@ import { sql } from '#database'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
 
-export async function toggleThreadVote({ data }: ActionContext): Promise<void> {
-  const threadId = typeof data.threadId === 'string' ? data.threadId : ''
+export async function toggleThreadVote({
+  data
+}: ActionContext): Promise<void> {
+  const threadId =
+    typeof data.threadId === 'string' ? data.threadId : ''
   if (!threadId) {
     return
   }
@@ -16,8 +19,11 @@ export async function toggleThreadVote({ data }: ActionContext): Promise<void> {
   `
 }
 
-export async function toggleThreadReaction({ data }: ActionContext): Promise<void> {
-  const threadId = typeof data.threadId === 'string' ? data.threadId : ''
+export async function toggleThreadReaction({
+  data
+}: ActionContext): Promise<void> {
+  const threadId =
+    typeof data.threadId === 'string' ? data.threadId : ''
   const emoji = typeof data.emoji === 'string' ? data.emoji : ''
   if (!threadId || !emoji) {
     return

@@ -2,7 +2,9 @@ import { showShellToast } from '../Shell/browser.ts'
 
 export function copyCurrentPostLink(): void {
   if (navigator.clipboard?.writeText) {
-    void navigator.clipboard.writeText(window.location.href).catch(() => {})
+    void navigator.clipboard
+      .writeText(window.location.href)
+      .catch(() => {})
   }
 
   showShellToast('Article link copied')
@@ -39,8 +41,14 @@ export function syncArticleProgress(event: Event): void {
     return
   }
 
-  const max = Math.max(1, scroller.scrollHeight - scroller.clientHeight)
-  const pct = Math.min(100, Math.max(0, (scroller.scrollTop / max) * 100))
+  const max = Math.max(
+    1,
+    scroller.scrollHeight - scroller.clientHeight
+  )
+  const pct = Math.min(
+    100,
+    Math.max(0, (scroller.scrollTop / max) * 100)
+  )
   bar.style.width = `${pct.toFixed(1)}%`
 }
 

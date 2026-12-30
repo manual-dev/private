@@ -4,7 +4,8 @@ import * as css from './style.css'
 import type { JsxProps } from '../../jsx.ts'
 
 export type SurfaceElevation = 0 | 1 | 2 | 3 | 4
-export type SurfaceRadius = 'none' | 'inner' | 'ctrl' | 'media' | 'card' | 'modal'
+export type SurfaceRadius =
+  'none' | 'inner' | 'ctrl' | 'media' | 'card' | 'modal'
 export type SurfacePadding = 'none' | 'sm' | 'md' | 'lg'
 
 export interface SurfaceProps extends JsxProps {

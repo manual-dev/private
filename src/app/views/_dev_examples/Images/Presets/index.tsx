@@ -51,7 +51,9 @@ export function Presets({ activeValue, item }: PresetsProps) {
           <button
             type='button'
             class={css.preset}
-            data-active={activeValue === preset.value ? 'true' : undefined}
+            data-active={
+              activeValue === preset.value ? 'true' : undefined
+            }
             data-screen={preset.value}
             onclick={browser.setScreenPreset}
           >

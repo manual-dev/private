@@ -3,7 +3,12 @@ import { resolve } from 'node:path'
 
 const CENTRIFUGO_VERSION = '6.10.6'
 const trailingSlashPattern = /\/+$/
-const loopbackHosts = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
+const loopbackHosts = new Set([
+  '127.0.0.1',
+  'localhost',
+  '::1',
+  '[::1]'
+])
 
 export const BOOT_CHANNEL = 'system/boot'
 
@@ -43,9 +48,9 @@ function createApiKey(): string {
 
   crypto.getRandomValues(bytes)
 
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(
-    ''
-  )
+  return Array.from(bytes, (b) =>
+    b.toString(16).padStart(2, '0')
+  ).join('')
 }
 
 async function isReady(baseUrl: string): Promise<boolean> {
@@ -60,7 +65,9 @@ async function isReady(baseUrl: string): Promise<boolean> {
   }
 }
 
-export async function ensureCentrifugo(rootDir: string): Promise<string> {
+export async function ensureCentrifugo(
+  rootDir: string
+): Promise<string> {
   const binDir = resolve(rootDir, 'bin')
   const binary = resolve(binDir, 'centrifugo')
 
@@ -143,7 +150,9 @@ export async function startCentrifugo(
   const port = parsedUrl?.port
     ? Number(parsedUrl.port)
     : reservePort(bindHost)
-  const formattedHost = bindHost.includes(':') ? `[${bindHost}]` : bindHost
+  const formattedHost = bindHost.includes(':')
+    ? `[${bindHost}]`
+    : bindHost
   const addr = `${formattedHost}:${port}`
   const baseUrl = `http://${addr}`
   const effectiveApiKey = apiKey || createApiKey()
@@ -219,8 +228,10 @@ export function createCentrifugoPublisher(
   instance: Pick<CentrifugoInstance, 'url' | 'apiKey'>
 ): (channel: string, data?: unknown) => void {
   return (channel, data) => {
-    void publishToCentrifugo(instance, channel, data).catch((error) => {
-      console.error(error)
-    })
+    void publishToCentrifugo(instance, channel, data).catch(
+      (error) => {
+        console.error(error)
+      }
+    )
   }
 }

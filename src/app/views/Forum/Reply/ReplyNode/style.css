@@ -36,7 +36,11 @@
     padding: 14px 16px;
     margin: 0 -16px;
     box-shadow: inset 2.5px 0 0 var(--done);
-    background: linear-gradient(90deg, var(--done-soft) 0%, transparent 62%);
+    background: linear-gradient(
+      90deg,
+      var(--done-soft) 0%,
+      transparent 62%
+    );
   }
 
   &[data-flash='true'] {
@@ -48,12 +52,29 @@
     gap: 11px;
   }
 
-  &[data-child='true'] > .childrenCollapse > .childrenClip > .children {
+  &[data-child='true']
+    > .childrenCollapse
+    > .childrenClip
+    > .children {
     --trunk-x: 15px;
     --child-indent: 38px;
   }
 
-  &:has(> .nodeRow .spineBtn:hover), &:has(> .childrenCollapse > .childrenClip > .children > .node > .branchElbow:hover), &:has(> .childrenCollapse > .childrenClip > .children > .node > .siblingTrunk:hover) {
+  &:has(> .nodeRow .spineBtn:hover),
+  &:has(
+    > .childrenCollapse
+      > .childrenClip
+      > .children
+      > .node
+      > .branchElbow:hover
+  ),
+  &:has(
+    > .childrenCollapse
+      > .childrenClip
+      > .children
+      > .node
+      > .siblingTrunk:hover
+  ) {
     > .nodeRow .spinePill {
       border-color: var(--accent);
       background: var(--accent-soft);
@@ -64,11 +85,19 @@
       background: var(--accent);
     }
 
-    > .childrenCollapse > .childrenClip > .children > .node > .branchElbow {
+    > .childrenCollapse
+      > .childrenClip
+      > .children
+      > .node
+      > .branchElbow {
       border-color: var(--accent);
     }
 
-    > .childrenCollapse > .childrenClip > .children > .node > .siblingTrunk::before {
+    > .childrenCollapse
+      > .childrenClip
+      > .children
+      > .node
+      > .siblingTrunk::before {
       background: var(--accent);
     }
   }
@@ -190,7 +219,10 @@
   line-height: 1;
   display: grid;
   place-items: center;
-  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+  transition:
+    border-color 140ms ease,
+    color 140ms ease,
+    background 140ms ease;
 
   .icPlus {
     display: none;
@@ -334,7 +366,9 @@
   }
 }
 
-.handle, .sep, .time {
+.handle,
+.sep,
+.time {
   font-size: 12px;
   color: var(--ink-3);
 }

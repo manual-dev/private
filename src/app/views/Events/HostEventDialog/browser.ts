@@ -11,10 +11,13 @@ export function selectNewEventFormat(ev: Event): void {
   }
 
   const format = btn.dataset.neFormat ?? 'virtual'
-  const options = document.querySelectorAll<HTMLButtonElement>('[data-ne-format]')
+  const options = document.querySelectorAll<HTMLButtonElement>(
+    '[data-ne-format]'
+  )
 
   for (const entry of options) {
-    entry.dataset.active = entry.dataset.neFormat === format ? 'true' : 'false'
+    entry.dataset.active =
+      entry.dataset.neFormat === format ? 'true' : 'false'
   }
 
   const formatInput = document.getElementById('ev-ne-format-input')
@@ -22,8 +25,12 @@ export function selectNewEventFormat(ev: Event): void {
     formatInput.value = format
   }
 
-  const virtualFields = document.getElementById('ev-ne-virtual-fields')
-  const physicalFields = document.getElementById('ev-ne-physical-fields')
+  const virtualFields = document.getElementById(
+    'ev-ne-virtual-fields'
+  )
+  const physicalFields = document.getElementById(
+    'ev-ne-physical-fields'
+  )
 
   if (virtualFields) {
     virtualFields.hidden = format === 'physical'

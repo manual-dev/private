@@ -66,7 +66,9 @@ export function Tabs({
               class={cx(css.tab, isPill && css.pillTab)}
             >
               <span>{item.label}</span>
-              {item.badge !== undefined ? <span class={css.badge}>{item.badge}</span> : null}
+              {item.badge !== undefined ? (
+                <span class={css.badge}>{item.badge}</span>
+              ) : null}
             </button>
           )
         })}

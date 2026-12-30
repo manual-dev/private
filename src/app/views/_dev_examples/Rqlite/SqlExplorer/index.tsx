@@ -26,7 +26,10 @@ function formatCell(value: unknown): string {
 
 export function SqlExplorer({ initialQuery }: SqlExplorerProps) {
   return (
-    <article class={css.card} data-variant='explorer'>
+    <article
+      class={css.card}
+      data-variant='explorer'
+    >
       <div class={css.cardHeader}>
         <h2>
           <Icon
@@ -44,7 +47,9 @@ export function SqlExplorer({ initialQuery }: SqlExplorerProps) {
             action={runPresetQuery}
             data={{ preset: preset.id }}
             class={css.presetBtn}
-            data-active={initialQuery.label === preset.label ? 'true' : undefined}
+            data-active={
+              initialQuery.label === preset.label ? 'true' : undefined
+            }
           >
             {preset.label}
           </button>

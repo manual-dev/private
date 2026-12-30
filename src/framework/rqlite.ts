@@ -9,7 +9,12 @@ export interface RqliteOptions {
 }
 
 const trailingSlashPattern = /\/+$/
-const loopbackHosts = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
+const loopbackHosts = new Set([
+  '127.0.0.1',
+  'localhost',
+  '::1',
+  '[::1]'
+])
 
 function reservePort(host: string): number {
   const probe = Bun.serve({
@@ -141,7 +146,9 @@ export async function startRqlite(
     }
 
     if (child.exitCode !== null) {
-      throw new Error(`rqlited exited early with code ${child.exitCode}`)
+      throw new Error(
+        `rqlited exited early with code ${child.exitCode}`
+      )
     }
 
     await Bun.sleep(100)

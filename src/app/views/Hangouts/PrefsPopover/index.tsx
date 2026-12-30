@@ -38,11 +38,19 @@ export function PrefsPopover({
       </div>
       <label class={css.toggleRow}>
         <span>Show my presence card</span>
-        <input type='checkbox' id='hg-pref-show-card' checked />
+        <input
+          type='checkbox'
+          id='hg-pref-show-card'
+          checked
+        />
       </label>
       <label class={css.toggleRow}>
         <span>Floating emoji bursts</span>
-        <input type='checkbox' id='hg-pref-bursts' checked />
+        <input
+          type='checkbox'
+          id='hg-pref-bursts'
+          checked
+        />
       </label>
       <label class={css.toggleRow}>
         <span>Compact chat spacing</span>
@@ -55,7 +63,11 @@ export function PrefsPopover({
       </label>
       <label class={css.toggleRow}>
         <span>Auto-veil spoiler messages</span>
-        <input type='checkbox' id='hg-pref-spoilers' checked />
+        <input
+          type='checkbox'
+          id='hg-pref-spoilers'
+          checked
+        />
       </label>
     </div>
   )

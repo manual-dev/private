@@ -85,7 +85,11 @@ export async function Aside({
   query: AsideQueryState
   activePost?: AsidePost
 }) {
-  const { authors, posts: ordered, series: allSeries } = await api.getAsideData()
+  const {
+    authors,
+    posts: ordered,
+    series: allSeries
+  } = await api.getAsideData()
   const savedPosts = ordered.filter((post) => post.saved)
   const tagCounts = getTagCounts(ordered)
   const writers = Object.values(authors).filter((author) =>
@@ -102,7 +106,10 @@ export async function Aside({
 
     return (
       <div class={css.asideBody}>
-        <div id='blog-aside-article' style='display:contents'>
+        <div
+          id='blog-aside-article'
+          style='display:contents'
+        >
           <section class={css.asideSection}>
             <h3 class={css.asideLabel}>On this page</h3>
             <nav
@@ -112,7 +119,11 @@ export async function Aside({
             >
               {headings.length > 0 ? (
                 headings.map((heading) => (
-                  <a key={heading.id} href={`#${heading.id}`} class={css.tocBtn}>
+                  <a
+                    key={heading.id}
+                    href={`#${heading.id}`}
+                    class={css.tocBtn}
+                  >
                     {heading.text}
                   </a>
                 ))
@@ -124,9 +135,12 @@ export async function Aside({
 
           <section class={css.asideSection}>
             <h3 class={css.asideLabel}>Post details</h3>
-            <div class={css.asideEmpty} id='blog-art-details'>
-              {author.name} · {activePost.category} · {activePost.date} ·{' '}
-              {activePost.readMin} min read
+            <div
+              class={css.asideEmpty}
+              id='blog-art-details'
+            >
+              {author.name} · {activePost.category} ·{' '}
+              {activePost.date} · {activePost.readMin} min read
             </div>
           </section>
         </div>
@@ -136,13 +150,21 @@ export async function Aside({
 
   return (
     <div class={css.asideBody}>
-      <div id='blog-aside-index' style='display:contents'>
+      <div
+        id='blog-aside-index'
+        style='display:contents'
+      >
         <section class={css.asideSection}>
           <h3 class={css.asideLabel}>
             <span>Bookmarks</span>
-            <span id='blog-aside-saved-count'>{savedPosts.length}</span>
+            <span id='blog-aside-saved-count'>
+              {savedPosts.length}
+            </span>
           </h3>
-          <div class={css.asideList} id='blog-aside-saved-list'>
+          <div
+            class={css.asideList}
+            id='blog-aside-saved-list'
+          >
             {savedPosts.length === 0 ? (
               <p class={css.asideEmpty}>
                 Bookmark posts to keep them handy here.
@@ -166,7 +188,10 @@ export async function Aside({
 
         <section class={css.asideSection}>
           <h3 class={css.asideLabel}>Series</h3>
-          <div class={css.asideList} id='blog-aside-series'>
+          <div
+            class={css.asideList}
+            id='blog-aside-series'
+          >
             {allSeries.map((series) => {
               const stats = getSeriesStats(series, ordered)
               const active = query.series === series.id
@@ -193,10 +218,15 @@ export async function Aside({
 
         <section class={css.asideSection}>
           <h3 class={css.asideLabel}>Topics</h3>
-          <div class={css.topicList} id='blog-aside-topics'>
+          <div
+            class={css.topicList}
+            id='blog-aside-topics'
+          >
             {tagCounts.map(({ tag, count }) => {
               const active = query.tag === tag
-              const href = buildBlogHref(query, { tag: active ? null : tag })
+              const href = buildBlogHref(query, {
+                tag: active ? null : tag
+              })
 
               return (
                 <a
@@ -215,7 +245,10 @@ export async function Aside({
 
         <section class={css.asideSection}>
           <h3 class={css.asideLabel}>Authors</h3>
-          <div class={css.asideList} id='blog-aside-authors'>
+          <div
+            class={css.asideList}
+            id='blog-aside-authors'
+          >
             {writers.map((author) => {
               const count = ordered.filter(
                 (post) => post.authorId === author.id
@@ -238,7 +271,9 @@ export async function Aside({
                     referrerPolicy='no-referrer'
                     class={css.memberPortrait}
                     data-size='xs'
-                    data-illus={author.illustrated ? 'true' : undefined}
+                    data-illus={
+                      author.illustrated ? 'true' : undefined
+                    }
                   />
                   <div class={css.writerInfo}>
                     <strong>{author.name}</strong>

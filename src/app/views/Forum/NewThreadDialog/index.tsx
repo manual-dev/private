@@ -1,4 +1,10 @@
-import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader
+} from '#sense'
 import { Form, Icon } from '#ui'
 
 import * as api from './api.ts'
@@ -34,7 +40,10 @@ export async function NewThreadDialog() {
       md
       onload={browser.setupNewThreadDialog}
     >
-      <DialogHeader titleId='fr-nt-heading' title='New thread' />
+      <DialogHeader
+        titleId='fr-nt-heading'
+        title='New thread'
+      />
       <Form
         action={api.createThread}
         class={css.modalForm}
@@ -44,7 +53,10 @@ export async function NewThreadDialog() {
           <div class={css.ntRow}>
             <label class={css.ntField}>
               <span>Channel</span>
-              <select id='fr-nt-channel' name='channel'>
+              <select
+                id='fr-nt-channel'
+                name='channel'
+              >
                 {channels.map((c) => (
                   <option value={c.id}>{c.label}</option>
                 ))}
@@ -53,7 +65,10 @@ export async function NewThreadDialog() {
 
             <label class={css.ntField}>
               <span>Format</span>
-              <select id='fr-nt-kind' name='kind'>
+              <select
+                id='fr-nt-kind'
+                name='kind'
+              >
                 <option value='discussion'>Discussion</option>
                 <option value='question'>Question</option>
                 <option value='rfc'>RFC</option>
@@ -121,7 +136,11 @@ export async function NewThreadDialog() {
           >
             Cancel
           </Button>
-          <Button type='submit' primary sm>
+          <Button
+            type='submit'
+            primary
+            sm
+          >
             Publish thread
           </Button>
         </DialogFooter>

@@ -5,16 +5,56 @@ import * as css from './style.css'
 
 const QUICK_EMOJIS = ['☕', '✨', '👍', '🔥', '✅', '👀']
 const EMOJI_CATS: Record<string, string[]> = {
-  React: ['☕', '✨', '👍', '🔥', '✅', '👀', '❤️', '👏', '🙌', '🚀', '💡', '🎯'],
-  Studio: ['🎨', '📐', '🎧', '⌨️', '📝', '📎', '📌', '🗂️', '⚡', '🌙', '☀️', '🔍']
+  React: [
+    '☕',
+    '✨',
+    '👍',
+    '🔥',
+    '✅',
+    '👀',
+    '❤️',
+    '👏',
+    '🙌',
+    '🚀',
+    '💡',
+    '🎯'
+  ],
+  Studio: [
+    '🎨',
+    '📐',
+    '🎧',
+    '⌨️',
+    '📝',
+    '📎',
+    '📌',
+    '🗂️',
+    '⚡',
+    '🌙',
+    '☀️',
+    '🔍'
+  ]
 }
 
 export function EmojiPopover() {
   return (
     <>
-      <Form action={api.addReaction} id='ch-react-form' hidden>
-        <input type='hidden' name='messageId' id='ch-react-message-id' value='' />
-        <input type='hidden' name='emoji' id='ch-react-emoji' value='' />
+      <Form
+        action={api.addReaction}
+        id='ch-react-form'
+        hidden
+      >
+        <input
+          type='hidden'
+          name='messageId'
+          id='ch-react-message-id'
+          value=''
+        />
+        <input
+          type='hidden'
+          name='emoji'
+          id='ch-react-emoji'
+          value=''
+        />
       </Form>
 
       <div
@@ -36,7 +76,10 @@ export function EmojiPopover() {
           ))}
         </div>
         {Object.entries(EMOJI_CATS).map(([cat, list]) => (
-          <div key={cat} class={css.epCat}>
+          <div
+            key={cat}
+            class={css.epCat}
+          >
             <span>{cat}</span>
             <div class={css.epGrid}>
               {list.map((em) => (

@@ -73,7 +73,8 @@ function renderMemberPop(detail: {
 
   const left = typeof detail.left === 'number' ? detail.left : 12
   const rectTop = typeof detail.top === 'number' ? detail.top : 12
-  const rectBottom = typeof detail.bottom === 'number' ? detail.bottom : 12
+  const rectBottom =
+    typeof detail.bottom === 'number' ? detail.bottom : 12
   memberPop.style.left = `${Math.max(12, Math.min(window.innerWidth - 274, left - 80))}px`
   memberPop.style.top = `${rectBottom + 8 + 160 > window.innerHeight ? Math.max(12, rectTop - 165) : rectBottom + 8}px`
   memberPop.hidden = false

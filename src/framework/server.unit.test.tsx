@@ -21,7 +21,6 @@ import { expect, mock, test } from 'bun:test'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-
 import type { ViewEntry } from './jsx.ts'
 
 function writeImageproxyCacheEntry(
@@ -29,7 +28,9 @@ function writeImageproxyCacheEntry(
   cacheKey: string,
   body = cacheKey
 ): string {
-  const hash = new Bun.CryptoHasher('md5').update(cacheKey).digest('hex')
+  const hash = new Bun.CryptoHasher('md5')
+    .update(cacheKey)
+    .digest('hex')
   const filePath = path.join(
     cacheDir,
     hash.slice(0, 2),
@@ -176,7 +177,12 @@ test('emits X-Preload JSON header and omits view stylesheet links on App-Navigat
 
 test('inlines built CSS bundle into initial SSR response and omits it on App-Navigation', async () => {
   const rootDir = path.resolve(import.meta.dir, '../..')
-  const testDir = path.join(rootDir, 'dist', 'static', '__ssr_inline_test')
+  const testDir = path.join(
+    rootDir,
+    'dist',
+    'static',
+    '__ssr_inline_test'
+  )
   const cssFile = path.join(testDir, 'bundle-abc12345.css')
   const cssHref = '/static/__ssr_inline_test/bundle-abc12345.css'
   const view: ViewEntry = {
@@ -225,7 +231,9 @@ test('emits per-route module scripts externally on initial SSR and App-Navigatio
 
   const testRoutes = createRoutes({ views: { '/route-js': view } })
   const initialHtml = await (
-    await testRoutes['/route-js'](new Request('http://localhost/route-js'))
+    await testRoutes['/route-js'](
+      new Request('http://localhost/route-js')
+    )
   ).text()
   const navHtml = await (
     await testRoutes['/route-js'](
@@ -258,7 +266,9 @@ test('renders icon sprite below main body content on initial SSR and omits it on
     stylesheets: [],
     scripts: []
   }
-  const spriteRoutes = createRoutes({ views: { '/sprite': spriteView } })
+  const spriteRoutes = createRoutes({
+    views: { '/sprite': spriteView }
+  })
   const response = await spriteRoutes['/sprite'](
     new Request('http://localhost/sprite')
   )
@@ -280,7 +290,12 @@ test('renders icon sprite below main body content on initial SSR and omits it on
 
 test('emits X-Icons header on App-Navigation and inlines per-route sprite on initial SSR', async () => {
   const rootDir = path.resolve(import.meta.dir, '../..')
-  const testDir = path.join(rootDir, 'dist', 'static', '__ssr_sprite_test')
+  const testDir = path.join(
+    rootDir,
+    'dist',
+    'static',
+    '__ssr_sprite_test'
+  )
   const spriteFile = path.join(testDir, 'sprite-abc12345.svg')
   const spriteHref = '/static/__ssr_sprite_test/sprite-abc12345.svg'
   const view: ViewEntry = {
@@ -299,10 +314,14 @@ test('emits X-Icons header on App-Navigation and inlines per-route sprite on ini
 
     const testRoutes = createRoutes({ views: { '/icons': view } })
     const initialHtml = await (
-      await testRoutes['/icons'](new Request('http://localhost/icons'))
+      await testRoutes['/icons'](
+        new Request('http://localhost/icons')
+      )
     ).text()
 
-    expect(initialHtml).not.toContain('<symbol id="ph-star"></symbol>')
+    expect(initialHtml).not.toContain(
+      '<symbol id="ph-star"></symbol>'
+    )
 
     const navRes = await testRoutes['/icons'](
       new Request('http://localhost/icons', {
@@ -372,7 +391,9 @@ test('emits x-boot meta tag when boot ID is configured and delegates publish()',
       await routes['/'](new Request('http://localhost/'))
     ).text()
 
-    expect(html).toContain('<meta name="x-boot" content="boot-test-123">')
+    expect(html).toContain(
+      '<meta name="x-boot" content="boot-test-123">'
+    )
     publish('  chat/thread/9  ')
     publish('   ')
     expect(published).toEqual([
@@ -564,7 +585,11 @@ test('rounds dynamic image sizes to nearest 100 and purges cached imageproxy var
   expect(roundImageSize(3500)).toBe(2000)
 
   const rootDir = path.resolve(import.meta.dir, '../..')
-  const cacheDir = path.join(rootDir, 'data', '__imageproxy_purge_test')
+  const cacheDir = path.join(
+    rootDir,
+    'data',
+    '__imageproxy_purge_test'
+  )
   const baseUrl = 'http://127.0.0.1:3000/uploads/'
   const key = `${'a'.repeat(64)}.jpg`
   const otherKey = `${'b'.repeat(64)}.jpg`

@@ -124,10 +124,9 @@ export async function getAsideData(): Promise<{
     readMin: row.read_min,
     tags: parseJson<string[]>(row.tags_json, []),
     saved: row.saved === 1,
-    blocks: parseJson<Array<{ id: string; type: string; text?: string }>>(
-      row.blocks_json,
-      []
-    )
+    blocks: parseJson<
+      Array<{ id: string; type: string; text?: string }>
+    >(row.blocks_json, [])
   }))
 
   const series: AsideSeries[] = seriesRes[0].map((row) => ({

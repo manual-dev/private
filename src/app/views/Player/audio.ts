@@ -25,10 +25,16 @@ export function getTrackIdx(audio: HTMLAudioElement): number {
 }
 
 export function readSavedState(): SavedPlayerState {
-  const fallback: SavedPlayerState = { trackIdx: 0, volume: 0.8, muted: false }
+  const fallback: SavedPlayerState = {
+    trackIdx: 0,
+    volume: 0.8,
+    muted: false
+  }
 
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
+    const saved = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) ?? 'null'
+    )
     if (!saved || typeof saved !== 'object') {
       return fallback
     }
@@ -74,7 +80,10 @@ export function syncTrackMetadata(track: PlayerTrack): void {
     artistEl.textContent = track.artist
   }
 
-  if (coverEl instanceof HTMLImageElement && coverEl.src !== track.cover) {
+  if (
+    coverEl instanceof HTMLImageElement &&
+    coverEl.src !== track.cover
+  ) {
     coverEl.src = track.cover
   }
 
@@ -103,7 +112,9 @@ export function syncPlaybackUI(audio: HTMLAudioElement): void {
   }
 
   if (audio.dataset.seeking !== 'true') {
-    const pct = hasDur ? (audio.currentTime / audio.duration) * 100 : 0
+    const pct = hasDur
+      ? (audio.currentTime / audio.duration) * 100
+      : 0
     const seekFill = document.getElementById('player-seek-fill')
     const seekEl = document.getElementById('player-seek')
     const curEl = document.getElementById('player-cur')
@@ -129,7 +140,10 @@ export function playAudio(audio: HTMLAudioElement): void {
   })
 }
 
-export function loadCustomTrack(track: PlayerTrack, autoPlay: boolean): void {
+export function loadCustomTrack(
+  track: PlayerTrack,
+  autoPlay: boolean
+): void {
   const audio = getAudio()
   if (!audio) {
     return

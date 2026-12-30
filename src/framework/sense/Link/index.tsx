@@ -63,8 +63,14 @@ export function Link({
     >
       {children}
       {external ? (
-        <span class={css.ext} aria-label='(opens in new tab)'>
-          <Icon name='arrow-up-right' size={12} />
+        <span
+          class={css.ext}
+          aria-label='(opens in new tab)'
+        >
+          <Icon
+            name='arrow-up-right'
+            size={12}
+          />
         </span>
       ) : null}
     </a>

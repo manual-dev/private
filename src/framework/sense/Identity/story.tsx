@@ -7,9 +7,19 @@ export const meta = {
   group: 'Identity',
   status: 'stable',
   pattern: 'List Item / Link',
-  summary: 'Avatar + name + handle/meta row across compact, default, and profile densities.',
-  tokens: ['--ink', '--ink-2', '--accent-ink', '--space-2', '--space-3', '--space-4'],
-  a11y: ['Truncates overflow cleanly while preserving readable contrast'],
+  summary:
+    'Avatar + name + handle/meta row across compact, default, and profile densities.',
+  tokens: [
+    '--ink',
+    '--ink-2',
+    '--accent-ink',
+    '--space-2',
+    '--space-3',
+    '--space-4'
+  ],
+  a11y: [
+    'Truncates overflow cleanly while preserving readable contrast'
+  ],
   keyboard: []
 }
 

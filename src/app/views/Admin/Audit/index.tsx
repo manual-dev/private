@@ -2,7 +2,11 @@ import { sql } from '#database'
 import { getContext } from '#context'
 import { Button, EmptyState, Mono, SearchPill } from '#sense'
 import { Icon } from '#ui'
-import { AUDIT_CATEGORIES, formatRelativeTime, formatTimestamp } from '../shared/audit.ts'
+import {
+  AUDIT_CATEGORIES,
+  formatRelativeTime,
+  formatTimestamp
+} from '../shared/audit.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import * as sharedBrowser from '../shared/browser.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
@@ -20,7 +24,10 @@ const CATEGORY_LABELS: Record<string, string> = {
   settings: 'Settings'
 }
 
-async function listAuditEntries(filters: { q?: string; category?: string }) {
+async function listAuditEntries(filters: {
+  q?: string
+  category?: string
+}) {
   const q = (filters.q ?? '').trim().toLowerCase()
   const category = filters.category ?? 'all'
 
@@ -44,7 +51,8 @@ async function listAuditEntries(filters: { q?: string; category?: string }) {
       return false
     }
     if (q) {
-      const hay = `${row.actor_name} ${row.actor_handle} ${row.target_label} ${row.summary}`.toLowerCase()
+      const hay =
+        `${row.actor_name} ${row.actor_handle} ${row.target_label} ${row.summary}`.toLowerCase()
       if (!hay.includes(q)) {
         return false
       }
@@ -58,11 +66,11 @@ async function listAuditEntries(filters: { q?: string; category?: string }) {
 function parseMetaPairs(raw: string): Array<[string, string]> {
   try {
     const obj: unknown = JSON.parse(raw)
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return []
-    return Object.entries(obj as Record<string, unknown>).map(([k, v]) => [
-      k,
-      Array.isArray(v) ? v.join(', ') : String(v)
-    ])
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj))
+      return []
+    return Object.entries(obj as Record<string, unknown>).map(
+      ([k, v]) => [k, Array.isArray(v) ? v.join(', ') : String(v)]
+    )
   } catch {
     return []
   }
@@ -109,7 +117,12 @@ export default async function AdminAuditView() {
         <Button
           ghost
           sm
-          leading={<Icon name='download-simple' size={13} />}
+          leading={
+            <Icon
+              name='download-simple'
+              size={13}
+            />
+          }
           data-payload-id='audit-export-json'
           data-filename={`admin-activity-${new Date().toISOString().slice(0, 10)}.json`}
           onclick={sharedBrowser.downloadPayload}
@@ -119,8 +132,17 @@ export default async function AdminAuditView() {
       }
     >
       <div class={css.filterBar}>
-        <form method='get' action='/admin/audit'>
-          {category !== 'all' ? <input type='hidden' name='category' value={category} /> : null}
+        <form
+          method='get'
+          action='/admin/audit'
+        >
+          {category !== 'all' ? (
+            <input
+              type='hidden'
+              name='category'
+              value={category}
+            />
+          ) : null}
           <SearchPill
             name='q'
             value={q}
@@ -129,7 +151,10 @@ export default async function AdminAuditView() {
           />
         </form>
 
-        <nav class={css.tabRow} aria-label='Filter by category'>
+        <nav
+          class={css.tabRow}
+          aria-label='Filter by category'
+        >
           <a
             href={filterHref('all')}
             class={css.tab}
@@ -156,21 +181,33 @@ export default async function AdminAuditView() {
           title='No matching activity events'
           action={
             q || category !== 'all' ? (
-              <Button ghost sm href='/admin/audit'>Reset filters</Button>
+              <Button
+                ghost
+                sm
+                href='/admin/audit'
+              >
+                Reset filters
+              </Button>
             ) : undefined
           }
         />
       ) : (
         <div class={css.timeline}>
           {entries.map((entry) => {
-            const label = CATEGORY_LABELS[entry.category] ?? entry.category
+            const label =
+              CATEGORY_LABELS[entry.category] ?? entry.category
             const metaPairs = parseMetaPairs(entry.metadata)
             return (
               <article class={css.event}>
-                <span class={css.dot} data-category={entry.category} />
+                <span
+                  class={css.dot}
+                  data-category={entry.category}
+                />
 
                 <div class={css.eventBody}>
-                  <span class={css.eventSummary}>{entry.summary}</span>
+                  <span class={css.eventSummary}>
+                    {entry.summary}
+                  </span>
                   <div class={css.eventMeta}>
                     <span>{entry.actor_name}</span>
                     <span>·</span>
@@ -182,17 +219,24 @@ export default async function AdminAuditView() {
                   {metaPairs.length > 0 ? (
                     <details class={css.details}>
                       <summary class={css.detailsToggle}>
-                        <Icon name='caret-right' size={10} />
+                        <Icon
+                          name='caret-right'
+                          size={10}
+                        />
                         <span>Details</span>
                       </summary>
                       <div class={css.metaGrid}>
                         <div class={css.metaCell}>
                           <span class={css.metaKey}>Action</span>
-                          <span class={css.metaVal}>{entry.action}</span>
+                          <span class={css.metaVal}>
+                            {entry.action}
+                          </span>
                         </div>
                         <div class={css.metaCell}>
                           <span class={css.metaKey}>Time</span>
-                          <span class={css.metaVal}>{formatTimestamp(entry.created_at)}</span>
+                          <span class={css.metaVal}>
+                            {formatTimestamp(entry.created_at)}
+                          </span>
                         </div>
                         {metaPairs.map(([key, value]) => (
                           <div class={css.metaCell}>
@@ -205,7 +249,10 @@ export default async function AdminAuditView() {
                   ) : null}
                 </div>
 
-                <span class={css.eventTime} title={formatTimestamp(entry.created_at)}>
+                <span
+                  class={css.eventTime}
+                  title={formatTimestamp(entry.created_at)}
+                >
                   {formatRelativeTime(entry.created_at)}
                 </span>
               </article>
@@ -214,7 +261,12 @@ export default async function AdminAuditView() {
         </div>
       )}
 
-      <pre id='audit-export-json' hidden>{exportJson}</pre>
+      <pre
+        id='audit-export-json'
+        hidden
+      >
+        {exportJson}
+      </pre>
     </AdminLayout>
   )
 }

@@ -1,4 +1,7 @@
-export function quoteInComposer(author: string, excerpt: string): void {
+export function quoteInComposer(
+  author: string,
+  excerpt: string
+): void {
   const banner = document.getElementById('fr-quote-banner')
   const label = document.getElementById('fr-quote-label')
   const input = document.getElementById('fr-reply-input')
@@ -56,7 +59,9 @@ export function handleComposerKeydown(event: Event): void {
 
   if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
     event.preventDefault()
-    const form = (event.currentTarget as HTMLElement | null)?.closest('form')
+    const form = (event.currentTarget as HTMLElement | null)?.closest(
+      'form'
+    )
     if (form instanceof HTMLFormElement) {
       form.requestSubmit()
     }

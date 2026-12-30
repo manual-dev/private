@@ -1,7 +1,12 @@
 import * as css from './style.css'
 
-function setGraphHighlight(svg: Element, focusId: string | null): void {
-  const edgeEls = svg.querySelectorAll<SVGLineElement>(`.${css.gEdge}`)
+function setGraphHighlight(
+  svg: Element,
+  focusId: string | null
+): void {
+  const edgeEls = svg.querySelectorAll<SVGLineElement>(
+    `.${css.gEdge}`
+  )
   const nodeEls = svg.querySelectorAll<SVGGElement>(`.${css.gNode}`)
   if (!focusId) {
     for (const l of edgeEls) {
@@ -14,7 +19,8 @@ function setGraphHighlight(svg: Element, focusId: string | null): void {
   }
   const connected = new Set([focusId])
   for (const l of edgeEls) {
-    const hit = l.dataset.source === focusId || l.dataset.target === focusId
+    const hit =
+      l.dataset.source === focusId || l.dataset.target === focusId
     l.dataset.state = hit ? 'hi' : 'dim'
     if (hit) {
       if (l.dataset.source) connected.add(l.dataset.source)

@@ -89,7 +89,10 @@ function parseBodyBlocks(body: string, prefix: string): BlogBlock[] {
       const lang = trimmed.slice(3).trim() || undefined
       const codeLines: string[] = []
       i += 1
-      while (i < lines.length && !(lines[i] ?? '').trim().startsWith('```')) {
+      while (
+        i < lines.length &&
+        !(lines[i] ?? '').trim().startsWith('```')
+      ) {
         codeLines.push(lines[i] ?? '')
         i += 1
       }
@@ -118,7 +121,10 @@ function parseBodyBlocks(body: string, prefix: string): BlogBlock[] {
 
     if (trimmed.startsWith('> ')) {
       const quoteLines: string[] = []
-      while (i < lines.length && (lines[i] ?? '').trim().startsWith('> ')) {
+      while (
+        i < lines.length &&
+        (lines[i] ?? '').trim().startsWith('> ')
+      ) {
         quoteLines.push((lines[i] ?? '').trim().slice(2).trim())
         i += 1
       }
@@ -133,7 +139,10 @@ function parseBodyBlocks(body: string, prefix: string): BlogBlock[] {
 
     if (trimmed.startsWith('- ')) {
       const items: string[] = []
-      while (i < lines.length && (lines[i] ?? '').trim().startsWith('- ')) {
+      while (
+        i < lines.length &&
+        (lines[i] ?? '').trim().startsWith('- ')
+      ) {
         items.push((lines[i] ?? '').trim().slice(2).trim())
         i += 1
       }
@@ -175,15 +184,19 @@ function parseBodyBlocks(body: string, prefix: string): BlogBlock[] {
 export async function publishBlogPost({
   data
 }: ActionContext): Promise<Response | void> {
-  const title = typeof data.title === 'string' ? data.title.trim() : ''
-  const excerpt = typeof data.excerpt === 'string' ? data.excerpt.trim() : ''
+  const title =
+    typeof data.title === 'string' ? data.title.trim() : ''
+  const excerpt =
+    typeof data.excerpt === 'string' ? data.excerpt.trim() : ''
   const body = typeof data.body === 'string' ? data.body.trim() : ''
   if (!title || !excerpt || !body) {
     return
   }
 
   const rawCategory =
-    typeof data.category === 'string' ? data.category.trim() : 'Engineering'
+    typeof data.category === 'string'
+      ? data.category.trim()
+      : 'Engineering'
   const category: BlogCategory = VALID_CATEGORIES.has(
     rawCategory as BlogCategory
   )
@@ -232,7 +245,9 @@ export async function publishBlogPost({
   const [existing] = await sql<{ id: string }>`
     SELECT id FROM blog_posts WHERE slug = ${baseSlug}
   `
-  const slug = existing?.length ? `${baseSlug}-${stamp.slice(-4)}` : baseSlug
+  const slug = existing?.length
+    ? `${baseSlug}-${stamp.slice(-4)}`
+    : baseSlug
   const blocks = parseBodyBlocks(body, id)
   const wordCount = body.split(WORD_SPLIT).filter(Boolean).length
   const readMin = Math.max(1, Math.round(wordCount / 200))

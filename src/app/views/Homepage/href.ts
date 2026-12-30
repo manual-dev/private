@@ -1,6 +1,7 @@
 import { getContext } from '#context'
 
-export type HomeFilter = 'all' | 'talk' | 'read' | 'gather' | 'editions'
+export type HomeFilter =
+  'all' | 'talk' | 'read' | 'gather' | 'editions'
 
 export interface HomeQueryState {
   filter: HomeFilter

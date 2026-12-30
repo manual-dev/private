@@ -126,8 +126,10 @@ document.addEventListener(
     ;(globalThis as Record<symbol, unknown>)[vtClickKey] = {
       el: anchor,
       href:
-        new URL(anchor.href, location.href).pathname.replace(/\/+$/, '') ||
-        '/',
+        new URL(anchor.href, location.href).pathname.replace(
+          /\/+$/,
+          ''
+        ) || '/',
       at: performance.now()
     }
   },

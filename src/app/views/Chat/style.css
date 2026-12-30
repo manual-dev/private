@@ -13,7 +13,9 @@
   }
 }
 
-.navScroll, .streamScroll, .ctxScroll {
+.navScroll,
+.streamScroll,
+.ctxScroll {
   scrollbar-gutter: stable;
 }
 
@@ -85,14 +87,17 @@
   color: var(--ink-3);
   display: grid;
   place-items: center;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 
   &:hover {
     background: var(--row-tint);
     color: var(--ink);
   }
 
-  &[aria-pressed='true'], &[aria-expanded='true'] {
+  &[aria-pressed='true'],
+  &[aria-expanded='true'] {
     background: var(--accent-soft);
     color: var(--accent);
   }
@@ -106,7 +111,6 @@
     display: none;
 
     @media (max-width: 860px) {
-
     }
   }
 
@@ -114,13 +118,11 @@
     display: none;
 
     @media (max-width: 860px) {
-
     }
   }
 
   &[data-variant='zen-desktop'] {
     @media (max-width: 860px) {
-
     }
   }
 }
@@ -141,7 +143,10 @@
   justify-content: center;
   gap: 5px;
   white-space: nowrap;
-  transition: transform 140ms var(--spring), background 140ms ease, border-color 140ms ease;
+  transition:
+    transform 140ms var(--spring),
+    background 140ms ease,
+    border-color 140ms ease;
 
   &:hover {
     background: color-mix(in srgb, var(--accent) 22%, transparent);
@@ -172,7 +177,10 @@
   gap: 5px;
   white-space: nowrap;
   text-decoration: none;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 
   &:hover {
     background: var(--row-tint);
@@ -268,7 +276,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .root *, .root *::before, .root *::after {
+  .root *,
+  .root *::before,
+  .root *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }

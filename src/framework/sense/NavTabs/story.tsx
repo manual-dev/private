@@ -6,10 +6,19 @@ export const meta = {
   group: 'Navigation',
   status: 'stable',
   pattern: 'Navigation',
-  summary: 'Route-driven tab bar rendered as semantic <nav> links using underline or pill boolean props.',
-  tokens: ['--accent', '--accent-soft', '--line-hair', '--ink', '--ink-2'],
+  summary:
+    'Route-driven tab bar rendered as semantic <nav> links using underline or pill boolean props.',
+  tokens: [
+    '--accent',
+    '--accent-soft',
+    '--line-hair',
+    '--ink',
+    '--ink-2'
+  ],
   a11y: ['Marks the active route with aria-current="page"'],
-  keyboard: [{ key: 'Tab / Enter', action: 'Navigate between route tabs' }]
+  keyboard: [
+    { key: 'Tab / Enter', action: 'Navigate between route tabs' }
+  ]
 }
 
 export const stories = [

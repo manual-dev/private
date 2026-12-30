@@ -64,12 +64,15 @@ export function isSafeUrl(raw: string): boolean {
   }
 }
 
-export function formatRelativeTime(unixSeconds: number | null | undefined): string {
+export function formatRelativeTime(
+  unixSeconds: number | null | undefined
+): string {
   if (!unixSeconds || unixSeconds <= 0) return 'Never'
   const diff = Math.floor(Date.now() / 1000) - unixSeconds
   if (diff < 0) {
     const ahead = Math.abs(diff)
-    if (ahead < 3600) return `in ${Math.max(1, Math.round(ahead / 60))}m`
+    if (ahead < 3600)
+      return `in ${Math.max(1, Math.round(ahead / 60))}m`
     if (ahead < 86400) return `in ${Math.round(ahead / 3600)}h`
     return `in ${Math.round(ahead / 86400)}d`
   }
@@ -84,7 +87,9 @@ export function formatRelativeTime(unixSeconds: number | null | undefined): stri
   })
 }
 
-export function formatTimestamp(unixSeconds: number | null | undefined): string {
+export function formatTimestamp(
+  unixSeconds: number | null | undefined
+): string {
   if (!unixSeconds || unixSeconds <= 0) return '—'
   return new Date(unixSeconds * 1000).toLocaleString('en-US', {
     month: 'short',

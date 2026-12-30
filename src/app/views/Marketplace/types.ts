@@ -106,4 +106,3 @@ export interface MarketInitialPayload {
   cities: string[]
   todayRefIso: string
 }
-

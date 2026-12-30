@@ -63,7 +63,9 @@ function safePublicUrl(raw: string): string {
   if (value.startsWith('/') && !value.startsWith('//')) return value
   try {
     const parsed = new URL(value)
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? value : ''
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+      ? value
+      : ''
   } catch {
     return ''
   }
@@ -72,13 +74,17 @@ function safePublicUrl(raw: string): string {
 export function parseSettingOptions(raw: string): string[] {
   try {
     const parsed: unknown = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
+    return Array.isArray(parsed)
+      ? parsed.filter((v): v is string => typeof v === 'string')
+      : []
   } catch {
     return []
   }
 }
 
-export async function listSettingSections(): Promise<SettingSectionRow[]> {
+export async function listSettingSections(): Promise<
+  SettingSectionRow[]
+> {
   const [rows, err] = await sql<SettingSectionRow>`
     SELECT key, title, subtitle, icon, sort_order
     FROM admin_setting_sections
@@ -106,14 +112,17 @@ export async function listSettingRecords(options?: {
   return rows.filter((row) => {
     if (section && row.section !== section) return false
     if (q) {
-      const hay = `${row.label} ${row.description} ${row.group_label} ${row.section} ${row.key}`.toLowerCase()
+      const hay =
+        `${row.label} ${row.description} ${row.group_label} ${row.section} ${row.key}`.toLowerCase()
       if (!hay.includes(q)) return false
     }
     return true
   })
 }
 
-export async function getSettingOptionsFromDb(key: string): Promise<string[]> {
+export async function getSettingOptionsFromDb(
+  key: string
+): Promise<string[]> {
   const [rows] = await sql<{ options_json: string }>`
     SELECT options_json FROM admin_settings WHERE key = ${key} LIMIT 1
   `
@@ -130,7 +139,10 @@ export async function getWorkspaceConfig(): Promise<{
 
   for (const row of rows) {
     map.set(row.key, row.value)
-    if (row.updated_at && (lastUpdatedAt === null || row.updated_at > lastUpdatedAt)) {
+    if (
+      row.updated_at &&
+      (lastUpdatedAt === null || row.updated_at > lastUpdatedAt)
+    ) {
       lastUpdatedAt = row.updated_at
     }
   }

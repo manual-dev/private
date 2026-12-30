@@ -39,7 +39,9 @@
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 22px;
-  transition: opacity 150ms ease, transform 180ms var(--ease);
+  transition:
+    opacity 150ms ease,
+    transform 180ms var(--ease);
 
   &[data-swapping='true'] {
     opacity: 0;

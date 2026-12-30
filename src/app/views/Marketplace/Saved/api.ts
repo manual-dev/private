@@ -33,7 +33,10 @@ export function readCompareIds(cookieHeader: string): string[] {
   return []
 }
 
-function redirectWithCompare(request: Request, ids: string[]): Response {
+function redirectWithCompare(
+  request: Request,
+  ids: string[]
+): Response {
   return new Response(null, {
     status: constants.HTTP_STATUS_SEE_OTHER,
     headers: {
@@ -69,11 +72,16 @@ export async function listSavedOffers(): Promise<SavedOffer[]> {
   }))
 }
 
-export function toggleCompareListing({ data }: ActionContext): Response {
+export function toggleCompareListing({
+  data
+}: ActionContext): Response {
   const { request } = getContext()
-  const listingId = typeof data.listingId === 'string' ? data.listingId.trim() : ''
+  const listingId =
+    typeof data.listingId === 'string' ? data.listingId.trim() : ''
   if (!listingId) {
-    return new Response(null, { status: constants.HTTP_STATUS_BAD_REQUEST })
+    return new Response(null, {
+      status: constants.HTTP_STATUS_BAD_REQUEST
+    })
   }
 
   const current = readCompareIds(request.headers.get('cookie') ?? '')
@@ -87,7 +95,8 @@ export function toggleCompareListing({ data }: ActionContext): Response {
 export async function toggleSavedListing({
   data
 }: ActionContext): Promise<void> {
-  const listingId = typeof data.listingId === 'string' ? data.listingId.trim() : ''
+  const listingId =
+    typeof data.listingId === 'string' ? data.listingId.trim() : ''
   if (!listingId) return
 
   const [rows] = await sql<{ listing_id: string }>`

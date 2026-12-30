@@ -78,13 +78,17 @@ function normalizeParam(value: unknown): SqlParam {
 
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) {
-      throw new TypeError(`Unsupported non-finite SQL number: ${value}`)
+      throw new TypeError(
+        `Unsupported non-finite SQL number: ${value}`
+      )
     }
 
     return value
   }
 
-  throw new TypeError(`Unsupported SQL parameter type: ${typeof value}`)
+  throw new TypeError(
+    `Unsupported SQL parameter type: ${typeof value}`
+  )
 }
 
 function buildStatement(

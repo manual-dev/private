@@ -9,7 +9,9 @@ export function toggleRepliesDrawer(ev: Event): void {
   if (!post) {
     return
   }
-  const drawer = post.querySelector<HTMLElement>('[data-replies-drawer]')
+  const drawer = post.querySelector<HTMLElement>(
+    '[data-replies-drawer]'
+  )
   const open = btn.getAttribute('aria-expanded') !== 'true'
   btn.setAttribute('aria-expanded', String(open))
   if (drawer) {

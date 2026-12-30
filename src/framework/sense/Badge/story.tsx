@@ -6,9 +6,18 @@ export const meta = {
   group: 'Status',
   status: 'stable',
   pattern: 'Status Pill',
-  summary: 'Compact semantic status pill using bare boolean tone props for counts, states, and live indicators.',
-  tokens: ['--accent-soft', '--done-soft', '--warn-soft', '--del-soft', '--live-soft'],
-  a11y: ['Pair color tones with concise text labels for non-color readability'],
+  summary:
+    'Compact semantic status pill using bare boolean tone props for counts, states, and live indicators.',
+  tokens: [
+    '--accent-soft',
+    '--done-soft',
+    '--warn-soft',
+    '--del-soft',
+    '--live-soft'
+  ],
+  a11y: [
+    'Pair color tones with concise text labels for non-color readability'
+  ],
   keyboard: []
 }
 

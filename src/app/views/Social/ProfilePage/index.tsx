@@ -26,7 +26,12 @@ export async function SocialProfileView() {
     ctx.statusCode = 404
     return <SocialLayout mode='profile' />
   }
-  return <SocialLayout mode='profile' profileId={member.id} />
+  return (
+    <SocialLayout
+      mode='profile'
+      profileId={member.id}
+    />
+  )
 }
 
 export default SocialProfileView

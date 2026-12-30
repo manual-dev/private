@@ -24,7 +24,10 @@ export function Label({
     >
       <span>{children}</span>
       {required ? (
-        <span class={css.req} aria-hidden='true'>
+        <span
+          class={css.req}
+          aria-hidden='true'
+        >
           *
         </span>
       ) : null}

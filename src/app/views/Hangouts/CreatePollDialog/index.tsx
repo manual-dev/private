@@ -1,10 +1,20 @@
-import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader
+} from '#sense'
 import { Form } from '#ui'
 import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-export function CreatePollDialog({ activeRoomId }: { activeRoomId: string }) {
+export function CreatePollDialog({
+  activeRoomId
+}: {
+  activeRoomId: string
+}) {
   return (
     <Dialog
       id='hg-poll-modal'
@@ -12,14 +22,21 @@ export function CreatePollDialog({ activeRoomId }: { activeRoomId: string }) {
       sm
       onload={browser.setupCreatePollDialog}
     >
-      <DialogHeader titleId='hg-pm-heading' title='New room poll' />
+      <DialogHeader
+        titleId='hg-pm-heading'
+        title='New room poll'
+      />
       <Form
         action={api.createHangoutPoll}
         class={css.modalForm}
         id='hg-poll-form'
       >
         <DialogBody>
-          <input type='hidden' name='roomId' value={activeRoomId} />
+          <input
+            type='hidden'
+            name='roomId'
+            value={activeRoomId}
+          />
           <label class={css.field}>
             <span>Question</span>
             <input
@@ -52,7 +69,11 @@ export function CreatePollDialog({ activeRoomId }: { activeRoomId: string }) {
           >
             Cancel
           </Button>
-          <Button type='submit' primary sm>
+          <Button
+            type='submit'
+            primary
+            sm
+          >
             Post poll
           </Button>
         </DialogFooter>

@@ -52,7 +52,11 @@ export function CommandPalette({
     >
       <div class={css.surface}>
         <div class={css.searchRow}>
-          <Icon name='magnifying-glass' size={16} class={css.searchIcon} />
+          <Icon
+            name='magnifying-glass'
+            size={16}
+            class={css.searchIcon}
+          />
           <input
             id={inputId}
             type='text'
@@ -79,9 +83,17 @@ export function CommandPalette({
             const optionId = `${id}-opt-${item.id}`
             const content = (
               <>
-                {item.icon ? <Icon name={item.icon} size={15} class={css.itemIcon} /> : null}
+                {item.icon ? (
+                  <Icon
+                    name={item.icon}
+                    size={15}
+                    class={css.itemIcon}
+                  />
+                ) : null}
                 <span class={css.itemLabel}>{item.label}</span>
-                {item.hint ? <span class={css.itemHint}>{item.hint}</span> : null}
+                {item.hint ? (
+                  <span class={css.itemHint}>{item.hint}</span>
+                ) : null}
               </>
             )
 

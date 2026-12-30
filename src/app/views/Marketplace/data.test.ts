@@ -119,17 +119,29 @@ describe('Marketplace helper utilities', () => {
     expect(formatMoney(100, 'EUR')).toBe('€92')
     expect(formatMoney(100, 'GBP')).toBe('£79')
 
-    expect(formatListingPrice(FIXTURE_LISTINGS[0]!, 'USD')).toBe('$215')
-    expect(formatListingPrice(FIXTURE_LISTINGS[2]!, 'USD')).toBe('Trade')
-    expect(formatListingPrice(FIXTURE_LISTINGS[3]!, 'USD')).toBe('Free')
-    expect(formatListingPrice(FIXTURE_LISTINGS[4]!, 'USD')).toBe('Up to $380')
+    expect(formatListingPrice(FIXTURE_LISTINGS[0]!, 'USD')).toBe(
+      '$215'
+    )
+    expect(formatListingPrice(FIXTURE_LISTINGS[2]!, 'USD')).toBe(
+      'Trade'
+    )
+    expect(formatListingPrice(FIXTURE_LISTINGS[3]!, 'USD')).toBe(
+      'Free'
+    )
+    expect(formatListingPrice(FIXTURE_LISTINGS[4]!, 'USD')).toBe(
+      'Up to $380'
+    )
   })
 
   test('assessPrice classifies below typical, fair range, and non-priced modes', () => {
     expect(assessPrice(FIXTURE_LISTINGS[0]!).tone).toBe('good')
-    expect(assessPrice(FIXTURE_LISTINGS[0]!).label).toContain('Below typical')
+    expect(assessPrice(FIXTURE_LISTINGS[0]!).label).toContain(
+      'Below typical'
+    )
     expect(assessPrice(FIXTURE_LISTINGS[1]!).tone).toBe('fair')
-    expect(assessPrice(FIXTURE_LISTINGS[1]!).label).toContain('Fair range')
+    expect(assessPrice(FIXTURE_LISTINGS[1]!).label).toContain(
+      'Fair range'
+    )
     expect(assessPrice(FIXTURE_LISTINGS[3]!).tone).toBe('none')
   })
 
@@ -145,7 +157,11 @@ describe('Marketplace helper utilities', () => {
       sort: 'newest' as const
     }
 
-    const active = filterAndSortListings(FIXTURE_LISTINGS, base, 'grid')
+    const active = filterAndSortListings(
+      FIXTURE_LISTINGS,
+      base,
+      'grid'
+    )
     const iso = filterAndSortListings(FIXTURE_LISTINGS, base, 'iso')
     expect(active.every((l) => l.mode !== 'iso')).toBe(true)
     expect(iso.every((l) => l.mode === 'iso')).toBe(true)
@@ -153,12 +169,18 @@ describe('Marketplace helper utilities', () => {
     expect(iso.length).toBe(1)
 
     expect(
-      filterAndSortListings(FIXTURE_LISTINGS, { ...base, mode: 'digital' }, 'grid')
-        .length
+      filterAndSortListings(
+        FIXTURE_LISTINGS,
+        { ...base, mode: 'digital' },
+        'grid'
+      ).length
     ).toBe(1)
     expect(
-      filterAndSortListings(FIXTURE_LISTINGS, { ...base, city: 'Tbilisi' }, 'grid')
-        .length
+      filterAndSortListings(
+        FIXTURE_LISTINGS,
+        { ...base, city: 'Tbilisi' },
+        'grid'
+      ).length
     ).toBe(2)
     expect(
       filterAndSortListings(
@@ -180,7 +202,9 @@ describe('Marketplace helper utilities', () => {
       { ...base, sort: 'price-asc' },
       'list'
     )
-    expect(asc[0]!.priceUsd).toBeLessThanOrEqual(asc[asc.length - 1]!.priceUsd)
+    expect(asc[0]!.priceUsd).toBeLessThanOrEqual(
+      asc[asc.length - 1]!.priceUsd
+    )
   })
 
   test('computeBagSummary calculates shipping vs digital totals', () => {
@@ -209,9 +233,15 @@ describe('Marketplace helper utilities', () => {
 
   test('relative time and word-snapped excerpt work cleanly', () => {
     const nowMs = new Date(TODAY_REF_ISO).getTime()
-    expect(formatRelativeTime('2026-12-23T17:30:00Z', nowMs)).toBe('30m ago')
-    expect(formatRelativeTime('2026-12-23T14:00:00Z', nowMs)).toBe('4h ago')
-    expect(formatRelativeTime('2026-12-21T18:00:00Z', nowMs)).toBe('2d ago')
+    expect(formatRelativeTime('2026-12-23T17:30:00Z', nowMs)).toBe(
+      '30m ago'
+    )
+    expect(formatRelativeTime('2026-12-23T14:00:00Z', nowMs)).toBe(
+      '4h ago'
+    )
+    expect(formatRelativeTime('2026-12-21T18:00:00Z', nowMs)).toBe(
+      '2d ago'
+    )
 
     const ex = extractExcerpt(
       'One two three four five six seven eight nine',

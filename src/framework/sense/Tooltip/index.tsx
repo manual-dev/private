@@ -42,7 +42,10 @@ export function Tooltip({
   }
 
   return (
-    <span {...rest} class={cx(css.wrap, className)}>
+    <span
+      {...rest}
+      class={cx(css.wrap, className)}
+    >
       <span
         class={css.trigger}
         aria-describedby={id}

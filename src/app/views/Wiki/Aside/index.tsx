@@ -3,7 +3,8 @@ import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-export type AsideViewMode = 'home' | 'read' | 'edit' | 'diff' | 'graph'
+export type AsideViewMode =
+  'home' | 'read' | 'edit' | 'diff' | 'graph'
 type WikiStatus = 'verified' | 'stale' | 'draft'
 
 export interface AsideMember {
@@ -152,7 +153,12 @@ function resolvePageByTitle(title: string, pages: AsidePage[]) {
 
 function findBacklinks(target: AsidePage, pages: AsidePage[]) {
   const targetTitle = target.title.toLowerCase()
-  const out: { pageId: string; title: string; folder: string; snippet: string }[] = []
+  const out: {
+    pageId: string
+    title: string
+    folder: string
+    snippet: string
+  }[] = []
   for (const page of pages) {
     if (page.id === target.id) {
       continue
@@ -184,7 +190,12 @@ function findUnlinkedMentions(target: AsidePage, pages: AsidePage[]) {
     return []
   }
   const lowerTitle = title.toLowerCase()
-  const out: { pageId: string; title: string; folder: string; snippet: string }[] = []
+  const out: {
+    pageId: string
+    title: string
+    folder: string
+    snippet: string
+  }[] = []
 
   for (const page of pages) {
     if (page.id === target.id) {
@@ -252,7 +263,10 @@ export function AsideTabs({
           onclick={browser.selectAsideTab}
         >
           Links
-          <span class={css.asideTabNum} id='wk-links-badge'>
+          <span
+            class={css.asideTabNum}
+            id='wk-links-badge'
+          >
             {linkCount}
           </span>
         </button>
@@ -282,7 +296,8 @@ export function Aside({
   members?: Record<string, AsideMember>
 }) {
   const showDocAside = Boolean(page) && activeView !== 'home'
-  const headings = page && showDocAside ? extractHeadings(page.body) : []
+  const headings =
+    page && showDocAside ? extractHeadings(page.body) : []
   const author =
     page && showDocAside ? (members[page.authorId] ?? null) : null
   const backlinks =
@@ -294,10 +309,16 @@ export function Aside({
 
   return (
     <div class={css.asideBody}>
-      <div id='wk-aside-home' hidden={showDocAside}>
+      <div
+        id='wk-aside-home'
+        hidden={showDocAside}
+      >
         <section class={css.asideSec}>
           <h3 class={css.asideLabel}>Recently updated</h3>
-          <div class={css.asideList} id='wk-aside-recent'>
+          <div
+            class={css.asideList}
+            id='wk-aside-recent'
+          >
             {recentPages.map((p) => {
               const rowAuthor = members[p.authorId]
               return (
@@ -322,7 +343,10 @@ export function Aside({
           <h3 class={css.asideLabel}>Contributors</h3>
           <div class={css.asideList}>
             {Object.values(members).map((m) => (
-              <div key={m.id} class={css.contribRow}>
+              <div
+                key={m.id}
+                class={css.contribRow}
+              >
                 <Avatar
                   src={m.avatar}
                   alt=''
@@ -341,7 +365,10 @@ export function Aside({
         </section>
       </div>
 
-      <div id='wk-aside-doc' hidden={!showDocAside}>
+      <div
+        id='wk-aside-doc'
+        hidden={!showDocAside}
+      >
         <div id='wk-aside-outline'>
           <section class={css.asideSec}>
             <h3 class={css.asideLabel}>On this page</h3>
@@ -369,7 +396,10 @@ export function Aside({
             </nav>
           </section>
 
-          <section class={css.asideSec} id='wk-doc-info'>
+          <section
+            class={css.asideSec}
+            id='wk-doc-info'
+          >
             {page ? (
               <div class={css.infoGrid}>
                 <div class={css.infoRow}>
@@ -387,14 +417,18 @@ export function Aside({
                 <div class={css.infoRow}>
                   <span>Length</span>
                   <strong>
-                    {countWords(page.body)} words · {estimateReadMin(page.body)}{' '}
-                    min
+                    {countWords(page.body)} words ·{' '}
+                    {estimateReadMin(page.body)} min
                   </strong>
                 </div>
                 <div class={css.infoRow}>
                   <span>Space</span>
                   <Form action={api.updateWikiPageMeta}>
-                    <input type='hidden' name='pageId' value={page.id} />
+                    <input
+                      type='hidden'
+                      name='pageId'
+                      value={page.id}
+                    />
                     <select
                       class={css.infoSelect}
                       id='wk-meta-folder'
@@ -417,7 +451,11 @@ export function Aside({
                 <div class={css.infoRow}>
                   <span>Status</span>
                   <Form action={api.updateWikiPageMeta}>
-                    <input type='hidden' name='pageId' value={page.id} />
+                    <input
+                      type='hidden'
+                      name='pageId'
+                      value={page.id}
+                    />
                     <select
                       class={css.infoSelect}
                       id='wk-meta-status'
@@ -451,7 +489,10 @@ export function Aside({
           </section>
 
           {page ? (
-            <section class={css.asideSec} data-variant='actions'>
+            <section
+              class={css.asideSec}
+              data-variant='actions'
+            >
               {page.status !== 'verified' ? (
                 <button
                   action={api.verifyWikiPage}
@@ -460,7 +501,10 @@ export function Aside({
                   data-full='true'
                   id='wk-verify-btn'
                 >
-                  <Icon name='check-circle' size={14} />
+                  <Icon
+                    name='check-circle'
+                    size={14}
+                  />
                   <span>Mark verified today</span>
                 </button>
               ) : null}
@@ -471,7 +515,10 @@ export function Aside({
                 data-full='true'
                 id='wk-duplicate-btn'
               >
-                <Icon name='copy' size={14} />
+                <Icon
+                  name='copy'
+                  size={14}
+                />
                 <span>Duplicate page</span>
               </button>
               <button
@@ -481,7 +528,10 @@ export function Aside({
                 id='wk-print-btn'
                 onclick={browser.printPage}
               >
-                <Icon name='printer' size={14} />
+                <Icon
+                  name='printer'
+                  size={14}
+                />
                 <span>Print clean copy</span>
               </button>
               {allPages.length > 1 ? (
@@ -493,7 +543,10 @@ export function Aside({
                   data-tone='danger'
                   id='wk-delete-btn'
                 >
-                  <Icon name='trash' size={14} />
+                  <Icon
+                    name='trash'
+                    size={14}
+                  />
                   <span>Delete page</span>
                 </button>
               ) : null}
@@ -501,7 +554,10 @@ export function Aside({
           ) : null}
         </div>
 
-        <div id='wk-aside-links' hidden>
+        <div
+          id='wk-aside-links'
+          hidden
+        >
           {showDocAside ? (
             <>
               <section class={css.asideSec}>
@@ -525,7 +581,9 @@ export function Aside({
                     ))}
                   </div>
                 ) : (
-                  <p class={css.emptyNote}>No other pages link here yet.</p>
+                  <p class={css.emptyNote}>
+                    No other pages link here yet.
+                  </p>
                 )}
               </section>
 
@@ -536,7 +594,10 @@ export function Aside({
                 {outgoingLabels.length > 0 ? (
                   <div class={css.asideList}>
                     {outgoingLabels.map((label) => {
-                      const target = resolvePageByTitle(label, allPages)
+                      const target = resolvePageByTitle(
+                        label,
+                        allPages
+                      )
                       if (target) {
                         return (
                           <a
@@ -547,13 +608,17 @@ export function Aside({
                           >
                             <strong>{target.title}</strong>
                             <p>
-                              {target.folder} · {STATUS_LABELS[target.status]}
+                              {target.folder} ·{' '}
+                              {STATUS_LABELS[target.status]}
                             </p>
                           </a>
                         )
                       }
                       return (
-                        <div key={label} class={css.linkItem}>
+                        <div
+                          key={label}
+                          class={css.linkItem}
+                        >
                           <div class={css.linkItemHead}>
                             <strong>{label}</strong>
                             <button
@@ -565,7 +630,9 @@ export function Aside({
                               + Create
                             </button>
                           </div>
-                          <p>Missing page — click Create to draft it.</p>
+                          <p>
+                            Missing page — click Create to draft it.
+                          </p>
                         </div>
                       )
                     })}
@@ -584,7 +651,10 @@ export function Aside({
                 {mentions.length > 0 ? (
                   <div class={css.asideList}>
                     {mentions.map((m) => (
-                      <div key={m.pageId} class={css.linkItem}>
+                      <div
+                        key={m.pageId}
+                        class={css.linkItem}
+                      >
                         <div class={css.linkItemHead}>
                           <a
                             href={`/wiki/page/${encodeURIComponent(m.pageId)}`}
@@ -612,7 +682,9 @@ export function Aside({
                     ))}
                   </div>
                 ) : (
-                  <p class={css.emptyNote}>No plain-text mentions found.</p>
+                  <p class={css.emptyNote}>
+                    No plain-text mentions found.
+                  </p>
                 )}
               </section>
             </>

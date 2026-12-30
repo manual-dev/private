@@ -11,8 +11,14 @@ export async function Composer({ convId }: { convId: string }) {
 
   return (
     <div class={css.composerDock}>
-      <div class={css.typingLine} id='ch-typing-line'>
-        <span class={css.typingDots} aria-hidden='true'>
+      <div
+        class={css.typingLine}
+        id='ch-typing-line'
+      >
+        <span
+          class={css.typingDots}
+          aria-hidden='true'
+        >
           <i />
           <i />
           <i />
@@ -20,9 +26,17 @@ export async function Composer({ convId }: { convId: string }) {
         <span id='ch-typing-text'>{activeConv.typingText ?? ''}</span>
       </div>
 
-      <div class={css.slashPop} id='ch-slash-pop' hidden />
+      <div
+        class={css.slashPop}
+        id='ch-slash-pop'
+        hidden
+      />
 
-      <div class={css.draftBar} id='ch-draft-bar' hidden>
+      <div
+        class={css.draftBar}
+        id='ch-draft-bar'
+        hidden
+      >
         <span id='ch-draft-label' />
         <button
           type='button'
@@ -30,19 +44,33 @@ export async function Composer({ convId }: { convId: string }) {
           aria-label='Cancel draft mode'
           onclick={browser.cancelDraftMode}
         >
-          <Icon name='x' size={13} />
+          <Icon
+            name='x'
+            size={13}
+          />
         </button>
       </div>
 
-      <Form action={api.sendChatMessage} class={css.composerBox}>
-        <input type='hidden' name='convId' value={activeConv.id} />
+      <Form
+        action={api.sendChatMessage}
+        class={css.composerBox}
+      >
+        <input
+          type='hidden'
+          name='convId'
+          value={activeConv.id}
+        />
         <input
           type='hidden'
           name='isDecision'
           id='ch-composer-decision'
           value='false'
         />
-        <div id='ch-media-row' class={css.draftBar} hidden>
+        <div
+          id='ch-media-row'
+          class={css.draftBar}
+          hidden
+        >
           <input
             id='ch-media-url'
             name='mediaUrl'
@@ -80,7 +108,10 @@ export async function Composer({ convId }: { convId: string }) {
               aria-label='Attach image URL'
               onclick={browser.toggleMediaAttachment}
             >
-              <Icon name='image' size={15} />
+              <Icon
+                name='image'
+                size={15}
+              />
             </button>
             <button
               type='button'
@@ -90,7 +121,10 @@ export async function Composer({ convId }: { convId: string }) {
               aria-label='Insert inline code'
               onclick={browser.insertCode}
             >
-              <Icon name='code' size={15} />
+              <Icon
+                name='code'
+                size={15}
+              />
             </button>
             <button
               type='button'
@@ -101,7 +135,10 @@ export async function Composer({ convId }: { convId: string }) {
               aria-label='Mark message as decision'
               onclick={browser.toggleDecisionMode}
             >
-              <Icon name='check-circle' size={15} />
+              <Icon
+                name='check-circle'
+                size={15}
+              />
             </button>
             <button
               type='button'
@@ -111,7 +148,10 @@ export async function Composer({ convId }: { convId: string }) {
               aria-label='Create a poll'
               onclick={browser.openPollModal}
             >
-              <Icon name='funnel' size={15} />
+              <Icon
+                name='funnel'
+                size={15}
+              />
             </button>
             <button
               type='button'
@@ -121,12 +161,17 @@ export async function Composer({ convId }: { convId: string }) {
               aria-label='Insert emoji'
               onclick={browser.openEmojiPicker}
             >
-              <Icon name='smiley' size={15} />
+              <Icon
+                name='smiley'
+                size={15}
+              />
             </button>
           </div>
 
           <div class={css.compRight}>
-            <span class={css.compHint}>Enter to send · / commands</span>
+            <span class={css.compHint}>
+              Enter to send · / commands
+            </span>
             <button
               type='submit'
               class={css.sendBtn}
@@ -134,7 +179,10 @@ export async function Composer({ convId }: { convId: string }) {
               aria-label='Send message'
             >
               <span>Send</span>
-              <Icon name='arrow-up' size={13} />
+              <Icon
+                name='arrow-up'
+                size={13}
+              />
             </button>
           </div>
         </div>

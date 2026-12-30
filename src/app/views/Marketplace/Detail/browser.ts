@@ -28,7 +28,8 @@ export function handleDetailClick(event: Event): void {
     }
 
     const wrap = thumb.closest('[data-detail-id]') ?? document
-    const thumbs = wrap.querySelectorAll<HTMLButtonElement>('[data-img-src]')
+    const thumbs =
+      wrap.querySelectorAll<HTMLButtonElement>('[data-img-src]')
 
     for (const entry of thumbs) {
       entry.dataset.active = entry === thumb ? 'true' : 'false'
@@ -44,11 +45,15 @@ export function handleDetailClick(event: Event): void {
     return
   }
 
-  const copyBtn = target.closest<HTMLButtonElement>('#mk-copy-link-btn')
+  const copyBtn = target.closest<HTMLButtonElement>(
+    '#mk-copy-link-btn'
+  )
 
   if (copyBtn) {
     if (navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(window.location.href).catch(() => {})
+      void navigator.clipboard
+        .writeText(window.location.href)
+        .catch(() => {})
     }
 
     showShellToast('Listing link copied')

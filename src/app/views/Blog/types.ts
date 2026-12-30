@@ -72,4 +72,3 @@ export interface BlogInitialPayload {
   series: BlogSeries[]
   posts: BlogPost[]
 }
-

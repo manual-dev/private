@@ -12,7 +12,10 @@ export function togglePrefsPopover(event: Event): void {
     new CustomEvent('hangouts:toggle-prefs', {
       detail: {
         top: rect.bottom + 8,
-        left: Math.max(12, Math.min(window.innerWidth - 260, rect.right - 240))
+        left: Math.max(
+          12,
+          Math.min(window.innerWidth - 260, rect.right - 240)
+        )
       }
     })
   )

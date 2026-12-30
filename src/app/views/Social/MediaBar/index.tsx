@@ -4,7 +4,11 @@ import * as css from './style.css'
 
 export function MediaBar({ hidden }: { hidden: boolean }) {
   return (
-    <div class={css.subbar} id='soc-media-bar' hidden={hidden}>
+    <div
+      class={css.subbar}
+      id='soc-media-bar'
+      hidden={hidden}
+    >
       <span>Visual archive</span>
       <div class={css.layoutToggle}>
         <button
@@ -15,7 +19,10 @@ export function MediaBar({ hidden }: { hidden: boolean }) {
           aria-pressed='true'
           onclick={browser.selectMediaView}
         >
-          <Icon name='rows' size={13} />
+          <Icon
+            name='rows'
+            size={13}
+          />
           <span>Stream</span>
         </button>
         <button
@@ -26,7 +33,10 @@ export function MediaBar({ hidden }: { hidden: boolean }) {
           aria-pressed='false'
           onclick={browser.selectMediaView}
         >
-          <Icon name='squares-four' size={13} />
+          <Icon
+            name='squares-four'
+            size={13}
+          />
           <span>Grid</span>
         </button>
       </div>

@@ -97,7 +97,8 @@ export function tuneIn(): void {
   }
   const ytId = frame.dataset.ytId ?? ''
   const nocookie = frame.dataset.nocookie !== 'false'
-  const startSec = Number(rail?.getAttribute('aria-valuenow') ?? '0') || 0
+  const startSec =
+    Number(rail?.getAttribute('aria-valuenow') ?? '0') || 0
   if (!ytId) {
     return
   }
@@ -215,7 +216,8 @@ export function sendReactionBurst(event: Event): void {
   el.style.left = `${20 + Math.random() * 60}%`
   el.style.fontSize = '24px'
   el.style.pointerEvents = 'none'
-  el.style.transition = 'transform 1.1s ease-out, opacity 1.1s ease-out'
+  el.style.transition =
+    'transform 1.1s ease-out, opacity 1.1s ease-out'
   el.style.transform = 'translateY(0) scale(1)'
   el.style.opacity = '1'
   layer.append(el)
@@ -237,7 +239,9 @@ export function toggleBursts(event: Event): void {
 
 export function copyInviteLink(): void {
   if (navigator.clipboard?.writeText) {
-    void navigator.clipboard.writeText(window.location.href).catch(() => {})
+    void navigator.clipboard
+      .writeText(window.location.href)
+      .catch(() => {})
   }
   showShellToast('Invite link copied')
 }

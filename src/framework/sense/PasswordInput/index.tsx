@@ -61,8 +61,16 @@ export function PasswordInput({
         disabled={disabled}
         onclick={browser.togglePasswordVisibility}
       >
-        <Icon name='eye' size={15} class={css.iconShow} />
-        <Icon name='eye-slash' size={15} class={css.iconHide} />
+        <Icon
+          name='eye'
+          size={15}
+          class={css.iconShow}
+        />
+        <Icon
+          name='eye-slash'
+          size={15}
+          class={css.iconHide}
+        />
       </button>
     </div>
   )

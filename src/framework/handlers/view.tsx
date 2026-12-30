@@ -153,10 +153,11 @@ async function readSenseBaseStyles(): Promise<string | undefined> {
     return undefined
   }
 
-  const content = `${await layersFile.text()}\n${await tokensFile.text()}`.replaceAll(
-    styleClosePattern,
-    '\\3c /style'
-  )
+  const content =
+    `${await layersFile.text()}\n${await tokensFile.text()}`.replaceAll(
+      styleClosePattern,
+      '\\3c /style'
+    )
 
   staticAssetCache.set(key, content)
 

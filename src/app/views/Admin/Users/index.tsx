@@ -15,9 +15,15 @@ import {
   Switch
 } from '#sense'
 import { Icon } from '#ui'
-import { getSettingOptionsFromDb, getWorkspaceConfig } from '../../../lib/workspace.ts'
+import {
+  getSettingOptionsFromDb,
+  getWorkspaceConfig
+} from '../../../lib/workspace.ts'
 import { formatRelativeTime } from '../shared/audit.ts'
-import { getCurrentSessionIdHash, resolveAdminGate } from '../shared/auth.ts'
+import {
+  getCurrentSessionIdHash,
+  resolveAdminGate
+} from '../shared/auth.ts'
 import * as sharedBrowser from '../shared/browser.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
 import * as api from './api.ts'
@@ -86,7 +92,11 @@ export default async function AdminUsersView() {
   const q = url.searchParams.get('q')?.trim() ?? ''
   const status = url.searchParams.get('status')?.trim() || 'all'
   const sort = url.searchParams.get('sort')?.trim() || 'name'
-  const { members, counts } = await api.listMembers({ q, status, sort })
+  const { members, counts } = await api.listMembers({
+    q,
+    status,
+    sort
+  })
 
   const filterHref = (nextStatus: string, nextSort = sort) => {
     const params = new URLSearchParams()
@@ -113,7 +123,12 @@ export default async function AdminUsersView() {
         <Button
           primary
           sm
-          leading={<Icon name='plus' size={13} />}
+          leading={
+            <Icon
+              name='plus'
+              size={13}
+            />
+          }
           data-dialog='dlg-add-member'
           onclick={sharedBrowser.openDialog}
         >
@@ -122,9 +137,24 @@ export default async function AdminUsersView() {
       }
     >
       <div class={css.filterBar}>
-        <form method='get' action='/admin/users'>
-          {status !== 'all' ? <input type='hidden' name='status' value={status} /> : null}
-          {sort !== 'name' ? <input type='hidden' name='sort' value={sort} /> : null}
+        <form
+          method='get'
+          action='/admin/users'
+        >
+          {status !== 'all' ? (
+            <input
+              type='hidden'
+              name='status'
+              value={status}
+            />
+          ) : null}
+          {sort !== 'name' ? (
+            <input
+              type='hidden'
+              name='sort'
+              value={sort}
+            />
+          ) : null}
           <SearchPill
             name='q'
             value={q}
@@ -133,7 +163,10 @@ export default async function AdminUsersView() {
           />
         </form>
 
-        <nav class={css.tabRow} aria-label='Filter members'>
+        <nav
+          class={css.tabRow}
+          aria-label='Filter members'
+        >
           {tabs.map((tab) => (
             <a
               href={filterHref(tab.key)}
@@ -152,7 +185,10 @@ export default async function AdminUsersView() {
             class={css.sortBtn}
             title='Cycle sort order'
           >
-            <Icon name='arrows-down-up' size={12} />
+            <Icon
+              name='arrows-down-up'
+              size={12}
+            />
             <span>{sortOrderLabel(sort)}</span>
           </a>
         </div>
@@ -163,7 +199,13 @@ export default async function AdminUsersView() {
           title='No matching members'
           action={
             q || status !== 'all' ? (
-              <Button ghost sm href='/admin/users'>Reset filters</Button>
+              <Button
+                ghost
+                sm
+                href='/admin/users'
+              >
+                Reset filters
+              </Button>
             ) : undefined
           }
         />
@@ -174,16 +216,26 @@ export default async function AdminUsersView() {
               href={`/admin/users?member=${encodeURIComponent(member.id)}`}
               class={css.dirRow}
             >
-              <Avatar src={member.avatar} alt={member.name} md />
+              <Avatar
+                src={member.avatar}
+                alt={member.name}
+                md
+              />
 
               <div class={css.rowIdentity}>
                 <div class={css.rowNameLine}>
                   <span class={css.rowName}>{member.name}</span>
                   {member.verified === 1 ? (
-                    <Icon name='seal-check' size={12} class={css.verifiedIcon} />
+                    <Icon
+                      name='seal-check'
+                      size={12}
+                      class={css.verifiedIcon}
+                    />
                   ) : null}
                 </div>
-                <span class={css.rowMeta}>{`${member.handle} · ${member.email}`}</span>
+                <span
+                  class={css.rowMeta}
+                >{`${member.handle} · ${member.email}`}</span>
               </div>
 
               <div class={css.roleCol}>
@@ -196,7 +248,9 @@ export default async function AdminUsersView() {
 
               <div class={css.statusCol}>
                 {member.active_sessions > 0 ? (
-                  <span class={css.sessionBadge}>{`${member.active_sessions} active`}</span>
+                  <span
+                    class={css.sessionBadge}
+                  >{`${member.active_sessions} active`}</span>
                 ) : null}
                 {member.status === 'suspended' ? (
                   <span class={css.statusSuspended}>
@@ -210,42 +264,97 @@ export default async function AdminUsersView() {
                 {formatRelativeTime(member.last_seen_at)}
               </span>
 
-              <Icon name='caret-right' size={13} class={css.rowCaret} />
+              <Icon
+                name='caret-right'
+                size={13}
+                class={css.rowCaret}
+              />
             </a>
           ))}
         </div>
       )}
 
-      <Dialog id='dlg-add-member' labelledBy='dlg-add-member-title' md>
-        <DialogHeader titleId='dlg-add-member-title' title='Add member' />
+      <Dialog
+        id='dlg-add-member'
+        labelledBy='dlg-add-member-title'
+        md
+      >
+        <DialogHeader
+          titleId='dlg-add-member-title'
+          title='Add member'
+        />
         <Form action={api.createMemberAction}>
           <DialogBody>
             <div class={css.fieldRow}>
               <div class={css.field}>
-                <label class={css.fieldLabel} for='mbr-name'>Full name</label>
-                <Input id='mbr-name' name='name' required placeholder='Alex Rivera' />
+                <label
+                  class={css.fieldLabel}
+                  for='mbr-name'
+                >
+                  Full name
+                </label>
+                <Input
+                  id='mbr-name'
+                  name='name'
+                  required
+                  placeholder='Alex Rivera'
+                />
               </div>
               <div class={css.field}>
-                <label class={css.fieldLabel} for='mbr-handle'>Handle</label>
-                <Input id='mbr-handle' name='handle' required placeholder='alex' />
+                <label
+                  class={css.fieldLabel}
+                  for='mbr-handle'
+                >
+                  Handle
+                </label>
+                <Input
+                  id='mbr-handle'
+                  name='handle'
+                  required
+                  placeholder='alex'
+                />
               </div>
             </div>
             <div class={css.field}>
-              <label class={css.fieldLabel} for='mbr-email'>Email address</label>
-              <Input id='mbr-email' type='email' name='email' required placeholder='alex@example.com' />
+              <label
+                class={css.fieldLabel}
+                for='mbr-email'
+              >
+                Email address
+              </label>
+              <Input
+                id='mbr-email'
+                type='email'
+                name='email'
+                required
+                placeholder='alex@example.com'
+              />
             </div>
             <div class={css.fieldRow}>
               <div class={css.field}>
-                <label class={css.fieldLabel} for='mbr-role'>Role</label>
+                <label
+                  class={css.fieldLabel}
+                  for='mbr-role'
+                >
+                  Role
+                </label>
                 <Select
                   id='mbr-role'
                   name='role'
                   value={config.default_role}
-                  options={roleOptions.map((role) => ({ value: role, label: role }))}
+                  options={roleOptions.map((role) => ({
+                    value: role,
+                    label: role
+                  }))}
                 />
               </div>
               <div class={css.field}>
-                <label class={css.fieldLabel} for='mbr-pw'>Password</label>
+                <label
+                  class={css.fieldLabel}
+                  for='mbr-pw'
+                >
+                  Password
+                </label>
                 <PasswordInput
                   id='mbr-pw'
                   name='password'
@@ -256,13 +365,30 @@ export default async function AdminUsersView() {
               </div>
             </div>
             <div class={css.switchRow}>
-              <Switch id='mbr-admin' name='is_admin' value='true' ariaLabel='Grant administrator access' />
-              <label for='mbr-admin'>Grant administrator access</label>
+              <Switch
+                id='mbr-admin'
+                name='is_admin'
+                value='true'
+                ariaLabel='Grant administrator access'
+              />
+              <label for='mbr-admin'>
+                Grant administrator access
+              </label>
             </div>
           </DialogBody>
           <DialogFooter>
-            <Button ghost onclick={sharedBrowser.closeDialog}>Cancel</Button>
-            <Button type='submit' primary>Create member</Button>
+            <Button
+              ghost
+              onclick={sharedBrowser.closeDialog}
+            >
+              Cancel
+            </Button>
+            <Button
+              type='submit'
+              primary
+            >
+              Create member
+            </Button>
           </DialogFooter>
         </Form>
       </Dialog>

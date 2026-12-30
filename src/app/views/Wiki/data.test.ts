@@ -33,7 +33,15 @@ const FIXTURE_PAGES: WikiPage[] = [
     banner: '',
     updatedAt: '2026-12-18',
     body: 'Intro to [[Privacy & Compact Cards]] and [[Theme & Contrast Standards]].',
-    revisions: [{ id: 'r1', date: '2026-12-18', authorId: 'nina', note: 'Init', body: '' }]
+    revisions: [
+      {
+        id: 'r1',
+        date: '2026-12-18',
+        authorId: 'nina',
+        note: 'Init',
+        body: ''
+      }
+    ]
   },
   {
     id: 'privacy-cards',
@@ -45,7 +53,15 @@ const FIXTURE_PAGES: WikiPage[] = [
     banner: '',
     updatedAt: '2026-08-29',
     body: 'Back to [[Welcome to Tempo Handbook]].',
-    revisions: [{ id: 'r1', date: '2026-08-29', authorId: 'claire', note: 'Init', body: '' }]
+    revisions: [
+      {
+        id: 'r1',
+        date: '2026-08-29',
+        authorId: 'claire',
+        note: 'Init',
+        body: ''
+      }
+    ]
   },
   {
     id: 'theme-contrast',
@@ -57,7 +73,15 @@ const FIXTURE_PAGES: WikiPage[] = [
     banner: '',
     updatedAt: '2026-12-17',
     body: '## Code-well polarity\n\nKeep code wells readable.',
-    revisions: [{ id: 'r1', date: '2026-12-17', authorId: 'hana', note: 'Init', body: '' }]
+    revisions: [
+      {
+        id: 'r1',
+        date: '2026-12-17',
+        authorId: 'hana',
+        note: 'Init',
+        body: ''
+      }
+    ]
   },
   {
     id: 'audio-licensing',
@@ -69,18 +93,28 @@ const FIXTURE_PAGES: WikiPage[] = [
     banner: '',
     updatedAt: '2026-12-05',
     body: 'Credits include Fabrizio Paterlini.',
-    revisions: [{ id: 'r1', date: '2026-12-05', authorId: 'nina', note: 'Init', body: '' }]
+    revisions: [
+      {
+        id: 'r1',
+        date: '2026-12-05',
+        authorId: 'nina',
+        note: 'Init',
+        body: ''
+      }
+    ]
   }
 ]
 
 describe('Wiki helper utilities', () => {
   test('countWords, estimateReadMin, and extractExcerpt parse Markdown cleanly', () => {
     expect(countWords('')).toBe(0)
-    expect(countWords('Hello [[Privacy & Compact Cards]] world')).toBe(5)
+    expect(
+      countWords('Hello [[Privacy & Compact Cards]] world')
+    ).toBe(5)
     expect(estimateReadMin('short doc')).toBe(1)
-    expect(extractExcerpt('> [!TIP]\n> Calm docs win.\n\nMore text.')).toBe(
-      'Calm docs win.'
-    )
+    expect(
+      extractExcerpt('> [!TIP]\n> Calm docs win.\n\nMore text.')
+    ).toBe('Calm docs win.')
   })
 
   test('extractHeadings and extractWikiLinks ignore code fences', () => {
@@ -118,7 +152,9 @@ describe('Wiki helper utilities', () => {
       '```'
     ].join('\n')
     const html = renderMarkdownHtml(md, FIXTURE_PAGES)
-    expect(html).toContain(`class='${documentCss.callout}' data-kind='tip'`)
+    expect(html).toContain(
+      `class='${documentCss.callout}' data-kind='tip'`
+    )
     expect(html).toContain("id='sec-section-one'")
     expect(html).toContain("data-open-page='privacy-cards'")
     expect(html).toContain("data-create-missing='Missing Doc'")
@@ -144,10 +180,23 @@ describe('Wiki helper utilities', () => {
     expect(orphans.some((p) => p.id === 'audio-licensing')).toBe(true)
 
     const samplePages: WikiPage[] = [
-      { ...welcome, id: 'a', title: 'Design Tokens', body: 'Overview.' },
-      { ...welcome, id: 'b', title: 'Buttons', body: 'Use Design Tokens.' }
+      {
+        ...welcome,
+        id: 'a',
+        title: 'Design Tokens',
+        body: 'Overview.'
+      },
+      {
+        ...welcome,
+        id: 'b',
+        title: 'Buttons',
+        body: 'Use Design Tokens.'
+      }
     ]
-    const mentions = findUnlinkedMentions(samplePages[0]!, samplePages)
+    const mentions = findUnlinkedMentions(
+      samplePages[0]!,
+      samplePages
+    )
     expect(mentions.length).toBe(1)
     expect(mentions[0]?.pageId).toBe('b')
   })
@@ -156,8 +205,12 @@ describe('Wiki helper utilities', () => {
     const diff = computeLineDiff('a\nb\nc', 'a\nx\nc\nd')
     expect(diff.added).toBe(2)
     expect(diff.removed).toBe(1)
-    expect(diff.rows.some((r) => r.kind === 'del' && r.txt === 'b')).toBe(true)
-    expect(diff.rows.some((r) => r.kind === 'add' && r.txt === 'x')).toBe(true)
+    expect(
+      diff.rows.some((r) => r.kind === 'del' && r.txt === 'b')
+    ).toBe(true)
+    expect(
+      diff.rows.some((r) => r.kind === 'add' && r.txt === 'x')
+    ).toBe(true)
   })
 
   test('computeGraphLayout builds global and local 1-hop neighborhoods', () => {
@@ -165,7 +218,11 @@ describe('Wiki helper utilities', () => {
     expect(global.nodes.length).toBe(4)
     expect(global.edges.length).toBe(2)
 
-    const local = computeGraphLayout(FIXTURE_PAGES, 'welcome', 'local')
+    const local = computeGraphLayout(
+      FIXTURE_PAGES,
+      'welcome',
+      'local'
+    )
     expect(local.nodes.length).toBe(3)
     expect(local.nodes.some((n) => n.id === 'welcome')).toBe(true)
   })
@@ -174,9 +231,9 @@ describe('Wiki helper utilities', () => {
     expect(searchVault(FIXTURE_PAGES, 'privacy')[0]?.pageId).toBe(
       'privacy-cards'
     )
-    expect(searchVault(FIXTURE_PAGES, 'code-well polarity')[0]?.matchKind).toBe(
-      'heading'
-    )
+    expect(
+      searchVault(FIXTURE_PAGES, 'code-well polarity')[0]?.matchKind
+    ).toBe('heading')
     expect(searchVault(FIXTURE_PAGES, 'fabrizio')[0]?.pageId).toBe(
       'audio-licensing'
     )

@@ -16,11 +16,15 @@ export async function submitMarketplaceOffer({
   }
 
   const rawKind = str(data.kind)
-  const kind = rawKind === 'offer' || rawKind === 'trade' || rawKind === 'iso-reply'
-    ? rawKind
-    : 'message'
+  const kind =
+    rawKind === 'offer' ||
+    rawKind === 'trade' ||
+    rawKind === 'iso-reply'
+      ? rawKind
+      : 'message'
   const amount = Number(data.amountUsd ?? 0)
-  const amountUsd = Number.isFinite(amount) && amount > 0 ? Math.round(amount) : null
+  const amountUsd =
+    Number.isFinite(amount) && amount > 0 ? Math.round(amount) : null
   const id = `off-${Date.now()}`
 
   await sql`

@@ -32,7 +32,10 @@ export function ActionBar({
         aria-label={`Replies (${replyCount})`}
         onclick={browser.toggleRepliesDrawer}
       >
-        <Icon name='chat-circle' size={16} />
+        <Icon
+          name='chat-circle'
+          size={16}
+        />
         <span data-count='reply'>{String(replyCount)}</span>
       </button>
 
@@ -45,7 +48,10 @@ export function ActionBar({
           aria-pressed={defaultReposted ? 'true' : 'false'}
           aria-label='Repost'
         >
-          <Icon name='repeat' size={16} />
+          <Icon
+            name='repeat'
+            size={16}
+          />
           <span data-count='repost'>{String(reposts)}</span>
         </button>
       </div>
@@ -58,7 +64,10 @@ export function ActionBar({
         aria-pressed={defaultLiked ? 'true' : 'false'}
         aria-label='Like'
       >
-        <Icon name='heart' size={16} />
+        <Icon
+          name='heart'
+          size={16}
+        />
         <span data-count='like'>{String(likes)}</span>
       </button>
 
@@ -70,7 +79,10 @@ export function ActionBar({
         aria-pressed={defaultSaved ? 'true' : 'false'}
         aria-label='Bookmark post'
       >
-        <Icon name='bookmark-simple' size={16} />
+        <Icon
+          name='bookmark-simple'
+          size={16}
+        />
       </button>
 
       <button
@@ -81,7 +93,10 @@ export function ActionBar({
         aria-label='Copy link to post'
         onclick={browser.sharePostLink}
       >
-        <Icon name='share-network' size={16} />
+        <Icon
+          name='share-network'
+          size={16}
+        />
       </button>
     </footer>
   )

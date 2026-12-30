@@ -6,7 +6,10 @@ const FALLBACK_LISTING_IMAGE =
   'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=1100&q=82'
 const TODAY_REF_ISO = '2026-12-23T18:00:00Z'
 
-const CURRENCY_META: Record<string, { symbol: string; rate: number }> = {
+const CURRENCY_META: Record<
+  string,
+  { symbol: string; rate: number }
+> = {
   USD: { symbol: '$', rate: 1 },
   EUR: { symbol: '€', rate: 0.92 },
   GBP: { symbol: '£', rate: 0.79 }
@@ -62,10 +65,14 @@ function formatMoney(amountUsd: number, currency: string): string {
   return `${meta.symbol}${converted.toLocaleString('en-US')}`
 }
 
-function formatListingPrice(item: LedgerListing, currency: string): string {
+function formatListingPrice(
+  item: LedgerListing,
+  currency: string
+): string {
   if (item.mode === 'free') return 'Free'
   if (item.mode === 'trade') return 'Trade'
-  if (item.mode === 'iso') return `Up to ${formatMoney(item.priceUsd, currency)}`
+  if (item.mode === 'iso')
+    return `Up to ${formatMoney(item.priceUsd, currency)}`
   return formatMoney(item.priceUsd, currency)
 }
 
@@ -81,7 +88,9 @@ function formatRelativeTime(iso: string, nowMs: number): string {
   return `${diffD}d ago`
 }
 
-function priceTone(item: LedgerListing): 'good' | 'fair' | 'high' | 'none' {
+function priceTone(
+  item: LedgerListing
+): 'good' | 'fair' | 'high' | 'none' {
   if (
     item.mode === 'free' ||
     item.mode === 'trade' ||
@@ -99,7 +108,8 @@ function priceTone(item: LedgerListing): 'good' | 'fair' | 'high' | 'none' {
 
 function secondaryMetaLabel(item: LedgerListing): string {
   if (item.mode === 'digital') return 'Offline edition'
-  if (item.mode === 'iso') return CATEGORY_LABELS[item.category] ?? item.category
+  if (item.mode === 'iso')
+    return CATEGORY_LABELS[item.category] ?? item.category
   return CONDITION_LABELS[item.condition] ?? item.condition
 }
 
@@ -133,7 +143,10 @@ export function LedgerView({
   const resetHref = buildResetHref(sort, currency)
 
   return (
-    <div class={css.wrap} id='mk-ledger-wrap'>
+    <div
+      class={css.wrap}
+      id='mk-ledger-wrap'
+    >
       <header class={css.intro}>
         <div>
           <h1 id='mk-intro-title'>Marketplace Ledger</h1>
@@ -148,7 +161,10 @@ export function LedgerView({
       </header>
 
       {listings.length > 0 ? (
-        <div class={css.ledger} id='mk-ledger'>
+        <div
+          class={css.ledger}
+          id='mk-ledger'
+        >
           {listings.map((item) => {
             const tone = priceTone(item)
             let priceNote = 'Fixed'
@@ -176,7 +192,10 @@ export function LedgerView({
                 </div>
                 <div class={css.ledgerMain}>
                   <div class={css.cardEyebrow}>
-                    <span class={css.modeDot} data-mode={item.mode} />
+                    <span
+                      class={css.modeDot}
+                      data-mode={item.mode}
+                    />
                     <span>{MODE_SHORT[item.mode] ?? item.mode}</span>
                     <span aria-hidden='true'>·</span>
                     <span>{secondaryMetaLabel(item)}</span>
@@ -187,13 +206,17 @@ export function LedgerView({
                       </>
                     ) : null}
                     <span aria-hidden='true'>·</span>
-                    <span>{formatRelativeTime(item.postedAt, nowMs)}</span>
+                    <span>
+                      {formatRelativeTime(item.postedAt, nowMs)}
+                    </span>
                   </div>
                   <h3>{item.title}</h3>
                   <p>{item.flaws}</p>
                 </div>
                 <div class={css.ledgerPrice}>
-                  <strong>{formatListingPrice(item, currency)}</strong>
+                  <strong>
+                    {formatListingPrice(item, currency)}
+                  </strong>
                   <small data-tone={tone}>{priceNote}</small>
                 </div>
               </a>
@@ -201,11 +224,20 @@ export function LedgerView({
           })}
         </div>
       ) : (
-        <div class={css.emptyNotice} id='mk-empty'>
-          <Icon name='list' size={24} />
+        <div
+          class={css.emptyNotice}
+          id='mk-empty'
+        >
+          <Icon
+            name='list'
+            size={24}
+          />
           <h3>No listings match these filters</h3>
           <p>Try widening your category, city, or search text.</p>
-          <a href={resetHref} class={css.actionGhost}>
+          <a
+            href={resetHref}
+            class={css.actionGhost}
+          >
             Reset filters
           </a>
         </div>

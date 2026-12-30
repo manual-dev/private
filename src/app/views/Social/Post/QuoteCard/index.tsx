@@ -23,7 +23,10 @@ function profileHref(handle: string): string {
   return `/social/profile/${encodeURIComponent(handle.replace(LEADING_AT_RE, ''))}`
 }
 
-function renderTokens(text: string, members: QuoteAuthor[]): unknown[] {
+function renderTokens(
+  text: string,
+  members: QuoteAuthor[]
+): unknown[] {
   return text.split(TOKEN_SPLIT_RE).map((part) => {
     if (part.startsWith('#') && part.length > 1) {
       const tag = part.slice(1).toLowerCase()
@@ -39,7 +42,9 @@ function renderTokens(text: string, members: QuoteAuthor[]): unknown[] {
     }
     if (part.startsWith('@') && part.length > 1) {
       const lower = part.toLowerCase()
-      const member = members.find((m) => m.handle.toLowerCase() === lower)
+      const member = members.find(
+        (m) => m.handle.toLowerCase() === lower
+      )
       if (member) {
         return (
           <a
@@ -93,7 +98,9 @@ export function QuoteCard({
         <span class={css.dot}>·</span>
         <span class={css.quoteTime}>{quote.time}</span>
       </div>
-      <p class={css.quoteText}>{renderTokens(quote.text, memberList)}</p>
+      <p class={css.quoteText}>
+        {renderTokens(quote.text, memberList)}
+      </p>
     </blockquote>
   )
 }

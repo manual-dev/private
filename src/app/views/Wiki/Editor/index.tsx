@@ -11,7 +11,8 @@ const WIKI_LINK_RE = /\[\[([^\]]+)\]\]/g
 const CODE_BLOCK_RE = /```([\w-]*)\n([\s\S]*?)```/g
 const WORD_CHAR_RE = /[a-z0-9]/i
 const WORD_SPLIT_RE = /\s+/
-const INLINE_TOKEN_RE = /(\[\[[^\]]+\]\]|`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g
+const INLINE_TOKEN_RE =
+  /(\[\[[^\]]+\]\]|`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g
 const HEADING_RE = /^(#{2,3})\s+(.*)$/
 const TASK_RE = /^[-*]\s+\[([ xX])\]\s+(.*)$/
 const LIST_ITEM_RE = /^[-*]\s+(.*)$/
@@ -99,13 +100,25 @@ function renderInline(text: string, pages: EditorPage[]) {
         </button>
       )
     }
-    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+    if (
+      part.startsWith('`') &&
+      part.endsWith('`') &&
+      part.length > 2
+    ) {
       return <code key={`c-${idx}`}>{part.slice(1, -1)}</code>
     }
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+    if (
+      part.startsWith('**') &&
+      part.endsWith('**') &&
+      part.length > 4
+    ) {
       return <strong key={`b-${idx}`}>{part.slice(2, -2)}</strong>
     }
-    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+    if (
+      part.startsWith('*') &&
+      part.endsWith('*') &&
+      part.length > 2
+    ) {
       return <em key={`i-${idx}`}>{part.slice(1, -1)}</em>
     }
     return part
@@ -145,10 +158,17 @@ function EditorPreviewMarkdown({
       const id = `c-${codeIndex}`
       codeIndex += 1
       blocks.push(
-        <div key={`blk-${i}-${id}`} class={css.code}>
+        <div
+          key={`blk-${i}-${id}`}
+          class={css.code}
+        >
           <div class={css.codeHead}>
             <span>{lang}</span>
-            <button type='button' class={css.codeCopy} data-copy-code={id}>
+            <button
+              type='button'
+              class={css.codeCopy}
+              data-copy-code={id}
+            >
               Copy
             </button>
           </div>
@@ -171,13 +191,19 @@ function EditorPreviewMarkdown({
       const id = count === 0 ? base : `${base}-${count}`
       if (level === 3) {
         blocks.push(
-          <h3 key={`h-${i}-${id}`} id={`sec-${id}`}>
+          <h3
+            key={`h-${i}-${id}`}
+            id={`sec-${id}`}
+          >
             {renderInline(rawText, pages)}
           </h3>
         )
       } else {
         blocks.push(
-          <h2 key={`h-${i}-${id}`} id={`sec-${id}`}>
+          <h2
+            key={`h-${i}-${id}`}
+            id={`sec-${id}`}
+          >
             {renderInline(rawText, pages)}
           </h2>
         )
@@ -206,7 +232,11 @@ function EditorPreviewMarkdown({
           .filter(Boolean)
           .join(' ')
         blocks.push(
-          <div key={`q-${i}`} class={css.callout} data-kind={kind}>
+          <div
+            key={`q-${i}`}
+            class={css.callout}
+            data-kind={kind}
+          >
             <strong>{label}</strong>
             <p>{renderInline(rest, pages)}</p>
           </div>
@@ -238,12 +268,17 @@ function EditorPreviewMarkdown({
         i += 1
       }
       blocks.push(
-        <div key={`t-${i}`} class={css.tableWrap}>
+        <div
+          key={`t-${i}`}
+          class={css.tableWrap}
+        >
           <table>
             <thead>
               <tr>
                 {headers.map((header, hIdx) => (
-                  <th key={`th-${hIdx}`}>{renderInline(header, pages)}</th>
+                  <th key={`th-${hIdx}`}>
+                    {renderInline(header, pages)}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -251,7 +286,9 @@ function EditorPreviewMarkdown({
               {rows.map((row, rIdx) => (
                 <tr key={`tr-${rIdx}`}>
                   {row.map((cell, cIdx) => (
-                    <td key={`td-${cIdx}`}>{renderInline(cell, pages)}</td>
+                    <td key={`td-${cIdx}`}>
+                      {renderInline(cell, pages)}
+                    </td>
                   ))}
                 </tr>
               ))}
@@ -263,7 +300,8 @@ function EditorPreviewMarkdown({
     }
 
     if (TASK_RE.test(trimmed)) {
-      const items: { checked: boolean; idx: number; text: string }[] = []
+      const items: { checked: boolean; idx: number; text: string }[] =
+        []
       while (i < lines.length) {
         const tm = TASK_RE.exec(lines[i].trim())
         if (!tm) {
@@ -278,7 +316,10 @@ function EditorPreviewMarkdown({
         i += 1
       }
       blocks.push(
-        <ul key={`tl-${i}`} class={css.taskList}>
+        <ul
+          key={`tl-${i}`}
+          class={css.taskList}
+        >
           {items.map((item) => (
             <li
               key={`tk-${item.idx}`}
@@ -461,7 +502,11 @@ export function Editor({
           </button>
         </div>
 
-        <div class={css.seg} role='group' aria-label='Editor layout'>
+        <div
+          class={css.seg}
+          role='group'
+          aria-label='Editor layout'
+        >
           <button
             type='button'
             data-editor-pane='source'
@@ -489,7 +534,11 @@ export function Editor({
         </div>
       </div>
 
-      <div class={css.edGrid} id='wk-ed-grid' data-pane='split'>
+      <div
+        class={css.edGrid}
+        id='wk-ed-grid'
+        data-pane='split'
+      >
         <div class={css.edSrc}>
           <input
             id='wk-ed-title'
@@ -521,12 +570,21 @@ export function Editor({
         <div class={css.edPrev}>
           <div class={css.edPrevLabel}>Preview</div>
           <div class={css.edPrevScroll}>
-            <h1 class={css.docTitle} id='wk-ed-prev-title'>
+            <h1
+              class={css.docTitle}
+              id='wk-ed-prev-title'
+            >
               {page?.title ?? ''}
             </h1>
-            <div class={css.prose} id='wk-ed-prev-body'>
+            <div
+              class={css.prose}
+              id='wk-ed-prev-body'
+            >
               {page ? (
-                <EditorPreviewMarkdown markdown={page.body} pages={allPages} />
+                <EditorPreviewMarkdown
+                  markdown={page.body}
+                  pages={allPages}
+                />
               ) : null}
             </div>
           </div>
@@ -534,10 +592,16 @@ export function Editor({
       </div>
 
       <footer class={css.edFoot}>
-        <span class={css.edState} id='wk-ed-state'>
+        <span
+          class={css.edState}
+          id='wk-ed-state'
+        >
           Ready to save revision
         </span>
-        <span class={css.edStats} id='wk-ed-stats'>
+        <span
+          class={css.edStats}
+          id='wk-ed-stats'
+        >
           {page
             ? `${words} ${words === 1 ? 'word' : 'words'} · ${readMin} min read`
             : '0 words'}

@@ -1,4 +1,8 @@
-import { focusFirstControl, rememberOpener, restoreOpener } from '../../_internal/focus.ts'
+import {
+  focusFirstControl,
+  rememberOpener,
+  restoreOpener
+} from '../../_internal/focus.ts'
 
 export function openSheet(event: Event): void {
   const trigger = event.currentTarget
@@ -38,7 +42,10 @@ export function closeSheet(event: Event): void {
 }
 
 export function handleSheetBackdrop(event: Event): void {
-  if (event.target instanceof HTMLDialogElement && event.target === event.currentTarget) {
+  if (
+    event.target instanceof HTMLDialogElement &&
+    event.target === event.currentTarget
+  ) {
     event.target.close()
     restoreOpener(event.target)
   }

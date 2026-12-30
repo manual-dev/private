@@ -23,8 +23,17 @@ export async function Composer() {
       aria-label='Write a reply'
       onload={browser.setupComposer}
     >
-      <input type='hidden' name='threadId' value={threadId} />
-      <input type='hidden' name='parentId' id='fr-reply-parent-id' value='' />
+      <input
+        type='hidden'
+        name='threadId'
+        value={threadId}
+      />
+      <input
+        type='hidden'
+        name='parentId'
+        id='fr-reply-parent-id'
+        value=''
+      />
 
       <div
         class={css.quoteBanner}

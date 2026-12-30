@@ -6,7 +6,8 @@ export const meta = {
   group: 'Feedback',
   status: 'stable',
   pattern: 'Status / Alert',
-  summary: 'Transient floating confirmation message using bare boolean neutral, done, warn, and del tones.',
+  summary:
+    'Transient floating confirmation message using bare boolean neutral, done, warn, and del tones.',
   tokens: ['--panel-bg', '--done', '--warn', '--del', '--sh-float'],
   a11y: ['Announces status updates politely or errors assertively'],
   keyboard: []

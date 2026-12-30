@@ -27,9 +27,9 @@ export function LiveTable({ rows, rowsErr }: LiveTableProps) {
       </div>
 
       <p class={css.desc}>
-        Submit a row using <code>&lt;Form action=&#123;addRow&#125;&gt;</code>.
-        Values are bound as positional SQL parameters — never
-        interpolated.
+        Submit a row using{' '}
+        <code>&lt;Form action=&#123;addRow&#125;&gt;</code>. Values
+        are bound as positional SQL parameters — never interpolated.
       </p>
 
       <Form

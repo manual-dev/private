@@ -29,7 +29,11 @@ export function ReactionPickerPopover() {
         ))}
       </div>
 
-      <Form action={api.addForumReaction} id='fr-react-form' hidden>
+      <Form
+        action={api.addForumReaction}
+        id='fr-react-form'
+        hidden
+      >
         <input
           type='hidden'
           name='targetType'

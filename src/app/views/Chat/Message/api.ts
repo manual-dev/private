@@ -125,7 +125,12 @@ export async function getMessageStreamData(convId: string): Promise<{
       JOIN chat_messages m ON m.id = p.message_id
       WHERE m.conv_id = ${convId}
     `,
-    sql<{ poll_id: string; idx: number; label: string; votes: number }>`
+    sql<{
+      poll_id: string
+      idx: number
+      label: string
+      votes: number
+    }>`
       SELECT o.poll_id, o.idx, o.label, o.votes
       FROM chat_poll_options o
       JOIN chat_polls p ON p.id = o.poll_id
@@ -170,7 +175,10 @@ export async function getMessageStreamData(convId: string): Promise<{
     return { activeConv: null, messages: [], members: {} }
   }
 
-  const repliesByMsg = new Map<string, Array<{ id: string; authorId: string }>>()
+  const repliesByMsg = new Map<
+    string,
+    Array<{ id: string; authorId: string }>
+  >()
   for (const row of replyRows) {
     const list = repliesByMsg.get(row.message_id) ?? []
     list.push({ id: row.id, authorId: row.author_id })
@@ -184,7 +192,10 @@ export async function getMessageStreamData(convId: string): Promise<{
     reactsByMsg.set(row.message_id, rec)
   }
 
-  const optsByPoll = new Map<string, Array<{ label: string; votes: number }>>()
+  const optsByPoll = new Map<
+    string,
+    Array<{ label: string; votes: number }>
+  >()
   for (const row of optRows) {
     const list = optsByPoll.get(row.poll_id) ?? []
     list.push({ label: row.label, votes: row.votes })
@@ -223,7 +234,10 @@ export async function getMessageStreamData(convId: string): Promise<{
     bookmarked: row.bookmarked === 1,
     quote:
       row.quote_author_id && row.quote_snippet
-        ? { authorId: row.quote_author_id, snippet: row.quote_snippet }
+        ? {
+            authorId: row.quote_author_id,
+            snippet: row.quote_snippet
+          }
         : undefined,
     media: parseJson<StreamMedia[]>(row.media_json),
     code:
@@ -235,7 +249,10 @@ export async function getMessageStreamData(convId: string): Promise<{
           }
         : undefined,
     file:
-      row.file_ext && row.file_name && row.file_meta && row.file_summary
+      row.file_ext &&
+      row.file_name &&
+      row.file_meta &&
+      row.file_summary
         ? {
             ext: row.file_ext,
             name: row.file_name,
@@ -262,8 +279,11 @@ export async function getMessageStreamData(convId: string): Promise<{
   }
 }
 
-export async function toggleReaction({ data }: ActionContext): Promise<void> {
-  const messageId = typeof data.messageId === 'string' ? data.messageId : ''
+export async function toggleReaction({
+  data
+}: ActionContext): Promise<void> {
+  const messageId =
+    typeof data.messageId === 'string' ? data.messageId : ''
   const emoji = typeof data.emoji === 'string' ? data.emoji : ''
   if (!messageId || !emoji) {
     return
@@ -277,8 +297,11 @@ export async function toggleReaction({ data }: ActionContext): Promise<void> {
   `
 }
 
-export async function togglePin({ data }: ActionContext): Promise<void> {
-  const messageId = typeof data.messageId === 'string' ? data.messageId : ''
+export async function togglePin({
+  data
+}: ActionContext): Promise<void> {
+  const messageId =
+    typeof data.messageId === 'string' ? data.messageId : ''
   if (!messageId) {
     return
   }
@@ -290,8 +313,11 @@ export async function togglePin({ data }: ActionContext): Promise<void> {
   `
 }
 
-export async function toggleSave({ data }: ActionContext): Promise<void> {
-  const messageId = typeof data.messageId === 'string' ? data.messageId : ''
+export async function toggleSave({
+  data
+}: ActionContext): Promise<void> {
+  const messageId =
+    typeof data.messageId === 'string' ? data.messageId : ''
   if (!messageId) {
     return
   }
@@ -303,8 +329,11 @@ export async function toggleSave({ data }: ActionContext): Promise<void> {
   `
 }
 
-export async function deleteMessage({ data }: ActionContext): Promise<void> {
-  const messageId = typeof data.messageId === 'string' ? data.messageId : ''
+export async function deleteMessage({
+  data
+}: ActionContext): Promise<void> {
+  const messageId =
+    typeof data.messageId === 'string' ? data.messageId : ''
   if (!messageId) {
     return
   }
@@ -312,7 +341,9 @@ export async function deleteMessage({ data }: ActionContext): Promise<void> {
   await sql`DELETE FROM chat_messages WHERE id = ${messageId}`
 }
 
-export async function votePoll({ data }: ActionContext): Promise<void> {
+export async function votePoll({
+  data
+}: ActionContext): Promise<void> {
   const pollId = typeof data.pollId === 'string' ? data.pollId : ''
   const idx = Number(data.idx)
   if (!pollId || !Number.isInteger(idx)) {

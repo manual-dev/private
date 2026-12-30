@@ -29,7 +29,9 @@
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-3);
-  transition: background 120ms var(--ease), color 120ms var(--ease);
+  transition:
+    background 120ms var(--ease),
+    color 120ms var(--ease);
 
   &:hover {
     color: var(--ink);
@@ -65,7 +67,9 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--ink-3);
-  transition: color 120ms var(--ease), background 120ms var(--ease);
+  transition:
+    color 120ms var(--ease),
+    background 120ms var(--ease);
 
   &:hover {
     color: var(--ink);
@@ -80,12 +84,17 @@
 
 .dirRow {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1.5fr) minmax(90px, auto) auto 70px 14px;
+  grid-template-columns: 36px minmax(0, 1.5fr) minmax(
+      90px,
+      auto
+    ) auto 70px 14px;
   align-items: center;
   gap: 14px;
   padding: 12px 4px;
   border-bottom: 1px solid var(--line-faint);
-  transition: background 120ms var(--ease), padding 120ms var(--ease);
+  transition:
+    background 120ms var(--ease),
+    padding 120ms var(--ease);
 
   &:last-child {
     border-bottom: none;
@@ -206,7 +215,9 @@
 
 .rowCaret {
   color: var(--ink-3);
-  transition: transform 120ms var(--ease), color 120ms var(--ease);
+  transition:
+    transform 120ms var(--ease),
+    color 120ms var(--ease);
 }
 
 .dirRow:hover .rowCaret {
@@ -443,7 +454,8 @@
 
 /* Quiet danger disclosure */
 .dangerDisclosure {
-  border-top: 1px solid color-mix(in srgb, var(--del) 24%, transparent);
+  border-top: 1px solid
+    color-mix(in srgb, var(--del) 24%, transparent);
   padding-top: 14px;
 }
 
@@ -548,4 +560,3 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-

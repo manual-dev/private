@@ -7,7 +7,8 @@ export const meta = {
   group: 'Forms',
   status: 'stable',
   pattern: 'Checkbox Group',
-  summary: 'Semantic <fieldset>/<legend> wrapper for grouped checkbox controls.',
+  summary:
+    'Semantic <fieldset>/<legend> wrapper for grouped checkbox controls.',
   tokens: ['--ink', '--ink-2', '--accent', '--space-2', '--space-4'],
   a11y: ['Wraps checkboxes in a named fieldset'],
   keyboard: []

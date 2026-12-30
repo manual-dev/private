@@ -39,14 +39,20 @@ export function NavItem({
       )}
     >
       {icon ? (
-        <span class={css.icon} aria-hidden='true'>
-          <Icon name={icon} size={15} />
+        <span
+          class={css.icon}
+          aria-hidden='true'
+        >
+          <Icon
+            name={icon}
+            size={15}
+          />
         </span>
       ) : null}
       <span class={css.label}>{children}</span>
-      {hasTrailing ? (
-        badge ?? <span class={css.count}>{count}</span>
-      ) : null}
+      {hasTrailing
+        ? (badge ?? <span class={css.count}>{count}</span>)
+        : null}
     </a>
   )
 }

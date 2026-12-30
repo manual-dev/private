@@ -36,7 +36,12 @@ export function Chip({
         class={classes}
       >
         <span>{children}</span>
-        {removable ? <Icon name='x' size={11} /> : null}
+        {removable ? (
+          <Icon
+            name='x'
+            size={11}
+          />
+        ) : null}
       </a>
     )
   }
@@ -52,7 +57,12 @@ export function Chip({
       class={classes}
     >
       <span>{children}</span>
-      {removable ? <Icon name='x' size={11} /> : null}
+      {removable ? (
+        <Icon
+          name='x'
+          size={11}
+        />
+      ) : null}
     </button>
   )
 }

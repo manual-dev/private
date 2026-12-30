@@ -6,7 +6,11 @@ import * as api from './api.ts'
 import * as css from './style.css'
 import { ThreadRow } from './ThreadRow/index.tsx'
 
-import type { ForumSort, ForumStatusFilter, ThreadListQuery } from './api.ts'
+import type {
+  ForumSort,
+  ForumStatusFilter,
+  ThreadListQuery
+} from './api.ts'
 
 const VALID_STATUSES = new Set<ForumStatusFilter>([
   'all',
@@ -77,7 +81,9 @@ export async function ThreadList({
   const query = parseQuery()
   const { heading, channels, unreadTotal, topics, activeAuthorName } =
     await api.getForumTopicListData(query)
-  const channelLabels = new Map(channels.map((ch) => [ch.id, ch.label]))
+  const channelLabels = new Map(
+    channels.map((ch) => [ch.id, ch.label])
+  )
 
   const statuses: { id: ForumStatusFilter; label: string }[] = [
     { id: 'all', label: 'All' },
@@ -109,7 +115,10 @@ export async function ThreadList({
           titleId='fr-list-heading'
           actions={headerActions}
         >
-          <span class={css.listCount} id='fr-list-count'>
+          <span
+            class={css.listCount}
+            id='fr-list-count'
+          >
             {topics.length}
           </span>
         </WindowHeader>
@@ -121,11 +130,19 @@ export async function ThreadList({
       >
         <div class={css.pageInner}>
           {activeFilters.length > 0 ? (
-            <div class={css.filterBar} id='fr-filter-bar'>
+            <div
+              class={css.filterBar}
+              id='fr-filter-bar'
+            >
               <span id='fr-filter-summary'>
-                Filtered by: <strong>{activeFilters.join(' · ')}</strong>
+                Filtered by:{' '}
+                <strong>{activeFilters.join(' · ')}</strong>
               </span>
-              <a href='/forum' class={css.clearFilters} id='fr-clear-filters'>
+              <a
+                href='/forum'
+                class={css.clearFilters}
+                id='fr-clear-filters'
+              >
                 Clear filters
               </a>
             </div>
@@ -133,7 +150,10 @@ export async function ThreadList({
 
           <div class={css.toolbar}>
             <div class={css.topRow}>
-              <nav class={css.channels} aria-label='Channels'>
+              <nav
+                class={css.channels}
+                aria-label='Channels'
+              >
                 {channels.map((ch) => (
                   <a
                     href={buildHref(query, {
@@ -143,31 +163,62 @@ export async function ThreadList({
                     })}
                     class={css.chBtn}
                     data-channel-filter={ch.id}
-                    aria-selected={ch.id === query.channel ? 'true' : 'false'}
-                    aria-current={ch.id === query.channel ? 'page' : undefined}
+                    aria-selected={
+                      ch.id === query.channel ? 'true' : 'false'
+                    }
+                    aria-current={
+                      ch.id === query.channel ? 'page' : undefined
+                    }
                   >
                     {ch.label}
                   </a>
                 ))}
               </nav>
 
-              <form class={css.search} method='get' action='/forum'>
+              <form
+                class={css.search}
+                method='get'
+                action='/forum'
+              >
                 {query.channel && query.channel !== 'all' ? (
-                  <input type='hidden' name='channel' value={query.channel} />
+                  <input
+                    type='hidden'
+                    name='channel'
+                    value={query.channel}
+                  />
                 ) : null}
                 {query.status && query.status !== 'all' ? (
-                  <input type='hidden' name='status' value={query.status} />
+                  <input
+                    type='hidden'
+                    name='status'
+                    value={query.status}
+                  />
                 ) : null}
                 {query.sort && query.sort !== 'active' ? (
-                  <input type='hidden' name='sort' value={query.sort} />
+                  <input
+                    type='hidden'
+                    name='sort'
+                    value={query.sort}
+                  />
                 ) : null}
                 {query.tag ? (
-                  <input type='hidden' name='tag' value={query.tag} />
+                  <input
+                    type='hidden'
+                    name='tag'
+                    value={query.tag}
+                  />
                 ) : null}
                 {query.author ? (
-                  <input type='hidden' name='author' value={query.author} />
+                  <input
+                    type='hidden'
+                    name='author'
+                    value={query.author}
+                  />
                 ) : null}
-                <Icon name='magnifying-glass' size={12} />
+                <Icon
+                  name='magnifying-glass'
+                  size={12}
+                />
                 <input
                   id='fr-filter-input'
                   name='q'
@@ -190,8 +241,12 @@ export async function ThreadList({
                     href={buildHref(query, { status: st.id })}
                     class={css.stBtn}
                     data-list-filter={st.id}
-                    data-active={query.status === st.id ? 'true' : undefined}
-                    aria-current={query.status === st.id ? 'page' : undefined}
+                    data-active={
+                      query.status === st.id ? 'true' : undefined
+                    }
+                    aria-current={
+                      query.status === st.id ? 'page' : undefined
+                    }
                   >
                     {st.label}
                   </a>
@@ -208,8 +263,12 @@ export async function ThreadList({
                     href={buildHref(query, { sort: s.id })}
                     class={css.sortBtn}
                     data-sort-filter={s.id}
-                    data-active={query.sort === s.id ? 'true' : undefined}
-                    aria-current={query.sort === s.id ? 'page' : undefined}
+                    data-active={
+                      query.sort === s.id ? 'true' : undefined
+                    }
+                    aria-current={
+                      query.sort === s.id ? 'page' : undefined
+                    }
                   >
                     {s.label}
                   </a>
@@ -218,12 +277,22 @@ export async function ThreadList({
             </div>
           </div>
 
-          <div class={css.queueCard} id='fr-queue' hidden={topics.length === 0}>
+          <div
+            class={css.queueCard}
+            id='fr-queue'
+            hidden={topics.length === 0}
+          >
             {topics.map((topic) => (
               <ThreadRow
                 topic={topic}
-                channelLabel={channelLabels.get(topic.channel) ?? topic.channel}
-                href={buildHref(query, {}, `/forum/${encodeURIComponent(topic.id)}`)}
+                channelLabel={
+                  channelLabels.get(topic.channel) ?? topic.channel
+                }
+                href={buildHref(
+                  query,
+                  {},
+                  `/forum/${encodeURIComponent(topic.id)}`
+                )}
               />
             ))}
           </div>
@@ -233,9 +302,16 @@ export async function ThreadList({
             id='fr-list-empty'
             hidden={topics.length > 0}
           >
-            <Icon name='tray' size={24} />
+            <Icon
+              name='tray'
+              size={24}
+            />
             <p>No threads match this filter.</p>
-            <a href='/forum' class={css.resetBtn} id='fr-reset-filters'>
+            <a
+              href='/forum'
+              class={css.resetBtn}
+              id='fr-reset-filters'
+            >
               Reset filters
             </a>
           </div>

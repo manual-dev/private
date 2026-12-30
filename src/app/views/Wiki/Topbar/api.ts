@@ -10,7 +10,8 @@ const COOKIE_MAX_AGE = 31536000
 export async function togglePinWikiPage({
   data
 }: ActionContext): Promise<void> {
-  const pageId = typeof data.pageId === 'string' ? data.pageId.trim() : ''
+  const pageId =
+    typeof data.pageId === 'string' ? data.pageId.trim() : ''
   if (!pageId) return
 
   await sql`

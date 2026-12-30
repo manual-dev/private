@@ -48,7 +48,10 @@ export interface LoadedStory {
 const senseRoot = path.resolve(import.meta.dir, '..')
 let cachedStories: Promise<readonly LoadedStory[]> | undefined
 
-function findMatchingBrace(source: string, openIndex: number): number {
+function findMatchingBrace(
+  source: string,
+  openIndex: number
+): number {
   let depth = 0
   let inSingle = false
   let inDouble = false
@@ -63,25 +66,37 @@ function findMatchingBrace(source: string, openIndex: number): number {
     }
 
     if (inSingle) {
-      if (ch === "'") {inSingle = false}
+      if (ch === "'") {
+        inSingle = false
+      }
       continue
     }
     if (inDouble) {
-      if (ch === '"') {inDouble = false}
+      if (ch === '"') {
+        inDouble = false
+      }
       continue
     }
     if (inTemplate) {
-      if (ch === '`') {inTemplate = false}
+      if (ch === '`') {
+        inTemplate = false
+      }
       continue
     }
 
-    if (ch === "'") {inSingle = true}
-    else if (ch === '"') {inDouble = true}
-    else if (ch === '`') {inTemplate = true}
-    else if (ch === '{') {depth += 1}
-    else if (ch === '}') {
+    if (ch === "'") {
+      inSingle = true
+    } else if (ch === '"') {
+      inDouble = true
+    } else if (ch === '`') {
+      inTemplate = true
+    } else if (ch === '{') {
+      depth += 1
+    } else if (ch === '}') {
       depth -= 1
-      if (depth === 0) {return i}
+      if (depth === 0) {
+        return i
+      }
     }
   }
 
@@ -103,7 +118,9 @@ function splitTopLevelProps(body: string): string[] {
 
     if (quote) {
       current += ch
-      if (ch === quote && prev !== '\\') {quote = ''}
+      if (ch === quote && prev !== '\\') {
+        quote = ''
+      }
       continue
     }
 
@@ -113,16 +130,31 @@ function splitTopLevelProps(body: string): string[] {
       continue
     }
 
-    if (ch === '{') {brace += 1}
-    else if (ch === '}') {brace = Math.max(0, brace - 1)}
-    else if (ch === '(') {paren += 1}
-    else if (ch === ')') {paren = Math.max(0, paren - 1)}
-    else if (ch === '[') {bracket += 1}
-    else if (ch === ']') {bracket = Math.max(0, bracket - 1)}
-    else if (ch === '<') {angle += 1}
-    else if (ch === '>' && prev !== '=') {angle = Math.max(0, angle - 1)}
+    if (ch === '{') {
+      brace += 1
+    } else if (ch === '}') {
+      brace = Math.max(0, brace - 1)
+    } else if (ch === '(') {
+      paren += 1
+    } else if (ch === ')') {
+      paren = Math.max(0, paren - 1)
+    } else if (ch === '[') {
+      bracket += 1
+    } else if (ch === ']') {
+      bracket = Math.max(0, bracket - 1)
+    } else if (ch === '<') {
+      angle += 1
+    } else if (ch === '>' && prev !== '=') {
+      angle = Math.max(0, angle - 1)
+    }
 
-    if ((ch === '\n' || ch === ';') && brace === 0 && paren === 0 && angle === 0 && bracket === 0) {
+    if (
+      (ch === '\n' || ch === ';') &&
+      brace === 0 &&
+      paren === 0 &&
+      angle === 0 &&
+      bracket === 0
+    ) {
       const trimmed = current.trim()
       if (trimmed && !trimmed.startsWith('//')) {
         entries.push(trimmed)
@@ -142,12 +174,16 @@ function splitTopLevelProps(body: string): string[] {
   return entries
 }
 
-function extractDefaultValues(source: string, componentName: string): Map<string, string> {
+function extractDefaultValues(
+  source: string,
+  componentName: string
+): Map<string, string> {
   const defaults = new Map<string, string>()
   const fnMatch = new RegExp(
     `export\\s+function\\s+${componentName}\\s*\\(\\s*\\{`
   ).exec(source)
-  const fallbackMatch = fnMatch ?? /export\s+function\s+[A-Z]\w*\s*\(\s*\{/.exec(source)
+  const fallbackMatch =
+    fnMatch ?? /export\s+function\s+[A-Z]\w*\s*\(\s*\{/.exec(source)
 
   if (!fallbackMatch) {
     return defaults
@@ -167,9 +203,13 @@ function extractDefaultValues(source: string, componentName: string): Map<string
 
   const pushPart = (raw: string): void => {
     const part = raw.trim()
-    if (!part || part.startsWith('...')) {return}
+    if (!part || part.startsWith('...')) {
+      return
+    }
     const eqIdx = part.indexOf('=')
-    if (eqIdx === -1) {return}
+    if (eqIdx === -1) {
+      return
+    }
     const left = part.slice(0, eqIdx).trim()
     const key = left.split(':')[0]?.trim()
     const value = part.slice(eqIdx + 1).trim()
@@ -183,7 +223,9 @@ function extractDefaultValues(source: string, componentName: string): Map<string
     const prev = destructured[i - 1]
     if (quote) {
       current += ch
-      if (ch === quote && prev !== '\\') {quote = ''}
+      if (ch === quote && prev !== '\\') {
+        quote = ''
+      }
       continue
     }
     if (ch === "'" || ch === '"' || ch === '`') {
@@ -191,9 +233,11 @@ function extractDefaultValues(source: string, componentName: string): Map<string
       current += ch
       continue
     }
-    if (ch === '{' || ch === '(' || ch === '[') {depth += 1}
-    else if (ch === '}' || ch === ')' || ch === ']') {depth = Math.max(0, depth - 1)}
-    else if (ch === ',' && depth === 0) {
+    if (ch === '{' || ch === '(' || ch === '[') {
+      depth += 1
+    } else if (ch === '}' || ch === ')' || ch === ']') {
+      depth = Math.max(0, depth - 1)
+    } else if (ch === ',' && depth === 0) {
       pushPart(current)
       current = ''
       continue
@@ -211,7 +255,9 @@ function parsePropsFromSource(
 ): { props: PropDoc[]; relatedTypes: string[] } {
   const relatedTypes: string[] = []
 
-  for (const match of source.matchAll(/export\s+type\s+([A-Z]\w*)\s*=\s*([^\n]+)/g)) {
+  for (const match of source.matchAll(
+    /export\s+type\s+([A-Z]\w*)\s*=\s*([^\n]+)/g
+  )) {
     relatedTypes.push(`type ${match[1]} = ${match[2].trim()}`)
   }
 
@@ -220,7 +266,9 @@ function parsePropsFromSource(
   )
   const interfaceMatch =
     preferredRe.exec(source) ??
-    /export\s+interface\s+\w+Props(?:\s+extends\s+[^{]+)?\{/.exec(source)
+    /export\s+interface\s+\w+Props(?:\s+extends\s+[^{]+)?\{/.exec(
+      source
+    )
 
   if (!interfaceMatch) {
     return { props: [], relatedTypes }
@@ -238,12 +286,23 @@ function parsePropsFromSource(
   const props: PropDoc[] = []
 
   for (const line of splitTopLevelProps(body)) {
-    const clean = line.replaceAll(/\/\*[\s\S]*?\*\//g, '').replaceAll(/\/\/[^\n]*/g, '').trim()
-    const match = /^(['"]?[A-Za-z_$][\w$-]*['"]?)(\?)?\s*:\s*([\s\S]+)$/.exec(clean)
-    if (!match) {continue}
+    const clean = line
+      .replaceAll(/\/\*[\s\S]*?\*\//g, '')
+      .replaceAll(/\/\/[^\n]*/g, '')
+      .trim()
+    const match =
+      /^(['"]?[A-Za-z_$][\w$-]*['"]?)(\?)?\s*:\s*([\s\S]+)$/.exec(
+        clean
+      )
+    if (!match) {
+      continue
+    }
     const name = match[1].replaceAll(/^['"]|['"]$/g, '')
     const optional = Boolean(match[2])
-    const type = match[3].replaceAll(/\s+/g, ' ').replace(/,$/, '').trim()
+    const type = match[3]
+      .replaceAll(/\s+/g, ' ')
+      .replace(/,$/, '')
+      .trim()
     const defaultValue = defaults.get(name)
 
     props.push({
@@ -274,13 +333,20 @@ function extractStorySnippets(
 
   for (const id of storyIds) {
     const escaped = id.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const idMatch = new RegExp(`id\\s*:\\s*['"]${escaped}['"]`).exec(storySource)
-    if (!idMatch) {continue}
+    const idMatch = new RegExp(`id\\s*:\\s*['"]${escaped}['"]`).exec(
+      storySource
+    )
+    if (!idMatch) {
+      continue
+    }
     const fromId = storySource.slice(idMatch.index)
     const renderMatch = /render\s*:\s*\(\s*\)\s*=>\s*/.exec(fromId)
-    if (!renderMatch) {continue}
+    if (!renderMatch) {
+      continue
+    }
 
-    const start = idMatch.index + renderMatch.index + renderMatch[0].length
+    const start =
+      idMatch.index + renderMatch.index + renderMatch[0].length
     const first = storySource[start]
 
     if (first === '(') {
@@ -291,12 +357,16 @@ function extractStorySnippets(
         const ch = storySource[i]
         const prev = storySource[i - 1]
         if (quote) {
-          if (ch === quote && prev !== '\\') {quote = ''}
+          if (ch === quote && prev !== '\\') {
+            quote = ''
+          }
           continue
         }
-        if (ch === "'" || ch === '"' || ch === '`') {quote = ch}
-        else if (ch === '(') {depth += 1}
-        else if (ch === ')') {
+        if (ch === "'" || ch === '"' || ch === '`') {
+          quote = ch
+        } else if (ch === '(') {
+          depth += 1
+        } else if (ch === ')') {
           depth -= 1
           if (depth === 0) {
             end = i
@@ -314,7 +384,11 @@ function extractStorySnippets(
       }
     } else {
       const lineEnd = storySource.indexOf('\n', start)
-      snippets[id] = (lineEnd === -1 ? storySource.slice(start) : storySource.slice(start, lineEnd))
+      snippets[id] = (
+        lineEnd === -1
+          ? storySource.slice(start)
+          : storySource.slice(start, lineEnd)
+      )
         .replace(/,\s*$/, '')
         .trim()
     }
@@ -323,7 +397,9 @@ function extractStorySnippets(
   return snippets
 }
 
-export async function loadAllStories(): Promise<readonly LoadedStory[]> {
+export async function loadAllStories(): Promise<
+  readonly LoadedStory[]
+> {
   if (!cachedStories) {
     cachedStories = discoverStories()
   }
@@ -332,14 +408,21 @@ export async function loadAllStories(): Promise<readonly LoadedStory[]> {
 }
 
 async function discoverStories(): Promise<readonly LoadedStory[]> {
-  const files = [...new Bun.Glob('**/story.tsx').scanSync(senseRoot)].sort()
+  const files = [
+    ...new Bun.Glob('**/story.tsx').scanSync(senseRoot)
+  ].sort()
   const loaded: LoadedStory[] = []
 
   for (const rel of files) {
     const normalized = rel.replaceAll('\\', '/')
     const topFolder = normalized.split('/')[0]
 
-    if (!topFolder || topFolder === 'bench' || topFolder === 'themes' || topFolder === '_internal') {
+    if (
+      !topFolder ||
+      topFolder === 'bench' ||
+      topFolder === 'themes' ||
+      topFolder === '_internal'
+    ) {
       continue
     }
 
@@ -361,15 +444,21 @@ async function discoverStories(): Promise<readonly LoadedStory[]> {
       continue
     }
 
-    const [hasIndex, hasCss, hasBrowser, hasTest, hasUnitTest, storySource] =
-      await Promise.all([
-        Bun.file(indexFile).exists(),
-        Bun.file(cssFile).exists(),
-        Bun.file(browserFile).exists(),
-        Bun.file(testFile).exists(),
-        Bun.file(unitTestFile).exists(),
-        Bun.file(storyFile).text()
-      ])
+    const [
+      hasIndex,
+      hasCss,
+      hasBrowser,
+      hasTest,
+      hasUnitTest,
+      storySource
+    ] = await Promise.all([
+      Bun.file(indexFile).exists(),
+      Bun.file(cssFile).exists(),
+      Bun.file(browserFile).exists(),
+      Bun.file(testFile).exists(),
+      Bun.file(unitTestFile).exists(),
+      Bun.file(storyFile).text()
+    ])
 
     let props: PropDoc[] = []
     let relatedTypes: string[] = []
@@ -381,7 +470,9 @@ async function discoverStories(): Promise<readonly LoadedStory[]> {
       relatedTypes = parsed.relatedTypes
     }
 
-    const subIndexFiles = [...new Bun.Glob('*/index.tsx').scanSync(dirPath)].sort()
+    const subIndexFiles = [
+      ...new Bun.Glob('*/index.tsx').scanSync(dirPath)
+    ].sort()
     const subparts = await Promise.all(
       subIndexFiles.map(async (subRel) => {
         const subName = subRel.split('/')[0]

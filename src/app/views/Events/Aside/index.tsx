@@ -65,7 +65,9 @@ function formatCountdown(ev: AsideEvent, nowMs: number): string {
   }
   const days = Math.floor(diffH / 24)
   const remH = diffH % 24
-  return days <= 3 && remH > 0 ? `In ${days}d ${remH}h` : `In ${days}d`
+  return days <= 3 && remH > 0
+    ? `In ${days}d ${remH}h`
+    : `In ${days}d`
 }
 
 function formatShortDate(date: Date, tz: string): string {
@@ -77,7 +79,11 @@ function formatShortDate(date: Date, tz: string): string {
   }).format(date)
 }
 
-function formatTimeOnly(date: Date, tz: string, hourFmt: '12' | '24'): string {
+function formatTimeOnly(
+  date: Date,
+  tz: string,
+  hourFmt: '12' | '24'
+): string {
   try {
     return new Intl.DateTimeFormat('en-US', {
       timeZone: tz,
@@ -119,7 +125,10 @@ export function AsideTabs({ goingCount }: { goingCount: number }) {
         onclick={browser.selectAsideTab}
       >
         <span>Going</span>
-        <span class={css.tabCount} id='ev-going-badge'>
+        <span
+          class={css.tabCount}
+          id='ev-going-badge'
+        >
           {goingCount}
         </span>
       </button>
@@ -143,13 +152,17 @@ export async function Aside({
   ])
   const featuredCountdown = formatCountdown(featured, nowMs)
   const featuredStart = new Date(featured.start)
-  const featuredLeft = featured.capacity > 0
-    ? Math.max(0, featured.capacity - featured.goingCount)
-    : null
+  const featuredLeft =
+    featured.capacity > 0
+      ? Math.max(0, featured.capacity - featured.goingCount)
+      : null
 
   return (
     <div class={css.asideBody}>
-      <div id='ev-panel-event' class={css.asidePanel}>
+      <div
+        id='ev-panel-event'
+        class={css.asidePanel}
+      >
         <div class={css.detCover}>
           <img
             src={featured.image}
@@ -165,13 +178,19 @@ export async function Aside({
             aria-label='Expand cover image'
             onclick={browser.openLightbox}
           >
-            <Icon name='corners-out' size={14} />
+            <Icon
+              name='corners-out'
+              size={14}
+            />
           </button>
         </div>
 
         <div class={css.detBody}>
           <div class={css.detEyebrow}>
-            <span class={css.fmtDot} data-format={featured.format} />
+            <span
+              class={css.fmtDot}
+              data-format={featured.format}
+            />
             <span>{FORMAT_LABELS[featured.format]}</span>
             <span aria-hidden='true'>·</span>
             <span>{featured.topic}</span>
@@ -181,16 +200,22 @@ export async function Aside({
           <h2 class={css.detTitle}>{featured.title}</h2>
           <p class={css.detDesc}>{featured.desc}</p>
           <div class={css.detMetaRow}>
-            <Icon name='clock' size={14} />
+            <Icon
+              name='clock'
+              size={14}
+            />
             <span>
               {formatShortDate(featuredStart, query.tz)} ·{' '}
-              {formatTimeOnly(featuredStart, query.tz, query.hourFmt)} (
-              {formatDuration(featured.durationMin)})
+              {formatTimeOnly(featuredStart, query.tz, query.hourFmt)}{' '}
+              ({formatDuration(featured.durationMin)})
             </span>
           </div>
           {featured.venue ? (
             <div class={css.detMetaRow}>
-              <Icon name='map-pin' size={14} />
+              <Icon
+                name='map-pin'
+                size={14}
+              />
               <span>
                 {featured.venue}, {featured.city}
               </span>
@@ -198,17 +223,27 @@ export async function Aside({
           ) : null}
           {featuredHost ? (
             <div class={css.detMetaRow}>
-              <Icon name='users' size={14} />
+              <Icon
+                name='users'
+                size={14}
+              />
               <span>
-                Hosted by {featuredHost.name} · {featured.goingCount} going
-                {featuredLeft !== null ? ` · ${featuredLeft} left` : ''}
+                Hosted by {featuredHost.name} · {featured.goingCount}{' '}
+                going
+                {featuredLeft !== null
+                  ? ` · ${featuredLeft} left`
+                  : ''}
               </span>
             </div>
           ) : null}
         </div>
       </div>
 
-      <div id='ev-panel-going' class={css.asidePanel} hidden>
+      <div
+        id='ev-panel-going'
+        class={css.asidePanel}
+        hidden
+      >
         <div class={css.detBody}>
           {Object.entries(rsvps).map(([id, status]) => {
             const ev = events.find((item) => item.id === id)
@@ -221,7 +256,10 @@ export async function Aside({
                 href={`/events/${ev.id}`}
                 class={css.detMetaRow}
               >
-                <span class={css.fmtDot} data-format={ev.format} />
+                <span
+                  class={css.fmtDot}
+                  data-format={ev.format}
+                />
                 <span>
                   {ev.title} · {status}
                 </span>

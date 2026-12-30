@@ -3,7 +3,11 @@ import { sql } from '#database'
 import { Avatar, Head, Icon } from '#ui'
 import { getCurrentUser, getUserActivity } from '../../lib/auth.ts'
 import Shell from '../Shell/index.tsx'
-import { Window, WindowHeader, WindowSidebar } from '../Window/index.tsx'
+import {
+  Window,
+  WindowHeader,
+  WindowSidebar
+} from '../Window/index.tsx'
 import * as css from './style.css'
 
 export const route = '/u/:id'
@@ -44,7 +48,8 @@ const VALID_TABS = new Set<ProfileTab>([
 export default async function ProfileView() {
   const { params, request } = getContext()
   const id = params?.id ?? ''
-  const rawTab = new URL(request.url).searchParams.get('tab') ?? 'overview'
+  const rawTab =
+    new URL(request.url).searchParams.get('tab') ?? 'overview'
   const tab: ProfileTab = VALID_TABS.has(rawTab as ProfileTab)
     ? (rawTab as ProfileTab)
     : 'overview'
@@ -67,7 +72,10 @@ export default async function ProfileView() {
         </Head>
         <Window header={<WindowHeader title='Profile' />}>
           <div class={css.page}>
-            <div class={css.inner} style='margin-top:28px'>
+            <div
+              class={css.inner}
+              style='margin-top:28px'
+            >
               <div class={css.noItems}>
                 No user exists with the ID “{id}”.
               </div>
@@ -118,21 +126,36 @@ export default async function ProfileView() {
       ORDER BY published_at DESC
       LIMIT 20
     `,
-    sql<{ id: string; title: string; folder: string; updated_at: string }>`
+    sql<{
+      id: string
+      title: string
+      folder: string
+      updated_at: string
+    }>`
       SELECT id, title, folder, updated_at
       FROM wiki_pages
       WHERE author_id = ${profile.id}
       ORDER BY updated_at DESC
       LIMIT 20
     `,
-    sql<{ id: string; title: string; format: string; start_iso: string }>`
+    sql<{
+      id: string
+      title: string
+      format: string
+      start_iso: string
+    }>`
       SELECT id, title, format, start_iso
       FROM events_items
       WHERE host_id = ${profile.id}
       ORDER BY start_iso DESC
       LIMIT 20
     `,
-    sql<{ id: string; title: string; mode: string; price_usd: number }>`
+    sql<{
+      id: string
+      title: string
+      mode: string
+      price_usd: number
+    }>`
       SELECT id, title, mode, price_usd
       FROM marketplace_listings
       WHERE seller_id = ${profile.id}
@@ -143,7 +166,8 @@ export default async function ProfileView() {
 
   const isOwnProfile = currentUser?.id === profile.id
   const featuredPost = posts?.[0]
-  const totalConversations = activity.forumThreads + activity.forumReplies
+  const totalConversations =
+    activity.forumThreads + activity.forumReplies
   const totalKnowledge = activity.blogPosts + activity.wikiPages
   const totalAll = Math.max(
     1,
@@ -244,7 +268,9 @@ export default async function ProfileView() {
             footer={
               <div class={css.sideFoot}>
                 <span>Member since {profile.joined}</span>
-                {profile.location ? <span>{profile.location}</span> : null}
+                {profile.location ? (
+                  <span>{profile.location}</span>
+                ) : null}
               </div>
             }
           >
@@ -262,7 +288,10 @@ export default async function ProfileView() {
                 </div>
               </div>
 
-              <nav class={css.sideNav} aria-label='Profile navigation'>
+              <nav
+                class={css.sideNav}
+                aria-label='Profile navigation'
+              >
                 {navItems.map((item) => (
                   <a
                     href={
@@ -271,14 +300,21 @@ export default async function ProfileView() {
                         : `${baseHref}?tab=${item.id}`
                     }
                     class={css.sideNavLink}
-                    aria-current={tab === item.id ? 'page' : undefined}
+                    aria-current={
+                      tab === item.id ? 'page' : undefined
+                    }
                   >
                     <span class={css.sideNavLeft}>
-                      <Icon name={item.icon} size={15} />
+                      <Icon
+                        name={item.icon}
+                        size={15}
+                      />
                       <span>{item.label}</span>
                     </span>
                     {item.count !== undefined ? (
-                      <span class={css.sideNavCount}>{item.count}</span>
+                      <span class={css.sideNavCount}>
+                        {item.count}
+                      </span>
                     ) : null}
                   </a>
                 ))}
@@ -289,12 +325,19 @@ export default async function ProfileView() {
         header={
           <WindowHeader
             title={
-              navItems.find((n) => n.id === tab)?.label ?? profile.name
+              navItems.find((n) => n.id === tab)?.label ??
+              profile.name
             }
             actions={
               isOwnProfile ? (
-                <a href='/account' class={css.actionPrimary}>
-                  <Icon name='pencil-simple' size={13} />
+                <a
+                  href='/account'
+                  class={css.actionPrimary}
+                >
+                  <Icon
+                    name='pencil-simple'
+                    size={13}
+                  />
                   <span>Edit profile</span>
                 </a>
               ) : null
@@ -337,9 +380,14 @@ export default async function ProfileView() {
                       <div class={css.idCopy}>
                         <h1>{profile.name}</h1>
                         <div class={css.badges}>
-                          <span class={css.handle}>{profile.handle}</span>
+                          <span class={css.handle}>
+                            {profile.handle}
+                          </span>
                           <span class={css.roleBadge}>
-                            <Icon name='sparkle' size={11} />
+                            <Icon
+                              name='sparkle'
+                              size={11}
+                            />
                             {profile.role}
                           </span>
                           <span class={css.presencePill}>
@@ -350,11 +398,16 @@ export default async function ProfileView() {
                     </div>
                   </div>
 
-                  {profile.bio ? <p class={css.bio}>{profile.bio}</p> : null}
+                  {profile.bio ? (
+                    <p class={css.bio}>{profile.bio}</p>
+                  ) : null}
 
                   {profile.mood ? (
                     <p class={css.moodQuote}>
-                      <Icon name='chat-circle-text' size={14} />
+                      <Icon
+                        name='chat-circle-text'
+                        size={14}
+                      />
                       <span>{profile.mood}</span>
                     </p>
                   ) : null}
@@ -362,12 +415,18 @@ export default async function ProfileView() {
                   <div class={css.metaBar}>
                     {profile.location ? (
                       <span class={css.metaItem}>
-                        <Icon name='map-pin' size={14} />
+                        <Icon
+                          name='map-pin'
+                          size={14}
+                        />
                         <span>{profile.location}</span>
                       </span>
                     ) : null}
                     <span class={css.metaItem}>
-                      <Icon name='calendar' size={14} />
+                      <Icon
+                        name='calendar'
+                        size={14}
+                      />
                       <span>Member since {profile.joined}</span>
                     </span>
                     {profile.website ? (
@@ -377,7 +436,10 @@ export default async function ProfileView() {
                         rel='noopener noreferrer'
                         class={css.metaItem}
                       >
-                        <Icon name='link' size={14} />
+                        <Icon
+                          name='link'
+                          size={14}
+                        />
                         <span>{profile.website}</span>
                       </a>
                     ) : null}
@@ -399,7 +461,10 @@ export default async function ProfileView() {
                       ) : null}
                       <div class={css.spotlightBody}>
                         <span class={css.spotlightKicker}>
-                          <Icon name='sparkle' size={12} />
+                          <Icon
+                            name='sparkle'
+                            size={12}
+                          />
                           <span>
                             Featured writing · {featuredPost.category}
                           </span>
@@ -411,7 +476,10 @@ export default async function ProfileView() {
                   ) : (
                     <div class={css.impactCard}>
                       <div class={css.iconTile}>
-                        <Icon name='sparkle' size={18} />
+                        <Icon
+                          name='sparkle'
+                          size={18}
+                        />
                       </div>
                       <div class={css.impactCopy}>
                         <strong>{profile.name}’s space</strong>
@@ -429,7 +497,10 @@ export default async function ProfileView() {
                       class={css.impactCard}
                     >
                       <div class={css.iconTile}>
-                        <Icon name='chat-teardrop-text' size={17} />
+                        <Icon
+                          name='chat-teardrop-text'
+                          size={17}
+                        />
                       </div>
                       <div class={css.impactCopy}>
                         <strong>Community voice</strong>
@@ -446,7 +517,10 @@ export default async function ProfileView() {
                       class={css.impactCard}
                     >
                       <div class={css.iconTile}>
-                        <Icon name='book-open' size={17} />
+                        <Icon
+                          name='book-open'
+                          size={17}
+                        />
                       </div>
                       <div class={css.impactCopy}>
                         <strong>Knowledge builder</strong>
@@ -463,7 +537,10 @@ export default async function ProfileView() {
                       class={css.impactCard}
                     >
                       <div class={css.iconTile}>
-                        <Icon name='calendar-check' size={17} />
+                        <Icon
+                          name='calendar-check'
+                          size={17}
+                        />
                       </div>
                       <div class={css.impactCopy}>
                         <strong>Gatherings & drops</strong>
@@ -483,7 +560,10 @@ export default async function ProfileView() {
                     <div class={css.sectionHead}>
                       <div class={css.sectionTitle}>
                         <span class={css.sectionIcon}>
-                          <Icon name='clock-counter-clockwise' size={13} />
+                          <Icon
+                            name='clock-counter-clockwise'
+                            size={13}
+                          />
                         </span>
                         <h2>Recent flow</h2>
                       </div>
@@ -491,9 +571,15 @@ export default async function ProfileView() {
                     {timelineItems.length > 0 ? (
                       <div class={css.timeline}>
                         {timelineItems.map((item) => (
-                          <a href={item.href} class={css.timelineItem}>
+                          <a
+                            href={item.href}
+                            class={css.timelineItem}
+                          >
                             <span class={css.timelineNode}>
-                              <Icon name={item.icon} size={11} />
+                              <Icon
+                                name={item.icon}
+                                size={11}
+                              />
                             </span>
                             <strong>{item.title}</strong>
                             <span>{item.meta}</span>
@@ -501,14 +587,19 @@ export default async function ProfileView() {
                         ))}
                       </div>
                     ) : (
-                      <div class={css.noItems}>No recent activity yet.</div>
+                      <div class={css.noItems}>
+                        No recent activity yet.
+                      </div>
                     )}
                   </div>
 
                   <div class={css.focusBox}>
                     <div class={css.sectionTitle}>
                       <span class={css.sectionIcon}>
-                        <Icon name='compass' size={13} />
+                        <Icon
+                          name='compass'
+                          size={13}
+                        />
                       </span>
                       <h2>Focus areas</h2>
                     </div>
@@ -530,7 +621,10 @@ export default async function ProfileView() {
                         <div class={css.barLabel}>
                           <span>Conversations</span>
                           <strong>
-                            {Math.round((totalConversations / totalAll) * 100)}%
+                            {Math.round(
+                              (totalConversations / totalAll) * 100
+                            )}
+                            %
                           </strong>
                         </div>
                         <div class={css.barTrack}>
@@ -545,7 +639,10 @@ export default async function ProfileView() {
                         <div class={css.barLabel}>
                           <span>Knowledge</span>
                           <strong>
-                            {Math.round((totalKnowledge / totalAll) * 100)}%
+                            {Math.round(
+                              (totalKnowledge / totalAll) * 100
+                            )}
+                            %
                           </strong>
                         </div>
                         <div class={css.barTrack}>
@@ -587,11 +684,17 @@ export default async function ProfileView() {
               </div>
             </>
           ) : (
-            <div class={css.inner} style='margin-top:24px'>
+            <div
+              class={css.inner}
+              style='margin-top:24px'
+            >
               {tab === 'writing' && posts && posts.length > 0 ? (
                 <div class={css.mediaGrid}>
                   {posts.map((p) => (
-                    <a href={`/blog/${p.slug}`} class={css.cardLink}>
+                    <a
+                      href={`/blog/${p.slug}`}
+                      class={css.cardLink}
+                    >
                       <div class={css.cardTop}>
                         <span class={css.tag}>{p.category}</span>
                         <span class={css.sectionCount}>
@@ -605,13 +708,20 @@ export default async function ProfileView() {
                 </div>
               ) : null}
               {tab === 'writing' && (!posts || posts.length === 0) ? (
-                <div class={css.noItems}>No articles published yet.</div>
+                <div class={css.noItems}>
+                  No articles published yet.
+                </div>
               ) : null}
 
-              {tab === 'discussions' && threads && threads.length > 0 ? (
+              {tab === 'discussions' &&
+              threads &&
+              threads.length > 0 ? (
                 <div class={css.mediaGrid}>
                   {threads.map((t) => (
-                    <a href={`/forum/thread/${t.id}`} class={css.cardLink}>
+                    <a
+                      href={`/forum/thread/${t.id}`}
+                      class={css.cardLink}
+                    >
                       <div class={css.cardTop}>
                         <span class={css.tag}>{t.kind}</span>
                         <span class={css.sectionCount}>{t.num}</span>
@@ -622,31 +732,43 @@ export default async function ProfileView() {
                   ))}
                 </div>
               ) : null}
-              {tab === 'discussions' && (!threads || threads.length === 0) ? (
-                <div class={css.noItems}>No forum discussions yet.</div>
+              {tab === 'discussions' &&
+              (!threads || threads.length === 0) ? (
+                <div class={css.noItems}>
+                  No forum discussions yet.
+                </div>
               ) : null}
 
               {tab === 'wiki' && wikiPages && wikiPages.length > 0 ? (
                 <div class={css.mediaGrid}>
                   {wikiPages.map((w) => (
-                    <a href={`/wiki/${w.id}`} class={css.cardLink}>
+                    <a
+                      href={`/wiki/${w.id}`}
+                      class={css.cardLink}
+                    >
                       <div class={css.cardTop}>
                         <span class={css.tag}>{w.folder}</span>
-                        <span class={css.sectionCount}>{w.updated_at}</span>
+                        <span class={css.sectionCount}>
+                          {w.updated_at}
+                        </span>
                       </div>
                       <strong>{w.title}</strong>
                     </a>
                   ))}
                 </div>
               ) : null}
-              {tab === 'wiki' && (!wikiPages || wikiPages.length === 0) ? (
+              {tab === 'wiki' &&
+              (!wikiPages || wikiPages.length === 0) ? (
                 <div class={css.noItems}>No wiki pages yet.</div>
               ) : null}
 
               {tab === 'events' && events && events.length > 0 ? (
                 <div class={css.mediaGrid}>
                   {events.map((e) => (
-                    <a href={`/events/${e.id}`} class={css.cardLink}>
+                    <a
+                      href={`/events/${e.id}`}
+                      class={css.cardLink}
+                    >
                       <div class={css.cardTop}>
                         <span class={css.tag}>{e.format}</span>
                       </div>
@@ -655,14 +777,20 @@ export default async function ProfileView() {
                   ))}
                 </div>
               ) : null}
-              {tab === 'events' && (!events || events.length === 0) ? (
+              {tab === 'events' &&
+              (!events || events.length === 0) ? (
                 <div class={css.noItems}>No hosted events yet.</div>
               ) : null}
 
-              {tab === 'listings' && listings && listings.length > 0 ? (
+              {tab === 'listings' &&
+              listings &&
+              listings.length > 0 ? (
                 <div class={css.mediaGrid}>
                   {listings.map((l) => (
-                    <a href={`/marketplace/${l.id}`} class={css.cardLink}>
+                    <a
+                      href={`/marketplace/${l.id}`}
+                      class={css.cardLink}
+                    >
                       <div class={css.cardTop}>
                         <span class={css.tag}>{l.mode}</span>
                         {l.price_usd > 0 ? (
@@ -676,8 +804,11 @@ export default async function ProfileView() {
                   ))}
                 </div>
               ) : null}
-              {tab === 'listings' && (!listings || listings.length === 0) ? (
-                <div class={css.noItems}>No marketplace listings yet.</div>
+              {tab === 'listings' &&
+              (!listings || listings.length === 0) ? (
+                <div class={css.noItems}>
+                  No marketplace listings yet.
+                </div>
               ) : null}
             </div>
           )}

@@ -13,7 +13,9 @@
   --line-soft: rgba(255, 255, 255, 0.06);
   --line-strong: rgba(229, 156, 76, 0.28);
   --rim: inset 0 1px 0 rgba(255, 255, 255, 0.075);
-  --shadow-panel: 0 2px 8px rgba(0, 0, 0, 0.36), 0 22px 48px -22px rgba(0, 0, 0, 0.72);
+  --shadow-panel:
+    0 2px 8px rgba(0, 0, 0, 0.36),
+    0 22px 48px -22px rgba(0, 0, 0, 0.72);
   --ink: #f4efe8;
   --ink-2: rgb(186, 181, 175);
   --ink-3: rgb(146, 141, 136);
@@ -36,5 +38,15 @@
   --code-muted: rgb(141, 137, 132);
   --scroll-thumb: rgb(77, 71, 67);
   --scroll-thumb-hover: rgb(165, 112, 55);
-  --ambient: radial-gradient(52% 48% at 14% 0%, rgba(229, 156, 76, 0.13), transparent 68%), radial-gradient(46% 44% at 88% 96%, rgba(168, 88, 60, 0.12), transparent 68%);
+  --ambient:
+    radial-gradient(
+      52% 48% at 14% 0%,
+      rgba(229, 156, 76, 0.13),
+      transparent 68%
+    ),
+    radial-gradient(
+      46% 44% at 88% 96%,
+      rgba(168, 88, 60, 0.12),
+      transparent 68%
+    );
 }

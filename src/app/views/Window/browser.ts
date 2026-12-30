@@ -82,7 +82,8 @@ export function closeWindowDrawers(): void {
   }
   if (scrim) scrim.hidden = true
   syncToggles()
-  const lastOpenedBy = win?.dataset.lastOpenedBy as PaneName | undefined
+  const lastOpenedBy = win?.dataset.lastOpenedBy as
+    PaneName | undefined
   if (hadDrawer && lastOpenedBy) {
     const btn =
       lastOpenedBy === 'sidebar' ? sidebarToggle : asideToggle
@@ -103,10 +104,7 @@ function openWindowDrawer(pane: PaneName): void {
   syncToggles()
 }
 
-function toggleWindowPane(
-  pane: PaneName,
-  force?: boolean
-): void {
+function toggleWindowPane(pane: PaneName, force?: boolean): void {
   const { win, sidebar, aside } = getEls()
   if (!win) return
   const el = pane === 'sidebar' ? sidebar : aside
@@ -177,7 +175,10 @@ function wireSheetDrag(signal: AbortSignal): void {
       if (!active) return
       const { aside } = getEls()
       if (!aside) return
-      const dy = Math.max(0, (e.touches[0]?.clientY ?? startY) - startY)
+      const dy = Math.max(
+        0,
+        (e.touches[0]?.clientY ?? startY) - startY
+      )
       currentY = dy
       aside.style.transform = `translate3d(0, ${dy}px, 0)`
     },
@@ -197,7 +198,10 @@ function wireSheetDrag(signal: AbortSignal): void {
     }
   }
 
-  document.addEventListener('touchend', finish, { passive: true, signal })
+  document.addEventListener('touchend', finish, {
+    passive: true,
+    signal
+  })
   document.addEventListener('touchcancel', finish, {
     passive: true,
     signal

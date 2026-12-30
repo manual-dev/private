@@ -18,7 +18,9 @@
       z-index: calc(var(--z-scrim) + 2);
     }
 
-    .theaterFrame, .timelineBar, .presenceDeck {
+    .theaterFrame,
+    .timelineBar,
+    .presenceDeck {
       position: relative;
       z-index: calc(var(--z-scrim) + 1);
     }
@@ -62,11 +64,15 @@
   }
 }
 
-.roomsScroll, .stageScroll, .messages, .peopleScroll, .sideQueue, .palList {
+.roomsScroll,
+.stageScroll,
+.messages,
+.peopleScroll,
+.sideQueue,
+.palList {
   scrollbar-gutter: stable;
 
   @media (max-width: 860px) {
-
   }
 }
 
@@ -80,11 +86,14 @@
   transition: opacity 240ms var(--ease);
 }
 
-.hostStrip, [data-admin-cta='true'], [data-admin-only='true'] {
+.hostStrip,
+[data-admin-cta='true'],
+[data-admin-only='true'] {
   display: none;
 }
 
-@media (max-width: 1120px) {}
+@media (max-width: 1120px) {
+}
 
 .memberPortrait {
   width: 34px;
@@ -147,14 +156,17 @@
   color: var(--ink-3);
   display: grid;
   place-items: center;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 
   &:hover {
     background: var(--row-tint);
     color: var(--ink);
   }
 
-  &[aria-pressed='true'], &[aria-expanded='true'] {
+  &[aria-pressed='true'],
+  &[aria-expanded='true'] {
     background: var(--accent-soft);
     color: var(--accent);
   }
@@ -168,7 +180,6 @@
     display: none;
 
     @media (max-width: 860px) {
-
     }
   }
 
@@ -176,7 +187,6 @@
     display: none;
 
     @media (max-width: 1120px) {
-
     }
   }
 
@@ -184,13 +194,11 @@
     display: none;
 
     @media (max-width: 1120px) {
-
     }
   }
 
   &[data-variant='zen-desktop'] {
     @media (max-width: 900px) {
-
     }
   }
 }
@@ -211,7 +219,10 @@
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  transition: transform 140ms var(--spring), background 140ms ease, border-color 140ms ease;
+  transition:
+    transform 140ms var(--spring),
+    background 140ms ease,
+    border-color 140ms ease;
 
   &:hover {
     background: color-mix(in srgb, var(--accent) 22%, transparent);
@@ -249,7 +260,10 @@
   justify-content: center;
   gap: 5px;
   white-space: nowrap;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 
   &:hover {
     background: var(--row-tint);
@@ -257,8 +271,6 @@
     color: var(--ink);
   }
 }
-
-
 
 .roomsScroll {
   height: 100%;
@@ -282,8 +294,6 @@
   }
 }
 
-
-
 .stageScroll {
   height: 100%;
   min-height: 0;
@@ -300,7 +310,6 @@
   margin: 0 auto;
 
   @media (max-width: 560px) {
-
   }
 }
 
@@ -319,7 +328,8 @@
   transition: opacity 240ms ease;
 }
 
-:global([data-theme='light']) .root .theaterGlow, :global([data-glow='false']) .root .theaterGlow {
+:global([data-theme='light']) .root .theaterGlow,
+:global([data-glow='false']) .root .theaterGlow {
   opacity: 0;
 }
 
@@ -355,7 +365,6 @@
   border-bottom: 1px solid var(--line-hair);
 
   @media (max-width: 720px) {
-
   }
 }
 
@@ -376,7 +385,6 @@
   }
 
   @media (max-width: 760px) {
-
   }
 }
 
@@ -393,8 +401,6 @@
   font-size: 12.5px;
   color: var(--ink-3);
 }
-
-
 
 .messages {
   height: 100%;
@@ -421,7 +427,8 @@
   }
 }
 
-.peopleScroll, .sideQueue {
+.peopleScroll,
+.sideQueue {
   height: 100%;
   min-height: 0;
   overflow-y: auto;
@@ -475,7 +482,8 @@
       color: var(--ink-3);
     }
 
-    &:hover, &[data-active='true'] {
+    &:hover,
+    &[data-active='true'] {
       background: var(--row-active);
       color: var(--ink);
     }
@@ -483,7 +491,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .root *, .root *::before, .root *::after {
+  .root *,
+  .root *::before,
+  .root *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

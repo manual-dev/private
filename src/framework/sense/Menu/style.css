@@ -47,7 +47,10 @@
     background: var(--panel-solid);
     box-shadow: var(--elev-3);
     z-index: var(--z-popover);
-    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
     opacity: 0;
     transform: translateY(-4px) scale(0.98);
     transition:

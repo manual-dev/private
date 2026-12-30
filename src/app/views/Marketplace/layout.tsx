@@ -21,9 +21,20 @@ import * as css from './style.css'
 const COMPARE_COOKIE = 'mk_compare'
 const MAX_COMPARE = 3
 
-const VALID_MODES = new Set(['all', 'sale', 'digital', 'trade', 'free'])
+const VALID_MODES = new Set([
+  'all',
+  'sale',
+  'digital',
+  'trade',
+  'free'
+])
 const VALID_FULFILLMENTS = new Set(['all', 'pickup', 'digital'])
-const VALID_SORTS = new Set(['newest', 'value', 'price-asc', 'price-desc'])
+const VALID_SORTS = new Set([
+  'newest',
+  'value',
+  'price-asc',
+  'price-desc'
+])
 const VALID_CURRENCIES = new Set(['USD', 'EUR', 'GBP'])
 
 const MODE_LABELS: Record<string, string> = {
@@ -174,7 +185,8 @@ function buildHref(basePath: string, query: QueryState): string {
 
 function describeActiveFilters(query: QueryState): string[] {
   const chips: string[] = []
-  if (query.mode !== 'all') chips.push(MODE_LABELS[query.mode] ?? query.mode)
+  if (query.mode !== 'all')
+    chips.push(MODE_LABELS[query.mode] ?? query.mode)
   if (query.category !== 'all') {
     chips.push(CATEGORY_LABELS[query.category] ?? query.category)
   }
@@ -217,7 +229,10 @@ function filterListings(
     } else if (item.mode === 'iso') {
       return false
     }
-    if (filters.category !== 'all' && item.category !== filters.category) {
+    if (
+      filters.category !== 'all' &&
+      item.category !== filters.category
+    ) {
       return false
     }
     if (filters.city !== 'all' && item.city !== filters.city) {
@@ -286,7 +301,9 @@ function queryListingsBySort(sort: string) {
   `
 }
 
-async function listAllListings(sort: string): Promise<LayoutListing[]> {
+async function listAllListings(
+  sort: string
+): Promise<LayoutListing[]> {
   const [rows, err] = await queryListingsBySort(sort)
   if (err) {
     throw err
@@ -298,21 +315,30 @@ async function listAllListings(sort: string): Promise<LayoutListing[]> {
     category: String(row.category),
     priceUsd: Number(row.price_usd),
     typicalLowUsd:
-      row.typical_low_usd == null ? undefined : Number(row.typical_low_usd),
+      row.typical_low_usd == null
+        ? undefined
+        : Number(row.typical_low_usd),
     typicalHighUsd:
-      row.typical_high_usd == null ? undefined : Number(row.typical_high_usd),
+      row.typical_high_usd == null
+        ? undefined
+        : Number(row.typical_high_usd),
     obo: Number(row.obo) === 1,
     condition: String(row.condition),
-    fulfillment: parseJson<string[]>(String(row.fulfillment_json ?? '[]'), [
-      'pickup'
-    ]),
+    fulfillment: parseJson<string[]>(
+      String(row.fulfillment_json ?? '[]'),
+      ['pickup']
+    ),
     city: row.city == null ? undefined : String(row.city),
     sellerId: String(row.seller_id),
     postedAt: String(row.posted_at),
     flaws: String(row.flaws),
-    included: parseJson<string[]>(String(row.included_json ?? '[]'), []),
+    included: parseJson<string[]>(
+      String(row.included_json ?? '[]'),
+      []
+    ),
     provenance: String(row.provenance),
-    tradeFor: row.trade_for == null ? undefined : String(row.trade_for),
+    tradeFor:
+      row.trade_for == null ? undefined : String(row.trade_for),
     images: parseJson<string[]>(String(row.images_json ?? '[]'), []),
     description: String(row.description)
   }))
@@ -347,7 +373,8 @@ export async function MarketLayout({
 }) {
   const ctx = getContext()
   const rawQuery = parseQuery(ctx.request.url)
-  const query = mode === 'iso' ? { ...rawQuery, mode: 'all' } : rawQuery
+  const query =
+    mode === 'iso' ? { ...rawQuery, mode: 'all' } : rawQuery
 
   const [allListings, savedIds, bagIds] = await Promise.all([
     listAllListings(
@@ -357,9 +384,15 @@ export async function MarketLayout({
     listBagIds()
   ])
 
-  const compareIds = readCompareIds(ctx.request.headers.get('cookie') ?? '')
-  const activeListings = allListings.filter((item) => item.mode !== 'iso')
-  const isoListings = allListings.filter((item) => item.mode === 'iso')
+  const compareIds = readCompareIds(
+    ctx.request.headers.get('cookie') ?? ''
+  )
+  const activeListings = allListings.filter(
+    (item) => item.mode !== 'iso'
+  )
+  const isoListings = allListings.filter(
+    (item) => item.mode === 'iso'
+  )
 
   let basePath = '/marketplace'
   let count = activeListings.length
@@ -367,7 +400,9 @@ export async function MarketLayout({
 
   if (mode === 'grid') {
     const sellerScoped = query.seller
-      ? activeListings.filter((item) => item.sellerId === query.seller)
+      ? activeListings.filter(
+          (item) => item.sellerId === query.seller
+        )
       : activeListings
     const filtered = filterListings(sellerScoped, query, 'grid')
     count = filtered.length
@@ -521,14 +556,32 @@ export async function MarketLayout({
           placeholder='Search items, flaws, cities, or actions…'
           openEvent='marketplace:open-palette'
           items={[
-            { id: 'post', label: 'Post a listing', hint: 'Action', event: 'marketplace:open-sell', searchText: 'post new listing create sell' },
-            { id: 'bag', label: 'Open bag', hint: 'Action', event: 'marketplace:open-bag', searchText: 'open shopping bag cart' }
+            {
+              id: 'post',
+              label: 'Post a listing',
+              hint: 'Action',
+              event: 'marketplace:open-sell',
+              searchText: 'post new listing create sell'
+            },
+            {
+              id: 'bag',
+              label: 'Open bag',
+              hint: 'Action',
+              event: 'marketplace:open-bag',
+              searchText: 'open shopping bag cart'
+            }
           ]}
         />
 
-        <div hidden aria-hidden='true'>
+        <div
+          hidden
+          aria-hidden='true'
+        >
           {SPRITE_ICONS.map((name) => (
-            <Icon name={name} size={14} />
+            <Icon
+              name={name}
+              size={14}
+            />
           ))}
         </div>
       </div>

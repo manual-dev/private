@@ -6,10 +6,22 @@ export const meta = {
   group: 'Typography',
   status: 'stable',
   pattern: 'Code',
-  summary: 'Framed code surface with optional language/filename bar and clipboard copy button.',
-  tokens: ['--code-bg', '--code-bar', '--code-ink', '--line-hair', '--done'],
-  a11y: ['Provides polite live region feedback when copied', '44px copy target on mobile'],
-  keyboard: [{ key: 'Enter / Space', action: 'Copy code snippet to clipboard' }]
+  summary:
+    'Framed code surface with optional language/filename bar and clipboard copy button.',
+  tokens: [
+    '--code-bg',
+    '--code-bar',
+    '--code-ink',
+    '--line-hair',
+    '--done'
+  ],
+  a11y: [
+    'Provides polite live region feedback when copied',
+    '44px copy target on mobile'
+  ],
+  keyboard: [
+    { key: 'Enter / Space', action: 'Copy code snippet to clipboard' }
+  ]
 }
 
 export const stories = [

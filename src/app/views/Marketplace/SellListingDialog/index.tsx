@@ -1,4 +1,10 @@
-import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader
+} from '#sense'
 import { Form } from '#ui'
 import * as api from './api.ts'
 import * as browser from './browser.ts'
@@ -48,7 +54,10 @@ export function SellListingDialog() {
       md
       onload={browser.setupSellListingDialog}
     >
-      <DialogHeader titleId='mk-post-title' title='Post a listing' />
+      <DialogHeader
+        titleId='mk-post-title'
+        title='Post a listing'
+      />
       <Form
         action={api.createListing}
         class={css.modalForm}
@@ -56,7 +65,12 @@ export function SellListingDialog() {
         onsubmit={browser.closeModal}
       >
         <DialogBody>
-          <input type='hidden' name='mode' id='mk-f-mode-input' value='sale' />
+          <input
+            type='hidden'
+            name='mode'
+            id='mk-f-mode-input'
+            value='sale'
+          />
           <label class={css.field}>
             <span>Title</span>
             <input
@@ -89,13 +103,19 @@ export function SellListingDialog() {
           <div class={css.formGrid}>
             <label class={css.field}>
               <span>Category</span>
-              <select id='mk-f-category' name='category'>
+              <select
+                id='mk-f-category'
+                name='category'
+              >
                 {CATEGORY_OPTIONS.map(([key, label]) => (
                   <option value={key}>{label}</option>
                 ))}
               </select>
             </label>
-            <label class={css.field} id='mk-f-price-wrap'>
+            <label
+              class={css.field}
+              id='mk-f-price-wrap'
+            >
               <span id='mk-f-price-label'>Price (USD)</span>
               <input
                 id='mk-f-price'
@@ -108,7 +128,10 @@ export function SellListingDialog() {
             </label>
             <label class={css.field}>
               <span>Condition</span>
-              <select id='mk-f-condition' name='condition'>
+              <select
+                id='mk-f-condition'
+                name='condition'
+              >
                 {CONDITION_OPTIONS.map(([key, label]) => (
                   <option value={key}>{label}</option>
                 ))}
@@ -123,7 +146,10 @@ export function SellListingDialog() {
           >
             <label class={css.field}>
               <span>Pickup city</span>
-              <select id='mk-f-city' name='city'>
+              <select
+                id='mk-f-city'
+                name='city'
+              >
                 {CITIES.map((city) => (
                   <option value={city}>{city}</option>
                 ))}
@@ -131,7 +157,10 @@ export function SellListingDialog() {
             </label>
             <label class={css.field}>
               <span>Fulfillment</span>
-              <select id='mk-f-fulfill' name='fulfillment'>
+              <select
+                id='mk-f-fulfill'
+                name='fulfillment'
+              >
                 <option value='both'>Pickup or shipping</option>
                 <option value='pickup'>Local pickup only</option>
                 <option value='shipping'>Shipping only</option>
@@ -142,7 +171,11 @@ export function SellListingDialog() {
             </label>
           </div>
 
-          <label class={css.field} id='mk-f-trade-wrap' hidden>
+          <label
+            class={css.field}
+            id='mk-f-trade-wrap'
+            hidden
+          >
             <span>Looking for in trade</span>
             <input
               id='mk-f-trade'
@@ -188,7 +221,12 @@ export function SellListingDialog() {
           </label>
 
           <label class={css.toggleRow}>
-            <input type='checkbox' id='mk-f-obo' name='obo' value='true' />
+            <input
+              type='checkbox'
+              id='mk-f-obo'
+              name='obo'
+              value='true'
+            />
             <span>Open to reasonable offers (OBO)</span>
           </label>
         </DialogBody>

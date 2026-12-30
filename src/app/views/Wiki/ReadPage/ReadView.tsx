@@ -43,7 +43,8 @@ const CODE_BLOCK_RE = /```([\w-]*)\n([\s\S]*?)```/g
 const INLINE_CODE_RE = /`[^`]+`/g
 const WORD_CHAR_RE = /[a-z0-9]/i
 const WORD_SPLIT_RE = /\s+/
-const INLINE_TOKEN_RE = /(\[\[[^\]]+\]\]|`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g
+const INLINE_TOKEN_RE =
+  /(\[\[[^\]]+\]\]|`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g
 const HEADING_RE = /^(#{2,3})\s+(.*)$/
 const TASK_RE = /^[-*]\s+\[([ xX])\]\s+(.*)$/
 const LIST_ITEM_RE = /^[-*]\s+(.*)$/
@@ -213,13 +214,25 @@ function renderInline(text: string, pages: ReadPage[]) {
         </button>
       )
     }
-    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+    if (
+      part.startsWith('`') &&
+      part.endsWith('`') &&
+      part.length > 2
+    ) {
       return <code key={`c-${idx}`}>{part.slice(1, -1)}</code>
     }
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+    if (
+      part.startsWith('**') &&
+      part.endsWith('**') &&
+      part.length > 4
+    ) {
       return <strong key={`b-${idx}`}>{part.slice(2, -2)}</strong>
     }
-    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+    if (
+      part.startsWith('*') &&
+      part.endsWith('*') &&
+      part.length > 2
+    ) {
       return <em key={`i-${idx}`}>{part.slice(1, -1)}</em>
     }
     return part
@@ -259,10 +272,17 @@ function ReadMarkdown({
       const id = `c-${codeIndex}`
       codeIndex += 1
       blocks.push(
-        <div key={`blk-${i}-${id}`} class={css.code}>
+        <div
+          key={`blk-${i}-${id}`}
+          class={css.code}
+        >
           <div class={css.codeHead}>
             <span>{lang}</span>
-            <button type='button' class={css.codeCopy} data-copy-code={id}>
+            <button
+              type='button'
+              class={css.codeCopy}
+              data-copy-code={id}
+            >
               Copy
             </button>
           </div>
@@ -285,13 +305,19 @@ function ReadMarkdown({
       const id = count === 0 ? base : `${base}-${count}`
       if (level === 3) {
         blocks.push(
-          <h3 key={`h-${i}-${id}`} id={`sec-${id}`}>
+          <h3
+            key={`h-${i}-${id}`}
+            id={`sec-${id}`}
+          >
             {renderInline(rawText, pages)}
           </h3>
         )
       } else {
         blocks.push(
-          <h2 key={`h-${i}-${id}`} id={`sec-${id}`}>
+          <h2
+            key={`h-${i}-${id}`}
+            id={`sec-${id}`}
+          >
             {renderInline(rawText, pages)}
           </h2>
         )
@@ -320,7 +346,11 @@ function ReadMarkdown({
           .filter(Boolean)
           .join(' ')
         blocks.push(
-          <div key={`q-${i}`} class={css.callout} data-kind={kind}>
+          <div
+            key={`q-${i}`}
+            class={css.callout}
+            data-kind={kind}
+          >
             <strong>{label}</strong>
             <p>{renderInline(rest, pages)}</p>
           </div>
@@ -352,12 +382,17 @@ function ReadMarkdown({
         i += 1
       }
       blocks.push(
-        <div key={`t-${i}`} class={css.tableWrap}>
+        <div
+          key={`t-${i}`}
+          class={css.tableWrap}
+        >
           <table>
             <thead>
               <tr>
                 {headers.map((header, hIdx) => (
-                  <th key={`th-${hIdx}`}>{renderInline(header, pages)}</th>
+                  <th key={`th-${hIdx}`}>
+                    {renderInline(header, pages)}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -365,7 +400,9 @@ function ReadMarkdown({
               {rows.map((row, rIdx) => (
                 <tr key={`tr-${rIdx}`}>
                   {row.map((cell, cIdx) => (
-                    <td key={`td-${cIdx}`}>{renderInline(cell, pages)}</td>
+                    <td key={`td-${cIdx}`}>
+                      {renderInline(cell, pages)}
+                    </td>
                   ))}
                 </tr>
               ))}
@@ -377,7 +414,8 @@ function ReadMarkdown({
     }
 
     if (TASK_RE.test(trimmed)) {
-      const items: { checked: boolean; idx: number; text: string }[] = []
+      const items: { checked: boolean; idx: number; text: string }[] =
+        []
       while (i < lines.length) {
         const tm = TASK_RE.exec(lines[i].trim())
         if (!tm) {
@@ -392,7 +430,10 @@ function ReadMarkdown({
         i += 1
       }
       blocks.push(
-        <ul key={`tl-${i}`} class={css.taskList}>
+        <ul
+          key={`tl-${i}`}
+          class={css.taskList}
+        >
           {items.map((item) => (
             <li
               key={`tk-${item.idx}`}
@@ -538,7 +579,10 @@ export function ReadView({
 
         {page.banner ? (
           <figure class={css.docBanner}>
-            <img src={page.banner} alt='' />
+            <img
+              src={page.banner}
+              alt=''
+            />
           </figure>
         ) : null}
 
@@ -546,7 +590,10 @@ export function ReadView({
           <div class={css.docKicker}>
             <span class={css.docSpace}>{page.folder}</span>
             <span aria-hidden='true'>·</span>
-            <span class={css.statusTxt} data-status={page.status}>
+            <span
+              class={css.statusTxt}
+              data-status={page.status}
+            >
               {statusText}
             </span>
             <span aria-hidden='true'>·</span>
@@ -571,7 +618,10 @@ export function ReadView({
         </header>
 
         <div class={css.prose}>
-          <ReadMarkdown markdown={page.body} pages={allPages} />
+          <ReadMarkdown
+            markdown={page.body}
+            pages={allPages}
+          />
         </div>
 
         {backlinks.length > 0 ? (
@@ -597,7 +647,10 @@ export function ReadView({
         ) : null}
 
         {prev || next ? (
-          <nav class={css.pager} aria-label='Adjacent pages'>
+          <nav
+            class={css.pager}
+            aria-label='Adjacent pages'
+          >
             {prev ? (
               <a
                 href={`/wiki/page/${encodeURIComponent(prev.id)}`}

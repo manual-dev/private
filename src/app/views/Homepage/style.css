@@ -7,7 +7,6 @@
   gap: 26px;
 
   @media (max-width: 600px) {
-
   }
 }
 
@@ -89,7 +88,6 @@
   }
 
   @media (max-width: 600px) {
-
   }
 }
 
@@ -150,11 +148,9 @@
   gap: 8px;
 
   @media (max-width: 720px) {
-
   }
 
   @media (max-width: 440px) {
-
   }
 }
 

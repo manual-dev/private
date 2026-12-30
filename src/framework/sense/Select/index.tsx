@@ -78,8 +78,14 @@ export function Select({
             ))
           : children}
       </select>
-      <span class={css.chevron} aria-hidden='true'>
-        <Icon name='caret-down' size={13} />
+      <span
+        class={css.chevron}
+        aria-hidden='true'
+      >
+        <Icon
+          name='caret-down'
+          size={13}
+        />
       </span>
     </div>
   )

@@ -59,7 +59,8 @@ export function Previews({
     return (
       <div class={css.empty}>
         <p>
-          No image uploaded yet. Load the sample photo to try the demo.
+          No image uploaded yet. Load the sample photo to try the
+          demo.
         </p>
         <Form action={api.seedSample}>
           <button
@@ -92,8 +93,8 @@ export function Previews({
             <span class={css.tag}>width + height</span>
           </div>
           <p class={css.desc}>
-            Capped to <code>min(image.width, screen.width)</code> while
-            keeping the real aspect ratio attributes.
+            Capped to <code>min(image.width, screen.width)</code>{' '}
+            while keeping the real aspect ratio attributes.
           </p>
           <p class={css.url}>{threadSrc}</p>
           <p
@@ -185,7 +186,10 @@ export function Previews({
       </article>
 
       <article class={css.card}>
-        <div class={css.frame} data-placeholder='true'>
+        <div
+          class={css.frame}
+          data-placeholder='true'
+        >
           <button
             type='button'
             class={css.loadButton}
@@ -218,7 +222,9 @@ export function Previews({
             Size: {formatBytes(item.size)} (original)
           </p>
           <p class={css.meta}>
-            <a href={`${originalSrc}?download=1`}>download original</a>{' '}
+            <a href={`${originalSrc}?download=1`}>
+              download original
+            </a>{' '}
             · exact file size on disk
           </p>
         </div>

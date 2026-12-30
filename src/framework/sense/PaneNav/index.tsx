@@ -21,7 +21,11 @@ export function PaneNav({
   ...rest
 }: PaneNavProps): unknown {
   return (
-    <nav {...rest} aria-label={ariaLabel} class={cx(css.root, className)}>
+    <nav
+      {...rest}
+      aria-label={ariaLabel}
+      class={cx(css.root, className)}
+    >
       {children}
     </nav>
   )

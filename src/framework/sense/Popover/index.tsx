@@ -42,8 +42,8 @@ export function Popover({
 
   return (
     <span class={css.wrap}>
-      {trigger ?? (
-        triggerLabel ? (
+      {trigger ??
+        (triggerLabel ? (
           <button
             type='button'
             popovertarget={id}
@@ -51,8 +51,7 @@ export function Popover({
           >
             {triggerLabel}
           </button>
-        ) : null
-      )}
+        ) : null)}
       <div
         {...rest}
         id={id}

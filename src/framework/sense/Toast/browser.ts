@@ -14,7 +14,10 @@ export function showToast(
   const item = document.createElement('div')
   item.dataset.senseToast = tone
   item.setAttribute('role', tone === 'del' ? 'alert' : 'status')
-  item.setAttribute('aria-live', tone === 'del' ? 'assertive' : 'polite')
+  item.setAttribute(
+    'aria-live',
+    tone === 'del' ? 'assertive' : 'polite'
+  )
   item.textContent = message
   viewport.append(item)
 

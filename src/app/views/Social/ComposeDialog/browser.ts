@@ -46,9 +46,11 @@ export function syncSubmitState(): void {
     return
   }
   const hasText =
-    mainText instanceof HTMLTextAreaElement && mainText.value.trim().length > 0
+    mainText instanceof HTMLTextAreaElement &&
+    mainText.value.trim().length > 0
   const hasPhoto =
-    photoInput instanceof HTMLInputElement && photoInput.value.trim().length > 0
+    photoInput instanceof HTMLInputElement &&
+    photoInput.value.trim().length > 0
   const hasPoll =
     pollQ instanceof HTMLInputElement && pollQ.value.trim().length > 0
   submitBtn.disabled = !(hasText || hasPhoto || hasPoll)
@@ -132,7 +134,8 @@ export function addPresetPhoto(ev: Event): void {
 
 export function addPhotoUrl(): void {
   const input = document.getElementById('soc-photo-url')
-  const url = input instanceof HTMLInputElement ? input.value.trim() : ''
+  const url =
+    input instanceof HTMLInputElement ? input.value.trim() : ''
   if (!url) {
     return
   }

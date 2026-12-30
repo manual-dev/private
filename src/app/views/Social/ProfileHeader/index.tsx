@@ -58,7 +58,9 @@ export function ProfileHeader({
           <h2>{member.name}</h2>
           <span class={css.handle}>
             {member.handle}
-            {member.role && member.role !== 'You' ? ` · ${member.role}` : ''}
+            {member.role && member.role !== 'You'
+              ? ` · ${member.role}`
+              : ''}
           </span>
         </div>
 

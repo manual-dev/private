@@ -9,7 +9,12 @@ interface DynamicLightboxDetail {
   index?: number
 }
 
-function renderDynamicSlide(dialog: HTMLElement, src: string, alt: string, caption: string): void {
+function renderDynamicSlide(
+  dialog: HTMLElement,
+  src: string,
+  alt: string,
+  caption: string
+): void {
   const slides = dialog.querySelector('[data-lightbox-slides]')
 
   if (!slides) {
@@ -50,10 +55,14 @@ export function setupLightbox(this: HTMLElement): () => void {
       return
     }
 
-    const detail = (ev as CustomEvent<DynamicLightboxDetail>).detail ?? {}
+    const detail =
+      (ev as CustomEvent<DynamicLightboxDetail>).detail ?? {}
 
     if (detail.items && detail.items.length > 0) {
-      const start = Math.max(0, Math.min(detail.index ?? 0, detail.items.length - 1))
+      const start = Math.max(
+        0,
+        Math.min(detail.index ?? 0, detail.items.length - 1)
+      )
       const slides = dialog.querySelector('[data-lightbox-slides]')
 
       if (slides) {
@@ -133,7 +142,11 @@ export function dismissLightboxBackdrop(event: Event): void {
   const target = event.target
   const current = event.currentTarget
 
-  if (target instanceof HTMLDialogElement && target === current && target.open) {
+  if (
+    target instanceof HTMLDialogElement &&
+    target === current &&
+    target.open
+  ) {
     target.close()
     restoreOpener(target)
   }
@@ -153,7 +166,9 @@ export function stepLightbox(event: Event): void {
   }
 
   const dir = Number(btn.dataset.step || '1')
-  const slides = [...dialog.querySelectorAll<HTMLElement>('[data-lightbox-slide]')]
+  const slides = [
+    ...dialog.querySelectorAll<HTMLElement>('[data-lightbox-slide]')
+  ]
 
   if (slides.length <= 1) {
     return
@@ -188,11 +203,15 @@ export function handleLightboxKeydown(event: Event): void {
   }
 
   if (event.key === 'ArrowLeft') {
-    dialog.querySelector<HTMLButtonElement>('[data-step="-1"]')?.click()
+    dialog
+      .querySelector<HTMLButtonElement>('[data-step="-1"]')
+      ?.click()
     return
   }
 
   if (event.key === 'ArrowRight') {
-    dialog.querySelector<HTMLButtonElement>('[data-step="1"]')?.click()
+    dialog
+      .querySelector<HTMLButtonElement>('[data-step="1"]')
+      ?.click()
   }
 }

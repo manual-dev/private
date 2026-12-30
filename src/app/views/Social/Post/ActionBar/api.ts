@@ -2,7 +2,9 @@ import { sql } from '#database'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
 
-export async function toggleSocialLike({ data }: ActionContext): Promise<void> {
+export async function toggleSocialLike({
+  data
+}: ActionContext): Promise<void> {
   const postId = typeof data.postId === 'string' ? data.postId : ''
   if (!postId) {
     return
@@ -15,7 +17,9 @@ export async function toggleSocialLike({ data }: ActionContext): Promise<void> {
   `
 }
 
-export async function toggleSocialSave({ data }: ActionContext): Promise<void> {
+export async function toggleSocialSave({
+  data
+}: ActionContext): Promise<void> {
   const postId = typeof data.postId === 'string' ? data.postId : ''
   if (!postId) {
     return

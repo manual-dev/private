@@ -100,7 +100,8 @@ export async function getAsideTopics(): Promise<AsideTopic[]> {
 export async function toggleFollowMember({
   data
 }: ActionContext): Promise<void> {
-  const memberId = typeof data.memberId === 'string' ? data.memberId : ''
+  const memberId =
+    typeof data.memberId === 'string' ? data.memberId : ''
   if (!memberId) {
     return
   }

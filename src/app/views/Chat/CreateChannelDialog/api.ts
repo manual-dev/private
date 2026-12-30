@@ -12,9 +12,13 @@ function slugifyChannelName(raw: string): string {
     .replace(/^-|-$/g, '')
 }
 
-export async function createChannel({ data }: ActionContext): Promise<Response> {
-  const rawName = typeof data.name === 'string' ? data.name.trim() : ''
-  const topic = typeof data.topic === 'string' ? data.topic.trim() : ''
+export async function createChannel({
+  data
+}: ActionContext): Promise<Response> {
+  const rawName =
+    typeof data.name === 'string' ? data.name.trim() : ''
+  const topic =
+    typeof data.topic === 'string' ? data.topic.trim() : ''
   const id = slugifyChannelName(rawName)
   if (!id) {
     return new Response(null, { status: 400 })

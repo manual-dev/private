@@ -1,4 +1,10 @@
-import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader
+} from '#sense'
 import { Form, Icon } from '#ui'
 import * as api from './api.ts'
 import * as browser from './browser.ts'
@@ -44,7 +50,10 @@ export function HostEventDialog() {
       md
       onload={browser.setupHostEventDialog}
     >
-      <DialogHeader titleId='ev-modal-title' title='Host an event' />
+      <DialogHeader
+        titleId='ev-modal-title'
+        title='Host an event'
+      />
       <Form
         action={api.createEvent}
         class={css.modalForm}
@@ -52,7 +61,12 @@ export function HostEventDialog() {
         onsubmit={browser.closeModal}
       >
         <DialogBody>
-          <input type='hidden' name='format' id='ev-ne-format-input' value='virtual' />
+          <input
+            type='hidden'
+            name='format'
+            id='ev-ne-format-input'
+            value='virtual'
+          />
           <label class={css.field}>
             <span>Title</span>
             <input
@@ -72,36 +86,57 @@ export function HostEventDialog() {
               role='radiogroup'
               aria-label='Event format'
             >
-              {(['virtual', 'physical', 'hybrid'] as const).map((fmt) => (
-                <button
-                  type='button'
-                  class={css.formatOpt}
-                  data-ne-format={fmt}
-                  data-active={fmt === 'virtual' ? 'true' : 'false'}
-                  onclick={browser.selectNewEventFormat}
-                >
-                  <Icon name={FORMAT_META[fmt].icon} size={14} />
-                  <span>{FORMAT_META[fmt].label}</span>
-                </button>
-              ))}
+              {(['virtual', 'physical', 'hybrid'] as const).map(
+                (fmt) => (
+                  <button
+                    type='button'
+                    class={css.formatOpt}
+                    data-ne-format={fmt}
+                    data-active={fmt === 'virtual' ? 'true' : 'false'}
+                    onclick={browser.selectNewEventFormat}
+                  >
+                    <Icon
+                      name={FORMAT_META[fmt].icon}
+                      size={14}
+                    />
+                    <span>{FORMAT_META[fmt].label}</span>
+                  </button>
+                )
+              )}
             </div>
           </div>
 
           <div class={css.formGrid}>
             <label class={css.field}>
               <span>Date</span>
-              <input id='ev-ne-date' name='date' type='date' required />
+              <input
+                id='ev-ne-date'
+                name='date'
+                type='date'
+                required
+              />
             </label>
             <label class={css.field}>
               <span>Start time</span>
-              <input id='ev-ne-time' name='time' type='time' required />
+              <input
+                id='ev-ne-time'
+                name='time'
+                type='time'
+                required
+              />
             </label>
             <label class={css.field}>
               <span>Duration</span>
-              <select id='ev-ne-duration' name='durationMin'>
+              <select
+                id='ev-ne-duration'
+                name='durationMin'
+              >
                 <option value='45'>45 min</option>
                 <option value='60'>1 hour</option>
-                <option value='90' selected>
+                <option
+                  value='90'
+                  selected
+                >
                   90 min
                 </option>
                 <option value='120'>2 hours</option>
@@ -109,7 +144,10 @@ export function HostEventDialog() {
               </select>
             </label>
           </div>
-          <p class={css.fieldHint} id='ev-ne-tz-note'>
+          <p
+            class={css.fieldHint}
+            id='ev-ne-tz-note'
+          >
             Times interpreted in your active timezone.
           </p>
 
@@ -120,7 +158,10 @@ export function HostEventDialog() {
           >
             <label class={css.field}>
               <span>Room platform</span>
-              <select id='ev-ne-platform' name='platform'>
+              <select
+                id='ev-ne-platform'
+                name='platform'
+              >
                 <option>Tempo Live Room</option>
                 <option>Tempo Audio Room</option>
                 <option>Jitsi Meet</option>
@@ -146,7 +187,10 @@ export function HostEventDialog() {
           >
             <label class={css.field}>
               <span>City</span>
-              <select id='ev-ne-city' name='city'>
+              <select
+                id='ev-ne-city'
+                name='city'
+              >
                 {CITY_NAMES.map((city) => (
                   <option value={city}>{city}</option>
                 ))}
@@ -166,7 +210,10 @@ export function HostEventDialog() {
           <div class={css.formGrid}>
             <label class={css.field}>
               <span>Topic</span>
-              <select id='ev-ne-topic' name='topic'>
+              <select
+                id='ev-ne-topic'
+                name='topic'
+              >
                 {TOPICS.map((topic) => (
                   <option value={topic}>{topic}</option>
                 ))}

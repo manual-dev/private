@@ -20,7 +20,10 @@ export function Stat({
   ...rest
 }: StatProps): unknown {
   return (
-    <div {...rest} class={cx(css.root, className)}>
+    <div
+      {...rest}
+      class={cx(css.root, className)}
+    >
       <span class={css.label}>{label}</span>
       <span class={css.value}>{value}</span>
       {delta ? (

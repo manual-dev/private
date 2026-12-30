@@ -91,7 +91,9 @@ export async function getLiveDuoData(): Promise<LiveDuoData> {
   return { room, event }
 }
 
-export async function toggleEventRsvp({ data }: ActionContext): Promise<void> {
+export async function toggleEventRsvp({
+  data
+}: ActionContext): Promise<void> {
   const eventId = str(data.eventId)
   if (!eventId) {
     return
@@ -117,14 +119,20 @@ export async function toggleEventRsvp({ data }: ActionContext): Promise<void> {
   let targetStatus = 'going'
   if (existing?.status === 'going') {
     targetStatus = 'none'
-  } else if (event.capacity > 0 && event.going_count >= event.capacity) {
+  } else if (
+    event.capacity > 0 &&
+    event.going_count >= event.capacity
+  ) {
     targetStatus = 'waitlist'
   }
 
   let delta = 0
   if (existing?.status === 'going' && targetStatus !== 'going') {
     delta = -1
-  } else if (existing?.status !== 'going' && targetStatus === 'going') {
+  } else if (
+    existing?.status !== 'going' &&
+    targetStatus === 'going'
+  ) {
     delta = 1
   }
 

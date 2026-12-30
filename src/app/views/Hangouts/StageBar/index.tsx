@@ -14,7 +14,10 @@ export interface StageBarQuery {
   compact: boolean
 }
 
-const LAYOUT_OPTIONS: Array<{ id: StageBarQuery['layout']; label: string }> = [
+const LAYOUT_OPTIONS: Array<{
+  id: StageBarQuery['layout']
+  label: string
+}> = [
   { id: 'side', label: 'Side' },
   { id: 'below', label: 'Below' },
   { id: 'cinema', label: 'Cinema' }
@@ -88,7 +91,9 @@ export function StageBar({
           return (
             <a
               key={opt.id}
-              href={buildHref(initialRoom.id, query, { layout: opt.id })}
+              href={buildHref(initialRoom.id, query, {
+                layout: opt.id
+              })}
               class={css.ltBtn}
               data-set-layout={opt.id}
               data-active={active ? 'true' : undefined}
@@ -108,7 +113,10 @@ export function StageBar({
         title='Change stream link'
         onclick={browser.openStreamUrlModal}
       >
-        <Icon name='link' size={14} />
+        <Icon
+          name='link'
+          size={14}
+        />
         <span>Set stream</span>
       </button>
 
@@ -122,7 +130,10 @@ export function StageBar({
         title='Dim lights (L)'
         aria-label='Dim room lights'
       >
-        <Icon name='moon-stars' size={16} />
+        <Icon
+          name='moon-stars'
+          size={16}
+        />
       </a>
 
       <button
@@ -135,7 +146,10 @@ export function StageBar({
         aria-label='Preferences and privacy'
         onclick={browser.togglePrefsPopover}
       >
-        <Icon name='sliders-horizontal' size={16} />
+        <Icon
+          name='sliders-horizontal'
+          size={16}
+        />
       </button>
     </>
   )
@@ -153,14 +167,20 @@ export function StageBar({
           </span>
           <span aria-hidden='true'>·</span>
           <span id='hg-stage-vibe'>
-            {initialRoom.status === 'live' && initialRoom.vibe === 'Live'
+            {initialRoom.status === 'live' &&
+            initialRoom.vibe === 'Live'
               ? 'Stream'
               : initialRoom.vibe}
           </span>
           <span aria-hidden='true'>·</span>
-          <span id='hg-stage-started'>{initialRoom.startedLabel}</span>
+          <span id='hg-stage-started'>
+            {initialRoom.startedLabel}
+          </span>
         </div>
-        <h1 class={css.shTitle} id='hg-stage-room-title'>
+        <h1
+          class={css.shTitle}
+          id='hg-stage-room-title'
+        >
           {initialRoom.name}
         </h1>
       </div>

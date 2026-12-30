@@ -22,19 +22,35 @@ export function Stepper({
   ...rest
 }: StepperProps): unknown {
   return (
-    <ol {...rest} aria-label={ariaLabel} class={cx(css.root, className)}>
+    <ol
+      {...rest}
+      aria-label={ariaLabel}
+      class={cx(css.root, className)}
+    >
       {steps.map((step, idx) => (
         <li
           key={`${step.label}-${idx}`}
-          aria-current={step.status === 'current' ? 'step' : undefined}
+          aria-current={
+            step.status === 'current' ? 'step' : undefined
+          }
           class={cx(
             css.step,
             step.status === 'done' && css.done,
             step.status === 'current' && css.current
           )}
         >
-          <span class={css.num} aria-hidden='true'>
-            {step.status === 'done' ? <Icon name='check' size={11} /> : idx + 1}
+          <span
+            class={css.num}
+            aria-hidden='true'
+          >
+            {step.status === 'done' ? (
+              <Icon
+                name='check'
+                size={11}
+              />
+            ) : (
+              idx + 1
+            )}
           </span>
           <span class={css.label}>{step.label}</span>
         </li>

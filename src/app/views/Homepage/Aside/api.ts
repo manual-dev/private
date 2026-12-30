@@ -88,10 +88,13 @@ export async function listCatchupItems(): Promise<CatchupItem[]> {
       id: `c-event-${eventRows[0].id}`,
       app: 'Events',
       text: `Upcoming: ${eventRows[0].title}`,
-      time: new Date(eventRows[0].start_iso).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric'
-      }),
+      time: new Date(eventRows[0].start_iso).toLocaleDateString(
+        'en-US',
+        {
+          month: 'short',
+          day: 'numeric'
+        }
+      ),
       href: `/events/${encodeURIComponent(eventRows[0].id)}`
     })
   }
@@ -107,7 +110,9 @@ export async function listCatchupItems(): Promise<CatchupItem[]> {
   return out
 }
 
-export async function listSavedPulseItems(): Promise<SavedPulseItem[]> {
+export async function listSavedPulseItems(): Promise<
+  SavedPulseItem[]
+> {
   const [
     [forumRows],
     [blogRows],

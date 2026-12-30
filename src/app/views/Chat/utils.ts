@@ -13,7 +13,10 @@ export function tokenizeMessageText(text: string): InlineToken[] {
 
   while (match !== null) {
     if (match.index > lastIndex) {
-      tokens.push({ type: 'text', value: text.slice(lastIndex, match.index) })
+      tokens.push({
+        type: 'text',
+        value: text.slice(lastIndex, match.index)
+      })
     }
 
     const raw = match[0]

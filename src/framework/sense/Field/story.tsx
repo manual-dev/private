@@ -7,9 +7,12 @@ export const meta = {
   group: 'Forms',
   status: 'stable',
   pattern: 'Form Field',
-  summary: 'Label, hint, validation error, and live save-state wrapper for form controls.',
+  summary:
+    'Label, hint, validation error, and live save-state wrapper for form controls.',
   tokens: ['--ink', '--ink-2', '--done', '--del', '--accent'],
-  a11y: ['Generates deterministic hint/error IDs and role="alert" / role="status" announcements'],
+  a11y: [
+    'Generates deterministic hint/error IDs and role="alert" / role="status" announcements'
+  ],
   keyboard: []
 }
 
@@ -26,7 +29,10 @@ export const stories = [
             hint='Shown in the sidebar and browser title.'
             saved
           >
-            <Input id='demo-title' value='Northwind Studio' />
+            <Input
+              id='demo-title'
+              value='Northwind Studio'
+            />
           </Field>
           <Field
             label='Display handle'
@@ -34,7 +40,10 @@ export const stories = [
             hint='Syncing availability…'
             saving
           >
-            <Input id='demo-handle' value='northwind' />
+            <Input
+              id='demo-handle'
+              value='northwind'
+            />
           </Field>
           <Field
             label='Subdomain'
@@ -42,7 +51,11 @@ export const stories = [
             error='Only lowercase letters, numbers, and hyphens are allowed.'
             required
           >
-            <Input id='demo-sub' value='Bad Subdomain!' invalid />
+            <Input
+              id='demo-sub'
+              value='Bad Subdomain!'
+              invalid
+            />
           </Field>
         </div>
       </div>

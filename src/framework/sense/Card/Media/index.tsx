@@ -48,7 +48,16 @@ export function CardMedia({
 
   const inner = (
     <>
-      {src ? <img src={src} alt={alt} class={css.img} loading='lazy' /> : children}
+      {src ? (
+        <img
+          src={src}
+          alt={alt}
+          class={css.img}
+          loading='lazy'
+        />
+      ) : (
+        children
+      )}
       {kicker ? <div class={css.kicker}>{kicker}</div> : null}
       {badge ? <div class={css.badge}>{badge}</div> : null}
     </>
@@ -56,14 +65,21 @@ export function CardMedia({
 
   if (href) {
     return (
-      <a {...rest} href={href} class={cx(css.root, ratioClass, css.link, className)}>
+      <a
+        {...rest}
+        href={href}
+        class={cx(css.root, ratioClass, css.link, className)}
+      >
         {inner}
       </a>
     )
   }
 
   return (
-    <div {...rest} class={cx(css.root, ratioClass, className)}>
+    <div
+      {...rest}
+      class={cx(css.root, ratioClass, className)}
+    >
       {inner}
     </div>
   )

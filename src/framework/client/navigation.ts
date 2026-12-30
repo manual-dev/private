@@ -43,7 +43,8 @@ async function ensureIconSpriteLoaded(
     return
   }
 
-  let currentSprite: Element | null = document.getElementById('icon-sprite')
+  let currentSprite: Element | null =
+    document.getElementById('icon-sprite')
 
   if (!currentSprite) {
     currentSprite = document.createElementNS(
@@ -84,7 +85,9 @@ function parsePreloadHeader(response: Response): string[] {
     const parsed: unknown = JSON.parse(raw)
 
     return Array.isArray(parsed)
-      ? parsed.filter((item): item is string => typeof item === 'string')
+      ? parsed.filter(
+          (item): item is string => typeof item === 'string'
+        )
       : []
   } catch {
     return []
@@ -95,7 +98,10 @@ function normalizeUrls(urls: readonly string[]): string[] {
   return urls.map((url) => new URL(url, location.href).href)
 }
 
-function sameUrls(a: readonly string[], b: readonly string[]): boolean {
+function sameUrls(
+  a: readonly string[],
+  b: readonly string[]
+): boolean {
   if (a.length !== b.length) {
     return false
   }
@@ -110,11 +116,11 @@ function sameUrls(a: readonly string[], b: readonly string[]): boolean {
 }
 
 function readInlineViewStyles():
-  | { urls: string[]; headKeys: Set<string> }
-  | undefined {
+  { urls: string[]; headKeys: Set<string> } | undefined {
   const styleEl = document.getElementById('view-styles')
-  const metaEl =
-    document.head.querySelector<HTMLMetaElement>('meta[name="x-styles"]')
+  const metaEl = document.head.querySelector<HTMLMetaElement>(
+    'meta[name="x-styles"]'
+  )
 
   if (styleEl && metaEl?.content) {
     try {
@@ -122,7 +128,9 @@ function readInlineViewStyles():
 
       if (
         Array.isArray(parsed) &&
-        parsed.every((item): item is string => typeof item === 'string')
+        parsed.every(
+          (item): item is string => typeof item === 'string'
+        )
       ) {
         return {
           urls: normalizeUrls(parsed),
@@ -301,7 +309,10 @@ function commitMorph({
     onAttributeChange: lifecycle?.onAttributeChange
   })
 
-  if (!skipStyleSwap && (previousSheets.length > 0 || nextSheets.length > 0)) {
+  if (
+    !skipStyleSwap &&
+    (previousSheets.length > 0 || nextSheets.length > 0)
+  ) {
     replaceAdoptedSheets(nextSheets, nextUrls)
   }
 }
@@ -431,8 +442,11 @@ export function refresh() {
 function isHtmlResponse(response: Response): boolean {
   return (
     (response.status === 200 || response.status === 404) &&
-    response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ===
-      'text/html'
+    response.headers
+      .get('content-type')
+      ?.split(';')[0]
+      ?.trim()
+      .toLowerCase() === 'text/html'
   )
 }
 
@@ -445,11 +459,7 @@ export interface VisitOptions {
 export async function visit(
   event,
   url: URL,
-  {
-    preservePosition,
-    background,
-    lifecycle
-  }: VisitOptions
+  { preservePosition, background, lifecycle }: VisitOptions
 ) {
   try {
     const response = await fetch(url, {

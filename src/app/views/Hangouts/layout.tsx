@@ -114,9 +114,11 @@ export async function HangoutsLayout({
     return null
   }
 
-  const host = members[activeRoom.hostId] ?? Object.values(members)[0]!
+  const host =
+    members[activeRoom.hostId] ?? Object.values(members)[0]!
   const me = members[CURRENT_USER_ID] ?? Object.values(members)[0]!
-  const totalViewers = activeRoom.viewers.length + activeRoom.quietCount + 1
+  const totalViewers =
+    activeRoom.viewers.length + activeRoom.quietCount + 1
   const pct =
     activeRoom.durationSec > 0
       ? Math.min(1, activeRoom.elapsedSec / activeRoom.durationSec)
@@ -166,7 +168,12 @@ export async function HangoutsLayout({
               query={query}
             />
           }
-          header={<StageBar initialRoom={activeRoom} query={query} />}
+          header={
+            <StageBar
+              initialRoom={activeRoom}
+              query={query}
+            />
+          }
           context={
             <LoungePane
               initialRoom={activeRoom}
@@ -192,13 +199,19 @@ export async function HangoutsLayout({
                 query={query}
               />
 
-              <Details initialRoom={activeRoom} query={query} />
+              <Details
+                initialRoom={activeRoom}
+                query={query}
+              />
             </div>
           </div>
         </Window>
 
         <EmojiPopover />
-        <PrefsPopover me={me} compact={query.compact} />
+        <PrefsPopover
+          me={me}
+          compact={query.compact}
+        />
         <StreamUrlDialog activeRoomId={activeRoom.id} />
         <CreateRoomDialog />
         <CreatePollDialog activeRoomId={activeRoom.id} />

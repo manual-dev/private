@@ -12,7 +12,12 @@ import path from 'node:path'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
-const VALID_PRESENCE = new Set(['Active', 'Deep focus', 'In a huddle', 'Away'])
+const VALID_PRESENCE = new Set([
+  'Active',
+  'Deep focus',
+  'In a huddle',
+  'Away'
+])
 
 export type AccountSection =
   | 'profile'
@@ -60,8 +65,7 @@ export const ACCOUNT_SECTIONS: ReadonlyArray<{
   {
     id: 'security',
     label: 'Security & sessions',
-    description:
-      'Email, password, and signed-in devices.',
+    description: 'Email, password, and signed-in devices.',
     icon: 'sliders-horizontal'
   },
   {
@@ -110,11 +114,16 @@ export async function updateProfileAction({
   const location =
     typeof data.location === 'string' ? data.location.trim() : ''
   const tz = typeof data.tz === 'string' ? data.tz.trim() : user.tz
-  const website = typeof data.website === 'string' ? data.website.trim() : ''
+  const website =
+    typeof data.website === 'string' ? data.website.trim() : ''
   const mood = typeof data.mood === 'string' ? data.mood.trim() : ''
   const rawPresence =
-    typeof data.presence === 'string' ? data.presence.trim() : user.presence
-  const presence = VALID_PRESENCE.has(rawPresence) ? rawPresence : user.presence
+    typeof data.presence === 'string'
+      ? data.presence.trim()
+      : user.presence
+  const presence = VALID_PRESENCE.has(rawPresence)
+    ? rawPresence
+    : user.presence
 
   if (!name) {
     return new Response(null, {
@@ -156,16 +165,22 @@ export async function changePasswordAction({
   }
 
   const currentPassword =
-    typeof data.currentPassword === 'string' ? data.currentPassword : ''
+    typeof data.currentPassword === 'string'
+      ? data.currentPassword
+      : ''
   const newPassword =
     typeof data.newPassword === 'string' ? data.newPassword : ''
   const confirmPassword =
-    typeof data.confirmPassword === 'string' ? data.confirmPassword : ''
+    typeof data.confirmPassword === 'string'
+      ? data.confirmPassword
+      : ''
 
   if (newPassword !== confirmPassword) {
     return new Response(null, {
       status: 303,
-      headers: { Location: '/account?error=New+passwords+do+not+match.' }
+      headers: {
+        Location: '/account?error=New+passwords+do+not+match.'
+      }
     })
   }
 
@@ -178,7 +193,9 @@ export async function changePasswordAction({
   if ('error' in result) {
     return new Response(null, {
       status: 303,
-      headers: { Location: `/account?error=${encodeURIComponent(result.error)}` }
+      headers: {
+        Location: `/account?error=${encodeURIComponent(result.error)}`
+      }
     })
   }
 
@@ -287,16 +304,21 @@ export async function uploadAvatarAction({
     return new Response(null, {
       status: 303,
       headers: {
-        Location: '/account?error=Custom+avatar+uploads+are+currently+disabled.'
+        Location:
+          '/account?error=Custom+avatar+uploads+are+currently+disabled.'
       }
     })
   }
 
-  const raw = Array.isArray(data.avatar) ? data.avatar[0] : data.avatar
+  const raw = Array.isArray(data.avatar)
+    ? data.avatar[0]
+    : data.avatar
   if (!(raw instanceof File) || raw.size <= 0) {
     return new Response(null, {
       status: 303,
-      headers: { Location: '/account?error=Please+choose+an+image+file.' }
+      headers: {
+        Location: '/account?error=Please+choose+an+image+file.'
+      }
     })
   }
 
@@ -360,16 +382,21 @@ export async function uploadBannerAction({
     return new Response(null, {
       status: 303,
       headers: {
-        Location: '/account?error=Profile+banner+uploads+are+currently+disabled.'
+        Location:
+          '/account?error=Profile+banner+uploads+are+currently+disabled.'
       }
     })
   }
 
-  const raw = Array.isArray(data.banner) ? data.banner[0] : data.banner
+  const raw = Array.isArray(data.banner)
+    ? data.banner[0]
+    : data.banner
   if (!(raw instanceof File) || raw.size <= 0) {
     return new Response(null, {
       status: 303,
-      headers: { Location: '/account?error=Please+choose+a+banner+image.' }
+      headers: {
+        Location: '/account?error=Please+choose+a+banner+image.'
+      }
     })
   }
 
@@ -378,7 +405,8 @@ export async function uploadBannerAction({
     return new Response(null, {
       status: 303,
       headers: {
-        Location: '/account?error=Unsupported+or+invalid+banner+image.'
+        Location:
+          '/account?error=Unsupported+or+invalid+banner+image.'
       }
     })
   }

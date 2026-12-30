@@ -52,10 +52,21 @@ export function Notice({
       role={isAlert ? 'alert' : 'status'}
       aria-live={isAlert ? 'assertive' : 'polite'}
       aria-atomic='true'
-      class={cx(css.root, toneClass, action ? css.withAction : undefined, className)}
+      class={cx(
+        css.root,
+        toneClass,
+        action ? css.withAction : undefined,
+        className
+      )}
     >
-      <span class={css.icon} aria-hidden='true'>
-        <Icon name={iconName} size={16} />
+      <span
+        class={css.icon}
+        aria-hidden='true'
+      >
+        <Icon
+          name={iconName}
+          size={16}
+        />
       </span>
       <div class={css.body}>
         {title ? <p class={css.title}>{title}</p> : null}

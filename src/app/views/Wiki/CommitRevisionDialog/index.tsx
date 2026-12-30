@@ -1,4 +1,10 @@
-import { Button, Dialog, DialogBody, DialogFooter, DialogHeader } from '#sense'
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader
+} from '#sense'
 import { Form } from '#ui'
 
 import * as api from './api.ts'
@@ -21,7 +27,10 @@ export function CommitRevisionDialog({
       sm
       onload={browser.setupCommitRevisionDialog}
     >
-      <DialogHeader titleId='wk-commit-heading' title='Save revision' />
+      <DialogHeader
+        titleId='wk-commit-heading'
+        title='Save revision'
+      />
       <Form
         action={api.saveWikiRevision}
         class={css.modalForm}
@@ -29,9 +38,24 @@ export function CommitRevisionDialog({
         onsubmit={browser.closeModal}
       >
         <DialogBody>
-          <input type='hidden' id='wk-cm-page-id' name='pageId' value={pageId} />
-          <input type='hidden' id='wk-cm-title' name='title' value={title} />
-          <input type='hidden' id='wk-cm-body' name='body' value={body} />
+          <input
+            type='hidden'
+            id='wk-cm-page-id'
+            name='pageId'
+            value={pageId}
+          />
+          <input
+            type='hidden'
+            id='wk-cm-title'
+            name='title'
+            value={title}
+          />
+          <input
+            type='hidden'
+            id='wk-cm-body'
+            name='body'
+            value={body}
+          />
           <label class={css.field}>
             <span>What changed?</span>
             <input
@@ -53,7 +77,11 @@ export function CommitRevisionDialog({
           >
             Cancel
           </Button>
-          <Button type='submit' primary sm>
+          <Button
+            type='submit'
+            primary
+            sm
+          >
             Save snapshot
           </Button>
         </DialogFooter>

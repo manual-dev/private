@@ -37,7 +37,10 @@ export function Drawer({
     >
       <div class={css.surface}>
         <header class={css.header}>
-          <h2 id={labelledBy} class={css.title}>
+          <h2
+            id={labelledBy}
+            class={css.title}
+          >
             {title}
           </h2>
           <button
@@ -46,7 +49,10 @@ export function Drawer({
             aria-label='Close drawer'
             onclick={browser.closeDrawer}
           >
-            <Icon name='x' size={16} />
+            <Icon
+              name='x'
+              size={16}
+            />
           </button>
         </header>
         <div class={css.body}>{children}</div>

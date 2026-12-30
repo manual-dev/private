@@ -4,7 +4,8 @@ import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-export type SocialTopbarTab = 'for-you' | 'following' | 'media' | 'saved'
+export type SocialTopbarTab =
+  'for-you' | 'following' | 'media' | 'saved'
 
 function tabHref(tab: SocialTopbarTab): string {
   if (tab === 'saved') {
@@ -30,7 +31,10 @@ export async function Topbar({
         <div class={css.topbarLeft}>
           <h1 class={css.title}>Social</h1>
           <span class={css.liveMeta}>
-            <span class={css.liveDot} aria-hidden='true' />
+            <span
+              class={css.liveDot}
+              aria-hidden='true'
+            />
             <span>{String(onlineCount)} online</span>
           </span>
         </div>
@@ -46,7 +50,10 @@ export async function Topbar({
             aria-label='Toggle compact density'
             aria-pressed={density === 'compact' ? 'true' : 'false'}
           >
-            <Icon name='rows' size={16} />
+            <Icon
+              name='rows'
+              size={16}
+            />
           </button>
 
           <button
@@ -55,7 +62,10 @@ export async function Topbar({
             data-open-composer=''
             onclick={browser.openComposeDialog}
           >
-            <Icon name='pencil-simple-line' size={14} />
+            <Icon
+              name='pencil-simple-line'
+              size={14}
+            />
             <span>New post</span>
           </button>
         </div>

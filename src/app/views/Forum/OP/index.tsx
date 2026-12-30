@@ -15,7 +15,9 @@ function buildBaseHref(): string {
   const threadId = ctx.params?.id ?? ''
   const sp = new URLSearchParams(new URL(ctx.request.url).search)
   sp.delete('member')
-  const base = threadId ? `/forum/${encodeURIComponent(threadId)}` : '/forum'
+  const base = threadId
+    ? `/forum/${encodeURIComponent(threadId)}`
+    : '/forum'
   const qs = sp.toString()
   return qs ? `${base}?${qs}` : base
 }

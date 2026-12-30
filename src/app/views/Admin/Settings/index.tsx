@@ -1,7 +1,10 @@
 import { getContext, setCsrfCookie } from '#context'
 import { Button, Card, EmptyState, SearchPill } from '#sense'
 import { Icon } from '#ui'
-import { listSettingRecords, listSettingSections } from '../../../lib/workspace.ts'
+import {
+  listSettingRecords,
+  listSettingSections
+} from '../../../lib/workspace.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
 import { ExportDataCard, SettingField } from './parts.tsx'
@@ -19,7 +22,10 @@ function accessModeLabel(map: Map<string, string>): string {
   return 'Open'
 }
 
-function mediaSummaryLabel(avatars: boolean, banners: boolean): string {
+function mediaSummaryLabel(
+  avatars: boolean,
+  banners: boolean
+): string {
   if (avatars && banners) {
     return 'Avatars & banners'
   }
@@ -40,22 +46,29 @@ function sectionPreview(
   if (sectionKey === 'general') {
     const name = map.get('site_name') || ''
     const tz = map.get('default_timezone') || ''
-    const maint = map.get('maintenance_mode') === 'true' ? ' · Maintenance' : ''
+    const maint =
+      map.get('maintenance_mode') === 'true' ? ' · Maintenance' : ''
     return [name, tz].filter(Boolean).join(' · ') + maint
   }
   if (sectionKey === 'access') {
     const mode = accessModeLabel(map)
     const minPw = map.get('min_password_length')
     const ttl = map.get('session_ttl_days')
-    return [mode, minPw ? `${minPw}-char min` : '', ttl ? `${ttl}d sessions` : '']
+    return [
+      mode,
+      minPw ? `${minPw}-char min` : '',
+      ttl ? `${ttl}d sessions` : ''
+    ]
       .filter(Boolean)
       .join(' · ')
   }
   const avatars = map.get('allow_custom_avatars') === 'true'
   const banners = map.get('allow_profile_banners') === 'true'
-  const links = ['terms_url', 'privacy_url', 'code_of_conduct_url'].filter(
-    (k) => (map.get(k) ?? '').trim().length > 0
-  ).length
+  const links = [
+    'terms_url',
+    'privacy_url',
+    'code_of_conduct_url'
+  ].filter((k) => (map.get(k) ?? '').trim().length > 0).length
   const media = mediaSummaryLabel(avatars, banners)
   return `${media} · ${links} policy link${links === 1 ? '' : 's'}`
 }
@@ -92,7 +105,11 @@ export default async function AdminSettingsHubView() {
       admin={admin}
     >
       <div class={css.hubHeader}>
-        <form method='get' action='/admin/settings' class={css.searchForm}>
+        <form
+          method='get'
+          action='/admin/settings'
+          class={css.searchForm}
+        >
           <SearchPill
             name='q'
             value={q}
@@ -101,9 +118,19 @@ export default async function AdminSettingsHubView() {
             ariaLabel='Search all settings'
           />
           {q ? (
-            <Button ghost href='/admin/settings'>Clear</Button>
+            <Button
+              ghost
+              href='/admin/settings'
+            >
+              Clear
+            </Button>
           ) : (
-            <Button type='submit' primary>Search</Button>
+            <Button
+              type='submit'
+              primary
+            >
+              Search
+            </Button>
           )}
         </form>
       </div>
@@ -113,7 +140,15 @@ export default async function AdminSettingsHubView() {
           <EmptyState
             icon='magnifying-glass'
             title={`No settings match "${q}"`}
-            action={<Button ghost sm href='/admin/settings'>All settings</Button>}
+            action={
+              <Button
+                ghost
+                sm
+                href='/admin/settings'
+              >
+                All settings
+              </Button>
+            }
           />
         </Card>
       ) : null}
@@ -126,7 +161,10 @@ export default async function AdminSettingsHubView() {
               {matchedRecords.map((record) => (
                 <SettingField
                   record={record}
-                  sectionBadge={sectionMap.get(record.section)?.title ?? record.section}
+                  sectionBadge={
+                    sectionMap.get(record.section)?.title ??
+                    record.section
+                  }
                 />
               ))}
             </div>
@@ -136,17 +174,31 @@ export default async function AdminSettingsHubView() {
 
       {!q ? (
         <>
-          <section class={css.sectionGrid} aria-label='Setting sections'>
+          <section
+            class={css.sectionGrid}
+            aria-label='Setting sections'
+          >
             {sections.map((section) => {
               const items = groupedBySection.get(section.key) ?? []
               return (
-                <a href={`/admin/settings/${section.key}`} class={css.sectionCard}>
+                <a
+                  href={`/admin/settings/${section.key}`}
+                  class={css.sectionCard}
+                >
                   <div class={css.sectionCardTop}>
                     <div class={css.sectionCardBody}>
-                      <span class={css.sectionCardTitle}>{section.title}</span>
-                      <span class={css.sectionCardPreview}>{sectionPreview(section.key, items)}</span>
+                      <span class={css.sectionCardTitle}>
+                        {section.title}
+                      </span>
+                      <span class={css.sectionCardPreview}>
+                        {sectionPreview(section.key, items)}
+                      </span>
                     </div>
-                    <Icon name='caret-right' size={14} class={css.sectionCardCaret} />
+                    <Icon
+                      name='caret-right'
+                      size={14}
+                      class={css.sectionCardCaret}
+                    />
                   </div>
                 </a>
               )

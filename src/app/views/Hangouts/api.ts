@@ -1,7 +1,8 @@
 import { sql } from '#database'
 
 export type HangoutsVibe = 'Live' | 'Music' | 'Cinema' | 'Nature'
-export type HangoutsMood = 'Listening' | 'Deep work' | 'Tea break' | 'Watching'
+export type HangoutsMood =
+  'Listening' | 'Deep work' | 'Tea break' | 'Watching'
 
 export interface HangoutMember {
   id: string
@@ -194,12 +195,13 @@ export async function listHangoutRooms(): Promise<HangoutRoom[]> {
   if (rows.length === 0) {
     return []
   }
-  const [queueRows, pollRows, momentRows, msgRows] = await Promise.all([
-    sql<QueueRow>`SELECT id, room_id, title, yt_id, by_name, duration, thumb, votes FROM hangouts_queue ORDER BY votes DESC, created_at ASC`,
-    sql<PollRow>`SELECT id, room_id, question, options_json FROM hangouts_polls ORDER BY created_at DESC`,
-    sql<MomentRow>`SELECT id, room_id, at_sec, label, author_id, shared FROM hangouts_moments ORDER BY at_sec ASC`,
-    sql<MessageRow>`SELECT id, room_id, author_id, time_label, text, spoiler, reply_to, reactions_json, is_system FROM hangouts_messages ORDER BY sort_order ASC`
-  ])
+  const [queueRows, pollRows, momentRows, msgRows] =
+    await Promise.all([
+      sql<QueueRow>`SELECT id, room_id, title, yt_id, by_name, duration, thumb, votes FROM hangouts_queue ORDER BY votes DESC, created_at ASC`,
+      sql<PollRow>`SELECT id, room_id, question, options_json FROM hangouts_polls ORDER BY created_at DESC`,
+      sql<MomentRow>`SELECT id, room_id, at_sec, label, author_id, shared FROM hangouts_moments ORDER BY at_sec ASC`,
+      sql<MessageRow>`SELECT id, room_id, author_id, time_label, text, spoiler, reply_to, reactions_json, is_system FROM hangouts_messages ORDER BY sort_order ASC`
+    ])
   if (queueRows[1]) {
     throw queueRows[1]
   }
@@ -265,7 +267,10 @@ export async function listHangoutRooms(): Promise<HangoutRoom[]> {
       text: m.text,
       spoiler: m.spoiler === 1,
       replyTo: m.reply_to,
-      reactions: parseJson<Record<string, number>>(m.reactions_json, {}),
+      reactions: parseJson<Record<string, number>>(
+        m.reactions_json,
+        {}
+      ),
       system: m.is_system === 1
     })
     msgsByRoom.set(m.room_id, list)

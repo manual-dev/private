@@ -10,7 +10,9 @@ export interface ChannelOption {
   label: string
 }
 
-export async function listWritableForumChannels(): Promise<ChannelOption[]> {
+export async function listWritableForumChannels(): Promise<
+  ChannelOption[]
+> {
   const [rows, err] = await sql<ChannelOption>`
     SELECT id, label
     FROM forum_channels
@@ -25,13 +27,19 @@ export async function listWritableForumChannels(): Promise<ChannelOption[]> {
   return rows
 }
 
-export async function createThread({ data }: ActionContext): Promise<Response> {
-  const channel = typeof data.channel === 'string' ? data.channel.trim() : 'design'
+export async function createThread({
+  data
+}: ActionContext): Promise<Response> {
+  const channel =
+    typeof data.channel === 'string' ? data.channel.trim() : 'design'
   const kind =
-    data.kind === 'question' || data.kind === 'rfc' || data.kind === 'release'
+    data.kind === 'question' ||
+    data.kind === 'rfc' ||
+    data.kind === 'release'
       ? data.kind
       : 'discussion'
-  const title = typeof data.title === 'string' ? data.title.trim() : ''
+  const title =
+    typeof data.title === 'string' ? data.title.trim() : ''
   const body = typeof data.body === 'string' ? data.body.trim() : ''
   const codeFile =
     typeof data.codeFile === 'string' ? data.codeFile.trim() : ''

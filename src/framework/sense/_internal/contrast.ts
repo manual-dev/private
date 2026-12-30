@@ -45,7 +45,10 @@ export function parseCssColor(raw: string): RgbaColor | undefined {
   return undefined
 }
 
-export function compositeColor(fg: RgbaColor, bg: RgbaColor): RgbaColor {
+export function compositeColor(
+  fg: RgbaColor,
+  bg: RgbaColor
+): RgbaColor {
   const alpha = fg.a
 
   return {
@@ -78,7 +81,8 @@ export function contrastRatio(fgRaw: string, bgRaw: string): number {
     return 0
   }
 
-  const opaqueBg = bg.a < 1 ? compositeColor(bg, { r: 0, g: 0, b: 0, a: 1 }) : bg
+  const opaqueBg =
+    bg.a < 1 ? compositeColor(bg, { r: 0, g: 0, b: 0, a: 1 }) : bg
   const opaqueFg = fg.a < 1 ? compositeColor(fg, opaqueBg) : fg
   const l1 = relativeLuminance(opaqueFg)
   const l2 = relativeLuminance(opaqueBg)

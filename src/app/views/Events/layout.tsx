@@ -65,8 +65,20 @@ const TODAY_REF_ISO = '2026-12-20T02:51:00Z'
 const DEFAULT_YEAR = 2026
 const DEFAULT_MONTH = 12
 
-const VALID_FORMATS = new Set(['all', 'virtual', 'physical', 'hybrid'])
-const VALID_CITIES = new Set(['Tbilisi', 'London', 'New York', 'Berlin', 'Lisbon', 'Tokyo'])
+const VALID_FORMATS = new Set([
+  'all',
+  'virtual',
+  'physical',
+  'hybrid'
+])
+const VALID_CITIES = new Set([
+  'Tbilisi',
+  'London',
+  'New York',
+  'Berlin',
+  'Lisbon',
+  'Tokyo'
+])
 const VALID_TOPICS = new Set([
   'design',
   'engineering',
@@ -153,7 +165,9 @@ function parseEventsQuery(requestUrl: string): EventsQueryState {
   const rawDay = sp.get('day') ?? ''
 
   return {
-    format: VALID_FORMATS.has(rawFmt) ? (rawFmt as 'all' | EventFormat) : 'all',
+    format: VALID_FORMATS.has(rawFmt)
+      ? (rawFmt as 'all' | EventFormat)
+      : 'all',
     city: VALID_CITIES.has(rawCity) ? rawCity : 'all',
     topic: VALID_TOPICS.has(rawTopic) ? rawTopic : 'all',
     saved: sp.get('saved') === '1',
@@ -162,8 +176,14 @@ function parseEventsQuery(requestUrl: string): EventsQueryState {
     openOnly: sp.get('open') === '1',
     weekStart: sp.get('weekStart') === '0' ? 0 : 1,
     hourFmt: sp.get('hourFmt') === '12' ? '12' : '24',
-    year: Number.isInteger(rawYear) && rawYear >= 2020 && rawYear <= 2035 ? rawYear : DEFAULT_YEAR,
-    month: Number.isInteger(rawMonth) && rawMonth >= 1 && rawMonth <= 12 ? rawMonth : DEFAULT_MONTH,
+    year:
+      Number.isInteger(rawYear) && rawYear >= 2020 && rawYear <= 2035
+        ? rawYear
+        : DEFAULT_YEAR,
+    month:
+      Number.isInteger(rawMonth) && rawMonth >= 1 && rawMonth <= 12
+        ? rawMonth
+        : DEFAULT_MONTH,
     tz: VALID_TIMEZONES.has(rawTz) ? rawTz : 'UTC',
     day: DAY_KEY_RE.test(rawDay) ? rawDay : ''
   }
@@ -194,24 +214,41 @@ function isEventFull(ev: LayoutEvent): boolean {
   return ev.capacity > 0 && ev.goingCount >= ev.capacity
 }
 
-function getNextFeaturedEvent(events: LayoutEvent[], nowMs: number): LayoutEvent | null {
+function getNextFeaturedEvent(
+  events: LayoutEvent[],
+  nowMs: number
+): LayoutEvent | null {
   const live = events.find((ev) => {
     const startMs = new Date(ev.start).getTime()
-    return nowMs >= startMs && nowMs < startMs + ev.durationMin * 60000
+    return (
+      nowMs >= startMs && nowMs < startMs + ev.durationMin * 60000
+    )
   })
   if (live) {
     return live
   }
   const upcoming = events
     .filter((ev) => !isEventPast(ev, nowMs))
-    .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
+    .sort(
+      (a, b) =>
+        new Date(a.start).getTime() - new Date(b.start).getTime()
+    )
   return upcoming[0] ?? events[0] ?? null
 }
 
-function countConflicts(events: LayoutEvent[], rsvps: Record<string, string>, nowMs: number): number {
+function countConflicts(
+  events: LayoutEvent[],
+  rsvps: Record<string, string>,
+  nowMs: number
+): number {
   const active = events
-    .filter((ev) => rsvps[ev.id] === 'going' && !isEventPast(ev, nowMs))
-    .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
+    .filter(
+      (ev) => rsvps[ev.id] === 'going' && !isEventPast(ev, nowMs)
+    )
+    .sort(
+      (a, b) =>
+        new Date(a.start).getTime() - new Date(b.start).getTime()
+    )
   let count = 0
   for (let i = 0; i < active.length; i++) {
     const a = active[i]!
@@ -369,21 +406,29 @@ export async function EventsLayout({
   const nowMs = new Date(TODAY_REF_ISO).getTime()
   const activeView: CalendarView = mode === 'detail' ? 'agenda' : mode
   const filtered = filterEvents(events, query, nowMs, savedIds)
-  const detailEvent = mode === 'detail' && eventId
-    ? (events.find((ev) => ev.id === eventId) ?? null)
-    : null
+  const detailEvent =
+    mode === 'detail' && eventId
+      ? (events.find((ev) => ev.id === eventId) ?? null)
+      : null
 
   if (mode === 'detail' && !detailEvent) {
     ctx.statusCode = 404
   }
 
-  const upcomingSorted = events.filter((ev) => !isEventPast(ev, nowMs))
-  const featuredAgenda = getNextFeaturedEvent(filtered, nowMs) ?? filtered[0] ?? null
+  const upcomingSorted = events.filter(
+    (ev) => !isEventPast(ev, nowMs)
+  )
+  const featuredAgenda =
+    getNextFeaturedEvent(filtered, nowMs) ?? filtered[0] ?? null
   const activeEvent = mode === 'detail' ? detailEvent : featuredAgenda
-  const asideFeatured = activeEvent ?? getNextFeaturedEvent(events, nowMs) ?? events[0]!
+  const asideFeatured =
+    activeEvent ?? getNextFeaturedEvent(events, nowMs) ?? events[0]!
   const conflictCount = countConflicts(events, rsvps, nowMs)
   const goingCount = Object.values(rsvps).filter(
-    (status) => status === 'going' || status === 'maybe' || status === 'waitlist'
+    (status) =>
+      status === 'going' ||
+      status === 'maybe' ||
+      status === 'waitlist'
   ).length
   const basePath = eventsViewBasePath(activeView)
   const routeMode = mode !== 'agenda' || hasEventsQuery(query)
@@ -422,7 +467,11 @@ export async function EventsLayout({
             <WindowSidebar
               label='Events sidebar'
               title='Events'
-              count={mode === 'detail' ? upcomingSorted.length : filtered.length}
+              count={
+                mode === 'detail'
+                  ? upcomingSorted.length
+                  : filtered.length
+              }
               countId='ev-side-count'
             >
               <Sidebar
@@ -436,13 +485,22 @@ export async function EventsLayout({
               />
             </WindowSidebar>
           }
-          header={<Topbar activeView={activeView} query={query} />}
+          header={
+            <Topbar
+              activeView={activeView}
+              query={query}
+            />
+          }
           context={
             <WindowContext
               label='Event inspector'
               head={<AsideTabs goingCount={goingCount} />}
             >
-              <Aside featured={asideFeatured} nowMs={nowMs} query={query} />
+              <Aside
+                featured={asideFeatured}
+                nowMs={nowMs}
+                query={query}
+              />
             </WindowContext>
           }
         >
@@ -474,7 +532,11 @@ export async function EventsLayout({
             />
           ) : null}
           {mode === 'map' ? (
-            <MapView events={filtered} query={query} visible />
+            <MapView
+              events={filtered}
+              query={query}
+              visible
+            />
           ) : null}
           {mode !== 'agenda' &&
           mode !== 'month' &&
@@ -492,23 +554,54 @@ export async function EventsLayout({
         <HostEventDialog />
         <QrPassDialog />
         <LiveRoomDialog />
-        <Lightbox id='ev-lightbox' label='Image preview' openEvent='events:open-lightbox' />
+        <Lightbox
+          id='ev-lightbox'
+          label='Image preview'
+          openEvent='events:open-lightbox'
+        />
         <CommandPalette
           id='ev-palette'
           label='Search events and commands'
           placeholder='Jump to events, cities, views, or timezones…'
           openEvent='events:open-palette'
           items={[
-            { id: 'host', label: 'Host an event', hint: 'Action', event: 'events:open-host', searchText: 'host create new event' },
-            { id: 'week', label: 'Switch to Week view', hint: 'View', href: '/events/week' },
-            { id: 'month', label: 'Switch to Month view', hint: 'View', href: '/events/month' },
-            { id: 'map', label: 'Switch to Map view', hint: 'View', href: '/events/map' }
+            {
+              id: 'host',
+              label: 'Host an event',
+              hint: 'Action',
+              event: 'events:open-host',
+              searchText: 'host create new event'
+            },
+            {
+              id: 'week',
+              label: 'Switch to Week view',
+              hint: 'View',
+              href: '/events/week'
+            },
+            {
+              id: 'month',
+              label: 'Switch to Month view',
+              hint: 'View',
+              href: '/events/month'
+            },
+            {
+              id: 'map',
+              label: 'Switch to Map view',
+              hint: 'View',
+              href: '/events/map'
+            }
           ]}
         />
 
-        <div hidden aria-hidden='true'>
+        <div
+          hidden
+          aria-hidden='true'
+        >
           {SPRITE_ICONS.map((name) => (
-            <Icon name={name} size={14} />
+            <Icon
+              name={name}
+              size={14}
+            />
           ))}
         </div>
       </div>

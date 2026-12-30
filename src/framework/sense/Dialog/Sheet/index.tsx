@@ -30,9 +30,15 @@ export function Sheet({
       class={cx(css.root, className)}
     >
       <div class={css.surface}>
-        <div class={css.handle} aria-hidden='true' />
+        <div
+          class={css.handle}
+          aria-hidden='true'
+        />
         <header class={css.header}>
-          <h2 id={labelledBy} class={css.title}>
+          <h2
+            id={labelledBy}
+            class={css.title}
+          >
             {title}
           </h2>
           <button
@@ -41,7 +47,10 @@ export function Sheet({
             aria-label='Close sheet'
             onclick={browser.closeSheet}
           >
-            <Icon name='x' size={16} />
+            <Icon
+              name='x'
+              size={16}
+            />
           </button>
         </header>
         <div class={css.body}>{children}</div>

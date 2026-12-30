@@ -24,13 +24,22 @@ export function DialogHeader({
   ...rest
 }: DialogHeaderProps): unknown {
   return (
-    <header {...rest} class={cx(css.header, className)}>
+    <header
+      {...rest}
+      class={cx(css.header, className)}
+    >
       <div class={css.headCopy}>
-        <h2 id={titleId} class={css.title}>
+        <h2
+          id={titleId}
+          class={css.title}
+        >
           {title}
         </h2>
         {description ? (
-          <p id={descriptionId} class={css.desc}>
+          <p
+            id={descriptionId}
+            class={css.desc}
+          >
             {description}
           </p>
         ) : null}
@@ -42,7 +51,10 @@ export function DialogHeader({
           aria-label='Close dialog'
           onclick={handleDialogCloseButton}
         >
-          <Icon name='x' size={16} />
+          <Icon
+            name='x'
+            size={16}
+          />
         </button>
       ) : null}
     </header>

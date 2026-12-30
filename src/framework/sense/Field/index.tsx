@@ -73,7 +73,10 @@ export function Field({
             >
               <span>{label}</span>
               {required ? (
-                <span class={css.req} aria-hidden='true'>
+                <span
+                  class={css.req}
+                  aria-hidden='true'
+                >
                   *
                 </span>
               ) : null}
@@ -87,7 +90,10 @@ export function Field({
               role={failed ? 'alert' : 'status'}
               aria-live='polite'
             >
-              <span class={css.dot} aria-hidden='true' />
+              <span
+                class={css.dot}
+                aria-hidden='true'
+              />
               {statusText}
             </span>
           ) : null}
@@ -96,12 +102,19 @@ export function Field({
       <div class={css.control}>
         {children}
         {hint ? (
-          <p id={hintId} class={css.hint}>
+          <p
+            id={hintId}
+            class={css.hint}
+          >
             {hint}
           </p>
         ) : null}
         {error ? (
-          <p id={errorId} class={css.error} role='alert'>
+          <p
+            id={errorId}
+            class={css.error}
+            role='alert'
+          >
             {error}
           </p>
         ) : null}

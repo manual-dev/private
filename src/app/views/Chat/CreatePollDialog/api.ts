@@ -4,10 +4,15 @@ import type { ActionContext } from '../../../../framework/jsx.ts'
 
 const CHAT_CURRENT_USER_ID = 'nina'
 
-export async function createPoll({ data }: ActionContext): Promise<void> {
-  const convId = typeof data.convId === 'string' ? data.convId.trim() : ''
-  const question = typeof data.question === 'string' ? data.question.trim() : ''
-  const rawOptions = typeof data.options === 'string' ? data.options : ''
+export async function createPoll({
+  data
+}: ActionContext): Promise<void> {
+  const convId =
+    typeof data.convId === 'string' ? data.convId.trim() : ''
+  const question =
+    typeof data.question === 'string' ? data.question.trim() : ''
+  const rawOptions =
+    typeof data.options === 'string' ? data.options : ''
   const options = rawOptions
     .split(',')
     .map((item) => item.trim())

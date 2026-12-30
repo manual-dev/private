@@ -43,7 +43,10 @@ export function Lightbox({
     >
       <div class={css.frame}>
         <header class={css.bar}>
-          <span data-lightbox-counter='' class={css.counter}>
+          <span
+            data-lightbox-counter=''
+            class={css.counter}
+          >
             {items.length > 0 ? `1 / ${items.length}` : ''}
           </span>
           <button
@@ -52,7 +55,10 @@ export function Lightbox({
             aria-label='Close media viewer'
             onclick={browser.closeLightbox}
           >
-            <Icon name='x' size={18} />
+            <Icon
+              name='x'
+              size={18}
+            />
           </button>
         </header>
         <div class={css.stage}>
@@ -64,10 +70,16 @@ export function Lightbox({
               aria-label='Previous image'
               onclick={browser.stepLightbox}
             >
-              <Icon name='caret-left' size={20} />
+              <Icon
+                name='caret-left'
+                size={20}
+              />
             </button>
           ) : null}
-          <div data-lightbox-slides='' class={css.slides}>
+          <div
+            data-lightbox-slides=''
+            class={css.slides}
+          >
             {items.map((item, idx) => (
               <figure
                 key={`${item.src}-${idx}`}
@@ -75,8 +87,16 @@ export function Lightbox({
                 data-lightbox-slide=''
                 class={css.slide}
               >
-                <img src={item.src} alt={item.alt} class={css.img} />
-                {item.caption ? <figcaption class={css.caption}>{item.caption}</figcaption> : null}
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  class={css.img}
+                />
+                {item.caption ? (
+                  <figcaption class={css.caption}>
+                    {item.caption}
+                  </figcaption>
+                ) : null}
               </figure>
             ))}
           </div>
@@ -88,7 +108,10 @@ export function Lightbox({
               aria-label='Next image'
               onclick={browser.stepLightbox}
             >
-              <Icon name='caret-right' size={20} />
+              <Icon
+                name='caret-right'
+                size={20}
+              />
             </button>
           ) : null}
         </div>

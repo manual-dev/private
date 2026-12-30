@@ -8,10 +8,24 @@ export const meta = {
   group: 'Overlays',
   status: 'stable',
   pattern: 'Native <dialog> closedby="none"',
-  summary: 'Destructive and warning confirmation dialog requiring an explicit cancel or confirm action.',
-  tokens: ['--del-soft', '--del', '--warn', '--warn-soft', '--panel-solid', '--elev-4', '--z-dialog'],
-  a11y: ['Uses role="alertdialog" and closedby="none" to block accidental backdrop/Escape dismissal', 'Defaults focus to Cancel button'],
-  keyboard: [{ key: 'Tab', action: 'Move between Cancel and Confirm' }]
+  summary:
+    'Destructive and warning confirmation dialog requiring an explicit cancel or confirm action.',
+  tokens: [
+    '--del-soft',
+    '--del',
+    '--warn',
+    '--warn-soft',
+    '--panel-solid',
+    '--elev-4',
+    '--z-dialog'
+  ],
+  a11y: [
+    'Uses role="alertdialog" and closedby="none" to block accidental backdrop/Escape dismissal',
+    'Defaults focus to Cancel button'
+  ],
+  keyboard: [
+    { key: 'Tab', action: 'Move between Cancel and Confirm' }
+  ]
 }
 
 export const stories = [
@@ -20,10 +34,18 @@ export const stories = [
     title: 'Danger & Warning Confirmations',
     render: () => (
       <div data-s='row'>
-        <Button danger data-dialog-target='story-alert-danger' onclick={browser.openAlertDialog}>
+        <Button
+          danger
+          data-dialog-target='story-alert-danger'
+          onclick={browser.openAlertDialog}
+        >
           Revoke all sessions
         </Button>
-        <Button ghost data-dialog-target='story-alert-warn' onclick={browser.openAlertDialog}>
+        <Button
+          ghost
+          data-dialog-target='story-alert-warn'
+          onclick={browser.openAlertDialog}
+        >
           Archive workspace
         </Button>
         <AlertDialog
@@ -34,7 +56,10 @@ export const stories = [
           title='Revoke all sessions?'
           description='Every signed-in browser will be signed out immediately and require re-authentication.'
           confirmAction={
-            <Button danger onclick={browser.closeAlertDialog}>
+            <Button
+              danger
+              onclick={browser.closeAlertDialog}
+            >
               Revoke sessions
             </Button>
           }
@@ -47,7 +72,10 @@ export const stories = [
           title='Archive this workspace?'
           description='Members will have read-only access until an administrator restores it.'
           confirmAction={
-            <Button primary onclick={browser.closeAlertDialog}>
+            <Button
+              primary
+              onclick={browser.closeAlertDialog}
+            >
               Archive
             </Button>
           }

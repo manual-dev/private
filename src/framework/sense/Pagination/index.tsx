@@ -39,14 +39,21 @@ export function Pagination({
   const pages = buildPages(current, total)
 
   return (
-    <nav {...rest} aria-label={ariaLabel} class={cx(css.root, className)}>
+    <nav
+      {...rest}
+      aria-label={ariaLabel}
+      class={cx(css.root, className)}
+    >
       <a
         href={current > 1 ? hrefForPage(current - 1) : undefined}
         aria-disabled={current <= 1 ? 'true' : undefined}
         aria-label='Previous page'
         class={cx(css.link, current <= 1 && css.disabled)}
       >
-        <Icon name='caret-left' size={14} />
+        <Icon
+          name='caret-left'
+          size={14}
+        />
       </a>
       {pages.map((page) => (
         <a
@@ -62,9 +69,15 @@ export function Pagination({
         href={current < total ? hrefForPage(current + 1) : undefined}
         aria-disabled={current >= total ? 'true' : undefined}
         aria-label='Next page'
-        class={cx(css.link, current >= total ? css.disabled : undefined)}
+        class={cx(
+          css.link,
+          current >= total ? css.disabled : undefined
+        )}
       >
-        <Icon name='caret-right' size={14} />
+        <Icon
+          name='caret-right'
+          size={14}
+        />
       </a>
     </nav>
   )

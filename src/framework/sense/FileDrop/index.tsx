@@ -38,8 +38,14 @@ export function FileDrop({
         disabled={disabled}
         class={css.input}
       />
-      <span class={css.icon} aria-hidden='true'>
-        <Icon name='upload-simple' size={20} />
+      <span
+        class={css.icon}
+        aria-hidden='true'
+      >
+        <Icon
+          name='upload-simple'
+          size={20}
+        />
       </span>
       <span class={css.label}>{label}</span>
       {hint ? <span class={css.hint}>{hint}</span> : null}

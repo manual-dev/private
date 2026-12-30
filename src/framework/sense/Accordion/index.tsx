@@ -13,7 +13,10 @@ export function Accordion({
   ...rest
 }: AccordionProps): unknown {
   return (
-    <div {...rest} class={cx(css.root, className)}>
+    <div
+      {...rest}
+      class={cx(css.root, className)}
+    >
       {children}
     </div>
   )

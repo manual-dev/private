@@ -59,11 +59,13 @@ export default async () => {
           rqlite playground
         </h1>
         <p class={css.subtitle}>
-          Embedded <strong>rqlited</strong> replicates SQLite over a local
-          Raft log and serves HTTP at <code>/db/request?associative</code>.
-          Every action below executes real parameterized queries or atomic{' '}
-          <code>transaction()</code> batches and broadcasts live updates
-          over WebSocket via <code>subscribe(&apos;rqlite-demo&apos;)</code>.
+          Embedded <strong>rqlited</strong> replicates SQLite over a
+          local Raft log and serves HTTP at{' '}
+          <code>/db/request?associative</code>. Every action below
+          executes real parameterized queries or atomic{' '}
+          <code>transaction()</code> batches and broadcasts live
+          updates over WebSocket via{' '}
+          <code>subscribe(&apos;rqlite-demo&apos;)</code>.
         </p>
       </header>
 

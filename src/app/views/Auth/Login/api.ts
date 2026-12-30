@@ -4,15 +4,22 @@ import type { ActionContext } from '../../../../framework/jsx.ts'
 
 function safeNextPath(raw: unknown): string {
   const value = typeof raw === 'string' ? raw.trim() : ''
-  if (value.startsWith('/') && !value.startsWith('//') && !value.includes('\\')) {
+  if (
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.includes('\\')
+  ) {
     return value
   }
   return '/account'
 }
 
-export async function loginAction({ data }: ActionContext): Promise<Response> {
+export async function loginAction({
+  data
+}: ActionContext): Promise<Response> {
   const email = typeof data.email === 'string' ? data.email : ''
-  const password = typeof data.password === 'string' ? data.password : ''
+  const password =
+    typeof data.password === 'string' ? data.password : ''
   const next = safeNextPath(data.next)
 
   const user = await authenticateUser(email, password)

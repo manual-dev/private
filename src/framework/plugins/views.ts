@@ -43,7 +43,9 @@ async function resolveLocalImport(
   for (const ext of localExtensions) {
     const candidate = `${base}${ext}`
     const dir = path.dirname(candidate)
-    const allowed = allowedRoots.some((root) => Boolean(relativeViewDir(root, dir)))
+    const allowed = allowedRoots.some((root) =>
+      Boolean(relativeViewDir(root, dir))
+    )
 
     if (allowed && (await Bun.file(candidate).exists())) {
       return candidate
@@ -227,10 +229,15 @@ export async function collectViewAssetFiles(
       }
 
       const allowedRoots =
-        owner.kind === 'sense' && file.includes(`${path.sep}bench${path.sep}`)
+        owner.kind === 'sense' &&
+        file.includes(`${path.sep}bench${path.sep}`)
           ? [owner.root, viewsRoot]
           : [owner.root]
-      const next = await resolveLocalImport(file, entry.path, allowedRoots)
+      const next = await resolveLocalImport(
+        file,
+        entry.path,
+        allowedRoots
+      )
 
       if (next && !visited.has(next)) {
         await visit(next)
@@ -293,7 +300,10 @@ export async function discoverViewAssetGraph(
     })
   }
 
-  if (includeBench && (await Bun.file(path.join(senseRoot, 'bench/index.tsx')).exists())) {
+  if (
+    includeBench &&
+    (await Bun.file(path.join(senseRoot, 'bench/index.tsx')).exists())
+  ) {
     const benchDir = path.join(senseRoot, 'bench')
     const benchFiles = [
       ...new Bun.Glob('**/index.tsx').scanSync(benchDir)
@@ -313,14 +323,20 @@ export async function discoverViewAssetGraph(
         continue
       }
 
-      const assets = await collectViewAssetFiles(file, root, senseRoot)
+      const assets = await collectViewAssetFiles(
+        file,
+        root,
+        senseRoot
+      )
 
       if (route === '/sense/:component') {
         const cssSet = new Set(assets.stylesheets)
         const jsSet = new Set(assets.scripts)
         const skipDirs = new Set(['bench', 'themes', '_internal'])
 
-        for (const relCss of [...new Bun.Glob('**/style.css').scanSync(senseRoot)].sort()) {
+        for (const relCss of [
+          ...new Bun.Glob('**/style.css').scanSync(senseRoot)
+        ].sort()) {
           const folder = relCss.split('/')[0]
 
           if (folder && !skipDirs.has(folder)) {
@@ -328,7 +344,9 @@ export async function discoverViewAssetGraph(
           }
         }
 
-        for (const relJs of [...new Bun.Glob('**/browser.ts').scanSync(senseRoot)].sort()) {
+        for (const relJs of [
+          ...new Bun.Glob('**/browser.ts').scanSync(senseRoot)
+        ].sort()) {
           const folder = relJs.split('/')[0]
 
           if (folder && !skipDirs.has(folder)) {
@@ -400,8 +418,12 @@ export async function buildViewsModule(
     }
   }
 
-  const clientScripts = [resolveAssetUrl('/static/client.js', manifest)]
-  const importBlock = imports.length ? `${imports.join('\n')}\n\n` : ''
+  const clientScripts = [
+    resolveAssetUrl('/static/client.js', manifest)
+  ]
+  const importBlock = imports.length
+    ? `${imports.join('\n')}\n\n`
+    : ''
 
   return `${importBlock}export const clientScripts = ${JSON.stringify(clientScripts)}\nexport const views = {\n${entries.join(',\n')}\n}\n`
 }

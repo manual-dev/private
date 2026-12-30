@@ -170,14 +170,18 @@ async function loadWikiData() {
     revMap.set(rev.page_id, list)
   }
 
-  const allPages = pageRows.map((row) => mapPage(row, revMap.get(row.id) ?? []))
+  const allPages = pageRows.map((row) =>
+    mapPage(row, revMap.get(row.id) ?? [])
+  )
   const members: Record<string, WikiMember> = {}
   for (const row of memberRows) {
     members[row.id] = mapMember(row)
   }
   const recentPages = [...allPages]
-    .sort((a, b) =>
-      b.updatedAt.localeCompare(a.updatedAt) || a.title.localeCompare(b.title)
+    .sort(
+      (a, b) =>
+        b.updatedAt.localeCompare(a.updatedAt) ||
+        a.title.localeCompare(b.title)
     )
     .slice(0, 5)
 
@@ -193,7 +197,9 @@ export async function WikiLayout({
 }) {
   const ctx = getContext()
   const url = new URL(ctx.request.url)
-  const readerFont = readWikiFont(ctx.request.headers.get('cookie') ?? '')
+  const readerFont = readWikiFont(
+    ctx.request.headers.get('cookie') ?? ''
+  )
   const { allPages, members, recentPages } = await loadWikiData()
 
   const rawStatus = url.searchParams.get('status')
@@ -206,7 +212,8 @@ export async function WikiLayout({
   const diffMode: WikiDiffMode =
     url.searchParams.get('mode') === 'side' ? 'side' : 'unified'
 
-  const requiresPage = mode === 'read' || mode === 'edit' || mode === 'diff'
+  const requiresPage =
+    mode === 'read' || mode === 'edit' || mode === 'diff'
   let page: (typeof allPages)[number] | null = null
   if (requiresPage) {
     page = allPages.find((p) => p.id === pageId) ?? null
@@ -220,8 +227,7 @@ export async function WikiLayout({
   }
 
   const effectiveView: WikiViewMode = notFound ? 'home' : mode
-  const routeMode =
-    mode === 'home' ? Boolean(statusFilter) : true
+  const routeMode = mode === 'home' ? Boolean(statusFilter) : true
   let graphScope: 'global' | 'local' = 'global'
   if (rawScope === 'global') {
     graphScope = 'global'
@@ -236,7 +242,10 @@ export async function WikiLayout({
         <div class={css.notFoundWrap}>
           <h2>Wiki page not found</h2>
           <p>This handbook page may have been moved or removed.</p>
-          <a href='/wiki' class={css.actionGhost}>
+          <a
+            href='/wiki'
+            class={css.actionGhost}
+          >
             Back to overview
           </a>
         </div>
@@ -252,10 +261,20 @@ export async function WikiLayout({
     )
   } else if (effectiveView === 'read' && page) {
     content = (
-      <ReadView page={page} allPages={allPages} members={members} />
+      <ReadView
+        page={page}
+        allPages={allPages}
+        members={members}
+      />
     )
   } else if (effectiveView === 'edit' && page) {
-    content = <Editor page={page} allPages={allPages} visible />
+    content = (
+      <Editor
+        page={page}
+        allPages={allPages}
+        visible
+      />
+    )
   } else if (effectiveView === 'diff' && page) {
     content = (
       <History
@@ -346,8 +365,20 @@ export async function WikiLayout({
           placeholder='Search pages, headings, or body text…'
           openEvent='wiki:open-palette'
           items={[
-            { id: 'new', label: 'Create new page', hint: 'Action', event: 'wiki:open-new', searchText: 'new wiki page create' },
-            { id: 'graph', label: 'Open link graph', hint: 'View', href: '/wiki/graph', searchText: 'graph knowledge map links' }
+            {
+              id: 'new',
+              label: 'Create new page',
+              hint: 'Action',
+              event: 'wiki:open-new',
+              searchText: 'new wiki page create'
+            },
+            {
+              id: 'graph',
+              label: 'Open link graph',
+              hint: 'View',
+              href: '/wiki/graph',
+              searchText: 'graph knowledge map links'
+            }
           ]}
         />
         <div

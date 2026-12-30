@@ -1,4 +1,7 @@
-function positionNear(popover: HTMLElement, anchor: HTMLElement): void {
+function positionNear(
+  popover: HTMLElement,
+  anchor: HTMLElement
+): void {
   const rect = anchor.getBoundingClientRect()
   popover.style.top = `${Math.min(window.innerHeight - 60, rect.bottom + 8)}px`
   popover.style.left = `${Math.min(window.innerWidth - 260, Math.max(12, rect.left))}px`
@@ -62,7 +65,12 @@ export function setupReactionPicker(): () => void {
     ).detail
     const popover = document.getElementById('fr-react-popover')
 
-    if (!popover || !detail?.anchor || !detail.targetType || !detail.targetId) {
+    if (
+      !popover ||
+      !detail?.anchor ||
+      !detail.targetType ||
+      !detail.targetId
+    ) {
       return
     }
 

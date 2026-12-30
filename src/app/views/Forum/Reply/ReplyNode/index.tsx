@@ -5,7 +5,8 @@ import { ReplyActions } from '../ReplyActions/index.tsx'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-const INLINE_FORMAT_RE = /(\*\*[^*]+\*\*|`[^`]+`|#[0-9]{4}|@[a-zA-Z0-9_]+)/g
+const INLINE_FORMAT_RE =
+  /(\*\*[^*]+\*\*|`[^`]+`|#[0-9]{4}|@[a-zA-Z0-9_]+)/g
 
 export interface ReplyMemberView {
   id: string
@@ -51,10 +52,18 @@ function renderInline(
 ): unknown[] {
   const sep = baseHref.includes('?') ? '&' : '?'
   return text.split(INLINE_FORMAT_RE).map((part) => {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+    if (
+      part.startsWith('**') &&
+      part.endsWith('**') &&
+      part.length > 4
+    ) {
       return <strong>{part.slice(2, -2)}</strong>
     }
-    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+    if (
+      part.startsWith('`') &&
+      part.endsWith('`') &&
+      part.length > 2
+    ) {
       return <code>{part.slice(1, -1)}</code>
     }
     if (part.startsWith('#') && part.length === 5) {
@@ -220,7 +229,10 @@ export function ReplyNode({
               <span class={css.roleTag}>Author</span>
             ) : null}
             {reply.authorId !== opAuthorId && author.role ? (
-              <span class={css.roleTag} data-variant='subtle'>
+              <span
+                class={css.roleTag}
+                data-variant='subtle'
+              >
                 {author.role}
               </span>
             ) : null}

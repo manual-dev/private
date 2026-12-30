@@ -59,7 +59,8 @@ function buildMarketHref(
   if (next.mode !== 'all') params.set('mode', next.mode)
   if (next.category !== 'all') params.set('category', next.category)
   if (next.city !== 'all') params.set('city', next.city)
-  if (next.fulfillment !== 'all') params.set('fulfillment', next.fulfillment)
+  if (next.fulfillment !== 'all')
+    params.set('fulfillment', next.fulfillment)
   if (next.search.trim()) params.set('q', next.search.trim())
   if (next.belowTypicalOnly) params.set('value', '1')
   if (next.oboOnly) params.set('obo', '1')
@@ -124,7 +125,10 @@ export function Sidebar({
         id='mk-open-palette-btn'
         onclick={browser.openMarketPalette}
       >
-        <Icon name='magnifying-glass' size={14} />
+        <Icon
+          name='magnifying-glass'
+          size={14}
+        />
         <span>Search listings…</span>
         <kbd>⌘K</kbd>
       </button>
@@ -156,7 +160,10 @@ export function Sidebar({
               : undefined
           }
         >
-          <Icon name='storefront' size={15} />
+          <Icon
+            name='storefront'
+            size={15}
+          />
           <span>All active</span>
           <small>{activeListings.length}</small>
         </a>
@@ -169,7 +176,10 @@ export function Sidebar({
           data-active={activeView === 'iso' ? 'true' : 'false'}
           aria-current={activeView === 'iso' ? 'page' : undefined}
         >
-          <Icon name='magnifying-glass' size={15} />
+          <Icon
+            name='magnifying-glass'
+            size={15}
+          />
           <span>Wanted (ISO)</span>
           <small id='mk-side-iso-count'>{isoCount}</small>
         </a>
@@ -179,7 +189,10 @@ export function Sidebar({
           data-active={activeView === 'saved' ? 'true' : 'false'}
           aria-current={activeView === 'saved' ? 'page' : undefined}
         >
-          <Icon name='bookmark-simple' size={15} />
+          <Icon
+            name='bookmark-simple'
+            size={15}
+          />
           <span>Saved</span>
           <small id='mk-side-saved-count'>{savedCount}</small>
         </a>
@@ -189,7 +202,10 @@ export function Sidebar({
           id='mk-open-bag-side'
           onclick={browser.openBagDrawer}
         >
-          <Icon name='shopping-bag' size={15} />
+          <Icon
+            name='shopping-bag'
+            size={15}
+          />
           <span>Bag</span>
           <small id='mk-side-bag-count'>{bagCount}</small>
         </button>
@@ -219,7 +235,10 @@ export function Sidebar({
                 data-active={active ? 'true' : 'false'}
                 aria-current={active ? 'page' : undefined}
               >
-                <span class={css.modeDot} data-mode={m.id} />
+                <span
+                  class={css.modeDot}
+                  data-mode={m.id}
+                />
                 <span>{m.label}</span>
                 <small>{count}</small>
               </a>
@@ -265,7 +284,11 @@ export function Sidebar({
             data-city='all'
             data-active={query.city === 'all' ? 'true' : 'false'}
           >
-            <Icon name='truck' size={13} class={css.rowIc} />
+            <Icon
+              name='truck'
+              size={13}
+              class={css.rowIc}
+            />
             <span>Everywhere</span>
             <small>{activeListings.length}</small>
           </a>
@@ -282,7 +305,11 @@ export function Sidebar({
                 data-city={city}
                 data-active={active ? 'true' : 'false'}
               >
-                <Icon name='map-pin' size={13} class={css.rowIc} />
+                <Icon
+                  name='map-pin'
+                  size={13}
+                  class={css.rowIc}
+                />
                 <span>{city}</span>
                 <small>{count}</small>
               </a>
@@ -365,8 +392,13 @@ export function Sidebar({
           disabled={compareCount === 0}
           onclick={browser.openCompareModal}
         >
-          <Icon name='scales' size={14} />
-          <span id='mk-compare-label'>Compare ({compareCount}/3)</span>
+          <Icon
+            name='scales'
+            size={14}
+          />
+          <span id='mk-compare-label'>
+            Compare ({compareCount}/3)
+          </span>
         </button>
         {showReset ? (
           <a

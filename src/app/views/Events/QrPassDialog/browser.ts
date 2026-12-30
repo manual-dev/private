@@ -6,7 +6,8 @@ export function closeModal(): void {
 }
 
 export function copyPassCode(): void {
-  const code = document.getElementById('ev-pass-code')?.textContent?.trim() ?? ''
+  const code =
+    document.getElementById('ev-pass-code')?.textContent?.trim() ?? ''
   if (!code) {
     return
   }
@@ -19,16 +20,22 @@ export function copyPassCode(): void {
 }
 
 export function downloadPass(): void {
-  const svg = document.querySelector<SVGSVGElement>('#ev-qr-shell svg')
+  const svg = document.querySelector<SVGSVGElement>(
+    '#ev-qr-shell svg'
+  )
   if (!svg) {
     return
   }
 
   const serialized = new XMLSerializer().serializeToString(svg)
-  const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' })
+  const blob = new Blob([serialized], {
+    type: 'image/svg+xml;charset=utf-8'
+  })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
-  const code = document.getElementById('ev-pass-code')?.textContent?.trim() || 'tempo-pass'
+  const code =
+    document.getElementById('ev-pass-code')?.textContent?.trim() ||
+    'tempo-pass'
   link.href = url
   link.download = `${code.toLowerCase().replaceAll(/[^a-z0-9-]+/g, '-')}.svg`
   document.body.append(link)

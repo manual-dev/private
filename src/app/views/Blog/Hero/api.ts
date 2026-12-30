@@ -16,7 +16,9 @@ interface BlogAuthorRow {
   illustrated: number
 }
 
-export async function getBlogAuthors(): Promise<Record<string, HeroAuthor>> {
+export async function getBlogAuthors(): Promise<
+  Record<string, HeroAuthor>
+> {
   const [rows, err] = await sql<BlogAuthorRow>`
     SELECT id, name, avatar, illustrated FROM users
   `
@@ -35,7 +37,9 @@ export async function getBlogAuthors(): Promise<Record<string, HeroAuthor>> {
   return out
 }
 
-export async function toggleBlogSave({ data }: ActionContext): Promise<void> {
+export async function toggleBlogSave({
+  data
+}: ActionContext): Promise<void> {
   const postId = typeof data.postId === 'string' ? data.postId : ''
   if (!postId) {
     return

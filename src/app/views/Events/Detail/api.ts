@@ -77,10 +77,18 @@ function str(val: unknown): string {
 }
 
 function validStatus(val: string): val is RsvpStatus {
-  return val === 'going' || val === 'maybe' || val === 'waitlist' || val === 'none'
+  return (
+    val === 'going' ||
+    val === 'maybe' ||
+    val === 'waitlist' ||
+    val === 'none'
+  )
 }
 
-function readCookieValue(header: string, name: string): string | null {
+function readCookieValue(
+  header: string,
+  name: string
+): string | null {
   for (const part of header.split(';')) {
     const idx = part.indexOf('=')
     if (idx === -1) {
@@ -98,7 +106,9 @@ export function readAnonQaPref(cookieHeader: string): boolean {
   return readCookieValue(cookieHeader, 'ev_anon_qa') !== '0'
 }
 
-export async function getEventById(id: string): Promise<DetailEvent | null> {
+export async function getEventById(
+  id: string
+): Promise<DetailEvent | null> {
   const [rows, err] = await sql<EventRow>`
     SELECT
       id, title, format, topic, start_iso, duration_min, host_id,
@@ -136,7 +146,9 @@ export async function getEventById(id: string): Promise<DetailEvent | null> {
   }
 }
 
-export async function getEventHost(id: string): Promise<DetailMember | null> {
+export async function getEventHost(
+  id: string
+): Promise<DetailMember | null> {
   const [rows, err] = await sql<DetailMember>`
     SELECT id, name FROM users WHERE id = ${id} LIMIT 1
   `
@@ -146,7 +158,9 @@ export async function getEventHost(id: string): Promise<DetailMember | null> {
   return rows[0] ?? null
 }
 
-export async function getEventRsvpStatus(eventId: string): Promise<string | null> {
+export async function getEventRsvpStatus(
+  eventId: string
+): Promise<string | null> {
   const [rows, err] = await sql<{ status: string }>`
     SELECT status FROM events_rsvps WHERE event_id = ${eventId} LIMIT 1
   `
@@ -156,7 +170,9 @@ export async function getEventRsvpStatus(eventId: string): Promise<string | null
   return rows[0]?.status ?? null
 }
 
-export async function isEventSaved(eventId: string): Promise<boolean> {
+export async function isEventSaved(
+  eventId: string
+): Promise<boolean> {
   const [rows, err] = await sql<{ event_id: string }>`
     SELECT event_id FROM events_saved WHERE event_id = ${eventId} LIMIT 1
   `
@@ -166,7 +182,9 @@ export async function isEventSaved(eventId: string): Promise<boolean> {
   return Boolean(rows[0])
 }
 
-export async function toggleEventRsvp({ data }: ActionContext): Promise<void> {
+export async function toggleEventRsvp({
+  data
+}: ActionContext): Promise<void> {
   const eventId = str(data.eventId)
   if (!eventId) {
     return
@@ -195,14 +213,20 @@ export async function toggleEventRsvp({ data }: ActionContext): Promise<void> {
     targetStatus = requested
   } else if (existing?.status === 'going') {
     targetStatus = 'none'
-  } else if (event.capacity > 0 && event.going_count >= event.capacity) {
+  } else if (
+    event.capacity > 0 &&
+    event.going_count >= event.capacity
+  ) {
     targetStatus = 'waitlist'
   }
 
   let delta = 0
   if (existing?.status === 'going' && targetStatus !== 'going') {
     delta = -1
-  } else if (existing?.status !== 'going' && targetStatus === 'going') {
+  } else if (
+    existing?.status !== 'going' &&
+    targetStatus === 'going'
+  ) {
     delta = 1
   }
 
@@ -227,7 +251,9 @@ export async function toggleEventRsvp({ data }: ActionContext): Promise<void> {
   }
 }
 
-export async function toggleSavedEvent({ data }: ActionContext): Promise<void> {
+export async function toggleSavedEvent({
+  data
+}: ActionContext): Promise<void> {
   const eventId = str(data.eventId)
   if (!eventId) {
     return
@@ -244,7 +270,9 @@ export async function toggleSavedEvent({ data }: ActionContext): Promise<void> {
   await sql`INSERT INTO events_saved (event_id) VALUES (${eventId})`
 }
 
-export async function submitEventQuestion({ data }: ActionContext): Promise<void> {
+export async function submitEventQuestion({
+  data
+}: ActionContext): Promise<void> {
   const eventId = str(data.eventId)
   const text = str(data.text)
   if (!eventId || !text) {
@@ -259,7 +287,8 @@ export async function submitEventQuestion({ data }: ActionContext): Promise<void
   }
 
   const qa = parseJson<QaItem[]>(rows[0].qa_json, [])
-  const anon = data.anon === 'true' || data.anon === 'on' || data.anon === true
+  const anon =
+    data.anon === 'true' || data.anon === 'on' || data.anon === true
   qa.push({
     id: `q-${Date.now()}`,
     by: anon ? 'Anonymous attendee' : 'You',
@@ -274,7 +303,9 @@ export async function submitEventQuestion({ data }: ActionContext): Promise<void
   `
 }
 
-export async function upvoteEventQuestion({ data }: ActionContext): Promise<void> {
+export async function upvoteEventQuestion({
+  data
+}: ActionContext): Promise<void> {
   const eventId = str(data.eventId)
   const questionId = str(data.questionId)
   if (!eventId || !questionId) {
@@ -296,7 +327,9 @@ export async function upvoteEventQuestion({ data }: ActionContext): Promise<void
   }
 
   const next = qa.map((item) =>
-    item.id === questionId ? { ...item, votes: Number(item.votes) + 1 } : item
+    item.id === questionId
+      ? { ...item, votes: Number(item.votes) + 1 }
+      : item
   )
 
   await sql`

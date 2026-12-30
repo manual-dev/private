@@ -6,7 +6,14 @@ import type { JsxProps } from '../../jsx.ts'
 export interface InputProps extends JsxProps {
   id?: string
   name?: string
-  type?: 'text' | 'email' | 'url' | 'tel' | 'date' | 'time' | 'datetime-local'
+  type?:
+    | 'text'
+    | 'email'
+    | 'url'
+    | 'tel'
+    | 'date'
+    | 'time'
+    | 'datetime-local'
   value?: string
   placeholder?: string
   sm?: boolean
@@ -66,7 +73,12 @@ export function Input({
       aria-label={ariaLabel}
       aria-invalid={invalid ? 'true' : undefined}
       aria-describedby={describedBy}
-      class={cx(css.root, sizeClass, invalid && css.invalid, className)}
+      class={cx(
+        css.root,
+        sizeClass,
+        invalid && css.invalid,
+        className
+      )}
     />
   )
 }

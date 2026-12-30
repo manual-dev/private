@@ -1,6 +1,9 @@
 import { getContext, setCsrfCookie } from '#context'
 import { Card, EmptyState } from '#sense'
-import { listSettingRecords, listSettingSections } from '../../../lib/workspace.ts'
+import {
+  listSettingRecords,
+  listSettingSections
+} from '../../../lib/workspace.ts'
 import { resolveAdminGate } from '../shared/auth.ts'
 import { AdminGate, AdminLayout } from '../shared/layout.tsx'
 import { buildSectionStatus } from '../shared/settings.ts'
@@ -20,7 +23,10 @@ export function groupSettings(records: SettingRecord[]): Array<{
     list.push(record)
     groups.set(label, list)
   }
-  return Array.from(groups.entries()).map(([label, items]) => ({ label, items }))
+  return Array.from(groups.entries()).map(([label, items]) => ({
+    label,
+    items
+  }))
 }
 
 export async function renderSettingsSection({
@@ -54,8 +60,15 @@ export async function renderSettingsSection({
       admin={admin}
     >
       {status ? (
-        <div class={css.statusStrip} data-status-strip={sectionKey}>
-          <span class={css.statusDot} data-status-dot='' data-tone={status.tone} />
+        <div
+          class={css.statusStrip}
+          data-status-strip={sectionKey}
+        >
+          <span
+            class={css.statusDot}
+            data-status-dot=''
+            data-tone={status.tone}
+          />
           <span data-status-text=''>{status.text}</span>
         </div>
       ) : null}
@@ -74,7 +87,9 @@ export async function renderSettingsSection({
               <h2 class={css.groupTitle}>{group.label}</h2>
               <Card>
                 <div class={css.rowList}>
-                  {group.items.map((record) => <SettingField record={record} />)}
+                  {group.items.map((record) => (
+                    <SettingField record={record} />
+                  ))}
                 </div>
               </Card>
             </section>

@@ -184,7 +184,9 @@ export async function Sidebar({
 }) {
   const ctx = getContext()
   const events = await api.listSidebarEvents()
-  const prefs = api.readEventsPrefs(ctx.request.headers.get('cookie') ?? '')
+  const prefs = api.readEventsPrefs(
+    ctx.request.headers.get('cookie') ?? ''
+  )
   const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(buildIcs(events))}`
 
   return (
@@ -195,7 +197,10 @@ export async function Sidebar({
         id='ev-open-palette-btn'
         onclick={browser.openPalette}
       >
-        <Icon name='magnifying-glass' size={14} />
+        <Icon
+          name='magnifying-glass'
+          size={14}
+        />
         <span>Search events…</span>
         <kbd>⌘K</kbd>
       </button>
@@ -207,7 +212,10 @@ export async function Sidebar({
           data-quick-filter='upcoming'
           data-active={!query.saved ? 'true' : 'false'}
         >
-          <Icon name='calendar-blank' size={15} />
+          <Icon
+            name='calendar-blank'
+            size={15}
+          />
           <span>Upcoming</span>
           <small>{upcomingCount}</small>
         </a>
@@ -216,17 +224,27 @@ export async function Sidebar({
           class={css.navRow}
           onclick={browser.openGoingTab}
         >
-          <Icon name='calendar-check' size={15} />
+          <Icon
+            name='calendar-check'
+            size={15}
+          />
           <span>Going</span>
           <small id='ev-side-going-count'>{goingCount}</small>
         </button>
         <a
-          href={buildEventsHref(query, { saved: !query.saved }, basePath)}
+          href={buildEventsHref(
+            query,
+            { saved: !query.saved },
+            basePath
+          )}
           class={css.navRow}
           data-quick-filter='saved'
           data-active={query.saved ? 'true' : 'false'}
         >
-          <Icon name='bookmark-simple' size={15} />
+          <Icon
+            name='bookmark-simple'
+            size={15}
+          />
           <span>Saved</span>
           <small id='ev-side-saved-count'>{savedCount}</small>
         </a>
@@ -238,7 +256,10 @@ export async function Sidebar({
             id='ev-side-conflict-btn'
             onclick={browser.openGoingTab}
           >
-            <Icon name='warning-circle' size={15} />
+            <Icon
+              name='warning-circle'
+              size={15}
+            />
             <span>Overlaps</span>
             <small id='ev-side-conflict-count'>{conflictCount}</small>
           </button>
@@ -251,7 +272,10 @@ export async function Sidebar({
             onclick={browser.openGoingTab}
             hidden
           >
-            <Icon name='warning-circle' size={15} />
+            <Icon
+              name='warning-circle'
+              size={15}
+            />
             <span>Overlaps</span>
             <small id='ev-side-conflict-count'>0</small>
           </button>
@@ -270,14 +294,22 @@ export async function Sidebar({
             return (
               <a
                 key={fmt.id}
-                href={buildEventsHref(query, { format: fmt.id }, basePath)}
+                href={buildEventsHref(
+                  query,
+                  { format: fmt.id },
+                  basePath
+                )}
                 class={css.filterRow}
                 data-format={fmt.id}
                 data-active={active ? 'true' : 'false'}
                 aria-current={active ? 'true' : undefined}
               >
                 {fmt.id === 'all' ? (
-                  <Icon name='funnel' size={13} class={css.rowIc} />
+                  <Icon
+                    name='funnel'
+                    size={13}
+                    class={css.rowIc}
+                  />
                 ) : (
                   <span
                     class={css.fmtDot}
@@ -295,7 +327,10 @@ export async function Sidebar({
 
       <div class={css.sideGroup}>
         <div class={css.sideLabel}>Cities</div>
-        <div class={css.sideList} id='ev-city-list'>
+        <div
+          class={css.sideList}
+          id='ev-city-list'
+        >
           <a
             href={buildEventsHref(query, { city: 'all' }, basePath)}
             class={css.filterRow}
@@ -303,7 +338,11 @@ export async function Sidebar({
             data-active={query.city === 'all' ? 'true' : 'false'}
             aria-current={query.city === 'all' ? 'true' : undefined}
           >
-            <Icon name='globe' size={13} class={css.rowIc} />
+            <Icon
+              name='globe'
+              size={13}
+              class={css.rowIc}
+            />
             <span>Everywhere</span>
             <small>{events.length}</small>
           </a>
@@ -319,7 +358,11 @@ export async function Sidebar({
                 data-active={active ? 'true' : 'false'}
                 aria-current={active ? 'true' : undefined}
               >
-                <Icon name='map-pin' size={13} class={css.rowIc} />
+                <Icon
+                  name='map-pin'
+                  size={13}
+                  class={css.rowIc}
+                />
                 <span>{city}</span>
                 <small>{count}</small>
               </a>
@@ -330,7 +373,10 @@ export async function Sidebar({
 
       <div class={css.sideGroup}>
         <div class={css.sideLabel}>Topics</div>
-        <div class={css.topicGrid} id='ev-topic-list'>
+        <div
+          class={css.topicGrid}
+          id='ev-topic-list'
+        >
           <a
             href={buildEventsHref(query, { topic: 'all' }, basePath)}
             class={css.topicBtn}
@@ -360,7 +406,11 @@ export async function Sidebar({
             type='checkbox'
             id='ev-flt-free'
             checked={query.free}
-            data-href={buildEventsHref(query, { free: !query.free }, basePath)}
+            data-href={buildEventsHref(
+              query,
+              { free: !query.free },
+              basePath
+            )}
             onchange={browser.navigateToggle}
           />
           <span>Free events only</span>
@@ -370,7 +420,11 @@ export async function Sidebar({
             type='checkbox'
             id='ev-flt-hide-past'
             checked={!query.showPast}
-            data-href={buildEventsHref(query, { showPast: !query.showPast }, basePath)}
+            data-href={buildEventsHref(
+              query,
+              { showPast: !query.showPast },
+              basePath
+            )}
             onchange={browser.navigateToggle}
           />
           <span>Hide past events</span>
@@ -380,7 +434,11 @@ export async function Sidebar({
             type='checkbox'
             id='ev-flt-hide-full'
             checked={query.openOnly}
-            data-href={buildEventsHref(query, { openOnly: !query.openOnly }, basePath)}
+            data-href={buildEventsHref(
+              query,
+              { openOnly: !query.openOnly },
+              basePath
+            )}
             onchange={browser.navigateToggle}
           />
           <span>Open seats only</span>
@@ -426,7 +484,11 @@ export async function Sidebar({
       <div class={css.sideGroup}>
         <div class={css.sideLabel}>Privacy defaults</div>
         <Form action={api.toggleEventsPref}>
-          <input type='hidden' name='pref' value='showCard' />
+          <input
+            type='hidden'
+            name='pref'
+            value='showCard'
+          />
           <label class={css.toggleRow}>
             <input
               type='checkbox'
@@ -438,7 +500,11 @@ export async function Sidebar({
           </label>
         </Form>
         <Form action={api.toggleEventsPref}>
-          <input type='hidden' name='pref' value='showCity' />
+          <input
+            type='hidden'
+            name='pref'
+            value='showCity'
+          />
           <label class={css.toggleRow}>
             <input
               type='checkbox'
@@ -450,7 +516,11 @@ export async function Sidebar({
           </label>
         </Form>
         <Form action={api.toggleEventsPref}>
-          <input type='hidden' name='pref' value='anonQa' />
+          <input
+            type='hidden'
+            name='pref'
+            value='anonQa'
+          />
           <label class={css.toggleRow}>
             <input
               type='checkbox'
@@ -470,7 +540,10 @@ export async function Sidebar({
           class={css.footBtn}
           id='ev-export-all-btn'
         >
-          <Icon name='download-simple' size={14} />
+          <Icon
+            name='download-simple'
+            size={14}
+          />
           <span>Export schedule .ics</span>
         </a>
         {hasFilters ? (

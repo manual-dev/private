@@ -111,9 +111,10 @@ export default async () => {
           screen-aware images
         </h1>
         <p class={css.subtitle}>
-          Resize your browser window or switch a preset below to watch the
-          server rewrite every inline <code>&lt;Image&gt;</code> to a single
-          rounded JPEG URL without <code>srcset</code> or layout shift.
+          Resize your browser window or switch a preset below to watch
+          the server rewrite every inline <code>&lt;Image&gt;</code>{' '}
+          to a single rounded JPEG URL without <code>srcset</code> or
+          layout shift.
         </p>
       </header>
 

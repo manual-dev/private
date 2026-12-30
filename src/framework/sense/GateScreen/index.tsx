@@ -24,11 +24,20 @@ export function GateScreen({
   ...rest
 }: GateScreenProps): unknown {
   return (
-    <section {...rest} class={cx(css.root, className)}>
+    <section
+      {...rest}
+      class={cx(css.root, className)}
+    >
       <div class={css.panel}>
         {icon ? (
-          <span class={css.icon} aria-hidden='true'>
-            <Icon name={icon} size={22} />
+          <span
+            class={css.icon}
+            aria-hidden='true'
+          >
+            <Icon
+              name={icon}
+              size={22}
+            />
           </span>
         ) : null}
         {eyebrow ? <p class={css.eyebrow}>{eyebrow}</p> : null}

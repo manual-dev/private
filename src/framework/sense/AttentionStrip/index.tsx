@@ -30,7 +30,10 @@ export function AttentionStrip({
   }
 
   return (
-    <ul {...rest} class={cx(css.root, className)}>
+    <ul
+      {...rest}
+      class={cx(css.root, className)}
+    >
       {items.map((item) => {
         let iconName = 'warning'
         if (item.del) {
@@ -48,15 +51,26 @@ export function AttentionStrip({
               item.accent && css.accent
             )}
           >
-            <span class={css.icon} aria-hidden='true'>
-              <Icon name={iconName} size={15} />
+            <span
+              class={css.icon}
+              aria-hidden='true'
+            >
+              <Icon
+                name={iconName}
+                size={15}
+              />
             </span>
             <span class={css.copy}>
               <strong class={css.title}>{item.title}</strong>
-              {item.detail ? <span class={css.detail}>{item.detail}</span> : null}
+              {item.detail ? (
+                <span class={css.detail}>{item.detail}</span>
+              ) : null}
             </span>
             {item.href ? (
-              <a href={item.href} class={css.link}>
+              <a
+                href={item.href}
+                class={css.link}
+              >
                 {item.actionLabel ?? 'View'}
               </a>
             ) : null}

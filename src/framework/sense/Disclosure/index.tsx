@@ -33,8 +33,14 @@ export function Disclosure({
       <summary class={css.summary}>
         <span class={css.label}>{summary}</span>
         {meta ? <span class={css.meta}>{meta}</span> : null}
-        <span class={css.caret} aria-hidden='true'>
-          <Icon name='caret-right' size={14} />
+        <span
+          class={css.caret}
+          aria-hidden='true'
+        >
+          <Icon
+            name='caret-right'
+            size={14}
+          />
         </span>
       </summary>
       <div class={css.body}>{children}</div>

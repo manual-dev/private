@@ -16,7 +16,9 @@ export interface AsideRsvp {
   status: string
 }
 
-export async function getAsideHost(id: string): Promise<AsideMember | null> {
+export async function getAsideHost(
+  id: string
+): Promise<AsideMember | null> {
   const [rows, err] = await sql<AsideMember>`
     SELECT id, name FROM users WHERE id = ${id} LIMIT 1
   `
@@ -26,7 +28,9 @@ export async function getAsideHost(id: string): Promise<AsideMember | null> {
   return rows[0] ?? null
 }
 
-export async function listAsideEvents(): Promise<AsideEventSummary[]> {
+export async function listAsideEvents(): Promise<
+  AsideEventSummary[]
+> {
   const [rows, err] = await sql<AsideEventSummary>`
     SELECT id, title, format FROM events_items ORDER BY start_iso ASC
   `
@@ -36,7 +40,9 @@ export async function listAsideEvents(): Promise<AsideEventSummary[]> {
   return rows
 }
 
-export async function listAsideRsvps(): Promise<Record<string, string>> {
+export async function listAsideRsvps(): Promise<
+  Record<string, string>
+> {
   const [rows, err] = await sql<AsideRsvp>`
     SELECT event_id, status FROM events_rsvps
   `

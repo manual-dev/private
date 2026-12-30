@@ -1,4 +1,9 @@
-import type { BlogFilter, BlogPost, BlogSeries, BlogSort } from './types.ts'
+import type {
+  BlogFilter,
+  BlogPost,
+  BlogSeries,
+  BlogSort
+} from './types.ts'
 
 const WORD_SPLIT_RE = /\s+/
 const SLUG_NON_ALNUM_RE = /[^a-z0-9]+/g
@@ -60,7 +65,11 @@ export function filterPosts(
   const q = query.trim().toLowerCase()
   return posts.filter((post) => {
     if (filter === 'Saved' && !post.saved) return false
-    if (filter !== 'all' && filter !== 'Saved' && post.category !== filter) {
+    if (
+      filter !== 'all' &&
+      filter !== 'Saved' &&
+      post.category !== filter
+    ) {
       return false
     }
     if (tag && !post.tags.includes(tag)) return false
@@ -75,7 +84,10 @@ export function filterPosts(
   })
 }
 
-export function sortPosts(posts: BlogPost[], sort: BlogSort): BlogPost[] {
+export function sortPosts(
+  posts: BlogPost[],
+  sort: BlogSort
+): BlogPost[] {
   const copy = posts.slice()
   if (sort === 'popular') {
     return copy.sort(
@@ -85,7 +97,8 @@ export function sortPosts(posts: BlogPost[], sort: BlogSort): BlogPost[] {
   if (sort === 'discussed') {
     return copy.sort(
       (a, b) =>
-        b.comments.length - a.comments.length || b.publishedAt - a.publishedAt
+        b.comments.length - a.comments.length ||
+        b.publishedAt - a.publishedAt
     )
   }
   return copy.sort((a, b) => b.publishedAt - a.publishedAt)
@@ -115,7 +128,8 @@ export function getRelatedPosts(
     .filter((entry) => entry.score > 0)
     .sort(
       (a, b) =>
-        b.score - a.score || b.candidate.publishedAt - a.candidate.publishedAt
+        b.score - a.score ||
+        b.candidate.publishedAt - a.candidate.publishedAt
     )
     .slice(0, limit)
     .map((entry) => entry.candidate)

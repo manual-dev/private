@@ -11,6 +11,8 @@ export function jumpToMessage(event: Event): void {
     return
   }
 
-  const target = document.querySelector<HTMLElement>(`[data-msg-id="${msgId}"]`)
+  const target = document.querySelector<HTMLElement>(
+    `[data-msg-id="${msgId}"]`
+  )
   target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }

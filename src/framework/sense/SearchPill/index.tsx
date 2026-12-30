@@ -32,8 +32,14 @@ export function SearchPill({
 
   return (
     <div class={cx(css.root, isLg && css.lg, className)}>
-      <span class={css.icon} aria-hidden='true'>
-        <Icon name='magnifying-glass' size={isLg ? 16 : 14} />
+      <span
+        class={css.icon}
+        aria-hidden='true'
+      >
+        <Icon
+          name='magnifying-glass'
+          size={isLg ? 16 : 14}
+        />
       </span>
       <input
         {...rest}

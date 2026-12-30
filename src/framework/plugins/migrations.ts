@@ -86,7 +86,9 @@ async function readUserVersion(baseUrl: string): Promise<number> {
     body.results?.[0]?.error
 
   if (errorMessage) {
-    throw new Error(`Failed to read PRAGMA user_version: ${errorMessage}`)
+    throw new Error(
+      `Failed to read PRAGMA user_version: ${errorMessage}`
+    )
   }
 
   return Number(body.results?.[0]?.values?.[0]?.[0] ?? 0)
@@ -135,7 +137,9 @@ export async function runMigrations({
   })
 
   if (!response.ok) {
-    throw new Error(`Migrations request failed (HTTP ${response.status})`)
+    throw new Error(
+      `Migrations request failed (HTTP ${response.status})`
+    )
   }
 
   const body = (await response.json()) as {

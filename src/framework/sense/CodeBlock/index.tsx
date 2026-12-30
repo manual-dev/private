@@ -37,9 +37,14 @@ export function CodeBlock({
               type='button'
               class={css.copy}
               onclick={browser.handleCodeCopy}
-              aria-label={heading ? `Copy ${heading} code` : 'Copy code'}
+              aria-label={
+                heading ? `Copy ${heading} code` : 'Copy code'
+              }
             >
-              <Icon name='copy' size={13} />
+              <Icon
+                name='copy'
+                size={13}
+              />
               <span data-copy-label=''>Copy</span>
             </button>
           ) : null}

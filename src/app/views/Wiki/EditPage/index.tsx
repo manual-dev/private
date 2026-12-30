@@ -6,7 +6,12 @@ export const route = '/wiki/page/:id/edit'
 
 export function WikiEditPageView() {
   const ctx = getContext()
-  return <WikiLayout mode='edit' pageId={ctx.params.id ?? ''} />
+  return (
+    <WikiLayout
+      mode='edit'
+      pageId={ctx.params.id ?? ''}
+    />
+  )
 }
 
 export default WikiEditPageView

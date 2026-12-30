@@ -87,7 +87,10 @@ function extractTags(post: PostItem): string[] {
   return Array.from(tags)
 }
 
-function renderRichText(text: string, members: PostMember[]): unknown[] {
+function renderRichText(
+  text: string,
+  members: PostMember[]
+): unknown[] {
   return text.split(TOKEN_SPLIT_RE).map((part) => {
     if (part.startsWith('#') && part.length > 1) {
       const tag = part.slice(1).toLowerCase()
@@ -103,7 +106,9 @@ function renderRichText(text: string, members: PostMember[]): unknown[] {
     }
     if (part.startsWith('@') && part.length > 1) {
       const lower = part.toLowerCase()
-      const member = members.find((m) => m.handle.toLowerCase() === lower)
+      const member = members.find(
+        (m) => m.handle.toLowerCase() === lower
+      )
       if (member) {
         return (
           <a
@@ -141,7 +146,10 @@ function MemberAvatar({
         loading='lazy'
       />
       {showOnline && member.online ? (
-        <span class={css.onlineDot} aria-hidden='true' />
+        <span
+          class={css.onlineDot}
+          aria-hidden='true'
+        />
       ) : null}
     </span>
   )
@@ -167,7 +175,9 @@ export function PostEntry({
 
   const tags = extractTags(post)
   const hasMedia = Boolean(post.photos && post.photos.length > 0)
-  const hasThread = Boolean(post.threadNotes && post.threadNotes.length > 0)
+  const hasThread = Boolean(
+    post.threadNotes && post.threadNotes.length > 0
+  )
   const searchText = [
     author.name,
     author.handle,
@@ -179,7 +189,8 @@ export function PostEntry({
   ]
     .join(' ')
     .toLowerCase()
-  const currentUser = membersById[CURRENT_USER_ID] ?? memberList[0] ?? author
+  const currentUser =
+    membersById[CURRENT_USER_ID] ?? memberList[0] ?? author
 
   return (
     <article
@@ -199,14 +210,20 @@ export function PostEntry({
     >
       {post.pinned ? (
         <div class={css.eyebrow}>
-          <Icon name='push-pin-simple' size={12} />
+          <Icon
+            name='push-pin-simple'
+            size={12}
+          />
           <span>Pinned note</span>
         </div>
       ) : null}
 
       {post.repostedBy ? (
         <div class={css.eyebrow}>
-          <Icon name='repeat' size={12} />
+          <Icon
+            name='repeat'
+            size={12}
+          />
           <span>Reposted by {post.repostedBy}</span>
         </div>
       ) : null}
@@ -219,10 +236,17 @@ export function PostEntry({
             data-open-profile={post.authorId}
             aria-label={`View ${author.name}'s profile`}
           >
-            <MemberAvatar member={author} size='md' showOnline />
+            <MemberAvatar
+              member={author}
+              size='md'
+              showOnline
+            />
           </a>
           {hasThread ? (
-            <span class={css.spineLine} aria-hidden='true' />
+            <span
+              class={css.spineLine}
+              aria-hidden='true'
+            />
           ) : null}
         </div>
 
@@ -237,12 +261,17 @@ export function PostEntry({
             </a>
             <span class={css.handle}>{author.handle}</span>
             <span class={css.dot}>·</span>
-            <a href={postHref(post.id)} class={css.time}>
+            <a
+              href={postHref(post.id)}
+              class={css.time}
+            >
               {post.time}
             </a>
           </header>
 
-          <p class={css.postText}>{renderRichText(post.text, memberList)}</p>
+          <p class={css.postText}>
+            {renderRichText(post.text, memberList)}
+          </p>
 
           <MediaGrid
             postId={post.id}
@@ -251,11 +280,16 @@ export function PostEntry({
           />
           <SwatchCard swatches={post.swatches} />
           <CodeSnippet code={post.code} />
-          <PollCard postId={post.id} poll={post.poll} />
+          <PollCard
+            postId={post.id}
+            poll={post.poll}
+          />
           <QuoteCard
             quote={post.quote}
             quotedAuthor={
-              post.quote ? membersById[post.quote.authorId] : undefined
+              post.quote
+                ? membersById[post.quote.authorId]
+                : undefined
             }
             memberList={memberList}
           />
@@ -293,10 +327,16 @@ export function PostEntry({
                     data-open-profile={post.authorId}
                     aria-label={`View ${author.name}'s profile`}
                   >
-                    <MemberAvatar member={author} size='sm' />
+                    <MemberAvatar
+                      member={author}
+                      size='sm'
+                    />
                   </a>
                   {!isLast ? (
-                    <span class={css.spineLine} aria-hidden='true' />
+                    <span
+                      class={css.spineLine}
+                      aria-hidden='true'
+                    />
                   ) : null}
                 </div>
                 <div class={css.postMain}>
@@ -309,10 +349,14 @@ export function PostEntry({
                       {author.name}
                     </a>
                     <span class={css.threadIndex}>
-                      {String(idx + 2)}/{String(post.threadNotes!.length + 1)}
+                      {String(idx + 2)}/
+                      {String(post.threadNotes!.length + 1)}
                     </span>
                     <span class={css.dot}>·</span>
-                    <a href={postHref(post.id)} class={css.time}>
+                    <a
+                      href={postHref(post.id)}
+                      class={css.time}
+                    >
                       {note.time}
                     </a>
                   </header>

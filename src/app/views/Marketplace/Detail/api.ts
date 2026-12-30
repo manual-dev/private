@@ -83,7 +83,10 @@ export function readCompareIds(cookieHeader: string): string[] {
   return []
 }
 
-function redirectWithCompare(request: Request, ids: string[]): Response {
+function redirectWithCompare(
+  request: Request,
+  ids: string[]
+): Response {
   return new Response(null, {
     status: constants.HTTP_STATUS_SEE_OTHER,
     headers: {
@@ -93,7 +96,9 @@ function redirectWithCompare(request: Request, ids: string[]): Response {
   })
 }
 
-export async function getDetailSeller(id: string): Promise<DetailSeller | null> {
+export async function getDetailSeller(
+  id: string
+): Promise<DetailSeller | null> {
   const [rows, err] = await sql<{
     id: string
     name: string
@@ -172,7 +177,9 @@ export async function getDetailListingById(
     typicalHighUsd: row.typical_high_usd ?? undefined,
     obo: row.obo === 1,
     condition: row.condition,
-    fulfillment: parseJson<string[]>(row.fulfillment_json, ['pickup']),
+    fulfillment: parseJson<string[]>(row.fulfillment_json, [
+      'pickup'
+    ]),
     city: row.city ?? undefined,
     pickupSpot: row.pickup_spot ?? undefined,
     sellerId: row.seller_id,
@@ -207,11 +214,15 @@ export async function toggleSavedListing({
   await sql`INSERT INTO marketplace_saved (listing_id) VALUES (${listingId})`
 }
 
-export function toggleCompareListing({ data }: ActionContext): Response {
+export function toggleCompareListing({
+  data
+}: ActionContext): Response {
   const { request } = getContext()
   const listingId = str(data.listingId)
   if (!listingId) {
-    return new Response(null, { status: constants.HTTP_STATUS_BAD_REQUEST })
+    return new Response(null, {
+      status: constants.HTTP_STATUS_BAD_REQUEST
+    })
   }
 
   const current = readCompareIds(request.headers.get('cookie') ?? '')

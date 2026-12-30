@@ -12,8 +12,11 @@ import path from 'node:path'
 export const UPLOADS_DIR = path.resolve(appConfig.uploadsDir)
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 export const MAX_REQUEST_BODY_SIZE = MAX_UPLOAD_BYTES * 10 + 65_536
-export const UPLOAD_WIDTHS = [100, 200, 400, 800, 1200, 1600, 2000] as const
-export const RESIZABLE_KEY_PATTERN = /^[a-f0-9]{64}\.(?:jpg|png|webp)$/
+export const UPLOAD_WIDTHS = [
+  100, 200, 400, 800, 1200, 1600, 2000
+] as const
+export const RESIZABLE_KEY_PATTERN =
+  /^[a-f0-9]{64}\.(?:jpg|png|webp)$/
 
 const MAX_INPUT_PIXELS = 40_000_000
 const IMAGE_EXTENSIONS: Record<string, string> = {

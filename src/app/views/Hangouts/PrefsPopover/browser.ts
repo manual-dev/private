@@ -14,7 +14,9 @@ export function toggleCompactPref(event: Event): void {
 
 export function setupPrefsPopover(): () => void {
   const onToggle = (ev: Event) => {
-    const detail = (ev as CustomEvent<{ top?: number; left?: number }>).detail
+    const detail = (
+      ev as CustomEvent<{ top?: number; left?: number }>
+    ).detail
     const pop = document.getElementById('hg-prefs-popover')
     if (!pop) {
       return

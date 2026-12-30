@@ -6,10 +6,21 @@ export const meta = {
   group: 'Actions',
   status: 'stable',
   pattern: 'Filter Chip',
-  summary: 'Interactive filter or tag chip supporting selected state, navigation links, and removable dismissal.',
-  tokens: ['--accent-soft', '--accent-ink', '--accent-ring', '--row-tint', '--line'],
-  a11y: ['Uses aria-pressed for interactive toggle chips and aria-current for links'],
-  keyboard: [{ key: 'Enter / Space', action: 'Toggle filter or activate chip' }]
+  summary:
+    'Interactive filter or tag chip supporting selected state, navigation links, and removable dismissal.',
+  tokens: [
+    '--accent-soft',
+    '--accent-ink',
+    '--accent-ring',
+    '--row-tint',
+    '--line'
+  ],
+  a11y: [
+    'Uses aria-pressed for interactive toggle chips and aria-current for links'
+  ],
+  keyboard: [
+    { key: 'Enter / Space', action: 'Toggle filter or activate chip' }
+  ]
 }
 
 export const stories = [
@@ -22,7 +33,12 @@ export const stories = [
         <Chip>Design systems</Chip>
         <Chip>Accessibility</Chip>
         <Chip>Typography</Chip>
-        <Chip removable removeLabel='Remove CSS filter'>CSS</Chip>
+        <Chip
+          removable
+          removeLabel='Remove CSS filter'
+        >
+          CSS
+        </Chip>
         <Chip href='#themes'>Browse themes</Chip>
       </div>
     )

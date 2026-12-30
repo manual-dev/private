@@ -23,8 +23,14 @@ export const route = '/sense'
 export default async function SenseBenchHome(): Promise<unknown> {
   const stories = await loadAllStories()
   const groups = groupStories(stories)
-  const totalStories = stories.reduce((sum, item) => sum + item.stories.length, 0)
-  const totalSubparts = stories.reduce((sum, item) => sum + item.subparts.length, 0)
+  const totalStories = stories.reduce(
+    (sum, item) => sum + item.stories.length,
+    0
+  )
+  const totalSubparts = stories.reduce(
+    (sum, item) => sum + item.subparts.length,
+    0
+  )
   const totalThemes = DARK_THEMES.length + LIGHT_THEMES.length
 
   return (
@@ -35,27 +41,63 @@ export default async function SenseBenchHome(): Promise<unknown> {
       wide
     >
       <header class={css.hero}>
-        <Eyebrow accent>Design System · Single Source of Truth</Eyebrow>
-        <Heading as='h1' xxl>Sense Component Library</Heading>
+        <Eyebrow accent>
+          Design System · Single Source of Truth
+        </Eyebrow>
+        <Heading
+          as='h1'
+          xxl
+        >
+          Sense Component Library
+        </Heading>
         <Lead>
-          Co-located, theme-aware UI primitives built on pure CSS Grid and the 37-token theme contract. Press <Kbd>/</Kbd> to filter components, switch themes live with zero scroll reset, or test RTL, Glow, and L0–L4 elevation layers directly on the stage.
+          Co-located, theme-aware UI primitives built on pure CSS Grid
+          and the 37-token theme contract. Press <Kbd>/</Kbd> to
+          filter components, switch themes live with zero scroll
+          reset, or test RTL, Glow, and L0–L4 elevation layers
+          directly on the stage.
         </Lead>
       </header>
 
       <MetricStrip>
-        <Stat label='Primitives' value={stories.length} delta={`${groups.length} groups`} />
-        <Stat label='Subparts' value={totalSubparts} delta='co-located folders' />
-        <Stat label='Stories' value={totalStories} delta='live specimens' />
-        <Stat label='Themes' value={totalThemes} delta={`${DARK_THEMES.length} dark · ${LIGHT_THEMES.length} light`} />
+        <Stat
+          label='Primitives'
+          value={stories.length}
+          delta={`${groups.length} groups`}
+        />
+        <Stat
+          label='Subparts'
+          value={totalSubparts}
+          delta='co-located folders'
+        />
+        <Stat
+          label='Stories'
+          value={totalStories}
+          delta='live specimens'
+        />
+        <Stat
+          label='Themes'
+          value={totalThemes}
+          delta={`${DARK_THEMES.length} dark · ${LIGHT_THEMES.length} light`}
+        />
       </MetricStrip>
 
       {groups.map((group) => {
         const slug = groupSlug(group.group)
 
         return (
-          <section key={group.group} id={`group-${slug}`} class={css.groupSection}>
+          <section
+            key={group.group}
+            id={`group-${slug}`}
+            class={css.groupSection}
+          >
             <div class={css.groupHeader}>
-              <Heading as='h2' md>{group.group}</Heading>
+              <Heading
+                as='h2'
+                md
+              >
+                {group.group}
+              </Heading>
               <Badge neutral>{group.items.length}</Badge>
             </div>
             <div class={css.grid}>
@@ -68,18 +110,34 @@ export default async function SenseBenchHome(): Promise<unknown> {
                   class={css.tile}
                 >
                   <div class={css.tileTop}>
-                    <span class={css.tileTitle}>{item.meta.title}</span>
+                    <span class={css.tileTitle}>
+                      {item.meta.title}
+                    </span>
                     <div class={css.tileBadges}>
                       {item.subparts.length > 0 ? (
-                        <Badge accent>{item.subparts.length} parts</Badge>
+                        <Badge accent>
+                          {item.subparts.length} parts
+                        </Badge>
                       ) : null}
-                      {item.hasBrowser ? <Badge neutral>JS</Badge> : null}
+                      {item.hasBrowser ? (
+                        <Badge neutral>JS</Badge>
+                      ) : null}
                     </div>
                   </div>
-                  <Text as='span' xs subtle class={css.tilePattern}>
+                  <Text
+                    as='span'
+                    xs
+                    subtle
+                    class={css.tilePattern}
+                  >
                     {item.meta.pattern}
                   </Text>
-                  <Text as='span' sm muted class={css.tileSummary}>
+                  <Text
+                    as='span'
+                    sm
+                    muted
+                    class={css.tileSummary}
+                  >
                     {item.meta.summary}
                   </Text>
                 </Card>

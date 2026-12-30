@@ -46,8 +46,8 @@ export function Menu({
 
   return (
     <span class={css.wrap}>
-      {trigger ?? (
-        triggerLabel ? (
+      {trigger ??
+        (triggerLabel ? (
           <button
             type='button'
             popovertarget={id}
@@ -56,10 +56,12 @@ export function Menu({
             class={css.trigger}
           >
             <span>{triggerLabel}</span>
-            <Icon name='caret-down' size={12} />
+            <Icon
+              name='caret-down'
+              size={12}
+            />
           </button>
-        ) : null
-      )}
+        ) : null)}
       <div
         {...rest}
         id={id}

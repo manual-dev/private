@@ -8,7 +8,8 @@ export const meta = {
   group: 'Data',
   status: 'stable',
   pattern: 'List',
-  summary: 'Borderless hairline key-value / activity list for audit rows, directories, and summaries.',
+  summary:
+    'Borderless hairline key-value / activity list for audit rows, directories, and summaries.',
   tokens: ['--line-hair', '--ink', '--ink-2', '--row-tint'],
   a11y: ['Uses semantic <ul> or <dl> depending on content'],
   keyboard: []
@@ -29,12 +30,26 @@ export const stories = [
           <LedgerRow
             title='Grace Hopper'
             meta='@grace · Moderator'
-            trailing={<Text muted xs>14m ago</Text>}
+            trailing={
+              <Text
+                muted
+                xs
+              >
+                14m ago
+              </Text>
+            }
           />
           <LedgerRow
             title='Alan Turing'
             meta='@alan · Research Lead'
-            trailing={<Text muted xs>2h ago</Text>}
+            trailing={
+              <Text
+                muted
+                xs
+              >
+                2h ago
+              </Text>
+            }
           />
         </Ledger>
       </div>

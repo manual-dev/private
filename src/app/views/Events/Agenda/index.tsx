@@ -71,7 +71,9 @@ function formatCountdown(ev: AgendaEvent, nowMs: number): string {
   }
   const days = Math.floor(diffH / 24)
   const remH = diffH % 24
-  return days <= 3 && remH > 0 ? `In ${days}d ${remH}h` : `In ${days}d`
+  return days <= 3 && remH > 0
+    ? `In ${days}d ${remH}h`
+    : `In ${days}d`
 }
 
 function addDaysKey(dateKey: string, delta: number): string {
@@ -110,7 +112,11 @@ function formatShortDate(date: Date, tz: string): string {
   }).format(date)
 }
 
-function formatTimeOnly(date: Date, tz: string, hourFmt: '12' | '24'): string {
+function formatTimeOnly(
+  date: Date,
+  tz: string,
+  hourFmt: '12' | '24'
+): string {
   try {
     return new Intl.DateTimeFormat('en-US', {
       timeZone: tz,
@@ -171,11 +177,15 @@ export async function Agenda({
     api.listAgendaRsvps(),
     api.listAgendaSavedIds()
   ])
-  const featuredCountdown = featured ? formatCountdown(featured, nowMs) : null
+  const featuredCountdown = featured
+    ? formatCountdown(featured, nowMs)
+    : null
   const featuredStart = featured ? new Date(featured.start) : null
   const featuredRsvp = featured ? rsvps[featured.id] : undefined
   const featuredGoing = featuredRsvp?.status === 'going'
-  const featuredSaved = featured ? savedIds.includes(featured.id) : false
+  const featuredSaved = featured
+    ? savedIds.includes(featured.id)
+    : false
 
   return (
     <section
@@ -183,7 +193,10 @@ export async function Agenda({
       id='ev-view-agenda'
       aria-label='Event agenda'
     >
-      <div class={css.agendaWrap} id='ev-agenda-wrap'>
+      <div
+        class={css.agendaWrap}
+        id='ev-agenda-wrap'
+      >
         {featured && featuredCountdown && featuredStart ? (
           <article
             class={css.hero}
@@ -200,7 +213,10 @@ export async function Agenda({
             </div>
             <div class={css.heroCopy}>
               <div class={css.eyebrow}>
-                <span class={css.fmtDot} data-format={featured.format} />
+                <span
+                  class={css.fmtDot}
+                  data-format={featured.format}
+                />
                 <span>{FORMAT_LABELS[featured.format]}</span>
                 <span aria-hidden='true'>·</span>
                 <span>{featured.topic}</span>
@@ -209,16 +225,18 @@ export async function Agenda({
                   {featuredCountdown}
                 </span>
               </div>
-              <h1 class={css.heroTitle}>
-                {featured.title}
-              </h1>
+              <h1 class={css.heroTitle}>{featured.title}</h1>
               <p class={css.heroExcerpt}>
                 {extractSummary(featured.desc, 155)}
               </p>
               <div class={css.heroMeta}>
                 <span>
                   {formatShortDate(featuredStart, query.tz)} ·{' '}
-                  {formatTimeOnly(featuredStart, query.tz, query.hourFmt)}{' '}
+                  {formatTimeOnly(
+                    featuredStart,
+                    query.tz,
+                    query.hourFmt
+                  )}{' '}
                   {tzShortLabel(query.tz, featuredStart)}
                 </span>
                 {featured.city ? (
@@ -239,8 +257,13 @@ export async function Agenda({
                   class={css.actionPrimary}
                   data-active={featuredGoing ? 'true' : 'false'}
                 >
-                  <Icon name='check' size={14} />
-                  <span>{featuredGoing ? 'Going' : 'RSVP going'}</span>
+                  <Icon
+                    name='check'
+                    size={14}
+                  />
+                  <span>
+                    {featuredGoing ? 'Going' : 'RSVP going'}
+                  </span>
                 </button>
                 <button
                   action={api.toggleSavedEvent}
@@ -266,9 +289,15 @@ export async function Agenda({
           </article>
         ) : null}
 
-        <div class={css.agendaGroups} id='ev-agenda-groups'>
+        <div
+          class={css.agendaGroups}
+          id='ev-agenda-groups'
+        >
           {groupedAgenda.map((group) => (
-            <section key={group.key} class={css.dayGroup}>
+            <section
+              key={group.key}
+              class={css.dayGroup}
+            >
               <h2 class={css.dayHeading}>
                 {formatDayHeading(group.key, todayKey)}
               </h2>
@@ -283,31 +312,42 @@ export async function Agenda({
                       key={ev.id}
                       href={eventDetailHref(ev.id)}
                       class={css.row}
-                      data-selected={ev.id === featured?.id ? 'true' : undefined}
+                      data-selected={
+                        ev.id === featured?.id ? 'true' : undefined
+                      }
                       data-select-event={ev.id}
                     >
                       <div class={css.rowTime}>
                         <time dateTime={ev.start}>
-                          {formatTimeOnly(dt, query.tz, query.hourFmt)}
+                          {formatTimeOnly(
+                            dt,
+                            query.tz,
+                            query.hourFmt
+                          )}
                         </time>
-                        <small>{formatDuration(ev.durationMin)}</small>
+                        <small>
+                          {formatDuration(ev.durationMin)}
+                        </small>
                       </div>
                       <div class={css.rowMain}>
                         <div class={css.rowEyebrow}>
-                          <span class={css.fmtDot} data-format={ev.format} />
+                          <span
+                            class={css.fmtDot}
+                            data-format={ev.format}
+                          />
                           <span>{FORMAT_LABELS[ev.format]}</span>
                           <span aria-hidden='true'>·</span>
                           <span>{ev.topic}</span>
                           {full ? (
                             <>
                               <span aria-hidden='true'>·</span>
-                              <span class={css.warnText}>Waitlist</span>
+                              <span class={css.warnText}>
+                                Waitlist
+                              </span>
                             </>
                           ) : null}
                         </div>
-                        <h3 class={css.rowTitle}>
-                          {ev.title}
-                        </h3>
+                        <h3 class={css.rowTitle}>{ev.title}</h3>
                         <p class={css.rowMeta}>
                           {ev.city
                             ? `${ev.venue ?? ''} · ${ev.city}`
@@ -329,7 +369,9 @@ export async function Agenda({
                         </span>
                         <small>
                           {full ? 'Full' : null}
-                          {!full && left !== null ? `${left} left` : null}
+                          {!full && left !== null
+                            ? `${left} left`
+                            : null}
                           {!full && left === null ? 'Open' : null}
                         </small>
                       </div>
@@ -346,10 +388,16 @@ export async function Agenda({
           id='ev-agenda-empty'
           hidden={groupedAgenda.length > 0}
         >
-          <Icon name='calendar-blank' size={24} />
+          <Icon
+            name='calendar-blank'
+            size={24}
+          />
           <h3>No events match these filters</h3>
           <p>Try widening your format, city, or search query.</p>
-          <a href='/events' class={css.actionGhost}>
+          <a
+            href='/events'
+            class={css.actionGhost}
+          >
             Reset filters
           </a>
         </div>

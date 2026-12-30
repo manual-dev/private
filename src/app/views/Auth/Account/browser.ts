@@ -74,7 +74,8 @@ export function selectSection(event: Event): void {
   for (const panel of document.querySelectorAll<HTMLElement>(
     '[data-account-panel]'
   )) {
-    panel.hidden = panel.getAttribute('data-account-panel') !== sectionId
+    panel.hidden =
+      panel.getAttribute('data-account-panel') !== sectionId
   }
 
   const title = btn?.getAttribute('data-section-label')
@@ -102,7 +103,9 @@ export function previewAvatarFile(event: Event): void {
   }
 
   const url = URL.createObjectURL(file)
-  const img = document.getElementById('ac-form-avatar') as HTMLImageElement | null
+  const img = document.getElementById(
+    'ac-form-avatar'
+  ) as HTMLImageElement | null
   if (img) {
     img.src = url
   }

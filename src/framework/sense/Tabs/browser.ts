@@ -10,7 +10,9 @@ function activateTab(tab: HTMLElement, list: HTMLElement): void {
   }
 
   if (root) {
-    for (const panel of root.querySelectorAll<HTMLElement>('[role="tabpanel"]')) {
+    for (const panel of root.querySelectorAll<HTMLElement>(
+      '[role="tabpanel"]'
+    )) {
       panel.hidden = panel.id !== targetId
     }
   }
@@ -47,7 +49,11 @@ export function handleTabKeydown(event: Event): void {
     return
   }
 
-  const tabs = [...list.querySelectorAll<HTMLElement>('[role="tab"]:not([disabled])')]
+  const tabs = [
+    ...list.querySelectorAll<HTMLElement>(
+      '[role="tab"]:not([disabled])'
+    )
+  ]
   const index = tabs.indexOf(tab)
 
   if (index === -1 || tabs.length === 0) {

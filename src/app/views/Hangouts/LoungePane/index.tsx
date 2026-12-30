@@ -127,14 +127,19 @@ function InitialMessages({
   members: Record<string, LoungeMember>
 }) {
   const items = room.messages
-  const fallback = members[CURRENT_USER_ID] ?? Object.values(members)[0]!
+  const fallback =
+    members[CURRENT_USER_ID] ?? Object.values(members)[0]!
 
   return (
     <>
       {items.map((msg, idx) => {
         if (msg.system) {
           return (
-            <div key={msg.id} class={css.msg} data-variant='system'>
+            <div
+              key={msg.id}
+              class={css.msg}
+              data-variant='system'
+            >
               {msg.text}
             </div>
           )
@@ -148,11 +153,13 @@ function InitialMessages({
           prev?.authorId === msg.authorId
 
         const author =
-          (msg.authorId ? members[msg.authorId] : undefined) ?? fallback
+          (msg.authorId ? members[msg.authorId] : undefined) ??
+          fallback
         const isHost = msg.authorId === room.hostId
         const replyTarget = msg.replyTo
           ? items.find(
-              (m) => m.id === msg.replyTo || m.authorId === msg.replyTo
+              (m) =>
+                m.id === msg.replyTo || m.authorId === msg.replyTo
             )
           : undefined
         const replyAuthor = replyTarget?.authorId
@@ -271,7 +278,10 @@ function InitialMessages({
                 aria-label={`Reply to ${author.name}`}
                 onclick={browser.replyToMessage}
               >
-                <Icon name='chat-circle' size={13} />
+                <Icon
+                  name='chat-circle'
+                  size={13}
+                />
               </button>
             </div>
           </article>
@@ -304,7 +314,10 @@ export async function LoungePane({
   const sortedQueue = initialRoom.queue
 
   const tabs = (
-    <nav class={css.chatTabs} aria-label='Lounge panels'>
+    <nav
+      class={css.chatTabs}
+      aria-label='Lounge panels'
+    >
       <a
         href={buildHref(initialRoom.id, query, { panel: 'chat' })}
         class={css.ctab}
@@ -322,7 +335,10 @@ export async function LoungePane({
         aria-current={query.panel === 'people' ? 'page' : undefined}
       >
         People
-        <span class={css.tabCount} id='hg-people-count-badge'>
+        <span
+          class={css.tabCount}
+          id='hg-people-count-badge'
+        >
           {totalViewers}
         </span>
       </a>
@@ -339,7 +355,11 @@ export async function LoungePane({
   )
 
   return (
-    <WindowContext label='Lounge chat and participants' head={tabs} flush>
+    <WindowContext
+      label='Lounge chat and participants'
+      head={tabs}
+      flush
+    >
       <div
         class={css.chatView}
         id='hg-chat-panel-chat'
@@ -362,11 +382,17 @@ export async function LoungePane({
             data-dismiss-pin='true'
             aria-label='Dismiss host note'
           >
-            <Icon name='x' size={13} />
+            <Icon
+              name='x'
+              size={13}
+            />
           </button>
         </div>
 
-        <div class={css.miniPoll} id='hg-mini-poll-slot'>
+        <div
+          class={css.miniPoll}
+          id='hg-mini-poll-slot'
+        >
           {initialPoll && (
             <div class={css.pollCard}>
               <div class={css.pcHead}>
@@ -374,7 +400,8 @@ export async function LoungePane({
                 <span>{pollTotal} votes</span>
               </div>
               {initialPoll.options.map((opt, idx) => {
-                const ratio = pollTotal > 0 ? opt.votes / pollTotal : 0
+                const ratio =
+                  pollTotal > 0 ? opt.votes / pollTotal : 0
                 const pctLabel = Math.round(ratio * 100)
                 return (
                   <button
@@ -402,12 +429,23 @@ export async function LoungePane({
           role='log'
           aria-live='polite'
         >
-          <InitialMessages room={initialRoom} members={members} />
+          <InitialMessages
+            room={initialRoom}
+            members={members}
+          />
         </div>
 
-        <div class={css.modeNotice} id='hg-chat-mode-notice' hidden />
+        <div
+          class={css.modeNotice}
+          id='hg-chat-mode-notice'
+          hidden
+        />
 
-        <div class={css.replyPreview} id='hg-reply-preview' hidden>
+        <div
+          class={css.replyPreview}
+          id='hg-reply-preview'
+          hidden
+        >
           <span id='hg-reply-preview-text' />
           <button
             type='button'
@@ -424,14 +462,23 @@ export async function LoungePane({
           class={css.composer}
           id='hg-chat-form'
         >
-          <input type='hidden' name='roomId' value={initialRoom.id} />
+          <input
+            type='hidden'
+            name='roomId'
+            value={initialRoom.id}
+          />
           <input
             type='hidden'
             name='spoiler'
             id='hg-chat-spoiler'
             value='false'
           />
-          <input type='hidden' name='replyTo' id='hg-chat-reply-to' value='' />
+          <input
+            type='hidden'
+            name='replyTo'
+            id='hg-chat-reply-to'
+            value=''
+          />
           <div class={css.composerBox}>
             <button
               type='button'
@@ -443,7 +490,10 @@ export async function LoungePane({
               aria-label='Emoji picker'
               onclick={browser.openEmojiPicker}
             >
-              <Icon name='smiley' size={16} />
+              <Icon
+                name='smiley'
+                size={16}
+              />
             </button>
             <button
               type='button'
@@ -454,7 +504,10 @@ export async function LoungePane({
               aria-label='Toggle spoiler blur'
               onclick={browser.toggleSpoiler}
             >
-              <Icon name='eye-slash' size={15} />
+              <Icon
+                name='eye-slash'
+                size={15}
+              />
             </button>
             <input
               id='hg-chat-input'
@@ -471,14 +524,21 @@ export async function LoungePane({
               id='hg-chat-send-btn'
               aria-label='Send message'
             >
-              <Icon name='paper-plane-right' size={14} weight='fill' />
+              <Icon
+                name='paper-plane-right'
+                size={14}
+                weight='fill'
+              />
             </button>
           </div>
           <div class={css.composerHint}>
             <span id='hg-slow-cooldown-label'>
               Enter to send · type mm:ss to link timeline
             </span>
-            <span id='hg-spoiler-active-hint' hidden>
+            <span
+              id='hg-spoiler-active-hint'
+              hidden
+            >
               Spoiler on
             </span>
           </div>
@@ -494,11 +554,21 @@ export async function LoungePane({
           <div class={css.visRow}>
             <label class={css.toggleRow}>
               <span>Show my presence in this room</span>
-              <input type='checkbox' id='hg-room-vis-toggle' checked />
+              <input
+                type='checkbox'
+                id='hg-room-vis-toggle'
+                checked
+              />
             </label>
-            <p>No follower counts or history trails — quiet presence only.</p>
+            <p>
+              No follower counts or history trails — quiet presence
+              only.
+            </p>
           </div>
-          <div class={css.peopleList} id='hg-people-list'>
+          <div
+            class={css.peopleList}
+            id='hg-people-list'
+          >
             {me ? (
               <button
                 type='button'
@@ -554,11 +624,17 @@ export async function LoungePane({
         id='hg-chat-panel-queue'
         hidden={query.panel !== 'queue'}
       >
-        <div class={css.sideQueue} id='hg-side-queue-list'>
+        <div
+          class={css.sideQueue}
+          id='hg-side-queue-list'
+        >
           <div class={css.queueList}>
             {sortedQueue.length > 0 ? (
               sortedQueue.map((q) => (
-                <div key={q.id} class={css.qRow}>
+                <div
+                  key={q.id}
+                  class={css.qRow}
+                >
                   <div class={css.qThumb}>
                     <img
                       src={q.thumb}

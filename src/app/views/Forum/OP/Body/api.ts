@@ -6,10 +6,17 @@ export interface OpBodyRefs {
 }
 
 export async function loadOpBodyRefs(): Promise<OpBodyRefs> {
-  const [[threadRows, threadErr], [memberRows, memberErr]] = await Promise.all([
-    sql<{ id: string; num: string }>`SELECT id, num FROM forum_threads`,
-    sql<{ id: string; handle: string }>`SELECT id, handle FROM users`
-  ])
+  const [[threadRows, threadErr], [memberRows, memberErr]] =
+    await Promise.all([
+      sql<{
+        id: string
+        num: string
+      }>`SELECT id, num FROM forum_threads`,
+      sql<{
+        id: string
+        handle: string
+      }>`SELECT id, handle FROM users`
+    ])
 
   if (threadErr) {
     throw threadErr
@@ -19,7 +26,9 @@ export async function loadOpBodyRefs(): Promise<OpBodyRefs> {
   }
 
   return {
-    threadIdByNum: new Map(threadRows.map((row) => [row.num, row.id])),
+    threadIdByNum: new Map(
+      threadRows.map((row) => [row.num, row.id])
+    ),
     memberIdByHandle: new Map(
       memberRows.map((row) => [row.handle.toLowerCase(), row.id])
     )

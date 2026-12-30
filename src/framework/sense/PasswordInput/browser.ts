@@ -15,6 +15,9 @@ export function togglePasswordVisibility(event: Event): void {
   const reveal = input.type === 'password'
   input.type = reveal ? 'text' : 'password'
   btn.setAttribute('aria-pressed', String(reveal))
-  btn.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password')
+  btn.setAttribute(
+    'aria-label',
+    reveal ? 'Hide password' : 'Show password'
+  )
   btn.dataset.revealed = reveal ? 'true' : 'false'
 }

@@ -77,7 +77,9 @@ function renderSettingControl(
         data-setting-key={record.key}
         data-save-url={saveUrl}
         onchange={sharedBrowser.saveSettingControl}
-      >{record.value}</Textarea>
+      >
+        {record.value}
+      </Textarea>
     )
   }
 
@@ -158,10 +160,16 @@ export function SettingField({
   const inputId = `set-${record.key}`
   const isTextarea = record.input_type === 'textarea'
   const isOn = record.value === 'true'
-  const options = record.input_type === 'select' ? parseSettingOptions(record.options_json) : []
+  const options =
+    record.input_type === 'select'
+      ? parseSettingOptions(record.options_json)
+      : []
   const warnTile = record.key === 'maintenance_mode' && isOn
   const unit = unitForSetting(record.key)
-  const saveUrl = actionUrl(api.saveSettingAction, '/api?fn=admin/settings/saveSettingAction')
+  const saveUrl = actionUrl(
+    api.saveSettingAction,
+    '/api?fn=admin/settings/saveSettingAction'
+  )
 
   return (
     <div
@@ -169,47 +177,74 @@ export function SettingField({
       class={css.settingRow}
       data-wide={isTextarea ? 'true' : undefined}
     >
-      <span class={css.rowIcon} data-tone={warnTile ? 'warn' : undefined}>
-        <Icon name={record.icon || 'sliders-horizontal'} size={14} />
+      <span
+        class={css.rowIcon}
+        data-tone={warnTile ? 'warn' : undefined}
+      >
+        <Icon
+          name={record.icon || 'sliders-horizontal'}
+          size={14}
+        />
       </span>
 
       <div class={css.settingCopy}>
         <div class={css.settingLabelLine}>
-          <label for={inputId} class={css.settingLabel}>{record.label}</label>
+          <label
+            for={inputId}
+            class={css.settingLabel}
+          >
+            {record.label}
+          </label>
           {sectionBadge ? <Tag>{sectionBadge}</Tag> : null}
-          <span class={css.settingState} aria-hidden='true' />
+          <span
+            class={css.settingState}
+            aria-hidden='true'
+          />
         </div>
-        {record.description ? <span class={css.settingDesc}>{record.description}</span> : null}
-        <span class={css.settingError} data-setting-error='' hidden />
+        {record.description ? (
+          <span class={css.settingDesc}>{record.description}</span>
+        ) : null}
+        <span
+          class={css.settingError}
+          data-setting-error=''
+          hidden
+        />
       </div>
 
       <div class={css.settingControl}>
-        {renderSettingControl(record, inputId, saveUrl, options, unit)}
+        {renderSettingControl(
+          record,
+          inputId,
+          saveUrl,
+          options,
+          unit
+        )}
       </div>
     </div>
   )
 }
 
 async function buildWorkspaceExportJson(): Promise<string> {
-  const [[users], [invites], [settings], [activity]] = await Promise.all([
-    sql`
+  const [[users], [invites], [settings], [activity]] =
+    await Promise.all([
+      sql`
       SELECT id, email, name, handle, role, location, tz, joined, verified, is_admin, status, created_at
       FROM users
       ORDER BY created_at ASC
     `,
-    sql`
+      sql`
       SELECT id, code, email, role, max_uses, uses, note, created_at, expires_at, revoked_at
       FROM admin_invites
       ORDER BY created_at DESC
     `,
-    sql`SELECT key, section, value, updated_at FROM admin_settings ORDER BY section ASC, sort_order ASC`,
-    sql`
+      sql`SELECT key, section, value, updated_at FROM admin_settings ORDER BY section ASC, sort_order ASC`,
+      sql`
       SELECT actor_name, actor_handle, action, category, target_label, summary, created_at
       FROM admin_audit_logs
       ORDER BY created_at DESC
       LIMIT 500
     `
-  ])
+    ])
 
   return JSON.stringify(
     {
@@ -232,13 +267,19 @@ export async function ExportDataCard() {
         <div class={css.exportBody}>
           <span class={css.exportTitle}>Export workspace data</span>
           <span class={css.exportDesc}>
-            Download members, invites, settings, and activity log as JSON. Passwords and sessions are excluded.
+            Download members, invites, settings, and activity log as
+            JSON. Passwords and sessions are excluded.
           </span>
         </div>
         <Button
           ghost
           sm
-          leading={<Icon name='download-simple' size={13} />}
+          leading={
+            <Icon
+              name='download-simple'
+              size={13}
+            />
+          }
           data-payload-id='workspace-export-json'
           data-filename={`workspace-export-${new Date().toISOString().slice(0, 10)}.json`}
           onclick={sharedBrowser.downloadPayload}
@@ -246,7 +287,12 @@ export async function ExportDataCard() {
           Download JSON
         </Button>
       </section>
-      <pre id='workspace-export-json' hidden>{exportJson}</pre>
+      <pre
+        id='workspace-export-json'
+        hidden
+      >
+        {exportJson}
+      </pre>
     </>
   )
 }

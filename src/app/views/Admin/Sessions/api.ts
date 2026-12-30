@@ -5,21 +5,29 @@ import { getCurrentSessionIdHash } from '../shared/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
-export async function revokeSessionAction({ data }: ActionContext): Promise<Response> {
+export async function revokeSessionAction({
+  data
+}: ActionContext): Promise<Response> {
   const admin = await requireAdmin()
   if (!admin) {
-    return redirectWithNotice('/admin/sessions', { error: 'Administrator access required.' })
+    return redirectWithNotice('/admin/sessions', {
+      error: 'Administrator access required.'
+    })
   }
 
-  const sessionId = typeof data.session_id === 'string' ? data.session_id.trim() : ''
+  const sessionId =
+    typeof data.session_id === 'string' ? data.session_id.trim() : ''
   if (!sessionId) {
-    return redirectWithNotice('/admin/sessions', { error: 'Missing session ID.' })
+    return redirectWithNotice('/admin/sessions', {
+      error: 'Missing session ID.'
+    })
   }
 
   const currentHash = getCurrentSessionIdHash()
   if (currentHash && sessionId === currentHash) {
     return redirectWithNotice('/admin/sessions', {
-      error: 'Use Sign out in your account menu to end your current session.'
+      error:
+        'Use Sign out in your account menu to end your current session.'
     })
   }
 
@@ -32,7 +40,9 @@ export async function revokeSessionAction({ data }: ActionContext): Promise<Resp
   `
   const target = rows?.[0]
   if (!target) {
-    return redirectWithNotice('/admin/sessions', { saved: 'Session was already ended.' })
+    return redirectWithNotice('/admin/sessions', {
+      saved: 'Session was already ended.'
+    })
   }
 
   await sql`DELETE FROM sessions WHERE id = ${sessionId}`
@@ -47,13 +57,17 @@ export async function revokeSessionAction({ data }: ActionContext): Promise<Resp
     summary: `Signed out a session for ${target.handle}.`
   })
 
-  return redirectWithNotice('/admin/sessions', { saved: `Ended session for ${target.handle}.` })
+  return redirectWithNotice('/admin/sessions', {
+    saved: `Ended session for ${target.handle}.`
+  })
 }
 
 export async function purgeExpiredSessionsAction(): Promise<Response> {
   const admin = await requireAdmin()
   if (!admin) {
-    return redirectWithNotice('/admin/sessions', { error: 'Administrator access required.' })
+    return redirectWithNotice('/admin/sessions', {
+      error: 'Administrator access required.'
+    })
   }
 
   const now = Math.floor(Date.now() / 1000)
@@ -82,12 +96,16 @@ export async function purgeExpiredSessionsAction(): Promise<Response> {
 export async function revokeAllOtherSessionsAction(): Promise<Response> {
   const admin = await requireAdmin()
   if (!admin) {
-    return redirectWithNotice('/admin/sessions', { error: 'Administrator access required.' })
+    return redirectWithNotice('/admin/sessions', {
+      error: 'Administrator access required.'
+    })
   }
 
   const currentHash = getCurrentSessionIdHash()
   if (!currentHash) {
-    return redirectWithNotice('/admin/sessions', { error: 'Could not identify current session.' })
+    return redirectWithNotice('/admin/sessions', {
+      error: 'Could not identify current session.'
+    })
   }
 
   const [rows] = await sql<{ c: number }>`

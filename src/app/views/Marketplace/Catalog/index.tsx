@@ -7,7 +7,10 @@ import * as css from './style.css'
 const FALLBACK_LISTING_IMAGE =
   'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=1100&q=82'
 
-const CURRENCY_META: Record<string, { symbol: string; rate: number }> = {
+const CURRENCY_META: Record<
+  string,
+  { symbol: string; rate: number }
+> = {
   USD: { symbol: '$', rate: 1 },
   EUR: { symbol: '€', rate: 0.92 },
   GBP: { symbol: '£', rate: 0.79 }
@@ -74,10 +77,14 @@ function formatMoney(amountUsd: number, currency: string): string {
   return `${meta.symbol}${converted.toLocaleString('en-US')}`
 }
 
-function formatListingPrice(item: CatalogListing, currency: string): string {
+function formatListingPrice(
+  item: CatalogListing,
+  currency: string
+): string {
   if (item.mode === 'free') return 'Free'
   if (item.mode === 'trade') return 'Trade'
-  if (item.mode === 'iso') return `Up to ${formatMoney(item.priceUsd, currency)}`
+  if (item.mode === 'iso')
+    return `Up to ${formatMoney(item.priceUsd, currency)}`
   return formatMoney(item.priceUsd, currency)
 }
 
@@ -141,7 +148,10 @@ export function Catalog({
   )
 
   return (
-    <div class={css.wrap} id='mk-browse-wrap'>
+    <div
+      class={css.wrap}
+      id='mk-browse-wrap'
+    >
       <header class={css.intro}>
         <div>
           <h1 id='mk-intro-title'>Community Marketplace</h1>
@@ -156,14 +166,20 @@ export function Catalog({
       </header>
 
       {listings.length > 0 ? (
-        <div class={css.grid} id='mk-grid'>
+        <div
+          class={css.grid}
+          id='mk-grid'
+        >
           {listings.map((item) => {
             const href = listingHref(item.id, query.currency)
             const saved = savedIds.includes(item.id)
             const inCompare = activeCompare.includes(item.id)
 
             return (
-              <article class={css.card} data-listing-id={item.id}>
+              <article
+                class={css.card}
+                data-listing-id={item.id}
+              >
                 <a
                   href={href}
                   class={css.cardMedia}
@@ -178,7 +194,10 @@ export function Catalog({
                 </a>
                 <div class={css.cardBody}>
                   <div class={css.cardEyebrow}>
-                    <span class={css.modeDot} data-mode={item.mode} />
+                    <span
+                      class={css.modeDot}
+                      data-mode={item.mode}
+                    />
                     <span>{MODE_SHORT[item.mode] ?? item.mode}</span>
                     <span aria-hidden='true'>·</span>
                     <span>{secondaryMetaLabel(item)}</span>
@@ -198,7 +217,10 @@ export function Catalog({
                       {formatListingPrice(item, query.currency)}
                     </strong>
                     {isBelowTypical(item) ? (
-                      <span class={css.cardVerdict} data-tone='good'>
+                      <span
+                        class={css.cardVerdict}
+                        data-tone='good'
+                      >
                         Below typical
                       </span>
                     ) : null}
@@ -213,7 +235,10 @@ export function Catalog({
                       class={css.cardAct}
                       data-active={saved ? 'true' : 'false'}
                     >
-                      <Icon name='bookmark-simple' size={12} />
+                      <Icon
+                        name='bookmark-simple'
+                        size={12}
+                      />
                       <span>{saved ? 'Saved' : 'Save'}</span>
                     </button>
                     <button
@@ -223,8 +248,13 @@ export function Catalog({
                       data-active={inCompare ? 'true' : 'false'}
                       data-toggle-compare={item.id}
                     >
-                      <Icon name='scales' size={12} />
-                      <span>{inCompare ? 'Comparing' : 'Compare'}</span>
+                      <Icon
+                        name='scales'
+                        size={12}
+                      />
+                      <span>
+                        {inCompare ? 'Comparing' : 'Compare'}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -233,11 +263,20 @@ export function Catalog({
           })}
         </div>
       ) : (
-        <div class={css.emptyNotice} id='mk-empty'>
-          <Icon name='storefront' size={24} />
+        <div
+          class={css.emptyNotice}
+          id='mk-empty'
+        >
+          <Icon
+            name='storefront'
+            size={24}
+          />
           <h3>No listings match these filters</h3>
           <p>Try widening your category, city, or search text.</p>
-          <a href={resetHref} class={css.actionGhost}>
+          <a
+            href={resetHref}
+            class={css.actionGhost}
+          >
             Reset filters
           </a>
         </div>

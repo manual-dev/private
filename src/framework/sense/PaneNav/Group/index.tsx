@@ -17,12 +17,22 @@ export function NavGroup({
   ...rest
 }: NavGroupProps): unknown {
   return (
-    <div {...rest} class={cx(css.group, className)}>
+    <div
+      {...rest}
+      class={cx(css.group, className)}
+    >
       {label ? (
-        <div class={count !== undefined ? css.groupHeadSplit : css.groupHead}>
+        <div
+          class={
+            count !== undefined ? css.groupHeadSplit : css.groupHead
+          }
+        >
           <span class={css.groupLabel}>{label}</span>
           {count !== undefined ? (
-            <span class={css.groupCount} data-group-count=''>
+            <span
+              class={css.groupCount}
+              data-group-count=''
+            >
               {count}
             </span>
           ) : null}

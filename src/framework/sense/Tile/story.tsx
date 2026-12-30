@@ -6,9 +6,12 @@ export const meta = {
   group: 'Navigation',
   status: 'stable',
   pattern: 'Link Card',
-  summary: 'Interactive navigation tile pairing an icon, title, concise description, and trailing metadata.',
+  summary:
+    'Interactive navigation tile pairing an icon, title, concise description, and trailing metadata.',
   tokens: ['--surface', '--line-hair', '--row-tint', '--accent-ink'],
-  a11y: ['Entire tile is a single native <a> target with clear hover and focus ring'],
+  a11y: [
+    'Entire tile is a single native <a> target with clear hover and focus ring'
+  ],
   keyboard: [{ key: 'Enter', action: 'Follow tile link' }]
 }
 

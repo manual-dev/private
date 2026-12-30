@@ -34,8 +34,14 @@ export function syncThreadScroll(event: Event): void {
 
   const bar = document.getElementById('fr-pane-bar')
   const progress = document.getElementById('fr-read-progress')
-  const max = Math.max(1, scroller.scrollHeight - scroller.clientHeight)
-  const pct = Math.min(100, Math.max(0, (scroller.scrollTop / max) * 100))
+  const max = Math.max(
+    1,
+    scroller.scrollHeight - scroller.clientHeight
+  )
+  const pct = Math.min(
+    100,
+    Math.max(0, (scroller.scrollTop / max) * 100)
+  )
 
   if (bar) {
     bar.dataset.scrolled = scroller.scrollTop > 48 ? 'true' : 'false'
@@ -53,7 +59,10 @@ export function setupForum(): () => void {
   }
 
   const onKeydown = (event: KeyboardEvent) => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    if (
+      (event.metaKey || event.ctrlKey) &&
+      event.key.toLowerCase() === 'k'
+    ) {
       event.preventDefault()
       document.dispatchEvent(new CustomEvent('forum:open-palette'))
       return
@@ -91,7 +100,10 @@ export function setupForum(): () => void {
   document.addEventListener('keydown', onKeydown)
 
   return () => {
-    document.removeEventListener('forum:jump-solution', onJumpSolution)
+    document.removeEventListener(
+      'forum:jump-solution',
+      onJumpSolution
+    )
     document.removeEventListener('keydown', onKeydown)
   }
 }

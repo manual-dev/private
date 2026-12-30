@@ -50,13 +50,22 @@ export function AlertDialog({
             class={cx(css.icon, isWarn && css.warn)}
             aria-hidden='true'
           >
-            <Icon name={isWarn ? 'warning' : 'warning-circle'} size={20} />
+            <Icon
+              name={isWarn ? 'warning' : 'warning-circle'}
+              size={20}
+            />
           </span>
           <div class={css.copy}>
-            <h2 id={labelledBy} class={css.title}>
+            <h2
+              id={labelledBy}
+              class={css.title}
+            >
               {title}
             </h2>
-            <p id={describedBy} class={css.desc}>
+            <p
+              id={describedBy}
+              class={css.desc}
+            >
               {description}
             </p>
           </div>

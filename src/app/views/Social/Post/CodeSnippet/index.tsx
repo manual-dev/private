@@ -17,7 +17,10 @@ export function CodeSnippet({ code }: { code?: CodeBlock }) {
     <div class={css.code}>
       <div class={css.codeBar}>
         <span class={css.codeFile}>
-          <Icon name='code' size={13} />
+          <Icon
+            name='code'
+            size={13}
+          />
           <span>{code.filename}</span>
         </span>
         <button
@@ -26,7 +29,10 @@ export function CodeSnippet({ code }: { code?: CodeBlock }) {
           data-copy-code=''
           onclick={browser.copyCodeSnippet}
         >
-          <Icon name='copy' size={13} />
+          <Icon
+            name='copy'
+            size={13}
+          />
           <span data-copy-label=''>Copy</span>
         </button>
       </div>

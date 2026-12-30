@@ -162,7 +162,9 @@ function getJsxStringAttr(opening, name) {
     (item) => jsxAttrName(item) === name
   )
 
-  return attr?.value?.type === 'Literal' ? attr.value.value : undefined
+  return attr?.value?.type === 'Literal'
+    ? attr.value.value
+    : undefined
 }
 
 const senseDeepPathPattern = /framework\/sense\/|\/sense\//
@@ -184,7 +186,10 @@ const noDeepSenseImport = {
       ImportDeclaration(node) {
         const value = node.source?.value ?? ''
 
-        if (value.startsWith('.') && senseDeepPathPattern.test(value)) {
+        if (
+          value.startsWith('.') &&
+          senseDeepPathPattern.test(value)
+        ) {
           context.report({
             node: node.source,
             message:
@@ -354,7 +359,8 @@ const noRawDialogScrim = {
       JSXOpeningElement(node) {
         if (
           node.name?.type === 'JSXIdentifier' &&
-          (node.name.name === 'div' || node.name.name === 'section') &&
+          (node.name.name === 'div' ||
+            node.name.name === 'section') &&
           getJsxStringAttr(node, 'role') === 'dialog'
         ) {
           context.report({
@@ -463,7 +469,10 @@ function isCssMember(node) {
     node?.type === 'MemberExpression' &&
     node.object?.type === 'Identifier' &&
     node.object.name === 'css' &&
-    !(node.parent?.type === 'CallExpression' && node.parent.callee === node)
+    !(
+      node.parent?.type === 'CallExpression' &&
+      node.parent.callee === node
+    )
   )
 }
 
@@ -492,7 +501,9 @@ function hasCssModuleImport(program) {
       typeof stmt.source?.value === 'string' &&
       stmt.source.value.endsWith('.css') &&
       (stmt.specifiers ?? []).some(
-        (spec) => spec.local?.type === 'Identifier' && spec.local.name === 'css'
+        (spec) =>
+          spec.local?.type === 'Identifier' &&
+          spec.local.name === 'css'
       )
   )
 }
@@ -544,7 +555,8 @@ function nodeContainsCssMember(node) {
     case 'ObjectExpression': {
       return (node.properties ?? []).some(
         (prop) =>
-          prop.type === 'Property' && nodeContainsCssMember(prop.value)
+          prop.type === 'Property' &&
+          nodeContainsCssMember(prop.value)
       )
     }
     default: {
@@ -674,8 +686,7 @@ function isCssConfigValue(value) {
     return (value.properties ?? []).some(
       (prop) =>
         prop.type === 'Property' &&
-        (isCssMember(prop.value) ||
-          nodeContainsCssMember(prop.value))
+        (isCssMember(prop.value) || nodeContainsCssMember(prop.value))
     )
   }
 

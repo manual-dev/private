@@ -116,7 +116,10 @@ export async function ReadingBarHeader() {
   )
 
   return (
-    <WindowHeader leading={leading} actions={actions}>
+    <WindowHeader
+      leading={leading}
+      actions={actions}
+    >
       <div class={css.pbLeft}>
         <div
           class={css.pbTitleStack}

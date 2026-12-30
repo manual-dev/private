@@ -11,7 +11,10 @@ const defaultViewsDir = path.resolve(
 )
 const defaultSenseDir = path.resolve(import.meta.dir, '../sense')
 
-function isInsideAny(file: string, roots: readonly string[]): boolean {
+function isInsideAny(
+  file: string,
+  roots: readonly string[]
+): boolean {
   for (const root of roots) {
     const rel = path.relative(root, file)
 
@@ -34,7 +37,10 @@ function isGlobalSenseCss(file: string, senseRoot: string): boolean {
 }
 
 export function createCssPlugin(
-  dirs: string | readonly string[] = [defaultViewsDir, defaultSenseDir]
+  dirs: string | readonly string[] = [
+    defaultViewsDir,
+    defaultSenseDir
+  ]
 ): Bun.BunPlugin {
   const roots = (Array.isArray(dirs) ? dirs : [dirs]).map((dir) =>
     path.resolve(dir)
@@ -51,7 +57,9 @@ export function createCssPlugin(
 
         const base =
           args.resolveDir ||
-          (args.importer ? path.dirname(args.importer) : process.cwd())
+          (args.importer
+            ? path.dirname(args.importer)
+            : process.cwd())
         const resolved = path.resolve(base, args.path)
 
         if (

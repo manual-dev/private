@@ -6,7 +6,8 @@ export const meta = {
   group: 'Data',
   status: 'stable',
   pattern: 'Metrics',
-  summary: 'Responsive hairline-divided KPI strip using boolean cols2, cols3, or cols4 props.',
+  summary:
+    'Responsive hairline-divided KPI strip using boolean cols2, cols3, or cols4 props.',
   tokens: ['--line-hair', '--ink', '--ink-2', '--text-xl'],
   a11y: ['Use tabular figures so changing metrics stay aligned'],
   keyboard: []

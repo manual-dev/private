@@ -7,9 +7,12 @@ export const meta = {
   group: 'Overlays',
   status: 'stable',
   pattern: 'Scrim',
-  summary: 'Translucent scrim layer placed behind floating surfaces to direct visual focus.',
+  summary:
+    'Translucent scrim layer placed behind floating surfaces to direct visual focus.',
   tokens: ['--overlay-scrim', '--z-backdrop'],
-  a11y: ['Purely visual layer; ensure modal traps focus in the foreground'],
+  a11y: [
+    'Purely visual layer; ensure modal traps focus in the foreground'
+  ],
   keyboard: []
 }
 
@@ -22,9 +25,17 @@ export const stories = [
         <div data-s='scrim-demo'>
           <div data-s='demo-bg'>
             <strong>Behind scrim</strong>
-            <Text muted sm>Background controls remain visible for spatial context.</Text>
+            <Text
+              muted
+              sm
+            >
+              Background controls remain visible for spatial context.
+            </Text>
           </div>
-          <Scrim open data-s='scrim-overlay' />
+          <Scrim
+            open
+            data-s='scrim-overlay'
+          />
         </div>
       </div>
     )

@@ -16,9 +16,11 @@ export function toggleCollapse(event: Event): void {
   }
 
   const isParentTrigger =
-    trigger.hasAttribute('data-elbow') || trigger.hasAttribute('data-trunk')
+    trigger.hasAttribute('data-elbow') ||
+    trigger.hasAttribute('data-trunk')
   const target = isParentTrigger
-    ? node.parentElement?.closest<HTMLElement>('[data-node]') ?? node
+    ? (node.parentElement?.closest<HTMLElement>('[data-node]') ??
+      node)
     : node
 
   target.dataset.collapsed =

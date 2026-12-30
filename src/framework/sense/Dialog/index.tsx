@@ -65,7 +65,11 @@ export function Dialog({
       closedby={closeOnBackdrop ? 'any' : 'closerequest'}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
-      onclick={closeOnBackdrop ? browser.handleDialogBackdropClick : undefined}
+      onclick={
+        closeOnBackdrop
+          ? browser.handleDialogBackdropClick
+          : undefined
+      }
       class={cx(css.root, sizeClass, className)}
     >
       <div class={css.surface}>{children}</div>

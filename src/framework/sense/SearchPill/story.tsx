@@ -7,9 +7,12 @@ export const meta = {
   group: 'Forms',
   status: 'stable',
   pattern: 'Search Input',
-  summary: 'Rounded topbar search pill with trailing shortcut slot and boolean size props.',
+  summary:
+    'Rounded topbar search pill with trailing shortcut slot and boolean size props.',
   tokens: ['--input-well', '--line', '--r-pill', '--ink-2'],
-  a11y: ['Uses native search input semantics with explicit ariaLabel'],
+  a11y: [
+    'Uses native search input semantics with explicit ariaLabel'
+  ],
   keyboard: []
 }
 

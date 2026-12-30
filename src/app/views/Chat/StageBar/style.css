@@ -101,7 +101,8 @@
 
 .huddleBar {
   padding: 7px 16px;
-  border-bottom: 1px solid color-mix(in srgb, var(--done) 28%, transparent);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--done) 28%, transparent);
   background: color-mix(in srgb, var(--done) 9%, var(--panel-bg));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -254,7 +255,8 @@
 
 .catchupBar {
   padding: 9px 16px;
-  border-bottom: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--accent) 26%, transparent);
   background: color-mix(in srgb, var(--accent) 7%, var(--panel-bg));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -292,14 +294,17 @@
   color: var(--ink-3);
   display: grid;
   place-items: center;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 
   &:hover {
     background: var(--row-tint);
     color: var(--ink);
   }
 
-  &[aria-pressed='true'], &[aria-expanded='true'] {
+  &[aria-pressed='true'],
+  &[aria-expanded='true'] {
     background: var(--accent-soft);
     color: var(--accent);
   }
@@ -334,7 +339,10 @@
   justify-content: center;
   gap: 5px;
   white-space: nowrap;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 
   &:hover {
     background: var(--row-tint);

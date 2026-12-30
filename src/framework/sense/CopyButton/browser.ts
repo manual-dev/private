@@ -12,7 +12,9 @@ export async function handleCopyClick(event: Event): Promise<void> {
   const copiedLabel = btn.dataset.copiedLabel ?? 'Copied'
   const ok = await copyText(value)
   const textEl = btn.querySelector('[data-label]')
-  const statusEl = btn.parentElement?.querySelector('[data-copy-status]')
+  const statusEl = btn.parentElement?.querySelector(
+    '[data-copy-status]'
+  )
 
   if (ok) {
     btn.dataset.copied = 'true'

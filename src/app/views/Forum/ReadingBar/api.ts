@@ -56,8 +56,11 @@ export async function getForumReadingBarMeta(
   }
 }
 
-export async function toggleThreadWatch({ data }: ActionContext): Promise<void> {
-  const threadId = typeof data.threadId === 'string' ? data.threadId : ''
+export async function toggleThreadWatch({
+  data
+}: ActionContext): Promise<void> {
+  const threadId =
+    typeof data.threadId === 'string' ? data.threadId : ''
   if (!threadId) {
     return
   }
@@ -69,8 +72,11 @@ export async function toggleThreadWatch({ data }: ActionContext): Promise<void> 
   `
 }
 
-export async function toggleThreadBookmark({ data }: ActionContext): Promise<void> {
-  const threadId = typeof data.threadId === 'string' ? data.threadId : ''
+export async function toggleThreadBookmark({
+  data
+}: ActionContext): Promise<void> {
+  const threadId =
+    typeof data.threadId === 'string' ? data.threadId : ''
   if (!threadId) {
     return
   }

@@ -41,7 +41,10 @@ export function Switch({
         aria-describedby={describedBy}
         class={css.input}
       />
-      <span class={css.track} aria-hidden='true'>
+      <span
+        class={css.track}
+        aria-hidden='true'
+      >
         <span class={css.knob} />
       </span>
     </label>

@@ -77,7 +77,8 @@ export function Telemetry({
             <div class={css.statLabel}>Safety &amp; schema</div>
             <div class={css.statValue}>v{schemaVersion}</div>
             <div class={css.statHint}>
-              FK {status.foreignKeys ? 'ON' : 'OFF'} · {status.journalMode}
+              FK {status.foreignKeys ? 'ON' : 'OFF'} ·{' '}
+              {status.journalMode}
             </div>
           </div>
 
@@ -87,7 +88,8 @@ export function Telemetry({
               {status.roOpen} RO / {status.rwOpen} RW
             </div>
             <div class={css.statHint}>
-              max {status.roMax} / {status.rwMax} · {status.goroutines}g
+              max {status.roMax} / {status.rwMax} ·{' '}
+              {status.goroutines}g
             </div>
           </div>
         </div>
@@ -102,13 +104,23 @@ export function Telemetry({
           <div class={css.receiptHead}>
             <span class={css.receiptTitle}>
               {receipt.kind === 'ok' ? (
-                <Icon name='check-circle' size={16} />
+                <Icon
+                  name='check-circle'
+                  size={16}
+                />
               ) : null}
               {receipt.kind === 'rollback' ? (
-                <Icon name='arrow-counter-clockwise' size={16} />
+                <Icon
+                  name='arrow-counter-clockwise'
+                  size={16}
+                />
               ) : null}
-              {receipt.kind !== 'ok' && receipt.kind !== 'rollback' ? (
-                <Icon name='warning-circle' size={16} />
+              {receipt.kind !== 'ok' &&
+              receipt.kind !== 'rollback' ? (
+                <Icon
+                  name='warning-circle'
+                  size={16}
+                />
               ) : null}
               {receiptLabel(receipt)} · {receipt.action}
             </span>
@@ -118,7 +130,7 @@ export function Telemetry({
           </div>
           <p class={css.receiptDetail}>{receipt.detail}</p>
           <pre class={css.receiptSql}>
-            {receipt.statement}  params={receipt.params}
+            {receipt.statement} params={receipt.params}
           </pre>
         </section>
       )}

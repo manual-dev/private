@@ -141,8 +141,11 @@ export function Icon({
 
   ;(context.icons ??= new Map()).set(symbolId, symbol)
 
-  const sizeNum = typeof size === 'number' ? size : Number.parseInt(size, 10)
-  const COMMON_SIZES = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 22, 24, 28, 32])
+  const sizeNum =
+    typeof size === 'number' ? size : Number.parseInt(size, 10)
+  const COMMON_SIZES = new Set([
+    10, 11, 12, 13, 14, 15, 16, 17, 18, 22, 24, 28, 32
+  ])
   const sizeClass =
     sizeNum !== 20 && COMMON_SIZES.has(sizeNum) ? ` i${sizeNum}` : ''
   const classes = className

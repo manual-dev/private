@@ -23,7 +23,9 @@ function extractUploadKey(
   }
 
   if (src?.startsWith(UPLOAD_PATH_PREFIX)) {
-    const key = src.slice(UPLOAD_PATH_PREFIX.length).split(/[?#]/, 1)[0]
+    const key = src
+      .slice(UPLOAD_PATH_PREFIX.length)
+      .split(/[?#]/, 1)[0]
 
     if (RESIZABLE_KEY_PATTERN.test(key)) {
       return key

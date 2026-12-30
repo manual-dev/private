@@ -13,7 +13,10 @@ export function ArrivalsBanner({ count }: { count: number }) {
         class={css.arrivalPill}
         id='soc-arrival-pill'
       >
-        <Icon name='arrow-up' size={13} />
+        <Icon
+          name='arrow-up'
+          size={13}
+        />
         <span>
           {count} new {count === 1 ? 'note' : 'notes'}
         </span>

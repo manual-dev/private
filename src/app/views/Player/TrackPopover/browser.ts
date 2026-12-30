@@ -32,7 +32,10 @@ export function positionTrackPopover(): void {
     POPOVER_MARGIN,
     Math.min(window.innerWidth - POPOVER_MAX_WIDTH, rect.left)
   )
-  const bottom = Math.max(12, window.innerHeight - rect.top + POPOVER_MARGIN)
+  const bottom = Math.max(
+    12,
+    window.innerHeight - rect.top + POPOVER_MARGIN
+  )
 
   pop.style.left = `${left}px`
   pop.style.bottom = `${bottom}px`
