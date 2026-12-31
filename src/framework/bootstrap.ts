@@ -1,9 +1,5 @@
-import {
-  isSafeUrlFn,
-  schema,
-  searchEnAnalyzer,
-  userAccess
-} from '../app/tables.ts'
+import { isSafeUrlFn, searchEnAnalyzer, userAccess } from '../app/db/setup.ts'
+import { schema } from '../app/tables.ts'
 import { getSystemDb } from './system-db.ts'
 
 import { generateSchema, orm } from 'surqlize'

@@ -1,6 +1,5 @@
 import { requests, setRequestInitializer } from '#context'
 import { RecordId, getSession, idStr } from '#database'
-import { getSystemDb } from '../../framework/system-db.ts'
 import { schema } from '../tables.ts'
 
 import { and, count, math, not, or, orm, time, type_ } from 'surqlize'
@@ -18,16 +17,13 @@ function bindOrm(session: Awaited<ReturnType<typeof getSession>>): AppOrm {
 }
 
 setRequestInitializer(async (ctx) => {
-  const session = await getSession()
-  ctx.db = bindOrm(session)
+  ctx.db = bindOrm(await getSession())
 })
 
 function resolveRequestOrm(): AppOrm {
   const ctx = requests.getStore()
   if (!ctx) {
-    throw new Error(
-      'Request db is only available during an active request. Use getSystemOrm() outside request handlers.'
-    )
+    throw new Error('Request db is only available during an active request.')
   }
   if (ctx.db) {
     return ctx.db as AppOrm
@@ -37,16 +33,9 @@ function resolveRequestOrm(): AppOrm {
     ctx.db = bound
     return bound
   }
-  throw new Error(
-    'Request db session has not been initialized yet. Call await getOrm() or ensure request initializer ran.'
-  )
+  throw new Error('Request db session has not been initialized yet.')
 }
 
-/**
- * Request-scoped Surqlize ORM bound to the current request's SurrealSession
- * (authenticated via cookie or guest session). Available synchronously inside
- * every view and action handler via AsyncLocalStorage — no `await getOrm()`.
- */
 export const db: AppOrm = new Proxy({} as AppOrm, {
   get(_target, prop, receiver) {
     const instance = resolveRequestOrm()
@@ -55,45 +44,13 @@ export const db: AppOrm = new Proxy({} as AppOrm, {
   }
 })
 
-/**
- * Async fallback that ensures the request session is initialized and returns
- * the request-bound Surqlize ORM. Prefer `db` inside request handlers.
- */
-export async function getOrm(): Promise<AppOrm> {
-  const ctx = requests.getStore()
-  if (ctx?.db) {
-    return ctx.db as AppOrm
-  }
-  const session = await getSession()
-  const bound = bindOrm(session)
-  if (ctx) {
-    ctx.db = bound
-  }
-  return bound
-}
-
-/**
- * Returns a typed Surqlize ORM bound to the root system client.
- * Strictly for bootstrap, seeds, and locked credential writes.
- */
-export async function getSystemOrm(): Promise<AppOrm> {
-  const sys = await getSystemDb()
-  return orm(sys, ...schema) as unknown as AppOrm
-}
-
-/**
- * Canonical user summary shared across Blog, Forum, Social, Chat, Events,
- * Hangouts, Marketplace, Wiki, and Homepage — replaces 25 duplicated interfaces.
- */
-export interface UserSummary {
-  id: string
-  name: string
-  handle: string
-  role: string
-  avatar: string
-  online: boolean
-  illustrated: boolean
-}
+export type UserSummary = Omit<
+  Pick<
+    UserRecord,
+    'id' | 'name' | 'handle' | 'role' | 'avatar' | 'online' | 'illustrated'
+  >,
+  'id'
+> & { id: string }
 
 export function toUserSummary(
   row: Pick<
