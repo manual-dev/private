@@ -1,4 +1,4 @@
-import { RecordId, and, getOrm, idStr, toggleUserEdge } from '#db'
+import { RecordId, and, db, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 import { toMs } from '../../../lib/format.ts'
 
@@ -83,7 +83,6 @@ export async function getEventById(
   const cleanId = idStr(id)
   if (!cleanId) return null
   const evRec = new RecordId('event', cleanId)
-  const db = await getOrm()
   const [[row], qaRows, users] = await db.batch(
     db.select(evRec),
     db
@@ -138,7 +137,6 @@ export async function getEventHost(
 ): Promise<DetailMember | null> {
   const cleanId = idStr(id)
   if (!cleanId) return null
-  const db = await getOrm()
   const [row] = await db
     .select(new RecordId('user', cleanId))
     .return((u) => ({ id: u.id, name: u.name }))
@@ -150,7 +148,6 @@ export async function getEventRsvpStatus(
 ): Promise<string | null> {
   const user = await getCurrentUser()
   if (!user) return null
-  const db = await getOrm()
   const [row] = await db
     .select('attends')
     .where((e) =>
@@ -169,7 +166,6 @@ export async function isEventSaved(
 ): Promise<boolean> {
   const user = await getCurrentUser()
   if (!user) return false
-  const db = await getOrm()
   const [row] = await db
     .select('bookmarked')
     .where((e) =>
@@ -192,7 +188,6 @@ export async function toggleEventRsvp({
   const eventId = idStr(str(data.eventId))
   if (!eventId) return
 
-  const db = await getOrm()
   const evRec = new RecordId('event', eventId)
   const meRec = new RecordId('user', user.id)
 
@@ -266,7 +261,6 @@ export async function submitEventQuestion({
   const text = str(data.text).slice(0, 400)
   if (!eventId || !text) return
 
-  const db = await getOrm()
   await db.create('event_question').set({
     event: new RecordId('event', eventId),
     author: new RecordId('user', user.id),

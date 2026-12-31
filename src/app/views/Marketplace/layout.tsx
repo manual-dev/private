@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { RecordId, getOrm, getUserEdgeTargetIds, idStr } from '#db'
+import { RecordId, db, getUserEdgeTargetIds, idStr } from '#db'
 import { Icon } from '#ui'
 import { getCurrentUser } from '../../lib/auth.ts'
 import { toMs } from '../../lib/format.ts'
@@ -273,7 +273,7 @@ async function loadMarketplaceData(sort: string): Promise<{
   savedIds: string[]
   bagIds: string[]
 }> {
-  const [user, db] = await Promise.all([getCurrentUser(), getOrm()])
+  const user = await getCurrentUser()
 
   const [rows, savedSet, bagRows] = await Promise.all([
     db

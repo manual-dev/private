@@ -1,4 +1,4 @@
-import { RecordId, getOrm, time } from '#db'
+import { RecordId, db, time } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -62,7 +62,6 @@ export async function createSocialModalPost({
     return
   }
 
-  const db = await getOrm()
   const [first] = await db
     .select('social_post')
     .where((p) => p.is_arrival.eq(false))

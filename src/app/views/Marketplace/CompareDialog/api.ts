@@ -1,6 +1,6 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { getOrm, idStr } from '#db'
+import { db, idStr } from '#db'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -55,7 +55,6 @@ export async function listCompareListings(): Promise<
   )
   if (ids.length === 0) return []
 
-  const db = await getOrm()
   const rows = await db
     .select('marketplace_listing')
     .orderBy('posted_at', 'DESC')

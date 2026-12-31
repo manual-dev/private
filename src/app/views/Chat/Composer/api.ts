@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -8,7 +8,6 @@ export async function getComposerConv(convId: string): Promise<{
   name: string
   typingText: string | null
 } | null> {
-  const db = await getOrm()
   const [row] = await db
     .select(new RecordId('chat_channel', idStr(convId)))
     .return((c) => ({
@@ -66,7 +65,6 @@ export async function sendChatMessage({
 
   if (!convId || (!text && !validMediaUrl)) return
 
-  const db = await getOrm()
   const chRec = new RecordId('chat_channel', convId)
   const [last] = await db
     .select('chat_message')

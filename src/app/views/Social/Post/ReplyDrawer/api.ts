@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr, time } from '#db'
+import { RecordId, db, idStr, time } from '#db'
 import { getCurrentUser } from '../../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
@@ -14,7 +14,6 @@ export async function submitSocialReply({
   const text = typeof data.text === 'string' ? data.text.trim() : ''
   if (!postId || !text) return
 
-  const db = await getOrm()
   const postRec = new RecordId('social_post', postId)
   const [last] = await db
     .select('social_reply')

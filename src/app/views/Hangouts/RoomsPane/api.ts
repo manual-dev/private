@@ -1,4 +1,4 @@
-import { getOrm, idStr } from '#db'
+import { db, idStr } from '#db'
 
 export interface RoomsPaneMember {
   id: string
@@ -9,7 +9,6 @@ export interface RoomsPaneMember {
 export async function getRoomsPaneMembers(): Promise<
   Record<string, RoomsPaneMember>
 > {
-  const db = await getOrm()
   const rows = await db
     .select('user')
     .return((u) => ({

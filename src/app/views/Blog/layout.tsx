@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { getOrm, getUserEdgeTargetIds, idStr } from '#db'
+import { db, getUserEdgeTargetIds, idStr } from '#db'
 import { Icon } from '#ui'
 import { getCurrentUser } from '../../lib/auth.ts'
 import { formatRelativeTime, formatShortDate, toMs } from '../../lib/format.ts'
@@ -174,7 +174,6 @@ async function loadBlogData(sort: BlogSort = 'latest'): Promise<{
   series: BlogSeries[]
 }> {
   const user = await getCurrentUser()
-  const db = await getOrm()
 
   const [authorRows, postRows, commentRows, seriesRows, reactionRows] =
     await db.batch(

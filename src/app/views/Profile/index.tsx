@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { RecordId, getOrm, idStr, toRecordId } from '#db'
+import { RecordId, db, idStr, toRecordId } from '#db'
 import { Avatar, Head, Icon } from '#ui'
 import { getCurrentUser, getUserActivity } from '../../lib/auth.ts'
 import { formatShortDate, toMs } from '../../lib/format.ts'
@@ -39,7 +39,6 @@ export default async function ProfileView() {
     ? (rawTab as ProfileTab)
     : 'overview'
 
-  const db = await getOrm()
   const userRec = toRecordId('user', id)
   const rawProfiles = userRec
     ? await db
@@ -116,7 +115,7 @@ export default async function ProfileView() {
       db
         .select('forum_thread')
         .where((t) => t.author.eq(profileRec))
-        .orderBy((t) => t.created_at, 'DESC')
+        .orderBy('created_at', 'DESC')
         .limit(20)
         .return((t) => ({
           id: t.id,
@@ -128,7 +127,7 @@ export default async function ProfileView() {
       db
         .select('blog_post')
         .where((p) => p.author.eq(profileRec))
-        .orderBy((p) => p.published_at, 'DESC')
+        .orderBy('published_at', 'DESC')
         .limit(20)
         .return((p) => ({
           id: p.id,
@@ -143,7 +142,7 @@ export default async function ProfileView() {
       db
         .select('wiki_page')
         .where((w) => w.author.eq(profileRec))
-        .orderBy((w) => w.updated_at, 'DESC')
+        .orderBy('updated_at', 'DESC')
         .limit(20)
         .return((w) => ({
           id: w.id,
@@ -154,7 +153,7 @@ export default async function ProfileView() {
       db
         .select('event')
         .where((e) => e.host.eq(profileRec))
-        .orderBy((e) => e.starts_at, 'DESC')
+        .orderBy('starts_at', 'DESC')
         .limit(20)
         .return((e) => ({
           id: e.id,
@@ -165,7 +164,7 @@ export default async function ProfileView() {
       db
         .select('marketplace_listing')
         .where((l) => l.seller.eq(profileRec))
-        .orderBy((l) => l.posted_at, 'DESC')
+        .orderBy('posted_at', 'DESC')
         .limit(20)
         .return((l) => ({
           id: l.id,

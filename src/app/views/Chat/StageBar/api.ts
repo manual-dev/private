@@ -1,4 +1,4 @@
-import { RecordId, and, getOrm, idStr } from '#db'
+import { RecordId, and, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -11,7 +11,6 @@ export async function getStageBarConv(convId: string): Promise<{
   catchupSummary: string | null
   liveHuddleCount: number
 } | null> {
-  const db = await getOrm()
   const [row] = await db
     .select(new RecordId('chat_channel', idStr(convId)))
     .return((c) => ({
@@ -45,7 +44,6 @@ export async function getStageBarStripsData(convId: string): Promise<{
   huddleAvatars: string[]
 }> {
   const chRec = new RecordId('chat_channel', idStr(convId))
-  const db = await getOrm()
   const [[convRow], msgRows, memberRows] = await db.batch(
     db.select(chRec).return((c) => ({
       id: c.id,
@@ -105,7 +103,6 @@ export async function toggleConvHuddle({
     typeof data.convId === 'string' ? idStr(data.convId.trim()) : ''
   if (!convId) return
 
-  const db = await getOrm()
   const chRec = new RecordId('chat_channel', convId)
   const [row] = await db
     .select(chRec)
@@ -125,7 +122,6 @@ export async function markConvRead({
     typeof data.convId === 'string' ? idStr(data.convId.trim()) : ''
   if (!convId) return
 
-  const db = await getOrm()
   const uRec = new RecordId('user', user.id)
   const chRec = new RecordId('chat_channel', convId)
   await db

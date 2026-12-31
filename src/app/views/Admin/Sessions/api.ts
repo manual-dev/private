@@ -1,4 +1,4 @@
-import { and, getOrm, idStr, or, toRecordId } from '#db'
+import { and, db, idStr, or, toRecordId } from '#db'
 import { requireAdmin } from '../../../lib/auth.ts'
 import { toMs } from '../../../lib/format.ts'
 import { logAuditEvent, redirectWithNotice } from '../shared/audit.ts'
@@ -37,7 +37,6 @@ export async function revokeSessionAction({
     })
   }
 
-  const db = await getOrm()
   const sessionRec = toRecordId('auth_session', sessionId)
   const matches = await db
     .select('auth_session')
@@ -82,7 +81,6 @@ export async function purgeExpiredSessionsAction(): Promise<Response> {
     })
   }
 
-  const db = await getOrm()
   const nowMs = Date.now()
   const all = await db
     .select('auth_session')
@@ -129,7 +127,6 @@ export async function revokeAllOtherSessionsAction(): Promise<Response> {
     })
   }
 
-  const db = await getOrm()
   const nowMs = Date.now()
   const others = await db
     .select('auth_session')
@@ -179,10 +176,9 @@ export interface SessionRow {
 
 export async function listSessions(filter: string = 'active') {
   const currentJti = getCurrentSessionIdHash() ?? ''
-  const db = await getOrm()
   const rawSessions = await db
     .select('auth_session')
-    .orderBy((s) => s.created_at, 'DESC')
+    .orderBy('created_at', 'DESC')
     .limit(200)
     .return((s) => ({
       jti: s.jti,

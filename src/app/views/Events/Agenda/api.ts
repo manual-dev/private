@@ -1,7 +1,7 @@
 import {
   RecordId,
   and,
-  getOrm,
+  db,
   getUserEdgeTargetIds,
   idStr,
   toggleUserEdge
@@ -55,7 +55,6 @@ function validStatus(val: string): val is RsvpStatus {
 export async function listAgendaMembers(): Promise<
   Record<string, AgendaMember>
 > {
-  const db = await getOrm()
   const rows = await db
     .select('user')
     .return((u) => ({ id: u.id, name: u.name }))
@@ -72,7 +71,6 @@ export async function listAgendaRsvps(): Promise<
 > {
   const user = await getCurrentUser()
   if (!user) return {}
-  const db = await getOrm()
   const rows = await db
     .select('attends')
     .where((e) => e.in.eq(new RecordId('user', user.id)))
@@ -100,7 +98,6 @@ export async function toggleEventRsvp({
   const eventId = idStr(str(data.eventId))
   if (!eventId) return
 
-  const db = await getOrm()
   const evRec = new RecordId('event', eventId)
   const meRec = new RecordId('user', user.id)
 

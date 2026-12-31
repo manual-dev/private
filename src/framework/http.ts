@@ -1,4 +1,8 @@
-import { getRequestHost, requests } from './context.ts'
+import {
+  getRequestHost,
+  getRequestInitializer,
+  requests
+} from './context.ts'
 import {
   AuthenticationError,
   InvalidSessionError,
@@ -104,7 +108,13 @@ export async function runRequest(
   }
 
   try {
-    return await requests.run(context, handler)
+    return await requests.run(context, async () => {
+      const init = getRequestInitializer()
+      if (init) {
+        await init(context)
+      }
+      return handler()
+    })
   } catch (error) {
     const status = mapErrorStatus(error)
     if (status) {

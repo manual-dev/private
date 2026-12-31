@@ -1,10 +1,9 @@
 import { getContext, getRefererPath } from '#context'
-import { count, getOrm } from '#db'
+import { count, db } from '#db'
 
 const COOKIE_MAX_AGE = 31536000
 
 export async function getOnlineMemberCount(): Promise<number> {
-  const db = await getOrm()
   const [row] = await db
     .select('user')
     .where((u) => u.online.eq(true))

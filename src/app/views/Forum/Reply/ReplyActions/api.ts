@@ -1,4 +1,4 @@
-import { RecordId, and, getOrm, idStr, toggleUserEdge, toRecordId } from '#db'
+import { RecordId, and, db, idStr, toggleUserEdge, toRecordId } from '#db'
 import { getCurrentUser } from '../../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
@@ -29,7 +29,6 @@ export async function toggleReplyReaction({
   const emoji = typeof data.emoji === 'string' ? data.emoji.trim() : ''
   if (!replyRec || !emoji || emoji.length > 16) return
 
-  const db = await getOrm()
   const meRec = new RecordId('user', idStr(user.id))
   const existing = await db
     .select('reacted')
@@ -72,7 +71,6 @@ export async function toggleReplySolution({
   )
   if (!replyRec || !threadRec) return
 
-  const db = await getOrm()
   const [reply] = await db
     .select('forum_reply')
     .where((r) => r.id.eq(replyRec))

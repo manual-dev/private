@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -21,7 +21,6 @@ export async function submitMarketplaceOffer({
   const amountUsd =
     Number.isFinite(amount) && amount > 0 ? Math.round(amount) : 0
 
-  const db = await getOrm()
   await db
     .relate(
       'offered',

@@ -1,4 +1,4 @@
-import { RecordId, and, getOrm, idStr, toggleUserEdge } from '#db'
+import { RecordId, and, db, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { UserSummary } from '#db'
@@ -28,7 +28,6 @@ function parseYouTubeId(raw: string): string {
 export async function getDetailsMembersMap(): Promise<
   Record<string, DetailsMember>
 > {
-  const db = await getOrm()
   const rows = await db
     .select('user')
     .return((u) => ({ id: u.id, name: u.name }))
@@ -54,7 +53,6 @@ export async function addHangoutQueueItem({
   const title =
     str(data.title).slice(0, 120) || `Queued stream (${ytId})`
 
-  const db = await getOrm()
   await db.create('hangout_queue_item').set({
     room: new RecordId('hangout_room', roomId),
     author: new RecordId('user', user.id),
@@ -93,7 +91,6 @@ export async function playHangoutQueueItem({
   const queueId = idStr(str(data.queueId))
   if (!roomId || !queueId) return
 
-  const db = await getOrm()
   const roomRec = new RecordId('hangout_room', roomId)
   const qRec = new RecordId('hangout_queue_item', queueId)
   const [item] = await db
@@ -122,7 +119,6 @@ export async function voteHangoutPoll({
   const optionIdx = Number(data.optionIdx)
   if (!pollId || !Number.isInteger(optionIdx) || optionIdx < 0) return
 
-  const db = await getOrm()
   const pollRec = new RecordId('hangout_poll', pollId)
   const meRec = new RecordId('user', user.id)
   const [[poll], existing] = await db.batch(
@@ -162,7 +158,6 @@ export async function addHangoutMoment({
   if (!roomId || !label) return
 
   const atSec = Math.max(0, Number(data.atSec ?? 0) || 0)
-  const db = await getOrm()
   await db.create('hangout_moment').content({
     room: new RecordId('hangout_room', roomId),
     author: new RecordId('user', user.id),
@@ -181,6 +176,5 @@ export async function deleteHangoutMoment({
   const momentId = idStr(str(data.momentId))
   if (!momentId) return
 
-  const db = await getOrm()
   await db.delete(new RecordId('hangout_moment', momentId))
 }

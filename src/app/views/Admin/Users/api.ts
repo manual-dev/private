@@ -1,5 +1,5 @@
 import { AlreadyExistsError, getSession, surql } from '#database'
-import { RecordId, and, getOrm, idStr, type_ } from '#db'
+import { RecordId, and, db, idStr, type_ } from '#db'
 import {
   adminCreateMemberAccount,
   adminResetMemberPassword,
@@ -31,7 +31,6 @@ function toIsoOrNull(value: DateLike): string | null {
 }
 
 async function findMember(userId: string) {
-  const db = await getOrm()
   const userRid = new RecordId('user', userId)
   const [target] = await db
     .select('user')
@@ -172,7 +171,6 @@ export async function updateMemberAction({
   const verified = data.verified === 'true' || data.verified === 'on'
   const location = str(data.location).slice(0, 80)
 
-  const db = await getOrm()
   await db
     .update('user')
     .set({ name, role, verified, location })
@@ -227,7 +225,6 @@ export async function toggleMemberAdminAction({
     }
   }
 
-  const db = await getOrm()
   await db
     .update('user')
     .set({ is_admin: nextAdmin })
@@ -272,7 +269,6 @@ export async function toggleMemberStatusAction({
     })
   }
 
-  const db = await getOrm()
   const nextStatus =
     target.status === 'suspended' ? 'active' : 'suspended'
   if (nextStatus === 'suspended') {
@@ -352,7 +348,6 @@ export async function signOutMemberSessionsAction({
     })
   }
 
-  const db = await getOrm()
   await db.batch(
     db
       .update('user')
@@ -405,7 +400,6 @@ export async function revokeSingleMemberSessionAction({
     })
   }
 
-  const db = await getOrm()
   const userRid = new RecordId('user', userId)
   const updated = await db
     .update('auth_session')
@@ -527,7 +521,6 @@ export async function deleteMemberAction({
     })
   }
 
-  const db = await getOrm()
   try {
     await db.delete('user').where((u) => u.id.eq(target.rid as never))
   } catch {
@@ -579,9 +572,8 @@ export async function listMembers(filters: {
   const status = filters.status ?? 'all'
   const sort = filters.sort ?? 'name'
 
-  const ormDb = await getOrm()
-  const [allUsers, sessions] = await ormDb.batch(
-    ormDb.select('user').return((u) => ({
+  const [allUsers, sessions] = await db.batch(
+    db.select('user').return((u) => ({
       id: u.id,
       email: u.email,
       name: u.name,
@@ -597,7 +589,7 @@ export async function listMembers(filters: {
       created_at: u.created_at,
       last_seen_at: u.last_seen_at
     })),
-    ormDb
+    db
       .select('auth_session')
       .where((s) => type_.isNone(s.revoked_at))
       .return((s) => ({ user: s.user, expires_at: s.expires_at }))
@@ -681,7 +673,6 @@ export async function listMembers(filters: {
 export async function getMemberDetail(userId: string) {
   const cleanId = idStr(userId)
   const userRid = new RecordId('user', cleanId)
-  const db = await getOrm()
   const [userRows, sessionRows, historyRows] = await db.batch(
     db
       .select('user')
@@ -708,7 +699,7 @@ export async function getMemberDetail(userId: string) {
       .where((s) =>
         and(s.user.eq(userRid as never), type_.isNone(s.revoked_at))
       )
-      .orderBy((s) => s.created_at, 'DESC')
+      .orderBy('created_at', 'DESC')
       .return((s) => ({
         jti: s.jti,
         created_at: s.created_at,
@@ -719,7 +710,7 @@ export async function getMemberDetail(userId: string) {
       .where((a) =>
         and(a.target_type.eq('user'), a.target_id.eq(cleanId))
       )
-      .orderBy((a) => a.created_at, 'DESC')
+      .orderBy('created_at', 'DESC')
       .limit(10)
       .return((a) => ({
         id: a.id,

@@ -1,4 +1,4 @@
-import { RecordId, count, getOrm, idStr } from '#db'
+import { RecordId, count, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -44,7 +44,6 @@ export async function verifyWikiPage({
   const pageId = idStr(str(data.pageId))
   if (!pageId) return
 
-  const db = await getOrm()
   await db
     .update(new RecordId('wiki_page', pageId))
     .set({ status: 'verified', updated_at: new Date() })
@@ -59,7 +58,6 @@ export async function updateWikiPageMeta({
   const pageId = idStr(str(data.pageId))
   if (!pageId) return
 
-  const db = await getOrm()
   const pageRec = new RecordId('wiki_page', pageId)
   const rawFolder = str(data.folder)
   const rawStatus = str(data.status) as WikiStatus
@@ -83,7 +81,6 @@ export async function duplicateWikiPage({
   const pageId = idStr(str(data.pageId))
   if (!pageId) return
 
-  const db = await getOrm()
   const [page] = await db
     .select(new RecordId('wiki_page', pageId))
     .return((p) => ({
@@ -143,7 +140,6 @@ export async function deleteWikiPage({
   const pageId = idStr(str(data.pageId))
   if (!pageId) return
 
-  const db = await getOrm()
   const [countRow] = await db
     .select('wiki_page')
     .groupAll()
@@ -233,7 +229,6 @@ export async function linkWikiMention({
     return
   }
 
-  const db = await getOrm()
   const [[target], [source]] = await db.batch(
     db
       .select(new RecordId('wiki_page', targetPageId))

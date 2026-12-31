@@ -1,4 +1,4 @@
-import { RecordId, getOrm } from '#db'
+import { RecordId, db } from '#db'
 import { upload } from '#uploads'
 import {
   destroySession,
@@ -120,7 +120,6 @@ export async function updateProfileAction({
     return redirect('/account?error=Name+cannot+be+empty.')
   }
 
-  const db = await getOrm()
   const meRec = new RecordId('user', user.id)
   try {
     await db
@@ -178,7 +177,6 @@ export async function savePrivacyAction({
 }: ActionContext): Promise<Response> {
   const user = await getCurrentUser()
   if (!user) return redirect('/login')
-  const db = await getOrm()
   const meRec = new RecordId('user', user.id)
   await db
     .update('user')
@@ -198,7 +196,6 @@ export async function saveNotificationsAction({
 }: ActionContext): Promise<Response> {
   const user = await getCurrentUser()
   if (!user) return redirect('/login')
-  const db = await getOrm()
   const meRec = new RecordId('user', user.id)
   await db
     .update('user')
@@ -234,7 +231,6 @@ export async function uploadAvatarAction({
 
   const user = await getCurrentUser()
   if (!user) return redirect('/login')
-  const db = await getOrm()
   const meRec = new RecordId('user', user.id)
   try {
     await db.batch(
@@ -282,7 +278,6 @@ export async function uploadBannerAction({
 
   const user = await getCurrentUser()
   if (!user) return redirect('/login')
-  const db = await getOrm()
   const meRec = new RecordId('user', user.id)
   try {
     await db.batch(

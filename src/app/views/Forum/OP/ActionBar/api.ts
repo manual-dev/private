@@ -1,4 +1,4 @@
-import { RecordId, and, getOrm, idStr, toggleUserEdge, toRecordId } from '#db'
+import { RecordId, and, db, idStr, toggleUserEdge, toRecordId } from '#db'
 import { getCurrentUser } from '../../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
@@ -29,7 +29,6 @@ export async function toggleThreadReaction({
   const emoji = typeof data.emoji === 'string' ? data.emoji.trim() : ''
   if (!threadRec || !emoji || emoji.length > 16) return
 
-  const db = await getOrm()
   const meRec = new RecordId('user', idStr(user.id))
   const existing = await db
     .select('reacted')

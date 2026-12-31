@@ -1,6 +1,6 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { RecordId, and, getOrm, idStr, toggleUserEdge } from '#db'
+import { RecordId, and, db, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 import { formatRelativeTime, toMs } from '../../../lib/format.ts'
 import type { DateLike } from '../../../lib/format.ts'
@@ -102,7 +102,6 @@ export async function getDetailSeller(
   const cleanId = idStr(id)
   if (!cleanId) return null
 
-  const db = await getOrm()
   const [r] = await db
     .select(new RecordId('user', cleanId))
     .return((u) => ({
@@ -133,7 +132,6 @@ export async function getDetailListingById(
   if (!cleanId) return null
 
   const listingRec = new RecordId('marketplace_listing', cleanId)
-  const db = await getOrm()
   const [[row], qaRows, users] = await db.batch(
     db.select(listingRec),
     db
@@ -256,7 +254,6 @@ export async function toggleBagListing({
   const fulfillment =
     rawFul === 'digital' || rawFul === 'shipping' ? rawFul : 'pickup'
 
-  const db = await getOrm()
   const listingRec = new RecordId('marketplace_listing', listingId)
   const meRec = new RecordId('user', user.id)
   const existing = await db
@@ -289,7 +286,6 @@ export async function askListingQuestion({
   const text = str(data.text).slice(0, 240)
   if (!listingId || !text) return
 
-  const db = await getOrm()
   await db.create('marketplace_question').set({
     listing: new RecordId('marketplace_listing', listingId),
     author: new RecordId('user', user.id),

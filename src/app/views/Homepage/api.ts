@@ -1,4 +1,4 @@
-import { RecordId, and, count, getOrm, idStr, toggleUserEdge } from '#db'
+import { RecordId, and, count, db, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../lib/auth.ts'
 import {
   formatRelativeTime,
@@ -147,7 +147,6 @@ export async function listHomeSavedIds(): Promise<Set<string>> {
   const user = await getCurrentUser()
   if (!user) return new Set()
 
-  const db = await getOrm()
   const meRec = new RecordId('user', idStr(user.id))
   const rows = await db
     .select('bookmarked')
@@ -171,7 +170,6 @@ export async function listHomeDoneIds(): Promise<Set<string>> {
   const user = await getCurrentUser()
   if (!user) return new Set()
 
-  const db = await getOrm()
   const meRec = new RecordId('user', idStr(user.id))
   const rows = await db
     .select('subscribes')
@@ -192,7 +190,6 @@ export async function listHomeDoneIds(): Promise<Set<string>> {
 }
 
 export async function getSpaceTiles(): Promise<SpaceTile[]> {
-  const db = await getOrm()
   const [
     forumCount,
     chatCount,
@@ -211,7 +208,7 @@ export async function getSpaceTiles(): Promise<SpaceTile[]> {
     db.select('blog_post').groupAll().return((p) => ({ cnt: count(p.id) })),
     db
       .select('event')
-      .orderBy((e) => e.starts_at, 'ASC')
+      .orderBy('starts_at', 'ASC')
       .limit(1)
       .return((e) => ({ starts_at: e.starts_at })),
     db
@@ -278,7 +275,7 @@ export async function getSpaceTiles(): Promise<SpaceTile[]> {
 }
 
 export async function getLiveDuoData(): Promise<LiveDuoData> {
-  const [user, db] = await Promise.all([getCurrentUser(), getOrm()])
+  const user = await getCurrentUser()
 
   const [roomRows, eventRows] = await db.batch(
     db
@@ -294,7 +291,7 @@ export async function getLiveDuoData(): Promise<LiveDuoData> {
       })),
     db
       .select('event')
-      .orderBy((e) => e.starts_at, 'ASC')
+      .orderBy('starts_at', 'ASC')
       .limit(1)
       .return((e) => ({
         id: e.id,
@@ -351,12 +348,11 @@ export async function getLiveDuoData(): Promise<LiveDuoData> {
 }
 
 export async function listPulseItems(): Promise<PulseItem[]> {
-  const db = await getOrm()
   const [forumRows, blogRows, socialRows, wikiRows, marketRows, eventRows] =
     await db.batch(
       db
         .select('forum_thread')
-        .orderBy((f) => f.created_at, 'DESC')
+        .orderBy('created_at', 'DESC')
         .limit(1)
         .return((f) => ({
           id: f.id,
@@ -368,7 +364,7 @@ export async function listPulseItems(): Promise<PulseItem[]> {
         })),
       db
         .select('blog_post')
-        .orderBy((b) => b.published_at, 'DESC')
+        .orderBy('published_at', 'DESC')
         .limit(1)
         .return((b) => ({
           id: b.id,
@@ -383,7 +379,7 @@ export async function listPulseItems(): Promise<PulseItem[]> {
         })),
       db
         .select('social_post')
-        .orderBy((s) => s.created_at, 'DESC')
+        .orderBy('created_at', 'DESC')
         .limit(1)
         .return((s) => ({
           id: s.id,
@@ -393,7 +389,7 @@ export async function listPulseItems(): Promise<PulseItem[]> {
         })),
       db
         .select('wiki_page')
-        .orderBy((w) => w.updated_at, 'DESC')
+        .orderBy('updated_at', 'DESC')
         .limit(1)
         .return((w) => ({
           id: w.id,
@@ -406,7 +402,7 @@ export async function listPulseItems(): Promise<PulseItem[]> {
       db
         .select('marketplace_listing')
         .where((m) => m.mode.ne('iso'))
-        .orderBy((m) => m.posted_at, 'DESC')
+        .orderBy('posted_at', 'DESC')
         .limit(1)
         .return((m) => ({
           id: m.id,
@@ -419,7 +415,7 @@ export async function listPulseItems(): Promise<PulseItem[]> {
         })),
       db
         .select('event')
-        .orderBy((e) => e.starts_at, 'ASC')
+        .orderBy('starts_at', 'ASC')
         .limit(1)
         .return((e) => ({
           id: e.id,
@@ -607,11 +603,10 @@ export async function listSavedPulseItems(): Promise<SavedPulseItem[]> {
 }
 
 export async function listCatchupItems(): Promise<CatchupItem[]> {
-  const db = await getOrm()
   const [forumRows, hangoutRows, eventRows, wikiRows] = await db.batch(
     db
       .select('forum_thread')
-      .orderBy((f) => f.created_at, 'DESC')
+      .orderBy('created_at', 'DESC')
       .limit(1)
       .return((f) => ({ id: f.id, title: f.title, created_at: f.created_at })),
     db
@@ -621,13 +616,13 @@ export async function listCatchupItems(): Promise<CatchupItem[]> {
       .return((h) => ({ id: h.id, name: h.name, started_at: h.started_at })),
     db
       .select('event')
-      .orderBy((e) => e.starts_at, 'ASC')
+      .orderBy('starts_at', 'ASC')
       .limit(1)
       .return((e) => ({ id: e.id, title: e.title, starts_at: e.starts_at })),
     db
       .select('wiki_page')
       .where((w) => w.status.eq('stale'))
-      .orderBy((w) => w.updated_at, 'ASC')
+      .orderBy('updated_at', 'ASC')
       .limit(1)
       .return((w) => ({ id: w.id, title: w.title, updated_at: w.updated_at }))
   )
@@ -677,7 +672,6 @@ export async function listCatchupItems(): Promise<CatchupItem[]> {
 }
 
 export async function listHomeMembers(): Promise<MemberMini[]> {
-  const db = await getOrm()
   const rows = await db
     .select('user')
     .limit(6)
@@ -729,7 +723,6 @@ export async function markHomeCatchupDone({
   )
   if (!itemRec) return
 
-  const db = await getOrm()
   const meRec = new RecordId('user', idStr(user.id))
   const existing = await db
     .select('subscribes')
@@ -755,7 +748,6 @@ export async function clearHomeCatchup({
     .map((s) => s.trim())
     .filter(Boolean)
     .slice(0, 50)
-  const db = await getOrm()
   const meRec = new RecordId('user', idStr(user.id))
   const existingRows = await db
     .select('subscribes')
@@ -780,7 +772,6 @@ export async function toggleEventRsvp({
   const eventId = idStr(str(data.eventId))
   if (!eventId) return
 
-  const db = await getOrm()
   const evRec = new RecordId('event', eventId)
   const meRec = new RecordId('user', idStr(user.id))
 

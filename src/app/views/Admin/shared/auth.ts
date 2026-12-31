@@ -1,4 +1,4 @@
-import { and, getOrm } from '#db'
+import { and, db } from '#db'
 import {
   getCurrentSessionJti,
   getCurrentUser,
@@ -19,7 +19,6 @@ export async function resolveAdminGate(): Promise<{
 }
 
 export async function countActiveAdmins(): Promise<number> {
-  const db = await getOrm()
   const rows = await db
     .select('user')
     .where((u) => and(u.is_admin.eq(true), u.status.eq('active')))

@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { getOrm, idStr } from '#db'
+import { db, idStr } from '#db'
 import { toMs } from '../../lib/format.ts'
 import type { DateLike } from '../../lib/format.ts'
 import type { WikiPageRecord, WikiRevisionRecord } from '#db'
@@ -110,7 +110,6 @@ function mapPage(
 }
 
 async function loadWikiData() {
-  const db = await getOrm()
   const [pageRows, revRows, memberRows] = await db.batch(
     db.select('wiki_page').orderBy('title', 'ASC'),
     db

@@ -1,6 +1,6 @@
 import {
   buildUserMap,
-  getOrm,
+  db,
   getUserEdgeTargetIds,
   idStr,
   toRecordId
@@ -43,7 +43,7 @@ export async function getForumReplyListData(
     }
   }
 
-  const [user, db] = await Promise.all([getCurrentUser(), getOrm()])
+  const user = await getCurrentUser()
 
   const [[threadRows, replyRows, threadNumRows, handleRows], votedIds] =
     await Promise.all([
@@ -56,7 +56,7 @@ export async function getForumReplyListData(
         db
           .select('forum_reply')
           .where((r) => r.thread.eq(tRec))
-          .orderBy((r) => r.created_at, 'ASC')
+          .orderBy('created_at', 'ASC')
           .return((r) => ({
             id: r.id,
             parent: r.parent,

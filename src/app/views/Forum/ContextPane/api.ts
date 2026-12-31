@@ -1,16 +1,13 @@
-import { and, count, getOrm, idStr, toRecordId } from '#db'
+import { and, count, db, idStr, toRecordId } from '#db'
 
-export interface ContextMember {
+import type { UserRecord } from '#db'
+
+export type ContextMember = Pick<
+  UserRecord,
+  'name' | 'handle' | 'avatar' | 'banner' | 'illustrated' | 'bio' | 'location' | 'joined'
+> & {
   id: string
-  name: string
-  handle: string
-  role?: string
-  avatar: string
-  banner: string
-  illustrated: boolean
-  bio: string
-  location: string
-  joined: string
+  role?: UserRecord['role']
   threadsCount: number
   repliesCount: number
   solutionsCount: number
@@ -60,7 +57,6 @@ export async function getForumContextPaneData(
     }
   }
   const mRec = memberId ? toRecordId('user', memberId) : null
-  const db = await getOrm()
 
   const [threadRows, replyRows, taggedRows] = await db.batch(
     db
@@ -131,8 +127,8 @@ export async function getForumContextPaneData(
       ? db
           .select('forum_thread')
           .where((t) => and(t.board.eq(thread.board), t.id.ne(tRec)))
-          .orderBy((t) => t.votes, 'DESC')
-          .orderBy((t) => t.created_at, 'DESC')
+          .orderBy('votes', 'DESC')
+          .orderBy('created_at', 'DESC')
           .limit(4)
           .return((t) => ({ id: t.id, num: t.num, title: t.title }))
       : db

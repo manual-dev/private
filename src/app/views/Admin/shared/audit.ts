@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import { toMs } from '../../../lib/format.ts'
 
 import type { AuthUser } from '../../../lib/auth.ts'
@@ -38,7 +38,6 @@ export async function logAuditEvent(input: {
   summary: string
   metadata?: Record<string, unknown>
 }): Promise<void> {
-  const db = await getOrm()
   await db
     .create('admin_audit_log', `aud-${crypto.randomUUID()}`)
     .content({

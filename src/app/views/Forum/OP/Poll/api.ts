@@ -1,20 +1,17 @@
-import { RecordId, and, getOrm, idStr, toRecordId } from '#db'
+import { RecordId, and, db, idStr, toRecordId } from '#db'
 import { getCurrentUser } from '../../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
+import type { KeyedPollOption } from '#db'
 
-export interface OpPollOption {
-  id: string
-  label: string
-  votes: number
-}
+export type OpPollOption = KeyedPollOption
 
 export interface OpPoll {
   question: string
   statusLabel: string
   closesIn: string
   pickedOptionId: string | null
-  options: OpPollOption[]
+  options: KeyedPollOption[]
 }
 
 export async function getOpPoll(
@@ -22,7 +19,7 @@ export async function getOpPoll(
 ): Promise<OpPoll | null> {
   const tRec = toRecordId('forum_thread', threadId)
   if (!tRec) return null
-  const [user, db] = await Promise.all([getCurrentUser(), getOrm()])
+  const user = await getCurrentUser()
 
   const [poll] = await db
     .select('forum_poll')
@@ -54,9 +51,7 @@ export async function getOpPoll(
     statusLabel: poll.status_label ?? 'Open',
     closesIn: poll.closes_in ?? '',
     pickedOptionId,
-    options: Array.isArray(poll.options)
-      ? (poll.options as unknown as OpPollOption[])
-      : []
+    options: Array.isArray(poll.options) ? poll.options : []
   }
 }
 
@@ -74,7 +69,6 @@ export async function votePollOption({
     typeof data.optionId === 'string' ? data.optionId.trim() : ''
   if (!threadRec || !optionId) return
 
-  const db = await getOrm()
   const userRec = new RecordId('user', idStr(user.id))
   const [poll] = await db
     .select('forum_poll')

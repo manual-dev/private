@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import {
   invalidateWorkspaceConfigCache,
   listSettingRecords
@@ -147,7 +147,6 @@ export async function saveSingleSettingFromDb(
 
   const changed = record.value !== validated.value
   if (changed) {
-    const db = await getOrm()
     const now = new Date()
     const actorRid = new RecordId('user', idStr(actor.id))
     const configRid = new RecordId('admin_config', 'main')

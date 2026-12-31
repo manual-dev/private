@@ -1,4 +1,4 @@
-import { getOrm, getUserEdgeTargetIds, idStr, type UserSummary } from '#db'
+import { db, getUserEdgeTargetIds, idStr, type UserSummary } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 import { formatShortDate } from '../../../lib/format.ts'
 
@@ -32,7 +32,6 @@ export async function getAsideData(): Promise<{
   series: AsideSeries[]
 }> {
   const user = await getCurrentUser()
-  const db = await getOrm()
 
   const [authorRows, postRows, seriesRows] = await db.batch(
     db.select('user').return((u) => ({

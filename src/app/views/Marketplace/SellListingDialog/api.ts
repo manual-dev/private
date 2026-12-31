@@ -1,4 +1,4 @@
-import { RecordId, getOrm } from '#db'
+import { RecordId, db } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -103,7 +103,6 @@ export async function createListing({
   const obo = data.obo === 'true' || data.obo === 'on'
   const now = new Date()
 
-  const db = await getOrm()
   await db.create('marketplace_listing').set({
     seller: new RecordId('user', user.id),
     title,

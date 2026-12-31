@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr, toggleUserEdge } from '#db'
+import { RecordId, db, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -33,7 +33,6 @@ export async function toggleHangoutIntermission({
 
   const roomId = idStr(str(data.roomId))
   if (!roomId) return
-  const db = await getOrm()
   const roomRec = new RecordId('hangout_room', roomId)
   const [room] = await db
     .select(roomRec)
@@ -51,7 +50,6 @@ export async function toggleHangoutEmojiOnly({
 
   const roomId = idStr(str(data.roomId))
   if (!roomId) return
-  const db = await getOrm()
   const roomRec = new RecordId('hangout_room', roomId)
   const [room] = await db
     .select(roomRec)
@@ -73,7 +71,6 @@ export async function setHangoutSlowMode({
     0,
     Math.min(60, Number(data.slowMode ?? 0) || 0)
   )
-  const db = await getOrm()
   await db
     .update(new RecordId('hangout_room', roomId))
     .set({ slow_mode: slowMode })
@@ -87,7 +84,6 @@ export async function clearHangoutChat({
 
   const roomId = idStr(str(data.roomId))
   if (!roomId) return
-  const db = await getOrm()
   await db
     .delete('hangout_message')
     .where((m) => m.room.eq(new RecordId('hangout_room', roomId)))
@@ -101,6 +97,5 @@ export async function updateHangoutMood({
 
   const mood = str(data.mood).slice(0, 40)
   if (!mood) return
-  const db = await getOrm()
   await db.update(new RecordId('user', user.id)).set({ mood })
 }

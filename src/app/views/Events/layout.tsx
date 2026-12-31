@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { RecordId, getOrm, getUserEdgeTargetIds, idStr } from '#db'
+import { RecordId, db, getUserEdgeTargetIds, idStr } from '#db'
 import { getCurrentUser } from '../../lib/auth.ts'
 import { toMs } from '../../lib/format.ts'
 import { Icon } from '#ui'
@@ -307,7 +307,6 @@ function hasEventsQuery(query: EventsQueryState): boolean {
 }
 
 async function listLayoutEvents(): Promise<LayoutEvent[]> {
-  const db = await getOrm()
   const rows = await db
     .select('event')
     .orderBy('starts_at', 'ASC')
@@ -339,7 +338,6 @@ async function listLayoutEvents(): Promise<LayoutEvent[]> {
 async function listLayoutRsvps(): Promise<Record<string, string>> {
   const user = await getCurrentUser()
   if (!user) return {}
-  const db = await getOrm()
   const rows = await db
     .select('attends')
     .where((e) => e.in.eq(new RecordId('user', user.id)))

@@ -1,4 +1,4 @@
-import { getOrm, idStr } from '#db'
+import { db, idStr } from '#db'
 import type { UserSummary } from '#db'
 
 export type WantedSeller = Pick<UserSummary, 'id' | 'name'>
@@ -6,7 +6,6 @@ export type WantedSeller = Pick<UserSummary, 'id' | 'name'>
 export async function listWantedSellers(): Promise<
   Record<string, WantedSeller>
 > {
-  const db = await getOrm()
   const rows = await db
     .select('user')
     .return((u) => ({ id: u.id, name: u.name }))

@@ -1,4 +1,4 @@
-import { RecordId, and, getOrm, getUserEdgeTargetIds, idStr } from '#db'
+import { RecordId, and, db, getUserEdgeTargetIds, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 import { toMs } from '../../../lib/format.ts'
 
@@ -56,7 +56,6 @@ export async function getChatNavPaneData(query: {
   totalUnread: number
 }> {
   const user = await getCurrentUser()
-  const db = await getOrm()
 
   const [convRows, msgRows, memberRows] = await db.batch(
     db.select('chat_channel').orderBy('sort_order', 'ASC'),
@@ -193,7 +192,6 @@ export async function markAllRead(): Promise<void> {
   const user = await getCurrentUser()
   if (!user) return
 
-  const db = await getOrm()
   const uRec = new RecordId('user', user.id)
   const channels = await db
     .select('chat_channel')
@@ -223,7 +221,6 @@ export async function updatePresence({
   ) {
     return
   }
-  const db = await getOrm()
   await db
     .update(new RecordId('user', user.id))
     .set({

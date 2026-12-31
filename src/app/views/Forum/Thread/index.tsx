@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { getOrm, toRecordId } from '#db'
+import { db, toRecordId } from '#db'
 
 import NotFoundView from '../../NotFound/index.tsx'
 import { ForumLayout } from '../layout.tsx'
@@ -14,7 +14,6 @@ export async function ForumThreadView() {
     return <NotFoundView />
   }
 
-  const db = await getOrm()
   const [row] = await db
     .select('forum_thread')
     .where((t) => t.id.eq(threadRec))

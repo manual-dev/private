@@ -1,7 +1,7 @@
 import {
   RecordId,
   and,
-  getOrm,
+  db,
   getUserEdgeTargetIds,
   idStr,
   toggleUserEdge
@@ -10,39 +10,38 @@ import { getCurrentUser } from '../../../lib/auth.ts'
 import { formatClock } from '../../../lib/format.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
+import type {
+  ChatCodeBlock,
+  ChatFile,
+  ChatMedia,
+  ChatMessageRecord,
+  ChatQuote,
+  SimplePollOption,
+  UserRecord
+} from '#db'
 
-export interface StreamMember {
-  id: string
-  name: string
-  role: string
-  avatar: string
-  presence: string
-  illustrated: boolean
-}
-
-export interface StreamMedia {
-  url: string
-  alt: string
-  caption: string
-}
+export type StreamMember = Pick<
+  UserRecord,
+  'name' | 'role' | 'avatar' | 'presence' | 'illustrated'
+> & { id: string }
 
 export interface StreamMessage {
   id: string
   authorId: string
   time: string
   text: string
-  kind?: 'default' | 'decision'
-  decisionStatus?: 'Agreed' | 'Open'
+  kind?: ChatMessageRecord['kind']
+  decisionStatus?: NonNullable<ChatMessageRecord['decision_status']>
   pinned: boolean
   bookmarked: boolean
-  quote?: { authorId: string; snippet: string }
-  media?: StreamMedia[]
-  code?: { filename: string; lang: string; code: string }
-  file?: { ext: string; name: string; meta: string; summary: string }
+  quote?: ChatQuote
+  media?: ChatMedia[]
+  code?: ChatCodeBlock
+  file?: ChatFile
   poll?: {
     id: string
     question: string
-    options: Array<{ label: string; votes: number }>
+    options: SimplePollOption[]
   }
   reactions: Record<string, number>
   replies: Array<{ id: string; authorId: string }>
@@ -62,7 +61,6 @@ export async function getMessageStreamData(convId: string): Promise<{
 }> {
   const user = await getCurrentUser()
   const chRec = new RecordId('chat_channel', idStr(convId))
-  const db = await getOrm()
 
   const [
     [convRow],
@@ -138,9 +136,7 @@ export async function getMessageStreamData(convId: string): Promise<{
     pollByMsg.set(msgId, {
       id: idStr(row.id),
       question: row.question ?? '',
-      options: Array.isArray(row.options)
-        ? (row.options as Array<{ label: string; votes: number }>)
-        : []
+      options: Array.isArray(row.options) ? row.options : []
     })
   }
 
@@ -159,19 +155,14 @@ export async function getMessageStreamData(convId: string): Promise<{
 
   const messages: StreamMessage[] = msgRows.map((row) => {
     const id = idStr(row.id)
-    const quote = row.quote as StreamMessage['quote'] | null | undefined
-    const media = row.media as StreamMedia[] | undefined
-    const code = row.code as StreamMessage['code'] | null | undefined
-    const file = row.file as StreamMessage['file'] | null | undefined
+    const { quote, media, code, file } = row
     return {
       id,
       authorId: row.author ? idStr(row.author) : '',
       time: formatClock(row.created_at) || 'Just now',
       text: row.body ?? '',
       kind: row.kind === 'decision' ? 'decision' : undefined,
-      decisionStatus:
-        (row.decision_status as 'Agreed' | 'Open' | null | undefined) ??
-        undefined,
+      decisionStatus: row.decision_status ?? undefined,
       pinned: Boolean(row.pinned),
       bookmarked: Boolean(user && savedSet.has(id)),
       quote: quote && quote.authorId && quote.snippet ? quote : undefined,
@@ -209,7 +200,6 @@ export async function toggleReaction({
   const emoji = typeof data.emoji === 'string' ? data.emoji.trim() : ''
   if (!messageId || !emoji || emoji.length > 16) return
 
-  const db = await getOrm()
   const userRec = new RecordId('user', user.id)
   const msgRec = new RecordId('chat_message', messageId)
 
@@ -243,7 +233,6 @@ export async function togglePin({
     typeof data.messageId === 'string' ? idStr(data.messageId) : ''
   if (!messageId) return
 
-  const db = await getOrm()
   const msgRec = new RecordId('chat_message', messageId)
   const [msg] = await db
     .select(msgRec)
@@ -278,7 +267,6 @@ export async function deleteMessage({
     typeof data.messageId === 'string' ? idStr(data.messageId) : ''
   if (!messageId) return
 
-  const db = await getOrm()
   await db.delete(new RecordId('chat_message', messageId))
 }
 
@@ -292,7 +280,6 @@ export async function votePoll({
   const idx = Number(data.idx)
   if (!pollId || !Number.isInteger(idx) || idx < 0) return
 
-  const db = await getOrm()
   const pollRec = new RecordId('chat_poll', pollId)
   const userRec = new RecordId('user', user.id)
   const [[poll], [existingVote]] = await db.batch(

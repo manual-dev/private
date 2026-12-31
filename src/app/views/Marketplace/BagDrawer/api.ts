@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 export { toggleBagListing } from '../Detail/api.ts'
@@ -15,7 +15,6 @@ export async function listBagListings(): Promise<BagListingItem[]> {
   const user = await getCurrentUser()
   if (!user) return []
 
-  const db = await getOrm()
   const [bagRows, listings] = await db.batch(
     db
       .select('marketplace_bag_item')

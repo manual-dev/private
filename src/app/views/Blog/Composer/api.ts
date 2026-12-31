@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -26,7 +26,6 @@ function blogPostHref(slug: string): string {
 export async function getBlogSeries(): Promise<
   Array<{ id: string; title: string }>
 > {
-  const db = await getOrm()
   const rows = await db
     .select('blog_series')
     .orderBy('sort_order', 'ASC')
@@ -202,7 +201,6 @@ export async function publishBlogPost({
     ? (rawCategory as BlogCategory)
     : 'Engineering'
 
-  const db = await getOrm()
   const rawSeries = idStr(
     typeof data.seriesId === 'string' ? data.seriesId.trim() : ''
   )

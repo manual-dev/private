@@ -1,4 +1,4 @@
-import { getOrm, idStr } from '#db'
+import { db, idStr } from '#db'
 
 export interface OpBodyRefs {
   threadIdByNum: Map<string, string>
@@ -6,7 +6,6 @@ export interface OpBodyRefs {
 }
 
 export async function loadOpBodyRefs(): Promise<OpBodyRefs> {
-  const db = await getOrm()
   const [threadRows, memberRows] = await db.batch(
     db
       .select('forum_thread')

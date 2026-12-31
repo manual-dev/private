@@ -1,5 +1,5 @@
 import { AlreadyExistsError } from '#database'
-import { RecordId, getOrm, idStr, toRecordId } from '#db'
+import { RecordId, db, idStr, toRecordId } from '#db'
 import { requireAdmin } from '../../../lib/auth.ts'
 import { toMs } from '../../../lib/format.ts'
 import {
@@ -81,7 +81,6 @@ export async function createInviteAction({
   const note = str(data.note).slice(0, 160)
 
   const id = `inv-${crypto.randomUUID()}`
-  const db = await getOrm()
   const now = new Date()
   try {
     await db.create('admin_invite', id).set({
@@ -147,7 +146,6 @@ export async function revokeInviteAction({
     })
   }
 
-  const db = await getOrm()
   const [inv] = await db
     .select('admin_invite')
     .where((i) => i.id.eq(inviteRid))
@@ -202,11 +200,10 @@ export interface InviteRow {
 }
 
 export async function listInvites(filter: string = 'all') {
-  const db = await getOrm()
   const [rawRows, { config }] = await Promise.all([
     db
       .select('admin_invite')
-      .orderBy((i) => i.created_at, 'DESC')
+      .orderBy('created_at', 'DESC')
       .return((i) => ({
         id: i.id,
         code: i.code,

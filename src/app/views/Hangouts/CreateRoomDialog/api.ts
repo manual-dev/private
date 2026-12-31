@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -53,7 +53,6 @@ export async function createHangoutRoom({
   const slowMode = Math.max(0, Number(data.slowMode ?? 0) || 0)
   const userRec = new RecordId('user', user.id)
 
-  const db = await getOrm()
   const [created] = await db.create('hangout_room').content({
     name,
     vibe,

@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr, toRecordId } from '#db'
+import { RecordId, db, idStr, toRecordId } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -36,7 +36,6 @@ export async function postReply({
   if (!threadRec || !body) return
 
   const authorRec = new RecordId('user', idStr(user.id))
-  const db = await getOrm()
 
   const [created] = await db.create('forum_reply').content({
     thread: threadRec,

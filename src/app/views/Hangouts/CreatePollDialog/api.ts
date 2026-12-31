@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -26,7 +26,6 @@ export async function createHangoutPoll({
     .map((label) => ({ label, votes: 0 }))
   if (options.length < 2) return
 
-  const db = await getOrm()
   await db
     .create('hangout_poll', `pl-${Date.now()}`)
     .content({

@@ -1,4 +1,4 @@
-import { getOrm, idStr } from '#db'
+import { db, idStr } from '#db'
 import {
   Button,
   Input,
@@ -222,11 +222,10 @@ export function SettingField({
 }
 
 async function buildWorkspaceExportJson(): Promise<string> {
-  const db = await getOrm()
   const [users, invites, settings, activity] = await db.batch(
     db
       .select('user')
-      .orderBy((u) => u.created_at, 'ASC')
+      .orderBy('created_at', 'ASC')
       .return((u) => ({
         id: u.id,
         email: u.email,
@@ -243,7 +242,7 @@ async function buildWorkspaceExportJson(): Promise<string> {
       })),
     db
       .select('admin_invite')
-      .orderBy((i) => i.created_at, 'DESC')
+      .orderBy('created_at', 'DESC')
       .return((i) => ({
         id: i.id,
         code: i.code,
@@ -258,8 +257,8 @@ async function buildWorkspaceExportJson(): Promise<string> {
       })),
     db
       .select('admin_setting')
-      .orderBy((s) => s.section, 'ASC')
-      .orderBy((s) => s.sort_order, 'ASC')
+      .orderBy('section', 'ASC')
+      .orderBy('sort_order', 'ASC')
       .return((s) => ({
         key: s.key,
         section: s.section,
@@ -268,7 +267,7 @@ async function buildWorkspaceExportJson(): Promise<string> {
       })),
     db
       .select('admin_audit_log')
-      .orderBy((a) => a.created_at, 'DESC')
+      .orderBy('created_at', 'DESC')
       .limit(500)
       .return((a) => ({
         actor_name: a.actor_name,

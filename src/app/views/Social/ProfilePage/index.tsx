@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { getOrm, idStr } from '#db'
+import { db, idStr } from '#db'
 
 import { SocialLayout } from '../layout.tsx'
 
@@ -11,7 +11,6 @@ export async function SocialProfileView() {
     .trim()
     .replace(/^@/, '')
     .toLowerCase()
-  const db = await getOrm()
   const rows = await db
     .select('user')
     .return((u) => ({ id: u.id, handle: u.handle }))

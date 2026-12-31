@@ -1,6 +1,6 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { getOrm, idStr } from '#db'
+import { db, idStr } from '#db'
 import { toMs } from '../../../lib/format.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -99,7 +99,6 @@ export function toggleEventsPref({ data }: ActionContext): Response {
 export async function listSidebarEvents(): Promise<
   SidebarEventItem[]
 > {
-  const db = await getOrm()
   const rows = await db
     .select('event')
     .orderBy('starts_at', 'ASC')

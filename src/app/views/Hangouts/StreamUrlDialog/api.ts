@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -39,7 +39,6 @@ export async function updateHangoutStream({
     data.nocookie === 'true' ||
     data.nocookie === '1'
 
-  const db = await getOrm()
   await db.update(new RecordId('hangout_room', roomId)).set({
     yt_id: ytId,
     nocookie,

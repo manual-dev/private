@@ -1,4 +1,4 @@
-import { RecordId, and, getOrm, idStr, toRecordId } from '#db'
+import { RecordId, and, db, idStr, toRecordId } from '#db'
 import { getCurrentUser } from '../../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
@@ -15,7 +15,6 @@ export async function toggleThreadUnread({
   )
   if (!threadRec) return
 
-  const db = await getOrm()
   const userRec = new RecordId('user', idStr(user.id))
 
   const existing = await db

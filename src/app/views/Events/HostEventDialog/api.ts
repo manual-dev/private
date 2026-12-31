@@ -1,4 +1,4 @@
-import { RecordId, getOrm } from '#db'
+import { RecordId, db } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -68,7 +68,6 @@ export async function createEvent({
     accessList = [rawAccess]
   }
 
-  const db = await getOrm()
   const hostRec = new RecordId('user', user.id)
   const [created] = await db.create('event').set({
     title,

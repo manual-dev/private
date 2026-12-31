@@ -1,4 +1,4 @@
-import { RecordId, getOrm, type UserSummary } from '#db'
+import { RecordId, db, type UserSummary } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -31,7 +31,6 @@ export async function createSocialPost({
   const text = typeof data.text === 'string' ? data.text.trim() : ''
   if (!text) return
 
-  const db = await getOrm()
   const [first] = await db
     .select('social_post')
     .where((p) => p.is_arrival.eq(false))

@@ -1,4 +1,4 @@
-import { RecordId, and, getOrm, idStr, toggleUserEdge } from '#db'
+import { RecordId, and, db, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
@@ -11,7 +11,6 @@ export async function toggleSocialLike({
   const postId = typeof data.postId === 'string' ? idStr(data.postId) : ''
   if (!postId) return
 
-  const db = await getOrm()
   const meRec = new RecordId('user', user.id)
   const postRec = new RecordId('social_post', postId)
 
@@ -56,7 +55,6 @@ export async function toggleSocialRepost({
 }: ActionContext): Promise<void> {
   const postId = typeof data.postId === 'string' ? idStr(data.postId) : ''
   if (!postId) return
-  const db = await getOrm()
   await db
     .update('social_post', postId)
     .set({ reposts: { '+=': 1 } })

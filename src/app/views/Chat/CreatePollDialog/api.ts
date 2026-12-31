@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -30,7 +30,6 @@ export async function createPoll({
   const userRec = new RecordId('user', user.id)
   const pollOptions = options.map((label) => ({ label, votes: 0 }))
 
-  const db = await getOrm()
   const [last] = await db
     .select('chat_message')
     .where((m) => m.channel.eq(chRec))

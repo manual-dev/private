@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -58,7 +58,6 @@ export async function createWikiPage({
   const body =
     PAGE_TEMPLATE_BODIES[rawTemplate] ?? PAGE_TEMPLATE_BODIES.blank
 
-  const db = await getOrm()
   const baseId = slugify(title)
   const [existing] = await db
     .select(new RecordId('wiki_page', baseId))

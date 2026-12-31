@@ -1,4 +1,4 @@
-import { getOrm, getUserEdgeTargetIds, idStr } from '#db'
+import { db, getUserEdgeTargetIds, idStr } from '#db'
 import { getCurrentUser } from '../../lib/auth.ts'
 import { formatClock, formatRelativeTime } from '../../lib/format.ts'
 
@@ -86,7 +86,6 @@ async function fetchRoomsAndMembers(): Promise<{
   allRooms: HangoutRoom[]
   members: Record<string, HangoutMember>
 }> {
-  const db = await getOrm()
   const [
     roomRows,
     joinedRows,
@@ -278,7 +277,6 @@ export async function loadHangoutsPageData(): Promise<{
 export async function getHangoutsMembersMap(): Promise<
   Record<string, HangoutMember>
 > {
-  const db = await getOrm()
   const userRows = await db.select('user').return((u) => ({
     id: u.id,
     name: u.name,

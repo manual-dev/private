@@ -1,20 +1,27 @@
-import { RecordId, and, getOrm, getUserEdgeTargetIds, idStr } from '#db'
+import { RecordId, and, db, getUserEdgeTargetIds, idStr } from '#db'
 import { getCurrentUser } from '../../lib/auth.ts'
 import { formatTimeAgoCompact } from '../../lib/format.ts'
 
-export interface SocialMember {
+import type {
+  KeyedPollOption,
+  SocialCode,
+  SocialLink,
+  SocialPhoto,
+  SocialQuote,
+  SocialSwatch,
+  SocialThreadNote,
+  UserRecord
+} from '#db'
+
+export type SocialMember = Pick<
+  UserRecord,
+  'name' | 'handle' | 'avatar' | 'banner' | 'bio' | 'location' | 'joined'
+> & {
   id: string
-  name: string
-  handle: string
-  role?: string
-  avatar: string
-  banner: string
-  online?: boolean
-  illustrated?: boolean
+  role?: UserRecord['role']
+  online?: UserRecord['online']
+  illustrated?: UserRecord['illustrated']
   following: boolean
-  bio: string
-  location: string
-  joined: string
   followers: number
   followingCount: number
   website?: string
@@ -32,49 +39,17 @@ export interface SocialPost {
   defaultLiked?: boolean
   defaultReposted?: boolean
   defaultSaved?: boolean
-  photos?: Array<{
-    src: string
-    alt: string
-    caption: string
-    meta?: string
-  }>
+  photos?: SocialPhoto[]
   poll?: {
     question: string
     closesIn: string
-    options: Array<{ id: string; label: string; votes: number }>
+    options: KeyedPollOption[]
   }
-  quote?: {
-    postId?: string
-    authorId: string
-    time: string
-    text: string
-  }
-  link?: {
-    href: string
-    domain: string
-    title: string
-    excerpt: string
-    meta: string
-    image: string
-  }
-  code?: {
-    filename: string
-    language: string
-    code: string
-  }
-  swatches?: Array<{
-    id: string
-    name: string
-    bg: string
-    surface: string
-    accent: string
-    ink: string
-  }>
-  threadNotes?: Array<{
-    id: string
-    time: string
-    text: string
-  }>
+  quote?: SocialQuote
+  link?: SocialLink
+  code?: SocialCode
+  swatches?: SocialSwatch[]
+  threadNotes?: SocialThreadNote[]
   replies: Array<{
     id: string
     authorId: string
@@ -87,7 +62,7 @@ export async function getSocialMembers(): Promise<{
   list: SocialMember[]
   byId: Record<string, SocialMember>
 }> {
-  const [db, user] = await Promise.all([getOrm(), getCurrentUser()])
+  const user = await getCurrentUser()
   const [users, followEdges] = await db.batch(
     db.select('user').return((u) => ({
       id: u.id,
@@ -149,7 +124,7 @@ export async function getSocialPosts(options?: {
   authorId?: string
   postId?: string
 }): Promise<{ posts: SocialPost[]; arrivals: SocialPost[] }> {
-  const [db, user] = await Promise.all([getOrm(), getCurrentUser()])
+  const user = await getCurrentUser()
   const postRec = options?.postId
     ? new RecordId('social_post', idStr(options.postId))
     : null
@@ -202,7 +177,7 @@ export async function getSocialPosts(options?: {
     pollsByPost.set(idStr(poll.post), {
       question: poll.question,
       closesIn: poll.closes_in,
-      options: poll.options as NonNullable<SocialPost['poll']>['options']
+      options: poll.options
     })
   }
 
@@ -235,14 +210,13 @@ export async function getSocialPosts(options?: {
       defaultLiked: likedIds.has(pid),
       defaultReposted: false,
       defaultSaved: savedIds.has(pid),
-      photos: (row.photos as SocialPost['photos']) ?? undefined,
-      swatches: (row.swatches as SocialPost['swatches']) ?? undefined,
-      code: (row.code as SocialPost['code']) ?? undefined,
+      photos: row.photos ?? undefined,
+      swatches: row.swatches ?? undefined,
+      code: row.code ?? undefined,
       poll: pollsByPost.get(pid),
-      quote: (row.quote as SocialPost['quote']) ?? undefined,
-      link: (row.link as SocialPost['link']) ?? undefined,
-      threadNotes:
-        (row.thread_notes as SocialPost['threadNotes']) ?? undefined,
+      quote: row.quote ?? undefined,
+      link: row.link ?? undefined,
+      threadNotes: row.thread_notes ?? undefined,
       replies: repliesByPost.get(pid) ?? []
     }
     if (row.is_arrival && !options?.authorId && !options?.postId) {

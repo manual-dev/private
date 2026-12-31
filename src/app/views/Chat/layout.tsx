@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { getOrm, idStr } from '#db'
+import { db, idStr } from '#db'
 import { Lightbox } from '#sense'
 import Shell from '../Shell/index.tsx'
 import { Window } from '../Window/index.tsx'
@@ -53,7 +53,6 @@ function parseQuery(urlString: string) {
 }
 
 async function resolveDefaultConvId(): Promise<string> {
-  const db = await getOrm()
   const [row] = await db
     .select('chat_channel')
     .orderBy('sort_order', 'ASC')

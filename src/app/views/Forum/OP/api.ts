@@ -1,4 +1,4 @@
-import { and, getOrm, idStr, toRecordId } from '#db'
+import { and, db, idStr, toRecordId } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 import { aggregateReactions, formatRelativeTime } from '../../../lib/format.ts'
 
@@ -38,7 +38,7 @@ export async function getForumOpData(
   const tRec = toRecordId('forum_thread', threadId)
   if (!tRec) return null
 
-  const [user, db] = await Promise.all([getCurrentUser(), getOrm()])
+  const user = await getCurrentUser()
   const meRec = user ? toRecordId('user', user.id) : null
 
   const [threadRows, solRows, reactionRows, voteRows, readRows] =

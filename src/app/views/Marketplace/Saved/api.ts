@@ -1,6 +1,6 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { RecordId, getOrm, idStr, toggleUserEdge } from '#db'
+import { RecordId, db, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 import { toMs } from '../../../lib/format.ts'
 
@@ -52,7 +52,6 @@ export async function listSavedOffers(): Promise<SavedOffer[]> {
   const user = await getCurrentUser()
   if (!user) return []
 
-  const db = await getOrm()
   const rows = await db
     .select('offered')
     .where((o) => o.in.eq(new RecordId('user', user.id)))

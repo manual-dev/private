@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { UserSummary } from '#db'
@@ -21,7 +21,6 @@ export async function getAsideHost(
 ): Promise<AsideMember | null> {
   const cleanId = idStr(id)
   if (!cleanId) return null
-  const db = await getOrm()
   const [row] = await db
     .select(new RecordId('user', cleanId))
     .return((u) => ({ id: u.id, name: u.name }))
@@ -31,7 +30,6 @@ export async function getAsideHost(
 export async function listAsideEvents(): Promise<
   AsideEventSummary[]
 > {
-  const db = await getOrm()
   const rows = await db
     .select('event')
     .orderBy('starts_at', 'ASC')
@@ -51,7 +49,6 @@ export async function listAsideRsvps(): Promise<
 > {
   const user = await getCurrentUser()
   if (!user) return {}
-  const db = await getOrm()
   const rows = await db
     .select('attends')
     .where((e) => e.in.eq(new RecordId('user', user.id)))

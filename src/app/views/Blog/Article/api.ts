@@ -1,4 +1,4 @@
-import { RecordId, and, getOrm, idStr, toggleUserEdge } from '#db'
+import { RecordId, and, db, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -11,7 +11,6 @@ export async function toggleBlogLike({
   const postId = idStr(typeof data.postId === 'string' ? data.postId : '')
   if (!postId) return
 
-  const db = await getOrm()
   const meRec = new RecordId('user', user.id)
   const postRec = new RecordId('blog_post', postId)
 
@@ -64,7 +63,6 @@ export async function submitBlogComment({
   const text = typeof data.text === 'string' ? data.text.trim() : ''
   if (!postId || !text) return
 
-  const db = await getOrm()
   const postRec = new RecordId('blog_post', postId)
   const meRec = new RecordId('user', user.id)
 

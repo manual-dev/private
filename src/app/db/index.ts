@@ -1,24 +1,75 @@
+import { requests, setRequestInitializer } from '#context'
 import { RecordId, getSession, idStr } from '#database'
 import { getSystemDb } from '../../framework/system-db.ts'
-import { schema } from './schema/index.ts'
+import { schema } from '../tables.ts'
 
 import { and, count, math, not, or, orm, time, type_ } from 'surqlize'
 
 import type { Orm } from 'surqlize'
-import type { UserRecord } from './schema/index.ts'
+import type { UserRecord } from '../tables.ts'
 
 export { and, count, idStr, math, not, or, RecordId, time, type_ }
-export * from './schema/index.ts'
+export * from '../tables.ts'
 
 export type AppOrm = Orm<[...typeof schema]>
 
+function bindOrm(session: Awaited<ReturnType<typeof getSession>>): AppOrm {
+  return orm(session, ...schema) as unknown as AppOrm
+}
+
+setRequestInitializer(async (ctx) => {
+  const session = await getSession()
+  ctx.db = bindOrm(session)
+})
+
+function resolveRequestOrm(): AppOrm {
+  const ctx = requests.getStore()
+  if (!ctx) {
+    throw new Error(
+      'Request db is only available during an active request. Use getSystemOrm() outside request handlers.'
+    )
+  }
+  if (ctx.db) {
+    return ctx.db as AppOrm
+  }
+  if (ctx.dbSession) {
+    const bound = bindOrm(ctx.dbSession)
+    ctx.db = bound
+    return bound
+  }
+  throw new Error(
+    'Request db session has not been initialized yet. Call await getOrm() or ensure request initializer ran.'
+  )
+}
+
 /**
- * Returns a typed Surqlize ORM bound to the current request's SurrealSession
- * (authenticated via cookie or guest session). Zero root credentials.
+ * Request-scoped Surqlize ORM bound to the current request's SurrealSession
+ * (authenticated via cookie or guest session). Available synchronously inside
+ * every view and action handler via AsyncLocalStorage — no `await getOrm()`.
+ */
+export const db: AppOrm = new Proxy({} as AppOrm, {
+  get(_target, prop, receiver) {
+    const instance = resolveRequestOrm()
+    const value = Reflect.get(instance, prop, receiver)
+    return typeof value === 'function' ? value.bind(instance) : value
+  }
+})
+
+/**
+ * Async fallback that ensures the request session is initialized and returns
+ * the request-bound Surqlize ORM. Prefer `db` inside request handlers.
  */
 export async function getOrm(): Promise<AppOrm> {
+  const ctx = requests.getStore()
+  if (ctx?.db) {
+    return ctx.db as AppOrm
+  }
   const session = await getSession()
-  return orm(session, ...schema) as unknown as AppOrm
+  const bound = bindOrm(session)
+  if (ctx) {
+    ctx.db = bound
+  }
+  return bound
 }
 
 /**
@@ -26,8 +77,8 @@ export async function getOrm(): Promise<AppOrm> {
  * Strictly for bootstrap, seeds, and locked credential writes.
  */
 export async function getSystemOrm(): Promise<AppOrm> {
-  const db = await getSystemDb()
-  return orm(db, ...schema) as unknown as AppOrm
+  const sys = await getSystemDb()
+  return orm(sys, ...schema) as unknown as AppOrm
 }
 
 /**
@@ -92,7 +143,6 @@ export async function toggleUserEdge(
   target: RecordId,
   data?: Record<string, unknown>
 ): Promise<boolean> {
-  const db = await getOrm()
   const meRec = new RecordId('user', idStr(userId))
   const existing = await db
     .select(edgeTable)
@@ -125,7 +175,6 @@ export async function getUserEdgeTargetIds(
   userId: string,
   targetTable?: string
 ): Promise<Set<string>> {
-  const db = await getOrm()
   const meRec = new RecordId('user', idStr(userId))
   const rows = await db
     .select(edgeTable)
@@ -152,7 +201,6 @@ export async function getUserEdgeTargetIds(
 export async function listUserSummaries(): Promise<
   Record<string, UserSummary>
 > {
-  const db = await getOrm()
   const rows = await db
     .select('user')
     .return((u) => ({

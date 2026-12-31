@@ -19,6 +19,7 @@ export interface RequestContext {
   authToken?: string
   authInvalid?: boolean
   dbSession?: SurrealSession
+  db?: unknown
   currentUserPromise?: Promise<unknown>
   workspaceConfigPromise?: Promise<unknown>
   headString?: string
@@ -32,11 +33,24 @@ export type ChannelPublisher = (
   data?: unknown
 ) => void
 
+export type RequestInitializer = (context: RequestContext) => Promise<void>
+
 export const requests = new AsyncLocalStorage<RequestContext>()
 
 const whitespacePattern = /\s/
 let activePublisher: ChannelPublisher | undefined
 let activeBootId: string | undefined
+let activeRequestInitializer: RequestInitializer | undefined
+
+export function setRequestInitializer(
+  init: RequestInitializer | undefined
+): void {
+  activeRequestInitializer = init
+}
+
+export function getRequestInitializer(): RequestInitializer | undefined {
+  return activeRequestInitializer
+}
 
 export function setPublisher(
   publisher: ChannelPublisher | undefined

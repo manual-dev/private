@@ -1,5 +1,5 @@
 import { getSession, surql } from '#database'
-import { getOrm, getUserEdgeTargetIds, idStr, toRecordId } from '#db'
+import { db, getUserEdgeTargetIds, idStr, toRecordId } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 import { formatRelativeTime, toMs } from '../../../lib/format.ts'
 
@@ -32,7 +32,7 @@ export async function getForumTopicListData(
   topics: ThreadRowTopic[]
   activeAuthorName?: string
 }> {
-  const [user, db] = await Promise.all([getCurrentUser(), getOrm()])
+  const user = await getCurrentUser()
   const channelSlug =
     query.channel && query.channel !== 'all' ? idStr(query.channel) : ''
   const authorRec = query.author ? toRecordId('user', query.author) : null
@@ -44,7 +44,7 @@ export async function getForumTopicListData(
       db.batch(
         db
           .select('forum_board')
-          .orderBy((b) => b.sort_order, 'ASC')
+          .orderBy('sort_order', 'ASC')
           .return((b) => ({ id: b.id, slug: b.slug, name: b.name })),
         db
           .select('forum_thread')

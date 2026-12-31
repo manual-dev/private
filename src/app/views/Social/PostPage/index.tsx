@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 
 import { SocialLayout } from '../layout.tsx'
 
@@ -12,7 +12,6 @@ export async function SocialPostView() {
     ctx.statusCode = 404
     return <SocialLayout mode='post' />
   }
-  const db = await getOrm()
   const [row] = await db
     .select(new RecordId('social_post', postId))
     .return((p) => ({ id: p.id }))

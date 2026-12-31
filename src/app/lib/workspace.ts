@@ -1,7 +1,7 @@
 import { getContext } from '#context'
 import { getSession, surql } from '#database'
 import {
-  getOrm,
+  db,
   idStr,
   type AdminConfigRecord,
   type AdminSettingRecord,
@@ -61,7 +61,6 @@ export function invalidateWorkspaceConfigCache(): void {
 }
 
 export async function listSettingSections(): Promise<SettingSectionRow[]> {
-  const db = await getOrm()
   return db
     .select('admin_setting_section')
     .orderBy('sort_order', 'ASC')
@@ -111,7 +110,6 @@ export async function listSettingRecords(options?: {
     }))
   }
 
-  const db = await getOrm()
   const base = db.select('admin_setting')
   const filtered = section ? base.where((s) => s.section.eq(section)) : base
   const rows = await filtered
@@ -142,7 +140,6 @@ export async function listSettingRecords(options?: {
 export async function getSettingOptionsFromDb(
   key: string
 ): Promise<string[]> {
-  const db = await getOrm()
   const [row] = await db
     .select('admin_setting')
     .where((s) => s.key.eq(key))
@@ -169,7 +166,6 @@ export async function getWorkspaceConfig(): Promise<{
   }
 
   const promise = (async () => {
-    const db = await getOrm()
     const [row] = await db.select('admin_config', 'main')
     if (!row) {
       return { config: { ...DEFAULT_CONFIG }, lastUpdatedAt: null }

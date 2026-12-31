@@ -1,4 +1,4 @@
-import { RecordId, and, getOrm, idStr } from '#db'
+import { RecordId, and, db, idStr } from '#db'
 import { getCurrentUser } from '../../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
@@ -15,7 +15,6 @@ export async function voteSocialPoll({
     typeof data.optionId === 'string' ? data.optionId.trim() : ''
   if (!postId || !optionId) return
 
-  const db = await getOrm()
   const postRec = new RecordId('social_post', postId)
   const meRec = new RecordId('user', user.id)
   const [poll] = await db

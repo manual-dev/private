@@ -11,7 +11,7 @@ import {
   surrealSignIn,
   surrealSignUp
 } from '#database'
-import { and, count, getOrm } from '#db'
+import { and, count, db } from '#db'
 import {
   systemCreateMember,
   systemSetUserPassword
@@ -272,7 +272,6 @@ export async function getUserActivity(
   userId: string
 ): Promise<UserActivity> {
   const uid = new RecordId('user', idStr(userId))
-  const db = await getOrm()
   const now = new Date()
   const [ft, fr, sp, bp, ev, ml, wp, sess] = await db.batch(
     db.select('forum_thread').where((t) => t.author.eq(uid)).groupAll().return((t) => ({ c: count(t) })),
@@ -312,7 +311,6 @@ export async function revokeOtherSessions(): Promise<number> {
   if (!user) return 0
   const uid = new RecordId('user', user.id)
   const currentJti = getCurrentSessionJti() ?? ''
-  const db = await getOrm()
   const revoked = await db
     .update('auth_session')
     .where((s) =>

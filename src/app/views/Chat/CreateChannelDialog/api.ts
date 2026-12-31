@@ -1,4 +1,4 @@
-import { RecordId, getOrm } from '#db'
+import { RecordId, db } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -33,7 +33,6 @@ export async function createChannel({
     return new Response(null, { status: 400 })
   }
 
-  const db = await getOrm()
   const chRec = new RecordId('chat_channel', id)
   const [[existing], [lastOrder]] = await db.batch(
     db.select(chRec).return((c) => ({ id: c.id })),

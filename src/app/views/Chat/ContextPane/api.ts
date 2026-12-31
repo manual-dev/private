@@ -1,43 +1,27 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 import { formatClock } from '../../../lib/format.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
+import type {
+  ChatCodeBlock,
+  ChatFile,
+  ChatMedia,
+  ChatMessageRecord,
+  UserRecord
+} from '#db'
 
-export interface ContextMember {
-  id: string
-  name: string
-  role: string
-  avatar: string
-  presence: string
-  illustrated: boolean
-}
-
-export interface ContextMedia {
-  url: string
-  alt: string
-  caption: string
-}
-
-export interface ContextFile {
-  ext: string
-  name: string
-  meta: string
-  summary: string
-}
-
-export interface ContextCodeBlock {
-  filename: string
-  lang: string
-  code: string
-}
+export type ChatMember = Pick<
+  UserRecord,
+  'name' | 'role' | 'avatar' | 'presence' | 'illustrated'
+> & { id: string }
 
 export interface ContextReply {
   id: string
   authorId: string
   time: string
   text: string
-  photo?: ContextMedia
+  photo?: ChatMedia
 }
 
 export interface ContextMessage {
@@ -45,12 +29,12 @@ export interface ContextMessage {
   authorId: string
   time: string
   text: string
-  kind?: 'default' | 'decision'
-  decisionStatus?: 'Agreed' | 'Open'
+  kind?: ChatMessageRecord['kind']
+  decisionStatus?: NonNullable<ChatMessageRecord['decision_status']>
   pinned: boolean
-  media?: ContextMedia[]
-  code?: ContextCodeBlock
-  file?: ContextFile
+  media?: ChatMedia[]
+  code?: ChatCodeBlock
+  file?: ChatFile
   replies: ContextReply[]
 }
 
@@ -58,11 +42,10 @@ export async function getChatContextPaneData(
   convId: string
 ): Promise<{
   messages: ContextMessage[]
-  members: Record<string, ContextMember>
+  members: Record<string, ChatMember>
   dmByMember: Map<string, string>
 }> {
   const chRec = new RecordId('chat_channel', idStr(convId))
-  const db = await getOrm()
 
   const [msgRows, replyEdges, memberRows, dmRows] = await db.batch(
     db
@@ -92,19 +75,21 @@ export async function getChatContextPaneData(
     const parentId = idStr(edge.out)
     const replyRow = msgById.get(replyId)
     if (!replyRow) continue
-    const media = replyRow.media as ContextMedia[] | undefined
     const list = repliesByMsg.get(parentId) ?? []
     list.push({
       id: replyId,
       authorId: replyRow.author ? idStr(replyRow.author) : '',
       time: formatClock(replyRow.created_at) || 'Just now',
       text: replyRow.body ?? '',
-      photo: Array.isArray(media) && media[0] ? media[0] : undefined
+      photo:
+        Array.isArray(replyRow.media) && replyRow.media[0]
+          ? replyRow.media[0]
+          : undefined
     })
     repliesByMsg.set(parentId, list)
   }
 
-  const members: Record<string, ContextMember> = {}
+  const members: Record<string, ChatMember> = {}
   for (const row of memberRows) {
     const id = idStr(row.id)
     members[id] = {
@@ -119,22 +104,23 @@ export async function getChatContextPaneData(
 
   const messages: ContextMessage[] = msgRows.map((row) => {
     const id = idStr(row.id)
-    const media = row.media as ContextMedia[] | undefined
-    const code = row.code as ContextCodeBlock | null | undefined
-    const file = row.file as ContextFile | null | undefined
     return {
       id,
       authorId: row.author ? idStr(row.author) : '',
       time: formatClock(row.created_at) || 'Just now',
       text: row.body ?? '',
       kind: row.kind === 'decision' ? 'decision' : undefined,
-      decisionStatus:
-        (row.decision_status as 'Agreed' | 'Open' | null | undefined) ??
-        undefined,
+      decisionStatus: row.decision_status ?? undefined,
       pinned: Boolean(row.pinned),
-      media: Array.isArray(media) && media.length > 0 ? media : undefined,
-      code: code && code.filename && code.code ? code : undefined,
-      file: file && file.name ? file : undefined,
+      media:
+        Array.isArray(row.media) && row.media.length > 0
+          ? row.media
+          : undefined,
+      code:
+        row.code && row.code.filename && row.code.code
+          ? row.code
+          : undefined,
+      file: row.file && row.file.name ? row.file : undefined,
       replies: repliesByMsg.get(id) ?? []
     }
   })
@@ -161,7 +147,6 @@ export async function sendThreadReply({
   const text = typeof data.text === 'string' ? data.text.trim() : ''
   if (!messageId || !text) return
 
-  const db = await getOrm()
   const parentRec = new RecordId('chat_message', messageId)
   const userRec = new RecordId('user', user.id)
   const [[parent], [last]] = await db.batch(
@@ -204,7 +189,6 @@ export async function toggleDecisionStatus({
     typeof data.messageId === 'string' ? idStr(data.messageId) : ''
   if (!messageId) return
 
-  const db = await getOrm()
   const msgRec = new RecordId('chat_message', messageId)
   const [msg] = await db
     .select(msgRec)
@@ -223,7 +207,6 @@ export async function togglePin({
     typeof data.messageId === 'string' ? idStr(data.messageId) : ''
   if (!messageId) return
 
-  const db = await getOrm()
   const msgRec = new RecordId('chat_message', messageId)
   const [msg] = await db
     .select(msgRec)

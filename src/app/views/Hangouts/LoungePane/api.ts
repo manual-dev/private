@@ -1,4 +1,4 @@
-import { RecordId, and, getOrm, idStr } from '#db'
+import { RecordId, and, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -18,7 +18,6 @@ function str(val: unknown): string {
 export async function getLoungeMembersMap(): Promise<
   Record<string, LoungeMember>
 > {
-  const db = await getOrm()
   const rows = await db.select('user').return((u) => ({
     id: u.id,
     name: u.name,
@@ -48,7 +47,6 @@ export async function dismissHangoutPin({
 
   const roomId = idStr(str(data.roomId))
   if (!roomId) return
-  const db = await getOrm()
   await db
     .update(new RecordId('hangout_room', roomId))
     .set({ pinned: '' })
@@ -69,7 +67,6 @@ export async function postHangoutMessage({
   const replyTo = rawReply
     ? new RecordId('hangout_message', rawReply)
     : undefined
-  const db = await getOrm()
 
   await db.create('hangout_message').content({
     room: new RecordId('hangout_room', roomId),
@@ -93,7 +90,6 @@ export async function reactHangoutMessage({
   const emoji = str(data.emoji)
   if (!messageId || !emoji || emoji.length > 16) return
 
-  const db = await getOrm()
   const uRec = new RecordId('user', user.id)
   const msgRec = new RecordId('hangout_message', messageId)
 

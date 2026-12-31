@@ -1,4 +1,4 @@
-import { RecordId, count, getOrm, idStr, or, toRecordId } from '#db'
+import { RecordId, count, db, idStr, or, toRecordId } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -11,11 +11,10 @@ export interface ChannelOption {
 export async function listWritableForumChannels(): Promise<
   ChannelOption[]
 > {
-  const db = await getOrm()
   const rows = await db
     .select('forum_board')
     .where((b) => b.slug.ne('all'))
-    .orderBy((b) => b.sort_order, 'ASC')
+    .orderBy('sort_order', 'ASC')
     .return((b) => ({ id: b.id, slug: b.slug, name: b.name }))
   return rows.map((b) => ({
     id: b.slug || idStr(b.id),
@@ -49,7 +48,6 @@ export async function createThread({
     return new Response(null, { status: 400 })
   }
 
-  const db = await getOrm()
   const channelRec = toRecordId('forum_board', channel)
   const [boardRows, countRows] = await db.batch(
     db

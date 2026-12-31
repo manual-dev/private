@@ -1,4 +1,4 @@
-import { and, getOrm, idStr, toggleUserEdge, toRecordId } from '#db'
+import { and, db, idStr, toggleUserEdge, toRecordId } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -19,7 +19,7 @@ export async function getForumReadingBarMeta(
 ): Promise<ForumReadingBarMeta | null> {
   const tRec = toRecordId('forum_thread', id)
   if (!tRec) return null
-  const [user, db] = await Promise.all([getCurrentUser(), getOrm()])
+  const user = await getCurrentUser()
   const meRec = user ? toRecordId('user', user.id) : null
 
   const [threadRows, bookmarkedRows, subRows] = await db.batch(

@@ -260,6 +260,7 @@ export async function getSession(): Promise<SurrealSession> {
       if (isAuthRejection(cause)) {
         ctx.authInvalid = true
         ctx.authToken = undefined
+        ctx.db = undefined
         clearCookie(ctx, SESSION_COOKIE_NAME, 'Lax')
         return getGuestSession()
       }
@@ -299,6 +300,7 @@ async function withAuthSession(
         await ctx.dbSession.closeSession().catch(() => {})
       }
       ctx.dbSession = session
+      ctx.db = undefined
       return { token: tokens.access, session }
     }
     await session.closeSession().catch(() => {})

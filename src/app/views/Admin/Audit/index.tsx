@@ -1,4 +1,4 @@
-import { getOrm, idStr } from '#db'
+import { db, idStr } from '#db'
 import { getContext } from '#context'
 import { Button, EmptyState, Mono, SearchPill } from '#sense'
 import { Icon } from '#ui'
@@ -32,10 +32,9 @@ async function listAuditEntries(filters: {
   const q = (filters.q ?? '').trim().toLowerCase()
   const category = filters.category ?? 'all'
 
-  const db = await getOrm()
   const rows = await db
     .select('admin_audit_log')
-    .orderBy((a) => a.created_at, 'DESC')
+    .orderBy('created_at', 'DESC')
     .limit(200)
     .return((a) => ({
       id: a.id,

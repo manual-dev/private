@@ -1,4 +1,4 @@
-import { RecordId, and, getOrm, idStr } from '#db'
+import { RecordId, and, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -17,7 +17,6 @@ export async function restoreWikiRevision({
   const revId = str(data.revId)
   if (!pageId || !revId) return
 
-  const db = await getOrm()
   const pageRec = new RecordId('wiki_page', pageId)
   const authorRec = new RecordId('user', user.id)
 

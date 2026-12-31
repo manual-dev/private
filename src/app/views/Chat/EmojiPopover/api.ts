@@ -1,4 +1,4 @@
-import { RecordId, and, getOrm, idStr } from '#db'
+import { RecordId, and, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -15,7 +15,6 @@ export async function addReaction({
     typeof data.emoji === 'string' ? data.emoji.trim() : ''
   if (!messageId || !emoji || emoji.length > 16) return
 
-  const db = await getOrm()
   const userRec = new RecordId('user', user.id)
   const msgRec = new RecordId('chat_message', messageId)
 

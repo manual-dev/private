@@ -1,6 +1,6 @@
 import {
   RecordId,
-  getOrm,
+  db,
   getUserEdgeTargetIds,
   idStr,
   toggleUserEdge
@@ -40,7 +40,6 @@ export async function getAsideMembers(): Promise<{
   currentUserId: string | null
 }> {
   const user = await getCurrentUser()
-  const db = await getOrm()
 
   const [rows, follows] = await db.batch(
     db.select('user').return((u) => ({
@@ -101,7 +100,6 @@ export async function getAsideMembers(): Promise<{
 }
 
 export async function getAsideTopics(): Promise<AsideTopic[]> {
-  const db = await getOrm()
   return db
     .select('social_topic')
     .orderBy('trend', 'DESC')

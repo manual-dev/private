@@ -5,11 +5,7 @@ import * as api from './api.ts'
 import * as browser from './browser.ts'
 import * as css from './style.css'
 
-import type {
-  ContextCodeBlock,
-  ContextFile,
-  ContextMedia
-} from './api.ts'
+import type { ChatCodeBlock, ChatFile, ChatMedia } from '#db'
 
 export interface ContextPaneQuery {
   filter: 'all' | 'unread' | 'mentions' | 'saved'
@@ -88,9 +84,9 @@ export async function ContextPane({
       ? members[activeThreadMsg.authorId]
       : undefined) ?? memberList[0]
 
-  const mediaItems: ContextMedia[] = []
-  const fileItems: ContextFile[] = []
-  const codeItems: Array<{ id: string; code: ContextCodeBlock }> = []
+  const mediaItems: ChatMedia[] = []
+  const fileItems: ChatFile[] = []
+  const codeItems: Array<{ id: string; code: ChatCodeBlock }> = []
   for (const m of messages) {
     if (m.media) {
       mediaItems.push(...m.media)

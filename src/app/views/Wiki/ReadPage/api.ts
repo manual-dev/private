@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -16,7 +16,6 @@ export async function verifyWikiPage({
   const pageId = idStr(str(data.pageId))
   if (!pageId) return
 
-  const db = await getOrm()
   await db
     .update(new RecordId('wiki_page', pageId))
     .set({ status: 'verified', updated_at: new Date() })

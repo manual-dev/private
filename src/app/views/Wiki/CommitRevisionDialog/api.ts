@@ -1,4 +1,4 @@
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -17,7 +17,6 @@ export async function saveWikiRevision({
   const note = rawNote.slice(0, 200) || 'Saved revision'
   if (!pageId) return
 
-  const db = await getOrm()
   const pageRec = new RecordId('wiki_page', pageId)
   const authorRec = new RecordId('user', user.id)
 

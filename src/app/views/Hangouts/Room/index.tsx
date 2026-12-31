@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { RecordId, getOrm, idStr } from '#db'
+import { RecordId, db, idStr } from '#db'
 import NotFoundView from '../../NotFound/index.tsx'
 import { HangoutsLayout } from '../layout.tsx'
 
@@ -12,7 +12,6 @@ export async function HangoutsRoomView() {
     ctx.statusCode = 404
     return <NotFoundView />
   }
-  const db = await getOrm()
   const [row] = await db
     .select(new RecordId('hangout_room', roomId))
     .return((r) => ({ id: r.id }))

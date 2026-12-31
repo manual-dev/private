@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { getOrm } from '#db'
+import { db } from '#db'
 import {
   Breadcrumb,
   Button,
@@ -26,7 +26,6 @@ import * as css from './style.css'
 import type { AuthUser } from '../../../lib/auth.ts'
 
 async function getNavCounts() {
-  const db = await getOrm()
   const [users, invites] = await db.batch(
     db.select('user').return((u) => ({ id: u.id })),
     db.select('admin_invite').return((i) => ({

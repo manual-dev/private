@@ -1,4 +1,4 @@
-import { count, getOrm, idStr } from '#db'
+import { count, db, idStr } from '#db'
 import { getContext, setCsrfCookie } from '#context'
 import { Avatar, Button, Form, SearchPill, Switch } from '#sense'
 import { Icon } from '#ui'
@@ -22,7 +22,6 @@ import type { AuditEntry } from '../shared/audit.ts'
 export const route = '/admin'
 
 async function getOverviewData() {
-  const db = await getOrm()
   const [
     [users, sessions, invites, auditRows, auditTotalRows],
     workspace,
@@ -51,7 +50,7 @@ async function getOverviewData() {
       })),
       db
         .select('admin_audit_log')
-        .orderBy((a) => a.created_at, 'DESC')
+        .orderBy('created_at', 'DESC')
         .limit(6)
         .return((a) => ({
           id: a.id,
