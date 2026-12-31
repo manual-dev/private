@@ -7,6 +7,7 @@ import {
   updateUserPassword
 } from '../../../lib/auth.ts'
 import { getWorkspaceConfig } from '../../../lib/workspace.ts'
+import { isSafeUrl } from '../../Admin/shared/audit.ts'
 
 import path from 'node:path'
 
@@ -118,6 +119,9 @@ export async function updateProfileAction({
 
   if (!name) {
     return redirect('/account?error=Name+cannot+be+empty.')
+  }
+  if (website && !isSafeUrl(website)) {
+    return redirect('/account?error=Website+URL+must+use+http+or+https.')
   }
 
   const meRec = new RecordId('user', user.id)

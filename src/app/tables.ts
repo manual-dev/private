@@ -163,8 +163,8 @@ export const user = table('user', {
     create: ADMIN_ONLY,
     update: ADMIN_ONLY
   }),
-  avatar: t.string().default('').assert('fn::is_safe_url($value, true)'),
-  banner: t.string().default('').assert('fn::is_safe_url($value, true)'),
+  avatar: t.string().default(''),
+  banner: t.string().default(''),
   bio: t.string().default(''),
   location: t.string().default(''),
   tz: t.string().default('UTC'),
@@ -175,7 +175,7 @@ export const user = table('user', {
       create: ADMIN_ONLY,
       update: ADMIN_ONLY
     }),
-  website: t.option(t.string()).assert('fn::is_safe_url($value, true)'),
+  website: t.option(t.string()),
   response_time: t.option(t.string()).default('').permissions({
     create: ADMIN_ONLY,
     update: ADMIN_ONLY
@@ -325,7 +325,7 @@ export const upload = table('upload', {
     .references('user')
     .onDelete('UNSET')
     .readonly(),
-  url: t.string().assert('fn::is_safe_url($value, false)'),
+  url: t.string(),
   filename: t.string().default(''),
   mime: t.string().default(''),
   size: t.int().default(0),
@@ -371,12 +371,9 @@ export const admin_config = table('admin_config', {
     .assert('$value >= 1 AND $value <= 50'),
   allow_custom_avatars: t.bool().default(true),
   allow_profile_banners: t.bool().default(true),
-  terms_url: t.string().default('').assert('fn::is_safe_url($value, true)'),
-  privacy_url: t.string().default('').assert('fn::is_safe_url($value, true)'),
-  code_of_conduct_url: t
-    .string()
-    .default('')
-    .assert('fn::is_safe_url($value, true)'),
+  terms_url: t.string().default(''),
+  privacy_url: t.string().default(''),
+  code_of_conduct_url: t.string().default(''),
   updated_at: t.date().default(expr('time::now()')),
   updated_by: t.option(t.record('user')).references('user').onDelete('UNSET')
 })
@@ -535,7 +532,7 @@ export const blog_post = table('blog_post', {
     .references('blog_series')
     .onDelete('UNSET'),
   series_part: t.option(t.int()),
-  image: t.string().default('').assert('fn::is_safe_url($value, true)'),
+  image: t.string().default(''),
   image_caption: t.option(t.string()),
   alt: t.string().default(''),
   tags: t.array(t.string()).default([]),
@@ -744,7 +741,7 @@ export const event = table('event', {
     .permissions({ update: ADMIN_ONLY }),
   price: t.string().default('Free'),
   access: t.array(t.string()).default([]),
-  image: t.string().default('').assert('fn::is_safe_url($value, true)'),
+  image: t.string().default(''),
   run_of_show: t.array(eventRunOfShowItemSchema).flexible().default([]),
   created_at: t.date().default(expr('time::now()')).readonly()
 })
@@ -887,7 +884,7 @@ export const forum_thread = table('forum_thread', {
     .valueExpr(
       'IF $value > 0 { $value } ELSE { math::max([1, <int> math::ceil(array::len(string::words(body ?? \'\')) / 200)]) }'
     ),
-  figure_src: t.option(t.string()).assert('fn::is_safe_url($value, true)'),
+  figure_src: t.option(t.string()),
   figure_alt: t.option(t.string()),
   figure_caption: t.option(t.string()),
   code_filename: t.option(t.string()),
@@ -1010,7 +1007,7 @@ export const hangout_room = table('hangout_room', {
   status: t.string().default('live').assert("$value IN ['live', 'replay']"),
   yt_id: t.string().default(''),
   nocookie: t.bool().default(true),
-  thumb: t.string().default('').assert('fn::is_safe_url($value, true)'),
+  thumb: t.string().default(''),
   now_playing: t.string().default(''),
   duration_sec: t.int().default(3600),
   elapsed_sec: t.int().default(0),
@@ -1459,7 +1456,7 @@ export const wiki_page = table('wiki_page', {
     .union([t.literal('verified'), t.literal('stale'), t.literal('draft')])
     .default('verified'),
   pinned: t.bool().default(false),
-  banner: t.string().default('').assert('fn::is_safe_url($value, true)'),
+  banner: t.string().default(''),
   is_custom: t
     .bool()
     .default(false)

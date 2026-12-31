@@ -1,4 +1,4 @@
-import { isSafeUrlFn, searchEnAnalyzer, userAccess } from '../app/db/setup.ts'
+import { searchEnAnalyzer, userAccess } from '../app/db/setup.ts'
 import { schema } from '../app/tables.ts'
 import { getSystemDb } from './system-db.ts'
 
@@ -9,9 +9,8 @@ import path from 'node:path'
 export async function applySchema(): Promise<void> {
   const db = await getSystemDb()
 
-  // 1. Analyzer and stored function must exist before table indexes/assertions.
+  // 1. Full-text analyzer must exist before table indexes reference it.
   await db.query(searchEnAnalyzer.define({ overwrite: true })).collect()
-  await db.query(isSafeUrlFn.define({ overwrite: true })).collect()
 
   // 2. Define record-level access only when missing (preserves existing access state).
   const [info] = await db

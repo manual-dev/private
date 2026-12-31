@@ -1,29 +1,8 @@
-import { access, analyzer, storedFunction } from 'surqlize'
+import { access, analyzer } from 'surqlize'
 
 export const searchEnAnalyzer = analyzer('search_en', {
   tokenizers: ['blank', 'class'],
   filters: ['lowercase', 'ascii']
-})
-
-export const isSafeUrlFn = storedFunction('is_safe_url', {
-  args: [
-    ['$url', 'option<string>'],
-    ['$allow_empty', 'bool']
-  ],
-  returns: 'bool',
-  body: `
-    IF $url == NONE {
-      RETURN $allow_empty;
-    };
-    LET $trimmed = string::trim($url);
-    IF $trimmed == '' {
-      RETURN $allow_empty;
-    };
-    RETURN string::starts_with($trimmed, 'https://')
-      OR string::starts_with($trimmed, 'http://')
-      OR (string::starts_with($trimmed, '/') AND !string::starts_with($trimmed, '//'));
-  `.trim(),
-  permissions: 'FULL'
 })
 
 export const userAccess = access('user', {
@@ -66,9 +45,6 @@ export const userAccess = access('user', {
     };
     IF !$clean_name {
       THROW 'Please enter your name.';
-    };
-    IF !fn::is_safe_url($clean_avatar, true) {
-      THROW 'Avatar URL must use http(s) or a relative path.';
     };
 
     LET $inv = IF string::len($clean_invite) > 0 {
