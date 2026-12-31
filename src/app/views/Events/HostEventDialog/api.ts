@@ -1,4 +1,4 @@
-import { RecordId, getSession, surql } from '#database'
+import { RecordId, getOrm } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -68,29 +68,36 @@ export async function createEvent({
     accessList = [rawAccess]
   }
 
-  const db = await getSession()
+  const db = await getOrm()
   const hostRec = new RecordId('user', user.id)
-  await db
-    .query(surql`
-      LET $ev = (CREATE event CONTENT {
-        title: ${title},
-        format: ${format},
-        topic: ${topic},
-        starts_at: ${startsAt},
-        duration_min: ${durationMin},
-        host: ${hostRec},
-        city: ${city},
-        venue: ${venue},
-        platform: ${platform},
-        capacity: ${capacity},
-        price: ${price},
-        access: ${accessList},
-        image: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=82',
-        description: ${desc},
-        run_of_show: [],
-        created_at: time::now()
-      })[0];
-      RELATE ${hostRec}->attends->$ev.id SET status = 'going', reminder = true;
-    `)
-    .collect()
+  const [created] = await db.create('event').set({
+    title,
+    format,
+    topic,
+    starts_at: startsAt,
+    duration_min: durationMin,
+    host: hostRec,
+    city,
+    venue,
+    platform,
+    capacity,
+    going_count: 1,
+    price,
+    access: accessList,
+    image:
+      'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=82',
+    description: desc,
+    run_of_show: [],
+    created_at: new Date()
+  })
+  if (created?.id) {
+    await db.relate('attends', hostRec, created.id).set({
+      status: 'going',
+      plus_one: 0,
+      show_card: true,
+      note: '',
+      reminder: true,
+      created_at: new Date()
+    })
+  }
 }

@@ -1,8 +1,8 @@
-import { getSession, idStr, surql } from '#database'
-import type { RecordId } from '#database'
+import { getOrm, idStr } from '#db'
 import { getContext } from '#context'
 import { Button, EmptyState, Mono, SearchPill } from '#sense'
 import { Icon } from '#ui'
+import { toMs } from '../../../lib/format.ts'
 import {
   AUDIT_CATEGORIES,
   formatRelativeTime,
@@ -32,37 +32,39 @@ async function listAuditEntries(filters: {
   const q = (filters.q ?? '').trim().toLowerCase()
   const category = filters.category ?? 'all'
 
-  const db = await getSession()
-  const [rows] = await db
-    .query<
-      [
-        Array<
-          Omit<AuditEntry, 'id' | 'actor'> & {
-            id: RecordId
-            actor: RecordId | null
-          }
-        >
-      ]
-    >(surql`
-      SELECT
-        id, actor, actor_name, actor_handle, action, category,
-        target_type, target_id, target_label, summary, metadata, created_at
-      FROM admin_audit_log
-      ORDER BY created_at DESC
-      LIMIT 200
-    `)
-    .collect()
+  const db = await getOrm()
+  const rows = await db
+    .select('admin_audit_log')
+    .orderBy((a) => a.created_at, 'DESC')
+    .limit(200)
+    .return((a) => ({
+      id: a.id,
+      actor: a.actor,
+      actor_name: a.actor_name,
+      actor_handle: a.actor_handle,
+      action: a.action,
+      category: a.category,
+      target_type: a.target_type,
+      target_id: a.target_id,
+      target_label: a.target_label,
+      summary: a.summary,
+      metadata: a.metadata,
+      created_at: a.created_at
+    }))
 
-  const all: AuditEntry[] = (rows ?? []).map((row) => ({
-    ...row,
-    id: idStr(row.id),
-    actor: row.actor ? idStr(row.actor) : null,
-    metadata:
-      row.metadata && typeof row.metadata === 'object'
-        ? row.metadata
-        : {},
-    created_at: row.created_at ? String(row.created_at) : ''
-  }))
+  const all: AuditEntry[] = rows.map((row) => {
+    const ms = toMs(row.created_at)
+    return {
+      ...row,
+      id: idStr(row.id),
+      actor: row.actor ? idStr(row.actor) : null,
+      metadata:
+        row.metadata && typeof row.metadata === 'object'
+          ? (row.metadata as Record<string, unknown>)
+          : {},
+      created_at: ms > 0 ? new Date(ms).toISOString() : ''
+    }
+  })
   const counts: Record<string, number> = { all: all.length }
   for (const row of all) {
     counts[row.category] = (counts[row.category] ?? 0) + 1

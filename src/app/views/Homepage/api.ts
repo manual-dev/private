@@ -1,8 +1,14 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, and, count, getOrm, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../lib/auth.ts'
-import { formatRelativeTime, formatShortDate } from '../../lib/format.ts'
+import {
+  formatRelativeTime,
+  formatShortDate,
+  toMs
+} from '../../lib/format.ts'
 
+import type { UserSummary } from '#db'
 import type { ActionContext } from '../../../framework/jsx.ts'
+import type { DateLike } from '../../lib/format.ts'
 
 export interface SpaceTile {
   label: string
@@ -19,14 +25,17 @@ export interface CatchupItem {
   href: string
 }
 
-export interface MemberMini {
-  id: string
-  name: string
-  handle: string
-  role: string
+export interface MemberMini
+  extends Pick<UserSummary, 'id' | 'name' | 'handle' | 'role' | 'avatar'> {
   note: string
-  avatar: string
   illus?: boolean
+}
+
+export interface SavedPulseItem {
+  id: string
+  app: string
+  title: string
+  href: string
 }
 
 export interface PulseItem {
@@ -110,35 +119,47 @@ function parsePrefixedTarget(
   return null
 }
 
-function isoDate(value: string | Date | undefined): string {
-  if (!value) return ''
-  const d = value instanceof Date ? value : new Date(String(value))
-  return Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : ''
+function isoDate(value: DateLike): string {
+  const ms = toMs(value)
+  return ms > 0 ? new Date(ms).toISOString().slice(0, 10) : ''
 }
 
-function isoFull(value: string | Date | undefined): string {
-  if (!value) return ''
-  const d = value instanceof Date ? value : new Date(String(value))
-  return Number.isFinite(d.getTime()) ? d.toISOString() : ''
+function isoFull(value: DateLike): string {
+  const ms = toMs(value)
+  return ms > 0 ? new Date(ms).toISOString() : ''
+}
+
+function monthDay(value: DateLike): string {
+  const ms = toMs(value)
+  return ms > 0
+    ? new Date(ms).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric'
+      })
+    : ''
+}
+
+function str(val: unknown): string {
+  return typeof val === 'string' ? val.trim() : ''
 }
 
 export async function listHomeSavedIds(): Promise<Set<string>> {
   const user = await getCurrentUser()
   if (!user) return new Set()
 
-  const db = await getSession()
-  const [rows] = await db
-    .query<[Array<{ out: RecordId }>]>(surql`
-      SELECT out FROM bookmarked WHERE in = ${new RecordId('user', user.id)}
-    `)
-    .collect()
+  const db = await getOrm()
+  const meRec = new RecordId('user', idStr(user.id))
+  const rows = await db
+    .select('bookmarked')
+    .where((b) => b.in.eq(meRec as never))
+    .return((b) => ({ out: b.out }))
 
   const out = new Set<string>()
-  for (const row of rows ?? []) {
+  for (const row of rows) {
     if (!row.out) continue
     const tb =
       row.out instanceof RecordId
-        ? row.out.table.toString()
+        ? String(row.out.table)
         : String(row.out).split(':')[0] ?? ''
     const prefix = TABLE_TO_PULSE_PREFIX[tb]
     if (prefix) out.add(`${prefix}${idStr(row.out)}`)
@@ -150,19 +171,19 @@ export async function listHomeDoneIds(): Promise<Set<string>> {
   const user = await getCurrentUser()
   if (!user) return new Set()
 
-  const db = await getSession()
-  const [rows] = await db
-    .query<[Array<{ out: RecordId }>]>(surql`
-      SELECT out FROM subscribes WHERE in = ${new RecordId('user', user.id)}
-    `)
-    .collect()
+  const db = await getOrm()
+  const meRec = new RecordId('user', idStr(user.id))
+  const rows = await db
+    .select('subscribes')
+    .where((s) => s.in.eq(meRec as never))
+    .return((s) => ({ out: s.out }))
 
   const out = new Set<string>()
-  for (const row of rows ?? []) {
+  for (const row of rows) {
     if (!row.out) continue
     const tb =
       row.out instanceof RecordId
-        ? row.out.table.toString()
+        ? String(row.out.table)
         : String(row.out).split(':')[0] ?? ''
     const prefix = TABLE_TO_CATCHUP_PREFIX[tb]
     if (prefix) out.add(`${prefix}${idStr(row.out)}`)
@@ -171,7 +192,7 @@ export async function listHomeDoneIds(): Promise<Set<string>> {
 }
 
 export async function getSpaceTiles(): Promise<SpaceTile[]> {
-  const db = await getSession()
+  const db = await getOrm()
   const [
     forumCount,
     chatCount,
@@ -180,41 +201,40 @@ export async function getSpaceTiles(): Promise<SpaceTile[]> {
     hangoutsLive,
     wikiPages,
     marketCount
-  ] = await db
-    .query<
-      [
-        Array<{ cnt?: number }>,
-        Array<{ cnt?: number }>,
-        Array<{ cnt?: number }>,
-        Array<{ starts_at?: string | Date }>,
-        Array<{ cnt?: number }>,
-        Array<{ status?: string }>,
-        Array<{ cnt?: number }>
-      ]
-    >(surql`
-      SELECT count() AS cnt FROM forum_thread GROUP ALL;
-      SELECT count() AS cnt FROM chat_channel WHERE live_huddle_count > 0 GROUP ALL;
-      SELECT count() AS cnt FROM blog_post GROUP ALL;
-      SELECT starts_at FROM event ORDER BY starts_at ASC LIMIT 1;
-      SELECT count() AS cnt FROM hangout_room WHERE status = 'live' GROUP ALL;
-      SELECT status FROM wiki_page;
-      SELECT count() AS cnt FROM marketplace_listing WHERE mode != 'iso' GROUP ALL;
-    `)
-    .collect()
+  ] = await db.batch(
+    db.select('forum_thread').groupAll().return((t) => ({ cnt: count(t.id) })),
+    db
+      .select('chat_channel')
+      .where((c) => c.live_huddle_count.gt(0))
+      .groupAll()
+      .return((c) => ({ cnt: count(c.id) })),
+    db.select('blog_post').groupAll().return((p) => ({ cnt: count(p.id) })),
+    db
+      .select('event')
+      .orderBy((e) => e.starts_at, 'ASC')
+      .limit(1)
+      .return((e) => ({ starts_at: e.starts_at })),
+    db
+      .select('hangout_room')
+      .where((h) => h.status.eq('live'))
+      .groupAll()
+      .return((h) => ({ cnt: count(h.id) })),
+    db.select('wiki_page').return((w) => ({ status: w.status })),
+    db
+      .select('marketplace_listing')
+      .where((m) => m.mode.ne('iso'))
+      .groupAll()
+      .return((m) => ({ cnt: count(m.id) }))
+  )
 
-  const forumTotal = Number(forumCount?.[0]?.cnt ?? 0)
-  const chatActive = Number(chatCount?.[0]?.cnt ?? 0)
-  const blogTotal = Number(blogCount?.[0]?.cnt ?? 0)
-  const liveRooms = Number(hangoutsLive?.[0]?.cnt ?? 0)
-  const wikiTotal = (wikiPages ?? []).length
-  const wikiStale = (wikiPages ?? []).filter((w) => w.status === 'stale').length
-  const marketTotal = Number(marketCount?.[0]?.cnt ?? 0)
-  const nextEventDate = eventsNext?.[0]?.starts_at
-    ? new Date(String(eventsNext[0].starts_at)).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric'
-      })
-    : 'Upcoming'
+  const forumTotal = Number(forumCount[0]?.cnt ?? 0)
+  const chatActive = Number(chatCount[0]?.cnt ?? 0)
+  const blogTotal = Number(blogCount[0]?.cnt ?? 0)
+  const liveRooms = Number(hangoutsLive[0]?.cnt ?? 0)
+  const wikiTotal = wikiPages.length
+  const wikiStale = wikiPages.filter((w) => w.status === 'stale').length
+  const marketTotal = Number(marketCount[0]?.cnt ?? 0)
+  const nextEventDate = monthDay(eventsNext[0]?.starts_at) || 'Upcoming'
 
   return [
     { label: 'Forum', href: '/forum', note: `${forumTotal} threads` },
@@ -258,190 +278,268 @@ export async function getSpaceTiles(): Promise<SpaceTile[]> {
 }
 
 export async function getLiveDuoData(): Promise<LiveDuoData> {
-  const user = await getCurrentUser()
-  const db = await getSession()
+  const [user, db] = await Promise.all([getCurrentUser(), getOrm()])
 
-  const [roomRows, eventRows] = await db
-    .query<
-      [
-        Array<{
-          id: RecordId
-          name?: string
-          description?: string
-          thumb?: string
-          viewer_count?: number
-          quiet_count?: number
-        }>,
-        Array<{
-          id: RecordId
-          title?: string
-          description?: string
-          image?: string
-          starts_at?: string | Date
-        }>
-      ]
-    >(surql`
-      SELECT id, name, description, thumb, count(<-joined_room<-user) AS viewer_count, quiet_count
-      FROM hangout_room
-      WHERE status = 'live'
-      LIMIT 1;
-      SELECT id, title, description, image, starts_at
-      FROM event
-      ORDER BY starts_at ASC
-      LIMIT 1;
-    `)
-    .collect()
+  const [roomRows, eventRows] = await db.batch(
+    db
+      .select('hangout_room')
+      .where((r) => r.status.eq('live'))
+      .limit(1)
+      .return((r) => ({
+        id: r.id,
+        name: r.name,
+        description: r.description,
+        thumb: r.thumb,
+        quiet_count: r.quiet_count
+      })),
+    db
+      .select('event')
+      .orderBy((e) => e.starts_at, 'ASC')
+      .limit(1)
+      .return((e) => ({
+        id: e.id,
+        title: e.title,
+        description: e.description,
+        image: e.image,
+        starts_at: e.starts_at
+      }))
+  )
 
-  const r = roomRows?.[0]
-  const room = r
-    ? {
-        id: idStr(r.id),
-        name: r.name ?? '',
-        desc: r.description ?? '',
-        thumb: r.thumb ?? '',
-        viewerCount:
-          Number(r.viewer_count ?? 0) + Number(r.quiet_count ?? 0)
-      }
-    : null
+  const r = roomRows[0]
+  const e = eventRows[0]
+  const meRec = user ? new RecordId('user', idStr(user.id)) : null
 
-  const e = eventRows?.[0]
-  let going = false
-  if (e && user) {
-    const [rsvpRows] = await db
-      .query<[Array<{ status?: string }>]>(surql`
-        SELECT status FROM attends WHERE in = $auth.id AND out = ${e.id} LIMIT 1
-      `)
-      .collect()
-    going = rsvpRows?.[0]?.status === 'going'
+  const [joinedRows, rsvpRows] = await db.batch(
+    r
+      ? db
+          .select('joined_room')
+          .where((j) => j.out.eq(r.id as never))
+          .groupAll()
+          .return((j) => ({ cnt: count(j.id) }))
+      : db.select('joined_room').limit(0).return((j) => ({ cnt: count(j.id) })),
+    e && meRec
+      ? db
+          .select('attends')
+          .where((a) => and(a.in.eq(meRec as never), a.out.eq(e.id as never)))
+          .limit(1)
+          .return((a) => ({ status: a.status }))
+      : db.select('attends').limit(0).return((a) => ({ status: a.status }))
+  )
+
+  return {
+    room: r
+      ? {
+          id: idStr(r.id),
+          name: r.name ?? '',
+          desc: r.description ?? '',
+          thumb: r.thumb ?? '',
+          viewerCount:
+            Number(joinedRows[0]?.cnt ?? 0) + Number(r.quiet_count ?? 0)
+        }
+      : null,
+    event: e
+      ? {
+          id: idStr(e.id),
+          title: e.title ?? '',
+          desc: e.description ?? '',
+          image: e.image ?? '',
+          startIso: isoFull(e.starts_at),
+          going: rsvpRows[0]?.status === 'going'
+        }
+      : null
   }
-
-  const event = e
-    ? {
-        id: idStr(e.id),
-        title: e.title ?? '',
-        desc: e.description ?? '',
-        image: e.image ?? '',
-        startIso: isoFull(e.starts_at),
-        going
-      }
-    : null
-
-  return { room, event }
 }
 
 export async function listPulseItems(): Promise<PulseItem[]> {
-  const db = await getSession()
+  const db = await getOrm()
   const [forumRows, blogRows, socialRows, wikiRows, marketRows, eventRows] =
-    await db
-      .query<
-        [
-          Array<Record<string, unknown>>,
-          Array<Record<string, unknown>>,
-          Array<Record<string, unknown>>,
-          Array<Record<string, unknown>>,
-          Array<Record<string, unknown>>,
-          Array<Record<string, unknown>>
-        ]
-      >(surql`
-        SELECT id, title, preview, created_at, kind,
-               author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
-        FROM forum_thread ORDER BY created_at DESC LIMIT 2;
-        SELECT id, slug, title, excerpt, published_at, read_min, category, image,
-               author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
-        FROM blog_post ORDER BY published_at DESC LIMIT 2;
-        SELECT id, body, created_at,
-               author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
-        FROM social_post ORDER BY created_at DESC LIMIT 1;
-        SELECT id, title, folder, status, updated_at,
-               author.name AS author_name, author.avatar AS avatar, author.illustrated AS illustrated
-        FROM wiki_page ORDER BY updated_at DESC LIMIT 1;
-        SELECT id, title, flaws, mode, price_usd, images,
-               seller.name AS seller_name, seller.avatar AS avatar, seller.illustrated AS illustrated
-        FROM marketplace_listing WHERE mode != 'iso' ORDER BY posted_at DESC LIMIT 1;
-        SELECT id, title, description, format, price, image, starts_at,
-               host.name AS host_name, host.avatar AS avatar, host.illustrated AS illustrated
-        FROM event ORDER BY starts_at ASC LIMIT 1;
-      `)
-      .collect()
+    await db.batch(
+      db
+        .select('forum_thread')
+        .orderBy((f) => f.created_at, 'DESC')
+        .limit(1)
+        .return((f) => ({
+          id: f.id,
+          title: f.title,
+          preview: f.preview,
+          created_at: f.created_at,
+          kind: f.kind,
+          author: f.author
+        })),
+      db
+        .select('blog_post')
+        .orderBy((b) => b.published_at, 'DESC')
+        .limit(1)
+        .return((b) => ({
+          id: b.id,
+          slug: b.slug,
+          title: b.title,
+          excerpt: b.excerpt,
+          published_at: b.published_at,
+          read_min: b.read_min,
+          category: b.category,
+          image: b.image,
+          author: b.author
+        })),
+      db
+        .select('social_post')
+        .orderBy((s) => s.created_at, 'DESC')
+        .limit(1)
+        .return((s) => ({
+          id: s.id,
+          body: s.body,
+          created_at: s.created_at,
+          author: s.author
+        })),
+      db
+        .select('wiki_page')
+        .orderBy((w) => w.updated_at, 'DESC')
+        .limit(1)
+        .return((w) => ({
+          id: w.id,
+          title: w.title,
+          folder: w.folder,
+          status: w.status,
+          updated_at: w.updated_at,
+          author: w.author
+        })),
+      db
+        .select('marketplace_listing')
+        .where((m) => m.mode.ne('iso'))
+        .orderBy((m) => m.posted_at, 'DESC')
+        .limit(1)
+        .return((m) => ({
+          id: m.id,
+          title: m.title,
+          flaws: m.flaws,
+          mode: m.mode,
+          price_usd: m.price_usd,
+          images: m.images,
+          seller: m.seller
+        })),
+      db
+        .select('event')
+        .orderBy((e) => e.starts_at, 'ASC')
+        .limit(1)
+        .return((e) => ({
+          id: e.id,
+          title: e.title,
+          description: e.description,
+          format: e.format,
+          price: e.price,
+          image: e.image,
+          starts_at: e.starts_at,
+          host: e.host
+        }))
+    )
+
+  const userRecs = new Map<string, RecordId<'user'>>()
+  const collectUser = (ref?: RecordId<'user'>) => {
+    if (ref) userRecs.set(idStr(ref), ref)
+  }
+  collectUser(forumRows[0]?.author)
+  collectUser(blogRows[0]?.author)
+  collectUser(socialRows[0]?.author)
+  collectUser(wikiRows[0]?.author)
+  collectUser(marketRows[0]?.seller)
+  collectUser(eventRows[0]?.host)
+
+  const userRows =
+    userRecs.size > 0
+      ? await db
+          .select('user')
+          .where((u) => u.id.inside([...userRecs.values()]))
+          .return((u) => ({
+            id: u.id,
+            name: u.name,
+            avatar: u.avatar,
+            illustrated: u.illustrated
+          }))
+      : []
+  const userById = new Map(userRows.map((u) => [idStr(u.id), u]))
 
   const items: PulseItem[] = []
 
-  if (forumRows?.[0]) {
+  if (forumRows[0]) {
     const f = forumRows[0]
     const id = idStr(f.id)
+    const author = userById.get(idStr(f.author))
     items.push({
       id: `p-forum-${id}`,
       app: 'Forum',
       appHref: '/forum',
       group: 'talk',
-      title: String(f.title ?? ''),
-      excerpt: String(f.preview ?? ''),
-      author: String(f.author_name ?? ''),
-      avatar: String(f.avatar ?? ''),
-      illus: Boolean(f.illustrated),
-      time: formatRelativeTime(f.created_at as string | Date | undefined),
+      title: f.title,
+      excerpt: f.preview ?? '',
+      author: author?.name ?? '',
+      avatar: author?.avatar ?? '',
+      illus: Boolean(author?.illustrated),
+      time: formatRelativeTime(f.created_at),
       href: `/forum/${encodeURIComponent(id)}`,
-      meta: `Forum · ${String(f.kind ?? '')}`
+      meta: `Forum · ${f.kind ?? ''}`
     })
   }
 
-  if (blogRows?.[0]) {
+  if (blogRows[0]) {
     const b = blogRows[0]
     const id = idStr(b.id)
+    const author = userById.get(idStr(b.author))
     items.push({
       id: `p-blog-${id}`,
       app: 'Blog',
       appHref: '/blog',
       group: 'read',
-      title: String(b.title ?? ''),
-      excerpt: String(b.excerpt ?? ''),
-      author: String(b.author_name ?? ''),
-      avatar: String(b.avatar ?? ''),
-      illus: Boolean(b.illustrated),
-      time: formatShortDate(b.published_at as string | Date | undefined),
-      href: `/blog/${encodeURIComponent(String(b.slug ?? id))}`,
-      meta: `${Number(b.read_min ?? 3)} min read · ${String(b.category ?? '')}`,
-      image: b.image ? String(b.image) : undefined
+      title: b.title,
+      excerpt: b.excerpt ?? '',
+      author: author?.name ?? '',
+      avatar: author?.avatar ?? '',
+      illus: Boolean(author?.illustrated),
+      time: formatShortDate(b.published_at),
+      href: `/blog/${encodeURIComponent(b.slug || id)}`,
+      meta: `${Number(b.read_min ?? 3)} min read · ${b.category ?? ''}`,
+      image: b.image || undefined
     })
   }
 
-  if (socialRows?.[0]) {
+  if (socialRows[0]) {
     const s = socialRows[0]
     const id = idStr(s.id)
+    const author = userById.get(idStr(s.author))
     items.push({
       id: `p-social-${id}`,
       app: 'Social',
       appHref: '/social',
       group: 'talk',
-      title: `Short note from ${String(s.author_name ?? 'member')}`,
-      excerpt: String(s.body ?? ''),
-      author: String(s.author_name ?? ''),
-      avatar: String(s.avatar ?? ''),
-      illus: Boolean(s.illustrated),
-      time: formatRelativeTime(s.created_at as string | Date | undefined),
+      title: `Short note from ${author?.name ?? 'member'}`,
+      excerpt: s.body ?? '',
+      author: author?.name ?? '',
+      avatar: author?.avatar ?? '',
+      illus: Boolean(author?.illustrated),
+      time: formatRelativeTime(s.created_at),
       href: `/social/post/${encodeURIComponent(id)}`,
       meta: 'Stream'
     })
   }
 
-  if (wikiRows?.[0]) {
+  if (wikiRows[0]) {
     const w = wikiRows[0]
     const id = idStr(w.id)
-    const folder = String(w.folder ?? 'Start Here')
-    const updatedAt = isoDate(w.updated_at as string | Date | undefined)
+    const folder = w.folder ?? 'Start Here'
+    const updatedAt = isoDate(w.updated_at)
+    const author = userById.get(idStr(w.author))
     items.push({
       id: `p-wiki-${id}`,
       app: 'Wiki',
       appHref: '/wiki',
       group: 'read',
-      title: String(w.title ?? ''),
+      title: w.title,
       excerpt:
         w.status === 'stale'
           ? `Flagged for review in ${folder}. Last updated ${updatedAt}.`
           : `Updated ${updatedAt} in ${folder}.`,
-      author: String(w.author_name ?? ''),
-      avatar: String(w.avatar ?? ''),
-      illus: Boolean(w.illustrated),
+      author: author?.name ?? '',
+      avatar: author?.avatar ?? '',
+      illus: Boolean(author?.illustrated),
       time: updatedAt,
       href: `/wiki/page/${encodeURIComponent(id)}`,
       meta: `Handbook · ${folder}`,
@@ -452,21 +550,22 @@ export async function listPulseItems(): Promise<PulseItem[]> {
     })
   }
 
-  if (marketRows?.[0]) {
+  if (marketRows[0]) {
     const m = marketRows[0]
     const id = idStr(m.id)
     const imgs = Array.isArray(m.images) ? m.images : []
+    const seller = userById.get(idStr(m.seller))
     items.push({
       id: `p-market-${id}`,
       app: 'Marketplace',
       appHref: '/marketplace',
       group: 'editions',
-      title: String(m.title ?? ''),
-      excerpt: String(m.flaws ?? ''),
-      author: String(m.seller_name ?? ''),
-      avatar: String(m.avatar ?? ''),
-      illus: Boolean(m.illustrated),
-      time: String(m.mode ?? 'sale'),
+      title: m.title,
+      excerpt: m.flaws ?? '',
+      author: seller?.name ?? '',
+      avatar: seller?.avatar ?? '',
+      illus: Boolean(seller?.illustrated),
+      time: m.mode ?? 'sale',
       href: `/marketplace/item/${encodeURIComponent(id)}`,
       meta: m.mode === 'free' ? 'Free' : `$${Number(m.price_usd ?? 0)}`,
       image: typeof imgs[0] === 'string' ? imgs[0] : undefined,
@@ -477,28 +576,24 @@ export async function listPulseItems(): Promise<PulseItem[]> {
     })
   }
 
-  if (eventRows?.[0]) {
+  if (eventRows[0]) {
     const e = eventRows[0]
     const id = idStr(e.id)
+    const host = userById.get(idStr(e.host))
     items.push({
       id: `p-event-${id}`,
       app: 'Events',
       appHref: '/events',
       group: 'gather',
-      title: String(e.title ?? ''),
-      excerpt: String(e.description ?? ''),
-      author: String(e.host_name ?? ''),
-      avatar: String(e.avatar ?? ''),
-      illus: Boolean(e.illustrated),
-      time: e.starts_at
-        ? new Date(String(e.starts_at)).toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric'
-          })
-        : '',
+      title: e.title,
+      excerpt: e.description ?? '',
+      author: host?.name ?? '',
+      avatar: host?.avatar ?? '',
+      illus: Boolean(host?.illustrated),
+      time: monthDay(e.starts_at),
       href: `/events/${encodeURIComponent(id)}`,
-      meta: `${String(e.format ?? 'virtual')} · ${String(e.price ?? 'Free')}`,
-      image: e.image ? String(e.image) : undefined,
+      meta: `${e.format ?? 'virtual'} · ${e.price ?? 'Free'}`,
+      image: e.image || undefined,
       audioTrack: 1
     })
   }
@@ -506,26 +601,39 @@ export async function listPulseItems(): Promise<PulseItem[]> {
   return items
 }
 
+export async function listSavedPulseItems(): Promise<SavedPulseItem[]> {
+  const items = await listPulseItems()
+  return items.map(({ id, app, title, href }) => ({ id, app, title, href }))
+}
+
 export async function listCatchupItems(): Promise<CatchupItem[]> {
-  const db = await getSession()
-  const [forumRows, hangoutRows, eventRows, wikiRows] = await db
-    .query<
-      [
-        Array<{ id: RecordId; title: string; created_at?: string | Date }>,
-        Array<{ id: RecordId; name?: string; started_at?: string | Date }>,
-        Array<{ id: RecordId; title: string; starts_at?: string | Date }>,
-        Array<{ id: RecordId; title: string; updated_at?: string | Date }>
-      ]
-    >(surql`
-      SELECT id, title, created_at FROM forum_thread ORDER BY created_at DESC LIMIT 1;
-      SELECT id, name, started_at FROM hangout_room WHERE status = 'live' LIMIT 1;
-      SELECT id, title, starts_at FROM event ORDER BY starts_at ASC LIMIT 1;
-      SELECT id, title, updated_at FROM wiki_page WHERE status = 'stale' ORDER BY updated_at ASC LIMIT 1;
-    `)
-    .collect()
+  const db = await getOrm()
+  const [forumRows, hangoutRows, eventRows, wikiRows] = await db.batch(
+    db
+      .select('forum_thread')
+      .orderBy((f) => f.created_at, 'DESC')
+      .limit(1)
+      .return((f) => ({ id: f.id, title: f.title, created_at: f.created_at })),
+    db
+      .select('hangout_room')
+      .where((h) => h.status.eq('live'))
+      .limit(1)
+      .return((h) => ({ id: h.id, name: h.name, started_at: h.started_at })),
+    db
+      .select('event')
+      .orderBy((e) => e.starts_at, 'ASC')
+      .limit(1)
+      .return((e) => ({ id: e.id, title: e.title, starts_at: e.starts_at })),
+    db
+      .select('wiki_page')
+      .where((w) => w.status.eq('stale'))
+      .orderBy((w) => w.updated_at, 'ASC')
+      .limit(1)
+      .return((w) => ({ id: w.id, title: w.title, updated_at: w.updated_at }))
+  )
 
   const out: CatchupItem[] = []
-  if (forumRows?.[0]) {
+  if (forumRows[0]) {
     const id = idStr(forumRows[0].id)
     out.push({
       id: `c-forum-${id}`,
@@ -535,7 +643,7 @@ export async function listCatchupItems(): Promise<CatchupItem[]> {
       href: `/forum/${encodeURIComponent(id)}`
     })
   }
-  if (hangoutRows?.[0]) {
+  if (hangoutRows[0]) {
     const id = idStr(hangoutRows[0].id)
     out.push({
       id: `c-hangout-${id}`,
@@ -545,22 +653,17 @@ export async function listCatchupItems(): Promise<CatchupItem[]> {
       href: `/hangouts/${encodeURIComponent(id)}`
     })
   }
-  if (eventRows?.[0]) {
+  if (eventRows[0]) {
     const id = idStr(eventRows[0].id)
     out.push({
       id: `c-event-${id}`,
       app: 'Events',
       text: `Upcoming: ${eventRows[0].title}`,
-      time: eventRows[0].starts_at
-        ? new Date(String(eventRows[0].starts_at)).toLocaleDateString(
-            'en-US',
-            { month: 'short', day: 'numeric' }
-          )
-        : '',
+      time: monthDay(eventRows[0].starts_at),
       href: `/events/${encodeURIComponent(id)}`
     })
   }
-  if (wikiRows?.[0]) {
+  if (wikiRows[0]) {
     const id = idStr(wikiRows[0].id)
     out.push({
       id: `c-wiki-${id}`,
@@ -574,38 +677,29 @@ export async function listCatchupItems(): Promise<CatchupItem[]> {
 }
 
 export async function listHomeMembers(): Promise<MemberMini[]> {
-  const db = await getSession()
-  const [rows] = await db
-    .query<
-      [
-        Array<{
-          id: RecordId
-          name?: string
-          handle?: string
-          role?: string
-          bio?: string
-          avatar?: string
-          illustrated?: boolean
-        }>
-      ]
-    >(surql`
-      SELECT id, name, handle, role, bio, avatar, illustrated FROM user LIMIT 6
-    `)
-    .collect()
+  const db = await getOrm()
+  const rows = await db
+    .select('user')
+    .limit(6)
+    .return((u) => ({
+      id: u.id,
+      name: u.name,
+      handle: u.handle,
+      role: u.role,
+      bio: u.bio,
+      avatar: u.avatar,
+      illustrated: u.illustrated
+    }))
 
-  return (rows ?? []).map((r) => ({
+  return rows.map((r) => ({
     id: idStr(r.id),
-    name: r.name ?? '',
-    handle: r.handle ?? '',
-    role: r.role ?? '',
-    note: r.bio ?? '',
-    avatar: r.avatar ?? '',
+    name: r.name,
+    handle: r.handle,
+    role: r.role,
+    note: r.bio,
+    avatar: r.avatar,
     illus: Boolean(r.illustrated)
   }))
-}
-
-function str(val: unknown): string {
-  return typeof val === 'string' ? val.trim() : ''
 }
 
 export async function toggleHomeSaved({
@@ -614,25 +708,13 @@ export async function toggleHomeSaved({
   const user = await getCurrentUser()
   if (!user) return
 
-  const itemRec = parsePrefixedTarget(str(data.itemId).slice(0, 120), PULSE_TABLES)
+  const itemRec = parsePrefixedTarget(
+    str(data.itemId).slice(0, 120),
+    PULSE_TABLES
+  )
   if (!itemRec) return
 
-  const db = await getSession()
-  const meRec = new RecordId('user', user.id)
-  const [existing] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${itemRec} LIMIT 1
-    `)
-    .collect()
-  if (existing?.[0]) {
-    await db
-      .query(surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${itemRec}`)
-      .collect()
-  } else {
-    await db
-      .query(surql`RELATE ${meRec}->bookmarked->${itemRec}`)
-      .collect()
-  }
+  await toggleUserEdge('bookmarked', user.id, itemRec)
 }
 
 export async function markHomeCatchupDone({
@@ -647,17 +729,15 @@ export async function markHomeCatchupDone({
   )
   if (!itemRec) return
 
-  const db = await getSession()
-  const meRec = new RecordId('user', user.id)
-  const [existing] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM subscribes WHERE in = ${meRec} AND out = ${itemRec} LIMIT 1
-    `)
-    .collect()
-  if (!existing?.[0]) {
-    await db
-      .query(surql`RELATE ${meRec}->subscribes->${itemRec}`)
-      .collect()
+  const db = await getOrm()
+  const meRec = new RecordId('user', idStr(user.id))
+  const existing = await db
+    .select('subscribes')
+    .where((s) => and(s.in.eq(meRec as never), s.out.eq(itemRec as never)))
+    .limit(1)
+    .return((s) => ({ id: s.id }))
+  if (existing.length === 0) {
+    await db.relate('subscribes', meRec, itemRec)
   }
 }
 
@@ -675,20 +755,84 @@ export async function clearHomeCatchup({
     .map((s) => s.trim())
     .filter(Boolean)
     .slice(0, 50)
-  const db = await getSession()
-  const meRec = new RecordId('user', user.id)
+  const db = await getOrm()
+  const meRec = new RecordId('user', idStr(user.id))
+  const existingRows = await db
+    .select('subscribes')
+    .where((s) => s.in.eq(meRec as never))
+    .return((s) => ({ out: s.out }))
+  const existingKeys = new Set(existingRows.map((r) => String(r.out)))
+
   for (const id of ids) {
     const itemRec = parsePrefixedTarget(id, CATCHUP_TABLES)
-    if (!itemRec) continue
-    const [existing] = await db
-      .query<[Array<{ id: RecordId }>]>(surql`
-        SELECT id FROM subscribes WHERE in = ${meRec} AND out = ${itemRec} LIMIT 1
-      `)
-      .collect()
-    if (!existing?.[0]) {
-      await db
-        .query(surql`RELATE ${meRec}->subscribes->${itemRec}`)
-        .collect()
-    }
+    if (!itemRec || existingKeys.has(String(itemRec))) continue
+    existingKeys.add(String(itemRec))
+    await db.relate('subscribes', meRec, itemRec)
+  }
+}
+
+export async function toggleEventRsvp({
+  data
+}: ActionContext): Promise<void> {
+  const user = await getCurrentUser()
+  if (!user) return
+
+  const eventId = idStr(str(data.eventId))
+  if (!eventId) return
+
+  const db = await getOrm()
+  const evRec = new RecordId('event', eventId)
+  const meRec = new RecordId('user', idStr(user.id))
+
+  const [evRows, existingRows] = await db.batch(
+    db
+      .select('event')
+      .where((e) => e.id.eq(evRec))
+      .limit(1)
+      .return((e) => ({
+        id: e.id,
+        going_count: e.going_count,
+        capacity: e.capacity
+      })),
+    db
+      .select('attends')
+      .where((a) => and(a.in.eq(meRec as never), a.out.eq(evRec as never)))
+      .limit(1)
+      .return((a) => ({ status: a.status }))
+  )
+
+  const event = evRows[0]
+  if (!event) return
+  const existing = existingRows[0]
+
+  let targetStatus: 'going' | 'waitlist' | 'none' = 'going'
+  if (existing?.status === 'going') {
+    targetStatus = 'none'
+  } else if (
+    Number(event.capacity ?? 0) > 0 &&
+    Number(event.going_count ?? 0) >= Number(event.capacity ?? 0)
+  ) {
+    targetStatus = 'waitlist'
+  }
+
+  if (targetStatus === 'none') {
+    await db
+      .delete('attends')
+      .where((a) => and(a.in.eq(meRec as never), a.out.eq(evRec as never)))
+  } else if (existing) {
+    await db
+      .update('attends')
+      .where((a) => and(a.in.eq(meRec as never), a.out.eq(evRec as never)))
+      .merge({ status: targetStatus } as never)
+  } else {
+    await db
+      .relate('attends', meRec, evRec)
+      .set({
+        status: targetStatus,
+        plus_one: 0,
+        show_card: true,
+        note: '',
+        reminder: true
+      } as never)
   }
 }

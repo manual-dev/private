@@ -1,4 +1,4 @@
-import { RecordId, getSession, surql } from '#database'
+import { RecordId, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -53,44 +53,44 @@ export async function createHangoutRoom({
   const slowMode = Math.max(0, Number(data.slowMode ?? 0) || 0)
   const userRec = new RecordId('user', user.id)
 
-  const db = await getSession()
-  const [createdRows] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      LET $room = (CREATE hangout_room CONTENT {
-        name: ${name},
-        vibe: ${vibe},
-        status: 'live',
-        host: ${userRec},
-        yt_id: ${ytId},
-        nocookie: true,
-        thumb: 'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=900&q=80',
-        now_playing: 'Live Stream',
-        duration_sec: 3600,
-        elapsed_sec: 0,
-        started_at: time::now(),
-        description: ${desc},
-        pinned: 'Welcome in!',
-        intermission: false,
-        intermission_note: 'Back shortly.',
-        slow_mode: ${slowMode},
-        emoji_only: false,
-        quiet_count: 1,
-        topics: [],
-        sort_order: 99
-      })[0];
-      RELATE ${userRec}->joined_room->$room.id;
-      RETURN $room;
-    `)
-    .collect()
+  const db = await getOrm()
+  const [created] = await db.create('hangout_room').content({
+    name,
+    vibe,
+    status: 'live',
+    host: userRec,
+    yt_id: ytId,
+    nocookie: true,
+    thumb:
+      'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=900&q=80',
+    now_playing: 'Live Stream',
+    duration_sec: 3600,
+    elapsed_sec: 0,
+    started_at: new Date(),
+    description: desc,
+    pinned: 'Welcome in!',
+    intermission: false,
+    intermission_note: 'Back shortly.',
+    slow_mode: slowMode,
+    emoji_only: false,
+    quiet_count: 1,
+    topics: [],
+    sort_order: 99,
+    created_at: new Date()
+  })
 
-  const createdId = createdRows?.[0]?.id
-    ? String(createdRows[0].id).split(':').slice(1).join(':')
-    : ''
+  if (created?.id) {
+    await db
+      .relate('joined_room', userRec, created.id)
+      .set({ created_at: new Date() })
+  }
+
+  const createdId = created?.id ? idStr(created.id) : ''
   return new Response(null, {
     status: 303,
     headers: {
       Location: createdId
-        ? `/hangouts/${encodeURIComponent(createdId.replace(/^[`⟨]|[`⟩]$/g, ''))}`
+        ? `/hangouts/${encodeURIComponent(createdId)}`
         : '/hangouts'
     }
   })

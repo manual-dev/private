@@ -1,62 +1,26 @@
 import { getContext } from '#context'
 import { getSession, surql } from '#database'
+import {
+  getOrm,
+  idStr,
+  type AdminConfigRecord,
+  type AdminSettingRecord,
+  type AdminSettingSectionRecord
+} from '#db'
 
-export type SettingInputType =
-  | 'text'
-  | 'textarea'
-  | 'email'
-  | 'url'
-  | 'number'
-  | 'select'
-  | 'toggle'
+export type SettingInputType = AdminSettingRecord['input_type']
+export type SettingSectionRow = Omit<AdminSettingSectionRecord, 'id'>
 
-export interface SettingSectionRow {
-  key: string
-  title: string
-  subtitle: string
-  icon: string
-  sort_order: number
-}
-
-export interface SettingRecord {
-  key: string
-  value: string
+export interface SettingRecord
+  extends Omit<AdminSettingRecord, 'id' | 'updated_at' | 'updated_by'> {
   updated_at: string | null
   updated_by: string | null
-  section: string
-  group_label: string
-  label: string
-  description: string
-  input_type: SettingInputType
-  options: string[]
-  placeholder: string
-  icon: string
-  min_val: number | null
-  max_val: number | null
-  is_required: boolean
-  sort_order: number
 }
 
-export interface WorkspaceConfig {
-  site_name: string
-  site_tagline: string
-  site_description: string
-  support_email: string
-  default_timezone: string
-  maintenance_mode: boolean
-  maintenance_message: string
-  allow_registration: boolean
-  require_invite_code: boolean
-  default_role: string
-  min_password_length: number
-  session_ttl_days: number
-  max_sessions_per_user: number
-  allow_custom_avatars: boolean
-  allow_profile_banners: boolean
-  terms_url: string
-  privacy_url: string
-  code_of_conduct_url: string
-}
+export type WorkspaceConfig = Omit<
+  AdminConfigRecord,
+  'id' | 'updated_at' | 'updated_by'
+>
 
 const DEFAULT_CONFIG: WorkspaceConfig = {
   site_name: 'Hearth Community',
@@ -79,6 +43,15 @@ const DEFAULT_CONFIG: WorkspaceConfig = {
   code_of_conduct_url: ''
 }
 
+function toIsoOrNull(value: unknown): string | null {
+  if (!value) return null
+  if (value instanceof Date) return value.toISOString()
+  if (typeof value === 'object' && 'toDate' in value && typeof (value as { toDate: () => Date }).toDate === 'function') {
+    return (value as { toDate: () => Date }).toDate().toISOString()
+  }
+  return String(value)
+}
+
 export function invalidateWorkspaceConfigCache(): void {
   try {
     getContext().workspaceConfigPromise = undefined
@@ -87,18 +60,19 @@ export function invalidateWorkspaceConfigCache(): void {
   }
 }
 
-export async function listSettingSections(): Promise<
-  SettingSectionRow[]
-> {
-  const db = await getSession()
-  const [rows] = await db
-    .query<[SettingSectionRow[]]>(surql`
-      SELECT key, title, subtitle, icon, sort_order
-      FROM admin_setting_section
-      ORDER BY sort_order ASC, title ASC
-    `)
-    .collect()
-  return rows ?? []
+export async function listSettingSections(): Promise<SettingSectionRow[]> {
+  const db = await getOrm()
+  return db
+    .select('admin_setting_section')
+    .orderBy('sort_order', 'ASC')
+    .orderBy('title', 'ASC')
+    .return((s) => ({
+      key: s.key,
+      title: s.title,
+      subtitle: s.subtitle,
+      icon: s.icon,
+      sort_order: s.sort_order
+    }))
 }
 
 export async function listSettingRecords(options?: {
@@ -107,39 +81,74 @@ export async function listSettingRecords(options?: {
 }): Promise<SettingRecord[]> {
   const section = options?.section?.trim() ?? ''
   const q = options?.q?.trim() ?? ''
-  const db = await getSession()
-  const [rows] = await db
-    .query<[SettingRecord[]]>(surql`
-      SELECT
-        key, value, updated_at,
-        IF updated_by != NONE { record::id(updated_by) } ELSE { NONE } AS updated_by,
-        section, group_label, label, description, input_type, options,
-        placeholder, icon, min_val, max_val, is_required, sort_order
-      FROM admin_setting
-      WHERE (${section} = '' OR section = ${section})
-        AND (
-          ${q} = ''
-          OR label @1@ ${q}
-          OR string::contains(string::lowercase(key), string::lowercase(${q}))
-          OR string::contains(string::lowercase(section), string::lowercase(${q}))
-          OR string::contains(string::lowercase(group_label), string::lowercase(${q}))
-        )
-      ORDER BY section ASC, sort_order ASC, key ASC
-    `)
-    .collect()
-  return rows ?? []
+
+  // Use BM25 fulltext index when a search query is provided.
+  if (q) {
+    const db = await getSession()
+    const [rows] = await db
+      .query<[Array<Omit<AdminSettingRecord, 'id' | 'updated_at' | 'updated_by'> & { updated_at?: unknown; updated_by?: unknown }>]>(surql`
+        SELECT
+          key, value, updated_at, updated_by,
+          section, group_label, label, description, input_type, options,
+          placeholder, icon, min_val, max_val, is_required, sort_order
+        FROM admin_setting
+        WHERE (${section} = '' OR section = ${section})
+          AND (
+            label @1@ ${q}
+            OR string::contains(string::lowercase(key), string::lowercase(${q}))
+            OR string::contains(string::lowercase(section), string::lowercase(${q}))
+            OR string::contains(string::lowercase(group_label), string::lowercase(${q}))
+          )
+        ORDER BY section ASC, sort_order ASC, key ASC
+      `)
+      .collect()
+    return (rows ?? []).map((r) => ({
+      ...r,
+      updated_at: toIsoOrNull(r.updated_at as Parameters<typeof toIsoOrNull>[0]),
+      updated_by: r.updated_by ? idStr(r.updated_by) : null,
+      min_val: r.min_val ?? undefined,
+      max_val: r.max_val ?? undefined
+    }))
+  }
+
+  const db = await getOrm()
+  const base = db.select('admin_setting')
+  const filtered = section ? base.where((s) => s.section.eq(section)) : base
+  const rows = await filtered
+    .orderBy('section', 'ASC')
+    .orderBy('sort_order', 'ASC')
+    .orderBy('key', 'ASC')
+
+  return rows.map((r) => ({
+    key: r.key,
+    value: r.value,
+    section: r.section,
+    group_label: r.group_label,
+    label: r.label,
+    description: r.description,
+    input_type: r.input_type,
+    options: r.options,
+    placeholder: r.placeholder,
+    icon: r.icon,
+    min_val: r.min_val ?? undefined,
+    max_val: r.max_val ?? undefined,
+    is_required: r.is_required,
+    sort_order: r.sort_order,
+    updated_at: toIsoOrNull(r.updated_at as Parameters<typeof toIsoOrNull>[0]),
+    updated_by: r.updated_by ? idStr(r.updated_by) : null
+  }))
 }
 
 export async function getSettingOptionsFromDb(
   key: string
 ): Promise<string[]> {
-  const db = await getSession()
-  const [rows] = await db
-    .query<[{ options?: string[] }[]]>(surql`
-      SELECT options FROM admin_setting WHERE key = ${key} LIMIT 1
-    `)
-    .collect()
-  return rows?.[0]?.options ?? []
+  const db = await getOrm()
+  const [row] = await db
+    .select('admin_setting')
+    .where((s) => s.key.eq(key))
+    .limit(1)
+    .return((s) => ({ options: s.options }))
+  return row?.options ?? []
 }
 
 export async function getWorkspaceConfig(): Promise<{
@@ -160,19 +169,15 @@ export async function getWorkspaceConfig(): Promise<{
   }
 
   const promise = (async () => {
-    const db = await getSession()
-    const [row] = await db
-      .query<[ (WorkspaceConfig & { updated_at?: string | Date | null }) | null ]>(
-        surql`SELECT * FROM ONLY admin_config:main`
-      )
-      .collect()
+    const db = await getOrm()
+    const [row] = await db.select('admin_config', 'main')
     if (!row) {
       return { config: { ...DEFAULT_CONFIG }, lastUpdatedAt: null }
     }
-    const lastUpdatedAt = row.updated_at ? String(row.updated_at) : null
+    const { id: _id, updated_at, updated_by: _updatedBy, ...rest } = row
     return {
-      config: { ...DEFAULT_CONFIG, ...row },
-      lastUpdatedAt
+      config: { ...DEFAULT_CONFIG, ...rest },
+      lastUpdatedAt: toIsoOrNull(updated_at)
     }
   })()
 

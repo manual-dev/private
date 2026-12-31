@@ -1,61 +1,98 @@
-import { RecordId, getSession, idStr, surql, toggleEdge } from '#database'
+import { RecordId, and, getOrm, idStr, toggleUserEdge, toRecordId } from '#db'
+import { getCurrentUser } from '../../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
 
 export async function toggleReplyVote({
   data
 }: ActionContext): Promise<void> {
-  const replyId =
-    typeof data.replyId === 'string' ? idStr(data.replyId) : ''
-  if (!replyId) return
+  const user = await getCurrentUser()
+  if (!user) return
+  const replyRec = toRecordId(
+    'forum_reply',
+    typeof data.replyId === 'string' ? data.replyId : ''
+  )
+  if (!replyRec) return
 
-  await toggleEdge('voted', new RecordId('forum_reply', replyId))
+  await toggleUserEdge('voted', user.id, replyRec)
 }
 
 export async function toggleReplyReaction({
   data
 }: ActionContext): Promise<void> {
-  const replyId =
-    typeof data.replyId === 'string' ? idStr(data.replyId) : ''
+  const user = await getCurrentUser()
+  if (!user) return
+  const replyRec = toRecordId(
+    'forum_reply',
+    typeof data.replyId === 'string' ? data.replyId : ''
+  )
   const emoji = typeof data.emoji === 'string' ? data.emoji.trim() : ''
-  if (!replyId || !emoji || emoji.length > 16) return
+  if (!replyRec || !emoji || emoji.length > 16) return
 
-  const db = await getSession()
-  const replyRec = new RecordId('forum_reply', replyId)
+  const db = await getOrm()
+  const meRec = new RecordId('user', idStr(user.id))
+  const existing = await db
+    .select('reacted')
+    .where((r) =>
+      and(
+        r.in.eq(meRec as never),
+        r.out.eq(replyRec as never),
+        r.emoji.eq(emoji)
+      )
+    )
+    .limit(1)
+    .return((r) => ({ id: r.id }))
 
-  await db
-    .query(surql`
-      IF count(SELECT id FROM reacted WHERE in = $auth.id AND out = ${replyRec} AND emoji = ${emoji}) > 0 {
-        DELETE reacted WHERE in = $auth.id AND out = ${replyRec} AND emoji = ${emoji};
-      } ELSE {
-        RELATE $auth.id->reacted->${replyRec} SET emoji = ${emoji};
-      };
-    `)
-    .collect()
+  if (existing.length > 0) {
+    await db
+      .delete('reacted')
+      .where((r) =>
+        and(
+          r.in.eq(meRec as never),
+          r.out.eq(replyRec as never),
+          r.emoji.eq(emoji)
+        )
+      )
+    return
+  }
+
+  await db.relate('reacted', meRec, replyRec).set({ emoji } as never)
 }
 
 export async function toggleReplySolution({
   data
 }: ActionContext): Promise<void> {
-  const replyId =
-    typeof data.replyId === 'string' ? idStr(data.replyId) : ''
-  const threadId =
-    typeof data.threadId === 'string' ? idStr(data.threadId) : ''
-  if (!replyId || !threadId) return
+  const replyRec = toRecordId(
+    'forum_reply',
+    typeof data.replyId === 'string' ? data.replyId : ''
+  )
+  const threadRec = toRecordId(
+    'forum_thread',
+    typeof data.threadId === 'string' ? data.threadId : ''
+  )
+  if (!replyRec || !threadRec) return
 
-  const db = await getSession()
-  const replyRec = new RecordId('forum_reply', replyId)
-  const threadRec = new RecordId('forum_thread', threadId)
+  const db = await getOrm()
+  const [reply] = await db
+    .select('forum_reply')
+    .where((r) => r.id.eq(replyRec))
+    .limit(1)
+    .return((r) => ({ is_solution: r.is_solution }))
+  if (!reply) return
 
-  await db
-    .query(surql`
-      LET $row = SELECT VALUE is_solution FROM ONLY ${replyRec};
-      IF $row != NONE {
-        LET $mark = !$row;
-        UPDATE forum_reply SET is_solution = false WHERE thread = ${threadRec};
-        UPDATE ${replyRec} SET is_solution = $mark;
-        UPDATE ${threadRec} SET solved = $mark;
-      };
-    `)
-    .collect()
+  const mark = !reply.is_solution
+  await db.batch(
+    db
+      .update('forum_reply')
+      .where((r) => r.thread.eq(threadRec))
+      .merge({ is_solution: false }),
+    db
+      .update('forum_reply')
+      .where((r) => r.id.eq(replyRec))
+      .merge({ is_solution: mark }),
+    db
+      .update('forum_thread')
+      .where((t) => t.id.eq(threadRec))
+      .merge({ solved: mark })
+  )
 }

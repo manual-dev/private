@@ -1,6 +1,6 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -19,17 +19,14 @@ export async function togglePinWikiPage({
   )
   if (!pageId) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const pageRec = new RecordId('wiki_page', pageId)
-  const [rows] = await db
-    .query<[Array<{ pinned?: boolean }>]>(surql`
-      SELECT pinned FROM ${pageRec} LIMIT 1
-    `)
-    .collect()
-  const nextPinned = !Boolean(rows?.[0]?.pinned)
+  const [page] = await db
+    .select(pageRec)
+    .return((p) => ({ pinned: p.pinned }))
   await db
-    .query(surql`UPDATE ${pageRec} SET pinned = ${nextPinned}`)
-    .collect()
+    .update(pageRec)
+    .set({ pinned: !Boolean(page?.pinned) })
 }
 
 export function toggleWikiFont({ data }: ActionContext): Response {

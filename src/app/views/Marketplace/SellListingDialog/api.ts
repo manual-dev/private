@@ -1,4 +1,4 @@
-import { RecordId, getSession, surql } from '#database'
+import { RecordId, getOrm } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -103,31 +103,27 @@ export async function createListing({
   const obo = data.obo === 'true' || data.obo === 'on'
   const now = new Date()
 
-  const db = await getSession()
-  await db
-    .query(surql`
-      CREATE marketplace_listing CONTENT {
-        seller: ${new RecordId('user', user.id)},
-        title: ${title},
-        description: ${desc},
-        mode: ${mode},
-        category: ${category},
-        price_usd: ${priceUsd},
-        currency: 'USD',
-        obo: ${obo},
-        condition: ${condition},
-        fulfillment: ${fulfillment},
-        city: ${city},
-        pickup_spot: ${pickupSpot},
-        flaws: ${flaws},
-        included: ${included},
-        provenance: 'Listed directly by community member.',
-        trade_for: ${tradeFor},
-        images: ${[FALLBACK_LISTING_IMAGE]},
-        status: 'available',
-        posted_at: ${now},
-        created_at: ${now}
-      }
-    `)
-    .collect()
+  const db = await getOrm()
+  await db.create('marketplace_listing').set({
+    seller: new RecordId('user', user.id),
+    title,
+    description: desc,
+    mode,
+    category,
+    price_usd: priceUsd,
+    currency: 'USD',
+    obo,
+    condition,
+    fulfillment,
+    city,
+    pickup_spot: pickupSpot,
+    flaws,
+    included,
+    provenance: 'Listed directly by community member.',
+    trade_for: tradeFor,
+    images: [FALLBACK_LISTING_IMAGE],
+    status: 'available',
+    posted_at: now,
+    created_at: now
+  })
 }

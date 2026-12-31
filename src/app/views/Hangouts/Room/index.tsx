@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr } from '#db'
 import NotFoundView from '../../NotFound/index.tsx'
 import { HangoutsLayout } from '../layout.tsx'
 
@@ -12,13 +12,10 @@ export async function HangoutsRoomView() {
     ctx.statusCode = 404
     return <NotFoundView />
   }
-  const db = await getSession()
-  const [rows] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM ${new RecordId('hangout_room', roomId)} LIMIT 1
-    `)
-    .collect()
-  const row = rows?.[0]
+  const db = await getOrm()
+  const [row] = await db
+    .select(new RecordId('hangout_room', roomId))
+    .return((r) => ({ id: r.id }))
   if (!row) {
     ctx.statusCode = 404
     return <NotFoundView />

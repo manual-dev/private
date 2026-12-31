@@ -1,12 +1,10 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, and, getOrm, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
+import type { UserSummary } from '#db'
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
-export interface DetailsMember {
-  id: string
-  name: string
-}
+export type DetailsMember = Pick<UserSummary, 'id' | 'name'>
 
 function str(val: unknown): string {
   return typeof val === 'string' ? val.trim() : ''
@@ -30,14 +28,12 @@ function parseYouTubeId(raw: string): string {
 export async function getDetailsMembersMap(): Promise<
   Record<string, DetailsMember>
 > {
-  const db = await getSession()
-  const [rows] = await db
-    .query<[Array<{ id: RecordId; name: string }>]>(surql`
-      SELECT id, name FROM user
-    `)
-    .collect()
+  const db = await getOrm()
+  const rows = await db
+    .select('user')
+    .return((u) => ({ id: u.id, name: u.name }))
   const out: Record<string, DetailsMember> = {}
-  for (const row of rows ?? []) {
+  for (const row of rows) {
     const id = idStr(row.id)
     out[id] = { id, name: row.name }
   }
@@ -58,19 +54,17 @@ export async function addHangoutQueueItem({
   const title =
     str(data.title).slice(0, 120) || `Queued stream (${ytId})`
 
-  const db = await getSession()
-  await db
-    .query(surql`
-      CREATE hangout_queue_item CONTENT {
-        room: ${new RecordId('hangout_room', roomId)},
-        author: ${new RecordId('user', user.id)},
-        title: ${title},
-        yt_id: ${ytId},
-        duration_sec: 180,
-        status: 'queued'
-      }
-    `)
-    .collect()
+  const db = await getOrm()
+  await db.create('hangout_queue_item').set({
+    room: new RecordId('hangout_room', roomId),
+    author: new RecordId('user', user.id),
+    title,
+    yt_id: ytId,
+    duration_sec: 180,
+    votes: 0,
+    status: 'queued',
+    created_at: new Date()
+  })
 }
 
 export async function voteHangoutQueue({
@@ -82,19 +76,11 @@ export async function voteHangoutQueue({
   const queueId = idStr(str(data.queueId))
   if (!queueId) return
 
-  const db = await getSession()
-  const qRec = new RecordId('hangout_queue_item', queueId)
-  const meRec = new RecordId('user', user.id)
-
-  await db
-    .query(surql`
-      IF count(SELECT id FROM voted WHERE in = ${meRec} AND out = ${qRec}) > 0 {
-        DELETE voted WHERE in = ${meRec} AND out = ${qRec};
-      } ELSE {
-        RELATE ${meRec}->voted->${qRec};
-      };
-    `)
-    .collect()
+  await toggleUserEdge(
+    'voted',
+    user.id,
+    new RecordId('hangout_queue_item', queueId)
+  )
 }
 
 export async function playHangoutQueueItem({
@@ -107,28 +93,23 @@ export async function playHangoutQueueItem({
   const queueId = idStr(str(data.queueId))
   if (!roomId || !queueId) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const roomRec = new RecordId('hangout_room', roomId)
   const qRec = new RecordId('hangout_queue_item', queueId)
-  const [rows] = await db
-    .query<[Array<{ title?: string; yt_id?: string | null }>]>(surql`
-      SELECT title, yt_id FROM ${qRec} WHERE room = ${roomRec} LIMIT 1
-    `)
-    .collect()
-  const item = rows?.[0]
+  const [item] = await db
+    .select(qRec)
+    .where((q) => q.room.eq(roomRec))
+    .return((q) => ({ title: q.title, yt_id: q.yt_id }))
   if (!item) return
 
-  await db
-    .query(surql`
-      UPDATE ${roomRec}
-      SET yt_id = ${item.yt_id || 'jfKfPfyJRdk'},
-          now_playing = ${item.title ?? 'Live Stream'},
-          elapsed_sec = 0,
-          intermission = false,
-          started_at = time::now();
-      UPDATE ${qRec} SET status = 'playing';
-    `)
-    .collect()
+  await db.update(roomRec).set({
+    yt_id: item.yt_id || 'jfKfPfyJRdk',
+    now_playing: item.title ?? 'Live Stream',
+    elapsed_sec: 0,
+    intermission: false,
+    started_at: new Date()
+  })
+  await db.update(qRec).set({ status: 'playing' })
 }
 
 export async function voteHangoutPoll({
@@ -141,27 +122,33 @@ export async function voteHangoutPoll({
   const optionIdx = Number(data.optionIdx)
   if (!pollId || !Number.isInteger(optionIdx) || optionIdx < 0) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const pollRec = new RecordId('hangout_poll', pollId)
   const meRec = new RecordId('user', user.id)
-  const [rows] = await db
-    .query<[Array<{ options?: Array<{ id?: string; label: string }> }>]>(surql`
-      SELECT options FROM ${pollRec} LIMIT 1
-    `)
-    .collect()
-  const opt = rows?.[0]?.options?.[optionIdx]
+  const [[poll], existing] = await db.batch(
+    db.select(pollRec).return((p) => ({ options: p.options })),
+    db
+      .select('voted')
+      .where((v) => and(v.in.eq(meRec), v.out.eq(pollRec as never)))
+      .limit(1)
+      .return((v) => ({ id: v.id }))
+  )
+  const opt = (
+    poll?.options as Array<{ id?: string; label: string }> | undefined
+  )?.[optionIdx]
   if (!opt) return
   const optionId = opt.id ?? String(optionIdx)
 
-  await db
-    .query(surql`
-      IF count(SELECT id FROM voted WHERE in = ${meRec} AND out = ${pollRec}) > 0 {
-        UPDATE voted SET option_id = ${optionId} WHERE in = ${meRec} AND out = ${pollRec};
-      } ELSE {
-        RELATE ${meRec}->voted->${pollRec} SET option_id = ${optionId};
-      };
-    `)
-    .collect()
+  if (existing.length > 0) {
+    await db
+      .update('voted')
+      .where((v) => and(v.in.eq(meRec), v.out.eq(pollRec as never)))
+      .set({ option_id: optionId })
+  } else {
+    await db
+      .relate('voted', meRec, pollRec)
+      .set({ option_id: optionId, created_at: new Date() })
+  }
 }
 
 export async function addHangoutMoment({
@@ -175,17 +162,14 @@ export async function addHangoutMoment({
   if (!roomId || !label) return
 
   const atSec = Math.max(0, Number(data.atSec ?? 0) || 0)
-  const db = await getSession()
-  await db
-    .query(surql`
-      CREATE hangout_moment CONTENT {
-        room: ${new RecordId('hangout_room', roomId)},
-        author: ${new RecordId('user', user.id)},
-        time_sec: ${atSec},
-        note: ${label}
-      }
-    `)
-    .collect()
+  const db = await getOrm()
+  await db.create('hangout_moment').content({
+    room: new RecordId('hangout_room', roomId),
+    author: new RecordId('user', user.id),
+    time_sec: atSec,
+    note: label,
+    created_at: new Date()
+  })
 }
 
 export async function deleteHangoutMoment({
@@ -197,8 +181,6 @@ export async function deleteHangoutMoment({
   const momentId = idStr(str(data.momentId))
   if (!momentId) return
 
-  const db = await getSession()
-  await db
-    .query(surql`DELETE ${new RecordId('hangout_moment', momentId)}`)
-    .collect()
+  const db = await getOrm()
+  await db.delete(new RecordId('hangout_moment', momentId))
 }

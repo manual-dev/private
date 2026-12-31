@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -18,18 +18,11 @@ export async function toggleSavedHangoutRoom({
   const roomId = idStr(str(data.roomId))
   if (!roomId) return
 
-  const db = await getSession()
-  const uRec = new RecordId('user', user.id)
-  const roomRec = new RecordId('hangout_room', roomId)
-  await db
-    .query(surql`
-      IF count(SELECT id FROM subscribes WHERE in = ${uRec} AND out = ${roomRec}) > 0 {
-        DELETE subscribes WHERE in = ${uRec} AND out = ${roomRec};
-      } ELSE {
-        RELATE ${uRec}->subscribes->${roomRec};
-      };
-    `)
-    .collect()
+  await toggleUserEdge(
+    'subscribes',
+    user.id,
+    new RecordId('hangout_room', roomId)
+  )
 }
 
 export async function toggleHangoutIntermission({
@@ -40,12 +33,14 @@ export async function toggleHangoutIntermission({
 
   const roomId = idStr(str(data.roomId))
   if (!roomId) return
-  const db = await getSession()
+  const db = await getOrm()
+  const roomRec = new RecordId('hangout_room', roomId)
+  const [room] = await db
+    .select(roomRec)
+    .return((r) => ({ intermission: r.intermission }))
   await db
-    .query(surql`
-      UPDATE ${new RecordId('hangout_room', roomId)} SET intermission = !intermission
-    `)
-    .collect()
+    .update(roomRec)
+    .set({ intermission: !Boolean(room?.intermission) })
 }
 
 export async function toggleHangoutEmojiOnly({
@@ -56,12 +51,14 @@ export async function toggleHangoutEmojiOnly({
 
   const roomId = idStr(str(data.roomId))
   if (!roomId) return
-  const db = await getSession()
+  const db = await getOrm()
+  const roomRec = new RecordId('hangout_room', roomId)
+  const [room] = await db
+    .select(roomRec)
+    .return((r) => ({ emoji_only: r.emoji_only }))
   await db
-    .query(surql`
-      UPDATE ${new RecordId('hangout_room', roomId)} SET emoji_only = !emoji_only
-    `)
-    .collect()
+    .update(roomRec)
+    .set({ emoji_only: !Boolean(room?.emoji_only) })
 }
 
 export async function setHangoutSlowMode({
@@ -76,12 +73,10 @@ export async function setHangoutSlowMode({
     0,
     Math.min(60, Number(data.slowMode ?? 0) || 0)
   )
-  const db = await getSession()
+  const db = await getOrm()
   await db
-    .query(surql`
-      UPDATE ${new RecordId('hangout_room', roomId)} SET slow_mode = ${slowMode}
-    `)
-    .collect()
+    .update(new RecordId('hangout_room', roomId))
+    .set({ slow_mode: slowMode })
 }
 
 export async function clearHangoutChat({
@@ -92,12 +87,10 @@ export async function clearHangoutChat({
 
   const roomId = idStr(str(data.roomId))
   if (!roomId) return
-  const db = await getSession()
+  const db = await getOrm()
   await db
-    .query(surql`
-      DELETE hangout_message WHERE room = ${new RecordId('hangout_room', roomId)}
-    `)
-    .collect()
+    .delete('hangout_message')
+    .where((m) => m.room.eq(new RecordId('hangout_room', roomId)))
 }
 
 export async function updateHangoutMood({
@@ -108,8 +101,6 @@ export async function updateHangoutMood({
 
   const mood = str(data.mood).slice(0, 40)
   if (!mood) return
-  const db = await getSession()
-  await db
-    .query(surql`UPDATE ${new RecordId('user', user.id)} SET mood = ${mood}`)
-    .collect()
+  const db = await getOrm()
+  await db.update(new RecordId('user', user.id)).set({ mood })
 }

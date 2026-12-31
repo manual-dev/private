@@ -1,22 +1,18 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { getOrm, idStr } from '#db'
+import type { UserSummary } from '#db'
 
-export interface WantedSeller {
-  id: string
-  name: string
-}
+export type WantedSeller = Pick<UserSummary, 'id' | 'name'>
 
 export async function listWantedSellers(): Promise<
   Record<string, WantedSeller>
 > {
-  const db = await getSession()
-  const [rows] = await db
-    .query<[Array<{ id: RecordId; name: string }>]>(surql`
-      SELECT id, name FROM user
-    `)
-    .collect()
+  const db = await getOrm()
+  const rows = await db
+    .select('user')
+    .return((u) => ({ id: u.id, name: u.name }))
 
   const out: Record<string, WantedSeller> = {}
-  for (const row of rows ?? []) {
+  for (const row of rows) {
     const id = idStr(row.id)
     out[id] = { id, name: row.name ?? '' }
   }

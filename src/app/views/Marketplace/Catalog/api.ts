@@ -1,6 +1,6 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -69,23 +69,9 @@ export async function toggleSavedListing({
   )
   if (!listingId) return
 
-  const db = await getSession()
-  const listingRec = new RecordId('marketplace_listing', listingId)
-  const meRec = new RecordId('user', user.id)
-
-  const [existing] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${listingRec} LIMIT 1
-    `)
-    .collect()
-
-  if (existing?.[0]) {
-    await db
-      .query(surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${listingRec}`)
-      .collect()
-  } else {
-    await db
-      .query(surql`RELATE ${meRec}->bookmarked->${listingRec}`)
-      .collect()
-  }
+  await toggleUserEdge(
+    'bookmarked',
+    user.id,
+    new RecordId('marketplace_listing', listingId)
+  )
 }

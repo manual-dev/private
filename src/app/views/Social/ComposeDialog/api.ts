@@ -1,4 +1,4 @@
-import { RecordId, getSession, surql } from '#database'
+import { RecordId, getOrm, time } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -62,17 +62,17 @@ export async function createSocialModalPost({
     return
   }
 
-  const db = await getSession()
-  const [rows] = await db
-    .query<[Array<{ sort_order?: number }>]>(surql`
-      SELECT sort_order FROM social_post
-      WHERE is_arrival = false
-      ORDER BY sort_order ASC
-      LIMIT 1
-    `)
-    .collect()
-  const nextOrder = Number(rows?.[0]?.sort_order ?? 1) - 1
-  const postRec = new RecordId('social_post', `p-${Date.now().toString(36)}`)
+  const db = await getOrm()
+  const [first] = await db
+    .select('social_post')
+    .where((p) => p.is_arrival.eq(false))
+    .orderBy('sort_order', 'ASC')
+    .limit(1)
+    .return((p) => ({ sort_order: p.sort_order }))
+
+  const nextOrder = Number(first?.sort_order ?? 1) - 1
+  const postId = `p-${Date.now().toString(36)}`
+  const postRec = new RecordId('social_post', postId)
   const photos = photoSrc
     ? [
         {
@@ -82,32 +82,32 @@ export async function createSocialModalPost({
         }
       ]
     : undefined
-  const poll =
-    pollQuestion && pollOpts.length >= 2
-      ? {
-          question: pollQuestion,
-          closesIn: '24h left',
-          options: pollOpts
-        }
-      : undefined
   const notes = threadNotes.length > 0 ? threadNotes : undefined
+  const now = new Date()
 
-  await db
-    .query(surql`
-      CREATE ${postRec} CONTENT {
-        author: ${new RecordId('user', user.id)},
-        sort_order: ${nextOrder},
-        is_arrival: false,
-        pinned: false,
-        body: ${text || pollQuestion || photoAlt || 'New photo'},
-        likes: 0,
-        reposts: 0,
-        reply_count: 0,
-        photos: ${photos},
-        poll: ${poll},
-        thread_notes: ${notes},
-        created_at: time::now()
-      }
-    `)
-    .collect()
+  await db.create('social_post', postId).set({
+    author: new RecordId('user', user.id),
+    sort_order: nextOrder,
+    is_arrival: false,
+    pinned: false,
+    body: text || pollQuestion || photoAlt || 'New photo',
+    likes: 0,
+    reposts: 0,
+    reply_count: 0,
+    photos,
+    thread_notes: notes,
+    created_at: now
+  })
+
+  if (pollQuestion && pollOpts.length >= 2) {
+    await db
+      .create('social_poll', `sp-${Date.now().toString(36)}`)
+      .set({
+        post: postRec,
+        question: pollQuestion,
+        closes_in: '24h left',
+        options: pollOpts,
+        created_at: now
+      })
+  }
 }

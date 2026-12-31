@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -8,17 +8,14 @@ export async function getComposerConv(convId: string): Promise<{
   name: string
   typingText: string | null
 } | null> {
-  const db = await getSession()
-  const [rows] = await db
-    .query<
-      [Array<{ id: RecordId; name: string; typing_text?: string | null }>]
-    >(surql`
-      SELECT id, name, typing_text
-      FROM ${new RecordId('chat_channel', idStr(convId))}
-      LIMIT 1
-    `)
-    .collect()
-  const row = rows?.[0]
+  const db = await getOrm()
+  const [row] = await db
+    .select(new RecordId('chat_channel', idStr(convId)))
+    .return((c) => ({
+      id: c.id,
+      name: c.name,
+      typing_text: c.typing_text
+    }))
   if (!row) return null
   return {
     id: idStr(row.id),
@@ -69,34 +66,27 @@ export async function sendChatMessage({
 
   if (!convId || (!text && !validMediaUrl)) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const chRec = new RecordId('chat_channel', convId)
-  const userRec = new RecordId('user', user.id)
-  const [rows] = await db
-    .query<[Array<{ sort_order?: number }>]>(surql`
-      SELECT sort_order FROM chat_message
-      WHERE channel = ${chRec}
-      ORDER BY sort_order DESC
-      LIMIT 1
-    `)
-    .collect()
-  const sortOrder = Number(rows?.[0]?.sort_order ?? 0) + 1
+  const [last] = await db
+    .select('chat_message')
+    .where((m) => m.channel.eq(chRec))
+    .orderBy('sort_order', 'DESC')
+    .limit(1)
+    .return((m) => ({ sort_order: m.sort_order }))
+  const sortOrder = Number(last?.sort_order ?? 0) + 1
 
-  await db
-    .query(surql`
-      CREATE chat_message CONTENT {
-        channel: ${chRec},
-        author: ${userRec},
-        sort_order: ${sortOrder},
-        body: ${text},
-        kind: ${isDecision ? 'decision' : 'default'},
-        decision_status: ${isDecision ? 'Open' : undefined},
-        pinned: ${isDecision},
-        edited: false,
-        media: ${media},
-        mention_ids: [],
-        created_at: time::now()
-      }
-    `)
-    .collect()
+  await db.create('chat_message').set({
+    channel: chRec,
+    author: new RecordId('user', user.id),
+    sort_order: sortOrder,
+    body: text,
+    kind: isDecision ? 'decision' : 'default',
+    decision_status: isDecision ? 'Open' : undefined,
+    pinned: isDecision,
+    edited: false,
+    media,
+    mention_ids: [],
+    created_at: new Date()
+  })
 }

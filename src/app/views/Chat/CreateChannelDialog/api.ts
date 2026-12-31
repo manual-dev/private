@@ -1,4 +1,4 @@
-import { RecordId, getSession, surql } from '#database'
+import { RecordId, getOrm } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -33,31 +33,29 @@ export async function createChannel({
     return new Response(null, { status: 400 })
   }
 
-  const db = await getSession()
+  const db = await getOrm()
   const chRec = new RecordId('chat_channel', id)
-  const [existingRows, orderRows] = await db
-    .query<[Array<{ id: RecordId }>, Array<{ sort_order?: number }>]>(surql`
-      SELECT id FROM ${chRec} LIMIT 1;
-      SELECT sort_order FROM chat_channel ORDER BY sort_order DESC LIMIT 1;
-    `)
-    .collect()
+  const [[existing], [lastOrder]] = await db.batch(
+    db.select(chRec).return((c) => ({ id: c.id })),
+    db
+      .select('chat_channel')
+      .orderBy('sort_order', 'DESC')
+      .limit(1)
+      .return((c) => ({ sort_order: c.sort_order }))
+  )
 
-  if (!existingRows?.[0]) {
-    const nextOrder = Number(orderRows?.[0]?.sort_order ?? 0) + 1
-    await db
-      .query(surql`
-        CREATE ${chRec} CONTENT {
-          slug: ${id},
-          kind: 'channel',
-          name: ${id},
-          topic: ${topic || 'New channel'},
-          live_huddle_count: 0,
-          date_label: 'Today',
-          sort_order: ${nextOrder},
-          created_at: time::now()
-        }
-      `)
-      .collect()
+  if (!existing) {
+    const nextOrder = Number(lastOrder?.sort_order ?? 0) + 1
+    await db.create('chat_channel', id).set({
+      slug: id,
+      kind: 'channel',
+      name: id,
+      topic: topic || 'New channel',
+      live_huddle_count: 0,
+      date_label: 'Today',
+      sort_order: nextOrder,
+      created_at: new Date()
+    })
   }
 
   return new Response(null, {

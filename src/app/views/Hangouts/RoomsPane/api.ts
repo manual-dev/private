@@ -1,5 +1,4 @@
-import { getSession, idStr, surql } from '#database'
-import type { RecordId } from '#database'
+import { getOrm, idStr } from '#db'
 
 export interface RoomsPaneMember {
   id: string
@@ -10,14 +9,16 @@ export interface RoomsPaneMember {
 export async function getRoomsPaneMembers(): Promise<
   Record<string, RoomsPaneMember>
 > {
-  const db = await getSession()
-  const [rows] = await db
-    .query<
-      [Array<{ id: RecordId; avatar?: string; illustrated?: boolean }>]
-    >(surql`SELECT id, avatar, illustrated FROM user`)
-    .collect()
+  const db = await getOrm()
+  const rows = await db
+    .select('user')
+    .return((u) => ({
+      id: u.id,
+      avatar: u.avatar,
+      illustrated: u.illustrated
+    }))
   const out: Record<string, RoomsPaneMember> = {}
-  for (const row of rows ?? []) {
+  for (const row of rows) {
     const id = idStr(row.id)
     out[id] = {
       id,

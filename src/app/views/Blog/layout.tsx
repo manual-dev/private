@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { RecordId, getSession, idStr, surql } from '#database'
+import { getOrm, getUserEdgeTargetIds, idStr } from '#db'
 import { Icon } from '#ui'
 import { getCurrentUser } from '../../lib/auth.ts'
 import { formatRelativeTime, formatShortDate, toMs } from '../../lib/format.ts'
@@ -40,61 +40,6 @@ interface BlogQueryState {
   layout: BlogLayout
 }
 
-interface BlogPostRow {
-  id: RecordId
-  slug: string
-  title: string
-  excerpt?: string
-  category?: BlogCategory
-  author?: RecordId
-  published_at?: string | Date
-  created_at?: string | Date
-  read_min?: number
-  series?: RecordId | null
-  series_part?: number | null
-  featured?: boolean
-  image?: string
-  image_caption?: string | null
-  alt?: string
-  tags?: string[]
-  likes?: number
-  blocks?: BlogBlock[]
-}
-
-interface BlogAuthorRow {
-  id: RecordId
-  name: string
-  handle: string
-  role: string
-  bio: string
-  avatar: string
-  illustrated?: boolean
-}
-
-interface BlogSeriesRow {
-  id: RecordId
-  title: string
-  description?: string
-  sort_order?: number
-}
-
-interface BlogCommentRow {
-  id: RecordId
-  post: RecordId
-  author: RecordId
-  body: string
-  likes?: number
-  sort_order?: number
-  created_at?: string | Date
-}
-
-interface BookmarkRow {
-  out: RecordId
-}
-
-interface ReactionRow {
-  out: RecordId
-}
 
 const VALID_FILTERS = new Set<string>([
   'all',
@@ -229,121 +174,145 @@ async function loadBlogData(sort: BlogSort = 'latest'): Promise<{
   series: BlogSeries[]
 }> {
   const user = await getCurrentUser()
-  const db = await getSession()
+  const db = await getOrm()
 
-  const [authorRows, postRows, commentRows, seriesRows, bookmarkRows, reactionRows] =
-    await db
-      .query<
-        [
-          BlogAuthorRow[],
-          BlogPostRow[],
-          BlogCommentRow[],
-          BlogSeriesRow[],
-          BookmarkRow[],
-          ReactionRow[]
-        ]
-      >(surql`
-        SELECT id, name, handle, role, bio, avatar, illustrated FROM user;
-        SELECT id, slug, title, excerpt, category, author, published_at, created_at,
-               read_min, series, series_part, featured, image, image_caption,
-               alt, tags, likes, blocks
-        FROM blog_post
-        ORDER BY published_at DESC, created_at DESC;
-        SELECT id, post, author, body, likes, sort_order, created_at
-        FROM blog_comment
-        ORDER BY sort_order ASC, created_at ASC;
-        SELECT id, title, description, sort_order FROM blog_series ORDER BY sort_order ASC;
-        ${
-          user
-            ? surql`SELECT out FROM bookmarked WHERE in = $auth.id;`
-            : surql`RETURN [];`
-        }
-        SELECT out FROM reacted WHERE record::tb(out) = 'blog_post' AND emoji = 'heart';
-      `)
-      .collect()
+  const [authorRows, postRows, commentRows, seriesRows, reactionRows] =
+    await db.batch(
+      db.select('user').return((u) => ({
+        id: u.id,
+        name: u.name,
+        handle: u.handle,
+        role: u.role,
+        bio: u.bio,
+        avatar: u.avatar,
+        illustrated: u.illustrated
+      })),
+      db
+        .select('blog_post')
+        .orderBy('published_at', 'DESC')
+        .orderBy('created_at', 'DESC')
+        .return((p) => ({
+          id: p.id,
+          slug: p.slug,
+          title: p.title,
+          excerpt: p.excerpt,
+          category: p.category,
+          author: p.author,
+          published_at: p.published_at,
+          created_at: p.created_at,
+          read_min: p.read_min,
+          series: p.series,
+          series_part: p.series_part,
+          featured: p.featured,
+          image: p.image,
+          image_caption: p.image_caption,
+          alt: p.alt,
+          tags: p.tags,
+          likes: p.likes,
+          blocks: p.blocks
+        })),
+      db
+        .select('blog_comment')
+        .orderBy('sort_order', 'ASC')
+        .orderBy('created_at', 'ASC')
+        .return((c) => ({
+          id: c.id,
+          post: c.post,
+          author: c.author,
+          body: c.body,
+          likes: c.likes,
+          sort_order: c.sort_order,
+          created_at: c.created_at
+        })),
+      db
+        .select('blog_series')
+        .orderBy('sort_order', 'ASC')
+        .return((s) => ({
+          id: s.id,
+          title: s.title,
+          description: s.description
+        })),
+      db
+        .select('reacted')
+        .where((r) => r.emoji.eq('heart'))
+        .return((r) => ({ out: r.out }))
+    )
 
-  const savedSet = new Set(
-    (bookmarkRows ?? []).map((row) => idStr(row.out))
-  )
+  const savedSet = user
+    ? await getUserEdgeTargetIds('bookmarked', user.id, 'blog_post')
+    : new Set<string>()
 
   const heartCounts = new Map<string, number>()
-  for (const row of reactionRows ?? []) {
+  for (const row of reactionRows) {
+    if (String(row.out.table) !== 'blog_post') continue
     const outId = idStr(row.out)
     heartCounts.set(outId, (heartCounts.get(outId) ?? 0) + 1)
   }
 
   const authors: Record<string, BlogAuthor> = {}
-  for (const row of authorRows ?? []) {
+  for (const row of authorRows) {
     const id = idStr(row.id)
-    authors[id] = {
-      id,
-      name: row.name ?? '',
-      handle: row.handle ?? '',
-      role: row.role ?? '',
-      bio: row.bio ?? '',
-      avatar: row.avatar ?? '',
-      illustrated: Boolean(row.illustrated)
-    }
+    authors[id] = { ...row, id }
   }
 
   const commentsByPost = new Map<string, BlogComment[]>()
-  for (const row of commentRows ?? []) {
+  for (const row of commentRows) {
     const pid = idStr(row.post)
     const list = commentsByPost.get(pid) ?? []
     list.push({
       id: idStr(row.id),
       authorId: idStr(row.author),
       time: formatRelativeTime(row.created_at),
-      text: row.body ?? '',
-      likes: Number(row.likes ?? 0)
+      text: row.body,
+      likes: row.likes
     })
     commentsByPost.set(pid, list)
   }
 
   const postIdsBySeries = new Map<string, string[]>()
-  const seriesOrderedPosts = [...(postRows ?? [])]
-    .filter((row) => row.series)
-    .sort((a, b) => Number(a.series_part ?? 0) - Number(b.series_part ?? 0))
-  for (const row of seriesOrderedPosts) {
-    if (!row.series) continue
+  for (const row of [...postRows]
+    .filter((r) => r.series)
+    .sort((a, b) => (a.series_part ?? 0) - (b.series_part ?? 0))) {
     const sid = idStr(row.series)
     const list = postIdsBySeries.get(sid) ?? []
     list.push(idStr(row.id))
     postIdsBySeries.set(sid, list)
   }
 
-  const series: BlogSeries[] = (seriesRows ?? []).map((row) => {
+  const series: BlogSeries[] = seriesRows.map((row) => {
     const id = idStr(row.id)
     return {
       id,
       title: row.title,
-      description: row.description ?? '',
+      description: row.description,
       postIds: postIdsBySeries.get(id) ?? []
     }
   })
 
-  const posts: BlogPost[] = (postRows ?? []).map((row) => {
+  const posts: BlogPost[] = postRows.map((row) => {
     const id = idStr(row.id)
     return {
       id,
       slug: row.slug,
       title: row.title,
-      excerpt: row.excerpt ?? '',
-      category: (row.category ?? 'Engineering') as BlogCategory,
+      excerpt: row.excerpt,
+      category: row.category as BlogCategory,
       authorId: idStr(row.author),
       date: formatShortDate(row.published_at ?? row.created_at),
       publishedAt: toMs(row.published_at ?? row.created_at),
-      readMin: Number(row.read_min ?? 1),
+      readMin: row.read_min,
       seriesId: row.series ? idStr(row.series) : undefined,
       seriesPart: row.series_part ?? undefined,
-      featured: Boolean(row.featured),
-      image: row.image ?? '',
+      featured: row.featured,
+      image: row.image,
       imageCaption: row.image_caption ?? undefined,
       alt: row.alt ?? '',
       tags: Array.isArray(row.tags) ? row.tags : [],
       saved: savedSet.has(id),
       likes: Number(row.likes ?? 0) + (heartCounts.get(id) ?? 0),
-      blocks: Array.isArray(row.blocks) ? row.blocks : [],
+      blocks: Array.isArray(row.blocks)
+        ? (row.blocks as BlogPost['blocks'])
+        : [],
       comments: commentsByPost.get(id) ?? []
     }
   })

@@ -1,14 +1,10 @@
-import { RecordId, getSession, idStr, surql } from '#database'
-import { formatRelativeTime } from '../../../lib/format.ts'
+import { and, getOrm, idStr, toRecordId } from '#db'
+import { getCurrentUser } from '../../../lib/auth.ts'
+import { aggregateReactions, formatRelativeTime } from '../../../lib/format.ts'
 
-export interface OpAuthor {
-  id: string
-  name: string
-  handle: string
-  avatar: string
-  online: boolean
-  illustrated: boolean
-}
+import type { UserSummary } from '#db'
+
+export type OpAuthor = Omit<UserSummary, 'role'>
 
 export interface OpThreadData {
   id: string
@@ -34,85 +30,103 @@ export interface OpThreadData {
   solutionAuthorName?: string
 }
 
-interface OpProjectedRow {
-  id: string
-  num?: string
-  kind: OpThreadData['kind']
-  title: string
-  body?: string
-  views: number
-  read_min: number
-  reply_count: number
-  created_at?: string | Date
-  updated_at?: string | Date
-  pinned: boolean
-  votes: number
-  channelLabel?: string
-  author: OpAuthor
-  figure?: { src: string; alt: string; caption: string } | null
-  code?: { filename: string; language: string; code: string } | null
-  upvoted: boolean
-  unread: boolean
-  reactions: { emoji: string; count: number; active: boolean }[]
-}
-
 const LINE_SPLIT_RE = /\r?\n/
 
 export async function getForumOpData(
   threadId: string
 ): Promise<OpThreadData | null> {
-  const tRec = new RecordId('forum_thread', idStr(threadId))
-  const db = await getSession()
+  const tRec = toRecordId('forum_thread', threadId)
+  if (!tRec) return null
 
-  const [threadRows, solRows] = await db
-    .query<
-      [OpProjectedRow[], Array<{ body?: string; authorName?: string }>]
-    >(surql`
-      SELECT
-        record::id(id) AS id,
-        num,
-        kind,
-        title,
-        body,
-        views,
-        read_min,
-        reply_count,
-        created_at,
-        updated_at,
-        pinned,
-        votes,
-        board.name AS channelLabel,
-        author.{ id: record::id(id), name, handle, avatar, online, illustrated } AS author,
-        IF figure_src != NONE AND figure_alt != NONE AND figure_caption != NONE
-          THEN { src: figure_src, alt: figure_alt, caption: figure_caption }
-          ELSE NONE
-        END AS figure,
-        IF code_filename != NONE AND code_body != NONE
-          THEN { filename: code_filename, language: code_language ?? 'text', code: code_body }
-          ELSE NONE
-        END AS code,
-        (count(SELECT id FROM voted WHERE in = $auth.id AND out = $parent.id) > 0) AS upvoted,
-        ($auth != NONE AND count(SELECT id FROM read_state WHERE in = $auth.id AND out = $parent.id) = 0) AS unread,
-        (
-          SELECT emoji, count() AS count, ($auth.id != NONE AND $auth.id IN array::group(in)) AS active
-          FROM reacted
-          WHERE out = $parent.id
-          GROUP BY emoji
-        ) AS reactions
-      FROM ${tRec}
-      LIMIT 1;
+  const [user, db] = await Promise.all([getCurrentUser(), getOrm()])
+  const meRec = user ? toRecordId('user', user.id) : null
 
-      SELECT body, author.name AS authorName
-      FROM forum_reply
-      WHERE thread = ${tRec} AND is_solution = true
-      LIMIT 1;
-    `)
-    .collect()
+  const [threadRows, solRows, reactionRows, voteRows, readRows] =
+    await db.batch(
+      db
+        .select('forum_thread')
+        .where((t) => t.id.eq(tRec))
+        .limit(1)
+        .return((t) => ({
+          id: t.id,
+          num: t.num,
+          board: t.board,
+          author: t.author,
+          kind: t.kind,
+          title: t.title,
+          body: t.body,
+          views: t.views,
+          read_min: t.read_min,
+          reply_count: t.reply_count,
+          created_at: t.created_at,
+          updated_at: t.updated_at,
+          pinned: t.pinned,
+          votes: t.votes,
+          figure_src: t.figure_src,
+          figure_alt: t.figure_alt,
+          figure_caption: t.figure_caption,
+          code_filename: t.code_filename,
+          code_language: t.code_language,
+          code_body: t.code_body
+        })),
+      db
+        .select('forum_reply')
+        .where((r) => and(r.thread.eq(tRec), r.is_solution.eq(true)))
+        .limit(1)
+        .return((r) => ({ body: r.body, author: r.author })),
+      db
+        .select('reacted')
+        .where((r) => r.out.eq(tRec as never))
+        .return((r) => ({ in: r.in, emoji: r.emoji })),
+      meRec
+        ? db
+            .select('voted')
+            .where((v) => and(v.in.eq(meRec as never), v.out.eq(tRec as never)))
+            .limit(1)
+            .return((v) => ({ id: v.id }))
+        : db.select('voted').limit(0).return((v) => ({ id: v.id })),
+      meRec
+        ? db
+            .select('read_state')
+            .where((r) => and(r.in.eq(meRec as never), r.out.eq(tRec as never)))
+            .limit(1)
+            .return((r) => ({ id: r.id }))
+        : db.select('read_state').limit(0).return((r) => ({ id: r.id }))
+    )
 
-  const row = threadRows?.[0]
-  if (!row?.author) return null
+  const row = threadRows[0]
+  if (!row) return null
 
-  const solRow = solRows?.[0]
+  const solRow = solRows[0]
+  const userIds = [row.author]
+  if (solRow?.author) userIds.push(solRow.author)
+
+  const [boardRows, userRows] = await db.batch(
+    db
+      .select('forum_board')
+      .where((b) => b.id.eq(row.board))
+      .limit(1)
+      .return((b) => ({ name: b.name })),
+    db
+      .select('user')
+      .where((u) => u.id.inside(userIds))
+      .return((u) => ({
+        id: u.id,
+        name: u.name,
+        handle: u.handle,
+        avatar: u.avatar,
+        online: u.online,
+        illustrated: u.illustrated
+      }))
+  )
+
+  const authorRow = userRows.find((u) => idStr(u.id) === idStr(row.author))
+  if (!authorRow) return null
+  const solAuthorRow = solRow?.author
+    ? userRows.find((u) => idStr(u.id) === idStr(solRow.author))
+    : undefined
+
+  const id = idStr(row.id)
   const paragraphs = row.body
     ? row.body
         .split(LINE_SPLIT_RE)
@@ -128,8 +142,8 @@ export async function getForumOpData(
     : undefined
 
   return {
-    id: row.id,
-    num: row.num || `#${row.id}`,
+    id,
+    num: row.num || `#${id}`,
     kind: row.kind ?? 'discussion',
     title: row.title,
     views: String(row.views ?? 0),
@@ -137,17 +151,38 @@ export async function getForumOpData(
     updatedLabel: `Updated ${formatRelativeTime(row.updated_at ?? row.created_at)}`,
     createdLabel: formatRelativeTime(row.created_at),
     pinned: Boolean(row.pinned),
-    unread: Boolean(row.unread),
+    unread: Boolean(meRec) && readRows.length === 0,
     votes: Number(row.votes ?? 0),
-    upvoted: Boolean(row.upvoted),
-    channelLabel: row.channelLabel ?? 'General',
+    upvoted: voteRows.length > 0,
+    channelLabel: boardRows[0]?.name ?? 'General',
     totalReplies: Number(row.reply_count ?? 0),
-    author: row.author,
+    author: {
+      id: idStr(authorRow.id),
+      name: authorRow.name,
+      handle: authorRow.handle,
+      avatar: authorRow.avatar,
+      online: authorRow.online,
+      illustrated: authorRow.illustrated
+    },
     paragraphs,
-    figure: row.figure ?? undefined,
-    code: row.code ?? undefined,
-    reactions: row.reactions ?? [],
+    figure:
+      row.figure_src && row.figure_alt && row.figure_caption
+        ? {
+            src: row.figure_src,
+            alt: row.figure_alt,
+            caption: row.figure_caption
+          }
+        : undefined,
+    code:
+      row.code_filename && row.code_body
+        ? {
+            filename: row.code_filename,
+            language: row.code_language ?? 'text',
+            code: row.code_body
+          }
+        : undefined,
+    reactions: aggregateReactions(reactionRows, user?.id, idStr),
     solutionExcerpt,
-    solutionAuthorName: solRow?.authorName
+    solutionAuthorName: solAuthorRow?.name
   }
 }

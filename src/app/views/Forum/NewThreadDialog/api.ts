@@ -1,4 +1,5 @@
-import { getSession, idStr, surql } from '#database'
+import { RecordId, count, getOrm, idStr, or, toRecordId } from '#db'
+import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -10,21 +11,24 @@ export interface ChannelOption {
 export async function listWritableForumChannels(): Promise<
   ChannelOption[]
 > {
-  const db = await getSession()
-  const [rows] = await db
-    .query<[ChannelOption[]]>(surql`
-      SELECT slug ?? record::id(id) AS id, name AS label
-      FROM forum_board
-      WHERE slug != 'all'
-      ORDER BY sort_order ASC
-    `)
-    .collect()
-  return rows ?? []
+  const db = await getOrm()
+  const rows = await db
+    .select('forum_board')
+    .where((b) => b.slug.ne('all'))
+    .orderBy((b) => b.sort_order, 'ASC')
+    .return((b) => ({ id: b.id, slug: b.slug, name: b.name }))
+  return rows.map((b) => ({
+    id: b.slug || idStr(b.id),
+    label: b.name
+  }))
 }
 
 export async function createThread({
   data
 }: ActionContext): Promise<Response> {
+  const user = await getCurrentUser()
+  if (!user) return new Response(null, { status: 303, headers: { Location: '/login' } })
+
   const channel =
     typeof data.channel === 'string' ? idStr(data.channel.trim()) : 'general'
   const kind =
@@ -45,30 +49,57 @@ export async function createThread({
     return new Response(null, { status: 400 })
   }
 
-  const db = await getSession()
-  const results = await db
-    .query<Array<string | null>>(surql`
-      LET $board = (SELECT VALUE id FROM forum_board WHERE slug = ${channel} OR record::id(id) = ${channel} LIMIT 1)[0];
-      LET $num = string::concat('#', <string> (1497 + ((SELECT VALUE count() FROM forum_thread GROUP ALL)[0] ?? 0)));
-      LET $t = (CREATE forum_thread CONTENT {
-        num: $num,
-        board: $board,
-        kind: ${kind},
-        title: ${title},
-        body: ${body},
-        code_filename: ${codeFile || undefined},
-        code_language: ${codeFile ? 'text' : undefined},
-        code_body: ${codeBody || undefined}
-      })[0];
-      RELATE $auth.id->subscribes->$t.id;
-      RELATE $auth.id->voted->$t.id;
-      RETURN record::id($t.id);
-    `)
-    .collect()
+  const db = await getOrm()
+  const channelRec = toRecordId('forum_board', channel)
+  const [boardRows, countRows] = await db.batch(
+    db
+      .select('forum_board')
+      .where((b) =>
+        channelRec ? or(b.slug.eq(channel), b.id.eq(channelRec)) : b.slug.eq(channel)
+      )
+      .limit(1)
+      .return((b) => ({ id: b.id })),
+    db.select('forum_thread').groupAll().return((t) => ({ c: count(t.id) }))
+  )
 
-  const created = results[results.length - 1]
-  const id = typeof created === 'string' ? created : ''
+  const board = boardRows[0]
+  if (!board) return new Response(null, { status: 400 })
 
+  const total = Number(countRows[0]?.c ?? 0)
+  const num = `#${1497 + total}`
+  const meRec = new RecordId('user', idStr(user.id))
+  const now = new Date()
+
+  const [created] = await db.create('forum_thread').set({
+    num,
+    board: board.id,
+    author: meRec,
+    kind,
+    title,
+    body,
+    preview: body.slice(0, 180),
+    pinned: false,
+    locked: false,
+    solved: false,
+    views: 0,
+    votes: 0,
+    reply_count: 0,
+    read_min: Math.max(1, Math.round(body.split(/\s+/).length / 200)),
+    code_filename: codeFile || undefined,
+    code_language: codeFile ? 'text' : undefined,
+    code_body: codeBody || undefined,
+    created_at: now,
+    updated_at: now
+  })
+
+  if (created) {
+    await db.batch(
+      db.relate('subscribes', meRec, created.id),
+      db.relate('voted', meRec, created.id)
+    )
+  }
+
+  const id = created ? idStr(created.id) : ''
   return new Response(null, {
     status: 303,
     headers: {

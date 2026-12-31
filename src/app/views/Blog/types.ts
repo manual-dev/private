@@ -10,7 +10,7 @@ export interface BlogAuthor {
   role: string
   bio: string
   avatar: string
-  illustrated?: boolean
+  illustrated: boolean
 }
 
 export interface BlogSeries {

@@ -11,6 +11,7 @@ import {
   surrealSignIn,
   surrealSignUp
 } from '#database'
+import { and, count, getOrm } from '#db'
 import {
   systemCreateMember,
   systemSetUserPassword
@@ -271,30 +272,28 @@ export async function getUserActivity(
   userId: string
 ): Promise<UserActivity> {
   const uid = new RecordId('user', idStr(userId))
-  const db = await getSession()
-  const [ft, fr, sp, bp, ev, ml, wp, sess] = await db
-    .query<
-      [
-        { c: number }[],
-        { c: number }[],
-        { c: number }[],
-        { c: number }[],
-        { c: number }[],
-        { c: number }[],
-        { c: number }[],
-        { c: number }[]
-      ]
-    >(surql`
-      SELECT count() AS c FROM forum_thread WHERE author = ${uid} GROUP ALL;
-      SELECT count() AS c FROM forum_reply WHERE author = ${uid} GROUP ALL;
-      SELECT count() AS c FROM social_post WHERE author = ${uid} GROUP ALL;
-      SELECT count() AS c FROM blog_post WHERE author = ${uid} GROUP ALL;
-      SELECT count() AS c FROM event WHERE host = ${uid} GROUP ALL;
-      SELECT count() AS c FROM marketplace_listing WHERE seller = ${uid} GROUP ALL;
-      SELECT count() AS c FROM wiki_page WHERE author = ${uid} GROUP ALL;
-      SELECT count() AS c FROM auth_session WHERE user = ${uid} AND revoked_at = NONE AND expires_at > time::now() GROUP ALL;
-    `)
-    .collect()
+  const db = await getOrm()
+  const now = new Date()
+  const [ft, fr, sp, bp, ev, ml, wp, sess] = await db.batch(
+    db.select('forum_thread').where((t) => t.author.eq(uid)).groupAll().return((t) => ({ c: count(t) })),
+    db.select('forum_reply').where((t) => t.author.eq(uid)).groupAll().return((t) => ({ c: count(t) })),
+    db.select('social_post').where((t) => t.author.eq(uid)).groupAll().return((t) => ({ c: count(t) })),
+    db.select('blog_post').where((t) => t.author.eq(uid)).groupAll().return((t) => ({ c: count(t) })),
+    db.select('event').where((t) => t.host.eq(uid)).groupAll().return((t) => ({ c: count(t) })),
+    db.select('marketplace_listing').where((t) => t.seller.eq(uid)).groupAll().return((t) => ({ c: count(t) })),
+    db.select('wiki_page').where((t) => t.author.eq(uid)).groupAll().return((t) => ({ c: count(t) })),
+    db
+      .select('auth_session')
+      .where((s) =>
+        and(
+          s.user.eq(uid),
+          s.revoked_at.eq(undefined),
+          s.expires_at.gt(now)
+        )
+      )
+      .groupAll()
+      .return((s) => ({ c: count(s) }))
+  )
 
   return {
     forumThreads: Number(ft?.[0]?.c ?? 0),
@@ -309,18 +308,21 @@ export async function getUserActivity(
 }
 
 export async function revokeOtherSessions(): Promise<number> {
+  const user = await getCurrentUser()
+  if (!user) return 0
+  const uid = new RecordId('user', user.id)
   const currentJti = getCurrentSessionJti() ?? ''
-  const db = await getSession()
-  const [revoked] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      UPDATE auth_session SET revoked_at = time::now()
-      WHERE user = $auth.id
-        AND revoked_at = NONE
-        AND (${currentJti} = '' OR jti != ${currentJti})
-      RETURN id
-    `)
-    .collect()
-  return revoked?.length ?? 0
+  const db = await getOrm()
+  const revoked = await db
+    .update('auth_session')
+    .where((s) =>
+      currentJti
+        ? and(s.user.eq(uid), s.revoked_at.eq(undefined), s.jti.ne(currentJti))
+        : and(s.user.eq(uid), s.revoked_at.eq(undefined))
+    )
+    .set({ revoked_at: new Date() })
+    .return((s) => ({ id: s.id }))
+  return revoked.length
 }
 
 export async function updateUserPassword(

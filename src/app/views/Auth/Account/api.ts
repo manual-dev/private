@@ -1,4 +1,4 @@
-import { RecordId, getSession, surql } from '#database'
+import { RecordId, getOrm } from '#db'
 import { upload } from '#uploads'
 import {
   destroySession,
@@ -120,21 +120,21 @@ export async function updateProfileAction({
     return redirect('/account?error=Name+cannot+be+empty.')
   }
 
-  const db = await getSession()
+  const db = await getOrm()
+  const meRec = new RecordId('user', user.id)
   try {
     await db
-      .query(surql`
-        UPDATE $auth.id
-        SET
-          name = ${name},
-          bio = ${bio},
-          location = ${location},
-          tz = ${tz || 'UTC'},
-          website = ${website || null},
-          mood = ${mood},
-          presence = ${presence}
-      `)
-      .collect()
+      .update('user')
+      .where((u) => u.id.eq(meRec))
+      .merge({
+        name,
+        bio,
+        location,
+        tz: tz || 'UTC',
+        website: website || undefined,
+        mood,
+        presence
+      })
   } catch {
     return redirect('/account?error=Please+check+your+profile+fields.')
   }
@@ -176,17 +176,19 @@ export async function revokeOtherSessionsAction(): Promise<Response> {
 export async function savePrivacyAction({
   data
 }: ActionContext): Promise<Response> {
-  const db = await getSession()
+  const user = await getCurrentUser()
+  if (!user) return redirect('/login')
+  const db = await getOrm()
+  const meRec = new RecordId('user', user.id)
   await db
-    .query(surql`
-      UPDATE $auth.id
-      SET
-        show_in_directory = ${Boolean(data.showInDirectory)},
-        show_city = ${Boolean(data.showCity)},
-        auto_veil_spoilers = ${Boolean(data.autoVeilSpoilers)},
-        read_receipts = ${Boolean(data.readReceipts)}
-    `)
-    .collect()
+    .update('user')
+    .where((u) => u.id.eq(meRec))
+    .merge({
+      show_in_directory: Boolean(data.showInDirectory),
+      show_city: Boolean(data.showCity),
+      auto_veil_spoilers: Boolean(data.autoVeilSpoilers),
+      read_receipts: Boolean(data.readReceipts)
+    })
 
   return redirect('/account?saved=privacy')
 }
@@ -194,16 +196,18 @@ export async function savePrivacyAction({
 export async function saveNotificationsAction({
   data
 }: ActionContext): Promise<Response> {
-  const db = await getSession()
+  const user = await getCurrentUser()
+  if (!user) return redirect('/login')
+  const db = await getOrm()
+  const meRec = new RecordId('user', user.id)
   await db
-    .query(surql`
-      UPDATE $auth.id
-      SET
-        notify_mentions = ${Boolean(data.mentions)},
-        notify_events = ${Boolean(data.events)},
-        notify_wiki = ${Boolean(data.wiki)}
-    `)
-    .collect()
+    .update('user')
+    .where((u) => u.id.eq(meRec))
+    .merge({
+      notify_mentions: Boolean(data.mentions),
+      notify_events: Boolean(data.events),
+      notify_wiki: Boolean(data.wiki)
+    })
 
   return redirect('/account?saved=notifications')
 }
@@ -228,20 +232,25 @@ export async function uploadAvatarAction({
     return redirect('/account?error=Unsupported+or+invalid+image+file.')
   }
 
-  const db = await getSession()
+  const user = await getCurrentUser()
+  if (!user) return redirect('/login')
+  const db = await getOrm()
+  const meRec = new RecordId('user', user.id)
   try {
-    await db
-      .query(surql`
-        CREATE ${new RecordId('upload', saved.key)} CONTENT {
-          owner: $auth.id,
-          url: ${saved.url},
-          filename: ${path.basename(raw.name || 'avatar')},
-          mime: ${saved.mimeType},
-          size: ${saved.size}
-        };
-        UPDATE $auth.id SET avatar = ${saved.url}, illustrated = false;
-      `)
-      .collect()
+    await db.batch(
+      db.create('upload', saved.key).content({
+        owner: meRec,
+        url: saved.url,
+        filename: path.basename(raw.name || 'avatar'),
+        mime: saved.mimeType,
+        size: saved.size,
+        created_at: new Date()
+      }),
+      db
+        .update('user')
+        .where((u) => u.id.eq(meRec))
+        .merge({ avatar: saved.url, illustrated: false })
+    )
   } catch {
     return redirect('/account?error=Could+not+save+avatar.')
   }
@@ -271,20 +280,25 @@ export async function uploadBannerAction({
     )
   }
 
-  const db = await getSession()
+  const user = await getCurrentUser()
+  if (!user) return redirect('/login')
+  const db = await getOrm()
+  const meRec = new RecordId('user', user.id)
   try {
-    await db
-      .query(surql`
-        CREATE ${new RecordId('upload', saved.key)} CONTENT {
-          owner: $auth.id,
-          url: ${saved.url},
-          filename: ${path.basename(raw.name || 'banner')},
-          mime: ${saved.mimeType},
-          size: ${saved.size}
-        };
-        UPDATE $auth.id SET banner = ${saved.url};
-      `)
-      .collect()
+    await db.batch(
+      db.create('upload', saved.key).content({
+        owner: meRec,
+        url: saved.url,
+        filename: path.basename(raw.name || 'banner'),
+        mime: saved.mimeType,
+        size: saved.size,
+        created_at: new Date()
+      }),
+      db
+        .update('user')
+        .where((u) => u.id.eq(meRec))
+        .merge({ banner: saved.url })
+    )
   } catch {
     return redirect('/account?error=Could+not+save+banner.')
   }

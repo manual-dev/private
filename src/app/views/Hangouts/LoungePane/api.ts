@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, and, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -18,22 +18,16 @@ function str(val: unknown): string {
 export async function getLoungeMembersMap(): Promise<
   Record<string, LoungeMember>
 > {
-  const db = await getSession()
-  const [rows] = await db
-    .query<
-      [
-        Array<{
-          id: RecordId
-          name: string
-          mood?: string
-          avatar?: string
-          illustrated?: boolean
-        }>
-      ]
-    >(surql`SELECT id, name, mood, avatar, illustrated FROM user`)
-    .collect()
+  const db = await getOrm()
+  const rows = await db.select('user').return((u) => ({
+    id: u.id,
+    name: u.name,
+    mood: u.mood,
+    avatar: u.avatar,
+    illustrated: u.illustrated
+  }))
   const out: Record<string, LoungeMember> = {}
-  for (const row of rows ?? []) {
+  for (const row of rows) {
     const id = idStr(row.id)
     out[id] = {
       id,
@@ -54,10 +48,10 @@ export async function dismissHangoutPin({
 
   const roomId = idStr(str(data.roomId))
   if (!roomId) return
-  const db = await getSession()
+  const db = await getOrm()
   await db
-    .query(surql`UPDATE ${new RecordId('hangout_room', roomId)} SET pinned = ''`)
-    .collect()
+    .update(new RecordId('hangout_room', roomId))
+    .set({ pinned: '' })
 }
 
 export async function postHangoutMessage({
@@ -72,22 +66,21 @@ export async function postHangoutMessage({
 
   const spoiler = data.spoiler === 'true' || data.spoiler === 'on'
   const rawReply = idStr(str(data.replyTo))
-  const replyTo = rawReply ? new RecordId('hangout_message', rawReply) : undefined
-  const db = await getSession()
-  const roomRec = new RecordId('hangout_room', roomId)
+  const replyTo = rawReply
+    ? new RecordId('hangout_message', rawReply)
+    : undefined
+  const db = await getOrm()
 
-  await db
-    .query(surql`
-      CREATE hangout_message CONTENT {
-        room: ${roomRec},
-        author: ${new RecordId('user', user.id)},
-        body: ${text},
-        spoiler: ${spoiler},
-        reply_to: ${replyTo},
-        is_system: false
-      }
-    `)
-    .collect()
+  await db.create('hangout_message').content({
+    room: new RecordId('hangout_room', roomId),
+    author: new RecordId('user', user.id),
+    body: text,
+    spoiler,
+    reply_to: replyTo,
+    is_system: false,
+    sort_order: 0,
+    created_at: new Date()
+  })
 }
 
 export async function reactHangoutMessage({
@@ -100,19 +93,29 @@ export async function reactHangoutMessage({
   const emoji = str(data.emoji)
   if (!messageId || !emoji || emoji.length > 16) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const uRec = new RecordId('user', user.id)
   const msgRec = new RecordId('hangout_message', messageId)
 
-  await db
-    .query(surql`
-      IF count(SELECT id FROM reacted WHERE in = ${uRec} AND out = ${msgRec} AND emoji = ${emoji}) > 0 {
-        DELETE reacted WHERE in = ${uRec} AND out = ${msgRec} AND emoji = ${emoji};
-      } ELSE {
-        RELATE ${uRec}->reacted->${msgRec} SET emoji = ${emoji};
-      };
-    `)
-    .collect()
+  const existing = await db
+    .select('reacted')
+    .where((r) =>
+      and(r.in.eq(uRec), r.out.eq(msgRec as never), r.emoji.eq(emoji))
+    )
+    .limit(1)
+    .return((r) => ({ id: r.id }))
+
+  if (existing.length > 0) {
+    await db
+      .delete('reacted')
+      .where((r) =>
+        and(r.in.eq(uRec), r.out.eq(msgRec as never), r.emoji.eq(emoji))
+      )
+  } else {
+    await db
+      .relate('reacted', uRec, msgRec)
+      .set({ emoji, created_at: new Date() })
+  }
 }
 
 export {

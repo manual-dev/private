@@ -1,8 +1,9 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, and, getOrm, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
-import { formatRelativeTime } from '../../../lib/format.ts'
+import { formatRelativeTime, toMs } from '../../../lib/format.ts'
+import type { DateLike } from '../../../lib/format.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -61,10 +62,9 @@ function str(val: unknown): string {
   return typeof val === 'string' ? val.trim() : ''
 }
 
-function isoDate(value: string | Date | undefined): string {
-  if (!value) return ''
-  const d = value instanceof Date ? value : new Date(String(value))
-  return Number.isFinite(d.getTime()) ? d.toISOString() : ''
+function isoDate(value: DateLike): string {
+  const ms = toMs(value)
+  return ms > 0 ? new Date(ms).toISOString() : ''
 }
 
 export function readCompareIds(cookieHeader: string): string[] {
@@ -102,28 +102,18 @@ export async function getDetailSeller(
   const cleanId = idStr(id)
   if (!cleanId) return null
 
-  const db = await getSession()
-  const [rows] = await db
-    .query<
-      [
-        Array<{
-          id: RecordId
-          name?: string
-          location?: string
-          response_time?: string
-          completed?: number
-          avatar?: string
-          illustrated?: boolean
-        }>
-      ]
-    >(surql`
-      SELECT id, name, location, response_time, completed, avatar, illustrated
-      FROM ${new RecordId('user', cleanId)}
-      LIMIT 1
-    `)
-    .collect()
-
-  const r = rows?.[0]
+  const db = await getOrm()
+  const [r] = await db
+    .select(new RecordId('user', cleanId))
+    .return((u) => ({
+      id: u.id,
+      name: u.name,
+      location: u.location,
+      response_time: u.response_time,
+      completed: u.completed,
+      avatar: u.avatar,
+      illustrated: u.illustrated
+    }))
   if (!r) return null
   return {
     id: idStr(r.id),
@@ -143,73 +133,28 @@ export async function getDetailListingById(
   if (!cleanId) return null
 
   const listingRec = new RecordId('marketplace_listing', cleanId)
-  const db = await getSession()
-  const [rows, qaRows] = await db
-    .query<
-      [
-        Array<{
-          id: RecordId
-          title?: string
-          mode?: string
-          category?: string
-          price_usd?: number
-          original_price_usd?: number | null
-          typical_low_usd?: number | null
-          typical_high_usd?: number | null
-          obo?: boolean
-          condition?: string
-          fulfillment?: string[]
-          city?: string | null
-          pickup_spot?: string | null
-          seller?: RecordId
-          posted_at?: string | Date
-          year?: number | null
-          usage_note?: string | null
-          flaws?: string
-          included?: string[]
-          provenance?: string
-          trade_for?: string | null
-          license?: string | null
-          checksum?: string | null
-          images?: string[]
-          description?: string
-        }>,
-        Array<{
-          id: RecordId
-          author?: RecordId
-          author_name?: string
-          question?: string
-          answer?: string | null
-          created_at?: string | Date
-        }>
-      ]
-    >(surql`
-      SELECT
-        id, title, mode, category, price_usd, original_price_usd,
-        typical_low_usd, typical_high_usd, obo, condition, fulfillment,
-        city, pickup_spot, seller, posted_at, year, usage_note, flaws,
-        included, provenance, trade_for, license, checksum, images, description
-      FROM ${listingRec}
-      LIMIT 1;
-      SELECT id, author, author.name AS author_name, question, answer, created_at
-      FROM marketplace_question
-      WHERE listing = ${listingRec}
-      ORDER BY created_at ASC;
-    `)
-    .collect()
-
-  const row = rows?.[0]
+  const db = await getOrm()
+  const [[row], qaRows, users] = await db.batch(
+    db.select(listingRec),
+    db
+      .select('marketplace_question')
+      .where((q) => q.listing.eq(listingRec))
+      .orderBy('created_at', 'ASC'),
+    db.select('user').return((u) => ({ id: u.id, name: u.name }))
+  )
   if (!row) return null
+  const userNames = new Map(users.map((u) => [idStr(u.id), u.name]))
   const sellerId = idStr(row.seller)
   const qa: DetailQaNote[] = []
-  for (const q of qaRows ?? []) {
+  for (const q of qaRows) {
     const qid = idStr(q.id)
+    const authorId = idStr(q.author)
     qa.push({
       id: qid,
-      by: q.author_name ?? 'Member',
+      by: userNames.get(authorId) ?? 'Member',
       text: q.question ?? '',
       time: formatRelativeTime(q.created_at),
-      isSeller: idStr(q.author) === sellerId
+      isSeller: authorId === sellerId
     })
     if (q.answer) {
       qa.push({
@@ -272,19 +217,11 @@ export async function toggleSavedListing({
   const listingId = idStr(str(data.listingId))
   if (!listingId) return
 
-  const db = await getSession()
-  const listingRec = new RecordId('marketplace_listing', listingId)
-  const meRec = new RecordId('user', user.id)
-
-  await db
-    .query(surql`
-      IF count(SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${listingRec}) > 0 {
-        DELETE bookmarked WHERE in = ${meRec} AND out = ${listingRec};
-      } ELSE {
-        RELATE ${meRec}->bookmarked->${listingRec};
-      };
-    `)
-    .collect()
+  await toggleUserEdge(
+    'bookmarked',
+    user.id,
+    new RecordId('marketplace_listing', listingId)
+  )
 }
 
 export function toggleCompareListing({
@@ -319,23 +256,27 @@ export async function toggleBagListing({
   const fulfillment =
     rawFul === 'digital' || rawFul === 'shipping' ? rawFul : 'pickup'
 
-  const db = await getSession()
+  const db = await getOrm()
   const listingRec = new RecordId('marketplace_listing', listingId)
   const meRec = new RecordId('user', user.id)
+  const existing = await db
+    .select('marketplace_bag_item')
+    .where((b) => and(b.owner.eq(meRec), b.listing.eq(listingRec)))
+    .limit(1)
+    .return((b) => ({ id: b.id }))
 
-  await db
-    .query(surql`
-      IF count(SELECT id FROM marketplace_bag_item WHERE owner = ${meRec} AND listing = ${listingRec}) > 0 {
-        DELETE marketplace_bag_item WHERE owner = ${meRec} AND listing = ${listingRec};
-      } ELSE {
-        CREATE marketplace_bag_item CONTENT {
-          owner: ${meRec},
-          listing: ${listingRec},
-          fulfillment: ${fulfillment}
-        };
-      };
-    `)
-    .collect()
+  if (existing.length > 0) {
+    await db
+      .delete('marketplace_bag_item')
+      .where((b) => and(b.owner.eq(meRec), b.listing.eq(listingRec)))
+  } else {
+    await db.create('marketplace_bag_item').content({
+      owner: meRec,
+      listing: listingRec,
+      fulfillment,
+      created_at: new Date()
+    })
+  }
 }
 
 export async function askListingQuestion({
@@ -348,17 +289,11 @@ export async function askListingQuestion({
   const text = str(data.text).slice(0, 240)
   if (!listingId || !text) return
 
-  const db = await getSession()
-  const listingRec = new RecordId('marketplace_listing', listingId)
-  const meRec = new RecordId('user', user.id)
-
-  await db
-    .query(surql`
-      CREATE marketplace_question CONTENT {
-        listing: ${listingRec},
-        author: ${meRec},
-        question: ${text}
-      }
-    `)
-    .collect()
+  const db = await getOrm()
+  await db.create('marketplace_question').set({
+    listing: new RecordId('marketplace_listing', listingId),
+    author: new RecordId('user', user.id),
+    question: text,
+    created_at: new Date()
+  })
 }

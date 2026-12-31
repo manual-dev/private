@@ -1,7 +1,8 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
+import { toMs } from '../../../lib/format.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -51,37 +52,23 @@ export async function listSavedOffers(): Promise<SavedOffer[]> {
   const user = await getCurrentUser()
   if (!user) return []
 
-  const db = await getSession()
-  const [rows] = await db
-    .query<
-      [
-        Array<{
-          id: RecordId
-          out: RecordId
-          amount?: number
-          message?: string
-          status?: string
-          created_at?: string | Date
-        }>
-      ]
-    >(surql`
-      SELECT id, out, amount, message, status, created_at
-      FROM offered
-      WHERE in = ${new RecordId('user', user.id)}
-      ORDER BY created_at DESC
-    `)
-    .collect()
+  const db = await getOrm()
+  const rows = await db
+    .select('offered')
+    .where((o) => o.in.eq(new RecordId('user', user.id)))
+    .orderBy('created_at', 'DESC')
 
-  return (rows ?? []).map((r) => ({
-    id: idStr(r.id),
-    listingId: idStr(r.out),
-    kind: r.status ?? 'pending',
-    amountUsd: r.amount != null && r.amount > 0 ? Number(r.amount) : undefined,
-    text: r.message ?? '',
-    createdAt: r.created_at
-      ? new Date(String(r.created_at)).toISOString()
-      : ''
-  }))
+  return rows.map((r) => {
+    const ms = toMs(r.created_at)
+    return {
+      id: idStr(r.id),
+      listingId: idStr(r.out),
+      kind: r.status ?? 'pending',
+      amountUsd: r.amount > 0 ? Number(r.amount) : undefined,
+      text: r.message ?? '',
+      createdAt: ms > 0 ? new Date(ms).toISOString() : ''
+    }
+  })
 }
 
 export function toggleCompareListing({
@@ -115,23 +102,9 @@ export async function toggleSavedListing({
   )
   if (!listingId) return
 
-  const db = await getSession()
-  const listingRec = new RecordId('marketplace_listing', listingId)
-  const meRec = new RecordId('user', user.id)
-
-  const [existing] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${listingRec} LIMIT 1
-    `)
-    .collect()
-
-  if (existing?.[0]) {
-    await db
-      .query(surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${listingRec}`)
-      .collect()
-  } else {
-    await db
-      .query(surql`RELATE ${meRec}->bookmarked->${listingRec}`)
-      .collect()
-  }
+  await toggleUserEdge(
+    'bookmarked',
+    user.id,
+    new RecordId('marketplace_listing', listingId)
+  )
 }

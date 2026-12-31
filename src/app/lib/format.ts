@@ -1,23 +1,29 @@
-export function toMs(
-  value: string | number | Date | null | undefined
-): number {
+export type DateLike =
+  | string
+  | number
+  | Date
+  | { toDate(): Date }
+  | null
+  | undefined
+
+export function toMs(value: DateLike): number {
   if (!value) return 0
   if (value instanceof Date) return value.getTime()
+  if (typeof value === 'object' && typeof value.toDate === 'function') {
+    return value.toDate().getTime()
+  }
   if (typeof value === 'number') return value > 1e12 ? value : value * 1000
+  if (typeof value !== 'string') return 0
   const parsed = Date.parse(value)
   return Number.isFinite(parsed) ? parsed : 0
 }
 
-export function toSec(
-  value: string | number | Date | null | undefined
-): number {
+export function toSec(value: DateLike): number {
   const ms = toMs(value)
   return ms > 0 ? Math.floor(ms / 1000) : 0
 }
 
-export function formatRelativeTime(
-  value: string | number | Date | null | undefined
-): string {
+export function formatRelativeTime(value: DateLike): string {
   const ms = toMs(value)
   if (ms <= 0) return 'Recently'
   const diff = Math.floor((Date.now() - ms) / 1000)
@@ -38,9 +44,7 @@ export function formatRelativeTime(
   })
 }
 
-export function formatTimeAgoCompact(
-  value: string | number | Date | null | undefined
-): string {
+export function formatTimeAgoCompact(value: DateLike): string {
   const ms = toMs(value)
   if (ms <= 0) return 'now'
   const diff = Math.floor((Date.now() - ms) / 1000)
@@ -54,9 +58,7 @@ export function formatTimeAgoCompact(
   })
 }
 
-export function formatClock(
-  value: string | number | Date | null | undefined
-): string {
+export function formatClock(value: DateLike): string {
   const ms = toMs(value)
   if (ms <= 0) return ''
   return new Date(ms).toLocaleTimeString('en-US', {
@@ -65,9 +67,7 @@ export function formatClock(
   })
 }
 
-export function formatShortDate(
-  value: string | number | Date | null | undefined
-): string {
+export function formatShortDate(value: DateLike): string {
   const ms = toMs(value)
   if (ms <= 0) return ''
   return new Date(ms).toLocaleDateString('en-US', {

@@ -1,6 +1,6 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { RecordId, getSession, idStr, surql } from '#database'
+import { getOrm, idStr } from '#db'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -55,28 +55,21 @@ export async function listCompareListings(): Promise<
   )
   if (ids.length === 0) return []
 
-  const db = await getSession()
-  const [rows] = await db
-    .query<
-      [
-        Array<{
-          id: RecordId
-          title: string
-          mode: string
-          price_usd?: number
-          condition: string
-          city?: string | null
-          flaws?: string
-        }>
-      ]
-    >(surql`
-      SELECT id, title, mode, price_usd, condition, city, flaws
-      FROM marketplace_listing
-      ORDER BY posted_at DESC
-    `)
-    .collect()
+  const db = await getOrm()
+  const rows = await db
+    .select('marketplace_listing')
+    .orderBy('posted_at', 'DESC')
+    .return((l) => ({
+      id: l.id,
+      title: l.title,
+      mode: l.mode,
+      price_usd: l.price_usd,
+      condition: l.condition,
+      city: l.city,
+      flaws: l.flaws
+    }))
 
-  const byId = new Map((rows ?? []).map((r) => [idStr(r.id), r]))
+  const byId = new Map(rows.map((r) => [idStr(r.id), r]))
   const out: CompareListing[] = []
   for (const id of ids) {
     const r = byId.get(id)

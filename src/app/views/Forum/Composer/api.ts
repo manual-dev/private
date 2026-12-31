@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr, toRecordId } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -23,32 +23,36 @@ export async function postReply({
   const user = await getCurrentUser()
   if (!user) return
 
-  const threadId =
-    typeof data.threadId === 'string' ? idStr(data.threadId) : ''
+  const threadRec = toRecordId(
+    'forum_thread',
+    typeof data.threadId === 'string' ? data.threadId : ''
+  )
   const body = typeof data.body === 'string' ? data.body.trim() : ''
-  const parentId =
+  const parentRec =
     typeof data.parentId === 'string' && data.parentId.trim()
-      ? idStr(data.parentId)
-      : null
+      ? toRecordId('forum_reply', data.parentId) ?? undefined
+      : undefined
 
-  if (!threadId || !body) return
+  if (!threadRec || !body) return
 
-  const threadRec = new RecordId('forum_thread', threadId)
-  const authorRec = new RecordId('user', user.id)
-  const parentRec = parentId ? new RecordId('forum_reply', parentId) : undefined
-  const db = await getSession()
+  const authorRec = new RecordId('user', idStr(user.id))
+  const db = await getOrm()
 
-  await db
-    .query(surql`
-      LET $r = (CREATE forum_reply CONTENT {
-        thread: ${threadRec},
-        parent: ${parentRec},
-        author: ${authorRec},
-        body: ${body},
-        created_at: time::now()
-      })[0];
-      RELATE $r.id->replied_to->${parentRec ?? threadRec};
-      RELATE ${authorRec}->voted->$r.id;
-    `)
-    .collect()
+  const [created] = await db.create('forum_reply').content({
+    thread: threadRec,
+    parent: parentRec,
+    author: authorRec,
+    body,
+    is_solution: false,
+    votes: 0,
+    sort_order: 0,
+    created_at: new Date()
+  })
+
+  if (!created) return
+  const replyRec = created.id
+  await db.batch(
+    db.relate('replied_to', replyRec, parentRec ?? threadRec),
+    db.relate('voted', authorRec, replyRec)
+  )
 }

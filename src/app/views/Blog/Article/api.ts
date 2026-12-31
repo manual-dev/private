@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, and, getOrm, idStr, toggleUserEdge } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -8,34 +8,37 @@ export async function toggleBlogLike({
 }: ActionContext): Promise<void> {
   const user = await getCurrentUser()
   if (!user) return
-
   const postId = idStr(typeof data.postId === 'string' ? data.postId : '')
   if (!postId) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const meRec = new RecordId('user', user.id)
   const postRec = new RecordId('blog_post', postId)
 
-  const [existing] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM reacted
-      WHERE in = ${meRec} AND out = ${postRec} AND emoji = 'heart'
-      LIMIT 1
-    `)
-    .collect()
+  const existing = await db
+    .select('reacted')
+    .where((r) =>
+      and(
+        r.in.eq(meRec),
+        r.out.eq(postRec as never),
+        r.emoji.eq('heart')
+      )
+    )
+    .limit(1)
+    .return((r) => ({ id: r.id }))
 
-  if (existing?.[0]) {
+  if (existing.length > 0) {
     await db
-      .query(surql`
-        DELETE reacted WHERE in = ${meRec} AND out = ${postRec} AND emoji = 'heart'
-      `)
-      .collect()
+      .delete('reacted')
+      .where((r) =>
+        and(
+          r.in.eq(meRec),
+          r.out.eq(postRec as never),
+          r.emoji.eq('heart')
+        )
+      )
   } else {
-    await db
-      .query(surql`
-        RELATE ${meRec}->reacted->${postRec} SET emoji = 'heart'
-      `)
-      .collect()
+    await db.relate('reacted', meRec, postRec).set({ emoji: 'heart' })
   }
 }
 
@@ -44,29 +47,9 @@ export async function toggleBlogSave({
 }: ActionContext): Promise<void> {
   const user = await getCurrentUser()
   if (!user) return
-
   const postId = idStr(typeof data.postId === 'string' ? data.postId : '')
   if (!postId) return
-
-  const db = await getSession()
-  const meRec = new RecordId('user', user.id)
-  const postRec = new RecordId('blog_post', postId)
-
-  const [existing] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM bookmarked WHERE in = ${meRec} AND out = ${postRec} LIMIT 1
-    `)
-    .collect()
-
-  if (existing?.[0]) {
-    await db
-      .query(surql`DELETE bookmarked WHERE in = ${meRec} AND out = ${postRec}`)
-      .collect()
-  } else {
-    await db
-      .query(surql`RELATE ${meRec}->bookmarked->${postRec}`)
-      .collect()
-  }
+  await toggleUserEdge('bookmarked', user.id, new RecordId('blog_post', postId))
 }
 
 export async function submitBlogComment({
@@ -81,30 +64,23 @@ export async function submitBlogComment({
   const text = typeof data.text === 'string' ? data.text.trim() : ''
   if (!postId || !text) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const postRec = new RecordId('blog_post', postId)
   const meRec = new RecordId('user', user.id)
 
-  const [rows] = await db
-    .query<[Array<{ sort_order?: number }>]>(surql`
-      SELECT sort_order FROM blog_comment
-      WHERE post = ${postRec}
-      ORDER BY sort_order DESC
-      LIMIT 1
-    `)
-    .collect()
-  const nextOrder = Number(rows?.[0]?.sort_order ?? 0) + 1
-  const id = `bc-${Date.now().toString(36)}`
+  const [last] = await db
+    .select('blog_comment')
+    .where((c) => c.post.eq(postRec))
+    .orderBy('sort_order', 'DESC')
+    .limit(1)
+    .return((c) => ({ sort_order: c.sort_order }))
 
-  await db
-    .query(surql`
-      CREATE ${new RecordId('blog_comment', id)} CONTENT {
-        post: ${postRec},
-        author: ${meRec},
-        body: ${text},
-        likes: 0,
-        sort_order: ${nextOrder}
-      }
-    `)
-    .collect()
+  await db.create('blog_comment', `bc-${Date.now().toString(36)}`).content({
+    post: postRec,
+    author: meRec,
+    body: text,
+    likes: 0,
+    sort_order: (last?.sort_order ?? 0) + 1,
+    created_at: new Date()
+  })
 }

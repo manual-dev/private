@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr, time } from '#db'
 import { getCurrentUser } from '../../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
@@ -14,27 +14,22 @@ export async function submitSocialReply({
   const text = typeof data.text === 'string' ? data.text.trim() : ''
   if (!postId || !text) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const postRec = new RecordId('social_post', postId)
-  const [rows] = await db
-    .query<[Array<{ sort_order?: number }>]>(surql`
-      SELECT sort_order FROM social_reply
-      WHERE post = ${postRec}
-      ORDER BY sort_order DESC
-      LIMIT 1
-    `)
-    .collect()
-  const nextOrder = Number(rows?.[0]?.sort_order ?? 0) + 1
-  const replyRec = new RecordId('social_reply', `r-${Date.now().toString(36)}`)
-  await db
-    .query(surql`
-      CREATE ${replyRec} CONTENT {
-        post: ${postRec},
-        author: ${new RecordId('user', user.id)},
-        sort_order: ${nextOrder},
-        body: ${text},
-        created_at: time::now()
-      }
-    `)
-    .collect()
+  const [last] = await db
+    .select('social_reply')
+    .where((r) => r.post.eq(postRec))
+    .orderBy('sort_order', 'DESC')
+    .limit(1)
+    .return((r) => ({ sort_order: r.sort_order }))
+
+  const nextOrder = Number(last?.sort_order ?? 0) + 1
+  const replyId = `r-${Date.now().toString(36)}`
+  await db.create('social_reply', replyId).content({
+    post: postRec,
+    author: new RecordId('user', user.id),
+    sort_order: nextOrder,
+    body: text,
+    created_at: new Date()
+  })
 }

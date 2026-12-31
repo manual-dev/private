@@ -1,5 +1,8 @@
 import { getContext } from '#context'
-import { RecordId, getSession, idStr, surql } from '#database'
+import { getOrm, idStr } from '#db'
+import { toMs } from '../../lib/format.ts'
+import type { DateLike } from '../../lib/format.ts'
+import type { WikiPageRecord, WikiRevisionRecord } from '#db'
 
 import { CommandPalette } from '#sense'
 import Shell from '../Shell/index.tsx'
@@ -25,40 +28,6 @@ import type { WikiDiffMode } from './History/index.tsx'
 type WikiStatus = 'verified' | 'stale' | 'draft'
 type WikiViewMode = 'home' | 'read' | 'edit' | 'diff' | 'graph'
 type WikiReaderFont = 'sans' | 'serif'
-
-interface MemberRow {
-  id: RecordId
-  name: string
-  handle: string
-  role: string
-  bio: string
-  avatar: string
-  illustrated?: boolean
-}
-
-interface PageRow {
-  id: RecordId
-  title: string
-  folder?: string
-  author: RecordId
-  status?: WikiStatus
-  pinned?: boolean
-  banner?: string
-  updated_at?: string | Date
-  is_custom?: boolean
-  body?: string
-}
-
-interface RevisionRow {
-  id: RecordId
-  rev_id?: string
-  page: RecordId
-  rev_order?: number
-  created_at?: string | Date
-  author: RecordId
-  note?: string
-  body?: string
-}
 
 interface WikiMember {
   id: string
@@ -106,27 +75,14 @@ function readWikiFont(cookieHeader: string): WikiReaderFont {
   return 'sans'
 }
 
-function isoDate(value: string | Date | undefined): string {
-  if (!value) return ''
-  const d = value instanceof Date ? value : new Date(String(value))
-  return Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : ''
+function isoDate(value: DateLike): string {
+  const ms = toMs(value)
+  return ms > 0 ? new Date(ms).toISOString().slice(0, 10) : ''
 }
 
-function mapMember(row: MemberRow): WikiMember {
+function mapRevision(row: WikiRevisionRecord): WikiRevision {
   return {
-    id: idStr(row.id),
-    name: row.name ?? '',
-    handle: row.handle ?? '',
-    role: row.role ?? '',
-    bio: row.bio ?? '',
-    avatar: row.avatar ?? '',
-    illus: Boolean(row.illustrated)
-  }
-}
-
-function mapRevision(row: RevisionRow): WikiRevision {
-  return {
-    id: row.rev_id ?? idStr(row.id),
+    id: row.rev_id || idStr(row.id),
     date: isoDate(row.created_at),
     authorId: idStr(row.author),
     note: row.note ?? '',
@@ -134,7 +90,10 @@ function mapRevision(row: RevisionRow): WikiRevision {
   }
 }
 
-function mapPage(row: PageRow, revisions: WikiRevision[]): WikiPage {
+function mapPage(
+  row: WikiPageRecord,
+  revisions: WikiRevision[]
+): WikiPage {
   return {
     id: idStr(row.id),
     title: row.title ?? '',
@@ -151,32 +110,47 @@ function mapPage(row: PageRow, revisions: WikiRevision[]): WikiPage {
 }
 
 async function loadWikiData() {
-  const db = await getSession()
-  const [pageRows, revRows, memberRows] = await db
-    .query<[PageRow[], RevisionRow[], MemberRow[]]>(surql`
-      SELECT id, title, folder, author, status, pinned, banner, updated_at, is_custom, body
-      FROM wiki_page ORDER BY title ASC;
-      SELECT id, rev_id, page, rev_order, created_at, author, note, body
-      FROM wiki_revision ORDER BY page ASC, rev_order ASC;
-      SELECT id, name, handle, role, bio, avatar, illustrated FROM user;
-    `)
-    .collect()
+  const db = await getOrm()
+  const [pageRows, revRows, memberRows] = await db.batch(
+    db.select('wiki_page').orderBy('title', 'ASC'),
+    db
+      .select('wiki_revision')
+      .orderBy('page', 'ASC')
+      .orderBy('rev_order', 'ASC'),
+    db.select('user').return((u) => ({
+      id: u.id,
+      name: u.name,
+      handle: u.handle,
+      role: u.role,
+      bio: u.bio,
+      avatar: u.avatar,
+      illustrated: u.illustrated
+    }))
+  )
 
   const revMap = new Map<string, WikiRevision[]>()
-  for (const rev of revRows ?? []) {
+  for (const rev of revRows) {
     const pid = idStr(rev.page)
     const list = revMap.get(pid) ?? []
     list.push(mapRevision(rev))
     revMap.set(pid, list)
   }
 
-  const allPages = (pageRows ?? []).map((row) =>
+  const allPages = pageRows.map((row) =>
     mapPage(row, revMap.get(idStr(row.id)) ?? [])
   )
   const members: Record<string, WikiMember> = {}
-  for (const row of memberRows ?? []) {
-    const m = mapMember(row)
-    members[m.id] = m
+  for (const row of memberRows) {
+    const id = idStr(row.id)
+    members[id] = {
+      id,
+      name: row.name ?? '',
+      handle: row.handle ?? '',
+      role: row.role ?? '',
+      bio: row.bio ?? '',
+      avatar: row.avatar ?? '',
+      illus: Boolean(row.illustrated)
+    }
   }
   const recentPages = [...allPages]
     .sort(

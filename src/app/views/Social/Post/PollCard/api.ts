@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, and, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
@@ -15,24 +15,29 @@ export async function voteSocialPoll({
     typeof data.optionId === 'string' ? data.optionId.trim() : ''
   if (!postId || !optionId) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const postRec = new RecordId('social_post', postId)
   const meRec = new RecordId('user', user.id)
-  const [polls] = await db
-    .query<[Array<{ id: RecordId; options?: Array<{ id: string }> }>]>(surql`
-      SELECT id, options FROM social_poll WHERE post = ${postRec} LIMIT 1
-    `)
-    .collect()
-  const poll = polls?.[0]
-  if (!poll || !poll.options?.some((o) => o.id === optionId)) return
+  const [poll] = await db
+    .select('social_poll')
+    .where((p) => p.post.eq(postRec))
+    .limit(1)
+    .return((p) => ({ id: p.id, options: p.options }))
+  const options = (poll?.options ?? []) as Array<{ id: string }>
+  if (!poll || !options.some((o) => o.id === optionId)) return
 
-  await db
-    .query(surql`
-      IF count(SELECT id FROM voted WHERE in = ${meRec} AND out = ${poll.id}) > 0 {
-        UPDATE voted SET option_id = ${optionId} WHERE in = ${meRec} AND out = ${poll.id};
-      } ELSE {
-        RELATE ${meRec}->voted->${poll.id} SET option_id = ${optionId};
-      };
-    `)
-    .collect()
+  const existing = await db
+    .select('voted')
+    .where((v) => and(v.in.eq(meRec), v.out.eq(poll.id as never)))
+    .limit(1)
+    .return((v) => ({ id: v.id }))
+
+  if (existing.length > 0) {
+    await db
+      .update('voted')
+      .where((v) => and(v.in.eq(meRec), v.out.eq(poll.id as never)))
+      .set({ option_id: optionId })
+  } else {
+    await db.relate('voted', meRec, poll.id).set({ option_id: optionId })
+  }
 }

@@ -1,4 +1,4 @@
-import { RecordId, getSession, surql } from '#database'
+import { RecordId, getOrm, idStr } from '#db'
 import {
   invalidateWorkspaceConfigCache,
   listSettingRecords
@@ -147,11 +147,11 @@ export async function saveSingleSettingFromDb(
 
   const changed = record.value !== validated.value
   if (changed) {
-    const db = await getSession()
-    const auditRec = new RecordId(
-      'admin_audit_log',
-      `aud-${crypto.randomUUID()}`
-    )
+    const db = await getOrm()
+    const now = new Date()
+    const actorRid = new RecordId('user', idStr(actor.id))
+    const configRid = new RecordId('admin_config', 'main')
+    const auditId = `aud-${crypto.randomUUID()}`
     const typedValue =
       record.input_type === 'toggle'
         ? validated.value === 'true'
@@ -160,30 +160,41 @@ export async function saveSingleSettingFromDb(
           : validated.value
     const summary = `Updated ${record.label}.`
     try {
-      await db
-        .query(surql`
-          UPDATE admin_setting
-          SET value = ${validated.value}, updated_at = time::now(), updated_by = $auth.id
-          WHERE key = ${record.key};
-          UPDATE admin_config:main MERGE ${{
-            [record.key]: typedValue
-          }};
-          UPDATE admin_config:main SET updated_at = time::now(), updated_by = $auth.id;
-          CREATE ${auditRec} CONTENT {
-            actor: $auth.id,
-            actor_name: ${actor.name},
-            actor_handle: ${actor.handle},
-            action: 'settings.updated',
-            category: 'settings',
-            target_type: 'settings',
-            target_id: ${record.key},
-            target_label: ${record.label},
-            summary: ${summary},
-            metadata: ${{ section: record.section, key: record.key, value: validated.value }},
-            created_at: time::now()
-          };
-        `)
-        .collect()
+      await db.batch(
+        db
+          .update('admin_setting')
+          .set({
+            value: validated.value,
+            updated_at: now,
+            updated_by: actorRid
+          })
+          .where((s) => s.key.eq(record.key)),
+        db
+          .update('admin_config')
+          .merge({
+            [record.key]: typedValue,
+            updated_at: now,
+            updated_by: actorRid
+          } as never)
+          .where((c) => c.id.eq(configRid as never)),
+        db.create('admin_audit_log', auditId).content({
+          actor: actorRid,
+          actor_name: actor.name,
+          actor_handle: actor.handle,
+          action: 'settings.updated',
+          category: 'settings',
+          target_type: 'settings',
+          target_id: record.key,
+          target_label: record.label,
+          summary,
+          metadata: {
+            section: record.section,
+            key: record.key,
+            value: validated.value
+          },
+          created_at: now
+        })
+      )
     } catch {
       return { error: 'Could not save setting right now.' }
     }

@@ -7,6 +7,7 @@
     "#context": "./src/framework/context.ts",
     "#jsx/jsx-runtime": "./src/framework/jsx.ts",
     "#database": "./src/framework/database.ts",
+    "#db": "./src/app/db/index.ts",
     "#uploads": "./src/framework/uploads.ts",
     "#ui": "./src/framework/ui/index.ts",
     "#sense": "./src/framework/sense/index.ts",
@@ -22,6 +23,7 @@
     "@types/bun": "^1.5.0",
     "canvas-confetti": "^1.9.4",
     "markdown-it": "^15.1.0",
+    "surqlize": "^0.1.0",
     "surrealdb": "^2.2.2"
   }
 }

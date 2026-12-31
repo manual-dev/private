@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, and, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -17,29 +17,25 @@ export async function restoreWikiRevision({
   const revId = str(data.revId)
   if (!pageId || !revId) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const pageRec = new RecordId('wiki_page', pageId)
   const authorRec = new RecordId('user', user.id)
 
-  const [pageRows, revRows, orderRows] = await db
-    .query<
-      [
-        Array<{ body: string }>,
-        Array<{ body: string }>,
-        Array<{ rev_order?: number }>
-      ]
-    >(surql`
-      SELECT body FROM ${pageRec} LIMIT 1;
-      SELECT body FROM wiki_revision WHERE page = ${pageRec} AND rev_id = ${revId} LIMIT 1;
-      SELECT rev_order FROM wiki_revision WHERE page = ${pageRec};
-    `)
-    .collect()
-
-  const page = pageRows?.[0]
-  const rev = revRows?.[0]
+  const [[page], [rev], orderRows] = await db.batch(
+    db.select(pageRec).return((p) => ({ body: p.body })),
+    db
+      .select('wiki_revision')
+      .where((r) => and(r.page.eq(pageRec), r.rev_id.eq(revId)))
+      .limit(1)
+      .return((r) => ({ body: r.body })),
+    db
+      .select('wiki_revision')
+      .where((r) => r.page.eq(pageRec))
+      .return((r) => ({ rev_order: r.rev_order }))
+  )
   if (!page || !rev || !rev.body) return
 
-  const maxOrder = (orderRows ?? []).reduce(
+  const maxOrder = orderRows.reduce(
     (max, r) => Math.max(max, Number(r.rev_order ?? 0)),
     0
   )
@@ -47,20 +43,27 @@ export async function restoreWikiRevision({
   const nextRevId = `r${nextOrder}`
   const now = new Date()
 
+  await db.update(pageRec).set({
+    body: rev.body,
+    updated_at: now,
+    rev: nextOrder
+  })
   await db
-    .query(surql`
-      UPDATE ${pageRec}
-      SET body = ${rev.body}, updated_at = ${now}, rev = ${nextOrder};
-      CREATE ${new RecordId('wiki_revision', `${pageId}_${nextRevId}`)} CONTENT {
-        rev_id: ${nextRevId},
-        page: ${pageRec},
-        rev_order: ${nextOrder},
-        author: ${authorRec},
-        note: ${`Restored ${revId}`},
-        body: ${rev.body},
-        created_at: ${now}
-      };
-      RELATE ${authorRec}->edited->${pageRec} SET summary = ${`Restored ${revId}`}, rev = ${nextOrder};
-    `)
-    .collect()
+    .create('wiki_revision', `${pageId}_${nextRevId}`)
+    .content({
+      rev_id: nextRevId,
+      page: pageRec,
+      rev_order: nextOrder,
+      author: authorRec,
+      note: `Restored ${revId}`,
+      body: rev.body,
+      created_at: now
+    })
+  await db
+    .relate('edited', authorRec, pageRec)
+    .set({
+      summary: `Restored ${revId}`,
+      rev: nextOrder,
+      created_at: now
+    })
 }

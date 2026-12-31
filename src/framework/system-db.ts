@@ -26,7 +26,8 @@ export async function getSystemDb(): Promise<Surreal> {
   }
 
   cachedKey = key
-  const connectPromise = (async () => {
+  let connectPromise: Promise<Surreal> | undefined
+  connectPromise = (async () => {
     const client = new Surreal()
     try {
       client.subscribe('disconnected', () => {

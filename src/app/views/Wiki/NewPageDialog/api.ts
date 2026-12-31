@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -50,52 +50,52 @@ export async function createWikiPage({
   const folder = VALID_FOLDERS.has(rawFolder) ? rawFolder : FOLDERS[0]
   const rawStatus =
     typeof data.status === 'string' ? data.status.trim() : ''
-  const status = VALID_STATUSES.has(rawStatus) ? rawStatus : 'draft'
+  const status = (
+    VALID_STATUSES.has(rawStatus) ? rawStatus : 'draft'
+  ) as 'verified' | 'stale' | 'draft'
   const rawTemplate =
     typeof data.template === 'string' ? data.template.trim() : ''
   const body =
     PAGE_TEMPLATE_BODIES[rawTemplate] ?? PAGE_TEMPLATE_BODIES.blank
 
-  const db = await getSession()
+  const db = await getOrm()
   const baseId = slugify(title)
   const [existing] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM ${new RecordId('wiki_page', baseId)} LIMIT 1
-    `)
-    .collect()
-  const id = idStr(existing?.[0]?.id)
+    .select(new RecordId('wiki_page', baseId))
+    .return((p) => ({ id: p.id }))
+  const id = idStr(existing?.id)
     ? `${baseId}-${Date.now().toString(36)}`
     : baseId
   const now = new Date()
   const pageRec = new RecordId('wiki_page', id)
   const authorRec = new RecordId('user', user.id)
 
+  await db.create('wiki_page', id).content({
+    slug: id,
+    title,
+    folder,
+    author: authorRec,
+    status,
+    pinned: false,
+    banner: '',
+    updated_at: now,
+    created_at: now,
+    is_custom: true,
+    rev: 1,
+    body
+  })
   await db
-    .query(surql`
-      CREATE ${pageRec} CONTENT {
-        slug: ${id},
-        title: ${title},
-        folder: ${folder},
-        author: ${authorRec},
-        status: ${status},
-        pinned: false,
-        banner: '',
-        updated_at: ${now},
-        created_at: ${now},
-        is_custom: true,
-        rev: 1,
-        body: ${body}
-      };
-      CREATE ${new RecordId('wiki_revision', `${id}_r1`)} CONTENT {
-        rev_id: 'r1',
-        page: ${pageRec},
-        rev_order: 1,
-        author: ${authorRec},
-        note: 'Created page',
-        body: ${body},
-        created_at: ${now}
-      };
-      RELATE ${authorRec}->edited->${pageRec} SET summary = 'Created page', rev = 1;
-    `)
-    .collect()
+    .create('wiki_revision', `${id}_r1`)
+    .content({
+      rev_id: 'r1',
+      page: pageRec,
+      rev_order: 1,
+      author: authorRec,
+      note: 'Created page',
+      body,
+      created_at: now
+    })
+  await db
+    .relate('edited', authorRec, pageRec)
+    .set({ summary: 'Created page', rev: 1, created_at: now })
 }

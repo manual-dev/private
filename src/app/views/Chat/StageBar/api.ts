@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, and, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -11,25 +11,16 @@ export async function getStageBarConv(convId: string): Promise<{
   catchupSummary: string | null
   liveHuddleCount: number
 } | null> {
-  const db = await getSession()
-  const [rows] = await db
-    .query<
-      [
-        Array<{
-          id: RecordId
-          kind?: string
-          name: string
-          topic?: string
-          live_huddle_count?: number
-        }>
-      ]
-    >(surql`
-      SELECT id, kind, name, topic, live_huddle_count
-      FROM ${new RecordId('chat_channel', idStr(convId))}
-      LIMIT 1
-    `)
-    .collect()
-  const row = rows?.[0]
+  const db = await getOrm()
+  const [row] = await db
+    .select(new RecordId('chat_channel', idStr(convId)))
+    .return((c) => ({
+      id: c.id,
+      kind: c.kind,
+      name: c.name,
+      topic: c.topic,
+      live_huddle_count: c.live_huddle_count
+    }))
   if (!row) return null
   return {
     id: idStr(row.id),
@@ -54,31 +45,32 @@ export async function getStageBarStripsData(convId: string): Promise<{
   huddleAvatars: string[]
 }> {
   const chRec = new RecordId('chat_channel', idStr(convId))
-  const db = await getSession()
-  const [convRows, msgRows, memberRows] = await db
-    .query<
-      [
-        Array<{
-          id: RecordId
-          kind?: string
-          name: string
-          live_huddle_count?: number
-        }>,
-        Array<{ body?: string; pinned?: boolean; kind?: string }>,
-        Array<{ avatar?: string }>
-      ]
-    >(surql`
-      SELECT id, kind, name, live_huddle_count FROM ${chRec} LIMIT 1;
+  const db = await getOrm()
+  const [[convRow], msgRows, memberRows] = await db.batch(
+    db.select(chRec).return((c) => ({
+      id: c.id,
+      kind: c.kind,
+      name: c.name,
+      live_huddle_count: c.live_huddle_count
+    })),
+    db
+      .select('chat_message')
+      .where((m) => m.channel.eq(chRec))
+      .orderBy('sort_order', 'ASC')
+      .orderBy('created_at', 'ASC')
+      .return((m) => ({
+        body: m.body,
+        pinned: m.pinned,
+        kind: m.kind
+      })),
+    db
+      .select('user')
+      .where((u) => u.online.eq(true))
+      .orderBy('name', 'ASC')
+      .limit(3)
+      .return((u) => ({ avatar: u.avatar }))
+  )
 
-      SELECT body, pinned, kind FROM chat_message
-      WHERE channel = ${chRec}
-      ORDER BY sort_order ASC, created_at ASC;
-
-      SELECT avatar FROM user WHERE online = true ORDER BY name ASC LIMIT 3;
-    `)
-    .collect()
-
-  const convRow = convRows?.[0]
   const activeConv = convRow
     ? {
         id: idStr(convRow.id),
@@ -93,11 +85,11 @@ export async function getStageBarStripsData(convId: string): Promise<{
 
   return {
     activeConv,
-    pinnedTexts: (msgRows ?? [])
+    pinnedTexts: msgRows
       .filter((m) => Boolean(m.pinned) || m.kind === 'decision')
       .map((m) => m.body ?? ''),
-    messageTexts: (msgRows ?? []).map((m) => m.body ?? ''),
-    huddleAvatars: (memberRows ?? [])
+    messageTexts: msgRows.map((m) => m.body ?? ''),
+    huddleAvatars: memberRows
       .map((m) => m.avatar ?? '')
       .filter(Boolean)
   }
@@ -113,18 +105,14 @@ export async function toggleConvHuddle({
     typeof data.convId === 'string' ? idStr(data.convId.trim()) : ''
   if (!convId) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const chRec = new RecordId('chat_channel', convId)
-  const [rows] = await db
-    .query<[Array<{ live_huddle_count?: number }>]>(surql`
-      SELECT live_huddle_count FROM ${chRec} LIMIT 1
-    `)
-    .collect()
-  const cur = Number(rows?.[0]?.live_huddle_count ?? 0)
+  const [row] = await db
+    .select(chRec)
+    .return((c) => ({ live_huddle_count: c.live_huddle_count }))
+  const cur = Number(row?.live_huddle_count ?? 0)
   const next = cur > 0 ? cur - 1 : 1
-  await db
-    .query(surql`UPDATE ${chRec} SET live_huddle_count = ${next}`)
-    .collect()
+  await db.update(chRec).set({ live_huddle_count: next })
 }
 
 export async function markConvRead({
@@ -137,13 +125,13 @@ export async function markConvRead({
     typeof data.convId === 'string' ? idStr(data.convId.trim()) : ''
   if (!convId) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const uRec = new RecordId('user', user.id)
   const chRec = new RecordId('chat_channel', convId)
   await db
-    .query(surql`
-      DELETE read_state WHERE in = ${uRec} AND out = ${chRec};
-      RELATE ${uRec}->read_state->${chRec} SET last_read_at = time::now();
-    `)
-    .collect()
+    .delete('read_state')
+    .where((r) => and(r.in.eq(uRec), r.out.eq(chRec as never)))
+  await db
+    .relate('read_state', uRec, chRec)
+    .set({ last_read_at: new Date() })
 }

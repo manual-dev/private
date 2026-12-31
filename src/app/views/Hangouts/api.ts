@@ -1,4 +1,5 @@
-import { getSession, surql } from '#database'
+import { getOrm, getUserEdgeTargetIds, idStr } from '#db'
+import { getCurrentUser } from '../../lib/auth.ts'
 import { formatClock, formatRelativeTime } from '../../lib/format.ts'
 
 export type HangoutsVibe = 'Live' | 'Music' | 'Cinema' | 'Nature'
@@ -71,129 +72,8 @@ export interface HangoutRoom {
   }>
 }
 
-interface RoomProjected {
-  id: string
-  name: string
-  vibe: HangoutsVibe
-  status: 'live' | 'replay'
-  hostId: string
-  ytId: string
-  nocookie: boolean
-  thumb: string
-  nowPlaying: string
-  durationSec: number
-  elapsedSec: number
-  startedAt?: string | Date
-  desc: string
-  pinned: string
-  intermission: boolean
-  intermissionNote: string
-  slowMode: number
-  emojiOnly: boolean
-  viewers: string[]
-  quietCount: number
-  topics: string[]
-  queue: Array<{
-    id: string
-    title: string
-    ytId?: string | null
-    by?: string
-    durationSec?: number
-    votes?: number
-  }>
-  polls: HangoutRoom['polls']
-  moments: Array<{
-    id: string
-    atSec: number
-    label: string
-    authorId: string
-  }>
-  messages: Array<{
-    id: string
-    authorId?: string | null
-    createdAt?: string | Date
-    text: string
-    spoiler?: boolean
-    replyTo?: string | null
-    system?: boolean
-    reactionCounts?: Array<{ emoji: string; count: number }>
-  }>
-}
-
 const DEFAULT_THUMB =
   'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=900&q=80'
-
-const ROOMS_SQL = `
-  SELECT
-    record::id(id) AS id,
-    name,
-    vibe,
-    status,
-    record::id(host) AS hostId,
-    yt_id AS ytId,
-    nocookie,
-    thumb,
-    now_playing AS nowPlaying,
-    duration_sec AS durationSec,
-    elapsed_sec AS elapsedSec,
-    started_at AS startedAt,
-    description AS desc,
-    pinned,
-    intermission,
-    intermission_note AS intermissionNote,
-    slow_mode AS slowMode,
-    emoji_only AS emojiOnly,
-    quiet_count AS quietCount,
-    topics,
-    (SELECT VALUE record::id(in) FROM joined_room WHERE out = $parent.id) AS viewers,
-    (
-      SELECT record::id(id) AS id, question, options
-      FROM hangout_poll
-      WHERE room = $parent.id
-      ORDER BY created_at DESC
-    ) AS polls,
-    (
-      SELECT record::id(id) AS id, title, yt_id AS ytId, author.name AS by, duration_sec AS durationSec, votes
-      FROM hangout_queue_item
-      WHERE room = $parent.id AND status = 'queued'
-      ORDER BY votes DESC, created_at ASC
-    ) AS queue,
-    (
-      SELECT record::id(id) AS id, time_sec AS atSec, note AS label, record::id(author) AS authorId
-      FROM hangout_moment
-      WHERE room = $parent.id
-      ORDER BY time_sec ASC, created_at ASC
-    ) AS moments,
-    (
-      SELECT
-        record::id(id) AS id,
-        IF author != NONE { record::id(author) } ELSE { NONE } AS authorId,
-        created_at AS createdAt,
-        body AS text,
-        spoiler,
-        IF reply_to != NONE { record::id(reply_to) } ELSE { NONE } AS replyTo,
-        is_system AS system,
-        (SELECT emoji, count() AS count FROM reacted WHERE out = $parent.id GROUP BY emoji) AS reactionCounts
-      FROM hangout_message
-      WHERE room = $parent.id
-      ORDER BY sort_order ASC, created_at ASC
-    ) AS messages
-  FROM hangout_room
-  ORDER BY sort_order ASC, id ASC
-`
-
-const MEMBERS_SQL = `
-  SELECT
-    record::id(id) AS id,
-    name,
-    handle,
-    role,
-    mood,
-    bio,
-    avatar,
-    illustrated AS illus
-  FROM user
-`
 
 function formatDur(sec: number | undefined): string {
   if (!sec || sec <= 0) return 'Live'
@@ -202,77 +82,182 @@ function formatDur(sec: number | undefined): string {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
-function mapRooms(rows: RoomProjected[]): HangoutRoom[] {
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    vibe: row.vibe ?? 'Music',
-    status: row.status ?? 'live',
-    hostId: row.hostId ?? '',
-    ytId: row.ytId || 'jfKfPfyJRdk',
-    nocookie: row.nocookie ?? true,
-    thumb: row.thumb || DEFAULT_THUMB,
-    nowPlaying: row.nowPlaying || 'Live Stream',
-    durationSec: Number(row.durationSec ?? 3600),
-    elapsedSec: Number(row.elapsedSec ?? 0),
-    startedLabel:
-      row.status === 'replay' ? formatRelativeTime(row.startedAt) : 'Live now',
-    desc: row.desc ?? '',
-    pinned: row.pinned ?? '',
-    intermission: Boolean(row.intermission),
-    intermissionNote: row.intermissionNote || 'Back shortly.',
-    slowMode: Number(row.slowMode ?? 0),
-    emojiOnly: Boolean(row.emojiOnly),
-    viewers: (row.viewers ?? []).filter(Boolean),
-    quietCount: Number(row.quietCount ?? 0),
-    topics: row.topics ?? [],
-    queue: (row.queue ?? []).map((q) => ({
-      id: q.id,
-      title: q.title ?? 'Queued track',
-      ytId: q.ytId || 'jfKfPfyJRdk',
-      by: q.by ?? 'Member',
-      duration: formatDur(q.durationSec),
-      thumb: DEFAULT_THUMB,
-      votes: Number(q.votes ?? 0)
-    })),
-    polls: row.polls ?? [],
-    moments: (row.moments ?? []).map((mo) => ({
-      id: mo.id,
-      atSec: Number(mo.atSec ?? 0),
-      label: mo.label ?? '',
-      authorId: mo.authorId ?? '',
-      shared: true
-    })),
-    messages: (row.messages ?? []).map((m) => {
-      const reactions: Record<string, number> = {}
-      for (const rc of m.reactionCounts ?? []) {
-        if (rc.emoji) reactions[rc.emoji] = rc.count
-      }
-      return {
-        id: m.id,
-        authorId: m.authorId ?? undefined,
-        time: formatClock(m.createdAt) || 'Just now',
-        text: m.text ?? '',
-        spoiler: Boolean(m.spoiler),
-        replyTo: m.replyTo ?? null,
-        reactions,
-        system: Boolean(m.system)
-      }
-    })
-  }))
-}
+async function fetchRoomsAndMembers(): Promise<{
+  allRooms: HangoutRoom[]
+  members: Record<string, HangoutMember>
+}> {
+  const db = await getOrm()
+  const [
+    roomRows,
+    joinedRows,
+    pollRows,
+    queueRows,
+    momentRows,
+    messageRows,
+    reactionRows,
+    userRows
+  ] = await db.batch(
+    db
+      .select('hangout_room')
+      .orderBy('sort_order', 'ASC')
+      .orderBy('id', 'ASC'),
+    db.select('joined_room').return((e) => ({ in: e.in, out: e.out })),
+    db.select('hangout_poll').orderBy('created_at', 'DESC'),
+    db
+      .select('hangout_queue_item')
+      .where((q) => q.status.eq('queued'))
+      .orderBy('votes', 'DESC')
+      .orderBy('created_at', 'ASC'),
+    db
+      .select('hangout_moment')
+      .orderBy('time_sec', 'ASC')
+      .orderBy('created_at', 'ASC'),
+    db
+      .select('hangout_message')
+      .orderBy('sort_order', 'ASC')
+      .orderBy('created_at', 'ASC'),
+    db.select('reacted').return((r) => ({ out: r.out, emoji: r.emoji })),
+    db.select('user').return((u) => ({
+      id: u.id,
+      name: u.name,
+      handle: u.handle,
+      role: u.role,
+      mood: u.mood,
+      bio: u.bio,
+      avatar: u.avatar,
+      illustrated: u.illustrated
+    }))
+  )
 
-function toMemberMap(rows: HangoutMember[]): Record<string, HangoutMember> {
-  const out: Record<string, HangoutMember> = {}
-  for (const m of rows) {
-    out[m.id] = {
-      ...m,
-      handle: m.handle || m.id,
-      role: m.role || 'Member',
-      mood: (m.mood || 'Listening') as HangoutsMood
+  const members: Record<string, HangoutMember> = {}
+  for (const u of userRows) {
+    const id = idStr(u.id)
+    members[id] = {
+      id,
+      name: u.name,
+      handle: u.handle || id,
+      role: u.role || 'Member',
+      mood: (u.mood || 'Listening') as HangoutsMood,
+      bio: u.bio ?? '',
+      avatar: u.avatar ?? '',
+      illus: Boolean(u.illustrated)
     }
   }
-  return out
+
+  const viewersByRoom = new Map<string, string[]>()
+  for (const j of joinedRows) {
+    const rid = idStr(j.out)
+    const uid = idStr(j.in)
+    if (!uid) continue
+    const list = viewersByRoom.get(rid) ?? []
+    list.push(uid)
+    viewersByRoom.set(rid, list)
+  }
+
+  const pollsByRoom = new Map<string, HangoutRoom['polls']>()
+  for (const p of pollRows) {
+    const rid = idStr(p.room)
+    const list = pollsByRoom.get(rid) ?? []
+    list.push({
+      id: idStr(p.id),
+      question: p.question,
+      options: p.options as HangoutRoom['polls'][number]['options']
+    })
+    pollsByRoom.set(rid, list)
+  }
+
+  const queueByRoom = new Map<string, HangoutRoom['queue']>()
+  for (const q of queueRows) {
+    const rid = idStr(q.room)
+    const list = queueByRoom.get(rid) ?? []
+    list.push({
+      id: idStr(q.id),
+      title: q.title ?? 'Queued track',
+      ytId: q.yt_id || 'jfKfPfyJRdk',
+      by: members[idStr(q.author)]?.name ?? 'Member',
+      duration: formatDur(q.duration_sec),
+      thumb: DEFAULT_THUMB,
+      votes: Number(q.votes ?? 0)
+    })
+    queueByRoom.set(rid, list)
+  }
+
+  const momentsByRoom = new Map<string, HangoutRoom['moments']>()
+  for (const mo of momentRows) {
+    const rid = idStr(mo.room)
+    const list = momentsByRoom.get(rid) ?? []
+    list.push({
+      id: idStr(mo.id),
+      atSec: Number(mo.time_sec ?? 0),
+      label: mo.note ?? '',
+      authorId: idStr(mo.author),
+      shared: true
+    })
+    momentsByRoom.set(rid, list)
+  }
+
+  const reactionsByMsg = new Map<string, Record<string, number>>()
+  for (const r of reactionRows) {
+    if (!r.emoji) continue
+    const mid = idStr(r.out)
+    const bucket = reactionsByMsg.get(mid) ?? {}
+    bucket[r.emoji] = (bucket[r.emoji] ?? 0) + 1
+    reactionsByMsg.set(mid, bucket)
+  }
+
+  const messagesByRoom = new Map<string, HangoutRoom['messages']>()
+  for (const m of messageRows) {
+    const rid = idStr(m.room)
+    const mid = idStr(m.id)
+    const list = messagesByRoom.get(rid) ?? []
+    list.push({
+      id: mid,
+      authorId: m.author ? idStr(m.author) : undefined,
+      time: formatClock(m.created_at) || 'Just now',
+      text: m.body ?? '',
+      spoiler: Boolean(m.spoiler),
+      replyTo: m.reply_to ? idStr(m.reply_to) : null,
+      reactions: reactionsByMsg.get(mid) ?? {},
+      system: Boolean(m.is_system)
+    })
+    messagesByRoom.set(rid, list)
+  }
+
+  const allRooms: HangoutRoom[] = roomRows.map((row) => {
+    const rid = idStr(row.id)
+    return {
+      id: rid,
+      name: row.name,
+      vibe: (row.vibe ?? 'Music') as HangoutsVibe,
+      status: (row.status ?? 'live') as 'live' | 'replay',
+      hostId: idStr(row.host),
+      ytId: row.yt_id || 'jfKfPfyJRdk',
+      nocookie: row.nocookie ?? true,
+      thumb: row.thumb || DEFAULT_THUMB,
+      nowPlaying: row.now_playing || 'Live Stream',
+      durationSec: Number(row.duration_sec ?? 3600),
+      elapsedSec: Number(row.elapsed_sec ?? 0),
+      startedLabel:
+        row.status === 'replay'
+          ? formatRelativeTime(row.started_at)
+          : 'Live now',
+      desc: row.description ?? '',
+      pinned: row.pinned ?? '',
+      intermission: Boolean(row.intermission),
+      intermissionNote: row.intermission_note || 'Back shortly.',
+      slowMode: Number(row.slow_mode ?? 0),
+      emojiOnly: Boolean(row.emoji_only),
+      viewers: viewersByRoom.get(rid) ?? [],
+      quietCount: Number(row.quiet_count ?? 0),
+      topics: Array.isArray(row.topics) ? row.topics : [],
+      queue: queueByRoom.get(rid) ?? [],
+      polls: pollsByRoom.get(rid) ?? [],
+      moments: momentsByRoom.get(rid) ?? [],
+      messages: messagesByRoom.get(rid) ?? []
+    }
+  })
+
+  return { allRooms, members }
 }
 
 export async function loadHangoutsPageData(): Promise<{
@@ -280,41 +265,56 @@ export async function loadHangoutsPageData(): Promise<{
   members: Record<string, HangoutMember>
   savedIds: string[]
 }> {
-  const db = await getSession()
-  const [rooms, members, saved] = await db
-    .query<[RoomProjected[], HangoutMember[], string[]]>(
-      `${ROOMS_SQL}; ${MEMBERS_SQL}; SELECT VALUE record::id(out) FROM subscribes WHERE in = $auth.id AND record::tb(out) = 'hangout_room';`
-    )
-    .collect()
-
-  return {
-    allRooms: mapRooms(rooms ?? []),
-    members: toMemberMap(members ?? []),
-    savedIds: saved ?? []
-  }
+  const [{ allRooms, members }, user] = await Promise.all([
+    fetchRoomsAndMembers(),
+    getCurrentUser()
+  ])
+  const savedIds = user
+    ? [...(await getUserEdgeTargetIds('subscribes', user.id, 'hangout_room'))]
+    : []
+  return { allRooms, members, savedIds }
 }
 
 export async function getHangoutsMembersMap(): Promise<
   Record<string, HangoutMember>
 > {
-  const db = await getSession()
-  const [rows] = await db.query<[HangoutMember[]]>(MEMBERS_SQL).collect()
-  return toMemberMap(rows ?? [])
+  const db = await getOrm()
+  const userRows = await db.select('user').return((u) => ({
+    id: u.id,
+    name: u.name,
+    handle: u.handle,
+    role: u.role,
+    mood: u.mood,
+    bio: u.bio,
+    avatar: u.avatar,
+    illustrated: u.illustrated
+  }))
+  const out: Record<string, HangoutMember> = {}
+  for (const u of userRows) {
+    const id = idStr(u.id)
+    out[id] = {
+      id,
+      name: u.name,
+      handle: u.handle || id,
+      role: u.role || 'Member',
+      mood: (u.mood || 'Listening') as HangoutsMood,
+      bio: u.bio ?? '',
+      avatar: u.avatar ?? '',
+      illus: Boolean(u.illustrated)
+    }
+  }
+  return out
 }
 
 export async function listSavedRoomIds(): Promise<string[]> {
-  const db = await getSession()
-  const [rows] = await db
-    .query<[string[]]>(surql`
-      SELECT VALUE record::id(out) FROM subscribes
-      WHERE in = $auth.id AND record::tb(out) = 'hangout_room'
-    `)
-    .collect()
-  return rows ?? []
+  const user = await getCurrentUser()
+  if (!user) return []
+  return [
+    ...(await getUserEdgeTargetIds('subscribes', user.id, 'hangout_room'))
+  ]
 }
 
 export async function listHangoutRooms(): Promise<HangoutRoom[]> {
-  const db = await getSession()
-  const [rows] = await db.query<[RoomProjected[]]>(ROOMS_SQL).collect()
-  return mapRooms(rows ?? [])
+  const { allRooms } = await fetchRoomsAndMembers()
+  return allRooms
 }

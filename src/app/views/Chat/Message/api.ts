@@ -1,4 +1,11 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import {
+  RecordId,
+  and,
+  getOrm,
+  getUserEdgeTargetIds,
+  idStr,
+  toggleUserEdge
+} from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 import { formatClock } from '../../../lib/format.ts'
 
@@ -55,99 +62,57 @@ export async function getMessageStreamData(convId: string): Promise<{
 }> {
   const user = await getCurrentUser()
   const chRec = new RecordId('chat_channel', idStr(convId))
-  const db = await getSession()
+  const db = await getOrm()
 
   const [
-    convRows,
+    [convRow],
     msgRows,
     replyEdges,
     reactEdges,
     pollRows,
-    memberRows,
-    savedRows
-  ] = await db
-    .query<
-      [
-        Array<{
-          id: RecordId
-          kind?: string
-          name: string
-          topic?: string
-          date_label?: string
-        }>,
-        Array<{
-          id: RecordId
-          author?: RecordId
-          created_at?: string
-          body?: string
-          kind?: string
-          decision_status?: 'Agreed' | 'Open' | null
-          pinned?: boolean
-          quote?: { authorId: string; snippet: string } | null
-          media?: StreamMedia[]
-          code?: { filename: string; lang: string; code: string } | null
-          file?: { ext: string; name: string; meta: string; summary: string } | null
-          edited?: boolean
-        }>,
-        Array<{ in: RecordId; out: RecordId }>,
-        Array<{ out: RecordId; emoji?: string }>,
-        Array<{
-          id: RecordId
-          message?: RecordId
-          question?: string
-          options?: Array<{ label: string; votes: number }>
-        }>,
-        Array<{
-          id: RecordId
-          name: string
-          role?: string
-          avatar?: string
-          presence?: string
-          illustrated?: boolean
-        }>,
-        Array<{ out: RecordId }>
-      ]
-    >(surql`
-      SELECT id, kind, name, topic, date_label FROM ${chRec} LIMIT 1;
-
-      SELECT id, author, created_at, body, kind, decision_status, pinned,
-             quote, media, code, file, edited
-      FROM chat_message
-      WHERE channel = ${chRec}
-      ORDER BY sort_order ASC, created_at ASC;
-
-      SELECT in, out FROM replied_to WHERE out.channel = ${chRec};
-
-      SELECT out, emoji FROM reacted WHERE out.channel = ${chRec};
-
-      SELECT id, message, question, options FROM chat_poll WHERE message.channel = ${chRec};
-
-      SELECT id, name, role, avatar, presence, illustrated FROM user;
-
-      ${
-        user
-          ? surql`SELECT out FROM bookmarked WHERE in = $auth.id AND record::tb(out) = 'chat_message';`
-          : surql`RETURN [];`
-      }
-    `)
-    .collect()
-
-  const convRow = convRows?.[0]
+    memberRows
+  ] = await db.batch(
+    db.select(chRec).return((c) => ({
+      id: c.id,
+      kind: c.kind,
+      name: c.name,
+      topic: c.topic,
+      date_label: c.date_label
+    })),
+    db
+      .select('chat_message')
+      .where((m) => m.channel.eq(chRec))
+      .orderBy('sort_order', 'ASC')
+      .orderBy('created_at', 'ASC'),
+    db.select('replied_to').return((e) => ({ in: e.in, out: e.out })),
+    db.select('reacted').return((e) => ({ out: e.out, emoji: e.emoji })),
+    db.select('chat_poll'),
+    db.select('user').return((u) => ({
+      id: u.id,
+      name: u.name,
+      role: u.role,
+      avatar: u.avatar,
+      presence: u.presence,
+      illustrated: u.illustrated
+    }))
+  )
   if (!convRow) {
     return { activeConv: null, messages: [], members: {} }
   }
 
-  const savedSet = new Set((savedRows ?? []).map((r) => idStr(r.out)))
-  const msgById = new Map((msgRows ?? []).map((m) => [idStr(m.id), m]))
+  const savedSet = user
+    ? await getUserEdgeTargetIds('bookmarked', user.id, 'chat_message')
+    : new Set<string>()
+  const msgById = new Map(msgRows.map((m) => [idStr(m.id), m]))
   const repliesByMsg = new Map<
     string,
     Array<{ id: string; authorId: string }>
   >()
-  for (const edge of replyEdges ?? []) {
+  for (const edge of replyEdges) {
     const replyId = idStr(edge.in)
     const parentId = idStr(edge.out)
     const replyRow = msgById.get(replyId)
-    if (!replyRow) continue
+    if (!replyRow || !msgById.has(parentId)) continue
     const list = repliesByMsg.get(parentId) ?? []
     list.push({
       id: replyId,
@@ -157,28 +122,30 @@ export async function getMessageStreamData(convId: string): Promise<{
   }
 
   const reactsByMsg = new Map<string, Record<string, number>>()
-  for (const edge of reactEdges ?? []) {
+  for (const edge of reactEdges) {
     const msgId = idStr(edge.out)
     const emoji = edge.emoji
-    if (!msgId || !emoji) continue
+    if (!msgId || !emoji || !msgById.has(msgId)) continue
     const rec = reactsByMsg.get(msgId) ?? {}
     rec[emoji] = (rec[emoji] ?? 0) + 1
     reactsByMsg.set(msgId, rec)
   }
 
   const pollByMsg = new Map<string, StreamMessage['poll']>()
-  for (const row of pollRows ?? []) {
-    const msgId = row.message ? idStr(row.message) : ''
-    if (!msgId) continue
+  for (const row of pollRows) {
+    const msgId = idStr(row.message)
+    if (!msgId || !msgById.has(msgId)) continue
     pollByMsg.set(msgId, {
       id: idStr(row.id),
       question: row.question ?? '',
-      options: Array.isArray(row.options) ? row.options : []
+      options: Array.isArray(row.options)
+        ? (row.options as Array<{ label: string; votes: number }>)
+        : []
     })
   }
 
   const members: Record<string, StreamMember> = {}
-  for (const row of memberRows ?? []) {
+  for (const row of memberRows) {
     const id = idStr(row.id)
     members[id] = {
       id,
@@ -190,30 +157,27 @@ export async function getMessageStreamData(convId: string): Promise<{
     }
   }
 
-  const messages: StreamMessage[] = (msgRows ?? []).map((row) => {
+  const messages: StreamMessage[] = msgRows.map((row) => {
     const id = idStr(row.id)
+    const quote = row.quote as StreamMessage['quote'] | null | undefined
+    const media = row.media as StreamMedia[] | undefined
+    const code = row.code as StreamMessage['code'] | null | undefined
+    const file = row.file as StreamMessage['file'] | null | undefined
     return {
       id,
       authorId: row.author ? idStr(row.author) : '',
       time: formatClock(row.created_at) || 'Just now',
       text: row.body ?? '',
       kind: row.kind === 'decision' ? 'decision' : undefined,
-      decisionStatus: row.decision_status ?? undefined,
+      decisionStatus:
+        (row.decision_status as 'Agreed' | 'Open' | null | undefined) ??
+        undefined,
       pinned: Boolean(row.pinned),
       bookmarked: Boolean(user && savedSet.has(id)),
-      quote:
-        row.quote && row.quote.authorId && row.quote.snippet
-          ? row.quote
-          : undefined,
-      media:
-        Array.isArray(row.media) && row.media.length > 0
-          ? row.media
-          : undefined,
-      code:
-        row.code && row.code.filename && row.code.code
-          ? row.code
-          : undefined,
-      file: row.file && row.file.name ? row.file : undefined,
+      quote: quote && quote.authorId && quote.snippet ? quote : undefined,
+      media: Array.isArray(media) && media.length > 0 ? media : undefined,
+      code: code && code.filename && code.code ? code : undefined,
+      file: file && file.name ? file : undefined,
       poll: pollByMsg.get(id),
       reactions: reactsByMsg.get(id) ?? {},
       replies: repliesByMsg.get(id) ?? [],
@@ -245,31 +209,28 @@ export async function toggleReaction({
   const emoji = typeof data.emoji === 'string' ? data.emoji.trim() : ''
   if (!messageId || !emoji || emoji.length > 16) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const userRec = new RecordId('user', user.id)
   const msgRec = new RecordId('chat_message', messageId)
 
-  const [existing] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM reacted
-      WHERE in = ${userRec} AND out = ${msgRec} AND emoji = ${emoji}
-      LIMIT 1
-    `)
-    .collect()
-  if (existing?.[0]) {
+  const existing = await db
+    .select('reacted')
+    .where((r) =>
+      and(r.in.eq(userRec), r.out.eq(msgRec as never), r.emoji.eq(emoji))
+    )
+    .limit(1)
+    .return((r) => ({ id: r.id }))
+  if (existing.length > 0) {
     await db
-      .query(surql`
-        DELETE reacted
-        WHERE in = ${userRec} AND out = ${msgRec} AND emoji = ${emoji}
-      `)
-      .collect()
+      .delete('reacted')
+      .where((r) =>
+        and(r.in.eq(userRec), r.out.eq(msgRec as never), r.emoji.eq(emoji))
+      )
     return
   }
   await db
-    .query(surql`
-      RELATE ${userRec}->reacted->${msgRec} SET emoji = ${emoji}
-    `)
-    .collect()
+    .relate('reacted', userRec, msgRec)
+    .set({ emoji, created_at: new Date() })
 }
 
 export async function togglePin({
@@ -282,16 +243,12 @@ export async function togglePin({
     typeof data.messageId === 'string' ? idStr(data.messageId) : ''
   if (!messageId) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const msgRec = new RecordId('chat_message', messageId)
-  const [rows] = await db
-    .query<[Array<{ pinned?: boolean }>]>(surql`
-      SELECT pinned FROM ${msgRec} LIMIT 1
-    `)
-    .collect()
-  await db
-    .query(surql`UPDATE ${msgRec} SET pinned = ${!rows?.[0]?.pinned}`)
-    .collect()
+  const [msg] = await db
+    .select(msgRec)
+    .return((m) => ({ pinned: m.pinned }))
+  await db.update(msgRec).set({ pinned: !msg?.pinned })
 }
 
 export async function toggleSave({
@@ -304,23 +261,11 @@ export async function toggleSave({
     typeof data.messageId === 'string' ? idStr(data.messageId) : ''
   if (!messageId) return
 
-  const db = await getSession()
-  const userRec = new RecordId('user', user.id)
-  const msgRec = new RecordId('chat_message', messageId)
-  const [existing] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM bookmarked WHERE in = ${userRec} AND out = ${msgRec} LIMIT 1
-    `)
-    .collect()
-  if (existing?.[0]) {
-    await db
-      .query(surql`DELETE bookmarked WHERE in = ${userRec} AND out = ${msgRec}`)
-      .collect()
-  } else {
-    await db
-      .query(surql`RELATE ${userRec}->bookmarked->${msgRec}`)
-      .collect()
-  }
+  await toggleUserEdge(
+    'bookmarked',
+    user.id,
+    new RecordId('chat_message', messageId)
+  )
 }
 
 export async function deleteMessage({
@@ -333,10 +278,8 @@ export async function deleteMessage({
     typeof data.messageId === 'string' ? idStr(data.messageId) : ''
   if (!messageId) return
 
-  const db = await getSession()
-  await db
-    .query(surql`DELETE ${new RecordId('chat_message', messageId)}`)
-    .collect()
+  const db = await getOrm()
+  await db.delete(new RecordId('chat_message', messageId))
 }
 
 export async function votePoll({
@@ -349,36 +292,35 @@ export async function votePoll({
   const idx = Number(data.idx)
   if (!pollId || !Number.isInteger(idx) || idx < 0) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const pollRec = new RecordId('chat_poll', pollId)
   const userRec = new RecordId('user', user.id)
-  const [pollRows, voteRows] = await db
-    .query<
-      [
-        Array<{ options?: Array<{ label: string; votes: number }> }>,
-        Array<{ id: RecordId; option_id?: string }>
-      ]
-    >(surql`
-      SELECT options FROM ${pollRec} LIMIT 1;
-      SELECT id, option_id FROM voted WHERE in = ${userRec} AND out = ${pollRec} LIMIT 1;
-    `)
-    .collect()
+  const [[poll], [existingVote]] = await db.batch(
+    db.select(pollRec).return((p) => ({ options: p.options })),
+    db
+      .select('voted')
+      .where((v) =>
+        and(v.in.eq(userRec), v.out.eq(pollRec as never))
+      )
+      .limit(1)
+      .return((v) => ({ id: v.id, option_id: v.option_id }))
+  )
 
-  const row = pollRows?.[0]
-  if (!row || !Array.isArray(row.options) || !row.options[idx]) return
+  const rawOptions = poll?.options as
+    | Array<{ label: string; votes: number }>
+    | undefined
+  if (!Array.isArray(rawOptions) || !rawOptions[idx]) return
 
-  const options = row.options.map((o) => ({ ...o }))
-  const prevRaw = voteRows?.[0]?.option_id
-  const prev = prevRaw !== undefined ? Number(prevRaw) : null
+  const options = rawOptions.map((o) => ({ ...o }))
+  const prevRaw = existingVote?.option_id
+  const prev = prevRaw != null ? Number(prevRaw) : null
 
   if (prev === idx) {
     options[idx].votes = Math.max(0, options[idx].votes - 1)
     await db
-      .query(surql`
-        DELETE voted WHERE in = ${userRec} AND out = ${pollRec};
-        UPDATE ${pollRec} SET options = ${options};
-      `)
-      .collect()
+      .delete('voted')
+      .where((v) => and(v.in.eq(userRec), v.out.eq(pollRec as never)))
+    await db.update(pollRec).set({ options })
     return
   }
 
@@ -387,19 +329,15 @@ export async function votePoll({
   }
   options[idx].votes = (options[idx].votes ?? 0) + 1
 
-  if (voteRows?.[0]) {
+  if (existingVote) {
     await db
-      .query(surql`
-        UPDATE voted SET option_id = ${String(idx)} WHERE in = ${userRec} AND out = ${pollRec};
-        UPDATE ${pollRec} SET options = ${options};
-      `)
-      .collect()
+      .update('voted')
+      .where((v) => and(v.in.eq(userRec), v.out.eq(pollRec as never)))
+      .set({ option_id: String(idx) })
   } else {
     await db
-      .query(surql`
-        RELATE ${userRec}->voted->${pollRec} SET option_id = ${String(idx)};
-        UPDATE ${pollRec} SET options = ${options};
-      `)
-      .collect()
+      .relate('voted', userRec, pollRec)
+      .set({ option_id: String(idx), created_at: new Date() })
   }
+  await db.update(pollRec).set({ options })
 }

@@ -1,7 +1,7 @@
 import { constants } from 'node:http2'
 import { getContext, getRefererPath } from '#context'
-import { getSession, idStr, surql } from '#database'
-import type { RecordId } from '#database'
+import { getOrm, idStr } from '#db'
+import { toMs } from '../../../lib/format.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
@@ -99,43 +99,24 @@ export function toggleEventsPref({ data }: ActionContext): Response {
 export async function listSidebarEvents(): Promise<
   SidebarEventItem[]
 > {
-  const db = await getSession()
-  const [rows] = await db
-    .query<
-      [
-        Array<{
-          id: RecordId
-          title: string
-          description: string
-          format: 'virtual' | 'physical' | 'hybrid'
-          starts_at?: string | Date
-          duration_min: number
-          city?: string | null
-          venue?: string | null
-          platform?: string | null
-        }>
-      ]
-    >(surql`
-      SELECT
-        id, title, description, format, starts_at, duration_min,
-        city, venue, platform
-      FROM event
-      ORDER BY starts_at ASC
-    `)
-    .collect()
-  return (rows ?? []).map((row) => ({
-    id: idStr(row.id),
-    title: row.title ?? '',
-    desc: row.description ?? '',
-    format: row.format ?? 'virtual',
-    start: row.starts_at
-      ? new Date(String(row.starts_at)).toISOString()
-      : '',
-    durationMin: Number(row.duration_min ?? 60),
-    city: row.city ?? null,
-    venue: row.venue ?? null,
-    address: null,
-    platform: row.platform ?? null,
-    streamUrl: null
-  }))
+  const db = await getOrm()
+  const rows = await db
+    .select('event')
+    .orderBy('starts_at', 'ASC')
+  return rows.map((row) => {
+    const startMs = toMs(row.starts_at)
+    return {
+      id: idStr(row.id),
+      title: row.title ?? '',
+      desc: row.description ?? '',
+      format: (row.format ?? 'virtual') as SidebarEventItem['format'],
+      start: startMs > 0 ? new Date(startMs).toISOString() : '',
+      durationMin: Number(row.duration_min ?? 60),
+      city: row.city ?? null,
+      venue: row.venue ?? null,
+      address: null,
+      platform: row.platform ?? null,
+      streamUrl: null
+    }
+  })
 }

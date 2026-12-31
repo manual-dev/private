@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -26,13 +26,12 @@ function blogPostHref(slug: string): string {
 export async function getBlogSeries(): Promise<
   Array<{ id: string; title: string }>
 > {
-  const db = await getSession()
-  const [rows] = await db
-    .query<[Array<{ id: RecordId; title: string }>]>(surql`
-      SELECT id, title FROM blog_series ORDER BY sort_order ASC
-    `)
-    .collect()
-  return (rows ?? []).map((row) => ({ id: idStr(row.id), title: row.title }))
+  const db = await getOrm()
+  const rows = await db
+    .select('blog_series')
+    .orderBy('sort_order', 'ASC')
+    .return((s) => ({ id: s.id, title: s.title }))
+  return rows.map((row) => ({ id: idStr(row.id), title: row.title }))
 }
 
 const VALID_CATEGORIES = new Set<BlogCategory>([
@@ -203,29 +202,27 @@ export async function publishBlogPost({
     ? (rawCategory as BlogCategory)
     : 'Engineering'
 
-  const db = await getSession()
+  const db = await getOrm()
   const rawSeries = idStr(
     typeof data.seriesId === 'string' ? data.seriesId.trim() : ''
   )
-  let seriesRec: RecordId | undefined
+  let seriesRec: RecordId<'blog_series'> | undefined
   let seriesPart: number | undefined
 
   if (rawSeries) {
     const candidate = new RecordId('blog_series', rawSeries)
-    const [seriesRows, partRows] = await db
-      .query<
-        [Array<{ id: RecordId }>, Array<{ series_part?: number }>]
-      >(surql`
-        SELECT id FROM ${candidate} LIMIT 1;
-        SELECT series_part FROM blog_post
-        WHERE series = ${candidate}
-        ORDER BY series_part DESC
-        LIMIT 1;
-      `)
-      .collect()
-    if (seriesRows?.length) {
+    const [seriesRows, partRows] = await db.batch(
+      db.select(candidate).limit(1).return((s) => ({ id: s.id })),
+      db
+        .select('blog_post')
+        .where((p) => p.series.eq(candidate))
+        .orderBy('series_part', 'DESC')
+        .limit(1)
+        .return((p) => ({ series_part: p.series_part }))
+    )
+    if (seriesRows.length > 0) {
       seriesRec = candidate
-      seriesPart = Number(partRows?.[0]?.series_part ?? 0) + 1
+      seriesPart = (partRows[0]?.series_part ?? 0) + 1
     }
   }
 
@@ -248,12 +245,12 @@ export async function publishBlogPost({
   const stamp = Date.now().toString(36)
   const id = `b-${stamp}`
   const baseSlug = slugify(title)
-  const [existing] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM blog_post WHERE slug = ${baseSlug} LIMIT 1
-    `)
-    .collect()
-  const slug = existing?.length
+  const existing = await db
+    .select('blog_post')
+    .where((p) => p.slug.eq(baseSlug))
+    .limit(1)
+    .return((p) => ({ id: p.id }))
+  const slug = existing.length > 0
     ? `${baseSlug}-${stamp.slice(-4)}`
     : baseSlug
   const blocks = parseBodyBlocks(body, id)
@@ -261,31 +258,28 @@ export async function publishBlogPost({
   const readMin = Math.max(1, Math.round(wordCount / 200))
   const now = new Date()
 
-  await db
-    .query(surql`
-      CREATE ${new RecordId('blog_post', id)} CONTENT {
-        slug: ${slug},
-        author: ${new RecordId('user', user.id)},
-        title: ${title},
-        excerpt: ${excerpt},
-        body: ${body},
-        category: ${category},
-        status: 'published',
-        featured: false,
-        read_min: ${readMin},
-        series: ${seriesRec ?? undefined},
-        series_part: ${seriesPart ?? undefined},
-        image: ${coverUrl},
-        alt: ${coverAlt},
-        tags: ${tags},
-        blocks: ${blocks},
-        likes: 0,
-        comment_count: 0,
-        published_at: ${now},
-        created_at: ${now}
-      }
-    `)
-    .collect()
+  await db.create('blog_post', id).content({
+    slug,
+    author: new RecordId('user', user.id),
+    title,
+    excerpt,
+    body,
+    category,
+    status: 'published',
+    featured: false,
+    read_min: readMin,
+    series: seriesRec,
+    series_part: seriesPart,
+    image: coverUrl,
+    image_caption: undefined,
+    alt: coverAlt,
+    tags,
+    blocks,
+    likes: 0,
+    comment_count: 0,
+    published_at: now,
+    created_at: now
+  })
 
   return new Response(null, {
     status: 303,

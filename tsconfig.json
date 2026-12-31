@@ -6,6 +6,7 @@
     "jsx": "react-jsx",
     "jsxImportSource": "#jsx",
     "strict": false,
+    "strictNullChecks": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "types": ["bun"]

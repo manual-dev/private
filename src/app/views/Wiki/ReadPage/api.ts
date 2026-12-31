@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -16,11 +16,8 @@ export async function verifyWikiPage({
   const pageId = idStr(str(data.pageId))
   if (!pageId) return
 
-  const db = await getSession()
+  const db = await getOrm()
   await db
-    .query(surql`
-      UPDATE ${new RecordId('wiki_page', pageId)}
-      SET status = 'verified', updated_at = ${new Date()}
-    `)
-    .collect()
+    .update(new RecordId('wiki_page', pageId))
+    .set({ status: 'verified', updated_at: new Date() })
 }

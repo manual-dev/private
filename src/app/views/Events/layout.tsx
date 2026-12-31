@@ -1,6 +1,7 @@
 import { getContext } from '#context'
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, getUserEdgeTargetIds, idStr } from '#db'
 import { getCurrentUser } from '../../lib/auth.ts'
+import { toMs } from '../../lib/format.ts'
 import { Icon } from '#ui'
 import { CommandPalette, Lightbox } from '#sense'
 import Shell from '../Shell/index.tsx'
@@ -306,76 +307,45 @@ function hasEventsQuery(query: EventsQueryState): boolean {
 }
 
 async function listLayoutEvents(): Promise<LayoutEvent[]> {
-  const db = await getSession()
-  const [rows] = await db
-    .query<
-      [
-        Array<{
-          id: RecordId
-          title: string
-          format: EventFormat
-          topic: string
-          starts_at?: string | Date
-          duration_min: number
-          host: RecordId
-          city?: string | null
-          venue?: string | null
-          platform?: string | null
-          lat?: number | null
-          lng?: number | null
-          capacity: number
-          going_count: number
-          price: string
-          access?: string[]
-          image: string
-          description: string
-        }>
-      ]
-    >(surql`
-      SELECT
-        id, title, format, topic, starts_at, duration_min, host,
-        city, venue, platform, lat, lng, capacity, going_count, price,
-        access, image, description
-      FROM event
-      ORDER BY starts_at ASC
-    `)
-    .collect()
-  return (rows ?? []).map((row) => ({
-    id: idStr(row.id),
-    title: row.title ?? '',
-    format: row.format ?? 'virtual',
-    topic: row.topic ?? 'community',
-    start: row.starts_at
-      ? new Date(String(row.starts_at)).toISOString()
-      : '',
-    durationMin: Number(row.duration_min ?? 60),
-    hostId: idStr(row.host),
-    city: row.city ?? undefined,
-    venue: row.venue ?? undefined,
-    platform: row.platform ?? undefined,
-    lat: typeof row.lat === 'number' ? row.lat : null,
-    lng: typeof row.lng === 'number' ? row.lng : null,
-    capacity: Number(row.capacity ?? 0),
-    goingCount: Number(row.going_count ?? 0),
-    price: row.price ?? 'Free',
-    access: Array.isArray(row.access) ? row.access : [],
-    image: row.image ?? '',
-    desc: row.description ?? ''
-  }))
+  const db = await getOrm()
+  const rows = await db
+    .select('event')
+    .orderBy('starts_at', 'ASC')
+  return rows.map((row) => {
+    const startMs = toMs(row.starts_at)
+    return {
+      id: idStr(row.id),
+      title: row.title ?? '',
+      format: (row.format ?? 'virtual') as LayoutEvent['format'],
+      topic: row.topic ?? 'community',
+      start: startMs > 0 ? new Date(startMs).toISOString() : '',
+      durationMin: Number(row.duration_min ?? 60),
+      hostId: idStr(row.host),
+      city: row.city ?? undefined,
+      venue: row.venue ?? undefined,
+      platform: row.platform ?? undefined,
+      lat: typeof row.lat === 'number' ? row.lat : null,
+      lng: typeof row.lng === 'number' ? row.lng : null,
+      capacity: Number(row.capacity ?? 0),
+      goingCount: Number(row.going_count ?? 0),
+      price: row.price ?? 'Free',
+      access: Array.isArray(row.access) ? row.access : [],
+      image: row.image ?? '',
+      desc: row.description ?? ''
+    }
+  })
 }
 
 async function listLayoutRsvps(): Promise<Record<string, string>> {
   const user = await getCurrentUser()
   if (!user) return {}
-  const db = await getSession()
-  const [rows] = await db
-    .query<[Array<{ out: RecordId; status: string }>]>(surql`
-      SELECT out, status FROM attends
-      WHERE in = ${new RecordId('user', user.id)} AND record::tb(out) = 'event'
-    `)
-    .collect()
+  const db = await getOrm()
+  const rows = await db
+    .select('attends')
+    .where((e) => e.in.eq(new RecordId('user', user.id)))
+    .return((e) => ({ out: e.out, status: e.status }))
   const out: Record<string, string> = {}
-  for (const row of rows ?? []) {
+  for (const row of rows) {
     out[idStr(row.out)] = row.status
   }
   return out
@@ -384,14 +354,8 @@ async function listLayoutRsvps(): Promise<Record<string, string>> {
 async function listLayoutSavedIds(): Promise<string[]> {
   const user = await getCurrentUser()
   if (!user) return []
-  const db = await getSession()
-  const [rows] = await db
-    .query<[Array<{ out: RecordId }>]>(surql`
-      SELECT out FROM bookmarked
-      WHERE in = ${new RecordId('user', user.id)} AND record::tb(out) = 'event'
-    `)
-    .collect()
-  return (rows ?? []).map((r) => idStr(r.out))
+  const ids = await getUserEdgeTargetIds('bookmarked', user.id, 'event')
+  return [...ids]
 }
 
 export async function EventsLayout({

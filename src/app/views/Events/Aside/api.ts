@@ -1,10 +1,9 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
-export interface AsideMember {
-  id: string
-  name: string
-}
+import type { UserSummary } from '#db'
+
+export type AsideMember = Pick<UserSummary, 'id' | 'name'>
 
 export interface AsideEventSummary {
   id: string
@@ -22,35 +21,28 @@ export async function getAsideHost(
 ): Promise<AsideMember | null> {
   const cleanId = idStr(id)
   if (!cleanId) return null
-  const db = await getSession()
-  const [rows] = await db
-    .query<[Array<{ id: RecordId; name: string }>]>(surql`
-      SELECT id, name FROM ${new RecordId('user', cleanId)} LIMIT 1
-    `)
-    .collect()
-  const row = rows?.[0]
+  const db = await getOrm()
+  const [row] = await db
+    .select(new RecordId('user', cleanId))
+    .return((u) => ({ id: u.id, name: u.name }))
   return row ? { id: idStr(row.id), name: row.name } : null
 }
 
 export async function listAsideEvents(): Promise<
   AsideEventSummary[]
 > {
-  const db = await getSession()
-  const [rows] = await db
-    .query<
-      [
-        Array<{
-          id: RecordId
-          title: string
-          format: 'virtual' | 'physical' | 'hybrid'
-        }>
-      ]
-    >(surql`SELECT id, title, format FROM event ORDER BY starts_at ASC`)
-    .collect()
-  return (rows ?? []).map((r) => ({
+  const db = await getOrm()
+  const rows = await db
+    .select('event')
+    .orderBy('starts_at', 'ASC')
+    .return((e) => ({ id: e.id, title: e.title, format: e.format }))
+  return rows.map((r) => ({
     id: idStr(r.id),
     title: r.title,
-    format: r.format ?? 'virtual'
+    format:
+      r.format === 'physical' || r.format === 'hybrid'
+        ? r.format
+        : 'virtual'
   }))
 }
 
@@ -59,15 +51,13 @@ export async function listAsideRsvps(): Promise<
 > {
   const user = await getCurrentUser()
   if (!user) return {}
-  const db = await getSession()
-  const [rows] = await db
-    .query<[Array<{ out: RecordId; status: string }>]>(surql`
-      SELECT out, status FROM attends
-      WHERE in = ${new RecordId('user', user.id)} AND record::tb(out) = 'event'
-    `)
-    .collect()
+  const db = await getOrm()
+  const rows = await db
+    .select('attends')
+    .where((e) => e.in.eq(new RecordId('user', user.id)))
+    .return((e) => ({ out: e.out, status: e.status }))
   const out: Record<string, string> = {}
-  for (const row of rows ?? []) {
+  for (const row of rows) {
     out[idStr(row.out)] = row.status
   }
   return out

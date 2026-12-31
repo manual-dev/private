@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -21,17 +21,17 @@ export async function submitMarketplaceOffer({
   const amountUsd =
     Number.isFinite(amount) && amount > 0 ? Math.round(amount) : 0
 
-  const db = await getSession()
-  const listingRec = new RecordId('marketplace_listing', listingId)
-  const meRec = new RecordId('user', user.id)
-
+  const db = await getOrm()
   await db
-    .query(surql`
-      RELATE ${meRec}->offered->${listingRec} SET
-        amount = ${amountUsd},
-        message = ${text},
-        status = 'pending',
-        created_at = ${new Date()}
-    `)
-    .collect()
+    .relate(
+      'offered',
+      new RecordId('user', user.id),
+      new RecordId('marketplace_listing', listingId)
+    )
+    .set({
+      amount: amountUsd,
+      message: text,
+      status: 'pending',
+      created_at: new Date()
+    })
 }

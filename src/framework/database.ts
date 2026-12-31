@@ -16,7 +16,6 @@ import {
   Table,
   ThrownError,
   ValidationError,
-  raw,
   surql
 } from 'surrealdb'
 
@@ -36,7 +35,6 @@ export {
   Table,
   ThrownError,
   ValidationError,
-  raw,
   surql
 }
 
@@ -112,31 +110,6 @@ export function isAuthRejection(error: unknown): boolean {
   return false
 }
 
-/**
- * Toggle a user-owned graph edge ($auth.id -> edge -> target) in one query.
- */
-export async function toggleEdge(
-  edgeTable: 'bookmarked' | 'subscribes' | 'voted' | 'attends' | 'follows',
-  target: RecordId,
-  contentSql: string = '{}'
-): Promise<boolean> {
-  const db = await getSession()
-  const [res] = await db
-    .query<[boolean]>(
-      surql`
-        IF count(SELECT id FROM ${raw(edgeTable)} WHERE in = $auth.id AND out = ${target}) > 0 {
-          DELETE ${raw(edgeTable)} WHERE in = $auth.id AND out = ${target};
-          RETURN false;
-        } ELSE {
-          RELATE $auth.id->${raw(edgeTable)}->${target} CONTENT ${raw(contentSql)};
-          RETURN true;
-        };
-      `
-    )
-    .collect()
-  return Boolean(res)
-}
-
 let cachedKey = ''
 let cachedClient: Surreal | undefined
 let pendingConnect: Promise<Surreal> | undefined
@@ -191,7 +164,8 @@ export async function getDb(): Promise<Surreal> {
   }
 
   cachedKey = key
-  const connectPromise = (async () => {
+  let connectPromise: Promise<Surreal> | undefined
+  connectPromise = (async () => {
     const client = new Surreal()
     try {
       client.subscribe('disconnected', () => {

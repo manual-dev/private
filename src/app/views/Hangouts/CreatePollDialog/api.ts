@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -26,15 +26,13 @@ export async function createHangoutPoll({
     .map((label) => ({ label, votes: 0 }))
   if (options.length < 2) return
 
-  const db = await getSession()
+  const db = await getOrm()
   await db
-    .query(surql`
-      CREATE ${new RecordId('hangout_poll', `pl-${Date.now()}`)} CONTENT {
-        room: ${new RecordId('hangout_room', roomId)},
-        question: ${question},
-        options: ${options},
-        created_at: time::now()
-      }
-    `)
-    .collect()
+    .create('hangout_poll', `pl-${Date.now()}`)
+    .content({
+      room: new RecordId('hangout_room', roomId),
+      question,
+      options,
+      created_at: new Date()
+    })
 }

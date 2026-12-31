@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, and, getOrm, idStr, toRecordId } from '#db'
 import { getCurrentUser } from '../../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
@@ -9,29 +9,28 @@ export async function toggleThreadUnread({
   const user = await getCurrentUser()
   if (!user) return
 
-  const threadId =
-    typeof data.threadId === 'string' ? idStr(data.threadId) : ''
-  if (!threadId) return
+  const threadRec = toRecordId(
+    'forum_thread',
+    typeof data.threadId === 'string' ? data.threadId : ''
+  )
+  if (!threadRec) return
 
-  const db = await getSession()
-  const userRec = new RecordId('user', user.id)
-  const threadRec = new RecordId('forum_thread', threadId)
+  const db = await getOrm()
+  const userRec = new RecordId('user', idStr(user.id))
 
-  const [existing] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM read_state WHERE in = ${userRec} AND out = ${threadRec} LIMIT 1
-    `)
-    .collect()
+  const existing = await db
+    .select('read_state')
+    .where((r) => and(r.in.eq(userRec as never), r.out.eq(threadRec as never)))
+    .limit(1)
+    .return((r) => ({ id: r.id }))
 
-  if (existing?.[0]) {
+  if (existing.length > 0) {
     await db
-      .query(surql`DELETE read_state WHERE in = ${userRec} AND out = ${threadRec}`)
-      .collect()
+      .delete('read_state')
+      .where((r) => and(r.in.eq(userRec as never), r.out.eq(threadRec as never)))
   } else {
     await db
-      .query(surql`
-        RELATE ${userRec}->read_state->${threadRec} SET last_read_at = time::now()
-      `)
-      .collect()
+      .relate('read_state', userRec, threadRec)
+      .set({ last_read_at: new Date() } as never)
   }
 }

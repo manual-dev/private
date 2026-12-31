@@ -1,4 +1,4 @@
-import { RecordId, getSession, surql } from '#database'
+import { RecordId, getOrm, idStr } from '#db'
 import { toMs } from '../../../lib/format.ts'
 
 import type { AuthUser } from '../../../lib/auth.ts'
@@ -38,24 +38,22 @@ export async function logAuditEvent(input: {
   summary: string
   metadata?: Record<string, unknown>
 }): Promise<void> {
-  const db = await getSession()
+  const db = await getOrm()
   await db
-    .query(surql`
-      CREATE ${new RecordId('admin_audit_log', `aud-${crypto.randomUUID()}`)} CONTENT {
-        actor: $auth.id,
-        actor_name: ${input.actor.name},
-        actor_handle: ${input.actor.handle},
-        action: ${input.action},
-        category: ${input.category},
-        target_type: ${input.targetType},
-        target_id: ${input.targetId},
-        target_label: ${input.targetLabel},
-        summary: ${input.summary},
-        metadata: ${input.metadata ?? {}},
-        created_at: time::now()
-      }
-    `)
-    .collect()
+    .create('admin_audit_log', `aud-${crypto.randomUUID()}`)
+    .content({
+      actor: new RecordId('user', idStr(input.actor.id)),
+    actor_name: input.actor.name,
+    actor_handle: input.actor.handle,
+    action: input.action,
+    category: input.category,
+    target_type: input.targetType,
+    target_id: input.targetId,
+    target_label: input.targetLabel,
+    summary: input.summary,
+    metadata: input.metadata ?? {},
+    created_at: new Date()
+  })
 }
 
 export function isSafeUrl(raw: string): boolean {

@@ -1,4 +1,4 @@
-import { getSession, surql } from '#database'
+import { and, getOrm } from '#db'
 import {
   getCurrentSessionJti,
   getCurrentUser,
@@ -19,13 +19,12 @@ export async function resolveAdminGate(): Promise<{
 }
 
 export async function countActiveAdmins(): Promise<number> {
-  const db = await getSession()
-  const [rows] = await db
-    .query<[{ c: number }[]]>(surql`
-      SELECT count() AS c FROM user WHERE is_admin = true AND status = 'active' GROUP ALL
-    `)
-    .collect()
-  return Number(rows?.[0]?.c ?? 0)
+  const db = await getOrm()
+  const rows = await db
+    .select('user')
+    .where((u) => and(u.is_admin.eq(true), u.status.eq('active')))
+    .return((u) => ({ id: u.id }))
+  return rows.length
 }
 
 export function getCurrentSessionIdHash(): string | null {

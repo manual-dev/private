@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, count, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -44,13 +44,10 @@ export async function verifyWikiPage({
   const pageId = idStr(str(data.pageId))
   if (!pageId) return
 
-  const db = await getSession()
+  const db = await getOrm()
   await db
-    .query(surql`
-      UPDATE ${new RecordId('wiki_page', pageId)}
-      SET status = 'verified', updated_at = ${new Date()}
-    `)
-    .collect()
+    .update(new RecordId('wiki_page', pageId))
+    .set({ status: 'verified', updated_at: new Date() })
 }
 
 export async function updateWikiPageMeta({
@@ -62,26 +59,18 @@ export async function updateWikiPageMeta({
   const pageId = idStr(str(data.pageId))
   if (!pageId) return
 
-  const db = await getSession()
+  const db = await getOrm()
   const pageRec = new RecordId('wiki_page', pageId)
   const rawFolder = str(data.folder)
   const rawStatus = str(data.status) as WikiStatus
   const now = new Date()
 
   if (rawFolder && VALID_FOLDERS.has(rawFolder)) {
-    await db
-      .query(surql`
-        UPDATE ${pageRec} SET folder = ${rawFolder}, updated_at = ${now}
-      `)
-      .collect()
+    await db.update(pageRec).set({ folder: rawFolder, updated_at: now })
   }
 
   if (rawStatus && VALID_STATUSES.has(rawStatus)) {
-    await db
-      .query(surql`
-        UPDATE ${pageRec} SET status = ${rawStatus}, updated_at = ${now}
-      `)
-      .collect()
+    await db.update(pageRec).set({ status: rawStatus, updated_at: now })
   }
 }
 
@@ -94,22 +83,15 @@ export async function duplicateWikiPage({
   const pageId = idStr(str(data.pageId))
   if (!pageId) return
 
-  const db = await getSession()
-  const [rows] = await db
-    .query<
-      [
-        Array<{
-          title: string
-          folder?: string
-          banner?: string
-          body?: string
-        }>
-      ]
-    >(surql`
-      SELECT title, folder, banner, body FROM ${new RecordId('wiki_page', pageId)} LIMIT 1
-    `)
-    .collect()
-  const page = rows?.[0]
+  const db = await getOrm()
+  const [page] = await db
+    .select(new RecordId('wiki_page', pageId))
+    .return((p) => ({
+      title: p.title,
+      folder: p.folder,
+      banner: p.banner,
+      body: p.body
+    }))
   if (!page) return
 
   const newId = `${slugify(page.title)}-copy-${Date.now().toString(36)}`
@@ -118,34 +100,38 @@ export async function duplicateWikiPage({
   const authorRec = new RecordId('user', user.id)
   const body = page.body ?? ''
 
+  await db.create('wiki_page', newId).content({
+    slug: newId,
+    title: `${page.title} (Copy)`,
+    folder: page.folder ?? FOLDERS[0],
+    author: authorRec,
+    status: 'draft',
+    pinned: false,
+    banner: page.banner ?? '',
+    updated_at: now,
+    created_at: now,
+    is_custom: true,
+    rev: 1,
+    body
+  })
   await db
-    .query(surql`
-      CREATE ${newRec} CONTENT {
-        slug: ${newId},
-        title: ${`${page.title} (Copy)`},
-        folder: ${page.folder ?? FOLDERS[0]},
-        author: ${authorRec},
-        status: 'draft',
-        pinned: false,
-        banner: ${page.banner ?? ''},
-        updated_at: ${now},
-        created_at: ${now},
-        is_custom: true,
-        rev: 1,
-        body: ${body}
-      };
-      CREATE ${new RecordId('wiki_revision', `${newId}_r1`)} CONTENT {
-        rev_id: 'r1',
-        page: ${newRec},
-        rev_order: 1,
-        author: ${authorRec},
-        note: ${`Duplicated from ${pageId}`},
-        body: ${body},
-        created_at: ${now}
-      };
-      RELATE ${authorRec}->edited->${newRec} SET summary = ${`Duplicated from ${pageId}`}, rev = 1;
-    `)
-    .collect()
+    .create('wiki_revision', `${newId}_r1`)
+    .content({
+      rev_id: 'r1',
+      page: newRec,
+      rev_order: 1,
+      author: authorRec,
+      note: `Duplicated from ${pageId}`,
+      body,
+      created_at: now
+    })
+  await db
+    .relate('edited', authorRec, newRec)
+    .set({
+      summary: `Duplicated from ${pageId}`,
+      rev: 1,
+      created_at: now
+    })
 }
 
 export async function deleteWikiPage({
@@ -157,17 +143,14 @@ export async function deleteWikiPage({
   const pageId = idStr(str(data.pageId))
   if (!pageId) return
 
-  const db = await getSession()
-  const [countRows] = await db
-    .query<[Array<{ cnt?: number }>]>(surql`
-      SELECT count() AS cnt FROM wiki_page GROUP ALL
-    `)
-    .collect()
-  if (Number(countRows?.[0]?.cnt ?? 0) <= 1) return
+  const db = await getOrm()
+  const [countRow] = await db
+    .select('wiki_page')
+    .groupAll()
+    .return((p) => ({ cnt: count(p.id) }))
+  if (Number(countRow?.cnt ?? 0) <= 1) return
 
-  await db
-    .query(surql`DELETE ${new RecordId('wiki_page', pageId)}`)
-    .collect()
+  await db.delete(new RecordId('wiki_page', pageId))
 }
 
 function linkPlainMention(
@@ -250,16 +233,15 @@ export async function linkWikiMention({
     return
   }
 
-  const db = await getSession()
-  const [targetRows, sourceRows] = await db
-    .query<[Array<{ title: string }>, Array<{ body: string }>]>(surql`
-      SELECT title FROM ${new RecordId('wiki_page', targetPageId)} LIMIT 1;
-      SELECT body FROM ${new RecordId('wiki_page', sourcePageId)} LIMIT 1;
-    `)
-    .collect()
-
-  const target = targetRows?.[0]
-  const source = sourceRows?.[0]
+  const db = await getOrm()
+  const [[target], [source]] = await db.batch(
+    db
+      .select(new RecordId('wiki_page', targetPageId))
+      .return((p) => ({ title: p.title })),
+    db
+      .select(new RecordId('wiki_page', sourcePageId))
+      .return((p) => ({ body: p.body }))
+  )
   if (!target || !source) return
 
   const nextBody = linkPlainMention(
@@ -269,9 +251,6 @@ export async function linkWikiMention({
   if (!nextBody) return
 
   await db
-    .query(surql`
-      UPDATE ${new RecordId('wiki_page', sourcePageId)}
-      SET body = ${nextBody}, updated_at = ${new Date()}
-    `)
-    .collect()
+    .update(new RecordId('wiki_page', sourcePageId))
+    .set({ body: nextBody, updated_at: new Date() })
 }

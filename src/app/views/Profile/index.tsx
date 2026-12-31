@@ -1,8 +1,8 @@
 import { getContext } from '#context'
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr, toRecordId } from '#db'
 import { Avatar, Head, Icon } from '#ui'
 import { getCurrentUser, getUserActivity } from '../../lib/auth.ts'
-import { formatShortDate } from '../../lib/format.ts'
+import { formatShortDate, toMs } from '../../lib/format.ts'
 import Shell from '../Shell/index.tsx'
 import {
   Window,
@@ -12,22 +12,6 @@ import {
 import * as css from './style.css'
 
 export const route = '/u/:id'
-
-interface PublicUser {
-  id: string
-  name: string
-  handle: string
-  role: string
-  avatar: string
-  banner: string
-  bio: string
-  mood: string
-  location: string
-  tz: string
-  joined: string
-  website: string | null
-  presence: string
-}
 
 type ProfileTab =
   | 'overview'
@@ -55,36 +39,46 @@ export default async function ProfileView() {
     ? (rawTab as ProfileTab)
     : 'overview'
 
-  const db = await getSession()
-  const userRec = id ? new RecordId('user', id) : null
-  const [rawProfiles] = userRec
+  const db = await getOrm()
+  const userRec = toRecordId('user', id)
+  const rawProfiles = userRec
     ? await db
-        .query<[Array<Record<string, unknown>>]>(surql`
-          SELECT
-            id, name, handle, role, avatar, banner, bio, mood,
-            location, tz, joined_at, website, presence
-          FROM ${userRec}
-          LIMIT 1
-        `)
-        .collect()
-    : [[]]
+        .select('user')
+        .where((u) => u.id.eq(userRec))
+        .limit(1)
+        .return((u) => ({
+          id: u.id,
+          name: u.name,
+          handle: u.handle,
+          role: u.role,
+          avatar: u.avatar,
+          banner: u.banner,
+          bio: u.bio,
+          mood: u.mood,
+          location: u.location,
+          tz: u.tz,
+          joined: u.joined,
+          website: u.website,
+          presence: u.presence
+        }))
+    : []
 
-  const rawProfile = rawProfiles?.[0]
-  const profile: PublicUser | null = rawProfile
+  const rawProfile = rawProfiles[0]
+  const profile = rawProfile
     ? {
         id: idStr(rawProfile.id),
-        name: String(rawProfile.name ?? ''),
-        handle: String(rawProfile.handle ?? ''),
-        role: String(rawProfile.role ?? ''),
-        avatar: String(rawProfile.avatar ?? ''),
-        banner: String(rawProfile.banner ?? ''),
-        bio: String(rawProfile.bio ?? ''),
-        mood: String(rawProfile.mood ?? ''),
-        location: String(rawProfile.location ?? ''),
-        tz: String(rawProfile.tz ?? ''),
-        joined: formatShortDate(rawProfile.joined_at as string | Date | undefined),
-        website: rawProfile.website ? String(rawProfile.website) : null,
-        presence: String(rawProfile.presence ?? 'offline')
+        name: rawProfile.name,
+        handle: rawProfile.handle,
+        role: rawProfile.role,
+        avatar: rawProfile.avatar,
+        banner: rawProfile.banner,
+        bio: rawProfile.bio,
+        mood: rawProfile.mood,
+        location: rawProfile.location,
+        tz: rawProfile.tz,
+        joined: rawProfile.joined,
+        website: rawProfile.website ?? null,
+        presence: rawProfile.presence || 'offline'
       }
     : null
 
@@ -118,83 +112,78 @@ export default async function ProfileView() {
   ] = await Promise.all([
     getCurrentUser(),
     getUserActivity(profile.id),
-    db
-      .query<
-        [
-          Array<{
-            id: RecordId
-            num?: string
-            title: string
-            preview?: string
-            kind?: string
-          }>,
-          Array<{
-            id: RecordId
-            slug: string
-            title: string
-            excerpt?: string
-            category?: string
-            read_min?: number
-            published_at?: string | Date
-            image?: string
-          }>,
-          Array<{
-            id: RecordId
-            title: string
-            folder?: string
-            updated_at?: string | Date
-          }>,
-          Array<{
-            id: RecordId
-            title: string
-            format?: string
-            starts_at?: string | Date
-          }>,
-          Array<{
-            id: RecordId
-            title: string
-            mode?: string
-            price_usd?: number
-          }>
-        ]
-      >(surql`
-        SELECT id, num, title, preview, kind
-        FROM forum_thread
-        WHERE author = ${profileRec}
-        ORDER BY created_at DESC
-        LIMIT 20;
-        SELECT id, slug, title, excerpt, category, read_min, published_at, image
-        FROM blog_post
-        WHERE author = ${profileRec}
-        ORDER BY published_at DESC
-        LIMIT 20;
-        SELECT id, title, folder, updated_at
-        FROM wiki_page
-        WHERE author = ${profileRec}
-        ORDER BY updated_at DESC
-        LIMIT 20;
-        SELECT id, title, format, starts_at
-        FROM event
-        WHERE host = ${profileRec}
-        ORDER BY starts_at DESC
-        LIMIT 20;
-        SELECT id, title, mode, price_usd
-        FROM marketplace_listing
-        WHERE seller = ${profileRec}
-        ORDER BY posted_at DESC
-        LIMIT 20;
-      `)
-      .collect()
+    db.batch(
+      db
+        .select('forum_thread')
+        .where((t) => t.author.eq(profileRec))
+        .orderBy((t) => t.created_at, 'DESC')
+        .limit(20)
+        .return((t) => ({
+          id: t.id,
+          num: t.num,
+          title: t.title,
+          preview: t.preview,
+          kind: t.kind
+        })),
+      db
+        .select('blog_post')
+        .where((p) => p.author.eq(profileRec))
+        .orderBy((p) => p.published_at, 'DESC')
+        .limit(20)
+        .return((p) => ({
+          id: p.id,
+          slug: p.slug,
+          title: p.title,
+          excerpt: p.excerpt,
+          category: p.category,
+          read_min: p.read_min,
+          published_at: p.published_at,
+          image: p.image
+        })),
+      db
+        .select('wiki_page')
+        .where((w) => w.author.eq(profileRec))
+        .orderBy((w) => w.updated_at, 'DESC')
+        .limit(20)
+        .return((w) => ({
+          id: w.id,
+          title: w.title,
+          folder: w.folder,
+          updated_at: w.updated_at
+        })),
+      db
+        .select('event')
+        .where((e) => e.host.eq(profileRec))
+        .orderBy((e) => e.starts_at, 'DESC')
+        .limit(20)
+        .return((e) => ({
+          id: e.id,
+          title: e.title,
+          format: e.format,
+          starts_at: e.starts_at
+        })),
+      db
+        .select('marketplace_listing')
+        .where((l) => l.seller.eq(profileRec))
+        .orderBy((l) => l.posted_at, 'DESC')
+        .limit(20)
+        .return((l) => ({
+          id: l.id,
+          title: l.title,
+          mode: l.mode,
+          price_usd: l.price_usd
+        }))
+    )
   ])
 
-  const threads = (rawThreads ?? []).map((t) => ({
+  const threads = rawThreads.map((t) => ({
     id: idStr(t.id),
     num: t.num ?? '',
     title: t.title,
     preview: t.preview ?? '',
     kind: t.kind ?? 'discussion'
   }))
-  const posts = (rawPosts ?? []).map((p) => ({
+  const posts = rawPosts.map((p) => ({
     id: idStr(p.id),
     slug: p.slug,
     title: p.title,
@@ -204,23 +193,25 @@ export default async function ProfileView() {
     date_label: formatShortDate(p.published_at),
     cover: p.image ?? ''
   }))
-  const wikiPages = (rawWikiPages ?? []).map((w) => ({
-    id: idStr(w.id),
-    title: w.title,
-    folder: w.folder ?? 'Start Here',
-    updated_at: w.updated_at
-      ? new Date(String(w.updated_at)).toISOString().slice(0, 10)
-      : ''
-  }))
-  const events = (rawEvents ?? []).map((e) => ({
-    id: idStr(e.id),
-    title: e.title,
-    format: e.format ?? 'virtual',
-    start_iso: e.starts_at
-      ? new Date(String(e.starts_at)).toISOString()
-      : ''
-  }))
-  const listings = (rawListings ?? []).map((l) => ({
+  const wikiPages = rawWikiPages.map((w) => {
+    const ms = toMs(w.updated_at)
+    return {
+      id: idStr(w.id),
+      title: w.title,
+      folder: w.folder ?? 'Start Here',
+      updated_at: ms > 0 ? new Date(ms).toISOString().slice(0, 10) : ''
+    }
+  })
+  const events = rawEvents.map((e) => {
+    const ms = toMs(e.starts_at)
+    return {
+      id: idStr(e.id),
+      title: e.title,
+      format: e.format ?? 'virtual',
+      start_iso: ms > 0 ? new Date(ms).toISOString() : ''
+    }
+  })
+  const listings = rawListings.map((l) => ({
     id: idStr(l.id),
     title: l.title,
     mode: l.mode ?? 'sale',

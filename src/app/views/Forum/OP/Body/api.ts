@@ -1,5 +1,4 @@
-import { getSession, idStr, surql } from '#database'
-import type { RecordId } from '#database'
+import { getOrm, idStr } from '#db'
 
 export interface OpBodyRefs {
   threadIdByNum: Map<string, string>
@@ -7,29 +6,26 @@ export interface OpBodyRefs {
 }
 
 export async function loadOpBodyRefs(): Promise<OpBodyRefs> {
-  const db = await getSession()
-  const [threadRows, memberRows] = await db
-    .query<
-      [
-        Array<{ id: RecordId; num?: string }>,
-        Array<{ id: RecordId; handle?: string }>
-      ]
-    >(surql`
-      SELECT id, num FROM forum_thread WHERE num != '';
-      SELECT id, handle FROM user WHERE handle != '';
-    `)
-    .collect()
+  const db = await getOrm()
+  const [threadRows, memberRows] = await db.batch(
+    db
+      .select('forum_thread')
+      .where((t) => t.num.ne(''))
+      .return((t) => ({ id: t.id, num: t.num })),
+    db
+      .select('user')
+      .where((u) => u.handle.ne(''))
+      .return((u) => ({ id: u.id, handle: u.handle }))
+  )
 
   return {
     threadIdByNum: new Map(
-      (threadRows ?? [])
-        .filter((row) => typeof row.num === 'string' && row.num)
-        .map((row) => [row.num!, idStr(row.id)])
+      threadRows.filter((row) => row.num).map((row) => [row.num, idStr(row.id)])
     ),
     memberIdByHandle: new Map(
-      (memberRows ?? [])
-        .filter((row) => typeof row.handle === 'string' && row.handle)
-        .map((row) => [row.handle!.toLowerCase(), idStr(row.id)])
+      memberRows
+        .filter((row) => row.handle)
+        .map((row) => [row.handle.toLowerCase(), idStr(row.id)])
     )
   }
 }

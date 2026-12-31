@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr } from '#db'
 
 import { SocialLayout } from '../layout.tsx'
 
@@ -12,13 +12,11 @@ export async function SocialPostView() {
     ctx.statusCode = 404
     return <SocialLayout mode='post' />
   }
-  const db = await getSession()
-  const [rows] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM ${new RecordId('social_post', postId)} LIMIT 1
-    `)
-    .collect()
-  if (!rows || rows.length === 0) {
+  const db = await getOrm()
+  const [row] = await db
+    .select(new RecordId('social_post', postId))
+    .return((p) => ({ id: p.id }))
+  if (!row) {
     ctx.statusCode = 404
     return <SocialLayout mode='post' />
   }

@@ -1,7 +1,9 @@
 import { getContext } from '#context'
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, getUserEdgeTargetIds, idStr } from '#db'
 import { Icon } from '#ui'
 import { getCurrentUser } from '../../lib/auth.ts'
+import { toMs } from '../../lib/format.ts'
+import type { DateLike } from '../../lib/format.ts'
 
 import { CommandPalette } from '#sense'
 import Shell from '../Shell/index.tsx'
@@ -90,28 +92,6 @@ const SPRITE_ICONS = [
   'minus'
 ] as const
 
-interface ListingRow {
-  id: RecordId
-  title?: string
-  mode?: string
-  category?: string
-  price_usd?: number
-  typical_low_usd?: number | null
-  typical_high_usd?: number | null
-  obo?: boolean
-  condition?: string
-  fulfillment?: string[]
-  city?: string | null
-  seller?: RecordId
-  posted_at?: string | Date
-  flaws?: string
-  included?: string[]
-  provenance?: string
-  trade_for?: string | null
-  images?: string[]
-  description?: string
-}
-
 interface LayoutListing {
   id: string
   title: string
@@ -147,10 +127,9 @@ interface QueryState {
   seller: string
 }
 
-function isoDate(value: string | Date | undefined): string {
-  if (!value) return ''
-  const d = value instanceof Date ? value : new Date(String(value))
-  return Number.isFinite(d.getTime()) ? d.toISOString() : ''
+function isoDate(value: DateLike): string {
+  const ms = toMs(value)
+  return ms > 0 ? new Date(ms).toISOString() : ''
 }
 
 function readCompareIds(cookieHeader: string): string[] {
@@ -294,36 +273,24 @@ async function loadMarketplaceData(sort: string): Promise<{
   savedIds: string[]
   bagIds: string[]
 }> {
-  const user = await getCurrentUser()
-  const db = await getSession()
+  const [user, db] = await Promise.all([getCurrentUser(), getOrm()])
 
-  const [rows, savedRows, bagRows] = await db
-    .query<
-      [
-        ListingRow[],
-        Array<{ out: RecordId }>,
-        Array<{ listing: RecordId }>
-      ]
-    >(surql`
-      SELECT id, title, mode, category, price_usd, typical_low_usd, typical_high_usd,
-             obo, condition, fulfillment, city, seller, posted_at, flaws, included,
-             provenance, trade_for, images, description
-      FROM marketplace_listing
-      ORDER BY posted_at DESC;
-      ${
-        user
-          ? surql`SELECT out FROM bookmarked WHERE in = $auth.id AND record::tb(out) = 'marketplace_listing';`
-          : surql`RETURN [];`
-      }
-      ${
-        user
-          ? surql`SELECT listing FROM marketplace_bag_item WHERE owner = $auth.id;`
-          : surql`RETURN [];`
-      }
-    `)
-    .collect()
+  const [rows, savedSet, bagRows] = await Promise.all([
+    db
+      .select('marketplace_listing')
+      .orderBy('posted_at', 'DESC'),
+    user
+      ? getUserEdgeTargetIds('bookmarked', user.id, 'marketplace_listing')
+      : Promise.resolve(new Set<string>()),
+    user
+      ? db
+          .select('marketplace_bag_item')
+          .where((b) => b.owner.eq(new RecordId('user', user.id)))
+          .return((b) => ({ listing: b.listing }))
+      : Promise.resolve([])
+  ])
 
-  const list: LayoutListing[] = (rows ?? []).map((row) => ({
+  const list: LayoutListing[] = rows.map((row) => ({
     id: idStr(row.id),
     title: row.title ?? '',
     mode: row.mode ?? 'sale',
@@ -378,8 +345,8 @@ async function loadMarketplaceData(sort: string): Promise<{
 
   return {
     allListings: list,
-    savedIds: user ? (savedRows ?? []).map((r) => idStr(r.out)) : [],
-    bagIds: user ? (bagRows ?? []).map((r) => idStr(r.listing)) : []
+    savedIds: [...savedSet],
+    bagIds: bagRows.map((r) => idStr(r.listing))
   }
 }
 

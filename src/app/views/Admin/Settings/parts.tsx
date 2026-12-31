@@ -1,5 +1,4 @@
-import { getSession, idStr, surql } from '#database'
-import type { RecordId } from '#database'
+import { getOrm, idStr } from '#db'
 import {
   Button,
   Input,
@@ -223,34 +222,72 @@ export function SettingField({
 }
 
 async function buildWorkspaceExportJson(): Promise<string> {
-  const db = await getSession()
-  const [users, invites, settings, activity] = await db
-    .query<
-      [
-        Array<{ id: RecordId } & Record<string, unknown>>,
-        Array<{ id: RecordId } & Record<string, unknown>>,
-        Array<Record<string, unknown>>,
-        Array<Record<string, unknown>>
-      ]
-    >(surql`
-      SELECT id, email, name, handle, role, location, tz, joined, verified, is_admin, status, created_at
-        FROM user ORDER BY created_at ASC;
-      SELECT id, code, email, role, max_uses, uses, note, created_at, expires_at, revoked_at
-        FROM admin_invite ORDER BY created_at DESC;
-      SELECT key, section, value, updated_at
-        FROM admin_setting ORDER BY section ASC, sort_order ASC;
-      SELECT actor_name, actor_handle, action, category, target_label, summary, created_at
-        FROM admin_audit_log ORDER BY created_at DESC LIMIT 500;
-    `)
-    .collect()
+  const db = await getOrm()
+  const [users, invites, settings, activity] = await db.batch(
+    db
+      .select('user')
+      .orderBy((u) => u.created_at, 'ASC')
+      .return((u) => ({
+        id: u.id,
+        email: u.email,
+        name: u.name,
+        handle: u.handle,
+        role: u.role,
+        location: u.location,
+        tz: u.tz,
+        joined: u.joined,
+        verified: u.verified,
+        is_admin: u.is_admin,
+        status: u.status,
+        created_at: u.created_at
+      })),
+    db
+      .select('admin_invite')
+      .orderBy((i) => i.created_at, 'DESC')
+      .return((i) => ({
+        id: i.id,
+        code: i.code,
+        email: i.email,
+        role: i.role,
+        max_uses: i.max_uses,
+        uses: i.uses,
+        note: i.note,
+        created_at: i.created_at,
+        expires_at: i.expires_at,
+        revoked_at: i.revoked_at
+      })),
+    db
+      .select('admin_setting')
+      .orderBy((s) => s.section, 'ASC')
+      .orderBy((s) => s.sort_order, 'ASC')
+      .return((s) => ({
+        key: s.key,
+        section: s.section,
+        value: s.value,
+        updated_at: s.updated_at
+      })),
+    db
+      .select('admin_audit_log')
+      .orderBy((a) => a.created_at, 'DESC')
+      .limit(500)
+      .return((a) => ({
+        actor_name: a.actor_name,
+        actor_handle: a.actor_handle,
+        action: a.action,
+        category: a.category,
+        target_label: a.target_label,
+        summary: a.summary,
+        created_at: a.created_at
+      }))
+  )
 
   return JSON.stringify(
     {
       exportedAt: new Date().toISOString(),
-      users: (users ?? []).map((u) => ({ ...u, id: idStr(u.id) })),
-      invites: (invites ?? []).map((i) => ({ ...i, id: idStr(i.id) })),
-      settings: settings ?? [],
-      activity: activity ?? []
+      users: users.map((u) => ({ ...u, id: idStr(u.id) })),
+      invites: invites.map((i) => ({ ...i, id: idStr(i.id) })),
+      settings,
+      activity
     },
     null,
     2

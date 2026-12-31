@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, and, getOrm, idStr, toRecordId } from '#db'
 import { getCurrentUser } from '../../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
@@ -20,42 +20,33 @@ export interface OpPoll {
 export async function getOpPoll(
   threadId: string
 ): Promise<OpPoll | null> {
-  const user = await getCurrentUser()
-  const tRec = new RecordId('forum_thread', idStr(threadId))
-  const db = await getSession()
+  const tRec = toRecordId('forum_thread', threadId)
+  if (!tRec) return null
+  const [user, db] = await Promise.all([getCurrentUser(), getOrm()])
 
-  const [polls] = await db
-    .query<
-      [
-        Array<{
-          id: RecordId
-          question: string
-          status_label?: string
-          closes_in?: string
-          options?: OpPollOption[]
-        }>
-      ]
-    >(surql`
-      SELECT id, question, status_label, closes_in, options
-      FROM forum_poll
-      WHERE thread = ${tRec}
-      LIMIT 1
-    `)
-    .collect()
+  const [poll] = await db
+    .select('forum_poll')
+    .where((p) => p.thread.eq(tRec))
+    .limit(1)
+    .return((p) => ({
+      id: p.id,
+      question: p.question,
+      status_label: p.status_label,
+      closes_in: p.closes_in,
+      options: p.options
+    }))
 
-  const poll = polls?.[0]
   if (!poll) return null
 
   let pickedOptionId: string | null = null
   if (user) {
-    const [votes] = await db
-      .query<[Array<{ option_id?: string | null }>]>(surql`
-        SELECT option_id FROM voted
-        WHERE in = ${new RecordId('user', user.id)} AND out = ${poll.id}
-        LIMIT 1
-      `)
-      .collect()
-    pickedOptionId = votes?.[0]?.option_id ?? null
+    const userRec = new RecordId('user', idStr(user.id))
+    const [vote] = await db
+      .select('voted')
+      .where((v) => and(v.in.eq(userRec as never), v.out.eq(poll.id as never)))
+      .limit(1)
+      .return((v) => ({ option_id: v.option_id }))
+    pickedOptionId = vote?.option_id ?? null
   }
 
   return {
@@ -63,7 +54,9 @@ export async function getOpPoll(
     statusLabel: poll.status_label ?? 'Open',
     closesIn: poll.closes_in ?? '',
     pickedOptionId,
-    options: Array.isArray(poll.options) ? poll.options : []
+    options: Array.isArray(poll.options)
+      ? (poll.options as unknown as OpPollOption[])
+      : []
   }
 }
 
@@ -73,46 +66,48 @@ export async function votePollOption({
   const user = await getCurrentUser()
   if (!user) return
 
-  const threadId =
-    typeof data.threadId === 'string' ? idStr(data.threadId) : ''
+  const threadRec = toRecordId(
+    'forum_thread',
+    typeof data.threadId === 'string' ? data.threadId : ''
+  )
   const optionId =
     typeof data.optionId === 'string' ? data.optionId.trim() : ''
-  if (!threadId || !optionId) return
+  if (!threadRec || !optionId) return
 
-  const db = await getSession()
-  const userRec = new RecordId('user', user.id)
-  const [polls] = await db
-    .query<[Array<{ id: RecordId; options?: OpPollOption[] }>]>(surql`
-      SELECT id, options FROM forum_poll
-      WHERE thread = ${new RecordId('forum_thread', threadId)}
-      LIMIT 1
-    `)
-    .collect()
+  const db = await getOrm()
+  const userRec = new RecordId('user', idStr(user.id))
+  const [poll] = await db
+    .select('forum_poll')
+    .where((p) => p.thread.eq(threadRec))
+    .limit(1)
+    .return((p) => ({ id: p.id, options: p.options }))
 
-  const poll = polls?.[0]
   if (!poll) return
 
   const [existing] = await db
-    .query<[Array<{ id: RecordId; option_id?: string }>]>(surql`
-      SELECT id, option_id FROM voted
-      WHERE in = ${userRec} AND out = ${poll.id}
-      LIMIT 1
-    `)
-    .collect()
+    .select('voted')
+    .where((v) => and(v.in.eq(userRec as never), v.out.eq(poll.id as never)))
+    .limit(1)
+    .return((v) => ({ id: v.id, option_id: v.option_id }))
 
-  const prev = existing?.[0]?.option_id ?? null
-  const options = Array.isArray(poll.options) ? poll.options : []
+  const prev = existing?.option_id ?? null
+  const options = Array.isArray(poll.options)
+    ? (poll.options as unknown as OpPollOption[])
+    : []
 
   if (prev === optionId) {
     const nextOptions = options.map((o) =>
       o.id === optionId ? { ...o, votes: Math.max(0, o.votes - 1) } : o
     )
-    await db
-      .query(surql`
-        DELETE voted WHERE in = ${userRec} AND out = ${poll.id};
-        UPDATE ${poll.id} SET options = ${nextOptions};
-      `)
-      .collect()
+    await db.batch(
+      db
+        .delete('voted')
+        .where((v) => and(v.in.eq(userRec as never), v.out.eq(poll.id as never))),
+      db
+        .update('forum_poll')
+        .where((p) => p.id.eq(poll.id))
+        .merge({ options: nextOptions as never })
+    )
     return
   }
 
@@ -122,20 +117,24 @@ export async function votePollOption({
     return o
   })
 
-  if (existing?.[0]) {
-    await db
-      .query(surql`
-        UPDATE voted SET option_id = ${optionId}
-        WHERE in = ${userRec} AND out = ${poll.id};
-        UPDATE ${poll.id} SET options = ${nextOptions};
-      `)
-      .collect()
+  if (existing) {
+    await db.batch(
+      db
+        .update('voted')
+        .where((v) => and(v.in.eq(userRec as never), v.out.eq(poll.id as never)))
+        .merge({ option_id: optionId } as never),
+      db
+        .update('forum_poll')
+        .where((p) => p.id.eq(poll.id))
+        .merge({ options: nextOptions as never })
+    )
   } else {
-    await db
-      .query(surql`
-        RELATE ${userRec}->voted->${poll.id} SET option_id = ${optionId};
-        UPDATE ${poll.id} SET options = ${nextOptions};
-      `)
-      .collect()
+    await db.batch(
+      db.relate('voted', userRec, poll.id).set({ option_id: optionId } as never),
+      db
+        .update('forum_poll')
+        .where((p) => p.id.eq(poll.id))
+        .merge({ options: nextOptions as never })
+    )
   }
 }

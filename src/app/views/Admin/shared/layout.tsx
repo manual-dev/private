@@ -1,5 +1,5 @@
 import { getContext } from '#context'
-import { getSession, surql } from '#database'
+import { getOrm } from '#db'
 import {
   Breadcrumb,
   Button,
@@ -10,6 +10,7 @@ import {
   PaneNav
 } from '#sense'
 import { Head } from '#ui'
+import { toMs } from '../../../lib/format.ts'
 import {
   getWorkspaceConfig,
   listSettingSections
@@ -25,18 +26,26 @@ import * as css from './style.css'
 import type { AuthUser } from '../../../lib/auth.ts'
 
 async function getNavCounts() {
-  const db = await getSession()
-  const [userRows, inviteRows] = await db
-    .query<[{ c?: number }[], { c?: number }[]]>(surql`
-      SELECT count() AS c FROM user GROUP ALL;
-      SELECT count() AS c FROM admin_invite
-      WHERE revoked_at = NONE AND uses < max_uses AND (expires_at = NONE OR expires_at > time::now())
-      GROUP ALL;
-    `)
-    .collect()
+  const db = await getOrm()
+  const [users, invites] = await db.batch(
+    db.select('user').return((u) => ({ id: u.id })),
+    db.select('admin_invite').return((i) => ({
+      revoked_at: i.revoked_at,
+      uses: i.uses,
+      max_uses: i.max_uses,
+      expires_at: i.expires_at
+    }))
+  )
+  const now = Date.now()
+  const activeInvites = invites.filter(
+    (i) =>
+      !i.revoked_at &&
+      i.uses < i.max_uses &&
+      (!i.expires_at || toMs(i.expires_at) > now)
+  ).length
   return {
-    users: Number(userRows?.[0]?.c ?? 0),
-    invites: Number(inviteRows?.[0]?.c ?? 0),
+    users: users.length,
+    invites: activeInvites,
     sessions: 0
   }
 }

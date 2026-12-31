@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getOrm, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -30,38 +30,32 @@ export async function createPoll({
   const userRec = new RecordId('user', user.id)
   const pollOptions = options.map((label) => ({ label, votes: 0 }))
 
-  const db = await getSession()
-  const [rows] = await db
-    .query<[Array<{ sort_order?: number }>]>(surql`
-      SELECT sort_order FROM chat_message
-      WHERE channel = ${chRec}
-      ORDER BY sort_order DESC
-      LIMIT 1
-    `)
-    .collect()
-  const sortOrder = Number(rows?.[0]?.sort_order ?? 0) + 1
-  const body = `Poll: ${question}`
+  const db = await getOrm()
+  const [last] = await db
+    .select('chat_message')
+    .where((m) => m.channel.eq(chRec))
+    .orderBy('sort_order', 'DESC')
+    .limit(1)
+    .return((m) => ({ sort_order: m.sort_order }))
+  const sortOrder = Number(last?.sort_order ?? 0) + 1
+  const now = new Date()
 
-  await db
-    .query(surql`
-      CREATE ${msgRec} CONTENT {
-        channel: ${chRec},
-        author: ${userRec},
-        sort_order: ${sortOrder},
-        body: ${body},
-        kind: 'default',
-        pinned: false,
-        edited: false,
-        media: [],
-        mention_ids: [],
-        created_at: time::now()
-      };
-      CREATE ${pollRec} CONTENT {
-        message: ${msgRec},
-        question: ${question},
-        options: ${pollOptions},
-        created_at: time::now()
-      };
-    `)
-    .collect()
+  await db.create('chat_message', idStr(msgRec)).set({
+    channel: chRec,
+    author: userRec,
+    sort_order: sortOrder,
+    body: `Poll: ${question}`,
+    kind: 'default',
+    pinned: false,
+    edited: false,
+    media: [],
+    mention_ids: [],
+    created_at: now
+  })
+  await db.create('chat_poll', idStr(pollRec)).set({
+    message: msgRec,
+    question,
+    options: pollOptions,
+    created_at: now
+  })
 }

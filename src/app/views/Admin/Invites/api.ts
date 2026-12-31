@@ -1,12 +1,7 @@
-import {
-  AlreadyExistsError,
-  RecordId,
-  getSession,
-  idStr,
-  raw,
-  surql
-} from '#database'
+import { AlreadyExistsError } from '#database'
+import { RecordId, getOrm, idStr, toRecordId } from '#db'
 import { requireAdmin } from '../../../lib/auth.ts'
+import { toMs } from '../../../lib/format.ts'
 import {
   getSettingOptionsFromDb,
   getWorkspaceConfig
@@ -25,6 +20,22 @@ function generateInviteCode(): string {
 
 function str(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
+}
+
+function toIso(value: unknown): string | null {
+  const ms = toMs(value as Parameters<typeof toMs>[0])
+  return ms > 0 ? new Date(ms).toISOString() : null
+}
+
+function deriveInviteStatus(
+  row: { revoked_at?: unknown; expires_at?: unknown; uses: number; max_uses: number },
+  nowMs: number
+): InviteStatus {
+  if (toMs(row.revoked_at as Parameters<typeof toMs>[0]) > 0) return 'revoked'
+  const expMs = toMs(row.expires_at as Parameters<typeof toMs>[0])
+  if (expMs > 0 && expMs <= nowMs) return 'expired'
+  if (row.uses >= row.max_uses) return 'exhausted'
+  return 'active'
 }
 
 export async function createInviteAction({
@@ -70,27 +81,23 @@ export async function createInviteAction({
   const note = str(data.note).slice(0, 160)
 
   const id = `inv-${crypto.randomUUID()}`
-  const db = await getSession()
+  const db = await getOrm()
+  const now = new Date()
   try {
-    await db
-      .query(surql`
-        CREATE ${new RecordId('admin_invite', id)} CONTENT {
-          code: ${code},
-          email: ${email},
-          role: ${role},
-          max_uses: ${maxUses},
-          uses: 0,
-          note: ${note},
-          created_by: $auth.id,
-          created_at: time::now(),
-          expires_at: ${
-            expiresDays > 0
-              ? raw(`time::now() + ${expiresDays}d`)
-              : null
-          }
-        }
-      `)
-      .collect()
+    await db.create('admin_invite', id).set({
+      code,
+      email,
+      role,
+      max_uses: maxUses,
+      uses: 0,
+      note,
+      created_by: new RecordId('user', idStr(admin.id)),
+      created_at: now,
+      expires_at:
+        expiresDays > 0
+          ? new Date(now.getTime() + expiresDays * 86_400_000)
+          : undefined
+    })
   } catch (cause) {
     if (cause instanceof AlreadyExistsError) {
       return redirectWithNotice('/admin/invites', {
@@ -133,17 +140,20 @@ export async function revokeInviteAction({
     })
   }
 
-  const id = idStr(str(data.invite_id))
-  const db = await getSession()
-  const inviteRid = new RecordId('admin_invite', id)
-  const [rows] = await db
-    .query<
-      [Array<{ id: string; code: string; revoked_at: string | null }>]
-    >(surql`
-      SELECT record::id(id) AS id, code, revoked_at FROM ${inviteRid} LIMIT 1
-    `)
-    .collect()
-  const inv = rows?.[0]
+  const inviteRid = toRecordId('admin_invite', str(data.invite_id))
+  if (!inviteRid) {
+    return redirectWithNotice('/admin/invites', {
+      error: 'Invite code not found.'
+    })
+  }
+
+  const db = await getOrm()
+  const [inv] = await db
+    .select('admin_invite')
+    .where((i) => i.id.eq(inviteRid))
+    .limit(1)
+    .return((i) => ({ id: i.id, code: i.code, revoked_at: i.revoked_at }))
+
   if (!inv) {
     return redirectWithNotice('/admin/invites', {
       error: 'Invite code not found.'
@@ -156,15 +166,16 @@ export async function revokeInviteAction({
   }
 
   await db
-    .query(surql`UPDATE ${inviteRid} SET revoked_at = time::now()`)
-    .collect()
+    .update('admin_invite')
+    .where((i) => i.id.eq(inviteRid))
+    .merge({ revoked_at: new Date() })
 
   await logAuditEvent({
     actor: admin,
     action: 'invite.revoked',
     category: 'invites',
     targetType: 'invite',
-    targetId: inv.id,
+    targetId: idStr(inv.id),
     targetLabel: inv.code,
     summary: `Revoked invite code ${inv.code}.`
   })
@@ -191,68 +202,54 @@ export interface InviteRow {
 }
 
 export async function listInvites(filter: string = 'all') {
-  const db = await getSession()
-  const filterCond =
-    filter === 'revoked'
-      ? 'revoked_at != NONE'
-      : filter === 'expired'
-        ? 'revoked_at = NONE AND expires_at != NONE AND expires_at <= time::now()'
-        : filter === 'exhausted'
-          ? 'revoked_at = NONE AND (expires_at = NONE OR expires_at > time::now()) AND uses >= max_uses'
-          : filter === 'active'
-            ? 'revoked_at = NONE AND (expires_at = NONE OR expires_at > time::now()) AND uses < max_uses'
-            : 'true'
-
-  const [[invites, countRows], { config }] = await Promise.all([
+  const db = await getOrm()
+  const [rawRows, { config }] = await Promise.all([
     db
-      .query<
-        [
-          InviteRow[],
-          Array<{
-            all: number
-            active: number
-            exhausted: number
-            expired: number
-            revoked: number
-          }>
-        ]
-      >(surql`
-        SELECT
-          record::id(id) AS id,
-          code, email, role, max_uses, uses, note,
-          <string> created_at AS created_at,
-          IF expires_at != NONE { <string> expires_at } ELSE { NONE } AS expires_at,
-          IF revoked_at != NONE { <string> revoked_at } ELSE { NONE } AS revoked_at,
-          IF revoked_at != NONE { 'revoked' }
-            ELSE IF expires_at != NONE AND expires_at <= time::now() { 'expired' }
-            ELSE IF uses >= max_uses { 'exhausted' }
-            ELSE { 'active' }
-          AS status
-        FROM admin_invite
-        WHERE ${raw(filterCond)}
-        ORDER BY created_at DESC;
-        SELECT
-          count() AS all,
-          count(revoked_at = NONE AND (expires_at = NONE OR expires_at > time::now()) AND uses < max_uses) AS active,
-          count(revoked_at = NONE AND (expires_at = NONE OR expires_at > time::now()) AND uses >= max_uses) AS exhausted,
-          count(revoked_at = NONE AND expires_at != NONE AND expires_at <= time::now()) AS expired,
-          count(revoked_at != NONE) AS revoked
-        FROM admin_invite
-        GROUP ALL;
-      `)
-      .collect(),
+      .select('admin_invite')
+      .orderBy((i) => i.created_at, 'DESC')
+      .return((i) => ({
+        id: i.id,
+        code: i.code,
+        email: i.email,
+        role: i.role,
+        max_uses: i.max_uses,
+        uses: i.uses,
+        note: i.note,
+        created_at: i.created_at,
+        expires_at: i.expires_at,
+        revoked_at: i.revoked_at
+      })),
     getWorkspaceConfig()
   ])
 
-  return {
-    invites: invites ?? [],
-    counts: countRows?.[0] ?? {
-      all: 0,
-      active: 0,
-      exhausted: 0,
-      expired: 0,
-      revoked: 0
-    },
-    config
-  }
+  const nowMs = Date.now()
+  const counts = { all: 0, active: 0, exhausted: 0, expired: 0, revoked: 0 }
+  const allRows: InviteRow[] = rawRows.map((row) => {
+    const status = deriveInviteStatus(row, nowMs)
+    counts.all += 1
+    counts[status] += 1
+    return {
+      id: idStr(row.id),
+      code: row.code,
+      email: row.email ?? null,
+      role: row.role,
+      max_uses: row.max_uses,
+      uses: row.uses,
+      note: row.note,
+      created_at: toIso(row.created_at) ?? '',
+      expires_at: toIso(row.expires_at),
+      revoked_at: toIso(row.revoked_at),
+      status
+    }
+  })
+
+  const invites =
+    filter === 'revoked' ||
+    filter === 'expired' ||
+    filter === 'exhausted' ||
+    filter === 'active'
+      ? allRows.filter((row) => row.status === filter)
+      : allRows
+
+  return { invites, counts, config }
 }

@@ -1,6 +1,5 @@
 import { getContext } from '#context'
-import { getSession, idStr, surql } from '#database'
-import type { RecordId } from '#database'
+import { getOrm, idStr } from '#db'
 
 import { SocialLayout } from '../layout.tsx'
 
@@ -12,13 +11,11 @@ export async function SocialProfileView() {
     .trim()
     .replace(/^@/, '')
     .toLowerCase()
-  const db = await getSession()
-  const [rows] = await db
-    .query<[Array<{ id: RecordId; handle: string }>]>(surql`
-      SELECT id, handle FROM user
-    `)
-    .collect()
-  const member = (rows ?? []).find((m) => {
+  const db = await getOrm()
+  const rows = await db
+    .select('user')
+    .return((u) => ({ id: u.id, handle: u.handle }))
+  const member = rows.find((m) => {
     const id = idStr(m.id)
     return (
       id.toLowerCase() === cleaned ||

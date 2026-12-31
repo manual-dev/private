@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, and, getOrm, idStr, toRecordId } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
@@ -12,38 +12,42 @@ export async function addForumReaction({
   const targetType = data.targetType === 'reply' ? 'reply' : 'thread'
   const targetTable =
     targetType === 'reply' ? 'forum_reply' : 'forum_thread'
-  const targetId =
-    typeof data.targetId === 'string' ? idStr(data.targetId.trim()) : ''
+  const targetRec = toRecordId(
+    targetTable,
+    typeof data.targetId === 'string' ? data.targetId.trim() : ''
+  )
   const emoji =
     typeof data.emoji === 'string' ? data.emoji.trim() : ''
 
-  if (!targetId || !emoji || emoji.length > 16) return
+  if (!targetRec || !emoji || emoji.length > 16) return
 
-  const db = await getSession()
-  const userRec = new RecordId('user', user.id)
-  const targetRec = new RecordId(targetTable, targetId)
+  const db = await getOrm()
+  const userRec = new RecordId('user', idStr(user.id))
 
-  const [existing] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM reacted
-      WHERE in = ${userRec} AND out = ${targetRec} AND emoji = ${emoji}
-      LIMIT 1
-    `)
-    .collect()
+  const existing = await db
+    .select('reacted')
+    .where((r) =>
+      and(
+        r.in.eq(userRec as never),
+        r.out.eq(targetRec as never),
+        r.emoji.eq(emoji)
+      )
+    )
+    .limit(1)
+    .return((r) => ({ id: r.id }))
 
-  if (existing?.[0]) {
+  if (existing.length > 0) {
     await db
-      .query(surql`
-        DELETE reacted
-        WHERE in = ${userRec} AND out = ${targetRec} AND emoji = ${emoji}
-      `)
-      .collect()
+      .delete('reacted')
+      .where((r) =>
+        and(
+          r.in.eq(userRec as never),
+          r.out.eq(targetRec as never),
+          r.emoji.eq(emoji)
+        )
+      )
     return
   }
 
-  await db
-    .query(surql`
-      RELATE ${userRec}->reacted->${targetRec} SET emoji = ${emoji}
-    `)
-    .collect()
+  await db.relate('reacted', userRec, targetRec).set({ emoji } as never)
 }

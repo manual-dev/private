@@ -1,35 +1,60 @@
-import { RecordId, getSession, idStr, surql, toggleEdge } from '#database'
+import { RecordId, and, getOrm, idStr, toggleUserEdge, toRecordId } from '#db'
+import { getCurrentUser } from '../../../../lib/auth.ts'
 
 import type { ActionContext } from '../../../../../framework/jsx.ts'
 
 export async function toggleThreadVote({
   data
 }: ActionContext): Promise<void> {
-  const threadId =
-    typeof data.threadId === 'string' ? idStr(data.threadId) : ''
-  if (!threadId) return
+  const user = await getCurrentUser()
+  if (!user) return
+  const threadRec = toRecordId(
+    'forum_thread',
+    typeof data.threadId === 'string' ? data.threadId : ''
+  )
+  if (!threadRec) return
 
-  await toggleEdge('voted', new RecordId('forum_thread', threadId))
+  await toggleUserEdge('voted', user.id, threadRec)
 }
 
 export async function toggleThreadReaction({
   data
 }: ActionContext): Promise<void> {
-  const threadId =
-    typeof data.threadId === 'string' ? idStr(data.threadId) : ''
+  const user = await getCurrentUser()
+  if (!user) return
+  const threadRec = toRecordId(
+    'forum_thread',
+    typeof data.threadId === 'string' ? data.threadId : ''
+  )
   const emoji = typeof data.emoji === 'string' ? data.emoji.trim() : ''
-  if (!threadId || !emoji || emoji.length > 16) return
+  if (!threadRec || !emoji || emoji.length > 16) return
 
-  const db = await getSession()
-  const threadRec = new RecordId('forum_thread', threadId)
+  const db = await getOrm()
+  const meRec = new RecordId('user', idStr(user.id))
+  const existing = await db
+    .select('reacted')
+    .where((r) =>
+      and(
+        r.in.eq(meRec as never),
+        r.out.eq(threadRec as never),
+        r.emoji.eq(emoji)
+      )
+    )
+    .limit(1)
+    .return((r) => ({ id: r.id }))
 
-  await db
-    .query(surql`
-      IF count(SELECT id FROM reacted WHERE in = $auth.id AND out = ${threadRec} AND emoji = ${emoji}) > 0 {
-        DELETE reacted WHERE in = $auth.id AND out = ${threadRec} AND emoji = ${emoji};
-      } ELSE {
-        RELATE $auth.id->reacted->${threadRec} SET emoji = ${emoji};
-      };
-    `)
-    .collect()
+  if (existing.length > 0) {
+    await db
+      .delete('reacted')
+      .where((r) =>
+        and(
+          r.in.eq(meRec as never),
+          r.out.eq(threadRec as never),
+          r.emoji.eq(emoji)
+        )
+      )
+    return
+  }
+
+  await db.relate('reacted', meRec, threadRec).set({ emoji } as never)
 }
