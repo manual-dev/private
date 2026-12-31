@@ -1,23 +1,10 @@
 import { RecordId, db, idStr } from '#db'
 import { getCurrentUser } from '../../../lib/auth.ts'
 
+import type { BlogBlockRecord } from '#db'
 import type { ActionContext } from '../../../../framework/jsx.ts'
 
 type BlogCategory = 'Engineering' | 'Design' | 'Product'
-
-type BlogBlock =
-  | { id: string; type: 'p'; text: string }
-  | { id: string; type: 'h2'; text: string }
-  | { id: string; type: 'quote'; text: string; cite?: string }
-  | {
-      id: string
-      type: 'code'
-      text: string
-      filename?: string
-      lang?: string
-    }
-  | { id: string; type: 'callout'; title: string; text: string }
-  | { id: string; type: 'ul'; items: string[] }
 
 function blogPostHref(slug: string): string {
   return `/blog/${encodeURIComponent(slug)}`
@@ -67,9 +54,9 @@ function safeImageUrl(raw: string): string {
   return DEFAULT_COVER_URL
 }
 
-function parseBodyBlocks(body: string, prefix: string): BlogBlock[] {
+function parseBodyBlocks(body: string, prefix: string): BlogBlockRecord[] {
   const lines = body.replace(/\r\n/g, '\n').split('\n')
-  const blocks: BlogBlock[] = []
+  const blocks: BlogBlockRecord[] = []
   let idx = 0
   let i = 0
 
@@ -129,7 +116,8 @@ function parseBodyBlocks(body: string, prefix: string): BlogBlock[] {
       blocks.push({
         id: `${prefix}-q${idx}`,
         type: 'quote',
-        text: quoteLines.join(' ')
+        text: quoteLines.join(' '),
+        cite: undefined
       })
       continue
     }

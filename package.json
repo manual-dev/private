@@ -23,7 +23,7 @@
     "@types/bun": "^1.5.0",
     "canvas-confetti": "^1.9.4",
     "markdown-it": "^15.1.0",
-    "surqlize": "^0.1.0",
+    "surqlize": "file:./vendor/surqlize",
     "surrealdb": "^2.2.2"
   }
 }

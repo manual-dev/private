@@ -150,10 +150,8 @@ export async function toggleUserEdge(
     .limit(1)
     .return((e) => ({ id: e.id }))
 
-  if (existing.length > 0) {
-    await db
-      .delete(edgeTable)
-      .where((e) => and(e.in.eq(meRec as never), e.out.eq(target as never)))
+  if (existing.length > 0 && existing[0]?.id) {
+    await db.delete(existing[0].id)
     return false
   }
 

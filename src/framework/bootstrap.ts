@@ -1,54 +1,47 @@
+import {
+  isSafeUrlFn,
+  schema,
+  searchEnAnalyzer,
+  userAccess
+} from '../app/tables.ts'
 import { getSystemDb } from './system-db.ts'
+
+import { generateSchema, orm } from 'surqlize'
 
 import path from 'node:path'
 
-const tablesDir = path.resolve(import.meta.dir, '../app/tables')
-
-function schemaSortOrder(relPath: string): [number, string] {
-  if (relPath === '01_analyzers.surql') {
-    return [0, relPath]
-  }
-  if (relPath === '02_functions.surql') {
-    return [1, relPath]
-  }
-  if (relPath === '00_access.surql') {
-    return [2, relPath]
-  }
-  if (relPath.startsWith('core/')) {
-    return [3, relPath]
-  }
-  if (relPath.startsWith('admin/')) {
-    return [4, relPath]
-  }
-  if (relPath.startsWith('relations/')) {
-    return [6, relPath]
-  }
-  return [5, relPath]
-}
-
-export async function listSchemaFiles(): Promise<string[]> {
-  const glob = new Bun.Glob('**/*.surql')
-  const files: string[] = []
-  for await (const entry of glob.scan(tablesDir)) {
-    files.push(entry.replaceAll('\\', '/'))
-  }
-  return files.sort((a, b) => {
-    const [oa, pa] = schemaSortOrder(a)
-    const [ob, pb] = schemaSortOrder(b)
-    return oa !== ob ? oa - ob : pa.localeCompare(pb)
-  })
-}
-
 export async function applySchema(): Promise<void> {
   const db = await getSystemDb()
-  const files = await listSchemaFiles()
-  for (const relPath of files) {
-    const sql = await Bun.file(path.join(tablesDir, relPath)).text()
+
+  // 1. Analyzer and stored function must exist before table indexes/assertions.
+  await db.query(searchEnAnalyzer.define({ overwrite: true })).collect()
+  await db.query(isSafeUrlFn.define({ overwrite: true })).collect()
+
+  // 2. Define record-level access only when missing (preserves existing access state).
+  const [info] = await db
+    .query<[{ accesses?: Record<string, string> }]>('INFO FOR DB')
+    .collect()
+  if (!info?.accesses?.[userAccess.key]) {
+    await db.query(userAccess.define({ overwrite: false })).collect()
+  }
+
+  // 3. Apply all tables, edges, fields, constraints, permissions, indexes, and events.
+  const appOrm = orm(db, ...schema)
+  const generated = generateSchema(appOrm, { mode: 'if-not-exists' })
+
+  if (generated.skipped.length > 0) {
+    const details = generated.skipped
+      .map((item) => `${item.path}: ${item.reason}`)
+      .join('; ')
+    throw new Error(`Surqlize skipped schema definitions: ${details}`)
+  }
+
+  for (const stmt of generated.statements) {
     try {
-      await db.query(sql).collect()
+      await db.query(stmt.sql).collect()
     } catch (cause) {
       const msg = cause instanceof Error ? cause.message : String(cause)
-      throw new Error(`Failed to apply schema ${relPath}: ${msg}`)
+      throw new Error(`Failed to apply ${stmt.kind} ${stmt.name}: ${msg}`)
     }
   }
 }

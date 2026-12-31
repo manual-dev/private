@@ -77,7 +77,8 @@ export async function createSocialModalPost({
         {
           src: photoSrc,
           alt: photoAlt || 'Uploaded photo',
-          caption: photoAlt || ''
+          caption: photoAlt || '',
+          meta: undefined
         }
       ]
     : undefined
