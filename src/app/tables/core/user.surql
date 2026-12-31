@@ -22,17 +22,17 @@ DEFINE FIELD IF NOT EXISTS role ON user TYPE string DEFAULT 'Member'
   PERMISSIONS
     FOR create, update WHERE $auth.is_admin = true;
 DEFINE FIELD IF NOT EXISTS avatar ON user TYPE string DEFAULT ''
-  ASSERT $value == '' OR string::starts_with($value, 'https://') OR string::starts_with($value, 'http://') OR (string::starts_with($value, '/') AND !string::starts_with($value, '//'));
+  ASSERT fn::is_safe_url($value, true);
 DEFINE FIELD IF NOT EXISTS banner ON user TYPE string DEFAULT ''
-  ASSERT $value == '' OR string::starts_with($value, 'https://') OR string::starts_with($value, 'http://') OR (string::starts_with($value, '/') AND !string::starts_with($value, '//'));
+  ASSERT fn::is_safe_url($value, true);
 DEFINE FIELD IF NOT EXISTS bio ON user TYPE string DEFAULT '';
 DEFINE FIELD IF NOT EXISTS location ON user TYPE string DEFAULT '';
 DEFINE FIELD IF NOT EXISTS tz ON user TYPE string DEFAULT 'UTC';
-DEFINE FIELD IF NOT EXISTS joined ON user TYPE string DEFAULT ''
+DEFINE FIELD IF NOT EXISTS joined ON user TYPE string DEFAULT time::format(time::now(), '%b %Y')
   PERMISSIONS
     FOR create, update WHERE $auth.is_admin = true;
 DEFINE FIELD IF NOT EXISTS website ON user TYPE option<string>
-  ASSERT $value == NONE OR $value == '' OR string::starts_with($value, 'https://') OR string::starts_with($value, 'http://') OR (string::starts_with($value, '/') AND !string::starts_with($value, '//'));
+  ASSERT fn::is_safe_url($value, true);
 DEFINE FIELD IF NOT EXISTS response_time ON user TYPE string DEFAULT ''
   PERMISSIONS
     FOR create, update WHERE $auth.is_admin = true;

@@ -22,7 +22,7 @@ DEFINE FIELD IF NOT EXISTS series ON blog_post TYPE option<record<blog_series>>
   REFERENCE ON DELETE UNSET;
 DEFINE FIELD IF NOT EXISTS series_part ON blog_post TYPE option<int>;
 DEFINE FIELD IF NOT EXISTS image ON blog_post TYPE string DEFAULT ''
-  ASSERT $value == '' OR string::starts_with($value, 'https://') OR string::starts_with($value, 'http://') OR (string::starts_with($value, '/') AND !string::starts_with($value, '//'));
+  ASSERT fn::is_safe_url($value, true);
 DEFINE FIELD IF NOT EXISTS image_caption ON blog_post TYPE option<string>;
 DEFINE FIELD IF NOT EXISTS alt ON blog_post TYPE string DEFAULT '';
 DEFINE FIELD IF NOT EXISTS tags ON blog_post TYPE array<string> DEFAULT [];

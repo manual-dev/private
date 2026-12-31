@@ -27,7 +27,7 @@ DEFINE FIELD IF NOT EXISTS going_count ON event TYPE int DEFAULT 0
 DEFINE FIELD IF NOT EXISTS price ON event TYPE string DEFAULT 'Free';
 DEFINE FIELD IF NOT EXISTS access ON event TYPE array<string> DEFAULT [];
 DEFINE FIELD IF NOT EXISTS image ON event TYPE string DEFAULT ''
-  ASSERT $value == '' OR string::starts_with($value, 'https://') OR string::starts_with($value, 'http://') OR (string::starts_with($value, '/') AND !string::starts_with($value, '//'));
+  ASSERT fn::is_safe_url($value, true);
 DEFINE FIELD IF NOT EXISTS run_of_show ON event TYPE array<object> FLEXIBLE DEFAULT [];
 DEFINE FIELD IF NOT EXISTS created_at ON event TYPE datetime DEFAULT time::now()
   READONLY;

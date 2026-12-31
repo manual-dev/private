@@ -8,7 +8,7 @@ DEFINE FIELD IF NOT EXISTS owner ON upload TYPE option<record<user>>
   REFERENCE ON DELETE UNSET
   READONLY;
 DEFINE FIELD IF NOT EXISTS url ON upload TYPE string
-  ASSERT string::starts_with($value, 'https://') OR string::starts_with($value, 'http://') OR (string::starts_with($value, '/') AND !string::starts_with($value, '//'));
+  ASSERT fn::is_safe_url($value, false);
 DEFINE FIELD IF NOT EXISTS filename ON upload TYPE string DEFAULT '';
 DEFINE FIELD IF NOT EXISTS mime ON upload TYPE string DEFAULT '';
 DEFINE FIELD IF NOT EXISTS size ON upload TYPE int DEFAULT 0;

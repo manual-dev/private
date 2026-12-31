@@ -17,12 +17,13 @@ DEFINE ACCESS IF NOT EXISTS user ON DATABASE TYPE RECORD
       LET $clean_avatar = string::trim($avatar ?? '');
       LET $now = time::now();
 
-      LET $maintenance = (SELECT VALUE value FROM admin_setting:maintenance_mode)[0] == 'true';
-      LET $allow_reg = (SELECT VALUE value FROM admin_setting:allow_registration)[0] != 'false';
-      LET $require_inv = (SELECT VALUE value FROM admin_setting:require_invite_code)[0] == 'true';
-      LET $min_len = math::max([6, math::min([64, <int> ((SELECT VALUE value FROM admin_setting:min_password_length)[0] ?? '8')])]);
-      LET $default_role = (SELECT VALUE value FROM admin_setting:default_role)[0] ?? 'Member';
-      LET $default_tz = (SELECT VALUE value FROM admin_setting:default_timezone)[0] ?? 'UTC';
+      LET $cfg = SELECT * FROM ONLY admin_config:main;
+      LET $maintenance = $cfg.maintenance_mode ?? false;
+      LET $allow_reg = $cfg.allow_registration ?? true;
+      LET $require_inv = $cfg.require_invite_code ?? false;
+      LET $min_len = math::max([6, math::min([64, $cfg.min_password_length ?? 8])]);
+      LET $default_role = $cfg.default_role ?? 'Member';
+      LET $default_tz = $cfg.default_timezone ?? 'UTC';
 
       IF $maintenance {
         THROW 'Registration is paused while maintenance is in progress.';
@@ -45,7 +46,7 @@ DEFINE ACCESS IF NOT EXISTS user ON DATABASE TYPE RECORD
       IF !$clean_name {
         THROW 'Please enter your name.';
       };
-      IF string::len($clean_avatar) > 0 AND !(string::starts_with($clean_avatar, 'https://') OR string::starts_with($clean_avatar, 'http://') OR (string::starts_with($clean_avatar, '/') AND !string::starts_with($clean_avatar, '//'))) {
+      IF !fn::is_safe_url($clean_avatar, true) {
         THROW 'Avatar URL must use http(s) or a relative path.';
       };
 
@@ -109,14 +110,33 @@ DEFINE ACCESS IF NOT EXISTS user ON DATABASE TYPE RECORD
         UPDATE $inv.id SET uses += 1;
       };
 
+      CREATE auth_pending CONTENT {
+        user: $created.id,
+        created_at: $now,
+        expires_at: $now + 10s
+      };
+
       RETURN $created;
     }
   )
   SIGNIN (
-    SELECT * FROM user
-    WHERE string::lowercase(email) = string::lowercase(string::trim($email))
-      AND status = 'active'
-      AND crypto::argon2::compare(password_hash, $pass)
+    {
+      LET $u = (
+        SELECT * FROM user
+        WHERE string::lowercase(email) = string::lowercase(string::trim($email))
+          AND status = 'active'
+          AND crypto::argon2::compare(password_hash, $pass)
+        LIMIT 1
+      )[0];
+      IF $u != NONE {
+        CREATE auth_pending CONTENT {
+          user: $u.id,
+          created_at: time::now(),
+          expires_at: time::now() + 10s
+        };
+      };
+      RETURN $u;
+    }
   )
   AUTHENTICATE {
     IF $token.AC = 'user' {
@@ -126,19 +146,43 @@ DEFINE ACCESS IF NOT EXISTS user ON DATABASE TYPE RECORD
       IF $auth.status != 'active' {
         THROW 'Account is not active.';
       };
-      IF $token.jti != NONE {
-        LET $s = (
-          SELECT token_version, revoked_at, expires_at
-          FROM auth_session
-          WHERE jti = $token.jti
+      IF $token.jti == NONE {
+        THROW 'Session revoked or expired.';
+      };
+      LET $s = (
+        SELECT token_version, revoked_at, expires_at
+        FROM auth_session
+        WHERE jti = $token.jti
+        LIMIT 1
+      )[0];
+      IF $s != NONE {
+        IF $s.revoked_at != NONE
+          OR $s.expires_at <= time::now()
+          OR $s.token_version != $auth.token_version {
+          THROW 'Session revoked or expired.';
+        };
+      } ELSE {
+        LET $p = (
+          SELECT id, created_at
+          FROM auth_pending
+          WHERE user = $auth.id
+            AND expires_at > time::now()
+            AND $token.iat >= time::unix(created_at) - 2
+          ORDER BY created_at DESC
           LIMIT 1
         )[0];
-        IF $s != NONE AND (
-          $s.revoked_at != NONE
-          OR $s.expires_at <= time::now()
-          OR $s.token_version != $auth.token_version
-        ) {
+        IF $p == NONE {
           THROW 'Session revoked or expired.';
+        };
+        DELETE $p.id;
+        LET $ttl_days = math::max([1, math::min([365, (SELECT VALUE session_ttl_days FROM ONLY admin_config:main) ?? 30])]);
+        CREATE auth_session CONTENT {
+          user: $auth.id,
+          jti: $token.jti,
+          token_version: $auth.token_version,
+          created_at: time::now(),
+          expires_at: time::now() + type::duration(string::concat(<string> ($ttl_days * 86400), 's')),
+          revoked_at: NONE
         };
       };
     };

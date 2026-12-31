@@ -15,7 +15,7 @@ DEFINE FIELD IF NOT EXISTS status ON hangout_room TYPE string DEFAULT 'live'
 DEFINE FIELD IF NOT EXISTS yt_id ON hangout_room TYPE string DEFAULT '';
 DEFINE FIELD IF NOT EXISTS nocookie ON hangout_room TYPE bool DEFAULT true;
 DEFINE FIELD IF NOT EXISTS thumb ON hangout_room TYPE string DEFAULT ''
-  ASSERT $value == '' OR string::starts_with($value, 'https://') OR string::starts_with($value, 'http://') OR (string::starts_with($value, '/') AND !string::starts_with($value, '//'));
+  ASSERT fn::is_safe_url($value, true);
 DEFINE FIELD IF NOT EXISTS now_playing ON hangout_room TYPE string DEFAULT '';
 DEFINE FIELD IF NOT EXISTS duration_sec ON hangout_room TYPE int DEFAULT 3600;
 DEFINE FIELD IF NOT EXISTS elapsed_sec ON hangout_room TYPE int DEFAULT 0;

@@ -16,7 +16,7 @@ DEFINE FIELD IF NOT EXISTS status ON wiki_page TYPE string DEFAULT 'verified'
   ASSERT $value IN ['verified', 'stale', 'draft'];
 DEFINE FIELD IF NOT EXISTS pinned ON wiki_page TYPE bool DEFAULT false;
 DEFINE FIELD IF NOT EXISTS banner ON wiki_page TYPE string DEFAULT ''
-  ASSERT $value == '' OR string::starts_with($value, 'https://') OR string::starts_with($value, 'http://') OR (string::starts_with($value, '/') AND !string::starts_with($value, '//'));
+  ASSERT fn::is_safe_url($value, true);
 DEFINE FIELD IF NOT EXISTS is_custom ON wiki_page TYPE bool DEFAULT false
   VALUE IF $before == NONE AND $auth != NONE AND $auth.is_admin != true { false } ELSE { $value }
   PERMISSIONS FOR update WHERE $auth.is_admin = true;

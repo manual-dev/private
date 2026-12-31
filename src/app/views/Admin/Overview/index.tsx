@@ -1,5 +1,4 @@
-import { getSession, idStr, surql } from '#database'
-import type { RecordId } from '#database'
+import { getSession, surql } from '#database'
 import { getContext, setCsrfCookie } from '#context'
 import { Avatar, Button, Form, SearchPill, Switch } from '#sense'
 import { Icon } from '#ui'
@@ -31,49 +30,55 @@ interface OverviewAdmin {
   last_seen_at: string | null
 }
 
-function toMs(value: string | number | Date | null | undefined): number {
-  if (!value) return 0
-  if (value instanceof Date) return value.getTime()
-  if (typeof value === 'number') return value > 1e12 ? value : value * 1000
-  const parsed = Date.parse(value)
-  return Number.isFinite(parsed) ? parsed : 0
-}
-
 async function getOverviewData() {
-  const nowMs = Date.now()
   const db = await getSession()
   const [
-    [userRows, inviteRows, adminRows, auditRows, auditTotalRows],
+    [userStatsRows, sessionStatsRows, inviteStatsRows, adminRows, auditRows, auditTotalRows],
     workspace,
     allSettings
   ] = await Promise.all([
     db
       .query<
         [
-          Array<{ status: string; is_admin: boolean }>,
           Array<{
-            revoked_at: string | null
-            uses: number
-            max_uses: number
-            expires_at: string | null
+            totalUsers: number
+            activeUsers: number
+            activeAdmins: number
+            suspendedUsers: number
           }>,
-          Array<Omit<OverviewAdmin, 'id'> & { id: RecordId }>,
-          Array<
-            Omit<AuditEntry, 'id' | 'actor'> & {
-              id: RecordId
-              actor: RecordId | null
-            }
-          >,
+          Array<{ activeSessions: number; expiredSessions: number }>,
+          Array<{ openInvites: number; totalInvites: number }>,
+          OverviewAdmin[],
+          AuditEntry[],
           Array<{ total: number }>
         ]
       >(surql`
-        SELECT status, is_admin FROM user;
-        SELECT revoked_at, uses, max_uses, expires_at FROM admin_invite;
-        SELECT id, name, handle, role, avatar, status, last_seen_at
-          FROM user WHERE is_admin = true ORDER BY status ASC, name ASC;
-        SELECT id, actor, actor_name, actor_handle, action, category,
-               target_type, target_id, target_label, summary, metadata, created_at
-          FROM admin_audit_log ORDER BY created_at DESC LIMIT 6;
+        SELECT
+          count() AS totalUsers,
+          count(status = 'active') AS activeUsers,
+          count(is_admin = true AND status = 'active') AS activeAdmins,
+          count(status = 'suspended') AS suspendedUsers
+        FROM user GROUP ALL;
+        SELECT
+          count(revoked_at = NONE AND expires_at > time::now()) AS activeSessions,
+          count(revoked_at != NONE OR expires_at <= time::now()) AS expiredSessions
+        FROM auth_session GROUP ALL;
+        SELECT
+          count(revoked_at = NONE AND uses < max_uses AND (expires_at = NONE OR expires_at > time::now())) AS openInvites,
+          count() AS totalInvites
+        FROM admin_invite GROUP ALL;
+        SELECT
+          record::id(id) AS id,
+          name, handle, role, avatar, status,
+          IF last_seen_at != NONE { <string> last_seen_at } ELSE { NONE } AS last_seen_at
+        FROM user WHERE is_admin = true ORDER BY status ASC, name ASC;
+        SELECT
+          record::id(id) AS id,
+          IF actor != NONE { record::id(actor) } ELSE { NONE } AS actor,
+          actor_name, actor_handle, action, category,
+          target_type, target_id, target_label, summary, metadata,
+          <string> created_at AS created_at
+        FROM admin_audit_log ORDER BY created_at DESC LIMIT 6;
         SELECT count() AS total FROM admin_audit_log GROUP ALL;
       `)
       .collect(),
@@ -81,15 +86,10 @@ async function getOverviewData() {
     listSettingRecords()
   ])
 
-  const allUsers = userRows ?? []
-  const allInvites = inviteRows ?? []
+  const uStats = userStatsRows?.[0]
+  const sStats = sessionStatsRows?.[0]
+  const iStats = inviteStatsRows?.[0]
   const auditTotalRow = auditTotalRows?.[0]
-  const openInvites = allInvites.filter(
-    (inv) =>
-      !inv.revoked_at &&
-      inv.uses < inv.max_uses &&
-      (!inv.expires_at || toMs(inv.expires_at) > nowMs)
-  ).length
 
   const toggleControls: SettingRecord[] = allSettings.filter(
     (setting) => setting.input_type === 'toggle'
@@ -97,33 +97,18 @@ async function getOverviewData() {
 
   return {
     stats: {
-      totalUsers: allUsers.length,
-      activeUsers: allUsers.filter((u) => u.status === 'active')
-        .length,
-      activeAdmins: allUsers.filter(
-        (u) => Boolean(u.is_admin) && u.status === 'active'
-      ).length,
-      suspendedUsers: allUsers.filter((u) => u.status === 'suspended')
-        .length,
-      activeSessions: 0,
-      expiredSessions: 0,
-      openInvites,
-      totalInvites: allInvites.length,
+      totalUsers: Number(uStats?.totalUsers ?? 0),
+      activeUsers: Number(uStats?.activeUsers ?? 0),
+      activeAdmins: Number(uStats?.activeAdmins ?? 0),
+      suspendedUsers: Number(uStats?.suspendedUsers ?? 0),
+      activeSessions: Number(sStats?.activeSessions ?? 0),
+      expiredSessions: Number(sStats?.expiredSessions ?? 0),
+      openInvites: Number(iStats?.openInvites ?? 0),
+      totalInvites: Number(iStats?.totalInvites ?? 0),
       totalEvents: Number(auditTotalRow?.total ?? 0)
     },
-    admins: (adminRows ?? []).map((a) => ({
-      ...a,
-      id: idStr(a.id),
-      last_seen_at: a.last_seen_at ? String(a.last_seen_at) : null
-    })),
-    recentActivity: (auditRows ?? []).map((e) => ({
-      ...e,
-      id: idStr(e.id),
-      actor: e.actor ? idStr(e.actor) : null,
-      metadata:
-        e.metadata && typeof e.metadata === 'object' ? e.metadata : {},
-      created_at: e.created_at ? String(e.created_at) : ''
-    })),
+    admins: adminRows ?? [],
+    recentActivity: auditRows ?? [],
     toggleControls,
     config: workspace.config
   }

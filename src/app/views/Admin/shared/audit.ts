@@ -1,4 +1,5 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getSession, surql } from '#database'
+import { toMs } from '../../../lib/format.ts'
 
 import type { AuthUser } from '../../../lib/auth.ts'
 
@@ -41,7 +42,7 @@ export async function logAuditEvent(input: {
   await db
     .query(surql`
       CREATE ${new RecordId('admin_audit_log', `aud-${crypto.randomUUID()}`)} CONTENT {
-        actor: ${new RecordId('user', idStr(input.actor.id))},
+        actor: $auth.id,
         actor_name: ${input.actor.name},
         actor_handle: ${input.actor.handle},
         action: ${input.action},
@@ -67,14 +68,6 @@ export function isSafeUrl(raw: string): boolean {
   } catch {
     return false
   }
-}
-
-function toMs(value: string | number | Date | null | undefined): number {
-  if (!value) return 0
-  if (value instanceof Date) return value.getTime()
-  if (typeof value === 'number') return value > 1e12 ? value : value * 1000
-  const parsed = Date.parse(value)
-  return Number.isFinite(parsed) ? parsed : 0
 }
 
 export function formatRelativeTime(

@@ -5,23 +5,25 @@ import path from 'node:path'
 const tablesDir = path.resolve(import.meta.dir, '../app/tables')
 
 function schemaSortOrder(relPath: string): [number, string] {
-  if (
-    relPath === '00_access.surql' ||
-    relPath === '01_analyzers.surql' ||
-    relPath === '02_functions.surql'
-  ) {
+  if (relPath === '01_analyzers.surql') {
     return [0, relPath]
   }
-  if (relPath.startsWith('core/')) {
+  if (relPath === '02_functions.surql') {
     return [1, relPath]
   }
-  if (relPath.startsWith('admin/')) {
+  if (relPath === '00_access.surql') {
     return [2, relPath]
   }
-  if (relPath.startsWith('relations/')) {
+  if (relPath.startsWith('core/')) {
+    return [3, relPath]
+  }
+  if (relPath.startsWith('admin/')) {
     return [4, relPath]
   }
-  return [3, relPath]
+  if (relPath.startsWith('relations/')) {
+    return [6, relPath]
+  }
+  return [5, relPath]
 }
 
 export async function listSchemaFiles(): Promise<string[]> {
