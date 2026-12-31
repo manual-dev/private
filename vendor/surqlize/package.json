@@ -17,43 +17,43 @@
     "surql",
     "type-safe"
   ],
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./lib/index.cjs",
+  "module": "./lib/index.js",
+  "types": "./lib/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js",
+      "require": "./lib/index.cjs"
     },
     "./react": {
-      "types": "./dist/react/index.d.ts",
-      "import": "./dist/react/index.js",
-      "require": "./dist/react/index.cjs"
+      "types": "./lib/react/index.d.ts",
+      "import": "./lib/react/index.js",
+      "require": "./lib/react/index.cjs"
     },
     "./solid": {
-      "types": "./dist/solid/index.d.ts",
-      "import": "./dist/solid/index.js",
-      "require": "./dist/solid/index.cjs"
+      "types": "./lib/solid/index.d.ts",
+      "import": "./lib/solid/index.js",
+      "require": "./lib/solid/index.cjs"
     },
     "./svelte": {
-      "types": "./dist/svelte/index.d.ts",
-      "import": "./dist/svelte/index.js",
-      "require": "./dist/svelte/index.cjs"
+      "types": "./lib/svelte/index.d.ts",
+      "import": "./lib/svelte/index.js",
+      "require": "./lib/svelte/index.cjs"
     },
     "./vue": {
-      "types": "./dist/vue/index.d.ts",
-      "import": "./dist/vue/index.js",
-      "require": "./dist/vue/index.cjs"
+      "types": "./lib/vue/index.d.ts",
+      "import": "./lib/vue/index.js",
+      "require": "./lib/vue/index.cjs"
     },
     "./migrate": {
-      "types": "./dist/migrate.d.ts",
-      "import": "./dist/migrate.js",
-      "require": "./dist/migrate.cjs"
+      "types": "./lib/migrate.d.ts",
+      "import": "./lib/migrate.js",
+      "require": "./lib/migrate.cjs"
     }
   },
   "files": [
-    "dist"
+    "lib"
   ],
   "sideEffects": false,
   "license": "Apache-2.0",
@@ -76,6 +76,6 @@
     }
   },
   "bin": {
-    "surqlize": "./dist/cli.js"
+    "surqlize": "./lib/cli.js"
   }
 }

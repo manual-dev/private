@@ -92,4 +92,9 @@ else
   export CSP_HEADER_VALUE="frame-ancestors 'self'; script-src 'self'"
 fi
 
+if [ ! -f "$ROOT_DIR/node_modules/surqlize/lib/index.js" ]; then
+  rm -rf "$ROOT_DIR/node_modules/surqlize" "$ROOT_DIR/vendor/surqlize/node_modules" "$ROOT_DIR/vendor/surqlize/bun.lock"
+  "$BUN" install
+fi
+
 exec "$ROOT_DIR/bin/process-compose" up --no-server -t=false -f "$ROOT_DIR/process-compose.yaml"
