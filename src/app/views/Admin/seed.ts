@@ -29,6 +29,29 @@ export async function seed(): Promise<void> {
       UPSERT admin_setting:privacy_url CONTENT { key: 'privacy_url', value: '', section: 'profiles', group_label: 'Links', label: 'Privacy URL', description: 'Optional link to privacy policy.', input_type: 'url', options: [], placeholder: 'https://...', icon: 'shield', is_required: false, sort_order: 4, updated_at: time::now(), updated_by: user:elena };
       UPSERT admin_setting:code_of_conduct_url CONTENT { key: 'code_of_conduct_url', value: '', section: 'profiles', group_label: 'Links', label: 'Code of conduct URL', description: 'Optional link to community guidelines.', input_type: 'url', options: [], placeholder: 'https://...', icon: 'handshake', is_required: false, sort_order: 5, updated_at: time::now(), updated_by: user:elena };
 
+      UPSERT admin_config:main CONTENT {
+        site_name: 'Hearth Community',
+        site_tagline: 'Calm connected spaces',
+        site_description: 'Forum, chat, essays, events, hangouts, marketplace, and wiki in one shared graph.',
+        support_email: 'hello@community.local',
+        default_timezone: 'UTC',
+        maintenance_mode: false,
+        maintenance_message: 'We are applying scheduled updates. Check back shortly.',
+        allow_registration: true,
+        require_invite_code: false,
+        default_role: 'Member',
+        min_password_length: 8,
+        session_ttl_days: 30,
+        max_sessions_per_user: 5,
+        allow_custom_avatars: true,
+        allow_profile_banners: true,
+        terms_url: '',
+        privacy_url: '',
+        code_of_conduct_url: '',
+        updated_at: time::now(),
+        updated_by: user:elena
+      };
+
       UPSERT admin_invite:welcome2026 CONTENT {
         code: 'WELCOME2026',
         role: 'Member',

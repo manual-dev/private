@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getSession, idStr, raw, surql } from '#database'
 import { requireAdmin } from '../../../lib/auth.ts'
 import { logAuditEvent, redirectWithNotice } from '../shared/audit.ts'
 import { getCurrentSessionIdHash } from '../shared/auth.ts'
@@ -33,11 +33,11 @@ export async function revokeSessionAction({
 
   const db = await getSession()
   const [updated] = await db
-    .query<[Array<{ id: RecordId; user: RecordId }>]>(surql`
+    .query<[Array<{ id: string; userId: string }>]>(surql`
       UPDATE auth_session SET revoked_at = time::now()
       WHERE (jti = ${sessionId} OR id = ${new RecordId('auth_session', idStr(sessionId))})
         AND revoked_at = NONE
-      RETURN id, user
+      RETURN record::id(id) AS id, record::id(user) AS userId
     `)
     .collect()
 
@@ -54,7 +54,7 @@ export async function revokeSessionAction({
     targetType: 'session',
     targetId: sessionId.slice(0, 12),
     targetLabel: sessionId.slice(0, 12),
-    summary: `Ended signed-in session for @${idStr(updated[0]!.user)}.`
+    summary: `Ended signed-in session for @${updated[0]!.userId}.`
   })
 
   return redirectWithNotice('/admin/sessions', {
@@ -71,7 +71,6 @@ export async function purgeExpiredSessionsAction(): Promise<Response> {
   }
 
   const db = await getSession()
-  // Only delete sessions past expires_at (JWT exp or TTL already expired).
   const [deleted] = await db
     .query<[Array<{ id: RecordId }>]>(surql`
       DELETE auth_session
@@ -155,75 +154,49 @@ export interface SessionRow {
 }
 
 export async function listSessions(filter: string = 'active') {
-  const currentJti = getCurrentSessionIdHash()
+  const currentJti = getCurrentSessionIdHash() ?? ''
   const db = await getSession()
-  const [rows, activeCnt, expiredCnt, allCnt] = await db
+  const filterCond =
+    filter === 'active'
+      ? 'revoked_at = NONE AND expires_at > time::now()'
+      : filter === 'expired'
+        ? '(revoked_at != NONE OR expires_at <= time::now())'
+        : 'true'
+
+  const [sessions, countRows] = await db
     .query<
       [
-        Array<{
-          id: RecordId
-          jti: string
-          user: RecordId
-          created_at: string | Date
-          expires_at: string | Date
-          revoked_at: string | Date | null
-          user_name: string
-          user_handle: string
-          user_avatar: string
-          user_role: string
-          user_is_admin: boolean
-        }>,
-        { c: number }[],
-        { c: number }[],
-        { c: number }[]
+        SessionRow[],
+        Array<{ active: number; expired: number; all: number }>
       ]
     >(surql`
       SELECT
-        id, jti, user, created_at, expires_at, revoked_at,
-        user.name AS user_name,
-        user.handle AS user_handle,
-        user.avatar AS user_avatar,
-        user.role AS user_role,
-        user.is_admin AS user_is_admin
+        jti AS id,
+        record::id(user) AS user_id,
+        <string> created_at AS created_at,
+        <string> expires_at AS expires_at,
+        user.name ?? 'Member' AS user_name,
+        user.handle ?? '' AS user_handle,
+        user.avatar ?? '' AS user_avatar,
+        user.role ?? 'Member' AS user_role,
+        user.is_admin ?? false AS user_is_admin,
+        (${currentJti} != '' AND jti = ${currentJti}) AS is_current,
+        (revoked_at != NONE OR expires_at <= time::now()) AS is_expired
       FROM auth_session
-      WHERE (
-        ${filter} = 'all'
-        OR (${filter} = 'active' AND revoked_at = NONE AND expires_at > time::now())
-        OR (${filter} = 'expired' AND (revoked_at != NONE OR expires_at <= time::now()))
-      )
+      WHERE ${raw(filterCond)}
       ORDER BY created_at DESC
       LIMIT 100;
-      SELECT count() AS c FROM auth_session WHERE revoked_at = NONE AND expires_at > time::now() GROUP ALL;
-      SELECT count() AS c FROM auth_session WHERE revoked_at != NONE OR expires_at <= time::now() GROUP ALL;
-      SELECT count() AS c FROM auth_session GROUP ALL;
+      SELECT
+        count(revoked_at = NONE AND expires_at > time::now()) AS active,
+        count(revoked_at != NONE OR expires_at <= time::now()) AS expired,
+        count() AS all
+      FROM auth_session
+      GROUP ALL;
     `)
     .collect()
 
-  const now = Date.now()
-  const sessions: SessionRow[] = (rows ?? []).map((row) => {
-    const expMs = new Date(row.expires_at).getTime()
-    const isExpired = Boolean(row.revoked_at) || expMs <= now
-    return {
-      id: row.jti,
-      user_id: idStr(row.user),
-      created_at: String(row.created_at),
-      expires_at: String(row.expires_at),
-      user_name: row.user_name ?? 'Member',
-      user_handle: row.user_handle ?? '',
-      user_avatar: row.user_avatar ?? '',
-      user_role: row.user_role ?? 'Member',
-      user_is_admin: Boolean(row.user_is_admin),
-      is_current: Boolean(currentJti && row.jti === currentJti),
-      is_expired: isExpired
-    }
-  })
-
   return {
-    sessions,
-    counts: {
-      active: Number(activeCnt?.[0]?.c ?? 0),
-      expired: Number(expiredCnt?.[0]?.c ?? 0),
-      all: Number(allCnt?.[0]?.c ?? 0)
-    }
+    sessions: sessions ?? [],
+    counts: countRows?.[0] ?? { active: 0, expired: 0, all: 0 }
   }
 }

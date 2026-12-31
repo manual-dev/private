@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getSession, surql } from '#database'
 import { upload } from '#uploads'
 import {
   destroySession,
@@ -11,13 +11,6 @@ import { getWorkspaceConfig } from '../../../lib/workspace.ts'
 import path from 'node:path'
 
 import type { ActionContext } from '../../../../framework/jsx.ts'
-
-const VALID_PRESENCE = new Set([
-  'Active',
-  'Deep focus',
-  'In a huddle',
-  'Away'
-])
 
 export type AccountSection =
   | 'profile'
@@ -118,32 +111,33 @@ export async function updateProfileAction({
   const website =
     typeof data.website === 'string' ? data.website.trim() : ''
   const mood = typeof data.mood === 'string' ? data.mood.trim() : ''
-  const rawPresence =
-    typeof data.presence === 'string'
+  const presence =
+    typeof data.presence === 'string' && PRESENCE_OPTIONS.includes(data.presence.trim())
       ? data.presence.trim()
       : user.presence
-  const presence = VALID_PRESENCE.has(rawPresence)
-    ? rawPresence
-    : user.presence
 
   if (!name) {
     return redirect('/account?error=Name+cannot+be+empty.')
   }
 
   const db = await getSession()
-  await db
-    .query(surql`
-      UPDATE ${new RecordId('user', idStr(user.id))}
-      SET
-        name = ${name},
-        bio = ${bio},
-        location = ${location},
-        tz = ${tz || 'UTC'},
-        website = ${website || null},
-        mood = ${mood},
-        presence = ${presence}
-    `)
-    .collect()
+  try {
+    await db
+      .query(surql`
+        UPDATE $auth.id
+        SET
+          name = ${name},
+          bio = ${bio},
+          location = ${location},
+          tz = ${tz || 'UTC'},
+          website = ${website || null},
+          mood = ${mood},
+          presence = ${presence}
+      `)
+      .collect()
+  } catch {
+    return redirect('/account?error=Please+check+your+profile+fields.')
+  }
 
   return redirect('/account?saved=profile')
 }
@@ -151,9 +145,6 @@ export async function updateProfileAction({
 export async function changePasswordAction({
   data
 }: ActionContext): Promise<Response> {
-  const user = await getCurrentUser()
-  if (!user) return redirect('/login')
-
   const currentPassword =
     typeof data.currentPassword === 'string'
       ? data.currentPassword
@@ -169,12 +160,7 @@ export async function changePasswordAction({
     return redirect('/account?error=New+passwords+do+not+match.')
   }
 
-  const result = await updateUserPassword(
-    user.id,
-    currentPassword,
-    newPassword
-  )
-
+  const result = await updateUserPassword(currentPassword, newPassword)
   if ('error' in result) {
     return redirect(`/account?error=${encodeURIComponent(result.error)}`)
   }
@@ -183,23 +169,17 @@ export async function changePasswordAction({
 }
 
 export async function revokeOtherSessionsAction(): Promise<Response> {
-  const user = await getCurrentUser()
-  if (!user) return redirect('/login')
-
-  await revokeOtherSessions(user.id)
+  await revokeOtherSessions()
   return redirect('/account?saved=sessions')
 }
 
 export async function savePrivacyAction({
   data
 }: ActionContext): Promise<Response> {
-  const user = await getCurrentUser()
-  if (!user) return redirect('/login')
-
   const db = await getSession()
   await db
     .query(surql`
-      UPDATE ${new RecordId('user', idStr(user.id))}
+      UPDATE $auth.id
       SET
         show_in_directory = ${Boolean(data.showInDirectory)},
         show_city = ${Boolean(data.showCity)},
@@ -214,13 +194,10 @@ export async function savePrivacyAction({
 export async function saveNotificationsAction({
   data
 }: ActionContext): Promise<Response> {
-  const user = await getCurrentUser()
-  if (!user) return redirect('/login')
-
   const db = await getSession()
   await db
     .query(surql`
-      UPDATE ${new RecordId('user', idStr(user.id))}
+      UPDATE $auth.id
       SET
         notify_mentions = ${Boolean(data.mentions)},
         notify_events = ${Boolean(data.events)},
@@ -234,9 +211,6 @@ export async function saveNotificationsAction({
 export async function uploadAvatarAction({
   data
 }: ActionContext): Promise<Response> {
-  const user = await getCurrentUser()
-  if (!user) return redirect('/login')
-
   const { config } = await getWorkspaceConfig()
   if (!config.allow_custom_avatars) {
     return redirect(
@@ -254,19 +228,18 @@ export async function uploadAvatarAction({
     return redirect('/account?error=Unsupported+or+invalid+image+file.')
   }
 
-  const userRec = new RecordId('user', idStr(user.id))
   const db = await getSession()
   try {
     await db
       .query(surql`
         CREATE ${new RecordId('upload', saved.key)} CONTENT {
-          owner: ${userRec},
+          owner: $auth.id,
           url: ${saved.url},
           filename: ${path.basename(raw.name || 'avatar')},
           mime: ${saved.mimeType},
           size: ${saved.size}
         };
-        UPDATE ${userRec} SET avatar = ${saved.url}, illustrated = false;
+        UPDATE $auth.id SET avatar = ${saved.url}, illustrated = false;
       `)
       .collect()
   } catch {
@@ -279,9 +252,6 @@ export async function uploadAvatarAction({
 export async function uploadBannerAction({
   data
 }: ActionContext): Promise<Response> {
-  const user = await getCurrentUser()
-  if (!user) return redirect('/login')
-
   const { config } = await getWorkspaceConfig()
   if (!config.allow_profile_banners) {
     return redirect(
@@ -301,19 +271,18 @@ export async function uploadBannerAction({
     )
   }
 
-  const userRec = new RecordId('user', idStr(user.id))
   const db = await getSession()
   try {
     await db
       .query(surql`
         CREATE ${new RecordId('upload', saved.key)} CONTENT {
-          owner: ${userRec},
+          owner: $auth.id,
           url: ${saved.url},
           filename: ${path.basename(raw.name || 'banner')},
           mime: ${saved.mimeType},
           size: ${saved.size}
         };
-        UPDATE ${userRec} SET banner = ${saved.url};
+        UPDATE $auth.id SET banner = ${saved.url};
       `)
       .collect()
   } catch {

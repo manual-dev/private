@@ -100,14 +100,41 @@ export function isAuthRejection(error: unknown): boolean {
   ) {
     return true
   }
-  if (error instanceof ThrownError) {
-    return true
-  }
-  if (error instanceof NotAllowedError) {
+  if (error instanceof ThrownError || error instanceof NotAllowedError) {
     const msg = error.message.toLowerCase()
-    return msg.includes('token') || msg.includes('auth') || msg.includes('session')
+    return (
+      msg.includes('token') ||
+      msg.includes('auth') ||
+      msg.includes('session') ||
+      msg.includes('account is not active')
+    )
   }
   return false
+}
+
+/**
+ * Toggle a user-owned graph edge ($auth.id -> edge -> target) in one query.
+ */
+export async function toggleEdge(
+  edgeTable: 'bookmarked' | 'subscribes' | 'voted' | 'attends' | 'follows',
+  target: RecordId,
+  contentSql: string = '{}'
+): Promise<boolean> {
+  const db = await getSession()
+  const [res] = await db
+    .query<[boolean]>(
+      surql`
+        IF count(SELECT id FROM ${raw(edgeTable)} WHERE in = $auth.id AND out = ${target}) > 0 {
+          DELETE ${raw(edgeTable)} WHERE in = $auth.id AND out = ${target};
+          RETURN false;
+        } ELSE {
+          RELATE $auth.id->${raw(edgeTable)}->${target} CONTENT ${raw(contentSql)};
+          RETURN true;
+        };
+      `
+    )
+    .collect()
+  return Boolean(res)
 }
 
 let cachedKey = ''
@@ -276,32 +303,23 @@ export function hasAuthToken(): boolean {
   return Boolean(ctx?.authToken && !ctx.authInvalid)
 }
 
-/**
- * Signs in on a fresh session and attaches it to the active request context
- * (when present) to avoid opening a second session for post-auth reads/writes.
- */
-export async function surrealSignIn(
-  credentials: { email: string; password: string },
-  options: { attachToContext?: boolean } = {}
+async function withAuthSession(
+  run: (
+    session: SurrealSession,
+    cfg: ReturnType<typeof getSurrealConfig>
+  ) => Promise<{ access?: string } | null | undefined>,
+  attachToContext?: boolean
 ): Promise<{ token: string; session?: SurrealSession }> {
   const cfg = getSurrealConfig()
   const db = await getDb()
   const session = await db.newSession()
   try {
     await session.use({ namespace: cfg.ns, database: cfg.db })
-    const tokens = await session.signin({
-      namespace: cfg.ns,
-      database: cfg.db,
-      access: 'user',
-      variables: {
-        email: credentials.email.trim().toLowerCase(),
-        pass: credentials.password
-      }
-    })
+    const tokens = await run(session, cfg)
     if (!tokens?.access) {
       throw new Error('Missing auth token from SurrealDB')
     }
-    const ctx = options.attachToContext ? requests.getStore() : undefined
+    const ctx = attachToContext ? requests.getStore() : undefined
     if (ctx) {
       if (ctx.dbSession && ctx.dbSession !== session) {
         await ctx.dbSession.closeSession().catch(() => {})
@@ -315,6 +333,29 @@ export async function surrealSignIn(
     await session.closeSession().catch(() => {})
     throw cause
   }
+}
+
+/**
+ * Signs in on a fresh session and attaches it to the active request context
+ * (when present) to avoid opening a second session for post-auth reads/writes.
+ */
+export async function surrealSignIn(
+  credentials: { email: string; password: string },
+  options: { attachToContext?: boolean } = {}
+): Promise<{ token: string; session?: SurrealSession }> {
+  return withAuthSession(
+    (session, cfg) =>
+      session.signin({
+        namespace: cfg.ns,
+        database: cfg.db,
+        access: 'user',
+        variables: {
+          email: credentials.email.trim().toLowerCase(),
+          pass: credentials.password
+        }
+      }),
+    options.attachToContext
+  )
 }
 
 /**
@@ -334,43 +375,25 @@ export async function surrealSignUp(
   },
   options: { attachToContext?: boolean } = {}
 ): Promise<{ token: string; session?: SurrealSession }> {
-  const cfg = getSurrealConfig()
-  const db = await getDb()
-  const session = await db.newSession()
-  try {
-    await session.use({ namespace: cfg.ns, database: cfg.db })
-    const tokens = await session.signup({
-      namespace: cfg.ns,
-      database: cfg.db,
-      access: 'user',
-      variables: {
-        id: input.id,
-        email: input.email.trim().toLowerCase(),
-        pass: input.password,
-        name: input.name.trim(),
-        handle: input.handle,
-        invite_code: input.inviteCode?.trim().toUpperCase() || undefined,
-        tz: input.tz ?? 'UTC',
-        avatar:
-          input.avatar ??
-          `https://api.dicebear.com/11.x/notionists/svg?seed=${encodeURIComponent(input.name)}&backgroundColor=d8c3ab`
-      }
-    })
-    if (!tokens?.access) {
-      throw new Error('Missing auth token from SurrealDB')
-    }
-    const ctx = options.attachToContext ? requests.getStore() : undefined
-    if (ctx) {
-      if (ctx.dbSession && ctx.dbSession !== session) {
-        await ctx.dbSession.closeSession().catch(() => {})
-      }
-      ctx.dbSession = session
-      return { token: tokens.access, session }
-    }
-    await session.closeSession().catch(() => {})
-    return { token: tokens.access }
-  } catch (cause) {
-    await session.closeSession().catch(() => {})
-    throw cause
-  }
+  return withAuthSession(
+    (session, cfg) =>
+      session.signup({
+        namespace: cfg.ns,
+        database: cfg.db,
+        access: 'user',
+        variables: {
+          id: input.id,
+          email: input.email.trim().toLowerCase(),
+          pass: input.password,
+          name: input.name.trim(),
+          handle: input.handle,
+          invite_code: input.inviteCode?.trim().toUpperCase() || undefined,
+          tz: input.tz ?? 'UTC',
+          avatar:
+            input.avatar ??
+            `https://api.dicebear.com/11.x/notionists/svg?seed=${encodeURIComponent(input.name)}&backgroundColor=d8c3ab`
+        }
+      }),
+    options.attachToContext
+  )
 }

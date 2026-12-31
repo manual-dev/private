@@ -1,4 +1,4 @@
-import { RecordId, getSession, idStr, surql } from '#database'
+import { RecordId, getSession, surql } from '#database'
 import {
   invalidateWorkspaceConfigCache,
   listSettingRecords
@@ -148,20 +148,29 @@ export async function saveSingleSettingFromDb(
   const changed = record.value !== validated.value
   if (changed) {
     const db = await getSession()
-    const actorRec = new RecordId('user', idStr(actor.id))
     const auditRec = new RecordId(
       'admin_audit_log',
       `aud-${crypto.randomUUID()}`
     )
+    const typedValue =
+      record.input_type === 'toggle'
+        ? validated.value === 'true'
+        : record.input_type === 'number'
+          ? Number(validated.value)
+          : validated.value
     const summary = `Updated ${record.label}.`
     try {
       await db
         .query(surql`
           UPDATE admin_setting
-          SET value = ${validated.value}, updated_at = time::now(), updated_by = ${actorRec}
+          SET value = ${validated.value}, updated_at = time::now(), updated_by = $auth.id
           WHERE key = ${record.key};
+          UPDATE admin_config:main MERGE ${{
+            [record.key]: typedValue
+          }};
+          UPDATE admin_config:main SET updated_at = time::now(), updated_by = $auth.id;
           CREATE ${auditRec} CONTENT {
-            actor: ${actorRec},
+            actor: $auth.id,
             actor_name: ${actor.name},
             actor_handle: ${actor.handle},
             action: 'settings.updated',

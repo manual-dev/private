@@ -1,5 +1,4 @@
 import { RecordId, getSession, idStr, surql } from '#database'
-import { getCurrentUser } from '../../lib/auth.ts'
 import { formatTimeAgoCompact } from '../../lib/format.ts'
 
 export interface SocialMember {
@@ -83,107 +82,66 @@ export interface SocialPost {
   }>
 }
 
-interface SocialMemberRow {
-  id: RecordId
-  name: string
-  handle: string
-  role?: string | null
-  avatar?: string
-  banner?: string
-  online?: boolean
-  illustrated?: boolean
-  bio?: string
-  location?: string
-  joined?: string
-  website?: string | null
-}
-
-interface SocialPostRow {
-  id: RecordId
-  author: RecordId
-  sort_order?: number
-  is_arrival?: boolean
+interface SocialPostProjected {
+  id: string
+  authorId: string
+  isArrival?: boolean
   pinned?: boolean
-  reposted_by?: RecordId | null
-  body?: string
-  likes?: number
-  reposts?: number
+  repostedBy?: string | null
+  text: string
+  likes: number
+  reposts: number
+  defaultLiked: boolean
+  defaultSaved: boolean
   photos?: SocialPost['photos'] | null
   swatches?: SocialPost['swatches'] | null
   code?: SocialPost['code'] | null
   quote?: SocialPost['quote'] | null
   link?: SocialPost['link'] | null
-  thread_notes?: SocialPost['threadNotes'] | null
-  created_at?: string
-}
-
-interface SocialPollRow {
-  post: RecordId
-  question: string
-  closes_in?: string
-  options?: Array<{ id: string; label: string; votes: number }>
-}
-
-interface SocialReplyRow {
-  id: RecordId
-  post: RecordId
-  author: RecordId
-  body?: string
-  sort_order?: number
-  created_at?: string
+  threadNotes?: SocialPost['threadNotes'] | null
+  createdAt?: string | Date
+  poll?: SocialPost['poll'] | null
+  replies: Array<{
+    id: string
+    authorId: string
+    createdAt?: string | Date
+    text: string
+  }>
 }
 
 export async function getSocialMembers(): Promise<{
   list: SocialMember[]
   byId: Record<string, SocialMember>
 }> {
-  const user = await getCurrentUser()
   const db = await getSession()
 
-  const [rows, edges] = await db
-    .query<[SocialMemberRow[], Array<{ in: RecordId; out: RecordId }>]>(surql`
+  const [rows] = await db
+    .query<[SocialMember[]]>(surql`
       SELECT
-        id, name, handle, role, avatar, banner, online, illustrated,
-        bio, location, joined, website
-      FROM user;
-      SELECT in, out FROM follows;
+        record::id(id) AS id,
+        name,
+        handle,
+        role,
+        avatar,
+        banner,
+        online,
+        illustrated,
+        bio,
+        location,
+        joined,
+        website,
+        count(<-follows) AS followers,
+        count(->follows) AS followingCount,
+        ($auth.id != NONE AND $auth.id IN <-follows<-user) AS following
+      FROM user
     `)
     .collect()
 
-  const followersMap = new Map<string, number>()
-  const followingMap = new Map<string, number>()
-  const followingSet = new Set<string>()
-  for (const edge of edges ?? []) {
-    const src = idStr(edge.in)
-    const dst = idStr(edge.out)
-    followingMap.set(src, (followingMap.get(src) ?? 0) + 1)
-    followersMap.set(dst, (followersMap.get(dst) ?? 0) + 1)
-    if (user && src === user.id) {
-      followingSet.add(dst)
-    }
-  }
-
-  const list: SocialMember[] = (rows ?? []).map((row) => {
-    const id = idStr(row.id)
-    return {
-      id,
-      name: row.name,
-      handle: row.handle,
-      role: row.role ?? undefined,
-      avatar: row.avatar ?? '',
-      banner: row.banner ?? '',
-      online: Boolean(row.online),
-      illustrated: Boolean(row.illustrated),
-      following: Boolean(user && followingSet.has(id)),
-      bio: row.bio ?? '',
-      location: row.location ?? '',
-      joined: row.joined ?? '',
-      followers: followersMap.get(id) ?? 0,
-      followingCount: followingMap.get(id) ?? 0,
-      website: row.website ?? undefined
-    }
-  })
-
+  const list = (rows ?? []).map((m) => ({
+    ...m,
+    role: m.role ?? undefined,
+    website: m.website ?? undefined
+  }))
   const byId: Record<string, SocialMember> = {}
   for (const m of list) byId[m.id] = m
   return { list, byId }
@@ -193,98 +151,79 @@ export async function getSocialPosts(options?: {
   authorId?: string
   postId?: string
 }): Promise<{ posts: SocialPost[]; arrivals: SocialPost[] }> {
-  const user = await getCurrentUser()
   const db = await getSession()
+  const postRec = options?.postId
+    ? new RecordId('social_post', idStr(options.postId))
+    : null
+  const authorRec = options?.authorId
+    ? new RecordId('user', idStr(options.authorId))
+    : null
 
-  const postFields = surql`
-    id, author, sort_order, is_arrival, pinned, reposted_by, body,
-    likes, reposts, photos, swatches, code, quote, link, thread_notes, created_at
-  `
-  const postQuery = options?.postId
-    ? surql`SELECT ${postFields} FROM ${new RecordId('social_post', idStr(options.postId))} LIMIT 1;`
-    : options?.authorId
-      ? surql`SELECT ${postFields} FROM social_post WHERE author = ${new RecordId('user', idStr(options.authorId))} ORDER BY is_arrival DESC, sort_order ASC, created_at DESC LIMIT 100;`
-      : surql`SELECT ${postFields} FROM social_post ORDER BY is_arrival DESC, sort_order ASC, created_at DESC LIMIT 100;`
-
-  const [postRows] = await db.query<[SocialPostRow[]]>(postQuery).collect()
-  const postIds = (postRows ?? []).map((r) => r.id)
-  if (postIds.length === 0) {
-    return { posts: [], arrivals: [] }
-  }
-
-  const [replyRows, pollRows, savedRows, likedRows] = await db
-    .query<
-      [
-        SocialReplyRow[],
-        SocialPollRow[],
-        Array<{ out: RecordId }>,
-        Array<{ out: RecordId }>
-      ]
-    >(surql`
-      SELECT id, post, author, body, sort_order, created_at
-        FROM social_reply WHERE post IN ${postIds} ORDER BY sort_order ASC, created_at ASC;
-      SELECT post, question, closes_in, options
-        FROM social_poll WHERE post IN ${postIds};
-      SELECT out FROM bookmarked WHERE in = $auth.id AND out IN ${postIds};
-      SELECT out FROM reacted WHERE in = $auth.id AND out IN ${postIds} AND emoji = '❤️';
+  const [rows] = await db
+    .query<[SocialPostProjected[]]>(surql`
+      SELECT
+        record::id(id) AS id,
+        record::id(author) AS authorId,
+        is_arrival AS isArrival,
+        pinned,
+        IF reposted_by != NONE { record::id(reposted_by) } ELSE { NONE } AS repostedBy,
+        body AS text,
+        likes,
+        reposts,
+        (count(SELECT id FROM reacted WHERE in = $auth.id AND out = $parent.id AND emoji = '❤️') > 0) AS defaultLiked,
+        (count(SELECT id FROM bookmarked WHERE in = $auth.id AND out = $parent.id) > 0) AS defaultSaved,
+        photos,
+        swatches,
+        code,
+        quote,
+        link,
+        thread_notes AS threadNotes,
+        created_at AS createdAt,
+        (SELECT question, closes_in AS closesIn, options FROM social_poll WHERE post = $parent.id LIMIT 1)[0] AS poll,
+        (
+          SELECT record::id(id) AS id, record::id(author) AS authorId, created_at AS createdAt, body AS text
+          FROM social_reply
+          WHERE post = $parent.id
+          ORDER BY sort_order ASC, created_at ASC
+        ) AS replies
+      FROM social_post
+      WHERE (${postRec === null} OR id = ${postRec})
+        AND (${authorRec === null} OR author = ${authorRec})
+      ORDER BY is_arrival DESC, sort_order ASC, created_at DESC
+      LIMIT 100
     `)
     .collect()
 
-  const savedSet = new Set((savedRows ?? []).map((r) => idStr(r.out)))
-  const likedSet = new Set((likedRows ?? []).map((r) => idStr(r.out)))
-
-  const pollByPost = new Map<string, SocialPost['poll']>()
-  for (const p of pollRows ?? []) {
-    pollByPost.set(idStr(p.post), {
-      question: p.question,
-      closesIn: p.closes_in ?? '',
-      options: Array.isArray(p.options) ? p.options : []
-    })
-  }
-
-  const repliesByPost = new Map<string, SocialPost['replies']>()
-  for (const row of replyRows ?? []) {
-    const pid = idStr(row.post)
-    const list = repliesByPost.get(pid) ?? []
-    list.push({
-      id: idStr(row.id),
-      authorId: idStr(row.author),
-      time: formatTimeAgoCompact(row.created_at),
-      text: row.body ?? ''
-    })
-    repliesByPost.set(pid, list)
-  }
-
   const posts: SocialPost[] = []
   const arrivals: SocialPost[] = []
-  for (const row of postRows ?? []) {
-    const id = idStr(row.id)
+  for (const row of rows ?? []) {
     const mapped: SocialPost = {
-      id,
-      authorId: idStr(row.author),
-      time: formatTimeAgoCompact(row.created_at),
+      id: row.id,
+      authorId: row.authorId,
+      time: formatTimeAgoCompact(row.createdAt),
       pinned: Boolean(row.pinned),
-      repostedBy: row.reposted_by ? idStr(row.reposted_by) : undefined,
-      text: row.body ?? '',
+      repostedBy: row.repostedBy ?? undefined,
+      text: row.text ?? '',
       likes: Number(row.likes ?? 0),
       reposts: Number(row.reposts ?? 0),
-      defaultLiked: Boolean(user && likedSet.has(id)),
+      defaultLiked: Boolean(row.defaultLiked),
       defaultReposted: false,
-      defaultSaved: Boolean(user && savedSet.has(id)),
+      defaultSaved: Boolean(row.defaultSaved),
       photos: row.photos ?? undefined,
       swatches: row.swatches ?? undefined,
       code: row.code ?? undefined,
-      poll: pollByPost.get(id),
+      poll: row.poll ?? undefined,
       quote: row.quote ?? undefined,
       link: row.link ?? undefined,
-      threadNotes: row.thread_notes ?? undefined,
-      replies: repliesByPost.get(id) ?? []
+      threadNotes: row.threadNotes ?? undefined,
+      replies: (row.replies ?? []).map((r) => ({
+        id: r.id,
+        authorId: r.authorId,
+        time: formatTimeAgoCompact(r.createdAt),
+        text: r.text ?? ''
+      }))
     }
-    if (
-      Boolean(row.is_arrival) &&
-      !options?.authorId &&
-      !options?.postId
-    ) {
+    if (row.isArrival && !options?.authorId && !options?.postId) {
       arrivals.push(mapped)
     } else {
       posts.push(mapped)

@@ -90,6 +90,18 @@ export async function systemSetUserPassword(
     throw new Error('Missing user ID.')
   }
   const db = await getSystemDb()
+  const [cfgRows] = await db
+    .query<[{ min_password_length?: number }[]]>(surql`
+      SELECT min_password_length FROM admin_config:main
+    `)
+    .collect()
+  const minLen = Math.max(
+    6,
+    Math.min(64, Number(cfgRows?.[0]?.min_password_length ?? 8))
+  )
+  if (newPassword.length < minLen) {
+    throw new Error(`New password must be at least ${minLen} characters.`)
+  }
   const uid = new RecordId('user', cleanId)
   if (options.bumpTokenVersion) {
     await db
@@ -125,14 +137,27 @@ export async function systemCreateMember(input: {
   role: string
   tz: string
   avatar: string
-  joined: string
   isAdmin: boolean
 }): Promise<void> {
   const cleanId = idStr(input.id)
   if (!/^[a-z0-9_.-]{2,32}$/.test(cleanId)) {
-    throw new Error('Invalid handle.')
+    throw new Error(
+      'Handle must be 2–32 characters (letters, numbers, _, ., or -).'
+    )
   }
   const db = await getSystemDb()
+  const [cfgRows] = await db
+    .query<[{ min_password_length?: number }[]]>(surql`
+      SELECT min_password_length FROM admin_config:main
+    `)
+    .collect()
+  const minLen = Math.max(
+    6,
+    Math.min(64, Number(cfgRows?.[0]?.min_password_length ?? 8))
+  )
+  if (input.password.length < minLen) {
+    throw new Error(`Password must be at least ${minLen} characters.`)
+  }
   const uid = new RecordId('user', cleanId)
   await db
     .query(surql`
@@ -144,7 +169,6 @@ export async function systemCreateMember(input: {
         role: ${input.role},
         tz: ${input.tz},
         avatar: ${input.avatar},
-        joined: ${input.joined},
         online: false,
         presence: 'Active',
         illustrated: true,

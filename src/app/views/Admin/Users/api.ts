@@ -1,9 +1,16 @@
-import { RecordId, getSession, idStr, raw, surql } from '#database'
 import {
-  systemCreateMember,
-  systemSetUserPassword
-} from '../../../../framework/system-db.ts'
-import { requireAdmin } from '../../../lib/auth.ts'
+  AlreadyExistsError,
+  RecordId,
+  getSession,
+  idStr,
+  raw,
+  surql
+} from '#database'
+import {
+  adminCreateMemberAccount,
+  adminResetMemberPassword,
+  requireAdmin
+} from '../../../lib/auth.ts'
 import {
   getSettingOptionsFromDb,
   getWorkspaceConfig
@@ -50,7 +57,7 @@ export async function createMemberAction({
   const name = str(data.name)
   const email = str(data.email).toLowerCase()
   const rawHandle = str(data.handle).replace(/^@+/, '').toLowerCase()
-  const handle = `@${rawHandle}`
+  const handle = rawHandle ? `@${rawHandle}` : ''
   const roleInput = str(data.role) || config.default_role
   const role =
     allowedRoles.length === 0 || allowedRoles.includes(roleInput)
@@ -60,55 +67,10 @@ export async function createMemberAction({
     typeof data.password === 'string' ? data.password : ''
   const grantAdmin =
     data.is_admin === 'true' || data.is_admin === 'on'
-
-  if (!name) {
-    return redirectWithNotice('/admin/users', {
-      error: 'Name is required.'
-    })
-  }
-  if (!email || !email.includes('@')) {
-    return redirectWithNotice('/admin/users', {
-      error: 'Enter a valid email address.'
-    })
-  }
-  if (!/^[a-z0-9_.-]{2,32}$/.test(rawHandle)) {
-    return redirectWithNotice('/admin/users', {
-      error:
-        'Handle must be 2–32 characters (letters, numbers, _, ., or -).'
-    })
-  }
-  if (password.length < config.min_password_length) {
-    return redirectWithNotice('/admin/users', {
-      error: `Password must be at least ${config.min_password_length} characters.`
-    })
-  }
-
-  const db = await getSession()
-  const userRid = new RecordId('user', rawHandle)
-  const [existingRows] = await db
-    .query<[Array<{ id: RecordId }>]>(surql`
-      SELECT id FROM user
-      WHERE string::lowercase(email) = ${email}
-        OR string::lowercase(handle) = ${handle}
-        OR id = ${userRid}
-      LIMIT 1
-    `)
-    .collect()
-
-  if (existingRows && existingRows.length > 0) {
-    return redirectWithNotice('/admin/users', {
-      error: 'An account with that email or handle already exists.'
-    })
-  }
-
-  const joined = new Date().toLocaleDateString('en-US', {
-    month: 'short',
-    year: 'numeric'
-  })
-  const avatar = `https://api.dicebear.com/11.x/notionists/svg?seed=${encodeURIComponent(name)}&backgroundColor=d8c3ab`
+  const avatar = `https://api.dicebear.com/11.x/notionists/svg?seed=${encodeURIComponent(name || rawHandle)}&backgroundColor=d8c3ab`
 
   try {
-    await systemCreateMember({
+    await adminCreateMemberAccount({
       id: rawHandle,
       email,
       password,
@@ -117,12 +79,19 @@ export async function createMemberAction({
       role,
       tz: config.default_timezone,
       avatar,
-      joined,
       isAdmin: grantAdmin
     })
-  } catch {
+  } catch (cause) {
+    if (cause instanceof AlreadyExistsError) {
+      return redirectWithNotice('/admin/users', {
+        error: 'An account with that email or handle already exists.'
+      })
+    }
     return redirectWithNotice('/admin/users', {
-      error: 'Could not create member account.'
+      error:
+        cause instanceof Error
+          ? cause.message
+          : 'Could not create member account.'
     })
   }
 
@@ -164,9 +133,9 @@ export async function updateMemberAction({
   const [[targetRows], allowedRoles] = await Promise.all([
     db
       .query<
-        [Array<{ id: RecordId; name: string; handle: string; role: string }>]
+        [Array<{ id: string; name: string; handle: string; role: string }>]
       >(surql`
-        SELECT id, name, handle, role FROM ${userRid} LIMIT 1
+        SELECT record::id(id) AS id, name, handle, role FROM ${userRid} LIMIT 1
       `)
       .collect(),
     getSettingOptionsFromDb('default_role')
@@ -199,7 +168,7 @@ export async function updateMemberAction({
     action: 'member.updated',
     category: 'members',
     targetType: 'user',
-    targetId: idStr(target.id),
+    targetId: target.id,
     targetLabel: target.handle,
     summary: `Updated profile details for ${name} (${target.handle}).`,
     metadata: { role, verified, location }
@@ -227,7 +196,7 @@ export async function toggleMemberAdminAction({
     .query<
       [
         Array<{
-          id: RecordId
+          id: string
           name: string
           handle: string
           is_admin: boolean
@@ -235,7 +204,7 @@ export async function toggleMemberAdminAction({
         }>
       ]
     >(surql`
-      SELECT id, name, handle, is_admin, status FROM ${userRid} LIMIT 1
+      SELECT record::id(id) AS id, name, handle, is_admin, status FROM ${userRid} LIMIT 1
     `)
     .collect()
   const target = rows?.[0]
@@ -245,10 +214,9 @@ export async function toggleMemberAdminAction({
     })
   }
 
-  const targetId = idStr(target.id)
   const nextAdmin = !target.is_admin
   if (!nextAdmin) {
-    if (targetId === admin.id) {
+    if (target.id === admin.id) {
       return memberRedirect(userId, {
         error: 'You cannot remove your own admin access.'
       })
@@ -272,7 +240,7 @@ export async function toggleMemberAdminAction({
       : 'member.admin_revoked',
     category: 'security',
     targetType: 'user',
-    targetId,
+    targetId: target.id,
     targetLabel: target.handle,
     summary: nextAdmin
       ? `Granted administrator access to ${target.name} (${target.handle}).`
@@ -303,7 +271,7 @@ export async function toggleMemberStatusAction({
     .query<
       [
         Array<{
-          id: RecordId
+          id: string
           name: string
           handle: string
           is_admin: boolean
@@ -311,7 +279,7 @@ export async function toggleMemberStatusAction({
         }>
       ]
     >(surql`
-      SELECT id, name, handle, is_admin, status FROM ${userRid} LIMIT 1
+      SELECT record::id(id) AS id, name, handle, is_admin, status FROM ${userRid} LIMIT 1
     `)
     .collect()
   const target = rows?.[0]
@@ -321,11 +289,10 @@ export async function toggleMemberStatusAction({
     })
   }
 
-  const targetId = idStr(target.id)
   const nextStatus =
     target.status === 'suspended' ? 'active' : 'suspended'
   if (nextStatus === 'suspended') {
-    if (targetId === admin.id) {
+    if (target.id === admin.id) {
       return memberRedirect(userId, {
         error: 'You cannot suspend your own account.'
       })
@@ -335,23 +302,17 @@ export async function toggleMemberStatusAction({
         error: 'Cannot suspend the last active administrator.'
       })
     }
-  }
-
-  if (nextStatus === 'suspended') {
     await db
       .query(surql`
         UPDATE ${userRid}
-        SET status = ${nextStatus}, online = false, token_version += 1;
+        SET status = 'suspended', online = false, token_version += 1;
         UPDATE auth_session SET revoked_at = time::now()
           WHERE user = ${userRid} AND revoked_at = NONE;
       `)
       .collect()
   } else {
     await db
-      .query(surql`
-        UPDATE ${userRid}
-        SET status = ${nextStatus}
-      `)
+      .query(surql`UPDATE ${userRid} SET status = 'active'`)
       .collect()
   }
 
@@ -363,7 +324,7 @@ export async function toggleMemberStatusAction({
         : 'member.reactivated',
     category: 'security',
     targetType: 'user',
-    targetId,
+    targetId: target.id,
     targetLabel: target.handle,
     summary:
       nextStatus === 'suspended'
@@ -393,8 +354,8 @@ export async function signOutMemberSessionsAction({
   const db = await getSession()
   const userRid = new RecordId('user', userId)
   const [rows] = await db
-    .query<[Array<{ id: RecordId; name: string; handle: string }>]>(surql`
-      SELECT id, name, handle FROM ${userRid} LIMIT 1
+    .query<[Array<{ id: string; name: string; handle: string }>]>(surql`
+      SELECT record::id(id) AS id, name, handle FROM ${userRid} LIMIT 1
     `)
     .collect()
   const target = rows?.[0]
@@ -417,7 +378,7 @@ export async function signOutMemberSessionsAction({
     action: 'session.revoked_user',
     category: 'sessions',
     targetType: 'user',
-    targetId: idStr(target.id),
+    targetId: target.id,
     targetLabel: target.handle,
     summary: `Signed out all sessions for ${target.name} (${target.handle}).`
   })
@@ -493,19 +454,10 @@ export async function resetMemberPasswordAction({
   const userId = idStr(str(data.user_id))
   const newPassword =
     typeof data.new_password === 'string' ? data.new_password : ''
-  const { config } = await getWorkspaceConfig()
-
-  if (newPassword.length < config.min_password_length) {
-    return memberRedirect(userId, {
-      error: `Password must be at least ${config.min_password_length} characters.`
-    })
-  }
-
   const db = await getSession()
-  const userRid = new RecordId('user', userId)
   const [rows] = await db
-    .query<[Array<{ id: RecordId; name: string; handle: string }>]>(surql`
-      SELECT id, name, handle FROM ${userRid} LIMIT 1
+    .query<[Array<{ id: string; name: string; handle: string }>]>(surql`
+      SELECT record::id(id) AS id, name, handle FROM ${new RecordId('user', userId)} LIMIT 1
     `)
     .collect()
   const target = rows?.[0]
@@ -515,17 +467,25 @@ export async function resetMemberPasswordAction({
     })
   }
 
-  const isSelf = idStr(target.id) === admin.id
-  await systemSetUserPassword(idStr(target.id), newPassword, {
-    bumpTokenVersion: !isSelf
-  })
+  try {
+    await adminResetMemberPassword(target.id, newPassword, {
+      bumpTokenVersion: target.id !== admin.id
+    })
+  } catch (cause) {
+    return memberRedirect(userId, {
+      error:
+        cause instanceof Error
+          ? cause.message
+          : 'Could not update password.'
+    })
+  }
 
   await logAuditEvent({
     actor: admin,
     action: 'member.password_reset',
     category: 'security',
     targetType: 'user',
-    targetId: idStr(target.id),
+    targetId: target.id,
     targetLabel: target.handle,
     summary: `Reset password for ${target.name} (${target.handle}).`
   })
@@ -554,7 +514,7 @@ export async function deleteMemberAction({
     .query<
       [
         Array<{
-          id: RecordId
+          id: string
           name: string
           handle: string
           is_admin: boolean
@@ -562,7 +522,7 @@ export async function deleteMemberAction({
         }>
       ]
     >(surql`
-      SELECT id, name, handle, is_admin, status FROM ${userRid} LIMIT 1
+      SELECT record::id(id) AS id, name, handle, is_admin, status FROM ${userRid} LIMIT 1
     `)
     .collect()
   const target = rows?.[0]
@@ -572,8 +532,7 @@ export async function deleteMemberAction({
     })
   }
 
-  const targetId = idStr(target.id)
-  if (targetId === admin.id) {
+  if (target.id === admin.id) {
     return memberRedirect(userId, {
       error: 'You cannot delete your own account.'
     })
@@ -608,7 +567,7 @@ export async function deleteMemberAction({
     action: 'member.deleted',
     category: 'members',
     targetType: 'user',
-    targetId,
+    targetId: target.id,
     targetLabel: target.handle,
     summary: `Deleted account ${target.name} (${target.handle}).`
   })
@@ -641,7 +600,7 @@ export async function listMembers(filters: {
   status?: string
   sort?: string
 }) {
-  const q = (filters.q ?? '').trim().toLowerCase()
+  const q = (filters.q ?? '').trim()
   const status = filters.status ?? 'all'
   const sort = filters.sort ?? 'name'
 
@@ -652,67 +611,53 @@ export async function listMembers(filters: {
       : sort === 'seen'
         ? 'last_seen_at DESC'
         : 'name ASC'
+  const statusCond =
+    status === 'active'
+      ? "status = 'active'"
+      : status === 'admins'
+        ? 'is_admin = true'
+        : status === 'suspended'
+          ? "status = 'suspended'"
+          : 'true'
 
-  const [rows, allCnt, activeCnt, adminCnt, suspendedCnt] = await db
+  const [members, countRows] = await db
     .query<
       [
-        Array<
-          Omit<MemberRow, 'id' | 'active_sessions'> & {
-            id: RecordId
-            active_sessions?: number
-          }
-        >,
-        { c: number }[],
-        { c: number }[],
-        { c: number }[],
-        { c: number }[]
+        MemberRow[],
+        Array<{ all: number; active: number; admins: number; suspended: number }>
       ]
     >(surql`
       SELECT
-        id, email, name, handle, role, avatar, location, tz,
+        record::id(id) AS id,
+        email, name, handle, role, avatar, location, tz,
         joined, verified, is_admin, status, created_at, last_seen_at,
         count(SELECT id FROM auth_session WHERE user = $parent.id AND revoked_at = NONE AND expires_at > time::now()) AS active_sessions
       FROM user
-      WHERE (
-        ${status} = 'all'
-        OR (${status} = 'active' AND status = 'active')
-        OR (${status} = 'admins' AND is_admin = true)
-        OR (${status} = 'suspended' AND status = 'suspended')
-      )
-      AND (
-        ${q} = ''
-        OR string::contains(string::lowercase(name), ${q})
-        OR string::contains(string::lowercase(handle), ${q})
-        OR string::contains(string::lowercase(email), ${q})
-        OR string::contains(string::lowercase(role), ${q})
-        OR string::contains(string::lowercase(location), ${q})
-      )
+      WHERE ${raw(statusCond)}
+        AND (
+          ${q} = ''
+          OR name @1@ ${q}
+          OR handle @2@ ${q}
+          OR string::contains(string::lowercase(email), string::lowercase(${q}))
+        )
       ORDER BY ${raw(orderClause)};
-      SELECT count() AS c FROM user GROUP ALL;
-      SELECT count() AS c FROM user WHERE status = 'active' GROUP ALL;
-      SELECT count() AS c FROM user WHERE is_admin = true GROUP ALL;
-      SELECT count() AS c FROM user WHERE status = 'suspended' GROUP ALL;
+      SELECT
+        count() AS all,
+        count(status = 'active') AS active,
+        count(is_admin = true) AS admins,
+        count(status = 'suspended') AS suspended
+      FROM user
+      GROUP ALL;
     `)
     .collect()
 
-  const members: MemberRow[] = (rows ?? []).map((u) => ({
-    ...u,
-    id: idStr(u.id),
-    email: u.email ?? '',
-    verified: Boolean(u.verified),
-    is_admin: Boolean(u.is_admin),
-    created_at: u.created_at ? String(u.created_at) : '',
-    last_seen_at: u.last_seen_at ? String(u.last_seen_at) : null,
-    active_sessions: Number(u.active_sessions ?? 0)
-  }))
-
   return {
-    members,
-    counts: {
-      all: Number(allCnt?.[0]?.c ?? 0),
-      active: Number(activeCnt?.[0]?.c ?? 0),
-      admins: Number(adminCnt?.[0]?.c ?? 0),
-      suspended: Number(suspendedCnt?.[0]?.c ?? 0)
+    members: members ?? [],
+    counts: countRows?.[0] ?? {
+      all: 0,
+      active: 0,
+      admins: 0,
+      suspended: 0
     }
   }
 }
@@ -721,26 +666,30 @@ export async function getMemberDetail(userId: string) {
   const cleanId = idStr(userId)
   const userRid = new RecordId('user', cleanId)
   const db = await getSession()
-  const [userRows, sessionRows, auditRows] = await db
+  const [userRows, sessions, history] = await db
     .query<
       [
-        Array<Omit<MemberRow, 'id' | 'active_sessions'> & { id: RecordId }>,
-        Array<{ jti: string; created_at: string | Date; expires_at: string | Date }>,
-        Array<Omit<AuditEntry, 'id' | 'actor'> & { id: RecordId; actor: RecordId | null }>
+        Array<Omit<MemberRow, 'active_sessions'>>,
+        Array<{ id: string; created_at: string; expires_at: string }>,
+        AuditEntry[]
       ]
     >(surql`
       SELECT
-        id, email, name, handle, role, avatar, location, tz,
+        record::id(id) AS id,
+        email, name, handle, role, avatar, location, tz,
         joined, verified, is_admin, status, created_at, last_seen_at
       FROM ${userRid}
       LIMIT 1;
-      SELECT jti, created_at, expires_at
+      SELECT jti AS id, <string> created_at AS created_at, <string> expires_at AS expires_at
       FROM auth_session
       WHERE user = ${userRid} AND revoked_at = NONE AND expires_at > time::now()
       ORDER BY created_at DESC;
       SELECT
-        id, actor, actor_name, actor_handle, action, category,
-        target_type, target_id, target_label, summary, metadata, created_at
+        record::id(id) AS id,
+        IF actor != NONE { record::id(actor) } ELSE { NONE } AS actor,
+        actor_name, actor_handle, action, category,
+        target_type, target_id, target_label, summary, metadata,
+        <string> created_at AS created_at
       FROM admin_audit_log
       WHERE target_type = 'user' AND target_id = ${cleanId}
       ORDER BY created_at DESC
@@ -749,34 +698,13 @@ export async function getMemberDetail(userId: string) {
     .collect()
 
   const userRow = userRows?.[0]
-  if (!userRow) {
-    return null
-  }
-  const sessions = (sessionRows ?? []).map((s) => ({
-    id: s.jti,
-    created_at: String(s.created_at),
-    expires_at: String(s.expires_at)
-  }))
-  const member: MemberRow = {
-    ...userRow,
-    id: idStr(userRow.id),
-    email: userRow.email ?? '',
-    verified: Boolean(userRow.verified),
-    is_admin: Boolean(userRow.is_admin),
-    created_at: userRow.created_at ? String(userRow.created_at) : '',
-    last_seen_at: userRow.last_seen_at ? String(userRow.last_seen_at) : null,
-    active_sessions: sessions.length
-  }
+  if (!userRow) return null
   return {
-    member,
-    sessions,
-    history: (auditRows ?? []).map((e) => ({
-      ...e,
-      id: idStr(e.id),
-      actor: e.actor ? idStr(e.actor) : null,
-      metadata:
-        e.metadata && typeof e.metadata === 'object' ? e.metadata : {},
-      created_at: e.created_at ? String(e.created_at) : ''
-    }))
+    member: {
+      ...userRow,
+      active_sessions: (sessions ?? []).length
+    },
+    sessions: sessions ?? [],
+    history: history ?? []
   }
 }

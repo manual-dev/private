@@ -75,7 +75,7 @@ export default async function AdminInvitesView() {
 
   const url = new URL(getContext().request.url)
   const filter = url.searchParams.get('status')?.trim() || 'all'
-  const [{ invites, counts, now, config }, roleOptions] =
+  const [{ invites, counts, config }, roleOptions] =
     await Promise.all([
       api.listInvites(filter),
       getSettingOptionsFromDb('default_role')
@@ -164,7 +164,7 @@ export default async function AdminInvitesView() {
       ) : (
         <div class={css.ledger}>
           {invites.map((inv) => {
-            const status = api.classifyInvite(inv, now)
+            const status = inv.status
             const pct =
               inv.max_uses > 0
                 ? Math.min(
